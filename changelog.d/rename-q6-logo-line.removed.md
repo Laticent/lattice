@@ -4,7 +4,7 @@
   its words move onto a new `logo:` line (a comma, a flow list or `=` reads as the old key read it, never as a file);
   beside a `logo:` line, its words join the file, a word already there keeps its axis, and the old line goes.
 - The words sit at the two ends of the line and the file is everything between, kept as written, so a path, a URL,
-  `lattice`, a `data:` URI or a name with a word inside it (`Acme Brand Mark.svg`) reads whole. A file whose name
+  `feybon`, a `data:` URI or a name with a word inside it (`Acme Brand Mark.svg`) reads whole. A file whose name
   starts or ends with a logo word (`Brand Mark.svg`) loses that part, and quoting does not help, so rename it; the new
   `unknown-logo` warning flags a capitalized one, and a short last part that looks like a misspelled word. It
   replaces `unknown-logo-finish`.

@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/3356#issuecomment-7070872119
 
 why now   — The owner's expectations (2026-11-22, verbatim intent):
             - the chat has a drop target, not only the paperclip;
-            - a .lattice (a zip) shared to the chat is sent quietly as its extracted text, and the model is told it was
+            - a .feybon (a zip) shared to the chat is sent quietly as its extracted text, and the model is told it was
               a deck archive;
             - accept what we care about AND what the models accept ("we really can't accept anything and everything
               here. we need to discriminate because claude and other llm models do");
@@ -25,7 +25,7 @@ where     — design note in engineering/decisions/; the per-model limits table 
             MODELS.openrouter.chatFeatured / chatValue (or-catalog.js), each limit with its source URL;
             architecture.input_modalities from the OpenRouter catalog (mastro-model.js listOpenRouterModels reads only
             image and video today; it also lists file and audio).
-done when — the owner has confirmed the design note; then: a drop target; .lattice/.pptx sent as text; the accept
+done when — the owner has confirmed the design note; then: a drop target; .feybon/.pptx sent as text; the accept
             list follows the picked model's input_modalities; over-limit files are refused with a message naming the
             limit and the model.
 evidence  — the design note's table of curated models and their published limits, each with a source link.

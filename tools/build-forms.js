@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Generate dist/docs/forms.json — the machine-readable catalog of Lattice's
+ * Generate dist/docs/forms.json — the machine-readable catalog of Feybon's
  * Form composition model (Frame + Cell + Tile), beside dist/docs/layouts.json.
  * Also runs the **manifest↔CSS consistency gate** (the "light" coupling of
  * engineering/decisions/2026-06-16-form-manifest-medium-independent-contract.md

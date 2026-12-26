@@ -4,7 +4,7 @@ priority: P2
 recorded: 2026-12-02
 area: infra
 severity: medium
-swimlane: engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md rule 4
+swimlane: engineering/decisions/2026-12-02-ffm-versions-migrate-dont-emulate.md rule 4
 deferred: blocked — EXTENDING §7 now says the check MUST run at every minor, but a new CI job is the owner's call (SECOND FILTER)
 source: https://github.com/Laticent/lattice/pull/3757
 ---

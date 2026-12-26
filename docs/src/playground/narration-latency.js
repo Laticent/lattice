@@ -15,7 +15,7 @@
 // Node-safe and dependency-free, for the same reason voice-model.js is (it imports this):
 // plain JS, no `@/` alias, no TypeScript import, every entry point guards `localStorage`.
 
-const KEY_PREFIX = 'lattice-narration-lat:';
+const KEY_PREFIX = 'feybon-narration-lat:';
 /** Samples retained per voice. Enough for a stable p95, small enough that the whole
  *  record stays a short JSON array in localStorage. */
 const WINDOW = 40;

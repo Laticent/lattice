@@ -75,12 +75,12 @@ describe('new-slide CLI', () => {
       const out = listAll();
       // Header
       // Count is dynamic — grows as new layouts are authored. Just assert the shape.
-      assert.match(out, /^Lattice layouts: \d+/);
+      assert.match(out, /^Feybon layouts: \d+/);
       // Every function family that has layouts shows up
       for (const fn of ['ANCHOR', 'STATEMENT', 'INVENTORY', 'COMPARISON', 'PROGRESSION', 'EVIDENCE', 'IMAGERY']) {
         assert.match(out, new RegExp(`^${fn}$`, 'm'), `family ${fn} missing from listing`);
       }
-      // A spot-check that the capacity and the purpose are present (the listing `lattice layouts` prints)
+      // A spot-check that the capacity and the purpose are present (the listing `feybon layouts` prints)
       assert.match(out, /cards-grid\s+item:3\/4\/4\*\s+Use when the audience/);
     });
 

@@ -1,7 +1,7 @@
 /**
  * Unit: `flattenCssImports` (lib/palette/chain.mjs) — the ONE content-addressed import
- * scan Lattice still runs, for the one input that has no manifest and never will: a
- * caller-supplied layout stylesheet (`lattice.js --css`).
+ * scan Feybon still runs, for the one input that has no manifest and never will: a
+ * caller-supplied layout stylesheet (`feybon.js --css`).
  *
  * WHAT CHANGED, AND WHAT DELIBERATELY DID NOT. The comment strip moved from a naive
  * `replace(/\/\*[\s\S]*?\*\//g, '')` to the shared walk in lib/core/css-comments.js.
@@ -30,7 +30,7 @@ before(async () => {
   ({ flattenCssImports } = await import('../../../lib/palette/chain.mjs'));
 });
 
-/** An in-memory filesystem, matching what lattice.js injects. */
+/** An in-memory filesystem, matching what feybon.js injects. */
 function fsOf(files) {
   return {
     read: (p) => files[p],
@@ -147,12 +147,12 @@ describe('the grammar did not move', () => {
     // appends `.css` again. This is the documented `--css` form that a narrowed grammar
     // silently broke once already (§6 defect #5), so it is pinned here as a behavior.
     "@import 'shared.css';": true,
-    '@import lattice;': false, // the ENGINE base, loaded separately by every caller
-    "@import 'lattice';": false,
+    '@import feybon;': false, // the ENGINE base, loaded separately by every caller
+    "@import 'feybon';": false,
   };
   for (const [line, resolves] of Object.entries(forms)) {
     test(`${resolves ? 'resolves' : 'does not resolve'}: ${line}`, () => {
-      const out = flat({ '/d/entry.css': `${line}\nmain{}`, '/d/shared.css': '.PARENT{}', '/d/lattice.css': '.ENGINE{}' });
+      const out = flat({ '/d/entry.css': `${line}\nmain{}`, '/d/shared.css': '.PARENT{}', '/d/feybon.css': '.ENGINE{}' });
       assert.equal(out.includes('.PARENT{}') || out.includes('.ENGINE{}'), resolves);
     });
   }
@@ -207,7 +207,7 @@ describe('differential: identical to the old strip wherever the old strip was ri
     const body = content.replace(/\/\*[\s\S]*?\*\//g, '');
     let imported = '';
     for (const m of body.matchAll(/@import\s*['"]?([A-Za-z0-9_-]+)['"]?\s*;?/g)) {
-      if (m[1] === 'lattice') continue;
+      if (m[1] === 'feybon') continue;
       const p = resolve(entryPath, m[1]);
       if (exists(p)) imported += `${oldFlatten(p, { read, resolve, exists }, seen)}\n`;
     }
@@ -236,7 +236,7 @@ describe('differential: identical to the old strip wherever the old strip was ri
       if (!t) break;
       const value = t.type === 'string-token' || t.type === 'bad-string-token' ? t.text.slice(1) : t.type === 'ident-token' ? t.text : '';
       const name = /^[A-Za-z0-9_-]+/.exec(value)?.[0];
-      if (!name || name === 'lattice') continue;
+      if (!name || name === 'feybon') continue;
       const p = resolve(entryPath, name);
       if (exists(p)) imported += `${oracle(p, { read, resolve, exists }, seen)}\n`;
     }
@@ -250,7 +250,7 @@ describe('differential: identical to the old strip wherever the old strip was ri
     // that had built the docs site and 179 on a clean checkout — and a `length > 200`
     // floor tuned to the former failed the unit job on the latter. Tracked files are
     // identical everywhere, and they are also the honest definition: committed stylesheets
-    // are what ship. `dist/` IS included — `dist/lattice.css` is committed, and it is the
+    // are what ship. `dist/` IS included — `dist/feybon.css` is committed, and it is the
     // DEFAULT layout sheet every render flattens, so leaving it out would omit the one
     // input that always matters.
     //
@@ -268,10 +268,10 @@ describe('differential: identical to the old strip wherever the old strip was ri
     // have quietly kept the easy half. Globbed from disk rather than listed, so a
     // new palette joins the corpus without anyone remembering to add it.
     const GENERATED_SHEETS = [
-      'dist/lattice.css',
-      'dist/lattice-default.css',
-      'dist/lattice-min.css',
-      'dist/lattice-default-min.css',
+      'dist/feybon.css',
+      'dist/feybon-default.css',
+      'dist/feybon-min.css',
+      'dist/feybon-default-min.css',
       ...(fs.existsSync(path.join(ROOT, 'dist/palettes-min'))
         ? fs.readdirSync(path.join(ROOT, 'dist/palettes-min'))
             .filter((f) => f.endsWith('.css'))
@@ -288,7 +288,7 @@ describe('differential: identical to the old strip wherever the old strip was ri
     }
     const sheets = [...tracked, ...GENERATED_SHEETS.map((p) => path.join(ROOT, p))];
     assert.ok(sheets.length > 100, `expected a real corpus, found ${sheets.length}`);
-    assert.ok(sheets.some((p) => p.endsWith(`dist${path.sep}lattice.css`)), 'the default layout sheet must be in the corpus');
+    assert.ok(sheets.some((p) => p.endsWith(`dist${path.sep}feybon.css`)), 'the default layout sheet must be in the corpus');
 
     let diffs = 0;
     for (const p of sheets) {

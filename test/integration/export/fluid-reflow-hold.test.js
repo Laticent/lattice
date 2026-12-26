@@ -5,7 +5,7 @@
  * table layout stands only where it fits (lib/core/table-reflow-fit.js), as on a slide. The fluid boot
  * branch skips the live-preview pass that used to hold it, so a fluid export held nothing; a first fix
  * then held but never released, so one phone rotation left every narrow table in table form; and two
- * stale stamps (`data-orientation`, the `#lattice-orientation` scale style) made a rotated slide differ
+ * stale stamps (`data-orientation`, the `#feybon-orientation` scale style) made a rotated slide differ
  * from a fresh load. engineering/decisions/2026-11-03-responsive-tables.md §"The fluid view is a paged
  * host". Pinned here on the real export in Chromium:
  *
@@ -28,7 +28,7 @@ const { trackPageWork } = require('../../helpers/page-settle');
 
 describe('export: the --fluid viewer holds and releases narrow layouts as the box changes', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 240000;
 	const PHONE = { width: 390, height: 844 };
 	const LANDSCAPE = { width: 844, height: 390 };
@@ -64,7 +64,7 @@ describe('export: the --fluid viewer holds and releases narrow layouts as the bo
 	// running dry, for three frames in a row so a resize's ResizeObserver work has run, is the signal it has judged the
 	// settled box (HARD RULE #32).
 	const settle = (settled) => settled({ frames: 3, images: true });
-	const held = (page) => page.evaluate(() => document.querySelectorAll('.lat-reflow-held').length);
+	const held = (page) => page.evaluate(() => document.querySelectorAll('.fey-reflow-held').length);
 	const fresh = async (url, vp) => {
 		const page = await browser.newPage();
 		const settled = await trackPageWork(page);
@@ -77,7 +77,7 @@ describe('export: the --fluid viewer holds and releases narrow layouts as the bo
 	};
 
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fluid-hold-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fluid-hold-'));
 		const puppeteer = require('puppeteer');
 		browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 	});
@@ -90,8 +90,8 @@ describe('export: the --fluid viewer holds and releases narrow layouts as the bo
 		await page.setViewport(PHONE);
 		await page.goto(url, { waitUntil: 'load' });
 		await settle(settled);
-		const atLoad = await page.evaluate(() => [...document.querySelectorAll('section[data-lattice-slide]')]
-			.map((s) => s.querySelectorAll('.lat-reflow-held').length));
+		const atLoad = await page.evaluate(() => [...document.querySelectorAll('section[data-feybon-slide]')]
+			.map((s) => s.querySelectorAll('.fey-reflow-held').length));
 		// The long table overflows its stacked pane as cards on a phone, so it is held; the short one fits.
 		assert.equal(atLoad[0], 1, `the long pane table is held on a phone (slides: ${atLoad})`);
 
@@ -111,10 +111,10 @@ describe('export: the --fluid viewer holds and releases narrow layouts as the bo
 		const url = render('stack', DECK);
 		const page = await browser.newPage();
 		const geometry = () => page.evaluate(() => {
-			const s = document.querySelectorAll('section[data-lattice-slide]')[1];
-			const panes = [...s.querySelectorAll('lat-pane')];
+			const s = document.querySelectorAll('section[data-feybon-slide]')[1];
+			const panes = [...s.querySelectorAll('fey-pane')];
 			const [a, b] = panes.map((p) => p.getBoundingClientRect());
-			const stage = s.querySelector('.lat-panes').getBoundingClientRect();
+			const stage = s.querySelector('.fey-panes').getBoundingClientRect();
 			return {
 				stacked: b.top >= a.bottom, side: b.left >= a.right,
 				fullWidth: Math.abs(a.width - stage.width) < 1 && Math.abs(b.width - stage.width) < 1,
@@ -125,8 +125,8 @@ describe('export: the --fluid viewer holds and releases narrow layouts as the bo
 		// Wait on the signal the layout follows: the runtime's orientation stamp on the slide, and the
 		// pane stamps that follow it, never on a fixed delay (HARD RULE #32).
 		const until = (tall, paneFamily) => page.waitForFunction((want, fam) => {
-			const s = document.querySelectorAll('section[data-lattice-slide]')[1];
-			const p = s && s.querySelector('lat-pane');
+			const s = document.querySelectorAll('section[data-feybon-slide]')[1];
+			const p = s && s.querySelector('fey-pane');
 			return document.fonts.status === 'loaded' && s.hasAttribute('data-orientation') === want && p.getAttribute('data-family') === fam;
 		}, { timeout: 30000 }, tall, paneFamily);
 		await page.setViewport(PHONE);
@@ -155,8 +155,8 @@ describe('export: the --fluid viewer holds and releases narrow layouts as the bo
 		await page.goto(url, { waitUntil: 'load' });
 		await settle(settled);
 		const got = await page.evaluate(() => ({
-			style: !!document.getElementById('lattice-orientation'),
-			scale: getComputedStyle(document.querySelector('section[data-lattice-slide]')).getPropertyValue('--canvas-scale').trim(),
+			style: !!document.getElementById('feybon-orientation'),
+			scale: getComputedStyle(document.querySelector('section[data-feybon-slide]')).getPropertyValue('--canvas-scale').trim(),
 		}));
 		await page.close();
 		assert.ok(got.style, 'the portrait canvas style is present on a phone');

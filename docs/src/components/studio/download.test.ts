@@ -58,9 +58,9 @@ describe('the download helper', () => {
 
 	it('arms a link the user clicks with the same named URL', () => {
 		const a = document.createElement('a');
-		armDownloadLink(a, 'tour.ltt.json', new Blob(['{}'], { type: 'application/json' }));
-		expect(a.download).toBe('tour.ltt.json');
-		expect((made[0] as File).name).toBe('tour.ltt.json');
+		armDownloadLink(a, 'tour.ftt.json', new Blob(['{}'], { type: 'application/json' }));
+		expect(a.download).toBe('tour.ftt.json');
+		expect((made[0] as File).name).toBe('tour.ftt.json');
 	});
 });
 
@@ -197,7 +197,7 @@ describe('saves that land while a Save toast waits', () => {
 	it('onSaved waits for the share sheet, so a backup is recorded only once it is handed over', async () => {
 		const h = await harness();
 		const saved = vi.fn();
-		downloadBlob('lattice-workspace.zip', new Blob(['PK'], { type: 'application/zip' }), { onSaved: saved });
+		downloadBlob('feybon-workspace.zip', new Blob(['PK'], { type: 'application/zip' }), { onSaved: saved });
 		await vi.waitFor(() => expect(h.raises).toHaveLength(1));
 		expect(saved, 'recorded before the author tapped Save').not.toHaveBeenCalled();
 		h.raises[0].opts.onClick();

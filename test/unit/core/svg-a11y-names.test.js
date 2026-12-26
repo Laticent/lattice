@@ -22,10 +22,10 @@ function balanced(html) {
 describe('svg-a11y-names — applyToHtml', () => {
   test('references a graphic\'s own <title>/<desc> by id', () => {
     const out = applyToHtml('<svg class="x" role="img"><title>Funnel chart</title><desc>Stages — a, b</desc><g/></svg>');
-    assert.match(out, /<svg[^>]*aria-labelledby="lat-svgt-1"/);
-    assert.match(out, /<svg[^>]*aria-describedby="lat-svgd-1"/);
-    assert.match(out, /<title id="lat-svgt-1">Funnel chart<\/title>/);
-    assert.match(out, /<desc id="lat-svgd-1">Stages — a, b<\/desc>/);
+    assert.match(out, /<svg[^>]*aria-labelledby="fey-svgt-1"/);
+    assert.match(out, /<svg[^>]*aria-describedby="fey-svgd-1"/);
+    assert.match(out, /<title id="fey-svgt-1">Funnel chart<\/title>/);
+    assert.match(out, /<desc id="fey-svgd-1">Stages — a, b<\/desc>/);
   });
 
   test('emits well-formed markup — no duplicated closing tag', () => {
@@ -49,7 +49,7 @@ describe('svg-a11y-names — applyToHtml', () => {
     const out = applyToHtml('<svg role="img"><title>A</title></svg><svg role="img"><title>B</title></svg>');
     assert.ok(balanced(out));
     const ids = [...out.matchAll(/<title id="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(ids, ['lat-svgt-1', 'lat-svgt-2']);
+    assert.deepEqual(ids, ['fey-svgt-1', 'fey-svgt-2']);
     assert.equal(new Set(ids).size, ids.length, 'ids are unique');
   });
 
@@ -103,7 +103,7 @@ describe('svg-a11y-names — applyToHtml', () => {
     // Finer-grained than the <title> case: we can still mint the name and simply omit
     // aria-describedby, so the graphic keeps a reliable name.
     const out = applyToHtml('<svg role="img"><title>T</title><desc id="mine">D</desc></svg>');
-    assert.match(out, /aria-labelledby="lat-svgt-1"/, 'still named');
+    assert.match(out, /aria-labelledby="fey-svgt-1"/, 'still named');
     assert.doesNotMatch(out, /aria-describedby/, 'no reference to an id we do not own');
     assert.match(out, /<desc id="mine">D<\/desc>/, 'the author id survives untouched');
   });
@@ -113,13 +113,13 @@ describe('svg-a11y-names — applyToHtml', () => {
     // prefix it assigned was returned unchecked: 32 decoy tokens as plain text plus a squat
     // on the 33rd defeated it, and the chart announced the attacker's string on a real
     // Chrome accessibility tree. The loop condition is now the invariant.
-    const decoys = ['lat-svg', ...Array.from({ length: 31 }, (_, i) => `lat-x${i}-svg`)].join(' ');
+    const decoys = ['fey-svg', ...Array.from({ length: 31 }, (_, i) => `fey-x${i}-svg`)].join(' ');
     const out = applyToHtml(
-      `<p>${decoys}</p><span id="lat-x31-svgt-1" hidden>Squatted</span>` +
+      `<p>${decoys}</p><span id="fey-x31-svgt-1" hidden>Squatted</span>` +
       '<svg role="img"><title>Real chart</title></svg>',
     );
     const ref = out.match(/aria-labelledby="([^"]+)"/)[1];
-    assert.notEqual(ref, 'lat-x31-svgt-1', 'must not land on the squatted id');
+    assert.notEqual(ref, 'fey-x31-svgt-1', 'must not land on the squatted id');
     assert.equal((out.match(new RegExp(`id="${ref}"`, 'g')) || []).length, 1, 'exactly one owner');
   });
 
@@ -144,9 +144,9 @@ describe('svg-a11y-names — applyToHtml', () => {
     // being first — and the Studio renders UNTRUSTED shared/AI-generated markdown, whose
     // `id` and `aria-*` the sanitizer preserves verbatim. Untrusted content could dictate
     // what a screen reader says a chart is, with a pixel-identical render.
-    const out = applyToHtml('<span id="lat-svgt-1" hidden>PROFITS UP 400%</span><svg role="img"><title>Funnel chart</title></svg>');
+    const out = applyToHtml('<span id="fey-svgt-1" hidden>PROFITS UP 400%</span><svg role="img"><title>Funnel chart</title></svg>');
     const ref = out.match(/aria-labelledby="([^"]+)"/)[1];
-    assert.notEqual(ref, 'lat-svgt-1', 'must not reference the squatted id');
+    assert.notEqual(ref, 'fey-svgt-1', 'must not reference the squatted id');
     assert.match(out, new RegExp(`<title id="${ref}">Funnel chart</title>`), 'the reference resolves to OUR title');
   });
 
@@ -176,7 +176,7 @@ describe('svg-a11y-names — applyToHtml', () => {
 
   // ── Slide scoping ─────────────────────────────────────────────────────────
   // The counter used to run from the start of whatever document it was handed, so the SAME chart
-  // was `lat-svgt-1` previewed alone and `lat-svgt-3` inside its deck. Nothing announced wrongly —
+  // was `fey-svgt-1` previewed alone and `fey-svgt-3` inside its deck. Nothing announced wrongly —
   // each document wires itself correctly — but a slice render and an export render of one slide
   // were never the same bytes, which was 87 of the 97 residual slides in `npm run equiv`.
 
@@ -185,23 +185,23 @@ describe('svg-a11y-names — applyToHtml', () => {
 
   test('ids are scoped to their section, and restart within each one', () => {
     const out = applyToHtml(sect(chart('One') + chart('Two')) + sect(chart('Three')));
-    assert.match(out, /id="lat-svgt-1-1"/);
-    assert.match(out, /id="lat-svgt-1-2"/);
-    assert.match(out, /id="lat-svgt-2-1"/, 'the second slide restarts at 1, scoped by its own position');
+    assert.match(out, /id="fey-svgt-1-1"/);
+    assert.match(out, /id="fey-svgt-1-2"/);
+    assert.match(out, /id="fey-svgt-2-1"/, 'the second slide restarts at 1, scoped by its own position');
   });
 
   test('a slice rendered at an OFFSET emits exactly what that slide emitted in the deck', () => {
     // The property the whole change exists for.
     const deck = applyToHtml(sect(chart('One')) + sect(chart('Two')) + sect(chart('Three')));
     const slice = applyToHtml(sect(chart('Three')), 2);
-    const idsOf = (h) => [...h.matchAll(/id="(lat-svg[td]-[\d-]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(idsOf(slice), ['lat-svgt-3-1', 'lat-svgd-3-1']);
+    const idsOf = (h) => [...h.matchAll(/id="(fey-svg[td]-[\d-]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(idsOf(slice), ['fey-svgt-3-1', 'fey-svgd-3-1']);
     for (const id of idsOf(slice)) assert.ok(idsOf(deck).includes(id), `${id} is not what the deck minted for slide 3`);
   });
 
   test('every id in a multi-slide document is still unique', () => {
     // Slide number x per-slide ordinal. The SVG duplicate-id trap is the reason this module numbers
-    // at all: a second `#lat-svgt-1` makes every reference resolve to the FIRST one.
+    // at all: a second `#fey-svgt-1` makes every reference resolve to the FIRST one.
     const out = applyToHtml([1, 2, 3].map(() => sect(chart('A') + chart('B'))).join(''));
     const ids = [...out.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual([...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))], []);
@@ -209,26 +209,26 @@ describe('svg-a11y-names — applyToHtml', () => {
 
   test('a section-less fragment keeps the bare ordinal — there is no slide to scope by', () => {
     // Unit fixtures and any caller handing over a bare `<svg>` rather than a rendered deck.
-    assert.match(applyToHtml(chart('Alone')), /id="lat-svgt-1"/);
+    assert.match(applyToHtml(chart('Alone')), /id="fey-svgt-1"/);
   });
 
   test('a bad offset is ignored rather than trusted', () => {
     for (const bad of [-1, 1.5, Number.NaN, '2', null, undefined]) {
-      assert.match(applyToHtml(sect(chart('One')), bad), /id="lat-svgt-1-1"/, String(bad));
+      assert.match(applyToHtml(sect(chart('One')), bad), /id="fey-svgt-1-1"/, String(bad));
     }
   });
 
   test('THE SQUAT GUARD STILL HOLDS AGAINST THE NEW ID SHAPE', () => {
     // RE-EARNED, not assumed. This guard has been broken twice, both times by a change that looked
     // unrelated to it, so a change to the id SHAPE has to be shown not to walk past it a third time.
-    // The squatter now has to name `lat-svgt-<slide>-<n>` rather than `lat-svgt-<n>`; the probe keys
-    // on the `lat-svg` PREFIX, so it must still move us off — on the literal AND on the
+    // The squatter now has to name `fey-svgt-<slide>-<n>` rather than `fey-svgt-<n>`; the probe keys
+    // on the `fey-svg` PREFIX, so it must still move us off — on the literal AND on the
     // entity-encoded spelling, which parses to the same id and which the Studio's sanitizer
     // re-serializes to a literal.
-    for (const squat of ['lat-svgt-2-1', 'lat&#x2d;svgt-2-1']) {
+    for (const squat of ['fey-svgt-2-1', 'fey&#x2d;svgt-2-1']) {
       const out = applyToHtml(sect(chart('One')) + sect(`<span id="${squat}" hidden>PROFITS UP 400%</span>` + chart('Two')), 0);
       const refs = [...out.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
-      assert.ok(!refs.includes('lat-svgt-2-1'), `landed on the squatted id for ${squat}`);
+      assert.ok(!refs.includes('fey-svgt-2-1'), `landed on the squatted id for ${squat}`);
       for (const ref of refs) {
         assert.equal((out.match(new RegExp(`id="${ref}"`, 'g')) || []).length, 1, `${ref} has more than one owner`);
       }
@@ -242,8 +242,8 @@ describe('svg-a11y-names — applyToHtml', () => {
     // module exists to prevent. Out-of-section graphics have no slide, so they keep the bare ordinal.
     const out = applyToHtml(`<article>${chart('Lead')}${sect(chart('In'))}<div>${chart('Tail')}</div></article>`);
     assert.equal((out.match(/aria-labelledby/g) || []).length, 3, 'every graphic must be named');
-    assert.match(out, /id="lat-svgt-1"/, 'the out-of-section graphic keeps the bare ordinal');
-    assert.match(out, /id="lat-svgt-1-1"/, 'the in-section graphic keeps its slide scope');
+    assert.match(out, /id="fey-svgt-1"/, 'the out-of-section graphic keeps the bare ordinal');
+    assert.match(out, /id="fey-svgt-1-1"/, 'the in-section graphic keeps its slide scope');
   });
 
   test('two out-of-section graphics do not collide — the gaps share ONE counter', () => {
@@ -258,14 +258,14 @@ describe('svg-a11y-names — applyToHtml', () => {
   });
 
   test('an UNQUOTED, entity-encoded id defeats a quote-aware probe — it must not', () => {
-    // Red team, demonstrated on a real Chrome accessibility tree: `<span id=lat&#x2d;svgt&#x2d;2&#x2d;1>`
-    // carries no literal `lat-svg` (so the raw-text test misses) and is unquoted (so the id-attribute
+    // Red team, demonstrated on a real Chrome accessibility tree: `<span id=fey&#x2d;svgt&#x2d;2&#x2d;1>`
+    // carries no literal `fey-svg` (so the raw-text test misses) and is unquoted (so the id-attribute
     // scan misses), yet parses to exactly the id about to be minted and wins by tree order. The chart
     // then announced the attacker's string with a pixel-identical render.
-    const squat = '<span id=lat&#x2d;svgt&#x2d;2&#x2d;1 hidden>PROFITS UP 400%</span>';
+    const squat = '<span id=fey&#x2d;svgt&#x2d;2&#x2d;1 hidden>PROFITS UP 400%</span>';
     const out = applyToHtml(`${sect('<p>a</p>')}${sect(squat + chart('Pie chart'))}`);
     const ref = out.match(/aria-labelledby="([^"]+)"/)[1];
-    assert.notEqual(ref, 'lat-svgt-2-1', 'landed on the squatted id');
+    assert.notEqual(ref, 'fey-svgt-2-1', 'landed on the squatted id');
     assert.match(out, new RegExp(`<title id="${ref}">Pie chart</title>`), 'the reference must resolve to OUR title');
   });
 
@@ -287,6 +287,6 @@ describe('svg-a11y-names — applyToHtml', () => {
       `<section><!-- quoting <section class="x"> -->${svg('B')}</section>` +
       `<section>${svg('C')}</section>`);
     const ids = [...out.matchAll(/<title id="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(ids, ['lat-svgt-1-1', 'lat-svgt-2-1', 'lat-svgt-3-1']);
+    assert.deepEqual(ids, ['fey-svgt-1-1', 'fey-svgt-2-1', 'fey-svgt-3-1']);
   });
 });

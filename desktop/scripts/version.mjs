@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Stamp the app's version from its release tag.
 //
-//   node scripts/version.mjs lattice-studio-desktop-v1.2.3   # write 1.2.3
+//   node scripts/version.mjs feybon-studio-desktop-v1.2.3   # write 1.2.3
 //   node scripts/version.mjs                                 # read the tag from GITHUB_REF_NAME
 //   node scripts/version.mjs --check <tag>                   # exit 1 unless the app is already at it
 //
 // Writing a version also refuses while tauri.conf.json carries the placeholder updater key
 // (`updaterKeyProblem`): a release must carry the owner's public key (plan #4024, D2).
 //
-// The tag is the one source of the version (owner, plan #4024: "lattice-studio-desktop-vX.Y.Z").
+// The tag is the one source of the version (owner, plan #4024: "feybon-studio-desktop-vX.Y.Z").
 // `tauri.conf.json` reads its version from `desktop/package.json`, so this writes that one
 // file, and every installer carries the same number.
 //
@@ -21,7 +21,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const TAG_PREFIX = 'lattice-studio-desktop-v';
+export const TAG_PREFIX = 'feybon-studio-desktop-v';
 
 /** The version a release tag names, or an Error that says what is wrong with it. */
 export function versionFromTag(tag) {
@@ -58,7 +58,7 @@ function main(argv) {
 	const check = argv.includes('--check');
 	const tag = argv.find((a) => !a.startsWith('--')) ?? process.env.GITHUB_REF_NAME;
 	if (!tag) {
-		console.error('usage: node scripts/version.mjs [--check] <lattice-studio-desktop-vX.Y.Z> (or set GITHUB_REF_NAME)');
+		console.error('usage: node scripts/version.mjs [--check] <feybon-studio-desktop-vX.Y.Z> (or set GITHUB_REF_NAME)');
 		return 2;
 	}
 	const version = versionFromTag(tag);

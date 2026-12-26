@@ -22,7 +22,7 @@ A deck's title lived in **two** places that never spoke to each other:
 
 | Where | Written by | Read by |
 |---|---|---|
-| `lattice-studio-deck-index` → `entry.title` | `createDeck` (once), `renameDeck` | the switcher, the header, ⌘K, Share, export filenames |
+| `feybon-studio-deck-index` → `entry.title` | `createDeck` (once), `renameDeck` | the switcher, the header, ⌘K, Share, export filenames |
 | the deck's own `# Heading` | the author, on every keystroke | the slide |
 
 `createDeck()` stamped `"Untitled deck"` into the index and never looked at the
@@ -70,7 +70,7 @@ on the user's first keystroke after upgrade. Backup filenames derive from the so
 too (`packWorkspace`), so nothing user-facing depends on the mirror.
 
 Everything downstream — the switcher trigger and list, the slim Write/Read header,
-⌘K, Share (including the `.md` / `.pdf` / `.lattice` filenames), the feedback
+⌘K, Share (including the `.md` / `.pdf` / `.feybon` filenames), the feedback
 context — reads the one derived value.
 
 ## What the adversarial pass changed (HARD RULE #25)
@@ -108,7 +108,7 @@ doesn't.
 ## Consequences worth naming
 
 - **The `welcome` built-in is now "Markdown for the boardroom"** in the switcher —
-  its own cover heading — where it used to declare "Welcome to Lattice" in
+  its own cover heading — where it used to declare "Welcome to Feybon" in
   `decks.ts` and show that instead. A drift test (`studio-store.test.ts`) now fails
   if any built-in's declared title stops matching its heading, since that declared
   title is only the index seed. On a 390px phone the longer name truncates in the

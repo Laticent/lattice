@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Compose's pure half (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4), on a host that is not Lattice.
-// The resolver, the cut and the approval over a Lattice deck are held by test/unit/core/lente-compose.test.js.
+// Compose's pure half (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.4), on a host that is not Feybon.
+// The resolver, the cut and the approval over a Feybon deck are held by test/unit/core/lente-compose.test.js.
 
 import { describe, expect, it } from 'vitest';
 import { addressParts, composePlan, emitCompose, parseCompose } from './compose.js';
@@ -32,7 +32,7 @@ describe('parseCompose and emitCompose', () => {
 	});
 });
 
-describe('composePlan on a course, with no Lattice code', () => {
+describe('composePlan on a course, with no Feybon code', () => {
 	it('resolves each address to a lesson and an exercise through the host outline', () => {
 		const doc = openDoc(course((t, k) => [...t.matchAll(/^## .+\n[^#]*/gm)][k]?.[0] ?? null), COURSE);
 		const plan = composePlan(doc, doc.registry.lenses.find((l) => l.id === 'recap')!);

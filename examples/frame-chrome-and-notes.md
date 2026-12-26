@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · frame chrome"
+header: "Feybon · frame chrome"
 footer: "Feature deck"
 finish: atrium
 logo: sample:logo-acme-mark.svg bottom-center title

@@ -1,8 +1,8 @@
 /**
  * Unit tests for the `![bg …]` half-canvas image kernel (lib/core/bg-image.js)
- * that the emulator's engine-backed path uses to build the lattice-bg /
+ * that the emulator's engine-backed path uses to build the feybon-bg /
  * image-text panel. The image rides as a CSS `background-image` on the
- * `.lattice-bg` div (no <img>), with deck-relative URLs resolved to absolute
+ * `.feybon-bg` div (no <img>), with deck-relative URLs resolved to absolute
  * file:// URLs against the deck directory.
  */
 
@@ -16,9 +16,9 @@ const { liftImageBgImages } = require('../../../lib/core/bg-image-lift');
 const lift = (md, baseDir) => (typeof md !== 'string' || md.indexOf('![bg') === -1 ? md : md.replace(bg.BG_RE, (_w, keywords, url) => bg.bgDiv(keywords, url, baseDir)));
 
 describe('bg-image — the `![bg]` grammar and its panel (the Marp source lift)', () => {
-  test('rewrites ![bg right] to the lattice-bg background div', () => {
+  test('rewrites ![bg right] to the feybon-bg background div', () => {
     const out = lift('## Heading\n\n![bg right](pic.svg)\n');
-    assert.match(out, /<div class="lattice-bg lattice-bg-right" style="background-image:url\('pic\.svg'\)"><\/div>/);
+    assert.match(out, /<div class="feybon-bg feybon-bg-right" style="background-image:url\('pic\.svg'\)"><\/div>/);
     assert.doesNotMatch(out, /!\[bg/);
   });
 
@@ -28,9 +28,9 @@ describe('bg-image — the `![bg]` grammar and its panel (the Marp source lift)'
   });
 
   test('maps left / (none) to the right side keyword', () => {
-    assert.match(lift('![bg left](a.svg)'), /lattice-bg-left/);
-    assert.match(lift('![bg](a.svg)'), /lattice-bg-full/);
-    assert.match(lift('![bg fit](a.svg)'), /lattice-bg-full/);
+    assert.match(lift('![bg left](a.svg)'), /feybon-bg-left/);
+    assert.match(lift('![bg](a.svg)'), /feybon-bg-full/);
+    assert.match(lift('![bg fit](a.svg)'), /feybon-bg-full/);
   });
 
   test('only matches at line start (inline `![bg…]` in code is left alone)', () => {
@@ -41,17 +41,17 @@ describe('bg-image — the `![bg]` grammar and its panel (the Marp source lift)'
   test('a multi-keyword run (e.g. `cover blur`) is captured and its side keyword still wins', () => {
     // The `(?:[^\S\r\n](?:[^\S\r\n]|\w)*)?` keyword capture must still carry every keyword
     // through to bgSide — a `left`/`right` anywhere in the run picks the split side.
-    assert.match(lift('![bg cover blur right](a.svg)'), /lattice-bg-right/);
-    assert.match(lift('![bg cover blur](a.svg)'), /lattice-bg-full/);
+    assert.match(lift('![bg cover blur right](a.svg)'), /feybon-bg-right/);
+    assert.match(lift('![bg cover blur](a.svg)'), /feybon-bg-full/);
   });
 
   test('a Unicode / non-breaking space after `bg` still lifts (true superset of the old `\\s` run)', () => {
     // The keyword class is `[^\S\r\n]` (horizontal whitespace INCLUDING nbsp), not `[ \t]`:
     // a `![bg` + nbsp + `right](x)` pasted from Word/Docs rendered a panel under the old
     // `\s`-based regex and must keep doing so — a plain `[ \t]` would silently drop it.
-    assert.match(lift("![bg\u00A0right](a.svg)"), /lattice-bg-right/); // nbsp (U+00A0)
-    assert.match(lift("![bg\u202Fright](a.svg)"), /lattice-bg-right/); // narrow nbsp (U+202F)
-    assert.match(lift("![bg\u2003right](a.svg)"), /lattice-bg-right/); // em space (U+2003)
+    assert.match(lift("![bg\u00A0right](a.svg)"), /feybon-bg-right/); // nbsp (U+00A0)
+    assert.match(lift("![bg\u202Fright](a.svg)"), /feybon-bg-right/); // narrow nbsp (U+202F)
+    assert.match(lift("![bg\u2003right](a.svg)"), /feybon-bg-right/); // em space (U+2003)
   });
 
   test('`![bgleft]` stays a normal image — a leading space is still required after `bg`', () => {
@@ -64,8 +64,8 @@ describe('bg-image — the `![bg]` grammar and its panel (the Marp source lift)'
   test('tolerates a trailing space before `]` (leniency win over the old form)', () => {
     // `![bg right ](x)` — the old `(?:\s+\w+)*` rejected a run ending in whitespace and left
     // the typo unrendered; the new form lifts it, and the trailing space is inert to bgSide().
-    assert.match(lift('![bg right ](a.svg)'), /lattice-bg-right/);
-    assert.match(lift('![bg ](a.svg)'), /lattice-bg-full/); // space-only run → full
+    assert.match(lift('![bg right ](a.svg)'), /feybon-bg-right/);
+    assert.match(lift('![bg ](a.svg)'), /feybon-bg-full/); // space-only run → full
   });
 
   test('does NOT cross a newline — a broken multi-line `![bg` never swallows following prose', () => {
@@ -79,7 +79,7 @@ describe('bg-image — the `![bg]` grammar and its panel (the Marp source lift)'
     const out = lift(src);
     assert.equal(out, src); // verbatim: no match, nothing lifted
     assert.match(out, /Revenue growth story/); // prose survives
-    assert.doesNotMatch(out, /lattice-bg/);
+    assert.doesNotMatch(out, /feybon-bg/);
   });
 
   test('a long keyword-like run without a closing `](…)` returns unchanged (no catastrophic backtracking)', () => {
@@ -96,12 +96,12 @@ describe('bg-image — the `![bg]` grammar and its panel (the Marp source lift)'
 
 describe('bg-image — wrapImageText (HTML post-pass)', () => {
   const sec = (cls, inner) => `<section class="${cls}">${inner}</section>`;
-  const bgDiv = '<div class="lattice-bg lattice-bg-right" style="background-image:url(\'p.svg\')"></div>';
+  const bgDiv = '<div class="feybon-bg feybon-bg-right" style="background-image:url(\'p.svg\')"></div>';
 
-  test('wraps half-canvas image prose, keeping header/footer/lattice-bg siblings', () => {
+  test('wraps half-canvas image prose, keeping header/footer/feybon-bg siblings', () => {
     const html = sec('image', `<header>H</header>${bgDiv}<h2>Title</h2><p>Body</p><footer>F</footer>`);
     const out = bg.wrapImageText(html);
-    assert.match(out, /<header>H<\/header><div class="lattice-bg[\s\S]*?<\/div><div class="image-text"><h2>Title<\/h2><p>Body<\/p><\/div><footer>F<\/footer>/);
+    assert.match(out, /<header>H<\/header><div class="feybon-bg[\s\S]*?<\/div><div class="image-text"><h2>Title<\/h2><p>Body<\/p><\/div><footer>F<\/footer>/);
   });
 
   test('wraps EVERY image variant — the adaptive layout picks its composition after authoring', () => {
@@ -129,10 +129,10 @@ describe('bg-image — wrapImageText (HTML post-pass)', () => {
 });
 
 describe('bg-image — primitives', () => {
-  test('bgDiv produces the canonical lattice-bg background div', () => {
+  test('bgDiv produces the canonical feybon-bg background div', () => {
     assert.equal(
       bg.bgDiv(' right', 'x.svg'),
-      '<div class="lattice-bg lattice-bg-right" style="background-image:url(\'x.svg\')"></div>',
+      '<div class="feybon-bg feybon-bg-right" style="background-image:url(\'x.svg\')"></div>',
     );
   });
 
@@ -167,7 +167,7 @@ describe('bg-image — primitives', () => {
 });
 
 // ── The page number is section chrome, not prose (#2206) ─────────────────────────
-// The pagination Tile mints a real `<span class="lat-pagination">` at section level on
+// The pagination Tile mints a real `<span class="fey-pagination">` at section level on
 // every paginated frame. It is the only keep-out in this pass that carries TEXT, and that
 // is what makes it the worst of them: the "is there any prose?" guard below strips tags
 // and asks whether anything survives, so the numeral makes a slide the pass is explicitly
@@ -175,24 +175,24 @@ describe('bg-image — primitives', () => {
 // slide before the fix: the span landed inside `.image-text` at `position: static`,
 // `display: block`, ~473px wide — the page number rendered as body copy across the photo
 // — the three marker berths were buried with it, and because the retirement rule keys on
-// `section > .lat-pagination` the `::after` pseudo came back, so the slide drew TWO
+// `section > .fey-pagination` the `::after` pseudo came back, so the slide drew TWO
 // numbers. Found by the maker-checker pass on #2206.
 describe('bg-image — the page number never folds into .image-text', () => {
-  const sec = (inner) => `<section class="image" data-lattice-pagination="2">${inner}</section>`;
-  const BGDIV = '<div class="lattice-bg lattice-bg-full" style="background-image:url(\'a.jpg\')"></div>';
-  const PAGE = '<span class="lat-pagination">2</span>';
+  const sec = (inner) => `<section class="image" data-feybon-pagination="2">${inner}</section>`;
+  const BGDIV = '<div class="feybon-bg feybon-bg-full" style="background-image:url(\'a.jpg\')"></div>';
+  const PAGE = '<span class="fey-pagination">2</span>';
 
   test('a PROSE-FREE image slide stays unwrapped even though the numeral is text', () => {
     const out = bg.wrapImageText(sec(`${BGDIV}${PAGE}`));
     assert.doesNotMatch(out, /image-text/, 'the numeral must not count as prose');
-    assert.match(out, /<span class="lat-pagination">2<\/span>/);
+    assert.match(out, /<span class="fey-pagination">2<\/span>/);
   });
 
   test('a slide WITH prose wraps the prose and leaves the numeral a direct child', () => {
     const out = bg.wrapImageText(sec(`${BGDIV}<h2>T</h2><p>B</p>${PAGE}`));
     assert.match(out, /<div class="image-text"><h2>T<\/h2><p>B<\/p><\/div>/);
-    assert.doesNotMatch(out, /<div class="image-text">[\s\S]*lat-pagination[\s\S]*<\/div>/);
-    assert.match(out, /<\/div><span class="lat-pagination">2<\/span><\/section>/);
+    assert.doesNotMatch(out, /<div class="image-text">[\s\S]*fey-pagination[\s\S]*<\/div>/);
+    assert.match(out, /<\/div><span class="fey-pagination">2<\/span><\/section>/);
   });
 });
 
@@ -202,15 +202,15 @@ describe('bg-image — liftImageBgImages carries a class run to later slides', (
     const md = '# a\n\n![bg left](a.svg)\n\n---\n\n<!-- class: image -->\n\n![bg right](b.svg)\n\n---\n\n![bg left](c.svg)\n\n---\n\n<!-- class: plain -->\n\n![bg](d.svg)\n';
     const out = lifted(md);
     assert.match(out, /!\[bg left\]\(a\.svg\)/, 'before the run: untouched');
-    assert.match(out, /lattice-bg-right[^>]*b\.svg/, 'the slide that starts the run');
-    assert.match(out, /lattice-bg-left[^>]*c\.svg/, 'a later slide inherits it');
+    assert.match(out, /feybon-bg-right[^>]*b\.svg/, 'the slide that starts the run');
+    assert.match(out, /feybon-bg-left[^>]*c\.svg/, 'a later slide inherits it');
     assert.match(out, /!\[bg\]\(d\.svg\)/, 'a class run without `image` ends it');
   });
   test('front-matter `class:` seeds the run only with what the engine admits', () => {
     // The deck-class register refuses a layout name, so the engine renders these slides
     // `content form`, and a lifted `![bg]` would draw an empty panel there.
     const out = lifted('---\npalette: indaco\nclass: image\n---\n\n![bg left](a.svg)\n\n---\n\n![bg right](b.svg)\n');
-    assert.equal((out.match(/lattice-bg /g) || []).length, 0);
+    assert.equal((out.match(/feybon-bg /g) || []).length, 0);
   });
   test('front matter that never closes seeds nothing', () => {
     const out = lifted('---\nclass: image\n\n# s1\n\n![bg left](a.svg)\n');
@@ -218,13 +218,13 @@ describe('bg-image — liftImageBgImages carries a class run to later slides', (
   });
   test('a class directive written across lines is still read', () => {
     const out = lifted('# s1\n\n---\n\n<!--\n_class: image\n-->\n\n![bg left](a.svg)\n\n---\n\n![bg left](b.svg)\n');
-    assert.match(out, /lattice-bg-left[^>]*a\.svg/);
+    assert.match(out, /feybon-bg-left[^>]*a\.svg/);
     assert.match(out, /!\[bg left\]\(b\.svg\)/, 'and, as a spot class, stays on its slide');
   });
   test('a `<!--` in the middle of prose is text: the slides after it still split', () => {
     const out = lifted('# s1\n\nUse <!-- to open a comment.\n\n---\n\n![bg left](a.svg)\n\n---\n\n<!-- _class: image -->\n\n![bg left](b.svg)\n');
     assert.match(out, /!\[bg left\]\(a\.svg\)/, 'the slide that is not image keeps its background');
-    assert.match(out, /lattice-bg-left[^>]*b\.svg/);
+    assert.match(out, /feybon-bg-left[^>]*b\.svg/);
   });
   test('a directive inside an open comment is part of the comment, as the engine reads it', () => {
     assert.match(lifted('# s1\n\n<!-- unclosed\n\n---\n\n<!-- _class: image -->\n\n![bg left](b.svg)\n'), /!\[bg left\]\(b\.svg\)/);
@@ -232,7 +232,7 @@ describe('bg-image — liftImageBgImages carries a class run to later slides', (
   });
   test('a `---` inside an open comment is not a slide break', () => {
     const out = lifted('<!-- _class: image\n---\n-->\n\n![bg left](a.svg)\n');
-    assert.match(out, /lattice-bg-left[^>]*a\.svg/);
+    assert.match(out, /feybon-bg-left[^>]*a\.svg/);
   });
   test('a per-slide `_class: image` does not leak onto the next slide', () => {
     const out = lifted('<!-- _class: image -->\n\n![bg left](a.svg)\n\n---\n\n![bg left](b.svg)\n');
@@ -244,11 +244,11 @@ describe('bg-image — liftImageBgImages carries a class run to later slides', (
 describe('bg-image — a Marp ratio keeps the panel (followups.d/2739-p4)', () => {
   const lifted = (md) => liftImageBgImages(md, 'file:///d/');
   test('`![bg left:40%]` on an image slide lifts to the left panel; the share is the layout\'s own', () => {
-    assert.match(lifted('<!-- _class: image -->\n\n# T\n\n![bg left:40%](a.svg)\n'), /lattice-bg-left[^>]*a\.svg/);
-    assert.match(lifted('<!-- _class: image -->\n\n# T\n\n![bg right:30%](a.svg)\n'), /lattice-bg-right[^>]*a\.svg/);
+    assert.match(lifted('<!-- _class: image -->\n\n# T\n\n![bg left:40%](a.svg)\n'), /feybon-bg-left[^>]*a\.svg/);
+    assert.match(lifted('<!-- _class: image -->\n\n# T\n\n![bg right:30%](a.svg)\n'), /feybon-bg-right[^>]*a\.svg/);
   });
   test('modifiers with a value ride along: `![bg left:40% blur:10px]` still reads its side', () => {
-    assert.match(lifted('<!-- _class: image -->\n\n# T\n\n![bg left:40% blur:10px](a.svg)\n'), /lattice-bg-left/);
+    assert.match(lifted('<!-- _class: image -->\n\n# T\n\n![bg left:40% blur:10px](a.svg)\n'), /feybon-bg-left/);
   });
   test('a non-image slide keeps its picture as the engine\'s full-bleed background', () => {
     assert.match(lifted('# T\n\n![bg left:40%](a.svg)\n'), /!\[bg left:40%\]\(a\.svg\)/);

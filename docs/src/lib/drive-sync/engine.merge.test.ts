@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * Mergeable files (storage slice 8): each deck's chat, `.lattice/chats/<id>.yjs`, and the settings that roam,
- * `.lattice/settings.json`, carried between devices over the fake Drive. Devices are memory vaults with the real hooks
+ * Mergeable files (storage slice 8): each deck's chat, `.feybon/chats/<id>.yjs`, and the settings that roam,
+ * `.feybon/settings.json`, carried between devices over the fake Drive. Devices are memory vaults with the real hooks
  * (`chat-sync.ts`, `settings-sync.ts`); the chat store is an in-memory one that merges with the app's own function
  * (`chat-merge.ts` `mergeChatState`). Waits are on the engines' `busy()` signal and a controlled clock, Yjs client ids and
  * message ids are seeded, and the property test prints its seeds (HARD RULE #32).
@@ -183,7 +183,7 @@ async function rounds(clock: ReturnType<typeof manualClock>, n: number, ...devs:
 
 const msg = (id: string, role: 'user' | 'assistant', content: string): ChatMessage => ({ id, role, content });
 const ids = (d: Dev, deck = 'q3') => d.chats.view(deck).map((m) => m.id);
-const chatFile = (drive: FakeDrive, deck = 'q3') => drive.files().find((f) => f.path === `Lattice/.lattice/chats/${deck}.yjs` && !f.trashed);
+const chatFile = (drive: FakeDrive, deck = 'q3') => drive.files().find((f) => f.path === `Feybon/.feybon/chats/${deck}.yjs` && !f.trashed);
 function driveView(drive: FakeDrive, deck = 'q3'): string[] {
 	const f = chatFile(drive, deck);
 	const d = new Y.Doc();
@@ -457,7 +457,7 @@ describe('settings sync: last writer wins per key (storage slice 8)', () => {
 		a.settings.set({ posture: 'craft', editMode: 'code', crashReports: true });
 		await rounds(clock, 3, a, b);
 		expect(b.settings.current()).toMatchObject({ posture: 'write', editMode: 'compose', crashReports: false });
-		const file = drive.files().find((f) => f.path === 'Lattice/.lattice/settings.json');
+		const file = drive.files().find((f) => f.path === 'Feybon/.feybon/settings.json');
 		const keys = Object.keys(JSON.parse(new TextDecoder().decode(file?.bytes as Uint8Array)).keys);
 		expect(keys.every((k) => (ROAMING_SETTINGS as readonly string[]).includes(k))).toBe(true);
 	});
@@ -501,7 +501,7 @@ describe('settings sync: last writer wins per key (storage slice 8)', () => {
 		await rounds(clock, 2, a, old);
 		expect(old.settings.current().handleStyle).toBe('reticle');
 		// A newer build writes a choice this build does not know, and a wrong-typed switch, straight into Drive's copy.
-		const f = drive.files().find((x) => x.path === 'Lattice/.lattice/settings.json');
+		const f = drive.files().find((x) => x.path === 'Feybon/.feybon/settings.json');
 		const file = JSON.parse(new TextDecoder().decode(f?.bytes as Uint8Array));
 		file.keys.handleStyle = { value: 'hologram', at: clock.now() + 1_000, by: 'zz-newer' };
 		file.keys.validation = { value: 'false', at: clock.now() + 1_000, by: 'zz-newer' };
@@ -509,7 +509,7 @@ describe('settings sync: last writer wins per key (storage slice 8)', () => {
 		await rounds(clock, 3, old, a);
 		expect(old.settings.current().handleStyle).toBe('reticle'); // not applied here
 		expect(old.settings.current().validation).toBe(true); // a string never reaches a switch
-		const after = JSON.parse(new TextDecoder().decode(drive.files().find((x) => x.path === 'Lattice/.lattice/settings.json')?.bytes as Uint8Array));
+		const after = JSON.parse(new TextDecoder().decode(drive.files().find((x) => x.path === 'Feybon/.feybon/settings.json')?.bytes as Uint8Array));
 		expect(after.keys.handleStyle.value).toBe('hologram'); // and never stamped over
 	});
 

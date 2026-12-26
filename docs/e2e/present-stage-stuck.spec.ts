@@ -32,7 +32,7 @@ test('a Stage whose deck has not said ready gives the rail back to the console @
 	await launcher.click();
 	const stage = await popup;
 	// The deck document is in the window (not just "Preparing the stage…"), and the console has let go of the rail.
-	await expect(stage.locator('#latt-stage')).toHaveCount(1);
+	await expect(stage.locator('#fey-stage')).toHaveCount(1);
 	await expect(rail).toHaveCount(0);
 	await expect(launcher).toHaveAttribute('aria-pressed', 'true');
 

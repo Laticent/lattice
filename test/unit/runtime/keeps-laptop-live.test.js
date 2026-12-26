@@ -3,7 +3,7 @@
  * marker back when the deck's venue changes (lib/core/resolve-venue.js `laptopKeepingToken`; owner, 2026-11-16;
  * fit-everywhere-model.md §25).
  *
- * The runtime's deck-class merge is a second copy of the kernel's, for hosts that run none of Lattice's build
+ * The runtime's deck-class merge is a second copy of the kernel's, for hosts that run none of Feybon's build
  * (a Marp bundle, VS Code's preview). The checker found two gaps: a deck with no settings never reached the merge,
  * and a marker outlived a live `venue: phone` because it was not the runtime's own token. Cases, on the built
  * runtime in jsdom:
@@ -17,7 +17,7 @@
  * FALSIFIABLE: without the runtime's no-settings branch NO-SETTINGS is unmarked; without the merge taking the
  * marker off and deriving it again on every pass, LIVE keeps it beside `venue-phone` (it was stamped before the
  * settings arrived, and read as the slide's own); without `authoredClassOf` the split page is unmarked.
- * Drives the BUILT runtime (dist/lattice-runtime.js), as bundle-settings-live.test.js does.
+ * Drives the BUILT runtime (dist/feybon-runtime.js), as bundle-settings-live.test.js does.
  */
 
 const { test } = require('node:test');
@@ -29,7 +29,7 @@ const { closeQuietly } = require('../../helpers/jsdom-close');
 const { virtualClock } = require('../../helpers/runtime-boot');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 const skip = skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built');
 
 const slides = (settings = '') => [
@@ -38,7 +38,7 @@ const slides = (settings = '') => [
   '<section class="content compare-code-split compare-code-block form" data-class="compare-code"><h1>Split page</h1><pre><code>b</code></pre></section>',
   '<section><h1>Plain</h1><p>p</p></section>',
 ].join('');
-const block = (yaml) => `<script type="application/lattice-settings">\n${yaml}\n</script>`;
+const block = (yaml) => `<script type="application/feybon-settings">\n${yaml}\n</script>`;
 
 async function boot(bodyHtml, { head = '', fetchImpl, url } = {}) {
   const dom = new JSDOM(`<!doctype html><html><head>${head}</head><body>${bodyHtml}</body></html>`,
@@ -61,13 +61,13 @@ const state = (w) => [...w.document.querySelectorAll('section')].slice(1).map((s
 });
 
 test('NO-SETTINGS: a Marp render with no settings block marks the code slides and not the prose', { skip }, async () => {
-  const w = await boot(`<article class="lattice">${slides()}</article>`);
+  const w = await boot(`<article class="feybon">${slides()}</article>`);
   assert.deepEqual(state(w), ['A listing:keeps:-', 'Split page:keeps:-', 'Plain:-:-']);
   closeQuietly(w);
 });
 
 test('SETTINGS: a settings block with other keys still marks them', { skip }, async () => {
-  const w = await boot(`<article class="lattice">${slides(block('card-lift: on'))}</article>`);
+  const w = await boot(`<article class="feybon">${slides(block('card-lift: on'))}</article>`);
   assert.deepEqual(state(w), ['A listing:keeps:-', 'Split page:keeps:-', 'Plain:-:-']);
   closeQuietly(w);
 });
@@ -77,7 +77,7 @@ test('LIVE: VS Code saves venue: phone, the marker goes; saved without it, the m
   const fetchImpl = async () => ({ ok: true, text: async () => saved });
   const head = '<base href="https://file+.vscode-resource.vscode-cdn.net/ws/deck.md">'
     + '<meta id="vscode-markdown-preview-data" data-settings="{}">';
-  const w = await boot(`<article class="lattice">${slides(block('card-lift: on'))}</article>`, { head, fetchImpl });
+  const w = await boot(`<article class="feybon">${slides(block('card-lift: on'))}</article>`, { head, fetchImpl });
   await w.clock.advance(300);
   assert.deepEqual(state(w), ['A listing:-:venue-phone', 'Split page:-:venue-phone', 'Plain:-:venue-phone'],
     'the deck said phone, so no slide keeps laptop');

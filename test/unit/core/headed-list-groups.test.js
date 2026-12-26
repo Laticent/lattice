@@ -52,7 +52,7 @@ test('SPLIT: a measured plan pages whole groups, the later page opening on its o
   assert.match(first, /One[\s\S]*Two/);
   assert.doesNotMatch(first, /Three|Four/);
   assert.deepEqual(h3s(second).map((h) => [h.text, (h.attrs.match(/data-split-nth="(\d+)"/) || [])[1]]), [['Amended', '2'], ['Repealed', '3']]);
-  assert.doesNotMatch(second.replace(/<div class="lat-split-rel"[\s\S]*?<\/div>/g, ''), />One<|>Two</);
+  assert.doesNotMatch(second.replace(/<div class="fey-split-rel"[\s\S]*?<\/div>/g, ''), />One<|>Two</);
 });
 
 test('NO-PLAN: with no measured plan and one-entry lists, nothing splits', () => {

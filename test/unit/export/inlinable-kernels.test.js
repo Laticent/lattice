@@ -180,7 +180,7 @@ test('the step kernels survive being inlined, and the transport walks steps with
 	assert.deepEqual(seen, ['1:1', '1:2', '2:0', '2:1', '2:2', '2:2']);
 });
 
-// The CLI's `--steps` sends expandStepPages and applyStepAt into the settled page as SOURCE (lattice.js), so both must
+// The CLI's `--steps` sends expandStepPages and applyStepAt into the settled page as SOURCE (feybon.js), so both must
 // run from an empty scope, and the pair must still expand and paint (the inversion's pin, 2026-11-10).
 test('expandStepPages and applyStepAt survive being inlined, and still expand and paint a deck', async () => {
 	const { JSDOM } = require('jsdom');
@@ -188,10 +188,10 @@ test('expandStepPages and applyStepAt survive being inlined, and still expand an
 	const ss = await import('../../../lib/core/step-state.mjs');
 	const expand = inlineIntoEmptyScope(sp.expandStepPages, 'expandStepPages');
 	const paint = inlineIntoEmptyScope(ss.applyStepAt, 'applyStepAt');
-	const doc = new JSDOM('<div class="lattice"><section data-lattice-slide="1"><h1>A</h1></section>' +
-		'<section data-lattice-slide="2" data-steps="2" data-step-kind="build"><ul><li data-step="1">x</li><li data-step="2">y</li></ul></section></div>').window.document;
-	assert.deepEqual(expand(doc.querySelector('.lattice'), paint), [1, 2]);
-	const pages = [...doc.querySelectorAll('.lattice > section')];
+	const doc = new JSDOM('<div class="feybon"><section data-feybon-slide="1"><h1>A</h1></section>' +
+		'<section data-feybon-slide="2" data-steps="2" data-step-kind="build"><ul><li data-step="1">x</li><li data-step="2">y</li></ul></section></div>').window.document;
+	assert.deepEqual(expand(doc.querySelector('.feybon'), paint), [1, 2]);
+	const pages = [...doc.querySelectorAll('.feybon > section')];
 	assert.deepEqual(pages.map((s) => s.getAttribute('data-step-page')), [null, '1', '2']);
-	assert.deepEqual(pages.slice(1).map((s) => [...s.querySelectorAll('li')].map((li) => (li.classList.contains('lat-built') ? 'v' : 'h')).join('')), ['vh', 'vv']);
+	assert.deepEqual(pages.slice(1).map((s) => [...s.querySelectorAll('li')].map((li) => (li.classList.contains('fey-built') ? 'v' : 'h')).join('')), ['vh', 'vv']);
 });

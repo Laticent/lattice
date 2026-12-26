@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 color-mode: dark
-header: "Lattice · photo hairline"
+header: "Feybon · photo hairline"
 ---
 
 <!-- @meta{layout=title, header=""} -->

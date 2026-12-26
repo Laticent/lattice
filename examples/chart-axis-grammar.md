@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · chart axis grammar"
+header: "Feybon · chart axis grammar"
 terms:
   SMB: { expansion: small and mid-sized business }
 ---

@@ -134,7 +134,7 @@ The stops make it concrete. The pie and the quadrant emit the **same** three sto
 
 **Three further arguments nobody has put, one per surface the language must hold on:**
 
-- **Print and a11y already flatten it.** `palettes/a11y-base.css` and `lib/base/base.print-textures.css` both set `section.piechart .wedge:nth-of-type(6n+1) { fill: url(#latt-a11y-chart-tex-1) !important; }`. A `<pattern>` fill *replaces* the gradient. So the dome is already absent from the a11y palette and from every board printout — the finish the deck ships on screen is not the finish the board reads on paper. A design language whose top-line finish survives on exactly two of the four required surfaces is not one finish, it is two.
+- **Print and a11y already flatten it.** `palettes/a11y-base.css` and `lib/base/base.print-textures.css` both set `section.piechart .wedge:nth-of-type(6n+1) { fill: url(#fey-a11y-chart-tex-1) !important; }`. A `<pattern>` fill *replaces* the gradient. So the dome is already absent from the a11y palette and from every board printout — the finish the deck ships on screen is not the finish the board reads on paper. A design language whose top-line finish survives on exactly two of the four required surfaces is not one finish, it is two.
 - **The dome is a false area cue on the two members that encode area.** A pie encodes share as angle and reads as area; the dome darkens the rim, which is where a wedge is widest, so a wedge appears to weigh more than its angle. Adding a shading cue that co-varies with the perceived magnitude of the encoding channel is the one gradient you must never draw.
 - **The quadrant's dome is centered on the worst possible point.** Its `<radialGradient>` is `cx=splitX cy=splitY`, radius to the farthest corner, "so every region's outer corner reaches the rich end of the gradient." The corners are where the extreme performers sit — the whole reason to draw a 2×2. The backdrop is loudest exactly where the data matters most. This is the sharpest statement of the figure/ground inversion in the brief, and it is in the source.
 
@@ -419,7 +419,7 @@ Texture is a channel for **areas**. A 6 px scatter dot cannot hold a hatch, and 
 
 | Condition | Channel | Mechanism (all exist) |
 |---|---|---|
-| Filled mark, area above the texture floor | **texture** | `data-cat="N"` → `url(#latt-a11y-chart-tex-N)` in `palettes/a11y-base.css` + `lib/base/base.print-textures.css` |
+| Filled mark, area above the texture floor | **texture** | `data-cat="N"` → `url(#fey-a11y-chart-tex-N)` in `palettes/a11y-base.css` + `lib/base/base.print-textures.css` |
 | Stroked series mark | **dash pattern** | `data-series="N"` → `stroke-dasharray` in the same two files |
 | Semantic / status mark | **shape + word** | the `.chart-status::before` glyph set, plus the pill's own text label |
 | Filled mark **below** the texture floor | **direct label** | the mark names itself; §6 already requires this when a mark can hold text |

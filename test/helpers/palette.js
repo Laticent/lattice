@@ -1,11 +1,11 @@
 /**
  * Palette CSS parser shared by tests.
  *
- * Reads a `palettes/<name>/<name>.css` file plus `lattice.css` (which the theme
+ * Reads a `palettes/<name>/<name>.css` file plus `feybon.css` (which the theme
  * imports for the universal semantic palette defaults) and returns:
  *   - vars: { tokenName: resolvedValue } for every `--token` declaration
  *           across both files' `:root` blocks. Theme declarations
- *           override lattice.css defaults (themes loaded last).
+ *           override feybon.css defaults (themes loaded last).
  *           Chained `var(--other)` references are resolved iteratively
  *           to a fixed point.
  *   - raw: the theme file contents (for further checks).
@@ -50,11 +50,11 @@ function loadPalette(name) {
   const root = path.join(__dirname, '..', '..');
   const themeFile = path.join(root, 'palettes', name, `${name}.css`);
   const raw = fs.readFileSync(themeFile, 'utf8');
-  // Universal palette defaults live in lattice.css :root. Parse it
+  // Universal palette defaults live in feybon.css :root. Parse it
   // first so theme declarations override (themes are loaded last in
-  // the cascade — @import 'lattice' is at the top of each theme file).
-  const latticeCSS = fs.readFileSync(path.join(root, 'dist', 'lattice.css'), 'utf8');
-  const combined = latticeCSS + '\n' + raw;
+  // the cascade — @import 'feybon' is at the top of each theme file).
+  const feybonCSS = fs.readFileSync(path.join(root, 'dist', 'feybon.css'), 'utf8');
+  const combined = feybonCSS + '\n' + raw;
   return { name, raw, vars: parsePaletteVars(combined) };
 }
 

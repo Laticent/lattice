@@ -3,7 +3,7 @@
  *
  * DOMPurify's verdict holds for the tree it saw, which is the tree the FIRST parse of its output
  * builds. `patchSlideBody` used to parse that output into a holder and then write
- * `holder.innerHTML` back into the live `.lattice`, so the frame got a SECOND parse of a
+ * `holder.innerHTML` back into the live `.feybon`, so the frame got a SECOND parse of a
  * serialization. Mutation XSS lives exactly in that gap: some trees do not survive a
  * serialize-and-parse round trip, and the second tree can hold an element the first one did not.
  *
@@ -50,9 +50,9 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	engine().mockReset();
-	engine().mockImplementation(async () => ({ html: `<article class="lattice"><section class="form" id="1">${body}</section></article>`, css: '' }));
+	engine().mockImplementation(async () => ({ html: `<article class="feybon"><section class="form" id="1">${body}</section></article>`, css: '' }));
 	clearDeckMemo();
 	clearSliceCache();
 	clearSanitizeMemo();
@@ -64,8 +64,8 @@ beforeEach(() => {
 /** jsdom never parses the iframe's srcdoc, so furnish what the patch path looks for. */
 function liveFrame(host: HTMLElement): Document {
 	const doc = (host.querySelector('iframe') as HTMLIFrameElement).contentDocument as Document;
-	doc.body.innerHTML = '<article class="lattice"><section class="form" id="1"><h1>resident</h1></section></article>';
-	(host as HTMLElement & { __latticePendingLoad?: boolean }).__latticePendingLoad = false;
+	doc.body.innerHTML = '<article class="feybon"><section class="form" id="1"><h1>resident</h1></section></article>';
+	(host as HTMLElement & { __feybonPendingLoad?: boolean }).__feybonPendingLoad = false;
 	return doc;
 }
 
@@ -87,23 +87,23 @@ async function patchIn(next: string) {
 	await show(r, host, DECK);
 	const doc = liveFrame(host);
 	await show(r, host, DECK); // settle onto the patch path
-	const resident = doc.querySelector('.lattice h1');
+	const resident = doc.querySelector('.feybon h1');
 	body = next;
 	await show(r, host, DECK.replace('# one', '# one, edited'));
-	return { doc, patched: doc.querySelector('.lattice h1') !== resident || !doc.querySelector('.lattice h1') };
+	return { doc, patched: doc.querySelector('.feybon h1') !== resident || !doc.querySelector('.feybon h1') };
 }
 
 describe('patchSlideBody writes the tree the sanitizer judged, parsed once', () => {
 	it('an mXSS-shaped payload stays inert: no <img> element reaches the live frame', async () => {
 		const { doc, patched } = await patchIn(`<h2>edited</h2>${MXSS}`);
 		expect(patched).toBe(true);
-		expect(doc.querySelector('.lattice h2')?.textContent).toBe('edited');
-		expect(doc.querySelectorAll('.lattice img')).toHaveLength(0);
+		expect(doc.querySelector('.feybon h2')?.textContent).toBe('edited');
+		expect(doc.querySelectorAll('.feybon img')).toHaveLength(0);
 		// The first parse's tree: the <img> is the TEXT of a <style>.
-		expect(doc.querySelector('.lattice style')?.textContent).toContain('<img');
+		expect(doc.querySelector('.feybon style')?.textContent).toContain('<img');
 		// And the shape is real: one more parse of the same tree WOULD make the element live.
 		const twice = doc.createElement('div');
-		twice.innerHTML = (doc.querySelector('.lattice') as Element).innerHTML;
+		twice.innerHTML = (doc.querySelector('.feybon') as Element).innerHTML;
 		expect(twice.querySelectorAll('img')).toHaveLength(1);
 	});
 
@@ -112,8 +112,8 @@ describe('patchSlideBody writes the tree the sanitizer judged, parsed once', () 
 		const html = `<h2>edited</h2><p title="a><img src=x onerror=alert(1)>">t</p>${MXSS}`;
 		const { doc } = await patchIn(html);
 		const expected = document.createElement('div');
-		expected.innerHTML = sanitizeSlideHtml(`<article class="lattice"><section class="form" id="1">${html}</section></article>`);
-		const live = doc.querySelector('.lattice') as Element;
+		expected.innerHTML = sanitizeSlideHtml(`<article class="feybon"><section class="form" id="1">${html}</section></article>`);
+		const live = doc.querySelector('.feybon') as Element;
 		// Compare the section's content: the patch path stamps attributes on the section itself.
 		expect(live.querySelector('section')?.innerHTML).toBe(expected.querySelector('section')?.innerHTML);
 		expect(live.querySelectorAll('img')).toHaveLength(0);

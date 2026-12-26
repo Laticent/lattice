@@ -44,16 +44,16 @@ const BREAKPOINTS = [
 // click (resilient — a missing target is skipped, not failed). Run only at
 // mobile/tablet, where the viewport constrains.
 const CASES = [
-	{ name: 'landing', path: '/lattice/' },
+	{ name: 'landing', path: '/feybon/' },
 	{
 		name: 'layouts',
-		path: '/lattice/layouts/',
+		path: '/feybon/layouts/',
 		steps: [{ label: 'nav-drawer', find: () => [...document.querySelectorAll('button')].find((b) => /layouts|menu/i.test(b.getAttribute('aria-label') || b.textContent || '')) }],
 	},
-	{ name: 'component-page', path: '/lattice/layouts/comparison/verdict-grid/' },
+	{ name: 'component-page', path: '/feybon/layouts/comparison/verdict-grid/' },
 	{
 		name: 'playground',
-		path: '/lattice/playground/',
+		path: '/feybon/playground/',
 		steps: [
 			{ label: 'picker', find: () => document.querySelector('#pg-template-trigger') },
 			{ label: 'deck-setup', find: () => [...document.querySelectorAll('button')].find((b) => /Deck setup/.test(b.getAttribute('aria-label') || b.textContent || '')) },
@@ -69,7 +69,7 @@ const CASES = [
 		// interaction states matter here for the same reason they did on the Workbench:
 		// panes and drawers only overflow once shown.
 		name: 'studio',
-		path: '/lattice/studio/',
+		path: '/feybon/studio/',
 		// The top bar is a single non-wrapping flex row of controls, every one of them
 		// `shrink-0` bar the deck switcher. Once the title truncates to its floor the row
 		// has no give left and the tail controls leave the screen silently. #1381.
@@ -92,7 +92,7 @@ const CASES = [
 	},
 	{
 		name: 'docs',
-		path: '/lattice/getting-started/',
+		path: '/feybon/getting-started/',
 		steps: [{ label: 'sidebar', find: () => document.querySelector('starlight-menu-button button') || [...document.querySelectorAll('button')].find((b) => /menu/i.test(b.getAttribute('aria-label') || '')) }],
 	},
 ];

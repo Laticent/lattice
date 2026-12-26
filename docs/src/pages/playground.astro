@@ -1,7 +1,7 @@
 ---
-// Lattice playground — a standalone Astro route (like the landing) that runs
-// the owned Lattice engine client-side via docs/public/playground/
-// lattice-playground.js. Type Lattice markdown, pick a layout template, see
+// Feybon playground — a standalone Astro route (like the landing) that runs
+// the owned Feybon engine client-side via docs/public/playground/
+// feybon-playground.js. Type Feybon markdown, pick a layout template, see
 // it render live in the chosen palette.
 //
 // Phase 3 of the shadcn migration: the surface is a React + shadcn island
@@ -10,7 +10,7 @@
 // missing-cleanup leaks; no-op in prod). Astro owns the page shell (head, topbar, the engine
 // <script> tags); React owns the toolbar, editor host, preview iframe, and the
 // Sheets — WRAPPING the irreducible engine pieces (CodeMirror editor.js, the
-// filmstrip deck-preview.js, the shared deck-config.js, window.LatticePlayground)
+// filmstrip deck-preview.js, the shared deck-config.js, window.FeybonPlayground)
 // rather than reimplementing them. See engineering/decisions/2026-06-09-shadcn-migration.md §0.
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -62,7 +62,7 @@ const previewDeploy = isPreviewDeploy({
 	cfBranch: process.env.CF_PAGES_BRANCH,
 });
 
-const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(docsRoot, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 
 // Template catalog for the picker. Each layout carries its documented
@@ -113,7 +113,7 @@ const lintVocab = {
 
 // Starter deck = the hero layout's sample (verdict-grid).
 const heroComp = manifests.find((m) => m.showcase && m.showcase.hero);
-const starter = (heroComp && heroComp.sample) || '<!-- @meta{title, class=silent} -->\n\n# Lattice\n';
+const starter = (heroComp && heroComp.sample) || '<!-- @meta{title, class=silent} -->\n\n# Feybon\n';
 
 // Full showcase + per-family survey decks for the "Load a deck" drawer. Loaded
 // from repo markdown at build time (galleries.mjs), with local image assets
@@ -170,7 +170,7 @@ const bakeName = resolveLayout(catalog, null).name;
 const { galleryPlan } = require(join(repoRoot, 'tools', 'build-layout-docs.js'));
 const bakeManifest = manifests.find((m) => m.name === bakeName);
 const bakeCaption = (bakeManifest && galleryPlan(bakeManifest)[0]?.caption) || '';
-const bake = { component: bakeName, palette: 'cuoio', base: url(pg + 'newcomer/'), runtime: url(pg + 'lattice-runtime.js') };
+const bake = { component: bakeName, palette: 'cuoio', base: url(pg + 'newcomer/'), runtime: url(pg + 'feybon-runtime.js') };
 
 const pgData = {
 	catalog,
@@ -179,11 +179,11 @@ const pgData = {
 	lenses,
 	galleryGroups,
 	themeBase: url(pg + 'palettes/'),
-	runtimeUrl: url(pg + 'lattice-runtime.js'),
+	runtimeUrl: url(pg + 'feybon-runtime.js'),
 	engineUrl: url(engineAsset()),
 	// Self-hosted Mermaid + KaTeX (staged by sync-playground-assets), so a
 	// diagram/math preview renders from our own origin instead of jsdelivr.
-	dagreUrl: url(pg + 'lattice-dagre.js'),
+	dagreUrl: url(pg + 'feybon-dagre.js'),
 	plansBase: url(pg + 'plans/'),
 	galleriesBase: url(pg + 'galleries/'),
 	palettes,
@@ -211,7 +211,7 @@ const pgData = {
 		<ResourceHints />
 		{/* The runtime prefetch that <RuntimeWarm> issues elsewhere is issued by the boot seed
 		    below on this page: it must NOT run beside the newcomer bake (see there). */}
-		<PageMeta title="Lattice playground — try it in the browser" description="Write Lattice Markdown and watch it render to boardroom slides live in your browser. Start from any layout template." />
+		<PageMeta title="Feybon playground — try it in the browser" description="Write Feybon Markdown and watch it render to boardroom slides live in your browser. Start from any layout template." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<script
 			is:inline
@@ -236,22 +236,22 @@ const pgData = {
 			(function () {
 				var r = document.documentElement;
 				try {
-					var p = localStorage.getItem('lattice-docs-palette');
+					var p = localStorage.getItem('feybon-docs-palette');
 					// Only adopt a persisted palette that is still a registered theme. A
 					// retired/renamed palette from an earlier session would 404 its theme
 					// CSS and blank the live preview (the "blank in my browser, fine in
 					// private browsing" report); drop it so we keep the default data-palette
 					// and it self-heals instead of failing every render.
 					if (p && validPalettes.indexOf(p) !== -1) r.setAttribute('data-palette', p);
-					else if (p) localStorage.removeItem('lattice-docs-palette');
-					var m = localStorage.getItem('lattice-docs-mode');
+					else if (p) localStorage.removeItem('feybon-docs-palette');
+					var m = localStorage.getItem('feybon-docs-mode');
 					if (m === 'light' || m === 'dark') r.setAttribute('data-mode', m);
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) r.setAttribute('data-mode', 'dark');
 					// (color-scheme is pinned earlier, by <ColorSchemeSeed> at the top of <head>.)
 					// Focus mode (toolbar hidden) — seeded on <html> before the island
 					// hydrates so a returning focus-mode visitor never sees the SSR toolbar
 					// flash then vanish. PlaygroundApp owns the attribute after hydration.
-					if (localStorage.getItem('lattice-docs-pg-focus') === '1') r.setAttribute('data-pg-focus', '');
+					if (localStorage.getItem('feybon-docs-pg-focus') === '1') r.setAttribute('data-pg-focus', '');
 					// SPLIT SEED (#1553) — reinstated, and the note it replaces was wrong about why
 					// it couldn't work. Retiring it in the 2026-07-19 migration assumed "the library
 					// owns the panel's inline flex, so a CSS var can't seed it". Before hydration the
@@ -430,9 +430,9 @@ const pgData = {
 					var shown = false;
 					try {
 						var win = frame.contentWindow;
-						var lat = frame.contentDocument && frame.contentDocument.querySelector('.lattice');
-						shown = !!(lat && frame.contentDocument.documentElement.hasAttribute('data-pg-bake') && win.getComputedStyle(lat).visibility === 'visible');
-						var first = shown && lat.querySelector(':scope > section');
+						var deckEl = frame.contentDocument && frame.contentDocument.querySelector('.feybon');
+						shown = !!(deckEl && frame.contentDocument.documentElement.hasAttribute('data-pg-bake') && win.getComputedStyle(deckEl).visibility === 'visible');
+						var first = shown && deckEl.querySelector(':scope > section');
 						if (first) {
 							var fr = first.getBoundingClientRect();
 							var spare = Math.max(0, (win.innerHeight - fr.height) / 2);
@@ -493,7 +493,7 @@ const pgData = {
 					var ih = boot.insertedHash;
 					// djb2 hex — the same hash the capture stamps, so the two agree on identity.
 					var fp = boot.fp;
-					var raw = localStorage.getItem('lattice-docs-pg-last-slide');
+					var raw = localStorage.getItem('feybon-docs-pg-last-slide');
 					if (!raw) return;
 					var snap = JSON.parse(raw);
 					// WHAT IS ABOUT TO RENDER, hashed — and it is NOT always `fp(src)` (#1553).
@@ -630,15 +630,15 @@ const pgData = {
 		     on window so the React render loop (playground-engine.ts) can drive the
 		     iframe write/patch/fit through one implementation (also used by the
 		     Drawing Board and both Workbench studios). Deferred like the engine
-		     bundle; the controller guards on window.LatticeDeckPreview's presence. -->
+		     bundle; the controller guards on window.FeybonDeckPreview's presence. -->
 		<script>
 			import { attachVirtual, buildSrcdoc, mountAround, renderDeck, SCAN_SHELL, syncVirtual } from '../playground/deck-render.js';
 			// `measureDoc`: the filmstrip's own frame document, for the measured split's hidden measuring frame
 			// (src/lib/measured-split.ts). A literal call here, so deck-preview.test.js's census sees it.
-			window.LatticeDeckPreview = { renderDeck, attachVirtual, mountAround, syncVirtual, scanShell: SCAN_SHELL, measureDoc: (opts) => buildSrcdoc({ ...opts }) };
+			window.FeybonDeckPreview = { renderDeck, attachVirtual, mountAround, syncVirtual, scanShell: SCAN_SHELL, measureDoc: (opts) => buildSrcdoc({ ...opts }) };
 		</script>
 
-		<!-- The Lattice render engine (window.LatticePlayground) is loaded ON DEMAND by
+		<!-- The Feybon render engine (window.FeybonPlayground) is loaded ON DEMAND by
 		     load-engine.ts (PlaygroundApp triggers it on idle, after the chrome
 		     paints), not eagerly here — so the toolbar + editor host paint without
 		     the ~554KB-gz bundle blocking. The render loop polls for the global. -->

@@ -52,12 +52,12 @@ describe('toSpoken — trailing-colon hard-stop softening (#904 live-narration r
 
 describe('toSpoken — decorative separator glyphs read as a pause', () => {
 	// A standalone interpunct / pipe / bullet has no good TTS reading; speak it as a comma
-	// pause so an eyebrow like "Lattice · A guided tour" narrates naturally. Display unchanged.
+	// pause so an eyebrow like "Feybon · A guided tour" narrates naturally. Display unchanged.
 	it('translates a standalone separator glyph to a comma', () => {
 		for (const g of ['·', '|', '•', '∙', '‖', '・']) expect(toSpoken(g)).toBe(',');
 	});
 	it('reads a "·"/"|"-separated eyebrow with a pause, not a literal glyph', () => {
-		expect(toSpokenText('Lattice · A guided tour')).toBe('Lattice , A guided tour');
+		expect(toSpokenText('Feybon · A guided tour')).toBe('Feybon , A guided tour');
 		expect(toSpokenText('Board | Q3 2026')).toBe('Board , third quarter two thousand twenty-six');
 	});
 	it('leaves a separator glyph INSIDE a token alone (voice ids, URLs)', () => {

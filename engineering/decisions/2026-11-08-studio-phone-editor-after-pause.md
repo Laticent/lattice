@@ -31,7 +31,7 @@ Lighthouse `bootup-time`, scripting per run, averaged:
 |---|---|
 | `client.*.js` (React DOM: hydrating and rendering the Studio) | 1,169 ms |
 | Unattributable | 642 ms |
-| `lattice-runtime.js` (the preview frame's runtime) | 336 ms |
+| `feybon-runtime.js` (the preview frame's runtime) | 336 ms |
 | `single-slide-render.*.js` | 178 ms |
 
 A CPU profile of one boot at 4x (Playwright, CDP sampling) puts the work in this order: React and the island
@@ -112,7 +112,7 @@ on the nightly's runner. That is more than this lever is likely to return.
    subtrees mount before the slide and are not on screen on a phone (the strip, the dock, the craft panels).
    Done 2026-11-09: `2026-11-09-studio-react-mount-profile.md` has the ranked list.
 2. **The preview runtime's evaluation, ~305 ms in one task.** `2026-10-23-studio-boot-order.md` §4 item 1 has the
-   design: a docs-only runtime with the chart builders loaded on first use, leaving `lattice-runtime-min.js` (the one
+   design: a docs-only runtime with the chart builders loaded on first use, leaving `feybon-runtime-min.js` (the one
    embedded in exports) byte-identical. Its default there was "not built", and it still needs that design note.
 3. **Unattributable, ~620 ms.** Style, layout and parsing work Lighthouse cannot pin to a script. A real trace with
    the categories split would say whether it is the preview frame's layout or the shell's.

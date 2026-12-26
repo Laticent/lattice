@@ -9,7 +9,7 @@
  *      → rebuilds every deck (or the specified subset) and stashes the
  *        PDFs in .scratch/pixel-check/pre-phase-N/<deck>.pdf
  *
- *   2. Make CSS changes, rebuild lattice.css, then verify:
+ *   2. Make CSS changes, rebuild feybon.css, then verify:
  *        node tools/pixel-check.js diff pre-phase-N
  *      → rebuilds every deck again and byte-compares against the snapshot
  *      → exit 0 if every deck is byte-identical; exit 1 + report otherwise
@@ -55,7 +55,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const SNAPSHOT_ROOT = path.join(ROOT, '.scratch', 'pixel-check');
 
 const { ALL_DECKS, pageDeltaNote, parseAeCount } = require('./preview');

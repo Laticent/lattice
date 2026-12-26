@@ -19,7 +19,7 @@ const APACHE_TEXT = fs.readFileSync(path.join(ROOT, 'docs', 'src', 'lib', 'battu
 const AGPL_TEXT = fs.readFileSync(path.join(ROOT, 'LICENSE'));
 
 // The libraries that stay AGPL-3.0-only: Calco and Trama are product features the owner keeps
-// (2026-11-28), Fluido's pagination defaults are Lattice layout policy (owner, 2026-11-28), Cenno and Anima are private (Anima kept the repo's license when #3666 S7 packaged it), and Lente's suggestion rules carry Lattice's component-selection
+// (2026-11-28), Fluido's pagination defaults are Feybon layout policy (owner, 2026-11-28), Cenno and Anima are private (Anima kept the repo's license when #3666 S7 packaged it), and Lente's suggestion rules carry Feybon's component-selection
 // policy (docs/src/lib/lente/suggest.ts). LICENSING.md says why.
 const STAY_AGPL = ['docs/src/lib/anima', 'docs/src/lib/calco', 'docs/src/lib/cenno', 'docs/src/lib/fluido', 'docs/src/lib/lente', 'docs/src/lib/trama'];
 

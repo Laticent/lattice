@@ -1,7 +1,7 @@
 /**
  * HIDDEN SLIDES (`<!-- @meta{hide} -->`, engineering/decisions/2026-11-06-hidden-slides.md).
  *
- * A hidden slide stays in the rendered document, marked `data-lattice-hidden`, so the editor can show it; it
+ * A hidden slide stays in the rendered document, marked `data-feybon-hidden`, so the editor can show it; it
  * takes no page number, is not in the total, and a hidden divider opens no section. The Studio's slice path
  * renders one slide alone and SUPPLIES its position (`supplyablePosition`), so the second half of this file is an
  * oracle: every slide rendered alone with the supplied position must carry the same number, total, rail and
@@ -26,7 +26,7 @@ const deckOf = (slides, fm = '') => `---\npalette: indaco\npagination: true\n${f
 // `progress-track: on` draws the rail from two sections, so a six-slide fixture has one to compare.
 const RAIL_ON = 'progress-track: on\n';
 const marker = (html) => (html.match(/<span class="divider-marker-count">([^<]*)</) || ['', ''])[1];
-const stamp = (html) => (html.match(/data-lat-section="([^"]*)"/) || ['', ''])[1];
+const stamp = (html) => (html.match(/data-fey-section="([^"]*)"/) || ['', ''])[1];
 const topicEyebrow = (html) => (html.match(/<p data-derived="section"><code>([^<]*)</) || ['', ''])[1];
 
 const BODY = (n) => `<!-- @meta{class=form watermark} -->\n\n## Body ${n}.`;
@@ -44,31 +44,31 @@ describe('engine: a hidden slide is marked and takes no number', () => {
   const forms = ['<!-- @meta{hide} -->', '<!-- @meta{hide} -->', '<!-- @meta{hide=true} -->', '<!-- @meta{hide=yes} -->'];
   for (const form of forms) {
     test(`${form} hides the slide and the shown slides number 1..N`, () => {
-      const html = createEngine().render(deckOf([BODY(1), hide(BODY(2), form), BODY(3)]), 'lattice').html;
+      const html = createEngine().render(deckOf([BODY(1), hide(BODY(2), form), BODY(3)]), 'feybon').html;
       const s = sectionsOf(html);
       assert.equal(s.length, 3, 'the hidden slide stays in the document');
-      assert.equal(attr(s[1], 'data-lattice-hidden'), 'true');
-      assert.equal(attr(s[1], 'data-lattice-pagination'), undefined, 'a hidden slide shows no number');
-      assert.deepEqual([attr(s[0], 'data-lattice-pagination'), attr(s[2], 'data-lattice-pagination')], ['1', '2']);
-      assert.deepEqual([attr(s[0], 'data-lattice-pagination-total'), attr(s[2], 'data-lattice-pagination-total')], ['2', '2']);
+      assert.equal(attr(s[1], 'data-feybon-hidden'), 'true');
+      assert.equal(attr(s[1], 'data-feybon-pagination'), undefined, 'a hidden slide shows no number');
+      assert.deepEqual([attr(s[0], 'data-feybon-pagination'), attr(s[2], 'data-feybon-pagination')], ['1', '2']);
+      assert.deepEqual([attr(s[0], 'data-feybon-pagination-total'), attr(s[2], 'data-feybon-pagination-total')], ['2', '2']);
       assert.doesNotMatch(s[1], /hide/, 'the directive comment is consumed, never painted or kept as a note');
     });
   }
 
   test('`_hide: false` shows the slide', () => {
-    const s = sectionsOf(createEngine().render(deckOf([BODY(1), hide(BODY(2), '<!-- @meta{hide=false} -->')]), 'lattice').html);
-    assert.equal(attr(s[1], 'data-lattice-hidden'), undefined);
-    assert.equal(attr(s[1], 'data-lattice-pagination'), '2');
+    const s = sectionsOf(createEngine().render(deckOf([BODY(1), hide(BODY(2), '<!-- @meta{hide=false} -->')]), 'feybon').html);
+    assert.equal(attr(s[1], 'data-feybon-hidden'), undefined);
+    assert.equal(attr(s[1], 'data-feybon-pagination'), '2');
   });
 
   test('hide is slide-scoped: an un-underscored `hide` does not carry onto later slides', () => {
-    const s = sectionsOf(createEngine().render(deckOf([hide(BODY(1)), BODY(2), BODY(3)]), 'lattice').html);
-    assert.deepEqual(s.map((x) => attr(x, 'data-lattice-hidden') ?? '-'), ['true', '-', '-']);
-    assert.deepEqual(s.map((x) => attr(x, 'data-lattice-pagination') ?? '-'), ['-', '1', '2']);
+    const s = sectionsOf(createEngine().render(deckOf([hide(BODY(1)), BODY(2), BODY(3)]), 'feybon').html);
+    assert.deepEqual(s.map((x) => attr(x, 'data-feybon-hidden') ?? '-'), ['true', '-', '-']);
+    assert.deepEqual(s.map((x) => attr(x, 'data-feybon-pagination') ?? '-'), ['-', '1', '2']);
   });
 
   test('a hidden divider opens no section: the rail and the glyph count shown dividers only', () => {
-    const s = sectionsOf(createEngine().render(deckOf([DIVIDER(1), BODY(1), hide(DIVIDER(2)), BODY(2), DIVIDER(3), BODY(3)], RAIL_ON), 'lattice').html);
+    const s = sectionsOf(createEngine().render(deckOf([DIVIDER(1), BODY(1), hide(DIVIDER(2)), BODY(2), DIVIDER(3), BODY(3)], RAIL_ON), 'feybon').html);
     assert.equal(glyph(s[3]), '01', 'the slide after a hidden divider stays in the section before it');
     assert.equal(glyph(s[5]), '02');
     assert.ok(rail(s[1]), 'the rail draws (progress-track: on), so the comparison below is not two empty strings');
@@ -79,7 +79,7 @@ describe('engine: a hidden slide is marked and takes no number', () => {
   test('a hidden divider draws no marker and advances neither the numeral nor a topic eyebrow', () => {
     const NUMBERED = (n) => `<!-- @meta{layout=divider, class=numbered} -->\n\n## Part ${n}`;
     const TOPIC = '<!-- @meta{layout=topic} -->\n\n## A topic\n\nBody.';
-    const s = sectionsOf(createEngine().render(deckOf([NUMBERED(1), TOPIC, hide(NUMBERED(2)), TOPIC, NUMBERED(3), TOPIC], RAIL_ON), 'lattice').html);
+    const s = sectionsOf(createEngine().render(deckOf([NUMBERED(1), TOPIC, hide(NUMBERED(2)), TOPIC, NUMBERED(3), TOPIC], RAIL_ON), 'feybon').html);
     assert.deepEqual([marker(s[0]), marker(s[2]), marker(s[4])], ['1/2', '', '2/2']);
     assert.deepEqual([stamp(s[0]), stamp(s[4])], ['01', '02'], 'the third divider is the second shown one');
     assert.deepEqual([topicEyebrow(s[1]), topicEyebrow(s[3]), topicEyebrow(s[5])], ['01 · Part 1', '01 · Part 1', '02 · Part 3']);
@@ -89,14 +89,14 @@ describe('engine: a hidden slide is marked and takes no number', () => {
   test('a hidden divider does not split the topic track: its topics stay in the shown section', () => {
     const TOPIC = (n) => `<!-- @meta{layout=topic} -->\n\n## ${n}\n\nBody.`;
     const s = sectionsOf(createEngine().render(deckOf([DIVIDER(1), TOPIC('Alpha'), DIVIDER(2), TOPIC('Bravo'), TOPIC('Charlie'),
-      hide(DIVIDER(3)), TOPIC('Delta'), TOPIC('Echo')], RAIL_ON), 'lattice').html);
+      hide(DIVIDER(3)), TOPIC('Delta'), TOPIC('Echo')], RAIL_ON), 'feybon').html);
     const track = (html) => [...html.matchAll(/<li[^>]*>([^<]*)</g)].map((m) => m[1]);
     for (const k of [3, 4, 6, 7]) assert.deepEqual(track(s[k]), ['Bravo', 'Charlie', 'Delta', 'Echo'], `slide ${k + 1}`);
   });
 });
 
 describe('the checker\'s findings, pinned', () => {
-  const marks = (md) => sectionsOf(createEngine().render(md, 'lattice').html).map((x) => (attr(x, 'data-lattice-hidden') ? 'H' : attr(x, 'data-lattice-pagination') ?? '-'));
+  const marks = (md) => sectionsOf(createEngine().render(md, 'feybon').html).map((x) => (attr(x, 'data-feybon-hidden') ? 'H' : attr(x, 'data-feybon-pagination') ?? '-'));
 
   test('split: headings — a hide anywhere in a `---` block hides every part of it', () => {
     const md = '---\npalette: indaco\nsplit: headings\npagination: true\n---\n\n## A\n\n---\n\n<!-- @meta{hide} -->\n## C1\n\nc\n\n## C2\n\n---\n\n## D1\n\n<!-- @meta{hide} -->\n## D2\n\n---\n\n## E\n';
@@ -141,7 +141,7 @@ describe('the checker\'s findings, pinned', () => {
 });
 
 describe('the second checker\'s findings, pinned', () => {
-  const marks = (md) => sectionsOf(createEngine().render(md, 'lattice').html).map((x) => (attr(x, 'data-lattice-hidden') ? 'H' : attr(x, 'data-lattice-pagination') ?? '-'));
+  const marks = (md) => sectionsOf(createEngine().render(md, 'feybon').html).map((x) => (attr(x, 'data-feybon-hidden') ? 'H' : attr(x, 'data-feybon-pagination') ?? '-'));
 
   test('`> <!-- @meta{hide} -->` is not a directive, in the engine or the source reader', () => {
     const quoted = '> <!-- @meta{hide} -->\n> quoted\n\n## B';
@@ -155,7 +155,7 @@ describe('the second checker\'s findings, pinned', () => {
   });
 
   test('`<!-- @meta{hide=if short on time} -->` stays a speaker note and hides nothing', () => {
-    const { html } = createEngine().render(deckOf([BODY(1), '<!-- @meta{hide=if short on time} -->\n## B']), 'lattice');
+    const { html } = createEngine().render(deckOf([BODY(1), '<!-- @meta{hide=if short on time} -->\n## B']), 'feybon');
     assert.match(html, /hide: if short on time/);
     assert.deepEqual(marks(deckOf([BODY(1), '<!-- @meta{hide=if short on time} -->\n## B'])), ['1', '2']);
   });
@@ -179,9 +179,9 @@ describe('slice path: the supplied position == the whole-deck render', () => {
     // exactly as it is to the engine: no refusal, and the supplied position is the whole-deck one.
     const slides = [BODY(1), '## Teaching\n\n```md\n<!-- @meta{hide} -->\n```', BODY(3)];
     const deck = deckOf(slides);
-    const full = sectionsOf(createEngine().render(deck, 'lattice').html);
-    assert.deepEqual(full.map((x) => attr(x, 'data-lattice-pagination')), ['1', '2', '3']);
-    assert.equal(attr(full[1], 'data-lattice-hidden'), undefined);
+    const full = sectionsOf(createEngine().render(deck, 'feybon').html);
+    assert.deepEqual(full.map((x) => attr(x, 'data-feybon-pagination')), ['1', '2', '3']);
+    assert.equal(attr(full[1], 'data-feybon-hidden'), undefined);
     assert.deepEqual(core.supplyablePosition(deck, 1, slides.length), { offset: 1, total: 3, at: 2, of: 3, deckSection: undefined });
   });
 
@@ -189,18 +189,18 @@ describe('slice path: the supplied position == the whole-deck render', () => {
     test(label, () => {
       const engine = createEngine();
       const deck = deckOf(slides, fm);
-      const full = sectionsOf(engine.render(deck, 'lattice').html);
+      const full = sectionsOf(engine.render(deck, 'feybon').html);
       assert.equal(full.length, slides.length);
       slides.forEach((slide, k) => {
         const page = core.supplyablePosition(deck, k, slides.length);
         assert.ok(page, `${label}: slide ${k + 1} got no supplyable position`);
-        const alone = sectionsOf(engine.render(deckOf([slide], fm), 'lattice', { page }).html)[0];
-        for (const a of ['data-lattice-hidden', 'data-lattice-pagination', 'data-lattice-pagination-total']) {
+        const alone = sectionsOf(engine.render(deckOf([slide], fm), 'feybon', { page }).html)[0];
+        for (const a of ['data-feybon-hidden', 'data-feybon-pagination', 'data-feybon-pagination-total']) {
           assert.equal(attr(alone, a), attr(full[k], a), `${label}: ${a} differs on slide ${k + 1}`);
         }
         assert.equal(rail(alone), rail(full[k]), `${label}: rail differs on slide ${k + 1}`);
         // A slide's place in the deck (lib/engine/positional.js): alone, it earns the classes it earns in its deck.
-        const pos = (x) => (attr(x, 'class') || '').split(/\s+/).filter((c) => c.startsWith('lattice-pos-')).join(' ');
+        const pos = (x) => (attr(x, 'class') || '').split(/\s+/).filter((c) => c.startsWith('feybon-pos-')).join(' ');
         assert.equal(pos(alone), pos(full[k]), `${label}: position classes differ on slide ${k + 1}`);
         assert.equal(glyph(alone), glyph(full[k]), `${label}: glyph differs on slide ${k + 1}`);
       });

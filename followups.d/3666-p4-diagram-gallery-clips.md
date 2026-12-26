@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/issues/3666
 # The diagram gallery's own PDF clips one slide, cuts a footer, and prints five figures under the type floor
 
 why now   — found while rendering the gallery for #3666 S4's byte evidence; the CLI says the same on `main` (323f0d84),
-            so it predates S4. `node lattice.js lib/layouts/diagram/diagram/diagram.gallery.md out.pdf` warns:
+            so it predates S4. `node feybon.js lib/layouts/diagram/diagram/diagram.gallery.md out.pdf` warns:
             page 18 (`15 · ZenUML`, whose prose and sample run past the frame) is CLIPPED; page 2 cuts the running
             footer ("Mermaid 12.3 · rendered through the diag…"); pages 8, 15, 17, 26 and 27 scale their figures' labels
             to 2.8–4.9 pt, under the 5.4 pt floor. A gallery is what an author copies, so it should pass its own checks.

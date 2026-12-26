@@ -5,10 +5,10 @@ import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, type 
 // row and the pill inherits them; the test DOM does not inherit custom properties, so these rules reach the pill
 // itself. Inheritance on a real slide is the e2e's to prove (compose-fidelity.spec.ts, the kpi status pill).
 const CSS = `
-	section { --lat-pill-ink: ink-default; }
-	section.kpi > ol > li .lat-pill { --lat-pill-bg: pass-fill; --lat-pill-edge: pass-edge; --lat-pill-ink: pass-ink; }
-	section.kpi.attention > ol > li:nth-child(1) .lat-pill { --lat-pill-bg: warn-fill; --lat-pill-edge: warn-edge; --lat-pill-ink: warn-ink; }
-	section.kpi > ol > li .lat-pill ~ .lat-pill { --lat-pill-bg: neutral; --lat-pill-edge: neutral-edge; --lat-pill-ink: ink-default; }
+	section { --fey-pill-ink: ink-default; }
+	section.kpi > ol > li .fey-pill { --fey-pill-bg: pass-fill; --fey-pill-edge: pass-edge; --fey-pill-ink: pass-ink; }
+	section.kpi.attention > ol > li:nth-child(1) .fey-pill { --fey-pill-bg: warn-fill; --fey-pill-edge: warn-edge; --fey-pill-ink: warn-ink; }
+	section.kpi > ol > li .fey-pill ~ .fey-pill { --fey-pill-bg: neutral; --fey-pill-edge: neutral-edge; --fey-pill-ink: ink-default; }
 `;
 
 function slide(html: string, cls = 'kpi attention'): HTMLElement {
@@ -22,7 +22,7 @@ function slide(html: string, cls = 'kpi attention'): HTMLElement {
 	return s;
 }
 
-const pill = (label: string) => `<span class="lat-pill" data-shape="tag">${label}</span>`;
+const pill = (label: string) => `<span class="fey-pill" data-shape="tag">${label}</span>`;
 const read = (s: Element) => readSlidePaint(s, (el) => getComputedStyle(el));
 
 afterEach(() => {
@@ -34,15 +34,15 @@ describe('readSlidePaint', () => {
 	it('reads the color each row gives its pill, by position', () => {
 		const s = slide(`<ol><li>2.4% ${pill('At risk')}</li><li>$11.7M ${pill('On plan')}</li></ol>`);
 		expect(read(s)).toEqual([
-			{ label: 'At risk', vars: { '--lat-pill-bg': 'warn-fill', '--lat-pill-edge': 'warn-edge', '--lat-pill-ink': 'warn-ink' } },
-			{ label: 'On plan', vars: { '--lat-pill-bg': 'pass-fill', '--lat-pill-edge': 'pass-edge', '--lat-pill-ink': 'pass-ink' } },
+			{ label: 'At risk', vars: { '--fey-pill-bg': 'warn-fill', '--fey-pill-edge': 'warn-edge', '--fey-pill-ink': 'warn-ink' } },
+			{ label: 'On plan', vars: { '--fey-pill-bg': 'pass-fill', '--fey-pill-edge': 'pass-edge', '--fey-pill-ink': 'pass-ink' } },
 		]);
 	});
 
 	it('carries only what the context changed: a value equal to the slide’s own stays with the pill sheet', () => {
 		const s = slide(`<ol><li>1 ${pill('A')} ${pill('B')}</li></ol>`);
 		const [, second] = read(s);
-		expect(second.vars).toEqual({ '--lat-pill-bg': 'neutral', '--lat-pill-edge': 'neutral-edge' });
+		expect(second.vars).toEqual({ '--fey-pill-bg': 'neutral', '--fey-pill-edge': 'neutral-edge' });
 	});
 
 	it('reads nothing from a layout that does not color its pills', () => {
@@ -52,30 +52,30 @@ describe('readSlidePaint', () => {
 
 	it('leaves a pill with its own color to the pill sheet: an author’s c2 is not context', () => {
 		const style = document.createElement('style');
-		style.textContent = `.lat-pill[data-c='c2'] { --lat-pill-bg: cat2pale; --lat-pill-edge: cat2edge; }`;
+		style.textContent = `.fey-pill[data-c='c2'] { --fey-pill-bg: cat2pale; --fey-pill-edge: cat2edge; }`;
 		document.head.append(style);
-		const s = slide(`<p>Shipped <span class="lat-pill" data-shape="tag" data-c="c2">SHIPPED</span></p>`, 'content');
+		const s = slide(`<p>Shipped <span class="fey-pill" data-shape="tag" data-c="c2">SHIPPED</span></p>`, 'content');
 		expect(read(s)).toEqual([{ label: 'SHIPPED', vars: {} }]);
 	});
 
 	it('refuses a value that is not a color: nothing that loads a resource crosses into the Studio page', () => {
 		const style = document.createElement('style');
-		style.textContent = `.lat-pill { --lat-pill-bg: url(https://example.test/x.png); --lat-pill-edge: light-dark(#8A5600, #9D6A3C); }`;
+		style.textContent = `.fey-pill { --fey-pill-bg: url(https://example.test/x.png); --fey-pill-edge: light-dark(#8A5600, #9D6A3C); }`;
 		document.head.append(style);
 		const s = slide(`<p>${pill('A')}</p>`, 'content');
-		expect(read(s)[0].vars).toEqual({ '--lat-pill-edge': 'light-dark(#8A5600, #9D6A3C)' });
+		expect(read(s)[0].vars).toEqual({ '--fey-pill-edge': 'light-dark(#8A5600, #9D6A3C)' });
 	});
 
 	it('skips a metadata code chip: only the decoder’s pills count', () => {
-		const s = slide(`<ol><li>1 <code class="lat-pill">meta</code> ${pill('On plan')}</li></ol>`);
+		const s = slide(`<ol><li>1 <code class="fey-pill">meta</code> ${pill('On plan')}</li></ol>`);
 		expect(read(s).map((p) => p.label)).toEqual(['On plan']);
 	});
 });
 
 describe('applyPaint', () => {
 	const paint: PillPaint[] = [
-		{ label: 'At risk', vars: { '--lat-pill-bg': 'warn-fill' } },
-		{ label: 'On plan', vars: { '--lat-pill-bg': 'pass-fill' } },
+		{ label: 'At risk', vars: { '--fey-pill-bg': 'warn-fill' } },
+		{ label: 'On plan', vars: { '--fey-pill-bg': 'pass-fill' } },
 	];
 	const pills = (...labels: string[]) =>
 		labels.map((l) => {
@@ -87,7 +87,7 @@ describe('applyPaint', () => {
 	it('sets each pill’s context color when the labels agree', () => {
 		const els = pills('At risk', 'On plan');
 		applyPaint(els, paint);
-		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['warn-fill', 'pass-fill']);
+		expect(els.map((e) => e.style.getPropertyValue('--fey-pill-bg'))).toEqual(['warn-fill', 'pass-fill']);
 	});
 
 	it('never covers a pill the author has given its own color, even with a paint remembered under the same shape', () => {
@@ -95,7 +95,7 @@ describe('applyPaint', () => {
 		applyPaint(els, paint);
 		els[1].setAttribute('data-c', 'c2');
 		applyPaint(els, paint);
-		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['warn-fill', '']);
+		expect(els.map((e) => e.style.getPropertyValue('--fey-pill-bg'))).toEqual(['warn-fill', '']);
 	});
 
 	it('takes every color off when the pills disagree, so a stale read never paints', () => {
@@ -103,7 +103,7 @@ describe('applyPaint', () => {
 		applyPaint(els, paint);
 		els[1].textContent = 'Ahead';
 		applyPaint(els, paint);
-		expect(els.map((e) => e.style.getPropertyValue('--lat-pill-bg'))).toEqual(['', '']);
+		expect(els.map((e) => e.style.getPropertyValue('--fey-pill-bg'))).toEqual(['', '']);
 	});
 
 	it('takes every color off when the slide has no paint', () => {
@@ -115,7 +115,7 @@ describe('applyPaint', () => {
 });
 
 describe('PaintMemo', () => {
-	const warm: PillPaint[] = [{ label: 'A', vars: { '--lat-pill-bg': 'x' } }];
+	const warm: PillPaint[] = [{ label: 'A', vars: { '--fey-pill-bg': 'x' } }];
 
 	it('remembers a paint and reports a change once', () => {
 		const m = new PaintMemo();
@@ -148,7 +148,7 @@ describe('shapeKey', () => {
 	const shape = (html: string, settings = 'kpi') => {
 		const root = document.createElement('div');
 		root.innerHTML = html;
-		return shapeKey(settings, root, Array.from(root.querySelectorAll('.lat-pill[data-shape]')));
+		return shapeKey(settings, root, Array.from(root.querySelectorAll('.fey-pill[data-shape]')));
 	};
 	const rows = (head: string, lead = '') => `<h2>${head}</h2><ol>${lead}<li><p>2.4% ${pill('At risk')}</p></li><li><p>$11.7M ${pill('On plan')}</p></li></ol>`;
 
@@ -168,7 +168,7 @@ describe('rowsOf', () => {
 	const rowsIn = (html: string) => {
 		const root = document.createElement('section');
 		root.innerHTML = html;
-		return rowsOf(root, Array.from(root.querySelectorAll('.lat-pill[data-shape]')));
+		return rowsOf(root, Array.from(root.querySelectorAll('.fey-pill[data-shape]')));
 	};
 	const kpi = (lead = '') => `<ol>${lead}<li>2.4%<ul><li>target ${pill('At risk')}</li></ul></li><li>$11.7M<ul><li>plan ${pill('On plan')}</li></ul></li></ol>`;
 
@@ -219,7 +219,7 @@ describe('applyPaint — the pending chip', () => {
 	it('drops the mark once the colors are read, and never marks a slide whose layout does not color from context', () => {
 		const els = [make('At risk')];
 		applyPaint(els, undefined, true);
-		applyPaint(els, [{ label: 'At risk', vars: { '--lat-pill-bg': 'warn' } }], true);
+		applyPaint(els, [{ label: 'At risk', vars: { '--fey-pill-bg': 'warn' } }], true);
 		expect(els[0].hasAttribute('data-cs-pending')).toBe(false);
 		const plain = [make('SHIPPED')];
 		applyPaint(plain, undefined, false);
@@ -247,7 +247,7 @@ describe('rowTexts', () => {
 	const textsIn = (html: string) => {
 		const root = document.createElement('section');
 		root.innerHTML = html;
-		return rowTexts(root, Array.from(root.querySelectorAll('.lat-pill[data-shape]')));
+		return rowTexts(root, Array.from(root.querySelectorAll('.fey-pill[data-shape]')));
 	};
 	// The e2e's SPLIT deck: an Enter before `{Watch}` moves it onto its own item. Labels, heading and `rowsOf` all hold.
 	const before = `<ol><li>2.4%<ul><li>Quarterly logo churn ${pill('At risk')} ${pill('Watch')}</li></ul></li><li>$11.7M<ul><li>plan ${pill('On plan')}</li></ul></li></ol>`;
@@ -257,7 +257,7 @@ describe('rowTexts', () => {
 		const root = (html: string) => {
 			const r = document.createElement('section');
 			r.innerHTML = html;
-			return rowsOf(r, Array.from(r.querySelectorAll('.lat-pill[data-shape]')));
+			return rowsOf(r, Array.from(r.querySelectorAll('.fey-pill[data-shape]')));
 		};
 		expect(root(before)).toBe(root(split));
 		expect(textsIn(before)).not.toBe(textsIn(split));
@@ -268,8 +268,8 @@ describe('rowTexts', () => {
 	});
 
 	it('agrees across the engine’s math and Compose’s math chip, and across inline HTML Compose shows as text', () => {
-		const engine = `<ol><li>2.4%<ul><li>Quarterly <span data-lattice-inline="math"><span class="katex">x2x^2x2</span></span> churn <span>logo</span><br>next ${pill('At risk')}</li></ul></li></ol>`;
-		const compose = `<ol><li>2.4%<ul><li>Quarterly <span data-lattice-inline="math">x2x^2</span> churn &lt;span&gt;logo&lt;/span&gt;&lt;br&gt;next ${pill('At risk')}</li></ul></li></ol>`;
+		const engine = `<ol><li>2.4%<ul><li>Quarterly <span data-feybon-inline="math"><span class="katex">x2x^2x2</span></span> churn <span>logo</span><br>next ${pill('At risk')}</li></ul></li></ol>`;
+		const compose = `<ol><li>2.4%<ul><li>Quarterly <span data-feybon-inline="math">x2x^2</span> churn &lt;span&gt;logo&lt;/span&gt;&lt;br&gt;next ${pill('At risk')}</li></ul></li></ol>`;
 		expect(textsIn(engine)).toBe(textsIn(compose));
 		expect(textsIn(engine)).not.toBe(textsIn(compose.replace('churn', 'churned')));
 	});

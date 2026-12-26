@@ -45,7 +45,7 @@ const { pathToFileURL } = require('node:url');
 
 describe('export: a deck cannot beacon out of a live exported document', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 	/** Routed, never resolved: `.invalid` fails at DNS by definition, so without interception a
 	 *  live vector and a blocked one look identical. */
@@ -65,7 +65,7 @@ palette: indaco
 	let dir;
 	let browser;
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-subresource-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-subresource-'));
 		fs.writeFileSync(path.join(dir, 'beacon.md'), DECK);
 		const puppeteer = require('puppeteer');
 		browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -94,9 +94,9 @@ palette: indaco
 		// A refused load still completes, so poll the images rather than sleeping.
 		await page.waitForFunction(() => [...document.images].every((i) => i.complete), { timeout: 20000 }).catch(() => {});
 		// The address may sit in the attribute that fetches it, or, since trio follow-up 11, in the
-		// `data-lattice-web-src` the drawn placeholder keeps it in. Either way it is in the file.
+		// `data-feybon-web-src` the drawn placeholder keeps it in. Either way it is in the file.
 		const payload = await page.evaluate((host) =>
-			document.querySelectorAll(`[src*="${host}"], [style*="${host}"], [data-lattice-web-src*="${host}"]`).length, ATTACKER);
+			document.querySelectorAll(`[src*="${host}"], [style*="${host}"], [data-feybon-web-src*="${host}"]`).length, ATTACKER);
 		await page.close();
 		return { hits, payload };
 	}
@@ -310,7 +310,7 @@ palette: indaco
 	});
 
 	// THE PLACEHOLDER (trio follow-up 11). By default the export swaps each web image for the
-	// drawn stand-in, keeps its address in `data-lattice-web-src`, rewrites a web background to
+	// drawn stand-in, keeps its address in `data-feybon-web-src`, rewrites a web background to
 	// the hatch, and says once on stderr what was left out and how to load it. `--allow-remote`
 	// keeps every address and says nothing.
 	test('a web image exports as the placeholder, and the CLI says so once', { timeout: TIMEOUT }, async () => {
@@ -323,7 +323,7 @@ palette: indaco
 		assert.equal(notices, 1, `expected one notice, got ${notices}: ${blocked.stderr}`);
 		assert.match(blocked.stderr, /2 web images from https:\/\/attacker\.invalid were left out, and a drawn placeholder stands in\..*--allow-remote/);
 		const html = fs.readFileSync(path.join(dir, 'web.html'), 'utf8');
-		assert.match(html, /<img src="data:image\/svg\+xml[^"]*"[^>]*data-lattice-web-src="https:\/\/attacker\.invalid\/one\.png"/);
+		assert.match(html, /<img src="data:image\/svg\+xml[^"]*"[^>]*data-feybon-web-src="https:\/\/attacker\.invalid\/one\.png"/);
 		assert.doesNotMatch(html, /(?:\ssrc="|url\()https:\/\/attacker\.invalid/, 'no web address is left where the browser would fetch it');
 		const allowed = run(['--allow-remote'], 'web-allowed.html');
 		assert.equal(allowed.status, 0, allowed.stderr);
@@ -451,8 +451,8 @@ palette: indaco
 		try {
 			const page = await offline.newPage();
 			await page.setContent(
-				'<img src="https://img-probe.lattice-e2e.invalid/a.png"><img src="http://10.9.9.9/b.png">'
-				+ '<script>fetch("https://fetch-probe.lattice-e2e.invalid/").catch(() => {}).finally(() => { window.__fetchSettled = true; });</script>',
+				'<img src="https://img-probe.feybon-e2e.invalid/a.png"><img src="http://10.9.9.9/b.png">'
+				+ '<script>fetch("https://fetch-probe.feybon-e2e.invalid/").catch(() => {}).finally(() => { window.__fetchSettled = true; });</script>',
 				{ waitUntil: 'domcontentloaded' },
 			);
 			// Every request has finished, refused or answered, and the listener records a request before it answers it,
@@ -471,7 +471,7 @@ palette: indaco
 
 	test('CONTROL — without the resolver rule, the same page reaches that listener by host name', { timeout: TIMEOUT }, async () => {
 		const hits = await proxyHits(true);
-		assert.ok(hits.some((l) => l.includes('img-probe.lattice-e2e.invalid')), `the listener saw no host-name request, so the arm above is vacuous: ${JSON.stringify(hits)}`);
+		assert.ok(hits.some((l) => l.includes('img-probe.feybon-e2e.invalid')), `the listener saw no host-name request, so the arm above is vacuous: ${JSON.stringify(hits)}`);
 	});
 
 	// THE FAILURE PATH, EXECUTED — not argued.

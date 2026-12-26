@@ -148,12 +148,12 @@ test('the slide hosts that wrap their own box use the shared frame, and nothing 
 
 test('the Playground and the player never give the slide a radius or frame chrome', () => {
 	const pg = read('docs/src/playground/deck-preview.js');
-	const sectionRule = pg.match(/'\.lattice>section\{[^;]*;transform-origin[\s\S]*?'\}' \+/);
+	const sectionRule = pg.match(/'\.feybon>section\{[^;]*;transform-origin[\s\S]*?'\}' \+/);
 	assert.ok(sectionRule, 'the Playground section rule is where this test expects it');
 	assert.doesNotMatch(sectionRule[0], /border-radius|box-shadow/, 'the Playground section keeps the engine corner');
 	// Every rule in the player's own CSS that targets the slide or its frame.
 	const css = read('lib/export/player-core.mjs');
-	const rules = [...css.matchAll(/^([^\n{]*(?:\.lp-frame|section\[data-lattice-slide\])[^\n{]*)\{([^}]*)\}/gm)];
+	const rules = [...css.matchAll(/^([^\n{]*(?:\.lp-frame|section\[data-feybon-slide\])[^\n{]*)\{([^}]*)\}/gm)];
 	assert.ok(rules.length >= 5, `found the player's frame + section rules (${rules.length})`);
 	for (const [, sel, body] of rules) assert.doesNotMatch(body, /border-radius|box-shadow|(^|;)\s*border:/, `player rule "${sel.trim()}" shapes the slide`);
 });
@@ -165,7 +165,7 @@ test('the ENGINE owns the slide edge: on a berth above content, the spectrum sid
 	// engine berth now; this pins how.
 	assert.ok(require('../../../lib/core/fit-berth.js').BERTHS.includes('slide-edge'), 'every render path berths the edge element');
 	const css = read('lib/base/base.modifiers.css');
-	const rule = css.match(/section > \.slide-edge\[data-lattice-berth\] \{[^}]*\}/)?.[0] ?? '';
+	const rule = css.match(/section > \.slide-edge\[data-feybon-berth\] \{[^}]*\}/)?.[0] ?? '';
 	assert.ok(rule, 'the engine edge rule is where this test expects it');
 	assert.match(css, /section \{\n[^}]*--_edge-w: calc\(var\(--slide-edge-k, 0\) \* var\(--_sec-1cqi, 1cqi\)\);/, "width = the host scale, in the slide's own units; 0 with no host");
 	assert.match(rule, /var\(--_edge-w\)/, 'the berth draws at that width');

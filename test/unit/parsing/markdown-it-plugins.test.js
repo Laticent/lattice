@@ -22,7 +22,7 @@ const plugins = require('../../../lib/integrations/markdown-it/plugins');
 const fitBerth = require('../../../lib/core/fit-berth');
 
 /** Marker berths the engine emits per slide (overflow / illegible / fixme). */
-// `data-lattice-berth` attributes per berthed slide: the three berths PLUS `.marker-rail`,
+// `data-feybon-berth` attributes per berthed slide: the three berths PLUS `.marker-rail`,
 // the container the clip and type-floor markers share. The rail carries the attribute
 // because `berth()` requires it at every level of its lookup — see lib/core/fit-berth.js.
 // Derived, not typed, so a fourth berth or a second rail cannot silently pass this.
@@ -617,10 +617,10 @@ describe('markdown-it-plugins', () => {
         `${sov} keeps a form class the ENGINE composed`);
       // `authored: false` MEANS "DO NOT STRIP", NOT "TREAT AS NON-SOVEREIGN". Conflating
       // the two adds a `form` class to every native-slice page of a sovereign run — a
-      // `premise lat-split-native` body page carries `data-split-role` and NO `form`, and
+      // `premise fey-split-native` body page carries `data-split-role` and NO `form`, and
       // giving it one is the chrome geometry that moved `split-horizontal` and
       // `autosplit-coverage` when the abandoned cut made the class universal.
-      assert.equal(plugins.formToggleClass(`${sov} lat-split-native`, { authored: false }), `${sov} lat-split-native`,
+      assert.equal(plugins.formToggleClass(`${sov} fey-split-native`, { authored: false }), `${sov} fey-split-native`,
         `a native-slice ${sov} page is not handed a chrome hook it never had`);
     }
     assert.ok(plugins.SOVEREIGN_FRAMES.includes('topic'), 'topic is a sovereign Frame');
@@ -644,7 +644,7 @@ describe('markdown-it-plugins', () => {
       'a split body page keeps the layout class for styling but composes as `standard`');
     assert.equal(plugins.frameIdFor('split-compare'), 'split-compare',
       'unsplit, the same layout is sovereign');
-    assert.equal(plugins.frameIdFor('content lat-split-cover form split-cover-premise'), 'standard',
+    assert.equal(plugins.frameIdFor('content fey-split-cover form split-cover-premise'), 'standard',
       'a re-authored cover names the Frame it composes as, not the one it was authored as');
     // `math` IS NOT SOVEREIGN. It left its sovereign frame in 2026-09 — every
     // variant takes `form` and renders with the masthead, the footer, the rail and
@@ -676,9 +676,9 @@ describe('markdown-it-plugins', () => {
 
   test('applyFormToHtml: every section composes as Form; the Frame is stated positively', () => {
     const html =
-      '<section class="content" data-lattice-slide="1"></section>' +
-      '<section class="divider" data-lattice-slide="2"></section>' +
-      '<section data-lattice-slide="3"></section>';
+      '<section class="content" data-feybon-slide="1"></section>' +
+      '<section class="divider" data-feybon-slide="2"></section>' +
+      '<section data-feybon-slide="3"></section>';
     const out = plugins.applyFormToHtml(html);
     // EVERY section — sovereign or not — says it composes as Form, in the 2D medium,
     // and names its Frame. This is the statement that replaced the absent class.
@@ -726,10 +726,10 @@ describe('markdown-it-plugins', () => {
     // prefixed name has none of) AND broke idempotency, because once `data-form` is
     // stripped `data-frame` follows `<section` directly and the lookbehind skipped it —
     // so a second pass emitted the attribute twice.
-    const sibling = '<section class="content" data-lattice-data-frame="keep" data-form=spatial></section>';
+    const sibling = '<section class="content" data-feybon-data-frame="keep" data-form=spatial></section>';
     const once = plugins.applyFormToHtml(sibling);
     assert.equal(plugins.applyFormToHtml(once), once, 'idempotent with a prefixed sibling present');
-    assert.match(once, /data-lattice-data-frame="keep"/, 'a prefixed sibling attribute is left alone');
+    assert.match(once, /data-feybon-data-frame="keep"/, 'a prefixed sibling attribute is left alone');
     assert.equal((once.match(/(?<!-)data-frame=/g) || []).length, 1, 'exactly one data-frame');
   });
 
@@ -741,13 +741,13 @@ describe('markdown-it-plugins', () => {
   }
 
   test('applyDeckLogoToHtml: a built-in NAME resolves to an inlined mark, a path does not', () => {
-    // `logo: lattice` has to work where there is no deck FILE — the Playground, the
+    // `logo: feybon` has to work where there is no deck FILE — the Playground, the
     // Studio, an exported .html opened offline — so it resolves to a data URI rather
     // than a path. Anything else is what the author typed and stays that way.
-    const html = '<section id="1" data-lattice-slide="1"></section>';
-    const named = plugins.applyDeckLogoToHtml(html, '---\nlogo: lattice\n---\n');
+    const html = '<section id="1" data-feybon-slide="1"></section>';
+    const named = plugins.applyDeckLogoToHtml(html, '---\nlogo: feybon\n---\n');
     const namedSrc = named.match(/<img[^>]*class="deck-logo[^"]*"[^>]*src="([^"]*)"/);
-    assert.ok(namedSrc, 'expected a deck-logo img for `logo: lattice`');
+    assert.ok(namedSrc, 'expected a deck-logo img for `logo: feybon`');
     assert.ok(namedSrc[1].startsWith('data:image/svg+xml,'), `expected an inlined mark; got ${namedSrc[1].slice(0, 40)}`);
 
     const pathed = plugins.applyDeckLogoToHtml(html, '---\nlogo: ../brand/mark.svg\n---\n');
@@ -756,7 +756,7 @@ describe('markdown-it-plugins', () => {
   });
 
   test('applyDeckLogoToHtml: a `logo-<color>` class gives the slide its own tint filter and points the mark at it', () => {
-    const html = logoFixture('<section id="1" class="logo-accent-ink" data-lattice-slide="1"></section><section id="2" data-lattice-slide="2"></section><section id="3" class="logo-ink" data-lattice-slide="3"></section>');
+    const html = logoFixture('<section id="1" class="logo-accent-ink" data-feybon-slide="1"></section><section id="2" data-feybon-slide="2"></section><section id="3" class="logo-ink" data-feybon-slide="3"></section>');
     const out = plugins.applyDeckLogoToHtml(html, '---\nlogo: ./a.svg\n---\n');
     const sections = out.split(/(?=<section)/);
     assert.match(sections[0], /style="--deck-logo-filter:url\(#deck-logo-tint-0\);--deck-logo-opacity:1;"/);
@@ -779,9 +779,9 @@ describe('markdown-it-plugins', () => {
 
   test('applyDeckLogoToHtml: `logo:` with default `logo-on: all` injects <img class="deck-logo"> into every section', () => {
     const html = logoFixture([
-      '<section id="1" data-lattice-slide="1"></section>',
-      '<section id="2" class="title" data-lattice-slide="2"></section>',
-      '<section id="3" data-lattice-slide="3"></section>',
+      '<section id="1" data-feybon-slide="1"></section>',
+      '<section id="2" class="title" data-feybon-slide="2"></section>',
+      '<section id="3" data-feybon-slide="3"></section>',
     ].join(''));
     const md = '---\nlogo: ./acme.svg\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
@@ -799,19 +799,19 @@ describe('markdown-it-plugins', () => {
   });
 
   test('applyDeckLogoToHtml: img is the first child of each section (so absolute positioning is predictable)', () => {
-    const html = '<section id="1" data-lattice-slide="1"><h1>Title</h1></section>';
+    const html = '<section id="1" data-feybon-slide="1"><h1>Title</h1></section>';
     const md = '---\nlogo: ./acme.svg\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     // Deliberately NOT pinned to the section's exact attribute list — an unrelated
     // attribute addition on the open tag would otherwise look like a positioning
     // regression. What matters is that the img is the FIRST thing after the open tag.
-    assert.match(out, /<section [^>]*data-lattice-slide="1"[^>]*><img[^>]*class="deck-logo[^>]*><h1>Title<\/h1><\/section>/);
+    assert.match(out, /<section [^>]*data-feybon-slide="1"[^>]*><img[^>]*class="deck-logo[^>]*><h1>Title<\/h1><\/section>/);
   });
 
   test('applyDeckLogoToHtml: the tint props land on the SECTION, not on the img', () => {
     // Custom properties inherit downward only; the img reads them by inheritance, and a sibling
     // or section-level rule can read them where they sit (#1404).
-    const html = '<section id="1" class="logo-accent" data-lattice-slide="1"></section>';
+    const html = '<section id="1" class="logo-accent" data-feybon-slide="1"></section>';
     const out = plugins.applyDeckLogoToHtml(html, '---\nlogo: ./acme.svg\n---\n');
     const sectionTag = out.match(/<section [^>]*>/)[0];
     const imgTag = out.match(/<img [^>]*>/)[0];
@@ -820,10 +820,10 @@ describe('markdown-it-plugins', () => {
   });
 
   test('applyDeckLogoToHtml: an existing section style is PRESERVED, not overwritten', () => {
-    // Every Lattice section from a deck with a `class:` directive carries `style="--class:…"`,
+    // Every Feybon section from a deck with a `class:` directive carries `style="--class:…"`,
     // and Marp background directives write one too. `setAttr` replaces, so merging is the
     // whole point; prepending also leaves a later author declaration winning.
-    const html = '<section id="1" class="logo-accent" data-lattice-slide="1" style="--class:content;"></section>';
+    const html = '<section id="1" class="logo-accent" data-feybon-slide="1" style="--class:content;"></section>';
     const out = plugins.applyDeckLogoToHtml(html, '---\nlogo: ./acme.svg\n---\n');
     assert.match(out, /--class:content;/, 'REGRESSION: the section lost its own inline style');
     assert.match(out, /--deck-logo-filter:/);
@@ -837,7 +837,7 @@ describe('markdown-it-plugins', () => {
     // cannot reach them, so there is no reserve to compute and nothing to keep in step with the logo's
     // own tokens. Pinned as an absence, because reintroducing the attribute without the
     // reserve (or the reserve without the attribute) is the shape of a silent half-revert.
-    const html = '<section id="1" data-lattice-slide="1"></section>';
+    const html = '<section id="1" data-feybon-slide="1"></section>';
     for (const fm of [
       '---\nlogo: ./acme.svg\n---\n',
       '---\nlogo: ./acme.svg\nlogo-x: 50\nlogo-y: 84\n---\n',
@@ -851,8 +851,8 @@ describe('markdown-it-plugins', () => {
     // The realistic shape: markdown-it escapes fenced/inline code, so a slide that
     // TALKS about `<section>` carries `&lt;section&gt;` and must not confuse the walker.
     const html = [
-      '<section id="1" data-lattice-slide="1"><code>&lt;section&gt;</code></section>',
-      '<section id="2" data-lattice-slide="2"><p>before <code>&lt;section&gt;&lt;img&gt;</code> after</p></section>',
+      '<section id="1" data-feybon-slide="1"><code>&lt;section&gt;</code></section>',
+      '<section id="2" data-feybon-slide="2"><p>before <code>&lt;section&gt;&lt;img&gt;</code> after</p></section>',
     ].join('');
     const md = '---\nlogo: ./acme.svg\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
@@ -870,38 +870,38 @@ describe('markdown-it-plugins', () => {
     // one section on exactly this input.
     //
     // It is asserted rather than merely tolerated because the transform used to key on
-    // `data-lattice-slide` — an attribute the owned `lib/engine` never writes, which is
+    // `data-feybon-slide` — an attribute the owned `lib/engine` never writes, which is
     // why `logo:` rendered nothing at all on every browser surface (#1652). Keying on
     // the shared walker instead is what fixed that, and it inherits the walker's
     // behavior here; a future change that makes the walker forgiving should make this
     // test read `2`, for the berths and the Tiles too.
     const html = [
-      '<section id="1" data-lattice-slide="1"><p>first</p></section>',
-      '<section id="2" data-lattice-slide="2"><p>before <section> after</p></section>',
+      '<section id="1" data-feybon-slide="1"><p>first</p></section>',
+      '<section id="2" data-feybon-slide="2"><p>before <section> after</p></section>',
     ].join('');
     const md = '---\nlogo: ./acme.svg\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.equal((out.match(/<img[^>]*class="deck-logo[^"]*"/g) || []).length, 1, 'only the balanced section is reached');
     const berthed = fitBerth.applyToHtml(html);
     assert.equal(
-      (berthed.match(/data-lattice-berth/g) || []).length, BERTHS_PER_SLIDE,
+      (berthed.match(/data-feybon-berth/g) || []).length, BERTHS_PER_SLIDE,
       'the sibling berth pass reaches exactly the same one section — one walker, one behavior',
     );
   });
 
-  test('applyDeckLogoToHtml: injects on the OWNED engine\'s sections, which carry no `data-lattice-slide` (#1652)', () => {
-    // The regression this pins. The matcher used to require `data-lattice-slide`, an
+  test('applyDeckLogoToHtml: injects on the OWNED engine\'s sections, which carry no `data-feybon-slide` (#1652)', () => {
+    // The regression this pins. The matcher used to require `data-feybon-slide`, an
     // attribute only the Marp/emulator re-tag writes — so on `lib/engine`, the canonical
     // render path behind the Studio, the playground and the CLI, this function was dead
     // code and `logo:` produced nothing for ANY value: an external `https:` URL, a
     // site-relative path and a `data:` URI all rendered no logo at all.
     const engineHtml = [
-      '<article class="lattice">',
+      '<article class="feybon">',
       '<section id="1" class="content form" style="--theme: indaco;"><div class="cell-stage"><h1>One</h1></div></section>',
       '<section id="2" class="content form" style="--theme: indaco;"><div class="cell-stage"><h1>Two</h1></div></section>',
       '</article>',
     ].join('\n');
-    for (const src of ['https://lattice.style/lattice-mark.svg', '/lattice-mark.svg', 'data:image/svg+xml,%3Csvg/%3E']) {
+    for (const src of ['https://lattice.style/feybon-mark.svg', '/feybon-mark.svg', 'data:image/svg+xml,%3Csvg/%3E']) {
       const out = plugins.applyDeckLogoToHtml(engineHtml, `---\nlogo: ${src}\n---\n`);
       assert.equal((out.match(/class="deck-logo"/g) || []).length, 2, `both slides get a logo for ${src}`);
       assert.match(out, /<section[^>]*><img class="deck-logo"/, 'the logo is the FIRST child, as the CSS corner rules require');
@@ -962,7 +962,7 @@ describe('markdown-it-plugins', () => {
     // The runtime's DOM mirror re-injects on every transform pass and skips a section
     // that already has one; the HTML pass has to converge the same way, or a document
     // that goes through the engine twice grows a second `<img class="deck-logo">`.
-    const html = '<section id="1" data-lattice-slide="1"><p>body</p></section>';
+    const html = '<section id="1" data-feybon-slide="1"><p>body</p></section>';
     const md = '---\nlogo: ./acme.svg\n---\n';
     const once = plugins.applyDeckLogoToHtml(html, md);
     const twice = plugins.applyDeckLogoToHtml(once, md);
@@ -972,9 +972,9 @@ describe('markdown-it-plugins', () => {
 
   test('applyDeckLogoToHtml: `logo-title` injects only on the first slide and on `title`-classed slides', () => {
     const html = [
-      '<section id="1" class="title logo-title" data-lattice-slide="1"></section>',
-      '<section id="2" class="logo-title" data-lattice-slide="2"></section>',
-      '<section id="3" class="title logo-title" data-lattice-slide="3"></section>',
+      '<section id="1" class="title logo-title" data-feybon-slide="1"></section>',
+      '<section id="2" class="logo-title" data-feybon-slide="2"></section>',
+      '<section id="3" class="title logo-title" data-feybon-slide="3"></section>',
     ].join('');
     const md = '---\nlogo: ./acme.svg\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
@@ -986,14 +986,14 @@ describe('markdown-it-plugins', () => {
   });
 
   test('applyDeckLogoToHtml: no-op when front matter has no `logo:` directive', () => {
-    const html = '<section id="1" data-lattice-slide="1"></section>';
+    const html = '<section id="1" data-feybon-slide="1"></section>';
     const md = '---\npalette: indaco\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.equal(out, html);
   });
 
   test('applyDeckLogoToHtml: tolerates quoted YAML value and paths with spaces', () => {
-    const html = '<section id="1" data-lattice-slide="1"></section>';
+    const html = '<section id="1" data-feybon-slide="1"></section>';
     const md = '---\nlogo: "./assets/with space/acme.svg"\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.match(out, /<img[^>]*class="deck-logo/);
@@ -1001,7 +1001,7 @@ describe('markdown-it-plugins', () => {
   });
 
   test('applyDeckLogoToHtml: HTML-escapes src to prevent attribute-injection', () => {
-    const html = '<section id="1" data-lattice-slide="1"></section>';
+    const html = '<section id="1" data-feybon-slide="1"></section>';
     const md = '---\nlogo: "./acme.svg\\"><script>alert(1)</script>"\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.doesNotMatch(out, /<script>alert\(1\)<\/script>/);
@@ -1009,7 +1009,7 @@ describe('markdown-it-plugins', () => {
   });
 
   test('applyDeckLogoToHtml: no inline style when placement/size are absent (default corner unchanged)', () => {
-    const html = '<section id="1" data-lattice-slide="1"></section>';
+    const html = '<section id="1" data-feybon-slide="1"></section>';
     const md = '---\nlogo: ./acme.svg\n---\n';
     const out = plugins.applyDeckLogoToHtml(html, md);
     assert.doesNotMatch(out, /style="[^"]*--logo-/);
@@ -1019,9 +1019,9 @@ describe('markdown-it-plugins', () => {
 
   // The composed shapes (lib/plugins/checks/shared/compose.js), spelled from the check's own
   // markup so the tests pin the composition, not a retyped disc.
-  const checkSpan = (sem, shape, word) => `<span class="state ${sem} ${shape} lat-state" role="img" aria-label="${word}"></span>`;
+  const checkSpan = (sem, shape, word) => `<span class="state ${sem} ${shape} fey-state" role="img" aria-label="${word}"></span>`;
   const pillOf = (sem, shape, word, label) =>
-    `<span class="lat-pill" data-shape="pill"><span class="lat-pill-lead">${checkSpan(sem, shape, word)}</span>${label}</span>`;
+    `<span class="fey-pill" data-shape="pill"><span class="fey-pill-lead">${checkSpan(sem, shape, word)}</span>${label}</span>`;
   const has = (html, s) => assert.ok(html.includes(s), `missing ${s}`);
 
   test('verdictGridBadges: all six markers become a check in a pill, with shape classes', () => {
@@ -1049,7 +1049,7 @@ describe('markdown-it-plugins', () => {
     has(html, pillOf('skip', 'state-slashed', 'does not apply', 'Skip item'));
     // The body line (no marker) is not composed, and nothing builds a chip by hand any more.
     assert.match(html, /body line passes through untouched/);
-    assert.doesNotMatch(html, /<span class="lat-pill"[^>]*>(?:<span[^>]*>)*[^<]*body line/);
+    assert.doesNotMatch(html, /<span class="fey-pill"[^>]*>(?:<span[^>]*>)*[^<]*body line/);
     assert.doesNotMatch(html, /class="badge/);
   });
 
@@ -1074,7 +1074,7 @@ describe('markdown-it-plugins', () => {
     has(html, `${checkSpan('todo', 'state-todo', 'open')}Unchecked`);
     has(html, `${checkSpan('skip', 'state-slashed', 'does not apply')}Not included`);
     assert.doesNotMatch(html, /state-empty/);
-    assert.doesNotMatch(html, /lat-pill/);
+    assert.doesNotMatch(html, /fey-pill/);
   });
 
   test('badge and cell labels land as text, never as markup', () => {
@@ -1105,7 +1105,7 @@ describe('markdown-it-plugins', () => {
     const m = makeHost(plugins.verdictGridBadges);
     const md = '## Title\n\n- Card\n  - [x] would-be-pass';
     const { html } = m.render(md);
-    assert.doesNotMatch(html, /lat-state/);
+    assert.doesNotMatch(html, /fey-state/);
     // The literal `[x]` text is preserved when the plugin does not fire.
     assert.match(html, /\[x\]/);
   });
@@ -1118,7 +1118,7 @@ describe('markdown-it-plugins', () => {
       '- [x] this is a depth-1 item — should NOT be a badge',
     ].join('\n');
     const { html } = m.render(md);
-    assert.doesNotMatch(html, /lat-state/);
+    assert.doesNotMatch(html, /fey-state/);
   });
 
   // ── obligationMatrixBadges ─────────────────────────────────────────────
@@ -1250,8 +1250,8 @@ describe('markdown-it-plugins', () => {
       '  - body about not buying',
     ].join('\n');
     const { html } = m.render(md);
-    assert.match(html, /<li><span class="lat-label">Build<\/span>/);
-    assert.match(html, /<li><span class="lat-label">Why not buy<\/span>/);
+    assert.match(html, /<li><span class="fey-label">Build<\/span>/);
+    assert.match(html, /<li><span class="fey-label">Why not buy<\/span>/);
   });
 
   test('slotLabelLift: a pre-bolded `**Label**` is emphasis INSIDE the label (W3)', () => {
@@ -1263,14 +1263,14 @@ describe('markdown-it-plugins', () => {
     ].join('\n');
     const { html } = m.render(md);
     // The label wraps the author's bold; the bold is never the label on its own.
-    assert.match(html, /<span class="lat-label"><strong>Before<\/strong><\/span>/, html);
+    assert.match(html, /<span class="fey-label"><strong>Before<\/strong><\/span>/, html);
   });
 
   test('slotLabelLift: a bold FIRST WORD does not split the label (W3)', () => {
     const m = makeHost(plugins.slotLabelLift);
     const md = '<!-- @meta{layout=decision} -->\n- **Build** in region\n  - body';
     const { html } = m.render(md);
-    assert.match(html, /<span class="lat-label"><strong>Build<\/strong> in region<\/span>/, html);
+    assert.match(html, /<span class="fey-label"><strong>Build<\/strong> in region<\/span>/, html);
   });
 
   test('slotLabelLift: fires on compare-prose, compare-prose transition, and decision', () => {
@@ -1278,7 +1278,7 @@ describe('markdown-it-plugins', () => {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Lead\n  - body`;
       const { html } = m.render(md);
-      assert.match(html, /<span class="lat-label">Lead<\/span>/, `expected lift on ${cls} but got: ${html}`);
+      assert.match(html, /<span class="fey-label">Lead<\/span>/, `expected lift on ${cls} but got: ${html}`);
     }
   });
 
@@ -1287,7 +1287,7 @@ describe('markdown-it-plugins', () => {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Lead\n  - body`;
       const { html } = m.render(md);
-      assert.doesNotMatch(html, /<span class="lat-label">Lead<\/span>/, `should not lift on ${cls}`);
+      assert.doesNotMatch(html, /<span class="fey-label">Lead<\/span>/, `should not lift on ${cls}`);
     }
   });
 
@@ -1296,18 +1296,18 @@ describe('markdown-it-plugins', () => {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Lead\n  - body`;
       const { html } = m.render(md);
-      assert.match(html, /<span class="lat-label">Lead<\/span>/, `expected lift on ${cls} but got: ${html}`);
+      assert.match(html, /<span class="fey-label">Lead<\/span>/, `expected lift on ${cls} but got: ${html}`);
     }
   });
 
   test('slotLabelLift: fires on the list-steps staged-flow variants (chevron, converge, ghost)', () => {
-    // These variants style `li > .lat-label` as the stage label, so the lift is
+    // These variants style `li > .fey-label` as the stage label, so the lift is
     // load-bearing — nested `- Problem` MUST become the label.
     for (const cls of ['chevron', 'converge', 'ghost']) {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=list-steps ${cls}} -->\n- Lead\n  - body`;
       const { html } = m.render(md);
-      assert.match(html, /<span class="lat-label">Lead<\/span>/, `expected lift on list-steps ${cls} but got: ${html}`);
+      assert.match(html, /<span class="fey-label">Lead<\/span>/, `expected lift on list-steps ${cls} but got: ${html}`);
     }
   });
 
@@ -1319,7 +1319,7 @@ describe('markdown-it-plugins', () => {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Lead\n  - body`;
       const { html } = m.render(md);
-      assert.doesNotMatch(html, /<span class="lat-label">Lead<\/span>/, `should not lift on bare .${cls}`);
+      assert.doesNotMatch(html, /<span class="fey-label">Lead<\/span>/, `should not lift on bare .${cls}`);
     }
   });
 
@@ -1328,7 +1328,7 @@ describe('markdown-it-plugins', () => {
       const m = makeHost(plugins.slotLabelLift);
       const md = `<!-- @meta{class=${cls}} -->\n- Why not delay?\n  - Because the window closes.`;
       const { html } = m.render(md);
-      assert.match(html, /<li><span class="lat-label">Why not delay\?<\/span>/, `expected lift on ${cls} but got: ${html}`);
+      assert.match(html, /<li><span class="fey-label">Why not delay\?<\/span>/, `expected lift on ${cls} but got: ${html}`);
     }
   });
 
@@ -1339,7 +1339,7 @@ describe('markdown-it-plugins', () => {
     const m = makeHost(plugins.slotLabelLift);
     const md = '<!-- @meta{layout=timeline-list} -->\n1. `2024 Q3` Lead\n   - body';
     const { html } = m.render(md);
-    assert.doesNotMatch(html, /lat-label/, `timeline-list must not be lifted, got: ${html}`);
+    assert.doesNotMatch(html, /fey-label/, `timeline-list must not be lifted, got: ${html}`);
   });
 
   test('slotLabelLift: actors keeps the trailing `code` actor-name pill outside the label', () => {
@@ -1347,7 +1347,7 @@ describe('markdown-it-plugins', () => {
     const md = '<!-- @meta{layout=actors} -->\n- Owns the model `Head of Product`\n  - body';
     const { html } = m.render(md);
     // Label lifted; the code chip stays a sibling, not a child of <strong>.
-    assert.match(html, /<span class="lat-label">Owns the model\s*<\/span>\s*<code>Head of Product<\/code>/);
+    assert.match(html, /<span class="fey-label">Owns the model\s*<\/span>\s*<code>Head of Product<\/code>/);
   });
 
   test('slotLabelLift: only the top-level li lead is lifted, not nested li leads', () => {
@@ -1358,9 +1358,9 @@ describe('markdown-it-plugins', () => {
       '  - nested lead text',
     ].join('\n');
     const { html } = m.render(md);
-    assert.match(html, /<span class="lat-label">Build<\/span>/);
+    assert.match(html, /<span class="fey-label">Build<\/span>/);
     // The nested li's lead text should NOT be wrapped in the label.
-    assert.doesNotMatch(html, /<span class="lat-label">nested lead text<\/span>/);
+    assert.doesNotMatch(html, /<span class="fey-label">nested lead text<\/span>/);
   });
 
   // ── stripHeadingPeriods ─────────────────────────────────────────────

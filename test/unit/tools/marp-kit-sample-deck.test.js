@@ -38,7 +38,7 @@ describe('the Marp kit sample deck — stated numbers', () => {
 
   test('the readable runtime carries no inline source map (most of its weight, and no use to a reader)', () => {
     const { buildKit, withoutInlineSourceMap } = require('../../../tools/build-marp-kit.js');
-    const js = String(buildKit().get('lattice-runtime.js'));
+    const js = String(buildKit().get('feybon-runtime.js'));
     assert.ok(!js.includes('sourceMappingURL=data:'));
     assert.ok(js.length > 100000, 'the readable runtime is still there');
     assert.equal(withoutInlineSourceMap('a\n//# sourceMappingURL=data:x\n'), 'a\n');

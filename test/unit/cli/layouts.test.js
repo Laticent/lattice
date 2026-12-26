@@ -1,5 +1,5 @@
 /**
- * Unit: `lattice layouts` (lib/cli/layouts.js over lib/layouts/catalog.js), the layout catalog a deck
+ * Unit: `feybon layouts` (lib/cli/layouts.js over lib/layouts/catalog.js), the layout catalog a deck
  * author reads with no clone of this repository (the portable-skills plan, #3832, slice S3).
  *
  *   1. list      every layout once, under its purpose, with the pick list's capacity; the chart filters;
@@ -7,9 +7,9 @@
  *   2. skeleton  stdout is the manifest skeleton and nothing else, for every layout
  *   3. docs      the shipped file unchanged: every layout and chart kind, plugin/<name>, base, registers
  *   4. errors    unknown name exits 1 with a suggestion; a usage error exits 2
- *   5. dispatch  `lattice layouts …` reaches the command through lattice.js
+ *   5. dispatch  `feybon layouts …` reaches the command through feybon.js
  *
- * The in-process cases call main() with stdout captured; the dispatch cases spawn lattice.js.
+ * The in-process cases call main() with stdout captured; the dispatch cases spawn feybon.js.
  */
 
 const { describe, test } = require('node:test');
@@ -56,7 +56,7 @@ function rows(text) {
   return map;
 }
 
-describe('lattice layouts list', () => {
+describe('feybon layouts list', () => {
   test('lists every layout once, under its purpose, with its capacity', () => {
     const { code, stdout, stderr } = run([]);
     assert.equal(code, 0);
@@ -135,7 +135,7 @@ describe('lattice layouts list', () => {
   });
 });
 
-describe('lattice layouts skeleton', () => {
+describe('feybon layouts skeleton', () => {
   test('prints the manifest skeleton and nothing else, for every layout', () => {
     for (const m of MANIFESTS) {
       const { code, stdout, stderr } = run(['skeleton', m.name]);
@@ -151,12 +151,12 @@ describe('lattice layouts skeleton', () => {
     assert.equal(code, 1);
     assert.equal(stdout, '');
     assert.match(stderr, /did you mean: cards-grid, cards-stack\?/);
-    assert.match(run(['skeleton', 'zzz-none']).stderr, /lattice layouts lists every layout/);
+    assert.match(run(['skeleton', 'zzz-none']).stderr, /feybon layouts lists every layout/);
     assert.doesNotMatch(run(['docs', 'plugin/']).stderr, /did you mean/, 'an empty name suggests every name');
   });
 });
 
-describe('lattice layouts docs', () => {
+describe('feybon layouts docs', () => {
   test('prints the shipped docs file unchanged, for every layout and chart kind', () => {
     for (const m of MANIFESTS) {
       const { code, stdout } = run(['docs', m.name]);
@@ -203,46 +203,46 @@ describe('lattice layouts docs', () => {
   });
 });
 
-describe('lattice layouts usage', () => {
+describe('feybon layouts usage', () => {
   test('a usage error exits 2 on stderr', () => {
     for (const argv of [['skeleton'], ['skeleton', 'quote', 'list'], ['docs', '--json', 'quote'], ['list', '--bogus'], ['list', 'quote'], ['--purpose', 'nope'], ['frobnicate'], ['--charts', '--no-charts'], ['skeleton', ''], ['--json', 'skeleton', 'quote']]) {
       const { code, stdout, stderr } = run(argv);
       assert.equal(code, 2, argv.join(' '));
       assert.equal(stdout, '', argv.join(' '));
-      assert.match(stderr, /lattice layouts: /, argv.join(' '));
+      assert.match(stderr, /feybon layouts: /, argv.join(' '));
     }
   });
 
   test('--help prints the usage and exits 0', () => {
     const { code, stdout } = run(['docs', '--help']);
     assert.equal(code, 0);
-    assert.match(stdout, /^usage: lattice layouts/);
+    assert.match(stdout, /^usage: feybon layouts/);
   });
 });
 
-describe('dispatch: lattice layouts through lattice.js', () => {
-  const lattice = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), 'layouts', ...args], { encoding: 'utf8' });
+describe('dispatch: feybon layouts through feybon.js', () => {
+  const feybon = (...args) => spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), 'layouts', ...args], { encoding: 'utf8' });
 
   test('list, skeleton and docs, with their exit codes', () => {
-    const list = lattice('--charts');
+    const list = feybon('--charts');
     assert.equal(list.status, 0, list.stderr);
     assert.equal(rows(list.stdout).size, CHARTS.length);
-    const skel = lattice('skeleton', 'quote');
+    const skel = feybon('skeleton', 'quote');
     assert.equal(skel.status, 0, skel.stderr);
     assert.equal(skel.stdout, catalog.skeletonFor('quote'));
-    const docs = lattice('docs', 'plugin/math');
+    const docs = feybon('docs', 'plugin/math');
     assert.equal(docs.status, 0, docs.stderr);
     assert.equal(docs.stdout, fs.readFileSync(path.join(ROOT, 'lib/plugins/math/math.docs.md'), 'utf8'));
-    assert.equal(lattice('docs', 'nope-nope').status, 1);
-    assert.equal(lattice('frobnicate').status, 2);
+    assert.equal(feybon('docs', 'nope-nope').status, 1);
+    assert.equal(feybon('frobnicate').status, 2);
   });
 
   test('--help all and the short help name the command, fmt, migrate and packages new plugin', () => {
-    const run2 = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), ...a], { encoding: 'utf8' }).stdout;
+    const run2 = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), ...a], { encoding: 'utf8' }).stdout;
     const full = run2('--help', 'all');
-    for (const s of ['lattice layouts [list]', 'lattice layouts skeleton <name>', 'lattice layouts docs <name>', 'lattice fmt <deck.md>', 'lattice migrate meta <deck.md>', 'lattice migrate notes <deck.md>', 'lattice packages new    plugin <name>']) {
+    for (const s of ['feybon layouts [list]', 'feybon layouts skeleton <name>', 'feybon layouts docs <name>', 'feybon fmt <deck.md>', 'feybon migrate meta <deck.md>', 'feybon migrate notes <deck.md>', 'feybon packages new    plugin <name>']) {
       assert.ok(full.includes(s), `--help all is missing "${s}"`);
     }
-    assert.match(run2('--help'), /lattice layouts …/);
+    assert.match(run2('--help'), /feybon layouts …/);
   });
 });

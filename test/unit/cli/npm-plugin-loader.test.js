@@ -14,8 +14,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const { pathToFileURL } = require('node:url');
 
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-npm-loader-'));
-process.env.LATTICE_HOME = home;
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-npm-loader-'));
+process.env.FEYBON_HOME = home;
 const loader = require('../../../lib/packages/npm-plugin-loader.js');
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -83,7 +83,7 @@ after(async () => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-const entry = (over = {}) => ({ name: 'gantt', package: '@acme/lattice-gantt', version: '1.4.2', fence: 'gantt', sha256: sha(GOOD), bundle: 'lattice-plugin.js', ...over });
+const entry = (over = {}) => ({ name: 'gantt', package: '@acme/feybon-gantt', version: '1.4.2', fence: 'gantt', sha256: sha(GOOD), bundle: 'feybon-plugin.js', ...over });
 const freshDir = () => fs.mkdtempSync(path.join(home, 'cache-'));
 
 describe('the plugin list', () => {
@@ -137,31 +137,31 @@ describe('the plugin list', () => {
 
 describe('reading one file out of a tarball', () => {
   test('below the top folder, whatever it is called', () => {
-    assert.equal(loader.readTarFile(tgz([{ name: 'package/package.json', body: '{}' }, { name: 'package/lattice-plugin.js', body: GOOD }]), 'lattice-plugin.js').toString(), GOOD);
-    assert.equal(loader.readTarFile(tgz([{ name: 'other/lattice-plugin.js', body: GOOD }]), 'lattice-plugin.js').toString(), GOOD);
+    assert.equal(loader.readTarFile(tgz([{ name: 'package/package.json', body: '{}' }, { name: 'package/feybon-plugin.js', body: GOOD }]), 'feybon-plugin.js').toString(), GOOD);
+    assert.equal(loader.readTarFile(tgz([{ name: 'other/feybon-plugin.js', body: GOOD }]), 'feybon-plugin.js').toString(), GOOD);
   });
 
   test('a missing bundle is null', () => {
-    assert.equal(loader.readTarFile(tgz([{ name: 'package/x.js', body: GOOD }]), 'lattice-plugin.js'), null);
+    assert.equal(loader.readTarFile(tgz([{ name: 'package/x.js', body: GOOD }]), 'feybon-plugin.js'), null);
   });
 
   // `tar` and the loader must read the same file, or a reviewer reads one thing and the pin another (the red team).
   for (const [type, what] of [['2', 'a symlink'], ['1', 'a hard link'], ['L', 'a GNU long name'], ['K', 'a GNU long link'], ['7', 'a contiguous file'], ['3', 'a device']]) {
     test(`a tarball holding ${what} is refused whole`, () => {
-      assert.throws(() => loader.readTarFile(tgz([{ name: 'package/a', body: 'x', type }, { name: 'package/lattice-plugin.js', body: GOOD }]), 'lattice-plugin.js'), /entry of type/);
+      assert.throws(() => loader.readTarFile(tgz([{ name: 'package/a', body: 'x', type }, { name: 'package/feybon-plugin.js', body: GOOD }]), 'feybon-plugin.js'), /entry of type/);
     });
   }
 
   test('two entries at the bundle’s path are refused, also when ./ or // tell them apart, because tar keeps the last', () => {
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/lattice-plugin.js', body: GOOD }, { name: 'package/lattice-plugin.js', body: 'evil' }]), 'lattice-plugin.js'), /twice/);
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/lattice-plugin.js', body: GOOD }, { name: 'package/./lattice-plugin.js', body: 'evil' }]), 'lattice-plugin.js'), /twice/);
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/lattice-plugin.js', body: GOOD }, { name: 'package//lattice-plugin.js', body: 'evil' }]), 'lattice-plugin.js'), /twice/);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/feybon-plugin.js', body: GOOD }, { name: 'package/feybon-plugin.js', body: 'evil' }]), 'feybon-plugin.js'), /twice/);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/feybon-plugin.js', body: GOOD }, { name: 'package/./feybon-plugin.js', body: 'evil' }]), 'feybon-plugin.js'), /twice/);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/feybon-plugin.js', body: GOOD }, { name: 'package//feybon-plugin.js', body: 'evil' }]), 'feybon-plugin.js'), /twice/);
   });
 
   test('a .. segment, a size with junk after the digits and a malformed pax record are refused', () => {
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/../x', body: 'x' }]), 'lattice-plugin.js'), /\.\./);
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/lattice-plugin.js', body: GOOD, sizeField: '0000000012ab' }]), 'lattice-plugin.js'), /malformed header/);
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/x.js', body: GOOD, paxRaw: '99 path=package/lattice-plugin.js\n' }]), 'lattice-plugin.js'), /malformed pax/);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/../x', body: 'x' }]), 'feybon-plugin.js'), /\.\./);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/feybon-plugin.js', body: GOOD, sizeField: '0000000012ab' }]), 'feybon-plugin.js'), /malformed header/);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/x.js', body: GOOD, paxRaw: '99 path=package/feybon-plugin.js\n' }]), 'feybon-plugin.js'), /malformed pax/);
   });
 
   test('pax records are read by length, so a `path=` inside another record’s value is not a path', () => {
@@ -171,23 +171,23 @@ describe('reading one file out of a tarball', () => {
       while (String(n).length + body.length !== n) n = String(n).length + body.length;
       return `${n}${body}`;
     };
-    const t = tgz([{ name: 'package/lattice-plugin.js', body: GOOD, paxRaw: rec('comment', 'x\n9 path=package/decoy.js\n') }]);
-    assert.equal(loader.readTarFile(t, 'lattice-plugin.js')?.toString(), GOOD);
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/x', body: GOOD, paxRaw: rec('path', 'package/a.js') + rec('path', 'package/lattice-plugin.js') }]), 'lattice-plugin.js'), /twice in a pax/);
+    const t = tgz([{ name: 'package/feybon-plugin.js', body: GOOD, paxRaw: rec('comment', 'x\n9 path=package/decoy.js\n') }]);
+    assert.equal(loader.readTarFile(t, 'feybon-plugin.js')?.toString(), GOOD);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/x', body: GOOD, paxRaw: rec('path', 'package/a.js') + rec('path', 'package/feybon-plugin.js') }]), 'feybon-plugin.js'), /twice in a pax/);
   });
 
   test('a bundle over the cap is refused (the unpack cap alone is larger)', () => {
-    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/lattice-plugin.js', body: Buffer.alloc(loader.MAX_BUNDLE + 1, 0x20) }]), 'lattice-plugin.js'), /over 4 MB/);
+    assert.throws(() => loader.readTarFile(tgz([{ name: 'package/feybon-plugin.js', body: Buffer.alloc(loader.MAX_BUNDLE + 1, 0x20) }]), 'feybon-plugin.js'), /over 4 MB/);
   });
 
   test('a pax path record renames the next entry, as tar reads it', () => {
-    const t = tgz([{ name: 'package/decoy.js', body: GOOD, pax: 'package/lattice-plugin.js' }]);
-    assert.equal(loader.readTarFile(t, 'lattice-plugin.js')?.toString(), GOOD);
+    const t = tgz([{ name: 'package/decoy.js', body: GOOD, pax: 'package/feybon-plugin.js' }]);
+    assert.equal(loader.readTarFile(t, 'feybon-plugin.js')?.toString(), GOOD);
     assert.equal(loader.readTarFile(t, 'decoy.js'), null);
   });
 
   test('a gzip bomb stops at the unpacked cap', () => {
-    assert.throws(() => loader.readTarFile(zlib.gzipSync(Buffer.alloc(40 * 1024 * 1024)), 'lattice-plugin.js'), /buffer|length|larger/i);
+    assert.throws(() => loader.readTarFile(zlib.gzipSync(Buffer.alloc(40 * 1024 * 1024)), 'feybon-plugin.js'), /buffer|length|larger/i);
   });
 });
 
@@ -199,7 +199,7 @@ describe('fetching into the cache', () => {
   };
 
   test('the pinned bundle is fetched once and then read from the cache with no request', async () => {
-    const e = entry({ package: 'lattice-gantt-a' });
+    const e = entry({ package: 'feybon-gantt-a' });
     serve(e, GOOD);
     const dir = freshDir();
     const r = await loader.fetchOne(e, { registry: REG, dir });
@@ -213,7 +213,7 @@ describe('fetching into the cache', () => {
   });
 
   test('bytes that are not the pinned ones are refused and never cached (a silent update)', async () => {
-    const e = entry({ package: 'lattice-gantt-b' });
+    const e = entry({ package: 'feybon-gantt-b' });
     serve(e, `${GOOD}\n// changed`);
     const dir = freshDir();
     const r = await loader.fetchOne(e, { registry: REG, dir });
@@ -224,7 +224,7 @@ describe('fetching into the cache', () => {
 
   test('a bundle that leaves a dependency external is refused even at its pin', async () => {
     const code = 'import x from "lodash";\nfunction render(){return x}\nexport { render as default };';
-    const e = entry({ package: 'lattice-gantt-c', sha256: sha(code) });
+    const e = entry({ package: 'feybon-gantt-c', sha256: sha(code) });
     serve(e, code);
     const r = await loader.fetchOne(e, { registry: REG, dir: freshDir() });
     assert.match(r.reason, /not a self-contained bundle/);
@@ -232,10 +232,10 @@ describe('fetching into the cache', () => {
 
   test('a missing version, a missing bundle and an oversized download are refused with a reason', async () => {
     assert.match((await loader.fetchOne(entry({ package: 'nowhere' }), { registry: REG, dir: freshDir() })).reason, /nowhere@1\.4\.2 from http:\/\/127\.0\.0\.1:\d+: it could not be downloaded/);
-    const e = entry({ package: 'lattice-gantt-d' });
+    const e = entry({ package: 'feybon-gantt-d' });
     served.set(new URL(loader.tarballUrl(REG, e.package, e.version)).pathname, tgz([{ name: 'package/x.js', body: GOOD }]));
-    assert.match((await loader.fetchOne(e, { registry: REG, dir: freshDir() })).reason, /holds no lattice-plugin\.js/);
-    const big = entry({ package: 'lattice-gantt-e' });
+    assert.match((await loader.fetchOne(e, { registry: REG, dir: freshDir() })).reason, /holds no feybon-plugin\.js/);
+    const big = entry({ package: 'feybon-gantt-e' });
     served.set(new URL(loader.tarballUrl(REG, big.package, big.version)).pathname, (_req, res) => {
       res.writeHead(200);
       const chunk = Buffer.alloc(1024 * 1024);
@@ -254,12 +254,12 @@ describe('fetching into the cache', () => {
   });
 
   test('a redirect is followed on the same scheme to an allowed registry, and refused to plain http or a non-loopback http host', async () => {
-    const e = entry({ package: 'lattice-gantt-redir' });
+    const e = entry({ package: 'feybon-gantt-redir' });
     const real = '/elsewhere.tgz';
-    served.set(real, tgz([{ name: 'package/lattice-plugin.js', body: GOOD }]));
+    served.set(real, tgz([{ name: 'package/feybon-plugin.js', body: GOOD }]));
     served.set(new URL(loader.tarballUrl(REG, e.package, e.version)).pathname, (_req, res) => res.writeHead(302, { location: real }).end());
     assert.equal((await loader.fetchOne(e, { registry: REG, dir: freshDir() })).ok, true);
-    const off = entry({ package: 'lattice-gantt-redir-off' });
+    const off = entry({ package: 'feybon-gantt-redir-off' });
     served.set(new URL(loader.tarballUrl(REG, off.package, off.version)).pathname, (_req, res) => res.writeHead(302, { location: 'http://169.254.169.254/latest/meta-data/' }).end());
     const before = requests.length;
     const r = await loader.fetchOne(off, { registry: REG, dir: freshDir() });
@@ -322,7 +322,7 @@ process.stdout.write(JSON.stringify({ problems, reads }));`;
   test('G5: fetching, caching, gating and building the door entry never run the bundle in Node (the control does)', async () => {
     const marker = path.join(home, 'g5-loaded');
     const writer = `process.getBuiltinModule("node:fs").writeFileSync(${JSON.stringify(marker)}, "loaded");\nfunction render(){ return "<p>x</p>"; }\nexport { render as default };`;
-    const e = entry({ package: 'lattice-gantt-g5', sha256: sha(writer) });
+    const e = entry({ package: 'feybon-gantt-g5', sha256: sha(writer) });
     serve(e, writer);
     const proj = fs.mkdtempSync(path.join(home, 'g5-'));
     fs.writeFileSync(path.join(proj, loader.LIST_FILE), JSON.stringify({ registry: REG, plugins: [e] }));
@@ -352,12 +352,12 @@ describe('the door entries a render gets', () => {
       r.entries.map((e) => ({ ...e, code: Buffer.from(e.code).toString() })),
       [{ name: 'gantt', fence: 'gantt', kinds: [], returns: [], code: GOOD, source: 'npm', pin: sha(GOOD), layer: 'on' }],
     );
-    assert.match(r.warnings.join('\n'), /unfetched .* is not fetched.*lattice packages fetch/);
-    assert.match(r.warnings.join('\n'), /mermaid has the name of a plugin Lattice ships/);
+    assert.match(r.warnings.join('\n'), /unfetched .* is not fetched.*feybon packages fetch/);
+    assert.match(r.warnings.join('\n'), /mermaid has the name of a plugin Feybon ships/);
   });
 });
 
-describe('lattice packages fetch', () => {
+describe('feybon packages fetch', () => {
   const { main } = require('../../../lib/cli/packages.js');
   const lines = () => {
     const out = [];
@@ -365,13 +365,13 @@ describe('lattice packages fetch', () => {
   };
   const project = (e) => {
     const proj = fs.mkdtempSync(path.join(home, 'cli-'));
-    served.set(new URL(loader.tarballUrl(REG, e.package, e.version)).pathname, tgz([{ name: 'package/lattice-plugin.js', body: GOOD }]));
+    served.set(new URL(loader.tarballUrl(REG, e.package, e.version)).pathname, tgz([{ name: 'package/feybon-plugin.js', body: GOOD }]));
     fs.writeFileSync(path.join(proj, loader.LIST_FILE), JSON.stringify({ registry: REG, plugins: [e] }));
     return proj;
   };
 
   test('fetches, gates and approves at an admissible layer', async () => {
-    const e = entry({ name: 'gantt-cli-on', package: 'lattice-gantt-cli-on' });
+    const e = entry({ name: 'gantt-cli-on', package: 'feybon-gantt-cli-on' });
     const l = lines();
     const code = await main(['fetch', project(e), '--trust'], { ...l, probe: async () => ({ summary: 'on', layer: { os: 'on' } }) });
     assert.equal(code, 0, l.out.join('\n'));
@@ -381,7 +381,7 @@ describe('lattice packages fetch', () => {
 
   test('refuses the approval where the OS layer reads OFF or cannot be measured on Linux (decision 7), even with --trust', async () => {
     for (const [os_, n] of [['off', 'gantt-cli-off'], [undefined, 'gantt-cli-none']]) {
-      const e = entry({ name: n, package: `lattice-${n}` });
+      const e = entry({ name: n, package: `feybon-${n}` });
       const l = lines();
       await main(['fetch', project(e), '--trust'], { ...l, probe: async () => ({ summary: 'x', layer: os_ ? { os: os_, summary: 'x' } : null }) });
       assert.match(l.out.join('\n'), new RegExp(`not approved: plugin/${n} is an npm plugin, and npm plugins do not run here`));
@@ -390,23 +390,23 @@ describe('lattice packages fetch', () => {
   });
 
   test('names the list, the package, the version and the bundle hash in the consent text', async () => {
-    const e = entry({ name: 'gantt-cli-text', package: 'lattice-gantt-cli-text' });
+    const e = entry({ name: 'gantt-cli-text', package: 'feybon-gantt-cli-text' });
     const l = lines();
     const proj = project(e);
     await main(['fetch', proj, '--trust'], { ...l, probe: async () => ({ summary: 'on', layer: { os: 'on' } }) });
     const out = l.out.join('\n');
     assert.match(out, new RegExp(`using {4}${path.join(proj, loader.LIST_FILE).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`));
-    assert.match(out, /It is an npm plugin: lattice-gantt-cli-text@1\.4\.2, file lattice-plugin\.js in its tarball, sha256 [0-9a-f]{64} \(the pin in the list\)/);
+    assert.match(out, /It is an npm plugin: feybon-gantt-cli-text@1\.4\.2, file feybon-plugin\.js in its tarball, sha256 [0-9a-f]{64} \(the pin in the list\)/);
     assert.match(out, /which is not npm's/);
   });
 
   test('two projects pinning two versions of one plugin keep both approvals: neither fetch asks again for the other', async () => {
     const OTHER = GOOD.replace('drawn ', 'drawn v2 ');
-    const v1 = entry({ name: 'gantt-two-pins', package: 'lattice-gantt-two-pins', version: '1.0.0' });
-    const v2 = entry({ name: 'gantt-two-pins', package: 'lattice-gantt-two-pins', version: '2.0.0', sha256: sha(OTHER) });
+    const v1 = entry({ name: 'gantt-two-pins', package: 'feybon-gantt-two-pins', version: '1.0.0' });
+    const v2 = entry({ name: 'gantt-two-pins', package: 'feybon-gantt-two-pins', version: '2.0.0', sha256: sha(OTHER) });
     const p1 = project(v1);
     const p2 = fs.mkdtempSync(path.join(home, 'cli-'));
-    served.set(new URL(loader.tarballUrl(REG, v2.package, v2.version)).pathname, tgz([{ name: 'package/lattice-plugin.js', body: OTHER }]));
+    served.set(new URL(loader.tarballUrl(REG, v2.package, v2.version)).pathname, tgz([{ name: 'package/feybon-plugin.js', body: OTHER }]));
     fs.writeFileSync(path.join(p2, loader.LIST_FILE), JSON.stringify({ registry: REG, plugins: [v2] }));
     const on = async () => ({ summary: 'on', layer: { os: 'on' } });
     const never = async () => assert.fail('asked again for a pin already approved');
@@ -424,18 +424,18 @@ describe('lattice packages fetch', () => {
   });
 
   test('exits 1 when a plugin is fetched and not approved', async () => {
-    const e = entry({ name: 'gantt-cli-declined', package: 'lattice-gantt-cli-declined' });
+    const e = entry({ name: 'gantt-cli-declined', package: 'feybon-gantt-cli-declined' });
     const l = lines();
     assert.equal(await main(['fetch', project(e)], { ...l, probe: async () => ({ summary: 'on', layer: { os: 'on' } }), ask: async () => false }), 1);
     assert.match(l.out.join("\n"), /(fetched|cached ) {2}plugin\/gantt-cli-declined/);
   });
 
   test('refuses a fetched bundle the plugin gate refuses (a highlighted language as its fence), and never asks', async () => {
-    const e = entry({ name: 'gantt-cli-python', package: 'lattice-gantt-cli-python', fence: 'python' });
+    const e = entry({ name: 'gantt-cli-python', package: 'feybon-gantt-cli-python', fence: 'python' });
     const l = lines();
     let asked = false;
     assert.equal(await main(['fetch', project(e), '--trust'], { ...l, probe: async () => 'x', ask: async () => (asked = true) }), 1);
-    assert.match(l.out.join('\n'), /refused {2}plugin\/gantt-cli-python .*code language Lattice highlights/);
+    assert.match(l.out.join('\n'), /refused {2}plugin\/gantt-cli-python .*code language Feybon highlights/);
     assert.doesNotMatch(l.out.join('\n'), /fetched/);
     assert.equal(asked, false);
   });
@@ -448,14 +448,14 @@ describe('lattice packages fetch', () => {
     fs.writeFileSync(path.join(dir, 'gantt-zip.render.js'), GOOD);
     fs.writeFileSync(path.join(dir, 'gantt-zip.docs.md'), '# x\n');
     fs.writeFileSync(path.join(dir, 'gantt-zip.fixtures.md'), '# x\n');
-    const e = entry({ name: 'gantt-zip', package: 'lattice-gantt-zip' });
+    const e = entry({ name: 'gantt-zip', package: 'feybon-gantt-zip' });
     const l = lines();
     assert.equal(await main(['fetch', project(e), '--packages', store], { ...l, probe: async () => 'x' }), 1);
     assert.match(l.out.join('\n'), /refused {2}plugin\/gantt-zip: "gantt-zip" is a plugin installed in the package store/);
   });
 
   test('trust plugin/<name> <dir> approves a fetched npm plugin from its list, and refuses one that is not fetched', async () => {
-    const e = entry({ name: 'gantt-cli-trust', package: 'lattice-gantt-cli-trust' });
+    const e = entry({ name: 'gantt-cli-trust', package: 'feybon-gantt-cli-trust' });
     const proj = project(e);
     const quiet = lines();
     await main(['fetch', proj], { ...quiet, probe: async () => ({ summary: 'on', layer: { os: 'on' } }), ask: async () => false });
@@ -464,18 +464,18 @@ describe('lattice packages fetch', () => {
     assert.match(l.out.join('\n'), /approved plugin\/gantt-cli-trust/);
     const off = lines();
     assert.equal(await main(['trust', 'plugin/gantt-cli-trust', proj, '--yes'], { ...off, probe: async () => ({ summary: 'x', layer: { os: 'off', summary: 'x' } }) }), 1);
-    const unfetched = entry({ name: 'gantt-cli-unfetched', package: 'lattice-gantt-cli-unfetched', sha256: sha('never served') });
+    const unfetched = entry({ name: 'gantt-cli-unfetched', package: 'feybon-gantt-cli-unfetched', sha256: sha('never served') });
     const p2 = fs.mkdtempSync(path.join(home, 'cli-'));
     fs.writeFileSync(path.join(p2, loader.LIST_FILE), JSON.stringify({ registry: REG, plugins: [unfetched] }));
     const u = lines();
     assert.equal(await main(['trust', 'plugin/gantt-cli-unfetched', p2, '--yes'], { ...u, probe: async () => 'x' }), 1);
-    assert.match(u.out.join('\n'), /not fetched: run `lattice packages fetch` first/);
+    assert.match(u.out.join('\n'), /not fetched: run `feybon packages fetch` first/);
   });
 
   test('refuses a list entry that names a shipped plugin, and exits 1', async () => {
-    const e = entry({ name: 'mermaid', package: 'lattice-mermaid-x' });
+    const e = entry({ name: 'mermaid', package: 'feybon-mermaid-x' });
     const l = lines();
     assert.equal(await main(['fetch', project(e)], { ...l, probe: async () => 'x', ask: async () => false }), 1);
-    assert.match(l.out.join('\n'), /refused {2}plugin\/mermaid: "mermaid" is a plugin Lattice ships/);
+    assert.match(l.out.join('\n'), /refused {2}plugin\/mermaid: "mermaid" is a plugin Feybon ships/);
   });
 });

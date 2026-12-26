@@ -19,7 +19,7 @@
  * the offline bake agrees with the cascade of the artifact it produced.
  *
  * IT IS NOT THE PREVIEW'S CASCADE, and an earlier version of this note said it was. The
- * preview rescopes `:lattice-root` onto the section (`composeCss`), so a token that
+ * preview rescopes `:feybon-root` onto the section (`composeCss`), so a token that
  * resolves in one can fail in the other — which is exactly how a sketch-headings
  * custom-property cycle survived this gate. `preview-diagram-face.test.js` is the one
  * that reads the preview.
@@ -39,7 +39,7 @@ const { spawnSync } = require('node:child_process');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const CHROME = resolveChrome();
 const TIMEOUT = 180000;
 
@@ -54,7 +54,7 @@ function deck(frontMatterExtra, slideClasses) {
 
 /** Render a deck and report, per slide, the baked face and the cascade's `--font-body`. */
 async function facesFor(source) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fontparity-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fontparity-'));
   try {
     const md = path.join(dir, 'deck.md');
     fs.writeFileSync(md, source);

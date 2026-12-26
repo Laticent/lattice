@@ -88,7 +88,7 @@ const METRICS: Metric[] = [
 			// over that slide's markdown has no slice to fall back to, so it keeps the deck render
 			// whatever the registry says. Saying nothing here left the slow route looking unexplained.
 			// NOT "remove what it names": a probe can match a directive shown inside a code span on a
-			// deck that teaches Lattice authoring, and then there is nothing to remove. Over-triggering
+			// deck that teaches Feybon authoring, and then there is nothing to remove. Over-triggering
 			// used to be invisible (a wasted parse, correct output); naming it to the author makes a
 			// wrong-but-confident instruction possible, so the wording stays descriptive.
 			return r.facts.length ? 'the deck matched this probe — including, occasionally, a directive merely SHOWN in example code.' : 'this view has no single-slide source to render from, so the deck render is the only option.';
@@ -224,7 +224,7 @@ function Overlay() {
 
 	return (
 		<DiagnosticPanel
-			posKey="lattice-fidelity-overlay-pos"
+			posKey="feybon-fidelity-overlay-pos"
 			label={`preview fidelity · slide ${report ? report.slideIndex + 1 : '—'}`}
 			onClose={() => setFidelityOverlayEnabled(false)}
 			closeLabel="Hide preview fidelity"
@@ -276,7 +276,7 @@ function Overlay() {
 								{...rowProps('verdict')}
 							/>
 							{/* WHAT differs, by name. The first cut quoted a window of raw markup here — honest,
-							    but it lands mid-attribute and reads as `ndaco" data-lattice-pagination="2" style=`,
+							    but it lands mid-attribute and reads as `ndaco" data-feybon-pagination="2" style=`,
 							    which an author cannot act on. `diffSections` names the thing instead (an
 							    attribute, a class token, the words), so each difference becomes an ordinary row
 							    in the same catalog shape as everything above it. */}

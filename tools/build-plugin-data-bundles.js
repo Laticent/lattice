@@ -2,11 +2,11 @@
 /**
  * Build each plugin's DATA as its own on-demand browser script (`contributes.data`).
  *
- *   lib/plugins/<name>/<name>.data.generated.js  →  docs/public/playground/lattice-plugin-<name>.js
+ *   lib/plugins/<name>/<name>.data.generated.js  →  docs/public/playground/feybon-plugin-<name>.js
  *
  * The engine bundle (tools/build-playground.js) aliases lib/plugins/data.generated.js to a stub, so
  * it carries no plugin's data. This script is what carries it instead: it sets
- * `globalThis.__latticePluginData[<name>]`, where lib/core/plugin-data.js finds it, and
+ * `globalThis.__feybonPluginData[<name>]`, where lib/core/plugin-data.js finds it, and
  * docs/src/lib/render-engine.ts loads it before rendering a deck that uses the plugin (the
  * plugin's `detect`). The KaTeX provider's shape (tools/build-katex-provider.js), for any plugin.
  *
@@ -23,13 +23,13 @@ const check = process.argv.includes('--check');
 const silent = process.argv.includes('--silent') || check;
 
 /** The script's file name for a plugin — what render-engine.ts and the asset sync derive too. */
-const bundleFile = (name) => `lattice-plugin-${name}.js`;
+const bundleFile = (name) => `feybon-plugin-${name}.js`;
 
 async function buildOne(name, outFile) {
   const data = path.join(ROOT, 'lib', 'plugins', name, `${name}.data.generated.js`);
   await esbuild.build({
     stdin: {
-      contents: `const d = require(${JSON.stringify(data)});\nconst g = globalThis.__latticePluginData || (globalThis.__latticePluginData = {});\ng[${JSON.stringify(name)}] = d;\n`,
+      contents: `const d = require(${JSON.stringify(data)});\nconst g = globalThis.__feybonPluginData || (globalThis.__feybonPluginData = {});\ng[${JSON.stringify(name)}] = d;\n`,
       resolveDir: ROOT,
       sourcefile: `plugin-data-${name}.js`,
     },

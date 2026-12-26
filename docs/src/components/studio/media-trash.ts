@@ -1,5 +1,5 @@
 // A deleted photo or video goes to the vault's Trash with its record (lib/vault/README.md §The Trash), so the Deleted
-// tab can say what it was and bring it back: the file holds the bytes, and `.lattice/media/<id>.json` holds the name,
+// tab can say what it was and bring it back: the file holds the bytes, and `.feybon/media/<id>.json` holds the name,
 // scope, size and thumbnail. With Drive sync on, sync already keeps that record (media-sync.ts `publish`); without it,
 // nothing had written one, and a deleted photo would sit in the Trash as bytes with no name. So the delete writes the
 // record first when none is live, then removes both (media-vault.ts `removeMediaFiles`).

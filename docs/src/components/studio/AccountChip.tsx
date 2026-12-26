@@ -17,7 +17,7 @@ import { savedLine } from './storage-copy';
 // renews only when the person taps it (ruling 9, amended 2026-12-11: the quiet pause), asks before switching to a
 // different Google account (ruling 10), and disconnects.
 
-export const DRIVE_PRIVACY_HREF = joinBase(import.meta.env.BASE_URL || '/', 'privacy/#google-drive-what-lattice-keeps');
+export const DRIVE_PRIVACY_HREF = joinBase(import.meta.env.BASE_URL || '/', 'privacy/#google-drive-what-feybon-keeps');
 
 function useAccount(): AccountState {
 	const a = driveAccount();
@@ -37,14 +37,14 @@ export const SYNC_WORDS: Record<StudioSync['phase'], string> = {
 	mismatch: 'Choose an account',
 	offline: 'Offline · your changes are saved here',
 	quota: 'Google Drive is full · sync stopped',
-	'folder-missing': 'The Lattice folder in Drive is missing or in the trash',
-	'update-required': 'A newer Lattice wrote your Drive folder · reload to keep syncing',
+	'folder-missing': 'The Feybon folder in Drive is missing or in the trash',
+	'update-required': 'A newer Feybon wrote your Drive folder · reload to keep syncing',
 	error: 'Sync hit a problem · it will try again',
 };
 
 /** The sync line for a connected account: another tab's sync, or this tab's engine, with what is left to send. */
 export function syncLine(s: StudioSync): string {
-	if (!s.leader && s.phase === 'syncing') return 'Syncing in another Lattice tab';
+	if (!s.leader && s.phase === 'syncing') return 'Syncing in another Feybon tab';
 	const base = SYNC_WORDS[s.phase];
 	return s.phase === 'syncing' && s.pending > 0 ? `${base} ${s.pending} to send` : base;
 }
@@ -70,7 +70,7 @@ const PHASE_WORDS: Record<AccountState['phase'], string> = {
 	mismatch: 'Choose an account',
 };
 
-/** Why Lattice asks, and what it keeps. Shown before Google's own window, which only the click below opens. */
+/** Why Feybon asks, and what it keeps. Shown before Google's own window, which only the click below opens. */
 function ConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
 	const a = driveAccount();
 	React.useEffect(() => {
@@ -84,18 +84,18 @@ function ConnectDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 						<Cloud className="size-4 text-[var(--accent)]" />
 						Connect Google Drive
 					</DialogTitle>
-					<DialogDescription>Google will ask you to allow Lattice to use the files it makes in your Drive.</DialogDescription>
+					<DialogDescription>Google will ask you to allow Feybon to use the files it makes in your Drive.</DialogDescription>
 				</DialogHeader>
 				<ul className="flex list-disc flex-col gap-2 pl-5 text-[13px] leading-relaxed text-foreground">
-					<li>Lattice sees only the files it creates in your Drive, never the rest of it.</li>
-					<li>Your name and photo come from your Google account. Lattice keeps them in this browser to show who is signed in and to fill in your name for Live sessions. Disconnect deletes them.</li>
-					<li>Lattice also keeps your Google email in this browser, only so Google picks the same account next time. Lattice never shows it or puts it in a file.</li>
-					<li>Your browser talks to Google directly. Lattice has no server that sees your files or your sign-in.</li>
+					<li>Feybon sees only the files it creates in your Drive, never the rest of it.</li>
+					<li>Your name and photo come from your Google account. Feybon keeps them in this browser to show who is signed in and to fill in your name for Live sessions. Disconnect deletes them.</li>
+					<li>Feybon also keeps your Google email in this browser, only so Google picks the same account next time. Feybon never shows it or puts it in a file.</li>
+					<li>Your browser talks to Google directly. Feybon has no server that sees your files or your sign-in.</li>
 					<li>The sign-in lasts about an hour and is never saved. After that, sync pauses until you tap the Drive button. After 7 days without use, this browser forgets the sign-in.</li>
 				</ul>
 				<p className="text-[12px] text-muted-foreground">
 					<a className="underline underline-offset-2 hover:text-foreground" href={DRIVE_PRIVACY_HREF} target="_blank" rel="noopener noreferrer" data-drive-privacy-link>
-						What Lattice keeps, and where
+						What Feybon keeps, and where
 					</a>
 				</p>
 				<DialogFooter>
@@ -129,7 +129,7 @@ function MismatchDialog({ state }: { state: AccountState }) {
 				<DialogHeader>
 					<DialogTitle>A different Google account</DialogTitle>
 					<DialogDescription>
-						Google signed you in as {other?.name || 'another account'}. This browser is connected to {mine?.name || 'a different account'}. Lattice uses one account at a time.
+						Google signed you in as {other?.name || 'another account'}. This browser is connected to {mine?.name || 'a different account'}. Feybon uses one account at a time.
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-2">
@@ -256,12 +256,12 @@ export function AccountChip({ open, labelClass }: { open: boolean; labelClass: s
 					)}
 					{state.phase === 'connected' && sync.phase === 'folder-missing' && (
 						<DropdownMenuItem onSelect={() => void driveSync.recreateFolder()} data-drive-recreate>
-							Make a new Lattice folder
+							Make a new Feybon folder
 						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem asChild>
 						<a href={DRIVE_PRIVACY_HREF} target="_blank" rel="noopener noreferrer">
-							What Lattice keeps
+							What Feybon keeps
 						</a>
 					</DropdownMenuItem>
 					<DropdownMenuItem onSelect={() => void a.disconnect()} data-drive-disconnect>

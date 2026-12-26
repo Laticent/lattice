@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · slides from headings"
+header: "Feybon · slides from headings"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -19,7 +19,7 @@ a document, with no `---` to remember or forget.
 ## Headings already mark your slides.
 
 The first `#` is the lead slide; every `##` after it opens a new one. You were
-going to write those headings anyway — Lattice just lets them do the dividing
+going to write those headings anyway — Feybon just lets them do the dividing
 by default, so the body stays clean Markdown an outliner or linter is happy with.
 
 <!-- @meta{layout=cards-grid} -->

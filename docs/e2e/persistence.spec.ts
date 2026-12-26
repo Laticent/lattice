@@ -55,7 +55,7 @@ test('the palette choice survives a reload', async ({ page }) => {
 	test.setTimeout(TWO_PAINT_BUDGET);
 	await gotoStudio(page);
 	await pickTheme(page, 'Burgundy');
-	await expect.poll(() => readStorage(page, 'lattice-studio-palette')).toBe('burgundy');
+	await expect.poll(() => readStorage(page, 'feybon-studio-palette')).toBe('burgundy');
 
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await waitReady(page);

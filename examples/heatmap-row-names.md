@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · heatmap row names"
+header: "Feybon · heatmap row names"
 terms:
   AMER: { expansion: the Americas }
   EMEA: { expansion: "Europe, the Middle East and Africa" }

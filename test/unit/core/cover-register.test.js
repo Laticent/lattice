@@ -19,7 +19,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { COVER_REGISTER, COVER_COMPOSITION_CLASSES, coverClasses, coverDeckTokens, coverClassesFromFrontMatter } = require(path.join(ROOT, 'lib/core/resolve-cover-layout.js'));
 const { lintText } = require(path.join(ROOT, 'lib/authoring/lint.js'));
 const { isSurfaceRegisterToken } = require(path.join(ROOT, 'lib/core/surface-registers.js'));
@@ -30,7 +30,7 @@ const CLOSING = (cls = '') => `<!-- @meta{class=closing ${cls}} -->\n\n## Thank 
 const DIVIDER = '<!-- @meta{layout=divider} -->\n\n## Part two.';
 const deck = (fm, slides) => ['---', 'palette: indaco', ...fm, '---', '', slides.join('\n\n---\n\n')].join('\n');
 const classesOf = (fm, slides) => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, slides)).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(deck(fm, slides)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
 };
 
@@ -143,7 +143,7 @@ test('engine: a slide\'s cover-inverse keeps its panel in a `cover-layout: light
 
 /* ── The runtime's own mirror, from a baked block (the export path) ──────────────────── */
 
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 
 /** Run the real runtime bundle over `markup` and resolve once `ready(doc)` holds — a signal, not
@@ -152,7 +152,7 @@ const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter
 function renderRuntimeBaked(deckSource, markup, ready) {
   const bundle = fs.readFileSync(RUNTIME_BUNDLE, 'utf8');
   assert.ok(bundle.includes('cover-light'),
-    'dist/lattice-runtime.js predates the cover register — run `npm run build` and re-run.');
+    'dist/feybon-runtime.js predates the cover register — run `npm run build` and re-run.');
   const dom = new JSDOM(
     `<!DOCTYPE html><html><head></head><body>${markup}${frontMatterBlock(deckSource)}</body></html>`,
     { url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },

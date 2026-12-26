@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: story
 pagination: true
-header: "Lattice · tone rail on story split pages"
+header: "Feybon · tone rail on story split pages"
 ---
 
 <!-- @note{A `size: story` deck auto-splits `cards-grid` and `decision` into a cover, body pages and a closing

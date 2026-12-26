@@ -1,34 +1,34 @@
 // Stage the runtime assets the playground fetches/loads at runtime into a
 // CONTENT-HASHED directory, so a redeploy can never serve them stale:
-//   - dist/lattice-runtime-preview-min.js → public/playground/v/<hash>/lattice-runtime.js
+//   - dist/feybon-runtime-preview-min.js → public/playground/v/<hash>/feybon-runtime.js
 //       (the DOM-transform + Mermaid bundle, loaded inside the preview iframe;
 //        renders charts/split-panels and orchestrates Mermaid — the same
 //        bundle marp-vscode preview uses. We stage the MINIFIED build: the
 //        preview fetches it over the wire, where size matters; the readable
-//        dist/lattice-runtime.js stays the devtools/debug artifact. ~1.5MB→300KB.)
-//   - dist/lattice-min.css      → public/playground/v/<hash>/palettes/lattice.css
-//       (the @theme lattice engine; minified for the same reason. ~727KB→362KB.)
+//        dist/feybon-runtime.js stays the devtools/debug artifact. ~1.5MB→300KB.)
+//   - dist/feybon-min.css      → public/playground/v/<hash>/palettes/feybon.css
+//       (the @theme feybon engine; minified for the same reason. ~727KB→362KB.)
 //   - dist/palettes-min/<name>-min.css → public/playground/v/<hash>/palettes/<name>.css
 //       (the per-palette token files, fetched + registered by the playground
 //        engine to render in the chosen palette. We stage the MINIFIED build —
 //        the same one the Export-to-Marp bundle ships — under the unversioned
 //        <name>.css dest, so the themeBase fetch sites are unchanged.)
 //   - dist/styles-min/<module>.css + a generated styles/needs.json → public/playground/v/<hash>/styles/
-//       (the on-demand style loader's input: lattice-min.css cut into 187 ordered modules, and the
+//       (the on-demand style loader's input: feybon-min.css cut into 187 ordered modules, and the
 //        index of which document tokens each one needs. docs/src/lib/style-loader.ts fetches the
 //        index and only the modules a deck uses; engineering/decisions/2026-10-18-on-demand-styles.md.)
 //   - public/playground/esm/ (the ESM engine, its chart kernels and chunks; built, not committed)
 //                               → public/playground/v/<hash>/esm/
-//   - public/playground/lattice-katex.js (committed on-demand KaTeX bundle,
+//   - public/playground/feybon-katex.js (committed on-demand KaTeX bundle,
 //     tools/build-katex-provider.js — split out of the engine bundle above,
 //     see engineering/decisions/2026-07-10-landing-perf-katex-defer.md §4)
-//                               → public/playground/v/<hash>/lattice-katex.js
+//                               → public/playground/v/<hash>/feybon-katex.js
 //
-// The staged DEST names are unversioned-of-content on purpose (lattice-runtime.js,
-// palettes/lattice.css): the fetch sites (runtimeUrl / themeBase) are unchanged, so
+// The staged DEST names are unversioned-of-content on purpose (feybon-runtime.js,
+// palettes/feybon.css): the fetch sites (runtimeUrl / themeBase) are unchanged, so
 // swapping the SOURCE to the minified build is invisible to every consumer — only
 // the bytes (and thus the content hash) change. The minified variants are built by
-// the same `npm run build` (build-runtime.js emits both; lattice-min.css via the
+// the same `npm run build` (build-runtime.js emits both; feybon-min.css via the
 // css pipeline) and already back the Export-to-Marp path, so they're guaranteed
 // present and behaviorally identical to the readable builds.
 //
@@ -62,39 +62,39 @@ const libraryPath = (name) => createRequire(import.meta.url)(join(repoRoot, 'lib
 // bundle ships), staged under the readable <name>.css dest.
 const distThemesDir = join(repoRoot, 'dist', 'palettes-min');
 // Preview-fetched engine CSS + runtime: stage the MINIFIED builds (the readable
-// dist/lattice.css + dist/lattice-runtime.js remain the debug artifacts).
-const latticeCss = join(repoRoot, 'dist', 'lattice-min.css');
+// dist/feybon.css + dist/feybon-runtime.js remain the debug artifacts).
+const feybonCss = join(repoRoot, 'dist', 'feybon-min.css');
 // The PREVIEW build of the runtime: the minified runtime without the fluid viewer's chart readers, which only a
-// `lattice --fluid` export runs (tools/build-runtime.js PREVIEW_FILE). About 8.6KB gzipped off every engine route.
-const runtimeJs = join(repoRoot, 'dist', 'lattice-runtime-preview-min.js');
+// `feybon --fluid` export runs (tools/build-runtime.js PREVIEW_FILE). About 8.6KB gzipped off every engine route.
+const runtimeJs = join(repoRoot, 'dist', 'feybon-runtime-preview-min.js');
 // The dagre layout engine, split OUT of the runtime bundle. It is fetched only by
 // a preview document that carries a drawn state chart, via a `<script src>` the
 // host emits before the runtime tag — the same conditional shape mermaid uses.
-// Inlined into lattice-runtime.js until then, which put it on the eager path:
+// Inlined into feybon-runtime.js until then, which put it on the eager path:
 // 25.9 KiB gzipped for every reader of every deck, for an engine only a BRANCHING
 // machine uses. See tools/build-dagre-bundle.js.
-const dagreJs = join(repoRoot, 'dist', 'lattice-dagre-min.js');
+const dagreJs = join(repoRoot, 'dist', 'feybon-dagre-min.js');
 // The glow bake, split out of the preview runtime the same way (tools/build-runtime.js GLOW_FILE): the runtime fetches
 // it from beside itself only on a live screen under 2x showing a radial-glow finish (lib/runtime/glow-bake-lazy.mjs).
-const glowBakeJs = join(repoRoot, 'dist', 'lattice-glow-bake-min.js');
+const glowBakeJs = join(repoRoot, 'dist', 'feybon-glow-bake-min.js');
 const pgDir = join(here, '..', 'public', 'playground');
 // KaTeX, split out of the engine bundle (tools/build-playground.js's `katex`
 // alias — see engineering/decisions/2026-07-10-landing-perf-katex-defer.md
-// §4) into its own committed bundle, staged as a SIBLING of lattice-
+// §4) into its own committed bundle, staged as a SIBLING of feybon-
 // playground.js so docs/src/lib/ensure-plugin-libraries.ts finds it beside the engine by the
 // name the math manifest's `assets.library` gives it.
-const katexProviderJs = join(pgDir, 'lattice-katex.js');
+const katexProviderJs = join(pgDir, 'feybon-katex.js');
 
 // The full asset set, as [destRelativePath, absoluteSource]. destRelativePath
 // is the path under the hashed dir (and exactly what the pages request).
 const assets = [
-  ['lattice-runtime.js', runtimeJs],
-  ['lattice-dagre.js', dagreJs],
-  ['lattice-glow-bake.js', glowBakeJs],
+  ['feybon-runtime.js', runtimeJs],
+  ['feybon-dagre.js', dagreJs],
+  ['feybon-glow-bake.js', glowBakeJs],
   // Each browser-drawn plugin's library (function-plot today), DERIVED from the plugin registry
   // (lib/plugins/hydrate.generated.js), so a new plugin's library is staged without an edit here.
   // The SAME build the CLI emulator injects (the version package-lock.json locks). Staged as a
-  // sibling of lattice-runtime.js on purpose: the runtime's plugin host loads it on demand by its
+  // sibling of feybon-runtime.js on purpose: the runtime's plugin host loads it on demand by its
   // file name, one filename over from its own URL (lib/plugins/host-browser.mjs), so a deck with a
   // ```functionplot fence draws on every host that loads the runtime, and no host threads a URL. A
   // deck without a plot never fetches it.
@@ -108,14 +108,14 @@ const assets = [
   ...Object.entries((await import(pathToFileURL(join(repoRoot, 'lib', 'plugins', 'drawn.generated.mjs')).href)).RUNTIME_DRAWN)
     .filter(([, d]) => d.payload)
     .map(([name, d]) => [d.payload.file, libraryPath(name)]),
-  ['lattice-katex.js', katexProviderJs],
+  ['feybon-katex.js', katexProviderJs],
   // Each plugin's data script (the icons plugin's drawings), split out of the engine bundle like
   // KaTeX and staged beside it, DERIVED from the plugin registry (lib/plugins/data.generated.js)
   // so a new data plugin is staged without an edit here. docs/src/lib/ensure-plugin-data.ts
   // derives each URL from the engine's by the same file name.
   ...Object.keys(createRequire(import.meta.url)(join(repoRoot, 'lib', 'plugins', 'data.generated.js')).DATA_LOADERS)
-    .map((name) => [`lattice-plugin-${name}.js`, join(pgDir, `lattice-plugin-${name}.js`)]),
-  ['palettes/lattice.css', latticeCss],
+    .map((name) => [`feybon-plugin-${name}.js`, join(pgDir, `feybon-plugin-${name}.js`)]),
+  ['palettes/feybon.css', feybonCss],
 ];
 for (const file of readdirSync(distThemesDir)) {
   if (file.endsWith('-min.css')) {
@@ -123,16 +123,16 @@ for (const file of readdirSync(distThemesDir)) {
     assets.push([`palettes/${dest}`, join(distThemesDir, file)]);
   }
 }
-// lattice.css's @font-face block references each face by a co-located relative
+// feybon.css's @font-face block references each face by a co-located relative
 // `url(fonts/<file>.woff2)` (lib/fonts/text-faces.js's own doc comment: "resolved
 // relative to the stylesheet") — correct for the npm package, where dist/fonts/
-// sits next to dist/lattice.css, but nothing staged that fonts/ dir here, so the
+// sits next to dist/feybon.css, but nothing staged that fonts/ dir here, so the
 // relative ref 404'd wherever the CSS text ended up embedded (single-slide-
 // render.ts inlines it into a srcdoc iframe with no base URL of its own, so it
 // resolved against the PARENT page instead — e.g. /studio/fonts/… — Studio,
 // Workbench, and Playground alike; #876). Stage the SAME text faces and emoji slices
 // (excluding KaTeX's, staged separately below) under palettes/fonts/, co-located
-// with palettes/lattice.css exactly like the KaTeX pattern already does — and
+// with palettes/feybon.css exactly like the KaTeX pattern already does — and
 // theme-fetch.ts now rewrites the relative ref to an absolute URL before the
 // CSS text is handed to the engine, so it survives being inlined ANYWHERE, not
 // just a same-directory fetch.
@@ -140,10 +140,10 @@ const { TEXT_FACES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fon
 // The emoji font's 11 slices are declared in the same sheet with the same relative `url(fonts/…)` (lib/fonts/emoji-faces.js),
 // so they are staged beside the text faces or the preview 404s on them and draws the platform's emoji instead.
 const { EMOJI_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'emoji-faces.js'));
-// Lattice Icons too: the sheet declares its three faces the same way (lib/fonts/icon-faces.js), and an icon draws as
+// Feybon Icons too: the sheet declares its three faces the same way (lib/fonts/icon-faces.js), and an icon draws as
 // one of its glyphs by default (engineering/decisions/2026-11-01-icon-font.md).
 const { ICON_FACES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'icon-faces.js'));
-// Lattice Symbols, the fallback for arrows, math and dingbats: 5 slices in two families, declared the same way (lib/fonts/symbol-faces.js).
+// Feybon Symbols, the fallback for arrows, math and dingbats: 5 slices in two families, declared the same way (lib/fonts/symbol-faces.js).
 const { SYMBOL_SLICES } = createRequire(import.meta.url)(join(repoRoot, 'lib', 'fonts', 'symbol-faces.js'));
 const distFontsDir = join(repoRoot, 'dist', 'fonts');
 for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICON_FACES]) {
@@ -152,12 +152,12 @@ for (const { file } of [...TEXT_FACES, ...SYMBOL_SLICES, ...EMOJI_SLICES, ...ICO
 // On-demand highlight.js grammars — one file per language, plus the manifest of aliases
 // and embedded grammars (tools/build-hljs-languages.js). Staged into the same hashed dir
 // as the engine bundle so docs/src/lib/ensure-hljs-language.ts derives the directory
-// with one path swap, exactly like lattice-katex.js. About 190 files, and the page
+// with one path swap, exactly like feybon-katex.js. About 190 files, and the page
 // fetches only the ones a deck's fences name — median 2.1 KB.
 // THE ENGINE (engineering/decisions/2026-10-14-engine-spine.md): the ESM build tools/build-playground.js
 // writes to esm/ — the entry, one module per chart kernel, the chunks they share and chunks.json.
 // Staged whole, so each file is in the content hash and a changed chunk moves the directory. The
-// single-file lattice-playground.js beside it is no longer staged: no page loads it.
+// single-file feybon-playground.js beside it is no longer staged: no page loads it.
 const esmDir = join(pgDir, 'esm');
 if (!existsSync(join(esmDir, 'engine.js'))) {
   throw new Error('sync-playground-assets: docs/public/playground/esm/engine.js is missing. Run `npm run playground:build` first.');
@@ -237,13 +237,13 @@ for (const { from } of [...STATIC_ASSETS, ...AGENT_ASSETS]) {
 // Optional: a dist/ built before the pair existed leaves it out, and the export works the sheet out itself.
 for (const f of [MARP_SHEET.prepared, MARP_SHEET.facts]) if (existsSync(join(repoRoot, f))) assets.push([`export/${basename(f)}`, join(repoRoot, f)]);
 // …and the font supply the bundle carries beside that stylesheet. Derived from
-// the SAME `url(fonts/…)` refs inside dist/lattice-min.css that the CLI reads,
+// the SAME `url(fonts/…)` refs inside dist/feybon-min.css that the CLI reads,
 // so the browser export ships byte-identical faces (text + KaTeX glyphs) rather
 // than a hand-kept subset. Staged under export/fonts/ — one base, mirroring the
 // CLI's dist/fonts/ read (drawing-board-export.js fetches them by basename).
-const bundledLatticeCss = STATIC_ASSETS.find((a) => a.to === 'lattice.css');
-if (bundledLatticeCss) {
-  const cssText = readFileSync(join(repoRoot, bundledLatticeCss.from), 'utf8');
+const bundledFeybonCss = STATIC_ASSETS.find((a) => a.to === 'feybon.css');
+if (bundledFeybonCss) {
+  const cssText = readFileSync(join(repoRoot, bundledFeybonCss.from), 'utf8');
   for (const { from } of fontAssetsFor(cssText)) {
     assets.push([`export/fonts/${basename(from)}`, join(repoRoot, from)]);
   }
@@ -299,7 +299,7 @@ for (const bucket of readdirSync(exemplarsDir)) {
 }
 
 // The on-demand style modules (tools/css-modules.js cuts them, `npm run css:build` writes them) and
-// the index that says which modules a document needs. Module files keep lattice-min.css's
+// the index that says which modules a document needs. Module files keep feybon-min.css's
 // stylesheet-relative `url(fonts/<file>.woff2)`; the loader absolutizes them like theme-fetch.ts does
 // for the whole sheet. The index is generated here from the same function the audit runs.
 const stylesMinDir = join(repoRoot, 'dist', 'styles-min');
@@ -323,7 +323,7 @@ for (const [, src] of assets) {
 const layoutRequire = createRequire(import.meta.url);
 const { loadAll } = layoutRequire(join(repoRoot, 'lib', 'layouts', 'index.js'));
 const { galleryPlan } = layoutRequire(join(repoRoot, 'tools', 'build-layout-docs.js'));
-const { buildLatticeIndex } = layoutRequire(join(repoRoot, 'tools', 'style-needs-lattice.js'));
+const { buildFeybonIndex } = layoutRequire(join(repoRoot, 'tools', 'style-needs-feybon.js'));
 const generated = loadAll().map((m) => [
   `plans/${m.name}.json`,
   JSON.stringify({ name: m.name, slides: galleryPlan(m) }),
@@ -333,9 +333,9 @@ const generated = loadAll().map((m) => [
 // selector text of every alternative, which makes the index 77 KB gzipped against 14 KB and loads 20% fewer
 // bytes. Measured on the Playground, the extra index costs more than the bytes it saves
 // (engineering/decisions/2026-10-18-on-demand-styles.md §11).
-const styleIndex = buildLatticeIndex({ verified: false });
+const styleIndex = buildFeybonIndex({ verified: false });
 // The start-up set as ONE file, so a cold session asks for it in one request instead of about 60: the always-needed and
-// floor modules closed over `requires` (the same closure style-loader.ts computes), each behind a `/*@lat-module N*/` line.
+// floor modules closed over `requires` (the same closure style-loader.ts computes), each behind a `/*@fey-module N*/` line.
 // `bundleBase` names the endpoint a host WITH server logic can offer to compose any set of modules the same way; a static
 // host leaves it unused (the `floor` fetch mode) and the loader never calls it unless asked for `bundle` mode.
 const floorIds = new Set(styleIndex.floor);
@@ -345,15 +345,15 @@ styleIndex.index.forEach((m, i) => {
 for (const i of floorIds) for (const j of styleIndex.index[i].requires) floorIds.add(j);
 const floorCss = [...floorIds]
   .sort((a, b) => a - b)
-  .map((i) => `/*@lat-module ${i}*/\n${readFileSync(join(stylesMinDir, styleIndex.modules[i].file), 'utf8')}`)
+  .map((i) => `/*@fey-module ${i}*/\n${readFileSync(join(stylesMinDir, styleIndex.modules[i].file), 'utf8')}`)
   .join('');
 generated.push(['styles/floor.css', floorCss]);
-// lattice.css with its font URLs tokenized once, here, so the page swaps in its themeBase with a string
+// feybon.css with its font URLs tokenized once, here, so the page swaps in its themeBase with a string
 // replace instead of tokenizing ~560 KB on every visit (theme-font-urls.mjs; #3644 findings).
-const preparedBase = prepareThemeFontUrls(readFileSync(latticeCss, 'utf8'));
+const preparedBase = prepareThemeFontUrls(readFileSync(feybonCss, 'utf8'));
 generated.push(['palettes/' + PREPARED_THEME_FILE, preparedBase]);
 // …and the default deck's whole preview sheet, composed by the engine's own ThemeStore from exactly what the
-// Studio would register at runtime: the base with KaTeX's faces stripped (theme-fetch.ts `latticeCssFor`) and
+// Studio would register at runtime: the base with KaTeX's faces stripped (theme-fetch.ts `feybonCssFor`) and
 // the staged palette. The engine uses it for a default first slide instead of composing one (lib/engine/index.js).
 {
   const { ThemeStore } = createRequire(import.meta.url)('../../lib/engine/themes.js');
@@ -397,8 +397,8 @@ generated.push([CAPTURE_FRAME_FILE, captureFrameShellHtml()]);
 const { IMAGE_FETCH_FILE, imageFetchShellHtml } = await import('../../lib/packages/image-fetch-shell.mjs');
 // `http:` only for the e2e build (package.json build:e2e passes `--allow-http`): its stand-in sites are plain http.
 // A flag, not an inline `VAR=1 cmd`: cmd.exe, npm's script shell on Windows, refuses that form (the
-// docs build failed on windows-2025 there, #4114). LATTICE_E2E_HTTP_FETCH=1 still works from a shell.
-const allowHttp = process.argv.includes('--allow-http') || process.env.LATTICE_E2E_HTTP_FETCH === '1';
+// docs build failed on windows-2025 there, #4114). FEYBON_E2E_HTTP_FETCH=1 still works from a shell.
+const allowHttp = process.argv.includes('--allow-http') || process.env.FEYBON_E2E_HTTP_FETCH === '1';
 generated.push([IMAGE_FETCH_FILE, imageFetchShellHtml((t) => `'sha256-${createHash('sha256').update(t, 'utf8').digest('base64')}'`, { allowHttp })]);
 generated.push(['styles/needs.json', JSON.stringify({ ...styleIndex, floorFile: 'floor.css', bundleBase: 'bundle?m=' })]);
 

@@ -1,13 +1,13 @@
 /**
  * THE TYPE-FLOOR WATCHER on the real live surface (§8 rule 8), in real Chromium against the
- * SHIPPED `dist/lattice-runtime.js` — the same bundle the VS Code preview and the docs Playground
+ * SHIPPED `dist/feybon-runtime.js` — the same bundle the VS Code preview and the docs Playground
  * load, not a stand-in (HARD RULE #23).
  *
  * Two things need pinning here and neither is reachable from a unit test, because the watcher is
  * a browser IIFE over live layout:
  *
  *   1. that it runs AT ALL. Rule 8 shipped in the export watcher only; `lib/runtime/index.js`
- *      never called the probe, so `dist/lattice.css` carried a ring and a tab that no live surface
+ *      never called the probe, so `dist/feybon.css` carried a ring and a tab that no live surface
  *      could trigger while the decision doc claimed the preview had one. Deleting the call today
  *      is invisible to every unit test — the pure helpers in fluid-view-policy.test.js pin the
  *      LABEL and the add/update/remove decision, not the wiring.
@@ -48,17 +48,17 @@ function resolveChrome() {
 // path (the watcher defaults to `authorTags: true`); the reader path is exercised below by a real
 // `--fluid` export, which is the only honest way to reach it.
 function harness() {
-  const css = path.join(ROOT, 'dist', 'lattice.css');
-  const js = path.join(ROOT, 'dist', 'lattice-runtime.js');
+  const css = path.join(ROOT, 'dist', 'feybon.css');
+  const js = path.join(ROOT, 'dist', 'feybon-runtime.js');
   return `<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="file://${css}">
 <style>section{width:960px;height:540px;position:relative;display:block}</style>
 </head><body>
-<section data-lattice-slide="1" class="chart form" data-theme="indaco">
+<section data-feybon-slide="1" class="chart form" data-theme="indaco">
   <h2>A dense figure</h2>
   <svg viewBox="0 0 900 60" width="900" height="60"><text x="0" y="40" font-size="4">tiny label</text></svg>
 </section>
-<section data-lattice-slide="2" class="chart form" data-theme="indaco">
+<section data-feybon-slide="2" class="chart form" data-theme="indaco">
   <h2>A legible figure</h2>
   <svg viewBox="0 0 900 60" width="900" height="60"><text x="0" y="40" font-size="40">big label</text></svg>
 </section>
@@ -75,7 +75,7 @@ describe('type-floor watcher — the live runtime, on the real bundle', () => {
       executablePath: resolveChrome(),
       args: ['--no-sandbox', '--allow-file-access-from-files'],
     });
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-legwatch-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-legwatch-'));
   });
   after(async () => { if (browser) await browser.close(); });
 
@@ -139,7 +139,7 @@ describe('type-floor watcher — the live runtime, on the real bundle', () => {
     // fixture; `type-floor-dense.md` says what it is for.
     const deck = path.join(ROOT, 'test', 'fixtures', 'type-floor-dense.md');
     const out = path.join(dir, 'fluid.pdf');
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), deck, out, '--fluid'], {
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), deck, out, '--fluid'], {
       cwd: ROOT, encoding: 'utf8', timeout: 240000,
     });
     assert.equal(res.status, 0, `--fluid export failed:\n${res.stderr}`);
@@ -172,7 +172,7 @@ describe('type-floor watcher — the live runtime, on the real bundle', () => {
         // against the slide's PARENT. Anything interposed between <body> and the
         // sections changes the containing block and collapses every slide to ZERO
         // width — a blank page for the recipient.
-        slideW: [...document.querySelectorAll('section[data-lattice-slide]')]
+        slideW: [...document.querySelectorAll('section[data-feybon-slide]')]
           .slice(0, 3).map((el) => Math.round(el.getBoundingClientRect().width)),
       }));
       await page.close();

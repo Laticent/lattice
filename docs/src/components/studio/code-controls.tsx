@@ -22,7 +22,7 @@ const CodeRecordButton = React.lazy(() => import('./code-record-editor').then((m
 // navigation, Escape and outside-click are Radix's and cmdk's rather than ours —
 // exactly the bargain `table-controls.tsx` makes next door.
 //
-// The CATALOG is lazy and the picker works without it: the Lattice group and the
+// The CATALOG is lazy and the picker works without it: the Feybon group and the
 // deck's own tags come from the source string, so the control opens and is usable
 // before the grammar manifest has landed, and the long list fills in when it does.
 

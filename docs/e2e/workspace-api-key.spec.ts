@@ -39,7 +39,7 @@ test('@smoke @crosswidth @webkit-phone a pasted OpenRouter key is checked, saved
 	await field.fill('sk-or-v1-e2e-revoked');
 	await page.getByRole('button', { name: 'Check & save' }).click();
 	await expect(page.getByText(/OpenRouter rejected this key/)).toBeVisible();
-	expect(await page.evaluate(() => localStorage.getItem('lattice-db-or-key'))).toBeNull();
+	expect(await page.evaluate(() => localStorage.getItem('feybon-db-or-key'))).toBeNull();
 
 	// A good one is stored and shown only by its last four characters.
 	await field.fill(GOOD);
@@ -76,7 +76,7 @@ test('@crosswidth @webkit-phone a key saved while on-device is selected is clean
 	// which outranks it, and that is the state the bug lived in.
 	await page.addInitScript(() => {
 		if (!sessionStorage.getItem('e2e-seeded')) {
-			localStorage.setItem('lattice-db-or-key', 'sk-or-v1-e2e-old-working-key');
+			localStorage.setItem('feybon-db-or-key', 'sk-or-v1-e2e-old-working-key');
 			sessionStorage.setItem('e2e-seeded', '1');
 		}
 		(window as unknown as { LanguageModel: unknown }).LanguageModel = {
@@ -120,5 +120,5 @@ test('@crosswidth @webkit-phone a key saved while on-device is selected is clean
 	await settingsSection(page, 'Models');
 	await expect(card.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await expect(card.getByTestId('chat-model-card-state')).toHaveText('Ready');
-	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-chat-selection') || '{}'))).toMatchObject({ source: 'device', provider: 'prompt-api' });
+	expect(await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-chat-selection') || '{}'))).toMatchObject({ source: 'device', provider: 'prompt-api' });
 });

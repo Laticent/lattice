@@ -24,7 +24,7 @@ async function bootId(): Promise<string> {
 	return st.loadBootDeck().id;
 }
 
-const index = (ids: string[]) => localStorage.setItem('lattice-studio-deck-index', JSON.stringify(ids.map((id) => ({ id, title: id, builtin: false }))));
+const index = (ids: string[]) => localStorage.setItem('feybon-studio-deck-index', JSON.stringify(ids.map((id) => ({ id, title: id, builtin: false }))));
 const at = (id: string, slideIndex = 0) => JSON.stringify({ deckId: id, slideIndex });
 
 describe('the pre-paint picks the deck the store boots', () => {
@@ -43,7 +43,7 @@ describe('the pre-paint picks the deck the store boots', () => {
 			'the address names a deck this device has, and no sessionStorage (a restored tab)',
 			() => {
 				index(['d-a', 'd-b']);
-				localStorage.setItem('lattice-studio-active', at('d-b', 4));
+				localStorage.setItem('feybon-studio-active', at('d-b', 4));
 				history.replaceState(null, '', '?deck=d-a');
 			},
 			'd-a',
@@ -52,7 +52,7 @@ describe('the pre-paint picks the deck the store boots', () => {
 			'the address and sessionStorage disagree (a bookmark in a tab that had another deck)',
 			() => {
 				index(['d-a', 'd-b']);
-				sessionStorage.setItem('lattice-studio-tab-deck', at('d-b', 1));
+				sessionStorage.setItem('feybon-studio-tab-deck', at('d-b', 1));
 				history.replaceState(null, '', '?deck=d-a&lesson=intro');
 			},
 			'd-a',
@@ -61,8 +61,8 @@ describe('the pre-paint picks the deck the store boots', () => {
 			'the address names a deck this device does not have: this tab’s own deck',
 			() => {
 				index(['d-a', 'd-b']);
-				sessionStorage.setItem('lattice-studio-tab-deck', at('d-b'));
-				localStorage.setItem('lattice-studio-active', at('d-a'));
+				sessionStorage.setItem('feybon-studio-tab-deck', at('d-b'));
+				localStorage.setItem('feybon-studio-active', at('d-a'));
 				history.replaceState(null, '', '?deck=d-gone');
 			},
 			'd-b',
@@ -71,7 +71,7 @@ describe('the pre-paint picks the deck the store boots', () => {
 			'a malformed id in the address: this tab’s own deck',
 			() => {
 				index(['d-a', 'd-b', '__proto__']);
-				sessionStorage.setItem('lattice-studio-tab-deck', at('d-b'));
+				sessionStorage.setItem('feybon-studio-tab-deck', at('d-b'));
 				history.replaceState(null, '', '?deck=__proto__');
 			},
 			'd-b',
@@ -79,7 +79,7 @@ describe('the pre-paint picks the deck the store boots', () => {
 		[
 			'no index: the address may name a built-in',
 			() => {
-				localStorage.setItem('lattice-studio-active', at(DECKS[0].id));
+				localStorage.setItem('feybon-studio-active', at(DECKS[0].id));
 				history.replaceState(null, '', `?deck=${DECKS[1].id}`);
 			},
 			DECKS[1].id,
@@ -87,7 +87,7 @@ describe('the pre-paint picks the deck the store boots', () => {
 		[
 			'a corrupt index: the built-ins, as the store reads it',
 			() => {
-				localStorage.setItem('lattice-studio-deck-index', '{not json');
+				localStorage.setItem('feybon-studio-deck-index', '{not json');
 				history.replaceState(null, '', `?deck=${DECKS[1].id}`);
 			},
 			DECKS[1].id,
@@ -104,7 +104,7 @@ describe('the pre-paint picks the deck the store boots', () => {
 
 	it('borrows the slide from a record that names the address’s deck', () => {
 		index(['d-a', 'd-b']);
-		localStorage.setItem('lattice-studio-active', at('d-a', 5));
+		localStorage.setItem('feybon-studio-active', at('d-a', 5));
 		history.replaceState(null, '', '?deck=d-a');
 		expect(tabAct()).toEqual({ deckId: 'd-a', slideIndex: 5 });
 	});

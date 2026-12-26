@@ -9,7 +9,7 @@ import { pageSettler } from './barriers';
  *
  * WHY THIS EXISTS. `test/integration/invariants/axe-a11y.test.js` runs axe over the two
  * SHIPPED DECK SHELLS — the export HTML and the standalone player. It says so in its own
- * docblock, and it is right to: those are the artifacts a deck becomes. But Lattice has
+ * docblock, and it is right to: those are the artifacts a deck becomes. But Feybon has
  * TWO execution environments, and the other one — the site, the layout reference, the
  * Playground, the Studio — had no automated accessibility scan of any kind. The nearest
  * thing, `tools/check-shadcn-bridge-contrast.js`, grades TOKEN MATH: it mixes the bridge's
@@ -75,7 +75,7 @@ const ROUTES = [
 	'/trust/accessibility/',
 	'/guides/authoring/',
 	'/model/concepts/',
-	'/spec/lfm/',
+	'/spec/ffm/',
 	'/story/',
 	'/playground/',
 	'/studio/',

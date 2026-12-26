@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · header scope"
+header: "Feybon · header scope"
 footer: "Board review"
 ---
 
@@ -29,7 +29,7 @@ Front matter sets the header and footer for every slide. A slide comment sets it
 # A plain header comment
 
 - This slide carries `<!-- header: "Appendix A · this slide only" -->`.
-- Its header reads "Appendix A · this slide only". Marp would carry it onto every later slide; Lattice does not.
+- Its header reads "Appendix A · this slide only". Marp would carry it onto every later slide; Feybon does not.
 
 ---
 

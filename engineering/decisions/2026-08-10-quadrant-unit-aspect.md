@@ -124,7 +124,7 @@ earlier estimate of "12 is fine" came from checking only the 8-item gallery deck
 
 ## 5. Verification
 
-Real renders through `lattice-emulator.js` at 140 DPI, before and after at
+Real renders through `feybon-emulator.js` at 140 DPI, before and after at
 identical scale, plus the DOM box probe in §1 under print media. Gates: `lint`,
 the unit suite, `build:check` green. The mirror gate
 (`svg-label-css-mirror.test.js`) holds the kernel's `FS` and the stylesheet

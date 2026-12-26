@@ -68,7 +68,7 @@ still say when a change reaches them, so `npm run evidence` plans a dispatch for
 
 **`unit (node 22)` stays, and its flake is fixed.** Nothing else runs the unit suite before the queue (pre-push dropped
 `npm test`), so moving it would turn every unit failure into a queue ejection. 7 of its 29 failures were "Timed out
-after 30000 ms while waiting for the WS endpoint URL" in a test that spawns `lattice.js` (`export-media-addresses`);
+after 30000 ms while waiting for the WS endpoint URL" in a test that spawns `feybon.js` (`export-media-addresses`);
 node 24 had 2 more (`slide-bar`). The cause: Puppeteer's own 30 s launch limit fired before the CLI's 90 s watchdog
 (`RENDER_WATCHDOG_MS`), so a runner busy enough to start Chrome slowly failed a launch the CLI meant to allow. Every
 CLI launch now passes the watchdog's value as Puppeteer's `timeout`. Reproduced with a Chrome wrapper that sleeps
@@ -76,7 +76,7 @@ CLI launch now passes the watchdog's value as Puppeteer's `timeout`. Reproduced 
 at 39 s. The price, found by the checker: the launch `guard` now fires first, and its timeout counts as a wedge, so
 the render is retried once with the hardening flags. A Chrome that never starts therefore fails after about twice the
 watchdog (180 s by default) instead of at 30 s. The retry stays, because the hardening flags are what start Chrome in
-a small container. `lattice video` launches without the new limit.
+a small container. `feybon video` launches without the new limit.
 
 **`integration` stays, and its biggest flake is fixed.** It is the only per-PR render gate, and the nightly runs
 different suites, so a move would leave render regressions unguarded until the queue. Its leg failures split:

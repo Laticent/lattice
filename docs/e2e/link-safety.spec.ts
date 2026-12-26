@@ -17,7 +17,7 @@ import { enterPresent, expect, gotoStudio, isPhone, railButtons, setEditorConten
 // The web pages are this spec's own: every request to the example hosts is answered here, so the spec reads the
 // request's `Referer` header and the new page's `window.opener` without leaving the machine.
 
-const WEB = 'https://example.com/lattice';
+const WEB = 'https://example.com/feybon';
 const DECK = [
 	'---',
 	'marp: true',
@@ -115,7 +115,7 @@ async function expectSafeOpens(page: Page, context: BrowserContext, frame: Frame
 	// the page into itself.
 	const frameUrl = frame.url();
 	await frame.locator('a[href="#1"]').click();
-	await expect(frame.locator('section[data-lattice-slide]').first()).toBeAttached();
+	await expect(frame.locator('section[data-feybon-slide]').first()).toBeAttached();
 	expect(frame.url(), 'a slide link navigated the frame').toBe(frameUrl);
 	expect(page.url()).toBe(at);
 }
@@ -129,15 +129,32 @@ async function presentLinksSlide(page: Page) {
 	return enterPresent(page);
 }
 
-/** No click of any kind on `link` opens a page, and `page` stays where it is. */
+/**
+ * No click of any kind on `link` opens a page, and `page` stays where it is. ONE watch covers every click: armed
+ * before the first, held 2 s past the last, and it names the click in progress when a page opened. A 2 s wait after each click
+ * spent 12 s of the 60 s budget on waiting alone, and the Stage test ran 57 to 60 s at 6 workers on webkit-tablet
+ * (2 runs in 10 timed out, 2026-12-24): the fixed waits and the slow steps shared one total (HARD RULE #32).
+ */
 async function expectNothingOpens(context: BrowserContext, page: Page, link: ReturnType<Page['locator']>) {
 	const at = page.url();
-	for (const click of CLICKS) {
-		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
-		await link.click({ ...click.opts, force: true });
-		expect(await opened, `a ${click.name} click opened a page`).toBeNull();
-		expect(page.url()).toBe(at);
+	const opened: string[] = [];
+	let on = '';
+	const onPage = () => opened.push(on);
+	context.on('page', onPage);
+	try {
+		for (const click of CLICKS) {
+			on = `the ${click.name} click`;
+			await link.click({ ...click.opts, force: true });
+			expect(page.url()).toBe(at);
+		}
+		on = 'the 2 s after the last click';
+		await context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
+	} finally {
+		context.off('page', onPage);
 	}
+	expect(opened, 'a page opened').toEqual([]);
+	// Again after the hold: a click that moves the page itself a moment later is caught here, as each old wait did.
+	expect(page.url(), 'the page moved').toBe(at);
 }
 
 test.describe('deck links', () => {
@@ -153,7 +170,7 @@ test.describe('deck links', () => {
 		test.skip(isPhone(page), 'a phone has no mouse to middle- or modifier-click with');
 		await page.addInitScript((s) => {
 			try {
-				localStorage.setItem('lattice-docs-pg-source', s);
+				localStorage.setItem('feybon-docs-pg-source', s);
 			} catch {}
 		}, DECK);
 		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
@@ -170,7 +187,7 @@ test.describe('deck links', () => {
 	test('the Playground preview: a press-and-hold shows the address and opens nothing @crosswidth @webkit-tablet @webkit-phone @parity', async ({ page, context }) => {
 		await page.addInitScript((s) => {
 			try {
-				localStorage.setItem('lattice-docs-pg-source', s);
+				localStorage.setItem('feybon-docs-pg-source', s);
 			} catch {}
 		}, DECK);
 		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
@@ -196,10 +213,10 @@ test.describe('deck links', () => {
 		const opened = context.waitForEvent('page', { timeout: 2_000 }).catch(() => null);
 		await finger('pointerdown');
 		// The page draws it (link-tip.js), the one bubble the Studio shows, at the page's size; the frame draws none.
-		const tip = page.locator('[data-lat-link-tip]');
+		const tip = page.locator('[data-fey-link-tip]');
 		await expect(tip).toHaveText(WEB, { timeout: 3_000 });
 		await expect(tip).toHaveClass(/bg-popover/);
-		await expect(frame.locator('[data-lat-link-tip]')).toHaveCount(0);
+		await expect(frame.locator('[data-fey-link-tip]')).toHaveCount(0);
 		await finger('pointerup');
 		await link.dispatchEvent('click');
 		expect(await opened, 'a press-and-hold opened a page').toBeNull();
@@ -275,13 +292,13 @@ test.describe('deck links', () => {
 			const pageSelect = () => page.evaluate(() => getComputedStyle(document.documentElement).webkitUserSelect || getComputedStyle(document.documentElement).userSelect);
 			await finger('pointerdown');
 			expect(await pageSelect(), 'the page takes a selection while a finger is down on the slide').toBe('none');
-			await expect(page.locator('[data-lat-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
+			await expect(page.locator('[data-fey-link-tip]')).toHaveText(WEB, { timeout: 3_000 });
 			await finger('pointerup');
 			await finger('click');
 			expect(await opened, 'a press-and-hold opened a page').toBeNull();
 			await expect.poll(pageSelect, { message: 'the page still refuses a selection after the lift' }).not.toBe('none');
 			// The bubble goes after its time (4 s after the lift).
-			await expect(page.locator('[data-lat-link-tip]')).toHaveCount(0, { timeout: 6_000 });
+			await expect(page.locator('[data-fey-link-tip]')).toHaveCount(0, { timeout: 6_000 });
 		});
 	}
 
@@ -292,7 +309,7 @@ test.describe('deck links', () => {
 		test.skip((await launcher.count()) === 0, 'the Stage is not offered below the md breakpoint');
 		const [stage] = await Promise.all([context.waitForEvent('page'), launcher.click()]);
 		await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
-		const link = stage.locator(`#latt-film a[href="${WEB}"]`).first();
+		const link = stage.locator(`#fey-film a[href="${WEB}"]`).first();
 		await expect(link).toHaveCount(1);
 		await expectNothingOpens(context, stage, link);
 	});
@@ -303,7 +320,7 @@ test.describe('deck links', () => {
 		const src = path.join(dir, 'deck.md');
 		const out = path.join(dir, 'deck.html');
 		fs.writeFileSync(src, DECK);
-		execFileSync(process.execPath, [path.resolve(process.cwd(), '..', 'lattice.js'), src, out, '--player'], { stdio: 'ignore', timeout: 240_000 });
+		execFileSync(process.execPath, [path.resolve(process.cwd(), '..', 'feybon.js'), src, out, '--player'], { stdio: 'ignore', timeout: 240_000 });
 		info.setTimeout(300_000);
 		await page.goto(pathToFileURL(out).href);
 		await expect(page.locator('html')).toHaveClass(/lp-js/);

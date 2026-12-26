@@ -50,7 +50,7 @@ export const {
   GATE_PROPS, DYNAMIC_PSEUDO_CLASSES, DYNAMIC_PSEUDO_RE, PLAYER_PRUNE_SAFELIST,
   baseSelectorString, collectBaseSelectors, prunePlayerCss, normalizeFamily, prunePlayerFontFaces, scopeReHostedCss,
   PRUNE_SKIP_STYLE_IDS, isPruneSkippedStyle, fontFaceFamilies, literalFontWeights, mergeIdenticalFontFaces,
-  PLAYER_VIEWS, LATTICE_CONNECTOR, probeFontUse, probeUsedSelectors, probeGate, prunePlayerHtml,
+  PLAYER_VIEWS, FEYBON_CONNECTOR, probeFontUse, probeUsedSelectors, probeGate, prunePlayerHtml,
 } = prune;
 `,
   },

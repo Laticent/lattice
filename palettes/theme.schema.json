@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lattice.style/schemas/theme.manifest.schema.json",
-  "title": "Lattice theme manifest",
+  "title": "Feybon theme manifest",
   "description": "A theme's manifest: what its CSS cannot say (spec/PALETTE-1.0.md §5). It carries no token names and no token values; those live in the CSS. The contract fields are name, role, extends, family, modes and cvd. The others are optional catalog and package fields, which a reader ignores.",
   "type": "object",
   "additionalProperties": false,

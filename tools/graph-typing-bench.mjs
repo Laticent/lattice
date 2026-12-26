@@ -64,7 +64,7 @@ async function one(browser, chart, interval) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   await page.addInitScript(() => {
-    try { localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' })); } catch {}
+    try { localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' })); } catch {}
     window.__keys = [];
     document.addEventListener('keydown', () => window.__keys.push(performance.timeOrigin + performance.now()), true);
   });

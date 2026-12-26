@@ -19,7 +19,7 @@
  * bundle with no fonts, so every title slide fell back to system serif). This
  * builder IMPORTS that module's `STATIC_ASSETS` and its `fontAssetsFor()` walker
  * rather than restating them, so the kit cannot drift from the export. A kit that
- * omits a font is not a cosmetic bug: `lattice.css` references fonts
+ * omits a font is not a cosmetic bug: `feybon.css` references fonts
  * `url(fonts/…)`-relative, and a missing file degrades SILENTLY.
  *
  * The first version of this file only CLAIMED that. It required nothing but `fs`
@@ -32,21 +32,21 @@
  * true by construction instead of by assertion.
  *
  * MINIFIED, `-min`-NAMED FILES ARE WHAT THE KIT ACTUALLY RUNS ON. The export
- * bundle renames `lattice-min.css` → `lattice.css`; this does not — someone
+ * bundle renames `feybon-min.css` → `feybon.css`; this does not — someone
  * grabbing files by hand should be able to see what they took. The savings
  * are not marginal (roughly 3x on the stylesheet and more on the runtime; the
  * sizes move with every release, so they are measured, not written here:
  * `renderBytes` below, which the sample deck's "what the folder costs you" slide
  * is held to). `marp.config.cjs` and `.vscode/settings.json`
- * both wire up the `-min` files only, which is also the pair Lattice's own CI
+ * both wire up the `-min` files only, which is also the pair Feybon's own CI
  * renders through real marp-cli (see the README's fidelity section).
  *
- * The Lattice-authored engine files ALSO ship an unminified counterpart —
- * `lattice.css` beside `lattice-min.css`, `lattice-runtime.js` beside
- * `lattice-runtime-min.js`, `cuoio.css` beside `cuoio-min.css` and its dark
+ * The Feybon-authored engine files ALSO ship an unminified counterpart —
+ * `feybon.css` beside `feybon-min.css`, `feybon-runtime.js` beside
+ * `feybon-runtime-min.js`, `cuoio.css` beside `cuoio-min.css` and its dark
  * pair — for someone who wants to read or diff what they took, not to
  * run against. They are not registered anywhere and are safe to delete. The
- * readable runtime is copied WITHOUT the inline source map `dist/lattice-runtime.js`
+ * readable runtime is copied WITHOUT the inline source map `dist/feybon-runtime.js`
  * carries for DevTools: the map is three quarters of that file (about 8.5 of 11 MB)
  * and a reader of an unminified file has no use for it. The source itself is named
  * in NOTICE.md (the repository), not smuggled in through a debugging aid.
@@ -65,7 +65,7 @@ const path = require('node:path');
 
 const { STATIC_ASSETS, fontAssetsFor, MARP_SUPPORT, marpSupportLine, vscodeExtensions, VSCODE_ONLY_ASSETS, KIT_VSCODE_STYLESHEET } = require('../lib/export/marp-bundle.js');
 const { stubOf } = require('../lib/export/marp-vscode-stub.js');
-// The Lattice layouts extension for VS Code, packaged from its source and the catalog (kit/vscode/vsix.js).
+// The Feybon layouts extension for VS Code, packaged from its source and the catalog (kit/vscode/vsix.js).
 const { buildVsix, FILE_NAME: VSIX } = require('../kit/vscode/vsix.js');
 // The video plugin's Marp engine, as source (lib/plugins/video/video.services.js `marpEngineSource`).
 const videoRecordsEngine = require('../lib/core/plugin-services.js').service('video', 'marpEngineSource')();
@@ -82,7 +82,7 @@ const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
  *
  * The engine assets come from the export's own `STATIC_ASSETS`, so adding one
  * there supplies it here too. Only the DESTINATION NAME differs by design: the
- * export renames `lattice-min.css` → `lattice.css`, the kit keeps the `-min`
+ * export renames `feybon-min.css` → `feybon.css`, the kit keeps the `-min`
  * basename, because someone grabbing files by hand should see what they took.
  *
  * The palettes are the kit's own addition. The export adds them per-deck (which
@@ -91,9 +91,9 @@ const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
  * that sets `color-mode: dark` — see the README's note on what that does and does not
  * reach.
  *
- * UNMINIFIED_PAIRS adds a readable counterpart beside each Lattice-authored
- * minified file, `to` matching the minified name minus `-min`. `dist/lattice.css`
- * and `dist/lattice-runtime.js` are the same build's unminified output;
+ * UNMINIFIED_PAIRS adds a readable counterpart beside each Feybon-authored
+ * minified file, `to` matching the minified name minus `-min`. `dist/feybon.css`
+ * and `dist/feybon-runtime.js` are the same build's unminified output;
  * `palettes/${THEME}/${THEME}.css` is not a `dist/` build output at all but the tracked
  * SOURCE the minifier reads — reusing it (rather than adding an unminified
  * theme build) means one less thing for the theme pipeline to produce. Nothing
@@ -101,8 +101,8 @@ const { DEFAULT_PALETTE: THEME } = require('../lib/core/default-palette');
  * MINIFIED, `-min`-NAMED FILES docblock above.
  */
 const UNMINIFIED_PAIRS = [
-  { from: 'dist/lattice.css', to: 'lattice.css' },
-  { from: 'dist/lattice-runtime.js', to: 'lattice-runtime.js' },
+  { from: 'dist/feybon.css', to: 'feybon.css' },
+  { from: 'dist/feybon-runtime.js', to: 'feybon-runtime.js' },
   { from: `palettes/${THEME}/${THEME}.css`, to: `${THEME}.css` },
   { from: `palettes/${THEME}-dark/${THEME}-dark.css`, to: `${THEME}-dark.css` },
 ];
@@ -119,7 +119,7 @@ const ASSETS = [
   ...UNMINIFIED_PAIRS,
   // The stylesheet as the VS Code preview shapes it (tools/build-marp-vscode-css.js): the deck links it, so the preview stops
   // re-processing the 1.1 MB theme on every keystroke. marp-cli does not use it (its selectors match nothing there).
-  { from: 'dist/lattice-vscode-min.css', to: KIT_VSCODE_STYLESHEET },
+  { from: 'dist/feybon-vscode-min.css', to: KIT_VSCODE_STYLESHEET },
   { from: `kit/${DECK}`, to: DECK },
 ];
 
@@ -127,11 +127,11 @@ const ASSETS = [
  * THE VS CODE THEMES: stubs of the registered themes. A palette's is cut here by the same `stubOf` the build cuts with
  * (`@theme`, `@size`, its `@import`); the engine's is the build's own file (`built`), its directives plus the few declarations
  * that must keep the theme's place in the preview (tools/build-marp-vscode-css.js `pinnedRules`). The preview re-processes the
- * registered themes on every keystroke; a stub costs it next to nothing, and the styling arrives from `lattice-vscode-min.css`,
+ * registered themes on every keystroke; a stub costs it next to nothing, and the styling arrives from `feybon-vscode-min.css`,
  * which the deck links. marp.config.cjs keeps the full themes: marp-cli renders once.
  */
 const VSCODE_THEMES = [
-  { from: 'dist/lattice-vscode-stub.css', to: '.vscode/themes/lattice.css', built: true },
+  { from: 'dist/feybon-vscode-stub.css', to: '.vscode/themes/feybon.css', built: true },
   { from: `dist/palettes-min/${THEME}-min.css`, to: `.vscode/themes/${THEME}.css` },
   { from: `dist/palettes-min/${THEME}-dark-min.css`, to: `.vscode/themes/${THEME}-dark.css` },
 ];
@@ -162,16 +162,16 @@ function fontFiles(cssTexts) {
  * nothing but marp-cli installed.
  */
 function marpConfig() {
-  return `// Auto-generated by tools/build-marp-kit.js — the Lattice copy-and-go kit.
+  return `// Auto-generated by tools/build-marp-kit.js — the Feybon copy-and-go kit.
 const path = require('path');
 // Hands the deck's \`@video{…}\` records to the runtime, read from the Markdown itself.
-const latticeVideoRecords = (${videoRecordsEngine});
-// Both files must be registered: a palette \`@import 'lattice'\` BY NAME, and
+const feybonVideoRecords = (${videoRecordsEngine});
+// Both files must be registered: a palette \`@import 'feybon'\` BY NAME, and
 // only Marp's theme set resolves that. Registering the palette alone yields
 // unstyled slides with no error.
 module.exports = {
   themeSet: [
-    path.join(__dirname, 'lattice-min.css'),
+    path.join(__dirname, 'feybon-min.css'),
     path.join(__dirname, '${THEME}-min.css'),
     path.join(__dirname, '${THEME}-dark-min.css'),
   ],
@@ -179,7 +179,7 @@ module.exports = {
   // marp-core escapes raw HTML by default; without this the deck's runtime
   // <script> tags render as visible text and no chart or diagram is built.
   html: true,
-  engine: ({ marp }) => marp.use(latticeVideoRecords),
+  engine: ({ marp }) => marp.use(feybonVideoRecords),
 };
 `;
 }
@@ -192,7 +192,7 @@ module.exports = {
 function vscodeSettings() {
   return `${JSON.stringify(
     {
-      // The directive-only stubs (VSCODE_THEMES): the styling comes from lattice-vscode-min.css, which the deck links.
+      // The directive-only stubs (VSCODE_THEMES): the styling comes from feybon-vscode-min.css, which the deck links.
       'markdown.marp.themes': VSCODE_THEMES.map((t) => `./${t.to}`),
       // Mirrors marp.config.cjs's html:true. Without it the deck's trailing
       // <script> tags print as literal text across the preview. `html: "all"`
@@ -208,9 +208,9 @@ function vscodeSettings() {
  * `NOTICE.md` — the license facts a recipient needs, and cannot get from the kit
  * without them.
  *
- * This folder is NOT covered by Lattice's output exception, and that is not a
+ * This folder is NOT covered by Feybon's output exception, and that is not a
  * technicality. `LICENSE-EXCEPTIONS` §Limits withholds the exception from "(a)
- * the Lattice engine itself or any of its source or object form distributed
+ * the Feybon engine itself or any of its source or object form distributed
  * other than inside a rendered deck" and "(b) the embedded assets extracted or
  * separated from a rendered deck for reuse". A folder whose entire pitch is
  * "copy this folder" is both at once — so the kit is a plain AGPL-3.0
@@ -226,7 +226,7 @@ function vscodeSettings() {
  * too broad. Measured on a real marp-cli render: `--pdf` carries no engine code
  * at all (no CSS rule, no `@theme` directive survives), but `--html` inlines
  * ~852 KB of engine stylesheet into the output file. Version 1.1 of the
- * exception was written for assets *Lattice's own export pipeline* embeds, and
+ * exception was written for assets *Feybon's own export pipeline* embeds, and
  * marp-cli is not that, so publishing a `marp --html` file was, on a literal
  * reading, outside it. That gap was the OWNER's call, not this file's: see
  * engineering/decisions/2026-08-04-marp-render-output-exception.md.
@@ -245,21 +245,21 @@ function vscodeSettings() {
 function notice() {
   return `# Notices
 
-## Lattice
+## Feybon
 
 Copyright (c) 2025-2026 Laticent. Licensed under the **GNU Affero General
 Public License, version 3** — the full text is in \`LICENSE\`, beside this file.
 
-\`lattice-min.css\`, \`${THEME}-min.css\`, \`${THEME}-dark-min.css\`,
-\`lattice-vscode-min.css\`, the theme stubs in \`.vscode/themes/\` and
-\`lattice-runtime-min.js\` are the Lattice engine in object form — as are their
-unminified counterparts \`lattice.css\`, \`${THEME}.css\`, \`${THEME}-dark.css\`
-and \`lattice-runtime.js\`, included for reading rather than running. They are
-built from the Lattice repository, https://github.com/Laticent/lattice, which is
+\`feybon-min.css\`, \`${THEME}-min.css\`, \`${THEME}-dark-min.css\`,
+\`feybon-vscode-min.css\`, the theme stubs in \`.vscode/themes/\` and
+\`feybon-runtime-min.js\` are the Feybon engine in object form — as are their
+unminified counterparts \`feybon.css\`, \`${THEME}.css\`, \`${THEME}-dark.css\`
+and \`feybon-runtime.js\`, included for reading rather than running. They are
+built from the Feybon repository, https://github.com/Laticent/lattice, which is
 where their source is.
 
 **Apart from the files a rendered deck loads (see below), the output exception
-does not apply to this folder.** Lattice grants an exception, in
+does not apply to this folder.** Feybon grants an exception, in
 \`LICENSE-EXCEPTIONS\`, for engine assets embedded *inside a rendered deck*.
 This kit is the other thing: the engine handed over loose, for reuse, so the
 AGPL applies to the folder itself. Slides you write are yours and
@@ -278,7 +278,7 @@ one of them puts engine code in your hands to pass on:
   Render either way and share the file however you like. (The one route not
   measured is \`--pptx-editable\`, which converts through LibreOffice.)
 - **\`marp --html\` inlines the engine stylesheet** — about 852 KB of it — into
-  the output file, and the file loads \`lattice-runtime-min.js\` and the other
+  the output file, and the file loads \`feybon-runtime-min.js\` and the other
   script and stylesheet files from beside it. If you leave this kit's CSS and
   JavaScript unmodified and render with Marp CLI or Marp for VS Code, run with
   the configuration this kit ships, the output exception (version 1.2, in
@@ -298,7 +298,7 @@ AGPL above.
 | Layout | Files | License |
 |---|---|---|
 | Mermaid | \`mermaid-v11-min.js\` | MIT — Copyright (c) 2014-2022 Knut Sveidqvist |
-| Tabler Icons | \`lattice-plugin-icons.js\` (all but \`stream\` and \`gateway\`), and the six status marks (\`--mark-*\`) in \`lattice-min.css\` and \`lattice.css\` | MIT — Copyright (c) 2020-2026 Paweł Kuna |
+| Tabler Icons | \`feybon-plugin-icons.js\` (all but \`stream\` and \`gateway\`), and the six status marks (\`--mark-*\`) in \`feybon-min.css\` and \`feybon.css\` | MIT — Copyright (c) 2020-2026 Paweł Kuna |
 | KaTeX fonts | \`fonts/KaTeX_*.woff2\` | MIT — Copyright (c) 2013-2020 Khan Academy and contributors |
 | Outfit | \`fonts/outfit-*.woff2\` | SIL Open Font License 1.1 |
 | Playfair Display | \`fonts/playfair-*.woff2\` | SIL Open Font License 1.1 |
@@ -316,7 +316,7 @@ Generated by \`tools/build-marp-kit.js\`.
 }
 
 function readme() {
-  return `# Lattice — the copy-and-go Marp kit
+  return `# Feybon — the copy-and-go Marp kit
 
 Copy this folder and you are working. There is nothing to install and no build
 step.
@@ -329,7 +329,7 @@ VS Code offers it when the folder opens (\`.vscode/extensions.json\` recommends 
 click **Install**.
 
 That is not a style preference. \`.vscode/settings.json\` registers the
-stylesheets by workspace-relative path (\`./lattice-min.css\`), so if the kit sits
+stylesheets by workspace-relative path (\`./feybon-min.css\`), so if the kit sits
 as a sub-folder beside a deck somewhere else, those paths do not resolve and you
 get unstyled slides **with no error**. Put your deck in here, next to
 \`${DECK}\`, rather than putting this folder next to your deck.
@@ -350,21 +350,21 @@ changes to engine, tooling or test code, not on documentation-only ones.
 | File | What it does |
 |---|---|
 | \`${DECK}\` | A 13-slide deck that documents itself. Your starting point. |
-| \`lattice-min.css\` | The engine — every layout and token. **marp-cli registers this one** (\`marp.config.cjs\`). |
+| \`feybon-min.css\` | The engine — every layout and token. **marp-cli registers this one** (\`marp.config.cjs\`). |
 | \`${THEME}-min.css\` | The default palette. Swap it to restyle the deck. |
 | \`${THEME}-dark-min.css\` | A second palette. Select it with \`theme: ${THEME}-dark\`. |
-| \`lattice-vscode-min.css\` | The same engine and every palette, already shaped the way the VS Code preview shapes them. The deck links it (\`<link rel="stylesheet" …>\`, beside its scripts), so the preview styles the slides without re-processing 1.1 MB of theme on every keystroke. marp-cli ignores it. |
+| \`feybon-vscode-min.css\` | The same engine and every palette, already shaped the way the VS Code preview shapes them. The deck links it (\`<link rel="stylesheet" …>\`, beside its scripts), so the preview styles the slides without re-processing 1.1 MB of theme on every keystroke. marp-cli ignores it. |
 | \`.vscode/themes/\` | What VS Code registers (\`.vscode/settings.json\`): only each theme's name and slide sizes, so the preview has almost nothing to re-process per keystroke. The styling comes from the linked file above. |
-| \`lattice-runtime-min.js\` | Builds charts and diagrams in the browser. |
+| \`feybon-runtime-min.js\` | Builds charts and diagrams in the browser. |
 | \`mermaid-v11-min.js\` | Third party. Diagram slides need it. |
-| \`lattice-dagre-min.js\` | Third party. Lays out a state chart that BRANCHES. **Delete it and the chart still draws** — on the reading-order grid a chain uses, each branch drawn as a skip, which looks deliberate rather than broken. It is the one file here whose absence is invisible on the slide. |
-| \`lattice-plugin-icons.js\` | Third party (Tabler Icons). The icon drawings; the runtime loads it the first time a slide writes \`^{name}\`. **Delete it and every icon stays the code you typed.** |
-| \`lattice-plugin-avatars.js\` | Ours. The avatar drawings; the runtime loads it the first time a slide writes \`!{Name}\`. **Delete it and every avatar stays the code you typed, and a team-profile portrait becomes a monogram.** |
-| \`lattice.css\` · \`${THEME}.css\` · \`${THEME}-dark.css\` · \`lattice-runtime.js\` | Unminified counterparts of the four above, for reading or diffing. Neither config references them — delete them freely, or keep them for reference. |
+| \`feybon-dagre-min.js\` | Third party. Lays out a state chart that BRANCHES. **Delete it and the chart still draws** — on the reading-order grid a chain uses, each branch drawn as a skip, which looks deliberate rather than broken. It is the one file here whose absence is invisible on the slide. |
+| \`feybon-plugin-icons.js\` | Third party (Tabler Icons). The icon drawings; the runtime loads it the first time a slide writes \`^{name}\`. **Delete it and every icon stays the code you typed.** |
+| \`feybon-plugin-avatars.js\` | Ours. The avatar drawings; the runtime loads it the first time a slide writes \`!{Name}\`. **Delete it and every avatar stays the code you typed, and a team-profile portrait becomes a monogram.** |
+| \`feybon.css\` · \`${THEME}.css\` · \`${THEME}-dark.css\` · \`feybon-runtime.js\` | Unminified counterparts of the four above, for reading or diffing. Neither config references them — delete them freely, or keep them for reference. |
 | \`fonts/\` | The embedded typefaces. **Do not drop these** — without them type falls back to system serif, silently. |
 | \`marp.config.cjs\` | Registers the stylesheets for marp-cli. |
 | \`.vscode/settings.json\` | Registers them for the VS Code extension. |
-| \`.vscode/lattice.code-snippets\` | One completion per layout. On an empty line in the deck, type \`lattice-\` and press **Ctrl+Space** (**⌃Space** on a Mac): pick a layout and VS Code writes its skeleton. |
+| \`.vscode/feybon.code-snippets\` | One completion per layout. On an empty line in the deck, type \`feybon-\` and press **Ctrl+Space** (**⌃Space** on a Mac): pick a layout and VS Code writes its skeleton. |
 | \`${VSIX}\` | A small VS Code extension that completes layout NAMES where one goes: type \`<!-- _class: \` and the menu opens with every layout and its summary, and nowhere else, so prose never opens it. Install it once: **Extensions → ⋯ → Install from VSIX…**, or \`code --install-extension ${VSIX}\`. |
 | \`.vscode/extensions.json\` | Makes VS Code offer to install Marp for VS Code. |
 | \`NOTICE.md\` · \`LICENSE\` · \`THIRD-PARTY-LICENSES.txt\` | The terms these files come under, and the full third-party license texts. Worth two minutes. |
@@ -382,7 +382,7 @@ runs before the rest of the deck exists. \`${DECK}\` does this — copy the patt
 default, which turns the deck's \`<script>\` tags into visible text and leaves
 every chart and diagram unbuilt. Both config files here set it.
 
-**Deck-wide Lattice settings go in a settings block, not the front matter.**
+**Deck-wide Feybon settings go in a settings block, not the front matter.**
 Marp drops every front-matter key it does not know (\`claim:\`, \`color-mode:\`,
 \`finish:\`, \`mode:\`, …), and a slide's own \`_class:\` REPLACES a \`class:\` set
 at the top, so a deck-wide \`class:\` up there misses every slide that names a layout. Put
@@ -394,7 +394,7 @@ applies it to every slide, including the ones with their own \`_class:\`:
 marp: true
 theme: cuoio
 ---
-<script type="application/lattice-settings">
+<script type="application/feybon-settings">
 color-mode: dark
 claim: quiet
 </script>
@@ -407,7 +407,7 @@ Fidelity below) and nowhere else.
 ## Fidelity
 
 **The runtime is what makes this deck complete, and it only runs in a browser.**
-Most Lattice layouts are assembled by \`lattice-runtime-min.js\`, not by CSS: cards,
+Most Feybon layouts are assembled by \`feybon-runtime-min.js\`, not by CSS: cards,
 KPI rows, lists, the split panels, every chart and diagram, the Key Insight panel and
 below-note, and the \`claim-*\` presets. Measured over all 80 layouts, 63 change by
 more than 5% of their pixels when it runs. Without it only the title, closing,
@@ -419,9 +419,9 @@ runs, the deck is whole.
   is complete. This is the path \`${DECK}\` is verified on, and the one to trust.
 - **\`marp --html\`** does NOT launch a browser — it converts in about a second
   and writes a file. The runtime runs later, when a person opens that file, and
-  only if \`lattice-runtime-min.js\` and \`mermaid-v11-min.js\` are still sitting
+  only if \`feybon-runtime-min.js\` and \`mermaid-v11-min.js\` are still sitting
   beside it. Mail someone the \`.html\` on its own and they get a broken deck.
-- **The VS Code preview pane** runs marp-core directly, without Lattice's
+- **The VS Code preview pane** runs marp-core directly, without Feybon's
   markdown-it plugins, and runs the deck's \`<script>\` tags at one preview
   security level only. At VS Code's default (*Strict*) the preview shows *"Some
   content has been disabled in this document"*, most slides stay raw, and a notice
@@ -436,7 +436,7 @@ Render the deck for anything you need to trust.
 **A video** is written as a record on a line of its own,
 \`@video{"<the clip's address>", title="…"}\`, and draws as a poster that links to
 the clip (YouTube, Vimeo, TikTok or Instagram), and on a \`video\` slide as the same
-card Lattice draws. It needs the runtime, like a chart. The address is always read
+card Feybon draws. It needs the runtime, like a chart. The address is always read
 from your Markdown, never from the page: \`marp.config.cjs\` hands the records over
 as marp-cli parses the deck, and the VS Code preview reads the saved file. So in
 VS Code a record you have just typed draws when you save.
@@ -460,7 +460,7 @@ out of it.
   VS Code remembers it per folder, so it covers this folder and nothing else.
 
 A deck you wrote yourself gains nothing hostile from any of these. For a deck
-someone sent you, render it with Lattice, or export it to Marp from Lattice:
+someone sent you, render it with Feybon, or export it to Marp from Feybon:
 an exported bundle lists the HTML a deck may use and runs none of its scripts.
 
 ## If the slides look plain
@@ -471,19 +471,19 @@ order of likelihood:
 
 1. **The folder is not your workspace root.** \`.vscode/settings.json\` uses
    workspace-relative paths. Open THIS folder, not its parent.
-2. **In VS Code: the deck has no \`<link rel="stylesheet" href="lattice-vscode-min.css">\`.**
+2. **In VS Code: the deck has no \`<link rel="stylesheet" href="feybon-vscode-min.css">\`.**
    The preview's styling comes from that line. Copy the last lines of \`${DECK}\`.
-3. **The whole folder did not come across.** \`lattice-min.css\` and
-   \`lattice-vscode-min.css\` must sit beside \`${DECK}\`, and \`fonts/\` beside that.
+3. **The whole folder did not come across.** \`feybon-min.css\` and
+   \`feybon-vscode-min.css\` must sit beside \`${DECK}\`, and \`fonts/\` beside that.
 4. **VS Code has not reloaded the setting.** Run *Developer: Reload Window* after
    the folder is first opened.
 
 When the scripts run (VS Code at *Disable*, or a marp-cli render), the browser's
-console says which of these it is: the runtime warns once when the Lattice
+console says which of these it is: the runtime warns once when the Feybon
 stylesheet did not reach the slides.
 
 If type looks right but the layout does not, it is the palette rather than the
-engine: \`${THEME}-min.css\` \`@import\`s \`lattice\` **by name**, so both files
+engine: \`${THEME}-min.css\` \`@import\`s \`feybon\` **by name**, so both files
 have to be registered — one alone renders bare.
 
 **If a render fails with "No usable sandbox!"** — common on CI runners and
@@ -539,7 +539,7 @@ function buildKit() {
     out.set(t.to, t.built ? css : stubOf(css));
   }
   // The readable runtime, without the DevTools source map that is most of its weight (see the docblock).
-  out.set('lattice-runtime.js', withoutInlineSourceMap(out.get('lattice-runtime.js').toString('utf8')));
+  out.set('feybon-runtime.js', withoutInlineSourceMap(out.get('feybon-runtime.js').toString('utf8')));
 
   const cssTexts = ASSETS.filter((a) => a.to.endsWith('.css')).map((a) =>
     out.get(a.to).toString('utf8'),

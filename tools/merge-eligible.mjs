@@ -394,7 +394,7 @@ export function proxyRerun(env, execArgv, argv) {
 
 export async function gh(path, token, accept = 'application/vnd.github+json') {
   const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'lattice-merge-eligible' },
+    headers: { Authorization: `Bearer ${token}`, Accept: accept, 'User-Agent': 'feybon-merge-eligible' },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error(`GitHub ${path}: ${r.status}`);

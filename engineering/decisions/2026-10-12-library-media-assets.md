@@ -75,8 +75,8 @@ What the map holds depends on the host:
 |---|---|
 | Studio preview, presenter | `URL.createObjectURL(blob)`, revoked when the deck closes or the asset changes |
 | Studio export (webpage, PDF, PowerPoint, image set) | a `data:` URI built from the photo's bytes (`dataUrlsFor`, `media-urls.ts`). A `blob:` URL dies with the tab, so a saved file would ship a dead link, and a capture frame may not fetch one. The Share sheet adds a note when a named photo is not in this browser's Library |
-| `.lattice`, Markdown, Marp exports | the bytes travel: the `.lattice` as `media/`, Markdown and Marp as `photos/<name>.<ext>` with the reference rewritten to that path (§6; only image references outside code fences are rewritten). A photo the file cannot hold stays as written and is named in the toast |
-| CLI | a `file:` URL to `assets/<name>.<ext>` beside the deck (`lib/export/deck-assets.js`, #2771; `lint:deck` warns `asset-missing`). A `.lattice` input is unpacked first into a private folder whose `assets/` holds the file's photos as their stored bytes (`lib/export/lattice-input.js`, 2026-11-13), so the same map serves both |
+| `.feybon`, Markdown, Marp exports | the bytes travel: the `.feybon` as `media/`, Markdown and Marp as `photos/<name>.<ext>` with the reference rewritten to that path (§6; only image references outside code fences are rewritten). A photo the file cannot hold stays as written and is named in the toast |
+| CLI | a `file:` URL to `assets/<name>.<ext>` beside the deck (`lib/export/deck-assets.js`, #2771; `lint:deck` warns `asset-missing`). A `.feybon` input is unpacked first into a private folder whose `assets/` holds the file's photos as their stored bytes (`lib/export/feybon-input.js`, 2026-11-13), so the same map serves both |
 
 A reference the map cannot satisfy (asset deleted, deck opened on another browser) renders the
 existing missing-image placeholder and the export still completes.
@@ -199,15 +199,15 @@ the import's own encoder (`media-import.ts` `measureFormats`, a sample of up to 
 
 PNG is offered but not recommended for photographs: on a photo-like test image PNG was 5.1 MB at 1920 px and 8.3 MB at 2560 px
 against 0.9 and 1.3 MB for JPEG (synthetic proxy, `python3` + PIL; no real photos were reachable). The last choice is remembered.
-Each option's one-line meaning is on the dialog, since the choice decides what the photo can do later (a `.lattice` carries
-128 MB of photos, `MAX_LATTICE_MEDIA_BYTES`).
+Each option's one-line meaning is on the dialog, since the choice decides what the photo can do later (a `.feybon` carries
+128 MB of photos, `MAX_FEYBON_MEDIA_BYTES`).
 
-**Keep original is the default (owner, 2026-11-13).** A `.lattice` is Lattice's file format, so it carries each photo as the
+**Keep original is the default (owner, 2026-11-13).** A `.feybon` is Feybon's file format, so it carries each photo as the
 author added it; every other export (PDF, PowerPoint, LibreOffice, the webpage, the image set) decides by its own Pictures
 choice whether to send a smaller copy. A JPEG re-encode at intake lost the original before any of those choices could be made:
 the owner's 19-photo deck from 2026-10-21 has no originals left to export. `DEFAULT_PHOTO_FORMAT` in `PhotoFormatDialog.tsx`
 holds the default, and a remembered choice still wins. The cost is storage: a phone photo is kept at 3 to 6 MB instead of about
-1 MB, so a deck of them reaches the 128 MB `.lattice` cap at about 25 to 40 photos. Whether that cap should rise is open
+1 MB, so a deck of them reaches the 128 MB `.feybon` cap at about 25 to 40 photos. Whether that cap should rise is open
 (`followups.d/`, recorded with the PR that made this change). The chat's own intake keeps the automatic policy above.
 
 ### 4. Quotas and limits
@@ -254,34 +254,34 @@ mention its photos. What each one does, as built and checked on the real Studio 
 | PDF | The photo is on the page. | Chromium, WebKit, Firefox: poppler rasterizes page 1 and the photo's color is on it |
 | PowerPoint | The photo is in the slide picture. | Chromium, WebKit, Firefox. WebKit dropped every picture in this lane until 2026-10-26: it decodes a slide's pictures only after the first draw, and the capture shipped that draw. `docs/src/components/studio/export/settled-canvas.js` now waits for each picture to decode before it draws the slide |
 | Image set, print | Same render as PDF and PowerPoint (`buildDeckRender` takes the same `data:` map). | UNVERIFIED on its own: the e2e drives PDF, PowerPoint and webpage, not the image-set download |
-| `.lattice` | `media/<name>.<ext>` plus `media.json` carry the photos the deck NAMES (not the whole Library), unless the author turns "Include photos" off. Import restores them through the backup's `restoreMedia` (sniff, scrub, caps, never overwrite) and renames a clashing name in the deck. | Unit round-trip (`lattice-media.test.ts`); real Chromium e2e: a second browser profile with an empty Library opens the file and draws the photo. Not yet driven on WebKit or on a phone |
-| Markdown | A deck that names photos downloads as a `.zip`: the `.md` beside `photos/<name>.<ext>`, each `asset:` reference rewritten to that path. A deck with no photos is the bare `.md` it always was. | Unit (`deck-export.marp.test.ts`, `lattice-media.test.ts`); real Chromium e2e reads the downloaded archive and decodes the photo. Not yet run on WebKit or Firefox |
-| Marp | The bundle gains the same `photos/` folder and rewrite. It is not `assets/`, which already holds Lattice's sample art: a Library photo named like a sample file would have overwritten it. | Same as Markdown |
-| Re-openable PDF, PowerPoint | The embedded `.lattice` carries the photos the deck names, up to `MAX_EMBEDDED_MEDIA_BYTES` (32 MB). The importer's embedded-payload cap rose from 25 MB to 25 MB + 32 MB to match. | Unit round-trip (`embedded-photos.test.ts`); real Chromium e2e: a second profile imports the PDF and draws the photo. PowerPoint shares the code path but is not driven |
+| `.feybon` | `media/<name>.<ext>` plus `media.json` carry the photos the deck NAMES (not the whole Library), unless the author turns "Include photos" off. Import restores them through the backup's `restoreMedia` (sniff, scrub, caps, never overwrite) and renames a clashing name in the deck. | Unit round-trip (`feybon-media.test.ts`); real Chromium e2e: a second browser profile with an empty Library opens the file and draws the photo. Not yet driven on WebKit or on a phone |
+| Markdown | A deck that names photos downloads as a `.zip`: the `.md` beside `photos/<name>.<ext>`, each `asset:` reference rewritten to that path. A deck with no photos is the bare `.md` it always was. | Unit (`deck-export.marp.test.ts`, `feybon-media.test.ts`); real Chromium e2e reads the downloaded archive and decodes the photo. Not yet run on WebKit or Firefox |
+| Marp | The bundle gains the same `photos/` folder and rewrite. It is not `assets/`, which already holds Feybon's sample art: a Library photo named like a sample file would have overwritten it. | Same as Markdown |
+| Re-openable PDF, PowerPoint | The embedded `.feybon` carries the photos the deck names, up to `MAX_EMBEDDED_MEDIA_BYTES` (32 MB). The importer's embedded-payload cap rose from 25 MB to 25 MB + 32 MB to match. | Unit round-trip (`embedded-photos.test.ts`); real Chromium e2e: a second profile imports the PDF and draws the photo. PowerPoint shares the code path but is not driven |
 | Workspace backup | `media/` holds the bytes, `media.json` indexes them (§9). A restore puts them back to the same deck. | Chromium, WebKit, Firefox: back up, delete both photos, restore, bytes and scopes equal |
-| Back into the CLI (`lattice deck.lattice out.pdf`) | The CLI opens the `.lattice` with the Studio's reader (`lib/packages/lattice-read.mjs`), reads the photos the deck names (each row's file, type and bytes checked; `readLatticePhotos`) and renders them as stored; the export's image policy applies as it does to any picture. Nothing is saved: no Library, no package store. The file's packages are used for that render only (owner ruling 2026-11-13). The CLI also WRITES a `.lattice` (`lattice deck.md deck.lattice`, and `--reopenable`'s copy): photos from a `.lattice` input are cleaned when the file is unpacked (a Studio-made one comes out byte for byte), and photos from `assets/` are cleaned as the Studio's "Keep original" stores one, read only through the render's confiner, (`@laticent/lastra` `cleanerFor`, the Library's row, `original: true`); one the CLI cannot clean is left out and named with the reason (`photosToCarry`, `lib/export/lattice-input.js`). | CLI integration tests (`lattice-output.test.js`: pass-through bytes, a GPS JPEG and a text-chunk PNG cleaned, a damaged file named, `--reopenable` photos; unit: the byte cap); (`test/integration/export/lattice-input.test.js`: the PDF holds the photo's own JPEG bytes); the owner's two photo decks rendered to PDF with every photo present |
+| Back into the CLI (`feybon deck.feybon out.pdf`) | The CLI opens the `.feybon` with the Studio's reader (`lib/packages/feybon-read.mjs`), reads the photos the deck names (each row's file, type and bytes checked; `readFeybonPhotos`) and renders them as stored; the export's image policy applies as it does to any picture. Nothing is saved: no Library, no package store. The file's packages are used for that render only (owner ruling 2026-11-13). The CLI also WRITES a `.feybon` (`feybon deck.md deck.feybon`, and `--reopenable`'s copy): photos from a `.feybon` input are cleaned when the file is unpacked (a Studio-made one comes out byte for byte), and photos from `assets/` are cleaned as the Studio's "Keep original" stores one, read only through the render's confiner, (`@laticent/lastra` `cleanerFor`, the Library's row, `original: true`); one the CLI cannot clean is left out and named with the reason (`photosToCarry`, `lib/export/feybon-input.js`). | CLI integration tests (`feybon-output.test.js`: pass-through bytes, a GPS JPEG and a text-chunk PNG cleaned, a damaged file named, `--reopenable` photos; unit: the byte cap); (`test/integration/export/feybon-input.test.js`: the PDF holds the photo's own JPEG bytes); the owner's two photo decks rendered to PDF with every photo present |
 
-**How the `.lattice` carries photos (2026-10-13).** The owner's iPhone showed "the photos it names … are
+**How the `.feybon` carries photos (2026-10-13).** The owner's iPhone showed "the photos it names … are
 not inside this file" over a project file whose whole job is to be opened elsewhere. Four choices:
 
-- **On by default, with a switch.** The Share sheet's Lattice row now opens an options step with one switch,
+- **On by default, with a switch.** The Share sheet's Feybon row now opens an options step with one switch,
   "Include photos (N · size)". Off keeps the old behavior and says so in the toast.
 - **Only the photos the deck names and can see.** A photo another deck owns stays a stand-in and is named.
 - **One reader.** The write side is `packMedia` and the read side `restoreMedia`, the same code a workspace
-  backup uses, so a `.lattice` is as untrusted as a backup and gets the same refusals. The rows are written
+  backup uses, so a `.feybon` is as untrusted as a backup and gets the same refusals. The rows are written
   with scope `library`: the recipient's deck gets a new id, so a deck-scoped photo arrives shared.
-- **One new number, `MAX_LATTICE_MEDIA_BYTES` = 128 MB** (`lib/packages/limits.js`), on top of the 25 MB
+- **One new number, `MAX_FEYBON_MEDIA_BYTES` = 128 MB** (`lib/packages/limits.js`), on top of the 25 MB
   the deck and its packages already had. The writer and the reader read the same constant, so a file one
   Studio saves is never one another refuses. A deck that would pass it ships the photos that fit and the
   toast names the rest. The number is a proposal: it is about 60 photos at the 2 MB the importer can
   produce today.
 
 **The other exports (2026-10-13).** Owner decisions: Markdown becomes a `.zip` when the deck names photos (a bare
-`.md` otherwise), and the Marp bundle's `assets/` folder takes the photos. Both reuse `packLatticePhotos` (same
-visibility, 128 MB cap, never-throw) through `bundlePhotos`, so there is one packer. The embedded `.lattice` gets its
+`.md` otherwise), and the Marp bundle's `assets/` folder takes the photos. Both reuse `packFeybonPhotos` (same
+visibility, 128 MB cap, never-throw) through `bundlePhotos`, so there is one packer. The embedded `.feybon` gets its
 own, smaller number, `MAX_EMBEDDED_MEDIA_BYTES` = 32 MB (`lib/packages/limits.js`): the importer refuses a PDF or
 PowerPoint over 200 MB (`MAX_CARRIER_BYTES`), and the carrier already holds the rendered pages. The switch that
-opts a PDF in ("Re-openable in Lattice") now says it includes the photos, as the Library stores them: full
+opts a PDF in ("Re-openable in Feybon") now says it includes the photos, as the Library stores them: full
 resolution and scrubbed of metadata, which is more than the page shows. Not covered, and written to `followups.d/`:
 live collaboration, which needs a guest-asks-host design (`2640-p3-live-collaboration-photos.md`).
 
@@ -461,7 +461,7 @@ throws: a file it cannot read gives nothing and the import goes on.
 | Credit | XMP creator, IPTC byline, EXIF Artist, else a copyright line | `credit`, filled in at import |
 | Date taken | EXIF DateTimeOriginal, XMP, IPTC date, EXIF DateTimeDigitized. Never EXIF DateTime (the modified date). | `taken`, filled in at import |
 | Description | XMP description, IPTC caption, EXIF ImageDescription, then a title | `fileCaption`, **a suggestion**: shown in the detail view with **Use as description**, never used as alt text until the person takes it. A file's own text can be a private note. A camera default (`SONY DSC`, `IMG_2041`), a file name or a bare number is not offered. |
-| Location | EXIF GPS coordinates, or XMP GPS text | `hadLocation: true` only. The coordinates are never read into a value. The detail view says "This photo carried a location. Lattice removed it when the photo was added." |
+| Location | EXIF GPS coordinates, or XMP GPS text | `hadLocation: true` only. The coordinates are never read into a value. The detail view says "This photo carried a location. Feybon removed it when the photo was added." |
 | Camera, lens, exposure, software, everything else | | Ignored. A deck has no use for them. |
 
 The reader treats the file as hostile: every read is bounds-checked, block sizes and IFD entry counts are capped, text is a
@@ -472,7 +472,7 @@ it overrunning offsets, a lying segment length and a pathological XMP packet.
 ### The description is the alt text
 
 The Studio hands the engine a second map beside `assetUrls`: `assetAlts` (name → description, aliases included).
-`lattice_sample_images` in `lib/engine/background-image.js` fills an **empty** alt on an `asset:` image from it, at the
+`feybon_sample_images` in `lib/engine/background-image.js` fills an **empty** alt on an `asset:` image from it, at the
 token, so a layout that reads alt text later (a collage's lightbox caption and narration) sees what a prose image sees.
 
 - An alt the author wrote is never replaced. `![bg …]` is never an empty alt. A name with no description leaves alt empty.
@@ -532,8 +532,8 @@ chat's model: moving it would change what every chat turn costs, which is a deci
 
 ### What the second independent check found (merge with `main`, then the phone check)
 
-- A `.lattice` export dropped a photo a deck still named by an OLD name, because the pack and restore code matched on the current
-  name only. Both halves now match `namesOf(photo)` and the row's `aliases`; `lattice-media.test.ts` round-trips it.
+- A `.feybon` export dropped a photo a deck still named by an OLD name, because the pack and restore code matched on the current
+  name only. Both halves now match `namesOf(photo)` and the row's `aliases`; `feybon-media.test.ts` round-trips it.
 - `asset-refs.ts` rewrote a code span inside a table cell: markdown-it gives a cell's inline token no line range, so the cell now
   reads with its row's (`tr_open`).
 - The chat's photo intake named new photos against current names only; it now treats an alias as a taken name.
@@ -561,7 +561,7 @@ chat's model: moving it would change what every chat turn costs, which is a deci
   one lets it commit early) and write that. `media-store.test.ts` pins that no Blob IndexedDB handed out is ever put back, and checks
   the stored bytes after a caption, a rename, an alias removal and a scope flip; the e2e decodes the STORED pixels after each edit and
   a reload, in Chromium, WebKit and Firefox. A photo already broken this way on someone's device cannot be repaired (the file is gone);
-  it now shows `PhotoPlaceholder` (the product's own lattice with one cracked tile) instead of the browser's mark, with a line saying
+  it now shows `PhotoPlaceholder` (the product's grid motif with one cracked tile) instead of the browser's mark, with a line saying
   the file may be missing, so the author knows to add it again.
 - **Left as is, deliberately.** The chat can replace a description the person typed, but only when the person asks it to look
   again (`view_asset … again`), and it is the same field by design. A HEIC photo gives no credit, date or location flag (the reader
@@ -684,7 +684,7 @@ What shipped, and where it differs from the proposal in §1:
 - **Not built.** Rendering a video on a slide, the HTML-player embed cap, and the poster in PDF, PNG and PPTX
   exports. A deck that writes `asset:<video name>` resolves to the missing-image stand-in, because the
   name → URL map and editor completion list photos only, and the chat's manifest does not offer a video as
-  something to put on a slide. **No export carries a clip, so no exported byte changed**: `.lattice` export and its Share summary pack photos only (`lattice-media.ts` filters on kind; a checker found the first version packed a clip when deck text named it, and a test now pins it), and the image exports never saw one (the name → URL map is photos only) and the
+  something to put on a slide. **No export carries a clip, so no exported byte changed**: `.feybon` export and its Share summary pack photos only (`feybon-media.ts` filters on kind; a checker found the first version packed a clip when deck text named it, and a test now pins it), and the image exports never saw one (the name → URL map is photos only) and the
   export sign-off in "Gates" is still owed by whoever builds the slide side.
 
 Known limits of what shipped, found by an independent review and left as they are:
@@ -880,7 +880,7 @@ commit builds and tests against `main` alone.
    URL feeds a `<video>`), or poster-only everywhere except the HTML export. This doc assumes
    playable in the presenter.
 3. Whether Markdown and Marp exports should carry the photos a deck names (a Marp bundle already copies
-   `sample:` art). They keep the reference only. `.lattice` now carries them (§6).
+   `sample:` art). They keep the reference only. `.feybon` now carries them (§6).
 4. ~~Whether a video should have its GPS atom stripped.~~ Settled 2026-10-13: yes, at import and at restore, by overwriting
    the metadata boxes in place ("Clip location data" above).
 5. Whether camera capture ("Take Photo") warrants its own button, or `accept="image/*"` is

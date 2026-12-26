@@ -10,7 +10,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const SHEET = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib/plugins/mermaid/mermaid.styles.css'), 'utf8');
-const G = '[data-lattice-figure] > :is(svg, #lattice-no-id)[aria-roledescription="gantt"]';
+const G = '[data-feybon-figure] > :is(svg, #feybon-no-id)[aria-roledescription="gantt"]';
 
 // Mermaid's own class lists: bars (rect) and their labels (text), as a bake writes them.
 const BARS = {
@@ -116,7 +116,7 @@ test('a status label on a bar takes the pale-tier ink; a critical label is bold;
 });
 
 test('the id lend survives the minifier: no rule leads with the :is() that carries it', () => {
-  // A leading `:is(svg, #lattice-no-id)` is expanded by the minifier into a plain `svg` arm, which Mermaid's
+  // A leading `:is(svg, #feybon-no-id)` is expanded by the minifier into a plain `svg` arm, which Mermaid's
   // `#id .active0` rules then beat (the bars went back to status solids). Every gantt rule leads with the
   // figure wrapper instead, so the lend stays one compound.
   const rules = SHEET.split('\n').filter((l) => l.includes('[aria-roledescription="gantt"]') && l.includes(' { '));

@@ -51,7 +51,7 @@ function measureInPage() {
     control: () => document.createTextNode('LIVE'),
     pill: () => {
       const e = document.createElement('span');
-      e.className = 'lat-pill';
+      e.className = 'fey-pill';
       e.dataset.shape = 'pill';
       e.dataset.c = 'c3';
       e.textContent = 'LIVE';
@@ -59,7 +59,7 @@ function measureInPage() {
     },
     pill2: () => {
       const e = document.createElement('span');
-      e.className = 'lat-pill';
+      e.className = 'fey-pill';
       e.dataset.shape = 'pill';
       e.dataset.c = 'c5';
       e.textContent = 'AT RISK NOW';
@@ -67,14 +67,14 @@ function measureInPage() {
     },
     disc: () => {
       const e = document.createElement('span');
-      e.className = 'state pass state-full lat-state';
+      e.className = 'state pass state-full fey-state';
       e.setAttribute('role', 'img');
       e.setAttribute('aria-label', 'yes');
       return e;
     },
   };
   const ctx = document.createElement('canvas').getContext('2d');
-  const skip = (el) => el.closest('svg,pre,code,math,.katex,[data-lattice-berth],script,style,.marker-rail,[aria-hidden="true"]');
+  const skip = (el) => el.closest('svg,pre,code,math,.katex,[data-feybon-berth],script,style,.marker-rail,[aria-hidden="true"]');
   const rows = [];
   for (const sec of document.querySelectorAll('section')) {
     const sc = sec.getBoundingClientRect().width / sec.offsetWidth || 1;
@@ -98,7 +98,7 @@ function measureInPage() {
       const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
       let n = w.nextNode();
       while (n) {
-        if (n.nodeValue.trim() && !n.parentElement.closest('.lat-pill,.lat-state')) {
+        if (n.nodeValue.trim() && !n.parentElement.closest('.fey-pill,.fey-state')) {
           const rg = document.createRange();
           rg.selectNodeContents(n);
           for (const r of rg.getClientRects()) ys.push((r.top + r.bottom) / 2 / sc);
@@ -242,10 +242,10 @@ async function main() {
   let html = path.resolve(input);
   let tmp = null;
   if (input.endsWith('.md')) {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-audit-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-audit-'));
     html = path.join(tmp, 'deck.html');
-    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.resolve(input), html, '-q'], { encoding: 'utf8', timeout: 300000, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.resolve(input), html, '-q'], { encoding: 'utf8', timeout: 300000, env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     if (r.status !== 0) {
       console.error(`render failed: ${r.stderr || r.stdout}`);
       process.exit(2);

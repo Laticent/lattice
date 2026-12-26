@@ -1,7 +1,7 @@
 /**
  * Integration: end-to-end screenshot pipeline.
  *
- * Renders a small fixture deck via lattice (HTML sidecar
+ * Renders a small fixture deck via feybon (HTML sidecar
  * dropped alongside the PDF), then runs tools/screenshot-slides.js
  * against it. Asserts the resulting PNGs exist at the expected
  * dimensions for the requested scale factor, and that selectors
@@ -22,14 +22,14 @@ const { spawnSync } = require('child_process');
 
 describe('screenshot', () => {
   const ROOT       = path.join(__dirname, '..', '..', '..');
-  const EMULATOR   = path.join(ROOT, 'lattice.js');
+  const EMULATOR   = path.join(ROOT, 'feybon.js');
   const SCREENSHOT = path.join(ROOT, 'tools', 'screenshot-slides.js');
   const FIXTURE    = path.join(ROOT, 'test', 'fixtures', 'preview-deck.md');
 
   const TIMEOUT = 60000;
 
   function tmpDir() {
-    return fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-screenshot-'));
+    return fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-screenshot-'));
   }
 
   function run(script, args, env = {}) {
@@ -139,7 +139,7 @@ describe('screenshot', () => {
     const { html } = renderFixture();
     const text = fs.readFileSync(html, 'utf8');
     // Count `<section ` (with trailing space, to skip CSS comment hits like "<section>...").
-    const matches = text.match(/<section [^>]*data-lattice-slide=/g) || [];
+    const matches = text.match(/<section [^>]*data-feybon-slide=/g) || [];
     assert.equal(matches.length, 3, `expected 3 slide sections, got ${matches.length}`);
   });
 });

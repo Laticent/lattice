@@ -20,11 +20,11 @@ const { spawnSync } = require('node:child_process');
 
 describe('player-reproducible', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	// The 3-slide fixture the PDF reproducibility test uses: real embedded fonts, cheap twice.
 	const FIXTURE = path.join(ROOT, 'test', 'fixtures', 'preview-deck.md');
 	const TIMEOUT = 180000;
-	const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'lattice-doc.js'));
+	const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'feybon-doc.js'));
 
 	function exportPlayer(out, env = {}) {
 		const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, out, '--quiet', '--player'], {
@@ -38,7 +38,7 @@ describe('player-reproducible', () => {
 	}
 
 	test('two exports of one deck are byte-identical', { timeout: TIMEOUT * 2 }, () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-player-repro-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-player-repro-'));
 		const a = exportPlayer(path.join(dir, 'a.html'));
 		const b = exportPlayer(path.join(dir, 'b.html'));
 		assert.equal(a.length, b.length, 'file length moved between exports');
@@ -47,7 +47,7 @@ describe('player-reproducible', () => {
 	});
 
 	test('SOURCE_DATE_EPOCH sets the stamped instant', { timeout: TIMEOUT }, () => {
-		const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-player-sde-')), 'deck.html');
+		const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-player-sde-')), 'deck.html');
 		const html = exportPlayer(out, { SOURCE_DATE_EPOCH: '1750000000' }).toString('utf8');
 		assert.equal(parseEnvelope(html).generatedAt, 1750000000 * 1000);
 	});

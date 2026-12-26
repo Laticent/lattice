@@ -9,7 +9,7 @@ summary: >
   distinct changed renderings rather than the grid's 64 and 202. Either way "four palettes, light
   only" was a wide underestimate of the blast radius.
   (2) THE PREVIEW AND THE EXPORT ALREADY DISAGREE. lib/engine's composeCss inlines the base at the
-  palette's own `@import 'lattice'` position, so the Studio, the docs site and the browser playground
+  palette's own `@import 'feybon'` position, so the Studio, the docs site and the browser playground
   render the PALETTE's value — measured on the real engine, 932 of 932 disputed tokens resolve
   exactly as the flip would and none as the export does. The export is the odd one out of four
   sites, not one of two models; the flip makes preview and export agree rather than swapping which
@@ -75,7 +75,7 @@ and export *agree* or merely swaps which one is wrong. **It makes them agree.**
 const resolvedTheme = packTheme(stripComments(themeCss).replace(THEME_IMPORT_RE, () => base));
 ```
 
-— the base is inlined **at the position of the palette's own `@import 'lattice';`**,
+— the base is inlined **at the position of the palette's own `@import 'feybon';`**,
 which is to say FIRST, with the palette's rules after it. That is the declared
 cascade, and it is what the Studio, the docs-site preview and the browser
 playground all run on (`lib/playground/index.js` → `engine.render` →
@@ -212,7 +212,7 @@ The order that follows from the measurement:
    gating before the flip rather than with it. The status trio still wants the same
    treatment against the surface it is actually painted on, which §4 shows is not
    always `--bg`.
-3. **Then flip `lattice-emulator.js:691`**, with the sweep re-run as the proof.
+3. **Then flip `feybon-emulator.js:691`**, with the sweep re-run as the proof.
 
 **This is still a human gate.** The artifacts are the four contact sheets and the
 a11y comparison in the PR; the decision is the owner's.
@@ -331,23 +331,23 @@ be true of a change that moved colors in fourteen palettes, so it got traced
 instead of accepted.
 
 The sweep was not broken. `regression-gate.mjs` renders every golden with
-`dist/lattice.css`, and **that bundle's comment color is not any palette's** — it is
+`dist/feybon.css`, and **that bundle's comment color is not any palette's** — it is
 `lib/base/base.tokens.css`'s own `--hljs-comment`, which the palette edits never
 touched. The sweep was correctly reporting that fourteen palette edits did not reach
 the bundle everything actually renders with.
 
 And that value was **`#637777` at 3.63:1** on the base's `--code-bg` (`#001d33`) —
 Night Owl's value a third time, tuned for Night Owl's `#011627`. This is the
-palette `dist/lattice.css` ships: what a deck renders with before any palette is
+palette `dist/feybon.css` ships: what a deck renders with before any palette is
 chosen, and what the regression gate itself renders every golden with. **It was the
 most-read sub-AA value in the repo.**
 
 `checkHljsContrast` could not see it. The gate scanned `palettes/` and its own
 comment excused the omission — *"a palette that declares no syntax colors of its
 own inherits the base's, which the base is responsible for"* — but nothing made the
-base responsible. The gate now scans `lattice` first and not optionally. Verified
+base responsible. The gate now scans `feybon` first and not optionally. Verified
 by running the widened gate against the un-repaired value: it fails and names it
-(`lattice/light --hljs-comment #637777 on --code-bg #001d33 = 3.63:1`).
+(`feybon/light --hljs-comment #637777 on --code-bg #001d33 = 3.63:1`).
 
 Lifted to `#748989`, 4.64:1, hue and chroma held.
 
@@ -362,7 +362,7 @@ found by asking a green result to justify itself.
 An independent checker was run on the finished branch, and its lead finding was
 that **the headline repair did not reach the surface the changelog named.**
 
-`lattice-emulator.js:690` is `const css = paletteCSS + '\n' + layoutCSS;` — the
+`feybon-emulator.js:690` is `const css = paletteCSS + '\n' + layoutCSS;` — the
 base is concatenated **after** the palette, so on the export path the base's
 `--hljs-*` win and a palette's own values never paint. That inversion *is* #1527, and
 the flip is deliberately not shipped here. It was written into this branch's own

@@ -18,7 +18,7 @@ const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide } = require('@laticent/calco');
 const { captureSlides } = require('../../../lib/export/office-export');
 
-const page = (css, body) => `<!doctype html><html><head><style>body{margin:0;font-family:sans-serif} section{width:1280px;height:720px;position:relative;background:#fff;color:#123;isolation:isolate} ${css}</style></head><body><section id="s" data-lattice-slide="1">${body}</section></body></html>`;
+const page = (css, body) => `<!doctype html><html><head><style>body{margin:0;font-family:sans-serif} section{width:1280px;height:720px;position:relative;background:#fff;color:#123;isolation:isolate} ${css}</style></head><body><section id="s" data-feybon-slide="1">${body}</section></body></html>`;
 
 const F1 = page(
   '.card{position:absolute;left:40px;top:40px;width:400px;height:300px}.card svg{display:block;width:400px;height:300px}.card::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.5)}',
@@ -75,7 +75,7 @@ describe('calco sprites: order, opacity, leftovers and indexes', () => {
   };
   const capture = async (html) => {
     await load(html);
-    const { slides } = await captureSlides(await tab.$$('section[data-lattice-slide]'), { type: 'png' }, true);
+    const { slides } = await captureSlides(await tab.$$('section[data-feybon-slide]'), { type: 'png' }, true);
     return slides[0];
   };
   const near = (s, x, y, w, h) => Math.abs(s.x - x) < 2 && Math.abs(s.y - y) < 2 && (w === undefined || Math.abs(s.w - w) < 2) && (h === undefined || Math.abs(s.h - h) < 2);

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Full-bleed ink"
+header: "Feybon · Full-bleed ink"
 ---
 
 <!-- @meta{layout=title, header=""} -->

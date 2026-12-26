@@ -7,7 +7,7 @@
  *
  * Why this tier and not a unit test (HARD RULE #23). The defect being locked out is a
  * CASCADE fact, not a markup fact. Before this change the mark a slide got was decided
- * by its frame's `kind`: a real `<span class="lat-pagination">` in the footer Cell on
+ * by its frame's `kind`: a real `<span class="fey-pagination">` in the footer Cell on
  * the two chrome-hosting frames, the `section::after` PSEUDO on the other nine. The
  * markup was correct in both cases; what differed was which rule won. The two ways
  * this can regress are both invisible to jsdom:
@@ -19,7 +19,7 @@
  *   · the Tile stops reaching a frame → NEITHER paints, and the page number is simply
  *     gone from a deck that asked for it.
  *
- * Only a browser laying out the real lattice.css can tell either from correct output,
+ * Only a browser laying out the real feybon.css can tell either from correct output,
  * which is the same reason chrome-suppression.test.js sits in this tier.
  *
  * Needs Chromium (CHROME_PATH / puppeteer cache) + the emulator.
@@ -165,7 +165,7 @@ const after = 2;
 `;
 
 /**
- * For one section: does the PSEUDO paint, and how many `.lat-pagination` elements are
+ * For one section: does the PSEUDO paint, and how many `.fey-pagination` elements are
  * actually shown? "Shown" walks the chain from the span UP TO AND INCLUDING the section
  * — the counting rule engineering/jank.md §census states, and both ends of it cost a
  * measurement there. A player frame outside the slide must not decide whether a slide's
@@ -173,7 +173,7 @@ const after = 2;
  */
 async function marksOn(page, n) {
   return page.evaluate((n) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
     if (!sec) return null;
     const af = getComputedStyle(sec, '::after');
     // "PAINTS A NUMERAL", not "exists". The retirement rule EMPTIES the pagination pseudo
@@ -187,7 +187,7 @@ async function marksOn(page, n) {
     // there is nothing else for it to draw.
     const drawsText = (c) => Boolean(c) && c !== 'none' && c !== 'normal' && c !== '""' && c !== "''";
     const pseudo = drawsText(af.content) && af.display !== 'none';
-    const shown = [...sec.querySelectorAll('.lat-pagination')].filter((el) => {
+    const shown = [...sec.querySelectorAll('.fey-pagination')].filter((el) => {
       for (let node = el; node; node = node.parentElement) {
         const cs = getComputedStyle(node);
         if (cs.display === 'none' || cs.visibility === 'hidden') return false;
@@ -232,7 +232,7 @@ describe('the page number is ONE mark on every frame kind (real render)', () => 
   });
 
   test('exactly one page-number element paints on every slide', () => {
-    for (const r of rows) assert.equal(r.elements, 1, `${r.cls}: expected one .lat-pagination, got ${r.elements}`);
+    for (const r of rows) assert.equal(r.elements, 1, `${r.cls}: expected one .fey-pagination, got ${r.elements}`);
   });
 
   test('the pagination PSEUDO is retired everywhere the element exists', () => {

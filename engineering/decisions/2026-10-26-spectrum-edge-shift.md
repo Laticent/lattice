@@ -107,7 +107,7 @@ already there, not added to it, and no `margin` is involved (HARD RULE #20).
   safe-area lift, the overflow marker) reads per-side tokens `--frame-inset-t/b/l/r`. Stamps and `mark-*`
   decorations add `--_hold-*`; percentages of the padding box add back the share a bar removes
   (`--_hold-w`, `--_hold-h`).
-- A `lat-pane` is a slide inside the slide with its own containing block. It clears the bar flags and
+- A `fey-pane` is a slide inside the slide with its own containing block. It clears the bar flags and
   re-derives the insets, or its rail would subtract a bar the pane does not carry.
 
 **Decisions that change what an author sees:**

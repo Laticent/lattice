@@ -9,8 +9,8 @@
  * name. So we lift every directive-bearing comment block out of the
  * source, minify the body, and re-prepend the directives verbatim.
  *
- * Used by tools/build-css.js (lattice-min.css) and
- * tools/build-default-bundle.js (lattice-default-min.css). Kept in one
+ * Used by tools/build-css.js (feybon-min.css) and
+ * tools/build-default-bundle.js (feybon-default-min.css). Kept in one
  * place because the @theme-preservation rule is correctness-critical and
  * subtle — duplicating it invites fixing one copy and missing the other.
  */
@@ -46,10 +46,10 @@ function minifyCss(css, banner) {
 
 /**
  * Minify an ordered list of CSS pieces so that concatenating the results ("" between them) is exactly
- * `minifyCss(pieces.join('\n'), banner) + '\n'` (what dist/lattice-min.css holds). The head (banner, then
+ * `minifyCss(pieces.join('\n'), banner) + '\n'` (what dist/feybon-min.css holds). The head (banner, then
  * every directive comment, in order) rides on the first piece and the closing newline on the last, so
  * the pieces stay plain files with no join rule beyond concatenation. esbuild minifies each piece alone
- * to the same bytes it gives the whole (checked for the whole Lattice bundle by
+ * to the same bytes it gives the whole (checked for the whole Feybon bundle by
  * test/unit/cli/css-modules.test.js); a piece that minifies to nothing stays in the list as ''.
  *
  * @param {string[]} pieces

@@ -212,7 +212,7 @@
 			"type": "function",
 			"function": {
 				"name": "read_component",
-				"description": "Read one Lattice component (layout): its authoring skeleton, slot contracts, word budget, variant decision rule, when to use it and its anti-patterns. The variant examples and the rest are listed by section; call again with `section` for one.",
+				"description": "Read one Feybon component (layout): its authoring skeleton, slot contracts, word budget, variant decision rule, when to use it and its anti-patterns. The variant examples and the rest are listed by section; call again with `section` for one.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -254,7 +254,7 @@
 			"type": "function",
 			"function": {
 				"name": "read_guide",
-				"description": "Read a Lattice authoring guide. Topics: accessibility-review, chart-from-data, deck, diagram, edit-deck, fact-check, finish, fix-findings, lens, math, palette, red-team-deck, restyle-deck, review-slides, speaker-notes, studio, typography, design-color, design-space, design-style, design-taste, design-tokens, design-type, design-voice, review-a11y, review-break-it, review-jank, review-learn-taste, review-screen, editorial, principles, universals. Long guides return a section list; call again with `section`.",
+				"description": "Read a Feybon authoring guide. Topics: accessibility-review, chart-from-data, deck, diagram, edit-deck, fact-check, finish, fix-findings, lens, math, palette, red-team-deck, restyle-deck, review-slides, speaker-notes, studio, typography, design-color, design-space, design-style, design-taste, design-tokens, design-type, design-voice, review-a11y, review-break-it, review-jank, review-learn-taste, review-screen, editorial, principles, universals. Long guides return a section list; call again with `section`.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -390,7 +390,7 @@
 			"type": "function",
 			"function": {
 				"name": "check_deck",
-				"description": "Run Lattice's linter and review over the draft, and Mermaid's parser over its diagrams. Returns the errors and warnings with slide numbers, and slides over the word budget.",
+				"description": "Run Feybon's linter and review over the draft, and Mermaid's parser over its diagrams. Returns the errors and warnings with slide numbers, and slides over the word budget.",
 				"parameters": {
 					"type": "object",
 					"properties": {}
@@ -401,7 +401,7 @@
 			"type": "function",
 			"function": {
 				"name": "suggest_feedback",
-				"description": "When the person wants to send feedback to the Lattice team (a bug in Lattice or the Studio, a feature request, praise or a complaint about the app), use this to tell them how: it opens nothing and sends nothing; you then tell them to type /feedback. Never use it for feedback on their deck, slides, writing or talk: answer that yourself.",
+				"description": "When the person wants to send feedback to the Feybon team (a bug in Feybon or the Studio, a feature request, praise or a complaint about the app), use this to tell them how: it opens nothing and sends nothing; you then tell them to type /feedback. Never use it for feedback on their deck, slides, writing or talk: answer that yourself.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -820,7 +820,7 @@
 			"type": "function",
 			"function": {
 				"name": "create_deck",
-				"description": "Create a NEW deck from complete Lattice Markdown (front matter, then slides separated by ---), for when the author asks for a new deck rather than a change to this one. It does not happen yet: the author sees the title and outline and confirms. Call it once per turn, after drafting the whole deck; then tell the author it is ready for them to confirm. The open deck is not changed.",
+				"description": "Create a NEW deck from complete Feybon Markdown (front matter, then slides separated by ---), for when the author asks for a new deck rather than a change to this one. It does not happen yet: the author sees the title and outline and confirms. Call it once per turn, after drafting the whole deck; then tell the author it is ready for them to confirm. The open deck is not changed.",
 				"parameters": {
 					"type": "object",
 					"properties": {
@@ -830,7 +830,7 @@
 						},
 						"markdown": {
 							"type": "string",
-							"description": "The whole deck in Lattice Markdown."
+							"description": "The whole deck in Feybon Markdown."
 						}
 					},
 					"required": [

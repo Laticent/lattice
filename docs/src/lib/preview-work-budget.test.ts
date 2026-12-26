@@ -79,7 +79,7 @@ const GLOSSARY = `---\nglossary: auto\nterms:\n  ARR:\n    definition: Annual Re
 const RUNNING_HEADER = `<!-- @meta{header="Q3 Board Review", carry} -->\n\n${slides(40)}`;
 
 const sectionsHtml = (n: number) =>
-	`<article class="lattice">${Array.from({ length: n }, (_, i) => `<section class="form" id="${i + 1}"><div class="cell-stage"><h1>Slide ${i + 1}</h1></div></section>`).join('')}</article>`;
+	`<article class="feybon">${Array.from({ length: n }, (_, i) => `<section class="form" id="${i + 1}"><div class="cell-stage"><h1>Slide ${i + 1}</h1></div></section>`).join('')}</article>`;
 
 type Page = { offset: number; total?: number; deckSection?: { index: number; total: number } };
 /** One keystroke's worth of work: every render call, and the document each was handed. */
@@ -110,7 +110,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	clearDeckMemo();
 	clearSliceCache();

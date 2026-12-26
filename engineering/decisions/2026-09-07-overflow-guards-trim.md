@@ -37,7 +37,7 @@ holds in Chromium and Firefox and is **false in WebKit**, which accepts a line c
 derived from a length ratio and draws the ellipsis correctly.
 
 The first hope is that this is a stylesheet change: give every text box
-`overflow: hidden` and a clamp, ship it in `lattice.css`, and be done — no
+`overflow: hidden` and a clamp, ship it in `feybon.css`, and be done — no
 measurement, no JS, and it works on every render path including export-to-Marp.
 The blocker is that `-webkit-line-clamp` takes an integer line COUNT, and the
 question is whether that count can be derived from the height the box has.
@@ -315,7 +315,7 @@ Measured on `examples/README.md` with the v3 prototype, which does both:
 
 ```
 clamped:  LI  lines=2  h=64  scrollH=64   <- budget equals content: nothing cut, no ellipsis
-dropped:  P   display:none  rects=0       "To render one by hand: node lattice-emul..."
+dropped:  P   display:none  rects=0       "To render one by hand: node feybon-emul..."
 dropped:  P   display:none  rects=0       "Note for tooling: this file is prose, no..."
 over: false   cut: false
 ```
@@ -714,7 +714,7 @@ for building it, and the note previously implied the first was already solved:
    Measured on both trimming decks: every trimmed page is reported by the existing
    content-cut channel (`overflow-guards.md` p2, `overflow-fix-me + strict` p3),
    and the corpus ratchet counts a trimmed slide as clipping. A trim is never
-   silent. TRIM also stamps `data-lattice-trim` and the export prints a
+   silent. TRIM also stamps `data-feybon-trim` and the export prints a
    `✂ TRIMMED` line naming the pages, so the record exists independently.
    **It reopens the instant anything removes an element from layout.** If a future
    change reintroduces a drop — a shed, a collapse, a `display: none` — the alarm
@@ -745,7 +745,7 @@ for building it, and the note previously implied the first was already solved:
 6. **Export-to-Marp, and the harm inverts.** An earlier draft of this list said
    the path "has no measure pass" and that degrading to no guard was the
    defensible answer. **That was false.** `lib/core/marp-bundle.js:50,177` copies
-   and script-tags `dist/lattice-runtime.min.js`, and `lib/runtime/index.js`
+   and script-tags `dist/feybon-runtime.min.js`, and `lib/runtime/index.js`
    re-measures on font settle and on every resize — so a bundle carries the
    runtime and would carry the guard with it. The problem is not adding the guard
    to that path; it is that the trim would run **in the recipient's browser, at
@@ -777,7 +777,7 @@ for building it, and the note previously implied the first was already solved:
 
 10. **The `.html` deliverable does not carry the trim, and the PDF does — SETTLED
     (2026-09-13), and the measurement moved the answer.**
-    `lattice-emulator.js` writes `outHtml` from `cleanDocHtml`, a Node-side string,
+    `feybon-emulator.js` writes `outHtml` from `cleanDocHtml`, a Node-side string,
     BEFORE the page is ever loaded; every browser pass — including this one —
     mutates the live DOM instead. So a `guards: strict` deck exports a PDF whose
     page ends in an ellipsis and an `.html` sidecar beside it that still clips. The
@@ -873,7 +873,7 @@ bundle, a clean `git archive` tree, and two historical commits. A negative contr
 confirmed the revert detector fires when a revert is forced.
 
 The count is the weaker half. **The barrier is in the code**:
-`lattice-emulator.js:3360-3365` awaits `[...document.fonts].map(f => f.load())` and
+`feybon-emulator.js:3360-3365` awaits `[...document.fonts].map(f => f.load())` and
 then `document.fonts.ready`, unbounded, before MEASURE runs — the explicit
 force-load covering faces only later slides use, which `fonts.ready` alone skips.
 Proved by serving the deck's 17 faces through a 1.5s-per-font local server: an
@@ -884,7 +884,7 @@ is also no warm Chromium state to differ from — `puppeteer.launch` passes no
 `userDataDir`, so every run gets a fresh temp profile.
 
 The most likely explanation of the original observation is a working tree rather
-than a race: `lattice-emulator.js:3444-3450` records that p4 was once "trimmed AND
+than a race: `feybon-emulator.js:3444-3450` records that p4 was once "trimmed AND
 still overflowed", which is exactly a `TRIM REVERTED` on this deck. Under every
 committed state p4 declines at plan time with `mark-would-be-invisible`.
 
@@ -1005,7 +1005,7 @@ already corrected, and that pattern is the most useful thing in this note.
    Reproduced: a plan naming a `prose` block clamped a `value` block. That is the
    first review's bug in a new door, and the deferred stamping widened the window.
 3. **The Read-view rule broke list markers.** `list-item` is a trimmable role, so
-   `#lp-article [data-lattice-trimmed]{display:block}` demoted a clamped `<li>` out
+   `#lp-article [data-feybon-trimmed]{display:block}` demoted a clamped `<li>` out
    of `display:list-item`: the bullet vanished and an `<ol>` stopped incrementing, so
    a three-item list read 1, blank, 2. Reproduced on this feature's own demo deck.
 4. **`mixed` was shadowed by `caption` and `note`**, both of which return earlier, so
@@ -1116,7 +1116,7 @@ clamping it, which this design refuses to do.
 **THE LIVE-PREVIEW PATH IS NOW DRIVEN ON THE REAL SURFACE.** `guards: strict` ships
 on two render paths, and until this point every piece of evidence in this note came
 from the export. The runtime was only ever exercised by injecting
-`dist/lattice-runtime.js` into an already-exported page in headless Chromium — a
+`dist/feybon-runtime.js` into an already-exported page in headless Chromium — a
 proxy for the Studio, not the Studio (HARD RULE #23), and the last load-bearing claim
 resting on one.
 
@@ -1202,7 +1202,7 @@ reverted. `--fluid` inlines that runtime, so **the written `.html` re-trimmed at
 open under a policy the export had just refused.** Reproduced on a deck whose
 paragraph is joined with `<br>`: the console printed `✂ TRIM REVERTED — … they
 clip unchanged`, and the delivered viewer, opened in real Chromium, carried
-`data-lattice-trim="1"` with 9 of 21 lines removed **on a slide still showing the
+`data-feybon-trim="1"` with 9 of 21 lines removed **on a slide still showing the
 overflow ring**. Trimmed AND still overflowing, in a shipped artifact, with the
 tool asserting the opposite — HARD RULE #1 and #18 in one file.
 
@@ -1387,7 +1387,7 @@ transform shape. That is a mechanism, not a surface. The docs site was then buil
 editor, and the filmstrip iframe read at two pane widths — then the whole thing rebuilt
 with `scaleOf` pinned to 1 (the shipped bug) and re-run.
 
-| `.lattice` width | scale | with the bug | fixed |
+| `.feybon` width | scale | with the bug | fixed |
 |---|---|---|---|
 | 532px | 0.4156 | clamped to **3 lines** | clamped to **12 lines** |
 | 422px | 0.3297 | **no clamp at all, and the slide RINGS** | clamped to **12 lines**, no ring |
@@ -1404,7 +1404,7 @@ what a slide says is not a property of how wide the reader's pane is.
 **AND THE STUDIO EXPORT CAPTURE FRAME IS NOT AT SCALE 1 — measured, 0.94375.** That was
 left as an open question one paragraph ago; it is answered, and the answer moves the
 defect's severity rather than the fix's. `deck-export.js` sizes its iframe to the geom box
-(1280) and `buildSrcdoc` puts `padding: 18px` on BOTH `html` and `body`, so `.lattice`
+(1280) and `buildSrcdoc` puts `padding: 18px` on BOTH `html` and `body`, so `.feybon`
 measures **1208** and the fit agent scales every section by 1208/1280. The frame's own
 comment says the rest: *"The FIT agent still scales + reveals against the real width;
 `rasterizeSection` undoes the scale (`transform: none`) per slide."* So the runtime trims at
@@ -1416,7 +1416,7 @@ author's copy**, and leaves the room it cut them from empty.
 
 **The CLI export was never affected, and an earlier draft of this paragraph said the
 opposite.** It cited `inflatedPlayerHtml` as what "the export bakes". That symbol lives only
-in `lattice-emulator.js` — it is the CLI's own player capture — and the CLI sets
+in `feybon-emulator.js` — it is the CLI's own player capture — and the CLI sets
 `page.setViewport({ width: slideW, height: slideH })` (`:3235`), so its sections carry no
 transform and `scaleOf` reads 1 there. The citation pointed a reader at the one export path
 the defect could not reach, as evidence that it reached exported bytes. Caught by a checker
@@ -1514,7 +1514,7 @@ either:
 --- capture-frame states during strict.pdf ---
     s0:trim=1,clamped=1,cls=content.guards-strict.form.clip-marked,sc=1.0000
     s0:trim=1,clamped=1,cls=content.guards-strict.form,sc=0.9437
-    s0:trim=1,clamped=1,cls=content.guards-strict.form.clip-marked.lattice-exporting,sc=0.9437
+    s0:trim=1,clamped=1,cls=content.guards-strict.form.clip-marked.feybon-exporting,sc=0.9437
 --- capture-frame states during loose.pdf ---
     s0:trim=null,clamped=0,cls=content.form.overflow.clip-marked.fit-marked,sc=1.0000
 ```

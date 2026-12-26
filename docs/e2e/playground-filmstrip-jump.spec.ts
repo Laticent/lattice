@@ -10,7 +10,7 @@ import { expect, test } from '@playwright/test';
  * THE ORACLE IS "EVERY SLIDE TOUCHING THE VIEWPORT IS A SECTION", not "the element at the middle".
  * An earlier probe read the element under the frame's vertical middle on real WebKit at the tablet
  * box and called a jump to 25% of the 15-slide deck a placeholder: the point fell in the 29px gap
- * between two slides, where `elementFromPoint` answers with the `.lattice` container. Both slides in
+ * between two slides, where `elementFromPoint` answers with the `.feybon` container. Both slides in
  * view were real sections (followups.d/2782-p3-playground-tablet-placeholder-in-view, now closed).
  * Reading each slide's rectangle against the viewport asks the question the defect would be.
  */
@@ -33,7 +33,7 @@ test('@crosswidth @webkit-tablet after a jump no slide in view is a placeholder'
 				() =>
 					page.evaluate(() => {
 						const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window;
-						const slides = Array.from(w.document.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]'));
+						const slides = Array.from(w.document.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]'));
 						const inView = slides.filter((s) => {
 							const r = s.getBoundingClientRect();
 							return r.bottom > 0 && r.top < w.innerHeight;
@@ -45,7 +45,7 @@ test('@crosswidth @webkit-tablet after a jump no slide in view is a placeholder'
 			.toMatchObject({ placeholders: 0 });
 		const seen = await page.evaluate(() => {
 			const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window;
-			return Array.from(w.document.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]')).filter((s) => {
+			return Array.from(w.document.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]')).filter((s) => {
 				const r = s.getBoundingClientRect();
 				return r.bottom > 0 && r.top < w.innerHeight;
 			}).length;
@@ -59,12 +59,12 @@ test('@crosswidth the oracle can see a placeholder in view (the failing arm)', a
 	await expect(page.locator('.pg-preview-wrap')).toHaveClass(/is-live/);
 	const placeholders = await page.evaluate(() => {
 		const w = (document.getElementById('preview') as HTMLIFrameElement).contentWindow as Window;
-		const first = w.document.querySelector('.lattice > section') as HTMLElement;
+		const first = w.document.querySelector('.feybon > section') as HTMLElement;
 		const ph = w.document.createElement('div');
 		ph.setAttribute('data-lv-ph', '');
 		ph.style.cssText = `display:block;height:${first.getBoundingClientRect().height}px`;
 		first.replaceWith(ph);
-		const slides = Array.from(w.document.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]'));
+		const slides = Array.from(w.document.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]'));
 		return slides.filter((s) => {
 			const r = s.getBoundingClientRect();
 			return r.bottom > 0 && r.top < w.innerHeight && s.hasAttribute('data-lv-ph');

@@ -1,26 +1,26 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/lattice-lockup-dark.svg">
-    <img alt="Lattice Style" src="docs/public/lattice-lockup.svg" width="440">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/feybon-lockup-dark.svg">
+    <img alt="Feybon" src="docs/public/feybon-lockup.svg" width="440">
   </picture>
 </p>
 
-# Lattice Style
+# Feybon
 
-[![build](https://img.shields.io/github/actions/workflow/status/Laticent/lattice/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/lattice/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Lattice Studio](https://img.shields.io/badge/Open-Lattice%20Studio-8a5a14)](https://lattice.style/studio/)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/lattice/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/lattice/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/lattice/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://lattice.style/studio/)
 
-**Lattice Style** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the company behind it.
-On npm it is `@laticent/lattice`; the command is `lattice`.
+**Feybon** ([lattice.style](https://lattice.style/)) is the product, and **Laticent** is the company behind it.
+On npm it is `@laticent/feybon`; the command is `feybon`.
 
-Write a deck like a memo, and Lattice designs every slide. Decks come out boardroom-ready, as PDF,
+Write a deck like a memo, and Feybon designs every slide. Decks come out boardroom-ready, as PDF,
 PowerPoint, HTML, ODP or PNG sets, and every deck your team sends shares one look.
 
-**Start in [Lattice Studio](https://lattice.style/studio/).** It runs in your browser, with no
-Lattice account and nothing to install. You write in **Compose**, like a document, and pick each slide's
+**Start in [Feybon Studio](https://lattice.style/studio/).** It runs in your browser, with no
+Feybon account and nothing to install. You write in **Compose**, like a document, and pick each slide's
 layout from a menu (title, diagram, verdict grid, big number and more than seventy others). The
 Studio sets the type, spacing and color from one palette, and **Coach** checks each slide as you
 go. **Chat** uses your own AI account to draft and tighten slides; in Review mode, the default,
-nothing changes until you press Apply. **Share…** exports a PDF or a PowerPoint. **Lattice Studio Desktop**, the same Studio in a
+nothing changes until you press Apply. **Share…** exports a PDF or a PowerPoint. **Feybon Studio Desktop**, the same Studio in a
 native window, is built from `desktop/` in this repository and has no public release yet.
 
 Slides read as ink on paper, and every palette's text colors meet WCAG AA. Each field gets its own layouts.
@@ -30,21 +30,21 @@ diagram types and side-by-side code diffs. Lawyers and compliance teams get stat
 authority chains and obligation matrices, and analysts get radar, quadrant and KPI layouts.
 
 **Underneath, every deck is a plain-text Markdown file you own.** The Studio's Source view
-shows it. Git diffs it line by line, and the `lattice` command renders it in a build or CI job,
+shows it. Git diffs it line by line, and the `feybon` command renders it in a build or CI job,
 as the Studio does. AI agents write it from a short contract
 ([`/agents/start.md`](https://lattice.style/agents/start.md)). The rest of this README is that
 developer track: install, render, embed and test.
 
-Lattice Style is the first product of **Laticent**, the project born
+Feybon is the first product of **Laticent**, the project born
 from a refusal to keep fighting the slide tools we all use, one that
 builds deck-quality documents with the discipline of a design system.
 ([Read the story](#why-laticent-exists).)
 
 ## Why Laticent exists
 
-I built Lattice because the slide tools we all use make authors
+I built Feybon because the slide tools we all use make authors
 unproductive by design — a blank canvas, no guardrails, and no way to see
-what changed between two versions. Lattice is the fix I wanted: a deck as
+what changed between two versions. Feybon is the fix I wanted: a deck as
 a text file, where the design system's discipline and taste live in the
 engine instead of being left to chance. The full story —
 and what the name means — is at
@@ -60,7 +60,7 @@ and what the name means — is at
 
 ## What you get from the command line
 
-- **A renderer.** The `lattice` command emits PDF, PPTX, ODP, and PNG
+- **A renderer.** The `feybon` command emits PDF, PPTX, ODP, and PNG
   sets (plus an HTML sidecar) from the same source — the output extension picks
   the format, and PPTX/PNG rasterize from the same render as the PDF. Mermaid diagrams pre-render
   as inline SVG. Code blocks syntax-highlight. Slides are 1280×720.
@@ -68,9 +68,9 @@ and what the name means — is at
   [command-line guide](https://lattice.style/guides/cli/) has the details.
   - `--player` writes one HTML file that plays the deck anywhere, with an optional voice-over.
   - `--read` writes the deck as a web article instead of a slide stack.
-  - A `.lattice` output is a project file the Studio opens, and the CLI renders it like a `.md`.
-  - `lattice video` renders a narrated MP4 with captions, using an on-device voice.
-  - `lattice fmt` pretty-prints a deck's code blocks; `--check` fails CI when one would change.
+  - A `.feybon` output is a project file the Studio opens, and the CLI renders it like a `.md`.
+  - `feybon video` renders a narrated MP4 with captions, using an on-device voice.
+  - `feybon fmt` pretty-prints a deck's code blocks; `--check` fails CI when one would change.
 - **Fourteen palettes.** `cuoio` (warm leather, the default) and `indaco`
   (cool indigo) are the canonical pair, alongside `ardesia`, `atelier`,
   `brina`, `burgundy`, `carbone`, `carta`, `concrete`, `crepuscolo`,
@@ -115,50 +115,47 @@ engine renders every first-party path.
 
 ## Use as a package
 
-Distributed as `@laticent/lattice` (npm publishing is pending — see
-[RELEASE.md](RELEASE.md)). The bundled `lattice` bin renders through the owned
+Distributed as `@laticent/feybon` (npm publishing is pending — see
+[RELEASE.md](RELEASE.md)). The bundled `feybon` bin renders through the owned
 engine — there is no Marp dependency or Marp render path:
 
 ```sh
-npm install @laticent/lattice
+npm install @laticent/feybon
 
-# The `lattice` command, run from inside that project (npx finds the local
-# install). It resolves the engine and every theme relative to the package.
-npx lattice deck.md deck.pdf
-
-# Outside a project, name the package: the unscoped `lattice` on npm is an
-# unrelated package, so a bare `npx lattice` there would fetch it instead.
-npx @laticent/lattice deck.md deck.pdf
+# Render a deck. Inside your project, npx runs the local install; outside a
+# project, it fetches the package (once published). Either way it resolves
+# the engine and every theme relative to the package.
+npx @laticent/feybon deck.md deck.pdf
 ```
 
 Tab completion for bash, zsh, fish and PowerShell is one line, for example
-`eval "$(lattice completion bash)"` in `~/.bashrc`; `lattice completion --help`
+`eval "$(feybon completion bash)"` in `~/.bashrc`; `feybon completion --help`
 lists the line for each shell.
 
 Need a portable bundle for someone who renders with Marp? The docs-site
 **Studio**'s **Export to Marp** (also available via `npm run export:marp`)
 produces a self-contained `.zip`. That bundle
-is the only Marp interop surface; Lattice itself never renders through Marp.
+is the only Marp interop surface; Feybon itself never renders through Marp.
 
 The package also exposes these named entry points:
 
 | Subpath | Resolves to | For |
 |---|---|---|
-| `@laticent/lattice/default` | `dist/lattice-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a palette set. Not a slide renderer on its own (see the note below) |
-| `@laticent/lattice/default/min` | `dist/lattice-default-min.css` | minified zero-config default, for production or a CDN |
-| `@laticent/lattice` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/lattice'` names each export, and `require('@laticent/lattice')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
-| `@laticent/lattice/runtime` | `dist/lattice-runtime.js` | the preview / web-export runtime transforms |
-| `@laticent/lattice/runtime/min` | `dist/lattice-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/lattice-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
-| — | `dist/lattice-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
-| `@laticent/lattice/css` | `dist/lattice.css` | the engine bundle — **palette-blind** (layouts only, no color tokens) |
-| `@laticent/lattice/css/min` | `dist/lattice-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
-| `@laticent/lattice/palettes/<name>.css` | `dist/palettes/<name>.css` | one palette's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/lattice`, or the packed pair below (see the palettes guide) |
-| `@laticent/lattice/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Link it with one `palettes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
-| `@laticent/lattice/palettes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one palette's tokens moved from `:root` onto every slide, so a palette swap is a different second `<link>` with no second render |
-| `@laticent/lattice/palettes/<name>.palette.css` | `palettes/<name>/<name>.css` | one palette's **palette file**: `@theme <name>` and `@import 'lattice'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
-| `@laticent/lattice/palettes/<name>.manifest.json` | `palettes/<name>/<name>.manifest.json` | one palette's manifest: its name, role, tier and modes |
-| `@laticent/lattice/layouts.json` | `dist/docs/layouts.json` | the machine record of every layout: slots, skeletons, variants, capacity |
-| `lattice` bin (not an import path) | `dist/lattice.js` | the bundled CLI renderer / PDF exporter (`npx lattice deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/lattice-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
+| `@laticent/feybon/default` | `dist/feybon-default.css` | **zero-config default** — engine + the cuoio palette, flattened into one stylesheet that loads without a palette set. Not a slide renderer on its own (see the note below) |
+| `@laticent/feybon/default/min` | `dist/feybon-default-min.css` | minified zero-config default, for production or a CDN |
+| `@laticent/feybon` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/feybon'` names each export, and `require('@laticent/feybon')` returns the same engine object in Node 22.17+. Known limits: the "Using the engine from code" section of the 1.0 release notes |
+| `@laticent/feybon/runtime` | `dist/feybon-runtime.js` | the preview / web-export runtime transforms |
+| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
+| — | `dist/feybon-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
+| `@laticent/feybon/css` | `dist/feybon.css` | the engine bundle — **palette-blind** (layouts only, no color tokens) |
+| `@laticent/feybon/css/min` | `dist/feybon-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
+| `@laticent/feybon/palettes/<name>.css` | `dist/palettes/<name>.css` | one palette's **tokens**, imports resolved, for a bundler (Vite, webpack) or your own UI. Not a slide renderer on its own: to show slides, use `render()` from `@laticent/feybon`, or the packed pair below (see the palettes guide) |
+| `@laticent/feybon/slides.css` | `dist/slides.css` | the **packed slide form**: the engine scaffold and CSS scoped to `article.feybon > section`, plus the 16:9 slide box. Link it with one `palettes/<name>.slides.css`, around the markup `render()` returns. 16:9 only, no panes (use `render()`'s own `css` for those) |
+| `@laticent/feybon/palettes/<name>.slides.css` | `dist/palettes/<name>.slides.css` | one palette's tokens moved from `:root` onto every slide, so a palette swap is a different second `<link>` with no second render |
+| `@laticent/feybon/palettes/<name>.palette.css` | `palettes/<name>/<name>.css` | one palette's **palette file**: `@theme <name>` and `@import 'feybon'`. Register it with `addThemes` (or a Marp theme set); a bundler stops on its import |
+| `@laticent/feybon/palettes/<name>.manifest.json` | `palettes/<name>/<name>.manifest.json` | one palette's manifest: its name, role, tier and modes |
+| `@laticent/feybon/layouts.json` | `dist/docs/layouts.json` | the machine record of every layout: slots, skeletons, variants, capacity |
+| `feybon` bin (not an import path) | `dist/feybon.js` | the bundled CLI renderer / PDF exporter (`npx @laticent/feybon deck.md out.pdf`). Run it; don't `require` it — it reads the process's arguments and exits. `dist/feybon-min.js` is its minified twin, shipped in the tarball and the release zip but not exported |
 
 The `-min` variants are byte-for-byte render-faithful to their unminified
 siblings — the CSS minifier preserves Marp's directive comments, so a
@@ -173,23 +170,23 @@ loads as one stylesheet with no palette set, for your own UI or a page you
 style yourself:
 
 ```html
-<link rel="stylesheet" href="…/@laticent/lattice/default">  <!-- engine + cuoio -->
+<link rel="stylesheet" href="…/@laticent/feybon/default">  <!-- engine + cuoio -->
 ```
 
-To show slides, render them with `render()` from `@laticent/lattice`
+To show slides, render them with `render()` from `@laticent/feybon`
 instead; the note below says why.
 
 > **The palette stylesheets are tokens, not slide renderers.** A palette file
 > (`palettes/<name>.palette.css`) declares `@theme <name>` and pulls the engine in
-> with `@import 'lattice'`, which only the engine and a Marp theme set resolve.
-> The flattened `dist/lattice-default.css` and each
-> `@laticent/lattice/palettes/<name>.css` resolve that import at build time,
+> with `@import 'feybon'`, which only the engine and a Marp theme set resolve.
+> The flattened `dist/feybon-default.css` and each
+> `@laticent/feybon/palettes/<name>.css` resolve that import at build time,
 > so they load in a browser or a bundler without error. **They are not slide
 > renderers.** Neither sizes the slide, and their tokens resolve once on the
 > page root, so a `dark` slide keeps the light canvas: measured against the
 > CLI's render, the engine-plus-palette stylesheet matched none of 51 slides.
 > To show slides in a web page, render them with `render()` from
-> `@laticent/lattice`, which composes the stylesheet each slide needs
+> `@laticent/feybon`, which composes the stylesheet each slide needs
 > and matched the CLI on all 51. The recipe is in the palettes guide
 > (`docs/src/content/docs/guides/themes.md`, "Using a palette in a web app").
 
@@ -200,7 +197,7 @@ package.
 
 ### The engine API
 
-`@laticent/lattice` exports six names; this list is the whole public API.
+`@laticent/feybon` exports six names; this list is the whole public API.
 
 | Name | What it does |
 |---|---|
@@ -213,14 +210,14 @@ package.
 
 ### Render to PDF, PPTX, ODP, or PNG
 
-The `lattice` command emits all of them from one source —
+The `feybon` command emits all of them from one source —
 the **output extension picks the format** — plus an HTML sidecar:
 
 ```sh
-lattice deck.md deck.pdf     # vector PDF, selectable text
-lattice deck.md deck.pptx    # PowerPoint, one full-bleed image per slide
-lattice deck.md deck.odp     # LibreOffice Impress (OpenDocument), same image slides
-lattice deck.md deck.png     # one PNG per slide → deck.001.png, deck.002.png, …
+feybon deck.md deck.pdf     # vector PDF, selectable text
+feybon deck.md deck.pptx    # PowerPoint, one full-bleed image per slide
+feybon deck.md deck.odp     # LibreOffice Impress (OpenDocument), same image slides
+feybon deck.md deck.png     # one PNG per slide → deck.001.png, deck.002.png, …
 ```
 
 PPTX, ODP and PNG rasterize from the same headless-Chromium render as the PDF, so
@@ -236,14 +233,14 @@ with `--image-format jpeg|webp`.
 > **PPTX / ODP note.** By default each slide exports as one full-bleed *image*,
 > with speaker notes and alt text carried along. Add `--editable` to get real
 > text boxes over a picture of the slide with its text removed;
-> charts, diagrams and equations stay in the picture. Lattice writes both files
+> charts, diagrams and equations stay in the picture. Feybon writes both files
 > itself, so exporting needs no LibreOffice install.
 
 Pass `--present` to mark the PDF to **open straight into full-screen
 presentation mode** with a subtle cross-fade between slides:
 
 ```sh
-lattice deck.md deck.pdf --present
+feybon deck.md deck.pdf --present
 ```
 
 Adobe Acrobat/Reader and most desktop viewers honor this (it's the same
@@ -256,17 +253,17 @@ viewer** instead of a fixed-box export — slides reflow to the viewport and you
 swipe between them, so the same deck reads on a phone without pinch-zooming:
 
 ```sh
-lattice deck.md deck.html --fluid
+feybon deck.md deck.html --fluid
 ```
 
 Three more PDF delivery options:
 
 ```sh
-lattice deck.md deck.pdf --raster              # one full-page image per slide
-lattice deck.md deck.pdf --embed-source        # attach the .md inside the PDF
-lattice deck.md deck.pdf --reopenable          # carry a .lattice the Studio can import (also .pptx)
-lattice deck.md deck.pdf --keep-vector-images  # keep SVG images as vectors
-lattice deck.md deck.pdf --chrome-pdf          # print with Chrome instead of Lattice's writer
+feybon deck.md deck.pdf --raster              # one full-page image per slide
+feybon deck.md deck.pdf --embed-source        # attach the .md inside the PDF
+feybon deck.md deck.pdf --reopenable          # carry a .feybon the Studio can import (also .pptx)
+feybon deck.md deck.pdf --keep-vector-images  # keep SVG images as vectors
+feybon deck.md deck.pdf --chrome-pdf          # print with Chrome instead of Feybon's writer
 ```
 
 `--raster` trades selectable text for maximum viewer compatibility — every page
@@ -292,7 +289,7 @@ altogether. `--chrome-pdf` prints with Chrome instead.
 ## Render the gallery deck
 
 ```sh
-npx lattice test/integration/baseline-decks/gallery.md gallery.pdf
+npx @laticent/feybon test/integration/baseline-decks/gallery.md gallery.pdf
 ```
 
 The gallery is committed to `test/integration/baseline-decks/` as the
@@ -306,8 +303,8 @@ For other delivery formats from the same source, just change the output
 extension — the deck's `palette:` front matter selects the palette:
 
 ```sh
-npx lattice deck.md deck.pptx   # PowerPoint (image slides)
-npx lattice deck.md deck.png    # → deck.001.png, deck.002.png, …
+npx @laticent/feybon deck.md deck.pptx   # PowerPoint (image slides)
+npx @laticent/feybon deck.md deck.png    # → deck.001.png, deck.002.png, …
 ```
 
 PNG slides rasterize at 2× the slide dimensions (2560×1440 from 1280×720) —
@@ -339,7 +336,7 @@ palette: cuoio    # warm leather
 For CLI builds, the active palette can also be overridden positionally:
 
 ```sh
-npx lattice deck.md out.pdf <palette-name>
+npx @laticent/feybon deck.md out.pdf <palette-name>
 ```
 
 The third positional argument names a file in `palettes/`. The default is
@@ -350,38 +347,38 @@ Mermaid override surface.
 
 ## Embed in a browser
 
-For web-export contexts, include `dist/lattice-runtime.js` and the two engines it
+For web-export contexts, include `dist/feybon-runtime.js` and the two engines it
 expects to find beside it:
 
 ```html
-<link rel="stylesheet" href="dist/lattice.css">
+<link rel="stylesheet" href="dist/feybon.css">
 <link rel="stylesheet" href="dist/palettes/indaco.css">
 <script src="mermaid-v11-min.js"></script>
-<script src="dist/lattice-dagre-min.js"></script>
-<script src="dist/lattice-runtime.js"></script>
+<script src="dist/feybon-dagre-min.js"></script>
+<script src="dist/feybon-runtime.js"></script>
 ```
 
 The two stylesheets load the engine and a palette's tokens, but they do not
 compose a slide the way the renderer does: nothing sizes the slide, and a
 `dark` slide keeps the light canvas. For slide markup you render yourself, take
-the stylesheet from `render()` in `@laticent/lattice` instead (the palettes
+the stylesheet from `render()` in `@laticent/feybon` instead (the palettes
 guide, "Using a palette in a web app", has the recipe and the measurement).
 
 **Order matters, and so does the third tag.** Mermaid and dagre install globals the
 runtime reads on its first pass, and classic scripts run in document order — a tag
-placed after the runtime arrives too late. Omitting `lattice-dagre-min.js` is the
+placed after the runtime arrives too late. Omitting `feybon-dagre-min.js` is the
 quiet one: a state chart still draws, but one that BRANCHES falls back to the
 reading-order grid a chain uses, drawing each branch as a skip — which looks like a
 deliberate layout rather than a missing asset.
-The runtime says so on the console. Decks exported by Lattice (`--format marp`, the
+The runtime says so on the console. Decks exported by Feybon (`--format marp`, the
 marp kit) carry all three automatically.
 
 Both engines are vendored, not fetched: this snippet used to point Mermaid at
 jsdelivr, which is the CDN dependency
 `engineering/decisions/2026-09-03-self-hosted-runtime-deps.md` removed from the
-codebase — the Mermaid plugin owns a committed copy (`lib/plugins/mermaid/vendor/mermaid.min.js`), and every export bundle and the Marp kit carry it as `mermaid-v11-min.js`. In an npm install, load it from `node_modules/@laticent/lattice/lib/plugins/mermaid/vendor/mermaid.min.js`.
+codebase — the Mermaid plugin owns a committed copy (`lib/plugins/mermaid/vendor/mermaid.min.js`), and every export bundle and the Marp kit carry it as `mermaid-v11-min.js`. In an npm install, load it from `node_modules/@laticent/feybon/lib/plugins/mermaid/vendor/mermaid.min.js`.
 
-Keep `dist/fonts/` beside `dist/lattice.css` — the `@font-face` srcs are
+Keep `dist/fonts/` beside `dist/feybon.css` — the `@font-face` srcs are
 stylesheet-relative, so moving the CSS without the directory drops the deck to
 system serif/sans on every slide.
 
@@ -411,7 +408,7 @@ The one surface where this is **not** guaranteed is the **marp-vscode preview
 pane** — its webview is understood to block script execution, which would leave
 runtime-composed structure (Form, split panels, Mermaid, the chart family) flat
 there. That reading is unverified and disputed by at least one field report, so
-treat the preview as best-effort: use `lattice render` or the exported HTML/PDF
+treat the preview as best-effort: use `feybon render` or the exported HTML/PDF
 when you need to trust what you see. See `engineering/gotchas.md`
 § "VS Code / marp-vscode".
 
@@ -422,10 +419,10 @@ drift, so they're not duplicated here. The canonical maps are generated or
 indexed elsewhere; follow the pointers.
 
 ```text
-lattice/
-├── lattice.js            # the `lattice` command's source (bundled to dist/lattice.js)
+./
+├── feybon.js            # the `feybon` command's source (bundled to dist/feybon.js)
 ├── dist/                 # GENERATED, NOT committed — built by `npm install` / `npm run build`
-│                         #   (lattice.css, the runtime and CLI bundles, docs/).
+│                         #   (feybon.css, the runtime and CLI bundles, docs/).
 │                         #   Regenerate: npm run build · index: dist/README.md
 ├── lib/                  # engine source: core kernels, transformers, components/, theme/, forms/
 ├── palettes/               # palettes (each light theme + a paired dark variant)
@@ -457,7 +454,7 @@ Two tiers, both built on Node's `node:test`:
 ```sh
 npm test                  # unit tier — palette, var-map contract, source parse
 npm run test:integration  # integration tier — rebuilds the galleries through
-                          # lattice and the runtime; cross-renderer parity
+                          # the engine and the runtime; cross-renderer parity
 npm run test:all          # both tiers
 ```
 
@@ -470,28 +467,28 @@ per-layout galleries derive their counts from the manifest itself
 via `expectedGallerySlideCount()`.
 
 The integration suite asserts cross-renderer parity between the two
-render paths — the owned engine (`lattice.js`) and the browser
-runtime (`dist/lattice-runtime.js`).
+render paths — the owned engine (`feybon.js`) and the browser
+runtime (`dist/feybon-runtime.js`).
 
 ## The Laticent project
 
-Lattice Style is the product at the core of **Laticent**, the company that
+Feybon is the product at the core of **Laticent**, the company that
 publishes tools for crafting deck-quality documents. The repositories
 (current and planned) live at
 [github.com/Laticent](https://github.com/Laticent):
 
-- **lattice** — this repo. The deck rendering engine + default palette,
-  and the home of **Lattice Studio Desktop** (Tauri, `desktop/`), which
+- **This repo** ([Laticent/lattice](https://github.com/Laticent/lattice)). The deck rendering engine + default palette,
+  and the home of **Feybon Studio Desktop** (Tauri, `desktop/`), which
   wraps the Studio (markdown editor, live preview, palette picker, and PDF,
   PowerPoint and HTML export) for people who don't run `node` from a
   terminal. Linux ships first, as a preview; it does not get a repository
   of its own. Build steps: `desktop/README.md`.
-- **palettes** — additional palette packs that can drop into Lattice.
+- **palettes** — additional palette packs that can drop into Feybon.
   (Future.)
 
 ## Versioning
 
-Lattice follows semantic versioning with one explicit contract: **layouts
+Feybon follows semantic versioning with one explicit contract: **layouts
 and palette tokens are stable.** A breaking change to either is a major
 version bump. New layouts and new palettes are additive minor versions.
 Mermaid CSS overrides are internal and may change in patch versions.
@@ -505,14 +502,14 @@ Apache-2.0 instead, and the specifications under CC-BY-4.0; [LICENSING.md](LICEN
 says which part is which.
 Copyright © 2025–2026 Sharmarke Aden, doing business as Laticent.
 
-Lattice is free and open source. Running it on your own laptop or in CI is not
+Feybon is free and open source. Running it on your own laptop or in CI is not
 distribution, so that use carries no copyleft obligation. The content of your
 decks (your text, images and data) was never covered by the AGPL. A PDF,
 PowerPoint or ODP export carries no engine CSS or JavaScript, so it needs no
 exception.
 
-An HTML export is different: Lattice embeds the engine and palette CSS in it, and
-a fluid HTML export also inlines the runtime JavaScript. The [Lattice Output
+An HTML export is different: Feybon embeds the engine and palette CSS in it, and
+a fluid HTML export also inlines the runtime JavaScript. The [Feybon Output
 Exception](LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
 that deck, under terms of your choice: the AGPL does not extend to the deck as a
 whole, and you need not offer the assets' source. The same holds for an HTML
@@ -527,15 +524,15 @@ bundle's CSS and JavaScript unmodified. It does not cover:
 - assets extracted from a rendered deck for reuse;
 - a modified engine, or embedded assets changed beyond what the export pipeline,
   Marp CLI or Marp for VS Code does;
-- a deck that any other tool builds from Lattice's files, including another
+- a deck that any other tool builds from Feybon's files, including another
   program that uses Marp Core or Marpit.
 
 Outside the exception, the AGPL's conditions apply to the engine code a file
 carries. They also attach to the engine itself: if you redistribute it, serve it
 to browsers (shipping the JS/CSS bundles in a web app counts), or run a modified
 version as a network service, your engine source must be available under the
-same license. To embed Lattice in a closed-source product under different
+same license. To embed Feybon in a closed-source product under different
 terms, contact Laticent about a commercial license: <sharmarke.aden@gmail.com>.
 
-The "Lattice" and "Laticent" names and logos are trademarks — the licenses
+The "Feybon" and "Laticent" names and logos are trademarks — the licenses
 do not grant them; forks must rename. See [TRADEMARKS.md](TRADEMARKS.md).

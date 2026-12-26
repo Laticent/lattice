@@ -113,7 +113,7 @@ async function main() {
 				flags: 'LI',
 				runtimeUrl: options.runtimeUrl,
 				write: { ...write, css: '' },
-				host: { frameSig: host.__latticeFrameSig, restyleSig: host.__latticeRestyleSig, frameCss: host.__latticeFrameCss, shownSlide: host.__latticeShownSlide },
+				host: { frameSig: host.__feybonFrameSig, restyleSig: host.__feybonRestyleSig, frameCss: host.__feybonFrameCss, shownSlide: host.__feybonShownSlide },
 			};
 			if (!bake.host.frameSig || !bake.host.restyleSig || !bake.host.frameCss || !bake.host.shownSlide) throw new Error(`bake-studio: the renderer kept no host state (${mode})`);
 			// Beside the runtime it loads, in the content-hashed asset directory: a bake cached past a

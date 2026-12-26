@@ -2,7 +2,7 @@
 status: shipped
 summary: >
   The export rendered Mermaid by shelling out to the `mmdc` binary, whose page
-  carries no Lattice `@font-face` — so every diagram label was MEASURED in a
+  carries no Feybon `@font-face` — so every diagram label was MEASURED in a
   fallback face and PAINTED in the real one. Mono hid it; no hand face can, which
   is why `mode: sketch` never reached diagram type. `--cssFile` cannot fix it by
   construction. The engine now owns the render page, which also removes the
@@ -30,9 +30,9 @@ predicted, and it is why `fontFamily` sat in `DIVERGENT_KEYS` as sanctioned drif
 
 Mermaid MEASURES a label in the browser that renders it, and bakes the measured box
 into the SVG geometry. `mmdc` renders in mermaid-cli's own page
-(`@mermaid-js/mermaid-cli/dist/index.html`), which carries no Lattice `@font-face`.
+(`@mermaid-js/mermaid-cli/dist/index.html`), which carries no Feybon `@font-face`.
 So the box was always sized in a fallback face; the SVG was then embedded in the host
-deck, where `lattice.css` loads the real face, and the text painted wider than the box
+deck, where `feybon.css` loads the real face, and the text painted wider than the box
 it was measured for.
 
 **Mono survived that by coincidence, not by design.** `"JetBrains Mono", monospace`
@@ -71,7 +71,7 @@ rendering, and `mmdc` exposes no option to put one there.
 
 `lib/integrations/mermaid/render-worker.js` — a render page the engine owns. It loads
 **the same page and the same bundles the CLI does** and adds exactly two things before
-rendering: Lattice's `@font-face` rules, and an `await` on the faces actually loading.
+rendering: Feybon's `@font-face` rules, and an `await` on the faces actually loading.
 Everything else is the CLI's own sequence, kept deliberately identical, so this is a
 change of FONTS and CONFIG DELIVERY rather than a change of renderer.
 
@@ -121,7 +121,7 @@ measure and paint in the same face.
 ### Two costs, taken deliberately
 
 **A child process, not an async refactor.** `preprocessMermaid` runs at
-module-evaluation time in `lattice-emulator.js` and cannot `await`; Puppeteer is async
+module-evaluation time in `feybon-emulator.js` and cannot `await`; Puppeteer is async
 throughout. Running the page in a child process keeps the caller's `execFileSync`
 shape exactly as the `mmdc` shell-out had it, so nothing upstream became async. The
 alternative — threading `await` up through a 4400-line CJS entry point — would have
@@ -321,7 +321,7 @@ precise moment the paths acquired a new, ungated difference.
 Both regressions are fixed above. Three of its other findings were adopted:
 
 - **`mermaid` and `@mermaid-js/mermaid-zenuml` are now declared dependencies.** The
-  worker `require.resolve`s both from Lattice's own module location; the CLI resolves its
+  worker `require.resolve`s both from Feybon's own module location; the CLI resolves its
   copies from its own (`import-meta-resolve`), so it never needed them declared here. Left
   undeclared they resolved only because npm hoists — under pnpm's isolated layout or Yarn
   PnP, `resolveBundles` throws and EVERY diagram in every deck degrades to a `<pre>`.
@@ -434,7 +434,7 @@ logging at that size.
 
 **Logged, not fixed** (off-path, both verified identical on `origin/main`): the `my-svg`
 id-isolation substitution rewrites author-visible label text (a node labeled
-`the my-svg identifier` exports as `the lattice-mmd-1 identifier`); and mermaid's
+`the my-svg identifier` exports as `the feybon-mmd-1 identifier`); and mermaid's
 module-level id counters (`actorCnt`, class ids, sankey node ids) leak across renders in
 the shared page, so sequence and sankey ids depend on batch position. The latter is worth
 a closer look than it got here — within a batch the drift accidentally *prevents* a
@@ -472,7 +472,7 @@ listed in the runtime so a second non-color token needs no second edit.
 
 **The gate that would have caught it exists now.**
 `test/integration/mermaid/preview-diagram-face.test.js` drives the real preview CASCADE —
-`engine.render(preview)` plus `composeCss`, the shipped `dist/lattice-runtime.js` and
+`engine.render(preview)` plus `composeCss`, the shipped `dist/feybon-runtime.js` and
 mermaid, in real Chromium — and fails on any diagram text rendered in a face the deck
 never asked for. Canaried by reverting the fix:
 `{"Shantell Sans":215,"sans-serif":5,"Outfit":8}`, red.
@@ -510,14 +510,14 @@ The finish restores the clean body face on a `sketch-clean-body` slide, and it d
 an alias snapshotted at the root:
 
 ```css
-:lattice-root { --font-body-clean: var(--font-body); }         /* base.tokens.css */
+:feybon-root { --font-body-clean: var(--font-body); }         /* base.tokens.css */
 section.sketch { --font-body: var(--sketch-font-body); }        /* base.sketch.css */
 section.sketch.sketch-clean-body { --font-body: var(--font-body-clean); }
 ```
 
 In the **export** that resolves, because the alias lives on `:root` and the override on
 the section — two elements, so the alias is computed before the override exists. In the
-**preview** `composeCss` rescopes `:lattice-root` onto the section itself
+**preview** `composeCss` rescopes `:feybon-root` onto the section itself
 (`lib/engine/css.js`), which puts the alias and the override on ONE element. That is a
 custom-property **cycle**: both sides become guaranteed-invalid, `--font-body` computes to
 the empty string, and everything downstream falls back to the browser default.

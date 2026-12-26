@@ -11,7 +11,7 @@ Lorem Picsum.
 | `mug.jpg` | A red mug | Shyamanta Baruah | https://unsplash.com/photos/aeVA-j1y2BY |
 
 Three files are derived from those two for `examples/lastra-image-reading.md`, the image library's demo deck, each a
-picture Lattice's old header readers got wrong (engineering/decisions/2026-11-13-image-library.md §5.1):
+picture Feybon's old header readers got wrong (engineering/decisions/2026-11-13-image-library.md §5.1):
 
 | File | Made from | What is unusual about it |
 |---|---|---|

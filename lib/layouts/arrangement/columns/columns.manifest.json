@@ -36,7 +36,7 @@
       "description": "The slide's title, above both panes. It makes the point; the panes support it."
     },
     "pane": {
-      "selector": "lat-pane",
+      "selector": "fey-pane",
       "match": { "kind": "pane" },
       "required": true,
       "description": "Two panes. Each opens with `<!-- @meta{pane=layout} -->` (optional; default `content`) and an optional `### title`, a short label naming what the pane holds."

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · pricing feature rows wrap"
+header: "Feybon · pricing feature rows wrap"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

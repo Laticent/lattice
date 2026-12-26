@@ -5,12 +5,12 @@ order: 19
 promise: Labels set into a picture, placed where they are true or not at all.
 intro: Cartiglio is the family's callout library. It reads where a callout points on a picture (a cell of an 8×8 grid, a span, a named point or percentages), follows that spot through the crop, picks a mark that reads on any photograph, and lays the labels out as leaders, chips or numbered pins without collisions. Pure arithmetic, the same in Node, a browser and a worker.
 group: Showing and reading
-inLattice: Draws `@callout` notes on an image slide's picture, from screenshots to portraits.
+inFeybon: Draws `@callout` notes on an image slide's picture, from screenshots to portraits.
 useWhen: Your app annotates screenshots, photos or product shots, and the annotations must survive a crop, read on any background and never cover what they name.
 mark: /cartiglio-mark.svg
 facts:
   - { k: Package, v: '@laticent/cartiglio' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -51,7 +51,7 @@ Pointing at something in a picture sounds simple. On a real slide it goes wrong 
 npm install @laticent/cartiglio
 ```
 
-> Cartiglio publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/cartiglio`.
+> Cartiglio publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/cartiglio`.
 
 ```ts
 import { layout, overlaySvg, pickInk, place, readAddress, sampler, lumaOf, steer } from '@laticent/cartiglio';
@@ -80,7 +80,7 @@ overlay.innerHTML = overlaySvg(result, { width: box.w, height: box.h });
 - **Product pages** that call out a feature on a photo of the product.
 - **Image review tools** that pin comments to a spot on a picture.
 
-## How Lattice uses it
+## How Feybon uses it
 
 An `image` slide's `@callout{…}` notes go through Cartiglio. The engine reads the addresses, fits a ring to its subject and picks each mark's ink from the decoded picture when the deck is built; the page lays out the leaders, chips or pins once the picture's box is known, in the Studio and in every export.
 

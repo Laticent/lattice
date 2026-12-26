@@ -7,7 +7,7 @@ import { expect, gotoStudio, railButtons, setEditorContent, test } from './studi
  *  the fallback; the default Share → PDF is the shared writer (see pdf-shared-writer.spec.ts). */
 async function usePhotoLane(page: Parameters<typeof gotoStudio>[0]) {
 	await page.addInitScript(() => {
-		const k = 'lattice-studio-settings';
+		const k = 'feybon-studio-settings';
 		const cur = JSON.parse(localStorage.getItem(k) || '{}');
 		localStorage.setItem(k, JSON.stringify({ ...cur, pdfWriter: 'photo' }));
 	});

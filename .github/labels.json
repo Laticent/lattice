@@ -12,7 +12,7 @@
   { "name": "area:code",        "color": "1d76db", "description": "Code bucket — code/terminal layouts" },
   { "name": "area:legal",       "color": "1d76db", "description": "Legal bucket — authority-chain, compliance layouts" },
   { "name": "area:engine",      "color": "0052cc", "description": "Cross-cutting — the render engine / transforms" },
-  { "name": "area:theme",       "color": "0052cc", "description": "Cross-cutting — themes, palettes, tokens, lattice.css" },
+  { "name": "area:theme",       "color": "0052cc", "description": "Cross-cutting — themes, palettes, tokens, feybon.css" },
   { "name": "area:docs",        "color": "0052cc", "description": "Cross-cutting — docs site / engineering docs" },
   { "name": "area:infra",       "color": "0052cc", "description": "Cross-cutting — CI, hooks, build, tooling" },
   { "name": "area:website",     "color": "0052cc", "description": "Cross-cutting — the docs website UX (Drawing Board, Workbench)" },

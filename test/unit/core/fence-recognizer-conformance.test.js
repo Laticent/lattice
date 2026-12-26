@@ -46,10 +46,10 @@ const exportFences = (src) => fencesOfPlugin('mermaid', src);
 const { createFenceReader, slideToSpeech } = require('../../../lib/core/slide-speech');
 const { scanFences } = require('../../../lib/core/fence-languages');
 
-const FRONT = '---\nmarp: true\npalette: lattice\n---\n\n<!-- _class: diagram -->\n\n## A heading.\n\n';
+const FRONT = '---\nmarp: true\npalette: feybon\n---\n\n<!-- _class: diagram -->\n\n## A heading.\n\n';
 // Front matter WITHOUT the `_class` directive or a heading — the substitution invariant below
 // supplies its own slides and must not have extra ones prepended.
-const FRONT_PLAIN = '---\nmarp: true\npalette: lattice\n---\n\n';
+const FRONT_PLAIN = '---\nmarp: true\npalette: feybon\n---\n\n';
 const DEF = 'flowchart LR\n  A[Input] --> B[Process]\n';
 
 /**

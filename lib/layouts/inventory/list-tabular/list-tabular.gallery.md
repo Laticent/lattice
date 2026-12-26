@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · list-tabular"
+header: "Feybon · list-tabular"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -61,9 +61,9 @@ Hairline-ruled ledger of items — name on the left, body on the right.
 
 ## spec documents flags and their types.
 
-1. `LATTICE_THEME` `string`
+1. `FEYBON_THEME` `string`
    - spec sets code labels beside type chips.
-2. `LATTICE_DEBUG` `bool`
+2. `FEYBON_DEBUG` `bool`
    - One clause explains each flag.
 
 

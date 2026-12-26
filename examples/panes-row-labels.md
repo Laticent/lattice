@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · panes"
+header: "Feybon · panes"
 footer: "Row labels in a pane — the label column keeps its slide width"
 ---
 

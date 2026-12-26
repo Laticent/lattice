@@ -19,7 +19,7 @@ The chart bucket ships 21 members. They share a token layer (`--chart-cat*`,
 `--state-*`), two render kernels (`cartesian.js`, the SVG builders), one frame
 (`.chart-frame`) and one legend builder — and they still do not read as one
 system. Charts.js, Datawrapper, Highcharts and the FT's chart doctrine all have
-something Lattice does not: **a design language above the palette** that says how
+something Feybon does not: **a design language above the palette** that says how
 a mark is filled, what furniture a plot draws, how a category is named, and how
 the whole thing behaves when you touch it.
 
@@ -332,7 +332,7 @@ slide fits inside six categories:**
 | | width |
 |---|---|
 | categorical palette (`--chart-cat1..8`) | **8** |
-| chart textures the engine emits per render (`latt-a11y-chart-tex-1..8`) | **8** |
+| chart textures the engine emits per render (`fey-a11y-chart-tex-1..8`) | **8** |
 | chart textures the a11y palettes actually WIRE (`nth-of-type(6n+…)`) | **6** |
 | the piechart's own documented ceiling | **11 slices** |
 

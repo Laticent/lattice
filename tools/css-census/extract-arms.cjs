@@ -1,9 +1,9 @@
-// Split dist/lattice.css (the reading copy, with /* === source === */ markers) into selector arms with their source
+// Split dist/feybon.css (the reading copy, with /* === source === */ markers) into selector arms with their source
 // file and at-rule context, normalized for querySelector. Writes arms.json.
 const fs = require('node:fs');
 const ROOT = require('node:path').resolve(__dirname, '../..');
 const postcss = require(ROOT + '/node_modules/postcss');
-const css = fs.readFileSync(ROOT + '/dist/lattice.css', 'utf8');
+const css = fs.readFileSync(ROOT + '/dist/feybon.css', 'utf8');
 const parts = css.split(/\/\* === (.*?) === \*\//);
 const out = [];
 const DYN = /:(hover|focus|focus-visible|focus-within|active|visited|link|any-link|target|target-within|fullscreen|popover-open|modal|placeholder-shown|autofill|user-invalid|user-valid|playing|paused|open|closed|current|past|future|defined|-webkit-[a-z-]+|-moz-[a-z-]+)(?![a-z-])(\([^()]*\))?/g;

@@ -89,7 +89,7 @@ the 3-width Quality Bar; `toHaveScreenshot` gives a visual-regression mechanism
 `check-preview-render.mjs`, the Playwright port must reproduce *each* assertion
 it makes, not just "a paint check":
 - the reported regression flow — load a gallery from **Edit** view, the tab flips
-  to **Preview**, and the deck **actually paints** (`.lattice` becomes
+  to **Preview**, and the deck **actually paints** (`.feybon` becomes
   visibility:visible with slides), at **mobile + desktop**;
 - the pane-sync assertion (active tab AND `body[data-pane]` both read "preview");
 - the on-failure machinery — screenshots + reproducible report, filed into the
@@ -161,7 +161,7 @@ happened." Each cause-effect test names an **oracle** — what proves the effect
   `--token` values on a sampled element match that palette's expected tokens
   (read computed style), not just that a class changed.
 - **Playground edit → preview**: after editing source, assert the rendered slide
-  reflects the edit (a known string/element appears in the painted `.lattice`),
+  reflects the edit (a known string/element appears in the painted `.feybon`),
   not just that the preview pane is visible.
 - **Responsive control swap**: at 390px, assert the icon-only control variant is
   the one present (per the Quality Bar's tight-space rule), not merely that *a*

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The docs, the docs site, lint messages and agent files now use one vocabulary: a slide is four decisions, Purpose · Layout · Content · Theme. A layout is the per-slide pick, a theme is the whole look, a palette is the colors and a finish is the background treatment.

@@ -23,7 +23,7 @@ does and does not prove. The audit it extends is `2026-10-22-studio-performance-
   own `docs/scripts/preview-e2e.mjs` (gzip on). Main on 2026-09-22 (`d07eb78`), 09-29 (`e2c15d8`), 10-06 (`29e402c`),
   10-22 (`433fee7`), and PR #2870 at `531d189` and `696ce6c`.
 - **The phone profile.** Chromium through Playwright, 390 px, touch, 4x CPU slowdown, 80 ms latency, 6 Mbit/s. A cold
-  load each run (new browser profile). "First slide" is the first moment the preview frame holds a `.lattice`
+  load each run (new browser profile). "First slide" is the first moment the preview frame holds a `.feybon`
   document. It stands in for a mid-range phone; it is not an iPhone. Medians of 5 runs on an idle machine; run-to-run
   spread is about ±0.5 s, so a step smaller than that is not resolved.
 - **Typing.** One character typed eight times at the end of a prose bullet and inside a Mermaid label; latency is from
@@ -51,7 +51,7 @@ Main-thread work before the first slide, one representative trace each: 2.4 s on
 | Script | 2026-09-22 | 2026-10-22 |
 |---|---|---|
 | React (`client`) | 0.90 s | 1.17 s |
-| The engine (one `lattice-playground.js` then; `esm/engine.js` + chunks now) | ~0.3 s | ~1.2 s |
+| The engine (one `feybon-playground.js` then; `esm/engine.js` + chunks now) | ~0.3 s | ~1.2 s |
 | Palette registration and the render it drives (`theme-fetch`) | 0.01 s | 0.45 s |
 | The Studio island (`StudioIsland`) | 0.29 s | 0.56 s |
 | Third-party packages (`dist.*`: CodeMirror, Radix, Motion) | 0.39 s | 0.55 s |
@@ -79,7 +79,7 @@ Bisected on main's first-parent history, 5 runs per build:
 
 - **#2387 (web images blocked by default) cost about 0.9 s.** Each render began awaiting a dynamic import of
   `lib/core/remote-ref.js` between the engine's output and the frame. Between the engine arriving and the frame being
-  built, the main thread went from 0.8 s busy to 1.7 s: the re-registration of `lattice.css` with its KaTeX faces
+  built, the main thread went from 0.8 s busy to 1.7 s: the re-registration of `feybon.css` with its KaTeX faces
   (triggered by the welcome deck's `` `$math$` `` in inline code) and the slide picker's fuzzy search now ran in that
   window, before the slide, instead of after it. PR #2870 removes the false KaTeX trigger and starts the import when
   the module loads (6.50 s to 6.15 s).
@@ -115,7 +115,7 @@ What Lighthouse says about the production Studio (one run):
 - **The largest-contentful-paint element is the Nacre skeleton loader** (`span.nacre-loader.is-done`): 3.7 s load
   delay and 4.9 s render delay. The slide is inside an iframe, and LCP does not look inside frames, so the page's LCP
   is whatever the loader paints last. Making the first slide fast does not, by itself, move this metric.
-- **Unused JavaScript, 1 MB**, of which 825 KB is the preview runtime (`lattice-runtime.js`, 1.25 MB), and 84 KB of the
+- **Unused JavaScript, 1 MB**, of which 825 KB is the preview runtime (`feybon-runtime.js`, 1.25 MB), and 84 KB of the
   engine's 129 KB.
 - **Total blocking time** is mostly React (`client`, 1.28 s of script) and unattributable work (2.2 s).
 - 270 scripts, 42 fonts, 5,522 tasks; the longest critical request chain is 5 deep.
@@ -145,7 +145,7 @@ this adds what the regression and Lighthouse show.
    (`2026-09-28-playground-virtual-filmstrip.md`).
 3. **The preview runtime split**, so the code the first slide does not use loads on demand. Measured 2026-10-22 with
    the unminified bundle swapped in and V8 precise coverage in the Studio's preview frame, desktop:
-   - `lattice-runtime.js` is 1.28 MB minified, 447 KB gzipped, and costs 270-320 ms of script evaluation on the
+   - `feybon-runtime.js` is 1.28 MB minified, 447 KB gzipped, and costs 270-320 ms of script evaluation on the
      phone profile, on the same main thread as the Studio.
    - On a deck of gantt, radar, quadrant, map, state-chart and hub-spoke slides, **none of the chart builders ran**:
      the engine had already built those charts as HTML. Never executed: the map basemaps (193 KB), the chart family
@@ -174,7 +174,7 @@ this adds what the regression and Lighthouse show.
 The owner asked whether the browser can fetch many files at once without one bundle. It can: HTTP/2 already
 multiplexes every request on one connection, and `<link rel="modulepreload">` starts a module before the code that
 imports it runs. The Studio's HTML had 122 such hints and none for the engine. A layout in `studio.astro` added
-`modulepreload` for `esm/engine.js`, a `preload` for `palettes/lattice.css`, and an inline script that read
+`modulepreload` for `esm/engine.js`, a `preload` for `palettes/feybon.css`, and an inline script that read
 `esm/chunks.json` and preloaded the engine's 37 chunks. Measured on PR #2870's head, back to back on one machine:
 
 | Build | Phone first slide, median of 5 | Lighthouse score | LCP | TBT |

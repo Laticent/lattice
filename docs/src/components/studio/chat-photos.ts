@@ -44,7 +44,7 @@ export async function addChatPhotos(files: FileList | File[] | null, deckId: str
 			taken.add(rec.name);
 			out.photos.push({ name: rec.name, width: rec.width, height: rec.height });
 		} catch (e) {
-			console.warn('lattice: could not add a chat photo', file.name, e);
+			console.warn('feybon: could not add a chat photo', file.name, e);
 			const msg = String((e as Error)?.message ?? '');
 			out.failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
 		}
@@ -114,7 +114,7 @@ export async function addChatVideo(file: File, deckId: string): Promise<{ video:
 		void askToKeepStorage({ warn: false });
 		return { video: { name: rec.name, durationMs: rec.durationMs ?? 0 } };
 	} catch (e) {
-		console.warn('lattice: could not add a chat video', file.name, e);
+		console.warn('feybon: could not add a chat video', file.name, e);
 		const msg = String((e as Error)?.message ?? '');
 		return { error: e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.` };
 	}

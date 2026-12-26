@@ -16,7 +16,7 @@
  *     own-hue tint (4–5% over `--bg-alt`), two own-hue layers deep.
  *   · `word-cloud gradient` paints `--seq-text-1..4` — the theme's text tiers —
  *     as word fills. (Until THEME 1.0 the base derived them from an anchor, and
- *     contrast-audit, which skips the `lattice` @import, never saw them at all.)
+ *     contrast-audit, which skips the `feybon` @import, never saw them at all.)
  *
  * That blind spot is the root cause this file exists to close. It was measured on
  * #1640, when the palette winning the cascade was still a proposal: five brand
@@ -26,7 +26,7 @@
  * landed, so those readings are what ships rather than what would.
  *
  * ── What it resolves ──────────────────────────────────────────────────────────
- * The merged token map is `dist/lattice.css`'s `:root` defaults with the palette
+ * The merged token map is `dist/feybon.css`'s `:root` defaults with the palette
  * chain's `:root` on top — PALETTE WINS. That is the order `lib/engine/css.js`
  * `composeCss` has always used (Studio, docs Playground) and, since #1527, the order
  * the export path takes too — so this gate is truthful for every path that renders a
@@ -102,7 +102,7 @@ const { THEME_EDGES } = require('../lib/palette/edges.generated.mjs');
 
 const ROOT       = path.join(__dirname, '..');
 const THEMES_DIR = path.join(ROOT, 'palettes');
-const BUNDLE     = path.join(ROOT, 'dist', 'lattice.css');
+const BUNDLE     = path.join(ROOT, 'dist', 'feybon.css');
 
 // ── Surface catalog ─────────────────────────────────────────────────────────
 //
@@ -427,16 +427,16 @@ const SURFACES = [
   // the trio collapses under achromatopsia (0.1174 to 0.034 when last measured).
   ...[
     ['warn-pill', 'warn', '--bg-alt', 'kpi.ops: the warn pill on the --bg-alt tile',
-      /section\.kpi\.ops[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.ops[^{]*li:nth-child\(1\)[^{]*\{[^}]*--fey-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--fey-pill-bg: var\(--state-warn-hue\);[^}]*--fey-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
     ['hero-pass-pill', 'pass', '--accent-soft', 'kpi (default/briefing): the pass pill on the accent-soft hero tile',
-      /section\.kpi\.briefing[^{]*\{[^}]*--lat-pill-edge: var\(--state-pass-hue\);\s*--kpi-pill-rim: var\(--state-pass-edge\);[^}]*--lat-pill-bg: var\(--state-pass-hue\);[^}]*--lat-pill-ink: var\(--state-pass-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-check-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.briefing[^{]*\{[^}]*--fey-pill-edge: var\(--state-pass-hue\);\s*--kpi-pill-rim: var\(--state-pass-edge\);[^}]*--fey-pill-bg: var\(--state-pass-hue\);[^}]*--fey-pill-ink: var\(--state-pass-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-check-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
     ['hero-warn-pill', 'warn', '--accent-soft', 'kpi.attention: the warn pill on the accent-soft hero tile',
-      /section\.kpi\.attention[^{]*li:nth-child\(1\)[^{]*\{[^}]*--lat-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--lat-pill-bg: var\(--state-warn-hue\);[^}]*--lat-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
+      /section\.kpi\.attention[^{]*li:nth-child\(1\)[^{]*\{[^}]*--fey-pill-edge: var\(--warn-signal\);\s*--kpi-pill-rim: var\(--state-warn-edge\);[^}]*--fey-pill-bg: var\(--state-warn-hue\);[^}]*--fey-pill-ink: var\(--state-warn-on-ink\);[^}]*--kpi-pill-mark: var\(--mark-dash-bold\)[^}]*--kpi-pill-mark-box: inline-block/],
   ].flatMap(([slug, state, tile, ctx, pin]) => {
     const shared = [
       pin,
       // The mark is painted in the pill's own ink, and drawn only where a row's hook turns its box on.
-      /\.lat-pill::before \{[^}]*display: var\(--kpi-pill-mark-box, none\);[^}]*background-color: currentColor;[^}]*mask: var\(--kpi-pill-mark\) center \/ contain no-repeat;/,
+      /\.fey-pill::before \{[^}]*display: var\(--kpi-pill-mark-box, none\);[^}]*background-color: currentColor;[^}]*mask: var\(--kpi-pill-mark\) center \/ contain no-repeat;/,
       ...(tile === '--accent-soft'
         ? [/li:nth-child\(1\)[^{]*\{[^}]*background:\s*var\(\s*--accent-soft\s*\)/]
         : []),
@@ -450,7 +450,7 @@ const SURFACES = [
       {
         id: `kpi/${slug}-on-tile`, ctx: `${ctx}: the pill's 1px rim in the status edge against the tile (the chip's edge)`,
         base: tile, groups: [], ink: `--${state}-edge`, min: 3,
-        src: KPI, requires: [...shared, /\.lat-pill \{\s*box-shadow: 0 0 0 1px var\(--kpi-pill-rim, transparent\);/],
+        src: KPI, requires: [...shared, /\.fey-pill \{\s*box-shadow: 0 0 0 1px var\(--kpi-pill-rim, transparent\);/],
       },
     ];
   }),
@@ -553,10 +553,10 @@ const SURFACES = [
   // attention"), so the ids below name the ground, not the state. The grounds are the theme's own --X-bg
   // (engineering/decisions/2026-10-24-status-is-one-system.md); the exempt row sits on --bg-alt. A `pills` cell
   // matches the same rule through its pill's check (2026-10-18-checks.md §17); its label sits on the pill's own fill.
-  ...[['fail', '--fail-bg', /dd:has\(> \.state\.pass(?:, > \.lat-pill > \.lat-pill-lead > \.state\.pass)?\) \{\s*background:var\(--fail-bg\);/],
-      ['warn', '--warn-bg', /dd:has\(> \.state\.warn(?:, > \.lat-pill > \.lat-pill-lead > \.state\.warn)?\) \{\s*background:var\(--warn-bg\);/],
-      ['pass', '--pass-bg', /dd:has\(> \.state\.fail(?:, > \.lat-pill > \.lat-pill-lead > \.state\.fail)?\) \{\s*background:var\(--pass-bg\);/],
-      ['muted-mark', '--bg-alt', /dd:has\(> \.state\.skip(?:, > \.lat-pill > \.lat-pill-lead > \.state\.skip)?\) \{\s*background:var\(--bg-alt\);/]].map(([slug, ground, pin]) => ({
+  ...[['fail', '--fail-bg', /dd:has\(> \.state\.pass(?:, > \.fey-pill > \.fey-pill-lead > \.state\.pass)?\) \{\s*background:var\(--fail-bg\);/],
+      ['warn', '--warn-bg', /dd:has\(> \.state\.warn(?:, > \.fey-pill > \.fey-pill-lead > \.state\.warn)?\) \{\s*background:var\(--warn-bg\);/],
+      ['pass', '--pass-bg', /dd:has\(> \.state\.fail(?:, > \.fey-pill > \.fey-pill-lead > \.state\.fail)?\) \{\s*background:var\(--pass-bg\);/],
+      ['muted-mark', '--bg-alt', /dd:has\(> \.state\.skip(?:, > \.fey-pill > \.fey-pill-lead > \.state\.skip)?\) \{\s*background:var\(--bg-alt\);/]].map(([slug, ground, pin]) => ({
     id: `obligation-matrix/heat-${slug}`,
     ctx: `obligation-matrix.heat: table body ink on the ${ground} cell ground`,
     base: '--bg',
@@ -774,7 +774,7 @@ function stripComments(css) { return css.replace(/\/\*[\s\S]*?\*\//g, ''); }
  * `section.print` band's remaps (`--pass: var(--print-pass)`) and every
  * layout-scoped recipe, and last-wins would then hand the audit the print
  * palette on every theme. And a pattern that merely CONTAINS `:root` matches a
- * DESCENDANT rule — `dist/lattice.css` ships `:root[data-lattice-view="fluid"] body
+ * DESCENDANT rule — `dist/feybon.css` ships `:root[data-feybon-view="fluid"] body
  * { … }`, whose custom properties are scoped to `body`, not to `:root`. So each
  * comma-part of the selector is tested whole: a compound built only out of
  * `:root` / `:root:root` / `:where(:root)` plus attribute or pseudo-class
@@ -789,7 +789,7 @@ const ROOT_COMPOUND = /^(?::root|:root:root|:where\(:root\))(?:\[[^\]]*\]|:(?!:)
 /**
  * The B column of a root-family compound, and it is LOAD-BEARING on the export arm.
  *
- * `lattice.js` concatenates the bundle AFTER the palette, so at EQUAL
+ * `feybon.js` concatenates the bundle AFTER the palette, so at EQUAL
  * specificity the engine default wins on source order and the palette's value is
  * silently discarded in the rendered PDF (#1527). `:root:root` is (0,2,0) and beats
  * the bundle's (0,1,0) whatever the order — which is exactly why four palettes
@@ -937,7 +937,7 @@ function bundleVars() {
  * Merged token map for one palette.
  *
  * `baseWins` composes the OTHER way, with `base.tokens.css`'s universal defaults
- * overriding everything a palette curated. That was the order `lattice.js`
+ * overriding everything a palette curated. That was the order `feybon.js`
  * used for the document shell until #1527 flipped it; no path renders it now, and it
  * is kept because the REGRESSION arm needs it as a REFERENCE — "is the palette's own
  * value worse than the default it replaces" is a question about two inks on one
@@ -1293,7 +1293,7 @@ if (require.main === module) {
   const themes = args.filter((a) => !a.startsWith('-'));
   const res    = auditAll(themes.length ? themes : listAllThemes());
 
-  console.log('\n  Lattice · Composed-surface contrast');
+  console.log('\n  Feybon · Composed-surface contrast');
   console.log('  ══════════════════════════════════════════════════════════════');
   console.log('  Palette wins the cascade (engine order and, since #1527, export order too)\n');
 

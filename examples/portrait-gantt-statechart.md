@@ -3,7 +3,7 @@ marp: true
 size: story
 palette: indaco
 pagination: true
-header: "Lattice · gantt + state-chart portrait"
+header: "Feybon · gantt + state-chart portrait"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

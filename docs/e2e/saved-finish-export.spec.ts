@@ -7,7 +7,7 @@ import { printToPdf, recordPrintedPdf } from './print-pdf';
 import { expect, expectNotice, gotoStudio, setEditorContent, shareExport, test } from './studio-fixture';
 
 // A finish saved in Foundry must survive the Studio's own exports (backdrop-register.md §4.9).
-// It did not: the Studio scopes the engine stylesheet under `article.lattice >`, which lifts
+// It did not: the Studio scopes the engine stylesheet under `article.feybon >`, which lifts
 // the engine's export flip (`--fin-texture: var(--fin-texture-opaque, none)`) above the saved
 // finish's own export rule, and a saved finish declared no `-opaque` mirror for the flip to land
 // on. Every layer fell to `none`, so the exported slide came out identical to `finish: none`

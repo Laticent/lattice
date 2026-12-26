@@ -6,7 +6,7 @@
  * 19.5px. Two paths decide the direction and both must read the pane:
  *   - the CLI bakes each fence before the engine renders, so it asks the engine
  *     (`paneOrientations`) — pinned here against the orientation `render` stamps;
- *   - the browser runtime reads the stamp off the fence's own `<lat-pane>` (`fenceJob`), lifted
+ *   - the browser runtime reads the stamp off the fence's own `<fey-pane>` (`fenceJob`), lifted
  *     out of the shipped runtime rather than re-implemented.
  */
 const { test, describe } = require('node:test');
@@ -28,9 +28,9 @@ const DECK = [
   '<!-- @meta{pane=list} -->', '', '- One', '',
 ].join('\n');
 
-/** The orientation `render` stamps on each `<lat-pane>`, in document order (absent = landscape). */
+/** The orientation `render` stamps on each `<fey-pane>`, in document order (absent = landscape). */
 function stamped(src) {
-  return [...engine.render(src, '').html.matchAll(/<lat-pane\b[^>]*>/g)]
+  return [...engine.render(src, '').html.matchAll(/<fey-pane\b[^>]*>/g)]
     .map((m) => (m[0].match(/data-orientation="([^"]+)"/) || [null, 'landscape'])[1]);
 }
 
@@ -88,10 +88,10 @@ describe('runtime fenceJob — the browser reads the pane', () => {
 
   test('a portrait pane on a landscape slide flows down', () => {
     assert.equal(start > 0 && end > start, true, 'fenceJob must still be in lib/plugins/mermaid/mermaid.hydrate.js');
-    assert.equal(job(`<section><lat-pane data-orientation="portrait">${fence}</lat-pane></section>`), 'flowchart TB');
+    assert.equal(job(`<section><fey-pane data-orientation="portrait">${fence}</fey-pane></section>`), 'flowchart TB');
   });
   test('a landscape pane keeps the author\'s direction, and a bare slide reads its section', () => {
-    assert.equal(job(`<section><lat-pane>${fence}</lat-pane></section>`), 'flowchart LR');
+    assert.equal(job(`<section><fey-pane>${fence}</fey-pane></section>`), 'flowchart LR');
     assert.equal(job(`<section data-orientation="portrait">${fence}</section>`), 'flowchart TB');
     assert.equal(job(`<section>${fence}</section>`), 'flowchart LR');
   });

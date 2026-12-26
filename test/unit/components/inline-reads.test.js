@@ -1,4 +1,4 @@
-// LFM 1.0 §3.4: bold and italic keep their ordinary Markdown meaning, except where a layout DECLARES
+// FFM 1.0 §3.4: bold and italic keep their ordinary Markdown meaning, except where a layout DECLARES
 // that it reads one as structure. This test holds every layout stylesheet to that: a selector whose
 // subject is `em` or `strong` must belong to a titled-items layout (its leading bold is the title, §3.1),
 // a declared `inlineReads` entry, or a styling-only entry below with its reason. It also fails a stale
@@ -67,7 +67,7 @@ test('every stylesheet that reads em or strong declares it', () => {
       undeclared.push(`${m.name}: reads \`${tag}\``);
     }
   }
-  assert.deepEqual(undeclared, [], 'Declare each in the manifest\'s `inlineReads` (LFM 1.0 §3.4), or add a styling-only entry here with its reason.');
+  assert.deepEqual(undeclared, [], 'Declare each in the manifest\'s `inlineReads` (FFM 1.0 §3.4), or add a styling-only entry here with its reason.');
 });
 
 test('no declaration or styling-only entry is stale', () => {

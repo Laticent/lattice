@@ -9,7 +9,7 @@ pagination: true
 
 # Dense layouts that fit the tall frame.
 
-`Lattice · portrait prose de-boost`
+`Feybon · portrait prose de-boost`
 
 The same content-dense layouts, on a 9:16 frame. Body prose de-boosts so the title and last item stay on the slide — hero type keeps its presence.
 
@@ -126,4 +126,4 @@ Both paths are viable. The difference is where we spend the next 18 months.
 
 ## Hero type stays; dense prose adapts.
 
-`Lattice · portrait prose de-boost`
+`Feybon · portrait prose de-boost`

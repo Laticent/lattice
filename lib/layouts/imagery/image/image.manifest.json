@@ -62,7 +62,7 @@
   ],
   "slots": {
     "image": {
-      "selector": ".lattice-bg",
+      "selector": ".feybon-bg",
       "match": [{ "kind": "image" }, { "kind": "code-line", "prefix": "@image" }],
       "required": true,
       "description": "The photo, as Markdown's picture alone on its line: `![A name](path \"A longer description\")`. The slide places it on its photo panel (`mirror` moves the panel to the left). To try a composition before you have the photo, use a sample: `![A lake at dusk](sample:photo-wide.svg)`, or `photo-tall`, `photo-pano` and `photo-square` (the full set is in `lib/samples/README.md`). The `@image{…}` record places the same way and takes a frame, a finish and a tone."
@@ -267,7 +267,7 @@
   "commonMistakes": [
     {
       "mistake": "Giving the photo a second lone picture, or putting Marp's side keywords in its alt (`![bg left](path)`).",
-      "fix": "The photo is the slide's ONE lone picture: `![A name](path \"A longer description\")` alone on its line, or `@image{path, title=\"…\"}`. The slide places it on its panel, and `mirror` moves it to the left. A second lone picture, or a `![bg]` or record already on the slide, keeps the other picture in the text, and an `http:` address is not placed (use `https:`). `lattice lint --fix` rewrites an old `![bg …]` line into the picture and the slide's class."
+      "fix": "The photo is the slide's ONE lone picture: `![A name](path \"A longer description\")` alone on its line, or `@image{path, title=\"…\"}`. The slide places it on its panel, and `mirror` moves it to the left. A second lone picture, or a `![bg]` or record already on the slide, keeps the other picture in the text, and an `http:` address is not placed (use `https:`). `feybon lint --fix` rewrites an old `![bg …]` line into the picture and the slide's class."
     },
     {
       "mistake": "Naming a composition class (`image full-bleed`, `image gallery`, …) reflexively instead of leaving it unset.",
@@ -431,7 +431,7 @@
     "archetype": "media",
     "units": {
       "figure": {
-        "select": ".lattice-bg"
+        "select": ".feybon-bg"
       }
     }
   },

@@ -8,7 +8,7 @@
 
 /**
  * Where a link goes: a web page, an email or a phone number (`href`), or another slide of the deck (`slide`, its
- * 0-based index). `tip` is the address the reader sees on hover. The HOST decides which links are allowed (Lattice:
+ * 0-based index). `tip` is the address the reader sees on hover. The HOST decides which links are allowed (Feybon:
  * content-policy.js `linkHrefKind`); the writer still refuses any `href` that is not `https:`, `mailto:` or `tel:`.
  */
 export interface Link {

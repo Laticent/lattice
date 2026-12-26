@@ -300,7 +300,7 @@ describe('metasFromSections (engine-authoritative split — the big-deck fix)', 
 // (a hidden slide that splits). Until 2026-12-12 the fallback dropped F3's empty slide and kept F1's hidden one.
 describe('parseSlides: the pages the engine shows', () => {
   const { createEngine } = require('../../../lib/engine/index.js');
-  const shown = (text) => (createEngine().render(text, 'lattice').html.match(/<section\b[^>]*>/g) || []).filter((s) => !/\sdata-lattice-hidden\b/.test(s)).length;
+  const shown = (text) => (createEngine().render(text, 'feybon').html.match(/<section\b[^>]*>/g) || []).filter((s) => !/\sdata-feybon-hidden\b/.test(s)).length;
   const F = {
     F1: '# One\n\nOpening.\n\n---\n\n## Two, part A\n\nFirst half.\n\n## Two, part B\n\nSecond half.\n\n---\n\n# Three\n\nMiddle.\n\n---\n\n<!-- @meta{hide} -->\n\n# Four\n\nHidden.\n\n---\n\n# Five\n\nClose.\n',
     F3: '# One\n\n---\n\n---\n\n# Three\n',

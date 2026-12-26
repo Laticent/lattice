@@ -91,7 +91,7 @@ JSON-schema was never run)."*
 Each schema stays beside the manifests it governs. Two of the three already did
 this; the relative `$schema` link in each manifest is what gives editors inline
 completion with no configuration, and centralizing into a root `schemas/`
-directory would break that for nothing. `spec/` is the LFM format spec, a
+directory would break that for nothing. `spec/` is the FFM format spec, a
 different artifact.
 
 ## Can we be strict: yes, and it was free

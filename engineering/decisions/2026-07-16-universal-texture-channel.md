@@ -29,10 +29,10 @@ different pattern set:
 
 | Site | Set |
 |---|---|
-| `palettes/a11y-base.css` (CVD) | literal `latt-a11y-tex-*` |
-| `palettes/onyx.css` (monochrome) | scheme-aware `latt-onyx-tex-*` |
-| `palettes/concrete.css` (near-mono) | scheme-aware `latt-concrete-tex-*` |
-| `base.print-textures.css` (B&W print) | literal `latt-a11y-tex-*` |
+| `palettes/a11y-base.css` (CVD) | literal `fey-a11y-tex-*` |
+| `palettes/onyx.css` (monochrome) | scheme-aware `fey-onyx-tex-*` |
+| `palettes/concrete.css` (near-mono) | scheme-aware `fey-concrete-tex-*` |
+| `base.print-textures.css` (B&W print) | literal `fey-a11y-tex-*` |
 
 ~150 lines of duplicated `.section-N` / `.pieCircle` rules that must stay in sync,
 plus a specificity trap: Mermaid mindmap fill lands on `.mindmap-node[class*=
@@ -42,7 +42,7 @@ had to out-specify it with `.node.mindmap-node …` (0,3,2) — onyx/concrete di
 (`2026-07-16-a11y-mindmap-texture.md`).
 
 Meanwhile `mermaid.css` **already** paints every categorical fill from
-`var(--cat-N-fill)`, and `lattice.css` **already** owns the categorical token
+`var(--cat-N-fill)`, and `feybon.css` **already** owns the categorical token
 contract. The texture wiring was re-deriving what the canonical rules already do.
 
 ## Decision — one token channel, adopted by the palettes that need it
@@ -50,7 +50,7 @@ contract. The texture wiring was re-deriving what the canonical rules already do
 Treat texture exactly like categorical color: a **token the palette declares**, a
 **canonical rule that consumes it**.
 
-1. **Contract (`base.tokens.css` → `lattice.css`):** `--cat-N-texture`, 12 slots,
+1. **Contract (`base.tokens.css` → `feybon.css`):** `--cat-N-texture`, 12 slots,
    OPTIONAL, default unset.
 2. **Canonical consumers (`mermaid.css`):** every `fill: var(--cat-N-fill)` becomes
    `fill: var(--cat-N-texture, var(--cat-N-fill))` (84 rules across mindmap, kanban,
@@ -58,7 +58,7 @@ Treat texture exactly like categorical color: a **token the palette declares**, 
    `.pieCircle:nth-of-type(12n+k) { fill: var(--cat-k-texture, var(--cat-k-fill)) }`.
    Unset token → fallback to color → **byte-identical** for every non-texture palette.
 3. **Adoption = 12 token declarations.** a11y-base / onyx / concrete each drop their
-   wiring and set `--cat-N-texture: url(#latt-<set>-N)`. The print band sets them
+   wiring and set `--cat-N-texture: url(#fey-<set>-N)`. The print band sets them
    under `section.print`. That's the whole per-palette surface now.
 
 ### What it buys
@@ -77,7 +77,7 @@ Treat texture exactly like categorical color: a **token the palette declares**, 
 - **Non-texture palettes byte-identical:** indaco mindmap renders unchanged; the
   universal pie rule is **pixel-identical** (`compare -metric AE = 0`) to baseline.
   `dist/themes/*.min.css` for non-adopting palettes are byte-unchanged (mermaid rules
-  live in shared `lattice.css`, not per-palette).
+  live in shared `feybon.css`, not per-palette).
 - **Adopters textured via the universal path:** onyx (mindmap + pie, both modes),
   concrete, and a11y-achromatopsia (mindmap now textured — the dead-wiring bug
   fixed) all render texture with only their 12 tokens declared.

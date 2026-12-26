@@ -46,7 +46,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 // produces and `sync:playground` only copies. A kernel change verified with an astro
 // rebuild alone tests arm 1 and silently skips arm 2.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const ID = 'aqz-KE-bpKQ';
 const WATCH = `https://www.youtube.com/watch?v=${ID}`;
 const EMBED = `https://www.youtube-nocookie.com/embed/${ID}?autoplay=1&rel=0`;
@@ -98,7 +98,7 @@ async function openDeck(page: import('@playwright/test').Page, source: string) {
 	);
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 	const preview = page.frameLocator('#preview');
-	await expect(preview.locator('.lattice')).toBeVisible({ timeout: 40_000 });
+	await expect(preview.locator('.feybon')).toBeVisible({ timeout: 40_000 });
 	return preview;
 }
 

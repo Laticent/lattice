@@ -100,7 +100,7 @@ of them it is the only edit; `tier-filter.js` also gets an `Object.hasOwn`) is
    forward-looking hazard, not a property of this change.) The catch is that
    `notes-core.js` and `tier-filter.js` are inlined into generated docs bundles,
    so even the strict-only subset makes `npm run build:check` report stale
-   `lattice-emulator` / `authoring-core` / `exemplar-core` bundles — it forces a
+   `feybon-emulator` / `authoring-core` / `exemplar-core` bundles — it forces a
    `npm run build` regen (HARD RULE #2). So it is safe, but not a zero-touch fold.
 
 3. **The formatter is disabled, so every fix lands un-formatted.** `biome.json`

@@ -184,7 +184,7 @@ list (`scripts`, `description`, `keywords` and the other metadata keys in
 `tools/lib/golden-affected.mjs` `PACKAGE_JSON_INERT_KEYS`) exists because #2583 added one
 npm script and its comment listed 46 changed slides the PR could not have moved. A
 `scripts`-only edit is not a render input at all, so it neither widens the render scope nor
-skips the base render. The list is an allowlist, so `version` (which `lattice-emulator.js`
+skips the base render. The list is an allowlist, so `version` (which `feybon-emulator.js`
 reads) and any key nobody listed still count.
 
 **The cap counts decks too.** A deck render and a gallery·mood render each spend one of the
@@ -356,7 +356,7 @@ What the week shows:
 - **`palettes/palette-audit.pdf` did not render the same way twice, and the cause is found.**
   It flipped between two states, unchanged or exactly 6.58% moved: two bless runs on `6592eaa`
   saw one each, and so did 10-10 and 10-11 on `3bea7eb`. Every page moved by about 4.5%, in
-  the tiny monospace text only. The two states are two different PDFs. `lattice.js` composes
+  the tiny monospace text only. The two states are two different PDFs. `feybon.js` composes
   the PDF with the shared writer inside one `page.evaluate`, with its own watchdog of
   slides x 4 s (604 s for these 151 slides). Puppeteer's default `protocolTimeout` of 180 s
   fires first. On a machine that composes the deck in under 180 s the writer finishes (CID

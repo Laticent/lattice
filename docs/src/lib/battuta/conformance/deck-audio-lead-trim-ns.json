@@ -1,8 +1,8 @@
 {
   "name": "deck, with audio and lead trim, in nanoseconds",
-  "why": "The same timing as deck-audio-lead-trim.json, written in \"ns\": every time is a million times larger, and every answer is too. The 300 ms silent-cue floor and the 900 ms floor for an empty cue keep their length, so they scale with the unit (spec/LTT-1.0.md §The file, §The timing functions).",
-  "ltt": {
-    "format": "ltt",
+  "why": "The same timing as deck-audio-lead-trim.json, written in \"ns\": every time is a million times larger, and every answer is too. The 300 ms silent-cue floor and the 900 ms floor for an empty cue keep their length, so they scale with the unit (spec/FTT-1.0.md §The file, §The timing functions).",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "unit": "ns",
     "source": {

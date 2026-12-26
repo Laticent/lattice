@@ -19,7 +19,7 @@ why now   — The owner ruled on 2026-11-23 that "all image work we do … belon
             and the Studio's `media-scrub.ts` are gone. What is left is below.
 where     — Inventory, read on `main` at 005950a (2026-11-23). Lines are file lengths.
             Already thin wrappers over lastra, which could stay as host glue or fold in:
-              lib/core/image-policy.js (82; `readImageInfo`, Lattice's `images:` words over `planRecode`),
+              lib/core/image-policy.js (82; `readImageInfo`, Feybon's `images:` words over `planRecode`),
               lib/core/image-recode.mjs (82), lib/core/image-dimensions.js (143; SVG size via markup),
               lib/core/canvas-encode.mjs (77; canvas rows into lastra's writers),
               lib/export/chrome-recode.js (40; sends lastra's encoder into a Chrome page),

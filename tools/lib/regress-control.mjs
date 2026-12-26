@@ -69,26 +69,26 @@ export function resolveSource(golden, { git, cutoffs, isShallow, renderInputs, b
 }
 
 // Environment settings that could change a render and would reach BOTH control renders alike, so
-// the control could not see them. Every LATTICE_* variable counts except the ones listed as inert:
-// lattice.js reads a dozen (the PDF photo layer's LATTICE_PDF_*, LATTICE_MERMAID_SINGLE,
-// LATTICE_OVERFLOW_MARKER, LATTICE_HOME's plugins, …) and a list of the harmful ones goes stale the
+// the control could not see them. Every FEYBON_* variable counts except the ones listed as inert:
+// feybon.js reads a dozen (the PDF photo layer's FEYBON_PDF_*, FEYBON_MERMAID_SINGLE,
+// FEYBON_OVERFLOW_MARKER, FEYBON_HOME's plugins, …) and a list of the harmful ones goes stale the
 // day one more is added (the fourth review of #3589, finding 2). NODE_TEST_CONTEXT counts too: the
-// test runner sets it, and lattice.js turns the fast photo on under it.
-export const INERT_ENV = new Set(['LATTICE_ACTOR']);
+// test runner sets it, and feybon.js turns the fast photo on under it.
+export const INERT_ENV = new Set(['FEYBON_ACTOR']);
 export function renderEnvOverrides(env) {
-  return Object.keys(env).filter((k) => (k.startsWith('LATTICE_') && !INERT_ENV.has(k)) || k === 'NODE_TEST_CONTEXT').sort();
+  return Object.keys(env).filter((k) => (k.startsWith('FEYBON_') && !INERT_ENV.has(k)) || k === 'NODE_TEST_CONTEXT').sort();
 }
 
 // Host state the render reads from outside the repo, which reaches both control renders alike:
-// packages installed in the user's store (lattice.js embeds an installed layout whose name a
-// deck uses as a class, and the store is ~/.lattice/packages unless LATTICE_HOME says otherwise),
-// and an untracked lattice-plugins.json at this checkout's root, which a tree under .scratch/
+// packages installed in the user's store (feybon.js embeds an installed layout whose name a
+// deck uses as a class, and the store is ~/.feybon/packages unless FEYBON_HOME says otherwise),
+// and an untracked feybon-plugins.json at this checkout's root, which a tree under .scratch/
 // finds by walking up, since the tree has no .git of its own to stop the walk (the fifth review
 // of #3589, findings 2 and 3). Returns the reasons to refuse, empty when there are none.
 export function hostStateRefusals({ installed, untrackedPluginList }) {
   const out = [];
   if (installed.length) out.push(`packages are installed in your store (${installed.slice(0, 3).join(', ')}${installed.length > 3 ? ', …' : ''}), and they reach both renders`);
-  if (untrackedPluginList) out.push('an untracked lattice-plugins.json at the repo root reaches both renders');
+  if (untrackedPluginList) out.push('an untracked feybon-plugins.json at the repo root reaches both renders');
   return out;
 }
 

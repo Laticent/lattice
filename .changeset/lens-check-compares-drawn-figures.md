@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 `--lens` export: the check that a reader view looks the same as the full deck now compares the numbers deck CSS draws.

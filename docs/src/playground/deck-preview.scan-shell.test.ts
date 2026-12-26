@@ -3,7 +3,7 @@ import { buildSrcdoc, SCAN_SHELL } from './deck-preview.js';
 
 // The Playground's style loader scans a document it builds itself (docs/src/lib/style-loader.ts):
 // SCAN_SHELL's `open` stands in for the `<html>` that `buildSrcdoc` writes. If `buildSrcdoc` grows an
-// `<html>` attribute or a `<body>` attribute that SCAN_SHELL lacks, a lattice.css rule keyed on it
+// `<html>` attribute or a `<body>` attribute that SCAN_SHELL lacks, a feybon.css rule keyed on it
 // would stop loading, with no error. This pins the two together.
 const base = { css: 'section{}', mode: 'light' as const, geom: { w: 1280, h: 720 }, runtimeUrl: '/rt.js' };
 const html = '<section id="1"><h1>Hi</h1></section>';

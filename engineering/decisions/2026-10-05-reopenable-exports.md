@@ -2,10 +2,10 @@
 status: shipped
 summary: >
   People asked for a deck they could edit, and the Studio seemed unable to import one: "Import
-  deck…" was in the Lattice brand menu, away from "New deck", and read only `.md` and `.lattice`.
-  It now sits in the deck switcher (and ⌘K), and one reader (`deck-import.ts`) opens `.lattice`,
+  deck…" was in the Feybon brand menu, away from "New deck", and read only `.md` and `.feybon`.
+  It now sits in the deck switcher (and ⌘K), and one reader (`deck-import.ts`) opens `.feybon`,
   Markdown, the webpage export's envelope, and PDF / PowerPoint exported with the new opt-in
-  "Re-openable in Lattice" switch, which embeds the deck's `.lattice` in the file. A PDF or PPTX
+  "Re-openable in Feybon" switch, which embeds the deck's `.feybon` in the file. A PDF or PPTX
   without it is refused with the way forward, never scraped.
 ---
 
@@ -13,8 +13,8 @@ summary: >
 
 ## 1. The ask
 
-> "today we have no ability to import an exported .lattice deck via the studio … one should
-> also be able to import lattice markdown, a power point and pdf files generated via lattice …
+> "today we have no ability to import an exported .feybon deck via the studio … one should
+> also be able to import feybon markdown, a power point and pdf files generated via feybon …
 > i have people asking me to share the deck"
 
 ## 2. What was actually there
@@ -23,14 +23,14 @@ Measured on `main` at `2b2c265`, not assumed:
 
 | File | Studio import before | Carries the source? |
 |---|---|---|
-| `.lattice` | **Worked** (`StudioShell` `onImportFile` → `readLatticeFile`) | Yes: `deck.md` + manifest + packages |
+| `.feybon` | **Worked** (`StudioShell` `onImportFile` → `readFeybonFile`) | Yes: `deck.md` + manifest + packages |
 | `.md` | **Worked**, same handler | It *is* the source |
-| `.html` webpage | No | **Yes**: `lib/core/lattice-doc.js` envelope, with `parseEnvelope` already written, and no Studio caller |
+| `.html` webpage | No | **Yes**: `lib/core/feybon-doc.js` envelope, with `parseEnvelope` already written, and no Studio caller |
 | `.pdf` | No | **No**: the Info dict holds title, summary and engine keywords only (`deck-export.js` `pdfProps`) |
 | `.pptx` | No | **No**: the same provenance fields |
 
 So the first half of the ask was a **placement** defect. "Import deck…" lived in the brand
-launcher (Lattice ▾) under a comment saying deck CRUD belonged in the switcher. "New deck" was in
+launcher (Feybon ▾) under a comment saying deck CRUD belonged in the switcher. "New deck" was in
 the switcher, where people looked, and Import wasn't. The second half held a false assumption:
 our PDF and PowerPoint exports had never carried the deck, so no amount of import code could
 recover one.
@@ -42,26 +42,26 @@ recover one.
    action twice.
 2. **One reader.** `docs/src/components/studio/deck-import.ts` `readDeckFile` sniffs the BYTES
    (zip / `%PDF-` / HTML / text, with a NUL check that refuses binaries) and returns the
-   `.lattice` import shape for every format. `StudioShell` `openLatticeImport` is the single
+   `.feybon` import shape for every format. `StudioShell` `openFeybonImport` is the single
    funnel after it. Line endings stay normalized in `openImportedDeck`, which every route
    reaches.
-3. **The payload is a whole `.lattice`.** A re-openable PDF or PPTX carries the same zip that
-   "Lattice project" downloads, built by the same function (`share-export.ts` `latticeBlob`), and
-   is read back by `readLatticeFile`. No second format, no second reader, and every existing
+3. **The payload is a whole `.feybon`.** A re-openable PDF or PPTX carries the same zip that
+   "Feybon project" downloads, built by the same function (`share-export.ts` `feybonBlob`), and
+   is read back by `readFeybonFile`. No second format, no second reader, and every existing
    guard (size, inflate budget, manifest shape, package gates with `keepMine`) applies unchanged.
-   - **PDF**: an embedded file `deck.lattice`, `/AFRelationship /Source`, via pdf-lib `attach`.
+   - **PDF**: an embedded file `deck.feybon`, `/AFRelationship /Source`, via pdf-lib `attach`.
      It shows up in any viewer's attachments pane, so the recipient can see what they were sent.
-   - **PPTX**: the part `lattice/deck.lattice`, a `Default` content type for `.lattice`, and a
+   - **PPTX**: the part `feybon/deck.feybon`, a `Default` content type for `.feybon`, and a
      package relationship of our own type. OPC consumers ignore relationship types they do not
      know.
 4. **Opt-in, remembered per deck, off by default.** The embedded source carries speaker notes and
    hidden slides. A board PDF sent outside must not hand those over by accident. The switch lives
    in the PDF options step and in a new PowerPoint options step. It is stored per deck in browser
    storage, because losing that value costs nothing worse than the safe default.
-5. **Comments never ride in a PDF or PPTX payload.** `embeddableLattice` passes an empty comment
-   list whatever the deck holds. Comments travel in the `.lattice` alone, which matches the
+5. **Comments never ride in a PDF or PPTX payload.** `embeddableFeybon` passes an empty comment
+   list whatever the deck holds. Comments travel in the `.feybon` alone, which matches the
    existing rule that review notes enter a shared artifact only by a separate, explicit choice.
-6. **Never scrape the render** (`2026-06-16-lattice-export-format.md` §3a). A PDF or PPTX with no
+6. **Never scrape the render** (`2026-06-16-feybon-export-format.md` §3a). A PDF or PPTX with no
    payload is refused with a message naming the way forward. Rebuilding a deck from slide
    pictures is the separate, model-backed foreign-import door
    (`2026-06-14-presentation-import.md`), still unbuilt. Our own exports must never fall into it.
@@ -80,7 +80,7 @@ once on the finished blob instead of being threaded through five lanes. The cost
 - **The PPTX repack** stores every part uncompressed, as pptxgenjs writes them, and adds no
   folder entry. A structural diff of a real export against its plain twin shows the same
   parts with the same bytes, except `[Content_Types].xml`, `_rels/.rels` and the new
-  `lattice/deck.lattice`. (`docProps/core.xml` differs only in its timestamps.)
+  `feybon/deck.feybon`. (`docProps/core.xml` differs only in its timestamps.)
 - **The main-thread PPTX lane** now calls `pptx.write({ outputType: 'blob' })` and our own
   `download`, instead of `writeFile`, so both lanes pass through the same step and save the same
   way. The blob is re-typed as a presentation, because `write` returns JSZip's default
@@ -97,13 +97,13 @@ An imported PDF or PPTX is a file from anyone.
   crosses it (`inflateCapped`, with a bomb test). Any other filter is refused.
 - PPTX: the part is read through `readBytesBudget`, the same capped inflate a workspace backup's
   nested zip uses.
-- The payload then meets `readLatticeFile`'s own caps and the package gates.
+- The payload then meets `readFeybonFile`'s own caps and the package gates.
 - HTML: the webpage reader used to locate the envelope with one regex,
   `<script[^>]*\bid=…[^>]*>…</script>`. On a hostile page it backtracked catastrophically:
-  repeated `<script id="lattice-doc" ` took 28.6 s at 50 KB, and the time grew with the cube of
+  repeated `<script id="feybon-doc" ` took 28.6 s at 50 KB, and the time grew with the cube of
   the size. This import is the first caller that feeds it a whole untrusted page, so
-  `lib/core/lattice-doc.js` `readEnvelopePayload` is now a forward-only scan. Every repeating
-  shape takes about 0.3 s at 50 MB, and `test/unit/core/lattice-doc.test.js` pins both its
+  `lib/core/feybon-doc.js` `readEnvelopePayload` is now a forward-only scan. Every repeating
+  shape takes about 0.3 s at 50 MB, and `test/unit/core/feybon-doc.test.js` pins both its
   answers and its cost.
 - Sniffing: `%PDF-` counts only at byte 0, or anywhere in the first 1 KB when the name ends in
   `.pdf`, so a Markdown deck that mentions `%PDF-1.7` stays a deck. A UTF-16 byte-order mark
@@ -118,11 +118,11 @@ An imported PDF or PPTX is a file from anyone.
 
 ## 7. Verification
 
-- Unit: `deck-import.test.ts` covers byte-exact round trips for `.lattice`, Markdown, webpage,
+- Unit: `deck-import.test.ts` covers byte-exact round trips for `.feybon`, Markdown, webpage,
   PDF and PPTX; refusal of a PDF or PPTX that carries no payload; a refused binary; idempotent
   PPTX relationships; and the inflate bomb. `ExportOptionsPanel.test.tsx` covers default-off,
   per-deck memory and the PowerPoint step.
-- Real Studio: `docs/e2e/deck-import-roundtrip.spec.ts` exports PDF, PPTX and `.lattice` from
+- Real Studio: `docs/e2e/deck-import-roundtrip.spec.ts` exports PDF, PPTX and `.feybon` from
   the built site, re-imports each through the deck switcher's real file chooser, and compares the
   stored source byte-for-byte. A plain PDF is refused.
 - Export sign-off (QUALITY BAR, export-bytes change): the owner inspects dark and light demo
@@ -130,18 +130,18 @@ An imported PDF or PPTX is a file from anyone.
 
 ## 8. The CLI half: `--reopenable` (2026-10-06)
 
-The same deck was re-openable or not depending on which tool exported it. `lattice deck.md
-out.pdf --reopenable` (and `out.pptx`) now carries the same `.lattice`.
+The same deck was re-openable or not depending on which tool exported it. `feybon deck.md
+out.pdf --reopenable` (and `out.pptx`) now carries the same `.feybon`.
 
 **One kernel.** The write half moved out of the Studio into `lib/core/reopenable.js`: the part
-names, the manifest (`buildLatticeManifest`), the `.lattice` zip (`buildLatticeZip`), the PDF
+names, the manifest (`buildFeybonManifest`), the `.feybon` zip (`buildFeybonZip`), the PDF
 attach (`embedInPdfBytes`) and the PPTX repack (`embedInPptxBytes`). The Studio's
-`lattice-file.ts` and `embedded-source.ts` are now Blob adapters over it, and the CLI calls it
+`feybon-file.ts` and `embedded-source.ts` are now Blob adapters over it, and the CLI calls it
 directly (HARD RULE #1). It is a CommonJS leaf that takes pdf-lib and JSZip as arguments: the
 Studio bundles its own copies from `docs/node_modules`, and a `require` inside a `lib/` file
 would have shipped the root copy beside them. The READ half (extract, caps) stayed in the Studio,
-the only reader, until 2026-11-13: it is now `lib/packages/lattice-read.mjs`, shared by the
-Studio's import and the CLI's `.lattice` input (`lattice deck.lattice deck.pdf`). It sits in
+the only reader, until 2026-11-13: it is now `lib/packages/feybon-read.mjs`, shared by the
+Studio's import and the CLI's `.feybon` input (`feybon deck.feybon deck.pdf`). It sits in
 `lib/packages`, not here, because it reads through that layer's capped zip reader.
 
 **What the CLI puts in it.**
@@ -153,7 +153,7 @@ Studio's import and the CLI's `.lattice` input (`lattice deck.lattice deck.pdf`)
 - *Comments:* none, as in the Studio (§3.5).
 - *Packages:* the installed palette and the installed layouts this render used, read from the
   package store as folders. The Studio's import gates them exactly as it gates a Studio
-  `.lattice`.
+  `.feybon`.
 - *Clock:* the manifest's `generatedAt` and every zip entry date come from the pinned PDF epoch
   (`SOURCE_DATE_EPOCH`, else 1970, clamped to 1980 because a zip date cannot be earlier). So
   an unchanged deck still re-renders to the same PDF bytes, the property
@@ -164,11 +164,11 @@ Studio's import and the CLI's `.lattice` input (`lattice deck.lattice deck.pdf`)
   payload carries the deck as written, so a deck with no `theme:` line re-opens in the default
   palette, not the one the PDF shows, even though an installed `-p` palette rides along as a
   package. Same for `--size` / `--print`, deliberately. Put the palette in the deck's front matter
-  to make it travel. The CLI says so: when `-p` or `LATTICE_PALETTE` picked a palette the deck
+  to make it travel. The CLI says so: when `-p` or `FEYBON_PALETTE` picked a palette the deck
   will not re-open in (its own `theme:`, else the default), `--reopenable` prints one warning
   naming both palettes and the `theme:` line that fixes it. It stays silent when the two agree,
   and both arms are in `test/integration/export/reopenable.test.js`. A warning, not a rewrite of
-  the payload: the `.lattice` is the deck as written, and editing its front matter behind the
+  the payload: the `.feybon` is the deck as written, and editing its front matter behind the
   author's back would make the payload stop matching their file.
 
 **Failure is loud.** `--embed-source` warns and writes the PDF without its attachment, because a
@@ -198,7 +198,7 @@ editor, menu only): **the whole shell**, except the zones that already own a dro
 Studio root. A file drag over the shell shows a full-window sign, "Drop to open as a new deck",
 and a drop hands the file to `importDeckFile`, the same function the menu's file chooser calls.
 So a dropped file meets the same reader (`readDeckFile`: sniffs the bytes, caps the size), the
-same funnel (`openLatticeImport`: package gates, `keepMine`) and the same refusals and toasts.
+same funnel (`openFeybonImport`: package gates, `keepMine`) and the same refusals and toasts.
 A drop always creates a new deck and never edits the open one.
 
 **Where a drop is someone else's** (`OWN_DROP_ZONES`, matched with `closest()`):
@@ -243,7 +243,7 @@ rail reorder, dragged text) is not touched at all.
 
 **Verified on** the built site (`docs/e2e/deck-drop-import.spec.ts`, Chromium, native drags): a
 CLI `--reopenable` PDF dropped on the preview opens as a new deck byte for byte, and the deck
-that was open is still stored unchanged; a `.lattice` dropped on the header opens; two files and
+that was open is still stored unchanged; a `.feybon` dropped on the header opens; two files and
 a PNG are refused and nothing opens; a drop on the code editor shows no sign and imports nothing,
 and a `.md` dropped there is still inserted as text; a PDF dropped on the compose editor and one
 dropped while presenting import nothing and leave the tab on the Studio (both arms fail with

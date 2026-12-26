@@ -22,8 +22,8 @@ carries it lists one commit per item.
 |---|---|---:|---:|
 | Studio island JS (126 chunks) | page | 668KB | 1.89MB |
 | of which the lint core (`authoring-core.generated`) | page | 176KB | 521KB |
-| Engine `lattice-playground.js` | page | 551KB | 1.58MB |
-| Runtime `lattice-runtime.js` | each preview iframe | 383KB | 1.10MB |
+| Engine `feybon-playground.js` | page | 551KB | 1.58MB |
+| Runtime `feybon-runtime.js` | each preview iframe | 383KB | 1.10MB |
 
 - The route budget counted only `/_astro/`. The engine and runtime load from
   `/playground/v/<hash>/`, so nothing watched them, and the runtime had grown from 163KB gz (the
@@ -53,12 +53,12 @@ inversion and an independent checker reviewed it against the real code. What the
 | Finding | Who | What changed |
 |---|---|---|
 | A missing kernel does not draw bullets: `KERNELS[layout].transformSection` on undefined throws out of the WHOLE render. The 2026-07-19 record assumed bullets too. | red team (reproduced) | The dispatcher skips a missing kernel and records it; the host loads it and renders once more. |
-| `import()` leaves no `<script data-lattice-engine>`, and the KaTeX, grammar and plugin-data loaders found their directory through that tag. All three would have skipped silently: math as source text, grey fences, no icons. | red team, checker | `engine-base.ts` records the engine's directory; every loader asks it. |
+| `import()` leaves no `<script data-feybon-engine>`, and the KaTeX, grammar and plugin-data loaders found their directory through that tag. All three would have skipped silently: math as source text, grey fences, no icons. | red team, checker | `engine-base.ts` records the engine's directory; every loader asks it. |
 | Each deploy deletes the old hash directory, so a long-lived tab that first meets a chart type after a deploy gets a 404, and a failed `import()` cannot be retried. | all three | A failed kernel load throws a `ChunkLoadError`, which the hosts already show as "part of the app didn't load" with a reload offer. Never a list. |
 | A shared lint/engine chunk merges module state: `setBoundaryPluginsOff` would also switch the engine's parser, used by Marp bakes and section splits. | all three (red team built it) | Cut. See §5. |
 | The lint win is 56-80KB gz after first paint, not "59% of 176KB". Splitting out the charts moves the shared modules too. | inversion (measured) | The owner chose to defer lint now and leave the shared build for later. |
 | Speaker notes read lint synchronously while rendering, and an earlier checker rejected "apply the plugin setting on load". | checker, red team | The lint door applies it AS the lint core evaluates, before any caller gets the module. |
-| 14 e2e `page.route('**/lattice-playground.js')` holds would match nothing and stay green. | red team, checker | One `ENGINE_GLOB`, built from the same constant the pages use. |
+| 14 e2e `page.route('**/feybon-playground.js')` holds would match nothing and stay green. | red team, checker | One `ENGINE_GLOB`, built from the same constant the pages use. |
 | The asset hash covers only enrolled files; seven pages spelled the engine URL by hand. | red team, checker | `esm/` is staged and hashed whole; pages name the engine through `engineAsset()`. |
 | The ESM module graph is five levels deep: five round trips on a cold load. | inversion | `esm/chunks.json` lists each entry's static chunks; the host preloads them at once. |
 | Content-hashed chunk names never repeat, so the service worker's same-suffix eviction can never reach an old one. | inversion, checker | A fresh `esm/` file evicts older-deploy `esm/chunk-*` entries. |
@@ -267,7 +267,7 @@ changed. Folded in before merge:
 
 Left as known limits: nothing statically catches a startup module calling `loadAuthoring()` (a
 runtime fetch has no static edge); a failed `esm/lint.js` load is retried on the next lint pass rather
-than cached; `__LATTICE_ASSET_BASE__` is read when the dev server starts, so re-running
+than cached; `__FEYBON_ASSET_BASE__` is read when the dev server starts, so re-running
 `sync:playground` under a live `astro dev` leaves it stale until the engine records its own URL; and
 the 2.4KB gz the extra engine chunk files cost is paid on every route that loads the engine,
 including routes that never lint.

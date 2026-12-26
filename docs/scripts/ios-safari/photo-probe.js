@@ -12,11 +12,11 @@
  *   4. leaving a flagged slide drops its finding at once, not a second later with its button hidden.
  *
  * Every number it reads is from the page: the preview frame's slide, the Coach's text, the editor's tooltip. The file
- * defines one global function, `latticePhotoProbe()`, which resolves to a plain JSON result. Plain browser JS on purpose:
+ * defines one global function, `feybonPhotoProbe()`, which resolves to a plain JSON result. Plain browser JS on purpose:
  * WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticePhotoProbe() {
+async function feybonPhotoProbe() {
 	// A bright photo: a flat light PNG, embedded so the probe needs no network. The same one the e2e uses.
 	const BRIGHT =
 		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAABsCAIAAACzYCrFAAAA1klEQVR42u3SMQ0AAAgEsfcvEwEMKMADYWxSBZfLdMFZJMBAGAgDYSAwEAbCQBgIDISBMBAGAgNhIAyEgcBAGAgDYSAMBAbCQBgIA4GBMBAGwkBgIAyEgTAQGAgDYSAMhIHAQBgIA2EgMBAGwkAYCAyEgTAQBgIDYSAMhIHAQBgIA2EgDAQGwkAYCAOBgTAQBsJAYCAMhIEwEBgIA2EgDISBwEAYCANhIDAQBsJAGAgMhIEwEAYCA2EgDISBMBAYCANhIAwEBsJAGAgDgYEwEAbCQGAgPi0bG28SdoIc2AAAAABJRU5ErkJggg==';
@@ -111,7 +111,7 @@ async function latticePhotoProbe() {
 		await until(closed, 1000, 'the Coach sheet to close');
 		// On a phone, re-tap the Markdown source pane until the editor shows (a tap before hydration does nothing) and never
 		// the inert skeleton; at every width, return only once the editor is visible (show-editor.js, #2911).
-		await latticeShowDeckEditor();
+		await feybonShowDeckEditor();
 	};
 	const openCoach = async () => {
 		// A click that lands before the panel's code has loaded can be lost: click again until the panel is up.
@@ -309,7 +309,7 @@ async function latticePhotoProbe() {
 	try {
 		// The Studio has booted and rendered once. Not "the editor exists": a phone opens on the preview and mounts the
 		// editor only when its pane is shown, which openSource does (#2911).
-		await until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render (its render metrics)");
+		await until(() => window.__feybonRenderMetrics, 150000, "the Studio's first render (its render metrics)");
 		// The Studio's first load (its starter deck, its first preview render) settles before anything is typed, as it has by
 		// the time a person starts: typing into it mid-load can be replaced by the starter deck landing late.
 		await until(() => shown() !== '', 150000, 'the first preview render').catch((e) => {

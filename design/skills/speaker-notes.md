@@ -16,7 +16,7 @@ Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 **Read this when** you are asked to add speaker notes, narration, alt text, a handout
 note or review feedback to a deck, or to *review* a deck. **You'll produce** `@name{…}`
 comments in the `.md` source (and, for reviews, Studio comments that travel in the
-`.lattice` file). §5 covers the flip side: the rubric for reviewing a deck.
+`.feybon` file). §5 covers the flip side: the rubric for reviewing a deck.
 
 ---
 
@@ -31,7 +31,7 @@ Each aside is a comment whose whole body is `@name{…}`. The name is where the 
 | `<!-- @alt{…} -->` | alt text: screen readers, PPTX alt text, `aria-describedby` | someone who cannot see the slide |
 | `<!-- @handout{…} -->` | the handout and the player's Read view; a `Handout:` paragraph after the speaker note in PPTX and PDF | someone reading the deck alone, later |
 | `<!-- a plain comment -->` | **nowhere** | you, in the source, like a code comment |
-| a review comment | the Studio's Comments tab, kept in the `.lattice` file | a collaborator |
+| a review comment | the Studio's Comments tab, kept in the `.feybon` file | a collaborator |
 
 The governing principle: **"The slide is for them. The note is for you."** Only `@note`
 is private. `@say`, `@alt` and `@handout` are written for the audience and ship with the
@@ -43,7 +43,7 @@ never any of the four.
 not balance is written `\{` or `\}`, a backslash right before a brace or another backslash is
 written `\\`, and `-->` is written `--\>`, because it would end the comment. Any other backslash
 is itself, so `C:\Users` reads as typed. Several asides of one name on a slide join in order. Anything else (`@Say{…}`,
-an unclosed brace, text after the `}`) is not an aside, so Lattice ignores it; `lattice lint`
+an unclosed brace, text after the `}`) is not an aside, so Feybon ignores it; `feybon lint`
 names it (`note-malformed`).
 <!-- repo-only -->
 The grammar is one module, `lib/core/note-grammar.mjs`.
@@ -62,8 +62,8 @@ now, so a comment you did not name reaches no export surface. It still travels i
 export that carries the deck's source (the HTML player, `--embed-source`, `--reopenable`,
 the Studio's Markdown share) unless you pass `--strip-notes`. The old forms (`say:`,
 `describe:`, `reader:`, `note:`, the front-matter `say:` map, a record's `note=`) are
-removed; `lattice lint` names each with its replacement, and `lattice migrate notes deck.md`
-rewrites a deck. `lattice lint --fix` and the Studio's lint card fix the old comments one at a
+removed; `feybon lint` names each with its replacement, and `feybon migrate notes deck.md`
+rewrites a deck. `feybon lint --fix` and the Studio's lint card fix the old comments one at a
 time, leaving plain comments alone; `migrate notes` also turns plain comments into `@note`.
 <!-- repo-only -->
 Record: `engineering/decisions/2026-11-20-four-notes.md`.
@@ -157,8 +157,8 @@ terms:
 
 One entry covers the forms a deck writes: `CROs`, `CRO's`, `CRO-led`, `CRO/CFO`, and
 `DERBY` in a title (a lower-case or Capitalized key matches its other cases; `CRO` stays
-case-exact). The old names `acronyms:` and `lexicon:` do nothing now: `lattice lint` reports
-each as an error, and `lattice lint --fix` moves it to `terms:`.
+case-exact). The old names `acronyms:` and `lexicon:` do nothing now: `feybon lint` reports
+each as an error, and `feybon lint --fix` moves it to `terms:`.
 
 **The timing model** (the Cadenza engine — pure, deterministic, offline, no AI):
 a prosody-grounded estimate (≈150 wpm, ~200 ms/syllable, pauses graded by boundary
@@ -180,7 +180,7 @@ closing: "Thank you. Questions are welcome."
 `{greeting}` follows the listener's own clock, so never write "good morning" into the
 text. A line your first or last slide already says ("Welcome…", "Thank you") is skipped rather than said twice. Each line plays at most once per delivery, and they appear in the caption band
 and the `.vtt` like any other line. The full rules are in
-`lattice layouts docs registers` § `greeting:` / `closing:`.
+`feybon layouts docs registers` § `greeting:` / `closing:`.
 
 **Great `@say` line:** written to be spoken and understood, with acronyms expanded and
 numbers allowed to read as words. Write one only when the spoken line should differ from
@@ -216,9 +216,9 @@ that is **not** delivery content. It is not one of the four asides.
 **How it works (know these boundaries):**
 
 - It is a **Studio (web app) feature**, authored in the per-slide **Comments** tab
-  (add ⌘↵, resolve/reopen, delete) — **not** a Markdown/LFM construct and never
+  (add ⌘↵, resolve/reopen, delete) — **not** a Markdown/FFM construct and never
   spliced into the source.
-- Its home is the **`.lattice` zip manifest**, a block separate from the deck
+- Its home is the **`.feybon` zip manifest**, a block separate from the deck
   markdown, anchored to a **stable slide id** (not an ordinal — review is *what
   causes* reorders, so an ordinal would reattach to the wrong slide).
 - It is **off by default in every other export.** A plain PDF/PPTX/`.md` carries no
@@ -238,11 +238,11 @@ register: it would reach the teleprompter); or relied on to stay private.
 
 The four asides above are what you *author*. This is the flip side: how to
 **review** a deck — decide what's weak and what to flag (the content of the review
-comments in §4). Lattice ships the rubric as code, so you don't review from taste
+comments in §4). Feybon ships the rubric as code, so you don't review from taste
 alone.
 
 **Where it runs.** The review heuristics are the **advisory pass of
-`lattice lint`** — on by default, `--no-review` to skip. They are the sibling of the lint footgun checks: **lint
+`feybon lint`** — on by default, `--no-review` to skip. They are the sibling of the lint footgun checks: **lint
 catches what renders *wrong*; review catches what renders fine but *communicates
 poorly*.** Review findings are `suggestion` severity — they **never fail the
 build**; they are guidance. The Studio Coach panel and the **scorecard** (five
@@ -306,17 +306,17 @@ terms:
   ARR: { expansion: annual recurring revenue }
 ```
 
-*(Review comments are added in Studio, not here. They live in the `.lattice`
+*(Review comments are added in Studio, not here. They live in the `.feybon`
 manifest, anchored to this slide.)*
 
-Render with narration sidecars: `npx @laticent/lattice deck.md deck.pdf
+Render with narration sidecars: `npx @laticent/feybon deck.md deck.pdf
 --notes --captions`.
 
 ---
 
 ## Ship checklist
 
-- [ ] Each aside is `@name{…}`; `lattice lint` reports no `note-key-retired` or `note-malformed`.
+- [ ] Each aside is `@name{…}`; `feybon lint` reports no `note-key-retired` or `note-malformed`.
 - [ ] `@note` adds spoken subtext and never restates the slide.
 - [ ] Nothing private sits in `@say`, `@alt` or `@handout`; a reviewer's remark is a **review comment**.
 - [ ] `@say` lines read naturally aloud; acronyms expanded via `terms:`.
@@ -330,7 +330,7 @@ Render with narration sidecars: `npx @laticent/lattice deck.md deck.pdf
 1. **A note that mirrors the slide.** It's the overflow home for what you'd *say*.
 2. **A private remark in `@say`, `@alt` or `@handout`.** All three ship; use `@note` or a
    review comment.
-3. **Expecting a plain comment to be a speaker note.** Lattice ignores it; write `@note{…}`.
+3. **Expecting a plain comment to be a speaker note.** Feybon ignores it; write `@note{…}`.
 4. **Expecting `@say` to expand acronyms** without a `terms:` entry.
 5. **Assuming review comments are private** or that they ship by default (they're
    off by default).

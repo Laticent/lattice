@@ -1,10 +1,10 @@
 # Per-layout manifest-vs-code sweep (80 manifests: 52 layouts + 28 chart kinds)
 
-Method: every skeleton/sample/stressDoc.sample/variantDocs[*].sample linted (lib/authoring/lint lintText) and rendered (lib/engine render, jsdom). Slot selectors tested against both the plain markdown-it DOM and the rendered DOM. "CSS reacts to undeclared" is a raw dist/lattice.css compound-selector scan and includes cross-cutting families (sketch, tag-*, compact) — noise unless named in the report. Last column: lint result when the sample's h2 is removed or written as `#`; in both cases the engine builds no masthead and lint is silent except where noted.
+Method: every skeleton/sample/stressDoc.sample/variantDocs[*].sample linted (lib/authoring/lint lintText) and rendered (lib/engine render, jsdom). Slot selectors tested against both the plain markdown-it DOM and the rendered DOM. "CSS reacts to undeclared" is a raw dist/feybon.css compound-selector scan and includes cross-cutting families (sketch, tag-*, compact) — noise unless named in the report. Last column: lint result when the sample's h2 is removed or written as `#`; in both cases the engine builds no masthead and lint is silent except where noted.
 
 | layout | samples | lint err/warn on own samples | required slot unmet by own sample | source elements no slot declares | selector problems | variant problems | list-type swap (lint silent) | missing h2 / `#` for `##` |
 |---|---|---|---|---|---|---|---|---|
-| diagram | 2 | 0/0 | skeleton:mermaid[[data-lattice-figure], svg] sample:mermaid[[data-lattice-figure], svg] | top>pre | - | - | - | silent |
+| diagram | 2 | 0/0 | skeleton:mermaid[[data-feybon-figure], svg] sample:mermaid[[data-feybon-figure], svg] | top>pre | - | - | - | silent |
 | title | 3 | 0/0 | - | - | - | - | - | n/a (h2 not required) |
 | topic | 4 | 0/0 | - | - | - | - | - | silent |
 | closing | 5 | 0/0 | - | top>ul ul>li | - | - | - | silent |

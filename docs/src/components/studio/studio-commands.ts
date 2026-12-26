@@ -75,7 +75,7 @@ export const COMMAND_DESCRIPTIONS: Record<StudioCommandId, string> = {
 	'watch-demo': 'Plays a guided tour that drives the Studio by itself while you watch.',
 	feedback: 'Opens a form that drafts a GitHub issue for you to review and send.',
 	'new-deck': 'Starts a blank deck and switches to it.',
-	'import-deck': 'Opens a file picker for a Lattice, Markdown, PowerPoint or PDF file.',
+	'import-deck': 'Opens a file picker for a Feybon, Markdown, PowerPoint or PDF file.',
 	coach: 'Opens the Coach: scores for craft and style, and a fix for each finding.',
 	'fix-all': 'Applies every automatic fix the editor has found in this deck.',
 	'format-code': 'Runs the code formatter over every code block in this deck.',

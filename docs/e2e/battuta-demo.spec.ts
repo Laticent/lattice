@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 // The /libraries/battuta/ demo, driven in all three engines and at phone width. The page writes a
-// three-slide deck's narration as an LTT file with the real library (src/lib/battuta-demo.ts): the
+// three-slide deck's narration as an FTT file with the real library (src/lib/battuta-demo.ts): the
 // file must validate, scrubbing must move the lit word across slides through the phases
 // `positionAt` reports, a cleared slide must turn into a hold, and each break must make
-// `validateLtt` name a problem.
+// `validateFtt` name a problem.
 
-test('@crosswidth @webkit-phone @webkit-tablet @gecko the LTT demo validates, scrubs and breaks the file', async ({ page }) => {
+test('@crosswidth @webkit-phone @webkit-tablet @gecko the FTT demo validates, scrubs and breaks the file', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/libraries/battuta/');

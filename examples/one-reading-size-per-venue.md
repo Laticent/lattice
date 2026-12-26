@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · one reading size per venue"
+header: "Feybon · one reading size per venue"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

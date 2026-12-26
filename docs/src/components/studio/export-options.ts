@@ -24,7 +24,7 @@ export type ExportOptions = {
 	commentsInPdf: boolean;
 	/** All comments, or only the unresolved (open) ones. */
 	commentScope: CommentScope;
-	/** Carry the deck's `.lattice` inside the file, so it re-opens in the Studio
+	/** Carry the deck's `.feybon` inside the file, so it re-opens in the Studio
 	 *  (embedded-source.ts). Opt-in: the source holds speaker notes and hidden slides.
 	 *  Comments never ride in it, whatever `commentsInPdf` says. */
 	embedSource: boolean;
@@ -90,7 +90,7 @@ export function deckSteps(source: string | undefined): boolean {
 // it on, a board deck you send outside keeps it off, and neither decision leaks into the
 // other. Browser storage, because it is a convenience — a lost value only means the switch
 // starts off, which is the safe default.
-const EMBED_KEY = (deckId: string) => `lattice-studio-embed-source:${deckId}`;
+const EMBED_KEY = (deckId: string) => `feybon-studio-embed-source:${deckId}`;
 
 /** Was the deck last exported re-openable? Off when unknown. */
 export function loadEmbedSource(deckId: string | undefined): boolean {

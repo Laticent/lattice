@@ -67,7 +67,7 @@ below 24 GiB of VRAM; llama.cpp and LM Studio default to 4,096 too; overflow is
 dropped with no error. The kit's cheapest honest entry — canon + rules + picker +
 one layout file — is ~9.5k tokens. More than half is deleted silently, and by
 the measured primacy effect the deleted half is the half a model follows best.
-`paste/lattice-instructions-solo.md` is sized against that number, not against a
+`paste/feybon-instructions-solo.md` is sized against that number, not against a
 model card.
 
 **Coverage of slides and coverage of decks are not the same question.** Over
@@ -95,7 +95,7 @@ small one cannot.
 ## 3. The cross-kit defect, and why only rendering found it
 
 The kit's generated front matter said `palette: indaco` — the engine's own default.
-The Marp kit published beside it on the same branch registers `lattice`, `cuoio`
+The Marp kit published beside it on the same branch registers `feybon`, `cuoio`
 and `cuoio-dark` and nothing else, and Marp resolves a palette **by name** through
 its palette set. So the kit told every model to write a palette that the only
 no-install render route cannot resolve, Marp fell back to its default styling, and
@@ -116,10 +116,10 @@ routes, and both traps are named on the front page.
 
 ## 4. What was deliberately left out
 
-**The embed / "build Lattice into my own application" kit.** `@laticent/lattice`
-(named `@workwel/lattice` when this was written; the org rename landed in #2076 and
+**The embed / "build Feybon into my own application" kit.** `@laticent/feybon`
+(named `@workwel/feybon` when this was written; the org rename landed in #2076 and
 did not change the fact) returns 404 on the npm registry — it is not published — so every `npm install
-@laticent/lattice` line in our own docs is aspirational, and a developer kit whose
+@laticent/feybon` line in our own docs is aspirational, and a developer kit whose
 first command fails is worse than none. Held until the package is published. The
 research for it is not wasted and is recorded in §6.
 
@@ -132,7 +132,7 @@ deleted its whole llms.txt family in 2026 for lack of traffic.
 
 **Amended 2026-12-01 (owner, via the command center, #3522).** `/llms-full.txt` now ships beside
 the router, scoped to the authoring contract: `start.md`, `layouts.md`, the authoring guide, front
-matter and the LFM spec, about 120 KB, joined from files the build already writes. The 80
+matter and the FFM spec, about 120 KB, joined from files the build already writes. The 80
 per-layout files stay one link each; all of them together are about 1 MB, the trap named above.
 `docs/src/lib/discovery.mjs` `LLMS_FULL_PARTS` holds the scope, and `check-discovery.mjs` holds the
 size to 200 KB.
@@ -146,7 +146,7 @@ measurement.
 
 **Setup.** `Qwen2.5-3B-Instruct`, `Llama-3.2-3B-Instruct` and `Gemma-3-4B-it`, all
 Q4_K_M via `llama-cpp-python`, `n_ctx=4096` — Ollama's documented default below
-24 GiB of VRAM, and the number `paste/lattice-instructions-solo.md` was sized
+24 GiB of VRAM, and the number `paste/feybon-instructions-solo.md` was sized
 against. Testing at 8192 would measure a configuration the kit tells you to set
 rather than the one you get. `temperature=0.7`; greedy decoding would flatter the
 result. System prompt is the shipped file byte for byte — no coaxing, no extra
@@ -201,7 +201,7 @@ finding that made `solo` drop the catalog's "not for" lines in the first place.
 Printing `- **Late close.** Books close…` under the word WRONG still prints it.
 The rule is stated positively, once, and the checker catches the rest.
 
-The shipped `paste/lattice-instructions-solo.md` is the 9,211-character text the
+The shipped `paste/feybon-instructions-solo.md` is the 9,211-character text the
 table above was measured against, restored byte for byte after the revert.
 
 **What was tried and did NOT work, recorded as such.** One deck in twenty echoed
@@ -231,11 +231,11 @@ named follow-up.
 
 - `README.md:171` and `engineering/pipeline.md:253` document `CHROME_PATH`. The
   emulator never reads it — 0 occurrences — it reads `PUPPETEER_EXECUTABLE_PATH`.
-- `require('@laticent/lattice')` **exits the host process**: `main` points at the
+- `require('@laticent/feybon')` **exits the host process**: `main` points at the
   CLI, which parses `process.argv` at top level with no `require.main` guard. The
-  real API is `@laticent/lattice/engine` → `createEngine`, `render`, `geometry`,
+  real API is `@laticent/feybon/engine` → `createEngine`, `render`, `geometry`,
   `addThemes`, `hasTheme`, `languages`. **Fixed 2026-10-08** (followup 2601-p1): the root import
-  is now the engine, and the CLI is reachable only as the `lattice` bin.
+  is now the engine, and the CLI is reachable only as the `feybon` bin.
 - The Marp kit ships only `cuoio`. Adding `indaco` would make the engine's own
   default work on the copy-and-go route; that is `build-marp-kit.js` scope.
 - `dist/README.md` carries 60+ "TODO: describe this artifact" placeholders.

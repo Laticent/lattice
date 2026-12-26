@@ -1,6 +1,6 @@
 /**
  * Slide pictures: PNG or JPEG. A slide is photographed once and stored whole. Which encoding to take, and every threshold that decides it, is the
- * host's policy (Lattice's `choosePicture` in lib/core/image-policy.js), not Calco's: Calco is handed the encoded bytes and names the part by what they
+ * host's policy (Feybon's `choosePicture` in lib/core/image-policy.js), not Calco's: Calco is handed the encoded bytes and names the part by what they
  * are. What stays here is what only a reader of the page can tell, and what the bytes say about themselves.
  */
 

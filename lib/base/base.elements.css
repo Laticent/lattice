@@ -22,8 +22,8 @@ section {
   /* The slide is a size container so every `cq*` unit in the token system resolves
    * against it — that is what `container-type` is here for, and it is load-bearing.
    *
-   * The `lattice` NAME is queried for TEXT ROOM only, never for shape. Structural
-   * family reflow used to key off `@container lattice (aspect-ratio …)`; #1218
+   * The `feybon` NAME is queried for TEXT ROOM only, never for shape. Structural
+   * family reflow used to key off `@container feybon (aspect-ratio …)`; #1218
    * replaced that with the `data-family` stamp the engine derives from the deck
    * geometry, because a container query measures the container's CONTENT box, which
    * drifts off the deck aspect (see the header of lib/adaptive/families.js). Do NOT
@@ -37,13 +37,13 @@ section {
    * at one of THREE thresholds and no others (pinned by
    * test/unit/css/text-room-thresholds.test.js):
    *
-   *   @container lattice (width < 34em)  MEDIUM: under ~70 characters a line —
+   *   @container feybon (width < 34em)  MEDIUM: under ~70 characters a line —
    *       square at laptop and conference. Only a row of four or more fields side by
    *       side (regulatory-update's changelog row, a four-column table) reflows here.
-   *   @container lattice (width < 23em)  NARROW: under ~47 characters a line —
+   *   @container feybon (width < 23em)  NARROW: under ~47 characters a line —
    *       square@hall, portrait and story at laptop and huddle. A row of three or
    *       more side-by-side fields stacks; a two-column grid goes to one.
-   *   @container lattice (width < 17em)  TIGHT: under ~35 characters a line —
+   *   @container feybon (width < 17em)  TIGHT: under ~35 characters a line —
    *       portrait and story at conference and hall. A row's marker gutter (a
    *       number, a check, a label column, a page reference) moves above or below
    *       its text, so the text keeps the frame's full width.
@@ -51,7 +51,7 @@ section {
    * All three are inert at hd, where the content box is 36em even at hall, so a
    * 16:9 deck renders exactly as before. Multi-column grids use `--fluid-cols` (after this block),
    * which needs no threshold. engineering/decisions/2026-10-28-fit-everywhere-model.md §13 */
-  container-name:lattice;
+  container-name:feybon;
   /* ── EVERY SLIDE IS A STACKING CONTEXT, unconditionally ────────────────────
    * This is what makes the `--z-*` plane scale (base.tokens.css) mean the same
    * thing on every slide, and it is deliberately declared HERE — on the bare
@@ -79,7 +79,7 @@ section {
    * The wider consequence is that `section.finish > .finish-layer` can now simply be
    * `z-index: var(--z-canvas)` while content and chrome take their own planes.
    * 2026-08-04-finish-stacking-displaces-frame-chrome.md rejected exactly that
-   * shape — "the escape only holds inside a stacking context, and a Lattice
+   * shape — "the escape only holds inside a stacking context, and a Feybon
    * `section` does not reliably form one" — and named this rule as the precondition
    * for re-proposing it. That is what removed the gated `:where()` chrome exclusion
    * list. engineering/decisions/2026-08-12-slide-plane-model.md. */
@@ -125,9 +125,9 @@ section {
 
 /* THE CONTENT AREA IS THE TEXT-ROOM BOX. A component reflows on the width of the box its content
  * is laid out in, so a list in a narrow pane reflows as the same list on a narrow slide does: the
- * content area (`.cell-stage`) carries the `lattice` name too, and a query from inside it answers
+ * content area (`.cell-stage`) carries the `feybon` name too, and a query from inside it answers
  * with the nearest one, the content area, which on an unpaned slide is the slide's content box.
- * It also carries `lat-cards`, the name the card rows query (base.card-reflow.css). One
+ * It also carries `fey-cards`, the name the card rows query (base.card-reflow.css). One
  * declaration, because `container` names the element's WHOLE list: a second rule naming one of
  * them would drop the other. `inline-size`, so a `cqh` inside still measures the slide.
  * The pane kernel (lib/core/pane-css.js) twins this onto every pane's own content area.
@@ -137,7 +137,7 @@ section {
  * area, so a raw `cqi` inside measured a narrower box and progress and kanban labels moved at hd;
  * no chart carries a text-room or card rule, so it keeps the slide as its box.
  * engineering/decisions/2026-10-28-fit-everywhere-model.md §17. */
-section:not(.collage):not(.chart-frame) > .cell-stage { container: lattice lat-cards / inline-size; }
+section:not(.collage):not(.chart-frame) > .cell-stage { container: feybon fey-cards / inline-size; }
 
 /* A LONG WORD BREAKS WITH A DASH, ON A SQUARE, TALL OR STRIP SLIDE. A title set large on a narrow
  * box can hold a word wider than the box: "straightforward" at a portrait split cover's title size
@@ -253,18 +253,18 @@ section h6 { font-family:var(--font-display); font-size:var(--fs-h6); font-weigh
 
 section p { margin:0; }
 section strong { color:var(--text-heading); font-weight:600; }
-/* THE ENGINE'S LABEL (`<span class="lat-label">`). A slot layout's lead (a decision card's
+/* THE ENGINE'S LABEL (`<span class="fey-label">`). A slot layout's lead (a decision card's
  * corner tag, a kpi value, an inventory row's title) is wrapped in this span by the slot-label
  * lift (lib/core/slot-label-lift.js), never in `<strong>`: bold is the author's emphasis and never
  * structure (R4, W3 of engineering/decisions/2026-11-19-deterministic-authoring-audit.md). It
  * takes the weight and ink the lifted `<strong>` used to get from the rule above, so every label
- * renders as it did. A layout restyles it through its own `> .lat-label` rule. */
-section .lat-label { color:var(--text-heading); font-weight:600; }
+ * renders as it did. A layout restyles it through its own `> .fey-label` rule. */
+section .fey-label { color:var(--text-heading); font-weight:600; }
 /* An author's `**bold**` INSIDE a label is emphasis: it takes the label's own ink and one step
  * heavier than the label (`bolder`), never the `section strong` 600 above, which would draw a
  * LIGHTER word inside a 700 title. In a label a layout sets at body weight (a citation card's
  * reading line) the bold shows as bold; in a heavy tag it is as heavy as the face goes. */
-section .lat-label :is(strong, b) { color:inherit; font-weight:bolder; }
+section .fey-label :is(strong, b) { color:inherit; font-weight:bolder; }
 section em { font-style:italic; }
 /* A LINK wears the palette's link roles: `--link`, and `--link-visited` once the reader has opened it (base.tokens.css;
  * every shipped palette curates both for light and dark). Before this rule no `a` was styled, so a link took the
@@ -296,9 +296,9 @@ section a:where(:any-link:focus-visible):not(:where(svg a)) { outline:0.15em sol
  * cascade wraps inline code; block code keeps its newlines via the reset below. */
 section code { font-family:var(--font-mono); font-size:0.85em; color:var(--code-inline, var(--accent)); background:var(--code-inline-bg, color-mix(in srgb, currentColor 10%, transparent)); padding:0.15625cqi 0.46875cqi; border-radius:0.3125cqi; border:1px solid var(--code-inline-border, color-mix(in srgb, currentColor 22%, transparent)); }
 /* Reset inline-code chip styling for code that's inside a fenced block.
- * Covers both `<pre>` (lattice output, where mermaid is pre-rendered
+ * Covers both `<pre>` (feybon output, where mermaid is pre-rendered
  * to SVG) and `<marp-pre>` (Marp Preview's custom element, where mermaid
- * source remains in the DOM until lattice-runtime.js upgrades it). Without
+ * source remains in the DOM until feybon-runtime.js upgrades it). Without
  * the marp-pre branch, mermaid source blocks render briefly as inline-code
  * chips in VS Code preview before the upgrade lands. */
 section :is(pre, marp-pre) code { background:none; border:none; padding:0; border-radius:0; color:inherit; font-size:inherit; white-space:pre; }
@@ -306,7 +306,7 @@ section :is(pre, marp-pre) code { background:none; border:none; padding:0; borde
  *
  * --font-mono is 'JetBrains Mono', which ships programming ligatures enabled by
  * default (`liga` + `calt`). Those rewrite the GLYPHS, not the characters — so a
- * deck documenting Lattice's own syntax rendered `<!-- _class: kpi -->` as
+ * deck documenting Feybon's own syntax rendered `<!-- _class: kpi -->` as
  * `<-!- _class: kpi -->` with arrow glyphs, and a reader could not retype what
  * they saw. A slide that teaches syntax and then lies about it is worse than one
  * that omits it.

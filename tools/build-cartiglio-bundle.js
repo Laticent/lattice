@@ -5,7 +5,7 @@
  *
  *   lib/transformers/picture-callouts-place.js -> lib/export/picture-callouts-page.generated.js (PICTURE_CALLOUTS_IIFE)
  *
- * WHY. The exported page carries no modules, so `lattice.js` embeds this string, and only when a slide has picture
+ * WHY. The exported page carries no modules, so `feybon.js` embeds this string, and only when a slide has picture
  * callouts: the same contract as tools/build-callout-browser.js. The engine and the runtime require
  * `@laticent/cartiglio` by name, as they do Lastra; this step runs after tools/build-cartiglio-lib.js, whose dist it
  * bundles. Engineering/decisions/2026-12-09-image-callouts.md §9.
@@ -32,7 +32,7 @@ const HEAD =
 
 function pageOutput() {
   const entry = path.join(ROOT, '.picture-callouts-entry.tmp.js');
-  fs.writeFileSync(entry, `globalThis.__latticePictureCallouts = require(${JSON.stringify(PLACER)});\n`);
+  fs.writeFileSync(entry, `globalThis.__feybonPictureCallouts = require(${JSON.stringify(PLACER)});\n`);
   fs.writeFileSync(
     TRAMA_ROUTE,
     `export { graphLayoutKernel } from ${JSON.stringify(path.join(TRAMA, 'kernel.ts'))};\nexport { routeWorker } from ${JSON.stringify(path.join(TRAMA, 'worker.ts'))};\n`,

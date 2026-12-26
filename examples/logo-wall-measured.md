@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · logo wall, measured columns"
+header: "Feybon · logo wall, measured columns"
 size: square
 ---
 

@@ -503,7 +503,7 @@ fetch, and the win becomes an elimination." **Measured, and it does not work. No
 changed.**
 
 **The measurement** (real Chromium via Playwright against `astro preview` on the
-production `dist/`, cold profile, no `lattice-db-or-key` seeded, no AI interaction;
+production `dist/`, cold profile, no `feybon-db-or-key` seeded, no AI interaction;
 every `/_astro/*.js` request recorded with its offset from navigation start):
 
 | | Baseline | `StudioShell.tsx:2055` hook replaced with a floor literal |
@@ -590,7 +590,7 @@ console.log({ loadAt, ext, architectModel: js.filter((r) => /architect-model/.te
 await b.close();
 ```
 
-Cold profile, no `lattice-db-or-key` seeded, no interaction. The "after" column comes from
+Cold profile, no `feybon-db-or-key` seeded, no interaction. The "after" column comes from
 the same script against a build with `StudioShell.tsx:2055`'s hook replaced by a
 `FLOOR_STATUS`-shaped literal.
 

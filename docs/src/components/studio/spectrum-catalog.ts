@@ -26,7 +26,7 @@ export type SpectrumEntry = {
 export const SPECTRA: SpectrumEntry[] = [
 	{
 		name: 'rainbow', label: 'Rainbow',
-		blurb: 'The Lattice spectrum — the default 3-stop palette ribbon. Omitting the key renders it.',
+		blurb: 'The Feybon spectrum — the default 3-stop palette ribbon. Omitting the key renders it.',
 		swatch: { background: 'var(--spectrum, linear-gradient(90deg,#0C141C,#3D6A82,#C0D2DC))' },
 	},
 	{

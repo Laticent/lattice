@@ -18,7 +18,7 @@ import { sizeFromSource } from './slide-size';
 import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
 
-// Studio persistence — localStorage-backed, Studio-scoped (lattice-studio-*).
+// Studio persistence — localStorage-backed, Studio-scoped (feybon-studio-*).
 // Three concerns, kept independent so a corrupt value in one never breaks the
 // others (every read is try/caught and falls back):
 //   1. The deck INDEX — which decks exist, their titles + order (seeded from the
@@ -27,27 +27,27 @@ import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
 //      restores what you wrote (the gap this closes).
 //   3. SETTINGS — the Workspace/Inspector toggles that should survive a reload.
 
-const INDEX_LS = 'lattice-studio-deck-index'; // [{id,title,builtin}]
+const INDEX_LS = 'feybon-studio-deck-index'; // [{id,title,builtin}]
 // Exported so the storage-overlay's category matchers can be drift-tested against
 // the REAL prefix (storage-metrics.test.ts) — a rename here then fails that test
 // instead of silently mis-bucketing the overlay's breakdown.
-export const SRC_PREFIX = 'lattice-studio-src-'; // + deckId → edited source
+export const SRC_PREFIX = 'feybon-studio-src-'; // + deckId → edited source
 /** + deckId → the hash of the source the Studio itself last wrote (Filo's reload sidecar, studio-filo-persist.ts).
  *  Its own prefix, never under SRC_PREFIX: a prefix scan for sources must not read it as a deck. */
-export const FILO_SUM_PREFIX = 'lattice-studio-filo-sum-';
+export const FILO_SUM_PREFIX = 'feybon-studio-filo-sum-';
 /** `{ [deckId]: [storedLength, listTitle | null] }`: `saveSource`'s mirror of each stored deck's list
  *  title, so the deck list need not parse every deck to name it (see `loadDeckList`). */
-export const LIST_TITLES_LS = 'lattice-studio-list-titles';
+export const LIST_TITLES_LS = 'feybon-studio-list-titles';
 // THE DECK LAST USED, IN ANY TAB: { deckId, slideIndex, line?, col? }. Every tab shares it and the last tab to move writes
 // it, so it answers only "which deck does a NEW tab open". A tab's own open deck is `TAB_SS` (below): reading this key as
 // "my deck" let a switch in one tab stop the others from taking each other's edits live, and the next save from a stale
 // editor erased the other tab's save (followups.d/4323-p2, PR "each tab has its own open deck").
-const ACTIVE_LS = 'lattice-studio-active';
+const ACTIVE_LS = 'feybon-studio-active';
 // THIS TAB'S OWN OPEN DECK, same shape: sessionStorage, so it survives a reload of this tab and never reaches another.
-const TAB_SS = 'lattice-studio-tab-deck';
-export const SETTINGS_LS = 'lattice-studio-settings'; // { validation, pageNumbers, headerFooter, language }
-const INSTRUCTIONS_LS = 'lattice-studio-instructions'; // CLOUD standing instructions (free text)
-const ONDEVICE_INSTRUCTIONS_LS = 'lattice-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
+const TAB_SS = 'feybon-studio-tab-deck';
+export const SETTINGS_LS = 'feybon-studio-settings'; // { validation, pageNumbers, headerFooter, language }
+const INSTRUCTIONS_LS = 'feybon-studio-instructions'; // CLOUD standing instructions (free text)
+const ONDEVICE_INSTRUCTIONS_LS = 'feybon-studio-ondevice-instructions'; // ON-DEVICE standing instructions (free text, capped)
 
 function read<T>(key: string): T | null {
 	try {
@@ -276,7 +276,7 @@ export function pagesLabel(pages: number): string {
 // (builtin-pages.json, tools/build-builtin-pages.mjs). A count is kept for its exact text and front matter. What lives
 // outside both (a saved finish, a custom palette's CSS, the palette picker) can change a split: the count then stands until
 // the preview draws that slide again.
-const PAGES_LS = 'lattice-studio-pages';
+const PAGES_LS = 'feybon-studio-pages';
 const PAGES_MAX = 400;
 let pagesMemo: Record<string, number> | undefined;
 const measured = () => (pagesMemo ??= read<Record<string, number>>(PAGES_LS) ?? {});
@@ -365,7 +365,7 @@ export type IndexEntry = { id: string; title: string; builtin: boolean; derived?
 // One-time flag: have we offered the welcome deck to a pre-existing user whose
 // saved index predates it? Set once the migration runs, so a user who then
 // deletes the welcome deck doesn't get it re-added on every load.
-const WELCOME_MIGRATED_LS = 'lattice-studio-welcome-migrated';
+const WELCOME_MIGRATED_LS = 'feybon-studio-welcome-migrated';
 
 /** The persisted deck index, seeded from the built-ins on first run. */
 function loadIndex(): IndexEntry[] {
@@ -509,11 +509,11 @@ function dropSource(id: string, files = true, keep?: KeepText): void {
 
 /** The text of the deck LAST USED in any tab, `{ id, text, base }`, for studio.astro's pre-paint shell and the first slide.
  *  A cache, one slot per origin: what a NEW tab boots on. A reload boots on the tab's own deck, from `TAB_BOOT_SRC_SS`. */
-export const BOOT_SRC_LS = 'lattice-studio-boot-src';
+export const BOOT_SRC_LS = 'feybon-studio-boot-src';
 /** THIS TAB's open deck's text, the same shape, in sessionStorage beside `TAB_SS`: a reload of a tab whose deck is not
  *  the last used paints its own text and ratio at once, and replays a save the reload cut off. One slot per tab, so it is
  *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
-export const TAB_BOOT_SRC_SS = 'lattice-studio-tab-boot-src';
+export const TAB_BOOT_SRC_SS = 'feybon-studio-tab-boot-src';
 type BootSlot = { id?: string; text?: string; base?: string };
 // Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
 // shared slot alone, as before this slot existed (undefined: not read yet).
@@ -564,10 +564,10 @@ export const TAB_SLOT_EAGER_MAX = 64 * 1024;
  * WHICH WAY DECKS GO: the undo path for vault slice 3, the same shape as slice 2's `MEDIA_DIRECTION`. `'vault'` as
  * shipped. `'local'` saves decks in localStorage again and, at boot, moves every vault deck back into its
  * `SRC_PREFIX` key (deck-vault-move.ts). Undoing the slice is two releases: one with `'local'`, then the revert,
- * which keeps the vault reader for one more release. `lattice-deck-storage: local` turns it on for one browser.
+ * which keeps the vault reader for one more release. `feybon-deck-storage: local` turns it on for one browser.
  */
 export const DECK_DIRECTION: 'vault' | 'local' = 'vault';
-export const DECK_DIRECTION_KEY = 'lattice-deck-storage';
+export const DECK_DIRECTION_KEY = 'feybon-deck-storage';
 export function deckDirection(): 'vault' | 'local' {
 	try {
 		if (localStorage.getItem(DECK_DIRECTION_KEY) === 'local') return 'local';
@@ -831,7 +831,7 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 /** Fired when the deck list changed under the open Studio: a deck's text arrived from the vault (another tab's save), sync
  *  brought a deck (`detail` empty), or another device deleted one (`detail.removed`), so the list and the open deck follow
  *  with no reload (S6c, deck-shelf-io.ts). */
-export const DECK_LIST_EVENT = 'lattice:deck-list';
+export const DECK_LIST_EVENT = 'feybon:deck-list';
 /** Returns true when a listener took the removal on itself (`preventDefault`). `away`: the deck's file left the desktop
  *  folder (`awayDeck`), so its history stays. */
 function announceDeckList(removed?: string, away = false): boolean {
@@ -840,11 +840,11 @@ function announceDeckList(removed?: string, away = false): boolean {
 }
 
 // ── A deck whose file went away (the desktop folder, vault slice 10a) ─────────────────────────────────────────
-// A deck file that leaves the Lattice folder outside the app (a sync client, a drive, a person) takes the deck off the
+// A deck file that leaves the Feybon folder outside the app (a sync client, a drive, a person) takes the deck off the
 // list, but nothing else: its checkpoints, chat, comments and Filo history stay, as a deck in the Trash keeps its bytes.
 // When the file comes back, the deck takes its old list entry again and its history is there. Only `AWAY_KEEP_MS`
 // without it, or the person's own delete, ends the history (`purgeAwayDecks`).
-const AWAY_LS = 'lattice-studio-away-decks'; // [{ entry, t }]
+const AWAY_LS = 'feybon-studio-away-decks'; // [{ entry, t }]
 type AwayDeck = { entry: IndexEntry; t: number };
 /** How long a deck whose file went away keeps its history: the vault Trash's 7 days. */
 export const AWAY_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -932,7 +932,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	if (!entry && !isNew) {
 		// The guard: this tab has not read this deck's text from the vault, so whatever the caller holds is not based
 		// on it. Refused before anything is queued, so it never reaches the vault.
-		console.warn('lattice: refused a save of a deck not loaded yet', id);
+		console.warn('feybon: refused a save of a deck not loaded yet', id);
 		return false;
 	}
 	const base = entry ? (fromShell ? entry.base : entry.text) : '';
@@ -1214,7 +1214,7 @@ let tabDeckInMemory: ActiveDeck | null = null;
 let tabDeckMemoryOnly = false;
 // Unit tests render the Studio many times in one module, each test a fresh tab: vitest.setup.ts resets this per-page state
 // after every test. `MODE` is a build-time constant, so the site's build drops this line.
-if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetTabDeck?: () => void }).__latticeResetTabDeck = () => shelfInternals.resetTabDeck();
+if (import.meta.env.MODE === 'test') (globalThis as { __feybonResetTabDeck?: () => void }).__feybonResetTabDeck = () => shelfInternals.resetTabDeck();
 /** This tab's own deck + slide, or null before this tab has recorded one. */
 export function loadTabDeck(): ActiveDeck | null {
 	if (tabDeckMemoryOnly) return tabDeckInMemory;
@@ -1480,7 +1480,7 @@ export function deleteDeck(id: string, { files = true, keep }: { files?: boolean
 // takes it off the list, `restoreDeckDelete` puts it back where it was, `purgeDeckDelete` deletes the data.
 // The staged ids are stored, so a tab closed inside the window still finishes the delete at the next boot
 // (`stagedDeckDeletes`), and a deck is never left half-deleted.
-const STAGED_DELETES_LS = 'lattice-studio-staged-deletes'; // [{ entry, at, t }]
+const STAGED_DELETES_LS = 'feybon-studio-staged-deletes'; // [{ entry, at, t }]
 // `at` is the deck's place in the list; `t` when it was staged, so another tab's boot leaves a live Undo window alone.
 type StagedDelete = { entry: IndexEntry; at: number; t?: number };
 function loadStaged(): StagedDelete[] {
@@ -1488,7 +1488,7 @@ function loadStaged(): StagedDelete[] {
 }
 /** Fired in this tab when the staged set changes (a delete, its Undo, its purge), so the Deleted tab reads its list again.
  *  Another tab hears the same change as a `storage` event on `STAGED_DELETES_LS` (`isStagedDeletesKey`). */
-export const STAGED_DELETES_EVENT = 'lattice:staged-deletes';
+export const STAGED_DELETES_EVENT = 'feybon:staged-deletes';
 export const isStagedDeletesKey = (key: string | null): boolean => key === STAGED_DELETES_LS;
 function saveStaged(list: StagedDelete[]): void {
 	if (list.length) write(STAGED_DELETES_LS, list);
@@ -1498,7 +1498,7 @@ function saveStaged(list: StagedDelete[]): void {
 // A deck whose text is being written to the vault only to go to the Trash (`purgeDeckDelete`'s `keep`): every tab's shelf
 // skips it while the write and the remove land, so no tab lists it again from the file that lives for that moment
 // (deck-shelf-io `hydrate`). A mark older than a minute is stale (a tab closed mid-way) and ignored.
-const KEEPING_LS = 'lattice-studio-keeping'; // { [id]: ms }
+const KEEPING_LS = 'feybon-studio-keeping'; // { [id]: ms }
 const KEEPING_MS = 60_000;
 function markKeeping(id: string): void {
 	write(KEEPING_LS, { ...(read<Record<string, number>>(KEEPING_LS) ?? {}), [id]: Date.now() });
@@ -1691,7 +1691,7 @@ export function clearAllDecks(): void {
 /** Fired the instant clearAllDecks finishes — StudioShell listens and stops
  *  every saveSource call for the rest of its lifetime (it's about to be
  *  torn down by a reload anyway; see clearAllDecks above for why this exists). */
-export const DECKS_CLEARED_EVENT = 'lattice:decks-cleared';
+export const DECKS_CLEARED_EVENT = 'feybon:decks-cleared';
 
 // HELD SHELL WRITES — a Workspace restore rewrites the stores under this tab, as Delete everything does, and reloads
 // 1.1 s after it says so (BackupRestore.tsx). The open editor still holds the deck it had before; a keystroke in that
@@ -1713,7 +1713,7 @@ export function shellWritesHeld(): boolean {
 	return shellWritesHeldFlag;
 }
 // A test's hold must not reach the next test (#32): vitest.setup.ts lets it go after each one.
-if (import.meta.env.MODE === 'test') (globalThis as { __latticeResetShellWrites?: () => void }).__latticeResetShellWrites = () => {
+if (import.meta.env.MODE === 'test') (globalThis as { __feybonResetShellWrites?: () => void }).__feybonResetShellWrites = () => {
 	shellWritesHeldFlag = false;
 };
 
@@ -1760,7 +1760,7 @@ export function saveCheckpointDurably(deckId: string, source: string, label: str
 // sign-in's round trip and nothing longer: yesterday's mark must not fire a paid turn by itself. Here, in a module the
 // Studio's first load already holds, because the shell reads it on load: a module of its own, shared by the shell and
 // the lazy chat, became a chunk the first load fetched (+573 bytes gzipped).
-const ANSWER_AFTER_CONNECT_KEY = 'lattice-chat-answer-after-connect';
+const ANSWER_AFTER_CONNECT_KEY = 'feybon-chat-answer-after-connect';
 
 /** The decks whose last message waits for a model. One entry per deck, so marking one deck never drops another's. */
 function waitingDecks(): string[] {
@@ -1990,12 +1990,12 @@ export { CHAT_CAP };
 // keeps what the author was typing. Paired with the persisted history above, the
 // chat's full state survives the panel going away (the activity-bar model closes
 // it entirely; nothing should be lost on the way out).
-export const CHAT_DRAFT_PREFIX = 'lattice-studio-chatdraft-'; // + deckId → string (exported for the storage-overlay drift test)
+export const CHAT_DRAFT_PREFIX = 'feybon-studio-chatdraft-'; // + deckId → string (exported for the storage-overlay drift test)
 
 /**
  * Every per-deck CONTENT key prefix, in one list: `deckContentStats` counts these, `clearAllDecks`
  * sweeps them, and the storage overlay's drift test checks each routes to its own category. The
- * test also reads this file and slide-comments.ts for any `lattice-studio-…-` prefix literal, so a
+ * test also reads this file and slide-comments.ts for any `feybon-studio-…-` prefix literal, so a
  * new content prefix fails CI until it is listed here (#1930; the two sweeps used to spell the
  * set out inline, and a prefix with no export of its own could drift past the overlay).
  */
@@ -2214,7 +2214,7 @@ export function loadSettings(): StudioSettings {
 // Notify same-tab listeners a setting changed (the native `storage` event only fires in
 // OTHER tabs). The Foundry designer listens so a handle-style switch in the Workspace
 // sheet reflects live without a remount.
-export const SETTINGS_EVENT = 'lattice:settings';
+export const SETTINGS_EVENT = 'feybon:settings';
 export function saveSettings(partial: Partial<StudioSettings>): void {
 	const next = { ...loadSettings(), ...partial };
 	// Normalize the stop at the WRITE boundary, not just the read one. `partial` can
@@ -2235,7 +2235,7 @@ export function saveSettings(partial: Partial<StudioSettings>): void {
 // Deliberately NOT part of `StudioSettings`: that type is the workspace's authored
 // state and rides along in the backup file. This is furniture — it belongs to the
 // screen you are sitting at, not to the deck you would restore onto another one.
-const PICKER_VIEW_LS = 'lattice-studio-picker-view';
+const PICKER_VIEW_LS = 'feybon-studio-picker-view';
 export type PickerView = 'grid' | 'list';
 /** Anything but a stored `'list'` reads as the grid default — a junk or absent
  *  value can only ever fall back, never throw. */
@@ -2249,9 +2249,9 @@ export function savePickerView(view: PickerView): void {
 // ── The chat's mode (Talk / Review / Auto) ─────────────────────────────────
 // One choice for the workspace, not per deck: it says how much the author lets the chat do, and
 // that does not change when they open another deck. Furniture like the picker view, so it stays out
-// of the backup. Named `chatmode`, not `chat-mode`: `lattice-studio-chat-` is the per-deck history
+// of the backup. Named `chatmode`, not `chat-mode`: `feybon-studio-chat-` is the per-deck history
 // prefix, and `clearAllDecks` would sweep a key under it. Anything unknown reads as Review.
-const CHAT_MODE_LS = 'lattice-studio-chatmode';
+const CHAT_MODE_LS = 'feybon-studio-chatmode';
 export type StoredChatMode = 'talk' | 'review' | 'auto';
 export function loadChatMode(): StoredChatMode {
 	const v = read<string>(CHAT_MODE_LS);
@@ -2271,7 +2271,7 @@ export function saveChatMode(mode: StoredChatMode): void {
 // ONE key for both scopes on purpose. Someone who wants the flat list wants it for
 // settings, not for the deck half of settings — two keys would let the two panels
 // disagree about a preference the user expressed once.
-const SETTINGS_VIEW_LS = 'lattice-studio-settings-view';
+const SETTINGS_VIEW_LS = 'feybon-studio-settings-view';
 export type SettingsPanelView = 'group' | 'list';
 /** Anything but a stored `'list'` reads as the grouped default — a junk or absent
  *  value can only ever fall back, never throw. */
@@ -2287,7 +2287,7 @@ export function saveSettingsView(view: SettingsPanelView): void {
 // (ui/settings-view.tsx `SettingsTier`). Furniture again, for the same reason: it is about
 // the person at the screen, not the deck. BASIC is the default, and anything but a stored
 // `'advanced'` reads as it — the short list is what a first visit should meet.
-const SETTINGS_TIER_LS = 'lattice-studio-settings-tier';
+const SETTINGS_TIER_LS = 'feybon-studio-settings-tier';
 export type SettingsPanelTier = 'basic' | 'advanced';
 export function loadSettingsTier(): SettingsPanelTier {
 	return read<SettingsPanelTier>(SETTINGS_TIER_LS) === 'advanced' ? 'advanced' : 'basic';
@@ -2302,8 +2302,8 @@ export function saveSettingsTier(tier: SettingsPanelTier): void {
 // Excluded on purpose: the OpenRouter key + PKCE verifier (secrets never enter
 // a backup file that may be emailed or synced) and site-chrome palette prefs.
 
-const LAST_BACKUP_LS = 'lattice-studio-last-backup'; // epoch ms of the last download
-const BACKUP_NUDGE_LS = 'lattice-studio-backup-nudge-at'; // epoch ms of the last nudge shown
+const LAST_BACKUP_LS = 'feybon-studio-last-backup'; // epoch ms of the last download
+const BACKUP_NUDGE_LS = 'feybon-studio-backup-nudge-at'; // epoch ms of the last nudge shown
 
 export type StudioExport = {
 	index: IndexEntry[];
@@ -2334,7 +2334,7 @@ export function resolvedSources(): { entry: IndexEntry; source: string }[] {
 // Ask the live shell to flush its debounced editor save (StudioShell persists
 // the active deck's source on a 400ms debounce) — dispatched by the backup
 // path so a download taken mid-keystroke can't miss the newest edits.
-export const FLUSH_EVENT = 'lattice:flush-deck';
+export const FLUSH_EVENT = 'feybon:flush-deck';
 export function requestSourceFlush(): void {
 	if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(FLUSH_EVENT));
 }

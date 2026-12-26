@@ -12,7 +12,7 @@ import type { Scene } from '@/lib/anima';
  *  matched nothing, every part reported "no longer in the drawing", and the Library's Edit button was
  *  a dead end that could not be saved out of. It lives here rather than beside `intake` so that
  *  `reinstance` — and therefore the eagerly-imported skeleton — can read it without the kernel. */
-export const PROCESSED_ATTR = 'data-lattice-motion';
+export const PROCESSED_ATTR = 'data-feybon-motion';
 
 /** A namespace for one INSTANCE of a drawing — random, because the thing it must differ from is a
  *  byte-identical copy of itself, possibly inserted in an earlier session. 36^8 ≈ 2.8e12. */

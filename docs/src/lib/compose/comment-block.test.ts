@@ -332,7 +332,7 @@ describe('the clipboard shape gate', () => {
 		const div = document.createElement('div');
 		div.className = 'cs-comment';
 		div.setAttribute('data-comment', payload);
-		div.setAttribute('data-lattice-origin', 'forged-token');
+		div.setAttribute('data-feybon-origin', 'forged-token');
 		host.append(div);
 		const slice = PMDOMParser.fromSchema(deckSchema).parseSlice(host);
 		const kinds: string[] = [];
@@ -347,7 +347,7 @@ describe('the clipboard shape gate', () => {
 		const div = document.createElement('div');
 		div.className = 'cs-comment';
 		div.setAttribute('data-comment', '<!-- a real note -->');
-		div.setAttribute('data-lattice-origin', CLIP_ORIGIN);
+		div.setAttribute('data-feybon-origin', CLIP_ORIGIN);
 		host.append(div);
 		const slice = PMDOMParser.fromSchema(deckSchema).parseSlice(host);
 		const texts: string[] = [];

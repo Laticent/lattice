@@ -58,7 +58,7 @@ Hiding the text does not touch anything else: colors that come from `currentColo
 `readSlide` tags each frame with a `role` it reads off the page: `title` (the first `h1`/`h2`),
 `eyebrow` and `subtitle` (a lone inline-code paragraph above or below a heading), `meta` (a lone
 inline-code paragraph that is a slide's last paragraph: a source, a basis), `header`, `footer` and
-`number`, and the slide's `look` (Lattice's `data-frame`: title, content, divider, topic, closing).
+`number`, and the slide's `look` (Feybon's `data-frame`: title, content, divider, topic, closing).
 `splitSlide(section, 'background' | 'foreground')` hides a slide's
 content (so a photograph shows only the slide's own paint and its decorative layer) or hides
 that paint (so a photograph with a transparent background shows only content);
@@ -102,7 +102,7 @@ states its weight, slant, caps and letter-spacing when they are off, so it never
 
 A host that knows its palette passes it: `captureOfficeSlides(host, n, { palette: { dk1: 'var(--text-body)', accent1:
 'var(--accent)', … } })` resolves each CSS color on every slide under its color scheme (`resolvePalette`) and returns the
-colors most slides give as `theme`; put it in `deck.theme`, and it wins over what Calco reads, slot by slot. Lattice's palette is
+colors most slides give as `theme`; put it in `deck.theme`, and it wins over what Calco reads, slot by slot. Feybon's palette is
 `OFFICE_PALETTE` in `lib/core/office-export-policy.js`. The slide's foreground picture, when there is one, is locked against moving and
 resizing; pictures of single objects are not, so a photo can be replaced or moved.
 
@@ -119,7 +119,7 @@ caps included) and asks your host for each one:
 - return `null` when you have no file for the face (a system font such as Arial): Calco leaves it out and `onSkip` hears `'unavailable'`;
 - throw, and `onSkip` hears `'failed'` with the error and the other faces still embed.
 
-A face whose license forbids embedding is left out too (`embeddingAllowed`, `'license'`). Lattice's own host reads its `font-embedding:` tiers through
+A face whose license forbids embedding is left out too (`embeddingAllowed`, `'license'`). Feybon's own host reads its `font-embedding:` tiers through
 `lib/core/office-export-policy.js` (`faceCut`); Calco never sees the words.
 
 **Emoji.** `splitEmojiRuns(deck, family)` splits each text run at its emoji, naming the emoji run's family (and marking it `style.emoji`, so a line's
@@ -127,13 +127,13 @@ height still comes from its text), so a host can embed an emoji font like any ot
 one family is one file, so `family(sequence)` answers with the slice that holds every part of the sequence. Without the call the emoji stay in their
 text runs and the reader's own emoji font draws them. **Check what your font is before you embed one.** A COLR v1 color emoji face (Noto Color Emoji
 from Google Fonts) embeds fine and draws blank in LibreOffice 24.2, with or without a system emoji font, because the embedded family wins over the
-fallback; a face an office suite can paint (COLR v0, SBIX, CBDT) is the one to embed. Lattice does not embed its emoji font in Office files for this
+fallback; a face an office suite can paint (COLR v0, SBIX, CBDT) is the one to embed. Feybon does not embed its emoji font in Office files for this
 reason.
 
 ## Pictures
 
 Calco is handed the pictures it writes. A slide is photographed by the host (PNG or JPEG bytes; `imageMime` names the part from the bytes), and which
-encoding to take is the host's rule: Lattice's is `choosePicture` in `lib/core/image-policy.js`. `isContinuousTone(section)` is the one helper here, because
+encoding to take is the host's rule: Feybon's is `choosePicture` in `lib/core/image-policy.js`. `isContinuousTone(section)` is the one helper here, because
 only a reader of the page can say whether a slide is photographic (a host asks it before it shoots, to pick the cheap order).
 
 For the pictures Calco crops out of a slide itself (a photo, an icon), pass `captureOfficeSlides` `pictures`: `{ lossless, quality, toneBytes, flatBytes,
@@ -162,7 +162,7 @@ custom geometry inside a group), the slide title is the title placeholder, the p
 `slidenum` field, small caps are `cap="small"`, and an icon that is an inline `<svg>` is an SVG
 picture with its PNG as the fallback.
 
-A picture-only deck is a deck whose slides have an `image` and no `frames`: Lattice's plain
+A picture-only deck is a deck whose slides have an `image` and no `frames`: Feybon's plain
 `.pptx` is written that way, by the same function. Every text value goes through `xmlSafe`
 (which strips the characters XML 1.0 forbids) and is then escaped.
 
@@ -212,5 +212,5 @@ Design, measurements and the LibreOffice behaviors the writers work around:
 
 ## License
 
-AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Lattice is under which license:
+AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Feybon is under which license:
 [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

@@ -1,5 +1,5 @@
 /**
- * `lattice packages list | add | check | export | remove` (lib/cli/packages.js) and the render
+ * `feybon packages list | add | check | export | remove` (lib/cli/packages.js) and the render
  * path's lookup of an installed theme (engineering/decisions/2026-09-23-portable-packages.md §6).
  *
  * Driven in-process through `main()` with `--packages <tmp>`, so no test touches a real home
@@ -16,7 +16,7 @@ const JSZip = require('jszip');
 const { main } = require('../../../lib/cli/packages.js');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `lattice-pkgcli-${p}-`));
+const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `feybon-pkgcli-${p}-`));
 
 async function run(argv) {
   const out = [];
@@ -33,12 +33,12 @@ async function zipOf(folder, files) {
   return p;
 }
 
-const theme = (name, css = `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: #2d4ed8; }\n`) => ({
+const theme = (name, css = `/* @theme ${name} */\n@import 'feybon';\n:root { --accent: #2d4ed8; }\n`) => ({
   [`${name}.manifest.json`]: JSON.stringify({ name, type: 'palette', format: 1, label: 'Probe' }),
   [`${name}.css`]: css,
 });
 
-describe('lattice packages', () => {
+describe('feybon packages', () => {
   test('add a Studio-shaped zip, list it, export it back as the same files', async () => {
     const store = tmp('store');
     const files = theme('probe-brand');
@@ -79,7 +79,7 @@ describe('lattice packages', () => {
     const store = tmp('store');
     const r = await run(['add', await zipOf('indaco', theme('indaco')), '--packages', store]);
     assert.equal(r.code, 0, r.text);
-    assert.match(r.text, /"indaco" is a name Lattice uses for a palette, so it installs as "indaco-custom"/);
+    assert.match(r.text, /"indaco" is a name Feybon uses for a palette, so it installs as "indaco-custom"/);
     assert.match(fs.readFileSync(path.join(store, 'palette/indaco-custom/indaco-custom.css'), 'utf8'), /@theme indaco-custom/);
   });
 
@@ -125,15 +125,15 @@ describe('lattice packages', () => {
       [`${name}.transform.js`]: transform,
       ...extra,
     });
-    // Consent lives in $LATTICE_HOME/trust.json; point it at a fresh folder for each case.
+    // Consent lives in $FEYBON_HOME/trust.json; point it at a fresh folder for each case.
     const withHome = async (fn) => {
-      const before = process.env.LATTICE_HOME;
-      process.env.LATTICE_HOME = tmp('home');
+      const before = process.env.FEYBON_HOME;
+      process.env.FEYBON_HOME = tmp('home');
       try {
-        return await fn(path.join(process.env.LATTICE_HOME, 'packages'));
+        return await fn(path.join(process.env.FEYBON_HOME, 'packages'));
       } finally {
-        if (before === undefined) delete process.env.LATTICE_HOME;
-        else process.env.LATTICE_HOME = before;
+        if (before === undefined) delete process.env.FEYBON_HOME;
+        else process.env.FEYBON_HOME = before;
       }
     };
 
@@ -143,7 +143,7 @@ describe('lattice packages', () => {
         assert.equal(r.code, 0, r.text);
         assert.match(r.text, /bars\.transform\.js \(\d+ bytes, sha256 [0-9a-f]{64}\)/);
         assert.match(r.text, /the OS sandbox on this machine: probe skipped/);
-        assert.match(r.text, /not approved: a render that uses component\/bars fails until you run `lattice packages trust component\/bars`/);
+        assert.match(r.text, /not approved: a render that uses component\/bars fails until you run `feybon packages trust component\/bars`/);
         assert.ok(fs.existsSync(path.join(store, 'component/bars/bars.transform.js')));
         assert.match((await run(['list', '--type', 'component'])).text, /bars\s+installed {2}\(code, NOT approved/);
       }));
@@ -154,7 +154,7 @@ describe('lattice packages', () => {
         assert.equal(r.code, 0, r.text);
         assert.match(r.text, /approved component\/bars \(sha256 [0-9a-f]{64}\)/);
         assert.match((await run(['list', '--type', 'component'])).text, /bars\s+installed {2}\(code, approved\)/);
-        const trust = JSON.parse(fs.readFileSync(path.join(process.env.LATTICE_HOME, 'trust.json'), 'utf8'));
+        const trust = JSON.parse(fs.readFileSync(path.join(process.env.FEYBON_HOME, 'trust.json'), 'utf8'));
         assert.match(trust.trusted['component/bars'].sha256, /^[0-9a-f]{64}$/);
         fs.appendFileSync(path.join(store, 'component/bars/bars.transform.js'), ' ');
         assert.match((await run(['list', '--type', 'component'])).text, /code, NOT approved/, 'changed code is not the approved code');
@@ -171,9 +171,9 @@ describe('lattice packages', () => {
         const cases = [
           ['commonjs', comp('commonjs', { 'commonjs.transform.js': 'module.exports = () => ""' }), /does not end in `export \{ name as default \}`/],
           ['twoscripts', comp('twoscripts', { 'helper.mjs': 'export const x = 1;' }), /a script other than twoscripts\.transform\.js \(helper\.mjs\)/],
-          ['kpi', comp('kpi'), /"kpi" is a name Lattice uses, and a code package can't be renamed/],
+          ['kpi', comp('kpi'), /"kpi" is a name Feybon uses, and a code package can't be renamed/],
           ['undeclared', comp('undeclared', {}, {}), /does not say which slide facts it reads: add "facts": 1 to undeclared\.manifest\.json/],
-          ['future', comp('future', {}, { facts: 2 }), /reads slide facts version 2, and this Lattice hands packages version 1/],
+          ['future', comp('future', {}, { facts: 2 }), /reads slide facts version 2, and this Feybon hands packages version 1/],
         ];
         for (const [name, files, why] of cases) {
           const r = await run(['add', await zipOf(name, files)]);
@@ -312,7 +312,7 @@ describe('lattice packages', () => {
       const evil = '../../slip-d';
       const files = {
         'slip-d.manifest.json': JSON.stringify({ name: evil, type: 'palette', format: 1, label: 'Probe' }),
-        'slip-d.css': "/* @theme slip-d */\n@import 'lattice';\n",
+        'slip-d.css': "/* @theme slip-d */\n@import 'feybon';\n",
       };
       const { r, outside, store } = await addInSandbox(Object.entries(files).map(([f, b]) => [`slip-d/${f}`, b]));
       assert.notEqual(r.code, 0, r.text);
@@ -362,7 +362,7 @@ describe('lattice packages', () => {
     assert.equal((await run(['remove', 'palette/probe-brand', '--packages', store])).code, 0);
     const shipped = await run(['remove', 'palette/indaco', '--packages', store]);
     assert.equal(shipped.code, 1);
-    assert.match(shipped.text, /shipped with Lattice/);
+    assert.match(shipped.text, /shipped with Feybon/);
   });
 
   test('export refuses a shipped code package', async () => {
@@ -397,12 +397,12 @@ describe('lattice packages', () => {
     assert.equal((await run(['add', await zipOf('child-base', theme('child-base')), '--packages', store])).code, 0);
   });
 
-  test('`lattice` is reserved as a theme name, as the Studio reserves it', async () => {
+  test('`feybon` is reserved as a theme name, as the Studio reserves it', async () => {
     const store = tmp('store');
-    const r = await run(['add', await zipOf('lattice', theme('lattice')), '--packages', store]);
+    const r = await run(['add', await zipOf('feybon', theme('feybon')), '--packages', store]);
     assert.equal(r.code, 0, r.text);
-    assert.match(r.text, /installs as "lattice-custom"/);
-    assert.equal(fs.existsSync(path.join(store, 'palette/lattice')), false);
+    assert.match(r.text, /installs as "feybon-custom"/);
+    assert.equal(fs.existsSync(path.join(store, 'palette/feybon')), false);
   });
 
   test('a zip that DECLARES more than the inflate cap is refused before anything is inflated', async () => {
@@ -482,7 +482,7 @@ describe('installed layouts in a deck (lib/cli/package-render.js)', () => {
   });
 });
 
-describe('usedFinishNames: the saved finishes a deck uses (LATTICE-FILE-1.0 §4)', () => {
+describe('usedFinishNames: the saved finishes a deck uses (FEYBON-FILE-1.0 §4)', () => {
   const { usedFinishNames } = require(path.join(ROOT, 'lib', 'cli', 'package-render.js'));
   test('front matter, with or without the prefix, and every slide class; never a shipped finish', () => {
     const shipped = require(path.join(ROOT, 'lib', 'core', 'resolve-finish.js')).FINISH_NAMES[0];
@@ -500,20 +500,20 @@ describe('the render path', () => {
   test('a deck naming a theme that is neither shipped nor installed renders in cuoio, with a warning that names the install command (PALETTE-1.0 §2)', () => {
     const dir = tmp('deck');
     fs.writeFileSync(path.join(dir, 'deck.md'), '---\npalette: probe-missing\n---\n\n# Hi\n');
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /warning: palette not found: probe-missing; rendering with the default palette, cuoio/);
-    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-palette\.zip/);
+    assert.match(r.stderr, /feybon packages add probe-missing\.feybon-palette\.zip/);
     assert.match(fs.readFileSync(path.join(dir, 'out.html'), 'utf8'), /data-theme="cuoio"/);
   });
 
   test('a theme named on the command line that is found nowhere still fails with its name and the install command', () => {
     const dir = tmp('deck');
     fs.writeFileSync(path.join(dir, 'deck.md'), '# Hi\n');
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--palette', 'probe-missing', '--packages', tmp('store')], { encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'deck.md'), path.join(dir, 'out.html'), '--palette', 'probe-missing', '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 1);
     assert.match(r.stderr, /palette not found: probe-missing/);
-    assert.match(r.stderr, /lattice packages add probe-missing\.lattice-palette\.zip/);
+    assert.match(r.stderr, /feybon packages add probe-missing\.feybon-palette\.zip/);
   });
 
   test('a shipped name that hides an installed package is said out loud, at render and in list', async () => {
@@ -528,8 +528,8 @@ describe('the render path', () => {
     const deck = path.join(tmp('deck'), 'deck.md');
     fs.writeFileSync(deck, '---\npalette: indaco\n---\n\n# Hi\n');
     // A browser that isn't there ends the run right after the theme is resolved.
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, deck.replace(/md$/, 'pdf'), '--packages', store], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: '/nonexistent/chrome', PUPPETEER_EXECUTABLE_PATH: '/nonexistent/chrome' } });
-    assert.match(r.stderr, /warning: "indaco" is a palette Lattice ships, so the installed package of that name is not used/);
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, deck.replace(/md$/, 'pdf'), '--packages', store], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: '/nonexistent/chrome', PUPPETEER_EXECUTABLE_PATH: '/nonexistent/chrome' } });
+    assert.match(r.stderr, /warning: "indaco" is a palette Feybon ships, so the installed package of that name is not used/);
   });
 
   // A palette package was type `theme` before the vocabulary rename. Saved data in the old word is converted once, as it
@@ -684,8 +684,8 @@ describe('the render path', () => {
     });
   });
 
-  test('`lattice packages` is dispatched before the render arguments are parsed', () => {
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), 'packages', 'list', '--type', 'finish', '--packages', tmp('store')], { encoding: 'utf8' });
+  test('`feybon packages` is dispatched before the render arguments are parsed', () => {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), 'packages', 'list', '--type', 'finish', '--packages', tmp('store')], { encoding: 'utf8' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /finish\s+halo\s+shipped/);
   });

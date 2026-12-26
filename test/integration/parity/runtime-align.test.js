@@ -4,7 +4,7 @@
  * WHY THIS EXISTS. The card-row composition a layout declares in its manifest
  * (`align`, baked into lib/core/align-catalog.generated.js) is resolved by
  * lib/core/resolve-align.js and stamped as `data-align`, which base.tokens.css turns into
- * `--align-v`. On a runtime-only surface — export-to-Marp, where Lattice's engine never
+ * `--align-v`. On a runtime-only surface — export-to-Marp, where Feybon's engine never
  * runs — the runtime is the ONLY thing that can stamp it.
  *
  * It shipped hung off two hooks that both skip the common case: `applyCachedDeckClass`
@@ -15,7 +15,7 @@
  *
  * The unit file (test/unit/parsing/resolve-align.test.js) pins the SHAPE that keeps the call
  * reachable, by parsing the function body. It cannot see behavior. This file is the other
- * half: it boots the ACTUAL bundled dist/lattice-runtime.js in jsdom and reads the attribute
+ * half: it boots the ACTUAL bundled dist/feybon-runtime.js in jsdom and reads the attribute
  * off the DOM, on input that carries none — which is the check the earlier "drove the real
  * runtime" claim skipped, by feeding it HTML the ENGINE had already stamped.
  *
@@ -38,7 +38,7 @@ const CATALOG = require('../../../lib/core/align-catalog.generated.js');
 const { ROOT, runEmulator } = require('../../helpers/render');
 
 const RUNTIME_SRC = fs.readFileSync(
-  path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'),
+  path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js'),
   'utf8',
 );
 
@@ -139,7 +139,7 @@ describe('runtime card-row composition — the runtime re-stamps what the export
     const pdf = runEmulator(FIXTURE, { timeout: 120000 });
     const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
     const doc = new JSDOM(html).window.document;
-    exported = [...doc.querySelectorAll('section[data-lattice-slide]')];
+    exported = [...doc.querySelectorAll('section[data-feybon-slide]')];
     assert.ok(exported.length >= 25, `expected the fixture's 25 slides, got ${exported.length}`);
     // The fixture must reach every governed layout, or a new opt-in escapes this check.
     const reached = new Set(exported.flatMap((s) => s.className.split(/\s+/)));
@@ -157,7 +157,7 @@ describe('runtime card-row composition — the runtime re-stamps what the export
       return c.outerHTML;
     }).join('');
     const dom = await boot(body, 'wide');
-    const got = [...dom.window.document.querySelectorAll('section[data-lattice-slide]')].map(stamps);
+    const got = [...dom.window.document.querySelectorAll('section[data-feybon-slide]')].map(stamps);
     closeQuietly(dom.window);
     assert.equal(got.length, want.length);
     const diffs = want

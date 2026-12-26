@@ -4,7 +4,7 @@
  * WHY OUR OWN. `canvas.toBlob('image/jpeg', q)` hands the pixels to the platform's encoder, and the platforms disagree:
  * Firefox keeps full-resolution color and writes a third more than this encoder on the same pictures at the same quality,
  * and the same 52-slide picture PowerPoint came out 12.5 MB from Chromium and 43.3 MB from an iPhone, whose Safari writes
- * 1.5 to 2.2 times these bytes at the same quality. Lattice's docs/e2e/jpeg-encode-engines.spec.ts holds every engine to
+ * 1.5 to 2.2 times these bytes at the same quality. Feybon's docs/e2e/jpeg-encode-engines.spec.ts holds every engine to
  * the golden hash in jpeg.test.ts.
  *
  * WHAT IT WRITES. Baseline JFIF: 4:2:0 chroma (the 2×2 average), the libjpeg quality scaling of the Annex K tables,
@@ -22,7 +22,7 @@
  * JPEG Group; the terms ship in decode/README.ijg.txt and decode/LICENSE.libjpeg-turbo.md.
  *
  * SELF-CONTAINED. `createJpegEncoder` uses nothing outside its own body, so a host can send its source into a page as
- * text (Lattice's lib/export/chrome-recode.js does). jpeg.test.ts rebuilds it from `toString()` alone. Keep it that way.
+ * text (Feybon's lib/export/chrome-recode.js does). jpeg.test.ts rebuilds it from `toString()` alone. Keep it that way.
  */
 
 /** `quality` is 1 to 100, the libjpeg scale. */

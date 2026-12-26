@@ -1,6 +1,6 @@
 /* @theme cuoio
  *
- * Lattice · Cuoio palette
+ * Feybon · Cuoio palette
  * ────────────────────────────────────────────────────────────────────────
  * Warm cream + leather. Counterpart to the cool indaco default — same
  * design contract, warm earth pigments instead of cool indigo. Pale
@@ -10,7 +10,7 @@
  * earth band so the deck reads as ink-on-vellum.
  *
  * This file is a sibling palette to indaco.css; both implement the same
- * token contract so layouts in lattice.css stay palette-blind.
+ * token contract so layouts in feybon.css stay palette-blind.
  *
  * Design contract
  * ───────────────
@@ -51,13 +51,13 @@
  * Diagram overrides
  * ─────────────────
  * Palette-blind per-diagram Mermaid overrides live at the bottom of
- * lattice.css, imported transitively via `@import 'lattice';`. Authoring
+ * feybon.css, imported transitively via `@import 'feybon';`. Authoring
  * a new palette is purely a token-declaration job — no per-palette CSS
  * rules are needed. See engineering/decisions/2026-05-12-diagram-tokens.md for the
  * architecture.
  */
 
-@import 'lattice';
+@import 'feybon';
 
 /* Zero-specificity light default — see the long comment in the next
  * :root block. Author overrides via `style: ":root{color-scheme:dark}"`
@@ -76,7 +76,7 @@
    *   style: ":root{color-scheme:light dark}"  // follow OS / viewer pref
    *
    * Per-slide override is unaffected: `<!-- _class: dark -->` on a
-   * single slide flips just that section via lattice.css's section.dark
+   * single slide flips just that section via feybon.css's section.dark
    * rule (which sets color-scheme:dark on the section, so light-dark()
    * descendants resolve to the dark side).
    *

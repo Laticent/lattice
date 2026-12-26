@@ -55,7 +55,7 @@ describe('calco refusal budget', () => {
         fs.writeFileSync(md, withFinish(fs.readFileSync(path.join(ROOT, 'examples', `${name}.md`), 'utf8'), finish));
       }
       const html = path.join(tmp, `${deck.replace('@', '-')}.html`);
-      execFileSync('node', [path.join(ROOT, 'lattice.js'), md, html], { cwd: ROOT, stdio: 'ignore' });
+      execFileSync('node', [path.join(ROOT, 'feybon.js'), md, html], { cwd: ROOT, stdio: 'ignore' });
       const page = await withCssReader(await browser.newPage());
       const settled = await trackPageWork(page);
       await page.setViewport({ width: 1280, height: 720 });
@@ -67,7 +67,7 @@ describe('calco refusal budget', () => {
       let shapes = 0;
       let pictures = 0;
       const reasons = {};
-      for (const slide of await page.$$('section[data-lattice-slide]')) {
+      for (const slide of await page.$$('section[data-feybon-slide]')) {
         const res = await slide.evaluate(readSlide, { css: CSS_READER, shapes: true, diagnose: true, sprites: true });
         refused += res.refused.length;
         shapes += res.shapes.filter((sh) => sh.kind !== 'picture').length;

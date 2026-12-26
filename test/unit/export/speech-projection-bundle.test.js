@@ -6,7 +6,7 @@ const { JSDOM } = require('jsdom');
 const DOMPurify = require('dompurify');
 
 // The browser bundle the CLI export evaluates inside its own Chromium to project
-// caption narration (lattice.js `projectDeckSpeechFromHtml`). The export path
+// caption narration (feybon.js `projectDeckSpeechFromHtml`). The export path
 // itself needs a live page, which this tier has no business launching — so the contract
 // is pinned where it can be: the bundle is driven in a DOM and its output is compared
 // against the Node-side kernel call it replaced.
@@ -21,11 +21,11 @@ const DOMPurify = require('dompurify');
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 
 // A two-slide rendered document, in the shape the emulator's cleanDocHtml has: a full
-// page whose `section[data-lattice-slide]` elements carry the `.cell-stage` /
+// page whose `section[data-feybon-slide]` elements carry the `.cell-stage` /
 // `.masthead-lede` skeleton the projection reads.
 const DECK_HTML = `<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body><div id="deck">
-<section data-lattice-slide class="title"><h1>Quarterly review</h1></section>
-<section data-lattice-slide class="content form"><div class="cell-stage">
+<section data-feybon-slide class="title"><h1>Quarterly review</h1></section>
+<section data-feybon-slide class="content form"><div class="cell-stage">
   <div class="masthead-lede"><p class="eyebrow">Signal</p><h2>Churn fell by a third</h2></div>
   <p>Three cohorts drove the move.</p>
 </div></section>
@@ -37,9 +37,9 @@ async function referenceScript(docHtml) {
 	const { projectDeckToScript } = await import('../../../lib/transformers/prose-projection.mjs');
 	const sanitize = createSlideSanitizer(DOMPurify, new JSDOM('').window);
 	const doc = new JSDOM(docHtml).window.document;
-	const raw = [...doc.querySelectorAll('section[data-lattice-slide]')];
+	const raw = [...doc.querySelectorAll('section[data-feybon-slide]')];
 	const clean = raw
-		.map((s) => new JSDOM(sanitize(s.outerHTML)).window.document.querySelector('section[data-lattice-slide]'))
+		.map((s) => new JSDOM(sanitize(s.outerHTML)).window.document.querySelector('section[data-feybon-slide]'))
 		.filter(Boolean);
 	return projectDeckToScript(clean);
 }
@@ -49,12 +49,12 @@ async function loadBundle() {
 	const { SPEECH_PROJECTION_JS } = await import('../../../lib/export/speech-projection-bundle.generated.mjs');
 	const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { runScripts: 'outside-only' });
 	dom.window.eval(SPEECH_PROJECTION_JS);
-	return dom.window.__latticeSpeechProjection;
+	return dom.window.__feybonSpeechProjection;
 }
 
 test('the generated bundle is present and exposes the projection entry point', async () => {
 	const api = await loadBundle();
-	assert.equal(typeof api?.projectDeckSpeech, 'function', 'window.__latticeSpeechProjection.projectDeckSpeech');
+	assert.equal(typeof api?.projectDeckSpeech, 'function', 'window.__feybonSpeechProjection.projectDeckSpeech');
 });
 
 test('bundle output equals the Node kernel call it replaced, entry for entry', async () => {
@@ -116,7 +116,7 @@ test('the emulator projects the deck BEFORE any branch closes the browser', () =
 	// arm stayed green. It also false-failed on a line rewrap and on renaming the `g`
 	// parameter. So it now compares offsets, which is the claim, and matches loosely enough
 	// that reformatting does not break it.
-	const src = fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8');
+	const src = fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8');
 	const call = src.search(/captionScript\s*=\s*CAPTIONS[\s\S]{0,80}?projectDeckSpeechFromHtml\(/);
 	assert.ok(call > 0, 'renderBody projects the deck into `captionScript`');
 
@@ -148,9 +148,9 @@ test('the caption path no longer constructs a jsdom window', () => {
 	// for reader-mode article projection — and a file-wide assertion went red for a reason
 	// that has nothing to do with the caption path. A test that fails when an unrelated
 	// feature lands is a test that gets deleted, so it now asserts the claim it means.
-	const src = fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8');
+	const src = fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8');
 	const start = src.indexOf('async function projectDeckSpeechFromHtml(');
-	assert.ok(start > 0, 'projectDeckSpeechFromHtml is still in lattice.js');
+	assert.ok(start > 0, 'projectDeckSpeechFromHtml is still in feybon.js');
 	// The function ends at the next brace in column 0 — this file's top-level style.
 	const end = src.indexOf('\n}\n', start);
 	assert.ok(end > start, 'found the end of projectDeckSpeechFromHtml');

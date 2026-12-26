@@ -124,7 +124,7 @@ with a keyboard).
   changed a11y contract (red-team H3 / checker §4). Keeping them primary avoids it.
 - **Reusing `PaletteControls`** — *not reused, deliberately.* It already groups
   palette+mode, but it's bound to the site-chrome bus (`window.__dbChrome`, shared
-  keys); the Studio runs its own palette state (`lattice-studio-palette`) + `data-
+  keys); the Studio runs its own palette state (`feybon-studio-palette`) + `data-
   mode` observer. We mirror its *pattern*, not the layout — noted so a reviewer
   doesn't later flag a #15 violation.
 - **⋯ opens the CommandPalette wholesale** — *rejected;* a command list can't host

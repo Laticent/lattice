@@ -7,7 +7,7 @@ import { vaultRecords } from './vault-index';
 // engineering/decisions/2026-11-30-vault-slice-2b-as-built.md). The Library does not list it: Media → Audio is kept for
 // audio a person owns (the owner, 2026-11-30), and generated narration is a cache.
 //
-// Clips are seeded the way a device from before this slice holds them: bytes in IndexedDB `lattice-narration`'s `clips`
+// Clips are seeded the way a device from before this slice holds them: bytes in IndexedDB `feybon-narration`'s `clips`
 // store. The Studio's boot move must carry each into `Library/Audio/` in the vault, and the move-back must bring each
 // home again, on a real engine's IndexedDB and vault (OPFS on Chromium and Gecko, IndexedDB blobs on Playwright's
 // WebKit, which refuses OPFS in its default context).
@@ -44,7 +44,7 @@ async function seedOldClips(page: Page, clips: Array<{ key: string; seconds: num
 			return buf;
 		};
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-narration', 1);
+			const r = indexedDB.open('feybon-narration', 1);
 			r.onupgradeneeded = () => {
 				r.result.createObjectStore('clips', { keyPath: 'key' });
 				r.result.createObjectStore('meta', { keyPath: 'key' }).createIndex('at', 'at', { unique: false });
@@ -70,7 +70,7 @@ async function seedOldClips(page: Page, clips: Array<{ key: string; seconds: num
 async function whereClips(page: Page): Promise<Record<string, string>> {
 	return page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-narration');
+			const r = indexedDB.open('feybon-narration');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -108,15 +108,15 @@ async function everyClipWhole(page: Page) {
 				const q = db.transaction(store).objectStore(store).getAll();
 				q.onsuccess = () => res(q.result as T[]);
 			});
-		const n = await open('lattice-narration');
+		const n = await open('feybon-narration');
 		const meta = await all<{ key: string; size: number; vault?: string }>(n, 'meta');
 		const clips = new Map((await all<{ key: string; bytes?: ArrayBuffer }>(n, 'clips')).map((c) => [c.key, c.bytes?.byteLength ?? 0]));
 		n.close();
 		// Never OPEN a vault that does not exist yet: that would create an empty database at version 1, and the vault's own
 		// upgrade (which makes its stores) would then never run.
 		const files = new Map<string, number>();
-		if ((await indexedDB.databases()).some((d) => d.name === 'lattice-vault')) {
-			const v = await open('lattice-vault');
+		if ((await indexedDB.databases()).some((d) => d.name === 'feybon-vault')) {
+			const v = await open('feybon-vault');
 			if (v.objectStoreNames.contains('entries')) {
 				for (const e of await all<{ path: string; bytes: number; deleted?: boolean }>(v, 'entries')) if (!e.deleted && e.path.startsWith('Library/Audio/')) files.set(e.path, e.bytes);
 			}
@@ -160,15 +160,15 @@ test('old narration moves into the vault at boot, every clip whole @crosswidth @
 });
 
 test('the move-back brings every clip home from the vault @crosswidth @webkit-phone @gecko', async ({ page, baseURL }) => {
-	// The undo path (docs/src/playground/narration-vault.ts NARRATION_DIRECTION): `lattice-narration-storage: rows` turns it on for this browser.
+	// The undo path (docs/src/playground/narration-vault.ts NARRATION_DIRECTION): `feybon-narration-storage: rows` turns it on for this browser.
 	await seedBeforeStudio(page, baseURL);
 	await gotoStudio(page);
 	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['vault', 'vault', 'vault']);
-	await page.evaluate(() => localStorage.setItem('lattice-narration-storage', 'rows'));
+	await page.evaluate(() => localStorage.setItem('feybon-narration-storage', 'rows'));
 	await page.reload();
 	await expect.poll(async () => Object.values(await whereClips(page)).sort(), { timeout: 30_000 }).toEqual(['rows', 'rows', 'rows']);
 	expect(await vaultAudioFiles(page), 'every vault file is removed').toEqual([]);
-	expect(await page.evaluate(() => localStorage.getItem('lattice-narration-move-back-left'))).toBe('0');
+	expect(await page.evaluate(() => localStorage.getItem('feybon-narration-move-back-left'))).toBe('0');
 	expect((await everyClipWhole(page)).bad, 'every clip back whole in IndexedDB').toEqual([]);
 });
 

@@ -11,7 +11,7 @@
 # fails; the image's list is short. This writes a longer one and gives every download three tries.
 #
 # Two things, both idempotent:
-#   1. /etc/apt/apt.conf.d/80-lattice-retries: three retries per download, short connect and read timeouts, so a dead
+#   1. /etc/apt/apt.conf.d/80-feybon-retries: three retries per download, short connect and read timeouts, so a dead
 #      mirror costs seconds, not minutes, before apt moves on.
 #   2. /etc/apt/apt-mirrors.txt, in priority order. Written where the system already reads a mirror list (the runner
 #      images). Where it does not (a container), the stock `archive.ubuntu.com` entry in ubuntu.sources is pointed at the
@@ -19,7 +19,7 @@
 set -euo pipefail
 SUDO=; [ "$(id -u)" = 0 ] || SUDO=sudo
 
-$SUDO tee /etc/apt/apt.conf.d/80-lattice-retries >/dev/null <<'CONF'
+$SUDO tee /etc/apt/apt.conf.d/80-feybon-retries >/dev/null <<'CONF'
 Acquire::Retries "3";
 Acquire::Retries::Delay::Maximum "30";
 Acquire::http::Timeout "30";

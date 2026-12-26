@@ -22,12 +22,12 @@ const classesOf = (d) =>
   [...d.querySelectorAll('section:not(section section)')].map((s) => s.className);
 
 describe('applyFormDefaultToDom — the runtime Form default', () => {
-  test('stamps `form` + `data-lattice-slide` on a generic top-level slide', () => {
+  test('stamps `form` + `data-feybon-slide` on a generic top-level slide', () => {
     const d = doc('<section class="content"><h2>T</h2><p>b</p></section>');
     applyFormDefaultToDom(d);
     const sec = d.querySelector('section');
     assert.ok(sec.classList.contains('form'), 'form class added');
-    assert.equal(sec.getAttribute('data-lattice-slide'), '1');
+    assert.equal(sec.getAttribute('data-feybon-slide'), '1');
   });
 
   test('an unclassed slide (no `_class`) still gets `form`', () => {
@@ -59,7 +59,7 @@ describe('applyFormDefaultToDom — the runtime Form default', () => {
       assert.equal(sec.getAttribute('data-form'), '2d', `${cls} composes as Form`);
       assert.equal(sec.getAttribute('data-frame'), cls.split(/\s+/)[0], `${cls} names its Frame`);
       // still marked as a slide, so slide-scoped features can see it
-      assert.equal(sec.getAttribute('data-lattice-slide'), '1');
+      assert.equal(sec.getAttribute('data-feybon-slide'), '1');
     }
   });
 
@@ -87,7 +87,7 @@ describe('applyFormDefaultToDom — the runtime Form default', () => {
       // and it must match what the engine's own toggle produces for the same class
       assert.equal(domClass, plugins.formToggleClass(cls, 'standard'),
         `math ${variant}: the DOM path and the engine disagree`);
-      assert.equal(d.querySelector('section').getAttribute('data-lattice-slide'), '1');
+      assert.equal(d.querySelector('section').getAttribute('data-feybon-slide'), '1');
     }
     // A BARE `math` slide follows `feature` — math.docs.md: "the bare layout
     // defaults to it" — so it must never diverge from the variants above.
@@ -127,18 +127,18 @@ describe('applyFormDefaultToDom — the runtime Form default', () => {
     const nested = d.querySelector('section.nested');
     assert.ok(top.classList.contains('form'), 'top-level slide formed');
     assert.equal(nested.className, 'nested', 'nested section untouched');
-    assert.equal(nested.hasAttribute('data-lattice-slide'), false);
+    assert.equal(nested.hasAttribute('data-feybon-slide'), false);
   });
 
   test('numbers slides in document order; never overwrites an existing marker', () => {
     const d = doc(
       '<section class="content"><h2>A</h2></section>' +
-      '<section class="content" data-lattice-slide="9"><h2>B</h2></section>' +
+      '<section class="content" data-feybon-slide="9"><h2>B</h2></section>' +
       '<section class="content"><h2>C</h2></section>',
     );
     applyFormDefaultToDom(d);
     const marks = [...d.querySelectorAll('section:not(section section)')].map((s) =>
-      s.getAttribute('data-lattice-slide'));
+      s.getAttribute('data-feybon-slide'));
     assert.deepEqual(marks, ['1', '9', '3']);
   });
 

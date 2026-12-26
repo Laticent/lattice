@@ -243,7 +243,7 @@ function findCueTargetIn(frameDoc: Document | Element | null, text: string): Ele
 		// target-picking machine for the wrong element: any such block is by definition shorter
 		// than the paragraph that really holds the sentence, so smallest-wins always prefers it.
 		// A heading, a kicker, a table cell or an inline `<code>` whose words recur in the
-		// sentence beneath it takes the cursor every time — the everyday Lattice slide shape.
+		// sentence beneath it takes the cursor every time — the everyday Feybon slide shape.
 		//
 		// Measured over the 124 decks in `examples/` + `test/integration/baseline-decks/`
 		// (5,551 cues): the reverse branch raised the match rate from 83.5% to 90.7% and
@@ -795,7 +795,7 @@ export function findChartTextTarget(root: Document | Element | null, text: strin
 }
 
 /** Chart text nothing paints: the inert detail payload, screen-reader-only text, descriptions. */
-const UNPAINTED = 'template, [hidden], .chart-sr-only, [data-lattice-desc], title, desc';
+const UNPAINTED = 'template, [hidden], .chart-sr-only, [data-feybon-desc], title, desc';
 
 /** An element's text, less every descendant `UNPAINTED` names. */
 function paintedText(el: Element): string {
@@ -1009,11 +1009,11 @@ const PARAPHRASE_MIN_SHARED = 2;
 
 /**
  * A picture a sentence can be about without naming a block: a chart, a drawn diagram (the
- * host's `data-lattice-figure` marker), an image, a plugin placeholder (the host's
- * `data-lattice-hydrate` marker), and a fence a runtime draws, found by its code block before it
+ * host's `data-feybon-figure` marker), an image, a plugin placeholder (the host's
+ * `data-feybon-hydrate` marker), and a fence a runtime draws, found by its code block before it
  * is drawn (the registry's fence names — lib/plugins/drawn-probe.mjs).
  */
-const FIGURE_SELECTOR = `.chart-body, [data-lattice-figure], [data-lattice-hydrate], figure, img:not(.deck-logo), ${DRAWN_FENCE_CODE}`;
+const FIGURE_SELECTOR = `.chart-body, [data-feybon-figure], [data-feybon-hydrate], figure, img:not(.deck-logo), ${DRAWN_FENCE_CODE}`;
 const PARAPHRASE_MIN_COVERAGE = 1 / 3;
 
 /** The one slide a paraphrase may match inside, or null when that is not knowable. */
@@ -1071,7 +1071,7 @@ export function findParaphraseTarget(root: Document | Element | null, text: stri
 	let bestLen = Number.POSITIVE_INFINITY;
 	let tied: Element | null = null;
 	for (const el of scope.querySelectorAll(`${BLOCK_SELECTOR}, [data-label]`)) {
-		// Only what is painted: a chart's accessible description (`[data-lattice-desc]`) restates
+		// Only what is painted: a chart's accessible description (`[data-feybon-desc]`) restates
 		// every mark in one paragraph, so it shares words with every cue and names none of them.
 		if (el.closest(UNPAINTED)) continue;
 		const said = candidateText(el);
@@ -1454,8 +1454,8 @@ export const sentenceRects = (block: Element, text: string): DOMRect[] | null =>
 
 // ── "Notable" is `_focus:`, and nothing else ───────────────────────────────────────────────
 //
-// Lattice already has an authored call-this-out grammar: `<!-- _focus: row 4 -->` tags the
-// named element `.lat-focus` on the render path Present uses. When a slide declares focus the
+// Feybon already has an authored call-this-out grammar: `<!-- _focus: row 4 -->` tags the
+// named element `.fey-focus` on the render path Present uses. When a slide declares focus the
 // DECK has already said what matters, and Guide forming a second opinion about importance
 // would be a parallel notion of the same thing — the thing this deliberately does not build.
 // (`mark-*` / `tint-*` are slide-level ATMOSPHERE, not inline emphasis, so they are not it.)
@@ -1466,11 +1466,11 @@ export const sentenceRects = (block: Element, text: string): DOMRect[] | null =>
  *  deck said "row 4", so pointing at the table would be ignoring it. Escalation then falls out
  *  of the vocabulary — a smaller box picks a stronger gesture through `chooseGesture` — rather
  *  than being a second knob bolted beside it. */
-/** An AUTHORED `.lat-focus`. The Guide's own focus writes `.lat-guide-*`, never this class, so the
+/** An AUTHORED `.fey-focus`. The Guide's own focus writes `.fey-guide-*`, never this class, so the
  *  element it is lighting never reads back as the deck's call-out (which would make it "notable"
  *  and exempt from the budget). */
 function authoredFocusOf(el: Element): { self: boolean; inner: Element | null } {
-	return { self: !!el.closest('.lat-focus'), inner: el.querySelector('.lat-focus') };
+	return { self: !!el.closest('.fey-focus'), inner: el.querySelector('.fey-focus') };
 }
 
 export function aimTarget(block: Element, text = ''): { el: Element; notable: boolean } {
@@ -1576,7 +1576,7 @@ const num = (v: string | undefined): number => Number.parseFloat(v ?? '');
  * THE SLIDE'S SCALE: how many px of `el`'s document one px of the slide is painted at.
  *
  * Every host fits the slide with a `transform` (the player's `--lp-fit`, the Stage's
- * `#latt-film`), so `getBoundingClientRect()` reports PAINTED px while computed style reports
+ * `#fey-film`), so `getBoundingClientRect()` reports PAINTED px while computed style reports
  * LAYOUT px. The Guide measures in painted px; anything it reads from computed style (a marker's
  * size, a font size, a gutter, a line height) is converted with this before it meets a box. The
  * two used to be mixed, which only agreed at scale 1: on a 4K screen a one-line target counted as
@@ -1642,7 +1642,7 @@ export function hasOwnBoundary(el: Element): boolean {
  *  whatever follows the slash, for the first it is the fourth comma-separated number. */
 function isTransparent(value: string): boolean {
 	if (!value || value === 'transparent' || value === 'none') return true;
-	// EVERY color in the declaration, not the first. A `box-shadow` is a LIST, and Lattice's finish
+	// EVERY color in the declaration, not the first. A `box-shadow` is a LIST, and Feybon's finish
 	// tokens compose one out of a transparent placeholder plus a real layer — so reading only the
 	// first color reported a genuine drop shadow as no boundary at all, and `bracket` drew its
 	// second outline around a card that already had one. Transparent means ALL of them are.
@@ -1707,7 +1707,7 @@ function outsideSymbolBox(box: Box, firstLine: Box, em: number, k: number): Box 
  * element's own box, where its first line of text actually starts, and the pseudo-element's
  * computed size (which Chromium does resolve to real pixels for a `::before`).
  *
- * Three shapes, and they are the three Lattice ships:
+ * Three shapes, and they are the three Feybon ships:
  *
  *   BLOCK ABOVE — `list-steps.timeline`'s rail disc, a flex child at the top of a centered column.
  *   INLINE LEFT — an index hung in the left gutter of a lead-plus-gloss row, an absolutely-placed
@@ -1741,7 +1741,7 @@ export function markerBox(el: Element, firstLine: Box | null): Box | null {
 	if (paints === 'engine' && cs.listStylePosition !== 'inside' && cs.listStyleType in MARKER_GLYPH_EM) return outsideSymbolBox(box, firstLine, em, k);
 	const glyph = em * (MARKER_GLYPH_EM[cs.listStyleType] ?? MARKER_GLYPH_DEFAULT);
 	// `inside` draws the marker in the element's own first line; `outside` draws it in the parent
-	// list's left padding, which is the default and the one every Lattice list uses.
+	// list's left padding, which is the default and the one every Feybon list uses.
 	const gutter = cs.listStylePosition === 'inside' ? Math.max(firstLine.left - box.left, 0) : num(styleOf(el.parentElement ?? el)?.paddingLeft) * k;
 	if (!(gutter >= MARKER_MIN * k)) return null;
 	const w = Math.min(gutter, glyph);
@@ -2649,7 +2649,7 @@ export function guideCueFor(getFrame: () => HTMLIFrameElement | null, text: stri
  */
 export function shownSection(doc: Document | null): Document | Element | null {
 	if (!doc) return null;
-	const secs = Array.from(doc.querySelectorAll('.lattice > section')) as HTMLElement[];
+	const secs = Array.from(doc.querySelectorAll('.feybon > section')) as HTMLElement[];
 	return secs.find((sec) => sec.style.visibility !== 'hidden') ?? doc;
 }
 
@@ -2672,7 +2672,7 @@ const FIGURE = /[$€£¥]\s?\d|\d\s?%|\d\s?(?:percent|pts?|million|billion|thou
 /** How much a target matters. Authored focus dominates everything else, so it is never cut. */
 export function salience(el: Element): number {
 	let score = 0;
-	// AUTHORED. The deck said this with `_focus:`, which tags `.lat-focus` (decision 2026-08-05
+	// AUTHORED. The deck said this with `_focus:`, which tags `.fey-focus` (decision 2026-08-05
 	// §4.1 already treats it as the one meaning of "notable"). It is spent first and never cut.
 	const focus = authoredFocusOf(el);
 	if (focus.self || focus.inner) score += 100;
@@ -2690,8 +2690,8 @@ export function salience(el: Element): number {
 	// A CHART MARK is a datum the narration is naming, not prose about it.
 	if (el.matches('[data-mark], [data-series]')) score += 2;
 	// EMPHASIS the author typed: **strong**, a <mark>.
-	// `.lat-label` is the engine's lifted lead, a `<strong>` until W3 (a kpi value, a decision tag).
-	if (el.matches('strong, b, mark, .lat-label') || el.querySelector('strong, b, mark, .lat-label') || el.closest('strong, b, .lat-label')) score += 2;
+	// `.fey-label` is the engine's lifted lead, a `<strong>` until W3 (a kpi value, a decision tag).
+	if (el.matches('strong, b, mark, .fey-label') || el.querySelector('strong, b, mark, .fey-label') || el.closest('strong, b, .fey-label')) score += 2;
 	// THE EXTREME of its chart: the tallest bar or largest wedge outranks the smallest.
 	score += chartExtreme(el);
 	// NAMED BY THE HEADLINE. The headline is the slide's claim, so a mark or item it names ("EMEA
@@ -2739,7 +2739,7 @@ function namedByHeadline(el: Element): boolean {
 
 /** The authored focus unit `el` belongs to, as a key, or null: a series or mark index for chart
  *  marks (every twin shares it), the whole call-out for a block that merely CONTAINS focus, else
- *  the `.lat-focus` element itself. */
+ *  the `.fey-focus` element itself. */
 function authoredUnit(el: Element): string | Element | null {
 	const focus = authoredFocusOf(el);
 	const spec = `focus:${el.closest('section')?.getAttribute('data-focus') ?? ''}`;
@@ -2748,8 +2748,8 @@ function authoredUnit(el: Element): string | Element | null {
 	// and the chart's frame sentence beside the series, won an exempt gesture of its own.
 	if (!focus.self) return focus.inner ? spec : null;
 	// A chart mark or series is one moment however many elements carry it.
-	if (el.closest('.lat-focus[data-series], .lat-focus[data-mark]')) return spec;
-	return el.closest('.lat-focus');
+	if (el.closest('.fey-focus[data-series], .fey-focus[data-mark]')) return spec;
+	return el.closest('.fey-focus');
 }
 
 export type SlidePlan = {
@@ -2814,7 +2814,7 @@ export function planSlide(texts: readonly string[], aim: (text: string, prev?: s
 // as the new one fades up, and there are never two foci. (The recolor's linger put two lit
 // elements on screen for 2.0 s a minute — measured, and the owner saw it as jank.)
 //
-// Classes, never the deck's `_focus` ones (`.lat-focus` / `.lat-recede`), so the Guide's state
+// Classes, never the deck's `_focus` ones (`.fey-focus` / `.fey-recede`), so the Guide's state
 // never reads back as authored focus (`authoredFocusOf`). Every value is a preset token on the
 // section; no render path writes any of it, so a PDF, a PPTX and an export render exactly as
 // before (the rules ship in the CSS bundle and match nothing there). It always returns its own
@@ -2834,10 +2834,10 @@ export function focusUnit(el: Element): { unit: Element[]; peers: Element[]; inn
 	if (!section) return null;
 	const found = focusUnitIn(section, el);
 	// THE DECK'S OWN SPOTLIGHT WINS. A group the author already focused (`_focus:`, which tags
-	// `.lat-focus` / `.lat-recede`) keeps the author's depths: the Guide's 0.45 over `_focus`'s 0.24
+	// `.fey-focus` / `.fey-recede`) keeps the author's depths: the Guide's 0.45 over `_focus`'s 0.24
 	// BRIGHTENED the receded items the moment the call-out was spoken, and naming a receded item
 	// dimmed the call-out itself (checker, measured in Chromium). The author's focus IS the focus.
-	if (found && [...found.unit, ...found.peers, ...found.inner].some((e) => e.matches('.lat-focus, .lat-recede') || !!e.closest('.lat-focus, .lat-recede'))) {
+	if (found && [...found.unit, ...found.peers, ...found.inner].some((e) => e.matches('.fey-focus, .fey-recede') || !!e.closest('.fey-focus, .fey-recede'))) {
 		return { ...found, peers: [], inner: [] };
 	}
 	return found;
@@ -2945,14 +2945,14 @@ const fadeOwner = new WeakMap<Element, object>();
  *  crossfade runs — the preset's whole look (`lib/core/resolve-delivery.mjs`). */
 /** How a part is expressed (engineering/decisions/2026-09-27-guide-storyboards.md §4): `focus` gives it
  *  the emphasis ink and recedes the rest, `highlight` gives it a soft band, `ring` outlines it, and
- *  `recede` only dims the rest. The looks live in `lib/base/base.focus.css` (`.lat-guide-*`). */
+ *  `recede` only dims the rest. The looks live in `lib/base/base.focus.css` (`.fey-guide-*`). */
 export type GuideExpression = 'focus' | 'highlight' | 'ring' | 'recede';
 
 /** The look a focus plays in. `dim` recedes TEXT (held at 3:1 on every theme,
  *  `test/unit/palette/guide-contrast.test.js`); `dimMark` recedes chart SHAPES. */
 export type FocusLook = { dim?: number; dimMark?: number; dimInner?: number; fade?: number; expression?: GuideExpression; delivery?: string };
 
-const EXPRESSION_CLASSES = ['lat-guide-focus', 'lat-guide-highlight', 'lat-guide-ring'];
+const EXPRESSION_CLASSES = ['fey-guide-focus', 'fey-guide-highlight', 'fey-guide-ring'];
 
 // ── THE FADE, stepped — no compositing layer inside a slide ─────────────────────────────────
 //
@@ -3043,23 +3043,23 @@ export function focusParts(section: HTMLElement, found: FocusParts, look: FocusL
 	section.style?.setProperty('--guide-dim-inner', String(dimInner));
 	section.style?.setProperty('--guide-fade', `${fade}ms`);
 	// The named thing comes up if it was down (a peer a moment ago), never down, and takes its look.
-	const cls = expression === 'recede' ? null : `lat-guide-${expression}`;
+	const cls = expression === 'recede' ? null : `fey-guide-${expression}`;
 	// A highlight or a ring names the part by marking it; the rest stays as it is.
 	const recedes = expression === 'focus' || expression === 'recede';
 	const touched = [...found.unit, ...found.peers, ...found.inner];
 	crossfadeOpacity(touched, fade, () => {
 		for (const e of found.unit) {
-			e.classList.remove('lat-guide-dim', 'lat-guide-dim-inner', ...EXPRESSION_CLASSES);
-			e.classList.add('lat-guide-undim');
+			e.classList.remove('fey-guide-dim', 'fey-guide-dim-inner', ...EXPRESSION_CLASSES);
+			e.classList.add('fey-guide-undim');
 			if (cls) e.classList.add(cls);
 		}
 		for (const e of recedes ? found.peers : []) {
-			e.classList.remove('lat-guide-undim', 'lat-guide-dim-inner');
-			e.classList.add('lat-guide-dim');
+			e.classList.remove('fey-guide-undim', 'fey-guide-dim-inner');
+			e.classList.add('fey-guide-dim');
 		}
 		for (const e of recedes ? found.inner : []) {
-			e.classList.remove('lat-guide-undim', 'lat-guide-dim');
-			e.classList.add('lat-guide-dim-inner');
+			e.classList.remove('fey-guide-undim', 'fey-guide-dim');
+			e.classList.add('fey-guide-dim-inner');
 		}
 	});
 	const view = section.ownerDocument?.defaultView;
@@ -3072,11 +3072,11 @@ export function focusParts(section: HTMLElement, found: FocusParts, look: FocusL
 		if (done) return;
 		done = true;
 		if (cls) for (const e of found.unit) if (fadeOwner.get(e) === token) e.classList.remove(cls);
-		const lifting = [...found.peers, ...found.inner].filter((e) => e.classList.contains('lat-guide-dim') || e.classList.contains('lat-guide-dim-inner'));
+		const lifting = [...found.peers, ...found.inner].filter((e) => e.classList.contains('fey-guide-dim') || e.classList.contains('fey-guide-dim-inner'));
 		crossfadeOpacity(lifting, fade, () => {
 			for (const e of lifting) {
-				e.classList.remove('lat-guide-dim', 'lat-guide-dim-inner');
-				e.classList.add('lat-guide-undim');
+				e.classList.remove('fey-guide-dim', 'fey-guide-dim-inner');
+				e.classList.add('fey-guide-undim');
 				fadeOwner.set(e, token);
 			}
 		});
@@ -3084,8 +3084,8 @@ export function focusParts(section: HTMLElement, found: FocusParts, look: FocusL
 		// dimmed again. No timer is ever cancelled; each clear skips what is no longer its own.
 		const clear = () => {
 			for (const e of touched) {
-				if (fadeOwner.get(e) !== token || e.classList.contains('lat-guide-dim') || e.classList.contains('lat-guide-dim-inner')) continue;
-				e.classList.remove('lat-guide-undim');
+				if (fadeOwner.get(e) !== token || e.classList.contains('fey-guide-dim') || e.classList.contains('fey-guide-dim-inner')) continue;
+				e.classList.remove('fey-guide-undim');
 			}
 		};
 		if (!view) return clear();
@@ -3202,7 +3202,7 @@ function setHighlight(doc: Document | null | undefined, name: string, ranges: Ra
 
 /** Light `range` as the word being said in `doc`, or clear it (null). */
 export function setSaid(doc: Document | null | undefined, range: Range | null): void {
-	setHighlight(doc, 'lat-said', range ? [range] : null);
+	setHighlight(doc, 'fey-said', range ? [range] : null);
 }
 
 /**
@@ -3247,13 +3247,13 @@ export function guideAimInRoot(root: Document | Element | null, text: string, pr
  * viewport is the slide's own box plus the letterbox, which is exactly the region a cursor may
  * rest in.
  *
- * `#latt-film` carries the fit transform, so `getBoundingClientRect()` on anything inside it
+ * `#fey-film` carries the fit transform, so `getBoundingClientRect()` on anything inside it
  * already reports post-scale viewport pixels — which is why the live re-measure below can hand
  * its box straight back rather than mapping it.
  */
 export function guideCueInDoc(doc: Document | null, text: string, prev?: string): GuideCue | null {
 	if (!doc) return null;
-	return guideCueInRoot(shownSection(doc) ?? doc, doc.getElementById('latt-fit'), text, prev);
+	return guideCueInRoot(shownSection(doc) ?? doc, doc.getElementById('fey-fit'), text, prev);
 }
 
 /**
@@ -3274,7 +3274,7 @@ export function guideCueInRoot(root: Document | Element, fit: Element | null, te
 	// (`TAP_WIDTH` 0.1, `RING_WIDTH` 0.42) are fractions OF THE SLIDE, and the Stage
 	// letterboxes, so passing `innerWidth` over-reported the slide by 7.6% at rest and ~20%
 	// with the caption band up — the same content classifying differently on the Stage than
-	// on the console. `#latt-fit` is the slide's own painted box; the window is only the
+	// on the console. `#fey-fit` is the slide's own painted box; the window is only the
 	// clamp the cursor may come to rest inside.
 	const box = fit ? fit.getBoundingClientRect() : null;
 	const frame = box && box.width > 0 ? { left: box.left, top: box.top, width: box.width, height: box.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
@@ -3380,7 +3380,7 @@ export function sceneCue(getFrame: (() => HTMLIFrameElement | null) | null, root
 	const { half, pad } = handKeepOut(unit, inner);
 	const box = paintedBox(els);
 	if (!box) return null;
-	const fit = getFrame ? null : doc.getElementById('latt-fit');
+	const fit = getFrame ? null : doc.getElementById('fey-fit');
 	const fr = fit ? fit.getBoundingClientRect() : getFrame ? doc.documentElement.getBoundingClientRect() : null;
 	const frame: Box = fr && fr.width > 0 ? { left: fr.left, top: fr.top, width: fr.width, height: fr.height } : { left: 0, top: 0, width: view.innerWidth, height: view.innerHeight };
 	const { rest, room, grow } = restFor(root, kind, box, inkRects(els), frame, half, pad, null, inner, itemOf(el), sharedUnit(els));

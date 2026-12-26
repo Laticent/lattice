@@ -71,7 +71,7 @@ before(async () => {
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
   try {
-    log = execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 240000 });
+    log = execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 240000 });
   } catch (e) {
     throw new Error(`export failed: ${e.stderr || e.message}`);
   }

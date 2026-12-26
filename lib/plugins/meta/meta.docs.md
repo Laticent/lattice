@@ -8,7 +8,7 @@ author sets on a slide, and the type of each. A slide sets them in one **record*
 ```
 
 `<!-- @meta{…} -->` is the only spelling the engine reads. The old forms (a directive comment such as `_class: cards`,
-or a record with no `@meta`) set nothing: the linter flags each one as an error, and `lattice migrate meta` rewrites
+or a record with no `@meta`) set nothing: the linter flags each one as an error, and `feybon migrate meta` rewrites
 the deck (design note §9 step 6, the cut).
 
 It draws nothing. It is a **data provider**: the build reads its manifest and writes
@@ -57,7 +57,7 @@ and values after `field=`; the Studio's drawer and note editors edit a record in
 
 ## Who writes the attributes (D11)
 
-A provider declares typed fields; the host's apply step (`lattice_directives_apply`, `lib/engine/slides.js`) validates
+A provider declares typed fields; the host's apply step (`feybon_directives_apply`, `lib/engine/slides.js`) validates
 and writes every `data-*` attribute. `checkProviderAttributeWriters` in `tools/check-ownership.js` holds the two likeliest
 ways around it at zero: no file under `lib/` passes a computed `data-*` name to `attrSet` / `setAttribute` but the
 allowlisted apply step, and no plugin writes a slide-metadata attribute by name. It is a tripwire, not a proof.

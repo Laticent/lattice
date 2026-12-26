@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · prose-density budget"
+header: "Feybon · prose-density budget"
 footer: "Budget the words, not just the elements"
 ---
 

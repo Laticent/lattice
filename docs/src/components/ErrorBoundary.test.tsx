@@ -112,7 +112,7 @@ describe('ErrorBoundary', () => {
 			Object.defineProperty(window, 'location', { configurable: true, value: { ...original, reload } });
 
 			render(
-				<ErrorBoundary label="Lattice Studio">
+				<ErrorBoundary label="Feybon Studio">
 					<LoadFailure />
 				</ErrorBoundary>,
 			);
@@ -134,7 +134,7 @@ describe('ErrorBoundary', () => {
 		it('never tells the user a deploy happened — the error cannot establish that', () => {
 			const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
 			render(
-				<ErrorBoundary label="Lattice Studio">
+				<ErrorBoundary label="Feybon Studio">
 					<LoadFailure />
 				</ErrorBoundary>,
 			);

@@ -124,7 +124,7 @@ describe('graph icons — a forged harness cannot inject markup (HARD RULE #22)'
       ? `<div class="flowchart-figure" data-fc-model="${attr}"><div class="fc-canvas"><div class="flowchart-scale"><div class="fc-harness"><ol class="fc-nodes">${tile('a', 'fc-node', 'fc-name')}${tile('b', 'fc-node', 'fc-name')}${tile('c', 'fc-node', 'fc-name')}</ol></div><svg class="flowchart-svg"><title>Flowchart</title></svg></div></div></div>`
       : `<div class="state-chart-figure" data-variant="default" data-sc-model="${attr}"><div class="sc-canvas"><div class="state-chart-scale"><div class="sc-harness"><ol class="state-nodes">${tile('a', 'state-node', 'state-label')}${tile('c', 'state-node', 'state-label')}</ol></div><svg class="state-chart-edges"><title>State chart</title></svg></div></div></div>`;
     const dom = new JSDOM(`<!doctype html><section class="${fcFig ? 'flowchart' : 'state-chart'}">${body}</section>`, { runScripts: 'outside-only' });
-    dom.window.__latticeDagre = globalThis.__latticeDagre;
+    dom.window.__feybonDagre = globalThis.__feybonDagre;
     // jsdom lays nothing out: give every box a size (an icon a small square) and Range the
     // rect list it lacks, so the pass measures a populated harness as a browser would.
     dom.window.Element.prototype.getBoundingClientRect = function rect() {
@@ -216,7 +216,7 @@ describe('graph icons — the cases the red team probed are pinned (HARD RULE #2
       ? `<div class="flowchart-figure" data-fc-model="${attr}"><div class="fc-canvas"><div class="flowchart-scale"><div class="fc-harness"><ol class="fc-nodes">${tile('fc-node', 'fc-name')}</ol></div><svg class="flowchart-svg"><title>Flowchart</title></svg></div></div></div>`
       : `<div class="state-chart-figure" data-variant="default" data-sc-model="${attr}"><div class="sc-canvas"><div class="state-chart-scale"><div class="sc-harness"><ol class="state-nodes">${tile('state-node', 'state-label')}</ol></div><svg class="state-chart-edges"><title>State chart</title></svg></div></div></div>`;
     const dom = new JSDOM(`<!doctype html><section class="${fcFig ? 'flowchart' : 'state-chart'}">${body}</section>`, { runScripts: 'outside-only' });
-    dom.window.__latticeDagre = globalThis.__latticeDagre;
+    dom.window.__feybonDagre = globalThis.__feybonDagre;
     dom.window.Element.prototype.getBoundingClientRect = function rect() {
       const w = this.classList.contains('graph-icon') ? 20 : 100;
       return { left: 0, top: 0, right: w, bottom: w / 2, width: w, height: w / 2, x: 0, y: 0 };

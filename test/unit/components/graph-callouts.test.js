@@ -214,10 +214,10 @@ describe('the export embeds the placer once, for a deck with notes on both chart
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gc-'));
     const deck = path.join(dir, 'd.md');
     fs.writeFileSync(deck, `---\nmarp: true\npalette: indaco\n---\n\n<!-- @meta{layout=flowchart} -->\n\n## A\n\n- One => Two\n\n\`@callout{[{n, for=Two}]}\`\n\n---\n\n<!-- @meta{layout=state-chart} -->\n\n## B\n\n- Idle => Done\n\n\`@callout{[{n, for=Done}]}\`\n`);
-    execFileSync('node', [path.join(__dirname, '..', '..', '..', 'lattice.js'), deck, path.join(dir, 'd.html')], { stdio: 'pipe' });
+    execFileSync('node', [path.join(__dirname, '..', '..', '..', 'feybon.js'), deck, path.join(dir, 'd.html')], { stdio: 'pipe' });
     const html = fs.readFileSync(path.join(dir, 'd.html'), 'utf8');
-    assert.equal((html.match(/globalThis\.__latticeCalloutPlace=/g) || []).length, 1, 'the placer bundle is in the page once');
-    assert.equal((html.match(/callouts:function\(s\)\{var f=globalThis\.__latticeCalloutPlace/g) || []).length, 2, 'each pass reads it');
+    assert.equal((html.match(/globalThis\.__feybonCalloutPlace=/g) || []).length, 1, 'the placer bundle is in the page once');
+    assert.equal((html.match(/callouts:function\(s\)\{var f=globalThis\.__feybonCalloutPlace/g) || []).length, 2, 'each pass reads it');
   });
 });
 
@@ -225,10 +225,10 @@ describe('the export bootstrap carries the placer only when asked', () => {
   test('without callouts the script is byte for byte what it was; with them it reads the placer off globalThis', () => {
     for (const browserJs of [flowchartBrowserJs, stateBrowserJs]) {
       const plain = browserJs();
-      assert.ok(!plain.includes('__latticeCalloutPlace'));
+      assert.ok(!plain.includes('__feybonCalloutPlace'));
       assert.equal(browserJs({ callouts: false }), plain);
       const withNotes = browserJs({ callouts: true });
-      assert.match(withNotes, /__latticeCalloutPlace/);
+      assert.match(withNotes, /__feybonCalloutPlace/);
       assert.doesNotThrow(() => new Function(withNotes), 'the script parses');
     }
   });
@@ -237,7 +237,7 @@ describe('the export bootstrap carries the placer only when asked', () => {
     const { CALLOUT_BROWSER_IIFE } = require('../../../lib/core/callout-browser-bundle.generated.js');
     const g = {};
     new Function('globalThis', `${CALLOUT_BROWSER_IIFE}`)(g);
-    const out = g.__latticeCalloutPlace({ callouts: [{ text: 'Hi', mark: 0 }], ids: ['a'], nodes: { a: { x: 0, y: 0, w: 50, h: 20, cx: 25, cy: 10 } }, view: { w: 100, h: 40 } });
+    const out = g.__feybonCalloutPlace({ callouts: [{ text: 'Hi', mark: 0 }], ids: ['a'], nodes: { a: { x: 0, y: 0, w: 50, h: 20, cx: 25, cy: 10 } }, view: { w: 100, h: 40 } });
     assert.ok(out.drawn === 1 && out.h > 40);
   });
 });

@@ -9,14 +9,14 @@ import type { BrowserContext } from '@playwright/test';
  * so an oracle that also reads these fails when our code builds an outside address, not only when one gets through.
  */
 export async function logPolicyRefusals(context: BrowserContext, host: string, log: string[]): Promise<void> {
-	await context.exposeBinding('__latticePolicyRefused', (_source, url: string) => {
+	await context.exposeBinding('__feybonPolicyRefused', (_source, url: string) => {
 		if (String(url).includes(host)) log.push(`(refused) ${url}`);
 	});
 	await context.addInitScript(() => {
 		addEventListener(
 			'securitypolicyviolation',
 			(e) => {
-				const report = (window as unknown as { __latticePolicyRefused?: (u: string) => void }).__latticePolicyRefused;
+				const report = (window as unknown as { __feybonPolicyRefused?: (u: string) => void }).__feybonPolicyRefused;
 				report?.(String((e as SecurityPolicyViolationEvent).blockedURI));
 			},
 			true,

@@ -13,7 +13,7 @@ const { settleRunPlacement } = require('../../../lib/core/run-placement');
 function fakeDoc(pages) {
   const sections = pages.map(({ id, room, height, cls = [], align = null }) => {
     const props = new Map();
-    const attrs = new Map([['data-lattice-slide', id], ['data-split-role', 'body']]);
+    const attrs = new Map([['data-feybon-slide', id], ['data-split-role', 'body']]);
     if (align) attrs.set('data-align', align);
     const section = {
       classList: { contains: (c) => cls.includes(c) },

@@ -9,18 +9,18 @@ describe('paneLayoutsSig', () => {
 		expect(paneLayoutsSig(['<section class="content"><p>x</p></section>'])).toBe('');
 	});
 	it('names each layout shown in a pane, once, sorted', () => {
-		const sec = '<section class="lat-pane-host"><lat-pane class="list form" data-pane="list"></lat-pane><lat-pane class="bar form chart-frame" data-pane="bar"></lat-pane></section>';
+		const sec = '<section class="fey-pane-host"><fey-pane class="list form" data-pane="list"></fey-pane><fey-pane class="bar form chart-frame" data-pane="bar"></fey-pane></section>';
 		expect(paneLayoutsSig([sec, sec])).toBe('bar,chart-frame,form,list');
 	});
 	it('changes when a pane gains a modifier, which reaches its own rules', () => {
-		expect(paneLayoutsSig(['<lat-pane class="list form"></lat-pane>'])).not.toBe(paneLayoutsSig(['<lat-pane class="list takeaway form"></lat-pane>']));
+		expect(paneLayoutsSig(['<fey-pane class="list form"></fey-pane>'])).not.toBe(paneLayoutsSig(['<fey-pane class="list takeaway form"></fey-pane>']));
 	});
 	it('never reads a data-class', () => {
-		expect(paneLayoutsSig(['<lat-pane data-class="evil" class="list"></lat-pane>'])).toBe('list');
+		expect(paneLayoutsSig(['<fey-pane data-class="evil" class="list"></fey-pane>'])).toBe('list');
 	});
 	it('changes when a pane changes what it holds', () => {
-		const a = '<lat-pane class="list form"></lat-pane><lat-pane class="bar form"></lat-pane>';
-		const b = '<lat-pane class="table form"></lat-pane><lat-pane class="bar form"></lat-pane>';
+		const a = '<fey-pane class="list form"></fey-pane><fey-pane class="bar form"></fey-pane>';
+		const b = '<fey-pane class="table form"></fey-pane><fey-pane class="bar form"></fey-pane>';
 		expect(paneLayoutsSig([a])).not.toBe(paneLayoutsSig([b]));
 	});
 });

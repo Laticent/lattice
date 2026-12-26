@@ -36,7 +36,7 @@ function mockModel(reply) {
   };
 }
 
-const EDIT = (slide, body) => '````lattice-edit slide=' + slide + '\n' + body + '\n````';
+const EDIT = (slide, body) => '````feybon-edit slide=' + slide + '\n' + body + '\n````';
 
 describe('buildFixMessages', () => {
   test('injects the canon principle when the finding rule maps to a card', async () => {
@@ -60,7 +60,7 @@ describe('buildFixMessages', () => {
     assert.equal(typeof msgs[0].content, 'string');
     assert.match(msgs[0].content, /slide 2/);
     assert.match(msgs[0].content, /a dense slide/);
-    assert.match(msgs[0].content, /lattice-edit/); // the edit protocol is included
+    assert.match(msgs[0].content, /feybon-edit/); // the edit protocol is included
     assert.match(msgs[0].content, /\[slide 2\]/); // the numbered deck is included
     assert.equal(msgs[1].role, 'user');
     assert.match(msgs[1].content, /Rewrite slide 2/);
@@ -74,7 +74,7 @@ describe('buildFixMessages', () => {
     assert.deepEqual(msgs[0].content[0].cache_control, { type: 'ephemeral' });
     assert.equal(msgs[0].content[1].cache_control, undefined);
     // The static block holds the (cacheable) protocol; the dynamic tail holds the deck.
-    assert.match(msgs[0].content[0].text, /lattice-edit/);
+    assert.match(msgs[0].content[0].text, /feybon-edit/);
     assert.match(msgs[0].content[1].text, /\[slide 2\]/);
   });
 });

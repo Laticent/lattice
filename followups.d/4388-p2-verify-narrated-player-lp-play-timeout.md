@@ -14,11 +14,11 @@ deferred: off-path — a pre-existing player failure on main, outside #4388 (dev
 ```text
   P2 · [no ticket] tools/verify-narrated-player.mjs never reaches its demo-deck checks
        seen      — `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium node tools/verify-narrated-player.mjs`:
-                   19 PASS, then `waitForSelector('#lp-play')` times out on .scratch/out/ltt-timing-track-light.html
+                   19 PASS, then `waitForSelector('#lp-play')` times out on .scratch/out/ftt-timing-track-light.html
                    (line 290 on main b809d23e; line 289 on #4388's head). Main's copy fails the same way on the
                    same machine, so it is not #4388's.
        why now   — the demo block holds the sign-off renders and the "plays end to end" check; neither runs.
-       where     — the buildPlayerHtml call for the demo deck (examples/ltt-timing-track.md) and the
+       where     — the buildPlayerHtml call for the demo deck (examples/ftt-timing-track.md) and the
                    player's #lp-play control; also the docs Playwright wants a headless-shell build the
                    sandbox lacks, hence PLAYWRIGHT_CHROMIUM_PATH.
        done when — the script runs to its last check on main.

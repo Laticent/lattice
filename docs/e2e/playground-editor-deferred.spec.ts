@@ -11,7 +11,7 @@ import { schedulerDrained } from './barriers';
  * first sign of life builds it ahead of the switch.
  */
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const DECK = '---\npalette: cuoio\n---\n\n# Saved draft title\n\n---\n\n# Second slide\n';
 
 test.beforeEach(async ({ page }) => {

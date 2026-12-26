@@ -170,7 +170,7 @@ nothing was fetched. Run red against the same neutered bundle.
 
 **What this cost to learn, recorded so nobody re-pays it.** The prior session concluded the
 docs e2e suite "cannot render a seeded deck in this sandbox" from
-`mermaid-post-sanitize.spec.ts` failing 11/11 with `.lattice` never appearing. That
+`mermaid-post-sanitize.spec.ts` failing 11/11 with `.feybon` never appearing. That
 conclusion was too wide by one step: THAT suite loads the real Mermaid from the CDN the
 preview names, which this sandbox cannot reach, so its preview never settles. A seeded deck
 with no Mermaid in it renders here in about three seconds. The deployed Cloudflare Pages

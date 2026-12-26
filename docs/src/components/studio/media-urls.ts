@@ -215,7 +215,7 @@ export async function ensureAssetImageSize(): Promise<(url: string, ref?: string
  *  which every preview and export cache already keys on (the code-package stamp does the same),
  *  so adding, deleting or re-scoping an image re-renders the slides that showed the old state. */
 export function assetStamp(): string {
-	return rev > 0 ? `/* lattice assets: ${rev} */` : '';
+	return rev > 0 ? `/* feybon assets: ${rev} */` : '';
 }
 
 /** The id of the deck whose own assets are visible, or null. The chat reads the same shelf. */

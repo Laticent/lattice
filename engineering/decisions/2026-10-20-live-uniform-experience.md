@@ -35,7 +35,7 @@ adversarial trio (red team, inversion, checker) on 2026-10-20; §9 records what 
 And, the same day:
 
 > There needs to be support for Present mode, narration, guide and caption. We want people to
-> share the Present experience. We also want Show me to be shared so someone can teach Lattice
+> share the Present experience. We also want Show me to be shared so someone can teach Feybon
 > with little effort. Finally we want to share mouse movement and actions so people can see what
 > is happening, via Vetrina, since we don't want people taking over one's real mouse. All of
 > this needs to be safe, so you don't have a situation where someone uploads something from your
@@ -85,7 +85,7 @@ Library, which slice 1b's test sets up.
 2. **The deck's Library dependencies stay behind.** A deck whose `theme:` names a saved palette
    resolves its CSS from `savedThemes` (`StudioShell.tsx:3662`); saved layouts and finishes
    resolve the same way. A guest has none of the host's records, so those slides fall back.
-   The `.lattice` file already solves this for export: `deckPackages` (`StudioShell.tsx:3674`)
+   The `.feybon` file already solves this for export: `deckPackages` (`StudioShell.tsx:3674`)
    collects the records the deck uses. Live does not send them.
 3. **Coach disagrees.** Its findings are deterministic from the source (`assessDeck`,
    `StudioShell.tsx:3298`), which is why it looks synced, but they also read `localNames` and
@@ -231,7 +231,7 @@ heir keeps the look it holds, so a takeover changes nothing, and a newcomer admi
 gets the same look. The lobby names the frozen look, never the host's palette of the moment.
 `LiveCollab.look` carries it to `StudioShell.tsx`, whose `preview` uses it in place of the
 browser's palette and mode on every in-app deck surface (the focused preview, the map, Present,
-the pickers, Read); `ownPreview`, without the look, feeds the Share sheet and the `.lattice`
+the pickers, Read); `ownPreview`, without the look, feeds the Share sheet and the `.feybon`
 packages, so export bytes do not change. The host is told a saved palette is not shared only when
 the deck names no palette of its own.
 
@@ -250,7 +250,7 @@ in an effect).
 
 **1b as built (2026-10-20).** The host's Studio passes the controller its own records the deck uses
 (`LiveDeps.records`: saved palette CSS, saved finish recipes, custom layout names, from the same
-`deckPackages` a `.lattice` file carries) and its saved site palette (`siteTheme`). The controller
+`deckPackages` a `.feybon` file carries) and its saved site palette (`siteTheme`). The controller
 shares a record only when its key (`t:`, `f:`, `c:` and a name) is in the host's shared set: the
 deck's records when sharing started, plus each one the host shares from the Live panel. The panel
 lists every record the deck uses that the session does not have ("Not shared yet", with a Share
@@ -267,7 +267,7 @@ rebuilt with `coerceRecipe` and `generateFinishCss`; layout names join the membe
 Coach vocabulary, so nobody's editor offers to "fix" the host's class. A newer message stops an older
 check at the next palette. Everything is held in memory. `StudioShell.tsx` renders with the records
 (`renderThemes`, `renderFinishes`, the finish class, the lint vocabulary) while the Share sheet and the
-`.lattice` packages read only this browser's Library (`ownPreview`, `ownFinishClass`,
+`.feybon` packages read only this browser's Library (`ownPreview`, `ownFinishClass`,
 `ownFinishExtraCss`, `exportExtraCss`), so export bytes do not change.
 
 Measured on real headless Chromium browsers, the real transport and WebRTC (scripts in PR #2810's
@@ -366,7 +366,7 @@ follows with Present's silent caption cadence under their own control.
 
 ### 7.3 Narration — the presenter's voice, made once
 
-- **Made once, on the presenter's key.** Lattice is bring-your-own-key, so a member without a key
+- **Made once, on the presenter's key.** Feybon is bring-your-own-key, so a member without a key
   cannot synthesize at all; the presenter must. The money is small (Kokoro lists at about $0.62
   per million characters, `playground/tts-cost.js:16`, so a 20-minute talk of about 18,000
   characters costs about a cent), but it is still the presenter's, so §6 rule 7 applies.
@@ -501,7 +501,7 @@ itself, at that moment.
   `Y.Text('source')`; the palette and mode the tour sets (the `applyPalette` and `toggleMode` bindings, restored at
   `use-studio-demo.ts:178-179`) are left alone,
   because the look is frozen (§5.1); the deck menu, Share and the Architect are not opened.
-- **Why this is safe** although a peer starts it: the tour is code that ships with Lattice, the
+- **Why this is safe** although a peer starts it: the tour is code that ships with Feybon, the
   message carries only an id from a fixed list, and the practice deck is thrown away at the end.
   The real deck, the session and each member's Library are untouched.
 - **Every screen in step.** Each member's Vetrina run follows its own layout, so a phone gets the

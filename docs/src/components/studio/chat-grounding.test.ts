@@ -72,12 +72,12 @@ describe('buildChatSystem — the static/dynamic split', () => {
 		expect(b.dynamicTail).not.toBe(a.dynamicTail);
 	});
 
-	it('grounds the cloud tier in the Lattice primer, and spares on-device models', () => {
+	it('grounds the cloud tier in the Feybon primer, and spares on-device models', () => {
 		const cloud = buildChatSystem('openrouter', { catalog: CATALOG });
 		const local = buildChatSystem('webllm', { catalog: CATALOG });
 		expect(cloud.staticPrefix).toContain('actors');
 		// A 17K-token primer makes a small on-device model lose the thread.
-		expect(local.staticPrefix).not.toContain('You know Lattice, the Markdown slide engine');
+		expect(local.staticPrefix).not.toContain('You know Feybon, the Markdown slide engine');
 	});
 
 	// The primer is built from the payload `studio.astro` ships. Asserting only that a
@@ -190,9 +190,9 @@ describe('the caching opt-out is honored', () => {
 		// The setting was written by the settings panel but never read by the model layer
 		// before P2b — the toggle was inert. The OpenRouter path now consults this per turn.
 		expect(readCachingEnabled()).toBe(true);
-		localStorage.setItem('lattice-db-or-cache', 'off');
+		localStorage.setItem('feybon-db-or-cache', 'off');
 		expect(readCachingEnabled()).toBe(false);
-		localStorage.setItem('lattice-db-or-cache', 'on');
+		localStorage.setItem('feybon-db-or-cache', 'on');
 		expect(readCachingEnabled()).toBe(true);
 	});
 });

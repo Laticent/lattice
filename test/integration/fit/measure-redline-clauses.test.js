@@ -7,7 +7,7 @@
  *   QUOTE      the same sentence on a quote is one member: only a redline breaks inside a sentence
  *   EDIT       a clause break inside a deletion is refused, as `passageBreaks` refuses any cut in an edit
  *
- * FALSIFIABLE: without `__latticeClauseStarts` in MEASURE_FIT_SRC (or without the redline gate),
+ * FALSIFIABLE: without `__feybonClauseStarts` in MEASURE_FIT_SRC (or without the redline gate),
  * REDLINE reads no members; with the gate dropped, QUOTE reads two.
  * Needs Chromium (CHROME_PATH).
  */
@@ -32,13 +32,13 @@ after(async () => {
 /** Measure one overflowing section of class `cls` whose stage holds a blockquote of `inner`. */
 async function measure(cls, inner) {
   await page.setContent(`<!doctype html><html><body style="margin:0">
-    <section class="${cls}" data-lattice-slide="3" style="width:1000px;height:1000px;padding:0;box-sizing:border-box;overflow:hidden">
+    <section class="${cls}" data-feybon-slide="3" style="width:1000px;height:1000px;padding:0;box-sizing:border-box;overflow:hidden">
       <div class="cell-stage"><blockquote style="margin:0;font:20px/30px serif"><p>${inner}</p></blockquote></div>
     </section></body></html>`);
   return page.evaluate((src) => {
     const measureFit = new Function(`return (${src})`)();
     const verdict = () => ({ fits: () => ({ ok: false }) });
-    const slides = (doc) => [...doc.querySelectorAll('section[data-lattice-slide]')];
+    const slides = (doc) => [...doc.querySelectorAll('section[data-feybon-slide]')];
     return measureFit(verdict, {}, slides, [], false);
   }, MEASURE_FIT_SRC);
 }

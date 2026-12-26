@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Studio: a deck whose Undo window ended just as you opened Deleted is now listed there. Before, the list read once

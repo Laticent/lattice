@@ -56,11 +56,11 @@ import { BASE_URL, storagePin } from './e2e/storage-pin';
 // (`browser.newContext()`) is pinned too: the test runner merges this `use` block, `storageState` included, into every
 // context a test creates (playwright/lib/index.js `runBeforeCreateBrowserContext`); pass `storageState` to opt out, as
 // studio-player-consent does. A page on another origin, or a load after `localStorage.clear()`, starts unpinned.
-// TOASTS ARE RECORDED, NEVER DRAWN, in every context the suite opens (`lattice-notices: record`; lib/notify.ts "Record
+// TOASTS ARE RECORDED, NEVER DRAWN, in every context the suite opens (`feybon-notices: record`; lib/notify.ts "Record
 // mode", e2e/notices.ts). A toast floats over whatever the next step clicks, and the suite had grown dismiss, wait-out
 // and lift code around it. A spec about the toast itself opts back in with `test.use({ storageState: RENDER_NOTICES })`.
-// `lattice-deck-storage: local` keeps deck text in localStorage, the way back of vault slice 3: the suite's helpers and
-// many specs read and seed `lattice-studio-src-<id>` keys. deck-vault.spec.ts runs the shipped vault path in its own
+// `feybon-deck-storage: local` keeps deck text in localStorage, the way back of vault slice 3: the suite's helpers and
+// many specs read and seed `feybon-studio-src-<id>` keys. deck-vault.spec.ts runs the shipped vault path in its own
 // persistent profiles, which this pin does not reach. studio-fixture.ts gotoStudio sets the same key. All three keys
 // are built in e2e/storage-pin.ts, so a spec that changes one keeps the others.
 const isCI = !!process.env.CI;

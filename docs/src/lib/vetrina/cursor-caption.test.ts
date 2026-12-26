@@ -340,7 +340,7 @@ describe('the pacing default reaches the RUN, not just resolveTheme', () => {
 });
 
 describe('findCueWord — naming a moment in a line', () => {
-	// The plan is the LTT core: a CaptionTrack. Two sentences, so a cue in the second one proves
+	// The plan is the FTT core: a CaptionTrack. Two sentences, so a cue in the second one proves
 	// the answer carries its cue index as well as its word index.
 	const w = (display: string, start: number, end: number) => ({ display, spoken: display, start, end, charOffset: 0 });
 	const plan: CaptionTrack = {
@@ -361,7 +361,7 @@ describe('findCueWord — naming a moment in a line', () => {
 		expect(findCueWord(plan, '"Publish"')?.word).toBe(2);
 	});
 
-	it('answers with the {cue, word, match} an LTT action records', () => {
+	it('answers with the {cue, word, match} an FTT action records', () => {
 		expect(findCueWord(plan, 'Save')).toEqual({ cue: 1, word: 1, match: 'save', text: 'Save.', startMs: 1900, endMs: 2400 });
 	});
 

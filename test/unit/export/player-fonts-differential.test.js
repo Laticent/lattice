@@ -30,7 +30,7 @@ const same = (css) => JSON.stringify(faces(css)) === JSON.stringify(legacy.faces
 
 test('the same faces, families and payloads on every shipped sheet and on KaTeX', () => {
   const files = execFileSync('git', ['ls-files', '*.css'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-  files.push('dist/lattice.css', 'node_modules/katex/dist/katex.min.css');
+  files.push('dist/feybon.css', 'node_modules/katex/dist/katex.min.css');
   let withFaces = 0;
   for (const f of files) {
     const css = fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -51,7 +51,7 @@ test("the same on a font block the engine's own face writer makes", () => {
 
 const PIECES = [
   '@font-face{', '@font-face {', '@FONT-FACE{', '}', '{', ';', "font-family:'Inter';", 'font-family:"Noto Emoji";',
-  'font-family: Foo, Bar;', 'font-family:Lattice Icons;', 'src:url(data:font/woff2;base64,QUJD)', 'src:url(data:font/woff2;base64,QUJD+/=)',
+  'font-family: Foo, Bar;', 'font-family:Feybon Icons;', 'src:url(data:font/woff2;base64,QUJD)', 'src:url(data:font/woff2;base64,QUJD+/=)',
   "src:url('data:font/woff2;base64,RERE')", ' format("woff2")', '/* } */', "'}'", '"url(data:font/woff2;base64,WFla)"', ' ', '\n',
   'font-weight:400;', '.x{color:red}',
 ];

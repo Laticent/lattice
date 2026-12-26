@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · quadrant label sizing"
+header: "Feybon · quadrant label sizing"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

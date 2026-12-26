@@ -2,7 +2,7 @@
  * Unit: lib/palette/ai.js THEME_CANON — the facts-from-source drift gate (Win 2).
  *
  * THEME_CANON is what the product AI (Foundry's theme generator) is told about
- * how a Lattice theme derives, so its 10 essential picks anticipate the OKLCH
+ * how a Feybon theme derives, so its 10 essential picks anticipate the OKLCH
  * derivation. The teaching prose is hand-written, but the FALSIFIABLE facts — the
  * token-contract size, the categorical slot count, and the graphical-edge
  * threshold — MUST be interpolated from the engine's own source, so the model can

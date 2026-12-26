@@ -49,7 +49,7 @@ itself**, not to any layout, and lives as closed constants in
 | `FENCE_LANGS` | fence info-strings worth suggesting (a practical set, not a strict mirror of the highlighter's eager langs) |
 | `MERMAID_KEYWORDS` | the in-`mermaid`-fence keyword grammar |
 
-These can't come from manifests — they're Marp/Lattice grammar, not catalog
+These can't come from manifests — they're Marp/Feybon grammar, not catalog
 entries — so they're hand-maintained. Where an engine constant is the real
 source, the file is kept in lockstep *by comment + a shared import*, not by a
 gate: `ISLANDS_VALUES` mirrors `ISLANDS_MODES` in `plugins.js`, `SPLIT_VALUES`

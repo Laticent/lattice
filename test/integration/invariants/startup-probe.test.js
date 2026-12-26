@@ -3,7 +3,7 @@
  * wrong slide, a stale render, still loading, transparent, hidden or covered (#3644 E1, HARD RULE #34's failing arm).
  *
  * Each case builds the preview host the way single-slide-render.ts leaves it (the `iframe.live` srcdoc, the host's
- * `__latticeShownSlide` / `__latticeShownGen` / `__latticeRenderGen` / `data-lattice-gate`), breaks ONE thing, and asks the
+ * `__feybonShownSlide` / `__feybonShownGen` / `__feybonRenderGen` / `data-feybon-gate`), breaks ONE thing, and asks the
  * probe. The first case is the control: the unbroken state passes, so a probe that rejects everything fails this file too.
  * The last two run the probe's own animation-frame loop and check it stamps `clear` only after a cover lifts.
  *
@@ -17,8 +17,8 @@ const puppeteer = require('puppeteer');
 const { launchOrExplain } = require('../../helpers/chrome.js');
 
 const TITLE = 'Section 10: Expected slide';
-const FRAME_DOC = `<!doctype html><html><head><style>html,body{margin:0}.lattice section{width:1280px;height:720px;background:#fff}</style></head>
-<body><div class="lattice"><section><h2>${TITLE}</h2><p>Body</p></section></div></body></html>`;
+const FRAME_DOC = `<!doctype html><html><head><style>html,body{margin:0}.feybon section{width:1280px;height:720px;background:#fff}</style></head>
+<body><div class="feybon"><section><h2>${TITLE}</h2><p>Body</p></section></div></body></html>`;
 const PAGE = `<!doctype html><html><head><style>
   body { margin: 0; }
   figure { position: relative; margin: 0; width: 640px; height: 360px; overflow: hidden; }
@@ -53,15 +53,15 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
       fr.srcdoc = doc;
       await loaded;
       const host = fr.parentElement;
-      host.__latticeShownSlide = { index: 9, key: 'k' };
-      host.__latticeRenderGen = 3;
-      host.__latticeShownGen = 3;
-      host.setAttribute('data-lattice-gate', '6');
-      fr.contentWindow.__latticeFontsSettled = true;
+      host.__feybonShownSlide = { index: 9, key: 'k' };
+      host.__feybonRenderGen = 3;
+      host.__feybonShownGen = 3;
+      host.setAttribute('data-feybon-gate', '6');
+      fr.contentWindow.__feybonFontsSettled = true;
     }, FRAME_DOC);
     await page.evaluate(`(${installer})(${JSON.stringify({ title: TITLE, slideIndex: 9, autostart: false, ...cfg })})`);
     if (breakIt) await page.evaluate(breakIt);
-    return page.evaluate((c) => window.__latticePreviewReady(c), { title: TITLE, slideIndex: 9, ...cfg });
+    return page.evaluate((c) => window.__feybonPreviewReady(c), { title: TITLE, slideIndex: 9, ...cfg });
   }
 
   test('control: the unbroken state is clear', async () => {
@@ -71,11 +71,11 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
 
   const notCorrect = [
     ['another slide in the frame', `document.querySelector('iframe.live').contentDocument.querySelector('h2').textContent = 'Section 1: Opening'`, /wrong slide/],
-    ['the host says another slide index', `document.querySelector('figure').__latticeShownSlide = { index: 0, key: 'k' }`, /slide index 0/],
-    ['an older render still on screen', `document.querySelector('figure').__latticeRenderGen = 4`, /stale: frame holds render 3 of 4/],
-    ['a document still loading', `document.querySelector('figure').__latticePendingLoad = true`, /still loading/],
-    ['the newest render waiting on its frame', `document.querySelector('figure').setAttribute('data-lattice-gate', '4')`, /gate step 4/],
-    ['no slide document yet', `document.querySelector('iframe.live').contentDocument.querySelector('.lattice').className = 'x'`, /no \.lattice/],
+    ['the host says another slide index', `document.querySelector('figure').__feybonShownSlide = { index: 0, key: 'k' }`, /slide index 0/],
+    ['an older render still on screen', `document.querySelector('figure').__feybonRenderGen = 4`, /stale: frame holds render 3 of 4/],
+    ['a document still loading', `document.querySelector('figure').__feybonPendingLoad = true`, /still loading/],
+    ['the newest render waiting on its frame', `document.querySelector('figure').setAttribute('data-feybon-gate', '4')`, /gate step 4/],
+    ['no slide document yet', `document.querySelector('iframe.live').contentDocument.querySelector('.feybon').className = 'x'`, /no \.feybon/],
   ];
   for (const [name, breakIt, why] of notCorrect) {
     test(`not correct: ${name}`, async () => {
@@ -97,7 +97,7 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
   });
 
   test('font gate closed: correct, but neither gate nor clear', async () => {
-    const r = await probe(`document.querySelector('iframe.live').contentWindow.__latticeFontsSettled = false`);
+    const r = await probe(`document.querySelector('iframe.live').contentWindow.__feybonFontsSettled = false`);
     assert.equal(r.correct, true);
     assert.equal(r.gate, false);
     assert.equal(r.clear, false);
@@ -107,7 +107,7 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
     ['the frame at opacity 0 (before the reveal)', `document.querySelector('iframe.live').style.opacity = '0'`, /opacity 0\.00 at iframe/],
     ['a half-transparent ancestor (mid fade)', `document.querySelector('#pane').style.opacity = '0.5'`, /opacity 0\.50 at div#pane/],
     ['a hidden ancestor', `document.querySelector('#pane').style.display = 'none'`, /display:none/],
-    ['the slide hidden inside the frame (the font gate CSS)', `document.querySelector('iframe.live').contentDocument.querySelector('.lattice').style.visibility = 'hidden'`, /in frame: visibility hidden/],
+    ['the slide hidden inside the frame (the font gate CSS)', `document.querySelector('iframe.live').contentDocument.querySelector('.feybon').style.visibility = 'hidden'`, /in frame: visibility hidden/],
     ['a loader over the frame', `document.querySelector('figure').insertAdjacentHTML('beforeend', '<div id="cover"></div>')`, /covered by div#cover/],
     ['a pointer-events:none loader over a pointer-events:none frame', `document.querySelector('iframe.live').style.pointerEvents = 'none'; document.querySelector('figure').insertAdjacentHTML('beforeend', '<div id="cover" style="pointer-events:none"></div>')`, /covered by div#cover/],
     ['a panel over one corner', `document.body.insertAdjacentHTML('beforeend', '<div id="corner" style="position:absolute;left:480px;top:260px;width:200px;height:200px;background:red"></div>')`, /covered by div#corner/],
@@ -126,24 +126,24 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
     await probe(`document.querySelector('figure').insertAdjacentHTML('beforeend', '<div id="cover"></div>'); document.querySelector('[aria-label="Next slide"]').disabled = true`);
     // Start the loop on the covered state, let it see several frames of it, then lift the cover.
     await page.evaluate(`(${installer})(${JSON.stringify({ title: TITLE, slideIndex: 9, controls: ['Next slide'], afterMs: 0 })})`);
-    await page.waitForFunction(() => window.__latticeStartup.marks.fonts != null);
-    const covered = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r({ ...window.__latticeStartup.marks, why: window.__latticeStartup.why })))));
+    await page.waitForFunction(() => window.__feybonStartup.marks.fonts != null);
+    const covered = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r({ ...window.__feybonStartup.marks, why: window.__feybonStartup.why })))));
     assert.equal(covered.clear, undefined);
     assert.match(covered.why, /covered by div#cover/);
     const lifted = await page.evaluate(() => {
       document.querySelector('#cover').remove();
       return performance.now();
     });
-    await page.waitForFunction(() => window.__latticeStartup.marks.clear != null);
-    const atClear = await page.evaluate(() => ({ ...window.__latticeStartup.marks }));
+    await page.waitForFunction(() => window.__feybonStartup.marks.clear != null);
+    const atClear = await page.evaluate(() => ({ ...window.__feybonStartup.marks }));
     assert.ok(atClear.clear >= lifted - 1, `clear ${atClear.clear} stamped before the cover lifted at ${lifted}`);
     assert.equal(atClear.workspace, undefined, 'workspace stamped while Next slide was disabled');
     const enabled = await page.evaluate(() => {
       document.querySelector('[aria-label="Next slide"]').disabled = false;
       return performance.now();
     });
-    await page.waitForFunction(() => window.__latticeStartup.done);
-    const done = await page.evaluate(() => ({ ...window.__latticeStartup.marks }));
+    await page.waitForFunction(() => window.__feybonStartup.done);
+    const done = await page.evaluate(() => ({ ...window.__feybonStartup.marks }));
     assert.ok(done.workspace >= enabled - 1, `workspace ${done.workspace} stamped before the control was enabled at ${enabled}`);
   });
 });

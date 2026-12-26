@@ -60,7 +60,7 @@ same way the originals were: a 100-character fence rendered through the real pip
 with fonts loaded, pane width over character advance. Wide is 1104px / 10.744px =
 **102 columns** (was 122); square 58, tall 37, strip 36. The first attempt at this
 measurement was wrong in a way worth recording — measuring in a bare Chromium page
-with `dist/lattice.css` injected returns an 8px advance at *every* size, because the
+with `dist/feybon.css` injected returns an 8px advance at *every* size, because the
 `@font-face` files never load and every family falls back to the same metrics. The
 numbers only became trustworthy when measured in the emulator's own output, where the
 fonts are embedded. The repo's behavioral guard

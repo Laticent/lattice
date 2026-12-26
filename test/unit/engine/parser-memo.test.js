@@ -44,8 +44,8 @@ test('parser memo: a reused parser renders byte-identically to a freshly built o
 	// markdown-it instance — a ruler holding document state, a plugin accumulating — diverges here.
 	const drifted = [];
 	for (const [name, src] of DECKS()) {
-		const a = engine.render(src, 'lattice').html;
-		const b = engine.render(src, 'lattice').html;
+		const a = engine.render(src, 'feybon').html;
+		const b = engine.render(src, 'feybon').html;
 		if (a !== b) drifted.push(name);
 	}
 	assert.deepEqual(drifted, [], `decks whose memoized render differs from the first: ${drifted.join(', ')}`);
@@ -58,11 +58,11 @@ test('parser memo: output matches an engine whose memo never warmed', () => {
 	const warm = freshEngine();
 	// Warm one instance thoroughly so its memo is populated and churned.
 	const decks = DECKS();
-	for (const [, src] of decks) warm.render(src, 'lattice');
+	for (const [, src] of decks) warm.render(src, 'feybon');
 	const drifted = [];
 	for (const [name, src] of decks) {
-		const coldOut = freshEngine().render(src, 'lattice').html; // brand-new instance per deck
-		if (warm.render(src, 'lattice').html !== coldOut) drifted.push(name);
+		const coldOut = freshEngine().render(src, 'feybon').html; // brand-new instance per deck
+		if (warm.render(src, 'feybon').html !== coldOut) drifted.push(name);
 	}
 	assert.equal(typeof cold.render, 'function');
 	assert.deepEqual(drifted, [], `decks where a warm engine differs from a cold one: ${drifted.join(', ')}`);
@@ -71,11 +71,11 @@ test('parser memo: output matches an engine whose memo never warmed', () => {
 // A bare engine has NO themes registered, so `palette:` changes neither the html nor the css and any
 // assertion about it is vacuous. (`size:` resolves against the engine's own registry and needs no
 // theme.) These two tests therefore build their own engine and register the real bundle + a
-// palette, the way lattice.js does before it renders.
+// palette, the way feybon.js does before it renders.
 function themedEngine() {
 	const { createEngine } = require('../../../lib/engine/index.js');
 	const e = createEngine();
-	e.addThemes([fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8'), fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8')]);
+	e.addThemes([fs.readFileSync(path.join(ROOT, 'dist/feybon-default.css'), 'utf8'), fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8')]);
 	return e;
 }
 
@@ -99,7 +99,7 @@ test('parser memo: interleaving two themes does not leak one into the other', ()
 	const e = themedEngine();
 	const src = '---\npagination: true\n---\n\n# One\n\n---\n\n## Two\n';
 	const first = e.render(src, 'indaco');
-	e.render(src, 'lattice');
+	e.render(src, 'feybon');
 	const again = e.render(src, 'indaco');
 	assert.equal(first.html, again.html, 'a theme round-trip changed the html — the memo key misses the theme');
 	assert.equal(first.css, again.css, 'a theme round-trip changed the css');
@@ -120,7 +120,7 @@ test('parser memo: a geometry change across a theme re-registration does NOT ser
 	// the memo key covers the RESOLVED GEOMETRY, and store churn does not mask a change to it — is
 	// unchanged. See engineering/decisions/2026-08-16-size-registry-ownership.md.
 	const { createEngine } = require('../../../lib/engine/index.js');
-	const base = fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8');
+	const base = fs.readFileSync(path.join(ROOT, 'dist/feybon-default.css'), 'utf8');
 	const themeCss = '/*! @theme flip */\n:root{--x:1}';
 	const e = createEngine();
 	e.addThemes([base, themeCss]);
@@ -150,7 +150,7 @@ test('parser memo: registering the deck theme AFTER a first render does NOT serv
 	// registry owns it), so what is left to protect is the theme axis of the memo key: a late
 	// registration must not serve a parser built while the theme was missing.
 	const { createEngine } = require('../../../lib/engine/index.js');
-	const base = fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8');
+	const base = fs.readFileSync(path.join(ROOT, 'dist/feybon-default.css'), 'utf8');
 	const late = '/*! @theme late */\n/* the palette arrives after the first render */\nsection{--x:1}';
 	const deck = '---\npalette: late\nsize: story\n---\n\n# One\n\n---\n\n## Two\n';
 
@@ -205,7 +205,7 @@ test('parser memo: re-registering byte-identical theme css keeps the parser warm
 	// ~2ms of parser rebuild per keystroke. Keying on the RESOLVED GEOMETRY — the only thing
 	// `buildMd` reads from the store — invalidates precisely when the baked stamps would change.
 	const { engine: e, state } = countingEngine();
-	const base = fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8');
+	const base = fs.readFileSync(path.join(ROOT, 'dist/feybon-default.css'), 'utf8');
 	const css = '/*! @theme warm */\n:root{--x:1}';
 	const deck = '---\npalette: warm\nsize: hd\n---\n\n# One\n';
 	e.addThemes([base, css]);
@@ -239,7 +239,7 @@ test('parser memo: many DIFFERENT documents through ONE parser match cold render
 	// a pane is classified by its own box). Those decks run LAST, so the single-parser count
 	// below covers every other document, and they still take the warm-vs-cold drift check.
 	// Either spelling: the directive comments, or a slide-metadata record (`<!-- {pane=list} -->`, `{layout=columns}`).
-	// A record may name the layout by its bare word (`<!-- @meta{columns} -->`, LFM §2.3).
+	// A record may name the layout by its bare word (`<!-- @meta{columns} -->`, FFM §2.3).
 	const PANE = /<!--\s*_?pane:|<!--\s*_class\s*:[^>]*\b(?:columns|rows)\b|<!--\s*(?:@meta)?\{[^>]*(?:\bpanes?\s*=|\b(?:layout|class)\s*=\s*"?(?:columns|rows)\b)|<!--\s*@meta\{\s*(?:columns|rows)\s*[,}]/;
 	const bodies = [...all.filter(([, s]) => !PANE.test(s)), ...all.filter(([, s]) => PANE.test(s))];
 	const plain = all.filter(([, s]) => !PANE.test(s)).length;
@@ -247,8 +247,8 @@ test('parser memo: many DIFFERENT documents through ONE parser match cold render
 	const drifted = [];
 	let buildsAfterPlain = 0;
 	bodies.forEach(([name, src], i) => {
-		const warm = e.render(src, 'lattice').html;
-		const cold = freshEngine().render(src, 'lattice').html;
+		const warm = e.render(src, 'feybon').html;
+		const cold = freshEngine().render(src, 'feybon').html;
 		if (warm !== cold) drifted.push(name);
 		if (i === plain - 1) buildsAfterPlain = state.builds;
 	});

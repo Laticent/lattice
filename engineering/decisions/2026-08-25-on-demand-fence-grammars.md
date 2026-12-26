@@ -5,7 +5,7 @@ summary: >
   36-language `common` one and halved cold load. It also opened a silent parity hole that
   nothing could see: the CLI and marp-core both still ship all 192, so the same deck coloured
   differently in the preview than in its own export, with nothing logged — a `powershell` fence
-  measured 11 highlight spans in a lattice-emulator PDF and 0 in the Playground, `dockerfile`
+  measured 11 highlight spans in a feybon-emulator PDF and 0 in the Playground, `dockerfile`
   9 and 0. The hole was invisible because the engine's `highlight` option guards with
   `hljs.getLanguage(lang)` and silently emits plain text on a miss, and because WHICH languages
   a build supports was decided by an esbuild `onResolve` hook in a build script rather than
@@ -27,7 +27,7 @@ summary: >
 
 **Date:** 2026-08-25 · **Status:** shipped
 **Trigger:** an author reported that `compare-code` "doesn't look the same" in Marp and the
-Studio as in the Playground or a Lattice export, with shell scripts, in indaco. Driving one
+Studio as in the Playground or a Feybon export, with shell scripts, in indaco. Driving one
 deck through marp-cli, the emulator, a Studio PDF export and the Playground found
 compare-code itself in parity — marp-cli and the emulator produced **byte-identical PNGs** —
 and turned up two different things instead. Both are recorded here.
@@ -38,7 +38,7 @@ and turned up two different things instead. Both are recorded here.
 
 | Surface | highlight.js build | `powershell` | `dockerfile` |
 |---|---|---|---|
-| lattice-emulator (CLI/PDF) | full, 192 | 11 spans | 9 spans |
+| feybon-emulator (CLI/PDF) | full, 192 | 11 spans | 9 spans |
 | marp-cli / marp-kit | full, 192 (marp-core's own) | 11 spans | 9 spans |
 | Playground / Studio preview | `common`, 36 | **0** | **0** |
 | Studio PDF export | — (rasterizes the preview) | **0** | **0** |
@@ -73,7 +73,7 @@ language coverage changes it, which is why it is an authoring rule rather than a
 
 ## 2. What was chosen, and against what
 
-The requirement was full highlight.js coverage plus Mermaid (already shipping — Lattice writes
+The requirement was full highlight.js coverage plus Mermaid (already shipping — Feybon writes
 its own Mermaid grammar, `lib/integrations/mermaid/mermaid.hljs.js`; stock highlight.js has
 none) with parity across Studio, Playground, CLI and the runtime. Four shapes, measured as
 isolated minified+gzipped bundles:
@@ -115,7 +115,7 @@ docs/src/lib/render-engine.ts   awaits it at the one chokepoint every surface pa
 Three details are load-bearing and each has a failure mode behind it:
 
 - **The queue, not a callback.** Each grammar file pushes `[name, definition]` onto
-  `window.__latticeHljs` and `drainLanguages()` empties it. Classic-`<script>` arrival order
+  `window.__feybonHljs` and `drainLanguages()` empties it. Classic-`<script>` arrival order
   against the engine bundle is not something the page controls, so a file that lands early must
   wait rather than call into a global that does not exist yet.
 - **Aliases resolved at build time.** A grammar declares its aliases *inside* the file, so
@@ -140,9 +140,9 @@ On the real Playground (HARD RULE #23), not a harness:
 ## 5. What this does NOT close
 
 **The Marp paths.** marp-core carries the full highlight.js, so language coverage there was
-never the problem — but it is marp-core's own instance and Lattice's markdown-it plugins never
-run on it, so a ` ```mermaid ` fence gets no Lattice grammar in the marp-kit or the VS Code
-preview. In practice those fences are upgraded to real SVG by `lattice-runtime.js`, so the
+never the problem — but it is marp-core's own instance and Feybon's markdown-it plugins never
+run on it, so a ` ```mermaid ` fence gets no Feybon grammar in the marp-kit or the VS Code
+preview. In practice those fences are upgraded to real SVG by `feybon-runtime.js`, so the
 uncoloured source is only visible when that upgrade fails.
 
 **The Studio PDF.** It rasterizes the preview into jsPDF, so it inherits whatever the preview

@@ -82,11 +82,11 @@ describe('components depend on plugins', () => {
     const BAR = '<!-- @meta{layout=bar} -->\n\n## Revenue\n\n- North `42`\n- South `30`\n';
     const on = createEngine().render(BAR);
     assert.match(on.html, /class="bar-figure"/);
-    assert.ok(!on.html.includes('data-lattice-off'), 'a default render marks nothing');
+    assert.ok(!on.html.includes('data-feybon-off'), 'a default render marks nothing');
     assert.equal('diagnostics' in on, false);
     const off = createEngine({ plugins: { disabled: ['chart-family'] } }).render(BAR);
     assert.ok(!off.html.includes('bar-figure') && !off.html.includes('chart-frame'), 'no figure, no frame');
-    assert.match(off.html, /<section data-lattice-off="chart-family"[^>]*class="bar /);
+    assert.match(off.html, /<section data-feybon-off="chart-family"[^>]*class="bar /);
     assert.match(off.html, /<li[^>]*>North <code>42<\/code><\/li>/, 'the authored list stands');
     assert.deepEqual(off.diagnostics.map((d) => [d.id, d.component, d.plugin]), [['plugin/component-needs-plugin', 'bar', 'chart-family']]);
     // The browser runtime's pass leaves the marked section alone — it would otherwise build it.

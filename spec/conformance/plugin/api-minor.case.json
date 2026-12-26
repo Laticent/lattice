@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A plugin names the oldest minor it uses; a host that implements it runs the plugin",
   "section": "13",
   "manifest": {

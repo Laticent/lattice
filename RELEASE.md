@@ -1,8 +1,8 @@
-# Releasing `@laticent/lattice` and its libraries
+# Releasing `@laticent/feybon` and its libraries
 
 > **Status: Changesets, manually triggered, cut in two phases across a merge.**
 > A release publishes up to thirteen packages to npm, each on its own version
-> line: `@laticent/lattice` and the twelve libraries in
+> line: `@laticent/feybon` and the twelve libraries in
 > `tools/release-packages.js` `PUBLISH_SET`. **Release (prepare)**
 > (`.github/workflows/release.yml`, `workflow_dispatch`) runs `changeset version`
 > and puts the result up as a **pull request with auto-merge already on**, so the
@@ -30,7 +30,7 @@
 ## What a release is
 
 A release is a set of npm versions plus one git tag per package,
-`<name>@<version>` (`@laticent/lattice@1.0.0`, `@laticent/battuta@0.1.0`), each on
+`<name>@<version>` (`@laticent/feybon@1.0.0`, `@laticent/battuta@0.1.0`), each on
 the merged release commit. When the engine is among them it also gets
 `v<version>` (`v1.0.0`), which names its GitHub Release and the showcase zip.
 **npm is the source of truth**: Release (publish) publishes whatever is missing
@@ -46,24 +46,24 @@ until a PR moves them into `PUBLISH_SET`.
 
 ## The distribution contract
 
-What ships is defined entirely by `packages/lattice/package.json`, the
+What ships is defined entirely by `packages/feybon/package.json`, the
 engine's publish folder — don't special-case it at release time.
 
 **Where the package lives.** The repository root `package.json` is a private
 workspace root: npm scripts, `devDependencies`, `workspaces` and `overrides`.
-`packages/lattice/package.json` carries every field the engine publishes
+`packages/feybon/package.json` carries every field the engine publishes
 (`name`, `version`, `bin`, `main`, `exports`, `files`, `dependencies`,
 `optionalDependencies`, `engines`, `license` and the metadata), and nothing
-else of the source moved: `lattice.js`, `lib/`, `palettes/` and the docs stay at
+else of the source moved: `feybon.js`, `lib/`, `palettes/` and the docs stay at
 the root. Its `prepack` runs `npm run build` at the root, then
 `tools/stage-engine-package.js`, which hard-links every `files` entry (and the
-`design/README.md` npm adds from a packed folder) into `packages/lattice/`;
+`design/README.md` npm adds from a packed folder) into `packages/feybon/`;
 its `postpack` removes them again. The staged paths are gitignored. The folder
-exists so Changesets can version `@laticent/lattice` as a workspace
+exists so Changesets can version `@laticent/feybon` as a workspace
 (`engineering/decisions/2026-10-07-first-npm-release.md` §8, option A). The
 dev CLI and the installed one read the version through
 `lib/core/pkg-root.js` `engineManifestPath`. Bump a runtime dependency in
-`packages/lattice/package.json`; bump `puppeteer` in both manifests, because
+`packages/feybon/package.json`; bump `puppeteer` in both manifests, because
 the root's `$puppeteer` override needs a root dependency of the same range
 (`test/unit/tools/stage-engine-package.test.js` holds them equal).
 
@@ -75,8 +75,8 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `lib/engine/index.js`, the same object, for a tool that ignores
   `exports`. Importing the
   package must never run the CLI, which parses the host's argv and calls
-  `process.exit`. The CLI is reachable only as the `lattice` bin, and its
-  minified twin `dist/lattice-min.js` is not exported.
+  `process.exit`. The CLI is reachable only as the `feybon` bin, and its
+  minified twin `dist/feybon-min.js` is not exported.
   `test/integration/export/installed-package.test.js` fails if a
   `require` or `import` of the root does not return. Consumers reach the
   engine's other surfaces through named subpaths (`/css`,
@@ -95,7 +95,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
   fails if an internal fleet path reaches the packed file list. The
   tarball is ~37 MB packed, ~122 MB unpacked (measured 2026-12-20); the
-  bundled `dist/lattice.js` and `dist/lattice-runtime.js` are
+  bundled `dist/feybon.js` and `dist/feybon-runtime.js` are
   the bulk of it.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
@@ -112,7 +112,7 @@ the root's `$puppeteer` override needs a root dependency of the same range
 Verify before any release:
 
 ```sh
-npm pack --dry-run -w @laticent/lattice   # builds, stages, lists; no .pdf should appear
+npm pack --dry-run -w @laticent/feybon   # builds, stages, lists; no .pdf should appear
 ```
 
 That listing is the root tarball's, file for file: on 2026-11-22 both shipped
@@ -123,7 +123,7 @@ installs from it on every PR.
 **The trial publish** goes one step further: it really publishes. `node
 tools/trial-publish.js` (after `npm run build`) starts a throwaway Verdaccio,
 publishes every non-private `@laticent` library (each through its own prepack)
-and the staged engine, runs `npm install @laticent/lattice` in an empty folder
+and the staged engine, runs `npm install @laticent/feybon` in an empty folder
 whose `.npmrc` points only the `@laticent` scope at it, and renders a 4-slide
 deck with the installed CLI. Before any of that, it fails on a `@laticent`
 package the engine needs that is `"private": true`, since npm would refuse to
@@ -148,7 +148,7 @@ first publish of any new dependency shape:
 ```sh
 npm pack --workspaces --pack-destination /tmp/p   # the engine is a workspace too
 mkdir /tmp/room && cd /tmp/room && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i /tmp/p/*.tgz
-npx @laticent/lattice deck.md deck.pdf   # also: npx lat deck.md deck.pdf (the short bin)
+npx @laticent/feybon deck.md deck.pdf   # also: node_modules/.bin/fey deck.md deck.pdf (the short bin)
 ```
 
 `--workspaces` packs every `@laticent/*` workspace, the engine included, so a new dependency can't be left out.
@@ -174,12 +174,12 @@ with the bump its filename's category always picked (`removed` or a
 `fixed`/`security` ⇒ patch).
 
 The libraries are `0.x`: under semver a `0.x` minor may break, which lets a
-library's API settle. Only `@laticent/lattice` makes the 1.0 promise.
+library's API settle. Only `@laticent/feybon` makes the 1.0 promise.
 
-**Every published version stays installable.** A version of `@laticent/lattice` on npm
+**Every published version stays installable.** A version of `@laticent/feybon` on npm
 is never unpublished; a version with a defect is deprecated (`npm deprecate`) with a
 message naming the fix. A deck made with a published engine can always be rendered by
-that engine, beside the upgrade path (`engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md`).
+that engine, beside the upgrade path (`engineering/decisions/2026-12-02-ffm-versions-migrate-dont-emulate.md`).
 
 > **No contract-diff backstop (yet).** The bump trusts the changeset. A
 > structural break (e.g. a removed `exports` key) filed as `minor` would
@@ -192,7 +192,7 @@ The first npm release **bumps nothing.** The engine ships at the version it
 carries (`1.0.0`, or a candidate `1.0.0-rc.N`; see below) and each library at its
 `0.1.0`. `tools/release.js` recognizes it by asking npm and git: the engine is
 `1.0.0` or `1.0.0-rc.N`, npm returns 404 for that version, and no
-`@laticent/lattice@*` tag exists at all. Any other unpublished engine version is
+`@laticent/feybon@*` tag exists at all. Any other unpublished engine version is
 refused, because it means the previous release never finished, and so is a
 hand-set `1.0.0` or `1.0.0-rc.2` once any engine version has shipped.
 
@@ -219,7 +219,7 @@ nothing. On top of that a pre-release engine changes three things:
 The candidate's release-day steps are the list below with three changes: step 3
 is optional (the curated notes say the August tag was renamed `v0.9.0`, so doing
 it on the day keeps them true); the release PR is `release: v1.0.0-rc.1` and the
-GitHub Release `v1.0.0-rc.1`; and step 6 runs `npx @laticent/lattice@next deck.md deck.pdf`.
+GitHub Release `v1.0.0-rc.1`; and step 6 runs `npx @laticent/feybon@next deck.md deck.pdf`.
 
 **After rc.1, the real 1.0.0.** Once `1.0.0-rc.1` is on npm, the next Release
 (prepare) is an ordinary version run: any pending engine changeset, `major`, `minor`
@@ -232,7 +232,7 @@ run, so the real `1.0.0` only ever ships on an engine changeset.
 `1.0.0` publishes under `latest`, and its publish still refuses until the August
 `v1.0.0` tag is retired. *Unverified:* whether npm also points `latest` at a
 brand-new package's first version published under `next`; if it does, `npx
-@laticent/lattice` resolves to the candidate until `1.0.0` ships.
+@laticent/feybon` resolves to the candidate until `1.0.0` ships.
 
 **Release-day steps (issue #3449):**
 
@@ -251,7 +251,7 @@ brand-new package's first version published under `next`; if it does, `npx
 5. Release (publish) runs by itself: thirteen `npm publish --provenance` (the
    eleven libraries with no `@laticent/*` dependency first, then `cadenza`, then
    the engine), fourteen tags, and the `v1.0.0` GitHub Release.
-6. From a clean folder: `npx @laticent/lattice deck.md deck.pdf` renders.
+6. From a clean folder: `npx @laticent/feybon deck.md deck.pdf` renders.
 7. Attach a trusted publisher to each of the thirteen packages on npmjs.com. Keep
    `NPM_TOKEN` until the publish job upgrades npm: trusted publishing needs npm
    11.5.1 or later, Node 22 ships 10.9, and that upgrade step is slice F's PR. Revoke
@@ -318,7 +318,7 @@ npm run release:prepare          # convert, version, rebuild, commit (no tag, no
 git push -u origin release/vX.Y.Z
 # open the PR, get it merged through the queue, then on a synced main:
 npm run release:publish          # publish, tag, push the tags
-gh release create v<version> release/lattice-v<version>.zip \
+gh release create v<version> release/feybon-v<version>.zip \
   --notes-file release/notes-v<version>.md --verify-tag
 ```
 
@@ -340,17 +340,17 @@ conflate them:
 |---|---|---|
 | **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~37 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
-| **`lattice-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
+| **`feybon-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 
 The release zip is the only one that carries the **gallery + example
 PDFs** (npm drops them, the source zip buries them in the tree). It is a
-`git archive` of HEAD under a `lattice-v<x.y.z>/` prefix, so it is
+`git archive` of HEAD under a `feybon-v<x.y.z>/` prefix, so it is
 tracked-only and deterministic per commit. Contents (full showcase):
 
-- `dist/` — the engine: `lattice.css`, `lattice-default.css`,
-  `lattice-runtime.js`, the bundled `lattice.js`, each one's
-  minified `-min` twin (`lattice-min.css`, `lattice-default-min.css`,
-  `lattice-runtime-min.js`, `lattice-min.js`), `README.md`,
+- `dist/` — the engine: `feybon.css`, `feybon-default.css`,
+  `feybon-runtime.js`, the bundled `feybon.js`, each one's
+  minified `-min` twin (`feybon-min.css`, `feybon-default-min.css`,
+  `feybon-runtime-min.js`, `feybon-min.js`), `README.md`,
   and `docs/components.{md,html,json}`. The whole `dist/` directory is
   archived (`git archive … -- dist`), so any tracked artifact ships
   automatically — no per-file allowlist to keep in sync.
@@ -365,7 +365,7 @@ tracked-only and deterministic per commit. Contents (full showcase):
   `CHANGELOG.md`.
 
 Deliberately excluded: `test/`, `tools/`, `engineering/`, editor/CI
-config, `node_modules/`, and the repo-root `lattice.js` source
+config, `node_modules/`, and the repo-root `feybon.js` source
 (the bundle supersedes it).
 
 The tool gates on a clean tree (it archives HEAD, not the working tree —

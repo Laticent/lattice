@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Preview tool — fast visual-iteration loop for Lattice decks.
+ * Preview tool — fast visual-iteration loop for Feybon decks.
  *
  * Replaces the slow "edit → build → commit → push → reviewer fetches"
  * cycle with "edit → preview → SendUserFile" in Claude Code, and
@@ -50,7 +50,7 @@ const { execSync, spawnSync } = require('node:child_process');
 const { classEntries } = require('../lib/core/class-entries.mjs');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 // Per-deck PDF outputs we track. Anything in examples/ following the
 // pattern `examples/<name>.md` is a candidate; this list is the closed
@@ -115,8 +115,8 @@ const PATTERNS = Object.freeze({
   fullDiff: [
     /^lib\/_(legacy|scaffold|universal|semi-universal|base|root|theme|diagram-overrides)\.css$/,
     /^palettes\//,
-    /^lattice\.js$/,
-    /^dist\/lattice-runtime\.js$/,
+    /^feybon\.js$/,
+    /^dist\/feybon-runtime\.js$/,
     /^lib\/plugins\/chart-family\/chart-family\.dispatch\.js$/,
     /^lib\/match-section\.js$/,
     /^lib\/slot-label-lift\.js$/,
@@ -124,7 +124,7 @@ const PATTERNS = Object.freeze({
     /^lib\/mermaid-hljs\.js$/,
     /^lib\/resolve-palette\.js$/,
     /^lib\/class-aliases\.js$/,
-    /^dist\/lattice\.css$/,
+    /^dist\/feybon\.css$/,
   ],
   // Layout-scoped triggers — affect that layout's per-layout
   // gallery + every top-level deck that uses the layout. The
@@ -508,7 +508,7 @@ function watchMode(deck) {
   const watchTargets = [
     src,
     path.join(ROOT, 'lib'),
-    path.join(ROOT, 'dist', 'lattice.css'),
+    path.join(ROOT, 'dist', 'feybon.css'),
     path.join(ROOT, 'palettes'),
   ];
 

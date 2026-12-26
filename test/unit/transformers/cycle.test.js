@@ -58,7 +58,7 @@ describe('cycle connector — string arm', () => {
     assert.equal(cycle.applyToHtml(other), other);
     const lone = slide('cycle', '<ul><li>Only</li></ul>');
     assert.equal(cycle.applyToHtml(lone), lone);
-    const split = slide('cycle lat-split-native');
+    const split = slide('cycle fey-split-native');
     assert.equal(cycle.applyToHtml(split), split);
   });
 
@@ -113,7 +113,7 @@ describe('cycle connector — DOM arm', () => {
     cycle.applyToDom(doc);
     cycle.applyToDom(doc);
     assert.equal(doc.querySelectorAll('.cycle-link').length, 2);
-    const split = makeDoc(slide('cycle lat-split-native'));
+    const split = makeDoc(slide('cycle fey-split-native'));
     cycle.applyToDom(split);
     assert.equal(split.querySelectorAll('.cycle-link').length, 0);
   });

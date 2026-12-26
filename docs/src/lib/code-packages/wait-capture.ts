@@ -10,8 +10,8 @@ import { PREVIEW_PAINTED } from './shared';
 import type { Entry, Shot } from './wait';
 
 // The same keys wait.ts reads, written here so this chunk does not pull wait.ts in.
-const REG_KEY = 'lattice-plugin-waits';
-const AFTER_KEY = 'lattice-plugin-afterimages';
+const REG_KEY = 'feybon-plugin-waits';
+const AFTER_KEY = 'feybon-plugin-afterimages';
 const n = (v: number) => Math.round(v);
 // The store, read once and kept in memory: a capture runs after every paint of the live preview, and parsing the whole
 // store each time (about 275 KB at the cap) would cost milliseconds per keystroke.
@@ -41,7 +41,7 @@ export function rememberWaits(list: { fence: string; name: string; placement?: s
 
 /** Measure each keyed plugin drawing in a painted preview document and keep its boxes. */
 function capture(doc: Document): void {
-	const roots = doc.querySelectorAll<HTMLElement>('[data-lattice-wait-key]');
+	const roots = doc.querySelectorAll<HTMLElement>('[data-feybon-wait-key]');
 	if (!roots.length) return;
 	const all = afterimages() as Record<string, Shot>;
 	let changed = false;
@@ -84,7 +84,7 @@ function capture(doc: Document): void {
 		const lums = shapes.map((x) => x.lum).sort((a, b) => a - b);
 		const median = lums[lums.length >> 1] ?? 0;
 		for (const x of shapes) boxes.push([...x.box, Math.abs(x.lum - median) > 0.15 ? 2 : 1]);
-		const key = root.getAttribute('data-lattice-wait-key') as string;
+		const key = root.getAttribute('data-feybon-wait-key') as string;
 		const shot = { w: n(rr.width), h: n(rr.height), b: boxes };
 		const same = JSON.stringify(all[key]) === JSON.stringify(shot);
 		// Most recently drawn last, so the cap below drops the blocks drawn longest ago.

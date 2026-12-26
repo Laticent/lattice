@@ -141,7 +141,7 @@
   "sample": "<!-- @meta{hub-spoke} -->\n\n`Transformation program · Workstream status · Q3`\n\n## Two of six workstreams are off track.\n\n- Program office\n  - Customer onboarding\n  - Core platform migration `at-risk`\n    - Cutover slipped from August to October\n    - Vendor data mapping is 60% complete\n  - Data governance\n  - Vendor consolidation `blocked`\n    - Waiting on the procurement freeze to lift\n  - Branch network\n  - Workforce reskilling\n",
   "stressDoc": {
     "summary": "Twelve satellites in four groups — the cap.",
-    "sample": "<!-- @meta{hub-spoke} -->\n\n`Partner ecosystem · By capability`\n\n## Stress test — twelve partners across four capabilities, three apiece.\n\n- Lattice platform\n  - Northwind Data `Data`\n  - Quarry Analytics `Data`\n  - Lumen Warehouse `Data`\n  - Halcyon Pay `Payments`\n  - Arbor Identity `Payments`\n  - Ledgerline `Payments`\n  - Beacon Retail `Distribution`\n  - Keel Logistics `Distribution`\n  - Harbor Freight Co `Distribution`\n  - Tessera Cloud `Infrastructure`\n  - Stratus Edge `Infrastructure`\n  - Pylon Networks `Infrastructure`\n"
+    "sample": "<!-- @meta{hub-spoke} -->\n\n`Partner ecosystem · By capability`\n\n## Stress test — twelve partners across four capabilities, three apiece.\n\n- Feybon platform\n  - Northwind Data `Data`\n  - Quarry Analytics `Data`\n  - Lumen Warehouse `Data`\n  - Halcyon Pay `Payments`\n  - Arbor Identity `Payments`\n  - Ledgerline `Payments`\n  - Beacon Retail `Distribution`\n  - Keel Logistics `Distribution`\n  - Harbor Freight Co `Distribution`\n  - Tessera Cloud `Infrastructure`\n  - Stratus Edge `Infrastructure`\n  - Pylon Networks `Infrastructure`\n"
   },
   "whenToUse": [
     {

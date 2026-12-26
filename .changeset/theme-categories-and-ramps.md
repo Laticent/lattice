@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 Every theme now has twelve strong category colors, one hue per category, and two five-step color ramps.

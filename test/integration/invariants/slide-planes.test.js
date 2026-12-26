@@ -1,7 +1,7 @@
 /**
  * SLIDE PLANE invariant — a direct child of a section is on a NAMED plane or in the flow.
  *
- * A Lattice slide is a small stack of planes — `--z-canvas` (-2) and `--z-atmosphere` (-1)
+ * A Feybon slide is a small stack of planes — `--z-canvas` (-2) and `--z-atmosphere` (-1)
  * sink below the words, the content flow rests at `auto`, and `--z-chrome` (30),
  * `--z-alarm` (90) and `--z-mark` (100) rise above it (base.tokens.css § depth axis). This
  * is the half of that model no static gate can decide.
@@ -67,7 +67,7 @@ const { definedPlaneTokens } = require('../../../tools/check-ownership.js');
 //   · `.finish-layer` — the finish field, injected as the first child of every finish section;
 //   · `.tile-watermark` — the section-number ghost (needs a `divider` above it to have a
 //     section number at all), the element whose wrong plane this test was written from;
-//   · `.lattice-bg` / `.image-scrim` / `.image-text` — the image layout's three-plane
+//   · `.feybon-bg` / `.image-scrim` / `.image-text` — the image layout's three-plane
 //     stack (canvas · atmosphere · content), all three direct children of one section;
 //   · a sovereign `title` frame, whose h1/p ARE the direct children — the shape that had
 //     no stacking context at all before the plane model.
@@ -184,10 +184,10 @@ describe('every direct section child is on a named plane or in the flow (real re
 
   test('the probe decks actually reach the section-level children', () => {
     // Guards against the suite passing vacuously if a render path stops docking one of
-    // these at section level — the failure mode that hid `.lat-split-rail` from the
+    // these at section level — the failure mode that hid `.fey-split-rail` from the
     // exclusion list's original sweep.
     const seen = new Set(rows.map((r) => r.what.split('.')[0] + (r.what.includes('.') ? `.${r.what.split('.')[1]}` : '')));
-    for (const hook of ['div.finish-layer', 'header', 'footer', 'div.tile-watermark', 'div.lattice-bg', 'img.deck-logo']) {
+    for (const hook of ['div.finish-layer', 'header', 'footer', 'div.tile-watermark', 'div.feybon-bg', 'img.deck-logo']) {
       assert.ok(
         [...seen].some((s) => s === hook || s.startsWith(`${hook}.`)),
         `probe decks never produced \`${hook}\` as a direct section child — the deck no longer ` +

@@ -34,14 +34,14 @@ The **content** path is shared. HARD RULE #1 holds here:
   builds Read · Article for the exported player and for the Studio's Reading view.
 - **One player assembler** (`lib/export/player-core.mjs`) builds the HTML player for
   both the CLI (`--player`) and the Studio's Webpage export.
-- **One source stylesheet**: `dist/lattice.css` plus the palettes.
+- **One source stylesheet**: `dist/feybon.css` plus the palettes.
 
 The **style** path is not. Each surface decides how that stylesheet reaches the
 content it shows, and there are five answers today:
 
 | Surface | Who decides | CSS shape it gets | Content outside a slide? |
 |---|---|---|---|
-| CLI PDF, PNG, HTML sidecar, `--player` | `lattice-emulator.js` (`layoutCSS + paletteCSS`) | **as written** — unpacked | Yes (player Read · Article) |
+| CLI PDF, PNG, HTML sidecar, `--player` | `feybon-emulator.js` (`layoutCSS + paletteCSS`) | **as written** — unpacked | Yes (player Read · Article) |
 | Studio preview, Playground, docs embeds | `lib/engine/css.js` `packTheme` | **scoped** to the inside of a slide; `:root` moved onto the slide | No |
 | Studio Webpage player | `share-export.ts` | scoped, plus the as-written arms (`flatCss`, #2344) | Yes |
 | Studio PDF/PPTX rasterizer, chart "download as SVG" | `deck-export.js` (the slide camera since 2026-10-25; `flattenChartSvgs` retired 2026-11-12), `standalone-svg.js` | rasterizer: **scoped**, the camera draws with the page's stylesheet; "download as SVG": **baked** | rasterizer: Yes; SVG file: no stylesheet at all |
@@ -243,7 +243,7 @@ below are kept as they were put.
      Covers every chart, and matches the exported player exactly.
      - **Cost:** a new stylesheet in the top-level document, which is a HARD
        RULE #22 style sink, so it goes through `sanitizeStyleText`. Up to about
-       0.9 MB before the prune (#2344 measured the flat `lattice.css` pack at
+       0.9 MB before the prune (#2344 measured the flat `feybon.css` pack at
        919,887 bytes). A scoping step (`@scope` or a selector prefix) so deck
        rules cannot reach the app.
    - **(c) A Shadow DOM per figure.** Fully isolated, but reader mode loses the
@@ -308,14 +308,14 @@ below are kept as they were put.
 ### 8.3 What step 4 built (2026-09-25)
 
 - **The sheet.** `lib/export/cli-deck-sheet.js` is the one builder. `cliThemeStore` registers
-  the layout sheet (imports flattened) as `lattice` and each palette in the chain by name.
+  the layout sheet (imports flattened) as `feybon` and each palette in the chain by name.
   `cliDeckSheet` asks that store for `cssFor(palette, size, { flat: true })`, unwraps it, and
   drops the faces the document supplies another way (`dropCoveredSheetFaces`, the engine's
-  base64 block and KaTeX's `<link>`). A caller's `--css` sheet registers as `lattice` too: the CLI
+  base64 block and KaTeX's `<link>`). A caller's `--css` sheet registers as `feybon` too: the CLI
   treats it as the layout engine, and `composeCss` inlines the base only under that name. A
-  palette that imports no palette at all (an installed package may omit `@import 'lattice'`) gets
+  palette that imports no palette at all (an installed package may omit `@import 'feybon'`) gets
   the import, because the unpacked CLI always had the layout sheet under the palette.
-- **Unwrapped, not stripped.** The Studio's Webpage player deletes `article.lattice > `, which
+- **Unwrapped, not stripped.** The Studio's Webpage player deletes `article.feybon > `, which
   turns "a slide" into "any section": a `<section>` an author nests in a slide took the 1280×720
   box and the light tokens, and clipped. The CLI rewrites the prefix to
   `section:where(:not(section *))`, the same specificity as plain `section`, matching top-level
@@ -335,7 +335,7 @@ below are kept as they were put.
   document parse `:root` blocks as text, which the pack would hide behind rewritten selectors.
   They read the same bytes as before.
 - **The sweep swaps the whole sheet.** The pack inlines the base at the palette's
-  `@import 'lattice'` and strips every comment, so no palette-only span is left to splice. The
+  `@import 'feybon'` and strips every comment, so no palette-only span is left to splice. The
   sentinels (`lib/core/export-shell-marks.js`) now bracket the whole sheet, and the start mark
   names the deck's size. `tools/palette-sweep.js` composes each palette's replacement with the
   same builder, so the bytes it measures are the bytes the CLI writes for that palette.
@@ -347,7 +347,7 @@ below are kept as they were put.
   prune is unchanged, so a wrong prune still falls back to the full sheet.
 - **The engine's comment stripper is quote-aware.** `composeCss` read a `/*` inside a CSS string
   as an opener, so a custom `--css` sheet with `content: "/*"` lost every rule after it. It now
-  uses `stripCssComments`, byte-identical on `dist/lattice.css` and every shipped palette.
+  uses `stripCssComments`, byte-identical on `dist/feybon.css` and every shipped palette.
 - **What it measured.**
   - `npm run regress`, base against branch: 443 targets (every gallery and committed deck, light and dark),
     identical verdicts: 73 drift against their goldens in both runs, on the same pages, because
@@ -424,7 +424,7 @@ line of work the owner asked for on 2026-09-25.
   selector with no `:scope` is read as a descendant of R, so the re-host arms, which start
   AT the figure (`figure.chart-frame .chart-status`), never match. Every chart painted
   black.
-- **The one-colon pseudo-elements.** The Studio's engine bundle ships `lattice.css`
+- **The one-colon pseudo-elements.** The Studio's engine bundle ships `feybon.css`
   minified, which writes `::before` as `:before`. css-tree reads that as a pseudo-class, so
   the prune asked `querySelector` for `.x:before`, matched nothing, and dropped every state
   marker. `baseSelectorString` can now treat the four CSS 2 pseudo-elements as pseudo-elements,

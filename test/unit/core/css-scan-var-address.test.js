@@ -116,7 +116,7 @@ test('a package carrying it is REFUSED at the front door, not only reported (lay
   const css = `section.p{--q:"${E}/y";background-image:image-set(var(--q) 1x)}`;
   const comp = { type: 'component', name: 'p', manifest: { name: 'p', type: 'component' }, roles: { 'styles.css': 'p.styles.css' }, files: { 'p.styles.css': css } };
   assert.match(refusePackage(comp, { forRender: true }) ?? '', /custom property/);
-  const theme = { type: 'palette', name: 'q', manifest: { name: 'q', type: 'palette' }, roles: { css: 'q.css' }, files: { 'q.css': `/* @theme q */\n@import 'lattice';\n${css}` } };
+  const theme = { type: 'palette', name: 'q', manifest: { name: 'q', type: 'palette' }, roles: { css: 'q.css' }, files: { 'q.css': `/* @theme q */\n@import 'feybon';\n${css}` } };
   assert.match(refusePackage(theme) ?? '', /custom property/);
 });
 

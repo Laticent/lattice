@@ -91,7 +91,7 @@ describe('compare-code — the two-pane geometry, as the browser resolves it', (
     const exe = chrome();
     if (!exe) return null;
     const puppeteer = require('puppeteer-core');
-    const css = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8');
     const browser = await puppeteer.launch({ executablePath: exe, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     try {
       const page = await browser.newPage();

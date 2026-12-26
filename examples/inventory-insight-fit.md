@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · inventory insight fit"
+header: "Feybon · inventory insight fit"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

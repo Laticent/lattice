@@ -10,7 +10,7 @@
 import { metaClass } from '../../../../lib/core/meta-comment.mjs';
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 
-/** A figure the chat draws: a plugin's fence, or a whole slide (`lattice`). */
+/** A figure the chat draws: a plugin's fence, or a whole slide (`feybon`). */
 type Figure = { tag: string; label: string; layout: string } | { tag: null; label: 'Slide'; layout: null };
 
 const SLIDE: Figure = { tag: null, label: 'Slide', layout: null };
@@ -22,7 +22,7 @@ const FIGURES: ReadonlyMap<string, Figure> = new Map<string, Figure>([
 		const figure: Figure = { tag: f.tag, label: f.label as string, layout: f.insert?.layout ?? 'content' };
 		return [f.tag, ...f.aliases].map((name) => [name, figure]);
 	}),
-	['lattice', SLIDE],
+	['feybon', SLIDE],
 ]);
 
 /** A figure larger than this stays a code block. A model that pastes a whole deck into a fence
@@ -55,7 +55,7 @@ export function figureSample(lang: string, code: string, frontMatter: string): s
 	// The plugin's own fence (an alias is written as its canonical name), on the layout the plugin names
 	// for a figure alone: an equation gets the `math` layout's room, where `content` set it small in a corner.
 	const f = fenceFor(body);
-	// The record comes from the one writer (`metaClass`), so it is the short form, `<!-- @meta{math} -->` (LFM §2.3).
+	// The record comes from the one writer (`metaClass`), so it is the short form, `<!-- @meta{math} -->` (FFM §2.3).
 	return `${frontMatter}${metaClass(figure.layout)}\n\n${f}${figure.tag}\n${body}\n${f}\n`;
 }
 

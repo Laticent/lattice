@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · plugin sandbox tour"
+header: "Feybon · plugin sandbox tour"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

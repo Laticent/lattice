@@ -24,7 +24,7 @@
  *
  * Coverage: every layout carries a layer-3 rule. Each entry maps a label →
  * async `(page, assert, SLIDE) => {}` run against the rendered sample slide
- * (`SLIDE` = `section[data-lattice-slide="1"]`). Keep these about MEANING —
+ * (`SLIDE` = `section[data-feybon-slide="1"]`). Keep these about MEANING —
  * counts, presence of a computed relationship — not pixels.
  */
 
@@ -129,11 +129,11 @@ const LAYER3 = {
   },
   'compare-prose': {
     'renders two labeled prose options (strong + nested point)':
-      eachWith('ul > li', ['.lat-label', ':scope > ul'], 2, 'compare-prose did not render two labeled options'),
+      eachWith('ul > li', ['.fey-label', ':scope > ul'], 2, 'compare-prose did not render two labeled options'),
   },
   decision: {
     'renders two labeled options, each with its reasoning':
-      eachWith('ul > li', ['.lat-label', ':scope > ul'], 2, 'decision did not render two reasoned options'),
+      eachWith('ul > li', ['.fey-label', ':scope > ul'], 2, 'decision did not render two reasoned options'),
     // NOTE: the flush-corner badge's ABSOLUTE positioning is a Form-ON property
     // (the treatment reaches the label through `> .cell-stage >`), but this
     // harness pins `form: off` for layout isolation — so that guard lives in
@@ -148,8 +148,8 @@ const LAYER3 = {
   },
   pricing: {
     // Each feature is a composed ROW: the check, then its words (lib/plugins/checks/shared/compose.js).
-    'renders each feature as a check row (li > .lat-state)':
-      present('li > .lat-state:first-child', 1, 'pricing did not compose its feature checks'),
+    'renders each feature as a check row (li > .fey-state)':
+      present('li > .fey-state:first-child', 1, 'pricing did not compose its feature checks'),
   },
   'split-compare': {
     'renders left + right compare panels and a verdict': async (page, assert, SLIDE) => {
@@ -168,7 +168,7 @@ const LAYER3 = {
   'verdict-grid': {
     // Each criterion is a composed PILL holding its check (lib/plugins/checks/shared/compose.js).
     'renders each criterion as a pill holding its check':
-      present('.lat-pill > .lat-pill-lead > .lat-state', 1, 'verdict-grid did not compose its criterion checks'),
+      present('.fey-pill > .fey-pill-lead > .fey-state', 1, 'verdict-grid did not compose its criterion checks'),
   },
   redline: {
     'renders the redlined quote (blockquote)':
@@ -188,31 +188,31 @@ const LAYER3 = {
   },
   kpi: {
     'each KPI tile pairs a figure (strong) with a caption':
-      eachWith('ol > li', ['.lat-label', ':scope > ul'], 2, 'kpi did not render figure+caption tiles'),
+      eachWith('ol > li', ['.fey-label', ':scope > ul'], 2, 'kpi did not render figure+caption tiles'),
   },
   stats: {
     'each stat tile pairs a figure (strong) with a label':
-      eachWith('ol > li', ['.lat-label', ':scope > ul'], 2, 'stats did not render figure+label tiles'),
+      eachWith('ol > li', ['.fey-label', ':scope > ul'], 2, 'stats did not render figure+label tiles'),
   },
 
   // ── imagery ──
   image: {
-    // The image rides as a CSS background-image on .lattice-bg (no <img>) —
+    // The image rides as a CSS background-image on .feybon-bg (no <img>) —
     // see engineering/decisions/2026-06-17-image-rearchitecture.md.
-    'renders a CSS-background image panel (.lattice-bg with background-image)':
+    'renders a CSS-background image panel (.feybon-bg with background-image)':
       async (page, assert, SLIDE) => {
-        const bg = await page.$$eval(`${SLIDE} .lattice-bg`, (els) =>
+        const bg = await page.$$eval(`${SLIDE} .feybon-bg`, (els) =>
           els.map((el) => getComputedStyle(el).backgroundImage));
-        assert.ok(bg.length >= 1, `image did not render a .lattice-bg panel (got ${bg.length})`);
+        assert.ok(bg.length >= 1, `image did not render a .feybon-bg panel (got ${bg.length})`);
         assert.ok(bg.some((b) => b && b !== 'none'),
-          `image .lattice-bg has no background-image (${bg.join(', ')})`);
+          `image .feybon-bg has no background-image (${bg.join(', ')})`);
       },
   },
 
   // ── inventory ──
   actors: {
-    'renders actor role pills (.lat-pill)':
-      present('.lat-pill', 1, 'actors did not render role pills'),
+    'renders actor role pills (.fey-pill)':
+      present('.fey-pill', 1, 'actors did not render role pills'),
   },
   agenda: {
     'renders ordered agenda items, each with a page locator':
@@ -249,7 +249,7 @@ const LAYER3 = {
     'renders multiple token-colored mark spans':
       present('.logo-mark', 2, 'logo-wall did not render multiple .logo-mark spans (logo-marks transform)'),
     'marks can carry a name + pill caption below the mark':
-      eachWith('ul > li', [':scope > .logo-mark', ':scope > ul > li > .lat-pill'], 2,
+      eachWith('ul > li', [':scope > .logo-mark', ':scope > ul > li > .fey-pill'], 2,
         'logo-wall did not render captioned marks (mark + nested name/pill list)'),
   },
   'q-and-a': {
@@ -260,7 +260,7 @@ const LAYER3 = {
   // ── legal ──
   'authority-chain': {
     'each tier renders a label and a citation':
-      eachWith('ol > li', ['.lat-label', 'code'], 3, 'authority-chain did not render labeled tiers with citations'),
+      eachWith('ol > li', ['.fey-label', 'code'], 3, 'authority-chain did not render labeled tiers with citations'),
   },
   'citation-card': {
     'renders the citation (blockquote)':
@@ -278,11 +278,11 @@ const LAYER3 = {
   },
   'regulatory-update': {
     'each update renders a citation and an effective-date badge':
-      eachWith('ol > li', ['.lat-label', 'code'], 3, 'regulatory-update did not render cited, dated updates'),
+      eachWith('ol > li', ['.fey-label', 'code'], 3, 'regulatory-update did not render cited, dated updates'),
   },
   'statute-stack': {
     'each jurisdiction renders a label and a statutory citation':
-      eachWith('ul > li', ['.lat-label', '.lat-pill'], 3, 'statute-stack did not render labeled rows with citations'),
+      eachWith('ul > li', ['.fey-label', '.fey-pill'], 3, 'statute-stack did not render labeled rows with citations'),
   },
 
   // ── math ──

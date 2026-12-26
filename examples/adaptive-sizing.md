@@ -9,7 +9,7 @@ pagination: true
 
 # Adaptive by box, not by size.
 
-`Lattice · layout adaptive sizing`
+`Feybon · layout adaptive sizing`
 
 The same five layouts, rendered on a 9:16 frame. Each reflows to the box it occupies — no size-specific variant was authored into the deck.
 

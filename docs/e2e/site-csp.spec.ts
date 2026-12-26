@@ -367,10 +367,10 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a layout page’s s
 	const violations = await watchViolations(page);
 	await page.goto('/layouts/chart/bar/');
 	await expect(page.locator(CSP_META)).toHaveCount(1);
-	// The fit agent reveals `.lattice` once it has scaled the slide and the faces are in.
+	// The fit agent reveals `.feybon` once it has scaled the slide and the faces are in.
 	const frame = page.frameLocator('iframe').first();
-	await expect(frame.locator('.lattice')).toHaveCSS('visibility', 'visible');
-	await expect(frame.locator('.lattice > section').first()).toBeVisible();
+	await expect(frame.locator('.feybon')).toHaveCSS('visibility', 'visible');
+	await expect(frame.locator('.feybon > section').first()).toBeVisible();
 	expect(await violations()).toEqual([]);
 });
 
@@ -380,12 +380,12 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the function-plot f
 	await expect(page.locator(CSP_META)).toHaveCount(1);
 	// The draw host loads the sandbox shell, which writes the frame's own strict document into itself
 	// (lib/packages/sandbox-shell.mjs). The figure draws when the slide is on screen.
-	const preview = page.locator('iframe:not([data-lattice-draw-frame])').first();
+	const preview = page.locator('iframe:not([data-feybon-draw-frame])').first();
 	await preview.scrollIntoViewIfNeeded();
-	const slide = page.frameLocator('iframe:not([data-lattice-draw-frame])').first();
+	const slide = page.frameLocator('iframe:not([data-feybon-draw-frame])').first();
 	await expect(slide.locator('svg.function-plot').first()).toBeVisible({ timeout: 30_000 });
 	await expect(slide.locator('.functionplot-error')).toHaveCount(0);
-	await expect(page.locator('iframe[data-lattice-draw-frame="function-plot"]')).toHaveAttribute('src', /lattice-sandbox\.html$/);
+	await expect(page.locator('iframe[data-feybon-draw-frame="function-plot"]')).toHaveAttribute('src', /feybon-sandbox\.html$/);
 	expect(await violations()).toEqual([]);
 });
 
@@ -394,8 +394,8 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground prev
 	await page.goto('/playground/');
 	await expect(page.locator(CSP_META)).toHaveCount(1);
 	const frame = page.frameLocator('iframe[title]').first();
-	await expect(frame.locator('.lattice')).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
-	await expect(frame.locator('.lattice > section').first()).toBeAttached();
+	await expect(frame.locator('.feybon')).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
+	await expect(frame.locator('.feybon > section').first()).toBeAttached();
 	expect(await violations()).toEqual([]);
 });
 
@@ -415,22 +415,22 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 	// Every load of the agents file, frames included, so a missing mark says whether the file arrived.
 	const agentLoads: string[] = [];
 	page.on('response', (r) => {
-		if (r.url().endsWith('/lattice-frame-agents.js')) agentLoads.push(`${r.status()} ${r.url()}`);
+		if (r.url().endsWith('/feybon-frame-agents.js')) agentLoads.push(`${r.status()} ${r.url()}`);
 	});
 	page.on('requestfailed', (r) => {
-		if (r.url().endsWith('/lattice-frame-agents.js')) agentLoads.push(`failed (${r.failure()?.errorText}) ${r.url()}`);
+		if (r.url().endsWith('/feybon-frame-agents.js')) agentLoads.push(`failed (${r.failure()?.errorText}) ${r.url()}`);
 	});
 	await page.goto('/playground/?view=edit');
 	const liveFrame = page.locator('iframe[title]:not([data-pg-bake])').first();
 	const live = page.frameLocator('iframe[title]:not([data-pg-bake])').first();
-	// The mark is what proves the agents ran: lattice-frame-agents.js sets it, and so does the inline
+	// The mark is what proves the agents ran: feybon-frame-agents.js sets it, and so does the inline
 	// fallback, which the policy refuses. It holds at every width.
 	try {
-		await expect(live.locator('html:not([data-pg-bake])[data-latt-agents]')).toHaveCount(1, { timeout: 30_000 });
+		await expect(live.locator('html:not([data-pg-bake])[data-fey-agents]')).toHaveCount(1, { timeout: 30_000 });
 	} catch (err) {
-		throw new Error(`the live frame never ran lattice-frame-agents.js; its loads: ${JSON.stringify(agentLoads)}\n${err}`);
+		throw new Error(`the live frame never ran feybon-frame-agents.js; its loads: ${JSON.stringify(agentLoads)}\n${err}`);
 	}
-	await expect(live.locator('.lattice > section').first()).toBeAttached();
+	await expect(live.locator('.feybon > section').first()).toBeAttached();
 	// On a phone the edit view gives the editor the whole screen and the preview frame 0 x 0, so the fit
 	// agent has nothing to fit into and keeps the slides hidden (measured 2026-11-21 at 390 px in Chromium
 	// and WebKit). Every wider project shows the preview beside the editor, so there the frame must have a
@@ -443,7 +443,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 				return box ? Math.min(box.width, box.height) : 0;
 			}, { message: 'the edit view shows its preview beside the editor', timeout: 30_000 })
 			.toBeGreaterThan(0);
-		await expect(live.locator('.lattice')).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
+		await expect(live.locator('.feybon')).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
 	}
 	expect(await violations()).toEqual([]);
 });
@@ -457,7 +457,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Playground live
 // and WebKit were clean). csp.mjs names the site's own origins beside `'self'`, which Gecko matches.
 //
 // SO IT HOLDS ONLY ON A BUILD THAT NAMES THE ORIGIN IT IS SERVED FROM. `npm run build` names https://lattice.style alone;
-// served from localhost, Gecko under the worker refuses the frame's own lattice-runtime.js, the preview's font gate never
+// served from localhost, Gecko under the worker refuses the frame's own feybon-runtime.js, the preview's font gate never
 // opens, and this cell used to spend its 30 s poll on that instead of saying it (2 runs in 2 on a full build, none in 12
 // on `build:e2e`, 2026-12-14). That is the page as a Gecko visitor would meet it on a mis-named deploy, so it fails, but
 // up front and by name: `build:e2e` names `http://localhost:*`, the way a deploy names its own origin.
@@ -479,8 +479,8 @@ test.describe('under the service worker', () => {
 			await page.goto(route, { waitUntil: 'load' });
 			expect(await page.evaluate(() => !!navigator.serviceWorker.controller), `${route} is controlled`).toBe(true);
 			await expect(page.locator(CSP_META)).toHaveCount(1);
-			const frame = page.frameLocator(route === '/playground/' ? 'iframe[title]' : 'iframe:not([data-lattice-draw-frame])').first();
-			await expect(frame.locator('.lattice')).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
+			const frame = page.frameLocator(route === '/playground/' ? 'iframe[title]' : 'iframe:not([data-feybon-draw-frame])').first();
+			await expect(frame.locator('.feybon')).toHaveCSS('visibility', 'visible', { timeout: 30_000 });
 			// Wait on the font gate's own signal, not on network idle: the worker keeps the network busy
 			// (it revalidates in the background), and `networkidle` timed out under --workers=4. A refused
 			// face is reported when it is fetched, which is before the gate settles.
@@ -489,7 +489,7 @@ test.describe('under the service worker', () => {
 			await expect
 				.poll(async () => {
 					if ((await violations()).length) return true;
-					return Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean));
+					return Promise.all(page.frames().map((f) => f.evaluate(() => (window as unknown as { __feybonFontsSettled?: boolean }).__feybonFontsSettled === true).catch(() => false))).then((r) => r.some(Boolean));
 				}, { message: `${route}: a preview frame's font gate opened, or something was refused`, timeout: 30_000 })
 				.toBe(true);
 			expect(await violations(), route).toEqual([]);

@@ -147,7 +147,7 @@ change 16:9 renders BY DESIGN — the PR body says so in its own section. What i
 claim: **the MATH work** cannot reach one, because the reflow, the split and the forward-pointer
 label all gate on the same non-`wide` family test (`installMath(… reflow: family !== 'wide')`,
 `AUTOSPLIT_APPLIES`, and both new `math.styles.css` blocks keyed on `[data-math-reflow]` /
-`.lat-split-native`). That is a claim about the GATES, not a byte-comparison of every deck — one
+`.fey-split-native`). That is a claim about the GATES, not a byte-comparison of every deck — one
 was not run. (HARD RULE #25 checker; the sentence read as a blanket claim about the branch and was
 quoted as one.)
 
@@ -199,7 +199,7 @@ through — which is the more useful fact about them.
    MathML mirror is the copy that is neither duplicated nor source — joined without a separator it
    reads `σ`, `X⊤X`, `n×p` — so that is what `textOf` reads. The annotation stays behind it as a
    GUARD, not a live fallback: the annotation lives INSIDE the MathML, so a render with no `<math>`
-   has neither source, and no shipping path asks for one (`lattice-emulator.js` sets
+   has neither source, and no shipping path asks for one (`feybon-emulator.js` sets
    `htmlAndMathml`; `'html'` was removed there for accessibility). The real no-MathML degradation
    is the mirror-strip, which returns the visual half. Two shapes stay honestly imperfect and are
    pinned as such: an accent is written base-then-mark (`\hat\beta` → `β^`) and a subscript loses

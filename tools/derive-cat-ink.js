@@ -73,7 +73,7 @@ const END = '  /* ── end categorical on-canvas ink ── */';
  * same edge, and re-deriving it here was a fourth private regex to keep in step. See
  * engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
  *
- * `lattice` is the ENGINE base, not a theme edge, so it is absent from the graph and
+ * `feybon` is the ENGINE base, not a theme edge, so it is absent from the graph and
  * prepended explicitly — from SOURCE, not dist/ (see `inkFor`).
  */
 function paletteSource(name) {

@@ -20,7 +20,7 @@ export default defineConfig({
 		baseURL: LIVE_URL,
 		storageState: {
 			cookies: [],
-			origins: [{ origin: LIVE_URL, localStorage: [{ name: 'lattice-deck-storage', value: 'local' }, { name: 'lattice-notices', value: 'record' }] }],
+			origins: [{ origin: LIVE_URL, localStorage: [{ name: 'feybon-deck-storage', value: 'local' }, { name: 'feybon-notices', value: 'record' }] }],
 		},
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',

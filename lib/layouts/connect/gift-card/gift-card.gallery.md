@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · gift-card"
+header: "Feybon · gift-card"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -11,7 +11,7 @@ header: "Lattice · gift-card"
 
 `Statement · Panel · Structure`
 
-A business card whose QR opens a Lattice gift link: a warm line, the code, and a PIN when the link is locked.
+A business card whose QR opens a Feybon gift link: a warm line, the code, and a PIN when the link is locked.
 
 ---
 
@@ -19,7 +19,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 `connect · gift-card`
 
-## Make your next deck with Lattice.
+## Make your next deck with Feybon.
 
 - `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
 - Scan to start. Up to $1 of AI is on the house. `caption`
@@ -32,7 +32,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 `connect · gift-card`
 
-## Make your next deck with Lattice.
+## Make your next deck with Feybon.
 
 - `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
 - Scan to start. Up to $1 of AI is on the house. `caption`
@@ -45,7 +45,7 @@ A business card whose QR opens a Lattice gift link: a warm line, the code, and a
 
 `connect · gift-card`
 
-## Make your next deck with Lattice.
+## Make your next deck with Feybon.
 
 - `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
 - Scan to start. Up to $1 of AI is on the house. `caption`

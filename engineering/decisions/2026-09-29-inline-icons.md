@@ -81,7 +81,7 @@ cluster). A name match is a first pass: the curation in § 9 still looks at ever
 | median icon size | 251 B | — | — |
 | missing | CDN/edge, DNS, subnet, stream | cache | API gateway, CDN, DNS, subnet, event bus, stream, Kubernetes, IoT |
 
-The deciding row is the drawing style. Lattice already draws 21 shapes as mask tokens
+The deciding row is the drawing style. Feybon already draws 21 shapes as mask tokens
 (`--shape-*`, `--mark-*` in `lib/base/base.tokens.css`). All 21 sit on a 24-unit grid, and 18 of
 them are line drawings. Tabler matches that, so an icon next to a spark or a status mark reads as
 one family, and its line weight can become a token that follows the finish (§ 6). Carbon covers the
@@ -299,7 +299,7 @@ in-tree only, like `syntax`. A `registers` declaration is data.
 add an icon PACK: path data only, validated on install (path, circle, rect, line and polyline
 geometry; no markup, no `style`, no `href`, no color), filling an extension point the icons plugin
 offers. An organization could then install its own one-color set, including vendor icons it licenses
-itself, and Lattice still ships none (§ 4). Not in this plan; recorded so phase E knows the shape.
+itself, and Feybon still ships none (§ 4). Not in this plan; recorded so phase E knows the shape.
 
 ## 7. Rendering
 
@@ -390,12 +390,12 @@ Each has a recommendation; none blocks this note.
 **1a, the host.** `lib/core/inline-code-directives.js` is a table: the host's own rows (marks,
 pills, sparks) first, then each plugin's `contributes.inline` rows from
 `lib/plugins/inline.generated.js`. The host keeps the order and the escape; every row gets the
-deck's `off` set (the plugins it did not load, `md.latticePluginsOff` from the engine), so a
+deck's `off` set (the plugins it did not load, `md.feybonPluginsOff` from the engine), so a
 plugin's row and the services a first-party row calls leave the render when the deck does not load
 the plugin. The runtime has no `off`, so the engine writes the answer into its markup, as #2525
 does for fences: a span left literal only because a plugin is not loaded (`^{database}`, and the icon-only
 pill `{icon=bucket}`, which has nothing to show without the drawing) is
-`<code data-lattice-off="<plugin>">` (`offPlugin`), and the runtime's pass skips it (spec/LPM.md
+`<code data-feybon-off="<plugin>">` (`offPlugin`), and the runtime's pass skips it (spec/FPM.md
 § 3.2.1). Marks, pills and sparks are byte-identical through the table over every inline-code
 span in the tracked corpus (`test/unit/core/inline-code-table.test.js`).
 
@@ -419,7 +419,7 @@ no kernel requires. Kernels read it through `lib/plugins/plugin-data.js`; the en
 lazy loader for it (`lib/plugins/data.generated.js`), so a Node render loads it on the first
 icon and a deck with none never does (pinned in `test/unit/plugins/contribution-points.test.js`).
 The playground bundle aliases `data.generated.js` to a stub, and the data ships as its own script,
-`lattice-plugin-icons.js` (`tools/build-plugin-data-bundles.js`), which
+`feybon-plugin-icons.js` (`tools/build-plugin-data-bundles.js`), which
 `docs/src/lib/ensure-plugin-data.ts` fetches before the first render of a deck whose `detect`
 matches — the KaTeX provider's shape. The package spine (`lib/packages/kinds.js`) gained the
 roles `inline.js`, `services.js`, `data.generated.js` and `vocab.generated.js`; a plugin's
@@ -440,8 +440,8 @@ parameter on the core pill slot; an icon-only pill names itself (`role="img"`).
 - `lint:deck` warns per kind (`icon-literal`, from the table, so a later plugin kind is linted
   with no lint-core edit) and on a bad `icon:` word (`unknown-icon`, the generalized
   `unknown-spark`). A pill's unknown `icon=` is `pill-literal`, with the same coaching.
-- On a raw Marp preview (no Lattice engine), an icon stayed code unless the page had loaded
-  `lattice-plugin-icons.js`. The runtime fetches it now (§ 16).
+- On a raw Marp preview (no Feybon engine), an icon stayed code unless the page had loaded
+  `feybon-plugin-icons.js`. The runtime fetches it now (§ 16).
 - Decision 7 is settled: the owner looked at the demo deck (`examples/inline-icons.md`, framed and bare
   side by side in prose and pills, light and dark), signed off the export, and picked `framed`
   (2026-10-06). It was already the base rule and the `icon:` register's first `frame` word, so no
@@ -503,7 +503,7 @@ both transforms, icon-only nodes included.
 **Two paths that take no `off`.** The runtime's DOM build (`applyToDom`, for a page the engine did
 not render) has no plugin-off set, as the pill's runtime path has none (§ 12). It cannot draw an
 icon the deck switched off, because such a page never gets the drawings: a raw Marp page has no
-off set at all, and the runtime does not fetch `lattice-plugin-icons.js` for a plugin an
+off set at all, and the runtime does not fetch `feybon-plugin-icons.js` for a plugin an
 Export-to-Marp bundle's `pluginsOff` names (§ 16), so `drawHtml` returns null and the node shows
 its name. `lint:deck` also parses without the deck's off set, so a deck with icons off still
 gets icon-name coaching. That matches the pill's `icon=` lint, and a coached name is harmless.
@@ -619,7 +619,7 @@ on every keystroke, so the menu never offers a name that will not draw.
 (`icon-preview.ts`, CodeMirror's `addToOptions`), built as DOM from the plugin's data. The data
 script loads the first time the menu opens with an icon in it, through the same
 `ensurePluginData` the render uses. Measured on `npm run build:e2e` at 1440, 820 and 390 wide and
-in dark: no request for `lattice-plugin-icons.js` before the menu opened, one after, and every row
+in dark: no request for `feybon-plugin-icons.js` before the menu opened, one after, and every row
 drawn. At 1.25em the drawings measured about 10px and read as blots, so they draw at 1.6em.
 
 **Not done.** A browsable grid of all 265 icons, for an author who does not know a name to start
@@ -631,7 +631,7 @@ from. Typing `` `^{ `` alone lists all of them, with drawings, which covers it f
 **The runtime fetches the drawings.** `lib/runtime/index.js` `ensurePluginData` runs right after
 the inline pass. For each data plugin in the registry (`lib/plugins/data-probe.generated.mjs`),
 when an inline `<code>` on the page matches the plugin's `detect` and the data is not loaded, it
-loads the plugin's script from beside the runtime's own `<script src>` (`lattice-plugin-icons.js`)
+loads the plugin's script from beside the runtime's own `<script src>` (`feybon-plugin-icons.js`)
 and runs the whole pass again on arrival. This is `ensureDagre`'s shape: one fetch per page, no
 retry, nothing for a runtime with no `src` (an inlined one). It skips a plugin that an
 Export-to-Marp bundle's `pluginsOff` names, so a deck with icons off keeps its spans as code.
@@ -644,7 +644,7 @@ per data plugin. The docs site already stages the file beside its runtime
 
 **Off spans are marked.** `lib/plugins/mark-off.mjs` takes the registry's inline rows and marks a
 `<code>` that opens with an off plugin's sigil and a brace (`^{database}`) with
-`data-lattice-off`, the marker the engine's `offPlugin` writes. The inline pass skips it.
+`data-feybon-off`, the marker the engine's `offPlugin` writes. The inline pass skips it.
 
 **Measured.** `examples/inline-icons.md` through `tools/export-marp.js` and real marp-cli 4.3.1
 (`npm run pdf` and `npm run html`), dark and light: every `^{…}` and every pill `icon=` draws,
@@ -687,7 +687,7 @@ nothing is written where the author cannot see it; the span goes to the clipboar
 so.
 
 **Cost.** `IconGrid.tsx` loads through `React.lazy`, and the drawings come from the same
-`lattice-plugin-icons.js` the render uses, fetched the first time the grid opens
+`feybon-plugin-icons.js` the render uses, fetched the first time the grid opens
 (`ensurePluginData`). Each drawing is built as DOM from the data (`icon-preview.ts` `paintIcon`),
 never parsed from a string.
 

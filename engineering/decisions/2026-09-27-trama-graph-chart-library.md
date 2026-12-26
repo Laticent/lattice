@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Trama (`@laticent/trama`) is the graph-chart library. It holds the layout kernel and route solver the flowchart shipped in #2385, and the browser pipeline that measures, fits, lays out (in a worker while typing) and paints. It is a TypeScript npm workspace in docs/src/lib/trama/, shaped like Cadenza, with a boundary gate. It never sees Markdown or Lattice's CSS. A chart supplies an adapter (read the model, measure, paint), and the flowchart and the state chart are its first two adapters. It ships in two PRs: the first holds Trama with the flowchart moved onto it (byte-identical) and the state chart's hooks in the kernel; the second moves the state chart onto it (state chart v2) and deletes the old pass and its own dagre call.
+summary: Trama (`@laticent/trama`) is the graph-chart library. It holds the layout kernel and route solver the flowchart shipped in #2385, and the browser pipeline that measures, fits, lays out (in a worker while typing) and paints. It is a TypeScript npm workspace in docs/src/lib/trama/, shaped like Cadenza, with a boundary gate. It never sees Markdown or Feybon's CSS. A chart supplies an adapter (read the model, measure, paint), and the flowchart and the state chart are its first two adapters. It ships in two PRs: the first holds Trama with the flowchart moved onto it (byte-identical) and the state chart's hooks in the kernel; the second moves the state chart onto it (state chart v2) and deletes the old pass and its own dagre call.
 ---
 
 # Trama: one library for graph charts (2026-09-27)
@@ -14,7 +14,7 @@ after that merges. This note is the plan that PR builds. Every
 
 ## 1. Why
 
-Two charts in Lattice lay out a graph, and they share nothing.
+Two charts in Feybon lay out a graph, and they share nothing.
 
 | | Flowchart (#2385) | State chart (v1) |
 |---|---|---|
@@ -48,8 +48,8 @@ standard than a folder of scripts.
    an outline. They return strings; the class names and data attributes come
    from the adapter.
 
-**Trama knows nothing of Markdown, Lattice's grammar, tokens or CSS classes.**
-The flowchart grammar (`lib/core/flowchart-grammar.js`) stays in Lattice. So do
+**Trama knows nothing of Markdown, Feybon's grammar, tokens or CSS classes.**
+The flowchart grammar (`lib/core/flowchart-grammar.js`) stays in Feybon. So do
 the layout's harness markup, its styles and its sanitizer. A chart is an
 **adapter**: a function that returns
 
@@ -326,7 +326,7 @@ the first merges, so the codemod over 69 slides gets its own review.
 
 - It does not publish Trama to npm. No workspace library is published yet
   (`followups.d/2360-p3-publish-workspace-libraries.md`).
-- It does not move the flowchart grammar into Trama. The grammar is Lattice
+- It does not move the flowchart grammar into Trama. The grammar is Feybon
   authoring; Trama starts at measured boxes.
 - It does not change what a flowchart looks like.
 - It does not draw gantt dependencies. It exposes the router they will need.
@@ -338,7 +338,7 @@ Added after #2403 merged (`followups.d/2403-p2-trama-cold-load-passes.md`, now c
 **What changed.** The pipeline lays nothing out while `document.fonts.status` is
 `loading`. One waiter per document draws when the faces land, or at a 2 s deadline
 if one never does, and again when it finally lands. A capturing host calls
-`document.__latticeGraphFlush` (one entry per chart kind) to draw at once; the CLI
+`document.__feybonGraphFlush` (one entry per chart kind) to draw at once; the CLI
 export does so after each font settle, so no PDF depends on promise order. The fit
 and type-floor fixed point runs up to 4 rounds, and from the third round its guess
 is the secant step through the last two.

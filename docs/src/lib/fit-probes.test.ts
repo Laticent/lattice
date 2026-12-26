@@ -35,7 +35,7 @@ describe('fit probes file', () => {
 	});
 
 	it('sits beside the runtime, whatever query the runtime URL carries', () => {
-		expect(fitProbesUrl('/playground/v/abc/lattice-runtime.js?x=1#y')).toBe('/playground/v/abc/lattice-fit-probes.js');
+		expect(fitProbesUrl('/playground/v/abc/feybon-runtime.js?x=1#y')).toBe('/playground/v/abc/feybon-fit-probes.js');
 	});
 
 	it('finds top-level slides only', () => {

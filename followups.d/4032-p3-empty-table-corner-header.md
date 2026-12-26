@@ -11,7 +11,7 @@ source: https://github.com/Laticent/lattice/pull/4032
 
 # An empty corner cell renders as an empty `<th>`, which axe flags
 
-why now   — the Studio Welcome deck's comparison table (`| | Slide editor | Lattice |`) tripped
+why now   — the Studio Welcome deck's comparison table (`| | Slide editor | Feybon |`) tripped
             axe `empty-table-header` on /studio/ in nightly 48636639299. #4032 names the deck's corner
             "Task"; any author table with an empty corner still renders `<th></th>`. The corpus holds
             36 such tables (`lib/core/table-row-label.js`), and the conformance harness reported the

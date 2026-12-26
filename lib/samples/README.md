@@ -1,6 +1,6 @@
 # Sample art
 
-Every picture Lattice ships for demonstration lives in this one flat folder: the photos,
+Every picture Feybon ships for demonstration lives in this one flat folder: the photos,
 portraits, logos and video poster that the layout templates, the galleries and the example
 decks show. A deck names one with `sample:` and the file name:
 
@@ -16,7 +16,7 @@ player and Export-to-Marp outputs all carry the picture. The Playground, the Stu
 layout pages load it from the copy the site stages beside its palettes, and the Studio's
 exports embed or rasterize it. Both Export-to-Marp producers copy the file into the bundle's
 `assets/` and rewrite the reference, because Marp cannot read `sample:`. One place cannot show
-it: an editor preview that does not run Lattice's engine, such as the Marp for VS Code
+it: an editor preview that does not run Feybon's engine, such as the Marp for VS Code
 extension, opening a deck that still names `sample:`. A deck's own pictures keep using
 ordinary relative paths.
 

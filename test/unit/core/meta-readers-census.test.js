@@ -50,7 +50,7 @@ const CENSUS = [
   ['docs/src/playground/slide-context.js', M, 'class read is classDirectiveAt; key completion is COMPLETE_KEYS; the rest reads an unclosed comment before the cursor'],
   // ── Authoring ───────────────────────────────────────────────────────────
   ['lib/authoring/lint-core.js', M, 'directive, marker and focus reads go through scanMetaSource, hasMarker and directiveKey; pure strips stay'],
-  ['lib/authoring/notes-core.js', M, 'key lists come from meta-keys; lat-* comments and registered markers are tooling'],
+  ['lib/authoring/notes-core.js', M, 'key lists come from meta-keys; fey-* comments and registered markers are tooling'],
   ['lib/authoring/prose-budgets.js', S, 'a strip that removes a class comment from the word count; needs a character span the scan does not report'],
   ['lib/authoring/review-core.js', S, 'class read is the shared slideClassDirectives; the rest strips or skips comments'],
   // ── Core, engine, render path ───────────────────────────────────────────

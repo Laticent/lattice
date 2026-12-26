@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · kanban"
+header: "Feybon · kanban"
 ---
 
 <!-- @meta{title, class=silent} -->

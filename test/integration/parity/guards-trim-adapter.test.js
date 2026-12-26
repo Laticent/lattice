@@ -90,11 +90,11 @@ before(async () => {
   fs.writeFileSync(DECK, DECK_SRC);
   // Render through the REAL emulator so the DOM under test is the one an export
   // produces — form composition, cell tree, marker berth and all.
-  execFileSync('node', [path.join(ROOT, 'lattice.js'), DECK, PAGE, 'indaco', '-q'],
+  execFileSync('node', [path.join(ROOT, 'feybon.js'), DECK, PAGE, 'indaco', '-q'],
     { cwd: ROOT, stdio: 'ignore' });
   const shipped = fs.readFileSync(path.join(ROOT, 'examples', 'overflow-fix-me.md'), 'utf8');
   fs.writeFileSync(CORPUS, shipped.replace(/^theme:.*$/m, (m) => `${m}\nfit: trim`));
-  execFileSync('node', [path.join(ROOT, 'lattice.js'), CORPUS, CORPUS_PAGE, 'indaco', '-q'],
+  execFileSync('node', [path.join(ROOT, 'feybon.js'), CORPUS, CORPUS_PAGE, 'indaco', '-q'],
     { cwd: ROOT, stdio: 'ignore' });
   puppeteer = require('puppeteer');
   browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -179,7 +179,7 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
       }
       for (const s of document.querySelectorAll('section')) {
         if (s.querySelector('footer, .cell-footer')) footerPresent = true;
-        if (s.querySelector('[data-lattice-berth]')) berthPresent = true;
+        if (s.querySelector('[data-feybon-berth]')) berthPresent = true;
         const model = measureTrim(s, ${JSON.stringify(CLIP_CELL_SELECTOR)}, 12);
         for (const box of model.boxes) {
           // A box whose id is the SECTION's own is the case the exclusion is for.
@@ -187,7 +187,7 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
           for (const b of box.blocks) {
             candidates++;
             const el = s.querySelector('[data-trim-id="' + b.id + '"]') || s.querySelector('#' + b.id);
-            if (el && el.closest('footer, .cell-footer, [data-lattice-berth]')) {
+            if (el && el.closest('footer, .cell-footer, [data-feybon-berth]')) {
               chromeHits.push(b.role + ':' + b.id);
             }
           }
@@ -219,7 +219,7 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         ${INJECT}
         const s = document.querySelectorAll('section')[0];
         applyTrim(s, ${JSON.stringify(plan)});
-        return [...s.querySelectorAll('[data-lattice-trimmed]')].map((el) => ({
+        return [...s.querySelectorAll('[data-feybon-trimmed]')].map((el) => ({
           id: el.id || el.getAttribute('data-trim-id'),
           clamp: getComputedStyle(el).webkitLineClamp,
           overflow: getComputedStyle(el).overflow,
@@ -321,8 +321,8 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         const s = document.querySelectorAll('section')[0];
         applyTrim(s, ${JSON.stringify(plan)});
         return { scrollH: s.scrollHeight,
-                 marked: s.querySelectorAll('[data-lattice-trimmed]').length,
-                 stamp: s.getAttribute('data-lattice-trim') };
+                 marked: s.querySelectorAll('[data-feybon-trimmed]').length,
+                 stamp: s.getAttribute('data-feybon-trim') };
       })()`);
       const cleared = await page.evaluate(`(() => {
         ${INJECT}
@@ -335,8 +335,8 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         // mutation survived the first version of this test.
         const residue = [...s.querySelectorAll('[style]')].map((e) => e.getAttribute('style'))
           .filter((v) => /line-clamp|box-orient|-webkit-box/.test(v));
-        return { undone: n, marked: s.querySelectorAll('[data-lattice-trimmed]').length,
-                 stamp: s.getAttribute('data-lattice-trim'), residue };
+        return { undone: n, marked: s.querySelectorAll('[data-feybon-trimmed]').length,
+                 stamp: s.getAttribute('data-feybon-trim'), residue };
       })()`);
       const after = await geom();
       return { before, during, cleared, after, plan };
@@ -369,8 +369,8 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         ${INJECT}
         const s = document.querySelectorAll('section')[1];
         applyTrim(s, ${JSON.stringify(plan)});
-        return { marked: s.querySelectorAll('[data-lattice-trimmed]').length,
-                 stamp: s.getAttribute('data-lattice-trim'),
+        return { marked: s.querySelectorAll('[data-feybon-trimmed]').length,
+                 stamp: s.getAttribute('data-feybon-trim'),
                  inline: [...s.querySelectorAll('*')].filter((e) => e.getAttribute('style')).length };
       })()`);
       return { model, plan, touched };
@@ -400,7 +400,7 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         ${INJECT}
         const s = document.querySelectorAll('section')[0];
         applyTrim(s, ${JSON.stringify(plan)});
-        return [...s.querySelectorAll('[data-lattice-trimmed]')]
+        return [...s.querySelectorAll('[data-feybon-trimmed]')]
           .map((e) => e.getAttribute('data-trim-id') + ':' + e.style.webkitLineClamp).sort().join(',');
       })()`);
       const m1 = await measure();
@@ -510,8 +510,8 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         found,
         clampedAfterApply,
         clampedAfterRevert: p.style.webkitLineClamp,
-        marksAfterRevert: host.querySelectorAll('[data-lattice-trimmed]').length,
-        recordAfterRevert: host.getAttribute('data-lattice-trim'),
+        marksAfterRevert: host.querySelectorAll('[data-feybon-trimmed]').length,
+        recordAfterRevert: host.getAttribute('data-feybon-trim'),
       };
     })()`));
     assert.equal(out.found, true, 'a block with an author id must be resolvable — and not throw');
@@ -537,14 +537,14 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
         { boxId: 'boxR', blockId: 'R', lines: 3, linesBefore: 9, recovered: 120, role: 'prose', chars: 10 },
       ] };
       applyTrim(host, plan);
-      const both = host.querySelectorAll('[data-lattice-trimmed]').length;
+      const both = host.querySelectorAll('[data-feybon-trimmed]').length;
       clearTrimBoxes(host, plan, ['boxR']);          // only the RIGHT box failed
       return {
         both,
         left: host.querySelector('#L').style.webkitLineClamp,
         right: host.querySelector('#R').style.webkitLineClamp,
-        marks: host.querySelectorAll('[data-lattice-trimmed]').length,
-        record: host.getAttribute('data-lattice-trim'),
+        marks: host.querySelectorAll('[data-feybon-trimmed]').length,
+        record: host.getAttribute('data-feybon-trim'),
       };
     })()`));
     assert.equal(out.both, 2, 'anti-vacuity: both boxes must have been clamped first');
@@ -656,13 +656,13 @@ describe('the TRIM DOM adapter, in real Chromium', () => {
       host.innerHTML = '<ol><li id="A">one</li><li id="B">two</li><li id="C">three</li></ol>';
       document.body.appendChild(host);
       const st = document.createElement('style');
-      st.textContent = '#lp-article [data-lattice-trimmed]{display:revert!important;'
+      st.textContent = '#lp-article [data-feybon-trimmed]{display:revert!important;'
         + '-webkit-line-clamp:none!important;overflow:visible!important}';
       document.head.appendChild(st);
       applyTrim(host, { actions: [{ boxId: 'b', blockId: 'B', lines: 1, linesBefore: 4,
                                     recovered: 60, role: 'list-item', chars: 3 }] });
       const cs = (id) => getComputedStyle(document.getElementById(id));
-      return { marked: host.querySelectorAll('[data-lattice-trimmed]').length,
+      return { marked: host.querySelectorAll('[data-feybon-trimmed]').length,
                display: cs('B').display, clamp: cs('B').webkitLineClamp,
                sibling: cs('A').display };
     })()`));

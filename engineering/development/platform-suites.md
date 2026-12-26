@@ -94,7 +94,7 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   from the source pane (the span lands at the caret) and one from the Preview pane (copied, with a toast), each pick a real
   WebDriver touch tap because the clipboard write needs a user gesture; `PROBE=icon-grid node scripts/ios-safari/probe.selftest.mjs`
   runs it on Playwright's WebKit first.
-  The Studio probes reach the editor through one helper, `show-editor.js` (`latticeShowDeckEditor`, sent ahead of each probe):
+  The Studio probes reach the editor through one helper, `show-editor.js` (`feybonShowDeckEditor`, sent ahead of each probe):
   on a phone it taps the Markdown source pane every 2 s until the editor shows, because a tap before the Studio hydrates does
   nothing, and it never taps a button inside the inert pre-paint skeleton, whose look-alike buttons do nothing. Each probe used
   to tap once and wait 15 s, which timed out on and off on the simulator (#2911). The photo probe's first wait asks only that
@@ -120,7 +120,7 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   CI has read 86 to 117 MB against 17 to 34 MB. It was part of `ios-safari-studio` until it took that job to 27.6 of its 30
   minutes.
   `ios-safari-present-memory` runs it with `PROBE=present-memory` (#3148, D1 on that PR), on the iPhone alone:
-  `present-memory.mjs` packs a `.lattice` with eighteen phone-photo-sized PNGs (24 MB; the owner's deck was 33 MB of `data:`
+  `present-memory.mjs` packs a `.feybon` with eighteen phone-photo-sized PNGs (24 MB; the owner's deck was 33 MB of `data:`
   text and reloaded the tab on a real iPhone), `present-memory-probe.js` hands it to the Studio's own "Import deck…" input,
   the page reloads so the deck comes back from the browser's store, and Present opens and steps six slides, each timed until
   the next slide's heading shows and the photo it points at decodes. The footprint is read as `ios-safari-photo-memory-*` reads it, before
@@ -217,7 +217,7 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   desktop, iPad and iPhone size. Its failing arm: rebuild with `main`'s `preview-pool.tsx` (before #3441) and run it again.
   LITE then rewrites 2, 3 and 6 kept frames in 3 reopens at 1440, 1180 and 1032 px, while the iPhone stays green
   with or without the fix.
-  It also opens and closes the gallery three times at the TOP (`latticeGalleryShows`, MR-8's shape) and fails when a
+  It also opens and closes the gallery three times at the TOP (`feybonGalleryShows`, MR-8's shape) and fails when a
   tile on screen still shows no slide 20 s after a reopen (check (e)). That is a real-device READING, not the gate: the
   blank-tile race needs the pool's pass to land while the phone sheet still slides, and Playwright's WebKit at full speed
   does not lose it, so (e) stays green locally with the fix taken out. MR-8 in `gallery-preview-metamorphic.spec.ts`
@@ -241,10 +241,10 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   Playwright WebKit with a persistent profile: an ephemeral WebKit context keeps no disk cache across preview documents.
   It seeds on the same blank page first, as `run.mjs` does.
   `ios-safari-chat-storage-ipad` and `ios-safari-chat-storage-iphone` run it with `PROBE=chat-storage` (#3138), on dispatch only (`on_pull_request: false`; every suite is dispatch-only since 2026-11-27):
-  `chat-storage-probe.js` plants two chat threads the way a build before #3138 saved them (`lattice-studio-chat-<deckId>`,
+  `chat-storage-probe.js` plants two chat threads the way a build before #3138 saved them (`feybon-studio-chat-<deckId>`,
   one on the open deck, one on a deck never opened), `run.mjs` reloads the page for real, and the probe then waits up to a
   minute for the idle migration to empty localStorage of them and checks both arrive whole in IndexedDB
-  (`lattice-studio-chats`). Last, it fills localStorage until Safari refuses, with Latin-1 and then non-Latin-1 text, and
+  (`feybon-studio-chats`). Last, it fills localStorage until Safari refuses, with Latin-1 and then non-Latin-1 text, and
   fails unless the allowance is within 3% of `local-quota.ts`' 5,242,272 characters and the non-Latin-1 one about half of it,
   the arithmetic the fill warning rests on. `PROBE=chat-storage node docs/scripts/ios-safari/probe.selftest.mjs` proves it on
   Playwright WebKit; against a build without the migration it fails on the move.

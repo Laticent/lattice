@@ -10,7 +10,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
  * preview; this defect does not live there. The Studio renders its export in an
  * OFFSCREEN capture frame (`docs/src/components/studio/export/deck-export.js`) whose
  * section scale is **0.94375**, not 1: the frame is sized to the geom box (1280) and
- * `buildSrcdoc` puts `padding: 18px` on BOTH `html` and `body`, so `.lattice` measures
+ * `buildSrcdoc` puts `padding: 18px` on BOTH `html` and `body`, so `.feybon` measures
  * 1208. The runtime measures, plans and clamps at that scale and `rasterizeSection`
  * then undoes it per slide — so a measurer that mixes visual and layout pixels bakes
  * the wrong LINE COUNT into bytes the author hands to someone else. Measured, with
@@ -79,7 +79,7 @@ function visibleSentences(pdf: string): number {
 function clampedCount(page: Page): Promise<number> {
 	return page
 		.frameLocator('[aria-label="Live deck preview"] iframe.live')
-		.locator('[data-lattice-trimmed]')
+		.locator('[data-feybon-trimmed]')
 		.count();
 }
 

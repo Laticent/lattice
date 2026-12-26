@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * Contrast gate for the shadcn ↔ Lattice token bridge.
+ * Contrast gate for the shadcn ↔ Feybon token bridge.
  *
  * The bridge (docs/src/components/ui/tokens.css) maps shadcn's semantic color
- * tokens onto the Lattice palette tokens. One mapping is DERIVED, not a direct
+ * tokens onto the Feybon palette tokens. One mapping is DERIVED, not a direct
  * alias, so it needs validating per palette/mode forever (not "reviewed once"):
  *   • shadcn `--accent` (hover/active surface) = mix(bg-alt → accent, 14% oklab)
  * Plus every theme pairing the site chrome PAINTS, scored where the site paints it:
@@ -14,7 +14,7 @@
  * Card icon tile (the category chip: on-fill glyph on the fill, mark rim).
  *
  * This reads the SAME generated token file the site themes from
- * (docs/src/styles/lattice-tokens.generated.css) and the bridge's own
+ * (docs/src/styles/feybon-tokens.generated.css) and the bridge's own
  * constants (parsed out of components/ui/tokens.css, so there is one source of truth), and
  * fails the build if any pair regresses below its WCAG floor. Reuses the exact
  * WCAG + OKLab math in lib/core/color.js (HARD RULE 15 — don't reinvent).
@@ -31,7 +31,7 @@ const path = require('node:path');
 const { contrastRatio, mix, hexToOklab } = require('../lib/core/color.js');
 
 const ROOT = path.join(__dirname, '..');
-const TOKENS = path.join(ROOT, 'docs/src/styles/lattice-tokens.generated.css');
+const TOKENS = path.join(ROOT, 'docs/src/styles/feybon-tokens.generated.css');
 const BRIDGE = path.join(ROOT, 'docs/src/components/ui/tokens.css');
 
 // Must match the formula in components/ui/tokens.css: --lx-ui-accent.
@@ -136,7 +136,7 @@ function main() {
 			['text-secondary on card', t('--text-secondary'), t('--bg-alt'), AA, false],
 			['text-label on canvas', t('--text-label'), t('--bg'), AA, false],
 			['text-label on card', t('--text-label'), t('--bg-alt'), AA, false],
-			// Docs Card icon tiles: the category chip (lattice.css) — glyph --on-cat-pale on the fill, rim the mark.
+			// Docs Card icon tiles: the category chip (feybon.css) — glyph --on-cat-pale on the fill, rim the mark.
 			...Array.from({ length: 12 }, (_, i) => [
 				// AA, not 3:1: the contract promises text-grade ink on a fill, and the docs say so.
 				`card tile glyph (on-cat-pale/cat-${i + 1}-pale)`, t('--on-cat-pale'), t(`--cat-${i + 1}-pale`), AA, false,

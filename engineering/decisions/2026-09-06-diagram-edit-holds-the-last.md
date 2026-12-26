@@ -43,7 +43,7 @@ has always been there.
 ## 1. What the window is
 
 The Studio's typing hot path replaces a whole `<section>`
-(`patchSections` → `lattice.replaceChild`, `docs/src/playground/deck-preview.js`), so the
+(`patchSections` → `feybon.replaceChild`, `docs/src/playground/deck-preview.js`), so the
 rendered `<svg>` is destroyed on every keystroke. `replayCachedFences` (#2073) hands the SVG
 straight back **when the source is unchanged**. When the keystroke landed *inside* the
 fence, the source is new by definition, `mermaidSvgCache` misses, and the slot waits for a
@@ -120,7 +120,7 @@ Three refusals, each of which would otherwise be a wrong answer rather than a sl
   gained or lost a diagram would shift every later one by a slot. Pairing is **node for
   node**, not flat across the record, and refuses a record whose added and removed node
   lists differ in length: `patchSections` has a second branch
-  (`lattice.innerHTML = next.join()`, when a slide is added or removed) whose single record
+  (`feybon.innerHTML = next.join()`, when a slide is added or removed) whose single record
   spans the whole deck, and flat pairing there would let a fence inherit ink from a
   different slide whenever the counts happened to agree;
 - **a different `diagramScopeKey`** — the same key the cache uses. When it differs the
@@ -153,7 +153,7 @@ the reasoning the first version was built on.
 
 **The Studio's editor preview is not `patchSections`.** That is the Playground and Drawing
 Board path. The Studio goes through `patchSlideBody`
-(`docs/src/lib/single-slide-render.ts`), which replaces the whole `.lattice` body in ONE
+(`docs/src/lib/single-slide-render.ts`), which replaces the whole `.feybon` body in ONE
 mutation. Measured on the real Studio: `{added: 3, removed: 3, addedFences: [0,1,0],
 removedFences: [0,1,0]}`. So a NAVIGATION arrives in exactly the shape an EDIT does — same
 node count, same fence count, same scope key — and "node for node, and the counts must agree"
@@ -173,7 +173,7 @@ pair in the bench deck.
 
 **The fix is to stop guessing and ask the host.** Whether a swap is an edit or a navigation
 is not derivable from inside the frame — that is the whole content of this section — but it
-is a fact the host knows for certain. So the host stamps `data-lattice-swap` on `.lattice`
+is a fact the host knows for certain. So the host stamps `data-feybon-swap` on `.feybon`
 immediately before it writes, and `adoptOutgoingDiagrams` holds ink only on `in-place`.
 
 ## 4b. Asking the host is right; asking it about POSITION was not
@@ -238,7 +238,7 @@ lives in `lib/core/swap-kind.mjs` because both hosts owe the same answer (HARD R
 `deckContextKey` + `swapKindForSlide` for the single-slide host, `sectionSwapKind` — exactly
 one section's HTML changed — for the filmstrip.
 
-Two smaller holes in the same contract closed with it. `__latticeShownSlide` was written only
+Two smaller holes in the same contract closed with it. `__feybonShownSlide` was written only
 on the patch and restyle paths, so a **full write** left it describing a slide the frame was
 no longer showing and the next patch compared against it; it is now stamped wherever the host
 writes. And the attribute was a **latch nobody cleared**, so it stayed `in-place` between
@@ -378,7 +378,7 @@ of the delay policy (§5), and cutting that policy is what keeps it at 1 without
   remove it; the Studio's editor preview renders one slide at a time, so that is a change to
   what the preview contains, not to when it renders.
 - **Deck-open is not measurably worse for containing a diagram**, on this machine: mount at
-  4x CPU reached `.lattice` in 2671ms with the diagram deck and 2664ms without (n=5, ranges
+  4x CPU reached `.feybon` in 2671ms with the diagram deck and 2664ms without (n=5, ranges
   overlapping). #2073 measured ~1000ms of difference for the same comparison and logged it as
   the price of deck-scoping the mermaid flag; it does not reproduce here. Not re-litigated —
   recorded, because the two numbers disagree and the later one is the one that was taken with
@@ -401,9 +401,9 @@ of the delay policy (§5), and cutting that policy is what keeps it at 1 without
   source, which is the right answer. A second checker drove every transition on the rebased
   code and found this half clean; what it found instead is §4a.
 - **Two exported artifacts get the new behavior too**, so "the Studio's" is shorthand.
-  `lib/runtime/index.js` is not in `dist/lattice-emulator.js` and PDF/PPTX/PNG bytes are
+  `lib/runtime/index.js` is not in `dist/feybon-emulator.js` and PDF/PPTX/PNG bytes are
   untouched (the emulator strips the runtime `<script>` before rasterizing), but the
-  `--fluid` HTML export inlines `dist/lattice-runtime.min.js` and the export-to-Marp kit
+  `--fluid` HTML export inlines `dist/feybon-runtime.min.js` and the export-to-Marp kit
   copies it. Neither re-renders a fence after load, so what they inherit is the code, not a
   behavior change a reader would see.
 - **The mutation set was not complete the first time it was called complete, and it was the
@@ -447,7 +447,7 @@ fallback onto someone else's server is not a degraded measurement, it is a confi
 one, which is the expensive direction.
 
 **It happened a second time, through a different door, while measuring §4c.** The Studio does
-not load `dist/lattice-runtime.js`; it loads a content-hashed copy under
+not load `dist/feybon-runtime.js`; it loads a content-hashed copy under
 `docs/public/playground/v/<hash>/`, written by `docs/scripts/sync-playground-assets.mjs` — a
 step that belongs to the DOCS `build:e2e`, not the root build. `npm run build:e2e` run from
 the wrong directory rebuilt the site around a stale runtime, and two full bench runs measured

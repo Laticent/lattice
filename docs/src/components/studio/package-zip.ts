@@ -16,7 +16,7 @@ import type { Scene } from '@/lib/anima';
 // only ever loaded on demand (asset-bundle.ts, share-export.ts), never on the Studio's eager path.
 import { pluginKindPins, refuseCode, refusePluginCode } from '../../../../lib/core/code-shape.mjs';
 import jsonGuard from '../../../../lib/packages/json-guard.js';
-// The plugin refusal, one string shared with `lattice packages add` (a CommonJS leaf, read as a default import).
+// The plugin refusal, one string shared with `feybon packages add` (a CommonJS leaf, read as a default import).
 import pluginRefusal from '../../../../lib/packages/plugin-refusal.js';
 import type { StudioComponent } from './component-library';
 import { coerceRecipe, type FinishRecipe } from './finish-generate';
@@ -153,7 +153,7 @@ export type ReadPackage = {
 	roles: Record<string, string>;
 	code: boolean;
 	/** For a package carrying code: why it is not the one shape a door can run, or null when it
-	 *  is (lib/core/code-shape.mjs `refuseCode`, the same check `lattice packages add` runs). */
+	 *  is (lib/core/code-shape.mjs `refuseCode`, the same check `feybon packages add` runs). */
 	codeRefusal: string | null;
 	notes: string[];
 };
@@ -189,7 +189,7 @@ const TYPES: readonly string[] = ['palette', 'component', 'finish', 'motion'];
 /**
  * Why a code package is refused: its shape first (`refuseCode`, light, in the eager bundle), then its
  * syntax (`codeSyntaxRefusal`, a dynamic `import()`), whose parser loads only when a zip holds code.
- * The same two checks `lattice packages add` runs (lib/cli/package-gate.js).
+ * The same two checks `feybon packages add` runs (lib/cli/package-gate.js).
  */
 async function codeRefusal(pkg: Parameters<typeof refuseCode>[0], code: string | undefined): Promise<string | null> {
 	const shape = refuseCode(pkg);
@@ -199,7 +199,7 @@ async function codeRefusal(pkg: Parameters<typeof refuseCode>[0], code: string |
 }
 
 /**
- * Why a PLUGIN package is refused: the shape gate `lattice packages add` runs (code-shape.mjs
+ * Why a PLUGIN package is refused: the shape gate `feybon packages add` runs (code-shape.mjs
  * `refusePluginCode`) and the syntax gate on its one script, as a fence renderer.
  */
 async function pluginRefusal_(pkg: Parameters<typeof refusePluginCode>[0]): Promise<string | null> {
@@ -212,7 +212,7 @@ async function pluginRefusal_(pkg: Parameters<typeof refusePluginCode>[0]): Prom
 	const { refuseImportedPluginStyles } = await import('./import-gate');
 	const sheet = await refuseImportedPluginStyles(String(pkg.files[pkg.roles['styles.css']] ?? ''), String(pkg.manifest?.name ?? ''));
 	if (sheet) return `its styles.css: ${sheet.why}`;
-	// Each inline kind's slot, compiled once here as `lattice packages add` does (gate.js `inlineSlotCompileRefusal`).
+	// Each inline kind's slot, compiled once here as `feybon packages add` does (gate.js `inlineSlotCompileRefusal`).
 	const pins = pluginKindPins(pkg.manifest);
 	if (!pins.some((k) => k.slot)) return null;
 	// Segno's own slot compiler (`@laticent/segno/read`), the one every host and plugin compiles a slot with.
@@ -270,7 +270,7 @@ export async function readPackagesFromZip(zip: Zip, read: (path: string) => Prom
 			continue;
 		}
 		// A plugin arrives as data (plugin-system §4.10), and only through the Library's own import
-		// (`plugins: true`): a `.lattice` project or a backup that carried one would bring code the
+		// (`plugins: true`): a `.feybon` project or a backup that carried one would bring code the
 		// user never chose, so those say where to import it instead (decision 13).
 		if (norm.pkg.type === 'plugin') {
 			if (!plugins) {
@@ -307,7 +307,7 @@ export async function readPackagesFromZip(zip: Zip, read: (path: string) => Prom
 	return { packages, refused };
 }
 
-/** Is this zip a package zip (as opposed to a `lattice-asset/1` envelope)? */
+/** Is this zip a package zip (as opposed to a `feybon-asset/1` envelope)? */
 export function isPackageZip(zip: Zip): boolean {
 	return !zip.file('manifest.json') && Object.keys(zip.files).some((p) => p.endsWith('.manifest.json'));
 }

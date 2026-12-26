@@ -42,8 +42,8 @@ reads on this photo.
 
 - Spotlight and statement compositions only. `clean`, `split` and `gallery` put the text beside the photo. A statement is
   judged against its scrim at its strongest (2026-10-28 section below).
-- Text over a photo outside the `image` layout does not exist in Lattice: `![bg]` photos are painted by the `image`
-  layout's own `.lattice-bg` panel.
+- Text over a photo outside the `image` layout does not exist in Feybon: `![bg]` photos are painted by the `image`
+  layout's own `.feybon-bg` panel.
 - Mean color, not a per-pixel worst case. A busy photo can pass the mean and still lose a word. The 24 by 24 sample is
   the existing card sampler's, kept so the two features agree.
 - Large text is not given 3:1, the stance `check-slide-contrast.js` already takes.
@@ -193,7 +193,7 @@ The read is now its own step, in `docs/src/components/studio/photo-ink-read.ts`:
 3. **One fix, always.** It offers the ink that clears 4.5:1. When neither does, or nothing could be read, it offers
    **Use a solid card** (`card-solid`, which sets the card's backing to 100%), with a one-line note saying which case
    applies. A solid card is the image layout's own answer to a photo that fights its text, and it always reads.
-4. **The answer is kept** in `localStorage` (`lattice-photo-ink:v2`), keyed by a hash of the photo reference, the
+4. **The answer is kept** in `localStorage` (`feybon-photo-ink:v2`), keyed by a hash of the photo reference, the
    placement, the backing and the classes that change the card's box (`card-sm`, `card-lg`, `band`, `compact`), capped at
    200 entries with the oldest dropped first, and trusted for a week. A reload shows the fix on the tooltip's first
    frame. "Could not read" is not kept, so the next open tries again. "No ink reads" is kept, because it is an answer.
@@ -342,7 +342,7 @@ because a statement's words can sit where its scrim has faded to nothing.
 **Tests.**
 
 - Unit: the kernel's ink-first order, the solid fallback, `wantFix`, the estimate with no ratio, `inkScenes` against the
-  stylesheet constants, and `fixLabel`; the cache (now `lattice-photo-ink:v3`, which keeps a fix and its ratio, never a pin);
+  stylesheet constants, and `fixLabel`; the cache (now `feybon-photo-ink:v3`, which keeps a fix and its ratio, never a pin);
   `replaceSlide` and `slideRanges`, byte for byte.
 - E2E (`photo-contrast-coach.spec.ts`):
   - The Coach's message and button equal the editor tooltip's, at 1440 and 390, in Chromium and WebKit.

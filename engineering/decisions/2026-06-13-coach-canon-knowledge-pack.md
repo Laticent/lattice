@@ -39,7 +39,7 @@ it knows *of* Duarte, not *how* to apply the sparkline to slide 6 of this deck.
 
 The fix is the same shape we already use to teach the model our layouts: a
 **curated knowledge pack injected into the cloud prompt**. The missing artifact
-is a *presentation-principles* pack distinct from the existing *Lattice-authoring*
+is a *presentation-principles* pack distinct from the existing *Feybon-authoring*
 dossier.
 
 ## Don't reinvent — what already exists (HARD RULE #15)
@@ -48,7 +48,7 @@ This is almost entirely a content + wiring problem on top of shipped infra:
 
 | Capability | Where | Reuse |
 |---|---|---|
-| Cloud-only knowledge injection | `architect-knowledge.js` (`buildLatticePrimer`, ~30 KB, *cloud prompt only — the local model drowns in it*) | the **exact pattern**; the canon pack is its sibling |
+| Cloud-only knowledge injection | `architect-knowledge.js` (`buildFeybonPrimer`, ~30 KB, *cloud prompt only — the local model drowns in it*) | the **exact pattern**; the canon pack is its sibling |
 | OpenRouter cloud tier + OAuth + model picker | `architect-model.js` (`openRouterBackend`) | the delivery channel |
 | Authoritative per-call USD cost | `usage:{include:true}` → `usage.cost` rides back on every request | the spend ground-truth |
 | Prompt-cache detection | `supportsPromptCaching` + `cache_control` breakpoints (OpenRouter applies caching automatically; ignores the breakpoint where unsupported) | the **main cost lever** |
@@ -121,7 +121,7 @@ each a terse rule + a one-line "smell" + a one-line fix + attribution — not pr
   selector. Sibling to `architect-knowledge.js`; same "cloud-prompt-only" rule.
 - **Wiring:** injected into the Converse cloud prompt only, behind the existing
   `isCapableTier` / OpenRouter gate. The small local / Transformers.js tiers do
-  **not** receive it (they drown — the same reason the Lattice primer is
+  **not** receive it (they drown — the same reason the Feybon primer is
   cloud-only).
 - **Surface:** feeds the two highest-leverage `[model]` items from the
   coach-features audit — the **model-written scorecard summary** (schema slot
@@ -147,7 +147,7 @@ live-only and unverified here**; mock tests prove the *flow*, not the *wisdom*.
   that retrieves an arc/structure card set? *Lean: both — per-finding for slide
   critiques, a small fixed arc-set for the deck-level through-line call.*
 - **Cache breakpoint placement.** Pack at the system-prompt head (max cache hit,
-  but always present) vs. after the Lattice primer (one combined cached prefix).
+  but always present) vs. after the Feybon primer (one combined cached prefix).
   *Lean: one combined cached prefix — primer + canon — single breakpoint.*
 - **Does the pack ever help the floor?** No — it is model-only context. The
   floor's wisdom stays hand-coded in `review-core.js`. (Keeps the offline
@@ -170,7 +170,7 @@ say so.
    selector (after the optional "map the books" pass).
 2. **Retrieval-gate it** — wire the det findings → `rankByCosine` → card pick.
 3. **Inject + cache-anchor** into the Converse cloud prompt (one combined cached
-   prefix with the Lattice primer).
+   prefix with the Feybon primer).
 4. **Land the model-written scorecard summary** (the existing schema slot) as the
    first consumer; the through-line critique second.
 5. **Mock-test + degrade-verify;** flag live-quality as desktop-only in the PR.

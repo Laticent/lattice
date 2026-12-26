@@ -58,7 +58,7 @@ uncovered cohorts (playground newcomer, dark-mode newcomer, any non-boot deck, h
 
 **The cold critical path, measured / evidenced (in order of cost):**
 
-1. **Download + parse the 509KB-gz engine bundle** `lattice-playground.js` — **64% of it is
+1. **Download + parse the 509KB-gz engine bundle** `feybon-playground.js` — **64% of it is
    highlight.js's full 192-language build** (`lib/engine/index.js:39` `require('highlight.js')`,
    bundled eagerly by `tools/build-playground.js`).
 2. **Hydrate the React 19 + full CodeMirror editor island** (9 language packs, autocomplete,
@@ -100,8 +100,8 @@ as the shipped slice:
 | Front | Verdict | Reason (evidence) |
 |---|---|---|
 | **1a. hljs full→`common`** | ✅ **SHIP** | −253KB gz *inside the full bundle* (checker built both variants). Red team + checker independently confirmed every language in every shipping deck (`test/integration/baseline-decks/`, `examples/`, `lib/layouts/**/*.docs.md`) resolves in `common` → zero visual regression; a miss degrades to monochrome via the existing `hljs.getLanguage()` guard (`lib/engine/index.js:145`). **Must be a preview-scoped alias, not a source edit** — the require is on the CLI/PDF-export path. |
-| **1b. chart lazy-split** | ❌ **CUT** | The registry (`lib/transformers/registry.js:153`) is **synchronous** and consumed synchronously by the CLI/export (`lattice-emulator.js`, no `await`). A dynamic `import()` → charts render as **raw `<ul>` bullets in exported PDFs**; a late load also runs `chart-family`'s destructive `innerHTML` replace *after* `mastheadLift`, destroying the masthead cell (`chart-family.js:26-31`); plus a live-edit flash. Only safe as a browser-only pre-pass with eager export — not worth it; chart code isn't the FCP gate. |
-| **2. live CSS demand-scope** | ❌ **KILL as framed** | Already owner-rejected in the July diagnosis (§B①/§C, "Do NOT build per-layout dynamic loading"). Running `player-prune.js` at cold render needs css-tree (448KB) + a rendered DOM + a 2× computed-style gate → plausibly makes cold FCP **worse**. Layouts aren't self-contained (112 `section.<name>` rules live in BASE tiers). `2c` (drop KaTeX/hljs-theme from the base sheet) hits `dist/lattice.css`, which `lattice-emulator.js` inlines for export → **export regression**. If ever revisited: build-time `out.css` prune via native CSSOM, never touching `dist/lattice.css`. Narrow remaining surface (rare 585ms write-regime + shell-uncovered cold render). |
+| **1b. chart lazy-split** | ❌ **CUT** | The registry (`lib/transformers/registry.js:153`) is **synchronous** and consumed synchronously by the CLI/export (`feybon-emulator.js`, no `await`). A dynamic `import()` → charts render as **raw `<ul>` bullets in exported PDFs**; a late load also runs `chart-family`'s destructive `innerHTML` replace *after* `mastheadLift`, destroying the masthead cell (`chart-family.js:26-31`); plus a live-edit flash. Only safe as a browser-only pre-pass with eager export — not worth it; chart code isn't the FCP gate. |
+| **2. live CSS demand-scope** | ❌ **KILL as framed** | Already owner-rejected in the July diagnosis (§B①/§C, "Do NOT build per-layout dynamic loading"). Running `player-prune.js` at cold render needs css-tree (448KB) + a rendered DOM + a 2× computed-style gate → plausibly makes cold FCP **worse**. Layouts aren't self-contained (112 `section.<name>` rules live in BASE tiers). `2c` (drop KaTeX/hljs-theme from the base sheet) hits `dist/feybon.css`, which `feybon-emulator.js` inlines for export → **export regression**. If ever revisited: build-time `out.css` prune via native CSSOM, never touching `dist/feybon.css`. Narrow remaining surface (rare 585ms write-regime + shell-uncovered cold render). |
 | **3. lean preview runtime** | ❌ **CUT** | "Engine-baked hosts don't need the runtime" is **false** — `imageAdaptive`, `settleFonts`, `probeSectionOverflow`, and the cqi geometry fallback are browser-measure-only and needed on baked DOM (`lib/runtime/index.js`, `registry.js:89-95`). Repeats the reverted map-basemap trap (B⑤). Already prefetched off the critical path; the shell paints before it lands → ~0 felt payoff. |
 
 **The trio's biggest positive finding:** the largest *untouched* lever is **item 2 above — the
@@ -147,7 +147,7 @@ singleton ships `common`.)
 | **delta** | **−897 KB (−56%)** | **−254 KB (−51%)** |
 
 **Verification (HARD RULE #23 — real artifact from the named surface):**
-- End-to-end through the **actual built bundle** in jsdom: `window.LatticePlayground` boots,
+- End-to-end through the **actual built bundle** in jsdom: `window.FeybonPlayground` boots,
   `render()` of a `python` fence still emits `class="hljs-…"` spans and a `<code>` block. ✓
 - `common` build highlights python/typescript (spans), `registerLanguage('mermaid')` succeeds,
   `getLanguage('mathematica')` → `undefined` (graceful monochrome, no throw). ✓
@@ -189,7 +189,7 @@ Both slices shipped (#1088 hljs→common, #1094 lazy editor, #1096 alias-hardeni
 measured the deployed `lattice.style` on a real phone, which **closes the UNVERIFIED felt-wall-clock
 caveat** both slice docs carried (HARD RULE #23):
 
-| Path (same "Welcome to Lattice" deck) | LCP | FCP | TOTAL REBUILD | FRAME REBUILD |
+| Path (same "Welcome to Feybon" deck) | LCP | FCP | TOTAL REBUILD | FRAME REBUILD |
 |---|---|---|---|---|
 | **Before (first report, cold)** | 7651ms 🔴 | 7559ms 🔴 | 5074ms 🔴 | 2714ms 🔴 |
 | **Private mode (fresh, no client state)** | **237ms** 🟢 | **225ms** 🟢 | **152ms** 🟢 | 119ms 🟢 |
@@ -208,7 +208,7 @@ localStorage seed** (deck-index, active deck, settings, palette, a last-slide sn
 `totalWrite` **192ms vs 196ms** (and 439 vs 266 on a noisier run). **Returning-user state makes no
 difference, and neither clean nor seeded reproduces the ~1489ms** — both match the *private* device
 result. So the normal-mode red is a **Firefox-iOS environment artifact** (HTTP-cache partitioning /
-connection handling / ETP / an incomplete cache-clear), not a Lattice code defect or a returning-user
+connection handling / ETP / an incomplete cache-clear), not a Feybon code defect or a returning-user
 code path. Chased with a reproduction rather than a third hypothesis after two earlier wrong guesses
 (a "universal cold theme/font fetch tax" and a Safari-service-worker theory — both disproven by the
 private-mode 152ms and this local repro respectively).

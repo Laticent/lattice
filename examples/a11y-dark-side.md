@@ -2,7 +2,7 @@
 marp: true
 palette: a11y-deuteranopia
 pagination: true
-header: "Lattice · accessibility in dark"
+header: "Feybon · accessibility in dark"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

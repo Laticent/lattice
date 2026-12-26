@@ -14,12 +14,12 @@
  *
  * marp-cli is still not a dependency of this project (Marp is an export TARGET, HARD RULE #1): the
  * pin lives in its own folder and only these tests use it. The pin is the FLOOR of the Marp range
- * Lattice supports (`MARP_SUPPORT`, lib/export/marp-bundle.js): marp-cli and, through an npm override,
+ * Feybon supports (`MARP_SUPPORT`, lib/export/marp-bundle.js): marp-cli and, through an npm override,
  * marp-core at the oldest versions the kit and the bundle say they work with. `marpCli()` checks both
  * installed versions against those numbers, so a floor that moves without the pin fails here instead of
  * testing a version nobody claims.
  *
- * `LATTICE_MARP_CLI=range` runs the NEWEST release in the range (`MARP_SUPPORT.cli.range`), fetched
+ * `FEYBON_MARP_CLI=range` runs the NEWEST release in the range (`MARP_SUPPORT.cli.range`), fetched
  * with npx: the other end, which the integration nightly runs every night. It needs the network and
  * belongs off the per-PR path.
  */
@@ -46,7 +46,7 @@ function pinnedVersion() {
  * @returns {{ ok: true, label: string, run: (args: string[], opts: object) => import('node:child_process').SpawnSyncReturns<string> } | { ok: false, reason: string }}
  */
 function marpCli() {
-	if (process.env.LATTICE_MARP_CLI === 'range') {
+	if (process.env.FEYBON_MARP_CLI === 'range') {
 		const { npxSync } = require('./npx-lock');
 		const pkg = `@marp-team/marp-cli@${MARP_SUPPORT.cli.range}`;
 		// It runs registry content, so with install scripts off, whatever env the caller passed.
@@ -56,7 +56,7 @@ function marpCli() {
 	const pin = pinnedVersion();
 	if (pin !== MARP_SUPPORT.cli.floor || pinnedCore() !== MARP_SUPPORT.core.floor) {
 		// Not a skip on any machine: the pin and the stated floor disagree in the tree itself.
-		throw new Error(`test/fixtures/marp-cli pins marp-cli ${pin} / marp-core ${pinnedCore()}, but the floor Lattice states is ${MARP_SUPPORT.cli.floor} / ${MARP_SUPPORT.core.floor} (MARP_SUPPORT, lib/export/marp-bundle.js). Move both together and refresh the pin's lockfile.`);
+		throw new Error(`test/fixtures/marp-cli pins marp-cli ${pin} / marp-core ${pinnedCore()}, but the floor Feybon states is ${MARP_SUPPORT.cli.floor} / ${MARP_SUPPORT.core.floor} (MARP_SUPPORT, lib/export/marp-bundle.js). Move both together and refresh the pin's lockfile.`);
 	}
 	const entry = path.join(PIN_DIR, 'node_modules', '@marp-team', 'marp-cli', 'marp-cli.js');
 	let installed = null;

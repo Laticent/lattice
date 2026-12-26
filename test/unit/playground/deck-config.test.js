@@ -31,11 +31,11 @@ describe('readFrontMatter', () => {
 
   test('parses a real block, quoted values, and booleans', async () => {
     const { readFrontMatter } = await import(MOD);
-    const src = '---\nmarp: true\nsize: 4K\npagination: true\nheader: "Lattice · Board"\n---\n\n# Deck\n';
+    const src = '---\nmarp: true\nsize: 4K\npagination: true\nheader: "Feybon · Board"\n---\n\n# Deck\n';
     const fm = readFrontMatter(src);
     assert.equal(fm.size, '4K');
     assert.equal(fm.pagination, true);
-    assert.equal(fm.header, 'Lattice · Board');
+    assert.equal(fm.header, 'Feybon · Board');
     assert.equal(fm.configured, true);
   });
 
@@ -187,8 +187,8 @@ describe('writeFrontMatter', () => {
 
   test('leaves a plain header bare (no needless quotes)', async () => {
     const { writeFrontMatter } = await import(MOD);
-    const out = writeFrontMatter(CLEAN, 'header', 'Lattice · Board Review');
-    assert.ok(out.includes('header: Lattice · Board Review\n'));
+    const out = writeFrontMatter(CLEAN, 'header', 'Feybon · Board Review');
+    assert.ok(out.includes('header: Feybon · Board Review\n'));
   });
 
   test('setting a field back to its default removes just that key', async () => {
@@ -209,7 +209,7 @@ describe('writeFrontMatter', () => {
 
   test('math: the retired control is gone, but a deck that carries the key KEEPS it', async () => {
     // `math:` was a managed field with a Math-renderer row until 2026-08-18. Nothing in the
-    // engine reads it — a grep for `mathjax` across lib/ and lattice.js returns only
+    // engine reads it — a grep for `mathjax` across lib/ and feybon.js returns only
     // the control that wrote it — so the row was retired (see
     // engineering/decisions/2026-08-18-settings-panel-coverage-and-ux.md §2.4).
     //

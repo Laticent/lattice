@@ -1,7 +1,7 @@
 /**
  * composeCss strips the base sheet's comments once per base, not once per compose (Segno P5c, the inversion lens on
  * #3729). The Studio re-registers a deck's own theme before every render, which clears the theme cache, so each render
- * composed cold and stripped the whole base again; on the CSS tokenizer that strip costs about 40 ms on dist/lattice.css.
+ * composed cold and stripped the whole base again; on the CSS tokenizer that strip costs about 40 ms on dist/feybon.css.
  * Counted, not timed (HARD RULE #32): the tokenizer's own token count for the second compose of the same base.
  */
 const { test } = require('node:test');
@@ -13,7 +13,7 @@ const { tokenWork } = require('../../../lib/core/css-tokens.js');
 const BASE = `/* base */\n${'section .k { color: var(--fg); } /* note */\n'.repeat(4000)}`;
 const tokensFor = (base) => {
   const before = tokenWork.tokens;
-  composeCss({ themeCss: '@import "lattice";\n:root { --fg: red; }', baseLatticeCss: base });
+  composeCss({ themeCss: '@import "feybon";\n:root { --fg: red; }', baseFeybonCss: base });
   return tokenWork.tokens - before;
 };
 

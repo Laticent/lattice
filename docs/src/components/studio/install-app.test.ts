@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installState, isStandalone, promptInstall } from './install-app';
 
-type ParkedWindow = Window & { __latticeInstallPrompt?: unknown };
+type ParkedWindow = Window & { __feybonInstallPrompt?: unknown };
 
 afterEach(() => {
-	(window as ParkedWindow).__latticeInstallPrompt = null;
+	(window as ParkedWindow).__feybonInstallPrompt = null;
 	vi.restoreAllMocks();
 });
 
@@ -15,13 +15,13 @@ function mockStandalone(matches: boolean) {
 describe('install-app — state ladder', () => {
 	it('standalone wins over everything', () => {
 		mockStandalone(true);
-		(window as ParkedWindow).__latticeInstallPrompt = { prompt: vi.fn() };
+		(window as ParkedWindow).__feybonInstallPrompt = { prompt: vi.fn() };
 		expect(installState()).toBe('installed');
 	});
 
 	it('a parked Chromium prompt makes it promptable', () => {
 		mockStandalone(false);
-		(window as ParkedWindow).__latticeInstallPrompt = { prompt: vi.fn() };
+		(window as ParkedWindow).__feybonInstallPrompt = { prompt: vi.fn() };
 		expect(installState()).toBe('promptable');
 	});
 
@@ -39,7 +39,7 @@ describe('install-app — state ladder', () => {
 describe('install-app — promptInstall', () => {
 	it('drives the parked prompt and reports the user choice', async () => {
 		const prompt = vi.fn(async () => {});
-		(window as ParkedWindow).__latticeInstallPrompt = { prompt, userChoice: Promise.resolve({ outcome: 'accepted' }) };
+		(window as ParkedWindow).__feybonInstallPrompt = { prompt, userChoice: Promise.resolve({ outcome: 'accepted' }) };
 		expect(await promptInstall()).toBe('accepted');
 		expect(prompt).toHaveBeenCalledOnce();
 		// consumed — a second call reports unavailable rather than throwing

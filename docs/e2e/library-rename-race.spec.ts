@@ -22,7 +22,7 @@ async function holdRenameUndo(page: Page): Promise<void> {
 		const w = window as unknown as HoldWindow;
 		w.__renameHeld = [];
 		w.__deckListHeard = 0;
-		window.addEventListener('lattice:deck-list', () => {
+		window.addEventListener('feybon:deck-list', () => {
 			w.__deckListHeard = (w.__deckListHeard ?? 0) + 1;
 		});
 		const holds = new WeakMap<IDBTransaction, string>();
@@ -129,7 +129,7 @@ vaultTest('another tab edits the open deck while the rename saves its way back: 
 const localDecks = (page: Page) =>
 	page.evaluate(() => {
 		const out: Record<string, string> = {};
-		for (const k of Object.keys(localStorage)) if (k.startsWith('lattice-studio-src-')) out[k.slice('lattice-studio-src-'.length)] = JSON.parse(localStorage.getItem(k) ?? '""');
+		for (const k of Object.keys(localStorage)) if (k.startsWith('feybon-studio-src-')) out[k.slice('feybon-studio-src-'.length)] = JSON.parse(localStorage.getItem(k) ?? '""');
 		return out;
 	});
 
@@ -159,7 +159,7 @@ localTest('another tab saves a deck that is not open while the rename saves its 
 		if ((await nextHeld(page)) === stored)
 			await page.evaluate(
 				({ id, line }) => {
-					const k = `lattice-studio-src-${id}`;
+					const k = `feybon-studio-src-${id}`;
 					localStorage.setItem(k, JSON.stringify(`${JSON.parse(localStorage.getItem(k) ?? '""')}${line}\n`));
 				},
 				{ id: stored, line: fromOther },

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · spectrum placement"
+header: "Feybon · spectrum placement"
 footer: "Placement never moves the slide"
 ---
 

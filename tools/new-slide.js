@@ -23,7 +23,7 @@
 
 
 
-// The catalog logic is lib/layouts/catalog.js, shared with the published `lattice layouts`
+// The catalog logic is lib/layouts/catalog.js, shared with the published `feybon layouts`
 // command, so this script and the CLI print the same list and the same skeletons (HARD RULE #1).
 const catalog = require('../lib/layouts/catalog');
 
@@ -36,7 +36,7 @@ function usage(stream) {
     '  node tools/new-slide.js --help             show this message',
     '',
     'Try `node tools/new-slide.js --list` to see what is available.',
-    'Outside this repository: lattice layouts, lattice layouts skeleton <name>.',
+    'Outside this repository: feybon layouts, feybon layouts skeleton <name>.',
     '',
   ].join('\n'));
 }

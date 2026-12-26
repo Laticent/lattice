@@ -131,7 +131,7 @@ export function paneChoices(direction: PaneDirection, share: number): string[] {
 /** The `_pane` marker an author writes for `cls`, keeping the pane's own `no-title`. A layout's
  *  modifiers belong to that layout, so they are dropped when the layout changes. */
 export function paneMarkerText(cls: string, mods: string[] = []): string {
-	// Always the record `<!-- @meta{pane=…} -->`, the one spelling Lattice writes (record note §15); every read still takes
+	// Always the record `<!-- @meta{pane=…} -->`, the one spelling Feybon writes (record note §15); every read still takes
 	// each spelling until the cut.
 	const words = [cls, ...mods.filter((w) => w === 'no-title')];
 	return setCommentField('', 'pane', words.join(' '));

@@ -33,7 +33,7 @@ with this note; it is the design record the PRs build against.
 
 ## The insight — we already have the grammar and the engine
 
-Lattice charts are authored one way: a Marp `_class` directive, an `h2`, an
+Feybon charts are authored one way: a Marp `_class` directive, an `h2`, an
 optional inline-code eyebrow, and a **plain markdown list whose values ride as
 trailing inline-code pills**. The data list already comes in two shapes:
 

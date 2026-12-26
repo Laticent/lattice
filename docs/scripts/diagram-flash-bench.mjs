@@ -1,7 +1,7 @@
 // Diagram flash bench — how many PAINTED FRAMES show raw Mermaid source?
 //
 // The instrument behind the "the fence flashes before the diagram" report. It exists
-// because every other number available for this bug is a proxy: `data-lattice-settle`
+// because every other number available for this bug is a proxy: `data-feybon-settle`
 // tells you when the runtime TAGGED a fence, not whether the browser had already
 // painted it; a screenshot tells you what one moment looked like, not for how long.
 //
@@ -67,7 +67,7 @@
 //
 // `--cpu` earns its place: the flash is a race, and a race measured only on an idle
 // developer machine is measured at its most flattering. `--css` / `--js` apply at
-// document-start — the same moment a rule shipped in `lattice.css` would — so a
+// document-start — the same moment a rule shipped in `feybon.css` would — so a
 // candidate can be priced without a rebuild. It is a stand-in for shipping, not
 // shipping: cascade POSITION differs, so re-measure a winner from a real build.
 
@@ -111,7 +111,7 @@ function parseArgs(argv) {
 		// default order rather than from `--order 2,4` alone.
 		else if (a === '--order') o.order = argv[++i].split(',').map(Number);
 		// A CANDIDATE, injected into the preview frame at document-start so it applies to
-		// the first paint — the same moment a rule shipped in `lattice.css` would. It is a
+		// the first paint — the same moment a rule shipped in `feybon.css` would. It is a
 		// stand-in for shipping, not shipping: cascade POSITION differs (this lands last),
 		// so a candidate that wins here is re-measured from a real build before it lands.
 		else if (a === '--css') o.css = argv[++i];
@@ -142,7 +142,7 @@ function parseArgs(argv) {
 // to each is a warm cache hit and the first is cold — the two cases have completely
 // different costs and averaging them hides both.
 const DECK = `---
-palette: lattice
+palette: feybon
 palette: indaco
 ---
 
@@ -212,7 +212,7 @@ const DECK_ONE = DECK.slice(0, DECK.indexOf('---\n\n## A second plain slide')) +
 // point: the author who opens this deck is not looking at a diagram, and the question is
 // whether they still wait for one.
 const MOUNT_HEAD = `---
-palette: lattice
+palette: feybon
 palette: indaco
 ---
 
@@ -256,7 +256,7 @@ Input, then process, then a decision — which either ships or goes back for rev
 };
 
 // The per-frame sampler, installed in EVERY frame of the page (the parent no-ops —
-// it has no `.lattice`). It re-arms itself across srcdoc rewrites because
+// it has no `.feybon`). It re-arms itself across srcdoc rewrites because
 // `addInitScript` runs on each new document.
 function sampler() {
 	if (window.top === window) return;
@@ -301,7 +301,7 @@ function sampler() {
 			// rather than a boolean: 240ms at 30% is not the same insult as 80ms at 100%.
 			const srcAlpha = code ? inkVisible(code) : 0;
 			const slotPresent = !!pre;
-			const svgEl = document.querySelector('[data-lattice-figure] svg');
+			const svgEl = document.querySelector('[data-feybon-figure] svg');
 			// A generation per SVG ELEMENT, stamped once. The runtime can put a diagram on
 			// screen three ways and only node identity tells them apart: a fresh render and a
 			// cache replay both write `innerHTML` (a NEW element, so a new generation), while
@@ -378,12 +378,12 @@ function sampler() {
 		if (state.marks[k] === undefined) state.marks[k] = performance.now();
 	};
 	const phase = () => {
-		if (document.querySelector('.lattice')) mark('lattice');
+		if (document.querySelector('.feybon')) mark('feybon');
 		const code = document.querySelector(SRC);
 		if (code) mark('fence');
 		const pre = code?.parentElement;
-		if (pre?.dataset?.latticeSettle) mark('tagged');
-		if (document.querySelector('[data-lattice-figure] svg')) mark('svg');
+		if (pre?.dataset?.feybonSettle) mark('tagged');
+		if (document.querySelector('[data-feybon-figure] svg')) mark('svg');
 		if (window.mermaid) mark('mermaidLib');
 		try {
 			const fe = window.frameElement;
@@ -401,11 +401,11 @@ function sampler() {
 			for (const e of list.getEntries()) if (!e.hadRecentInput) state.shift += e.value;
 		}).observe({ type: 'layout-shift', buffered: true });
 	} catch (_e) {}
-	// When did the parent swap the slide in? A childList mutation on `.lattice` is the swap.
+	// When did the parent swap the slide in? A childList mutation on `.feybon` is the swap.
 	const armSwap = () => {
-		const lattice = document.querySelector('.lattice');
-		if (!lattice) return false;
-		new MutationObserver(() => state.swaps.push(performance.now())).observe(lattice, { childList: true, subtree: true });
+		const feybon = document.querySelector('.feybon');
+		if (!feybon) return false;
+		new MutationObserver(() => state.swaps.push(performance.now())).observe(feybon, { childList: true, subtree: true });
 		return true;
 	};
 	const armWhenReady = () => {
@@ -502,7 +502,7 @@ async function main() {
 	const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 	await context.addInitScript(() => {
 		try {
-			const k = 'lattice-studio-settings';
+			const k = 'feybon-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
 			localStorage.setItem(k, JSON.stringify({ ...cur, posture: 'craft' }));
 		} catch {}
@@ -541,7 +541,7 @@ async function main() {
 
 	await page.goto(`${BASE}${SURFACE.path}`, { waitUntil: 'domcontentloaded' });
 	const frame = page.frameLocator(SURFACE.frame);
-	await frame.locator('.lattice').first().waitFor({ timeout: 60_000 });
+	await frame.locator('.feybon').first().waitFor({ timeout: 60_000 });
 
 	// Type the bench deck in.
 	await (opts.surface === 'studio' ? page.getByLabel('Deck source') : page.locator('.cm-content').first()).click();
@@ -571,13 +571,13 @@ async function main() {
 		for (let r = 0; r < opts.runs; r++) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			const f = page.frameLocator(SURFACE.frame);
-			await f.locator('.lattice').first().waitFor({ timeout: 120_000 });
+			await f.locator('.feybon').first().waitFor({ timeout: 120_000 });
 			// One more settle so `shown` (the parent revealing the frame) and any Mermaid
 			// resource entry have landed before we read them.
 			await page.waitForTimeout(2000);
 			const parentOrigin = await page.evaluate(() => performance.timeOrigin);
 			const sample = await f
-				.locator('.lattice')
+				.locator('.feybon')
 				.first()
 				.evaluate(() => {
 					const s = window.__flash;
@@ -599,10 +599,10 @@ async function main() {
 			const local = (k) => (sample.marks[k] === undefined ? null : Math.round(sample.marks[k]));
 			mounts.push({
 				run: r,
-				lattice: at('lattice'),
+				feybon: at('feybon'),
 				shown: at('shown'),
 				mermaidLib: at('mermaidLib'),
-				frameLattice: local('lattice'),
+				frameFeybon: local('feybon'),
 				frameMermaidLib: local('mermaidLib'),
 				// When the Mermaid bundle was FETCHED, in the frame's own clock. Null means
 				// this mount never asked for it — which, for the diagram arm, is the win.
@@ -625,10 +625,10 @@ async function main() {
 			deck: opts.deck,
 			cpu: opts.cpu,
 			runs: opts.runs,
-			latticeMs: med('lattice'),
+			feybonMs: med('feybon'),
 			shownMs: med('shown'),
 			mermaidLibMs: med('mermaidLib'),
-			frameLatticeMs: med('frameLattice'),
+			frameFeybonMs: med('frameFeybon'),
 			frameMermaidLibMs: med('frameMermaidLib'),
 			mermaidFetchedRuns: mounts.filter((m) => m.mermaidFetch !== null).length,
 			samples: mounts,
@@ -641,12 +641,12 @@ async function main() {
 			// three of eleven runs cannot be read as if it were built from all of them.
 			const ms = (v) => (v === null ? 'never' : `${v}ms`);
 			const n = (k) => mounts.filter((m) => m[k] !== null).length;
-			console.log(`  reload → .lattice in the DOM     ${ms(out.latticeMs).padStart(8)}   (${range('lattice')})  n=${n('lattice')}`);
+			console.log(`  reload → .feybon in the DOM     ${ms(out.feybonMs).padStart(8)}   (${range('feybon')})  n=${n('feybon')}`);
 			console.log(`  reload → preview revealed        ${ms(out.shownMs).padStart(8)}   (${range('shown')})  n=${n('shown')}`);
 			console.log(`  reload → window.mermaid ready    ${ms(out.mermaidLibMs).padStart(8)}   (${range('mermaidLib')})  n=${n('mermaidLib')}`);
 			console.log('');
-			console.log(`  IN THE FRAME'S OWN CLOCK — document created → .lattice in it`);
-			console.log(`    frame → .lattice               ${ms(out.frameLatticeMs).padStart(8)}   (${range('frameLattice')})  n=${n('frameLattice')}`);
+			console.log(`  IN THE FRAME'S OWN CLOCK — document created → .feybon in it`);
+			console.log(`    frame → .feybon               ${ms(out.frameFeybonMs).padStart(8)}   (${range('frameFeybon')})  n=${n('frameFeybon')}`);
 			console.log(`    frame → window.mermaid ready   ${ms(out.frameMermaidLibMs).padStart(8)}   (${range('frameMermaidLib')})  n=${n('frameMermaidLib')}`);
 			console.log(`  mounts that fetched Mermaid      ${out.mermaidFetchedRuns}/${mounts.length}\n`);
 		}
@@ -661,7 +661,7 @@ async function main() {
 	// patched twice.
 	let lastDoc = await page
 		.frameLocator(SURFACE.frame)
-		.locator('.lattice')
+		.locator('.feybon')
 		.first()
 		.evaluate(() => window.__flash?.doc ?? null)
 		.catch(() => null);
@@ -718,7 +718,7 @@ async function main() {
 		// Clear the sampler window, then act.
 		await page
 			.frameLocator(SURFACE.frame)
-			.locator('.lattice')
+			.locator('.feybon')
 			.first()
 			// `(element, arg)` — a locator's evaluate hands the ELEMENT first and the argument
 			// second, so a single-parameter callback silently receives the element.
@@ -730,7 +730,7 @@ async function main() {
 				s.shift = 0;
 				// The generation on screen BEFORE the action. Everything at or below it is the
 				// outgoing diagram; the window closes on the first generation above it.
-				const cur = document.querySelector('[data-lattice-figure] svg');
+				const cur = document.querySelector('[data-feybon-figure] svg');
 				// STAMP IT HERE if the rAF sampler has not yet. Defaulting to 0 for an
 				// un-stamped SVG makes the held diagram beat `baseGen` on the first frame, so
 				// `scoreWindow` closes the window immediately and reports a held run as an
@@ -752,7 +752,7 @@ async function main() {
 		await page.waitForTimeout(1600);
 		const sample = await page
 			.frameLocator(SURFACE.frame)
-			.locator('.lattice')
+			.locator('.feybon')
 			.first()
 			.evaluate(() => {
 				const s = window.__flash;
@@ -784,9 +784,9 @@ async function main() {
 		const rewrite = sample.doc !== lastDoc;
 		lastDoc = sample.doc;
 		const m = sample.marks || {};
-		const rel = (k) => (m[k] === undefined ? null : Math.round(m[k] - (m.lattice ?? 0)));
+		const rel = (k) => (m[k] === undefined ? null : Math.round(m[k] - (m.feybon ?? 0)));
 		if (process.env.FLASH_RES && isDiagram) console.error('res', target, JSON.stringify(sample.res));
-		results.push({ run: Math.floor(i / opts.order.length), target, isDiagram, cold: isDiagram && i < opts.order.length, rewrite, renders: sample.renders ?? null, ...score, phases: { lattice: m.lattice === undefined ? null : Math.round(m.lattice), shown: rel('shown'), tagged: rel('tagged'), svg: rel('svg') }, shift: Math.round(sample.shift * 10000) / 10000 });
+		results.push({ run: Math.floor(i / opts.order.length), target, isDiagram, cold: isDiagram && i < opts.order.length, rewrite, renders: sample.renders ?? null, ...score, phases: { feybon: m.feybon === undefined ? null : Math.round(m.feybon), shown: rel('shown'), tagged: rel('tagged'), svg: rel('svg') }, shift: Math.round(sample.shift * 10000) / 10000 });
 		if (opts.shots && isDiagram) {
 			for (const d of [0, 60, 140]) {
 				await page.waitForTimeout(d ? 60 : 0);
@@ -844,7 +844,7 @@ async function main() {
 			if (!a) continue;
 			console.log(`  ${(label + ' n=' + a.n).padEnd(18)} ${String(a.sourceFrames).padStart(8)}       ${String(a.sourceInk).padStart(10)}      ${String(a.blankFrames).padStart(9)}   ${String(a.heldFrames).padStart(9)}   ${String(a.wrongFrames).padStart(7)}    ${String(a.diagramMs === null ? 'never' : `${a.diagramMs}ms`).padStart(12)}   ${String(a.shift).padStart(10)}   ${String(a.renders).padStart(6)}`);
 		}
-		console.log('\n  phases, from the frame document\'s own `.lattice` (ms):   full rewrites / visits');
+		console.log('\n  phases, from the frame document\'s own `.feybon` (ms):   full rewrites / visits');
 		for (const [label, a] of [['cold (first visit)', out.cold], ['warm (cached)', out.warm]]) {
 			if (!a) continue;
 			console.log(`  ${label.padEnd(18)} shown +${a.phaseShown}   tagged +${a.phaseTagged}   svg +${a.phaseSvg}    ${a.rewrites}/${a.n}`);

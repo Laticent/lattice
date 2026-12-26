@@ -82,7 +82,7 @@ test('compositionFromClass: an explicit author class wins; the pre-1.0 modes are
 // the section string first; one that does not stamps the floor, marked provisional.
 {
   const { stampImageSections } = require('../../../lib/core/image-aspect');
-  const sec = (cls, url) => `<section id="2" class="${cls}"><div class="lattice-bg lattice-bg-right" style="background-image:url('${url}')"></div><div class="image-text"><h2>T</h2></div></section>`;
+  const sec = (cls, url) => `<section id="2" class="${cls}"><div class="feybon-bg feybon-bg-right" style="background-image:url('${url}')"></div><div class="image-text"><h2>T</h2></div></section>`;
   const open = (html) => html.match(/<section[^>]*>/)[0];
 
   test('stampImageSections: a known bucket stamps the final composition', () => {
@@ -133,13 +133,13 @@ test('compositionFromClass: an explicit author class wins; the pre-1.0 modes are
 // so a phone photo's slide was stamped final with no size and never measured. It is kept here as the oracle.
 {
   const { stampImageSections } = require('../../../lib/core/image-aspect');
-  const OLD = /<div\b[^>]*\sclass\s*=\s*"[^"]*\blattice-bg\b[^"]*"[^>]*\sstyle\s*=\s*"[^"]*?url\(\s*(?:'|&#39;|&quot;)?((?:(?!&#39;|&quot;)[^'")])+)/i;
+  const OLD = /<div\b[^>]*\sclass\s*=\s*"[^"]*\bfeybon-bg\b[^"]*"[^>]*\sstyle\s*=\s*"[^"]*?url\(\s*(?:'|&#39;|&quot;)?((?:(?!&#39;|&quot;)[^'")])+)/i;
   const seen = (html) => {
     let got;
     stampImageSections(html, (u) => { got = u; return undefined; });
     return got;
   };
-  const sec = (style) => `<section class="image"><div class="lattice-bg" style="${style}"></div></section>`;
+  const sec = (style) => `<section class="image"><div class="feybon-bg" style="${style}"></div></section>`;
   const ENTITY = { amp: '&', '#39': "'", quot: '"' };
   const decode = (v) => v.replace(/&(amp|#39|quot);/g, (_m, e) => ENTITY[e]).trim();
 

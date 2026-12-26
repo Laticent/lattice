@@ -13,7 +13,7 @@ path, no builder's markup.
 
 Gecko hands a `srcdoc` document the page's service-worker controller only when `srcdoc` was set before the frame went
 into the page. The Studio appended its frame empty and wrote it afterward, then wrote it again on every full render, so
-none of its documents was a worker client. Offline, `lattice-runtime.js`, the palette fonts and Mermaid all failed, and
+none of its documents was a worker client. Offline, `feybon-runtime.js`, the palette fonts and Mermaid all failed, and
 nothing hydrated.
 
 The fix writes a new frame before appending it. A frame already in the page is taken out, written and put back, which
@@ -21,7 +21,7 @@ gives it a fresh browsing context that Gecko does control. That second move runs
 
 ## 2. What was measured (Firefox 142.0.1, Playwright's `gecko` project, the built site over `serve-dist.ts`)
 
-Frames made from the top page of a controlled Studio session; each fetched `/playground/v/<hash>/lattice-runtime.js`
+Frames made from the top page of a controlled Studio session; each fetched `/playground/v/<hash>/feybon-runtime.js`
 from inside the frame, offline.
 
 | Frame | controller in the frame | fetch, offline |
@@ -41,7 +41,7 @@ That is how `mountLiveFrame` built the Studio's frame. The red team found the sa
 page is controlled. Online, all of these go to the network and succeed, so nobody saw it. Chromium (desktop) and WebKit
 (`webkit-tablet`) are controlled in every row.
 
-In the Studio, after an offline edit, the live frame's resource timing lists `lattice-runtime.js` and the JetBrains Mono
+In the Studio, after an offline edit, the live frame's resource timing lists `feybon-runtime.js` and the JetBrains Mono
 faces with status 0, and the console reports `downloadable font: download failed … status=2152398861`
 (NS_ERROR_CONNECTION_REFUSED).
 
@@ -108,7 +108,7 @@ so React builds a fresh frame (written before it is inserted) instead of setting
 and the player prune frame (`player-prune-browser.ts`) were appended empty and then written. Measured on `main` before
 changing them, that shape was controlled on Firefox after all: the write lands in the same task as the append, and Gecko
 treats it as the frame's first navigation. An offline Firefox export on `main` drew the same image set as online, with
-`lattice-runtime.js` and `mermaid.min.js` served 200 by the worker. The defect was latent: one task boundary between the
+`feybon-runtime.js` and `mermaid.min.js` served 200 by the worker. The defect was latent: one task boundary between the
 append and the write (a `setTimeout(0)`, measured) left the capture document with no controller, its runtime and Mermaid
 failed with status 0, and the diagram slide exported differently offline. `mountLiveFrame` hit it because a write came
 after an `await`. Both frames now write through `writeSrcdoc` with `host`, so they no longer depend on what runs between

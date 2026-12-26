@@ -2,16 +2,16 @@
  * exported HTML player, in Mobile Safari through safaridriver (run.mjs) or in Playwright's WebKit (probe.selftest.mjs).
  * The taps themselves come from outside, as a real touch: these only find where to tap and read what happened.
  * Every wait here is a signal with a deadline (a box that holds still, a card that appears), never a fixed sleep.
- * The driver evaluates this file, then calls an entry point on `latticePlayerProbe` (the end of the file). */
+ * The driver evaluates this file, then calls an entry point on `feybonPlayerProbe` (the end of the file). */
 
 /* The chart card and the funnel on stage, as docs/e2e/player-chart-reveal.spec.ts names them. */
-const LP_CARD = '.cenno.lattice-chart-card';
+const LP_CARD = '.cenno.feybon-chart-card';
 const LP_FUNNEL = '.lp-frame.lp-active .funnel-svg';
 
-const latticePlayerIndex = () => [...document.querySelectorAll('.lp-frame')].findIndex((f) => f.classList.contains('lp-active'));
+const feybonPlayerIndex = () => [...document.querySelectorAll('.lp-frame')].findIndex((f) => f.classList.contains('lp-active'));
 
 /* Wait until `test()` returns a truthy value, polling once a frame, for at most `ms`. Resolves to its last value. */
-const latticePlayerUntil = (test, ms) =>
+const feybonPlayerUntil = (test, ms) =>
 	new Promise((resolve) => {
 		const t0 = performance.now();
 		const look = () => {
@@ -22,13 +22,13 @@ const latticePlayerUntil = (test, ms) =>
 		look();
 	});
 
-const latticePlayerPage = (extra) => ({ ua: navigator.userAgent, width: innerWidth, ...extra });
+const feybonPlayerPage = (extra) => ({ ua: navigator.userAgent, width: innerWidth, ...extra });
 
 /* Step the player to its first funnel slide with its own Next button (turning slides is not what this probe tests),
  * and record every touch from here on: where it landed and which mark it hit, so a failed tap names its point. */
-async function latticePlayerToFunnel() {
-	const ready = await latticePlayerUntil(() => latticePlayerIndex() >= 0, 30000);
-	if (!ready) return latticePlayerPage({ ok: false, error: 'the player never showed a slide' });
+async function feybonPlayerToFunnel() {
+	const ready = await feybonPlayerUntil(() => feybonPlayerIndex() >= 0, 30000);
+	if (!ready) return feybonPlayerPage({ ok: false, error: 'the player never showed a slide' });
 	if (!window.__lpTouchLog) {
 		window.__lpTouchLog = [];
 		document.addEventListener(
@@ -65,24 +65,24 @@ async function latticePlayerToFunnel() {
 		}).observe(document.documentElement, { childList: true, subtree: true });
 	}
 	for (let i = 0; i < 12 && !document.querySelector(`${LP_FUNNEL} [data-mark="0"]`); i++) {
-		const before = latticePlayerIndex();
+		const before = feybonPlayerIndex();
 		const next = document.querySelector('#lp-app > #lp-nav > #lp-next');
-		if (!next) return latticePlayerPage({ ok: false, error: 'the player has no Next button' });
+		if (!next) return feybonPlayerPage({ ok: false, error: 'the player has no Next button' });
 		next.click();
-		await latticePlayerUntil(() => latticePlayerIndex() !== before, 5000);
+		await feybonPlayerUntil(() => feybonPlayerIndex() !== before, 5000);
 	}
 	const band = document.querySelector(`${LP_FUNNEL} [data-mark="0"]`);
-	return latticePlayerPage({ ok: !!band, index: latticePlayerIndex(), error: band ? undefined : 'no funnel slide within twelve slides' });
+	return feybonPlayerPage({ ok: !!band, index: feybonPlayerIndex(), error: band ? undefined : 'no funnel slide within twelve slides' });
 }
 
 /* Where a finger should land on a target, once the target's box has held still for five frames and it is the element
  * under that point (a slow simulator still settling the page put a tap beside its target: run.mjs composeTouchTap).
  * It clears the touch log, so the next entry is the coming tap's. */
-async function latticePlayerPoint(find) {
+async function feybonPlayerPoint(find) {
 	let last = '';
 	let still = 0;
 	let out = null;
-	await latticePlayerUntil(() => {
+	await feybonPlayerUntil(() => {
 		const el = find();
 		if (!el) return false;
 		const r = el.getBoundingClientRect();
@@ -101,22 +101,22 @@ async function latticePlayerPoint(find) {
 	return out || { hit: false, still: 0, under: 'no target' };
 }
 
-const latticePlayerBandPoint = (i) => latticePlayerPoint(() => document.querySelector(`${LP_FUNNEL} [data-mark="${i}"]`));
+const feybonPlayerBandPoint = (i) => feybonPlayerPoint(() => document.querySelector(`${LP_FUNNEL} [data-mark="${i}"]`));
 
 /* A point on the slide that is no chart mark and no card: the slide's heading. */
-const latticePlayerEmptyPoint = () => latticePlayerPoint(() => document.querySelector('.lp-frame.lp-active h2'));
+const feybonPlayerEmptyPoint = () => feybonPlayerPoint(() => document.querySelector('.lp-frame.lp-active h2'));
 
 /* The card's state once it reaches `wantOpen` (or 4 s pass): its title, whether it sits inside the visible viewport and
  * away from the finger, whether it is in the top layer and takes touches, the slide on stage, and where the last touch
  * landed. `finger` is the point that was tapped. */
-async function latticePlayerCard(wantOpen, finger) {
-	const settled = await latticePlayerUntil(() => {
+async function feybonPlayerCard(wantOpen, finger) {
+	const settled = await feybonPlayerUntil(() => {
 		const c = document.querySelector(LP_CARD);
 		return wantOpen ? !!c && c.getBoundingClientRect().width > 0 : !c;
 	}, 4000);
 	const c = document.querySelector(LP_CARD);
 	const log = window.__lpTouchLog || [];
-	const state = { open: !!c, index: latticePlayerIndex(), touches: log.length, touch: log.at(-1) || null, events: (window.__lpEvents || []).join(' | '), settled: !!settled };
+	const state = { open: !!c, index: feybonPlayerIndex(), touches: log.length, touch: log.at(-1) || null, events: (window.__lpEvents || []).join(' | '), settled: !!settled };
 	if (!c) return state;
 	const r = c.getBoundingClientRect();
 	const vv = window.visualViewport;
@@ -143,35 +143,35 @@ async function latticePlayerCard(wantOpen, finger) {
 }
 
 /* The checker's repro (PR #3259): author styles in a detail must stay inside the card. Run with the card open. */
-function latticePlayerHostile() {
+function feybonPlayerHostile() {
 	const at = (x, y) => {
 		const el = document.elementFromPoint(x, y);
 		return el ? el.id || el.tagName : null;
 	};
 	const hits = [at(4, 4), at(innerWidth / 2, innerHeight - 4), at(innerWidth - 4, innerHeight / 2)];
-	const host = [...document.querySelectorAll('.lattice-chart-card [data-cenno-part=footer] *')].find((e) => e.shadowRoot);
+	const host = [...document.querySelectorAll('.feybon-chart-card [data-cenno-part=footer] *')].find((e) => e.shadowRoot);
 	const a = host?.shadowRoot?.querySelector('#metax');
 	return { hits, link: a ? { style: a.getAttribute('style'), position: getComputedStyle(a).position } : null };
 }
 
 /* The slide on stage once it differs from `from` (or 5 s pass). */
-const latticePlayerSlideAfter = async (from) => ({ index: (await latticePlayerUntil(() => latticePlayerIndex() !== from, 5000)) ? latticePlayerIndex() : from });
+const feybonPlayerSlideAfter = async (from) => ({ index: (await feybonPlayerUntil(() => feybonPlayerIndex() !== from, 5000)) ? feybonPlayerIndex() : from });
 
 /* The 4K player (#3304): the width the slide on stage is laid out at (its canvas, before the stage scales it), and a mark
  * on the window, left on the first call: gone on a later call means the page reloaded. */
-async function latticePlayerCanvas() {
-	const sec = await latticePlayerUntil(() => document.querySelector('.lp-frame.lp-active section[data-lattice-slide]'), 30000);
-	if (!window.__latticePlayerMark) window.__latticePlayerMark = `m${Date.now()}`;
-	return latticePlayerPage({ index: latticePlayerIndex(), slides: document.querySelectorAll('.lp-frame').length, box: sec ? getComputedStyle(sec).width : '', mark: window.__latticePlayerMark, height: innerHeight });
+async function feybonPlayerCanvas() {
+	const sec = await feybonPlayerUntil(() => document.querySelector('.lp-frame.lp-active section[data-feybon-slide]'), 30000);
+	if (!window.__feybonPlayerMark) window.__feybonPlayerMark = `m${Date.now()}`;
+	return feybonPlayerPage({ index: feybonPlayerIndex(), slides: document.querySelectorAll('.lp-frame').length, box: sec ? getComputedStyle(sec).width : '', mark: window.__feybonPlayerMark, height: innerHeight });
 }
 
 /* The entry points player-charts.mjs calls, on one global: the driver evaluates this file, then calls them by name. */
-globalThis.latticePlayerProbe = {
-	toFunnel: latticePlayerToFunnel,
-	bandPoint: latticePlayerBandPoint,
-	emptyPoint: latticePlayerEmptyPoint,
-	card: latticePlayerCard,
-	hostile: latticePlayerHostile,
-	slideAfter: latticePlayerSlideAfter,
-	canvas: latticePlayerCanvas,
+globalThis.feybonPlayerProbe = {
+	toFunnel: feybonPlayerToFunnel,
+	bandPoint: feybonPlayerBandPoint,
+	emptyPoint: feybonPlayerEmptyPoint,
+	card: feybonPlayerCard,
+	hostile: feybonPlayerHostile,
+	slideAfter: feybonPlayerSlideAfter,
+	canvas: feybonPlayerCanvas,
 };

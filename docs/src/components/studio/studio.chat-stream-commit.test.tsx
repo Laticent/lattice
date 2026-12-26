@@ -762,7 +762,7 @@ describe('Mastro chat — a message sent before a model is connected is answered
 		markAnswerAfterConnect('deck-2');
 		expect(hasAnswerAfterConnect('deck-1') && hasAnswerAfterConnect('deck-2'), 'marking one deck dropped the other').toBe(true);
 		// A slot that does not parse reads as nothing waiting, never as an error.
-		sessionStorage.setItem('lattice-chat-answer-after-connect', 'not json');
+		sessionStorage.setItem('feybon-chat-answer-after-connect', 'not json');
 		expect(hasAnswerAfterConnect('deck-1')).toBe(false);
 	});
 });

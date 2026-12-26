@@ -18,7 +18,7 @@ const ROOT = path.join(__dirname, '../../..');
 describe('checkPluginMigration', () => {
   let tmp;
   before(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-ratchet-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-ratchet-'));
     fs.cpSync(path.join(ROOT, 'lib/plugins'), path.join(tmp, 'lib/plugins'), { recursive: true });
     fs.cpSync(path.join(ROOT, 'lib/integrations/markdown-it'), path.join(tmp, 'lib/integrations/markdown-it'), { recursive: true });
     // math.render.js reaches lib/plugins/math/shared/tex-linebreak.js; the copy needs it to load the registry.
@@ -273,7 +273,7 @@ describe('checkPluginMigration', () => {
   test('a registry that yields no token names while plugins declare syntax fails, never passes empty', () => {
     // A fresh copy at a NEW path: an ES module is cached by URL, so rewriting the first copy's
     // grammar in place would still read the cached module.
-    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-ratchet-empty-'));
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-ratchet-empty-'));
     try {
       fs.cpSync(path.join(tmp, 'lib'), path.join(empty, 'lib'), { recursive: true });
       fs.writeFileSync(path.join(empty, 'lib/plugins/grammar.generated.mjs'), 'export const PLUGIN_GRAMMAR = [];\n');

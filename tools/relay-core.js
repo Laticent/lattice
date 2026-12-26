@@ -2,7 +2,7 @@
  * The two-person relay kernel: who is signing, and how a signature reads.
  * Pure apart from `loadRoster`, `ghApi` and `readHead` (the injectable defaults), so the card tool, the baton and their tests share one
  * definition. Design and the owner's decisions: engineering/decisions/2026-11-22-two-person-relay.md
- * (D3: the actor comes from the non-secret LATTICE_ACTOR variable, validated against the committed
+ * (D3: the actor comes from the non-secret FEYBON_ACTOR variable, validated against the committed
  * roster `.github/actors.json`; unset means no signature, never a guessed name).
  */
 const fs = require('node:fs');
@@ -33,16 +33,16 @@ const HOW_TO_SET = 'set it on your own cloud environment, then start a new sessi
  *   | {status: 'invalid', message: string}}
  */
 function resolveActor(env, roster) {
-  const raw = env.LATTICE_ACTOR;
+  const raw = env.FEYBON_ACTOR;
   const keys = Object.keys(roster).join(' | ');
   if (raw === undefined || raw.trim() === '') {
-    return { status: 'unset', message: `LATTICE_ACTOR is not set, so nothing is signed (valid: ${keys}); ${HOW_TO_SET}.` };
+    return { status: 'unset', message: `FEYBON_ACTOR is not set, so nothing is signed (valid: ${keys}); ${HOW_TO_SET}.` };
   }
   const key = raw.trim();
   if (!Object.hasOwn(roster, key)) {
     return {
       status: 'invalid',
-      message: `LATTICE_ACTOR="${raw}" is not in .github/actors.json (valid: ${keys}); ${HOW_TO_SET}.`,
+      message: `FEYBON_ACTOR="${raw}" is not in .github/actors.json (valid: ${keys}); ${HOW_TO_SET}.`,
     };
   }
   return { status: 'ok', key, name: roster[key] };
@@ -50,11 +50,11 @@ function resolveActor(env, roster) {
 
 /**
  * This session's id as it appears in the `Claude-Session:` trailer (`session_<id>`), or null.
- * LATTICE_SESSION wins; otherwise the cloud harness's CLAUDE_CODE_REMOTE_SESSION_ID (`cse_<id>`),
+ * FEYBON_SESSION wins; otherwise the cloud harness's CLAUDE_CODE_REMOTE_SESSION_ID (`cse_<id>`),
  * which names the same session with a different prefix.
  */
 function sessionId(env) {
-  for (const raw of [env.LATTICE_SESSION, env.CLAUDE_CODE_REMOTE_SESSION_ID]) {
+  for (const raw of [env.FEYBON_SESSION, env.CLAUDE_CODE_REMOTE_SESSION_ID]) {
     if (!raw) continue;
     const m = /^(?:session_|cse_)([A-Za-z0-9]+)$/.exec(raw.trim());
     if (m) return `session_${m[1]}`;
@@ -570,7 +570,7 @@ function livingLists(body) {
  */
 function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env, api = ghApi, git = readHead, now = Date.now(), lines = null }) {
   const session = sessionId(env);
-  if (!session) throw new RelayError('--living needs your session id: set LATTICE_SESSION=session_<id>', 64);
+  if (!session) throw new RelayError('--living needs your session id: set FEYBON_SESSION=session_<id>', 64);
   const pull = api('GET', `repos/${REPO}/pulls/${pr}`);
   if (pull.state !== 'open') throw new RelayError(`PR #${pr} is ${pull.state}; a living comment belongs on an open PR`, 1);
   const branch = pull.head.ref;
@@ -586,7 +586,7 @@ function postLiving({ pr, card, extra, cardText, signatureLine, holderName, env,
     cardText,
     card,
     extra,
-    holder: `${holderName || 'unsigned (LATTICE_ACTOR not set)'} · ${session}`,
+    holder: `${holderName || 'unsigned (FEYBON_ACTOR not set)'} · ${session}`,
     since: parsed && parsed.session === session && parsed.since ? parsed.since : at,
     checkpoint: at,
     head: (head ? head.sha : pull.head.sha).slice(0, 7),

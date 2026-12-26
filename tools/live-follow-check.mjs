@@ -41,8 +41,8 @@ const check = (ok, what) => {
 	if (!ok) failed++;
 };
 const seed = () => {
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
-	localStorage.setItem('lattice-docs-mode', 'light');
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
+	localStorage.setItem('feybon-docs-mode', 'light');
 	window.__copied = '';
 	try {
 		const write = navigator.clipboard.writeText.bind(navigator.clipboard);

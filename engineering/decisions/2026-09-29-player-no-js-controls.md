@@ -78,7 +78,7 @@ All in `lib/export/player-core.mjs`, all inert once the script runs (`:not(.lp-j
   Read·Slides is the column, that a tap keeps the scroll position, that the flip matches the
   scripted toggle in all 12 cells, that print media lays out every slide, and that with the
   script on no no-JS control shows. It passes 7/7 in Chromium 131 and in WebKit 26.0
-  (Playwright's build, pointed at by `LATTICE_PLAYWRIGHT`). That a deck-wide `color-mode`
+  (Playwright's build, pointed at by `FEYBON_PLAYWRIGHT`). That a deck-wide `color-mode`
   ships no moon is a unit test in `html-player.test.js`, since it needs no browser. CI runs
   the Chromium arm in `integration` and, on the owner's call, the WebKit arm in the blocking
   `player-webkit` job whenever `lib/export/**` or the test changes. Its first run took 3 min

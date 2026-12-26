@@ -4,17 +4,17 @@
 (PNG, or JPEG for a photographic slide), its notes and its alt text, through Calco's
 PPTX writer. The slide keeps the deck's aspect. Marp-free. This is the plain `.pptx`.
 
-`office-export.js` (`captureSlides`, `writeOffice`): the Lattice host for **Calco**
+`office-export.js` (`captureSlides`, `writeOffice`): the Feybon host for **Calco**
 (`@laticent/calco`, `docs/src/lib/calco/`), which writes every `.odp` and the
 `--editable` `.pptx`. It hands Calco JSZip, the deck's fonts (from
 `lib/fonts/text-faces.js`) and a pinner built on `lib/core/pdf-compose/font-subset.mjs`.
 
-So every `.pptx` Lattice writes, plain or editable, from the CLI or the Studio, comes
+So every `.pptx` Feybon writes, plain or editable, from the CLI or the Studio, comes
 out of one writer: Calco's `writePptx` (`docs/src/lib/calco/pptx.ts`), which builds the
 OOXML package itself with JSZip. No third-party PPTX writer is in the path
 (`engineering/decisions/2026-11-13-native-pptx-writer.md`).
 
-Both are consumed by `lattice.js`. The browser sibling of the plain PPTX is
+Both are consumed by `feybon.js`. The browser sibling of the plain PPTX is
 `docs/src/components/studio/export/deck-export.js` (and its worker,
 `pptx-assemble-worker.js`), which calls the same writer.
 
@@ -29,8 +29,8 @@ own bar (`player-core.mjs`, #4063), and the two talk by `postMessage`:
 
 | Message | From → to | When | Fields |
 |---|---|---|---|
-| `lattice:lens-views` | page → frame | after each load the page started | `views` (labels, in order), `ids` (each view's id: `full` draws the full deck's icon), `current` (index), `scheme` (`light`, `dark` or `null`), `focus` (true after a pick) |
-| `lattice:lens-pick` | frame → page | the reader picks a view | `index`, `scheme` (the viewer's light/dark choice, or `null` while the player follows the device) |
+| `feybon:lens-views` | page → frame | after each load the page started | `views` (labels, in order), `ids` (each view's id: `full` draws the full deck's icon), `current` (index), `scheme` (`light`, `dark` or `null`), `focus` (true after a pick) |
+| `feybon:lens-pick` | frame → page | the reader picks a view | `index`, `scheme` (the viewer's light/dark choice, or `null` while the player follows the device) |
 
 Each side checks `event.source`: the page reads a pick only from `frame.contentWindow`, and the player reads the
 list only from `window.parent`. The player also checks the shape (2 to 64 string labels, `current` an index in

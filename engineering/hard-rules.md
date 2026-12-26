@@ -343,7 +343,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   rest stay unlayered springs the rule-3 trap (unlayered beats layered regardless of
   specificity → the layered rule silently loses; Phase 3.5b broke 100% of canary
   pages). Layering is **all-or-nothing**, and full activation is VETOED while
-  export-to-Marp ships marp-core's unlayered scaffold Lattice can't wrap (R-PATH,
+  export-to-Marp ships marp-core's unlayered scaffold Feybon can't wrap (R-PATH,
   `engineering/decisions/2026-06-18-layer-activation-scope.md`). So engine CSS
   layers nothing; activation is one coordinated pass that adds sanctioned entries
   WITH justification, never a silent file wrap. The rule is not "layers forbidden
@@ -511,7 +511,7 @@ lint/test catches a violation, *discipline* = no automated gate, so it's on you)
   `handoffs.d/<slug>/HANDOFF.md`, push, and the PR's one living record is generated from it), so the handoff
   exists before a session stops; hand off when you stop (`npm run handoff -- <usage|gate|rotate|done|person>`
   releases the baton with that reason) (`workflow/relay.md` §Relay, `handoffs.d/README.md`). Every PR body,
-  comment and commit carries the actor read from `LATTICE_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
+  comment and commit carries the actor read from `FEYBON_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
   trailer `Relay-Actor:`); with it unset, sign nothing and say so. Owner, 2026-12-12 (command center event
   `49fe8259-1c5f-48c1-8913-02425dd04ef1`, the amendment to slice H on #4058).
   *(discipline; `checkHandoffs` in `build:check` fails a handoff that did not move with the work;

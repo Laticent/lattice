@@ -3,7 +3,7 @@
  * Run the plugin contract's shared test cases (spec/conformance/plugin/) against the reference implementation:
  * lib/plugins/plugin.schema.json for whether a manifest is well formed, and the zip door's gate
  * (lib/cli/package-gate.js `refusePackage`) for whether a plugin from outside the tree is admitted. The cases are
- * the shared part, written against spec/LPM-1.0.md; this file is OUR adapter, and spec/conformance/plugin/README.md
+ * the shared part, written against spec/FPM-1.0.md; this file is OUR adapter, and spec/conformance/plugin/README.md
  * is the format.
  *
  *   node tools/plugin-conformance.js            # run every case, print a table

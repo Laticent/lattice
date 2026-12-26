@@ -93,7 +93,7 @@ describe('golden-affected — shared changes', () => {
     'lib/base/base.tokens.css',
     'lib/engine/index.js',
     'palettes/indaco.css',
-    'lattice.js',
+    'feybon.js',
     'package-lock.json',
     'tools/build-css.js',
     'lib/something-new/x.js',
@@ -202,7 +202,7 @@ test('on the real corpus, every layout directory maps to its OWN gallery (not ju
 // #2583: a one-line `scripts` edit read as a dependency change, widened the render to every
 // gallery, and skipped the base render, so the PR comment listed 46 slides the PR never moved.
 describe('golden-affected — a package.json edit is a dependency change only when it touches a render input', () => {
-  const PKG = { name: 'lattice', version: '1.0.0', scripts: { build: 'node tools/build.js' }, dependencies: { 'markdown-it': '14.1.0' } };
+  const PKG = { name: 'feybon', version: '1.0.0', scripts: { build: 'node tools/build.js' }, dependencies: { 'markdown-it': '14.1.0' } };
   const text = (o) => JSON.stringify(o, null, 2);
   const withKey = (k, v) => text({ ...PKG, [k]: v });
   let packageJsonMovesRenders;
@@ -224,7 +224,7 @@ describe('golden-affected — a package.json edit is a dependency change only wh
   for (const [what, key, value] of [
     ['a dependency bump', 'dependencies', { 'markdown-it': '14.2.0' }],
     ['a devDependency added', 'devDependencies', { mermaid: '11.0.0' }],
-    ['a version bump (lattice.js reads it)', 'version', '1.0.1'],
+    ['a version bump (feybon.js reads it)', 'version', '1.0.1'],
     ['a key nobody listed', 'exports', { '.': './index.js' }],
   ]) {
     test(`${what} keeps package.json, so every gallery renders`, async () => {

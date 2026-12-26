@@ -25,7 +25,7 @@
 // `npm run equiv`, which asks the same question headless across every committed deck.
 //
 // Default is OFF — a diagnostics aid, opt-in only.
-const KEY = 'lattice-fidelity-overlay';
+const KEY = 'feybon-fidelity-overlay';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

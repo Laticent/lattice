@@ -40,7 +40,7 @@ const rgb = (v: string): [number, number, number] => {
  * This used to drive a `paintStageTokens` that wrote inline properties onto the popup's
  * `<html>`. That function is gone because it never worked: measured in Chromium, an inline
  * property on the root is SHADOWED by the baked rule declaring the same property on
- * `#latt-chrome` itself, so the values landed where nothing could read them. The tokens are
+ * `#fey-chrome` itself, so the values landed where nothing could read them. The tokens are
  * baked at build time now, and these cells drive that.
  */
 function paint(accent: string, letterbox: string) {
@@ -128,10 +128,10 @@ describe('stage-chrome — the baked palette', () => {
 	});
 
 	it('is one stylesheet, and it names both hosts', () => {
-		expect(STAGE_CHROME_CSS).toContain('.latt-cc-band');
-		expect(STAGE_CHROME_CSS).toContain('.latt-rail-seg');
+		expect(STAGE_CHROME_CSS).toContain('.fey-cc-band');
+		expect(STAGE_CHROME_CSS).toContain('.fey-rail-seg');
 		// No font-family here: the sheet is injected into the CONSOLE too, where a stack
-		// would overwrite the site's own. The Stage states one on `#latt-chrome` instead.
+		// would overwrite the site's own. The Stage states one on `#fey-chrome` instead.
 		expect(STAGE_CHROME_CSS).not.toContain('font-family');
 	});
 });

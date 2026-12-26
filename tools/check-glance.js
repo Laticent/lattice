@@ -45,9 +45,9 @@
  * WHAT COUNTS AS A STATUS MARK (found in the DOM, so the tool needs no per-deck setup): a chart
  * member carrying `data-s` that paints an AREA at least 6px each way (an HTML box painted with one of
  * the slide's status fills, or an SVG rect / circle / ellipse / polygon / path with a fill: pills,
- * progress fills, gantt bars, state tiles), a `.lat-state` / `td .state` disc, a checklist row's
+ * progress fills, gantt bars, state tiles), a `.fey-state` / `td .state` disc, a checklist row's
  * `::before` disc, a roadmap cell or legend disc and a policy badge (each a `::before` in a status
- * fill), a risk-matrix key disc, and a `.lat-pill` that wears one of the slide's status fills (a kpi
+ * fill), a risk-matrix key disc, and a `.fey-pill` that wears one of the slide's status fills (a kpi
  * pill; not a citation pill). A kanban card is a wash of its status, not a solid, and is not a mark;
  * nor are the risk matrix's cells, which tile a grid, so each one's surround is its neighbors.
  * Text that carries `data-s`, the drawn mark glyph, and a sliver (a gantt bar's 4px leading accent,
@@ -59,7 +59,7 @@
  *        [--room=lit|dim|none] [--out=DIR] [--json] [--strict]
  * Writes `<out>/<deck>.glance.png` (each slide: as painted, then each venue's back-row and squint
  * view, failing marks boxed in red) and prints a table. Exit 1 only under `--strict`, on a mark
- * below the back-row floor. A `.md` is rendered with dist/lattice.js first (`npm run build`).
+ * below the back-row floor. A `.md` is rendered with dist/feybon.js first (`npm run build`).
  */
 const fs = require('node:fs');
 const os = require('node:os');
@@ -184,7 +184,7 @@ function closestPair(marks) {
 /* Runs in the page. Returns, per slide, every status mark's box relative to the slide. */
 const FIND_MARKS = (STATUS_OF) => {
   const out = [];
-  const slides = [...document.querySelectorAll('section[data-lattice-slide]')];
+  const slides = [...document.querySelectorAll('section[data-feybon-slide]')];
   slides.forEach((sec, page) => {
     const s = sec.getBoundingClientRect();
     const add = (r, key, kind) => { if (r.width >= 3 && r.height >= 3) out.push({ page, key, kind, rect: { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height } }); };
@@ -227,7 +227,7 @@ const FIND_MARKS = (STATUS_OF) => {
       if (svg ? !SHAPES.has(tag) || el.classList.contains('chart-status-mark') || clear(cs.fill) : !fillOf(cs.backgroundColor)) continue;
       add(r, st, el.className.baseVal ?? el.className);
     }
-    for (const el of sec.querySelectorAll('.lat-state, td .state')) {
+    for (const el of sec.querySelectorAll('.fey-state, td .state')) {
       const st = ['pass', 'warn', 'fail', 'info', 'mute', 'skip', 'unknown'].find((c) => el.classList.contains(c));
       if (st) add(el.getBoundingClientRect(), STATUS_OF[st], 'state');
     }
@@ -239,7 +239,7 @@ const FIND_MARKS = (STATUS_OF) => {
       const w = parseFloat(b.width), h = parseFloat(b.height), left = parseFloat(b.left);
       add({ left: lr.left + left, top: lr.top + lr.height / 2 - h / 2, width: w, height: h }, st, 'disc');
     }
-    for (const el of sec.querySelectorAll('.lat-pill')) {
+    for (const el of sec.querySelectorAll('.fey-pill')) {
       const st = fillOf(getComputedStyle(el).backgroundColor);
       if (st) add(el.getBoundingClientRect(), st, 'pill');
     }
@@ -283,9 +283,9 @@ const FIND_MARKS = (STATUS_OF) => {
 /* Every glyph transparent, every shape kept: text, SVG text, and the drawn marks (a pill's
  * `::before` mark paints in currentColor, so `color` takes it too; a disc's mark is its `::after`). */
 const GLYPHS_OFF = `
-  section[data-lattice-slide] *, section[data-lattice-slide] *::before { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
-  section[data-lattice-slide] svg text, section[data-lattice-slide] .chart-status-mark { fill: transparent !important; stroke: transparent !important; }
-  section[data-lattice-slide] li.state::after, section[data-lattice-slide] .lat-state::after, section[data-lattice-slide] .state::after { visibility: hidden !important; }
+  section[data-feybon-slide] *, section[data-feybon-slide] *::before { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
+  section[data-feybon-slide] svg text, section[data-feybon-slide] .chart-status-mark { fill: transparent !important; stroke: transparent !important; }
+  section[data-feybon-slide] li.state::after, section[data-feybon-slide] .fey-state::after, section[data-feybon-slide] .state::after { visibility: hidden !important; }
 `;
 
 // ── drawing the contact sheet ──────────────────────────────────────────────
@@ -325,11 +325,11 @@ function parseArgs(argv) {
 
 function renderToHtml(file, palette, tmp) {
   if (file.endsWith('.html')) return path.resolve(file);
-  const cli = path.join(ROOT, 'dist', 'lattice.js');
-  if (!fs.existsSync(cli)) throw new Error('dist/lattice.js is missing: run `npm run build` first');
+  const cli = path.join(ROOT, 'dist', 'feybon.js');
+  if (!fs.existsSync(cli)) throw new Error('dist/feybon.js is missing: run `npm run build` first');
   const out = path.join(tmp, path.basename(file).replace(/\.md$/, '') + '.html');
-  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
-  execFileSync(process.execPath, [cli, file, out, ...(palette ? [palette] : [])], { stdio: 'pipe', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+  // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+  execFileSync(process.execPath, [cli, file, out, ...(palette ? [palette] : [])], { stdio: 'pipe', env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
   return out;
 }
 
@@ -351,7 +351,7 @@ async function main() {
       await page.goto('file://' + html, { waitUntil: 'networkidle0' });
       await page.evaluate(() => document.fonts.ready);
       const marks = await page.evaluate(FIND_MARKS, STATUS_OF);
-      const sections = await page.$$('section[data-lattice-slide]');
+      const sections = await page.$$('section[data-feybon-slide]');
       const conds = opts.venues.flatMap((v) => Object.entries(VIEWERS).map(([viewer, a]) => ({ venue: v, viewer, sigma: sigmaFor(a, VENUE_BACK_ROW[v]) })));
       const tileW = 640, tileH = 360, cols = 1 + conds.length;
       const sheet = new PNG({ width: tileW * cols, height: tileH * sections.length });

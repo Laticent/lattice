@@ -56,7 +56,7 @@ describe('logo placement clears chrome only where the mark is (real render)', ()
       const lr = logo ? logo.getBoundingClientRect() : null;
       return {
         logo: !!logo,
-        header: shown('header'), footer: shown('footer'), page: shown('.lat-pagination') || getComputedStyle(s, '::after').content !== 'none',
+        header: shown('header'), footer: shown('footer'), page: shown('.fey-pagination') || getComputedStyle(s, '::after').content !== 'none',
         cx: lr ? Math.round(((lr.left + lr.right) / 2 - sr.left) / sr.width * 100) : null,
         cy: lr ? Math.round(((lr.top + lr.bottom) / 2 - sr.top) / sr.height * 100) : null,
       };

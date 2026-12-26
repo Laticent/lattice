@@ -4,7 +4,7 @@
 //
 // WHY A RECORD FILE. A photo's bytes live in the vault (`Library/Images/<id>.<ext>`) and sync like any file, but its
 // record (name, scope, size, description) lives in the Workbench `assets` store, which does not sync. So each record
-// is also written to the vault as `.lattice/media/<id>.json`, which does, and another device that pulls one lists the
+// is also written to the vault as `.feybon/media/<id>.json`, which does, and another device that pulls one lists the
 // photo (`putSyncedRow`). The record arrives before the bytes (scope.ts `rank`), so a card can show before its photo.
 //
 // A RECORD FROM DRIVE IS UNTRUSTED. Anyone with the Drive folder can edit the file, so every field is checked as a
@@ -28,7 +28,7 @@ import { restoredMeta } from './workspace-media';
 
 export { recordPath, type SyncedRecord, toRecord };
 
-const RECORD_RE = /^\.lattice\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
+const RECORD_RE = /^\.feybon\/media\/([A-Za-z0-9_-]{1,64})\.json$/;
 const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
 const SCOPE_OK = /^[A-Za-z0-9_-]{1,128}$/;
 /** The MIME types the Library stores (media-vault.ts `EXT`), by kind. */

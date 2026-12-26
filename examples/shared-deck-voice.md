@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 pace: deliberate
-header: "Lattice · a shared deck finds its voice"
+header: "Feybon · a shared deck finds its voice"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

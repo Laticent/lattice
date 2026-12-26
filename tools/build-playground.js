@@ -2,7 +2,7 @@
 /**
  * Build the browser playground bundle.
  *
- *   lib/playground/index.js  →  docs/public/playground/lattice-playground.js
+ *   lib/playground/index.js  →  docs/public/playground/feybon-playground.js
  *
  * This bundles the shared markdown-it plugins (lib/integrations/markdown-it/
  * plugins.js) + the transformer registry into one IIFE that runs the engine's
@@ -20,10 +20,10 @@
  * required by math.render.js), is swapped for lib/engine/katex-browser-stub.js
  * for THIS build only (katexStubPlugin), so neither KaTeX nor the wall's
  * WebAssembly reaches the bundle — a Node/CLI build of the same renderer
- * (lattice.js, the npm package) still requires the wall, since esbuild never
+ * (feybon.js, the npm package) still requires the wall, since esbuild never
  * runs there. The real
  * KaTeX ships as a separate on-demand bundle — tools/build-katex-provider.js
- * → lattice-katex.js — loaded only when a deck actually has math.
+ * → feybon-katex.js — loaded only when a deck actually has math.
  *
  * THE ESM BUILD (engineering/decisions/2026-10-14-engine-spine.md). The same engine is also built
  * as ES modules into docs/public/playground/esm/, which is what the docs site loads:
@@ -57,7 +57,7 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const ENTRY = path.join(ROOT, 'lib', 'playground', 'index.js');
-const OUT_FILE = path.join(ROOT, 'docs', 'public', 'playground', 'lattice-playground.js');
+const OUT_FILE = path.join(ROOT, 'docs', 'public', 'playground', 'feybon-playground.js');
 const ESM_DIR = path.join(ROOT, 'docs', 'public', 'playground', 'esm');
 
 const argv = process.argv.slice(2);
@@ -203,7 +203,7 @@ const BUILD_OPTIONS = {
   // A JSON STRING, parsed where it is read (lib/playground/split-lazy.js). esbuild hoists an object-valued define into
   // the shared runtime chunk every ESM entry imports, so the table was boot weight on every docs page although only the
   // lazily loaded splitter reads it; a string literal is inlined where it is used (route budget, 2026-11-22).
-  define: { __LATTICE_SPLIT_CAPACITY__: JSON.stringify(JSON.stringify(SPLIT_CAPACITY)) },
+  define: { __FEYBON_SPLIT_CAPACITY__: JSON.stringify(JSON.stringify(SPLIT_CAPACITY)) },
   bundle: true,
   format: 'iife',
   platform: 'browser',
@@ -258,8 +258,8 @@ const lazyChartRegistryPlugin = {
       loader: 'js',
     }));
     // Each chart entry: register its kernel in the one shared table.
-    build.onResolve({ filter: /^lattice-chart:/ }, (args) => ({ path: args.path.slice('lattice-chart:'.length), namespace: 'lattice-chart' }));
-    build.onLoad({ filter: /.*/, namespace: 'lattice-chart' }, (args) => ({
+    build.onResolve({ filter: /^feybon-chart:/ }, (args) => ({ path: args.path.slice('feybon-chart:'.length), namespace: 'feybon-chart' }));
+    build.onLoad({ filter: /.*/, namespace: 'feybon-chart' }, (args) => ({
       contents:
         `import registry from ${JSON.stringify(CHART_REGISTRY)};\n` +
         `import kernel from ${JSON.stringify(CHART_KERNELS[args.path])};\n` +
@@ -292,8 +292,8 @@ const calloutPlaceEsmPlugin = {
       contents: 'module.exports = () => null; module.exports.lazy = true;',
       loader: 'js',
     }));
-    build.onResolve({ filter: /^lattice-callout-place$/ }, () => ({ path: 'callout-place', namespace: 'lattice-callout-place' }));
-    build.onLoad({ filter: /.*/, namespace: 'lattice-callout-place' }, () => ({
+    build.onResolve({ filter: /^feybon-callout-place$/ }, () => ({ path: 'callout-place', namespace: 'feybon-callout-place' }));
+    build.onLoad({ filter: /.*/, namespace: 'feybon-callout-place' }, () => ({
       contents:
         `import layer from ${JSON.stringify(path.join(CALLOUT_CHUNK_DIR, 'callout-layer.js'))};\n` +
         `import place from ${JSON.stringify(path.join(CALLOUT_CHUNK_DIR, 'callout-place.js'))};\n` +
@@ -321,8 +321,8 @@ const positionalEsmPlugin = {
       contents: 'let kernel = null; module.exports = () => kernel; module.exports.lazy = true; module.exports.install = (k) => { kernel = k; };',
       loader: 'js',
     }));
-    build.onResolve({ filter: /^lattice-positional$/ }, () => ({ path: 'positional', namespace: 'lattice-positional' }));
-    build.onLoad({ filter: /.*/, namespace: 'lattice-positional' }, () => ({
+    build.onResolve({ filter: /^feybon-positional$/ }, () => ({ path: 'positional', namespace: 'feybon-positional' }));
+    build.onLoad({ filter: /.*/, namespace: 'feybon-positional' }, () => ({
       contents: `import load from ${JSON.stringify(POSITIONAL_LOAD)};\nimport * as kernel from ${JSON.stringify(POSITIONAL_KERNEL)};\nload.install(kernel);\n`,
       resolveDir: ROOT,
       loader: 'js',
@@ -356,10 +356,10 @@ const LINT_PARSER_IMPORTERS = new Set([
 const lintEntryPlugin = {
   name: 'lint-entry',
   setup(build) {
-    build.onResolve({ filter: /^lattice-lint$/ }, () => ({ path: 'lint', namespace: 'lattice-lint' }));
-    build.onLoad({ filter: /.*/, namespace: 'lattice-lint' }, () => ({ contents: LINT_ENTRY_CONTENTS, resolveDir: AUTHORING_DIR, loader: 'js' }));
+    build.onResolve({ filter: /^feybon-lint$/ }, () => ({ path: 'lint', namespace: 'feybon-lint' }));
+    build.onLoad({ filter: /.*/, namespace: 'feybon-lint' }, () => ({ contents: LINT_ENTRY_CONTENTS, resolveDir: AUTHORING_DIR, loader: 'js' }));
     build.onResolve({ filter: /boundary-parser(\.m?js)?$/ }, (args) => {
-      const fromLint = args.namespace === 'lattice-lint' || LINT_PARSER_IMPORTERS.has(args.importer);
+      const fromLint = args.namespace === 'feybon-lint' || LINT_PARSER_IMPORTERS.has(args.importer);
       if (!fromLint) return undefined;
       const resolved = path.resolve(args.resolveDir, args.path);
       if (![BOUNDARY_PARSER_MJS, BOUNDARY_PARSER_CJS, BOUNDARY_PARSER_CJS.slice(0, -3)].includes(resolved)) return undefined;
@@ -421,7 +421,7 @@ function assertLintParserIsolated(metafile) {
     return seen;
   };
   const keys = Object.keys(inputs);
-  const lintEntry = keys.find((k) => k.startsWith('lattice-lint:'));
+  const lintEntry = keys.find((k) => k.startsWith('feybon-lint:'));
   const lintCopy = keys.find((k) => k.startsWith('lint-boundary-parser:'));
   const shared = keys.find((k) => !k.includes(':') && k.endsWith('lib/core/boundary-parser.mjs'));
   if (!lintEntry || !lintCopy) throw new Error('build-playground: the lint entry or its own boundary parser is missing from the ESM build');
@@ -435,7 +435,7 @@ function assertLintParserIsolated(metafile) {
   for (const k of lintReach) {
     if (k.startsWith('lazy-chart-registry:') || stubbed.includes(k)) problems.push(`the lint core reaches ${k}, which the engine build replaces with a browser stand-in`);
   }
-  for (const k of keys.filter((x) => !x.startsWith('lattice-lint:') && (x === path.relative(ROOT, ENTRY) || x.startsWith('lattice-chart:')))) {
+  for (const k of keys.filter((x) => !x.startsWith('feybon-lint:') && (x === path.relative(ROOT, ENTRY) || x.startsWith('feybon-chart:')))) {
     if (reach(k).has(lintCopy)) problems.push(`${k} reaches the lint core's own boundary parser`);
   }
   // The pill editor's kernels are their own entry so the Studio can load them at boot without the lint core
@@ -453,14 +453,14 @@ const ESM_OPTIONS = {
   absWorkingDir: ROOT,
   entryPoints: {
     engine: ENTRY,
-    lint: 'lattice-lint',
+    lint: 'feybon-lint',
     'code-record': path.join(ROOT, 'lib', 'plugins', 'code', 'shared', 'record-edit.js'),
     'inline-editors': path.join(ROOT, 'lib', 'authoring', 'inline-editors.js'),
     // The Studio's deck facts store loads deck-facts from here: its CommonJS graph is beyond the docs dev server's shim.
     'deck-facts': path.join(ROOT, 'lib', 'core', 'deck-facts.mjs'),
-    'callout-place': 'lattice-callout-place',
-    positional: 'lattice-positional',
-    ...Object.fromEntries(Object.keys(CHART_KERNELS).map((l) => [`chart-${l}`, `lattice-chart:${l}`])),
+    'callout-place': 'feybon-callout-place',
+    positional: 'feybon-positional',
+    ...Object.fromEntries(Object.keys(CHART_KERNELS).map((l) => [`chart-${l}`, `feybon-chart:${l}`])),
   },
   format: 'esm',
   splitting: true,
@@ -538,7 +538,7 @@ async function main() {
       try {
         execFileSync('diff', ['-q', OUT_FILE, tmp], { stdio: 'pipe' });
       } catch (_e) {
-        console.error('✗ docs/public/playground/lattice-playground.js is stale relative to lib/playground/');
+        console.error('✗ docs/public/playground/feybon-playground.js is stale relative to lib/playground/');
         console.error('  Run: npm run playground:build');
         exitCode = 1;
       }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * `npm run lint:deck` — this repo's deck linter. The linter itself is lib/cli/lint-deck.js, the same one the
- * published CLI runs as `lattice lint`; this wrapper adds what only a Lattice checkout has: `--all` (every
+ * published CLI runs as `feybon lint`; this wrapper adds what only a Feybon checkout has: `--all` (every
  * deck the repo ships, below) and the sanctions that drop one rule on one deck (HARD RULE #29's glyph decks,
  * read from the ownership gate, and tools/lint-subject-decks.js).
  *

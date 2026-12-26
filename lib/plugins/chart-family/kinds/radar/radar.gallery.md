@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · radar"
+header: "Feybon · radar"
 ---
 
 <!-- @meta{title, class=silent} -->
@@ -194,7 +194,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ## minimal strips the rings to the shape.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`
@@ -217,7 +217,7 @@ Native radar / spider chart — items rated across multiple axes.
 
 ## Stress test — eight criteria, three vendors.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`

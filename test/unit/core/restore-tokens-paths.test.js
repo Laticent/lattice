@@ -15,7 +15,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { bootRuntime } = require('../../helpers/runtime-boot');
 
 const RESTORES = [
@@ -38,7 +38,7 @@ const DECK = [
 ].join('\n');
 
 test('the engine drops the deck token on a restore token\'s axis, and keeps every other axis', () => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(DECK).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(DECK).html).window.document;
   const slides = [...doc.querySelectorAll('section')].filter((s) => s.querySelector('h2')).map((s) => [...s.classList]);
   assert.equal(slides.length, RESTORES.length + 1);
   const deckTokens = RESTORES.map(([, deck]) => deck);
@@ -59,11 +59,11 @@ test('the engine drops the deck token on a restore token\'s axis, and keeps ever
 test('the runtime evicts the deck token on a restore token\'s axis too', async () => {
   const fs = require('node:fs');
   const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
-  const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice-runtime.js'), 'utf8');
+  const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon-runtime.js'), 'utf8');
   // A restore word the record table spells out (an irregular class), so it survives the compact table in
   // lib/plugins/meta.generated.mjs, where a `<key>-<value>` class such as `card-spectrum-left` is written 0.
   assert.ok(bundle.includes('with-card-spectrum'),
-    'dist/lattice-runtime.js predates the restore tokens — run `npm run runtime:build` and re-run.');
+    'dist/feybon-runtime.js predates the restore tokens — run `npm run runtime:build` and re-run.');
   const markup = ['<section class="content"><h2>Deck</h2></section>',
     ...RESTORES.map(([own]) => `<section class="content ${own}"><h2>${own}</h2></section>`)].join('');
   const dom = new JSDOM(

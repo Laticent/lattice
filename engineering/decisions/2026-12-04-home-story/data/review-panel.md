@@ -15,10 +15,10 @@ and that line removes the friction.
 **Whose story.** Mostly the visitor's, a real step up: "You tell the story. The room gets it.", "Find out
 tonight, not in the room.", "Next quarter, you change the numbers.", "The pack went out on Tuesday. They
 skimmed it before you stood up." It slips back into the product's story in "You choose meaning; the
-engine owns the pixels", the "Lattice, beside you." label on every scene, and the founder quote.
+engine owns the pixels", the "Feybon, beside you." label on every scene, and the founder quote.
 
 **Three weakest moments.** (1) Scene 4's warning box shows `capacity-scale`, `venue: huddle` and "On a
-16:9 deck, Lattice never splits a slide for you": developer language at the most persuasive point.
+16:9 deck, Feybon never splits a slide for you": developer language at the most persuasive point.
 Rewrite: "Too full for a conference screen: 5 tiles, room for 4. Split it into two slides?" (2) Scene 7's
 close: the headline is muddled, the founder quote reads as a grievance, the Laticent email box adds a
 second brand. (3) PowerPoint is buried in "Before you start". Put "Exports to PowerPoint and PDF" next to
@@ -27,7 +27,7 @@ the free line in the hero. Also weak: the swatch row in scene 3 is product-tour 
 **Promises and cute lines.** Might not keep: "The room gets it"; "to a boardroom standard"; "every page
 of the board pack matches"; "up to four people at once" as a feature; "A sketch of the Studio" admits
 the first visual isn't the product. Cute: the timestamp eyebrows by the seventh; "because it did.";
-"Lattice, beside you."; "Then the argument does the talking."
+"Feybon, beside you."; "Then the argument does the talking."
 
 **Scores, "would a presenter start a deck tonight?"** New page 6/10: the timeline makes it about my
 Thursday and scene 4 is a real reason to switch, but the hero hides how it works, jargon leaks in, and
@@ -36,7 +36,7 @@ a feature list in the product's voice.
 
 ## 2. A copy editor (`prose-checker`)
 
-**AI tells.** "Lattice, beside you." four times: once is a brand stamp, four is a drumbeat, and it leaves
+**AI tells.** "Feybon, beside you." four times: once is a brand stamp, four is a drumbeat, and it leaves
 s4 and s5 starting on a vague "It". "X, not Y" three times; trim the unprotected ones. The beats are a
 same-shape drumbeat, and the hero caption repeats two of them.
 

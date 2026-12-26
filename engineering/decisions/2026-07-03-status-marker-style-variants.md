@@ -71,7 +71,7 @@ marker for free. This is the same discipline that made the tone rail composable.
 ## 3. The hard part — pseudo-element allocation
 
 A `<section>` has exactly **one `::before`, one `::after`**, and the engine already
-spends both: pagination owns `div.lattice > section::after`; state stamps and `mark-*`
+spends both: pagination owns `div.feybon > section::after`; state stamps and `mark-*`
 decorations want `::before`. The tone rail (2026-07-03 fix) deliberately moved to an
 inset **`box-shadow`** to stop colliding with state `::before`. The style axis must
 respect that budget:
@@ -180,7 +180,7 @@ bottom/right edge. Findings that decided it:
   collision for another. Tone stays **left** (its box-shadow *composes*, it never erased).
 - **B is white-label, not a status fix.** A deck toggle that hides the brand bar to fit a
   transient status marker inverts the priority. A `spectrum:` register is a legitimate
-  **white-label** feature (client-brand > Lattice-brand) but a *separate* PR (HARD RULE
+  **white-label** feature (client-brand > Feybon-brand) but a *separate* PR (HARD RULE
   #17/#8) — not folded into the status work.
 - **A, done by recolor, wins.** `tone: edge` now **recolors the spectrum itself** with the
   tone color (`border-top` solid `--tone-color`, `border-image: none`) — the exact move

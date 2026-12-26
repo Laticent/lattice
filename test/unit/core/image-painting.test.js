@@ -139,7 +139,7 @@ describe('the Underpainting', () => {
 // 4K Studio photo slide to 34.7 fps). The span must come and go with the painting, exactly once.
 describe('the brush span', () => {
   const { JSDOM } = require('jsdom');
-  const panel = () => new JSDOM('<div class="lattice-bg"><span class="keep"></span></div>').window.document.querySelector('.lattice-bg');
+  const panel = () => new JSDOM('<div class="feybon-bg"><span class="keep"></span></div>').window.document.querySelector('.feybon-bg');
   const brushes = (e) => e.querySelectorAll(`:scope > .${BRUSH}`).length;
 
   it('arrives with the painting, once, and leaves with it', async () => {
@@ -162,7 +162,7 @@ describe('the brush span', () => {
 
   it('a LITE frame ("still" opt-in) lays the canvas down at once with no brushwork, and still fades on load', async () => {
     const e = panel();
-    const v = { ...view(), document: { documentElement: { getAttribute: (k) => (k === 'data-lattice-live-media' ? 'still' : null) } } };
+    const v = { ...view(), document: { documentElement: { getAttribute: (k) => (k === 'data-feybon-live-media' ? 'still' : null) } } };
     const p = probe({ src: 'lite-1.jpg' });
     assert.equal(paintUntilDecoded(e, p, v), true);
     assert.equal(e.getAttribute(PAINTING), 'again', 'no sweep');
@@ -198,10 +198,10 @@ describe('the Underpainting stylesheet', () => {
     assert.match(block, /var\(--accent\)/);
   });
   it('slides its brushwork by transform inside a span that clips it, and stops for reduced motion', () => {
-    const loop = block.slice(block.indexOf('@keyframes lattice-paint-brush'), block.indexOf('@media (prefers-reduced-motion'));
+    const loop = block.slice(block.indexOf('@keyframes feybon-paint-brush'), block.indexOf('@media (prefers-reduced-motion'));
     assert.match(loop, /transform: translateX/);
     assert.doesNotMatch(loop, /position/, 'no background or mask position in the loop: that repaints every frame');
-    assert.match(block, /> \.lattice-paint-brush \{[^}]*?inset: 0;[^}]*?overflow: hidden;/, 'the span is the element\'s own size and clips the wider band');
+    assert.match(block, /> \.feybon-paint-brush \{[^}]*?inset: 0;[^}]*?overflow: hidden;/, 'the span is the element\'s own size and clips the wider band');
     assert.match(block, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation: none/);
   });
 });
@@ -227,7 +227,7 @@ describe('who paints', () => {
 
   it('reads the opt-in from the document root, and nothing else', () => {
     const withIt = { document: { documentElement: { hasAttribute: (k) => k === LIVE_MEDIA } } };
-    const without = { __latticeFontsSettled: false, document: { documentElement: { hasAttribute: () => false } } };
+    const without = { __feybonFontsSettled: false, document: { documentElement: { hasAttribute: () => false } } };
     assert.equal(paintsLoading(withIt), true);
     assert.equal(paintsLoading(without), false, 'the reveal gate alone does not paint');
     assert.equal(paintsLoading({}), false);
@@ -237,17 +237,17 @@ describe('who paints', () => {
     it(`${f} opts in as a live preview`, () => {
       // Literally, or through liveMediaAttr() (docs/src/lib/live-media-attr.ts), which writes the same opt-in with the
       // value "still" on a LITE device so the brushwork holds still.
-      assert.match(read(f), /data-lattice-live-media[ >]|liveMediaAttr\(\)/);
+      assert.match(read(f), /data-feybon-live-media[ >]|liveMediaAttr\(\)/);
     });
   }
   it('liveMediaAttr writes the opt-in in both tiers', () => {
     const src = read('docs/src/lib/live-media-attr.ts');
-    assert.match(src, /' data-lattice-live-media="still"'/);
-    assert.match(src, /' data-lattice-live-media'/);
+    assert.match(src, /' data-feybon-live-media="still"'/);
+    assert.match(src, /' data-feybon-live-media'/);
   });
   for (const f of ['docs/src/playground/deck-preview.js', 'docs/src/components/studio/export/deck-export.js', 'docs/src/components/studio/PrintOptionsPanel.tsx']) {
     it(`${f} (the shared builder, the export capture, Print) never opts in`, () => {
-      assert.doesNotMatch(read(f), /data-lattice-live-media/);
+      assert.doesNotMatch(read(f), /data-feybon-live-media/);
     });
   }
 });

@@ -103,12 +103,12 @@ section.form.diagram:has(> .cell-stage > p) { gap:var(--sp-xs); }
    identical to the pre-wrap direct-child render (proven: fitting → not-over, and a genuinely
    over-tall body — e.g. a long Key Insight — → over, pre==post). §5 PROTECTED machinery,
    task hazard #1 ("risk is LOW … flex fix if any"). */
-section.diagram [data-lattice-figure] { flex:1; width:100%; height:auto; max-width:100%; box-sizing:border-box; }
+section.diagram [data-feybon-figure] { flex:1; width:100%; height:auto; max-width:100%; box-sizing:border-box; }
 
 /* Source <pre> in pending/error states occupies the same slot as the rendered
  * diagram so the slide layout does not reflow when the diagram swaps in. */
-section.diagram > :is(pre, marp-pre):not([data-lattice-settle="rendered"]),
-section.diagram > .cell-stage > :is(pre, marp-pre):not([data-lattice-settle="rendered"]) {
+section.diagram > :is(pre, marp-pre):not([data-feybon-settle="rendered"]),
+section.diagram > .cell-stage > :is(pre, marp-pre):not([data-feybon-settle="rendered"]) {
   flex:1; width:100%; max-width:100%; height:auto; min-height:0;
 }
 /* The trailing CODA band on diagram slides must stretch full-width to match the

@@ -196,7 +196,7 @@ test('watchParent: a trial whose export died while its event loop was blocked wr
     const end = Date.now() + 1500; while (Date.now() < end) {} // a synchronous stretch: no timer can fire
     require('node:fs').writeFileSync(${JSON.stringify(out)}, 'rendered on');`;
   const exporter = `const { spawn } = require('node:child_process');
-    const c = spawn(process.execPath, ['-e', ${JSON.stringify(trial)}], { env: { ...process.env, LATTICE_FIT_GRACE_PARENT: String(process.pid) }, stdio: 'ignore', detached: true });
+    const c = spawn(process.execPath, ['-e', ${JSON.stringify(trial)}], { env: { ...process.env, FEYBON_FIT_GRACE_PARENT: String(process.pid) }, stdio: 'ignore', detached: true });
     c.unref(); setTimeout(() => process.exit(0), 100);`;
   try {
     spawnSync(process.execPath, ['-e', exporter], { stdio: 'ignore' });
@@ -228,7 +228,7 @@ test('watchParent: a trial whose export died after it wrote removes what it wrot
     setTimeout(() => {}, 10_000);`;
   // The export starts it, waits until the file exists (the trial wrote while its parent lived), then exits.
   const exporter = `const { spawn } = require('node:child_process'); const fs = require('node:fs');
-    const c = spawn(process.execPath, ['-e', ${JSON.stringify(trial)}], { env: { ...process.env, LATTICE_FIT_GRACE_PARENT: String(process.pid) }, stdio: 'ignore', detached: true });
+    const c = spawn(process.execPath, ['-e', ${JSON.stringify(trial)}], { env: { ...process.env, FEYBON_FIT_GRACE_PARENT: String(process.pid) }, stdio: 'ignore', detached: true });
     c.unref(); const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(out)})) { clearInterval(t); process.exit(0); } }, 10);`;
   try {
     spawnSync(process.execPath, ['-e', exporter], { stdio: 'ignore', timeout: 10_000 });

@@ -701,7 +701,7 @@ at 64% with a page-count flip."* So neither tool can separate the change from th
 CI's `golden-diff` duly reported **130 slides across 52 goldens**. The isolated answer is
 **77 pages across 46 decks**. The isolation is the whole method: the only source difference
 between this branch and main is `kpi.styles.css`, so the only artifact that differs is
-`dist/lattice.css`. Build both bundles, render every deck **twice in the same tree on the
+`dist/feybon.css`. Build both bundles, render every deck **twice in the same tree on the
 same machine** — identical emulator, fonts, transforms — and rasterize and compare
 page-by-page. `exemplars/nonprofit/program-overview` is the clean case: `golden-diff` says
 15 slides changed; the deck authors exactly 2 `kpi` sections out of 30; the isolated diff
@@ -743,7 +743,7 @@ photographed; two sizes were checked and the conclusion was written as if all ha
 
 Still not reached: the Studio's own editing surface, `export-to-Marp`'s renderer, and
 the dark palettes beyond `indaco`'s `dark` modifier at every family. The Marp kit ships
-`dist/lattice.min.css` byte-identical, so every rule here reaches that surface verbatim;
+`dist/feybon.min.css` byte-identical, so every rule here reaches that surface verbatim;
 what is unchecked is Marp Core's scaffold around it, and `@marp-team/marp-cli` is not a
 dependency of this repo, so it cannot be driven from here. Those stay UNVERIFIED (#23)
 rather than assumed.
@@ -822,7 +822,7 @@ node tools/check-jank.js inventory --axis count --max 9 --family tall --advisory
 # The geometry (fill ratios, column widths, pill slack, dead space) is measured
 # off the layout's own gallery render. Render it, then read the boxes in
 # Chromium:
-node lattice-emulator.js lib/layouts/evidence/kpi/kpi.gallery.md out.pdf
+node feybon-emulator.js lib/layouts/evidence/kpi/kpi.gallery.md out.pdf
 ```
 
 The usage table in § 5 is this, in full — paste it into a file and run it. There is

@@ -20,10 +20,10 @@
 // first await).
 //
 // STORAGE.
-//   · `lattice-studio-chats-v2` / `chats`: `{ deckId, v: 2, update, v1? }` (the document's V2 state), a dropped deck's
+//   · `feybon-studio-chats-v2` / `chats`: `{ deckId, v: 2, update, v1? }` (the document's V2 state), a dropped deck's
 //     `{ deckId, v: 2, dropped: true }`, and `CLEARS` (how many times Clear all ran). A new database, so a rollback to
 //     the previous build still opens its own and sees the chats as they were at the move (§11.4).
-//   · `lattice-studio-chats` (the previous build's, records `{ deckId, messages }`): read, never written. A record
+//   · `feybon-studio-chats` (the previous build's, records `{ deckId, messages }`): read, never written. A record
 //     merges in by content when it is new or an older tab changed it since (`v1` holds its fingerprint).
 //   · localStorage `CHAT_PREFIX + deckId`: a thread an older build wrote; merged by content once, then removed.
 //   · localStorage `CHAT_DOC_PREFIX + deckId`: this build's fallback (base64 state) when IndexedDB refuses, and the
@@ -41,10 +41,10 @@ import { CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, type ChatStoreError, NOT
 import * as chatMerge from './chat-merge';
 import type { ChatMessage } from './studio-store';
 
-const DB_NAME = 'lattice-studio-chats-v2';
-const OLD_DB = 'lattice-studio-chats';
+const DB_NAME = 'feybon-studio-chats-v2';
+const OLD_DB = 'feybon-studio-chats';
 const STORE = 'chats';
-const CHANNEL = 'lattice-studio-chat-docs';
+const CHANNEL = 'feybon-studio-chat-docs';
 /** The record that counts Clear all runs. Not a deck id: deck ids never start with a space. */
 const CLEARS = ' clears';
 
@@ -766,7 +766,7 @@ export function clearChats(): Promise<boolean> {
 	forgetAll();
 	for (const id of lsDeckIds(CHAT_PREFIX)) lsRemove(CHAT_PREFIX + id);
 	for (const id of lsDeckIds(CHAT_DOC_PREFIX)) lsRemove(CHAT_DOC_PREFIX + id);
-	lsRemove('lattice-studio-chat-fallback'); // the previous build's marks name decks: they go with the threads
+	lsRemove('feybon-studio-chat-fallback'); // the previous build's marks name decks: they go with the threads
 	if (backend === 'local') {
 		broadcast({ all: true });
 		lastClear = Promise.resolve(true);
@@ -827,7 +827,7 @@ export async function migrateLegacyChats(): Promise<void> {
 }
 
 // ── Sync (storage slice 8) ──────────────────────────────────────────────────
-// The tab that syncs mirrors each deck's stored chat to the vault as `.lattice/chats/<id>.yjs` (chat-sync.ts), and
+// The tab that syncs mirrors each deck's stored chat to the vault as `.feybon/chats/<id>.yjs` (chat-sync.ts), and
 // merges each copy another device sent here, so a chat merges across devices the way it does across tabs.
 
 /** The channel every tab's changes go out on: the tab that syncs listens to know which chats to mirror. */

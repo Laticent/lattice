@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Table outer edge"
+header: "Feybon · Table outer edge"
 meta: "Table outer edge · the last row draws no rule"
 spectrum: duo
 ---

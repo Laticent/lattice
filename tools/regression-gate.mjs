@@ -2,7 +2,7 @@
 // Render every committed deck fresh, pixel-diff it against its golden PDF, and fail on unblessed drift.
 //
 // WHY. While marp existed, tools/engine-parity.mjs rendered every gallery
-// through BOTH marp-core and the owned lattice-engine and asserted they
+// through BOTH marp-core and the owned feybon-engine and asserted they
 // pixel-match — marp was the external oracle ("correct" = "matches marp").
 // Once marp is gone the engine IS canonical, so "diverges from marp" stops
 // meaning anything. The gate's nature changes from PARITY (do two renderers
@@ -37,8 +37,8 @@
 // drifted; pull requests no longer commit PDFs (goldens step 3). `--bless` (delegating to
 // build-galleries.js / build-bucket-galleries.js for galleries) is for a local look.
 //
-// Sibling render paths (HARD RULE 1): lattice.js (this gate's render,
-// via lib/engine) and dist/lattice-runtime.js (vscode preview / published HTML).
+// Sibling render paths (HARD RULE 1): feybon.js (this gate's render,
+// via lib/engine) and dist/feybon-runtime.js (vscode preview / published HTML).
 //
 // TWO SCOPES (#1379). `galleries` is the light/dark pairs under lib/ described above.
 // `decks` is every OTHER committed PDF with a sibling deck — examples/, exemplars/,
@@ -67,7 +67,7 @@
 //                                                       # re-render each drift at the commit its golden was
 //                                                       # rendered from, HERE: "cross-machine band" (passes
 //                                                       # only for a nightly bless with unchanged deps;
-//                                                       # refused under stale render builds or LATTICE_*),
+//                                                       # refused under stale render builds or FEYBON_*),
 //                                                       # "source drift" or "unavailable" (fail). ~50 s per
 //                                                       # commit tree + two renders per drift, one at a time
 //                                                       # (it ignores --jobs); tools/lib/regress-control.mjs
@@ -218,7 +218,7 @@ const goldenFor = goldenForGallery;
 
 // ── Fresh render (the gate's candidate) ───────────────────────────────────────
 // Render a gallery to a TEMP PDF the same way build-galleries blesses the golden:
-// emulator + dist/lattice.css + indaco, dark via injectDark.
+// emulator + dist/feybon.css + indaco, dark via injectDark.
 //
 // CRITICAL: the emulator resolves a deck's relative asset paths
 // (`![bg](sample-image.svg)`, logo files) against the OUTPUT path's directory,
@@ -611,9 +611,9 @@ function hostState() {
     installed = [`the store could not be read: ${String(err.message || err).split('\n')[0]}`];
   }
   let untrackedPluginList = false;
-  if (existsSync(join(ROOT, 'lattice-plugins.json'))) {
+  if (existsSync(join(ROOT, 'feybon-plugins.json'))) {
     try {
-      git(['ls-files', '--error-unmatch', '--', 'lattice-plugins.json']);
+      git(['ls-files', '--error-unmatch', '--', 'feybon-plugins.json']);
     } catch {
       untrackedPluginList = true;
     }

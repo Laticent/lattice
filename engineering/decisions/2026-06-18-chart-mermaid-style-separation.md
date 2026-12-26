@@ -7,7 +7,7 @@ summary: Owned chart-family CSS and third-party Mermaid CSS share tokens but zer
 
 ## Principle
 
-Owned chart-family CSS (the Lattice-rendered SVG/HTML charts) and third-party
+Owned chart-family CSS (the Feybon-rendered SVG/HTML charts) and third-party
 **Mermaid** CSS must not share **selectors/rules**. They may share **tokens**
 (`--cat-*`, `--chart-cat-*`, `--diagram-stroke`, `--cat-on-fill`) — that is the
 design-system palette contract, not contamination. All Mermaid CSS lives in
@@ -18,7 +18,7 @@ selectors.
 
 **Every shipped chart layout is OWNED** — funnel, gantt, journey, kanban,
 map, piechart, progress, quadrant, radar, roadmap, state-chart, timeline-list,
-word-cloud all render Lattice's own SVG/HTML via the chart-family kernel (e.g.
+word-cloud all render Feybon's own SVG/HTML via the chart-family kernel (e.g.
 `.chart-body`, `.kanban-board`, `.radar-figure`). None render via Mermaid.
 Naming-collision traps resolved: owned `radar`/`quadrant` are `.radar-figure`/
 `.quadrant-figure`, NOT Mermaid `radar-beta`/`quadrant`; owned `gantt` is HTML

@@ -4,7 +4,7 @@ const imageAdaptive = require('../../../lib/transformers/image-adaptive');
 
 // ── Minimal fake DOM ─────────────────────────────────────────────────────────
 // Enough surface for the transformer: getAttribute/setAttribute, className,
-// querySelector for the `.lattice-bg` panel, and a root with querySelectorAll.
+// querySelector for the `.feybon-bg` panel, and a root with querySelectorAll.
 function makeSection({ className = 'image', orientation, bgStyle } = {}) {
   const attrs = {};
   if (orientation) attrs['data-orientation'] = orientation;
@@ -21,7 +21,7 @@ function makeSection({ className = 'image', orientation, bgStyle } = {}) {
 }
 const rootOf = (sections) => ({ querySelectorAll: () => sections });
 
-test('bgUrl pulls the asset out of the .lattice-bg inline style', () => {
+test('bgUrl pulls the asset out of the .feybon-bg inline style', () => {
   const s = makeSection({ bgStyle: "url('photo.svg')" });
   assert.equal(imageAdaptive.bgUrl(s), 'photo.svg');
   assert.equal(imageAdaptive.bgUrl(makeSection()), null);
@@ -72,14 +72,14 @@ test('skips an already-resolved section (idempotent)', () => {
 // The preview reveals on its faces alone. A section being measured holds its own text back, so
 // nothing is published for a reveal to wait on; a probe that lands after the reveal and changes
 // the composition re-fades that slide's text (`data-img-relayout`), never the whole frame.
-// A LIVE PREVIEW is a gated document that opted in as on-screen (`<html data-lattice-live-media>`,
+// A LIVE PREVIEW is a gated document that opted in as on-screen (`<html data-feybon-live-media>`,
 // lib/core/image-painting.js); `optIn: false` is the Studio's export capture frame, which carries the
 // gate but must never hold text, paint or re-fade (the checker's reproduction on PR #2471).
 function fakeView(settled, { optIn = true } = {}) {
   const events = [];
   return {
-    document: { documentElement: { hasAttribute: (k) => optIn && k === 'data-lattice-live-media' } },
-    __latticeFontsSettled: settled,
+    document: { documentElement: { hasAttribute: (k) => optIn && k === 'data-feybon-live-media' } },
+    __feybonFontsSettled: settled,
     Event: class { constructor(type) { this.type = type; } },
     dispatchEvent(e) { events.push(e.type); },
     events,
@@ -116,7 +116,7 @@ test('a probe that errors marks the panel unloaded', () => {
   } finally { global.Image = prev; }
 });
 
-// A live preview's view: a reveal gate (`__latticeFontsSettled`) and timers the test drives by
+// A live preview's view: a reveal gate (`__feybonFontsSettled`) and timers the test drives by
 // hand. `ticks` counts poll firings, so a test can prove the poll STOPS.
 function timedView(settled, opts) {
   const view = fakeView(settled, opts);
@@ -159,7 +159,7 @@ test('a section is pending while its photo is measured, and a landing after the 
     const s = makeSection({ bgStyle: "url('venue.png')" });
     imageAdaptive.applyToDom(rootIn([s], view));
     assert.ok(s.hasAttribute(imageAdaptive.PENDING), 'the text is held while the size is unknown');
-    view.__latticeFontsSettled = true; // the gate's cap revealed the slide first
+    view.__feybonFontsSettled = true; // the gate's cap revealed the slide first
     held.header(1200, 800);
     held.probe.onload();
     assert.equal(s.hasAttribute(imageAdaptive.PENDING), false, 'the text shows once the size is in');
@@ -297,7 +297,7 @@ test('a document with no reveal gate never goes pending', () => {
   global.Image = Image;
   try {
     const view = timedView(true);
-    delete view.__latticeFontsSettled;
+    delete view.__feybonFontsSettled;
     const s = makeSection({ bgStyle: "url('p.jpg')" });
     imageAdaptive.applyToDom(rootIn([s], view));
     assert.equal(s.hasAttribute(imageAdaptive.PENDING), false);
@@ -368,7 +368,7 @@ test('a photo that fails to load marks the section unloaded; a later load clears
 
 // THE PANEL PAINTS UNTIL THE PICTURE DOES (the owner's iPhone, PR #2471): the size frees the text
 // long before the photo paints, and the panel showed as an empty card for ~3 s in between. The
-// panel carries `data-lattice-painting` (the Underpainting) until the photo has DECODED.
+// panel carries `data-feybon-painting` (the Underpainting) until the photo has DECODED.
 test('the panel paints until the photo loads, not just until its size is known', async () => {
   const prev = global.Image;
   let decoded;
@@ -387,10 +387,10 @@ test('the panel paints until the photo loads, not just until its size is known',
     const s = makeSection({ bgStyle: "url('venue.png')" });
     s.querySelector = () => panel;
     imageAdaptive.applyToDom(rootIn([s], view));
-    assert.equal(panel.getAttribute('data-lattice-painting'), '', 'the panel paints while the photo loads');
+    assert.equal(panel.getAttribute('data-feybon-painting'), '', 'the panel paints while the photo loads');
     decoded();
     await new Promise((r) => setImmediate(r));
-    assert.equal(panel.getAttribute('data-lattice-painting'), 'done', 'it fades once the photo has loaded');
+    assert.equal(panel.getAttribute('data-feybon-painting'), 'done', 'it fades once the photo has loaded');
   } finally { global.Image = prev; }
 });
 
@@ -422,7 +422,7 @@ test('a section a host stamped final paints until its picture decodes, and paint
     const panel = paintablePanel('known.png');
     s.querySelector = () => panel;
     imageAdaptive.applyToDom(rootIn([s], view));
-    assert.equal(panel.getAttribute('data-lattice-painting'), '', 'the panel paints');
+    assert.equal(panel.getAttribute('data-feybon-painting'), '', 'the panel paints');
     assert.equal(s.hasAttribute(imageAdaptive.PENDING), false, 'the size is known, so the text is not held');
 
     const gone = makeSection({ bgStyle: "url('gone.png')" });
@@ -431,7 +431,7 @@ test('a section a host stamped final paints until its picture decodes, and paint
     const gonePanel = paintablePanel('gone.png');
     gone.querySelector = () => gonePanel;
     imageAdaptive.applyToDom(rootIn([gone], view));
-    assert.equal(gonePanel.getAttribute('data-lattice-painting'), 'still', 'the painting, muted and still');
+    assert.equal(gonePanel.getAttribute('data-feybon-painting'), 'still', 'the painting, muted and still');
   } finally { global.Image = prev; }
 });
 
@@ -445,7 +445,7 @@ test('the export capture frame (gated, not opted in) never holds text, paints or
     s.querySelector = () => panel;
     imageAdaptive.applyToDom(rootIn([s], view));
     assert.equal(s.hasAttribute(imageAdaptive.PENDING), false, 'no held text in an export');
-    assert.equal(panel.hasAttribute('data-lattice-painting'), false, 'no painting in an export');
+    assert.equal(panel.hasAttribute('data-feybon-painting'), false, 'no painting in an export');
     assert.equal(view.live(), 0, 'and no poll or cap running');
   } finally { global.Image = prev; }
 });
@@ -585,14 +585,14 @@ test('a web photo the reader has not loaded (the hatch) shows the painting, mute
   panel.style = { backgroundImage: 'repeating-linear-gradient(135deg, red 0 1px, transparent 1px 10px)' };
   s.querySelector = () => panel;
   imageAdaptive.applyToDom(rootIn([s], view));
-  assert.equal(panel.getAttribute('data-lattice-painting'), 'still');
+  assert.equal(panel.getAttribute('data-feybon-painting'), 'still');
   const exportView = timedView(false, { optIn: false });
   const s2 = makeSection({});
   const panel2 = paintablePanel('x');
   panel2.style = { backgroundImage: 'repeating-linear-gradient(135deg, red 0 1px, transparent 1px 10px)' };
   s2.querySelector = () => panel2;
   imageAdaptive.applyToDom(rootIn([s2], exportView));
-  assert.equal(panel2.hasAttribute('data-lattice-painting'), false, 'an export keeps its hatch');
+  assert.equal(panel2.hasAttribute('data-feybon-painting'), false, 'an export keeps its hatch');
 });
 
 // The Studio's own path for a blocked web photo: its host stamps the panel FINAL (no url, no
@@ -606,7 +606,7 @@ test('a host-stamped section whose web photo is blocked (the Studio path) paints
   panel.style = { backgroundImage: 'repeating-linear-gradient(135deg, red 0 1px, transparent 1px 10px)' };
   s.querySelector = () => panel;
   imageAdaptive.applyToDom(rootIn([s], view));
-  assert.equal(panel.getAttribute('data-lattice-painting'), 'still');
+  assert.equal(panel.getAttribute('data-feybon-painting'), 'still');
 });
 
 // A filmstrip scales its sections, so the rects are visual px and the translate is in the panel's
@@ -640,9 +640,9 @@ test('a cached failure paints still from the error handler', () => {
     const panel = paintablePanel('gone.png');
     s.querySelector = () => panel;
     imageAdaptive.applyToDom(rootIn([s], view));
-    assert.equal(panel.hasAttribute('data-lattice-painting'), false, 'no painting was started');
+    assert.equal(panel.hasAttribute('data-feybon-painting'), false, 'no painting was started');
     probeRef.onerror();
-    assert.equal(panel.getAttribute('data-lattice-painting'), 'still');
+    assert.equal(panel.getAttribute('data-feybon-painting'), 'still');
   } finally { global.Image = prev; }
 });
 
@@ -660,5 +660,5 @@ test('a live document stamps its image sections for the wide guess; an export do
 test('the wide guess is written against the section stamp, never the document root', () => {
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/layouts/imagery/image/image.styles.css'), 'utf8');
   assert.match(css, /section\.image\[data-img-live\]:not\(\[data-img-bucket\]\) \{/);
-  assert.doesNotMatch(css, /^:root\[data-lattice-live-media\]/m, 'a :root rule is packed onto the slide and never matches');
+  assert.doesNotMatch(css, /^:root\[data-feybon-live-media\]/m, 'a :root rule is packed onto the slide and never matches');
 });

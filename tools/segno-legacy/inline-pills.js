@@ -222,7 +222,7 @@ function resolve(text) {
 function pillHtml(text) {
   const p = resolve(text);
   if (!p) return null;
-  const attrs = ['class="lat-pill"', `data-shape="${p.shape}"`];
+  const attrs = ['class="fey-pill"', `data-shape="${p.shape}"`];
   if (p.c) attrs.push(`data-c="${p.c}"`);
   if (p.size) attrs.push(`data-size="${p.size}"`);
   return `<span ${attrs.join(' ')}>${esc(p.value)}</span>`;
@@ -237,7 +237,7 @@ function pillElement(doc, text) {
   const p = resolve(text);
   if (!p) return null;
   const el = doc.createElement('span');
-  el.className = 'lat-pill';
+  el.className = 'fey-pill';
   el.setAttribute('data-shape', p.shape);
   if (p.c) el.setAttribute('data-c', p.c);
   if (p.size) el.setAttribute('data-size', p.size);

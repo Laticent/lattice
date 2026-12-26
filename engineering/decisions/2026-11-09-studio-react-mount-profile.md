@@ -23,13 +23,13 @@ changes no shell code. Each lever below still needs its own measured A/B before 
 
 ## 1. How it was measured
 
-- **Build.** `LATTICE_REACT_PROFILE=1 npm run build:e2e` (from `docs/`). The flag makes `astro.config.mjs` alias
+- **Build.** `FEYBON_REACT_PROFILE=1 npm run build:e2e` (from `docs/`). The flag makes `astro.config.mjs` alias
   `react-dom/client` to `react-dom/profiling` and turn minification off so components keep their names. A normal build
   never sets it and its bytes are unchanged.
 - **Profile.** `docs/scripts/react-mount-profile.mjs` loads `/studio/` on startup-bench's phone profile (390x844, touch,
   4x CPU, 80 ms latency, 6 Mbit/s, a cold context each run), served by `npm run preview:e2e`. Run with
   `CPU=1 RUNS=7 DEPTH=7 MIN_MS=5`. "First slide" is the same signal startup-bench uses: the preview frame holds a
-  `.lattice` document.
+  `.feybon` document.
 - **Render phase, per subtree.** The script installs a small `__REACT_DEVTOOLS_GLOBAL_HOOK__` before any page script.
   After each commit it adds every fiber that rendered in that commit to each named component above it, using the
   fiber's `selfBaseDuration`. It skips subtrees React bailed out of, as React DevTools does. That gives INCL (the whole

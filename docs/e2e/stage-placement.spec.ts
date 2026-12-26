@@ -86,7 +86,7 @@ async function withTopology(page: import('@playwright/test').Page, topo: Topolog
 					};
 					const rfs = proto.requestFullscreen;
 					proto.requestFullscreen = function (this: Element, o?: FullscreenOptions) {
-						w.__place.push({ fn: 'requestFullscreen', onDeck: !!this.querySelector?.('#latt-stage') });
+						w.__place.push({ fn: 'requestFullscreen', onDeck: !!this.querySelector?.('#fey-stage') });
 						return rfs.call(this, o);
 					};
 				} catch {
@@ -138,7 +138,7 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	const popupPromise = context.waitForEvent('page');
 	await launcher.click();
 	const stage = await popupPromise;
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 	return { stage, dialog, launcher };
 }
 
@@ -215,7 +215,7 @@ test('@gecko the Stage fills the screen from the key, and a double-click leaves 
 	await stage.keyboard.press('f');
 	await expect.poll(isFull, { message: '`f` did not fill the screen' }).toBe(true);
 	// And it is the DECK document that filled, not the holding page it replaced.
-	expect(await stage.evaluate(() => document.fullscreenElement?.querySelector('#latt-stage') !== null)).toBe(true);
+	expect(await stage.evaluate(() => document.fullscreenElement?.querySelector('#fey-stage') !== null)).toBe(true);
 	// A double-click on the filled Stage is the deck's: it asks for no exit. Counted at the call, which the old toggle
 	// made inside the double-click's own dispatch, so the read cannot beat an exit still in flight.
 	await stage.evaluate(() => {
@@ -276,7 +276,7 @@ test('the Stage is aimed at the external screen, by that screen\'s own coordinat
 		(await placement(page)).find((c) => c.fn === 'requestFullscreen'),
 		'fullscreen was requested against the holding page, not the deck',
 	).toMatchObject({ onDeck: true });
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 });
 
 test('a screen with no isInternal flag still resolves to the one that is not current', async ({ page, context }) => {
@@ -354,6 +354,6 @@ test('a browser that refuses to resize still gets the Stage onto the projector',
 	const { stage } = await openStage(page, context);
 	await expect.poll(async () => (await placement(page)).length).toBeGreaterThan(0);
 	expect((await placement(page)).find((c) => c.fn === 'moveTo')).toMatchObject({ x: PROJECTOR.availLeft });
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 	expect(errors, 'a refused resize threw into the page').toEqual([]);
 });

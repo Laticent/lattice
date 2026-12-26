@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Sovereign bookend measures"
+header: "Feybon · Sovereign bookend measures"
 ---
 
 <!-- @meta{layout=title, header="", footer=Heading measure · title} -->
@@ -34,7 +34,7 @@ Sixteen em, about thirty-three characters — the default heading measure.
 
 ## A fraction of the slide is not a count of characters.
 
-The two agree only while the type size holds still — and it doesn't. Lattice curates `--fs-*` per orientation, so one `cqi` cap allowed about 22 characters per line on landscape and 12 on portrait.
+The two agree only while the type size holds still — and it doesn't. Feybon curates `--fs-*` per orientation, so one `cqi` cap allowed about 22 characters per line on landscape and 12 on portrait.
 
 - `--measure-bookend-heading` — `16em`, about 33 characters
 - `--measure-bookend-lede` — `26em`, about 56 characters

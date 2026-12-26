@@ -14,12 +14,12 @@ const path = require('node:path');
 const { exportGlobalCss, scopeAuthorCss } = require('../../../lib/export/author-css.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+const feybonCss = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 const indacoCss = fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8');
 
 async function loadEngine() {
   const pg = (await import('../../../lib/playground/index.js')).default;
-  pg.addThemes([latticeCss, indacoCss]);
+  pg.addThemes([feybonCss, indacoCss]);
   return pg;
 }
 
@@ -40,7 +40,7 @@ describe('playground deckStyleCss', () => {
     const pg = await loadEngine();
     const { html } = pg.render(DECK, 'indaco');
     const css = pg.deckStyleCss(DECK, html);
-    const cls = (css.match(/section\.(lattice-pos-[a-z0-9]+) h1/) || [])[1];
+    const cls = (css.match(/section\.(feybon-pos-[a-z0-9]+) h1/) || [])[1];
     assert.ok(cls, `the positional rule was not rewritten: ${css}`);
     const sections = html.split('<section').slice(1);
     const carriers = sections.map((s, k) => (s.slice(0, s.indexOf('>')).includes(cls) ? k + 1 : 0)).filter(Boolean);
@@ -58,10 +58,10 @@ describe('playground deckStyleCss', () => {
     const { html, css: sheet } = pg.render(DECK, 'indaco');
     const scoped = pg.deckStyleCss(DECK, html, { scoped: true });
     assert.equal(scoped, scopeAuthorCss(pg.deckStyleCss(DECK, html)));
-    // The theme's heading rule is `article.lattice > section h2`, (0,1,3); the author's `h1` rule gains the same (0,1,1).
-    assert.match(sheet, /article\.lattice > section h2/);
-    assert.match(scoped, /article\.lattice section\.lattice-pos-n0p2 h1 ?\{ color: rgb\(30, 30, 200\); \}/);
-    assert.match(scoped, /article\.lattice h1 ?\{ color: rgb\(200, 30, 30\); \}/);
+    // The theme's heading rule is `article.feybon > section h2`, (0,1,3); the author's `h1` rule gains the same (0,1,1).
+    assert.match(sheet, /article\.feybon > section h2/);
+    assert.match(scoped, /article\.feybon section\.feybon-pos-n0p2 h1 ?\{ color: rgb\(30, 30, 200\); \}/);
+    assert.match(scoped, /article\.feybon h1 ?\{ color: rgb\(200, 30, 30\); \}/);
     assert.equal(pg.deckStyleCss('# One\n', '', { scoped: true }), '');
   });
 

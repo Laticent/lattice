@@ -3,7 +3,7 @@ marp: true
 palette: carbone
 size: hd
 pagination: true
-header: "Lattice · carbone's first category"
+header: "Feybon · carbone's first category"
 footer: "Blue leads; green is second"
 ---
 

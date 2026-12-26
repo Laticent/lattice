@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Slice 1 of local-first storage, as built. The vault interface (list, read, write, move, remove as a tombstone, watch) in docs/src/lib/vault/, with a browser backing (content-addressed blobs in OPFS written by a dedicated worker through createSyncAccessHandle, the index and journal in IndexedDB lattice-vault) and a memory backing; the desktop backing is a typed seam until #2354. Bytes are written before the journal and a startup scan hashes the blob of every path journaled since the last scan against its last journaled sha256, so a crash leaves only an orphan that the scan deletes. Chromium, Linux WebKit and Gecko all take the sync-access-handle path; WebKit refuses OPFS in an ephemeral session, so the vault refuses there with a typed unavailable. No caller moves yet.
+summary: Slice 1 of local-first storage, as built. The vault interface (list, read, write, move, remove as a tombstone, watch) in docs/src/lib/vault/, with a browser backing (content-addressed blobs in OPFS written by a dedicated worker through createSyncAccessHandle, the index and journal in IndexedDB feybon-vault) and a memory backing; the desktop backing is a typed seam until #2354. Bytes are written before the journal and a startup scan hashes the blob of every path journaled since the last scan against its last journaled sha256, so a crash leaves only an orphan that the scan deletes. Chromium, Linux WebKit and Gecko all take the sync-access-handle path; WebKit refuses OPFS in an ephemeral session, so the vault refuses there with a typed unavailable. No caller moves yet.
 ---
 
 # Vault, slice 1: as built
@@ -25,10 +25,10 @@ two PRs do not stack (HARD RULE #17).
   Windows reserved names, or segments ending in a dot or space). Case-only collisions are not refused yet; the
   desktop host owns that rule (slice 10).
 - **Three backings.** Browser: OPFS bytes, written through the dedicated worker `opfs.worker.ts`, and IndexedDB
-  `lattice-vault` (`entries`, `journal`, `meta`). Memory: for tests. Desktop: `desktop-seam.js`, a JSDoc-typed
+  `feybon-vault` (`entries`, `journal`, `meta`). Memory: for tests. Desktop: `desktop-seam.js`, a JSDoc-typed
   command list in the platform seam's style that returns null; it imports nothing from #2354.
 - **Device id and seq** (§6.4). The device id lives in the index's `meta` store and never in a file, so a backup
-  built from `list` and `read` cannot hold it. `nextSeq()` runs under the `lattice-vault:seq` Web Lock. The
+  built from `list` and `read` cannot hold it. `nextSeq()` runs under the `feybon-vault:seq` Web Lock. The
   IndexedDB increment is atomic on its own; the lock is for a backing that reads, yields and writes (the
   desktop's JSON index), and the unit test proves it with such a backing.
 - **Line endings.** Text crosses the vault boundary through `normalizeSourceText` (LF, no BOM). The vault calls
@@ -37,7 +37,7 @@ two PRs do not stack (HARD RULE #17).
 ## Where it departs from the sketch, and why
 
 **OPFS holds content-addressed blobs, not the folder tree.** The design's table says "OPFS files" next to the
-`Lattice/` layout. The browser vault keeps the folder shape in the index (every record is a path) and stores
+`Feybon/` layout. The browser vault keeps the folder shape in the index (every record is a path) and stores
 bytes in OPFS as `blobs/<2 hex>/<sha256>`. A blob never changes after it is written, which is what makes the
 crash rule hold:
 
@@ -56,7 +56,7 @@ since the last scan (a `verifiedSeq` high-water mark in `meta`), so a normal sta
 mismatch or missing blob marks the record `damaged`: reads refuse it rather than return wrong bytes, and the
 next write heals it. Orphans are deleted. Previous versions are not kept: Filo owns versions (§6.1).
 
-**Locks.** Writers hold `lattice-vault` shared from blob to commit; the scan and the blob sweep hold it
+**Locks.** Writers hold `feybon-vault` shared from blob to commit; the scan and the blob sweep hold it
 exclusive. Without that, a second tab opening mid-write would see the first tab's uncommitted blob as an
 orphan and delete it. The cost is that a write that never settles would wedge every tab, so the worker client
 fails every pending and later call once its worker errors, sends an unreadable message, or is closed (found by

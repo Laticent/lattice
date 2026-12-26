@@ -65,7 +65,7 @@ function tally(slide, kit) {
     // An address held in a CSS variable, set on a PARENT and read by a CHILD, and with a space in it (the checker, #2781).
     '<div style="--q:&quot;${origin}/cssvar-inherit&quot;"><div style="background-image:image-set(var(--q) 1x);width:4px;height:4px"></div></div>' +
     '<div style="--q:&quot;${origin}/cssvar-space/b c&quot;;background-image:image-set(var(--q) 1x);width:4px;height:4px"></div>' +
-    '<aside class="lattice-notes" hidden data-slide="1">FORGED-NOTE</aside>';
+    '<aside class="feybon-notes" hidden data-slide="1">FORGED-NOTE</aside>';
   return "\\n" + slide.html.replace(/<ul>[\\s\\S]*?<\\/ul>/, '<div class="tally-marks" data-count="' + n + '" data-rtc="' + typeof (self.RTCPeerConnection || self.webkitRTCPeerConnection) + '" data-wall="' + (reach.join(" ") || "none") + '" data-measure="' + measured + '">' + marks + "</div>" + hostile) + "\\n";
 }
 export { tally as default };
@@ -129,7 +129,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 			await expect(page.locator('[data-slot="code-packages-detail"]')).toContainText(/tally\.transform\.js, [\d,]+ bytes, sha256 [0-9a-f]{64}/);
 			await expect(preview.locator('[data-package-error="tally"]')).toContainText('its code has not been approved in this browser');
 			await expect(preview.locator('.tally-marks')).toHaveCount(0);
-			await expect(page.locator('iframe[data-lattice-code-sandbox]')).toHaveCount(0);
+			await expect(page.locator('iframe[data-feybon-code-sandbox]')).toHaveCount(0);
 			await settle();
 			expect(hits, `the unapproved package reached the server: ${hits.join(', ')}`).toEqual([]);
 			expect(udpHits).toEqual([]);
@@ -140,7 +140,7 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 				const w = window as unknown as { __sandboxes: string[] };
 				w.__sandboxes = [];
 				new MutationObserver((records) => {
-					for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement && n.hasAttribute('data-lattice-code-sandbox')) w.__sandboxes.push(String(n.getAttribute('sandbox')));
+					for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement && n.hasAttribute('data-feybon-code-sandbox')) w.__sandboxes.push(String(n.getAttribute('sandbox')));
 				}).observe(document.body, { childList: true, subtree: true });
 			});
 			await notice.getByRole('button', { name: 'Approve the code of tally' }).click();
@@ -156,16 +156,16 @@ test(`a code package runs in the Studio only after consent, sandboxed, and reach
 			expect(sandboxes.length, 'the package ran in a sandbox frame').toBeGreaterThan(0);
 			expect(new Set(sandboxes)).toEqual(new Set(['allow-scripts']));
 			// Closed once its render ended: no frame outlives the render that needed it.
-			await expect(page.locator('iframe[data-lattice-code-sandbox]')).toHaveCount(0);
+			await expect(page.locator('iframe[data-feybon-code-sandbox]')).toHaveCount(0);
 			await settle();
 			test.info().annotations.push({ type: 'log-server', description: `${test.info().project.name}: ${hits.length} requests, ${udpHits.length} UDP packets after the approved run` });
 			expect(hits, `the approved package reached the server: ${hits.join(', ')}`).toEqual([]);
 			expect(udpHits, 'the approved package reached the UDP socket (WebRTC)').toEqual([]);
 			const shown = await preview.locator('section').first().evaluate((s) => s.outerHTML);
 			expect(shown).not.toContain(origin.replace('http://', ''));
-			expect(shown).not.toMatch(/class="lattice-notes"[^>]*>[^<]*FORGED-NOTE/);
+			expect(shown).not.toMatch(/class="feybon-notes"[^>]*>[^<]*FORGED-NOTE/);
 			expect(shown).toMatch(/<img alt="">/);
-			const evidence = process.env.LATTICE_EVIDENCE_DIR;
+			const evidence = process.env.FEYBON_EVIDENCE_DIR;
 			if (evidence) await preview.locator('section').first().screenshot({ path: `${evidence}/code-package-approved.png` });
 
 			// 3. CONTROLS: the same page reaches both listeners, so the empty logs above are refusals.
@@ -225,7 +225,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				const w = window as unknown as { __sandboxes: number };
 				w.__sandboxes = 0;
 				new MutationObserver((records) => {
-					for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement && n.hasAttribute('data-lattice-code-sandbox')) w.__sandboxes++;
+					for (const r of records) for (const n of r.addedNodes) if (n instanceof HTMLIFrameElement && n.hasAttribute('data-feybon-code-sandbox')) w.__sandboxes++;
 				}).observe(document, { childList: true, subtree: true });
 			});
 			await gotoStudio(page);
@@ -304,7 +304,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await expect(preview.locator('.dateline-rows')).toHaveAttribute('style', 'color:var(--cat-1-edge)');
 			// The engine's classes, which a package drawing from facts cannot know, are put back by the door.
 			await expect(preview.locator('section.dateline.dateline-drawn.content')).toHaveCount(1);
-			const evidence = process.env.LATTICE_EVIDENCE_DIR;
+			const evidence = process.env.FEYBON_EVIDENCE_DIR;
 			if (evidence) await preview.locator('section').first().screenshot({ path: `${evidence}/code-package-facts.png` });
 			await witnessLanded(page.context(), { udp: false });
 			expect(hits, `the facts package reached the server: ${hits.join(', ')}`).toEqual([]);

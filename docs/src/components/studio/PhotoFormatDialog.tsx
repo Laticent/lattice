@@ -2,7 +2,7 @@
 // Decision note: engineering/decisions/2026-10-12-library-media-assets.md §3.
 //
 // The choice trades file size against what a photo can do later (transparency, editing in PowerPoint,
-// the size of a `.lattice`), and a person cannot weigh that without numbers. So each option shows what it
+// the size of a `.feybon`), and a person cannot weigh that without numbers. So each option shows what it
 // would store for THESE files, measured by running the import's own encoder (media-import.ts
 // `measureFormats`), and says in a line what the choice means. The sizes fill in as they are measured; the
 // choice is open meanwhile.
@@ -15,11 +15,11 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { type FormatSizes, measureFormats, PHOTO_FORMATS, type PhotoFormat, pngGainsNothing, webpSupported } from './media-import';
 
-const PREF_KEY = 'lattice-photo-format';
+const PREF_KEY = 'feybon-photo-format';
 
 /**
  * The format the person chose last time, or the original. The original is the default because the Library is
- * where a `.lattice` project takes its photos from, and a `.lattice` is the file format: it carries the photo as
+ * where a `.feybon` project takes its photos from, and a `.feybon` is the file format: it carries the photo as
  * the author added it, and every other export decides, by its own Pictures choice, whether to send a smaller copy
  * (the owner, 2026-11-13; engineering/decisions/2026-10-12-library-media-assets.md §3). A re-encode at intake
  * would lose the original before any of those choices could be made.
@@ -48,7 +48,7 @@ const mb = (bytes: number) => (bytes < 100_000 ? '<0.1 MB' : `${(bytes / 1_048_5
 const OPTIONS: Record<PhotoFormat, { label: string; means: string }> = {
 	original: {
 		label: 'Keep original',
-		means: 'The file as it came: full size and quality, nothing re-compressed. Location and camera details are removed. Largest files, so a Lattice project with many of them can pass its size limit.',
+		means: 'The file as it came: full size and quality, nothing re-compressed. Location and camera details are removed. Largest files, so a Feybon project with many of them can pass its size limit.',
 	},
 	jpeg: {
 		label: 'JPEG',
@@ -124,7 +124,7 @@ export function PhotoFormatDialog({ files, onCancel, onConfirm }: { files: File[
 				<DialogHeader>
 					<DialogTitle>{`Add ${n} ${noun}`}</DialogTitle>
 					<DialogDescription>
-						Pick how {n === 1 ? 'it is' : 'they are'} stored. Smaller files load faster and fit more in a Lattice project; bigger ones keep more detail.
+						Pick how {n === 1 ? 'it is' : 'they are'} stored. Smaller files load faster and fit more in a Feybon project; bigger ones keep more detail.
 					</DialogDescription>
 				</DialogHeader>
 				<RadioGroup aria-label="Photo format" className="flex flex-col items-stretch gap-2" value={format} onValueChange={(v) => {

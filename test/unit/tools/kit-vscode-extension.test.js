@@ -1,5 +1,5 @@
 /**
- * The Lattice layouts VS Code extension (kit/vscode): the directive matcher that decides where
+ * The Feybon layouts VS Code extension (kit/vscode): the directive matcher that decides where
  * the menu may open, and the `.vsix` the kit ships.
  *
  * The matcher is the whole promise: layout names inside `<!-- _class: ` (any word of the class
@@ -25,7 +25,7 @@ describe('classContext — where the menu may open', () => {
   });
 
   test('anywhere else it returns null, so prose opens nothing', () => {
-    for (const line of ['', 'The kpi slide', 'lattice-kpi', '::kpi', '/kpi', 'class: kpi', '_class: kpi',
+    for (const line of ['', 'The kpi slide', 'feybon-kpi', '::kpi', '/kpi', 'class: kpi', '_class: kpi',
       '<!-- _paginate: ', '<!-- _class: kpi -->', '<!-- _class: kpi --> and more', '<!-- @note{class: kpi',
       '- A bullet with `_class: kpi` in code']) {
       assert.equal(classContext(line), null, JSON.stringify(line));
@@ -56,7 +56,7 @@ function unzip(buf) {
 describe('the .vsix', () => {
   test('is byte-for-byte deterministic (the kit --check compares bytes)', () => {
     assert.ok(buildVsix().equals(buildVsix()));
-    assert.equal(FILE_NAME, 'lattice-layouts.vsix');
+    assert.equal(FILE_NAME, 'feybon-layouts.vsix');
   });
 
   test('reads back as the files VS Code installs, with a layout per manifest', () => {

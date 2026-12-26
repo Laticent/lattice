@@ -36,15 +36,15 @@ async function activateWith(names: string[]): Promise<string[]> {
 
 describe('sw.js — activate deletes only its own stale caches', () => {
 	it('keeps the on-device model caches', async () => {
-		const left = await activateWith(['lattice-v1-pages', 'lattice-v1-assets', 'transformers-cache', 'webllm/model-cache']);
+		const left = await activateWith(['feybon-v1-pages', 'feybon-v1-assets', 'transformers-cache', 'webllm/model-cache']);
 		expect(left).toContain('transformers-cache');
 		expect(left).toContain('webllm/model-cache');
 	});
 
 	it('still deletes a stale cache of its own', async () => {
-		const left = await activateWith(['lattice-v0-pages', 'lattice-v0-assets', 'lattice-v1-pages']);
-		expect(left).not.toContain('lattice-v0-pages');
-		expect(left).not.toContain('lattice-v0-assets');
-		expect(left).toContain('lattice-v1-pages');
+		const left = await activateWith(['feybon-v0-pages', 'feybon-v0-assets', 'feybon-v1-pages']);
+		expect(left).not.toContain('feybon-v0-pages');
+		expect(left).not.toContain('feybon-v0-assets');
+		expect(left).toContain('feybon-v1-pages');
 	});
 });

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · checklist"
+header: "Feybon · checklist"
 ---
 
 <!-- @meta{title, class=silent} -->

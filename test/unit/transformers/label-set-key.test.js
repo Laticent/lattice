@@ -233,7 +233,7 @@ describe('pills — each cell is its answer as a word', () => {
   test('every check cell becomes a pill with the check and the default word', () => {
     const out = t.applyToHtml(pillsSection(FULL + HALF + FAIL + UNKNOWN + TODO + SLASH));
     assert.deepEqual(pillWords(out), ['Applies', 'Partial', 'Not required', 'Unclear', 'Undetermined', 'Exempt']);
-    assert.match(out, /<td><span class="lat-pill" data-shape="pill"><span class="lat-pill-lead"><span class="state pass state-full lat-state" role="img" aria-label="yes"><\/span><\/span>Applies<\/span><\/td>/);
+    assert.match(out, /<td><span class="fey-pill" data-shape="pill"><span class="fey-pill-lead"><span class="state pass state-full fey-state" role="img" aria-label="yes"><\/span><\/span>Applies<\/span><\/td>/);
     assert.ok(!/<td><span class="state /.test(out), 'no bare cell span is left');
   });
 
@@ -251,7 +251,7 @@ describe('pills — each cell is its answer as a word', () => {
 
   test('without `pills` the cells stay bare checks', () => {
     const out = t.applyToHtml(section(FULL + HALF));
-    assert.ok(!out.includes('lat-pill'));
+    assert.ok(!out.includes('fey-pill'));
   });
 
   test('a second pass changes nothing', () => {

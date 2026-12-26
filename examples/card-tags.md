@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Card tags"
+header: "Feybon · Card tags"
 ---
 
 <!-- @meta{layout=title} -->

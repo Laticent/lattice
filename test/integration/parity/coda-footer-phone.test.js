@@ -7,7 +7,7 @@
  * run's cover, beside the page number, ended mid-word. Cases, on the real CLI export at portrait:
  *   INSIGHT  the key insight appears once, on the page that closes the run
  *   FOOTER   the footer line rides that page, whole (it wraps there rather than end in an ellipsis), and the cover
- *            does not show it (lib/core/auto-split.js `applyRails`, base.modifiers.css `lat-split-footer-*`)
+ *            does not show it (lib/core/auto-split.js `applyRails`, base.modifiers.css `fey-split-footer-*`)
  *
  * FALSIFIABLE: without the sibling scan for a stage-less slide the insight is on no page; without the footer move the
  * cover shows the line and the export prints CONTENT CLIPPED. Needs Chromium (CHROME_PATH).
@@ -63,7 +63,7 @@ before(() => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
@@ -90,7 +90,7 @@ test('INSIGHT: the key insight appears once, on the last page', () => {
 test('FOOTER: the footer line rides the coda page, and the cover hides it', () => {
   const last = pages.at(-1);
   assert.ok(last.text.includes(FOOTER), 'the coda page carries the footer line');
-  assert.match(last.tag, /\blat-split-footer-(here|moved)\b|data-split-role="closing"/);
+  assert.match(last.tag, /\bfey-split-footer-(here|moved)\b|data-split-role="closing"/);
   const cover = pages.find((p) => /data-split-role="cover"/.test(p.tag));
-  assert.match(cover.tag, /\blat-split-footer-moved\b/, 'the cover is marked so its footer line is hidden');
+  assert.match(cover.tag, /\bfey-split-footer-moved\b/, 'the cover is marked so its footer line is hidden');
 });

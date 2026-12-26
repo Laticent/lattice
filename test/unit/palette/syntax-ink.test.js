@@ -18,7 +18,7 @@ const { AA, MARGIN, MIN_DIST } = require('../../../lib/palette/cat-ink.js');
  * a load-bearing number unverifiable by anyone but its author.
  *
  * `checkSyntaxInkContrast` (tools/check-ownership.js) covers what SHIPPED — the emitted values in
- * `lattice-tokens.generated.css`. This covers what the RECIPE does on inputs no palette has
+ * `feybon-tokens.generated.css`. This covers what the RECIPE does on inputs no palette has
  * presented yet, which is the half a gate over the generated file structurally cannot see.
  */
 

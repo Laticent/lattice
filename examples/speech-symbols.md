@@ -48,7 +48,7 @@ Throughput scaled 3 × 4 this sprint. Latency held ≈ 40 with a ± 5 band.
 
 ## Typographic marks and initialisms.
 
-© 2026 Laticent. Lattice™ and the Acme® engine ship today. The detail lives in ¶ 4.
+© 2026 Laticent. Feybon™ and the Acme® engine ship today. The detail lives in ¶ 4.
 
 - Reach the team at sales@acme for a walkthrough.
 - R&D and the P&L stay whole words — the dictionary wins over a bare ampersand.

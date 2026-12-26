@@ -1,8 +1,8 @@
 /**
  * The plugin consent text's versions (lib/packages/code-shape.mjs `CONSENT_VERSION` / `CONSENT_ACCEPTED`,
- * followups.d/2687-p6). Version 1 is the text as it shipped before versions existed: the digests below were captured
- * from `main` at b6e1dd3, before the version was added, so every approval a user already holds still matches. A later
- * version's approvals sit beside version 1's, and the doors accept a match under any accepted version.
+ * followups.d/2687-p6). Version 1 is the text as it shipped before versions existed, with no version prefix; its
+ * digests below were re-captured under the product's new name (#4223), so approvals made under the old name are made
+ * again. A later version's approvals sit beside version 1's, and the doors accept a match under any accepted version.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,14 +14,15 @@ const { grantTrust, isTrusted, pluginDigest, pluginDigests, readTrust, trustOf }
 const { untrustedCodePackages } = require('../../../lib/cli/code-door.js');
 
 const CODE = 'function render(f){return "<b>x</b>"}';
-// [code, fence, kinds, returns, the digest main produced before versions existed]. The first three were captured at
-// b6e1dd3 (2026-10-16) and still matched at 756c1fff (2026-11-09), after `returns` joined the text only when present;
-// the fourth, with a `returns` segment, was captured at 756c1fff.
+// [code, fence, kinds, returns, version 1's digest]. Re-captured when the product took its new name (#4223, S0): the
+// text opens with the product's name, and the rename keeps no old approval (the owner, 2026-12-24: no backward
+// compatibility), so every approval is made again under the new text. The shape is the one captured at b6e1dd3
+// (2026-10-16) and 756c1fff (2026-11-09), the fourth with a `returns` segment.
 const V1 = [
-  [CODE, 'gantt', [], [], '56133c3a8009026c538f7e88d18d8cbcead8d1fa779dc27c20c911adc0dcf1ce'],
-  [CODE, 'gantt', [{ name: 'tag-chip', slot: { positional: [{ name: 'label', type: 'text' }] } }, { name: 'flag' }], [], 'cb24fffcf4c3291f6c380b07d53c32a4a186d1443afead8cbe60684ab3d46115'],
-  ['export default ()=>""', '', [{ name: 'flag' }], [], '5a8897f4445c0b3ae99174cbf220e8f98f14e21ede4fa06eeeaddd94db40769c'],
-  [CODE, 'gantt', [], [{ name: 'rows', type: 'number' }], 'a039fe34369286675b784534574bd39d4ca81da0ab1aab941de3592fa2102d90'],
+  [CODE, 'gantt', [], [], '7a871a5a20210cc9433ed20ec0af505e017554f47a2f7e0ede4373658635c903'],
+  [CODE, 'gantt', [{ name: 'tag-chip', slot: { positional: [{ name: 'label', type: 'text' }] } }, { name: 'flag' }], [], '73b1ceee4251a70ee73cc93e310af47db6365110ea52f8a0ea016cd1f8f270ea'],
+  ['export default ()=>""', '', [{ name: 'flag' }], [], 'd106f439b73b55ed9043217e063915639bacb83bedb1895481b20078ee18d82e'],
+  [CODE, 'gantt', [], [{ name: 'rows', type: 'number' }], '5898a77a44970b898830bb4f9defa381607401b53f013296d11addae42f3c4ff'],
 ];
 
 test('version 1 is the current text, and it is accepted', () => {
@@ -36,7 +37,7 @@ test('version 1 digests are byte-identical to the ones approvals were made with 
     assert.equal(pluginDigests(code, fence, kinds, returns)[0], want, 'the current version leads');
   }
   // No version prefix on version 1: the text opens as it always did.
-  assert.equal(pluginConsentText('x', 'gantt'), 'lattice-plugin-fence:5:gantt\u0000x');
+  assert.equal(pluginConsentText('x', 'gantt'), 'feybon-plugin-fence:5:gantt\u0000x');
 });
 
 test('a version the doors do not know is refused, never silently hashed as another', () => {
@@ -78,10 +79,10 @@ test('an earlier version\'s digest kept as a PIN (another project\'s, trust.js `
 
 test('every PLUGIN trust read takes the accepted list, never one digest (a census of the tree)', () => {
   // A plugin approval read with `codeDigest` alone refuses an approval held under an earlier consent version, and a layer
-  // lookup that does it silently drops that approval's sandbox floor (the checker on #2725: lattice.js `withInstalledPlugins`).
+  // lookup that does it silently drops that approval's sandbox floor (the checker on #2725: feybon.js `withInstalledPlugins`).
   // A LAYOUT read is single-digest by design: layouts are not versioned.
   const root = path.join(__dirname, '..', '..', '..');
-  const files = [path.join(root, 'lattice.js')];
+  const files = [path.join(root, 'feybon.js')];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);

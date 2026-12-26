@@ -7,7 +7,7 @@ summary: >
   pixel diff is 70-100% on every slide because the canvas color differs deck-wide, which tells us
   nothing; this catalog therefore diffs GEOMETRY (text bounding boxes from pdftotext -bbox-layout)
   and reads the source CSS for intent. Result: 6 deck-wide deltas and 27 per-slide deltas, each
-  with the source CSS rule that defines it and the Lattice component/variant that would have to
+  with the source CSS rule that defines it and the Feybon component/variant that would have to
   change. The dominant finding is that the source's level slides fill the right column top to
   bottom with fixed-height boxes (310px signal card, checkpoint cards stretching to the bottom
   margin) whereas ours are content-height and leave ~45% of the column empty — this was NOT fixed
@@ -52,7 +52,7 @@ from geometry instead.
 
 | # | Delta | Source | Ours | Where parity lives |
 |---|---|---|---|---|
-| A1 | **Running header** | none | `LATTICE · BLOOM ENGINEERING JOURNEY` at y19–21, x20 | deck frontmatter `header:` — remove, or `_header: ''` per slide |
+| A1 | **Running header** | none | `FEYBON · BLOOM ENGINEERING JOURNEY` at y19–21, x20 | deck frontmatter `header:` — remove, or `_header: ''` per slide |
 | A2 | **Footer caption** | none | `Level 1 · split-panel proof cat-1` etc. at y507, x20 | deck `_footer:` directives — these are our *demo* labels, not deck content |
 | A3 | **Page number** | y509, x927 (right, tiny) | y507, x930 | matches closely; no action |
 | A4 | **Canvas** | cream `#FAF7F2` | palette `--bg` | **excluded by request** — palette tokens are the accepted difference |
@@ -215,7 +215,7 @@ Ranked by visual impact:
 
 The brief was "parity without jank, sustainability in mind — variants may look
 distinct, but the AUTHORING must be idiomatic." Everything below uses a
-mechanism Lattice already had; no new tokens, no kernel change, no multipliers.
+mechanism Feybon already had; no new tokens, no kernel change, no multipliers.
 
 **Fixed**
 - **B8 / B19 — the evidence column now fills.** `flex:1 1 0` + `min-height:0` on
@@ -245,10 +245,10 @@ mechanism Lattice already had; no new tokens, no kernel change, no multipliers.
   column, we keep it in the left with the rest of the lede — taken deliberately:
   a teachable authoring contract beats one paragraph's placement.
 
-**Deliberately NOT changed (this is Lattice being Lattice)**
+**Deliberately NOT changed (this is Feybon being Feybon)**
 - `▶` over source's `→` — the triangle fixes a real bug (`writing-mode:vertical-rl`
   rotates arrow glyphs an extra 90°; geometric shapes are immune).
-- The `✦` annotation glyph — Lattice's universal trailing-italic treatment.
+- The `✦` annotation glyph — Feybon's universal trailing-italic treatment.
 - Matrix heading size — source sits at ~4.16cqi, no role token lands there, and
   inflating one chart's masthead above every other chart's breaks deck consistency.
 - Capstone heading — source 4.375cqi falls between `--fs-h2` and `--fs-h1` with
@@ -265,7 +265,7 @@ measure has to be set for the tier that will actually occupy it.
 
 ## C3. Two findings the geometry pass could not have caught
 
-Both surfaced only by measuring the rendered slide, and both are general Lattice
+Both surfaced only by measuring the rendered slide, and both are general Feybon
 lessons rather than deck-specific fixes.
 
 ### C3.1 — `cqi` silently changes axis inside `writing-mode: vertical-*`

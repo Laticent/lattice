@@ -22,7 +22,7 @@
  * browser, so they can ask the browser. A tab is only a signal if it BOTH says
  * something and is rendered — `display: none` under
  * `section:not(.clip-marked) > .marker-rail > .overflow-tab`, or suppressed outright at
- * `[data-lattice-overflow-marker="off"]`, is not something a reader sees no
+ * `[data-feybon-overflow-marker="off"]`, is not something a reader sees no
  * matter what its text says. Both halves are required, because each alone has a
  * hole: text-only would flag a tab the level suppressed, and painted-only would
  * flag an empty berth if a stylesheet ever revealed one.
@@ -71,7 +71,7 @@ export async function paintedMarkers(node?: Element): Promise<PaintedMarkers> {
 	// Two frames, so a sweep scheduled by the render that just landed has had its
 	// chance to speak before this reads the DOM.
 	await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-	const slides = doc.querySelectorAll('section[data-lattice-slide]');
+	const slides = doc.querySelectorAll('section[data-feybon-slide]');
 	const rings = doc.querySelectorAll(
 		'section.overflow, section.illegible, section.clip-marked, section.fit-marked',
 	).length;
@@ -87,7 +87,7 @@ export async function paintedMarkers(node?: Element): Promise<PaintedMarkers> {
 		tabs,
 		culprits,
 		total: rings + tabs + culprits,
-		level: slides[0]?.getAttribute('data-lattice-overflow-marker') ?? null,
+		level: slides[0]?.getAttribute('data-feybon-overflow-marker') ?? null,
 		slides: slides.length,
 		name: slides[0]?.getAttribute('data-class') ?? '?',
 	};

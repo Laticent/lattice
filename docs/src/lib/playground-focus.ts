@@ -12,7 +12,7 @@ import { createPlaygroundSync, type PlaygroundSync, type SyncPorts } from './pla
 // REMEMBERING WHERE THE READER WAS. The caret is saved on Fuoco's idle lane (the lane its README names for
 // persistence), keyed by a fingerprint of the deck text: a reload that finds the same text puts the caret back, and
 // the sync then brings the preview to its slide. A different text (the deck was changed elsewhere) restores nothing.
-const CARET_KEY = 'lattice-docs-pg-caret';
+const CARET_KEY = 'feybon-docs-pg-caret';
 
 /** A short fingerprint of a text (FNV-1a with the length): not a security hash, only "is this the same deck". */
 export function fingerprint(text: string): string {

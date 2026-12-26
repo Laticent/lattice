@@ -30,8 +30,8 @@ const SCRATCH = '# Scratch deck';
 async function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
 		try {
-			const active = JSON.parse(localStorage.getItem('lattice-studio-active') || '{}');
-			return JSON.parse(localStorage.getItem(`lattice-studio-src-${active.deckId}`) || '""');
+			const active = JSON.parse(localStorage.getItem('feybon-studio-active') || '{}');
+			return JSON.parse(localStorage.getItem(`feybon-studio-src-${active.deckId}`) || '""');
 		} catch {
 			return '';
 		}
@@ -42,29 +42,29 @@ async function activeSource(page: Page): Promise<string> {
 const activeDeckId = (page: Page) =>
 	page.evaluate(() => {
 		try {
-			return (JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId as string | undefined) ?? null;
+			return (JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId as string | undefined) ?? null;
 		} catch {
 			return null;
 		}
 	});
 
 /** The files a drop carries, written to disk (a CDP drag takes paths, as the OS does). */
-async function deckFiles(): Promise<Record<'pdf' | 'lattice' | 'png' | 'md', string>> {
-	const dir = mkdtempSync(join(tmpdir(), 'lattice-drop-'));
+async function deckFiles(): Promise<Record<'pdf' | 'feybon' | 'png' | 'md', string>> {
+	const dir = mkdtempSync(join(tmpdir(), 'feybon-drop-'));
 	writeFileSync(join(dir, 'deck.md'), DECK);
 	const root = resolve(import.meta.dirname, '..', '..');
 	// The PDF from the real CLI, as a recipient would get it.
-	const r = spawnSync(process.execPath, [join(root, 'lattice.js'), join(dir, 'deck.md'), join(dir, 'Halcyon.pdf'), '--reopenable', '-q'], { encoding: 'utf8', timeout: 240_000 });
+	const r = spawnSync(process.execPath, [join(root, 'feybon.js'), join(dir, 'deck.md'), join(dir, 'Halcyon.pdf'), '--reopenable', '-q'], { encoding: 'utf8', timeout: 240_000 });
 	expect(r.status, r.stderr).toBe(0);
-	// The `.lattice` from the same kernel both writers use (lib/core/reopenable.js).
+	// The `.feybon` from the same kernel both writers use (lib/core/reopenable.js).
 	const req = createRequire(join(root, 'package.json'));
-	const bytes: Uint8Array = await req('./lib/core/reopenable.js').buildLatticeZip(req('jszip'), { source: DECK, title: 'Halcyon quarterly', comments: [], now: 0, packages: [], date: new Date(0) });
-	writeFileSync(join(dir, 'Halcyon.lattice'), bytes);
+	const bytes: Uint8Array = await req('./lib/core/reopenable.js').buildFeybonZip(req('jszip'), { source: DECK, title: 'Halcyon quarterly', comments: [], now: 0, packages: [], date: new Date(0) });
+	writeFileSync(join(dir, 'Halcyon.feybon'), bytes);
 	// Not a deck: a PNG header. The reader must refuse it by its bytes.
 	writeFileSync(join(dir, 'photo.png'), Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex'));
 	// A Markdown file, for the code editor's own drop (it inserts the text).
 	writeFileSync(join(dir, 'note.md'), 'dropped-line-7c3a');
-	return { pdf: join(dir, 'Halcyon.pdf'), lattice: join(dir, 'Halcyon.lattice'), png: join(dir, 'photo.png'), md: join(dir, 'note.md') };
+	return { pdf: join(dir, 'Halcyon.pdf'), feybon: join(dir, 'Halcyon.feybon'), png: join(dir, 'photo.png'), md: join(dir, 'note.md') };
 }
 
 /**
@@ -125,7 +125,7 @@ const preview = (page: Page) => page.locator('[aria-label="Live deck preview"]')
 
 /** The source stored under every deck in the switcher (studio-store keys). */
 async function allSources(page: Page): Promise<string[]> {
-	return page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-src-')).map((k) => JSON.parse(localStorage.getItem(k) || '""')));
+	return page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-src-')).map((k) => JSON.parse(localStorage.getItem(k) || '""')));
 }
 
 let files: Awaited<ReturnType<typeof deckFiles>>;
@@ -154,11 +154,11 @@ test.beforeEach(async ({ page, viewport }) => {
 // The preview needs no native-routing arm in those engines: its frame sits inside a
 // `pointer-events-none` box (StudioShell's slide frame), so hit testing never picks the iframe.
 test.describe('cross-engine', () => {
-	test('@crosswidth @gecko @webkit-tablet a dropped .lattice opens in this engine, and a null-relatedTarget leave keeps the sign', async ({ page }) => {
-	const bytes = [...readFileSync(files.lattice)];
+	test('@crosswidth @gecko @webkit-tablet a dropped .feybon opens in this engine, and a null-relatedTarget leave keeps the sign', async ({ page }) => {
+	const bytes = [...readFileSync(files.feybon)];
 	const dt = await page.evaluateHandle((b) => {
 		const d = new DataTransfer();
-		d.items.add(new File([new Uint8Array(b)], 'Halcyon.lattice'));
+		d.items.add(new File([new Uint8Array(b)], 'Halcyon.feybon'));
 		return d;
 	}, bytes);
 	const target = page.locator('header').first();
@@ -200,14 +200,14 @@ test.describe('native drags (Chromium CDP)', () => {
 		expect(await allSources(page)).toContain(SCRATCH);
 	});
 
-	test('a .lattice dropped on the header opens the exact deck @journey-7', async ({ page }) => {
-		await nativeDrag(page, page.locator('header').first(), [files.lattice]);
+	test('a .feybon dropped on the header opens the exact deck @journey-7', async ({ page }) => {
+		await nativeDrag(page, page.locator('header').first(), [files.feybon]);
 		await expectNotice(page, 'Imported');
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 	});
 
 	test('a drop that is not one deck is refused with the reason, and nothing opens', async ({ page }) => {
-		await nativeDrag(page, preview(page), [files.pdf, files.lattice]);
+		await nativeDrag(page, preview(page), [files.pdf, files.feybon]);
 		await expectNotice(page, 'Drop one deck at a time');
 		await nativeDrag(page, preview(page), [files.png]);
 		await expectNotice(page, 'can’t open that kind of file');
@@ -321,7 +321,7 @@ test.describe('native drags (Chromium CDP)', () => {
 			await page.setViewportSize({ width, height });
 			if (colorScheme === 'dark') {
 				// The site's own mode switch (the key its pre-paint script reads), then a reload.
-				await page.evaluate(() => localStorage.setItem('lattice-docs-mode', 'dark'));
+				await page.evaluate(() => localStorage.setItem('feybon-docs-mode', 'dark'));
 				await page.reload();
 				// `data-mode` comes from the pre-paint script, before the Studio hydrates: wait for the Studio itself (F3).
 				await waitForStudioPaint(page);

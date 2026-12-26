@@ -31,7 +31,7 @@ summary: >
 
 ## The answer
 
-**`--captions` projects in Chromium now.** `lattice-emulator.js`'s
+**`--captions` projects in Chromium now.** `feybon-emulator.js`'s
 `projectDeckSpeechFromHtml` used to build three jsdom windows — one to host DOMPurify,
 one for the whole rendered document, and one more per slide to re-parse each sanitized
 section. It now evaluates one bundle on a scratch page of the export's own browser and
@@ -52,7 +52,7 @@ no caveat, and an independent check could not reproduce the "after" column. **Th
 are the durable part; the absolute seconds are this box's.**
 
 `examples/read-along-captions.md`, whose `cleanDocHtml` is **2.9 MB** — a self-contained
-render carrying ~2 MB of inlined `lattice.css` and base64 fonts. Five fresh processes for
+render carrying ~2 MB of inlined `feybon.css` and base64 fonts. Five fresh processes for
 the jsdom arm (so each pays its own cold `require`), five runs for the in-page arm:
 
 | step | jsdom, median | range |
@@ -123,7 +123,7 @@ on-demand, not a merge gate, which is why nobody has noticed.
 
 The note says, and `tools/dom-bakeoff/chromium.mjs`'s header repeats:
 
-> `lattice-emulator.js:5311-5316` builds three jsdom windows **while a puppeteer page is
+> `feybon-emulator.js:5311-5316` builds three jsdom windows **while a puppeteer page is
 > open in the same process**.
 
 It does not. `renderBody` closes the browser the moment each output branch has what it
@@ -160,7 +160,7 @@ and export `examples/read-along-captions.md` with `--captions` on both arms.
 |---|---|
 | before (`git HEAD`) | `MODULE_NOT_FOUND`, the warning, and a `.vtt` with **2 cues** — the deck's two authored caption overrides, nothing generated |
 | after (source) | **27 cues**, byte-identical to `examples/read-along-captions.vtt` |
-| after (`dist/lattice-emulator.js`, which is the package `bin`) | **27 cues**, byte-identical to the same golden |
+| after (`dist/feybon-emulator.js`, which is the package `bin`) | **27 cues**, byte-identical to the same golden |
 
 Two cues, in a file named after the deck, is the worst version of this: not a crash, a
 caption track that looks delivered. The fix removes `require('jsdom')` from the caption
@@ -168,14 +168,14 @@ path; a test arm asserts `projectDeckSpeechFromHtml` constructs no jsdom window,
 cannot come back without a red.
 
 **Scoped to the caption path, not the file, and #2246 is why.** An earlier draft of this
-note said "the last `require('jsdom')` in `lattice-emulator.js`" and the test arm asserted
+note said "the last `require('jsdom')` in `feybon-emulator.js`" and the test arm asserted
 file-wide absence. While this PR was open, #2246 landed `buildReadingArticleDocument` —
 **the same three-window pattern**, for reader-mode article projection — so a file-wide
 assertion went red for a reason unrelated to captions. The arm is scoped to the function
 now. See § Follow-up: that new instance carries the same published-install break.
 
 **The bundle still resolves jsdom, and that is the `--player` path, not this one.**
-`dist/lattice-emulator.js` inlines `lib/export/html-player.js`, whose `require('jsdom')` is
+`dist/feybon-emulator.js` inlines `lib/export/html-player.js`, whose `require('jsdom')` is
 lazy and inside a function — so it costs a published install nothing until `--player` is
 passed, at which point it hits the same wall. Recorded as a follow-up below rather than
 fixed here.
@@ -183,7 +183,7 @@ fixed here.
 ## How it is built
 
 `tools/build-speech-projection-bundle.js` → `lib/export/speech-projection-bundle.generated.mjs`,
-an esbuild IIFE string exposing `window.__latticeSpeechProjection.projectDeckSpeech(docHtml)`.
+an esbuild IIFE string exposing `window.__feybonSpeechProjection.projectDeckSpeech(docHtml)`.
 39 KB minified. It mirrors `tools/build-anima-player.js` exactly — same packaging reason
 (the consumer is a `page.evaluate`, which takes source text), same freshness gate, same
 generated-module shape.
@@ -346,7 +346,7 @@ describes. It is off the path of this change and is recorded here rather than fi
   command; it belongs in a change that is about the baseline, not this one.
 - **`buildReadingArticleDocument` repeats this whole pattern**, landed by #2246 while this
   PR was open: three jsdom windows (one for DOMPurify, one for the document, one per
-  section) in `lattice-emulator.js`, for reader-mode article projection. It has the same
+  section) in `feybon-emulator.js`, for reader-mode article projection. It has the same
   published-install break — jsdom is a devDependency, so it throws outside this repo and
   returns `''`, and the caller "keeps the clean slide render", which means the reader-mode
   article silently never appears. The fix is the one in this note: it wants

@@ -36,7 +36,7 @@ const { checkRuntimeMarkupSinks, SANCTIONED_RUNTIME_MARKUP_SINKS } = require('..
 // concurrently, so a probe written into `lib/runtime` is seen by check-ownership.test.js
 // scanning the same tree, and a crash between write and cleanup leaves a file that fails
 // `build:check`. That has happened here before, as a 1-in-6589 flake during a push.
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-runtime-sink-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-runtime-sink-'));
 fs.mkdirSync(path.join(TMP, 'lib', 'runtime'), { recursive: true });
 const NAME = 'probe.js';
 const PROBE_ABS = path.join(TMP, 'lib', 'runtime', NAME);

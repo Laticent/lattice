@@ -18,7 +18,7 @@ const BLOCK_OPENERS = Object.values((QUERIES as unknown as Record<string, Record
 const hasTypedBlockOpener = (src: string): boolean => BLOCK_OPENERS.some((q) => q(src));
 
 
-// Pure deck-source helpers — the fence-aware split/join between a Lattice deck's
+// Pure deck-source helpers — the fence-aware split/join between a Feybon deck's
 // canonical markdown and its parts (front-matter, per-slide directives, prose).
 // Zero DOM, zero editor dependency; the ProseMirror layer (deck-doc) is built on
 // top of this. The front-matter + slide splitters are the SHARED engine ones

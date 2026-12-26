@@ -66,7 +66,7 @@ export interface CalloutInput {
   readonly tone?: string;
   /**
    * How heavy every stroke of the callout draws (its mark, the mark's edge, its leader): a multiple of the
-   * stylesheet's widths, 0.5 to 2. Lattice's `weight=fine|regular|bold` passes 0.7, 1 and 1.4. Default 1.
+   * stylesheet's widths, 0.5 to 2. Feybon's `weight=fine|regular|bold` passes 0.7, 1 and 1.4. Default 1.
    */
   readonly weight?: number;
 }

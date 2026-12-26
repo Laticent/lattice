@@ -42,7 +42,7 @@ const { spawnSync } = require('child_process');
 
 describe('mermaid-deck-color-mode', () => {
   const ROOT     = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE  = path.join(ROOT, 'test', 'fixtures', 'mermaid-deck-color-mode.md');
 
   const TIMEOUT = 120000;
@@ -60,7 +60,7 @@ describe('mermaid-deck-color-mode', () => {
   let html;
 
   before(() => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-mmd-cm-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-mmd-cm-'));
     const r = spawnSync(process.execPath, [EMULATOR, FIXTURE, path.join(dir, 'deck.pdf'), '--quiet', '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
     });
@@ -68,10 +68,10 @@ describe('mermaid-deck-color-mode', () => {
     html = fs.readFileSync(path.join(dir, 'deck.html'), 'utf8');
   }, { timeout: TIMEOUT });
 
-  // Each embedded SVG's rules are namespaced `#lattice-mmd-<n>`; that prefix is
+  // Each embedded SVG's rules are namespaced `#feybon-mmd-<n>`; that prefix is
   // how we address one diagram's baked palette without catching its neighbors'.
   function ruleFor(diagram, selector) {
-    const re = new RegExp(`#lattice-mmd-${diagram}\\s+${selector}\\s*\\{([^}]*)\\}`);
+    const re = new RegExp(`#feybon-mmd-${diagram}\\s+${selector}\\s*\\{([^}]*)\\}`);
     const m = re.exec(html);
     assert.ok(m, `no \`${selector}\` rule for diagram ${diagram}`);
     return m[1];

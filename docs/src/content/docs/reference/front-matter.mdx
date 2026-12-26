@@ -1,6 +1,6 @@
 ---
 title: Front-matter reference
-description: Every deck-level setting Lattice reads — its accepted values, its default, the Studio control that writes it, and the per-slide form. Generated from the same lists the editor and the linter use.
+description: Every deck-level setting Feybon reads — its accepted values, its default, the Studio control that writes it, and the per-slide form. Generated from the same lists the editor and the linter use.
 tableOfContents:
   maxHeadingLevel: 2
 ---
@@ -12,11 +12,11 @@ which settings most decks want, start with [Deck settings](/guides/deck-settings
 
 This page is **generated** from the engine's table of front-matter keys
 (`lib/core/deck-settings.js`), the same table the Studio editor completes from and
-`lint:deck` checks against. A key Lattice does not read draws an `unknown-key`
+`lint:deck` checks against. A key Feybon does not read draws an `unknown-key`
 warning, and a value outside a key's list draws `unknown-<key>`, so `finsh: halo` or
 `size: huge` is caught instead of rendering the default. Marp's own keys (`marp:`,
 `headingDivider:`, `keywords:` and the like) are accepted and ignored, and are not listed
-here. `author:` was one of them; Lattice now writes it into every export's details. The groups match the
+here. `author:` was one of them; Feybon now writes it into every export's details. The groups match the
 sections under **Settings → Deck** in the Studio, in the same order.
 
 For an editor outside the Studio, `npm run build` writes the same table as a JSON
@@ -30,7 +30,7 @@ Where it reads `<value>`, put the value there: the deck's `spectrum: off` is
 row names no per-slide form, such as `palette:` or `size:`, applies to the whole
 deck only.
 
-The [LFM specification](/spec/lfm/) defines a portable subset of these keys, for
-tools other than Lattice. This page is what Lattice itself reads.
+The [FFM specification](/spec/ffm/) defines a portable subset of these keys, for
+tools other than Feybon. This page is what Feybon itself reads.
 
 <FrontMatterReference />

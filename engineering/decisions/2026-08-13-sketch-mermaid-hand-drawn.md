@@ -17,7 +17,7 @@ builds-on: 2026-08-12-sketch-label-voice.md, 2026-06-11-sketch-finish.md, 2026-0
 
 `mode: sketch` gave a deck a hand-drawn hand — hand type, wobbled boxes, drawn
 rules — and then stopped dead at the edge of a Mermaid SVG. The boundary was
-exactly the SVG edge: everything Lattice drew was hand, everything Mermaid drew
+exactly the SVG edge: everything Feybon drew was hand, everything Mermaid drew
 was crisp. A sketch deck showed a hand-drawn slide wrapped around a machine-drawn
 flowchart, on all 11 diagram families.
 

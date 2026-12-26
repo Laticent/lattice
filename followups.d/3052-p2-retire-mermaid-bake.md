@@ -18,7 +18,7 @@ why now   — D2 slice 3 moved Mermaid's bake onto the fences the engine parses 
 trace     — engineering/decisions/2026-11-06-plugin-patterns.md §10 has what the bake supplies each export, and the slices.
             There is no light/dark SVG pair (an earlier note assumed one): each fence is drawn once, in its slide's band.
 where     — lib/plugins/mermaid/mermaid.bake.js, lib/plugins/host-bake.js, lib/export/locked-figures.js (the draw host
-            slice 2 built for function-plot, which would take Mermaid's module-loaded frame), lattice.js's bake call.
+            slice 2 built for function-plot, which would take Mermaid's module-loaded frame), feybon.js's bake call.
 done when — a Mermaid fence is drawn after the engine renders, through the CLI's draw host, themed for its slide as the
             preview palettes it; `bake` has no user and leaves the schema; the 43-deck export differential holds; the two
             shapes the preview draws and the export does not (` ```mermaid-x `, a raw `<pre><code class="language-mermaid">`)

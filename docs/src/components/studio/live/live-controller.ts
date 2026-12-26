@@ -41,9 +41,9 @@ import { rebase } from './text-rebase';
 
 /** localStorage: room → { deckId, token }, so a guest's linked copy and rejoin token survive a
  *  reload. The token is a credential, so it is stored SEALED (secret-box.ts). */
-const LINKS_KEY = 'lattice-live-links';
+const LINKS_KEY = 'feybon-live-links';
 /** sessionStorage: what this person shares (cursor, slide, typing), so a reload keeps it. */
-const SHARE_KEY = 'lattice-live-share';
+const SHARE_KEY = 'feybon-live-share';
 const readShare = (): LiveShare => {
 	const all = { cursor: true, slide: true, typing: true, doing: true, pointer: true };
 	try {
@@ -206,7 +206,7 @@ const SUMMON_SHOWN_MS = 6000;
 const TYPING_SHOW_MS = 4000;
 const TYPING_POST_MS = 2000;
 /** sessionStorage: a member's lines still waiting for the host, sealed, so a reload keeps them. */
-const PENDING_KEY = 'lattice-live-pending';
+const PENDING_KEY = 'feybon-live-pending';
 /** A dropped member is remembered by name AND color: names repeat ("Guest"), and a rejoin by token
  *  keeps both (checker round 3, finding 4). */
 const awayKey = (m: { name: string; color: LiveColor }) => `${m.color}|${m.name}`;
@@ -216,7 +216,7 @@ const reloadKey = (session: Session): string => {
 	return JSON.stringify([session.exportTokens(), succ?.top, succ?.chain.length, succ?.issued]);
 };
 /** sessionStorage: every chat-id prefix this tab has used in a room, so "mine" survives a reload. */
-const MY_SIDS_KEY = 'lattice-live-sids';
+const MY_SIDS_KEY = 'feybon-live-sids';
 const sidOf = (id: string) => id.split(':')[0] ?? '';
 /** A fresh prefix for this page load, remembered so an earlier load's lines still read as mine. */
 const newSid = (room: string): { sid: string; mine: Set<string> } => {
@@ -326,7 +326,7 @@ function holdHostLock(room: string): Promise<(() => void) | null> {
 	if (!locks) return Promise.resolve(() => {});
 	return new Promise((resolve) => {
 		void locks
-			.request(`lattice-live-host:${room}`, { ifAvailable: true }, (lock) => {
+			.request(`feybon-live-host:${room}`, { ifAvailable: true }, (lock) => {
 				if (!lock) {
 					resolve(null);
 					return;
@@ -2501,7 +2501,7 @@ export class LiveController {
 	}
 
 	/** Member: the host started a tour for everyone. Only a shipped tour's id is obeyed: it is code that
-	 *  ships with Lattice and plays on a practice deck, so a peer can start it but cannot write it (§7.5).
+	 *  ships with Feybon and plays on a practice deck, so a peer can start it but cannot write it (§7.5).
 	 *  Someone idle starts at the host's moment; someone typing is asked, as with Present. */
 	private takeTour(p: Extract<Post, { k: 'tour' }>, name: string, r: Runtime) {
 		const tour = TOURS.find((t) => t.id === p.id);
@@ -2836,7 +2836,7 @@ export class LiveController {
 
 	/** The connection timeline as text, for a bug report: what this browser is, the wake lock, each event, the paths. */
 	private async logText(): Promise<string> {
-		const lines = [`Lattice Live connection log · ${new Date().toISOString()}`, `browser: ${navigator.userAgent}`, `role: ${this.rt?.session.getState().isHost ? 'host' : 'guest'}`, `screen wake lock: ${this.wake.state}`, `online: ${navigator.onLine} · visible: ${document.visibilityState}`];
+		const lines = [`Feybon Live connection log · ${new Date().toISOString()}`, `browser: ${navigator.userAgent}`, `role: ${this.rt?.session.getState().isHost ? 'host' : 'guest'}`, `screen wake lock: ${this.wake.state}`, `online: ${navigator.onLine} · visible: ${document.visibilityState}`];
 		const paths: Record<string, LinkPath> = (await this.rt?.session.paths().catch(() => ({}))) ?? {};
 		for (const [id, p] of Object.entries(paths)) lines.push(`path ${id.slice(0, 6)}: ${p.local}→${p.remote} (${p.protocol})`);
 		if (this.viewDrops.size) lines.push(`dropped view values: ${[...this.viewDrops].map(([k, n]) => `${k} ${n}`).join(', ')}`);

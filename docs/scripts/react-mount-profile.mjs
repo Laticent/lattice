@@ -5,7 +5,7 @@
 // reconciler, not in any one component. React DOM's PROFILING build stamps every fiber with the time its own render took
 // (`selfBaseDuration`), so this script builds the site against it and reads the fibers back.
 //
-//   LATTICE_REACT_PROFILE=1 npm run build:e2e      # astro.config.mjs swaps react-dom/client for react-dom/profiling
+//   FEYBON_REACT_PROFILE=1 npm run build:e2e      # astro.config.mjs swaps react-dom/client for react-dom/profiling
 //   npm run preview:e2e &                           # or any static server over dist/
 //   RUNS=5 node scripts/react-mount-profile.mjs     # Studio on :4321, phone profile (390 px, 4x CPU, 80 ms, 6 Mbit/s)
 //
@@ -15,7 +15,7 @@
 // component with React's PerformedWork flag, or a host node whose props changed), adds
 // the fiber's `selfBaseDuration` to every named-component ancestor on its path. That gives an INCLUSIVE render cost per
 // subtree path ("StudioShell > PhoneDock > SlideStrip"). Commits are split at the first slide: the moment the preview frame
-// holds a `.lattice` document, the same signal startup-bench.mjs uses.
+// holds a `.feybon` document, the same signal startup-bench.mjs uses.
 //
 // What it measures, and what it does not:
 //   - The RENDER phase only (calling components, diffing, creating host nodes). The commit phase (DOM insertion, layout
@@ -154,10 +154,10 @@ function installHook(frameSel) {
 		}
 		return vis;
 	};
-	// The first slide: the preview frame holds a .lattice document. Polled per frame, recorded once.
+	// The first slide: the preview frame holds a .feybon document. Polled per frame, recorded once.
 	const poll = () => {
 		const d = document.querySelector(frameSel)?.contentDocument;
-		if (d?.querySelector('.lattice')) {
+		if (d?.querySelector('.feybon')) {
 			S.slideAt = performance.now();
 			S.visible = visibility();
 		} else requestAnimationFrame(poll);
@@ -318,7 +318,7 @@ for (let i = 0; i < RUNS; i++) {
 	console.error(`run ${i + 1}/${RUNS}: slide ${r.slideAt} ms, render before slide ${r.renderBeforeSlideMs} ms in ${r.commitsBeforeSlide} commits, busy ${r.busyAtSlideMs} ms`);
 }
 await browser.close();
-if (!runs[0].renderers.length) console.error('react-mount-profile: React registered no renderer; is this a LATTICE_REACT_PROFILE=1 build?');
+if (!runs[0].renderers.length) console.error('react-mount-profile: React registered no renderer; is this a FEYBON_REACT_PROFILE=1 build?');
 
 // Median per subtree path across runs (a path missing from a run counts as 0 there).
 const medOf = (field) => {

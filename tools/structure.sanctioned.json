@@ -97,12 +97,12 @@
       "lib/plugins/chart-family/shared/svg-legend.js -> lib/core/render-ids.js",
       "lib/plugins/chart-family/shared/transform-utils.js -> lib/core/chart-status.js"
     ],
-    "lattice.js -> lib/plugins/chart-family": [
-      "lattice.js -> lib/plugins/chart-family/kinds/flowchart/flowchart.layout.js",
-      "lattice.js -> lib/plugins/chart-family/kinds/state-chart/state-chart.adoption.js",
-      "lattice.js -> lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js",
-      "lattice.js -> lib/plugins/chart-family/shared/label-drops.js",
-      "lattice.js -> lib/plugins/chart-family/shared/standalone-svg.js"
+    "feybon.js -> lib/plugins/chart-family": [
+      "feybon.js -> lib/plugins/chart-family/kinds/flowchart/flowchart.layout.js",
+      "feybon.js -> lib/plugins/chart-family/kinds/state-chart/state-chart.adoption.js",
+      "feybon.js -> lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js",
+      "feybon.js -> lib/plugins/chart-family/shared/label-drops.js",
+      "feybon.js -> lib/plugins/chart-family/shared/standalone-svg.js"
     ],
     "lib/runtime -> lib/plugins/chart-family": [
       "lib/runtime/index.js -> lib/plugins/chart-family/kinds/flowchart/flowchart.layout.js",

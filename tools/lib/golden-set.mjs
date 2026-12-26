@@ -30,9 +30,6 @@ export const GALLERY_GOLDEN_RE = /\.gallery\.(light|dark)\.pdf$/;
 // is a rule from PDF_OWNERSHIP that says, in prose, why re-rendering it is wrong.
 // Moved verbatim from `regression-gate.mjs`; do not fork it.
 export const DECK_GOLDEN_EXCLUDE = [
-  // Frozen evidence beside a dated decision record. Rebuilding destroys the thing
-  // being evidenced (PDF_OWNERSHIP: "a frozen artifact of the decision it sits beside").
-  (f) => f.startsWith('engineering/decisions/'),
   // Rendered by REAL marp-cli on purpose, to show what a recipient's toolchain
   // produces. Re-rendering it through our engine replaces the artifact with one made
   // by the engine it exists to be compared against.

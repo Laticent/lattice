@@ -2,7 +2,7 @@
 status: proposed
 summary: >
   A plan to make the visitor the hero of the home page: one deck, followed through one week of a presenter's life.
-  Each scene is shown in the animated-wireframe language the hero sketch already uses, with Lattice given one line.
+  Each scene is shown in the animated-wireframe language the hero sketch already uses, with Feybon given one line.
   The owner approved round 4 of the prototype for the build: five scenes, one evening, a close that turns to every
   room. Includes the copy, the cuts that pay for them, the other first-touch surfaces, the owner's decisions and the checks.
 ---
@@ -29,7 +29,7 @@ Keep what works: the sketch, the rooms, the live proof, the protected lines. Cha
 The page becomes **one deck, followed through one week of a presenter's life**. Tuesday the team sends
 slides. Wednesday night you write. Thursday at nine the room sees it. Three months on, it comes back.
 Each scene opens on a moment the visitor has lived, shows the better version (in the wireframe language
-of the hero sketch, or in a live demo the page already has), and gives Lattice one line: what it did,
+of the hero sketch, or in a live demo the page already has), and gives Feybon one line: what it did,
 beside you.
 
 Five moves:
@@ -49,7 +49,7 @@ Five moves:
    know what to say. Now show them."
 
 Then the other doors tell the same story: the share card, the Studio's description, its welcome deck's
-cover, What is Lattice? and the overview.
+cover, What is Feybon? and the overview.
 
 The page keeps seven sections. The Studio section and the three quality cards leave the main scroll to
 pay for the scenes. No new startup JavaScript. The HTML estimate lands at or under today's; the build
@@ -69,7 +69,7 @@ question that matters most is its last: *whose story was that, yours or the prod
 ## 3. The story
 
 **In one sentence.** You know what you want the room to understand; tonight you write it, tomorrow
-they see it, and Lattice is beside you for the part that used to take the night.
+they see it, and Feybon is beside you for the part that used to take the night.
 
 **As a spine**, in the visitor's voice. Each line is a scene.
 
@@ -87,7 +87,7 @@ they see it, and Lattice is beside you for the part that used to take the night.
 | The hero | The presenter: someone with something to say and a room to say it to |
 | What they want | To be understood, and to walk in ready |
 | What is in the way | Outside: hours of fiddling, a deck that drifts, a slide too full for the screen. Inside: "I know my material, and my slides don't show it." Why it is wrong: finish should not stand in for seniority (principle 12) |
-| The guide | Lattice. Empathy: its builder says why he built it, on the story page, and it is this. Authority: the design is done before you start, and checked for the room |
+| The guide | Feybon. Empathy: its builder says why he built it, on the story page, and it is this. Authority: the design is done before you start, and checked for the room |
 | The plan | Write what you mean. Pick what the slide has to do. Walk in |
 | At stake | The room's attention, and the night |
 | The win | The room gets it, and the evening went to the argument |
@@ -95,14 +95,14 @@ they see it, and Lattice is beside you for the part that used to take the night.
 
 ## 4. Rules for telling it
 
-1. **The visitor or their room is the subject of every headline.** "Lattice" is in none.
+1. **The visitor or their room is the subject of every headline.** "Feybon" is in none.
 2. **A scene opens on a moment the visitor has lived**, with a day and a place, and ends on something
    changed.
-3. **Lattice gets one line per scene**: what it did, beside you. A fact that ships, in plain words.
+3. **Feybon gets one line per scene**: what it did, beside you. A fact that ships, in plain words.
 4. **Show first.** On a phone the picture comes before the paragraph in every scene. A caption is
    twelve words at most.
 5. **Give two and two.** Never explain what the picture has just shown.
-6. **Promise only what Lattice can cause.** "The room gets it" is the ceiling. Never "the board
+6. **Promise only what Feybon can cause.** "The room gets it" is the ceiling. Never "the board
    approves".
 7. **Honor, don't shame.** The enemy is the lost night and the tool that fights back. Never the
    visitor's old slides.
@@ -157,7 +157,7 @@ leaves, and the close drops principle 12's sentence for "You know what to say. N
 
 - Above the H1 ✔: For decks that go to the board, the client, the committee.
 - H1 (decision 1): **You tell the story. The room gets it.**
-- Lead: Write what you mean, as you would a memo. Lattice designs each slide as you write, to a
+- Lead: Write what you mean, as you would a memo. Feybon designs each slide as you write, to a
   boardroom standard. Want help? An AI assistant drafts and tightens. By default, nothing changes until
   you apply it. (On a phone the first two sentences sit above the sketch and the rest below it.)
 - Buttons: **Start a deck, free** ✔ · **See a finished deck**, which opens the 12-page board update
@@ -190,7 +190,7 @@ are placeholders until people from each room give us theirs (decision 5).
 - **Headline** ✔ (protected): Every deck looks like it came from the same team — because it did.
 - **Their moment** ✎: Four people wrote four parts. In a slide tool, someone stays late to make them
   match.
-- **Lattice, beside you**: Set your colors and logo once, and every part comes out on brand. Share a
+- **Feybon, beside you**: Set your colors and logo once, and every part comes out on brand. Share a
   link and edit together, up to four people at once. You choose meaning; the engine owns the pixels. ✔
 - **Shown**: four slides that don't match beside the same four in one look, then the live palette
   carousel ✔ ("Change one setting. Every deck follows." ✔). The drift picture is `DriftDemo`, built in
@@ -202,7 +202,7 @@ are placeholders until people from each room give us theirs (decision 5).
 - **Headline** ✎: Find out tonight, not in the room.
 - **Their moment** ✎: The slide looked fine on your laptop. Pick the screen it will be shown on, and
   see what the back row sees.
-- **Lattice, beside you** ✎: It checks every slide against that screen, and names the problem and the
+- **Feybon, beside you** ✎: It checks every slide against that screen, and names the problem and the
   fix. The Studio also grades how the whole deck reads.
 - **Shown**: the venue demo ✔, untouched. The three cards above it leave.
 - **Mockup**: `storyboard-3-phone-scene-and-close.png`, left.
@@ -214,7 +214,7 @@ are placeholders until people from each room give us theirs (decision 5).
 - **Their moment** ✔: A deck has one job: to move what you know into the heads of the people who
   decide. A paragraph makes them hunt for the point; a slide built for one idea puts it in front of
   them.
-- **Lattice, beside you** ✎: It has a layout for each job a slide does. Pick the job, and it draws your
+- **Feybon, beside you** ✎: It has a layout for each job a slide does. Pick the job, and it draws your
   list as the chart.
 - **Shown**: the memo beside the slide it became, then the job picker ✔. The memo card is
   `HeroBeforeAfter`, also in git at `210be186`.
@@ -224,7 +224,7 @@ are placeholders until people from each room give us theirs (decision 5).
 - **Scene line** ✎: Three months on · the board meets again
 - **Headline** ✎: Next quarter, you change the numbers.
 - **Their moment** ✎: The deck comes back, as board decks do. The design is already done.
-- **Lattice, beside you** ✎: Ask the assistant to find every "Q3" and make it "Q4". By default, each
+- **Feybon, beside you** ✎: Ask the assistant to find every "Q3" and make it "Q4". By default, each
   change waits for your Apply.
 - **Shown** ✎: a new small sketch. The slide strip. The ask types. A card lists one row per slide.
   Apply all. The numbers change and nothing else moves.
@@ -235,9 +235,9 @@ are placeholders until people from each room give us theirs (decision 5).
 - **Headline** ✎, from principle 12: You don't have to be in the boardroom to present like you are.
 - **Line** ✎, from principle 12: An analyst's first proposal can carry the same finish as the
   partner's board deck. Then the argument does the talking.
-- **The guide's voice** (decision 4), verbatim from the story page: "I built Lattice because I can't
+- **The guide's voice** (decision 4), verbatim from the story page: "I built Feybon because I can't
   stand what the slide tools we all use do to the people who use them." Sharmarke Aden, who builds
-  Lattice · Read the story
+  Feybon · Read the story
 - **The last ask** ✎: You know what to say. Now show them. **Start a deck, free** · See a finished deck
 - **One quiet row under it**, for the three worries that stop a start: where your decks are kept,
   PowerPoint, and what the assistant can touch. Each is one link into the FAQ. Then: Get an email when
@@ -255,7 +255,7 @@ are placeholders until people from each room give us theirs (decision 5).
 7. You don't have to be in the boardroom to present like you are.
 8. You know what to say. Now show them.
 
-Three are on the page today, and the first keeps its first sentence. "Lattice" is in none.
+Three are on the page today, and the first keeps its first sentence. "Feybon" is in none.
 
 ### What leaves the main scroll, and where it goes
 
@@ -301,11 +301,11 @@ room to spare.
 | Door | Change |
 |---|---|
 | The share card | The H1, and the hero's finished slide on "their screen", in the palette the page opens in. `tools/make-og-card.js` |
-| Title and description | "Lattice — You tell the story. The room gets it." A description that opens with the visitor |
+| Title and description | "Feybon — You tell the story. The room gets it." A description that opens with the visitor |
 | "See a finished deck" | Opens `/examples/board-update.pdf`. The gallery keeps its true name: "Every layout (PDF)" |
 | The Studio's description | Says what the Studio is for. Drops "A live prototype of the app redesign." |
 | The welcome deck's cover | Today "Markdown for the boardroom". The owner's words (decision 3) |
-| What is Lattice?, overview, getting started | The Studio is the first way in |
+| What is Feybon?, overview, getting started | The Studio is the first way in |
 | Principle 5 | PowerPoint with text you can edit |
 | The story | The owner's page and pen. Proposed edits only: the first sentence's definition, and one paragraph on the Studio |
 | The principles | One frame per principle as scenes ship (2, 3, 8, 10 and 12 map to scenes). Its own card |
@@ -360,8 +360,8 @@ Write down what they say, word for word. Use the same script before and after.
 | A. Leave the page | Fix only the defects in audit §8 | Cheapest. Leaves the page's subject as it is, which is the brief |
 | B. Words only | Rewrite the headlines around "you"; no new pictures | Fixes the grammar. Leaves a phone's first screen as 95 words, and "show, don't tell" untouched |
 | **C. One deck, one week** (recommended) | This plan | Changes the protagonist with the page's own assets, inside its budget, one slice at a time |
-| D. A deck that presents itself | The hero is a narrated Lattice deck playing in the page (the Guide and the player exist) | The strongest "show". Heavy for a first screen, and a deck about Lattice makes the product the hero again. Worth a separate look as a "watch the story" control that loads on a tap |
-| E. Real people's decks | A wall of decks made with Lattice, with their authors' words | What Nike and Apple would do, and the right end state. Blocked: there are no outside users on record yet. §8 is the first step toward it |
+| D. A deck that presents itself | The hero is a narrated Feybon deck playing in the page (the Guide and the player exist) | The strongest "show". Heavy for a first screen, and a deck about Feybon makes the product the hero again. Worth a separate look as a "watch the story" control that loads on a tap |
+| E. Real people's decks | A wall of decks made with Feybon, with their authors' words | What Nike and Apple would do, and the right end state. Blocked: there are no outside users on record yet. §8 is the first step toward it |
 
 ## 12. Decisions for the owner
 
@@ -387,10 +387,10 @@ before-reads are dropped; the five readers read the page as built (slice 7).
 The options as they were put:
 
 1. **The H1's second sentence.**
-   - *Keep "Lattice designs the deck."* No change. Lattice keeps two of the headline's three lines.
+   - *Keep "Feybon designs the deck."* No change. Feybon keeps two of the headline's three lines.
    - *"The room gets it."* **Recommended.** Keeps your first sentence, gives the payoff to the room, and
      sets in two lines at every desktop width measured. The lead and the sketch then carry what
-     Lattice does.
+     Feybon does.
    - *"You know what to say. Now show them."* as the whole H1. The most attitude. A new first sentence
      two days after you picked this one, and three lines on a phone. Recommended as the page's last
      line instead.
@@ -428,7 +428,7 @@ The options as they were put:
    invented.
 5. Home HTML is under its ceiling with no raise; no startup JavaScript is added; the phone page is no
    taller than today's 9,300 px.
-6. The share card, the Studio's description, What is Lattice? and the overview tell the same story,
+6. The share card, the Studio's description, What is Feybon? and the overview tell the same story,
    and no first-touch surface outside the developer door opens with "Markdown" or calls the Studio a
    prototype.
 7. Audit §8's defects 1 to 11 are fixed or carry a recorded reason; 12 has its own card.
@@ -441,8 +441,8 @@ The options as they were put:
   prints, and rule 6 holds the line there. If readers hear a guarantee, "The room sees it." is the
   fallback.
 - **Any deck tool could say "The room gets it."** The same is true of today's H1, and of most lines
-  that honor the reader. What only Lattice can show sits directly under it: the slide drawn as you
-  write. If readers cannot say what Lattice is after ten seconds, the lead opens with a claim the page
+  that honor the reader. What only Feybon can show sits directly under it: the slide drawn as you
+  write. If readers cannot say what Feybon is after ten seconds, the lead opens with a claim the page
   already makes and nobody else can: "The design is finished before you start."
 - **Scene lines could read as cute.** They are the first thing to go if readers stumble; the scenes
   stand without them.
@@ -545,7 +545,7 @@ fact-checker read the claims tables.
 |---|---|---|
 | Scene 5's "draws your list as the chart" is wrong for five of the picker's six jobs | fact-checker | "…draws your list in the layout built for it." |
 | The close's headline paraphrased principle 12 | fact-checker | Principle 12's own sentence: "You don't have to be presenting to the board to present like you are." |
-| "Lattice, beside you." four times reads as a stamp, and leaves "It…" lines with no subject | prose, sales | The label once, in scene 3; the others open with "Lattice" |
+| "Feybon, beside you." four times reads as a stamp, and leaves "It…" lines with no subject | prose, sales | The label once, in scene 3; the others open with "Feybon" |
 | The hero caption is a garden path and repeats the beats | prose | "A sketch of the Studio. You write and the slide keeps up. In the room, their screen shows the slide and yours shows your notes." |
 | The apply caveat said three times in scene 6, and "your Apply" | prose | The caption names the rows only; the line says "By default, each change waits until you apply it." |
 | PowerPoint, install and "where do my decks go" are the first objections and sit at the end | sales, inversion | The small print under the buttons: "Free and open source. No account, nothing to install. Export to PDF or PowerPoint. Your decks are yours." The FAQ row stays in the close |
@@ -583,7 +583,7 @@ are on the ❓ card on the PR.
   reads decide it. The owner picked `yes` for the sentence.
 - The inversion pass and the sales lead both say the cut sections took the only real view of the
   product and the install-free line. The small print now carries the line. "See a finished deck"
-  opens a real Lattice deck. A real Studio frame in the hero would cost the sketch.
+  opens a real Feybon deck. A real Studio frame in the hero would cost the sketch.
 - Inversion: scene 6's payoff (find and replace) is something PowerPoint does too. What PowerPoint
   does not do is keep every slide's design when the numbers change; the line "The design is already
   done." carries that, and the cold reads test it.
@@ -641,7 +641,7 @@ read by me against their published principles, not by a cold reader. No agents.
 |---|---|---|
 | Each scene stacks six layers | Apple lens, restraint 6 | Each scene keeps the time, the headline, one picture and one sentence; the "beside you" lines go |
 | Scene lines carry extra words | cutting pass | Time only: "Wednesday, 9:40 PM", "Wednesday, 10:20 PM", "Thursday, 9:02 AM", "Thursday, 9:40 AM" |
-| The lead asserts what the picture should prove | cutting pass | "Write what you mean, like a memo. Lattice designs each slide as you go." |
+| The lead asserts what the picture should prove | cutting pass | "Write what you mean, like a memo. Feybon designs each slide as you go." |
 | The venue demo explains itself | Apple lens | Its two paragraphs leave; the before, the plain warning and the after stay |
 | The slope chart sits alone, its caption repeats it | Apple lens | The memo beside the slide it becomes |
 | Scene 4's headline lectures | Nike lens, owner's OK | "Slide two. They get it in seconds." (was protected; the owner changed it) |
@@ -657,7 +657,7 @@ aloud; seven tripped and changed:
 | "Write it like a memo." | "Write what you mean, like a memo." | "it" pointed at nothing |
 | "board at 9:00 AM" | "the board meets at 9:00 AM" | clipped aloud |
 | "Four people wrote it. It reads as one deck." | "Your team's slides arrive. They already match." | who the four were was never said |
-| "…every part comes out on brand." | "Set your colors and logo once. Lattice does the rest." | "on brand" is jargon, and the picture's own caption already says every slide matches, whoever writes it |
+| "…every part comes out on brand." | "Set your colors and logo once. Feybon does the rest." | "on brand" is jargon, and the picture's own caption already says every slide matches, whoever writes it |
 | "…against tomorrow's screen…" | "…against the screen they'll see. Fix it tonight." | a screen has no tomorrow; the Nike lens's ending is shorter aloud |
 | "They have it in seconds." | "They get it in seconds." | echoes the H1's "gets it" |
 | "…Nothing to install. Walk in ready." | "…Nothing to install." | a tagline in the small print reads as a slip |

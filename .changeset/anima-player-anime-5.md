@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 An exported Webpage now embeds anime.js 5, the same version the docs site runs, and the export no longer changes depending on which folders were installed when it was built.

@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "`embedded` is reserved for a host's own plugins, even when false",
   "section": "2",
   "manifest": {

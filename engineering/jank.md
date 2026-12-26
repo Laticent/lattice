@@ -310,7 +310,7 @@ Narrower than the word suggests. It means: *one* anchor you named, on *one* layo
   it.
 - **The section's own pseudos are in the walk.** The engine's entire running-mark family is
   `section::before` / `section::after` — `mark-orbit`, `mark-ticks`, `mark-chevron` and the
-  rest: 13 distinct `section`-level pseudo selectors, counted over `dist/lattice.css` — which
+  rest: 13 distinct `section`-level pseudo selectors, counted over `dist/feybon.css` — which
   is the archetype this whole tool was built for. The walk started at
   the section's *children*, and `sec.querySelectorAll` matches descendants, so for a while
   the one shape in the opening paragraph was the one shape the tool could neither see as an
@@ -482,13 +482,13 @@ wrong** (#2168). The flag injects arbitrary deck-level keys through the same blo
 insert `--style` uses, so `paginate: true` finally puts a page number on a sweep deck. What
 that revealed is that `section.form::after` is the FALLBACK, not the shipped mark: on any
 Form carrying a footer cell — the normal case — the page number is a real element,
-`span.lat-pagination`, and `lib/forms/cell/stage/stage.css` retires the pseudo beside it
+`span.fey-pagination`, and `lib/forms/cell/stage/stage.css` retires the pseudo beside it
 ("Retire the pagination PSEUDO wherever the real element exists"). So the mark to measure is
 an element, not a pseudo, and it is an in-flow flex child rather than a positioned one: its
 exposure is crowding inside the footer row, not a silent collision with slide copy.
 
 **Measured, first time: it holds.** `content`, heading axis to 40 words, `paginate: true`,
-anchored on `span.lat-pagination` — drift 0.0px, no collision, clearance falling
+anchored on `span.fey-pagination` — drift 0.0px, no collision, clearance falling
 **348.6px → 169.4px** as the heading grows. (An earlier draft of this line said 268 → 178.4.
 Those came from the `--style`-SIMULATED run on `section.form::after`, not from the real mark:
 two runs, conflated. Re-derived from the shipped mark on the base this ships against.)
@@ -499,7 +499,7 @@ wherever the real element exists. It is also live on committed decks, which is t
 first version of this section denied. What it is NOT is the common case — a draft of this
 paragraph called it "the page number on most paginated slides we ship", and it is the
 minority mark. Measured over the whole population — every deck in `examples/` that sets
-`paginate: true`, exported through `dist/lattice.js` and read in Chromium:
+`paginate: true`, exported through `dist/feybon.js` and read in Chromium:
 
 **Everything from here to "The page number is ONE mark now" describes the tree BEFORE #2206.**
 The split it measures is closed: the pseudo no longer ships on any frame, and the figures below
@@ -508,7 +508,7 @@ after-measurement, taken with the same predicate, is in that section.
 
 | of 1882 paginated slides | count | share |
 |---|---:|---:|
-| the real `span.lat-pagination` | 1490 | 79.2% |
+| the real `span.fey-pagination` | 1490 | 79.2% |
 | the `::after` pseudo | **232** | **12.3%** |
 | neither mark is used | 160 | 8.5% |
 
@@ -517,9 +517,9 @@ after-measurement, taken with the same predicate, is in that section.
 one `big-number claim-bleed` whose footer cell is `display: none`.
 
 **The counting rule, because a share is only as good as its predicate.** A section carrying
-`data-lattice-pagination`; the pseudo counts as painted when
+`data-feybon-pagination`; the pseudo counts as painted when
 `getComputedStyle(sec, '::after').content` is neither `none` nor `normal` and the pseudo is not
-itself hidden; the span counts as shown when `span.lat-pagination` exists and nothing **from
+itself hidden; the span counts as shown when `span.fey-pagination` exists and nothing **from
 the span up to the section, the span included**, hides it. "Hides" means `display: none` or
 `visibility: hidden` — and in this corpus every blocker is `display: none`, so the second half
 never arbitrates.
@@ -582,16 +582,16 @@ chrome-exempt. So `kind` / `exemptFromChrome` decided it, not the `cells` array:
 
 | | frames | `.cell-footer` | page number (before #2206) |
 |---|---|---|---|
-| root (`kind: root`) | `minimal`, `standard` | emitted | the real `span.lat-pagination` |
+| root (`kind: root`) | `minimal`, `standard` | emitted | the real `span.fey-pagination` |
 | sovereign (`exemptFromChrome: true`) | the other **nine** | never emitted | the `::after` pseudo |
 
 **That second row is now the first.** The retirement rule keys on the ELEMENT
-(`section[data-lattice-pagination]:has(> .lat-pagination)::after`), the pagination Tile mints
+(`section[data-feybon-pagination]:has(> .fey-pagination)::after`), the pagination Tile mints
 the element on every paginated frame, and `.cell-footer` decides only WHERE the element sits —
 a flex item in the band, or a direct section child — never whether there is one.
 
 **Measured on a committed deck, not inferred.** `examples/bloom-engineering-journey.md`
-exported through `dist/lattice.js` and opened in Chromium paints the pseudo on **7 of
+exported through `dist/feybon.js` and opened in Chromium paints the pseudo on **7 of
 its 13 slides** — `premise`, `split-panel` and friends, `visibility: visible`, `opacity: 1`, no
 `.cell-footer`. 164 of the decks in `examples/` set `paginate: true`. This is the shipped
 behavior, not an edge case waiting for an author to find it.
@@ -638,7 +638,7 @@ not share a column — the tool's `PASSES` line, and one wider line away from a 
 probe flags overflow from step 11. So the pseudo does not drift; the copy arrives at it.
 
 **Which makes the two marks a question, not a curiosity — #2206.** The page number was
-`span.lat-pagination` on a root frame and `section::after` on a sovereign one: different box
+`span.fey-pagination` on a root frame and `section::after` on a sovereign one: different box
 models, different styling surfaces, and nothing told an author which they had. The 4.2px
 clearance above belonged to the pseudo alone. It belongs to the element now, unchanged — see
 "The page number is ONE mark now", below.
@@ -839,10 +839,10 @@ invocation and three read as a hole in the instrument.
 
 ### The page number is ONE mark now (2026-09-15, #2206)
 
-**The split above is closed.** The page number is a real `<span class="lat-pagination">` on
+**The split above is closed.** The page number is a real `<span class="fey-pagination">` on
 every frame — a pagination Tile (`lib/forms/tile/pagination`) mints it on any paginated frame
 that has none, and the retirement rule keys on the ELEMENT
-(`section[data-lattice-pagination]:has(> .lat-pagination)::after`) rather than on a frame kind.
+(`section[data-feybon-pagination]:has(> .fey-pagination)::after`) rather than on a frame kind.
 It EMPTIES that pseudo (`content: ''`) rather than deleting its box, because one treatment
 co-opts the slide-own `::after` for a decorative mask — `mark-asterisks` puts its bottom-left
 cluster there — and `content: none` took the cluster with it on every paginated slide.
@@ -853,7 +853,7 @@ could re-derive either number.
 
 | of 1914 paginated slides | count | share |
 |---|---:|---:|
-| the real `span.lat-pagination` | 1742 | 91.0% |
+| the real `span.fey-pagination` | 1742 | 91.0% |
 | the `::after` pseudo | **0** | **0.0%** |
 | BOTH, overprinted | **0** | **0.0%** |
 | neither mark is used | 172 | 9.0% |
@@ -879,19 +879,19 @@ real-surface test carrying all ELEVEN frame kinds, including a deliberately pros
 fails on exactly that slide.
 
 **The BOTH row is in the table because it is a real failure mode, and it happened.** The
-first cut of the retirement rule read `section:has(> .lat-pagination)::after`, which is
-(0,1,2) — and LOSES to the engine scaffold's `article.lattice > section::after { content:
+first cut of the retirement rule read `section:has(> .fey-pagination)::after`, which is
+(0,1,2) — and LOSES to the engine scaffold's `article.feybon > section::after { content:
 attr(…) }` at (0,1,3), because `:has()` takes the specificity of its most specific argument.
 The pseudo kept painting underneath the new element: two numerals overprinted in one corner
 on all seven sovereign slides of `bloom-engineering-journey`, and every count in the element
 column was still correct. A census that only asked "does the element paint?" would have
-reported a clean sweep. The `[data-lattice-pagination]` term carries each arm to (0,2,2).
+reported a clean sweep. The `[data-feybon-pagination]` term carries each arm to (0,2,2).
 
 **The mark did not move.** `premise`, the sweep from the section above, re-run against the
 element instead of the pseudo:
 
 ```
-anchor: .lat-pagination
+anchor: .fey-pagination
 slide   elements   ink top   ink bot   anchor   clearance
     1          1     327.9     396.1      681       284.9
     9          9      47.2     676.8      681         4.2
@@ -904,7 +904,7 @@ numbers to the tenth of a pixel, against a different node. The exposure the pseu
 element's now, unchanged; what changed is that a rule can reach it.
 
 **And the mark is DISCOVERABLE, which it was not.** `--anchors` on `premise` with
-`--front-matter 'paginate: true'` now returns `span.lat-pagination  9.9x15  24 slides  0px` —
+`--front-matter 'paginate: true'` now returns `span.fey-pagination  9.9x15  24 slides  0px` —
 a real candidate the walk can place. The section above records this mark going into the
 committed table's "no placeable positioned mark" list and then being moved to OUT OF REACH
 with its reason. It is in reach.

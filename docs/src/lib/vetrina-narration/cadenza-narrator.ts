@@ -28,7 +28,7 @@ export interface CadenzaNarratorOptions {
 	// front matter, so the HOST that builds the tour supplies them — from the deck the tour narrates,
 	// or from its own registry. Each means what it means to `buildTrack`, and the parity test in
 	// cadenza-narrator.test.ts holds one sentence to the same timings through the deck producer and
-	// both narrators (2026-09-24-lattice-timing-track.md §8 step 1).
+	// both narrators (2026-09-24-feybon-timing-track.md §8 step 1).
 	/** The deck's term registry (`termsSpokenMap`): written key → what the voice says; the author wins. */
 	terms?: BuildOptions['terms'];
 	/** Language tag. A non-English line skips the English lexicon and number expansion. */

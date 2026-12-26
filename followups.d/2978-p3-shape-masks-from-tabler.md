@@ -28,7 +28,7 @@ deferred: large — every chrome mask and its export bytes change, and each surf
                      warning          Tabler alert-triangle (filled) only on a note-warn over a blockquote
        then      — the owner wants to STYLE these too. A CSS mask takes its shape from a fixed SVG, so line
                    weight and fill cannot follow a theme today. Options to weigh in the PR's design note: draw them
-                   from the same Lattice Icons font (lib/fonts/icon-faces.js; weights already track --icon-stroke),
+                   from the same Feybon Icons font (lib/fonts/icon-faces.js; weights already track --icon-stroke),
                    or generate one mask per weight. Either way the shapes get the icons' line-weight control.
        where     — lib/plugins/_icons-source/marks.json (add the fits), tools/build-icons-data.js (it already bakes a
                    fit into bare paths and writes a generated block), lib/base/base.tokens.css. The two

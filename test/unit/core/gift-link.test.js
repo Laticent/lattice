@@ -17,7 +17,7 @@ const fakeKey = (seed) => {
 };
 const KEY = fakeKey(7);
 const SALT = [1, 2, 3, 4, 5, 6, 7, 8];
-const SITE = 'https://example.test/lattice/';
+const SITE = 'https://example.test/feybon/';
 
 test('a plain key round-trips through a 51-character token', async () => {
 	const g = await load();
@@ -41,9 +41,9 @@ test('every one of 64 distinct fake keys round-trips, including all-zero and all
 test('the full link puts the token after /gift#, so the key never reaches a server', async () => {
 	const g = await load();
 	const link = await g.encodeGiftLink(KEY, SITE);
-	assert.match(link, /^https:\/\/example\.test\/lattice\/gift#v1\./);
+	assert.match(link, /^https:\/\/example\.test\/feybon\/gift#v1\./);
 	assert.ok(link.length < 90, `link is ${link.length} chars`);
-	assert.equal(new URL(link).pathname, '/lattice/gift');
+	assert.equal(new URL(link).pathname, '/feybon/gift');
 	assert.equal((await g.decodeGift(link)).key, KEY);
 });
 

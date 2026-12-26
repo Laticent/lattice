@@ -47,7 +47,7 @@ describe('theme-serialize', () => {
       const css = serializeTheme(map, { name: s.name, label: s.label, description: s.description });
 
       assert.match(css, new RegExp(`@theme ${s.name}\\b`));
-      assert.match(css, /@import 'lattice';/);
+      assert.match(css, /@import 'feybon';/);
       assert.match(css, /:where\(:root\) \{ color-scheme: light; \}/);
 
       // every required token survives serialization
@@ -120,7 +120,7 @@ describe('theme-serialize', () => {
           // The header must still be the header — not a truncated stub that merely
           // happens to contain no terminator.
           assert.ok(end >= benign - 8, `the header collapsed (ended at ${end}, benign ends at ${benign})`);
-          assert.match(css, /@import 'lattice';/);
+          assert.match(css, /@import 'feybon';/);
           // The payload text may (and should) survive as inert prose inside the comment —
           // this neutralizes, it does not censor. What must NOT survive is the payload as
           // a LIVE declaration, so the check is on the parsed sheet, not on the bytes.

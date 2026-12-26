@@ -3,7 +3,7 @@
 	"id": "read_component",
 	"title": "Read a component",
 	"describe": {
-		"chat": "Read one Lattice component (layout): its authoring skeleton, slot contracts, word budget, variant decision rule, when to use it and its anti-patterns. The variant examples and the rest are listed by section; call again with `section` for one."
+		"chat": "Read one Feybon component (layout): its authoring skeleton, slot contracts, word budget, variant decision rule, when to use it and its anti-patterns. The variant examples and the rest are listed by section; call again with `section` for one."
 	},
 	"tier": "read",
 	"effects": [

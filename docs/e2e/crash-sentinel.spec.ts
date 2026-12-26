@@ -64,8 +64,8 @@ async function seedCrash(page: Parameters<typeof gotoStudio>[0], id = 'e2e-crash
 			// the top document, `about:blank` and the preview's `about:srcdoc`. An
 			// unconditional write would keep restoring a pristine record underneath
 			// whatever the app had done with it.
-			if (!localStorage.getItem(`lattice-studio-session-${rec.id}`)) {
-				localStorage.setItem(`lattice-studio-session-${rec.id}`, JSON.stringify(rec));
+			if (!localStorage.getItem(`feybon-studio-session-${rec.id}`)) {
+				localStorage.setItem(`feybon-studio-session-${rec.id}`, JSON.stringify(rec));
 			}
 		} catch {
 			/* storage unavailable — the assertions below will say so */
@@ -84,7 +84,7 @@ async function seedCrash(page: Parameters<typeof gotoStudio>[0], id = 'e2e-crash
 async function allowRecording(page: Parameters<typeof gotoStudio>[0]) {
 	await page.addInitScript(() => {
 		try {
-			const k = 'lattice-studio-settings';
+			const k = 'feybon-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
 			localStorage.setItem(k, JSON.stringify({ ...cur, crashReports: true }));
 		} catch {
@@ -313,7 +313,7 @@ test('an error logged to the console lands in the live record', async ({ page })
 	});
 	const read = () =>
 		page.evaluate(() => {
-			const key = Object.keys(localStorage).find((k) => k.startsWith('lattice-studio-session-'));
+			const key = Object.keys(localStorage).find((k) => k.startsWith('feybon-studio-session-'));
 			if (!key) return null;
 			try {
 				const r = JSON.parse(localStorage.getItem(key) || '{}');
@@ -354,8 +354,8 @@ test('records nothing until the workspace switch is on, on WebKit @webkit-phone'
 	await page.clock.runFor(1_500);
 
 	const state = await page.evaluate(() => ({
-		records: Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length,
-		tabMirror: sessionStorage.getItem('lattice-studio-tab-session'),
+		records: Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-session-')).length,
+		tabMirror: sessionStorage.getItem('feybon-studio-tab-session'),
 	}));
 	expect(state.records, 'a session record was written with recording off').toBe(0);
 	expect(state.tabMirror, 'the tab mirror was claimed with recording off').toBeNull();
@@ -364,7 +364,7 @@ test('records nothing until the workspace switch is on, on WebKit @webkit-phone'
 	await page.getByRole('switch', { name: /Keep an error log on this device/ }).click();
 	await expect
 		.poll(
-			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length),
+			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-session-')).length),
 			{ timeout: 15_000, message: 'turning the switch on did not start the recorder' },
 		)
 		.toBeGreaterThan(0);
@@ -410,8 +410,8 @@ test('records nothing until the workspace switch is on', async ({ page }) => {
 	await page.clock.runFor(1_500);
 
 	const state = await page.evaluate(() => ({
-		records: Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length,
-		tabMirror: sessionStorage.getItem('lattice-studio-tab-session'),
+		records: Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-session-')).length,
+		tabMirror: sessionStorage.getItem('feybon-studio-tab-session'),
 	}));
 	expect(state.records, 'a session record was written with recording off').toBe(0);
 	expect(state.tabMirror, 'the tab mirror was claimed with recording off').toBeNull();
@@ -421,7 +421,7 @@ test('records nothing until the workspace switch is on', async ({ page }) => {
 	await page.getByRole('switch', { name: /Keep an error log on this device/ }).click();
 	await expect
 		.poll(
-			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')).length),
+			async () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-session-')).length),
 			{ timeout: 15_000, message: 'turning the switch on did not start the recorder' },
 		)
 		.toBeGreaterThan(0);
@@ -477,13 +477,13 @@ test('a wipe survives a tab that was frozen through it', async ({ page, context,
 		// live listener seals the tab and `catchUpOnWipe` is never the thing under
 		// test. So the page writes down whether it heard, and the skip below reads it.
 		addEventListener('storage', (e) => {
-			if (e.key === 'lattice-studio-wipe-signal' || e.key === 'lattice-studio-wiped-at') w.__heardWipe = true;
+			if (e.key === 'feybon-studio-wipe-signal' || e.key === 'feybon-studio-wiped-at') w.__heardWipe = true;
 		});
 	});
 	await allowRecording(page); // the premise is a record existing to be wiped
 	await gotoStudio(page);
 
-	const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')));
+	const ownKeys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-session-')));
 	expect(ownKeys.length).toBeGreaterThan(0);
 
 	const cdp = await context.newCDPSession(page);
@@ -508,11 +508,11 @@ test('a wipe survives a tab that was frozen through it', async ({ page, context,
 	await allowRecording(other); // the second tab records too — it is the one that must seal
 	await gotoStudio(other);
 	await other.evaluate(() => {
-		for (const k of Object.keys(localStorage)) if (k.startsWith('lattice-studio-session-')) localStorage.removeItem(k);
+		for (const k of Object.keys(localStorage)) if (k.startsWith('feybon-studio-session-')) localStorage.removeItem(k);
 		const at = String(Date.now());
-		localStorage.setItem('lattice-studio-wipe-signal', at);
-		localStorage.removeItem('lattice-studio-wipe-signal');
-		localStorage.setItem('lattice-studio-wiped-at', at);
+		localStorage.setItem('feybon-studio-wipe-signal', at);
+		localStorage.removeItem('feybon-studio-wipe-signal');
+		localStorage.setItem('feybon-studio-wiped-at', at);
 	});
 
 	await cdp.send('Emulation.setScriptExecutionDisabled', { value: false });
@@ -540,7 +540,7 @@ test('a wipe survives a tab that was frozen through it', async ({ page, context,
 		.poll(async () => page.evaluate(() => (window as unknown as { __ticks: number }).__ticks), { timeout: 60_000 })
 		.toBeGreaterThan(wokeAt + 3 * (5_000 / 250));
 
-	const back = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-session-')));
+	const back = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-session-')));
 	// Only THIS page's records — the ones it could have resurrected.
 	expect(back.filter((k) => ownKeys.includes(k))).toEqual([]);
 	await other.close();
@@ -564,13 +564,13 @@ test('a tab that missed a wipe writes nothing back when it becomes visible @cros
 	await gotoStudio(page);
 
 	const result = await page.evaluate(() => {
-		const PREFIX = 'lattice-studio-session-';
+		const PREFIX = 'feybon-studio-session-';
 		const sessionKeys = () => Object.keys(localStorage).filter((k) => k.startsWith(PREFIX));
 		const before = sessionKeys().length;
 		// What another tab's "Delete Everything" leaves in shared storage, written
 		// from here so this document hears no broadcast.
 		for (const k of sessionKeys()) localStorage.removeItem(k);
-		localStorage.setItem('lattice-studio-wiped-at', String(Date.now()));
+		localStorage.setItem('feybon-studio-wiped-at', String(Date.now()));
 		document.dispatchEvent(new Event('visibilitychange'));
 		return { before, after: sessionKeys(), stored: sessionKeys().map((k) => localStorage.getItem(k) ?? '') };
 	});
@@ -592,7 +592,7 @@ test('Copy log puts a cleanly closed session and its error on the clipboard, and
 	if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 	const clean = { ...staleCrashRecord('clean-copy', 120_000), closed: true, errorGroups: [{ message: 'TypeError: caught and survived', n: 2, firstT: 1_900, lastT: 4_200, source: 'console.error' }] };
 	await page.addInitScript((rec) => {
-		if (!localStorage.getItem('lattice-studio-session-clean-copy')) localStorage.setItem('lattice-studio-session-clean-copy', JSON.stringify(rec));
+		if (!localStorage.getItem('feybon-studio-session-clean-copy')) localStorage.setItem('feybon-studio-session-clean-copy', JSON.stringify(rec));
 		// Pass-through: record what was handed to the clipboard, then make the real call and return its promise.
 		const clip = navigator.clipboard;
 		const real = clip?.writeText?.bind(clip);
@@ -605,7 +605,7 @@ test('Copy log puts a cleanly closed session and its error on the clipboard, and
 	await expect.poll(() => noticeTexts(page)).toContain('Error log copied.');
 	expect((await noticeTexts(page)).some((t) => t.startsWith("Couldn't copy the log")), 'the clipboard refused the write').toBe(false);
 	const copied = browserName === 'chromium' ? await page.evaluate(() => navigator.clipboard.readText()) : await page.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '');
-	expect(copied).toContain('Lattice Studio error log');
+	expect(copied).toContain('Feybon Studio error log');
 	expect(copied).toMatch(/×2 TypeError: caught and survived \[console\.error\] \+1\.9s to \+4\.2s/);
 	expect(copied).toContain('closed cleanly');
 	// The record's context names the deck; the log never prints it.

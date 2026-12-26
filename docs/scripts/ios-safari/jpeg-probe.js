@@ -1,6 +1,6 @@
 /**
  * The shared JPEG encoder (`@laticent/lastra` `createJpegEncoder`, docs/src/lib/lastra/jpeg.ts) in real Mobile Safari, against Safari's own encoder. Run by run.mjs
- * (PROBE=jpeg) through WebDriver, as the body of an async script: `latticeJpegProbe(createJpegEncoder, images)`.
+ * (PROBE=jpeg) through WebDriver, as the body of an async script: `feybonJpegProbe(createJpegEncoder, images)`.
  *
  * Exports wrote every JPEG with `canvas.toBlob('image/jpeg')` until this encoder, and a picture PowerPoint came out
  * 43.3 MB from an iPhone where Chromium wrote 12.5 MB. Linux WebKit uses libjpeg-turbo, like Chromium, so only an iOS
@@ -48,7 +48,7 @@ function syntheticPhoto(w, h) {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: called by the script run.mjs assembles around this file.
-async function latticeJpegProbe(createJpegEncoder, images) {
+async function feybonJpegProbe(createJpegEncoder, images) {
 	/** Safari's chroma sampling, from the first SOF marker: '4:2:0', '4:4:4', or the raw factors. */
 	function sampling(bytes) {
 		for (let i = 2; i + 4 < bytes.length; ) {

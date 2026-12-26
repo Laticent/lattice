@@ -33,7 +33,7 @@
 // does — a note at column 0 between two list items, where the comment is what splits them — the
 // caller ships the deck AS WRITTEN and says so: the note text still goes, but that export no
 // longer hides which slides carried one, and its embedded source re-imports with that boundary
-// changed. Mirrors `strippedSlidesOrAuthored` in lattice.js; the two paths must not
+// changed. Mirrors `strippedSlidesOrAuthored` in feybon.js; the two paths must not
 // diverge, which is the failure class this whole area exists to close.
 
 type NotesKernel = {
@@ -110,7 +110,7 @@ export async function stripNotesCut<R extends { html: string }>(
 	// author has to edit the deck to get the guarantee back, and the CLI's warning names the
 	// cause and the fix — so this one does too, or the two paths differ where it matters most.
 	console.warn(
-		'lattice: --strip-notes could not remove a note comment without changing this deck, '
+		'feybon: --strip-notes could not remove a note comment without changing this deck, '
 			+ 'either by leaving a blank line in its place or by taking the line. A note comment is '
 			+ 'acting as a block boundary. The usual cause is a note at column 0 BETWEEN two list '
 			+ 'items, where the comment is what splits them into two lists and no removal can keep '

@@ -1,7 +1,7 @@
 /**
  * Integration: a photo leaves every CLI export without its metadata (EXIF, a phone's location, XMP, text chunks,
- * comments), through the image library's cleaner, the one the Studio's intake and the `.lattice` packer use
- * (`@laticent/lastra` `cleanerFor`). Before this, a plain `lattice deck.md deck.pdf` embedded an upright camera JPEG's
+ * comments), through the image library's cleaner, the one the Studio's intake and the `.feybon` packer use
+ * (`@laticent/lastra` `cleanerFor`). Before this, a plain `feybon deck.md deck.pdf` embedded an upright camera JPEG's
  * own bytes, GPS and comment included, whenever the image policy did not re-encode it, and `--player` did the same.
  *
  *   PDF      the embedded JPEG is the CLEANED file, byte for byte (so the pixels are the photo's own); the original
@@ -24,9 +24,9 @@ const { spawnSync } = require('node:child_process');
 const { cleanJpeg, cleanPng } = require('@laticent/lastra');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLIS = [['source', path.join(ROOT, 'lattice.js')], ['shipped bin', path.join(ROOT, 'dist', 'lattice.js')]];
+const CLIS = [['source', path.join(ROOT, 'feybon.js')], ['shipped bin', path.join(ROOT, 'dist', 'feybon.js')]];
 const TIMEOUT = 300000;
-const F = path.join(ROOT, 'test', 'fixtures', 'lattice-input');
+const F = path.join(ROOT, 'test', 'fixtures', 'feybon-input');
 const JPEG = fs.readFileSync(path.join(F, 'upright-secret.jpg'));
 const PNG = fs.readFileSync(path.join(F, 'text.png'));
 const GARBAGE = fs.readFileSync(path.join(F, 'garbage.jpg'));
@@ -95,7 +95,7 @@ test('the fixtures carry what the exports must not', () => {
 });
 
 for (const [label, bin] of CLIS) {
-  const cli = (args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, LATTICE_HOME: tmp('home') } });
+  const cli = (args) => spawnSync(process.execPath, [bin, ...args], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, FEYBON_HOME: tmp('home') } });
 
   describe(`photos leave a CLI export without their metadata (${label})`, () => {
     test('PDF: the embedded JPEG is the cleaned file; no secret and no refused file reaches the PDF', { timeout: TIMEOUT }, () => {
@@ -142,11 +142,11 @@ for (const [label, bin] of CLIS) {
 }
 
 /**
- * The player's text without its `lattice-doc` envelope (the deck's source, carried verbatim): cut at the envelope's
+ * The player's text without its `feybon-doc` envelope (the deck's source, carried verbatim): cut at the envelope's
  * id and the end tag after it. A test helper over our own output, not a sanitizer.
  */
 function withoutEnvelope(text) {
-  const id = text.indexOf('id="lattice-doc"');
+  const id = text.indexOf('id="feybon-doc"');
   if (id < 0) return text;
   const from = text.lastIndexOf('<script', id);
   const to = text.indexOf('</script>', id);

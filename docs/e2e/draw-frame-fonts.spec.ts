@@ -37,7 +37,7 @@ const deckFont = (family: string) => `
 
 async function withDeckFont(context: import('@playwright/test').BrowserContext, family: string) {
 	await context.addInitScript((css) => {
-		if (window.top === window || document.querySelector('[data-lattice-draw-frame]')) return;
+		if (window.top === window || document.querySelector('[data-feybon-draw-frame]')) return;
 		document.addEventListener('DOMContentLoaded', () => {
 			const el = document.createElement('style');
 			el.textContent = css;
@@ -50,21 +50,21 @@ async function widths(page: import('@playwright/test').Page): Promise<number[]> 
 	await gotoStudio(page);
 	await setEditorContent(page, deck);
 	const preview = livePreview(page);
-	await expect(preview.locator('svg[id^="lattice-mmd-"]').first()).toBeAttached({ timeout: 90_000 });
-	await expect(preview.locator('[data-lattice-settle="rendered"]').first()).toBeAttached({ timeout: 90_000 });
-	return preview.locator('svg[id^="lattice-mmd-"] g.node > rect').evaluateAll((rects) => rects.map((r) => Number(r.getAttribute('width'))));
+	await expect(preview.locator('svg[id^="feybon-mmd-"]').first()).toBeAttached({ timeout: 90_000 });
+	await expect(preview.locator('[data-feybon-settle="rendered"]').first()).toBeAttached({ timeout: 90_000 });
+	return preview.locator('svg[id^="feybon-mmd-"] g.node > rect').evaluateAll((rects) => rects.map((r) => Number(r.getAttribute('width'))));
 }
 
 test("a deck's own embedded font sizes the frame's diagram labels as the page sizes them @gecko @webkit-tablet", async ({ browser }) => {
 	test.setTimeout(240_000);
 
 	const inPage = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-	await inPage.addInitScript(() => Object.defineProperty(window, '__latticeDrawHost', { value: null, writable: false, configurable: false }));
+	await inPage.addInitScript(() => Object.defineProperty(window, '__feybonDrawHost', { value: null, writable: false, configurable: false }));
 	await withDeckFont(inPage, '"Brand Serif", serif');
 	const baseline = await widths(await inPage.newPage());
 	await inPage.close();
 	const plain = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-	await plain.addInitScript(() => Object.defineProperty(window, '__latticeDrawHost', { value: null, writable: false, configurable: false }));
+	await plain.addInitScript(() => Object.defineProperty(window, '__feybonDrawHost', { value: null, writable: false, configurable: false }));
 	await withDeckFont(plain, 'serif');
 	const fallback = await widths(await plain.newPage());
 	await plain.close();
@@ -73,7 +73,7 @@ test("a deck's own embedded font sizes the frame's diagram labels as the page si
 	await withDeckFont(withFrame, '"Brand Serif", serif');
 	const page = await withFrame.newPage();
 	const framed = await widths(page);
-	expect(await page.locator('iframe[data-lattice-draw-frame="mermaid"]').count(), 'drawn in the frame').toBe(1);
+	expect(await page.locator('iframe[data-feybon-draw-frame="mermaid"]').count(), 'drawn in the frame').toBe(1);
 	await withFrame.close();
 
 	expect(baseline.length, `node boxes: ${baseline.join(',')}`).toBe(4);

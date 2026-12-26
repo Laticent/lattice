@@ -32,7 +32,7 @@ options   — The owner asked (2026-11-17) why it must be an iframe at all. LEAD
             document, styles via `adoptedStyleSheets`. The pool's header rejected one shared document only because a saved
             layout's `extraCss` would restyle every tile; a shadow root scopes it per tile, and `chart-detail-layer.tsx`
             already renders slide content this way. It removes the frame leak and the can't-move-a-frame problem, so every
-            grid could share one renderer. What it costs, counted in dist/lattice.css: 164 `:root` rules to rewrite to
+            grid could share one renderer. What it costs, counted in dist/feybon.css: 164 `:root` rules to rewrite to
             `:host` at build time, 54 `@font-face` rules to hoist to the page, `lib/runtime`'s ~80 direct `document`
             lookups to point at a root (unless static thumbnails need no runtime: unmeasured), four palette files' page-level
             media queries, and the font-swap gate per tile. Start with a SPIKE: the add-slide picker's 80 tiles as shadow

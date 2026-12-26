@@ -1,5 +1,5 @@
 /**
- * Unit: lib/tokens/migrate.js, the one rewrite behind `lattice lint --fix` (`retired-token`, `on-mark-split`) and
+ * Unit: lib/tokens/migrate.js, the one rewrite behind `feybon lint --fix` (`retired-token`, `on-mark-split`) and
  * `flipTheme` / `splitTheme` (token system T6, engineering/decisions/2026-11-27-token-system-1-0.md §9.12).
  *
  * The owner's bar for it: "our fix cannot break" a theme or a deck. Each of the five ways a rewrite could break one has

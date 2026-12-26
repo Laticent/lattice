@@ -420,7 +420,7 @@ describe('failedLines — what turns the night red', () => {
 describe('content drift — re-recorded, never held', () => {
   const content = (over = {}) => ({ deck: 'examples/pricing.md', scope: 'deck', themes: { golden: {
     status: 'DRIFT', pages: 7, worstFraction: 0, drifted: [], golden: P,
-    contentDrift: ['Creator: "Lattice" → "Feybon"', 'Producer: "Lattice pdf-compose (pdf-lib)" → "Feybon pdf-compose (pdf-lib)"'], ...over,
+    contentDrift: ['Creator: "Before" → "Feybon"', 'Producer: "Before pdf-compose (pdf-lib)" → "Feybon pdf-compose (pdf-lib)"'], ...over,
   } } });
 
   test('goldenRows carries the content drift, with no page shape change', async () => {
@@ -465,7 +465,7 @@ describe('content drift — re-recorded, never held', () => {
     const pixel = Array.from({ length: 14 }, (_, i) => row(`examples/p${i}.pdf`, { drifted: [[1, 900]], contentDrift: [] }));
     const rows = [...m.goldenRows([content()]), ...pixel];
     const md = m.digestMarkdown(m.partition(rows, rows.map((r) => r.golden)), rows, {});
-    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Lattice" → "Feybon"; Producer: /);
+    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/pricing\.pdf`: Creator: "Before" → "Feybon"; Producer: /);
     assert.doesNotMatch(md, /\| `examples\/pricing\.pdf` \| 0\.00%/, 'not also a 0% row under "Moved most"');
   });
 
@@ -473,13 +473,13 @@ describe('content drift — re-recorded, never held', () => {
     // Measured on the data-viz showcase with a renamed Creator: its worst page moved 0.11%, under the
     // chart floor of 1%, so no page drifted and only the Creator changed. It was listed twice.
     await load();
-    const showcase = row('examples/data-viz-gallery.light.pdf', { worstFraction: 0.0011, drifted: [], contentDrift: ['Creator: "Lattice" → "Feybon"'] });
-    const moved = row('examples/q.pdf', { worstFraction: 0.004, drifted: [[2, 900]], contentDrift: ['Creator: "Lattice" → "Feybon"'] });
+    const showcase = row('examples/data-viz-gallery.light.pdf', { worstFraction: 0.0011, drifted: [], contentDrift: ['Producer: "Skia/PDF m140" → "Skia/PDF m141"'] });
+    const moved = row('examples/q.pdf', { worstFraction: 0.004, drifted: [[2, 900]], contentDrift: ['Producer: "Skia/PDF m140" → "Skia/PDF m141"'] });
     const shape = row('examples/s.pdf', { worstFraction: 0, drifted: [], pageShapeChanged: true, contentDrift: ['text: page 4'] });
     const rows = [showcase, moved, shape];
     const md = m.digestMarkdown({ bless: rows.map((r) => r.golden), held: [] }, rows, {});
     assert.doesNotMatch(md, /\| `examples\/data-viz-gallery\.light\.pdf` \|/, 'listed under "Moved most"');
-    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/data-viz-gallery\.light\.pdf`: Creator/);
+    assert.match(md, /\*\*Changed content only\*\* \(no page moved; 1 of 1\):\n\n- `examples\/data-viz-gallery\.light\.pdf`: Producer/);
     assert.match(md, /\| `examples\/q\.pdf` \| 0\.40% \|/, 'a page past the floor still leads under "Moved most"');
     assert.match(md, /\| `examples\/s\.pdf` \| 0\.00%; pages added, removed or resized \|/, 'a page-shape change stays under "Moved most"');
   });

@@ -21,7 +21,7 @@ const puppeteer = require('puppeteer');
 const { PNG } = require('pngjs');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-picture-marks-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-picture-marks-'));
 const DECK = path.join(tmp, 'marks.md');
 const OUT = path.join(tmp, 'marks.html');
 /** One slide per case: the mark word ('' for the default), the opacity word, the color word, the style and the class. */
@@ -62,7 +62,7 @@ const off = (px) => px.filter((p) => !flat(p)).length;
 
 before(async () => {
   fs.writeFileSync(DECK, deck());
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), DECK, OUT, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   browser = await puppeteer.launch({ headless: 'new', executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   page = await browser.newPage();
@@ -75,7 +75,7 @@ before(async () => {
     // Read every spot first: the flat paint below replaces the crop's background-position.
     const read = [...document.querySelectorAll('ol.picture-callouts')].map((ol) => {
       const section = ol.closest('section');
-      const panel = section.querySelector(':scope > .lattice-bg');
+      const panel = section.querySelector(':scope > .feybon-bg');
       const svg = section.querySelector(':scope > .picture-callouts-art svg');
       // The spot: the model's point, through the crop the placer set (cover, at the panel's background-position).
       const model = JSON.parse(ol.getAttribute('data-cartiglio'));
@@ -124,9 +124,9 @@ before(async () => {
       };
     });
     const css = document.createElement('style');
-    css.textContent = `section > :not(.lattice-bg):not(.picture-callouts-art){visibility:hidden!important}
+    css.textContent = `section > :not(.feybon-bg):not(.picture-callouts-art){visibility:hidden!important}
       section::before,section::after{display:none!important}
-      .lattice-bg{background:rgb(${flatRgb.join(' ')})!important}.lattice-bg *{visibility:hidden!important}
+      .feybon-bg{background:rgb(${flatRgb.join(' ')})!important}.feybon-bg *{visibility:hidden!important}
       .cartiglio-number,.cartiglio-number-rim,.cartiglio-number-digit{display:none}`;
     document.head.appendChild(css);
     return read;

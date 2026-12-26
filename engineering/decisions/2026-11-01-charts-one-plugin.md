@@ -7,7 +7,7 @@ summary: >
   engine asks; the plugin answers, through declared roles (`narrate`, `lint`) gathered by generated tables, the way
   inline kinds' `diagnose` already reaches the linter. Host knowledge (the pill pass's row records, render ids, other
   plugins) arrives through ctx; pure HTML walking joins `@laticent/markup`. chart-family, its extension point, its
-  28-transform registry and the structure gate's exception go away. Lattice is pre-GA, so nothing is kept for
+  28-transform registry and the structure gate's exception go away. Feybon is pre-GA, so nothing is kept for
   backward compatibility. Owner decisions 2026-11-01: design first, land in #2997; "no settling, no jank, no broken
   windows, no tech debt; we are not GA, so we don't need to be backwards compatible."
 ---
@@ -83,7 +83,7 @@ docs-site importers, `structure.js`, `component-manifest.test.js` and the hand r
 
 ## 6. No backward compatibility
 
-Lattice is pre-GA. Nothing in this design keeps an old spelling, an old path or an old contract alive: a moved file
+Feybon is pre-GA. Nothing in this design keeps an old spelling, an old path or an old contract alive: a moved file
 is moved, not re-exported; a renamed thing is renamed everywhere in the same change.
 
 ## 7. A plugin may contribute lint rules (owner decision, 2026-11-01)

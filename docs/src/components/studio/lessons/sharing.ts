@@ -1,4 +1,4 @@
-// SHARING — handing the finished deck to someone who does not use Lattice: the webpage player and
+// SHARING — handing the finished deck to someone who does not use Feybon: the webpage player and
 // PowerPoint.
 //
 // Loaded on demand, like every track (catalog.ts). Both lessons take the PDF lesson's shape (Share,

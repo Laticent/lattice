@@ -28,7 +28,7 @@ test('a Studio Marp export opens as a VS Code project, with tasks and a step-by-
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, 'marp')]);
 	const path = await file.path();
-	const out = process.env.LATTICE_EVIDENCE_DIR;
+	const out = process.env.FEYBON_EVIDENCE_DIR;
 	if (out) fs.copyFileSync(path, `${out}/${file.suggestedFilename()}`);
 
 	const { default: JSZip } = await import('jszip');
@@ -59,7 +59,7 @@ test('a Studio Marp export opens as a VS Code project, with tasks and a step-by-
 	expect(readme, 'and names the deck this bundle actually carries').toContain(`Click \`${deckFile}\` in the Explorer`);
 	expect(readme).toContain('**The name decides the format**');
 
-	// #3598 (owner D3): Lattice's own terms travel with the engine code, byte for byte. The Studio
+	// #3598 (owner D3): Feybon's own terms travel with the engine code, byte for byte. The Studio
 	// fetches each file by name from its staged export/ folder, so a missing stage drops one silently.
 	for (const f of ['LICENSE', 'LICENSE-EXCEPTIONS']) {
 		expect(await read(`/${f}`), `${f} in the Studio's bundle matches the repo's`).toBe(fs.readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'));
@@ -68,14 +68,14 @@ test('a Studio Marp export opens as a VS Code project, with tasks and a step-by-
 });
 
 // THE ENGINE STYLESHEET COMES FROM THE PAIR THE BUILD PREPARED (#3596 D5, lib/export/marp-bundle.js MARP_SHEET). The
-// production Studio fetches dist/lattice-marp-min.css and its facts from export/, checks both sheets' SHA-256 with
+// production Studio fetches dist/feybon-marp-min.css and its facts from export/, checks both sheets' SHA-256 with
 // crypto.subtle, and copies them; a mismatch would work the sheet out again in the page. Either way the bundle must carry
 // the same bytes and fonts the CLI ships.
 test('a Studio Marp export carries the build-prepared engine stylesheet and its fonts @webkit-tablet @gecko', async ({ page }) => {
 	test.slow();
 	const asked: string[] = [];
 	page.on('response', (r) => {
-		if (/\/export\/lattice-marp-min\.(css|json)$/.test(r.url())) asked.push(`${r.url().split('/').pop()} ${r.status()}`);
+		if (/\/export\/feybon-marp-min\.(css|json)$/.test(r.url())) asked.push(`${r.url().split('/').pop()} ${r.status()}`);
 	});
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
@@ -84,11 +84,11 @@ test('a Studio Marp export carries the build-prepared engine stylesheet and its 
 	const { default: JSZip } = await import('jszip');
 	const zip = await JSZip.loadAsync(fs.readFileSync(await file.path()));
 	const names = Object.keys(zip.files);
-	const sheet = names.find((n) => /^[^/]+\/lattice\.css$/.test(n)) ?? '';
-	const prepared = fs.readFileSync(new URL('../../dist/lattice-marp-min.css', import.meta.url), 'utf8');
-	const facts = JSON.parse(fs.readFileSync(new URL('../../dist/lattice-marp-min.json', import.meta.url), 'utf8'));
-	expect(asked.sort(), 'the Studio fetched the staged pair').toEqual(['lattice-marp-min.css 200', 'lattice-marp-min.json 200']);
-	expect(await zip.file(sheet)?.async('string'), 'lattice.css is the build-prepared sheet, byte for byte').toBe(prepared);
+	const sheet = names.find((n) => /^[^/]+\/feybon\.css$/.test(n)) ?? '';
+	const prepared = fs.readFileSync(new URL('../../dist/feybon-marp-min.css', import.meta.url), 'utf8');
+	const facts = JSON.parse(fs.readFileSync(new URL('../../dist/feybon-marp-min.json', import.meta.url), 'utf8'));
+	expect(asked.sort(), 'the Studio fetched the staged pair').toEqual(['feybon-marp-min.css 200', 'feybon-marp-min.json 200']);
+	expect(await zip.file(sheet)?.async('string'), 'feybon.css is the build-prepared sheet, byte for byte').toBe(prepared);
 	const fonts = names.filter((n) => /\/fonts\/[^/]+$/.test(n)).map((n) => n.split('/').pop()).sort();
 	expect(fonts, 'the fonts are the ones the prepared sheet asks for').toEqual(facts.fonts.map((f: { to: string }) => f.to.split('/').pop()).sort());
 });
@@ -104,7 +104,7 @@ test('a Studio Marp export of a deck with no theme bundles the default palette',
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	const [file] = await Promise.all([page.waitForEvent('download'), shareExport(page, 'marp')]);
 	const path = await file.path();
-	const out = process.env.LATTICE_EVIDENCE_DIR;
+	const out = process.env.FEYBON_EVIDENCE_DIR;
 	if (out) fs.copyFileSync(path, `${out}/no-theme-${file.suggestedFilename()}`);
 	const { default: JSZip } = await import('jszip');
 	const names = Object.keys((await JSZip.loadAsync(fs.readFileSync(path))).files);

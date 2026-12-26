@@ -13,7 +13,7 @@ summary: >
 
 # Studio “Download as webpage” — the HTML player, in the browser
 
-**Follows:** `2026-07-07-html-lattice-player.md` (the player itself, shipped CLI-only across #798–#824)
+**Follows:** `2026-07-07-html-feybon-player.md` (the player itself, shipped CLI-only across #798–#824)
 
 ## Status — shipped (checked against the code 2026-09-24)
 
@@ -43,8 +43,8 @@ The sections below are the original plan, kept as written.
 
 The self-contained `.html` player is exceptional — three views, full Present mode,
 speaker notes with a privacy strip, ~0.4 MB pruned — but it is reachable **only from
-the CLI** (`lattice-emulator deck.md out.pdf --player`). The Studio’s Share sheet
-offers PDF, PPTX, Print, Markdown, Marp, `.lattice`, and a live **Present link** — but
+the CLI** (`feybon-emulator deck.md out.pdf --player`). The Studio’s Share sheet
+offers PDF, PPTX, Print, Markdown, Marp, `.feybon`, and a live **Present link** — but
 **no “download this deck as a webpage.”** The original brief for this whole track was
 two-sided — “one via export, one via the app, with synergy between Studio and Player”
 — and only the export side landed. This doc plans the app side of the *download*
@@ -63,7 +63,7 @@ two-sided — “one via export, one via the app, with synergy between Studio an
 | font subset | `subset-font` (harfbuzz-wasm, optional) | harfbuzz **runs in-browser**, but `subset-font`’s Node deps are unproven there → treat as optional, same as the CLI |
 | CSS prune | `css-tree` (has a `browser` field ✓) + Chromium `querySelector` in the emulator | `css-tree` in-browser + `querySelector` against the **live Studio preview iframe** |
 
-Everything ELSE — the player CSS/JS templates, `minifyCss`, the lattice-doc envelope,
+Everything ELSE — the player CSS/JS templates, `minifyCss`, the feybon-doc envelope,
 the layout-aware prose projection, the assembly template, the keymap kernel — is
 already pure and browser-safe.
 

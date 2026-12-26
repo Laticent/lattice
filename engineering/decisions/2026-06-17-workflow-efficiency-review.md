@@ -16,7 +16,7 @@ superseded-by:
 > the first PR. F's in-repo half (the `merge_group` trigger, dropped `push:[main]`,
 > CLAUDE.md #16, workflow/merging.md §Merging) shipped earlier; the queue is now live.
 > **Decisions (2026-06-17):** E3 → gate the pre-push integration tier behind
-> `LATTICE_FULL_PUSH=1`; F → adopt the merge queue with auto-merge-after-approval
+> `FEYBON_FULL_PUSH=1`; F → adopt the merge queue with auto-merge-after-approval
 > (in-repo changes here; branch-protection settings handed to the owner).
 > **Owner:** Sharmarke · **Trigger:** "I feel a bit yucky about our workflow —
 > red-team it for leanness, the right hard rules, efficient CI, exceptional docs,
@@ -242,7 +242,7 @@ The CI is already mature (concurrency-cancel, path filters, npm + Chrome caching
 
 ## Workstream E — Hooks leanness  ⏸ contains an open decision
 
-> **Status:** ☑ Done (shipped on branch — E1/E2/E3) · **decided: gate behind `LATTICE_FULL_PUSH=1`** · **Serves:** local loop speed, removes the `--no-verify` temptation · **Risk:** med
+> **Status:** ☑ Done (shipped on branch — E1/E2/E3) · **decided: gate behind `FEYBON_FULL_PUSH=1`** · **Serves:** local loop speed, removes the `--no-verify` temptation · **Risk:** med
 
 The pre-commit/pre-push *split* is sensible (cheap-on-commit, deterministic-on-push).
 Three problems make it feel heavy:
@@ -265,11 +265,11 @@ redundant insurance that taxes every push 4.5 min — the #1 driver toward
 
 | Option | What you get | What you give up |
 |---|---|---|
-| **Gate behind `LATTICE_FULL_PUSH=1`** *(recommended)* | Default push trusts CI (fast); opt in to the local tier when you want belt-and-suspenders. Removes the 4.5-min tax from every push, keeps the net available. | Honest downside: it saves *local* time on the happy path but for an **integration-only breakage** it's a *GitHub-cost increase* — that break used to be caught for free on the laptop; now it reaches CI and burns a full red required run (+ a second run after the fix). The trade holds because such breaks are rare and the `--no-verify` temptation is the bigger cost, but it's a shift onto GitHub, not pure savings. |
+| **Gate behind `FEYBON_FULL_PUSH=1`** *(recommended)* | Default push trusts CI (fast); opt in to the local tier when you want belt-and-suspenders. Removes the 4.5-min tax from every push, keeps the net available. | Honest downside: it saves *local* time on the happy path but for an **integration-only breakage** it's a *GitHub-cost increase* — that break used to be caught for free on the laptop; now it reaches CI and burns a full red required run (+ a second run after the fix). The trade holds because such breaks are rare and the `--no-verify` temptation is the bigger cost, but it's a shift onto GitHub, not pure savings. |
 | **Drop entirely (CI-only)** | Leanest local loop. | No local integration catch at all; first signal is CI. |
 | **Keep as-is** | Safest locally — nothing reaches the remote without the integration tier passing. | The 4.5-min duplicate stays on every push; `--no-verify` temptation remains. |
 
-**Recommendation: gate behind `LATTICE_FULL_PUSH=1`.** CI is already the
+**Recommendation: gate behind `FEYBON_FULL_PUSH=1`.** CI is already the
 authoritative boundary (required check), so the local tier's job is *early
 warning*, not *gatekeeping* — and early warning you can opt into costs nothing
 when you don't. Lint, `build:check`, and the full **unit** suite (16s) stay on
@@ -394,7 +394,7 @@ changes.
 ## Decisions — resolved 2026-06-17
 
 1. **Workstream E3 — pre-push integration tier:** ✓ **gate behind
-   `LATTICE_FULL_PUSH=1`.**
+   `FEYBON_FULL_PUSH=1`.**
 2. **Workstream F — merge queue:** ✓ **adopt** (with auto-merge after approval);
    in-repo changes land here, the owner flips branch protection (settings handed
    over in §F).

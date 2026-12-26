@@ -38,7 +38,7 @@ function fakeGitHub({ comments = [], headRef = 'claude/x', state = 'open' } = {}
 }
 const gitHead = (session) => () => ({ exists: true, head: { sha: 'abc1234def', session, actor: null } });
 const post = (o) =>
-  relay.postLiving({ pr: 3427, card: CARD, extra: {}, cardText: '```\ncard\n```', signatureLine: '— John Luke Picard · session_ME01', holderName: 'John Luke Picard', env: { LATTICE_SESSION: ME }, now: T0, ...o });
+  relay.postLiving({ pr: 3427, card: CARD, extra: {}, cardText: '```\ncard\n```', signatureLine: '— John Luke Picard · session_ME01', holderName: 'John Luke Picard', env: { FEYBON_SESSION: ME }, now: T0, ...o });
 
 describe('buildLivingBody', () => {
   const body = relay.buildLivingBody({
@@ -227,17 +227,17 @@ describe('npm run relay', () => {
 
   test('trailer prints the Relay-Actor line from the roster', () => {
     const out = [];
-    assert.equal(board.run(['trailer'], { env: { LATTICE_ACTOR: 'picard' }, out: (s) => out.push(s), err: () => {} }), 0);
+    assert.equal(board.run(['trailer'], { env: { FEYBON_ACTOR: 'picard' }, out: (s) => out.push(s), err: () => {} }), 0);
     assert.deepEqual(out, ['Relay-Actor: John Luke Picard']);
     assert.equal(board.run(['trailer'], { env: {}, out: () => {}, err: () => {} }), 1);
   });
 
   test('sign prints the line, or exits 1 when it cannot', () => {
     const out = [];
-    assert.equal(board.run(['sign'], { env: { LATTICE_ACTOR: 'kirk', LATTICE_SESSION: THEM }, out: (s) => out.push(s), err: () => {} }), 0);
+    assert.equal(board.run(['sign'], { env: { FEYBON_ACTOR: 'kirk', FEYBON_SESSION: THEM }, out: (s) => out.push(s), err: () => {} }), 0);
     assert.deepEqual(out, ['— James Tiberius Kirk · session_TH02']);
     assert.equal(board.run(['sign'], { env: {}, out: () => {}, err: () => {} }), 1);
-    assert.equal(board.run(['sign'], { env: { LATTICE_ACTOR: 'spock' }, out: () => {}, err: () => {} }), 1);
+    assert.equal(board.run(['sign'], { env: { FEYBON_ACTOR: 'spock' }, out: () => {}, err: () => {} }), 1);
   });
 
   test('GitHub could not be read: exit 3', () => {

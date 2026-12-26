@@ -9,10 +9,10 @@ deferred: off-path — a new measuring tool; #3313 is the plan and touches no bu
 source: https://github.com/Laticent/lattice/pull/3313
 ---
 
-# Add npm run bundle:report: what is in lattice.css and lattice-runtime.js
+# Add npm run bundle:report: what is in feybon.css and feybon-runtime.js
 
 why now   — every later phase of the plan cites its numbers, and today nobody can see what the two bundles contain without opening a 3 MB file.
 where     — tools/bundle-report.mjs (new), package.json; reuse the module manifest from tools/css-modules.js and an esbuild metafile of lib/runtime/index.js. Precondition: guard G1 in the plan note §3 (Guards from the adversarial review).
-done when — dist/bundle-report.md lists every CSS module (raw, minified, comment share, owning plugin) and the runtime's bytes by area, and its totals match dist/lattice.css and dist/lattice-runtime-min.js.
+done when — dist/bundle-report.md lists every CSS module (raw, minified, comment share, owning plugin) and the runtime's bytes by area, and its totals match dist/feybon.css and dist/feybon-runtime-min.js.
 evidence  — the generated report attached to the PR.
 verify    — tier 0 gates, because it is a read-only tool.

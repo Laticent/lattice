@@ -9,9 +9,9 @@ import { expect, expectNotice, gotoStudio, livePreview, persistedSource, setEdit
 // does not list the plugin shows the inline chip IN THE LINE, and the strip offers it; Approve lists it and the span is
 // drawn from the fields its slot read, in a `<span>` root. The deck has a `cards-grid` slide (a span in a card's body) and a
 // `columns` slide (a span in each pane), the layouts #2651's brief named; the preview shows the slide at the cursor.
-// With LATTICE_EVIDENCE_DIR=<dir> it saves each state; off by default, so CI writes nothing.
+// With FEYBON_EVIDENCE_DIR=<dir> it saves each state; off by default, so CI writes nothing.
 
-const EVIDENCE = process.env.LATTICE_EVIDENCE_DIR || '';
+const EVIDENCE = process.env.FEYBON_EVIDENCE_DIR || '';
 const DECK = '## Launch status\n\nThe launch is `@tag-chip{Launch, hot}` and the pilot is `@tag-chip{Pilot, cold}` this week.\n\n---\n\n<!-- @meta{layout=cards-grid} -->\n\n## Two streams carry the launch.\n\n- Platform\n  - On track `@tag-chip{Ready, cold}` for the first cohort.\n- Growth\n  - At risk `@tag-chip{Blocked, hot}` until pricing lands.\n\n---\n\n<!-- @meta{layout=columns} -->\n\n## Pricing gates the growth stream.\n\n### Today\n\nThe page is `@tag-chip{Draft, cold}` and unreviewed.\n\n### Next week\n\nLegal signs off `@tag-chip{Review, hot}` on Tuesday.\n';
 
 for (const [label, width, height] of [
@@ -40,7 +40,7 @@ for (const [label, width, height] of [
 		const preview = livePreview(page);
 		const notice = page.locator('[data-slot="code-packages"]');
 		// Unlisted: an inline chip where each span was, with none of the author's text, sitting in its line.
-		const chips = preview.locator('span[data-lattice-plugin-off="chip-plugin"][data-inline]');
+		const chips = preview.locator('span[data-feybon-plugin-off="chip-plugin"][data-inline]');
 		await expect(chips.first()).toBeVisible({ timeout: 30_000 });
 		await expect(chips.first()).not.toContainText('Launch');
 		await expect(notice).toHaveAttribute('data-state', 'offered');
@@ -78,13 +78,13 @@ for (const [label, width, height] of [
 		// Approve: one yes lists the plugin and records consent; each span is drawn from its fields.
 		await notice.getByRole('button', { name: 'Approve the plugin chip-plugin' }).click();
 		await expect.poll(() => persistedSource(page)).toContain('plugins: [chip-plugin]');
-		const drawn = preview.locator('[data-lattice-plugin="chip-plugin"][data-kind="tag-chip"] .lp-chip-plugin-tag');
+		const drawn = preview.locator('[data-feybon-plugin="chip-plugin"][data-kind="tag-chip"] .lp-chip-plugin-tag');
 		// The `columns` slide is at the cursor: a span drawn in each pane, from its own fields.
 		await expect(drawn.filter({ hasText: 'Draft' })).toHaveAttribute('data-tone', 'cold', { timeout: 30_000 });
 		await expect(drawn.filter({ hasText: 'Review' })).toHaveAttribute('data-tone', 'hot');
 		// The drawn span sits on its line: the middle of its own TEXT within a tenth of a line of the words before it (an
 		// inline-block with overflow clipped takes its bottom edge as its baseline and rides above the text; seen, then fixed).
-		const onLine = await preview.locator('[data-lattice-plugin="chip-plugin"]').first().evaluate((el) => {
+		const onLine = await preview.locator('[data-feybon-plugin="chip-plugin"]').first().evaluate((el) => {
 			const mid = (node: Node) => {
 				const range = document.createRange();
 				range.selectNodeContents(node);
@@ -102,7 +102,7 @@ for (const [label, width, height] of [
 		await expect(drawn.filter({ hasText: 'Blocked' })).toHaveAttribute('data-tone', 'hot');
 		await expect(chips).toHaveCount(0);
 		// The root is ours: a word-sized box that isolates its text's direction and contains its paint (the red team).
-		const root = await preview.locator('[data-lattice-plugin="chip-plugin"]').first().evaluate((el) => {
+		const root = await preview.locator('[data-feybon-plugin="chip-plugin"]').first().evaluate((el) => {
 			const cs = getComputedStyle(el);
 			return { tag: el.tagName, display: cs.display, bidi: cs.unicodeBidi, contain: cs.contain };
 		});
@@ -129,8 +129,8 @@ test('a listed but unapproved plugin leaves its inline span as code, with the st
 	await expect(notice).toHaveAttribute('data-state', 'unapproved', { timeout: 30_000 });
 	const preview = livePreview(page);
 	await expect(preview.locator('section')).toContainText('Launch, hot', { timeout: 30_000 });
-	await expect(preview.locator('[data-lattice-plugin-off]')).toHaveCount(0);
-	await expect(preview.locator('[data-lattice-plugin="chip-plugin"]')).toHaveCount(0);
+	await expect(preview.locator('[data-feybon-plugin-off]')).toHaveCount(0);
+	await expect(preview.locator('[data-feybon-plugin="chip-plugin"]')).toHaveCount(0);
 });
 
 // ── The BUILT-IN kinds in the named spelling, in the real Studio ──
@@ -142,8 +142,8 @@ test('the built-in kinds in the named form: `@icon{…}` and `@avatar{…}` draw
 	await gotoStudio(page);
 	await setEditorContent(page, '## The data team\n\nThe store is `@icon{database}` and the lead is `@avatar{Ada Okafor}` this quarter.\n\n');
 	const preview = livePreview(page);
-	const icon = preview.locator('span.lat-icon[data-icon="database"]');
-	const avatar = preview.locator('span.lat-avatar[aria-label="Ada Okafor"]');
+	const icon = preview.locator('span.fey-icon[data-icon="database"]');
+	const avatar = preview.locator('span.fey-avatar[aria-label="Ada Okafor"]');
 	// At each width the Studio ships (CLAUDE.md QUALITY BAR), both draw in the line, at a real size.
 	for (const [width, height] of [
 		[1440, 900],
@@ -151,9 +151,9 @@ test('the built-in kinds in the named form: `@icon{…}` and `@avatar{…}` draw
 		[390, 844],
 	] as const) {
 		await page.setViewportSize({ width, height });
-		await expect(icon.locator('svg.lat-icon-svg path').first(), `${width}px`).toBeAttached({ timeout: 30_000 });
+		await expect(icon.locator('svg.fey-icon-svg path').first(), `${width}px`).toBeAttached({ timeout: 30_000 });
 		await expect(icon).toHaveAttribute('data-src', '@icon{database}');
-		await expect(avatar.locator('svg.lat-avatar-svg path').first(), `${width}px`).toBeAttached();
+		await expect(avatar.locator('svg.fey-avatar-svg path').first(), `${width}px`).toBeAttached();
 		await expect(avatar).toHaveAttribute('data-src', '@avatar{Ada Okafor}');
 		for (const el of [icon, avatar]) {
 			await expect.poll(async () => ((await el.boundingBox())?.height ?? 0) > 4, `${width}px`).toBe(true);
@@ -175,9 +175,9 @@ test('the checks plugin: `@check{…}` draws a disc or a pill at three widths, a
 	await gotoStudio(page);
 	await setEditorContent(page, '## Vendor review\n\nResidency `[x]`, SOC 2 `@check{unknown}` and `@check{yes, label=Residency}` today.\n\n');
 	const preview = livePreview(page);
-	const disc = preview.locator('section p > span.lat-state.unknown');
-	const shortcut = preview.locator('section p > span.lat-state.pass');
-	const pill = preview.locator('section p > span.lat-pill > span.lat-pill-lead > span.lat-state.pass');
+	const disc = preview.locator('section p > span.fey-state.unknown');
+	const shortcut = preview.locator('section p > span.fey-state.pass');
+	const pill = preview.locator('section p > span.fey-pill > span.fey-pill-lead > span.fey-state.pass');
 	for (const [width, height] of [
 		[1440, 900],
 		[820, 1180],

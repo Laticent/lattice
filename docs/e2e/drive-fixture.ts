@@ -71,9 +71,9 @@ export const test = base.extend<{ devices: Devices; helperDesktop: boolean }>({
 			);
 			await ctx.addInitScript(() => {
 				try {
-					localStorage.setItem('lattice-notices', 'record');
-					if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'vault');
-					localStorage.setItem('lattice:drive', 'on');
+					localStorage.setItem('feybon-notices', 'record');
+					if (localStorage.getItem('feybon-deck-storage') === null) localStorage.setItem('feybon-deck-storage', 'vault');
+					localStorage.setItem('feybon:drive', 'on');
 				} catch {
 					// about:blank has no localStorage.
 				}
@@ -175,17 +175,17 @@ export async function seedDeck(page: Page) {
 	await gotoStudio(page);
 	await page.evaluate(
 		({ id, deck }) => {
-			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
-			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title: 'Synced deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
-			localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(deck));
+			const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || '[]');
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id, title: 'Synced deck', builtin: false }, ...idx.filter((e: { id: string }) => e.id !== id)]));
+			localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(deck));
 		},
 		{ id: ID, deck: DECK },
 	);
 	await reloadAsNewTab(page, ID);
-	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${ID}`), { timeout: 60_000 }).toBeNull();
+	await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `feybon-studio-src-${ID}`), { timeout: 60_000 }).toBeNull();
 }
 
-export const indexHas = (page: Page) => page.evaluate((id) => JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]').some((e: { id: string; vault?: boolean }) => e.id === id && e.vault), ID);
+export const indexHas = (page: Page) => page.evaluate((id) => JSON.parse(localStorage.getItem('feybon-studio-deck-index') || '[]').some((e: { id: string; vault?: boolean }) => e.id === id && e.vault), ID);
 
 /** Device B, opened, signed in to the same Drive and holding the synced deck (the second device of a two-device spec). */
 export async function secondDevice(devices: Devices): Promise<Page> {
@@ -198,7 +198,7 @@ export async function secondDevice(devices: Devices): Promise<Page> {
 }
 
 /** The deck's text as Drive holds it now ('' before it is there). */
-export const mdText = (drive: FakeDrive, id = ID) => new TextDecoder().decode(drive.files().find((f) => f.path === `Lattice/Decks/${id}.md` && !f.trashed)?.bytes ?? new Uint8Array());
+export const mdText = (drive: FakeDrive, id = ID) => new TextDecoder().decode(drive.files().find((f) => f.path === `Feybon/Decks/${id}.md` && !f.trashed)?.bytes ?? new Uint8Array());
 
 /** Two devices, the deck synced to both and open on B, B's sync resumed after the reload that opened it. `setup` runs on
  *  each device's context first (a mocked model, say). */

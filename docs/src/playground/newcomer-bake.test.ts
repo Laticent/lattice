@@ -14,7 +14,7 @@ const state = { frameSig: 'cuoio|light|1280x720|W:', restyleSig: '1280x720|W:|C:
 function frameWith(opts: { bake?: boolean; write?: string; seed?: unknown } = {}) {
 	const doc = document.implementation.createHTMLDocument('bake');
 	if (opts.bake !== false) doc.documentElement.setAttribute('data-pg-bake', '');
-	doc.documentElement.setAttribute('data-lattice-write', opts.write ?? '1');
+	doc.documentElement.setAttribute('data-feybon-write', opts.write ?? '1');
 	if (opts.seed !== null) {
 		const s = doc.createElement('script');
 		s.type = 'application/json';

@@ -18,7 +18,7 @@ hand. Never edit a `CHANGELOG.md`.** This is HARD RULE #10; the full contract
 
 **A `changelog.d/` fragment still works.** The contract is unchanged
 (`changelog.d/README.md`), and the release converts each pending fragment into a
-changeset for `@laticent/lattice` with the bump its category always picked. A
+changeset for `@laticent/feybon` with the bump its category always picked. A
 fragment cannot name a library, so a library change needs a changeset.
 
 **Why one file per PR, in one measurement.** Every PR appended to the old shared

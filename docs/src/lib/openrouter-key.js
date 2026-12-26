@@ -27,17 +27,17 @@
 // providers and are kept as they are (a rename would drop every stored key). The direct
 // providers (§7 step 2) follow the same shape.
 const SLOT_NAMES = {
-	openrouter: ['lattice-db-or-key', 'lattice-db-or-key-invalid'],
-	openai: ['lattice-db-openai-key', 'lattice-db-openai-key-invalid'],
-	gemini: ['lattice-db-gemini-key', 'lattice-db-gemini-key-invalid'],
-	anthropic: ['lattice-db-anthropic-key', 'lattice-db-anthropic-key-invalid'],
+	openrouter: ['feybon-db-or-key', 'feybon-db-or-key-invalid'],
+	openai: ['feybon-db-openai-key', 'feybon-db-openai-key-invalid'],
+	gemini: ['feybon-db-gemini-key', 'feybon-db-gemini-key-invalid'],
+	anthropic: ['feybon-db-anthropic-key', 'feybon-db-anthropic-key-invalid'],
 };
 /** The providers a key can be stored for. OpenRouter is the default. */
 export const KEY_PROVIDERS = Object.freeze(Object.keys(SLOT_NAMES));
-// Which provider the cloud tier runs on used to live here too (`lattice-db-provider`). It is now
+// Which provider the cloud tier runs on used to live here too (`feybon-db-provider`). It is now
 // part of the chat selection record (lib/model-selection.js), which migrates it once.
 const ENVELOPE = 'v1:';
-const DB = 'lattice-secrets';
+const DB = 'feybon-secrets';
 const STORE = 'keys';
 const WRAP_ID = 'openrouter-at-rest';
 
@@ -63,7 +63,7 @@ const sealed = (raw) => typeof raw === 'string' && raw.startsWith(ENVELOPE);
  *  rare WebKit failure leaves (followups 3079-p2-webkit-key-gone-after-source-switch). Never the key. */
 function probe(what) {
 	try {
-		console.warn(`[lattice-key] ${what}`);
+		console.warn(`[feybon-key] ${what}`);
 	} catch {
 		/* no console */
 	}
@@ -440,7 +440,7 @@ export const OPENROUTER_ACTIVATION_MS = 180_000;
 // not usable as a secret. Kept across a reload, so a page opened mid-activation still knows, and on
 // Disconnect, so Undo brings the same key back still in its window; a different key never matches
 // it. A pasted key has none: its 401 is a rejection at once.
-const OR_MINTED = 'lattice-db-or-minted';
+const OR_MINTED = 'feybon-db-or-minted';
 // The mint record names WHICH key it belongs to by a one-way hash (FNV-1a, 32 bits), never by any of
 // the key's own characters: it lives in clear in localStorage, and only ever answers "is this the
 // same key?". (It held the key's last four characters until 3079-p2; an old record simply stops
@@ -482,7 +482,7 @@ export function openRouterKeyActivating() {
 // How OpenRouter was connected: 'oauth' (signed in) or 'key' (pasted), for the card's line
 // ("Signed in" vs "Key …ab12"). A key stored before this was recorded has no answer and reads as a
 // key. One OpenRouter connection either way (2026-11-08-studio-ai-routes-ux.md §2).
-const OR_VIA = 'lattice-db-or-via';
+const OR_VIA = 'feybon-db-or-via';
 /** Record how OpenRouter was connected. */
 export function writeOpenRouterVia(via) {
 	write(OR_VIA, via === 'oauth' || via === 'key' ? via : null);

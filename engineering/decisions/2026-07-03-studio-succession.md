@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: The Studio succeeds the Drawing Board and the Workbench. Three decisions in one plan. (1) COACHING PARITY — the brief said the Studio "is missing the coaching and conversation features that apply changes and fixes"; the audit corrects that: apply-a-fix conversation ALREADY ships in the Studio (ArchitectChat diff cards, per-finding AI fix, selection Refine). The real gaps are depth, not existence — the Studio scores decks with a 3-check local heuristic (`lint.ts scoreDeck`) while the Drawing Board runs the engine's real deterministic review (`reviewCore` scorecard, the thing that named 3 specific fixable problems on a real deck); the Studio chat prompt carries none of the Drawing Board's grounding (Lattice primer, live assessment, presentation-canon pack, cacheable prefix, streaming); and the deterministic Coach action chips (top fixes / weakest slide / structure / the ask / pacing) have no Studio equivalent. The migration is KERNEL ADOPTION, not UI ports: adopt reviewCore as the one deck assessment (delete scoreDeck), port the pure coach-actions kernel behind React result cards, close the chat-grounding gap, and keep the Studio's honesty contract (no fake deterministic chat floor — Coach-vs-Converse holds). (2) CODE OWNERSHIP — a three-tier boundary: engine cores (generated bundles) stay shared per HARD RULE #1; site infra shared with SURVIVING surfaces (Playground, landing, chrome) stays shared; the AI/coaching/present/export cluster that only the Studio needs going forward (~18 modules, architect-*.js + drawing-board-{settings,refine,rehearsal,export}.js + presenter-window.js + voice-model.js + asset-store.js + or-catalog.js + coach kernels + their two Web-Worker companions…) MOVES into the Studio's tree now, renamed off the drawing-board- prefix, with the frozen surfaces importing FROM the Studio until deletion — the dependency arrow flips, so removal day is `git rm`, zero Studio churn. Storage names are user data and never change (`lattice-workbench` IndexedDB, `lattice-studio-*`, the shared OpenRouter token). (3) FREEZE + REMOVAL — the Drawing Board and Workbench are development-frozen as of this doc (features never; security + data-integrity fixes and mechanical retirement refactors still land), and removal follows a phased plan whose hard gate is USER DATA: a Studio importer for `lattice-drawing-board` IndexedDB decks ships BEFORE the deprecation banners point people at the Studio, and both ship before any route is deleted. Inversion-derived invariants and an independent-checker pass are folded in below.
+summary: The Studio succeeds the Drawing Board and the Workbench. Three decisions in one plan. (1) COACHING PARITY — the brief said the Studio "is missing the coaching and conversation features that apply changes and fixes"; the audit corrects that: apply-a-fix conversation ALREADY ships in the Studio (ArchitectChat diff cards, per-finding AI fix, selection Refine). The real gaps are depth, not existence — the Studio scores decks with a 3-check local heuristic (`lint.ts scoreDeck`) while the Drawing Board runs the engine's real deterministic review (`reviewCore` scorecard, the thing that named 3 specific fixable problems on a real deck); the Studio chat prompt carries none of the Drawing Board's grounding (Feybon primer, live assessment, presentation-canon pack, cacheable prefix, streaming); and the deterministic Coach action chips (top fixes / weakest slide / structure / the ask / pacing) have no Studio equivalent. The migration is KERNEL ADOPTION, not UI ports: adopt reviewCore as the one deck assessment (delete scoreDeck), port the pure coach-actions kernel behind React result cards, close the chat-grounding gap, and keep the Studio's honesty contract (no fake deterministic chat floor — Coach-vs-Converse holds). (2) CODE OWNERSHIP — a three-tier boundary: engine cores (generated bundles) stay shared per HARD RULE #1; site infra shared with SURVIVING surfaces (Playground, landing, chrome) stays shared; the AI/coaching/present/export cluster that only the Studio needs going forward (~18 modules, architect-*.js + drawing-board-{settings,refine,rehearsal,export}.js + presenter-window.js + voice-model.js + asset-store.js + or-catalog.js + coach kernels + their two Web-Worker companions…) MOVES into the Studio's tree now, renamed off the drawing-board- prefix, with the frozen surfaces importing FROM the Studio until deletion — the dependency arrow flips, so removal day is `git rm`, zero Studio churn. Storage names are user data and never change (`feybon-workbench` IndexedDB, `feybon-studio-*`, the shared OpenRouter token). (3) FREEZE + REMOVAL — the Drawing Board and Workbench are development-frozen as of this doc (features never; security + data-integrity fixes and mechanical retirement refactors still land), and removal follows a phased plan whose hard gate is USER DATA: a Studio importer for `feybon-drawing-board` IndexedDB decks ships BEFORE the deprecation banners point people at the Studio, and both ship before any route is deleted. Inversion-derived invariants and an independent-checker pass are folded in below.
 ---
 
 # Studio succession — coaching parity, code ownership, and retiring the Drawing Board + Workbench (2026-07-03)
@@ -11,7 +11,7 @@ summary: The Studio succeeds the Drawing Board and the Workbench. Three decision
 > rest of the document still speaks in the future tense as if nothing had been built:
 >
 > 1. **P3 (the deck importer) and P4 (the deprecation banners) were SKIPPED**, on the
->    owner's decision that no real user has decks in the `lattice-drawing-board`
+>    owner's decision that no real user has decks in the `feybon-drawing-board`
 >    IndexedDB store (the npm package is unpublished and the site has no analytics, so
 >    the premise could not be checked from the repo). §7's first invariant — importer
 >    before banners before removal — was therefore **NOT satisfied**. It reads below as
@@ -90,8 +90,8 @@ flip code ownership, freeze, then retire.**
 |---|---|---|---|
 | Route | `/drawing-board/` | `/workbench/` | `/studio/` (nav badge still says "Preview") |
 | Tech | vanilla JS controllers on `window.__db*`, ~9,300 lines under `docs/src/playground/` | React island wrapping two vanilla studio kernels | React/TS island, `docs/src/components/studio/`, unit + e2e tested |
-| Deck store | IndexedDB `lattice-drawing-board` (decks, revisions, chats, messages) | — | localStorage `lattice-studio-*` (decks, checkpoints, chat, settings) |
-| Asset library | IndexedDB `lattice-workbench` (shared) | same store | same store — **zero migration needed for saved palettes/components/finishes** |
+| Deck store | IndexedDB `feybon-drawing-board` (decks, revisions, chats, messages) | — | localStorage `feybon-studio-*` (decks, checkpoints, chat, settings) |
+| Asset library | IndexedDB `feybon-workbench` (shared) | same store | same store — **zero migration needed for saved palettes/components/finishes** |
 | e2e coverage | none | none | ~30 Playwright specs (desktop/tablet/mobile) |
 | Deck review | engine `reviewCore` scorecard + findings | — | `lint.ts scoreDeck` — a 3-check heuristic (⚠ drift, §2.1) |
 
@@ -134,7 +134,7 @@ buttons attach unchanged.
 
 ⚠ **Adopting the kernel is also a build-time data change (red-team catch).**
 `reviewCore.reviewText(source, { bucketOf, densityOf })` needs each
-layout's **density**, and `buildLatticePrimer` wants density + tags — the
+layout's **density**, and `buildFeybonPrimer` wants density + tags — the
 Drawing Board's build-time catalog carries them (`drawing-board.astro:48-56`)
 but `studio.astro:46` maps layouts to `{ name, bucket, description,
 skeleton }` only. A "mechanical" adoption would wire `densityOf: () => null`
@@ -157,7 +157,7 @@ surface.
 ### 2.3 Close the chat-grounding gap (Converse depth)
 
 The Studio's `chatComplete` sends persona + bare deck. The Drawing Board's
-`buildChatMessages` sends: the **Lattice primer** (`architect-knowledge.js`),
+`buildChatMessages` sends: the **Feybon primer** (`architect-knowledge.js`),
 the **live assessment** (so the model argues from the same facts the Coach
 shows), the **presentation-canon pack** (`presentation-canon.js`, cloud-tier),
 a **cache-split prompt** (static prefix vs dynamic tail — real money on
@@ -188,8 +188,8 @@ naively and one of two silent failures lands:
 Two adjacent reconciliations ride along: the Studio's model layer must honor
 the **caching opt-out** (`readCachingEnabled` — the DB consults it per turn,
 `architect-model.js` never does), and there are **two standing-instruction
-stores** (`lattice-db-architect-instructions` in the moving spend kernel vs
-`lattice-studio-instructions` in `studio-store.ts`) — the Studio's wins; the
+stores** (`feybon-db-architect-instructions` in the moving spend kernel vs
+`feybon-studio-instructions` in `studio-store.ts`) — the Studio's wins; the
 kernel's reader is not adopted, so stale DB-era instructions can't resurrect.
 
 **Kept deliberately, not a gap:** the Studio's honesty contract. With no model,
@@ -331,8 +331,8 @@ freeze makes moving safe) and **move at removal time** (the big-bang this plan
 exists to avoid).
 
 **Storage names are user data, not code** — they never change, whatever the
-file moves say: IndexedDB `lattice-workbench` (the Studio's library keeps the
-name after the Workbench dies), `lattice-studio-*`, the OpenRouter OAuth
+file moves say: IndexedDB `feybon-workbench` (the Studio's library keeps the
+name after the Workbench dies), `feybon-studio-*`, the OpenRouter OAuth
 token + spend keys `architect-model.js`/`drawing-board-settings.js` persist.
 Renaming any of them orphans real users' libraries, decks, or logins.
 
@@ -389,7 +389,7 @@ carry it; if the freeze must hold past a quarter, revisit.
 
 ## 5. User data — the removal gate that actually matters
 
-- **Decks:** Drawing Board decks live in IndexedDB `lattice-drawing-board`
+- **Decks:** Drawing Board decks live in IndexedDB `feybon-drawing-board`
   (the `decks` records carry `source` directly, so "latest source per deck"
   reads straight from that store). ⚠ **NOT BUILT — P3 was skipped; everything from
   here to the end of this bullet is unimplemented design.** The Studio ships an **importer** (Workspace
@@ -397,7 +397,7 @@ carry it; if the freeze must hold past a quarter, revisit.
   from each deck's latest source, and drops one checkpoint ("imported from the
   Drawing Board") per deck. ⚠ **Fresh-context IndexedDB discipline (red-team
   catch):** on a browser that never ran the Drawing Board, a naive
-  `indexedDB.open('lattice-drawing-board')` *creates* an empty, store-less DB
+  `indexedDB.open('feybon-drawing-board')` *creates* an empty, store-less DB
   — and a `transaction('decks')` then throws, or an upgrade handler fakes
   empty stores and reports "0 decks" indistinguishably from a real empty
   corpus. The importer probes `indexedDB.databases()` where available,
@@ -414,7 +414,7 @@ carry it; if the freeze must hold past a quarter, revisit.
 - **Chat threads:** not migrated (different store shape, low value). Stated
   plainly in the deprecation banner.
 - **Library assets (palettes/components/finishes):** already shared
-  (`lattice-workbench`) — zero work, zero risk.
+  (`feybon-workbench`) — zero work, zero risk.
 - **Revisions:** only the latest source imports; the revision history stays in
   IndexedDB untouched (recoverable by hand if ever asked).
 
@@ -474,13 +474,13 @@ the flip is the cheapest de-risking of everything after it.
 
 | The failure that would kill it | The invariant it forces |
 |---|---|
-| A user's decks vanished with the route | ⚠ **THIS INVARIANT WAS NOT HONORED.** The plan: the importer (P3) ships before the banners (P4), both before removal (P5). What shipped: P3 and P4 were skipped on the owner's "nobody has decks there" decision, and P5 landed alone. What still holds: the removal PR deletes no stores, so `lattice-drawing-board` survives intact and same-origin — a rescue is possible by hand or by a later importer, but nothing in the product offers one. |
+| A user's decks vanished with the route | ⚠ **THIS INVARIANT WAS NOT HONORED.** The plan: the importer (P3) ships before the banners (P4), both before removal (P5). What shipped: P3 and P4 were skipped on the owner's "nobody has decks there" decision, and P5 landed alone. What still holds: the removal PR deletes no stores, so `feybon-drawing-board` survives intact and same-origin — a rescue is possible by hand or by a later importer, but nothing in the product offers one. |
 | ⚠ P5 deleted a file a surviving surface still imported (the red-team's top killer: the workers, `font-embed.js`, `drawing-board-pane.js`) | Every file under `docs/src/playground/` carries an explicit tier assignment derived from the real import graph — workers via `new URL`, dynamic `import()`s, CSS included — and P5 deletes an enumerated list of names, never "the remainder" (§3). |
 | ⚠ The "mechanical" move silently shed the kernels' test coverage | The movers' tests live in `test/unit/playground/` (node:test) — they re-point, or convert to vitest, explicitly; moved modules keep relative internal imports (Node can't resolve `@/`); P1's acceptance check is an unchanged executed-test count across both runners (§3). |
 | "Stop sharing" forked the engine — two lint/review/gate truths | The tier-1/tier-2 boundary (§3): generated cores and surviving-surface infra are never forked or moved into a surface tree. The Studio's `scoreDeck` is the live cautionary example of exactly this drift — and this plan deletes it (§2.1). |
 | ⚠ The adopted review silently lost its density dimension — a shallower "real" scorecard shipped under the real one's name | P2a plumbs density (+ tags) through `studio.astro`'s layout payload and asserts CLI-vs-Studio parity on a fixture deck (§2.1). |
 | The freeze rotted — "one more feature" kept landing | Freeze exceptions are enumerated (§4), functional bugs are answered by the banner, and everything else is a defect; CLAUDE.md's read-first table points here; the stranded issues (#515, #580, #414, #476/#477/#506) are re-scoped at P0 so no one builds from a stale instruction (§4). |
-| A rename orphaned user data | Storage names never change: `lattice-workbench`, `lattice-studio-*`, `lattice-drawing-board` (read-only after removal), the OAuth/spend keys. Code moves; keys don't. |
+| A rename orphaned user data | Storage names never change: `feybon-workbench`, `feybon-studio-*`, `feybon-drawing-board` (read-only after removal), the OAuth/spend keys. Code moves; keys don't. |
 | The module move silently broke the XSS gate | `SANCTIONED_PREVIEW_BUILDERS` paths update in the move commit; the gate fails on stale entries AND unlisted builders that use the split-script marker idiom, so `build:check` blocks a forgotten move (HARD RULE #22). ⚠ Honest limit (red-team): the gate keys on that idiom — a *new* preview frame composed differently is invisible to it, and `.astro` files aren't scanned; a new builder still needs the #22 review, not just the gate. |
 | Coaching parity re-introduced fake AI | The honesty contract survives the port: `offline`/`blocked`, never `floorReply`; deterministic value lives in Coach, the composer stays model-gated (Coach-vs-Converse). |
 | ⚠ Chat depth ate the user's money or their instructions | One cache seam, owned by `chatComplete`: message-layer split (static prefix cached, per-turn assessment in the uncached tail), never the string auto-wrap + growing system turn; `withStudioVoice` merges before the split (its string-only content guard is the trap); `readCachingEnabled` honored; the Studio's instruction store wins over the kernel's (§2.3). |

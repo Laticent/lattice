@@ -22,9 +22,9 @@ test('@crosswidth @webkit-tablet @gecko the Gemini voice panel starts on the dec
 	await page.addInitScript(
 		([fake, sel]) => {
 			if (sessionStorage.getItem('locale-seeded')) return;
-			localStorage.setItem('lattice-db-gemini-key', fake);
-			localStorage.setItem('lattice-studio-voice-selection', sel);
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-gemini-key', fake);
+			localStorage.setItem('feybon-studio-voice-selection', sel);
+			localStorage.setItem('feybon-db-dedup', 'off');
 			sessionStorage.setItem('locale-seeded', '1');
 		},
 		[GEM, SEL] as const,
@@ -41,7 +41,7 @@ test('@crosswidth @webkit-tablet @gecko the Gemini voice panel starts on the dec
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
 	// The panel reads the open deck from storage (Workspace › AI has no deck of its own): wait for the save.
-	await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('lattice-studio-src-') && (localStorage.getItem(k) || '').includes('lang: pt-BR')))).toBe(true);
+	await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-src-') && (localStorage.getItem(k) || '').includes('lang: pt-BR')))).toBe(true);
 
 	await openSettings(page);
 	await settingsSection(page, 'Models');

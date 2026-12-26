@@ -1,7 +1,7 @@
 {
   "name": "@laticent/segno-languages",
   "version": "0.1.0",
-  "description": "Standard languages for Lattice decks, one subpath each. ./css is one CSS tokenizer, for a whole stylesheet and for an island, with the readers built on it. ./front-matter is where a deck's front matter ends, read as the engine reads it. ./html is the HTML tokens a web-reference scan needs: tags, raw text and comments, read as the WHATWG tokenizer reads them. ./markdown is the deck model for Lattice-flavored Markdown: one CommonMark block pass and inline pass (markdown-it's rules, matched token for token) writing flat tapes, with slides, slide boundaries, front matter, directive, fence and leaf ranges and each leaf's inline structure read off them, and an incremental re-parse that re-reads only the edited slide. Zero dependencies, no DOM, no Node.",
+  "description": "Standard languages for Feybon decks, one subpath each. ./css is one CSS tokenizer, for a whole stylesheet and for an island, with the readers built on it. ./front-matter is where a deck's front matter ends, read as the engine reads it. ./html is the HTML tokens a web-reference scan needs: tags, raw text and comments, read as the WHATWG tokenizer reads them. ./markdown is the deck model for Feybon-flavored Markdown: one CommonMark block pass and inline pass (markdown-it's rules, matched token for token) writing flat tapes, with slides, slide boundaries, front matter, directive, fence and leaf ranges and each leaf's inline structure read off them, and an incremental re-parse that re-reads only the edited slide. Zero dependencies, no DOM, no Node.",
   "license": "Apache-2.0",
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
   "repository": {

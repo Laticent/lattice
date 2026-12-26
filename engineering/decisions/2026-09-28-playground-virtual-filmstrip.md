@@ -61,7 +61,7 @@ The controller lives in `docs/src/playground/deck-render.js` (Playground only), 
 out of the Studio's eager bundle; the pure window arithmetic and placeholder builder live in
 `virtual-window.js` — its own module, so the Studio's builder, which imports the patch kernel in
 `preview-virtual.js`, does not carry them. Kernel follow-through: `section-index` keeps the engine's
-`data-lat-section` stamp in a virtual document, and rough ink seeds from `data-lv-i`. (Sketch ink on a
+`data-fey-section` stamp in a virtual document, and rough ink seeds from `data-lv-i`. (Sketch ink on a
 slide mounted later needs nothing more: the runtime checks for a sketch slide on every pass.)
 
 ### Measured — `docs/scripts/playground-bench.mjs deck`, same machine, 1440×900, Edit view
@@ -186,7 +186,7 @@ deck: ten unused faces, about 250KB, landing after the first slide and holding t
 bundle back.
 
 A preview does not need them: the virtual filmstrip has no off-screen text to measure. A document
-built with `previewFonts` (the Playground's) is marked `data-lattice-preview`, and there the runtime
+built with `previewFonts` (the Playground's) is marked `data-feybon-preview`, and there the runtime
 flushes layout and waits on `document.fonts.ready` instead (`settleLaidOutFonts`,
 `lib/core/font-settle.js`), and re-measures on `loadingdone` for a face a later-mounted slide brings.
 Everything else — the export capture frames, a static export — keeps `settleFonts` unchanged. On the

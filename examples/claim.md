@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-meta: "Lattice · claim"
+meta: "Feybon · claim"
 ---
 
 <!-- @meta{layout=title} -->

@@ -402,7 +402,7 @@ export async function chatAgent(model: MastroModel, history: ChatTurn[], source:
 					if (exact == null || !Number.isFinite(exact)) return;
 					adjustSpend(exact - est, turnDeck);
 					try {
-						globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
+						globalThis.dispatchEvent?.(new Event('feybon-spend-changed'));
 					} catch {
 						/* no window */
 					}

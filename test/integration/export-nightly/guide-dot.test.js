@@ -13,7 +13,7 @@
  * within MAX_PX of the dot's center. The old rule fails it by 10 px or more in every engine.
  *
  * ENGINES. Chromium through puppeteer, always. WebKit and Firefox through the docs copy of
- * Playwright (LATTICE_PLAYWRIGHT on CI); off CI the e2e installer adds them when missing, and an engine
+ * Playwright (FEYBON_PLAYWRIGHT on CI); off CI the e2e installer adds them when missing, and an engine
  * that cannot start FAILS its test, never passes (HARD RULE #33).
  */
 const { test, before, after } = require('node:test');
@@ -39,7 +39,7 @@ const MAX_PX = 3.5;
 const SCALES = [1, 0.55, 1.25];
 const boundAt = (scale) => (MAX_PX - 1) * scale + 1;
 
-const playwrightPath = () => process.env.LATTICE_PLAYWRIGHT || (fs.existsSync(DOCS_PLAYWRIGHT) ? DOCS_PLAYWRIGHT : null);
+const playwrightPath = () => process.env.FEYBON_PLAYWRIGHT || (fs.existsSync(DOCS_PLAYWRIGHT) ? DOCS_PLAYWRIGHT : null);
 
 let dir;
 let decks;
@@ -51,7 +51,7 @@ before(async () => {
 	decks = [];
 	for (const palette of ['indaco', 'cuoio-dark']) {
 		const out = path.join(dir, `${palette}.html`);
-		execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), FIXTURE, out, '-p', palette, '-q'], { cwd: ROOT, stdio: 'pipe' });
+		execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), FIXTURE, out, '-p', palette, '-q'], { cwd: ROOT, stdio: 'pipe' });
 		decks.push({ palette, file: out });
 	}
 	const bundle = await esbuild.build({
@@ -170,7 +170,7 @@ const ENGINES = [
 for (const engine of ENGINES) {
 	test(`${engine.name}: the Guide's bullet ring is centered on the dot the engine paints`, { timeout: 180_000 }, async () => {
 		if (engine.name !== 'chromium') {
-			assert.ok(playwrightPath(), `${engine.name} needs Playwright: set LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright`);
+			assert.ok(playwrightPath(), `${engine.name} needs Playwright: set FEYBON_PLAYWRIGHT=$PWD/docs/node_modules/playwright`);
 			assert.equal(pwError, null, `${engine.name} could not be installed: ${pwError}`);
 		}
 		const browser = await engine.launch();

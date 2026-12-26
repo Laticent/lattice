@@ -11,7 +11,7 @@
  *   3. redo through the same command (`historyRedo`), then, at phone width where the Studio draws them, tap its own
  *      Undo and Redo buttons;
  *   4. type a second word and wait until Filo's IndexedDB store holds it, so run.mjs can reload the page and run
- *      `latticeUndoAfterReload`, which undoes (the button on a phone, the WebKit command wider) until the stored history
+ *      `feybonUndoAfterReload`, which undoes (the button on a phone, the WebKit command wider) until the stored history
  *      lands, and asserts the second word went.
  *
  * Two global functions, each resolving to a plain JSON result. Plain browser JS on purpose: WebDriver's
@@ -30,9 +30,9 @@ const UNDO_DIAG_CYCLES = 8;
 const UNDO_DECK = ['# Undo on a device', '', 'First slide.', '', '---', '', '# Second', '', 'Second slide.', ''].join('\n');
 
 function undoProbeKit(result) {
-	// The shared basics (show-editor.js `latticeProbeBasics`). `visible` skips the inert pre-paint skeleton
+	// The shared basics (show-editor.js `feybonProbeBasics`). `visible` skips the inert pre-paint skeleton
 	// (StudioChromeSkeleton), whose look-alike buttons do nothing.
-	const { step, sleep, until, visible, deckText, focusEnd } = latticeProbeBasics(result);
+	const { step, sleep, until, visible, deckText, focusEnd } = feybonProbeBasics(result);
 	const button = (label) => [...document.querySelectorAll(`button[aria-label="${label}"]`)].find(visible);
 	const said = () =>
 		[...document.querySelectorAll('span[role="status"][aria-live="polite"]')].map((s) => s.textContent ?? '').find((t) => /^(Undid|Redid|Nothing)/.test(t)) ?? '';
@@ -173,7 +173,7 @@ function undoProbeKit(result) {
 	/** Every stored history's text, from Filo's IndexedDB store (studio-filo-persist.ts FILO_DB). */
 	const storedTexts = () =>
 		new Promise((resolve) => {
-			const req = indexedDB.open('lattice-filo');
+			const req = indexedDB.open('feybon-filo');
 			req.onerror = () => resolve([]);
 			req.onsuccess = () => {
 				const db = req.result;
@@ -193,11 +193,11 @@ function undoProbeKit(result) {
 	const ready = async () => {
 		try {
 			// A phone opens on the preview, so its editor mounts only once the Markdown source pane is shown (focusEnd).
-			await until(() => window.__latticeRenderMetrics && (document.querySelector('[aria-label="Deck source"]') || (innerWidth <= 699 && button('Markdown source'))), 150000, 'the Studio editor');
+			await until(() => window.__feybonRenderMetrics && (document.querySelector('[aria-label="Deck source"]') || (innerWidth <= 699 && button('Markdown source'))), 150000, 'the Studio editor');
 		} catch (e) {
 			// Say what the page did have, so a red device run explains itself.
 			const panes = [...document.querySelectorAll('button[aria-label]')].filter(visible).map((b) => b.getAttribute('aria-label')).slice(0, 20);
-			throw new Error(`${e.message} (render metrics ${!!window.__latticeRenderMetrics}, Deck source ${!!document.querySelector('[aria-label="Deck source"]')}, ${location.pathname}, ${document.readyState}, ${innerWidth}px; buttons: ${panes.join(' | ') || 'none'})`);
+			throw new Error(`${e.message} (render metrics ${!!window.__feybonRenderMetrics}, Deck source ${!!document.querySelector('[aria-label="Deck source"]')}, ${location.pathname}, ${document.readyState}, ${innerWidth}px; buttons: ${panes.join(' | ') || 'none'})`);
 		}
 	};
 	/**
@@ -272,7 +272,7 @@ function undoProbeKit(result) {
 	/** The top of each stored history's undo and redo lists (label, origin, age), for a miss to name what Filo held. */
 	const storedTops = () =>
 		new Promise((resolve) => {
-			const req = indexedDB.open('lattice-filo');
+			const req = indexedDB.open('feybon-filo');
 			req.onerror = () => resolve('no store');
 			req.onsuccess = () => {
 				const db = req.result;
@@ -293,7 +293,7 @@ function undoProbeKit(result) {
 	return { step, sleep, until, button, deckText, said, focusEnd, type, command, storedTexts, storedTops, ready, snapshot, watchUndo, framesSince, removals };
 }
 
-async function latticeUndoProbe() {
+async function feybonUndoProbe() {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
 	const k = undoProbeKit(result);
 	try {
@@ -477,12 +477,12 @@ async function latticeUndoProbe() {
 					while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
 					return `${JSON.stringify(a.slice(p, a.length - q))} -> ${JSON.stringify(b.slice(p, b.length - q))} at ${p}`;
 				};
-				// Who holds which text (StudioShell's `__latticeFiloProbe`): Filo's history, the shell's `source`, the editor,
+				// Who holds which text (StudioShell's `__feybonFiloProbe`): Filo's history, the shell's `source`, the editor,
 				// and the editor's trailing emissions. Filo at the deck-before-word with `source` at the typed text says a
 				// writer put the typed text back after the undo (`catchUpEditor` with an echo left; or a typing transition
 				// landing late); `source` at the deck-before-word with the editor still typed says the editor dropped it.
 				const which = (t) => (t == null ? 'none' : t === pasted ? 'BEFORE-WORD' : t === typed ? 'TYPED' : `other(${t.length})`);
-				const st = window.__latticeFiloProbe?.();
+				const st = window.__feybonFiloProbe?.();
 				const holds = st ? `filo ${which(st.filo)}, source ${which(st.source)}, editor ${which(now)}, echoes ${st.echoes} (newest ${which(st.echoNewest)})` : 'no probe hook';
 				miss = ` | MISS: text ${changedAt < 0 ? 'unchanged after 15 s' : `changed ${changedAt} ms after the command`}; from typed ${diff(typed, now)}; ${now === pasted ? 'now equals the deck before the word' : 'not the deck before the word'}; holds: ${holds}; stored ${await k.storedTops()}`;
 			}
@@ -595,7 +595,7 @@ async function latticeUndoProbe() {
 }
 
 /** After run.mjs reloads the page: tap Undo until the stored history lands, and assert it undid the second word. */
-async function latticeUndoAfterReload(before, after) {
+async function feybonUndoAfterReload(before, after) {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
 	const k = undoProbeKit(result);
 	try {

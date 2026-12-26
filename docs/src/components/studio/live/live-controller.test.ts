@@ -231,8 +231,8 @@ function clockAhead(ms: number) {
 async function hostSession(over: Partial<LiveDeps> = {}) {
 	const sh = shell();
 	// Each controller is its own browser tab: no chat-id prefixes inherited (jsdom shares storage).
-	sessionStorage.removeItem('lattice-live-sids');
-	sessionStorage.removeItem('lattice-live-share');
+	sessionStorage.removeItem('feybon-live-sids');
+	sessionStorage.removeItem('feybon-live-share');
 	const h = new Made(sh.host, deps('host-deck', over));
 	h.actions.start('Sharmarke');
 	await until(() => h.view().status === 'live', h);
@@ -241,9 +241,9 @@ async function hostSession(over: Partial<LiveDeps> = {}) {
 async function guestOf(h: Ctl, name: string, over: Partial<LiveDeps> = {}) {
 	const sh = shell();
 	// Each guest is its own browser: no rejoin token left by the one before (jsdom shares storage).
-	localStorage.removeItem('lattice-live-links');
-	sessionStorage.removeItem('lattice-live-sids');
-	sessionStorage.removeItem('lattice-live-share');
+	localStorage.removeItem('feybon-live-links');
+	sessionStorage.removeItem('feybon-live-sids');
+	sessionStorage.removeItem('feybon-live-share');
 	location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 	takeLiveIntent();
 	const g = new Made(sh.host, deps(`${name}-deck`, over));
@@ -484,7 +484,7 @@ describe('LiveController (second-round trio)', () => {
 		Object.defineProperty(navigator, 'locks', { value: locks, configurable: true });
 		try {
 			const { h } = await hostSession();
-			await until(() => !!sessionStorage.getItem('lattice-live-host'), h);
+			await until(() => !!sessionStorage.getItem('feybon-live-host'), h);
 			// The duplicate: same sessionStorage (a duplicated tab copies it), same deck.
 			const sh = shell();
 			const dup = new Made(sh.host, deps('host-deck'));
@@ -732,7 +732,7 @@ describe('LiveController (second-round trio)', () => {
 		await until(() => h.view().chat.some((l) => l.kind === 'message' && l.text === 'before reload'), h, g);
 		g.dispose();
 		await until(() => !h.view().people.some((p) => p.name === 'Amina' && !p.away), h);
-		localStorage.removeItem('lattice-live-links');
+		localStorage.removeItem('feybon-live-links');
 		const { g: again } = await guestOf(h, 'Amina');
 		again.actions.sendChat('after reload');
 		await until(() => h.view().chat.some((l) => l.kind === 'message' && l.text === 'after reload'), h, again);
@@ -1140,7 +1140,7 @@ describe('LiveController: Library records', () => {
 		const sh = shell();
 		const actions: Array<{ m: string; go: () => void }> = [];
 		sh.host.notifyAction = (m, o) => actions.push({ m, go: o.onClick });
-		sessionStorage.removeItem('lattice-live-sids');
+		sessionStorage.removeItem('feybon-live-sids');
 		const h = new Made(sh.host, deps('host-deck'));
 		h.actions.start('Sharmarke');
 		await until(() => h.view().status === 'live', h);
@@ -1197,7 +1197,7 @@ describe('LiveController: Library records', () => {
 		const sh = shell();
 		const actions: Array<{ m: string; go: () => void }> = [];
 		sh.host.notifyAction = (m, o) => actions.push({ m, go: o.onClick });
-		sessionStorage.removeItem('lattice-live-sids');
+		sessionStorage.removeItem('feybon-live-sids');
 		const h = new Made(sh.host, deps('host-deck', { theme: 'acme-brand', mode: 'dark', siteTheme: acme }));
 		h.actions.start('Sharmarke');
 		await until(() => h.view().status === 'live', h);
@@ -1243,7 +1243,7 @@ describe('LiveController: Library records', () => {
 		const sh = shell();
 		const asks: string[] = [];
 		sh.host.notifyAction = (m) => asks.push(m);
-		sessionStorage.removeItem('lattice-live-sids');
+		sessionStorage.removeItem('feybon-live-sids');
 		const h = new Made(sh.host, deps('host-deck'));
 		h.actions.start('Sharmarke');
 		await until(() => h.view().status === 'live', h);
@@ -1338,8 +1338,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const moves: Array<{ panel: string | null; view: string }> = [];
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -1410,8 +1410,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -1457,8 +1457,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		const moves: Array<{ panel: string | null; view: string }> = [];
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => true;
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -1485,8 +1485,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -1542,8 +1542,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => true;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -1610,8 +1610,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 			asks.push(m);
 			joined = a.onClick;
 		};
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -1715,8 +1715,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = () => {};
 		sh.host.canFollowDoing = () => false;
 		sh.host.goToSlide = (n) => slides.push(n);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck', { slideCount: 5 }));
@@ -1753,8 +1753,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 			sh.host.canFollowDoing = () => true;
 			sh.host.notifyAction = (m) => asks.push(m);
 			sh.host.goToSlide = (n) => slides.push(n);
-			localStorage.removeItem('lattice-live-links');
-			sessionStorage.removeItem('lattice-live-sids');
+			localStorage.removeItem('feybon-live-links');
+			sessionStorage.removeItem('feybon-live-sids');
 			location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 			takeLiveIntent();
 			const g = new Made(sh.host, deps('g-deck', { slideCount: 6 }));
@@ -1965,8 +1965,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 			(sh as { go?: () => void }).go = a?.onClick;
 		};
 		sh.host.goToSlide = (n) => slides.push(n);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck', { slideCount: 5 }));
@@ -2013,8 +2013,8 @@ describe('LiveController: activity, Follow and pointers', () => {
 		sh.host.followDoing = (d) => moves.push(d);
 		sh.host.canFollowDoing = () => false;
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps('g-deck'));
@@ -2118,8 +2118,8 @@ describe('LiveController: present together', () => {
 		sh.host.closeRoomPresent = () => opened.push('close');
 		sh.host.startTour = (id) => opened.push(`tour ${id}`);
 		sh.host.notifyAction = (m) => asks.push(m);
-		localStorage.removeItem('lattice-live-links');
-		sessionStorage.removeItem('lattice-live-sids');
+		localStorage.removeItem('feybon-live-links');
+		sessionStorage.removeItem('feybon-live-sids');
 		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
 		takeLiveIntent();
 		const g = new Made(sh.host, deps(`${name}-deck`));

@@ -65,7 +65,7 @@ const PROBE = 'A welt is a strip of leather joining the upper to the outsole';
 function render(dir, out, extraArgs = []) {
 	const src = path.join(dir, 'deck.md');
 	if (!fs.existsSync(src)) fs.writeFileSync(src, DECK_SOURCE);
-	const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), src, out, 'indaco', ...extraArgs, '-q'], {
+	const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), src, out, 'indaco', ...extraArgs, '-q'], {
 		cwd: ROOT, encoding: 'utf8', timeout: 900000,
 	});
 	assert.equal(res.status, 0, `render failed (${extraArgs.join(' ') || 'plain'}):\n${res.stderr}`);
@@ -75,7 +75,7 @@ function render(dir, out, extraArgs = []) {
 describe('--read — the deck as prose, and nothing else moves', () => {
 	let dir;
 	before(() => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-'));
 	});
 	after(() => {
 		if (dir) fs.rmSync(dir, { recursive: true, force: true });
@@ -85,15 +85,15 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 		const out = render(dir, path.join(dir, 'read.html'), ['--read']);
 		const html = fs.readFileSync(out, 'utf8');
 
-		assert.match(html, /<article id="lat-read"/, 'expected the reading article');
+		assert.match(html, /<article id="fey-read"/, 'expected the reading article');
 		// The slide stack is REPLACED, not hidden and not appended. This is the assertion the
 		// duplication finding above bought: if the sections come back, every summary of this
 		// file is built from two copies of the deck.
-		assert.doesNotMatch(html, /<section[^>]*data-lattice-slide/, 'the slide stack must be gone, not hidden beside the article');
+		assert.doesNotMatch(html, /<section[^>]*data-feybon-slide/, 'the slide stack must be gone, not hidden beside the article');
 		// A skip link aimed at the <main id="deck"> that no longer exists is a dead anchor.
 		// Matched on the ELEMENT, not the class name: the stylesheet still carries a
-		// `.lat-skip-link` rule, which is inert once nothing wears the class.
-		assert.doesNotMatch(html, /<a class="lat-skip-link"/, 'the skip-to-slides link must go with the slides');
+		// `.fey-skip-link` rule, which is inert once nothing wears the class.
+		assert.doesNotMatch(html, /<a class="fey-skip-link"/, 'the skip-to-slides link must go with the slides');
 		// The deck's own words survived the projection.
 		assert.ok(html.includes('cobbler'), 'expected the deck prose in the article');
 	});
@@ -129,7 +129,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   // The fixture is deliberately the hostile case; the original fixture below could never
   // have caught it.
   test('an author writing a closing main tag cannot leave a slide behind', { timeout: 900000 }, () => {
-    const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-main-'));
+    const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-main-'));
     try {
       fs.writeFileSync(
         path.join(dir2, 'deck.md'),
@@ -141,7 +141,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       );
       const out = render(dir2, path.join(dir2, 'read.html'), ['--read']);
       const html = fs.readFileSync(out, 'utf8');
-      assert.doesNotMatch(html, /<section[^>]*data-lattice-slide/, 'no slide may survive the swap, however the document parsed');
+      assert.doesNotMatch(html, /<section[^>]*data-feybon-slide/, 'no slide may survive the swap, however the document parsed');
       const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
       const probe = 'Separate the parts that wear';
       let n = 0;
@@ -154,11 +154,11 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 
   // REGRESSION, same review. `--read` used to REASSIGN the module's `cleanDocHtml` to the
   // article document, and the caption projection reads that same string afterwards to find
-  // `section[data-lattice-slide]`. The article has none by design, so `--read --captions`
+  // `section[data-feybon-slide]`. The article has none by design, so `--read --captions`
   // silently wrote ZERO .vtt files and blamed the deck ("nothing to narrate") rather than
   // the flag. The two features are orthogonal and must compose.
   test('--read still writes the caption sidecars', { timeout: 900000 }, () => {
-    const dir3 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-cap-'));
+    const dir3 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-cap-'));
     try {
       fs.writeFileSync(path.join(dir3, 'deck.md'), DECK_SOURCE);
       render(dir3, path.join(dir3, 'read.html'), ['--read', '--captions']);
@@ -172,20 +172,20 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   // REGRESSION, found by a SECOND independent checker pass over this feature as landed.
   // The first pass's fix — "key on the SLIDES rather than on their container" — was right
   // about the closing-main-tag deck above and re-opened a different door with the same
-  // shape: `section[data-lattice-slide]` unscoped ALSO matches a section an AUTHOR wrote in
+  // shape: `section[data-feybon-slide]` unscoped ALSO matches a section an AUTHOR wrote in
   // their own markdown, which the engine passes through unescaped and the parser nests
   // inside the real slide. It was then projected TWICE — once inside its parent slide's
   // prose, once as a phantom slide of its own, with a phantom table-of-contents row and
   // every later slide's number shifted. The repo already knew this hazard: `measureOverflow`
   // scopes for it ~950 lines earlier in the emulator.
   test('a section an author wrote themselves is not mistaken for a slide', { timeout: 900000 }, () => {
-    const dir4 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-nest-'));
+    const dir4 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-nest-'));
     try {
       fs.writeFileSync(
         path.join(dir4, 'deck.md'),
         '---\npalette: indaco\n---\n\n# How a slide is marked up\n\n' +
           'Every rendered slide carries a data attribute so the player transport can find it again.\n\n' +
-          '<section data-lattice-slide="99"><p>NESTEDPROBE the example markup an author might paste ' +
+          '<section data-feybon-slide="99"><p>NESTEDPROBE the example markup an author might paste ' +
           'into a deck that teaches what the engine emits.</p></section>\n\n---\n\n' +
           '## Two things to start\n\n- Separate the parts that wear from the parts that last\n',
       );
@@ -206,17 +206,17 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   });
 
   // REGRESSION, found by a checker over the FIRST fix for the arm above. That fix scoped the
-  // query to the string `#deck > section[data-lattice-slide], body > …` — and a CSS id
+  // query to the string `#deck > section[data-feybon-slide], body > …` — and a CSS id
   // selector matches ANY element carrying that id, so a deck teaching the export shell by
   // pasting the whole scaffold still minted a phantom slide, one wrapper deeper. The fixture
   // is the scaffold, because that is what a deck documenting the exporter actually writes.
   test('a pasted export scaffold does not mint a second deck', { timeout: 900000 }, () => {
-    const dir8 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-scaffold-'));
+    const dir8 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-scaffold-'));
     try {
       fs.writeFileSync(
         path.join(dir8, 'deck.md'),
         '---\npalette: indaco\n---\n\n# How the export scaffold looks\n\n' +
-          '<main id="deck" tabindex="-1"><section data-lattice-slide="1"><p>SCAFFOLDPROBE this is ' +
+          '<main id="deck" tabindex="-1"><section data-feybon-slide="1"><p>SCAFFOLDPROBE this is ' +
           'the shape the exporter writes around your slides.</p></section></main>\n\n---\n\n' +
           '## Two things to start\n\n- Separate the parts that wear from the parts that last\n',
       );
@@ -250,9 +250,9 @@ describe('--read — the deck as prose, and nothing else moves', () => {
     const doc = new JSDOM(fs.readFileSync(out, 'utf8')).window.document;
     const mains = [...doc.querySelectorAll('main')];
     assert.equal(mains.length, 1, `a document gets ONE main landmark; got ${mains.length}: ${mains.map((m) => m.id || '(no id)').join(', ')}`);
-    assert.equal(mains[0].id, 'lat-read-main', 'the surviving main should be the reading article, not the empty slide container');
+    assert.equal(mains[0].id, 'fey-read-main', 'the surviving main should be the reading article, not the empty slide container');
     assert.equal(doc.querySelector('main#deck'), null, 'the slide container must go with the slides it no longer holds');
-    assert.ok(doc.querySelector('main#lat-read-main > article#lat-read'), 'the article should still be inside the reading main');
+    assert.ok(doc.querySelector('main#fey-read-main > article#fey-read'), 'the article should still be inside the reading main');
   });
 
   // REGRESSION, found by a second independent checker pass over this feature as landed.
@@ -266,7 +266,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   // Measured before the fix on this fixture: 0 occurrences of a node's label in the article,
   // against 2 in the player for the same deck.
   test('a diagram reaches the article as a drawing with its labels, not as empty boxes', { timeout: 900000 }, async () => {
-    const dir5 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mer-'));
+    const dir5 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-mer-'));
     try {
       fs.writeFileSync(
         path.join(dir5, 'deck.md'),
@@ -277,7 +277,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       );
       const out = render(dir5, path.join(dir5, 'read.html'), ['--read']);
       const { JSDOM } = require('jsdom');
-      const article = new JSDOM(fs.readFileSync(out, 'utf8')).window.document.querySelector('#lat-read');
+      const article = new JSDOM(fs.readFileSync(out, 'utf8')).window.document.querySelector('#fey-read');
       assert.ok(article, 'expected the reading article');
       const labels = [...article.querySelectorAll('text')].map((t) => t.textContent.trim()).filter(Boolean);
       // The label text is the assertion. An SVG alone would also be satisfied by the empty
@@ -315,7 +315,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   // and spilled each label right of its box. The arm above cannot see this — its fixture is
   // a `_class: diagram` slide, which that rule never reaches, and so was every gate's.
   test('a diagram on a plain content slide bakes its labels at the size its boxes were measured for', { timeout: 900000 }, async () => {
-    const dir7 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-plain-'));
+    const dir7 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-plain-'));
     try {
       fs.writeFileSync(
         path.join(dir7, 'deck.md'),
@@ -324,7 +324,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       );
       const out = render(dir7, path.join(dir7, 'read.html'), ['--read']);
       const { JSDOM } = require('jsdom');
-      const article = new JSDOM(fs.readFileSync(out, 'utf8')).window.document.querySelector('#lat-read');
+      const article = new JSDOM(fs.readFileSync(out, 'utf8')).window.document.querySelector('#fey-read');
       const spans = [...article.querySelectorAll('svg[aria-roledescription] g.node tspan')];
       assert.ok(spans.length >= 3, `expected the three node labels, got ${spans.length}`);
       // The size the boxes were measured at is the design voice's `node` role (lib/palette/voice.js,
@@ -350,21 +350,21 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   // deck's `fluid: true` beat a `--read` typed on the command line — a file default
   // overriding what the operator just asked for.
   test('an explicit --read beats a deck that sets fluid, and neither clash is silent', { timeout: 900000 }, () => {
-    const dir6 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-fluid-'));
+    const dir6 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-fluid-'));
     try {
       // (a) BOTH ON THE COMMAND LINE — fluid keeps winning, which is the chain's order, but
       // the operator is told the article is not in the file.
       fs.writeFileSync(path.join(dir6, 'deck.md'), DECK_SOURCE);
-      const bothFlags = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(dir6, 'deck.md'), path.join(dir6, 'both.html'), 'indaco', '--read', '--fluid'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
+      const bothFlags = spawnSync('node', [path.join(ROOT, 'feybon.js'), path.join(dir6, 'deck.md'), path.join(dir6, 'both.html'), 'indaco', '--read', '--fluid'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
       assert.equal(bothFlags.status, 0, bothFlags.stderr);
       assert.match(`${bothFlags.stdout}${bothFlags.stderr}`, /--fluid and --read both set/, 'the losing flag must not be silent');
-      assert.doesNotMatch(fs.readFileSync(path.join(dir6, 'both.html'), 'utf8'), /id="lat-read"/, 'fluid wins when both are flags');
+      assert.doesNotMatch(fs.readFileSync(path.join(dir6, 'both.html'), 'utf8'), /id="fey-read"/, 'fluid wins when both are flags');
 
       // (b) THE DECK SAYS FLUID, THE OPERATOR SAYS READ — the explicit flag wins.
       fs.writeFileSync(path.join(dir6, 'fm.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\nfluid: true'));
-      const deckKey = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(dir6, 'fm.md'), path.join(dir6, 'fm.html'), 'indaco', '--read'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
+      const deckKey = spawnSync('node', [path.join(ROOT, 'feybon.js'), path.join(dir6, 'fm.md'), path.join(dir6, 'fm.html'), 'indaco', '--read'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
       assert.equal(deckKey.status, 0, deckKey.stderr);
-      assert.match(fs.readFileSync(path.join(dir6, 'fm.html'), 'utf8'), /id="lat-read"/, "a deck's fluid: must not override an explicit --read");
+      assert.match(fs.readFileSync(path.join(dir6, 'fm.html'), 'utf8'), /id="fey-read"/, "a deck's fluid: must not override an explicit --read");
       // Pin the MESSAGE too, not just the winner. "Say which one won" is half of what this
       // change is for, and without this the warning could be reworded or deleted and the arm
       // would stay green.
@@ -373,7 +373,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // (c) BOTH FROM THE DECK, no flags at all — fluid still wins, and the warning must name
       // the KEYS rather than flags the operator never typed.
       fs.writeFileSync(path.join(dir6, 'both.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\nfluid: true\nread: true'));
-      const bothKeys = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(dir6, 'both.md'), path.join(dir6, 'bothkeys.html'), 'indaco'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
+      const bothKeys = spawnSync('node', [path.join(ROOT, 'feybon.js'), path.join(dir6, 'both.md'), path.join(dir6, 'bothkeys.html'), 'indaco'], { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
       assert.equal(bothKeys.status, 0, bothKeys.stderr);
       const said = `${bothKeys.stdout}${bothKeys.stderr}`;
       assert.match(said, /this deck sets both `fluid: true` and `read: true`/, 'name the keys, not flags that were never typed');
@@ -390,7 +390,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
   // does not have this — it derives the deck's scheme for its own shell — so the same deck
   // read dark there and white here.
   test('a --read export honors the deck color-mode', { timeout: 900000 }, () => {
-    const dir7 = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-'));
+    const dir7 = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-mode-'));
     try {
       fs.writeFileSync(path.join(dir7, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: dark'));
       const out = render(dir7, path.join(dir7, 'read.html'), ['--read']);
@@ -405,7 +405,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // first-class shipped register, and without it a `color-mode: system` deck read light in
       // the article while the player read dark on a dark-mode machine, which is the divergence
       // this whole arm exists to close.
-      const dir7s = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-system-'));
+      const dir7s = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-mode-system-'));
       try {
         fs.writeFileSync(path.join(dir7s, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: system'));
         const sys = render(dir7s, path.join(dir7s, 'read.html'), ['--read']);
@@ -419,7 +419,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // A handout is a light canvas, so it maps to light — written explicitly rather than
       // left to the default, so an undeclared print deck cannot start reading dark if the
       // shell ever adopts `color-scheme: light dark`.
-      const dir7c = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-print-'));
+      const dir7c = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-mode-print-'));
       try {
         fs.writeFileSync(path.join(dir7c, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: print'));
         const printed = render(dir7c, path.join(dir7c, 'read.html'), ['--read']);
@@ -431,10 +431,10 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 
       // `inherited` is the one register whose correct behavior is to write NOTHING: with the
       // sections gone there is nothing between the article and the theme's `:root` to inherit
-      // from, so the root is left to the theme (the map's comment in lattice.js).
+      // from, so the root is left to the theme (the map's comment in feybon.js).
       // Pinned because a wrong write here looks deliberate — `inherited: 'inherit'` or
       // `inherited: 'light dark'` added to the map would each read as a considered choice.
-      const dir7i = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-inherited-'));
+      const dir7i = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-mode-inherited-'));
       try {
         fs.writeFileSync(path.join(dir7i, 'deck.md'), DECK_SOURCE.replace('palette: indaco', 'palette: indaco\ncolor-mode: inherited'));
         const inherited = render(dir7i, path.join(dir7i, 'read.html'), ['--read']);
@@ -448,7 +448,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
       // asked for. A SECOND DIRECTORY, because `render` always reads `<dir>/deck.md` — the
       // first cut of this arm wrote a `plain.md` the helper ignored, so it re-rendered the
       // dark deck and failed against correct output.
-      const dir7b = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-mode-plain-'));
+      const dir7b = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-mode-plain-'));
       try {
         const plain = render(dir7b, path.join(dir7b, 'read.html'), ['--read']);
         const pdoc = new JSDOM(fs.readFileSync(plain, 'utf8')).window.document;
@@ -472,7 +472,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 		// …and the sidecar beside the PDF really did become the article, so the equality above
 		// is not passing because the flag did nothing at all.
 		const sidecar = fs.readFileSync(path.join(dir, 'read.html'), 'utf8');
-		assert.match(sidecar, /<article id="lat-read"/, 'the --read sidecar should be the article');
+		assert.match(sidecar, /<article id="fey-read"/, 'the --read sidecar should be the article');
 	});
 
 	// THE CLAIM WAS WIDER THAN THE TEST. The decision note and `--help` both say the
@@ -487,7 +487,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 	//
 	// WHAT THESE TWO CANNOT SEE, measured rather than assumed. The PDF prints the whole page,
 	// so merely APPENDING the article to the live document before the raster moves its bytes.
-	// These two rasterize per SLIDE — one screenshot per `section[data-lattice-slide]` — so an
+	// These two rasterize per SLIDE — one screenshot per `section[data-feybon-slide]` — so an
 	// appended article is invisible to them and only a mutation that touches the SLIDES turns
 	// them red. Both mutations were run: appending the article ahead of the raster fails the
 	// PDF arm alone, and performing the real SWAP there (delete the sections, insert the
@@ -495,8 +495,8 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 	// regression these exist for, so they earn their place; the narrower one is the PDF arm's.
 
 	test('--read does not move a single byte of the PNG set', { timeout: 900000 }, () => {
-		const a = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-png-a-'));
-		const b = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-png-b-'));
+		const a = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-png-a-'));
+		const b = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-png-b-'));
 		try {
 			render(a, path.join(a, 'deck.png'));
 			render(b, path.join(b, 'deck.png'), ['--read']);
@@ -504,7 +504,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 			// a no-op for raster targets, which is the one way this arm could pass while the
 			// feature was broken. The PDF arm already guards this; these two did not.
 			assert.match(
-				fs.readFileSync(path.join(b, 'deck.html'), 'utf8'), /<article id="lat-read"/,
+				fs.readFileSync(path.join(b, 'deck.html'), 'utf8'), /<article id="fey-read"/,
 				'the --read run must actually have produced the article, or equality proves nothing',
 			);
 			const pngs = (d) => fs.readdirSync(d).filter((f) => f.endsWith('.png')).sort();
@@ -526,8 +526,8 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 	});
 
 	test('--read does not move a single byte of the PPTX payload', { timeout: 900000 }, async () => {
-		const a = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-pptx-a-'));
-		const b = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-read-pptx-b-'));
+		const a = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-pptx-a-'));
+		const b = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-read-pptx-b-'));
 		try {
 			render(a, path.join(a, 'deck.pptx'));
 			render(b, path.join(b, 'deck.pptx'), ['--read']);
@@ -542,7 +542,7 @@ describe('--read — the deck as prose, and nothing else moves', () => {
 				return out;
 			};
 			assert.match(
-				fs.readFileSync(path.join(b, 'deck.html'), 'utf8'), /<article id="lat-read"/,
+				fs.readFileSync(path.join(b, 'deck.html'), 'utf8'), /<article id="fey-read"/,
 				'the --read run must actually have produced the article, or equality proves nothing',
 			);
 			const [ea, eb] = [await entries(path.join(a, 'deck.pptx')), await entries(path.join(b, 'deck.pptx'))];

@@ -144,7 +144,7 @@ export function lastDownloadBytes() {
 
 export function downloadBlob(filename, blob, opts = {}) {
 	lastBytes = blob?.size ?? 0;
-	// THE DESKTOP APP (Lattice Studio): the native save dialog, through the platform seam. A
+	// THE DESKTOP APP (Feybon Studio): the native save dialog, through the platform seam. A
 	// desktop webview has no download manager behind a link click (WebKitGTK and WKWebView
 	// drop it), so this is checked first. `onSaved` runs only for a file that was written:
 	// the dialog can be dismissed. A STATIC import of the seam, not `import()`: a dynamic one
@@ -189,7 +189,7 @@ function reportSaveFailure(filename, retry) {
 	if (typeof window === 'undefined') return;
 	const message = `Could not save ${filename}.`;
 	const detail = { message, opts: retry ? { label: 'Try again', onClick: retry } : {} };
-	const shown = !window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	const shown = !window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail }));
 	if (!shown) console.error(`[download] ${message} (no toast listener to say so)`);
 }
 

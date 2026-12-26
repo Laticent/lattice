@@ -22,7 +22,7 @@
  *
  * 2. `SPECIMEN_RE` tested the section's inner HTML for `<!-- stress-slide -->`. That marker is
  *    not a Marp directive, so Marp consumes it as a SPEAKER NOTE and the comment never reaches
- *    the DOM — the section carries `<aside class="lattice-notes">stress-slide</aside>` instead.
+ *    the DOM — the section carries `<aside class="feybon-notes">stress-slide</aside>` instead.
  *    The only per-slide opt-out an author has therefore never worked, on any deck. It went
  *    unnoticed while the trigger was measured (a specimen that fit was not split anyway); the
  *    structural trigger is what turned it into a live failure, on 53 gallery specimen files.
@@ -33,7 +33,7 @@ const assert = require('node:assert/strict');
 const { stripDeckChrome, splitDoc } = require('../../../lib/core/auto-split');
 
 const section = (attrs, inner) =>
-  `<main><section data-lattice-slide="1" ${attrs} class="content">${inner}</section></main>`;
+  `<main><section data-feybon-slide="1" ${attrs} class="content">${inner}</section></main>`;
 
 describe('stripDeckChrome removes the DECK\'s chrome, not an author\'s', () => {
   const body = 'data-split-role="body"';
@@ -113,8 +113,8 @@ describe('stripDeckChrome removes the DECK\'s chrome, not an author\'s', () => {
 // arm 3, which is the shape the four native-slice strategies had before they gained a cover.
 describe("a split run's own footer is said once, on the page that opens the run", () => {
   const run = (n, id, role, inner) =>
-    `<section data-split-run="${n}" data-split-role="${role}" data-lattice-slide="${id}" class="content">${inner}</section>`;
-  const cap = (t) => `<div class="cell-footer"><footer>${t}</footer><span class="lat-pagination">x</span></div>`;
+    `<section data-split-run="${n}" data-split-role="${role}" data-feybon-slide="${id}" class="content">${inner}</section>`;
+  const cap = (t) => `<div class="cell-footer"><footer>${t}</footer><span class="fey-pagination">x</span></div>`;
 
   test('the opening page keeps it and the body pages lose it', () => {
     const html = `<main>${run(2, '2', 'cover', cap('CAPTION'))}${run(2, '2.2', 'body', cap('CAPTION'))}${run(2, '2.3', 'body', cap('CAPTION'))}</main>`;
@@ -126,11 +126,11 @@ describe("a split run's own footer is said once, on the page that opens the run"
   });
 
   test('the page number and the k-of-N rail still ride every page', () => {
-    const rail = '<div class="lat-split-rail"><span class="seg on"></span></div>';
+    const rail = '<div class="fey-split-rail"><span class="seg on"></span></div>';
     const html = `<main>${run(2, '2', 'cover', cap('C') + rail)}${run(2, '2.2', 'body', cap('C') + rail)}</main>`;
     const out = stripDeckChrome(html, {});
-    assert.equal((out.match(/lat-pagination/g) || []).length, 2, 'a page number was stripped');
-    assert.equal((out.match(/lat-split-rail/g) || []).length, 2, 'the k-of-N rail was stripped');
+    assert.equal((out.match(/fey-pagination/g) || []).length, 2, 'a page number was stripped');
+    assert.equal((out.match(/fey-split-rail/g) || []).length, 2, 'the k-of-N rail was stripped');
   });
 
   // The native-slice shape: a run of `body` pages and no cover at all. Keying on the COVER role
@@ -153,7 +153,7 @@ describe("a split run's own footer is said once, on the page that opens the run"
   });
 
   test('an UNSPLIT slide keeps its caption — the rule is scoped to a run', () => {
-    const html = `<main><section data-lattice-slide="3" class="content">${cap('SOLO')}</section></main>`;
+    const html = `<main><section data-feybon-slide="3" class="content">${cap('SOLO')}</section></main>`;
     assert.equal(stripDeckChrome(html, {}), html);
   });
 });
@@ -164,9 +164,9 @@ describe('the stress-slide specimen marker keeps a slide whole', () => {
   // what it looked for. Only running the split can tell those apart.
   const CAP = { checklist: { axis: 'item', sweet: 4, soft: 5, hard: 6 } };
   const slide = (marker) => '<main>'
-    + '<section data-lattice-slide="1" id="1" data-class="checklist" class="checklist form" '
-    + 'data-orientation="portrait" data-family="tall" data-lattice-pagination="1" '
-    + 'data-lattice-pagination-total="1">'
+    + '<section data-feybon-slide="1" id="1" data-class="checklist" class="checklist form" '
+    + 'data-orientation="portrait" data-family="tall" data-feybon-pagination="1" '
+    + 'data-feybon-pagination-total="1">'
     + '<div class="cell-masthead"><div class="masthead-lede"><h2>Specimen</h2></div></div>'
     + `<div class="cell-stage"><ul><li>One</li><li>Two</li><li>Three</li></ul></div>${marker}`
     + '</section></main>';
@@ -179,7 +179,7 @@ describe('the stress-slide specimen marker keeps a slide whole', () => {
   });
 
   test('the SPEAKER-NOTE form Marp actually emits keeps it whole', () => {
-    const note = '<aside class="lattice-notes" hidden data-slide="1">stress-slide</aside>';
+    const note = '<aside class="feybon-notes" hidden data-slide="1">stress-slide</aside>';
     const r = splitDoc(slide(note), CAP);
     assert.equal(pages(r.html), 1,
       'the specimen split — the only per-slide opt-out an author has is dead again');

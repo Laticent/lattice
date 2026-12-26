@@ -17,7 +17,7 @@ and the authoring grammar are all locked below.
 The best presenting habit on a dense slide is to **focus the room on one
 thing**. A slide heavy with a table, a long list, or a card grid is really a
 *reading* slide; when you present it live you walk the audience through it one
-element at a time. Lattice had no way to express that: every styling directive
+element at a time. Feybon had no way to express that: every styling directive
 is **slide-scoped** (`<!-- _class: X -->`), there is zero per-element
 addressing, and the only "things worth focusing" anyone had named were the
 three obvious collections (list / table / grid).
@@ -81,7 +81,7 @@ nothing new — they only declare an axis and a primary-collection selector.
 
 1. **Directive recognition.** Add `focus`, `focusStyle`, `focusSteps` to
    `KNOWN_DIRECTIVES` (`lib/engine/directives.js`). The existing apply step
-   (`lib/engine/slides.js`, `lattice_directives_apply`) already emits a
+   (`lib/engine/slides.js`, `feybon_directives_apply`) already emits a
    `data-<kebab>` attribute for every recognised directive, so `_focus: row 4`
    becomes `data-focus="row 4"` on the `<section>` for free.
 2. **Resolver transformer.** New `lib/transformers/focus.js`, registered in
@@ -92,14 +92,14 @@ nothing new — they only declare an axis and a primary-collection selector.
    - finds the slide's **primary collection** for that axis (per-bucket
      selector map: `compare-table → tbody tr / th,td`, `cards-grid → > ul > li`,
      `list → > :is(ul,ol) > li`, `code → pre > code`),
-   - tags the matched node(s) `.lat-focus` and their siblings `.lat-recede`,
+   - tags the matched node(s) `.fey-focus` and their siblings `.fey-recede`,
    - stamps `data-focus-axis="row|col|cell|item|line"` on the section (drives
      the content-aware default in §5),
    - is a **no-op with a build-time warning** if the ordinal is out of range or
      the axis is unsupported by the layout (never silently mis-tags).
 3. **CSS does the rest.** Both classes are explicit, so the stylesheet never
    needs `:has()` / `:not(:has())` — banned in palette CSS for the Marp preview
-   Chromium (HARD RULE 12). Plain `.lat-recede` / `.lat-focus` selectors only.
+   Chromium (HARD RULE 12). Plain `.fey-recede` / `.fey-focus` selectors only.
 
 ### 3.2 Code-line focus needs line-wrapping first
 
@@ -136,14 +136,14 @@ live build.
 ## 5. Treatment — content-aware default + named variants
 
 All treatments are pure CSS over `var(--token)`; the engine only supplies the
-`.lat-focus` / `.lat-recede` tags and `data-focus-axis`. **No hex, no
+`.fey-focus` / `.fey-recede` tags and `data-focus-axis`. **No hex, no
 mask-image** (§6).
 
 ### 5.1 The catalog (rendered and reviewed, `.scratch/focus-mock.pdf`)
 
 | Style | Move | Reads best on | Ships first cut |
 |---|---|---|---|
-| **spotlight** | recede the rest (dim `.lat-recede`), lift the target | lists, grids, code, prose | ✅ |
+| **spotlight** | recede the rest (dim `.fey-recede`), lift the target | lists, grids, code, prose | ✅ |
 | **ring** | accent outline on target, **no dimming, no layout shift** | data tables (keeps comparison legible) | ✅ |
 | **list-fill** | accent-soft **fill** on the target item, rest untouched | lists / cards where dimming is too much but you want a "selected" read | ✅ |
 | **blur** | recede the rest by **defocus** (`filter: blur`), target stays sharp **and in place** | the literal camera-focus; opt-in (added post-ratification, verified to survive PDF + PPTX). Its target lift (a 1.02 scale plus a hard accent shadow) was removed on 2026-10-27 for the fault that removed `pop`: at 1280px it sheared outer cards by up to 14.75px at the stage clip and moved the cards by up to 23px | ✅ |
@@ -171,22 +171,22 @@ This is the confirmed decision: *content-aware default, with `spotlight`,
 
 ### 5.3 CSS contract & tokens
 
-A focus block in `lattice.css`, gated entirely on the tags + style attribute:
+A focus block in `feybon.css`, gated entirely on the tags + style attribute:
 
 ```css
-/* role tokens — themes may retune; defaults live in lattice.css */
+/* role tokens — themes may retune; defaults live in feybon.css */
 :root { --focus-dim: 0.24; --focus-ring: var(--accent); --focus-fill: var(--accent-soft); }
 
 /* content-aware auto (no explicit _focus-style) */
-section[data-focus-axis="item"]:not([data-focus-style]) .lat-recede,
-section[data-focus-axis="line"]:not([data-focus-style]) .lat-recede { opacity: var(--focus-dim); }
-section[data-focus-axis="row"]:not([data-focus-style]) .lat-focus td,
-section[data-focus-axis="col"]:not([data-focus-style]) .lat-focus { /* ring */ }
+section[data-focus-axis="item"]:not([data-focus-style]) .fey-recede,
+section[data-focus-axis="line"]:not([data-focus-style]) .fey-recede { opacity: var(--focus-dim); }
+section[data-focus-axis="row"]:not([data-focus-style]) .fey-focus td,
+section[data-focus-axis="col"]:not([data-focus-style]) .fey-focus { /* ring */ }
 
 /* named variants */
-section[data-focus-style="spotlight"] .lat-recede { opacity: var(--focus-dim); }
-section[data-focus-style="ring"]      .lat-focus  { /* accent outline */ }
-section[data-focus-style="list-fill"] .lat-focus  { background: var(--focus-fill); }
+section[data-focus-style="spotlight"] .fey-recede { opacity: var(--focus-dim); }
+section[data-focus-style="ring"]      .fey-focus  { /* accent outline */ }
+section[data-focus-style="list-fill"] .fey-focus  { background: var(--focus-fill); }
 ```
 
 Row ring = `box-shadow` insets on the row's cells (top/bottom on every cell,
@@ -253,7 +253,7 @@ can't address a column).
 - **Resolver unit tests** — each axis tags the right node(s); ranges &
   multiples; out-of-range → warn + no-op; code line-wrap preserves hljs spans.
 - **Semantic-invariant** — focus classes present on the right nodes across both
-  render paths (owned engine + `lattice-runtime`).
+  render paths (owned engine + `feybon-runtime`).
 - **Integration** — `_focus-steps` expands to the expected PDF page count;
   PPTX still one image per (expanded) slide.
 - **Pixel/visual** — `examples/focus.md` rendered light + dark, reviewed via

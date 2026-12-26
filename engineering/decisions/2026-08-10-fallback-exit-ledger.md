@@ -128,7 +128,7 @@ This ledger only covers tokens that are already, legitimately, out of the gate's
 
 **`--cat-N-texture` is not added to `REQUIRED_TOKENS`,** and the reason is worth recording
 because the issue reasonably suggests it. Texture cannot be *derived* the way a color token
-can. A palette adopts it by pointing at a **pattern-set id** — `url(#latt-onyx-tex-1)` — and
+can. A palette adopts it by pointing at a **pattern-set id** — `url(#fey-onyx-tex-1)` — and
 only four sets exist (`engineering/textures.md`), each baking a **literal hex ramp** in
 `lib/core/accessibility-textures.js`: `CAT_FILLS` and `CAT_FILLS_DARK` are grays,
 `CHART_FILLS` deeper grays, `CONCRETE_FILLS_*` concrete's own material tints.

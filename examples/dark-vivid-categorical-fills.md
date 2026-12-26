@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Categorical fills in dark mode"
+header: "Feybon · Categorical fills in dark mode"
 ---
 
 <!-- @meta{layout=title} -->

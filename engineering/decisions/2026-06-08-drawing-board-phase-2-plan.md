@@ -133,7 +133,7 @@ engine tarball (they live under `docs/`).
 
 1. Read proposal §4–§5 + this file.
 2. `npm install` (root) + `cd docs && npm install`; `cd docs && npm run dev` →
-   `/lattice/drawing-board` to see the Phase 1 state live.
+   `/feybon/drawing-board` to see the Phase 1 state live.
 3. Start Slice 6 (`architect-model.js` + embeddings). The deterministic floor in
    `drawing-board-architect.js` is the contract to preserve.
 4. Gate every push: `npm run lint`, `npm run build:check`, `npm test`, and

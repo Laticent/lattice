@@ -3,7 +3,7 @@
  * Build the Cenno library's consumable dist/: the ESM entries + type declarations that make
  * it a publishable unit (engineering/decisions/2026-11-16-cenno-popover-library.md).
  *   docs/src/lib/cenno/*.ts  →  dist/index.mjs + dist/*.d.ts
- * One entrypoint, the framework-free core. Cenno has no dependencies; Lattice's chart reveal lives
+ * One entrypoint, the framework-free core. Cenno has no dependencies; Feybon's chart reveal lives
  * outside the package (lib/runtime/chart-reveal) and is not part of this build.
  * Flags:
  *   --check    Rebuild into a temp dir and diff against dist/. Exits 1 on drift.

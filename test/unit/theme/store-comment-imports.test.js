@@ -6,7 +6,7 @@
  * too, and that is reachable from a real surface: `lib/palette/serialize.js` interpolates
  * a Theme Studio user's free-text description straight into the header comment. A
  * description reading *"a calm blue palette, like @import 'onyx'; but warmer"* spliced
- * onyx — and, through onyx's own `@import 'lattice';`, the base scaffold behind it, 768
+ * onyx — and, through onyx's own `@import 'feybon';`, the base scaffold behind it, 768
  * KB of composed output — into a theme that declared no parent. And because `composeCss`
  * strips comments AFTERWARDS, stripping ran from the leaf's opener to the first closer
  * inside the spliced palette, leaving the rest of that sentence as live CSS. A CSS
@@ -28,14 +28,14 @@ const assert = require('node:assert/strict');
 const { ThemeStore } = require('../../../lib/engine/themes.js');
 
 const ONYX = 'ONYX_TOKENS';
-const BASE = 'LATTICE_BASE_SCAFFOLD';
+const BASE = 'FEYBON_BASE_SCAFFOLD';
 const store = (leaf) => {
   const s = new ThemeStore();
   s.add('onyx', ONYX);
   // REGISTERED on purpose. `cssFor` always registers the base, and without it here the
   // base hand-off arm below is satisfied by the unregistered-name branch instead — it
   // passed with the hand-off deleted outright.
-  s.add('lattice', BASE);
+  s.add('feybon', BASE);
   s.add('leaf', leaf);
   return s;
 };
@@ -122,7 +122,7 @@ describe('the store does not read comments as imports', () => {
   });
 
   test('the base import is handed off to composeCss untouched — even though it IS registered', () => {
-    const leaf = "@import 'lattice';\n:root{--a:1}";
+    const leaf = "@import 'feybon';\n:root{--a:1}";
     assert.equal(resolved(leaf), leaf);
     // The load-bearing half: composeCss inlines the base itself, so a store that also
     // splices it produces a sheet carrying 1.5 MB of scaffold twice.

@@ -3,18 +3,18 @@
 //
 // THE FILES, per deck (`id` is the deck's stable id; human names arrive with sync, as an index-only move):
 //   Decks/<id>.md                                   the readable copy: the merged doc's text, LF, no BOM
-//   .lattice/decks/<id>/base-<sha256>.yjs           the doc the deck started from (the move, or its first save)
-//   .lattice/decks/<id>/updates/<device>-<seq>.yjsu one device's edits, at most one file a minute
-//   .lattice/decks/<id>/pending/<device>-<slot>.yjsu this tab's edits since its last update file, rewritten on
+//   .feybon/decks/<id>/base-<sha256>.yjs           the doc the deck started from (the move, or its first save)
+//   .feybon/decks/<id>/updates/<device>-<seq>.yjsu one device's edits, at most one file a minute
+//   .feybon/decks/<id>/pending/<device>-<slot>.yjsu this tab's edits since its last update file, rewritten on
 //                                                   every save, so a closed tab loses nothing; local only
-//   .lattice/decks/<id>/head.json                   the stamp: sha256 of deck.md's text and the doc snapshot it
+//   .feybon/decks/<id>/head.json                   the stamp: sha256 of deck.md's text and the doc snapshot it
 //                                                   was written from (the chained base for an outside edit)
 //
 // A SAVE, under the deck's Web Lock: catch up on every file another tab wrote, merge three-way against the
 // text this tab last had (deck-doc `localSave`), write the pending file, then head.json, then deck.md. The
 // order is the crash rule: deck.md never holds text the doc files lack, and the stamp always knows deck.md (as
 // the text it stamps, or as `prev`, the text it replaces: S6c). So a deck.md that differs from the doc with a
-// stamp that knows neither is an edit made outside Lattice, and one the stamp knows but that trails the doc is
+// stamp that knows neither is an edit made outside Feybon, and one the stamp knows but that trails the doc is
 // one a tab could not finish writing.
 //
 // Yjs (~90 KB) loads with this module, which the store imports on first use: the Studio's eager bundle
@@ -29,7 +29,7 @@ import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 
 export const DECKS_DIR = 'Decks';
 export const deckPath = (id: string) => `${DECKS_DIR}/${id}.md`;
-export const deckMetaDir = (id: string) => `.lattice/decks/${id}`;
+export const deckMetaDir = (id: string) => `.feybon/decks/${id}`;
 const headPath = (id: string) => `${deckMetaDir(id)}/head.json`;
 /** An edit becomes an update file, which sync can send, within this long of its save, and a tab writes at most one
  *  update file per deck this often (§6.4 as amended by S6c, the sync recovery point: was one a minute). The pending
@@ -140,7 +140,7 @@ export class DeckVault {
 			const m = /^Decks\/(.+)\.md$/.exec(e.path);
 			if (!m) continue;
 			try {
-				// An ingest boundary: a deck.md written outside Lattice may carry CRLF or a BOM (design §6.4, normalized text).
+				// An ingest boundary: a deck.md written outside Feybon may carry CRLF or a BOM (design §6.4, normalized text).
 				texts.set(m[1], normalizeSourceText(await (await this.vault.read(e.path)).text()));
 			} catch {
 				unreadable.push(m[1]);
@@ -176,9 +176,9 @@ export class DeckVault {
 	 *  until some later tab took its slot. Two tabs adopting one file write the same bytes twice, which merge as one. */
 	private async adoptLeftovers(device: string, slot: number | null): Promise<void> {
 		const free = await freeSlots();
-		const all = await this.vault.list('.lattice/decks', { recursive: true }).catch(() => []);
+		const all = await this.vault.list('.feybon/decks', { recursive: true }).catch(() => []);
 		for (const e of all) {
-			const m = /^\.lattice\/decks\/(.+)\/pending\/(.+)-(\d+)\.yjsu$/.exec(e.path);
+			const m = /^\.feybon\/decks\/(.+)\/pending\/(.+)-(\d+)\.yjsu$/.exec(e.path);
 			if (!m || m[2] !== device || (Number(m[3]) !== slot && !free?.has(Number(m[3])))) continue;
 			await this.withDeckLock(m[1], async () => {
 				const bytes = await bytesOf(this.vault, e.path).catch(() => null);
@@ -207,7 +207,7 @@ export class DeckVault {
 	}
 
 	withDeckLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
-		return this.locks.request(`lattice-deck-doc:${id}`, 'exclusive', fn);
+		return this.locks.request(`feybon-deck-doc:${id}`, 'exclusive', fn);
 	}
 
 	/** Apply every doc file of `id` this tab has not seen yet (another tab's pending and update files). A deck with
@@ -273,9 +273,9 @@ export class DeckVault {
 		if (md === null || md === cur) return;
 		const head = await this.readHead(id);
 		const mdSha = await shaText(md);
-		// deck.md trails the doc (Lattice wrote it, or was about to replace it): the next write brings it level.
+		// deck.md trails the doc (Feybon wrote it, or was about to replace it): the next write brings it level.
 		if (cur !== '' && (head?.sha256 === mdSha || head?.prev?.sha256 === mdSha)) return;
-		// An edit made outside Lattice (or a deck whose doc files are new or were lost): adopt deck.md on a fork at the
+		// An edit made outside Feybon (or a deck whose doc files are new or were lost): adopt deck.md on a fork at the
 		// stamp's state, as a client named by the text, so two tabs adopting it create the same items.
 		// Keyed by the base AND the text: two devices adopting one text from different bases must not share item ids (the
 		// inversion review's finding 3).
@@ -365,7 +365,7 @@ export class DeckVault {
 	 * Write deck.md from the doc, and its stamp. The stamp goes FIRST, naming the deck.md it replaces as `prev`, so a tab
 	 * that stops at any point leaves a deck.md the stamp knows: the old one (`prev`) or the new one. Written the other way,
 	 * a stop between the two left a new deck.md under an old stamp, which a later open read as an edit made outside
-	 * Lattice and adopted again, doubling its last lines (S6c's close property test, seed 29).
+	 * Feybon and adopted again, doubling its last lines (S6c's close property test, seed 29).
 	 */
 	private async writeReadable(id: string, doc: DeckDoc): Promise<void> {
 		const text = docText(doc);
@@ -473,7 +473,7 @@ export class DeckVault {
 		});
 	}
 
-	/** Remove a deck's files: deck.md and everything under its `.lattice/decks/<id>/`. They go to the vault's Trash for 7
+	/** Remove a deck's files: deck.md and everything under its `.feybon/decks/<id>/`. They go to the vault's Trash for 7
 	 *  days (lib/vault/README.md §The Trash), unless `trash: false` (the move back to localStorage, which keeps a copy). */
 	remove(id: string, options: { trash?: boolean } = {}): Promise<void> {
 		return this.withDeckLock(id, async () => {
@@ -566,7 +566,7 @@ export class DeckVault {
 		});
 	}
 
-	/** Sync found deck.md edited outside Lattice: adopt each outside revision in order, on forks chained from `head`
+	/** Sync found deck.md edited outside Feybon: adopt each outside revision in order, on forks chained from `head`
 	 *  (§6.4, a chained base), each keyed by its Drive revision, so every device that adopts them makes the same items. */
 	async syncAdopt(id: string, steps: readonly { text: string; key: string }[], head: string | null): Promise<void> {
 		if (!steps.length) return;
@@ -592,7 +592,7 @@ export class DeckVault {
 	 * The per-slide review of what the outside edit changed (§6.4, §7; outside-review.ts), as a synced record: the first
 	 * device to adopt an edit writes it and is the one that shows it. A device that finds the record for the same edit
 	 * already here (another device's, pulled first) leaves it, so only that device asks. A later edit replaces an earlier
-	 * one, keeping the first one's Lattice side, so the review still offers the text from before any outside edit.
+	 * one, keeping the first one's Feybon side, so the review still offers the text from before any outside edit.
 	 */
 	private async claimReview(id: string, before: string, after: string, key: string, device: string): Promise<void> {
 		if (before === after) return;
@@ -758,21 +758,21 @@ async function freeSlots(): Promise<Set<number> | null> {
 	try {
 		const held = new Set(((await locks.query()).held ?? []).map((l) => l.name));
 		const free = new Set<number>();
-		for (let n = 0; n < SLOTS; n++) if (!held.has(`lattice-deck-slot-${n}`)) free.add(n);
+		for (let n = 0; n < SLOTS; n++) if (!held.has(`feybon-deck-slot-${n}`)) free.add(n);
 		return free;
 	} catch {
 		return null;
 	}
 }
 
-/** Hold the lowest free `lattice-deck-slot-<n>` Web Lock for the rest of this tab's life, or null without Web Locks. */
+/** Hold the lowest free `feybon-deck-slot-<n>` Web Lock for the rest of this tab's life, or null without Web Locks. */
 async function takeSlot(): Promise<number | null> {
 	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
 	if (!locks?.request) return null;
 	for (let n = 0; n < SLOTS; n++) {
 		const got = await new Promise<boolean>((resolve) => {
 			locks
-				.request(`lattice-deck-slot-${n}`, { ifAvailable: true }, (lock) => {
+				.request(`feybon-deck-slot-${n}`, { ifAvailable: true }, (lock) => {
 					resolve(!!lock);
 					return lock ? new Promise<void>(() => {}) : undefined; // held until the tab closes
 				})

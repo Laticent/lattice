@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Global number formats"
+header: "Feybon · Global number formats"
 meta: "Global number formats"
 ---
 

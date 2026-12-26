@@ -19,7 +19,7 @@ import { rankGpu } from './gpu-rank';
 /** Where the decided tier is saved for the next page load's pre-paint read (the inline boot script reads it too). */
 export { CONTINUE_KEY, OVERRIDE_KEY, TIER_KEY };
 /** Where the last CPU probe score is saved, with when it was taken. */
-export const CPU_KEY = 'lattice-device-cpu';
+export const CPU_KEY = 'feybon-device-cpu';
 /** A probe result is reused for a day: long enough that the 140 ms of work is rare, short enough to see a slower machine. */
 export const CPU_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -387,7 +387,7 @@ export function browserTierDeps(win: Window & typeof globalThis): TierDeps {
 		boot: () => watchBoot({ observe: browserLongTasks(win), now: () => win.performance.now(), setTimeout: (fn, ms) => win.setTimeout(fn, ms) }),
 		onDrop: (s) => {
 			const why = s.profile.reasons.find((r) => r.kind !== 'feature')?.text ?? '';
-			void import('./notify').then(({ notify }) => notify(`Lattice switched to Lite mode to stay smooth. ${why}`.trim())).catch(() => {});
+			void import('./notify').then(({ notify }) => notify(`Feybon switched to Lite mode to stay smooth. ${why}`.trim())).catch(() => {});
 		},
 	};
 }

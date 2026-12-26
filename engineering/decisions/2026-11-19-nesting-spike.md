@@ -46,14 +46,14 @@ because `distributeLeadingIs` already splits leading `:is()` in every bundle.
 | The 92-character slide prefix, written | 277 times (24.7 KB) | 35 times (3.1 KB) | 277 times |
 | Longest line | 478 | 327 | 386 |
 | Lines | 663 | 611 | 658 |
-| `dist/lattice-min.css` (raw / gzip) | 1,172,119 / 143,511 | **byte-identical** | **byte-identical** |
-| `dist/styles-min/*`, `lattice-vscode*-min.css`, `lattice-default-min.css` | | **byte-identical** | **byte-identical** |
-| `dist/lattice.css` (raw / gzip) | 3,118,271 / 857,968 | 3,106,871 / 854,100 | 3,118,183 |
-| Rules in `dist/lattice.css` that differ (`css-rule-equiv`, 5,605 rules) | | 0 | 0 |
+| `dist/feybon-min.css` (raw / gzip) | 1,172,119 / 143,511 | **byte-identical** | **byte-identical** |
+| `dist/styles-min/*`, `feybon-vscode*-min.css`, `feybon-default-min.css` | | **byte-identical** | **byte-identical** |
+| `dist/feybon.css` (raw / gzip) | 3,118,271 / 857,968 | 3,106,871 / 854,100 | 3,118,183 |
+| Rules in `dist/feybon.css` that differ (`css-rule-equiv`, 5,605 rules) | | 0 | 0 |
 | `css:build` median of 5 (ms) | 1,890 | 2,048 and 2,276 (two sets) | 1,812 |
 | The lowering step alone, with G6 (median of 21) | | 20 to 28 ms | |
 
-`dist/lattice.css` shrinks only because esbuild drops this file's comments on the way. They stay
+`dist/feybon.css` shrinks only because esbuild drops this file's comments on the way. They stay
 in the source, where people edit; the plan's Phase 1.1 strips prose comments from the bundle anyway.
 The `css:build` medians vary by about 400 ms between sets on this machine, while the step itself
 measures 20 to 28 ms, so most of that gap is noise.
@@ -66,9 +66,9 @@ it report 1 and exit 1, so the check can fail.
 deck can compute a different style through them. To check that on real renders, the 8 table-heavy
 decks (`responsive-tables`, `reflow-legal`, `table-component`, `table-outer-edge`,
 `universal-table`, `list-tabular-responsive`, `chart-phone-responsive`, `adaptive-sweep`) were
-rendered through `lattice.js` on the flat build and on the nested build: all 8 HTML files are
+rendered through `feybon.js` on the flat build and on the nested build: all 8 HTML files are
 byte-identical. No browser computed-style pass was run, since identical documents leave nothing to
-compare. `dist/slides.css` and `lattice-default.css` (the unminified packed forms) are rule-for-rule
+compare. `dist/slides.css` and `feybon-default.css` (the unminified packed forms) are rule-for-rule
 identical (0 of 5,612 differ).
 
 ## Verdict
@@ -82,7 +82,7 @@ Conditions for 4.2 (the chart-family generated sheet, the `figure` dual-surface 
 
 1. A file joins `NESTED_SOURCES` explicitly. Nothing is detected from content.
 2. Its PR shows `node tools/css-rule-equiv.js <flat> <nested> --lower` at 0 differing rules, and
-   `dist/lattice-min.css` byte-identical (or a diff that is only whitespace or quoting, explained).
+   `dist/feybon-min.css` byte-identical (or a diff that is only whitespace or quoting, explained).
 3. The guard stays: a rule that starts with `&` under a parent list of unequal specificity refuses
    the build. (`.y &` under such a list is fine: it lowers to an `:is()` that is never split.)
 4. Every gate in `tools/check-ownership.js` reads CSS through `readCssSource`, which lowers each

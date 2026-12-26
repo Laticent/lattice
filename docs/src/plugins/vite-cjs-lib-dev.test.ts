@@ -151,17 +151,17 @@ describe('inlineSiblingLeaves', () => {
 		const inlined = inlineSiblingLeaves(body, dir, imports);
 		expect(inlined).not.toBeNull();
 		expect(inlined).not.toMatch(/\brequire\s*\(/);
-		expect(imports.join('\n')).toBe("import * as __latticeEsm_front_matter_key_0_0 from './front-matter-keys.mjs';");
+		expect(imports.join('\n')).toBe("import * as __feybonEsm_front_matter_key_0_0 from './front-matter-keys.mjs';");
 		const out = viteCjsLibDev(REPO).load(path.join(dir, 'resolve-claim.js'));
-		expect(out).toContain("import * as __latticeEsm_front_matter_key_0_0 from './front-matter-keys.mjs';");
-		expect(out).toContain("import * as __latticeEsm0 from './front-matter-fence.mjs';");
+		expect(out).toContain("import * as __feybonEsm_front_matter_key_0_0 from './front-matter-keys.mjs';");
+		expect(out).toContain("import * as __feybonEsm0 from './front-matter-fence.mjs';");
 	});
 	it('gives each inlined copy of a sibling its own import name', () => {
 		const dir = path.join(REPO, 'lib', 'core');
 		const imports: string[] = [];
 		const inlined = inlineSiblingLeaves("const a = require('./front-matter-key');\nconst b = require('./front-matter-key');\nmodule.exports = { a, b };", dir, imports);
 		expect(inlined).not.toBeNull();
-		const names = imports.join('\n').match(/__latticeEsm_\w+/g) ?? [];
+		const names = imports.join('\n').match(/__feybonEsm_\w+/g) ?? [];
 		expect(names).toHaveLength(2);
 		expect(new Set(names).size).toBe(2);
 	});
@@ -176,13 +176,13 @@ describe('inlineSiblingLeaves', () => {
 describe('hoistEsmSiblings', () => {
 	it('turns a require of an ESM sibling into a hoisted namespace import, and leaves CJS requires alone', () => {
 		const { imports, body } = hoistEsmSiblings("const { parsePaneMarker } = require('./meta-door.mjs');\nconst f = require('./fence-opener');\nmodule.exports = {};");
-		expect(imports).toBe("import * as __latticeEsm0 from './meta-door.mjs';");
-		expect(body).toContain('const { parsePaneMarker } = __latticeEsm0;');
+		expect(imports).toBe("import * as __feybonEsm0 from './meta-door.mjs';");
+		expect(body).toContain('const { parsePaneMarker } = __feybonEsm0;');
 		expect(body).toContain("require('./fence-opener')");
 	});
 	it('serves lib/core/pane-spec.js, which reads the pane-marker reader from an ESM sibling, instead of refusing it', () => {
 		const out = viteCjsLibDev(REPO).load(path.join(REPO, 'lib', 'core', 'pane-spec.js'));
-		expect(out).toMatch(/^import \* as __latticeEsm0 from '\.\/meta-door\.mjs';/);
+		expect(out).toMatch(/^import \* as __feybonEsm0 from '\.\/meta-door\.mjs';/);
 		expect(out).not.toMatch(/\brequire\s*\(/);
 	});
 });

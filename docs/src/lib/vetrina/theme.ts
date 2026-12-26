@@ -45,7 +45,7 @@ export interface Theme {
  *  `.vetrina-caption`).
  *
  *  'none' is for a host driving the stage as a bare POINTER LAYER: no beats, no narration, no
- *  `awaitUser`, and the host's own chrome owning the exit. Lattice's Guide rung is the case it
+ *  `awaitUser`, and the host's own chrome owning the exit. Feybon's Guide rung is the case it
  *  exists for — a cursor that points at what a narrator is currently saying, inside a Present
  *  overlay that already has its own controls, where a second Exit button and a "click anywhere
  *  to take over" hint would be chrome competing with chrome. Do NOT use it for a walkthrough:

@@ -61,7 +61,7 @@ before(async () => {
     const md = path.join(dir, `${name}.md`);
     fs.writeFileSync(md, deck(venue));
     const out = path.join(dir, `${name}.html`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out, '--no-split'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, out, '--no-split'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
     const page = await browser.newPage();
     await page.setViewport({ width: 1080, height: 1080 });

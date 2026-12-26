@@ -67,7 +67,7 @@ async function iosPage(browser: Browser, userAgent: string, tapCounts = false): 
 		// Each iOS save raises its notice through this event (download-ios.js), so the count is
 		// the signal that a save has reached the notice — no guessed sleep.
 		w.__saveNotices = 0;
-		window.addEventListener('lattice:notify-action', () => { w.__saveNotices += 1; });
+		window.addEventListener('feybon:notify-action', () => { w.__saveNotices += 1; });
 		Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
 		Object.defineProperty(navigator, 'share', {
 			configurable: true,

@@ -1,4 +1,4 @@
-// A render reads a local file only when its REAL path is inside the deck's folder or Lattice's install
+// A render reads a local file only when its REAL path is inside the deck's folder or Feybon's install
 // (media note §4.11, "Paths stay inside the deck"). `resolveRelative` checks text; this checks the file system:
 // a symlink in the deck folder that points out, and a typed `file:///abs/path`, both land outside.
 const { test } = require('node:test');
@@ -74,12 +74,12 @@ test('buildPlayerHtml confines a deck-relative symlink and a typed file address 
   const { root, deck, outside } = fixture();
   try {
     const typed = pathToFileURL(path.join(outside, 'secret.jpg')).href;
-    const docHtml = `<section data-lattice-slide="1"><img src="linked.jpg" alt="a"><img src="${typed}" alt="b"><img src="ok.jpg" alt="c"></section>`;
+    const docHtml = `<section data-feybon-slide="1"><img src="linked.jpg" alt="a"><img src="${typed}" alt="b"><img src="ok.jpg" alt="c"></section>`;
     const { html, report } = await buildPlayerHtml({ docHtml, source: '', title: 't', assetBaseUrl: pathToFileURL(deck + path.sep).href });
     const photoB64 = fs.readFileSync(photo).toString('base64');
     // The player may carry a picture more than once (a hoisted asset); what matters is that the two refused
     // addresses add none, so the count equals a deck that names ok.jpg alone.
-    const alone = await buildPlayerHtml({ docHtml: '<section data-lattice-slide="1"><img src="ok.jpg" alt="c"></section>', source: '', title: 't', assetBaseUrl: pathToFileURL(deck + path.sep).href });
+    const alone = await buildPlayerHtml({ docHtml: '<section data-feybon-slide="1"><img src="ok.jpg" alt="c"></section>', source: '', title: 't', assetBaseUrl: pathToFileURL(deck + path.sep).href });
     const copies = (h) => h.split(photoB64).length - 1;
     assert.ok(copies(alone.html) >= 1);
     assert.equal(copies(html), copies(alone.html), 'the refused pictures add no bytes');

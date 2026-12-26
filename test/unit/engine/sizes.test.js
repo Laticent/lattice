@@ -78,7 +78,7 @@ describe('the size registry', () => {
 describe('the Marp `@size` stamp', () => {
   test('round-trips through the engine\'s own @size parser', () => {
     // What the build writes, Marp reads with the same grammar parseSizes implements.
-    const parsed = parseSizes(`/* @theme lattice\n${sizeBlock()}\n */`);
+    const parsed = parseSizes(`/* @theme feybon\n${sizeBlock()}\n */`);
     assert.equal(parsed.size, Object.keys(SIZES).length);
     for (const [name, geom] of Object.entries(SIZES)) {
       assert.deepEqual(parsed.get(name), geom, `'${name}' did not survive the stamp`);
@@ -107,7 +107,7 @@ describe('the Marp `@size` stamp', () => {
     // Marp is the one consumer that reads geometry from the stylesheet, and it only
     // ever sees dist/. A missing stamp is a silently wrong page size in every
     // exported deck, which no in-repo render would notice.
-    for (const rel of ['dist/lattice.css', 'dist/lattice-min.css', 'dist/palettes-min/cuoio-min.css', 'dist/marp-kit/lattice-min.css']) {
+    for (const rel of ['dist/feybon.css', 'dist/feybon-min.css', 'dist/palettes-min/cuoio-min.css', 'dist/marp-kit/feybon-min.css']) {
       const file = path.join(ROOT, rel);
       if (!fs.existsSync(file)) continue; // marp-kit is built on demand
       const parsed = parseSizes(fs.readFileSync(file, 'utf8'));
@@ -142,8 +142,8 @@ describe('wider than 16:9 — the phone-landscape canvas', () => {
     // HD's 12.8px at 720 high, so every coefficient lands on its HD pixels (body 1.67 x 12.8).
     assert.match(css, /--_sec-1cqi: 12\.800px; --_wide-gutter: 140\.0px;/);
     assert.ok(SCALES.landscape.body * 12.8 > 21 && SCALES.landscape.body * 12.8 < 22);
-    // It must out-rank the physical stamp (`article.lattice > section, section`) and come after it.
-    assert.match(css, /^article\.lattice > section, section:not\(\[\\20 root\]\) \{/m);
+    // It must out-rank the physical stamp (`article.feybon > section, section`) and come after it.
+    assert.match(css, /^article\.feybon > section, section:not\(\[\\20 root\]\) \{/m);
   });
 
   test('the runtime reads a wide factor only off the shape of a registered wide canvas', () => {

@@ -51,7 +51,7 @@ intended fix. Fence tracking (opener char + run length, ≤3 leading spaces) mir
 Wired into all six naive-split sites (four authoring cores + the four consumers in
 `architect-edits.js`: `numberSlides`, `slideCount`, `slideRanges`, the insert
 path). The authoring bundle (`authoring-core.generated.js`) and the emulator
-(`dist/lattice-emulator*.js`, which embeds the cores) were regenerated.
+(`dist/feybon-emulator*.js`, which embeds the cores) were regenerated.
 
 **Two downstream effects:**
 - The Coach's **K3 guard is removed** — `hasFencedSeparator` and its "AI fix

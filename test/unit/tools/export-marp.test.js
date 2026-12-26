@@ -16,7 +16,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const REPO = path.join(__dirname, '..', '..', '..');
 const TOOL = path.join(REPO, 'tools', 'export-marp.js');
 const { localizeAssets, readTheme } = require(TOOL);
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { JSDOM } = require('jsdom');
 const { readExportSettings } = require('../../../lib/core/export-settings');
 
@@ -58,14 +58,14 @@ describe('export-marp bundle (end-to-end)', () => {
     for (const f of [
       'split-headings.md', 'README.md', 'marp.config.cjs', 'package.json',
       '.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json',
-      'lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css',
-      'mermaid-v11-min.js', 'lattice-runtime-min.js',
+      'feybon.css', 'palettes/indaco.css', 'palettes/indaco-dark.css',
+      'mermaid-v11-min.js', 'feybon-runtime-min.js',
     ]) {
       assert.ok(fs.existsSync(path.join(dest, f)), `bundle is missing ${f}`);
     }
     // No emulator / dist/ folder — the bundle is rendered with Marp.
     assert.ok(!fs.existsSync(path.join(dest, 'dist')), 'bundle must not ship a dist/ folder');
-    assert.ok(!fs.existsSync(path.join(dest, 'dist', 'lattice.js')), 'no bundled emulator');
+    assert.ok(!fs.existsSync(path.join(dest, 'dist', 'feybon.js')), 'no bundled emulator');
   });
 
   test('bundled themes are the minified build; .vscode registers their directive-only stubs', () => {
@@ -77,22 +77,22 @@ describe('export-marp bundle (end-to-end)', () => {
     // directive and the palette's @import, nothing else) and the deck links the pre-shaped stylesheet instead
     // (lib/export/marp-vscode-stub.js). marp-cli keeps the full themes (marp.config.cjs).
     assert.deepEqual(settings['markdown.marp.themes'],
-      ['.vscode/themes/lattice.css', '.vscode/themes/indaco.css', '.vscode/themes/indaco-dark.css']);
+      ['.vscode/themes/feybon.css', '.vscode/themes/indaco.css', '.vscode/themes/indaco-dark.css']);
     const stub = fs.readFileSync(path.join(dest, '.vscode', 'themes', 'indaco-dark.css'), 'utf8');
     assert.match(stub, /@theme indaco-dark/, 'the stub keeps the theme name');
     assert.match(stub, /@import 'indaco';/, 'the stub keeps the import of the theme it extends');
     assert.ok(stub.length < 8000, `the stub carries no rules (${stub.length} bytes)`);
-    assert.ok(fs.existsSync(path.join(dest, 'lattice-vscode.css')), 'the bundle ships the stylesheet the stubs stand in for');
+    assert.ok(fs.existsSync(path.join(dest, 'feybon-vscode.css')), 'the bundle ships the stylesheet the stubs stand in for');
   });
 
   test('deck ends with the runtime scripts (browser render) under a lint-ignore', () => {
     const baked = fs.readFileSync(path.join(dest, 'split-headings.md'), 'utf8');
     // dagre sits BETWEEN the two, and that position is load-bearing rather than
-    // alphabetical: it installs `globalThis.__latticeDagre`, which the runtime's
+    // alphabetical: it installs `globalThis.__feybonDagre`, which the runtime's
     // state-chart pass reads synchronously on its first draw. Classic scripts run in
     // document order, so tagging it after the runtime would leave every branching
     // machine painted as the numbered column — a plausible layout, silently wrong.
-    assert.match(baked, /<!-- markdownlint-disable MD033 -->\n<link rel="stylesheet" href="lattice-vscode\.css">\n<script src="mermaid-v11-min\.js"><\/script>\n<script src="lattice-dagre-min\.js"><\/script>\n<script src="lattice-runtime-min\.js"><\/script>\n/,
+    assert.match(baked, /<!-- markdownlint-disable MD033 -->\n<link rel="stylesheet" href="feybon-vscode\.css">\n<script src="mermaid-v11-min\.js"><\/script>\n<script src="feybon-dagre-min\.js"><\/script>\n<script src="feybon-runtime-min\.js"><\/script>\n/,
       'markdown carries the lint-ignore + the VS Code stylesheet link + mermaid + dagre + runtime script tags');
   });
 
@@ -106,7 +106,7 @@ describe('export-marp bundle (end-to-end)', () => {
   // unscrimmed on top. The URL must be the LOCALIZED `assets/…` path: the bake runs
   // after localization, and a bundle that embeds the author's original path ships a
   // panel pointing at a file it doesn't carry.
-  test('an `image` slide\'s ![bg] is baked into the .lattice-bg panel, localized', () => {
+  test('an `image` slide\'s ![bg] is baked into the .feybon-bg panel, localized', () => {
     const deck = ['---', 'marp: true', 'theme: indaco', '---', '',
       '<!-- @meta{layout=image} -->', '', '`Eyebrow`', '', '## A lake view.', '',
       'Body prose.', '', '![bg](photo.jpg)', ''].join('\n');
@@ -115,7 +115,7 @@ describe('export-marp bundle (end-to-end)', () => {
     fs.writeFileSync(path.join(dir, 'img.md'), deck);
     execFileSync('node', [TOOL, path.join(dir, 'img.md'), path.join(dir, 'out')], { stdio: 'pipe' });
     const baked = fs.readFileSync(path.join(dir, 'out', 'img', 'img.md'), 'utf8');
-    assert.match(baked, /<div class="lattice-bg lattice-bg-full" style="background-image:url\('assets\/photo\.jpg'\)"><\/div>/);
+    assert.match(baked, /<div class="feybon-bg feybon-bg-full" style="background-image:url\('assets\/photo\.jpg'\)"><\/div>/);
     assert.doesNotMatch(baked, /!\[bg\]/, 'the markdown image form is gone');
     assert.ok(fs.existsSync(path.join(dir, 'out', 'img', 'assets', 'photo.jpg')), 'and the file came along');
   });
@@ -135,30 +135,30 @@ describe('export-marp bundle (end-to-end)', () => {
     fs.writeFileSync(path.join(dir, 'd.md'), deck);
     execFileSync('node', [TOOL, path.join(dir, 'd.md'), path.join(dir, 'out')], { stdio: 'pipe' });
     const baked = fs.readFileSync(path.join(dir, 'out', 'd', 'd.md'), 'utf8');
-    assert.match(baked, /<div class="lattice-bg/, 'the panel was baked');
+    assert.match(baked, /<div class="feybon-bg/, 'the panel was baked');
     assert.doesNotMatch(baked, /!\[bg\]/);
     assert.match(baked, /split: rule/, 'and the splits are still baked');
     // The ENGINE reads this deck as two slides under `split: headings`, and the picture as the second slide's own
     // background (that slide is not `image`): it lifts on its own tokens now (followups.d/2739-p10). The Marp
     // bundle keeps the source walk, which does not split headings, so the two disagree on this shape.
-    assert.doesNotMatch(latticeEngine.createEngine().render(deck).html, /lattice-bg/);
+    assert.doesNotMatch(feybonEngine.createEngine().render(deck).html, /feybon-bg/);
   });
 
   test('deck carries Marp\'s keys on top and the deck-wide registers in ONE settings block under it', () => {
     const baked = fs.readFileSync(path.join(dest, 'split-headings.md'), 'utf8');
     const doc = new JSDOM(`<body>${baked}</body>`).window.document;
     // One home per key (lib/core/deck-front-matter.js): no second copy in the trailer to go stale.
-    assert.equal(doc.querySelector('script[type="application/lattice-front-matter"]'), null, 'no baked trailer copy');
+    assert.equal(doc.querySelector('script[type="application/feybon-front-matter"]'), null, 'no baked trailer copy');
     assert.match(baked, /^---\nmarp: true\ntheme: indaco\n/);
-    const el = doc.querySelector('script[type="application/lattice-settings"]');
+    const el = doc.querySelector('script[type="application/feybon-settings"]');
     assert.ok(el, 'the deck carries a settings block');
-    // It is the EXPORTED front matter, so it states the baked split mode — a Lattice key, so in the block.
+    // It is the EXPORTED front matter, so it states the baked split mode — a Feybon key, so in the block.
     assert.match(el.textContent, /^split: rule$/m);
     assert.doesNotMatch(el.textContent, /^theme:/m, 'a key Marp reads stays on top');
     assert.doesNotMatch(el.textContent, /^palette:/m, 'the palette rides on top as Marp\'s theme:, not in the block');
     // …and it does NOT carry the export's own settings: the producer's choices ride in their own block.
     assert.doesNotMatch(el.textContent, /overflow-marker/);
-    assert.ok(doc.querySelector('script[type="application/lattice-export-settings"]'),
+    assert.ok(doc.querySelector('script[type="application/feybon-export-settings"]'),
       'the export-settings block is there too, separately');
   });
 
@@ -166,14 +166,14 @@ describe('export-marp bundle (end-to-end)', () => {
     const baked = fs.readFileSync(path.join(dest, 'split-headings.md'), 'utf8');
     assert.match(baked, /split: rule/, 'splits are baked → split: rule');
     const original = fs.readFileSync(path.join(REPO, 'examples', 'split-headings.md'), 'utf8');
-    const engine = latticeEngine.createEngine();
+    const engine = feybonEngine.createEngine();
     const count = (src) => (engine.render(src).html.match(/<section[\s>]/g) || []).length;
     assert.equal(count(baked), count(original), 'baked deck divides identically to the source');
   });
 
   // #1256 — the two defects that made a real exported deck come out wrong.
-  test('ships every font lattice.css references, beside the stylesheet', () => {
-    const css = fs.readFileSync(path.join(dest, 'lattice.css'), 'utf8');
+  test('ships every font feybon.css references, beside the stylesheet', () => {
+    const css = fs.readFileSync(path.join(dest, 'feybon.css'), 'utf8');
     const refs = [...css.matchAll(/url\(\s*['"]?fonts\/([^)'"\s]+)['"]?\s*\)/g)].map((m) => m[1]);
     assert.ok(refs.length > 0, 'the bundled stylesheet references fonts at all');
     for (const f of new Set(refs)) {
@@ -219,17 +219,17 @@ describe('export-marp bundle (end-to-end)', () => {
     const { LICENSE_SOURCES } = require(path.join(REPO, 'lib', 'export', 'third-party-licenses.js'));
     const { STATIC_ASSETS } = require(path.join(REPO, 'lib', 'export', 'marp-bundle.js'));
     const headings = LICENSE_SOURCES.flatMap((l) => l.heading).join('\n');
-    // Font file prefix -> the family name its heading must name. `lattice-*` is our own icon face.
+    // Font file prefix -> the family name its heading must name. `feybon-*` is our own icon face.
     const FAMILY = { KaTeX: 'KaTeX', outfit: 'Outfit', playfair: 'Playfair Display', jetbrains: 'JetBrains Mono', caveat: 'Caveat', shantell: 'Shantell Sans', newsreader: 'Newsreader', fraunces: 'Fraunces', barlow: 'Barlow Condensed', inter: 'Inter' };
-    const OWN_FONTS = ['lattice'];
+    const OWN_FONTS = ['feybon'];
     for (const f of fs.readdirSync(path.join(dest, 'fonts'))) {
       const prefix = f.split(/[-_]/)[0];
       if (OWN_FONTS.includes(prefix)) continue;
       assert.ok(FAMILY[prefix], `fonts/${f}: a font family with no license mapping; add its text to assets/licenses/ and a heading`);
       assert.ok(headings.includes(FAMILY[prefix]), `no license heading names ${FAMILY[prefix]}`);
     }
-    // Lattice's own files, and the license file itself; everything else in STATIC_ASSETS is third party.
-    const OWN = ['lattice.css', 'lattice-vscode.css', '.vscode/themes/lattice.css', '.vscode/lattice.code-snippets', 'lattice-runtime-min.js', 'lattice-plugin-avatars.js', 'THIRD-PARTY-LICENSES.txt', 'LICENSE', 'LICENSE-EXCEPTIONS'];
+    // Feybon's own files, and the license file itself; everything else in STATIC_ASSETS is third party.
+    const OWN = ['feybon.css', 'feybon-vscode.css', '.vscode/themes/feybon.css', '.vscode/feybon.code-snippets', 'feybon-runtime-min.js', 'feybon-plugin-avatars.js', 'THIRD-PARTY-LICENSES.txt', 'LICENSE', 'LICENSE-EXCEPTIONS'];
     for (const { to } of STATIC_ASSETS) {
       if (OWN.includes(to)) continue;
       assert.ok(headings.includes(to), `${to} ships in the bundle but no license heading names it`);
@@ -240,7 +240,7 @@ describe('export-marp bundle (end-to-end)', () => {
     // marp-core scopes off the leftmost compound, so a leading
     // `:is(section.x, figure.x)` head becomes a slide-inside-a-slide and matches
     // nothing. Every stylesheet in the bundle goes through the distribution.
-    for (const f of ['lattice.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']) {
+    for (const f of ['feybon.css', 'palettes/indaco.css', 'palettes/indaco-dark.css']) {
       const css = fs.readFileSync(path.join(dest, f), 'utf8');
       const bad = css.match(/(^|[{};])\s*:is\([^)]*section[^)]*\)/g) || [];
       assert.deepEqual(bad, [], `${f} still leads ${bad.length} rule(s) with :is(section…)`);
@@ -265,7 +265,7 @@ describe('export-marp bundle (end-to-end)', () => {
       // raw engine — the emulator runs appendAutoGlossary BEFORE it (the step the
       // export was missing), so that is the baseline the export must match.
       const { appendAutoGlossary } = require('../../../lib/core/glossary-auto.mjs');
-      const engine = latticeEngine.createEngine();
+      const engine = feybonEngine.createEngine();
       const count = (src) => (engine.render(src).html.match(/<section[\s>]/g) || []).length;
       const original = fs.readFileSync(source, 'utf8');
       assert.equal(count(baked), count(appendAutoGlossary(original)),
@@ -279,7 +279,7 @@ describe('export-marp bundle (end-to-end)', () => {
   test('marp.config.cjs carries the HTML allowlist and engine with Marp\'s math off; .vscode enables HTML and turns math off', () => {
     const cfg = fs.readFileSync(path.join(dest, 'marp.config.cjs'), 'utf8');
     assert.doesNotMatch(cfg, /html:\s*true/);
-    assert.match(cfg, /module\.exports = \{ themeSet, allowLocalFiles: true, html, engine: \(opts\) => engine\(opts\)\.use\(latticeVideoRecords\), options: \{ math: false \} \};/);
+    assert.match(cfg, /module\.exports = \{ themeSet, allowLocalFiles: true, html, engine: \(opts\) => engine\(opts\)\.use\(feybonVideoRecords\), options: \{ math: false \} \};/);
     const settings = JSON.parse(fs.readFileSync(path.join(dest, '.vscode', 'settings.json'), 'utf8'));
     assert.equal(settings['markdown.marp.html'], 'all');
     assert.equal(settings['markdown.marp.enableHtml'], undefined);
@@ -290,9 +290,9 @@ describe('export-marp bundle (end-to-end)', () => {
   test('package.json pins marp-cli only', () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(dest, 'package.json'), 'utf8'));
     assert.ok(pkg.dependencies['@marp-team/marp-cli']);
-    // No @laticent/lattice dep — it is unpublished, so it would 404 `npm
+    // No @laticent/feybon dep — it is unpublished, so it would 404 `npm
     // install`; the bundle is rendered with Marp, not a bundled engine.
-    assert.strictEqual(pkg.dependencies['@laticent/lattice'], undefined);
+    assert.strictEqual(pkg.dependencies['@laticent/feybon'], undefined);
   });
 
   test('ships the agent kit by default (AGENTS.md + the catalog under agent/)', () => {
@@ -324,7 +324,7 @@ describe('export-marp bundle (end-to-end)', () => {
  * Every palette a shipped palette `@import`s rides in the bundle, transitively.
  *
  * The recipient's Marp resolves `@import 'parent'` against its own theme set (the files
- * under palettes/ plus lattice.css), so an ancestor left out renders the deck without its
+ * under palettes/ plus feybon.css), so an ancestor left out renders the deck without its
  * colors. Before the fix, atelier-dark shipped without atelier, and a11y-deuteranopia
  * without a11y-base or onyx — five example decks in the #2712 layer census.
  */
@@ -346,7 +346,7 @@ describe('export-marp — the palette closure', () => {
       try {
         execFileSync('node', [TOOL, path.join(REPO, 'examples', `${deck}.md`), tmp, '--no-agent'], { stdio: 'pipe' });
         const themesDir = path.join(tmp, deck, 'palettes');
-        const shipped = new Set(['lattice', ...fs.readdirSync(themesDir).map((f) => f.replace(/\.css$/, ''))]);
+        const shipped = new Set(['feybon', ...fs.readdirSync(themesDir).map((f) => f.replace(/\.css$/, ''))]);
         const unresolved = [];
         for (const f of fs.readdirSync(themesDir)) {
           for (const [, name] of fs.readFileSync(path.join(themesDir, f), 'utf8').matchAll(IMPORT)) {
@@ -356,7 +356,7 @@ describe('export-marp — the palette closure', () => {
         assert.deepEqual(unresolved, [], `every @import resolves inside the bundle (shipped: ${[...shipped].join(', ')})`);
         const settings = JSON.parse(fs.readFileSync(path.join(tmp, deck, '.vscode', 'settings.json'), 'utf8'));
         for (const name of shipped) {
-          if (name !== 'lattice') assert.ok(settings['markdown.marp.themes'].includes(`.vscode/themes/${name}.css`), `VS Code registers ${name}`);
+          if (name !== 'feybon') assert.ok(settings['markdown.marp.themes'].includes(`.vscode/themes/${name}.css`), `VS Code registers ${name}`);
         }
       } finally {
         fs.rmSync(tmp, { recursive: true, force: true });
@@ -375,7 +375,7 @@ describe('export-marp — the palette closure', () => {
  * clipped slide that looks finished — but to say who the signal is for.
  *
  * It is resolved from EXPORT inputs only: `--overflow-marker` for this one export,
- * `LATTICE_OVERFLOW_MARKER` for every export from this checkout. Never from the
+ * `FEYBON_OVERFLOW_MARKER` for every export from this checkout. Never from the
  * deck — the level is a property of the render target, and a deck key would make a
  * one-time "quiet this for the board" choice a permanent, inherited property of
  * every deck derived from that bundle.
@@ -386,12 +386,12 @@ describe('export-marp — the overflow-marker export setting', () => {
   after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
   // Both streams: the policy line is stdout, the `off` warning is stderr (the
-  // same split lattice.js uses for its own overflow report).
+  // same split feybon.js uses for its own overflow report).
   const exportWith = (slug, args = [], { deck = DECK, env = {} } = {}) => {
     const out = path.join(tmp, slug);
     const r = spawnSync('node', [TOOL, deck, out, ...args], {
       encoding: 'utf8',
-      env: { ...process.env, LATTICE_OVERFLOW_MARKER: '', ...env },
+      env: { ...process.env, FEYBON_OVERFLOW_MARKER: '', ...env },
     });
     assert.equal(r.status, 0, `export failed:\n${r.stderr}`);
     const dir = path.join(out, path.basename(deck).replace(/\.md$/, ''));
@@ -415,35 +415,35 @@ describe('export-marp — the overflow-marker export setting', () => {
   });
 
   // The CLI's workspace-level answer — what the Studio's settings toggle is for.
-  test('LATTICE_OVERFLOW_MARKER is the standing choice for every export', () => {
-    const { md, said } = exportWith('env', [], { env: { LATTICE_OVERFLOW_MARKER: 'author' } });
+  test('FEYBON_OVERFLOW_MARKER is the standing choice for every export', () => {
+    const { md, said } = exportWith('env', [], { env: { FEYBON_OVERFLOW_MARKER: 'author' } });
     assert.deepEqual(settingsIn(md), { overflowMarker: 'author' });
     // Names the INPUT, not an abstract tier — the CLI has no "workspace".
-    assert.match(said, /overflow marker: author \(LATTICE_OVERFLOW_MARKER\)/);
+    assert.match(said, /overflow marker: author \(FEYBON_OVERFLOW_MARKER\)/);
   });
 
   test('the flag beats the workspace setting', () => {
-    const { md } = exportWith('both', ['--overflow-marker=off'], { env: { LATTICE_OVERFLOW_MARKER: 'author' } });
+    const { md } = exportWith('both', ['--overflow-marker=off'], { env: { FEYBON_OVERFLOW_MARKER: 'author' } });
     assert.deepEqual(settingsIn(md), { overflowMarker: 'off' });
   });
 
   // A stored setting can go stale. It must not break the export, and it must not
   // be swallowed — the deck-key version fell back silently.
   test('a stale standing value falls back AND is named', () => {
-    const { md, said } = exportWith('stale', [], { env: { LATTICE_OVERFLOW_MARKER: 'quiet' } });
+    const { md, said } = exportWith('stale', [], { env: { FEYBON_OVERFLOW_MARKER: 'quiet' } });
     assert.deepEqual(settingsIn(md), { overflowMarker: 'reader' });
-    assert.match(said, /LATTICE_OVERFLOW_MARKER='quiet' ignored/);
+    assert.match(said, /FEYBON_OVERFLOW_MARKER='quiet' ignored/);
   });
 
   // `off` is a real level, but never a STANDING one: a silence applying to every
   // future export from this checkout, with nothing to notice it by, is the failure
   // the whole setting exists to prevent. Refused loudly, not downgraded quietly.
-  test('LATTICE_OVERFLOW_MARKER=off is refused, and says why', () => {
-    const { md, said } = exportWith('env-off', [], { env: { LATTICE_OVERFLOW_MARKER: 'off' } });
+  test('FEYBON_OVERFLOW_MARKER=off is refused, and says why', () => {
+    const { md, said } = exportWith('env-off', [], { env: { FEYBON_OVERFLOW_MARKER: 'off' } });
     assert.deepEqual(settingsIn(md), { overflowMarker: 'reader' }, 'it does not become the standing answer');
     assert.match(said, /cannot be a standing default — choose it per export/);
     // …while the per-export flag still honors it.
-    const one = exportWith('env-off-flag', ['--overflow-marker=off'], { env: { LATTICE_OVERFLOW_MARKER: 'off' } });
+    const one = exportWith('env-off-flag', ['--overflow-marker=off'], { env: { FEYBON_OVERFLOW_MARKER: 'off' } });
     assert.deepEqual(settingsIn(one.md), { overflowMarker: 'off' });
   });
 
@@ -453,7 +453,7 @@ describe('export-marp — the overflow-marker export setting', () => {
     const { said } = exportWith('off-warn', ['--overflow-marker=off']);
     assert.match(said, /ONLY channel/);
     assert.match(said, /does not render, so it cannot measure overflow/);
-    assert.match(said, /npx lattice /, 'and names the command that does measure');
+    assert.match(said, /npx @laticent\/feybon /, 'and names the command that does measure');
   });
 
   // A deck key is not an input any more. It does nothing, and `lint:deck` says so

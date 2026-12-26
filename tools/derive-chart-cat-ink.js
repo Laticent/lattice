@@ -82,7 +82,7 @@ const END = '  /* ── end chart categorical ink ── */';
  * regexing `@import` out of the stylesheet — the CSS directive is Marp's copy of the
  * same edge. See engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
  *
- * `lattice` is the ENGINE base, not a theme edge, so it is absent from the graph and
+ * `feybon` is the ENGINE base, not a theme edge, so it is absent from the graph and
  * prepended explicitly — from SOURCE, not dist/ (see `inkFor`).
  */
 function paletteSource(name) {

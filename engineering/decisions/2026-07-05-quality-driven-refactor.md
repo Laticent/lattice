@@ -172,7 +172,7 @@ prefix property over a 23-case adversarial corpus, verified the browser
 bundle inlines the schema (the `connect` fix reaches the Studio), and
 demonstrated live schema-object corruption via the require cache — fixed
 by deep-freezing the schema on load. Two pre-existing residuals it
-surfaced, logged not fixed: `lattice-emulator.js` hand-lists
+surfaced, logged not fixed: `feybon-emulator.js` hand-lists
 WIDTH_REDUCING_STRATEGIES (a subset classifier a strategy rename would
 silently miss), and `lint-core.js` hard-codes the axis list in one
 message string the sync gate doesn't cover.
@@ -199,7 +199,7 @@ item):
 - **Packaged-CLI autosplit was a silent no-op** (inversion, path 6): the
   npm-shipped bundle resolved `loadAll()` against `<pkg>/dist/` (its own
   `__dirname`), which ships no manifests, so `SPLIT_CAP` was empty and
-  `autosplit: on` did nothing for `npx lattice` users. Fixed: the emulator
+  `autosplit: on` did nothing for `npx @laticent/feybon` users. Fixed: the emulator
   resolves the manifest tree from `PKG_ROOT/lib/layouts` (correct in
   the repo AND the tarball), and an empty registry under `autosplit: on`
   now warns instead of staying silent. Verified on the REAL surface:

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A deck's color is `color-mode:` alone. A color word in the deck-wide `class:` (`class: dark`, `light`, `print`, the

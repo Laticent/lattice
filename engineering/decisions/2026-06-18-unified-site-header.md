@@ -21,7 +21,7 @@ different CSS systems:
 - inline `<header class="topbar">` blocks in `index`, `playground`, `workbench`,
   `features`, `drawing-board`, `comparison` (each with its own `nav-toggle`
   controller script), styled by `landing.css` (`.topbar`/`.topnav`/`.navlink`),
-- `Header.astro` for the Starlight docs zone, styled by `lattice.css`
+- `Header.astro` for the Starlight docs zone, styled by `feybon.css`
   (`.lx-topbar`/`.lx-nav`/`.lx-search`/`.lx-controls`).
 
 They had drifted: the standalone bar pushed the nav hard-right with no search;

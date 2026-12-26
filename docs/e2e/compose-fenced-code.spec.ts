@@ -157,7 +157,7 @@ test('the chip names the language, and picking a new one rewrites the source', a
 	await expect(chip).toHaveText('python');
 });
 
-test('the picker leads with the Lattice fence languages, whatever the deck uses', async ({ page }) => {
+test('the picker leads with the Feybon fence languages, whatever the deck uses', async ({ page }) => {
 	await gotoStudio(page);
 	await seedDeck(page, DECK);
 	await toCompose(page);
@@ -167,12 +167,12 @@ test('the picker leads with the Lattice fence languages, whatever the deck uses'
 	// language — so the engine's own fences lead the list rather than sitting at
 	// position 97 of an alphabetical 192.
 	const groups = page.locator('[cmdk-group-heading]');
-	await expect(groups.first()).toHaveText('Lattice');
+	await expect(groups.first()).toHaveText('Feybon');
 	// Read from the plugins (lib/plugins/studio.generated.mjs): the fences the Insert menu offers first, in its
 	// order (each plugin's `insert.order`), then the rest (engineering/decisions/2026-11-29-…-contract.md §8.2).
-	const lattice = page.locator('[cmdk-group]').first().getByRole('option');
-	await expect(lattice).toHaveCount(4);
-	const rows = await lattice.allInnerTexts();
+	const feybon = page.locator('[cmdk-group]').first().getByRole('option');
+	await expect(feybon).toHaveCount(4);
+	const rows = await feybon.allInnerTexts();
 	expect(rows.map((r) => r.trim().split(/\s/)[0])).toEqual(['mermaid', 'math', 'functionplot', 'anima']);
 });
 

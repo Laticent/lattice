@@ -32,12 +32,12 @@ describe('roster', () => {
 
 describe('resolveActor', () => {
   test('a roster key signs with its display name', () => {
-    assert.deepEqual(relay.resolveActor({ LATTICE_ACTOR: 'kirk' }, ROSTER), { status: 'ok', key: 'kirk', name: 'James Tiberius Kirk' });
-    assert.equal(relay.resolveActor({ LATTICE_ACTOR: ' picard\n' }, ROSTER).name, 'John Luke Picard');
+    assert.deepEqual(relay.resolveActor({ FEYBON_ACTOR: 'kirk' }, ROSTER), { status: 'ok', key: 'kirk', name: 'James Tiberius Kirk' });
+    assert.equal(relay.resolveActor({ FEYBON_ACTOR: ' picard\n' }, ROSTER).name, 'John Luke Picard');
   });
 
   test('unset or blank is "unset", never a default name', () => {
-    for (const env of [{}, { LATTICE_ACTOR: '' }, { LATTICE_ACTOR: '   ' }]) {
+    for (const env of [{}, { FEYBON_ACTOR: '' }, { FEYBON_ACTOR: '   ' }]) {
       const r = relay.resolveActor(env, ROSTER);
       assert.equal(r.status, 'unset');
       assert.match(r.message, /picard \| kirk/);
@@ -46,7 +46,7 @@ describe('resolveActor', () => {
 
   test('a value the roster lacks is "invalid": no display name, no case folding, no prototype keys', () => {
     for (const v of ['Picard', 'John Luke Picard', 'spock', 'toString', '__proto__']) {
-      const r = relay.resolveActor({ LATTICE_ACTOR: v }, ROSTER);
+      const r = relay.resolveActor({ FEYBON_ACTOR: v }, ROSTER);
       assert.equal(r.status, 'invalid', v);
       assert.equal(r.name, undefined);
       assert.match(r.message, /actors\.json/);
@@ -55,9 +55,9 @@ describe('resolveActor', () => {
 });
 
 describe('sessionId + signature', () => {
-  test('cse_ and session_ ids both become session_<id>; LATTICE_SESSION wins', () => {
+  test('cse_ and session_ ids both become session_<id>; FEYBON_SESSION wins', () => {
     assert.equal(relay.sessionId({ CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_01DPMM' }), 'session_01DPMM');
-    assert.equal(relay.sessionId({ CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_01DPMM', LATTICE_SESSION: 'session_X1' }), 'session_X1');
+    assert.equal(relay.sessionId({ CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_01DPMM', FEYBON_SESSION: 'session_X1' }), 'session_X1');
     assert.equal(relay.sessionId({ CLAUDE_CODE_REMOTE_SESSION_ID: 'not an id' }), null);
     assert.equal(relay.sessionId({}), null);
   });
@@ -71,8 +71,8 @@ describe('sessionId + signature', () => {
 describe('npm run card signs', () => {
   const card = (env) => {
     const clean = { ...process.env };
-    delete clean.LATTICE_ACTOR;
-    delete clean.LATTICE_SESSION;
+    delete clean.FEYBON_ACTOR;
+    delete clean.FEYBON_SESSION;
     delete clean.CLAUDE_CODE_REMOTE_SESSION_ID;
     return spawnSync(process.execPath, [path.join(ROOT, 'tools', 'card.js'), path.join(ROOT, 'engineering', 'card-examples', 'standup.yml')], {
       encoding: 'utf8',
@@ -81,7 +81,7 @@ describe('npm run card signs', () => {
   };
 
   test('valid actor: the signature is the last line, after the closing fence', () => {
-    const r = card({ LATTICE_ACTOR: 'picard', CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_01ABC' });
+    const r = card({ FEYBON_ACTOR: 'picard', CLAUDE_CODE_REMOTE_SESSION_ID: 'cse_01ABC' });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /```\n\n— John Luke Picard · session_01ABC\n$/);
     assert.equal(r.stderr, '');
@@ -93,11 +93,11 @@ describe('npm run card signs', () => {
     assert.match(r.stdout, /```\n$/);
     assert.doesNotMatch(r.stdout, /^— /m);
     assert.equal(r.stderr.trim().split('\n').length, 1);
-    assert.match(r.stderr, /LATTICE_ACTOR is not set/);
+    assert.match(r.stderr, /FEYBON_ACTOR is not set/);
   });
 
   test('invalid: refused with exit 1 and nothing printed', () => {
-    const r = card({ LATTICE_ACTOR: 'spock' });
+    const r = card({ FEYBON_ACTOR: 'spock' });
     assert.equal(r.status, 1);
     assert.equal(r.stdout, '');
     assert.match(r.stderr, /not in \.github\/actors\.json/);

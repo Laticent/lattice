@@ -143,7 +143,7 @@ export function defaultDeckSearchPort(): DeckSearchPort {
 			},
 		};
 	}
-	const worker = new Worker(new URL('./deck-search.worker.ts', import.meta.url), { type: 'module', name: 'lattice-deck-search' });
+	const worker = new Worker(new URL('./deck-search.worker.ts', import.meta.url), { type: 'module', name: 'feybon-deck-search' });
 	const asked = new Set<number>();
 	let dead = false;
 	worker.onmessage = (e: MessageEvent<DeckSearchReply>) => {
@@ -178,7 +178,7 @@ export function defaultDeckSearchPort(): DeckSearchPort {
 }
 
 /** Where the saved index lives (deck-search-host.ts `idbDeckSearchStore`). */
-export const DECK_SEARCH_DB = 'lattice-deck-search';
+export const DECK_SEARCH_DB = 'feybon-deck-search';
 
 let shared: DeckSearchClient | null = null;
 let channel: BroadcastChannel | null = null;

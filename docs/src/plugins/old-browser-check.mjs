@@ -23,7 +23,7 @@ export function minifiedOldBrowserCheck(noticeSrc) {
 
 export function oldBrowserCheck() {
 	return {
-		name: 'lattice-old-browser-check',
+		name: 'feybon-old-browser-check',
 		hooks: {
 			'astro:config:setup': ({ config, injectScript }) => {
 				injectScript('head-inline', minifiedOldBrowserCheck(joinBase(config.base, 'old-browser.js')));

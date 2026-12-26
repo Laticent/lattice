@@ -17,4 +17,4 @@ why now   — the inversion on #2556: a host must bring its own HarfBuzz pinner.
 where     — docs/src/lib/calco/package.json, README.md; followups 2360 covers npm publishing.
 done when — the package ships a reference pinner or a documented recipe.
 evidence  — the decision recorded in the Calco decision note.
-verify    — an outside project imports @laticent/calco and builds an .odp without Lattice.
+verify    — an outside project imports @laticent/calco and builds an .odp without Feybon.

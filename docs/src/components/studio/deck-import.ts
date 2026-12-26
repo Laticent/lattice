@@ -1,26 +1,26 @@
-// "Import deck…" — ONE door for every file Lattice can open as a deck.
+// "Import deck…" — ONE door for every file Feybon can open as a deck.
 //
-//   .lattice  the project zip: source + comments + saved packages      (lossless)
+//   .feybon  the project zip: source + comments + saved packages      (lossless)
 //   .md       the source itself                                         (lossless)
-//   .html     a webpage export; its `lattice-doc` envelope holds the source (lossless)
-//   .pdf      a PDF exported with "Re-openable in Lattice"               (lossless)
+//   .html     a webpage export; its `feybon-doc` envelope holds the source (lossless)
+//   .pdf      a PDF exported with "Re-openable in Feybon"               (lossless)
 //   .pptx     a PowerPoint exported the same way                         (lossless)
 //
-// Every route ends in the same `LatticeImport` shape, so the Studio opens all of them
-// through one funnel (`StudioShell` `openLatticeImport`) and a `.lattice` riding inside a
-// PDF meets exactly the gates a `.lattice` on its own does.
+// Every route ends in the same `FeybonImport` shape, so the Studio opens all of them
+// through one funnel (`StudioShell` `openFeybonImport`) and a `.feybon` riding inside a
+// PDF meets exactly the gates a `.feybon` on its own does.
 //
 // SNIFF THE BYTES, NOT THE NAME. A file renamed `deck.pdf.download`, or a `.pptx` mailed
 // as `.zip`, still opens; and a `.pptx` that is really something else is refused for what
-// it is. The extension only breaks a tie that the bytes leave open (a zip is a `.lattice`
+// it is. The extension only breaks a tie that the bytes leave open (a zip is a `.feybon`
 // or a `.pptx` — the archive's own parts decide).
 //
-// NEVER SCRAPE THE RENDER (2026-06-16-lattice-export-format.md §3a). A PDF or PPTX without
+// NEVER SCRAPE THE RENDER (2026-06-16-feybon-export-format.md §3a). A PDF or PPTX without
 // an embedded payload is refused with a plain way forward — it is never turned into a
 // lossy draft here. That is a different door, with a model behind it
 // (2026-06-14-presentation-import.md), and it must never catch our own exports.
 
-import type { LatticeImport } from './lattice-file';
+import type { FeybonImport } from './feybon-file';
 
 export type DeckFileKind = 'zip' | 'pdf' | 'html' | 'markdown';
 
@@ -30,8 +30,8 @@ export type DeckFileKind = 'zip' | 'pdf' | 'html' | 'markdown';
 const MAX_TEXT_BYTES = 200 * 1024 * 1024;
 
 /** What PDF / PPTX say when they carry no source — the whole way forward in one line. */
-export const NO_SOURCE_PDF = 'This PDF has no editable deck inside. In Lattice, export it again with “Re-openable in Lattice” switched on — or ask the sender for the .lattice file.';
-export const NO_SOURCE_PPTX = 'This PowerPoint has no editable deck inside. In Lattice, export it again with “Re-openable in Lattice” switched on — or ask the sender for the .lattice file.';
+export const NO_SOURCE_PDF = 'This PDF has no editable deck inside. In Feybon, export it again with “Re-openable in Feybon” switched on — or ask the sender for the .feybon file.';
+export const NO_SOURCE_PPTX = 'This PowerPoint has no editable deck inside. In Feybon, export it again with “Re-openable in Feybon” switched on — or ask the sender for the .feybon file.';
 
 /**
  * What the first bytes say a file is. Pure, so it unit-tests without a File.
@@ -69,14 +69,14 @@ async function readText(file: File, head: Uint8Array): Promise<string> {
 	return new TextDecoder(enc).decode(await file.arrayBuffer());
 }
 
-const EMPTY_PACKAGES = (): LatticeImport['packages'] => ({ themes: [], components: [], finishes: [], scenes: [], notes: [], refused: [] });
+const EMPTY_PACKAGES = (): FeybonImport['packages'] => ({ themes: [], components: [], finishes: [], scenes: [], notes: [], refused: [] });
 
 /**
- * Read any deck file into the `.lattice` import shape. Throws an Error whose message is
+ * Read any deck file into the `.feybon` import shape. Throws an Error whose message is
  * ready for a toast. `title` is '' when the file names none (Markdown) — the caller takes
  * it from the source's first heading.
  */
-export async function readDeckFile(file: File): Promise<LatticeImport> {
+export async function readDeckFile(file: File): Promise<FeybonImport> {
 	const head = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
 	const kind = sniffDeckFile(head, file.name);
 	if (kind === 'zip') return readZipDeck(file);
@@ -84,73 +84,73 @@ export async function readDeckFile(file: File): Promise<LatticeImport> {
 		const { extractFromPdf } = await import('./embedded-source');
 		const payload = await extractFromPdf(file);
 		if (!payload) throw new Error(NO_SOURCE_PDF);
-		return readEmbeddedLattice(payload);
+		return readEmbeddedFeybon(payload);
 	}
 	if (kind === 'html') return readHtmlDeck(file, head);
 	if (kind === 'markdown') {
 		if (file.size > MAX_TEXT_BYTES) throw new Error('That file is too large to open.');
 		return { source: await readText(file, head), title: '', comments: [], packages: EMPTY_PACKAGES() };
 	}
-	throw new Error('Lattice can’t open that kind of file. Import a .lattice, .md, .html, .pdf or .pptx exported from Lattice.');
+	throw new Error('Feybon can’t open that kind of file. Import a .feybon, .md, .html, .pdf or .pptx exported from Feybon.');
 }
 
 /** The archive surface `deckZipKind` reads: JSZip's `file`, by name or by pattern. */
 type ZipLike = { file: ((path: string) => unknown) & ((re: RegExp) => unknown[]) };
 
 /**
- * What an opened archive is: a `.lattice` (its two parts at the root), a PowerPoint, or
+ * What an opened archive is: a `.feybon` (its two parts at the root), a PowerPoint, or
  * neither (a Library package zip, or anything else). The ONE place that tells a deck zip
  * from a package zip: `readZipDeck` below and the Library's import (library-deck-ref.ts)
  * both ask it, so they cannot disagree about which zip is a deck.
  */
-export function deckZipKind(zip: ZipLike): 'lattice' | 'pptx' | null {
-	if (zip.file('deck.md') && zip.file('manifest.json')) return 'lattice';
+export function deckZipKind(zip: ZipLike): 'feybon' | 'pptx' | null {
+	if (zip.file('deck.md') && zip.file('manifest.json')) return 'feybon';
 	if (zip.file('[Content_Types].xml') && (zip.file(/^ppt\//) as unknown[]).length) return 'pptx';
 	return null;
 }
 
-async function readZipDeck(file: File): Promise<LatticeImport> {
+async function readZipDeck(file: File): Promise<FeybonImport> {
 	const { MAX_CARRIER_BYTES, extractFromPptx } = await import('./embedded-source');
 	if (file.size > MAX_CARRIER_BYTES) throw new Error('That file is too large to open.');
 	const { default: JSZip } = await import('jszip');
 	// Read once, as bytes: JSZip takes them in every environment (a Blob needs FileReader),
-	// and the `.lattice` branch hands the same bytes on rather than reading the file again.
+	// and the `.feybon` branch hands the same bytes on rather than reading the file again.
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	const zip = await JSZip.loadAsync(bytes).catch(() => {
 		throw new Error('That file is not a valid archive.');
 	});
 	const kind = deckZipKind(zip);
-	// A `.lattice` names its two parts at the root. Its own reader re-opens the archive with
+	// A `.feybon` names its two parts at the root. Its own reader re-opens the archive with
 	// its own (tighter) size cap, which is the point: one reader, one set of limits.
-	if (kind === 'lattice') {
-		const { readLatticeFile } = await import('./lattice-file');
-		return readLatticeFile(bytes);
+	if (kind === 'feybon') {
+		const { readFeybonFile } = await import('./feybon-file');
+		return readFeybonFile(bytes);
 	}
 	if (kind === 'pptx') {
 		const payload = await extractFromPptx(zip);
 		if (!payload) throw new Error(NO_SOURCE_PPTX);
-		return readEmbeddedLattice(payload);
+		return readEmbeddedFeybon(payload);
 	}
-	throw new Error('That archive is not a Lattice deck. Import a .lattice, .md, .html, .pdf or .pptx exported from Lattice.');
+	throw new Error('That archive is not a Feybon deck. Import a .feybon, .md, .html, .pdf or .pptx exported from Feybon.');
 }
 
-async function readEmbeddedLattice(payload: Uint8Array): Promise<LatticeImport> {
-	const { readLatticeFile } = await import('./lattice-file');
-	return readLatticeFile(payload);
+async function readEmbeddedFeybon(payload: Uint8Array): Promise<FeybonImport> {
+	const { readFeybonFile } = await import('./feybon-file');
+	return readFeybonFile(payload);
 }
 
-async function readHtmlDeck(file: File, head: Uint8Array): Promise<LatticeImport> {
+async function readHtmlDeck(file: File, head: Uint8Array): Promise<FeybonImport> {
 	if (file.size > MAX_TEXT_BYTES) throw new Error('That file is too large to open.');
-	const { default: latticeDoc } = await import('../../../../lib/core/lattice-doc.js');
+	const { default: feybonDoc } = await import('../../../../lib/core/feybon-doc.js');
 	const html = await readText(file, head);
-	const payload = latticeDoc.readEnvelopePayload(html);
+	const payload = feybonDoc.readEnvelopePayload(html);
 	if (payload == null) {
-		throw new Error('This webpage has no Lattice deck inside. Export it from Lattice with “Download as webpage”, or ask the sender for the .lattice file.');
+		throw new Error('This webpage has no Feybon deck inside. Export it from Feybon with “Download as webpage”, or ask the sender for the .feybon file.');
 	}
 	// The PAYLOAD, not the page: a player with inlined pictures and narration can be larger
 	// than the envelope cap while its envelope is small. `parseEnvelope` validates shape,
 	// enforces that cap on what it decodes, refuses a newer format and clamps the title —
 	// the same kernel the player assembler wrote it with.
-	const manifest = latticeDoc.parseEnvelope(payload) as { source: string; title?: string };
+	const manifest = feybonDoc.parseEnvelope(payload) as { source: string; title?: string };
 	return { source: manifest.source, title: String(manifest.title || ''), comments: [], packages: EMPTY_PACKAGES() };
 }

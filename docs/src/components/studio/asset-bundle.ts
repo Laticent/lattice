@@ -1,4 +1,4 @@
-// The Lattice asset-share format — a portable `.zip` of saved palettes, layouts,
+// The Feybon asset-share format — a portable `.zip` of saved palettes, layouts,
 // finishes and motion.
 //
 // SINCE 2026-09 THE ZIP IS THE PACKAGE FOLDER (engineering/decisions/2026-09-23-portable-
@@ -7,14 +7,14 @@
 // `<name>.manifest.json` plus role files. package-zip.ts maps records to packages and back
 // through the package spine.
 //
-//   <slug>.lattice-palette.zip      <slug>/<slug>.manifest.json · <slug>.css [· <slug>.essentials.json]
+//   <slug>.feybon-palette.zip      <slug>/<slug>.manifest.json · <slug>.css [· <slug>.essentials.json]
 //                                 + README.md and <slug>-showcase.pdf beside the folder
-//   <slug>.lattice-component.zip  <slug>/<slug>.manifest.json · <slug>.styles.css · <slug>.gallery.md
-//   <slug>.lattice-finish.zip     <slug>/<slug>.manifest.json · <slug>.recipe.json
-//   <slug>.lattice-scene.zip      <slug>/<slug>.manifest.json · <slug>.scene.json [· poster/art .svg]
-//   lattice-assets.zip            theme/… · component/… · finish/… · motion/… + README.md
+//   <slug>.feybon-component.zip  <slug>/<slug>.manifest.json · <slug>.styles.css · <slug>.gallery.md
+//   <slug>.feybon-finish.zip     <slug>/<slug>.manifest.json · <slug>.recipe.json
+//   <slug>.feybon-scene.zip      <slug>/<slug>.manifest.json · <slug>.scene.json [· poster/art .svg]
+//   feybon-assets.zip            theme/… · component/… · finish/… · motion/… + README.md
 //
-// OLD ZIPS STILL IMPORT. A `lattice-asset/1` zip (one root `manifest.json` envelope listing
+// OLD ZIPS STILL IMPORT. A `feybon-asset/1` zip (one root `manifest.json` envelope listing
 // items, files under other names) is read by `unpackLegacy` below, one way: nothing writes it.
 // Pack here is pure data + JSZip; the theme showcase PDF is rendered by the caller (Library).
 
@@ -38,7 +38,7 @@ import { assertZipWithinLimits, jsonGuard, MAX_ZIP_BYTES, readBudget } from './z
 
 const TOO_LARGE = 'That asset zip is too large to import.';
 
-export const ASSET_FORMAT = 'lattice-asset/1';
+export const ASSET_FORMAT = 'feybon-asset/1';
 
 // The painter a scene targets, derived from its source. Inlined here (rather than imported) so
 // this "pure data + JSZip" module stays free of the IndexedDB-bound store graph.
@@ -73,10 +73,10 @@ export type ParsedScene = { name: string; label: string; description?: string; s
  *  `refused`: packages it would not import, each with the reason. */
 export type ParsedBundle = { themes: ParsedTheme[]; components: ParsedComponent[]; finishes: ParsedFinish[]; scenes: ParsedScene[]; /** Zip plugins; read only when the caller asked for them (`unpackBundle`'s `plugins`), and absent otherwise. */ plugins?: ParsedPlugin[]; notes: string[]; refused: { name: string; why: string }[] };
 
-export const themeZipName = (t: { name: string }) => `${t.name}.lattice-palette.zip`;
-export const componentZipName = (c: { name: string }) => `${c.name}.lattice-component.zip`;
-export const finishZipName = (f: { name: string }) => `${f.name}.lattice-finish.zip`;
-export const sceneZipName = (s: { name: string }) => `${s.name}.lattice-scene.zip`;
+export const themeZipName = (t: { name: string }) => `${t.name}.feybon-palette.zip`;
+export const componentZipName = (c: { name: string }) => `${c.name}.feybon-component.zip`;
+export const finishZipName = (f: { name: string }) => `${f.name}.feybon-finish.zip`;
+export const sceneZipName = (s: { name: string }) => `${s.name}.feybon-scene.zip`;
 
 // A representative deck that exercises the theme across the engine's range —
 // title, KPIs, a journey chart (the categorical series band), a Mermaid flow, a
@@ -94,7 +94,7 @@ pagination: true
 
 # ${L}
 
-\`Lattice · theme showcase\`
+\`Feybon · theme showcase\`
 
 Every surface this palette touches — type, charts, diagrams, structure.
 
@@ -160,7 +160,7 @@ A framing sentence that sets up the supporting points beside it.
 - Contrast-safe
   - The derivation repairs to WCAG AA in light and dark.
 - Portable
-  - One file re-opens into Lattice with the look intact.
+  - One file re-opens into Feybon with the look intact.
 
 ---
 
@@ -168,31 +168,31 @@ A framing sentence that sets up the supporting points beside it.
 
 ## ${L}, on every surface.
 
-\`Lattice · theme showcase\`
+\`Feybon · theme showcase\`
 `;
 }
 
 function themeReadme(t: StudioTheme, hasShowcase: boolean): string {
-	return `# ${t.label} — a Lattice theme
+	return `# ${t.label} — a Feybon theme
 
-A palette-blind theme for [Lattice](https://lattice.style). Every color is a
+A palette-blind theme for [Feybon](https://lattice.style). Every color is a
 token; the derivation is WCAG-AA in light **and** dark.
 
 ## What's inside
-- \`${t.name}/\` — the palette as a Lattice package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
+- \`${t.name}/\` — the palette as a Feybon package: \`${t.name}.manifest.json\` (its name and label), \`${t.name}.css\` (the serialized \`@theme ${t.name}\`)${t.essentials ? `, and \`${t.name}.essentials.json\` (the picked colors, so it reopens for editing)` : ''}.
 ${hasShowcase ? `- \`${t.name}-showcase.pdf\` — a representative deck rendered in this palette (title · KPIs · chart · ${DIAGRAM_LIBRARY} · split-panel · closer).\n` : ''}
 ## Use it
-Open the Studio → **Library** → **Import**. The folder is the same shape a Lattice repo keeps its packages in.
+Open the Studio → **Library** → **Import**. The folder is the same shape a Feybon repo keeps its packages in.
 `;
 }
 
 function componentReadme(c: StudioComponent): string {
-	return `# .${c.name} — a Lattice layout
+	return `# .${c.name} — a Feybon layout
 
-A local, palette-blind, scope-checked component for [Lattice](https://lattice.style).
+A local, palette-blind, scope-checked component for [Feybon](https://lattice.style).
 
 ## What's inside
-- \`${c.name}/\` — the layout as a Lattice package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
+- \`${c.name}/\` — the layout as a Feybon package: \`${c.name}.manifest.json\`, \`${c.name}.styles.css\` (the \`.${c.name}\`-scoped styles, palette-blind) and \`${c.name}.gallery.md\` (a sample slide that invokes \`<!-- _class: ${c.name} -->\`).
 
 ## Use it
 Open the Studio → **Library** → **Import**, then **Insert** it into any deck.
@@ -200,13 +200,13 @@ Open the Studio → **Library** → **Import**, then **Insert** it into any deck
 }
 
 function finishReadme(f: { name: string; label: string }): string {
-	return `# ${f.label} — a Lattice finish
+	return `# ${f.label} — a Feybon finish
 
-A palette-blind, export-safe surface finish for [Lattice](https://lattice.style).
+A palette-blind, export-safe surface finish for [Feybon](https://lattice.style).
 Every color is a token; it recolors with the theme and bakes clean into PDF/PPTX.
 
 ## What's inside
-- \`${f.name}/\` — the finish as a Lattice package: \`${f.name}.manifest.json\` and \`${f.name}.recipe.json\`, the structured layer recipe. The CSS is generated from the recipe on import, so it is not in the zip. Apply it per slide with \`<!-- _class: finish finish-${f.name} -->\` or deck-wide with \`class: finish finish-${f.name}\`.
+- \`${f.name}/\` — the finish as a Feybon package: \`${f.name}.manifest.json\` and \`${f.name}.recipe.json\`, the structured layer recipe. The CSS is generated from the recipe on import, so it is not in the zip. Apply it per slide with \`<!-- _class: finish finish-${f.name} -->\` or deck-wide with \`class: finish finish-${f.name}\`.
 
 ## Use it
 Open the Studio → **Library** → **Import**, then pick it from the Finish menu in the Inspector.
@@ -214,14 +214,14 @@ Open the Studio → **Library** → **Import**, then pick it from the Finish men
 }
 
 function sceneReadme(s: StudioScene): string {
-	return `# ${s.label} — a Lattice motion scene
+	return `# ${s.label} — a Feybon motion scene
 
-A palette-blind, poster-first Anima animation for [Lattice](https://lattice.style). The
+A palette-blind, poster-first Anima animation for [Feybon](https://lattice.style). The
 scene SPEC is the source of truth; the poster is a token-preserving still that bakes into
 a PDF.
 
 ## What's inside
-- \`${s.name}/\` — the motion as a Lattice package: \`${s.name}.manifest.json\` and \`${s.name}.scene.json\`, the canonical Anima scene spec (${engineOf(s.spec)} engine).
+- \`${s.name}/\` — the motion as a Feybon package: \`${s.name}.manifest.json\` and \`${s.name}.scene.json\`, the canonical Anima scene spec (${engineOf(s.spec)} engine).
 ${s.poster ? `- \`${s.name}/${s.name}.poster.svg\` — the hero still (keeps \`var(--token)\`, so it recolors with the palette).\n` : ''}${s.art ? `- \`${s.name}/${s.name}.art.svg\` — the authored line-art the scene draws.\n` : ''}
 
 ## Use it
@@ -270,7 +270,7 @@ export async function packBundle(themes: { theme: StudioTheme; showcase?: Blob |
 	const { themePackage, componentPackage, finishPackage, motionPackage } = await packageZip();
 	const pkgs = [...themes.map((t) => themePackage(t.theme)), ...components.map(componentPackage), ...finishes.map(finishPackage), ...scenes.map(motionPackage)];
 	const extras: Record<string, string | Blob> = {
-		'README.md': `# Lattice asset bundle\n\n${themes.length} palette(s) + ${components.length} layout(s) + ${finishes.length} finish(es) + ${scenes.length} motion(s).\nEach folder is a Lattice package: \`<type>/<name>/<name>.manifest.json\` plus its files.\nImport via the Studio → **Library** → **Import**.\n`,
+		'README.md': `# Feybon asset bundle\n\n${themes.length} palette(s) + ${components.length} layout(s) + ${finishes.length} finish(es) + ${scenes.length} motion(s).\nEach folder is a Feybon package: \`<type>/<name>/<name>.manifest.json\` plus its files.\nImport via the Studio → **Library** → **Import**.\n`,
 	};
 	for (const { theme, showcase } of themes) if (showcase) extras[`showcases/${theme.name}-showcase.pdf`] = showcase;
 	// A single-item "bundle" still lands under its type folder, so a bundle is always the same shape.
@@ -285,7 +285,7 @@ export async function packBundle(themes: { theme: StudioTheme; showcase?: Blob |
 
 /**
  * Read a `.zip` back into themes + components + finishes + scenes ready to save — a package
- * zip, or an old `lattice-asset/1` one.
+ * zip, or an old `feybon-asset/1` one.
  */
 export async function unpackBundle(file: Blob, { plugins = false }: { plugins?: boolean } = {}): Promise<ParsedBundle> {
 	// Size caps first (`zip-limits.ts`): an asset zip is a file from anyone.
@@ -301,7 +301,7 @@ export async function unpackBundle(file: Blob, { plugins = false }: { plugins?: 
 }
 
 /** A package zip: every `<name>/` folder through the spine, then into the Library's shapes.
- *  Exported for the `.lattice` reader, whose `packages/` folders are the same thing. */
+ *  Exported for the `.feybon` reader, whose `packages/` folders are the same thing. */
 // biome-ignore lint/suspicious/noExplicitAny: JSZip is dynamically imported.
 export async function unpackPackages(zip: any, read: (path: string | undefined) => Promise<string | undefined>, { plugins = false }: { plugins?: boolean } = {}): Promise<ParsedBundle> {
 	const { parseJsonCapped } = await jsonGuard();
@@ -315,7 +315,7 @@ export async function unpackPackages(zip: any, read: (path: string | undefined) 
 	for (const p of packages) {
 		if (p.notes.length) out.notes.push(`${p.name}: ${p.notes.join('; ')}`);
 		// §3.5: a package carrying JavaScript imports only in the one shape a door can run (the
-		// same check as `lattice packages add`), and it runs only after the user approves its
+		// same check as `feybon packages add`), and it runs only after the user approves its
 		// code in the Studio (docs/src/lib/code-packages/). A wrong shape is refused by name,
 		// never imported without its code.
 		if (p.code && p.codeRefusal) {
@@ -358,17 +358,17 @@ export async function unpackPackages(zip: any, read: (path: string | undefined) 
 	return out;
 }
 
-/** The pre-2026-09 `lattice-asset/1` envelope. Read-only: nothing writes this format any more. */
+/** The pre-2026-09 `feybon-asset/1` envelope. Read-only: nothing writes this format any more. */
 // biome-ignore lint/suspicious/noExplicitAny: JSZip is dynamically imported.
 async function unpackLegacy(zip: any, read: (path: string | undefined) => Promise<string | undefined>): Promise<ParsedBundle> {
 	const { parseJsonCapped } = await jsonGuard();
 	// The entry count, and the manifest's own declared size, before reading anything.
 	assertZipWithinLimits(zip, TOO_LARGE, ['manifest.json']);
 	const manifestFile = zip.file('manifest.json');
-	if (!manifestFile) throw new Error('Not a Lattice asset zip — no package folder and no manifest.json.');
+	if (!manifestFile) throw new Error('Not a Feybon asset zip — no package folder and no manifest.json.');
 	const manifest = parseJsonCapped((await read('manifest.json')) || '', TOO_LARGE) as AssetManifest;
 	if (manifest?.format !== ASSET_FORMAT) throw new Error(`Unsupported asset format: ${manifest?.format}`);
-	if (!Array.isArray(manifest.items)) throw new Error('Not a Lattice asset zip — manifest.json lists no items.');
+	if (!Array.isArray(manifest.items)) throw new Error('Not a Feybon asset zip — manifest.json lists no items.');
 	// Then the declared size of exactly the entries this import reads. Showcase PDFs ride
 	// in a bundle but are never opened, so they don't count against the cap.
 	const readPaths = manifest.items.flatMap((it) => Object.entries(it).filter(([k, v]) => k !== 'showcase' && typeof v === 'string' && zip.files[v]).map(([, v]) => v as string));

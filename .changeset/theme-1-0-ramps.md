@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": major
+"@laticent/feybon": major
 ---
 
 Every theme has a new, curated color ramp, and maps, heatmaps and word clouds paint from it alone. Your maps, heatmaps and gradient word clouds look different: clearer, with stronger contrast on every theme.
@@ -17,6 +17,6 @@ Every theme has a new, curated color ramp, and maps, heatmaps and word clouds pa
   - The scale is symmetric: the larger distance from zero to either extreme sets the reach, the reach is cut into nine equal classes, and a value within a ninth of it paints the middle. A −3 and a +3 sit on mirrored steps. Under `chart-finish: etch` or `tone` a step moves toward the middle or holds, never across it.
 - **Chart finishes move a step, not a color.** Under `chart-finish: etch` a ramp takes the quiet lower half of the steps; under `tone`, a banded middle; `pigment` (the default) keeps every step. On a map, two neighboring bands can share a color under `etch` or `tone`; on a heatmap they never do.
 - **`chart-finish: tone ink` and `tone accent` no longer recolor maps and heatmaps.** They draw your other charts in the heading ink or the accent as before, but a map or a heatmap keeps the theme's ramp.
-- **Renamed:** `--seq-500` is `--seq-text-1`; `--pass-on-mark` … `--mute-on-mark` are `--on-pass-mark` … `--on-mute-mark`; `--pass-edge-mark` … `--mute-edge-mark` are `--pass-edge` … `--mute-edge`; `--pass-vivid-edge-mark` … `--info-vivid-edge-mark` are `--pass-vivid-edge` … `--info-vivid-edge`. `lattice lint --fix` renames them in a deck or a theme.
-- **Dropped:** `--heatmap-step1` … `--heatmap-step5` and their `-ink` pairs, the engine's `--seq-50` … `--seq-900` and their poles, and the ten `--scheme-dark-*` tokens: a theme writes its dark colors inside each `light-dark()` pair. `lattice lint` warns where a deck or a theme still uses one (`dropped-token`).
+- **Renamed:** `--seq-500` is `--seq-text-1`; `--pass-on-mark` … `--mute-on-mark` are `--on-pass-mark` … `--on-mute-mark`; `--pass-edge-mark` … `--mute-edge-mark` are `--pass-edge` … `--mute-edge`; `--pass-vivid-edge-mark` … `--info-vivid-edge-mark` are `--pass-vivid-edge` … `--info-vivid-edge`. `feybon lint --fix` renames them in a deck or a theme.
+- **Dropped:** `--heatmap-step1` … `--heatmap-step5` and their `-ink` pairs, the engine's `--seq-50` … `--seq-900` and their poles, and the ten `--scheme-dark-*` tokens: a theme writes its dark colors inside each `light-dark()` pair. `feybon lint` warns where a deck or a theme still uses one (`dropped-token`).
 - **If you make your own theme,** run `node tools/curate-chart-solids.js --ramps` to build its ramps; the theme check now requires all nine steps of each ramp, the two "no data" colors and the four text tiers, and checks that every step stands off its "no data" color.

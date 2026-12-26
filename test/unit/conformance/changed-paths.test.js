@@ -31,7 +31,7 @@ test('matrixScope: how deep the after-merge matrix runs (check-the-seam §6 C3)'
 		{ scope: 'local', components: ['actors', 'journey'] },
 		'component folders run those layouts, sorted; their prose is ignored',
 	);
-	for (const p of ['lib/core/resolve-align.js', 'lattice.js', 'tools/build-css.js', 'palettes/indaco/indaco.css', 'palettes/a11y-base/a11y-base.css',
+	for (const p of ['lib/core/resolve-align.js', 'feybon.js', 'tools/build-css.js', 'palettes/indaco/indaco.css', 'palettes/a11y-base/a11y-base.css',
 		'tools/conformance-render.js', 'tools/lib/matrix-settings.js', 'tools/lib/modifier-probe.js', 'test/conformance/matrix-pages.json',
 		'tools/check-venue-conformance.js', 'docs/src/lib/ordito/src/close.ts']) {
 		assert.deepEqual(matrixScope([p], refs), { scope: 'shared', components: [] }, p);

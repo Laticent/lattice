@@ -13,7 +13,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   HARD RULE #12 (`checkThemeHasSelectors` in `tools/check-ownership.js`,
   scoped to `palettes/*.css`).
 - **Why retired:** re-tested empirically against a real, current Chromium
-  build (131.0.6778.204 — the same one `lattice.js`/CLI/docs
+  build (131.0.6778.204 — the same one `feybon.js`/CLI/docs
   playground render with) — both forms behaved exactly per spec, 5/5
   test cases. No corroborating Chromium bug report was found anywhere.
   The gate's own "Removable when: verified across all Marp/Electron
@@ -112,8 +112,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Avoid mixed units in geometry-critical `calc()`.
   When pattern fills are involved, use a tile size that's a power of
   2 (or at least an integer that divides evenly into the slide
-  dimensions) so the tile origin always lands on integer pixels. See
-  the rhombic-cell pattern at `--lattice-pattern` (`80×80` SVG).
+  dimensions) so the tile origin always lands on integer pixels. An
+  `80×80` SVG tile is one such size.
 - **Triggered by:** Layouts with sub-pixel `calc()` results, especially
   those with background patterns or hairline rules.
 - **Removable when:** Never reliably — keep sizes integer-friendly.
@@ -142,9 +142,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## Chromium blocks `file://` URLs as `mask-image` sources
 
-- **Symptom:** A CSS rule like `.foo { background: white; mask: url("./asset.svg") center / contain no-repeat; }` works in HTTP-served pages and in dev tools, but the masked element renders completely invisible in headless Chromium loading from `file://` (which is how every lattice PDF build works).
+- **Symptom:** A CSS rule like `.foo { background: white; mask: url("./asset.svg") center / contain no-repeat; }` works in HTTP-served pages and in dev tools, but the masked element renders completely invisible in headless Chromium loading from `file://` (which is how every Feybon PDF build works).
 - **Cause:** Chromium treats each `file://` URL as its own origin and refuses to load mask sources cross-origin, even within `file://`. The same URL works fine as `<img src>` or as `background-image` — only `mask-image` is restricted. No console error; the mask just resolves to fully-transparent.
-- **Mitigation:** Don't use `file://` URLs as `mask-image`. Inline the source as a `data:` URL (works), use an inline SVG `<mask>` element reference (works), or do the visual treatment via a different mechanism (`filter`, `mix-blend-mode`, etc.). The custom-logo feature went through three iterations on this: `::before` pseudo with `var(--deck-logo)` mask → real `<img>` with mask → final filter-only approach with no mask, because filter has none of the origin restrictions and works equally well in lattice, the VS Code Marp preview, exported HTML, and a marp-cli-rendered Export-to-Marp bundle.
+- **Mitigation:** Don't use `file://` URLs as `mask-image`. Inline the source as a `data:` URL (works), use an inline SVG `<mask>` element reference (works), or do the visual treatment via a different mechanism (`filter`, `mix-blend-mode`, etc.). The custom-logo feature went through three iterations on this: `::before` pseudo with `var(--deck-logo)` mask → real `<img>` with mask → final filter-only approach with no mask, because filter has none of the origin restrictions and works equally well in Feybon's engine, the VS Code Marp preview, exported HTML, and a marp-cli-rendered Export-to-Marp bundle.
 - **Triggered by:** Any author writing `mask-image: url("./local.svg")` and building locally.
 - **Removable when:** Chromium relaxes the file-origin policy for mask sources. Unlikely.
 - **Commits:** This branch (the custom-logo redesign).
@@ -528,7 +528,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Diagnosing it:** never read Cache Storage before the reload you are testing. The read waits out the same
   backlog, and the reload after it passes for the wrong reason (#4296, harness job 2). A page's resource-timing buffer
   holds 250 entries, and a Studio load fills it, so a "requests still pending" list read from a full buffer means
-  nothing. `latticePresentReceive` raises it, but entries dropped before that stay dropped.
+  nothing. `feybonPresentReceive` raises it, but entries dropped before that stay dropped.
 - **Removable when:** never: the sweep is how the worker should batch its housekeeping.
 - **Commits:** ba6f001 (fix), c21285f (failure paths).
 
@@ -536,8 +536,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** in a fresh Safari profile, open `/`, then `/studio/` at once (the iOS probes' `studioPage`). The
   pre-paint shell shows the toolbar, the rail and a blurred slide, but the island never hydrates:
-  `astro-island[ssr]` is still there after 150 s, with no `lattice-studio-tab-deck`, no marks and no preview frame.
-  The chat-storage probe then reports "no lattice-studio-active after 150 s". Seen in about half the CI runs of
+  `astro-island[ssr]` is still there after 150 s, with no `feybon-studio-tab-deck`, no marks and no preview frame.
+  The chat-storage probe then reports "no feybon-studio-active after 150 s". Seen in about half the CI runs of
   `ios-safari-chat-storage-iphone` (2026-12-20 and 21); never on the warm harness, never in Linux WebKit.
 - **Cause (in the iPhone Simulator, 2026-12-21, a red on main's `sw.js` shows the worker in control, the island's
   entry chunk loaded at 2.1 s and its imports each taking 146 to 160 s, run 50783576300; that they waited behind Cache
@@ -590,7 +590,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## The Linux desktop app prints a 16:9 deck cropped on A4
 
-- **Symptom:** in Lattice Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
+- **Symptom:** in Feybon Studio Desktop on Linux, the Print drawer's print (a hidden frame's `window.print()`)
   comes out on A4 or Letter portrait with both sides of every slide cut off, slides run together across pages,
   and dark slides print with a black background and a white corner on page 1.
 - **Cause:** WebKitGTK (2.52, 2026-12-13) prints on the paper its GTK print dialog starts with. It ignores CSS
@@ -604,7 +604,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   paginates correctly (owner, 2026-12-15). #4138 first tried a paper hand-off to the GTK dialog with fluid print
   CSS; it printed whole slides but not the designed page, and was removed. To drive the app in this container:
   `cargo install tauri-driver`, `apt-get install webkit2gtk-driver`, then plain WebDriver HTTP on port 4444 with
-  `tauri:options.application` set to `/usr/bin/lattice-studio`; click Share sheet items with a WebDriver element
+  `tauri:options.application` set to `/usr/bin/feybon-studio`; click Share sheet items with a WebDriver element
   click and wait until their spinners are gone.
 - **Removable when:** WebKitGTK honors `@page` size and pagination in print and prints filters; then an HTML
   print could open the dialog directly again.
@@ -680,7 +680,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## Engine CSS cannot select attributes on the preview page's `<html>`
 
-- **Symptom:** a rule such as `:root[data-lattice-live-media] …` in engine CSS never matches in the Studio
+- **Symptom:** a rule such as `:root[data-feybon-live-media] …` in engine CSS never matches in the Studio
   preview, though the attribute is on `<html>`.
 - **Cause:** the preview's CSS packer rewrites `:root` to mean the slide, so the selector asks the slide for
   an attribute only `<html>` carries.

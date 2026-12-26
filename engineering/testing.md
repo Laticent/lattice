@@ -3,7 +3,7 @@
 One testing guide for people and agents. Read it a section at a time:
 `grep -n '^## ' engineering/testing.md`, then `sed -n 'A,Bp'` the one you need (A and B are line numbers from the grep).
 
-- **Part 1** says what each tier of the Lattice suite can and cannot prove.
+- **Part 1** says what each tier of the Feybon suite can and cannot prove.
 - **Part 2** says how to write a test that cannot flake, and what to do when one does.
 - **Part 3** lists real traps, one example each, with the PR that taught it.
 
@@ -13,14 +13,14 @@ live in `engineering/decisions/2026-11-06-flaky-tests.md`, the commands in
 
 ---
 
-## Part 1 — Five missions, mapped to Lattice
+## Part 1 — Five missions, mapped to Feybon
 
 The framework comes from *Semantic Testing*, a talk on software testing (`examples/semantic-testing.md`, with a longer `examples/semantic-testing-deep-dive.md`). It is a proposed framework, not an
 industry taxonomy. Its one idea: **classify a test by its mission, the risk it reduces, not by its
 tool, its schedule or where it runs.** "A Playwright nightly" names a tool and a schedule. It does
 not say what a pass proves.
 
-| Mission | Question it answers | Lattice tier |
+| Mission | Question it answers | Feybon tier |
 |---|---|---|
 | **Unit** | Does the logic work, with everything around it controlled? | `node --test` (`npm test`, `test:<scope>`); vitest with jsdom in `docs/` (`cd docs && npm test`) |
 | **Integration** | Do the parts work together with real, local resources? | `npm run test:integration`: the renderers, PDF page counts, marp-cli |
@@ -80,9 +80,9 @@ produce the slides we expect, with the page count we expect.
 **Browser driver for new tests: Playwright** (owner, 2026-12-02, command center: "playwright for new
 tests", event `68fa2a8d-b13d-49f2-a9ef-05f11bf89c08`). A NEW test that drives a browser uses Playwright,
 launched on the same Chrome as the export (`executablePath`). The root has no Playwright dependency:
-load docs' copy with `require(process.env.LATTICE_PLAYWRIGHT)` and
-`LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright`, as `test/integration/export/player-no-js.test.js` does. Existing Puppeteer tests stay until #3759
-moves them, and the export path (`lattice.js`, `lib/export/`) keeps Puppeteer until #3759's export slice
+load docs' copy with `require(process.env.FEYBON_PLAYWRIGHT)` and
+`FEYBON_PLAYWRIGHT=$PWD/docs/node_modules/playwright`, as `test/integration/export/player-no-js.test.js` does. Existing Puppeteer tests stay until #3759
+moves them, and the export path (`feybon.js`, `lib/export/`) keeps Puppeteer until #3759's export slice
 and the owner's sign-off. Do not add Puppeteer to a new file.
 
 ## System tier
@@ -219,7 +219,7 @@ table names the ten shapes F1–F10 and the fix for each. The short form:
   `runNodeSync` (`test/helpers/spawn-progress.js`). It watches the CPU and disk reads of the child's whole
   process tree, Chromium included, and fails a tree that spins or sits idle, never a slow one. Disk reads count
   because a process waiting on a slow disk uses no CPU: a cold export on a CI runner was killed as hung for that
-  (#4162). A `lattice.js` export takes `EXPORT_WATCH` (F4).
+  (#4162). A `feybon.js` export takes `EXPORT_WATCH` (F4).
 - **Read state after it settles.** Await the state you need, then assert; compare only what the test
   is about (F3).
 - **Own your inputs.** Seed every random draw and print the seed (F5). Stub the network (F6). Give
@@ -337,7 +337,7 @@ Each trap has one real example and the PR that taught it. For CI-specific sympto
 
 ## `offsetTop` leaves out the frame's padding
 
-**Trap.** In the Playground's preview frame, `.lattice` is each slide's `offsetParent` (because of
+**Trap.** In the Playground's preview frame, `.feybon` is each slide's `offsetParent` (because of
 its `filter`), so `el.offsetTop` leaves out the frame's 36 px of html and body padding.
 
 **Example.** `playground-stress.spec.ts` measured slide visibility with `offsetTop` and placed every
@@ -443,7 +443,7 @@ finger, as a real one does. When the finger lifts, the selection then moves to t
 that reads the selection after the lift sees text the finger never touched, and the jump looks like a product defect.
 
 **Example.** In the Studio that text is the screen-reader-only legend "Workspace stop" on the iPad and the hidden
-"Lattice Studio" heading on the iPhone (nightly 44744978068, followups.d/3241-p1). It is not the Studio: on a bare page with
+"Feybon Studio" heading on the iPhone (nightly 44744978068, followups.d/3241-p1). It is not the Studio: on a bare page with
 no Studio code, the same long press on an editable paragraph ended on the whole plain paragraph above it (dispatch
 44856765533). A `pointerMove` back onto the point before the lift does not stop it (44850293408). Every logged `pointerup`
 reaches the page at 0,0, which may be why. Because the simulator also stretches a tap into a long press (the gotcha above),
@@ -744,11 +744,11 @@ Undo past the third pill, where `pointer-events: none` refused the click (merge-
 **Do instead.** Nothing per test. Toasts are logged, never drawn, at the suite's top level (the owner, 2026-12-07: "as a
 master tester i would turn off notifications toast … during tests. the only test that dont disable them are tests
 that need to validate the toast comes up"). `lib/notify.ts` "Record mode" appends each notice, with its kind, text and
-action labels, to `window.__latticeNotices` and draws nothing.
+action labels, to `window.__feybonNotices` and draws nothing.
 
 - **Unit tests.** `docs/vitest.setup.ts` installs a fresh log before every test. Read it with `docs/src/test/notices.ts`:
   `waitForNotice`, `findNotice`, `noticeTexts`, and `pressNotice(text, 'Undo')` to press an action.
-- **E2E.** The config's storage pin (`docs/e2e/storage-pin.ts`) sets `lattice-notices: record` in every context. Read it
+- **E2E.** The config's storage pin (`docs/e2e/storage-pin.ts`) sets `feybon-notices: record` in every context. Read it
   with `docs/e2e/notices.ts` (re-exported from `studio-fixture.ts`): `expectNotice`, `noNotice`, `noticeTexts`,
   `pressNotice`, and `raisesNotice` when an earlier step already said the same words. The log belongs to one
   document: a reload starts a new one.

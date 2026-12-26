@@ -186,7 +186,7 @@ never loads cannot strand a chart: the waiter also draws at a 2 s deadline (the 
 On a cold load of a 7-chart deck this took the flowchart from 32 layouts and 21 paints
 to 13 and 7.
 
-A host that captures the page calls `document.__latticeGraphFlush`: one function per
+A host that captures the page calls `document.__feybonGraphFlush`: one function per
 chart kind (keyed by `attr`), each drawing its charts at once, fonts or not, and doing
 nothing for a chart already drawn with the same inputs. The CLI export calls every entry
 after it has loaded the page's fonts, so no PDF can capture a chart still waiting.
@@ -199,9 +199,9 @@ settles in two rounds draws exactly as before.
 
 ## Live layout
 
-When the host document's `<html>` carries `data-lattice-live-layout` (a preview someone
+When the host document's `<html>` carries `data-feybon-live-layout` (a preview someone
 types into), a redraw of a chart already drawn at that position runs in a worker built
-from the kernel's source plus the page's `lattice-dagre` script. The figure keeps its last
+from the kernel's source plus the page's `feybon-dagre` script. The figure keeps its last
 drawing, marked `data-<attr>-pending`, until the answer arrives, and only the newest edit
 is painted. Each round of the fit paints as it lands (a chart can take several), so a key
 shows after one layout, and the last round's drawing is the one that stays. The first draw, and every draw without the flag, stays synchronous, so a page
@@ -242,5 +242,5 @@ position drops the pending settle by its token.
 
 ## License
 
-AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Lattice is under which license:
+AGPL-3.0-only. The full text ships as `LICENSE` in the package. Which part of Feybon is under which license:
 [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

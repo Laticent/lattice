@@ -1,15 +1,15 @@
-// The per-slide review of an edit made to a deck outside Lattice (§6.4 and §7 of
-// engineering/decisions/2026-11-22-local-first-drive-storage.md: "typed rows, Lattice's side as the default, 'Apply N
+// The per-slide review of an edit made to a deck outside Feybon (§6.4 and §7 of
+// engineering/decisions/2026-11-22-local-first-drive-storage.md: "typed rows, Feybon's side as the default, 'Apply N
 // choices', and Undo through Filo"). Pure: no vault, no React. The record is written by the device that adopted the
 // edit (deck-vault.ts `syncAdopt`), the dialog is OutsideReview.tsx.
 //
 // WHAT A ROW IS. Sync has already adopted the outside edit into the deck (the merge never loses either side), so the
-// review asks one question per slide the edit touched: keep it as Lattice had it, or as it came from Drive. Slides are
+// review asks one question per slide the edit touched: keep it as Feybon had it, or as it came from Drive. Slides are
 // paired in order by their text (a longest common subsequence over whole slides), so an edit to one slide is one
 // `changed` row, a slide the outside edit added is `added`, and one it deleted is `removed`.
 //
 // APPLYING. The choices are applied to the deck AS IT IS NOW, not to the text the review was made from: the person may
-// have typed since. A Lattice choice finds the Drive version of that slide in the current deck and puts Lattice's back
+// have typed since. A Feybon choice finds the Drive version of that slide in the current deck and puts Feybon's back
 // (or deletes a slide Drive added, or puts back one Drive removed, after the slide that came before it); a slide no
 // longer in the deck as Drive left it is skipped and counted, never guessed at.
 
@@ -21,7 +21,7 @@ export type ReviewRecord = {
 	deck: string;
 	/** The last adopted Drive revision's key: a review of a later edit replaces this one. */
 	key: string;
-	/** The deck's text just before the adoption (Lattice's side) and just after it (with Drive's edit). */
+	/** The deck's text just before the adoption (Feybon's side) and just after it (with Drive's edit). */
 	before: string;
 	after: string;
 	/** The device that adopted it: the one device that shows the review (§6.4, "a claim decides which device"). */
@@ -32,8 +32,8 @@ export type ReviewRecord = {
 export type RowKind = 'changed' | 'added' | 'removed';
 export type ReviewRow = {
 	kind: RowKind;
-	/** Slide text as Lattice had it (null for `added`) and as Drive left it (null for `removed`). */
-	lattice: string | null;
+	/** Slide text as Feybon had it (null for `added`) and as Drive left it (null for `removed`). */
+	feybon: string | null;
 	drive: string | null;
 	/** Where the row sits in Drive's version: the slide's index there (`changed`, `added`), or, for `removed`, how many
 	 *  of Drive's slides come before the place it was deleted from. Apply finds slides by this position, never by text,
@@ -43,7 +43,7 @@ export type ReviewRow = {
 	n: number;
 };
 
-export type Choice = 'lattice' | 'drive';
+export type Choice = 'feybon' | 'drive';
 
 /** More slides than this on either side and there is no review: the pairing is quadratic, and a record from Drive could
  *  otherwise ask for billions of steps (the checker's finding 6). A real deck is far below it. */
@@ -84,9 +84,9 @@ export function reviewRows(before: string, after: string): ReviewRow[] {
 	const flush = () => {
 		// A removed slide and an added one in the same place are one changed slide.
 		const pairs = Math.min(gone.length, came.length);
-		for (let k = 0; k < pairs; k++) rows.push({ kind: 'changed', lattice: a[gone[k]], drive: b[came[k]], at: came[k], n: came[k] + 1 });
-		for (let k = pairs; k < gone.length; k++) rows.push({ kind: 'removed', lattice: a[gone[k]], drive: null, at: j, n: j + 1 });
-		for (let k = pairs; k < came.length; k++) rows.push({ kind: 'added', lattice: null, drive: b[came[k]], at: came[k], n: came[k] + 1 });
+		for (let k = 0; k < pairs; k++) rows.push({ kind: 'changed', feybon: a[gone[k]], drive: b[came[k]], at: came[k], n: came[k] + 1 });
+		for (let k = pairs; k < gone.length; k++) rows.push({ kind: 'removed', feybon: a[gone[k]], drive: null, at: j, n: j + 1 });
+		for (let k = pairs; k < came.length; k++) rows.push({ kind: 'added', feybon: null, drive: b[came[k]], at: came[k], n: came[k] + 1 });
 		gone.length = 0;
 		came.length = 0;
 	};
@@ -104,28 +104,28 @@ export function reviewRows(before: string, after: string): ReviewRow[] {
 
 /**
  * `current` with each row's choice applied. Rows chosen `drive` change nothing (the edit is already in). The deck as it
- * is now is aligned with Drive's version (`after`), so each Lattice choice lands on the slide at the row's position: a
+ * is now is aligned with Drive's version (`after`), so each Feybon choice lands on the slide at the row's position: a
  * slide no longer in the deck as Drive left it is skipped and counted, and a deleted slide goes back after the nearest
  * slide before it that is still there. Typing since the review is kept.
  */
 export function applyChoices(current: string, after: string, rows: readonly ReviewRow[], choices: readonly Choice[]): { text: string; skipped: number } {
 	const drive = slidesOf(after);
 	const now = slidesOf(current);
-	if (drive.length > MAX_REVIEW_SLIDES || now.length > MAX_REVIEW_SLIDES) return { text: current, skipped: rows.filter((_, k) => choices[k] === 'lattice').length };
+	if (drive.length > MAX_REVIEW_SLIDES || now.length > MAX_REVIEW_SLIDES) return { text: current, skipped: rows.filter((_, k) => choices[k] === 'feybon').length };
 	const toNow = align(drive, now);
 	type Op = { pos: number; kind: 'replace' | 'remove' | 'insert'; body?: string; order: number };
 	const ops: Op[] = [];
 	let skipped = 0;
 	let removals = 0;
 	rows.forEach((row, k) => {
-		if (choices[k] !== 'lattice') return;
+		if (choices[k] !== 'feybon') return;
 		if (row.kind === 'removed') {
 			// After the nearest earlier Drive slide still in the deck; at the start when nothing came before it.
 			let d = row.at - 1;
 			while (d >= 0 && toNow[d] < 0) d--;
 			const pos = d < 0 ? 0 : toNow[d] + 1;
-			if (now[pos] === row.lattice) return; // already put back by hand since the review (the checker's N2)
-			ops.push({ pos, kind: 'insert', body: row.lattice ?? '', order: k });
+			if (now[pos] === row.feybon) return; // already put back by hand since the review (the checker's N2)
+			ops.push({ pos, kind: 'insert', body: row.feybon ?? '', order: k });
 			return;
 		}
 		const pos = toNow[row.at] ?? -1;
@@ -136,7 +136,7 @@ export function applyChoices(current: string, after: string, rows: readonly Revi
 		if (row.kind === 'added') {
 			removals++;
 			ops.push({ pos, kind: 'remove', order: k });
-		} else ops.push({ pos, kind: 'replace', body: row.lattice ?? '', order: k });
+		} else ops.push({ pos, kind: 'replace', body: row.feybon ?? '', order: k });
 	});
 	// A deck keeps at least one slide: removing every slide Drive added from a deck of only those is skipped.
 	if (removals && removals >= now.length + ops.filter((o) => o.kind === 'insert').length) {
@@ -171,5 +171,5 @@ export function parseReview(text: string, deck: string): ReviewRecord | null {
 	}
 }
 
-export const REVIEW_DIR = '.lattice/reviews';
+export const REVIEW_DIR = '.feybon/reviews';
 export const reviewPath = (deck: string) => `${REVIEW_DIR}/${deck}.json`;

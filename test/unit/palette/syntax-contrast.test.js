@@ -50,7 +50,7 @@ const FLOOR = 4.5;
 function flatten(name, seen = new Set()) {
   if (seen.has(name)) return '';
   seen.add(name);
-  if (name === 'lattice') return fs.readFileSync(path.join(ROOT, 'lib', 'base', 'base.tokens.css'), 'utf8');
+  if (name === 'feybon') return fs.readFileSync(path.join(ROOT, 'lib', 'base', 'base.tokens.css'), 'utf8');
   const file = path.join(THEMES, name, `${name}.css`);
   if (!fs.existsSync(file)) return '';
   const css = fs.readFileSync(file, 'utf8');
@@ -68,7 +68,7 @@ function flatten(name, seen = new Set()) {
  * is what decides whether the base's value is a fallback or dead weight.
  */
 function flattenOwn(name, seen = new Set()) {
-  if (name === 'lattice' || seen.has(name)) return '';
+  if (name === 'feybon' || seen.has(name)) return '';
   seen.add(name);
   const file = path.join(THEMES, name, `${name}.css`);
   if (!fs.existsSync(file)) return '';
@@ -98,7 +98,7 @@ function tokens(css) {
  * wrong reason — the guard firing rather than the token being caught.
  */
 function themesWithMutation(token) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'latt-hljs-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-hljs-'));
   let patched = null;
   for (const f of themeEntries(THEMES)) {
     const src = fs.readFileSync(themePath(THEMES, f), 'utf8');
@@ -208,20 +208,20 @@ describe('--syntax-* contrast against --code-bg', () => {
   });
 
   test('EXPORT PATH — the base value is a FALLBACK, and nothing inherits it today', () => {
-    // Before #1527 `lattice.js` concatenated `paletteCSS + layoutCSS`, so the
+    // Before #1527 `feybon.js` concatenated `paletteCSS + layoutCSS`, so the
     // base loaded AFTER the theme and its --syntax-* won on every panel; a theme's own
     // value never painted on the export. That is what left indaco rendering
     // --syntax-constant at 3.71:1 and --syntax-comment at 3.06:1 while the gate reported
     // clean and a "Fixed" changelog entry shipped.
     //
     // The flip landed. The base's value now paints in exactly two places: on the
-    // UN-THEMED bundle (what the golden corpus and a bare `dist/lattice.css` consumer
+    // UN-THEMED bundle (what the golden corpus and a bare `dist/feybon.css` consumer
     // render with), and as the fallback for a token a theme's chain never declares.
     //
     // THE SECOND SET IS EMPTY — all 32 declare all twelve — and that is asserted rather
     // than left to make this test quietly vacuous. If a palette ever drops one, this
     // fails and names it, which is the moment the arm below starts doing work.
-    const base = tokens(flatten('lattice'));
+    const base = tokens(flatten('feybon'));
     const inheriting = [];
     const panels = new Map();
     for (const f of themeEntries(THEMES).sort()) {

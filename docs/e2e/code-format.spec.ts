@@ -2,7 +2,7 @@
  * The code formatter in the Studio (engineering/decisions/2026-10-15-code-plugin.md §6 and §9).
  *
  * Formatting is an AUTHORING step: it rewrites the source in the editor, through the same planner and
- * formatters as `lattice fmt`. The render never formats. So these drive the two ways a Studio author
+ * formatters as `feybon fmt`. The render never formats. So these drive the two ways a Studio author
  * formats — the "Format code blocks" command, and leaving the editor with a block that asks — and read
  * the result where it lands, in the deck source. Python, Java and PHP each run code that has broken in
  * a browser before (ruff's and Java's WebAssembly, PHP's file-system stub), so each is formatted here

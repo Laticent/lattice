@@ -36,7 +36,7 @@ callout and its label must look refined on all of them.
 | 6 | Percentage spelling | Audit the house notation first (§ 8), then follow it: `x=62, y=38`, ranges with `-`. |
 | 7 | Span rings | Both: a plain rectangle by default, `snap` fits it to the subject. |
 | 8 | Write the notation down | Yes, in `engineering/house-style.md` § Notation; the two drifts go to `followups.d/`. |
-| 9 | Where it lives | A library, `@laticent/cartiglio`, with its own docs page; Lattice is its first user. |
+| 9 | Where it lives | A library, `@laticent/cartiglio`, with its own docs page; Feybon is its first user. |
 | 10 | Shape | One branch, one PR, one commit per slice, as Cenno shipped. |
 
 ## 3. The author's contract
@@ -50,7 +50,7 @@ spot, and `x=` and `y=` must stay errors on a chart.
 
 ## Three controls run the whole Studio.
 
-![The Lattice Studio, writing a deck](studio.png)
+![The Feybon Studio, writing a deck](studio.png)
 
 `@callout{[{Compose or Source, x=5.5, y=8.5}, {Present, x=83.5, y=3}, {The live preview, for=E3-H6, detail="Every keystroke redraws the slide."}]}`
 ```
@@ -81,7 +81,7 @@ New words in the callout record, for pictures only:
 with its `focus=`, or `contain`) to the slide. Two consequences:
 
 1. **A crop can hide a callout.** A callout whose spot falls outside the visible part is not drawn, and its
-   label is hidden with it. Only the page knows the crop, so `lattice lint` cannot name it; the placer reports
+   label is hidden with it. Only the page knows the crop, so `feybon lint` cannot name it; the placer reports
    it (`dropped` in Cartiglio's layout), for the Studio's ring.
 2. **Callouts steer the crop.** With no `focus=`, the crop keeps the smallest box that holds every callout in
    view. An explicit `focus=` wins, and rule 1 reports what it hides.
@@ -132,7 +132,7 @@ The first build's rules, as amended:
   on the ring's edge (a point), the frame's top-right corner, an underline's end or beside a dot. It never sits on
   the subject.
 - **Ink, amended:** the light or dark pick from the pixels still chooses Cartiglio's ink for a host that sets no
-  tone. Lattice always sets one, so its marks draw in the callout's color over that color's halo.
+  tone. Feybon always sets one, so its marks draw in the callout's color over that color's halo.
 
 Charts give each callout its own shape and color. A picture already has every color in it, so its markers
 are told apart by number, and the label repeats the number.
@@ -247,7 +247,7 @@ The dual-stroke marker held on every picture in both modes: dark sky, pale moon,
   the crop shows it. The page's `drawGrids` reads each panel through the same geometry the callouts use
   (`panelGeometry`), so a cell's name is the cell its address means, on any picture, callouts or not. The Studio's
   **Show callout grid** (Workspace → General) sets `data-callout-grid` on each preview frame's root through
-  `window.__latticeCalloutGrid`; the CLI's `--grid` (and `npm run preview -- --grid`) draws it before capture. The grid
+  `window.__feybonCalloutGrid`; the CLI's `--grid` (and `npm run preview -- --grid`) draws it before capture. The grid
   positions itself inline: the export trims rules for classes its page has not drawn yet.
 - **Lint** (`lib/authoring/lint-core.js` `pictureCalloutFindings`): reads with the engine's reader and names an
   address with no spot (`callout-address`), a span that does not read, and a crowded picture.
@@ -285,7 +285,7 @@ dimension `2x2` 32 times and `2×2` 15 times.
 
 *Cartiglio* is Italian for the painted label inside a Renaissance picture, often a scroll, that names what
 you see. The library places those labels. It follows the house recipe (`2026-11-16-cenno-popover-library.md`
-§ 3): no dependencies, no DOM, one package shape, Lattice its first user. It is public with a demo page, like the other
+§ 3): no dependencies, no DOM, one package shape, Feybon its first user. It is public with a demo page, like the other
 libraries with a page, and publishes with the engine: the owner moved it into the release set on 2026-12-09
 (`tools/release-packages.js` `PUBLISH_SET`), Apache-2.0 like Lastra. The engine depends on it by name, and the
 export page carries the placer as one IIFE string (`tools/build-cartiglio-bundle.js`).

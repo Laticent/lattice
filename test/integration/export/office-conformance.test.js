@@ -35,17 +35,17 @@ describe('office export conformance', () => {
   const out = {};
   let tmp;
   before(() => {
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-office-conf-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-office-conf-'));
     for (const deck of DECKS) {
       for (const ext of ['pptx', 'odp']) {
         const file = path.join(tmp, `${deck}.${ext}`);
-        execFileSync('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, 'examples', `${deck}.md`), file, '--editable', '-q'], { cwd: ROOT, stdio: 'ignore', timeout: 240_000 });
+        execFileSync('node', [path.join(ROOT, 'feybon.js'), path.join(ROOT, 'examples', `${deck}.md`), file, '--editable', '-q'], { cwd: ROOT, stdio: 'ignore', timeout: 240_000 });
         out[`${deck}.${ext}`] = file;
       }
     }
     // The plain picture-per-slide .pptx goes through the same Calco writer; one deck of it rides along to every check.
     const picture = path.join(tmp, `${PICTURE_DECK}.picture.pptx`);
-    execFileSync('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, 'examples', `${PICTURE_DECK}.md`), picture, '-q'], { cwd: ROOT, stdio: 'ignore', timeout: 240_000 });
+    execFileSync('node', [path.join(ROOT, 'feybon.js'), path.join(ROOT, 'examples', `${PICTURE_DECK}.md`), picture, '-q'], { cwd: ROOT, stdio: 'ignore', timeout: 240_000 });
     out[`${PICTURE_DECK}.picture.pptx`] = picture;
   });
 
@@ -131,7 +131,7 @@ describe('office export conformance', () => {
     const expected = (slide) => [...runsOf(slide.objects), ...runsOf(slide.layout.objects.filter((o) => !o.ph))].filter((t) => t.length >= 2);
     let pdfDir;
     const convert = (files) => {
-      pdfDir = pdfDir || fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-office-rt-'));
+      pdfDir = pdfDir || fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-office-rt-'));
       // A private profile: a user's own LibreOffice settings (or a running instance) must not change the result.
       execFileSync('soffice', [`-env:UserInstallation=file://${path.join(pdfDir, 'profile')}`, '--headless', '--convert-to', 'pdf', '--outdir', pdfDir, ...files], { stdio: 'ignore', timeout: 600_000 });
     };

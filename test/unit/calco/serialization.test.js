@@ -41,8 +41,8 @@ describe('calco — serialization', () => {
   });
 
   test('the published CLI bundle carries Calco inline, not as a runtime require', (t) => {
-    const bundle = path.join(__dirname, '../../../dist/lattice.js');
-    const why = skipUnlessCI(!fs.existsSync(bundle), 'dist/lattice.js not built');
+    const bundle = path.join(__dirname, '../../../dist/feybon.js');
+    const why = skipUnlessCI(!fs.existsSync(bundle), 'dist/feybon.js not built');
     if (why) return t.skip(why);
     const src = fs.readFileSync(bundle, 'utf8');
     // Substring checks: a regex assertion would print the whole 16 MB bundle on failure.

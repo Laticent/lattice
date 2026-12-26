@@ -17,17 +17,17 @@ const assert = require('node:assert/strict');
 const { ledeOwnPage, coverSection } = require('../../../lib/core/split-envelope');
 const { carouselize } = require('../../../lib/core/carousel');
 
-const OPEN = '<section data-lattice-slide="3" class="table">';
+const OPEN = '<section data-feybon-slide="3" class="table">';
 const chrome = { header: '', footer: '' };
 const cover = (body) => coverSection(OPEN, chrome, { heading: 'The heading', ...body }, 'table');
-const body = '<section data-lattice-slide="3" data-split-role="body" class="table"><p>rows</p></section>';
+const body = '<section data-feybon-slide="3" data-split-role="body" class="table"><p>rows</p></section>';
 
 test('MOVES: the subtitle and the lede leave the cover, in order, for a page right after it', () => {
   const [c, page, rest] = ledeOwnPage([cover({ subtitle: 'A subtitle.', lede: 'A long lede.' }), body], OPEN, chrome, 'table');
   assert.doesNotMatch(c, /split-feat-(sub|lede)/, 'the cover keeps neither');
   assert.match(c, /The heading/, 'the cover keeps its title');
   assert.match(page, /data-split-role="body"/);
-  assert.match(page, /class="content lat-split-lede form split-lede-table/);
+  assert.match(page, /class="content fey-split-lede form split-lede-table/);
   assert.ok(page.indexOf('A subtitle.') < page.indexOf('A long lede.'), 'the subtitle, then the lede');
   assert.equal(rest, body, 'the body pages follow, untouched');
 });
@@ -59,6 +59,6 @@ test('CAROUSEL: carouselize gives the lede its page when the recipe says ledePag
   const lifted = carouselize(m[1], m[2], { ...recipe, ledePage: true }, 1, 'premise');
   assert.equal(lifted.length, plain.length + 1, 'one page more');
   assert.doesNotMatch(lifted[0], /split-feat-lede/, 'the lede left the cover');
-  assert.match(lifted[1], /lat-split-lede form split-lede-premise/);
+  assert.match(lifted[1], /fey-split-lede form split-lede-premise/);
   assert.match(lifted[1], /A lede paragraph that the cover carries/);
 });

@@ -3,7 +3,7 @@ status: shipped
 summary: >
   #1698's first pass re-curated seven palettes' status trios and every gate went green, on a
   tree where the values it wrote never reached a rendered PDF. The trios were declared at plain
-  `:root`, and `lattice-emulator.js` concatenates `dist/lattice.css` AFTER the palette, so at
+  `:root`, and `feybon-emulator.js` concatenates `dist/feybon.css` AFTER the palette, so at
   equal specificity the engine default won on source order: an exported deck painted base's
   `#2D6A3F` / `#B45309` / `#991B1B` on all thirty-two palettes, verified by reading `--pass` off
   the exported document and by sampling the painted pixels. The fix is to declare the trio at
@@ -47,7 +47,7 @@ Three readings, taken on a real export of `test/integration/baseline-decks/galle
 | `palettes/indaco.css:130` declares | `light-dark(#276305, #6FCC4D)` |
 | `<ins>` ink painted, on indaco / concrete / atelier / mustard alike | `rgb(45,106,63)` = `#2D6A3F` |
 
-`lattice-emulator.js:806` composes `paletteCSS + '\n' + layoutCSS`. Both files declare
+`feybon-emulator.js:806` composes `paletteCSS + '\n' + layoutCSS`. Both files declare
 the trio at plain `:root`, the bundle is last, and at equal specificity source order
 decides. **Every palette's curated trio was inert in a CLI export.** So were 35 other
 tokens — the mechanism, its blast radius and its sign-off package are #1527's
@@ -89,7 +89,7 @@ so the SECOND `:root` survives literally:
 ```
 $ node -e "const {packTheme}=require('./lib/engine/css.js');
            console.log(packTheme(':root:root { --pass: red; }'))"
-article.lattice > :where(section):not([\20 root]):root{ --pass: red; }
+article.feybon > :where(section):not([\20 root]):root{ --pass: red; }
 ```
 
 That trailing `:root` requires the `<section>` to be the document root. It never matches.
@@ -122,7 +122,7 @@ reasoned — `--pass` read off a real render on each path:
 | `--player` dual-mode block | base | **split ✗** | palette ✓ |
 
 `:root` wins the packed paths on source order (`composeCss` inlines the base at the palette's
-own `@import 'lattice'`, above); `:root:root` wins the unpacked CLI path on specificity and
+own `@import 'feybon'`, above); `:root:root` wins the unpacked CLI path on specificity and
 is harmlessly dead on the others. `checkStatusTrioParity` in `tools/check-ownership.js`
 failed the build if the two blocks drifted, because a palette shipping two different greens
 depending on which surface a reader is looking at is exactly what this pair prevented.
@@ -160,7 +160,7 @@ of stale evidence §7c is about.)
 the trio were reaching the section by ordinary inheritance from the document root, the root
 would hold the value and the section would merely inherit it. The root holds *nothing*, so
 the only thing that can have put those values on the `<section>` is the packed rule
-`article.lattice > :where(section):not([\20 root])` — the rewrite of the `:root` half. That
+`article.feybon > :where(section):not([\20 root])` — the rewrite of the `:root` half. That
 distinguishes "the palette loaded" from "the palette's `:root` block actually landed on the
 slide", which is the whole question this section exists to answer, and a token-map or
 `getComputedStyle(:root)` reading cannot tell the two apart.
@@ -212,7 +212,7 @@ rewrite and not by inheritance. Retaken after the rebase, on the tree that ships
 
 **The part that justifies having measured it rather than reasoned it:** marp-core's
 wrapper is NOT ours. It packs onto `div#\:\$p > svg > foreignObject >`; `lib/engine/css.js`
-packs onto `article.lattice >`. The *behavior* of the two `:root` halves is identical, which
+packs onto `article.feybon >`. The *behavior* of the two `:root` halves is identical, which
 is what the mirror claim predicted — but the selector the behavior rides on is a different
 string, and "identical rewrite" was never true as written. A prediction that happens to
 come out right is still not a measurement, and this is the third claim in this note that

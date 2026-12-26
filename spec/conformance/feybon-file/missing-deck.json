@@ -1,0 +1,19 @@
+{
+  "title": "A file without deck.md is refused",
+  "spec": "FEYBON-FILE-1.0",
+  "section": "5",
+  "entries": {
+    "manifest.json": {
+      "format": "feybon",
+      "version": 1,
+      "title": "Q3 board review",
+      "engine": "feybon",
+      "generatedAt": 0,
+      "comments": []
+    }
+  },
+  "expect": {
+    "ok": false,
+    "refused": "missing-entry"
+  }
+}

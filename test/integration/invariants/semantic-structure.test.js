@@ -49,7 +49,7 @@ const GALLERY = path.join(__dirname, '..', 'baseline-decks', 'gallery.md');
  * decision recorded here with its justification — never a silent emission.
  */
 const SANCTIONED_ARTICLE_CLASSES = [
-  { cls: 'lattice', why: 'the DECK container (ADR §4A "article #1") — a deck is the textbook self-contained composition. The <main> landmark is the document shell\'s, not the deck\'s: <main> says WHERE the primary content is, <article> says WHAT it is. Emitted by lib/engine/slides.js in lockstep with css.js\'s article.lattice > section packing.' },
+  { cls: 'feybon', why: 'the DECK container (ADR §4A "article #1") — a deck is the textbook self-contained composition. The <main> landmark is the document shell\'s, not the deck\'s: <main> says WHERE the primary content is, <article> says WHAT it is. Emitted by lib/engine/slides.js in lockstep with css.js\'s article.feybon > section packing.' },
   { cls: 'ct-card', why: 'carousel card — a self-contained card that stands alone (ADR §4A "article #2"); predates the ADR and is its reference instance.' },
 ];
 
@@ -57,7 +57,7 @@ const SANCTIONED_ARTICLE_CLASSES = [
  * An `aria-hidden` `<nav>` is a contradiction: it claims the `navigation` role, then
  * removes itself from the accessibility tree in the same breath. Both rails did this
  * — the section rail (`.tile-progress`) and the k-of-N split rail
- * (`.lat-split-rail`) — 84 of them in the gallery. Both are now `<div>`s: they are
+ * (`.fey-split-rail`) — 84 of them in the gallery. Both are now `<div>`s: they are
  * decorative echoes of the pagination and carry no role at all, which is exactly
  * what a `<div>` means.
  *
@@ -85,7 +85,7 @@ let slides;
 before(() => {
   const { html } = engine.render(fs.readFileSync(GALLERY, 'utf8'));
   doc = new JSDOM(`<body>${html}</body>`).window.document;
-  slides = [...doc.querySelectorAll('.lattice > *')];
+  slides = [...doc.querySelectorAll('.feybon > *')];
   assert.ok(slides.length > 50, `gallery should render a large deck, got ${slides.length} slides`);
 });
 
@@ -99,7 +99,7 @@ const hasAccessibleName = (el) =>
 describe('semantic structure — the slide element (ADR §8-#1)', () => {
   test('every slide is a <section>, never an <article> or a <div>', () => {
     // Non-negotiable, and for two independent reasons: the overflow probe selects
-    // `section[data-lattice-slide]`, and hundreds of layout rules are rooted at
+    // `section[data-feybon-slide]`, and hundreds of layout rules are rooted at
     // `section.<name>`. Retagging the slide silently kills overflow detection AND
     // unstyles every layout — with nothing failing to compile.
     const wrong = slides.filter((s) => s.tagName !== 'SECTION');
@@ -167,10 +167,10 @@ describe('semantic structure — <article> only where it is earned (ADR §4A)', 
     //
     // The FIRST version of this check was vacuous, and worth recording as a lesson: it
     // built its "does this class render at all" set from `slides.querySelectorAll('*')`
-    // — elements INSIDE a slide. The deck container is the slides' PARENT, so `lattice`
+    // — elements INSIDE a slide. The deck container is the slides' PARENT, so `feybon`
     // could never appear; `ct-card` never renders in the gallery at all. So the filter
     // was false for both entries and the check passed unconditionally. It protected
-    // zero of two. Mutation-confirmed: demoting `article.lattice` to a `div` left all
+    // zero of two. Mutation-confirmed: demoting `article.feybon` to a `div` left all
     // ten assertions green.
     //
     // Now it searches the WHOLE document (container included) and reports its own
@@ -189,8 +189,8 @@ describe('semantic structure — <article> only where it is earned (ADR §4A)', 
     // is UNVERIFIED by this gate, and saying so keeps the pass honest.
     const uncovered = SANCTIONED_ARTICLE_CLASSES.filter((s) => !anywhere.has(s.cls)).map((s) => s.cls);
     assert.ok(
-      asArticle.has('lattice'),
-      'the deck container must render as <article class="lattice"> — the entry this gate can actually see',
+      asArticle.has('feybon'),
+      'the deck container must render as <article class="feybon"> — the entry this gate can actually see',
     );
     if (uncovered.length) {
       // Not a failure: a legitimate entry (the carousel card) simply is not in this deck.

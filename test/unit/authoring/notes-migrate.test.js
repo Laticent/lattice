@@ -196,7 +196,7 @@ describe('the file round trip (migrateNotesText) and the CLI', () => {
     assert.equal(migrateNotesText(text).text, text);
   });
 
-  test('`lattice migrate notes --check` writes nothing and exits 1 on a change; without it the file is rewritten', (t) => {
+  test('`feybon migrate notes --check` writes nothing and exits 1 on a change; without it the file is rewritten', (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'notes-migrate-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const file = path.join(dir, 'deck.md');
@@ -217,7 +217,7 @@ describe('the file round trip (migrateNotesText) and the CLI', () => {
   });
 });
 
-// `lattice migrate notes --back`: the reverse, so reverting the four notes costs one command per deck. The revert drill
+// `feybon migrate notes --back`: the reverse, so reverting the four notes costs one command per deck. The revert drill
 // on PR 3351 rendered every repo deck through main's engine after `--back` and compared every notes channel.
 describe('--back writes the four notes in the 1.x forms', () => {
   test('each note becomes the comment the old engine read it from', () => {

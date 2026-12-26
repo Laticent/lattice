@@ -90,15 +90,15 @@ try {
 		const dir = path.join(OUT, slug);
 		fs.mkdirSync(dir, { recursive: true });
 		const pdf = path.join(tmp, `${slug}.pdf`), html = path.join(tmp, `${slug}.html`);
-		execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, pdf, '--quiet'], { cwd: ROOT, stdio: 'inherit' });
-		// LATTICE_CSS_TRIM=off: the screen reference is measured, so it renders the full sheet (tools/audit-reading-size.js render()).
-		execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, html, '--quiet'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+		execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, pdf, '--quiet'], { cwd: ROOT, stdio: 'inherit' });
+		// FEYBON_CSS_TRIM=off: the screen reference is measured, so it renders the full sheet (tools/audit-reading-size.js render()).
+		execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, html, '--quiet'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
 		fs.copyFileSync(pdf, path.join(dir, `${slug}.pdf`));
 		// The control: the same deck, its finish layer photographed whole (refused by a zero blur, which paints the same).
 		const control = path.join(path.dirname(path.join(ROOT, deck)), `.${slug}-photo-control.md`), controlPdf = path.join(tmp, `${slug}-photo.pdf`);
 		fs.writeFileSync(control, `${fs.readFileSync(path.join(ROOT, deck), 'utf8')}\n\n<style>\nsection > .finish-layer { backdrop-filter: blur(0px); }\n</style>\n`);
 		try {
-			execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), control, controlPdf, '--quiet'], { cwd: ROOT, stdio: 'inherit' });
+			execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), control, controlPdf, '--quiet'], { cwd: ROOT, stdio: 'inherit' });
 		} finally {
 			fs.unlinkSync(control);
 		}

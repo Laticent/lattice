@@ -14,9 +14,9 @@
  * typing path.
  *
  * TWO KEYS (plan: https://github.com/Laticent/lattice/pull/4491#issuecomment-7979580933):
- * - `lattice-studio-facts-<id>`: the compact record. Every layout and class word once in `n`; slides refer to them by
+ * - `feybon-studio-facts-<id>`: the compact record. Every layout and class word once in `n`; slides refer to them by
  *   index; empty tails dropped, so a plain slide is `[3]`. No fingerprint: the index holds it.
- * - `lattice-studio-facts-index`: `{ v, h, n, d: { id: [of, layouts, words, unread?] } }`, one name table across decks, shown slides
+ * - `feybon-studio-facts-index`: `{ v, h, n, d: { id: [of, layouts, words, unread?] } }`, one name table across decks, shown slides
  *   only, under the deck-facts catalog `h` it was classified with. `of` is the fingerprint the deck's record describes. A deck's record counts only while `of` equals the list
  *   mirror's `[4]` (the fingerprint of the deck's current text, studio-store `listEntry`); any other deck answers
  *   unknown, never "no".
@@ -33,8 +33,8 @@ import { loadDeckFacts } from '@/playground/deck-facts-source.js';
 import { setDeckFactsRules } from '../../../../lib/core/lente-host.mjs';
 import { LIST_TITLES_LS, shelfInternals } from './studio-store';
 
-export const FACTS_PREFIX = 'lattice-studio-facts-';
-export const FACTS_INDEX_LS = 'lattice-studio-facts-index';
+export const FACTS_PREFIX = 'feybon-studio-facts-';
+export const FACTS_INDEX_LS = 'feybon-studio-facts-index';
 /** How long after the last save the flush waits: one write per run of typing, not per 400 ms save. */
 export const FACTS_FLUSH_MS = 2000;
 
@@ -60,11 +60,11 @@ export function loadFacts(): Promise<Core> {
 }
 /** What the index was classified under: the deck-facts catalog, and the host's plugin defaults. Another catalog may read
  *  a word as a layout this one called a modifier; other defaults admit other plugins, and a `$$` read as math under one
- *  and as text under another holds different comments (`LatticePlayground.setPluginDefaults` changes them with no edit).
+ *  and as text under another holds different comments (`FeybonPlayground.setPluginDefaults` changes them with no edit).
  *  An index under either other reads as empty (every deck unknown) and is rebuilt deck by deck. With deck-facts not
  *  loaded there is no catalog, and no index reads as current. */
 const catalog = (): string | null =>
-	core ? `${String(core.CATALOG_HASH).slice(0, 12)}|${(typeof window !== 'undefined' && window.LatticePlayground?.pluginDefaultsKey?.()) || '*'}` : null;
+	core ? `${String(core.CATALOG_HASH).slice(0, 12)}|${(typeof window !== 'undefined' && window.FeybonPlayground?.pluginDefaultsKey?.()) || '*'}` : null;
 /** The plugins the build's boundary parser was last told are off (`setFactsPluginsOff`), joined: set only when a deck's
  *  differ, since each call moves the parser's generation and starts deck-facts' caches over. */
 let appliedOff = '';

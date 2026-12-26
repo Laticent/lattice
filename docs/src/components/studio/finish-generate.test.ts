@@ -27,7 +27,7 @@ const everyRecipe = (): FinishRecipe[] => {
 };
 
 describe('finish-generate', () => {
-	it('emits a rich screen rule + a @media print + .lattice-exporting opaque override', () => {
+	it('emits a rich screen rule + a @media print + .feybon-exporting opaque override', () => {
 		const css = generateFinishCss('my-finish', DEFAULT_RECIPE);
 		// The RICH (screen default) rule comes first and drives the engine compositor.
 		expect(css.startsWith('section.finish.finish-my-finish,\nsection.finish.finish-my-finish :is(.panel-left, .panel-right, .compare-left) {')).toBe(true);
@@ -40,14 +40,14 @@ describe('finish-generate', () => {
 		// export-class guard matches the section itself (the html-to-image raster clones the
 		// section only); an ancestor-led arm would pack to a section inside a section.
 		expect(css).toContain('@media print {');
-		expect(css).not.toContain(':where(.lattice-exporting)');
-		expect(css).toContain('section.finish.finish-my-finish.lattice-exporting,');
-		expect(css).toContain('section.finish.finish-my-finish.lattice-exporting :is(.panel-left, .panel-right, .compare-left) {');
+		expect(css).not.toContain(':where(.feybon-exporting)');
+		expect(css).toContain('section.finish.finish-my-finish.feybon-exporting,');
+		expect(css).toContain('section.finish.finish-my-finish.feybon-exporting :is(.panel-left, .panel-right, .compare-left) {');
 	});
 
 	// Split the generated CSS into the SCREEN block (the leading `section…{…}` rule,
 	// before the first `@media`) and the EXPORT blocks (`@media print` + the
-	// `.lattice-exporting` rule). The export blocks are the FLIP only: each re-points a slot to
+	// `.feybon-exporting` rule). The export blocks are the FLIP only: each re-points a slot to
 	// the `-opaque` mirror the screen rule declares (the EXPORT_FACES table, followup 2400-p2).
 	// So the export FACE, what bakes into a PDF/PPTX, is those mirrors, read back here under the
 	// slot names they replace.
@@ -94,7 +94,7 @@ describe('finish-generate', () => {
 
 	it('a Foundry TEXTURE finish flips its texture to opaque on export (matching the built-in finishes)', () => {
 		// A grid texture, no wash/edge — the rich screen face mixes the lines into
-		// `transparent`; the export face (both @media print and .lattice-exporting) must
+		// `transparent`; the export face (both @media print and .feybon-exporting) must
 		// mix them into var(--fin-canvas, var(--bg)) instead, so the pattern bakes opaque-clean.
 		const css = generateFinishCss('grid-only', {
 			wash: { type: 'none', intensity: 10 },
@@ -236,7 +236,7 @@ describe('finish-generate', () => {
 		// The Studio raster (html-to-image) draws the feathered radial cleanly; the hard mirror
 		// printed a solid-edged window in every Studio download (backdrop-register.md §4.8).
 		const exporting = css.slice(css.indexOf(':where('));
-		expect(exporting).not.toMatch(/--fin-mask/); // .lattice-exporting
+		expect(exporting).not.toMatch(/--fin-mask/); // .feybon-exporting
 		// a clearance or a plain finish bakes no mask and no mirror
 		expect(screenBlock(generateFinishCss('x', coerceRecipe({ restraint: { clearance: true } })))).not.toMatch(/--fin-mask/);
 		expect(screenBlock(generateFinishCss('x', coerceRecipe({ wash: { type: 'grid' } })))).not.toMatch(/--fin-mask/);
@@ -471,7 +471,7 @@ describe('finish-generate — the packaged built-in finish recipes', () => {
 });
 
 describe('finish-generate — the -opaque mirrors the engine export flip lands on (backdrop-register.md §4.9)', () => {
-	// The Studio scopes the engine stylesheet under `article.lattice >`, so the engine's export
+	// The Studio scopes the engine stylesheet under `article.feybon >`, so the engine's export
 	// flip (`--fin-texture: var(--fin-texture-opaque, none)`, and its wash/mark/edge siblings)
 	// out-specifies a saved finish's own export rule. The finish must therefore declare its opaque
 	// face under the `-opaque` names in its RICH rule, as a built-in finish does, or every layer

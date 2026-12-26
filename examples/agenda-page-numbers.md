@@ -2,13 +2,13 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Agenda page numbers"
+header: "Feybon · Agenda page numbers"
 footer: "Acme · release review"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # Page numbers that name their section.
 

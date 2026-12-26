@@ -16,7 +16,7 @@ import {
   serializeCalibration,
 } from '@/lib/cadenza/index';
 
-const KEY_PREFIX = 'lattice-readaloud-cal:';
+const KEY_PREFIX = 'feybon-readaloud-cal:';
 type Listener = (voiceKey: string) => void;
 const listeners = new Set<Listener>();
 

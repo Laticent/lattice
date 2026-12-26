@@ -5,7 +5,7 @@
  * (runtime) must produce the same markup, so every fixture below runs through both and is compared.
  * The arms that matter most are the REFUSALS: an item that starts with a slot, a trailing slot, plain
  * text, and an item already wrapped are all left byte-identical, because the layouts that read those
- * children as structure (`li > .lat-pill`, `li > code`, `li > strong`) must keep matching them.
+ * children as structure (`li > .fey-pill`, `li > code`, `li > strong`) must keep matching them.
  */
 
 const { test, describe } = require('node:test');
@@ -16,8 +16,8 @@ const run = require('../../../lib/core/inline-run.js');
 const transformer = require('../../../lib/transformers/inline-run.js');
 const catalog = require('../../../lib/core/inline-run-catalog.generated.js');
 
-const PILL = '<span class="lat-pill" data-shape="pill">LIVE</span>';
-const SLOTS = ['.lat-pill', 'code', 'strong'];
+const PILL = '<span class="fey-pill" data-shape="pill">LIVE</span>';
+const SLOTS = ['.fey-pill', 'code', 'strong'];
 
 /** Run the DOM substrate over the same markup and return the section's serialized HTML. */
 function viaDom(html, depths, slots) {
@@ -28,16 +28,16 @@ function viaDom(html, depths, slots) {
 }
 
 const CASES = {
-  'a mid-text pill is wrapped': [`<ul><li>Pilot ${PILL} now</li></ul>`, `<ul><li><span class="lat-run">Pilot ${PILL} now</span></li></ul>`],
-  'a bold word mid-text is wrapped': ['<ul><li>one <b>two</b> three</li></ul>', '<ul><li><span class="lat-run">one <b>two</b> three</span></li></ul>'],
+  'a mid-text pill is wrapped': [`<ul><li>Pilot ${PILL} now</li></ul>`, `<ul><li><span class="fey-run">Pilot ${PILL} now</span></li></ul>`],
+  'a bold word mid-text is wrapped': ['<ul><li>one <b>two</b> three</li></ul>', '<ul><li><span class="fey-run">one <b>two</b> three</span></li></ul>'],
   'plain text is left alone': ['<ul><li>just words</li></ul>', '<ul><li>just words</li></ul>'],
   'elements with no text between are left alone': [`<ul><li>${PILL} ${PILL}</li></ul>`, `<ul><li>${PILL} ${PILL}</li></ul>`],
   'a trailing slot pill stays a sibling': [`<ul><li>Pen test ${PILL}</li></ul>`, `<ul><li>Pen test ${PILL}</li></ul>`],
-  'text, a pill, then a trailing slot pill': [`<ul><li>A ${PILL} b ${PILL}</li></ul>`, `<ul><li><span class="lat-run">A ${PILL} b </span>${PILL}</li></ul>`],
+  'text, a pill, then a trailing slot pill': [`<ul><li>A ${PILL} b ${PILL}</li></ul>`, `<ul><li><span class="fey-run">A ${PILL} b </span>${PILL}</li></ul>`],
   'two trailing slots both stay out': ['<ul><li>Vendor <code>$5</code> <strong>Hot</strong></li></ul>', '<ul><li>Vendor <code>$5</code> <strong>Hot</strong></li></ul>'],
   'an item that starts with a slot is left alone': ['<ul><li><strong>Title.</strong> body <b>x</b> more</li></ul>', '<ul><li><strong>Title.</strong> body <b>x</b> more</li></ul>'],
-  'the run stops at the first block child': ['<ul><li>Label <b>x</b> y<ul><li>kid <b>z</b> w</li></ul></li></ul>', '<ul><li><span class="lat-run">Label <b>x</b> y</span><ul><li>kid <b>z</b> w</li></ul></li></ul>'],
-  'an already wrapped item is left alone (idempotent)': ['<ul><li><span class="lat-run">a <b>b</b> c</span></li></ul>', '<ul><li><span class="lat-run">a <b>b</b> c</span></li></ul>'],
+  'the run stops at the first block child': ['<ul><li>Label <b>x</b> y<ul><li>kid <b>z</b> w</li></ul></li></ul>', '<ul><li><span class="fey-run">Label <b>x</b> y</span><ul><li>kid <b>z</b> w</li></ul></li></ul>'],
+  'an already wrapped item is left alone (idempotent)': ['<ul><li><span class="fey-run">a <b>b</b> c</span></li></ul>', '<ul><li><span class="fey-run">a <b>b</b> c</span></li></ul>'],
   'a loose item whose text sits in a <p> is left alone': ['<ul><li><p>a <b>b</b> c</p></li></ul>', '<ul><li><p>a <b>b</b> c</p></li></ul>'],
 };
 
@@ -60,9 +60,9 @@ describe('inline-run — wrapping, on both substrates', () => {
 
   test('only the declared depths are wrapped', () => {
     const html = '<ul><li>a <b>b</b> c<ul><li>d <b>e</b> f</li></ul></li></ul>';
-    assert.equal(run.wrapHtml(html, [1], []), '<ul><li><span class="lat-run">a <b>b</b> c</span><ul><li>d <b>e</b> f</li></ul></li></ul>');
-    assert.equal(run.wrapHtml(html, [2], []), '<ul><li>a <b>b</b> c<ul><li><span class="lat-run">d <b>e</b> f</span></li></ul></li></ul>');
-    assert.equal(run.wrapHtml(html, [1, 2], []).match(/lat-run/g).length, 2);
+    assert.equal(run.wrapHtml(html, [1], []), '<ul><li><span class="fey-run">a <b>b</b> c</span><ul><li>d <b>e</b> f</li></ul></li></ul>');
+    assert.equal(run.wrapHtml(html, [2], []), '<ul><li>a <b>b</b> c<ul><li><span class="fey-run">d <b>e</b> f</span></li></ul></li></ul>');
+    assert.equal(run.wrapHtml(html, [1, 2], []).match(/fey-run/g).length, 2);
     assert.equal(viaDom(html, [2], []), run.wrapHtml(html, [2], []));
   });
 
@@ -72,22 +72,22 @@ describe('inline-run — wrapping, on both substrates', () => {
     assert.equal(run.wrapHtml(pill, [1], []), pill);
     assert.equal(run.wrapHtml(code, [1], []), code);
     assert.equal(viaDom(pill, [1], []), pill);
-    assert.deepEqual(run.DEFAULT_SLOTS, ['code', '.lat-pill']);
+    assert.deepEqual(run.DEFAULT_SLOTS, ['code', '.fey-pill']);
   });
 
   test('a trailing element that is NOT a slot joins the run', () => {
     const html = '<ul><li>Pilot <b>now</b></li></ul>';
-    assert.equal(run.wrapHtml(html, [1], []), '<ul><li><span class="lat-run">Pilot <b>now</b></span></li></ul>');
+    assert.equal(run.wrapHtml(html, [1], []), '<ul><li><span class="fey-run">Pilot <b>now</b></span></li></ul>');
     assert.equal(viaDom(html, [1], []), run.wrapHtml(html, [1], []));
     assert.equal(run.wrapHtml(html, [1], ['b']), html, 'declared as a slot, it stays out');
   });
 
   test('a slot is matched by tag name or class token, never by a substring', () => {
-    const near = '<ul><li>a <span class="lat-pill-x">p</span> b</li></ul>';
-    // `lat-pill-x` is not the class `lat-pill`, so it is not a slot and the run wraps normally.
-    assert.match(run.wrapHtml(near, [1], []), /lat-run/);
+    const near = '<ul><li>a <span class="fey-pill-x">p</span> b</li></ul>';
+    // `fey-pill-x` is not the class `fey-pill`, so it is not a slot and the run wraps normally.
+    assert.match(run.wrapHtml(near, [1], []), /fey-run/);
     // `code` as a tag: `<codex>` is not it.
-    assert.match(run.wrapHtml('<ul><li>a <codex>x</codex></li></ul>', [1], []), /lat-run/);
+    assert.match(run.wrapHtml('<ul><li>a <codex>x</codex></li></ul>', [1], []), /fey-run/);
   });
 
   test('the decision table: blanks at the edges are ignored, and the range is the first to last real node', () => {
@@ -112,10 +112,10 @@ describe('inline-run — raw HTML the tokenizer must survive', () => {
     // wrapper there, and make every later item read as nested one level deeper.
     const note = '<ul><li>Pilot <b>in</b> the EU <!-- check the <p> copy --> now</li><li>next <b>x</b> y</li></ul>';
     const out = run.wrapHtml(note, [1], []);
-    assert.equal(out, '<ul><li><span class="lat-run">Pilot <b>in</b> the EU <!-- check the <p> copy --> now</span></li><li><span class="lat-run">next <b>x</b> y</span></li></ul>');
+    assert.equal(out, '<ul><li><span class="fey-run">Pilot <b>in</b> the EU <!-- check the <p> copy --> now</span></li><li><span class="fey-run">next <b>x</b> y</span></li></ul>');
     assert.equal(viaDom(note, [1], []), out, 'the DOM path wraps the same range');
     const list = '<ul><li>a <b>b</b> c <!-- <ul> note --> d</li><li>e <b>f</b> g</li></ul>';
-    assert.equal((run.wrapHtml(list, [1], []).match(/lat-run/g) || []).length, 2, 'the item after a comment holding <ul> is still depth 1');
+    assert.equal((run.wrapHtml(list, [1], []).match(/fey-run/g) || []).length, 2, 'the item after a comment holding <ul> is still depth 1');
   });
 
   test('a comment before the run is not text, on either substrate', () => {
@@ -125,19 +125,19 @@ describe('inline-run — raw HTML the tokenizer must survive', () => {
   });
 
   test('class quoting and tag case do not hide a slot or an item', () => {
-    const single = "<ul><li>a <b>b</b> c <span class='lat-pill'>X</span></li></ul>";
-    assert.equal(run.wrapHtml(single, [1], []), "<ul><li><span class=\"lat-run\">a <b>b</b> c </span><span class='lat-pill'>X</span></li></ul>");
+    const single = "<ul><li>a <b>b</b> c <span class='fey-pill'>X</span></li></ul>";
+    assert.equal(run.wrapHtml(single, [1], []), "<ul><li><span class=\"fey-run\">a <b>b</b> c </span><span class='fey-pill'>X</span></li></ul>");
     const upper = '<UL><LI>a <B>b</B> c</LI></UL>';
-    assert.match(run.wrapHtml(upper, [1], []), /lat-run/);
+    assert.match(run.wrapHtml(upper, [1], []), /fey-run/);
   });
 
   test('a missing </li> ends the run at the next item', () => {
     const out = run.wrapHtml('<ul><li>a <b>b</b> c<li>d <b>e</b> f</ul>', [1], []);
-    assert.equal(out, '<ul><li><span class="lat-run">a <b>b</b> c</span><li><span class="lat-run">d <b>e</b> f</span></ul>');
+    assert.equal(out, '<ul><li><span class="fey-run">a <b>b</b> c</span><li><span class="fey-run">d <b>e</b> f</span></ul>');
   });
 
   test('an item whose first node is already a wrapper is left alone, with text after it too', () => {
-    const html = '<ul><li><span class="lat-run">a <b>b</b></span> tail <i>x</i></li></ul>';
+    const html = '<ul><li><span class="fey-run">a <b>b</b></span> tail <i>x</i></li></ul>';
     assert.equal(run.wrapHtml(html, [1], []), html);
     assert.equal(viaDom(html, [1], []), html);
   });
@@ -148,27 +148,27 @@ describe('inline-run — what the second review found', () => {
     const html = '<section><ul><li><em>x</em> a <b>b c</li><li>d <b>e</b> f</li></ul></section>';
     const out = run.wrapHtml(html, [1], []);
     // The open <b> is dropped from the run, and so is everything after it; the second item is whole.
-    assert.equal((out.match(/<span class="lat-run">/g) || []).length, (out.match(/<\/span>/g) || []).length, 'every wrapper is closed');
+    assert.equal((out.match(/<span class="fey-run">/g) || []).length, (out.match(/<\/span>/g) || []).length, 'every wrapper is closed');
     assert.ok(out.indexOf('</span>') < out.indexOf('</li>'), 'the first wrapper closes before its item ends');
-    assert.match(out, /<li><span class="lat-run">d <b>e<\/b> f<\/span><\/li>/);
+    assert.match(out, /<li><span class="fey-run">d <b>e<\/b> f<\/span><\/li>/);
   });
 
   test('a <script> body that looks like a tag is not markup', () => {
     const html = '<ul><li>a <i>z</i> <script>if(a<b){}</script> c</li><li>d <b>e</b> f</li></ul>';
-    assert.equal((run.wrapHtml(html, [1], []).match(/lat-run/g) || []).length, 2);
+    assert.equal((run.wrapHtml(html, [1], []).match(/fey-run/g) || []).length, 2);
     assert.equal(viaDom(html, [1], []), run.wrapHtml(html, [1], []));
   });
 
   test('`<!-->` and `<!--->` are complete comments, so a later `-->` cannot swallow real items', () => {
     const html = '<ul><li>a <!--> <b>b</b> c</li><li>d <b>e</b> f</li><li>g <b>h</b> i <!-- note --></li></ul>';
-    assert.equal((run.wrapHtml(html, [1], []).match(/<span class="lat-run">/g) || []).length, 3);
+    assert.equal((run.wrapHtml(html, [1], []).match(/<span class="fey-run">/g) || []).length, 3);
     const dash = '<ul><li>a <!---> <b>b</b> c</li><li>d <b>e</b> f</li></ul><p><!-- x --></p>';
-    assert.equal((run.wrapHtml(dash, [1], []).match(/<span class="lat-run">/g) || []).length, 2);
+    assert.equal((run.wrapHtml(dash, [1], []).match(/<span class="fey-run">/g) || []).length, 2);
   });
 
   test('a `<!--` inside an attribute value is not a comment', () => {
     const html = '<ul><li>a <b title="<!--">x</b> c</li><li>d <b>e</b> f</li></ul><ul><li>g <b>h</b> i --></li></ul>';
-    assert.equal((run.wrapHtml(html, [1], []).match(/<span class="lat-run">/g) || []).length, 3);
+    assert.equal((run.wrapHtml(html, [1], []).match(/<span class="fey-run">/g) || []).length, 3);
   });
 
   test('a comment at the edge of a run is outside the wrapper on both substrates', () => {
@@ -179,7 +179,7 @@ describe('inline-run — what the second review found', () => {
     ]) {
       assert.equal(run.wrapHtml(html, [1], []), viaDom(html, [1], []), html);
     }
-    assert.equal(run.wrapHtml('<ul><li>a<b>x</b>a<!-- c --></li></ul>', [1], []), '<ul><li><span class="lat-run">a<b>x</b>a</span><!-- c --></li></ul>');
+    assert.equal(run.wrapHtml('<ul><li>a<b>x</b>a<!-- c --></li></ul>', [1], []), '<ul><li><span class="fey-run">a<b>x</b>a</span><!-- c --></li></ul>');
   });
 
   test('differential fuzz: the string path and the DOM path agree on 600 generated items', () => {
@@ -229,7 +229,7 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
     const html = '<ul><li title="a><img src=x onerror=alert(1)>"><em>e</em> w</li></ul>';
     const out = run.wrapHtml(html, [1]);
     // The attribute is untouched; the item's own run (`<em>e</em> w`) is wrapped, as the DOM path wraps it.
-    assert.equal(out, '<ul><li title="a><img src=x onerror=alert(1)>"><span class="lat-run"><em>e</em> w</span></li></ul>');
+    assert.equal(out, '<ul><li title="a><img src=x onerror=alert(1)>"><span class="fey-run"><em>e</em> w</span></li></ul>');
     // Compared as trees: since parse5 8.1 the DOM serializer escapes `<` and `>` in attribute values (the 2025 HTML
     // serialization change), so the two paths build the same tree but no longer spell it byte for byte alike.
     assert.equal(tree(out), tree(viaDom(html, [1])));
@@ -251,9 +251,9 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
   });
 
   test('a slot is read from the class attribute, not from text in another attribute', () => {
-    const decoy = '<ul><li>a <b title="x class=\'lat-pill\'">b</b></li></ul>';
-    assert.equal(run.wrapHtml(decoy, [1]), '<ul><li><span class="lat-run">a <b title="x class=\'lat-pill\'">b</b></span></li></ul>');
-    const unquoted = '<ul><li>a <span class=lat-pill>P</span></li></ul>';
+    const decoy = '<ul><li>a <b title="x class=\'fey-pill\'">b</b></li></ul>';
+    assert.equal(run.wrapHtml(decoy, [1]), '<ul><li><span class="fey-run">a <b title="x class=\'fey-pill\'">b</b></span></li></ul>');
+    const unquoted = '<ul><li>a <span class=fey-pill>P</span></li></ul>';
     assert.equal(run.wrapHtml(unquoted, [1]), unquoted, 'an unquoted class still names the slot');
   });
 
@@ -265,7 +265,7 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
   test('SVG and MathML: <title> and <style> are elements there, and `/>` closes them', () => {
     // A self-closing <title/> read as raw text stopped every later item from wrapping.
     const html = '<ul><li>A <svg><title/></svg> <code>c</code></li><li>B <b>x</b> <code>d</code></li></ul>';
-    assert.equal((run.wrapHtml(html, [1]).match(/lat-run/g) || []).length, 2);
+    assert.equal((run.wrapHtml(html, [1]).match(/fey-run/g) || []).length, 2);
     assert.equal(tree(run.wrapHtml(html, [1])), tree(viaDom(html, [1])));
     // A </style> inside an attribute is attribute text in SVG, so the span cannot close that attribute.
     const svg = '<ul><li>- <svg><style><a title="</style><li>x <img src=1 onerror=alert(1)> y"></a></style></svg> w</li></ul>';
@@ -276,7 +276,7 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
   test('a double-escaped script body and a <plaintext> are never split', () => {
     const script = '<ul><li>a <b>b</b> <script><!--<script></script><li>q <b>z</b> r</li></script> c</li></ul>';
     assert.equal(tree(run.wrapHtml(script, [1])), tree(viaDom(script, [1])));
-    assert.equal((run.wrapHtml(script, [1]).match(/lat-run/g) || []).length, 1);
+    assert.equal((run.wrapHtml(script, [1]).match(/fey-run/g) || []).length, 1);
     const plain = '<ul><li>a <b>b</b> c</li><li>d <plaintext></li><li>e <b>f</b> g</li></ul>';
     assert.ok(run.wrapHtml(plain, [1]).endsWith('<plaintext></li><li>e <b>f</b> g</li></ul>'));
   });
@@ -294,7 +294,7 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
     const items = `<ul>${'<li>a <b>b</b> c</li>'.repeat(5000)}</ul>`;
     const { result: out, scanned } = scanWork(() => run.wrapHtml(items, [1]));
     assert.ok(scanned <= 5 * items.length, `${scanned} chars scanned for ${items.length}`);
-    assert.equal((out.match(/lat-run/g) || []).length, 5000);
+    assert.equal((out.match(/fey-run/g) || []).length, 5000);
   });
 
   test('differential fuzz: 800 items with attribute values the old tokenizer misread', () => {
@@ -303,9 +303,9 @@ describe('inline-run — attribute values are one piece (followups.d 2853-p1)', 
     const pieces = [
       'word ', ' more', 'x', '<b>b</b>', `${PILL}`, '<code>c</code>', '<!-- n -->', ' ',
       '<b title="a>b">q</b>', "<b title='a>b'>q</b>", '<b title=a>b</b>', '<b title="<i>">q</b>',
-      '<b title="</li><li>">q</b>', '<b title="<!--">q</b>', '<span class="lat-pill" title="x>">P</span>',
+      '<b title="</li><li>">q</b>', '<b title="<!--">q</b>', '<span class="fey-pill" title="x>">P</span>',
       "<b data-x='\"'>q</b>", '<i title=a<b>q</i>', '<b title="<img src=x onerror=alert(1)>">q</b>',
-      '<em class=\'lat-run\'>r</em>', '<b\ttitle="a>"\n>q</b>', '<br title=">">',
+      '<em class=\'fey-run\'>r</em>', '<b\ttitle="a>"\n>q</b>', '<br title=">">',
       // Foreign content, script escapes and self-closing tags (what the adversarial review found).
       '<svg><title/></svg>', '<svg><style/></svg>', '<svg><title>t</title></svg>', '<svg/>',
       '<svg><style><a title="</style><li>x <img src=1 onerror=alert(1)> y"></a></style></svg>',
@@ -375,7 +375,7 @@ describe('inline-run — the manifest-driven transformer', () => {
   test('the HTML path wraps inside a served section and leaves an unserved one byte-identical', () => {
     const served = `<section class="list-steps form"><ol><li>Pilot ${PILL} now</li></ol></section>`;
     const unserved = `<section class="statement form"><ul><li>Pilot ${PILL} now</li></ul></section>`;
-    assert.match(transformer.applyToHtml(served), /<li><span class="lat-run">Pilot /);
+    assert.match(transformer.applyToHtml(served), /<li><span class="fey-run">Pilot /);
     assert.equal(transformer.applyToHtml(unserved), unserved);
     assert.equal(transformer.applyToHtml(transformer.applyToHtml(served)), transformer.applyToHtml(served), 'idempotent');
   });
@@ -388,21 +388,21 @@ describe('inline-run — the manifest-driven transformer', () => {
   });
 
   test('a section carrying two served names is wrapped under ONE of them, the same one on both paths', () => {
-    // `kpi` declares `.lat-spark` a slot; `list` does not. Wrapping once per name on the DOM path
-    // would take the spark out from under kpi's `li > .lat-spark` rules. (This pair was
+    // `kpi` declares `.fey-spark` a slot; `list` does not. Wrapping once per name on the DOM path
+    // would take the spark out from under kpi's `li > .fey-spark` rules. (This pair was
     // `cards-grid` + a leading `strong` until bold stopped being a slot anywhere, W3.)
-    const html = `<section class="kpi list form"><ul><li><span class="lat-spark">s</span> body <b>x</b> more</li></ul></section>`;
+    const html = `<section class="kpi list form"><ul><li><span class="fey-spark">s</span> body <b>x</b> more</li></ul></section>`;
     const viaHtml = transformer.applyToHtml(html);
     const dom = new JSDOM(`<body>${html}</body>`);
     transformer.applyToDom(dom.window.document.body);
     assert.equal(dom.window.document.body.innerHTML, viaHtml);
-    assert.doesNotMatch(viaHtml, /lat-run/, 'kpi is first in catalog order and treats a leading spark as a slot');
+    assert.doesNotMatch(viaHtml, /fey-run/, 'kpi is first in catalog order and treats a leading spark as a slot');
   });
 
   test('the data-class trap: the RESOLVED class decides, not the raw _class payload', () => {
     // `data-class` carries the raw directive; `class` the resolved list. A section whose resolved
     // class names a served layout but whose data-class does not must still be served.
     const html = `<section data-class="content" class="content list-steps form"><ol><li>a ${PILL} b</li></ol></section>`;
-    assert.match(transformer.applyToHtml(html), /lat-run/);
+    assert.match(transformer.applyToHtml(html), /fey-run/);
   });
 });

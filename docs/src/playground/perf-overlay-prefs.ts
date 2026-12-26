@@ -11,7 +11,7 @@
 // reaching the settings drawer).
 //
 // Default is OFF — this is a diagnostics aid, opt-in only.
-const KEY = 'lattice-perf-overlay';
+const KEY = 'feybon-perf-overlay';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

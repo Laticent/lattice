@@ -1,13 +1,13 @@
 ---
 status: in-progress
-summary: Lattice had TWO disconnected "language" ideas — a Studio AI "Output language" (BCP-47, 16 Latin-script languages) buried in the Workspace AI tab that only steered AI prose, and a deck `lang:` front-matter directive that already flowed to `<html lang>` in preview/exports/read-aloud but which the AI ignored. This connects them through a workspace-wide DEFAULT language (moved to the General tab — it describes the deck, not the model, so both AI tiers inherit it rather than each carrying their own), overridable PER-DECK via `lang:` front matter set through a flagged shadcn dropdown in the Inspector (with `lang:`-value autocomplete). Crucially it does NOT fuse the two into one knob: the DOCUMENT language (`lang:` → `<html lang>` + read-aloud) and the AI-OUTPUT language (what the AI writes, an optional `ai-lang:` override) are two fields that DEFAULT to the same value but resolve independently (`deckOutputLang`), so the future translation lens gets its source-vs-target distinction for free — the presentation stays one control. The offered set is pulled back to English (US + UK) only for now; the list stays data-driven (a row + a flag SVG per language) so widening later — plus that lens — is data, not a refactor. The real gate on more languages is fonts + layout (RTL, CJK), not the catalog.
+summary: Feybon had TWO disconnected "language" ideas — a Studio AI "Output language" (BCP-47, 16 Latin-script languages) buried in the Workspace AI tab that only steered AI prose, and a deck `lang:` front-matter directive that already flowed to `<html lang>` in preview/exports/read-aloud but which the AI ignored. This connects them through a workspace-wide DEFAULT language (moved to the General tab — it describes the deck, not the model, so both AI tiers inherit it rather than each carrying their own), overridable PER-DECK via `lang:` front matter set through a flagged shadcn dropdown in the Inspector (with `lang:`-value autocomplete). Crucially it does NOT fuse the two into one knob: the DOCUMENT language (`lang:` → `<html lang>` + read-aloud) and the AI-OUTPUT language (what the AI writes, an optional `ai-lang:` override) are two fields that DEFAULT to the same value but resolve independently (`deckOutputLang`), so the future translation lens gets its source-vs-target distinction for free — the presentation stays one control. The offered set is pulled back to English (US + UK) only for now; the list stays data-driven (a row + a flag SVG per language) so widening later — plus that lens — is data, not a refactor. The real gate on more languages is fonts + layout (RTL, CJK), not the catalog.
 ---
 
 # Language settings — a workspace default, a per-deck override, two fields not one knob, English-only for now
 
 ## The problem — two "languages" that never met
 
-Lattice carried two separate language notions that a user would reasonably
+Feybon carried two separate language notions that a user would reasonably
 expect to be the same thing:
 
 1. **Studio "Output language"** — a BCP-47 locale (`en-US`, `fr-FR`, … 16

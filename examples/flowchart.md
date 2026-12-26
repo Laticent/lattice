@@ -3,12 +3,12 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Flowchart"
+header: "Feybon · Flowchart"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # Flowcharts written as a list.
 

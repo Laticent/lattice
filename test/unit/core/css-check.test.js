@@ -46,7 +46,7 @@ describe('checkCss — the options', () => {
     assert.throws(() => checkCss('a{}', { component: null, checks: { sinkGuard: false } }), /hold at every level/);
     assert.throws(() => checkCss('a{}', { component: 'Bad Name' }), /component must be/);
     for (const c of [false, true, ['x'], { toString: () => 'x' }]) assert.throws(() => checkCss('a{}', { component: c }), /component must be/, String(c));
-    assert.throws(() => checkCss('a{}', { component: null, allowImports: 'lattice' }), /allowImports must be a function/);
+    assert.throws(() => checkCss('a{}', { component: null, allowImports: 'feybon' }), /allowImports must be a function/);
   });
 
   test('the layout name grammar is the manifest schema\'s', () => {
@@ -80,7 +80,7 @@ describe('checkCss — each check, at each level', () => {
   }
 
   test("@property is allowed at trusted (the owner's answer 1)", () => {
-    const css = '@property --lattice-a { syntax: "<length>"; inherits: true; initial-value: 0px }';
+    const css = '@property --feybon-a { syntax: "<length>"; inherits: true; initial-value: 0px }';
     assert.equal(checkCss(css, { trust: 'trusted' }).ok, true);
     assert.deepEqual(checksOf(checkCss(css, { component: 'x' })), ['dashedAtRules']);
   });
@@ -135,8 +135,8 @@ describe('checkCss — the count backstop', () => {
       'a { b: u\\72l(#f) }',
       'a { b: image-set(url(#a) 1x, "#b" 2x) }',
       'a { b: -webkit-image-set(url(#a) 1x) }',
-      "@import 'lattice';",
-      '@IMP\\6fRT "lattice";',
+      "@import 'feybon';",
+      '@IMP\\6fRT "feybon";',
       'a { b: myurl(x) }',
       'a { b: url (x) }',
       'a {} @import-x;',

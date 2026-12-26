@@ -46,8 +46,8 @@ one, to test the annotation. Each deck rendered on three surfaces and measured i
 
 | Surface | How it was built | What it stands for |
 |---|---|---|
-| **Engine** | `node lattice.js deck.md deck.html` | Studio, CLI, PDF/PPTX export |
-| **Marp + runtime** | marp-core with `VSCODE_OPTIONS`, the kit's palette stubs, the linked `lattice-vscode-min.css` and the three kit `<script>` tags — the page `test/integration/export/marp-vscode-css-parity.test.js` builds | `marp --pdf`, and the VS Code preview at security level *Disable* |
+| **Engine** | `node feybon.js deck.md deck.html` | Studio, CLI, PDF/PPTX export |
+| **Marp + runtime** | marp-core with `VSCODE_OPTIONS`, the kit's palette stubs, the linked `feybon-vscode-min.css` and the three kit `<script>` tags — the page `test/integration/export/marp-vscode-css-parity.test.js` builds | `marp --pdf`, and the VS Code preview at security level *Disable* |
 | **Marp, no runtime** | the same page without the scripts | the VS Code preview at its **default** level, *Strict* |
 
 For each beat the probe found the text, then recorded whether it was visible, inside the slide,
@@ -109,7 +109,7 @@ So the complaint "claims don't work in VS Code" has two causes, and the coda has
 | Cause | Affects | Fix exists? |
 |---|---|---|
 | The preview is at *Strict*, so the runtime never loads | every layout's structure, the coda, the claims | No — see §5, decision 4 |
-| Deck-wide `claim:` (and every Lattice-only key: `mode:`, `finish:`, …) is dropped by Marpit, and a slide's `_class:` replaces the deck's `class:` (`<section class="kpi">`, verified) | deck-wide settings, even with the runtime | **Yes.** The runtime reads a settings block, `<script type="application/lattice-settings">`, under the front matter (`lib/core/settings-block.js`). Measured in a kit deck: `claim: hero` there reaches every slide, including those with their own `_class:`. The Export-to-Marp bundle writes this block; the copy-and-go kit never mentions it |
+| Deck-wide `claim:` (and every Feybon-only key: `mode:`, `finish:`, …) is dropped by Marpit, and a slide's `_class:` replaces the deck's `class:` (`<section class="kpi">`, verified) | deck-wide settings, even with the runtime | **Yes.** The runtime reads a settings block, `<script type="application/feybon-settings">`, under the front matter (`lib/core/settings-block.js`). Measured in a kit deck: `claim: hero` there reaches every slide, including those with their own `_class:`. The Export-to-Marp bundle writes this block; the copy-and-go kit never mentions it |
 
 **The docs say otherwise.** The kit README says four of the Sample-Deck's thirteen slides need
 the runtime and "everything CSS does … holds on all three" surfaces; the Sample-Deck's "What
@@ -149,7 +149,7 @@ surface the owner named:
 
 1. **`split-panel` and `split-compare` take the coda.** Drop the claims; key insight and
    below-note dock as a row band under both panels. Each variant checked by eye and by the probe.
-2. **The kit teaches the settings block.** `Sample-Deck.md` moves its Lattice keys into one; the
+2. **The kit teaches the settings block.** `Sample-Deck.md` moves its Feybon keys into one; the
    README says where deck-wide settings go and why `class:` at the top is not enough.
 3. **Every doc finding in §6 fixed** in the same change (HARD RULE #6): `base.docs.md`'s counts
    and lists, the kit README, the Sample-Deck's "What renders where" slide, the website pages.
@@ -166,7 +166,7 @@ surface the owner named:
 | 2. Charts | **A chart's caption IS its coda's paragraph beat.** The below-note or annotation renders inside the figure as its `<figcaption>`; the key insight stays the slide-level panel. Captions stay optional. The same rule applies to `diagram` and `video` |
 | 2b. `image`, `collage` | Not decided: they have their own semantics and need a deeper assessment before the caption rule reaches them (`followups.d/`) |
 | 3. Split width | `panel-narrow` / `panel-wide` on `split-panel` and `split-compare`; no modifier keeps today's widths |
-| 4. Marp at *Strict* | **Loud notice only.** Lattice needs the runtime and will not work without it; the deck should say so as clearly as it can. No markdown-it spike |
+| 4. Marp at *Strict* | **Loud notice only.** Feybon needs the runtime and will not work without it; the deck should say so as clearly as it can. No markdown-it spike |
 
 The options as they were put follow, for the record.
 
@@ -187,9 +187,9 @@ The options as they were put follow, for the record.
    stops are set by rendering every variant at each and checking the right panel still fits its
    sample.
 4. **Marp without the runtime.** *Recommend:* make it loud now — a CSS-only band on every slide
-   that says "the Lattice runtime is off — set the preview security to *Disable*", visible only
+   that says "the Feybon runtime is off — set the preview security to *Disable*", visible only
    when the runtime has not loaded — and spike the one route that could make the default
-   preview whole: the kit's VS Code extension contributing Lattice's markdown-it plugins
+   preview whole: the kit's VS Code extension contributing Feybon's markdown-it plugins
    (`markdown.markdownItPlugins`). Whether Marp for VS Code honors another extension's plugins is
    **UNVERIFIED** (`engineering/gotchas/vscode.md` rules out a workspace engine, not an extension
    plugin); it needs a real VS Code. *Rejected:* a hand-written CSS-only tier per layout — a
@@ -210,7 +210,7 @@ Each is fixed in the change that implements §5.
 | `tools/build-marp-kit.js:409` → kit README | "every purely-CSS layout … holds on all three" | almost no structured layout is purely CSS |
 | `tools/build-marp-kit.js:379-381`, `kit/Sample-Deck.md:77-83` | `class: dark` "stamps every slide" | a slide's `_class:` replaces it; every Sample-Deck slide sets one |
 | `design/skills/chart-kind.md:64-67` | VS Code filters `<script>`, so charts bake into HTML | charts are drawn by the runtime, only at *Disable* |
-| `design/skill.md:36-41`, `:78-81` | the same `.md` works unchanged in the VS Code preview; `color-mode: dark` works there | needs the kit's link and scripts plus *Disable*; Lattice front-matter keys are dropped |
+| `design/skill.md:36-41`, `:78-81` | the same `.md` works unchanged in the VS Code preview; `color-mode: dark` works there | needs the kit's link and scripts plus *Disable*; Feybon front-matter keys are dropped |
 
 **Stale or silent:**
 
@@ -277,7 +277,7 @@ preview's options), not yet in a real VS Code.
 ## 8. Verified on every surface (2026-11-20)
 
 A 41-slide board deck using all 39 layouts that gained a beat, rendered and inspected slide by slide on:
-the Lattice PDF; the HTML player (stepped through with the keyboard); PPTX and ODP, default and
+the Feybon PDF; the HTML player (stepped through with the keyboard); PPTX and ODP, default and
 `--editable`, opened in LibreOffice with the deck's own fonts installed; the copy-and-go kit through
 real `marp --pdf`; an Export-to-Marp bundle through real `marp --pdf`; and the modeled VS Code preview,
 scripts on and off. **Every gained beat renders on every surface.** What the pass found, none of it new
@@ -290,7 +290,7 @@ to this change:
   panel in LibreOffice; LibreOffice was still substituting one font weight, so this wants a look in
   PowerPoint.
 - The kit flags both split slides because the running footer is truncated in the narrow dark panel (the
-  Lattice PDF truncates it too and does not flag it); a footer-width question, not the coda.
+  Feybon PDF truncates it too and does not flag it); a footer-width question, not the coda.
 - A kit deck that names a palette the kit does not ship (`palette: indaco`) renders unstyled with no
   warning.
 
@@ -299,7 +299,7 @@ player's article view.
 
 **Re-run at the merge candidate (2026-11-21, `fa37ff1`).** Three later commits changed what ships (anchors take no
 beat, overflow grace, the stats and video fixes), so the same 41-slide deck, with the three claims grace named, went
-through every surface again: the Lattice PDF; the HTML player, stepped with the keyboard to 41/41; PPTX and ODP, default
+through every surface again: the Feybon PDF; the HTML player, stepped with the keyboard to 41/41; PPTX and ODP, default
 and `--editable`, printed through LibreOffice; the kit and an Export-to-Marp bundle through real `marp --pdf`
 (marp-cli 4.5.1). Every surface gives 41 pages, every beat sits where the PDF puts it, and the title, divider, topic and
 closing slides carry none. The title-slide note in the editable PPTX above no longer applies: anchors take no key
@@ -308,7 +308,7 @@ missing on both Marp surfaces (`followups.d/3362-p3-marp-topic-track.md`).
 
 ## 9. Grace: a checked way out when a slide overflows (owner, 2026-11-20)
 
-**Asked.** Lattice reported overflow and offered no way out. The owner's idea: suggest `claim-hero` for slides like
+**Asked.** Feybon reported overflow and offered no way out. The owner's idea: suggest `claim-hero` for slides like
 charts that naturally benefit, and a deck-wide claim when a deck is slightly crammed. That gives grace without loosening
 any budget, and avoids budgets measured wrongly.
 
@@ -318,7 +318,7 @@ list-steps, table, kpi, bar, agenda and glossary. On the showcase deck, `claim-q
 `claim-hero` fits gantt and journey (after the journey key fix); neither fixes a footer cut.
 
 **Settled.** (1) A suggestion is CHECKED, never guessed: `lib/cli/fit-grace.js` renders the deck at `fit: report`,
-reads the export's own verdict (`LATTICE_FIT_REPORT`) so a suggestion can never disagree with the warning, then renders
+reads the export's own verdict (`FEYBON_FIT_REPORT`) so a suggestion can never disagree with the warning, then renders
 the clipped slides under each claim. The export prints it under its overflow warnings; `npm run fit:grace` and
 `lint:deck --fit` print it on demand. (2) Deck-wide: three or more clipped slides and one claim fits them all,
 `quiet` only since D1 below (a deck-wide `hero` drops the header and footer on every slide), always with the

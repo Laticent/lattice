@@ -44,7 +44,7 @@ type Props = {
  * a pane inside an app and the player is a standalone reading window.
  */
 // The sheet below names no plugin: its rules select on generic markup (`svg[aria-roledescription]`, `.lp-diagram`, a
-// settled `[data-lattice-hydrate]` source). The long forms its comments cite are, today, Mermaid's: the re-hosted
+// settled `[data-feybon-hydrate]` source). The long forms its comments cite are, today, Mermaid's: the re-hosted
 // figure in lib/plugins/mermaid/mermaid.styles.css, the sizing note in engineering/mermaid.md, and the diagram
 // component's hidden-source rule under lib/layouts/diagram/.
 export const READ_ARTICLE_CSS = `
@@ -69,9 +69,9 @@ export const READ_ARTICLE_CSS = `
 /* A plugin's drawing reaches the article whole, root and all (prose-projection projectGeneric). Contain its paint as
    a slide does (lib/base/base.modifiers.css, the #lp-article rules): a position:fixed box it drew, or its scoped
    stylesheet, would otherwise cover the Studio (the checker on PR 3110's f11014c). It scales to the column. */
-.st-read-article div[data-lattice-plugin]{contain:paint;max-width:100%}
-.st-read-article div[data-lattice-plugin] :is(svg,img){max-width:100%;height:auto}
-.st-read-article span[data-lattice-plugin][data-kind]{display:inline-block;unicode-bidi:isolate;contain:paint;max-width:100%;max-height:4em}
+.st-read-article div[data-feybon-plugin]{contain:paint;max-width:100%}
+.st-read-article div[data-feybon-plugin] :is(svg,img){max-width:100%;height:auto}
+.st-read-article span[data-feybon-plugin][data-kind]{display:inline-block;unicode-bidi:isolate;contain:paint;max-width:100%;max-height:4em}
 /* The visual-layout placeholder note is a text card, so it stays in the prose column;
    real figures break out above it. */
 .st-read-article>.lp-figure:not(.lp-figure-note){grid-column:fig-start/fig-end;justify-self:center;width:100%;max-width:var(--st-fig-max)}
@@ -175,15 +175,15 @@ export const READ_ARTICLE_CSS = `
    the figure. The reader got a wall of diagram source immediately followed by the drawing —
    the bug this view set out to remove, now shipped beside its own fix. Kept in step with the
    diagram layout's own rule by intent, not by a gate. */
-.st-read-article pre:where([data-lattice-hydrate])[data-lattice-settle]:not([data-lattice-settle="error"]):not([data-lattice-settle="unavailable"]){display:none}
+.st-read-article pre:where([data-feybon-hydrate])[data-feybon-settle]:not([data-feybon-settle="error"]):not([data-feybon-settle="unavailable"]){display:none}
 /* Un-trim, exactly as the player's Read view does: a slide's fit: trim clamp rides
    in on the cloned DOM, and this column scrolls, so the clamp is pure content loss for a
    reader who opened this view to get the full text. display:revert, not display:block —
    block demotes an <li> out of display:list-item and the bullet vanishes. */
-.st-read-article [data-lattice-trimmed]{display:revert!important;-webkit-line-clamp:none!important;overflow:visible!important}
+.st-read-article [data-feybon-trimmed]{display:revert!important;-webkit-line-clamp:none!important;overflow:visible!important}
 /* A formula KaTeX could not parse, on the math plugin's error surface. The plugin's rule
    (lib/plugins/math/math.styles.css) reaches the slide and the player's article through
-   lattice.css, but this pane applies the deck sheet only INSIDE figures (scopedArticleCss), so
+   feybon.css, but this pane applies the deck sheet only INSIDE figures (scopedArticleCss), so
    prose math never saw it and a broken formula read as body text. The declarations are the
    plugin's own, held equal by ReadArticle.test.ts; the ink stays inline (KaTeX's errorColor). */
 .st-read-article .katex-error{font-family:var(--font-mono);font-variant-ligatures:none;font-size:0.85em;background:color-mix(in srgb, var(--warn) 10%, transparent);padding:0.1em 0.4em;border-radius:var(--radius-sm)}

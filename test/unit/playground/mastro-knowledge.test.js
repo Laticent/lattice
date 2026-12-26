@@ -1,5 +1,5 @@
 /**
- * Unit: the Lattice authoring dossier fed to Converse (the cloud tier). The model
+ * Unit: the Feybon authoring dossier fed to Converse (the cloud tier). The model
  * was guessing layout structure (e.g. authoring `decision` as flat Markdown) because
  * it only had one-line descriptions. This proves the primer now carries, per layout,
  * the skeleton + variants + slot contracts — so the model copies, not guesses — plus
@@ -36,10 +36,10 @@ const SAMPLE = [
     ] },
 ];
 
-describe('buildLatticePrimer — the authoring dossier', () => {
+describe('buildFeybonPrimer — the authoring dossier', () => {
   test('emits a per-layout block: ## bucket then ### name — summary', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     assert.match(p, /## anchor\n/);
     assert.match(p, /### title — Opening slide\./);
     assert.match(p, /### decision — The verdict slide\./);
@@ -50,22 +50,22 @@ describe('buildLatticePrimer — the authoring dossier', () => {
   });
 
   test('includes the authoring SKELETON (four-backtick fenced) so the model copies it', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     assert.match(p, /````\n<!-- _class: decision -->/);
     assert.match(p, /- Chosen path\n {2}- rationale/); // the nested structure is shown verbatim
   });
 
   test('lists a layout’s variants with a compose example', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     // Variants go in the record's `class=` since writers emit `@meta` (#3433); "append to the class" taught the comment form.
     assert.match(p, /Variants: banner-tag \(add to `class=`, e\.g\. `@meta\{decision, class=banner-tag\}`\)\./);
   });
 
   test('carries real slot contracts but skips generic "Slide heading." slots', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     assert.match(p, /`options`: Top-level bullet is the option name; an indented bullet carries the rationale\./);
     assert.doesNotMatch(p, /`title`: Slide heading\./); // generic, the skeleton already shows it
   });
@@ -74,24 +74,24 @@ describe('buildLatticePrimer — the authoring dossier', () => {
     // Red-team fix (2026-06-30): the budgets must reach the GENERATION prompt,
     // not just the post-hoc review panel. A layout with capacity/density gets a
     // `Budget:` line; the universal chrome limits ride in the authoring rules.
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     assert.match(p, /Budget: ≤ 2 items, ≤ ~20 words each — each option's tradeoff in a sentence or two\./);
     assert.match(p, /eyebrow ≤ 5 words/); // universal chrome budgets in the rules
     assert.match(p, /slide title ≤ 10/);
   });
 
   test('intro instructs the exact layout name as the record’s first word + skeleton-verbatim, never guess', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
-    assert.match(p, /You know Lattice/);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
+    assert.match(p, /You know Feybon/);
     assert.match(p, /exact layout name as the record’s first word, `@meta\{NAME\}`/);
     assert.match(p, /never guess/);
   });
 
   test('carries the footgun rules (card-style nesting, title slide, base modifiers)', async () => {
-    const { buildLatticePrimer, AUTHORING_RULES } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer, AUTHORING_RULES } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     assert.match(p, /NESTED bullets/);
     assert.match(p, /NEVER write inline `- \*\*Title\.\*\* body`/);
     assert.match(p, /title silent/);
@@ -101,20 +101,20 @@ describe('buildLatticePrimer — the authoring dossier', () => {
   });
 
   test('a layout with no skeleton/variants/slots still appears (name + summary)', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     assert.match(p, /### quote — A pulled quotation\./);
   });
 
   test('empty / missing catalog degrades to just the rules (no throw)', async () => {
-    const { buildLatticePrimer } = await load();
-    assert.match(buildLatticePrimer([]), /Authoring rules:/);
-    assert.match(buildLatticePrimer(null), /Authoring rules:/);
+    const { buildFeybonPrimer } = await load();
+    assert.match(buildFeybonPrimer([]), /Authoring rules:/);
+    assert.match(buildFeybonPrimer(null), /Authoring rules:/);
   });
 
   test('ships a grammar-changing variant its OWN skeleton (not just the base)', async () => {
-    const { buildLatticePrimer } = await load();
-    const p = buildLatticePrimer(SAMPLE);
+    const { buildFeybonPrimer } = await load();
+    const p = buildFeybonPrimer(SAMPLE);
     // base list-tabular skeleton (numbered/nested) still present …
     assert.match(p, /````\n<!-- _class: list-tabular -->[\s\S]*1\. First entry\n {3}- Description\./);
     // … plus the metric variant's distinct grammar (numbered + `value` pill).

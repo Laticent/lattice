@@ -19,7 +19,7 @@ deferred: off-path — the gate harness is not part of this change; each misread
                    still differ there on every run (PR 3930, 3 of 3) and read 0 on the HTML the frame
                    scanned; split-decision (6) did on PR 3722. The frame that detached mid-read on
                    split decks was the gate reading a short-lived helper frame; PR 3930 fixed it.
-       where     — tools/style-loader-gate.mjs `gateDeck` (static page from latticeEngine.render).
+       where     — tools/style-loader-gate.mjs `gateDeck` (static page from feybonEngine.render).
        done when — the static page renders the HTML the frame's last scan read (or the frame's own
                    slides).
        evidence  — autosplit-coverage, read-across-carousel and split-decision read 0 on three runs

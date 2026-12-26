@@ -10,7 +10,7 @@
 // THE v2 PRE-IMAGE (§4.1), versioned `sha256v2:`:
 //   ['v2', lensId, record, contextHash, [slideHash…], composed, styles]
 //   record      every reader-affecting field (base, single, select, compose) and the layout RESOLVED against the deck's
-//   context     the deck's settings without the lens registry, plus what the host adds (Lattice: every <style> block)
+//   context     the deck's settings without the lens registry, plus what the host adds (Feybon: every <style> block)
 //   slideHash   each member's normalized text with what earlier units pass into it (`rules.inputs`)
 //   composed    each composed slide's title and the source of each pane its addresses resolve to (./compose.ts): an
 //               edit to a source pane drifts the lens, and an address that lands on a different pane fails closed;

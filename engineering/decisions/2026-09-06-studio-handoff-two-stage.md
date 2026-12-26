@@ -469,7 +469,7 @@ every cold visit. It is reversible in one line.
 
 **Four site-chrome stacks bypassed the token and had to be found by probing, not grepping.**
 `--font-sans` and `--font-mono` in `tailwind.css` are the tokens everything is supposed to go
-through, but `landing.css`'s `--font-body` / `--font-mono` and `lattice.css`'s `--sl-font` /
+through, but `landing.css`'s `--font-body` / `--font-mono` and `feybon.css`'s `--sl-font` /
 `--sl-font-mono` declare the stack again, and a live element in the Studio header resolved to
 `Outfit, system-ui, sans-serif` with no fallback family in it. A grep for `'Outfit'` finds
 them; a grep for the token does not. Two inline `style={{ fontFamily }}` Playfair stacks in

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../../..');
-const FILES = ['lattice.js', 'lib/export/video.mjs'];
+const FILES = ['feybon.js', 'lib/export/video.mjs'];
 
 test('the CLI export code builds no file: URL by string concatenation', () => {
   for (const f of FILES) {

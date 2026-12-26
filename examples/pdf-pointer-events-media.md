@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Media that opts out of clicks"
+header: "Feybon · Media that opts out of clicks"
 ---
 
 <!-- @meta{layout=title} -->

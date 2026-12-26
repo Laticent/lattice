@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · per-slide finishes"
+header: "Feybon · per-slide finishes"
 ---
 
 <!-- @meta{layout=title} -->

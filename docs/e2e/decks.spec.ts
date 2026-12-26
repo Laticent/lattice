@@ -4,7 +4,7 @@ import { appendToEditor, deckEditorText, deckSwitcher, expect, expectNotice, got
 // switcher title are the oracles, asserted relative to the seeded deck set.
 
 function deckCount(page: import('@playwright/test').Page): Promise<number> {
-	return readStorage(page, 'lattice-studio-deck-index').then((v) => (v ? JSON.parse(v).length : 0));
+	return readStorage(page, 'feybon-studio-deck-index').then((v) => (v ? JSON.parse(v).length : 0));
 }
 
 test('creating a new deck adds it to the index and switches to it @journey-4', async ({ page }) => {

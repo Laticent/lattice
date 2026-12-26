@@ -326,7 +326,7 @@ The first cut of this work said, in its commit message and in four palette files
 the deck is what showed it.**
 
 `lib/base/base.tokens.css` says so in as many words at its own `--hljs-*` block:
-`lattice-emulator.js` concatenates `paletteCSS + layoutCSS`, so on the EXPORT path the base
+`feybon-emulator.js` concatenates `paletteCSS + layoutCSS`, so on the EXPORT path the base
 is loaded AFTER the palette and the base's values WIN — *"a palette's own `--hljs-*` never paints
 there"*. That inversion is #1527 and is not shipped.
 
@@ -363,7 +363,7 @@ none, not because anything failed.*
 `Editor.tsx` composed `markdown()` + `editorTheme` and no `syntaxHighlighting(...)`, so the
 deck source rendered as bare text nodes with ZERO token spans — the one Studio editing surface
 with no highlighting, while `CodeField` (`studioHighlight`) and the Playground
-(`latticeHighlight`) both had it.
+(`feybonHighlight`) both had it.
 
 **The human call**, asked up front rather than assumed: a deck is prose, and heavy Markdown
 colorization could read as noise on a writing surface. Answered yes, and the reasoning is
@@ -583,9 +583,9 @@ been after: OKLab ΔE between the two tokens differs on 24 of 28 palette-modes, 
 "before" numbers (§4) and the read counts (§3).
 
 **The export-path claim was right but too broad.** §"Where these actually paint" says the base
-loads after the palette; that is true of `lattice-emulator.js` (`paletteCSS + layoutCSS`), the
+loads after the palette; that is true of `feybon-emulator.js` (`paletteCSS + layoutCSS`), the
 PDF/HTML player path, and FALSE of `lib/engine/css.js`, which inlines the base at the palette's
-`@import 'lattice'` position — base first, palette last. Verified by composing both: the engine
+`@import 'feybon'` position — base first, palette last. Verified by composing both: the engine
 path resolves `--hljs-keyword` to `#E39B00` on `a11y-deuteranopia`. So a consumer taking
 `engine.render().css` DOES get the new syntax families today; it is the emulator-driven export
 that does not.

@@ -90,7 +90,7 @@ sheets` new); this change touches no CSS.
 
 ## Exported bytes
 
-`dist/lattice-runtime-min.js`, which exports embed, changes: 1,654,611 to 1,654,667 bytes. What it draws does not.
+`dist/feybon-runtime-min.js`, which exports embed, changes: 1,654,611 to 1,654,667 bytes. What it draws does not.
 `examples/inline-sparks.md` and `examples/qr-cards.md`, rendered light and dark on base and head: all 34 slide PNGs
 and all 4 PDFs are byte-identical. The renders go to the owner for sign-off before the merge ask (CLAUDE.md, Export
 changes STOP).

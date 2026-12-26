@@ -33,11 +33,11 @@ const editorText = () => document.querySelector('.cm-content')?.textContent ?? '
 beforeEach(() => {
 	held.clear();
 	gate = null;
-	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'doomed', title: 'Doomed deck', builtin: false }]));
-	localStorage.setItem('lattice-studio-src-doomed', JSON.stringify(DOOMED));
-	localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'doomed', slideIndex: 0 }));
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'doomed', title: 'Doomed deck', builtin: false }]));
+	localStorage.setItem('feybon-studio-src-doomed', JSON.stringify(DOOMED));
+	localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'doomed', slideIndex: 0 }));
 	// Source mode at Craft, as StudioShell.test.tsx drives it: the Markdown editor shows the deck's text.
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
 });
 
 /** Render on the doomed deck, hold the next deck's read, and delete the doomed deck: the switch is pending. */
@@ -99,7 +99,7 @@ describe('an Undo while the delete is still moving to the next deck', () => {
 		act(() => {
 			window.dispatchEvent(new Event('pagehide')); // the Studio saves the open deck at once on leaving
 		});
-		const stored = JSON.parse(localStorage.getItem('lattice-studio-src-doomed') ?? 'null') as string;
+		const stored = JSON.parse(localStorage.getItem('feybon-studio-src-doomed') ?? 'null') as string;
 		expect(stored).toContain('- keep me');
 		expect(stored).toContain('Z');
 		expect(stored).not.toContain('finish: nimbus');

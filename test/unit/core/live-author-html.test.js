@@ -14,7 +14,7 @@ test('an author <script> and an on… handler are counted', () => {
 });
 
 test("the engine's own marked scripts are not the deck's", () => {
-  const html = '<script data-lattice-script>run()</script><script data-lattice-script="">x()</script>';
+  const html = '<script data-feybon-script>run()</script><script data-feybon-script="">x()</script>';
   assert.deepEqual(countLiveAuthorHtml(html), { scripts: 0, handlers: 0, urls: 0 });
 });
 
@@ -27,7 +27,7 @@ test('a data script does not run, so it is not counted; a module does', () => {
 });
 
 test('text inside a script or a style is not an attribute', () => {
-  const html = '<script data-lattice-script>el.innerHTML = "<img onerror=boom>"</script>'
+  const html = '<script data-feybon-script>el.innerHTML = "<img onerror=boom>"</script>'
     + '<style>.x::after{content:"<b onclick=y>"}</style><p>plain onload= prose</p>';
   assert.deepEqual(countLiveAuthorHtml(html), { scripts: 0, handlers: 0, urls: 0 });
 });
@@ -109,7 +109,7 @@ test('strip: entity-encoded and whitespace-split javascript: URLs, data: frames,
 });
 
 test('strip: data scripts and the engine\'s marked scripts stay; an unclosed script loses its tag', () => {
-  const md = '<script type="application/json">{"a":1}</script>\n\n<script data-lattice-script>x()</script>\n';
+  const md = '<script type="application/json">{"a":1}</script>\n\n<script data-feybon-script>x()</script>\n';
   assert.equal(withoutLiveAuthorHtml(md).markdown, md);
   const open = withoutLiveAuthorHtml('# A\n\n<script>\nrest of the deck\n');
   assert.doesNotMatch(open.markdown, /<script/);

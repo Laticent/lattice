@@ -26,7 +26,7 @@ describe('scopeReHostedCss', () => {
     assert.doesNotMatch(css, /:root/);
   });
 
-  // The Studio's engine bundle minifies lattice.css, which writes `::before` as `:before`.
+  // The Studio's engine bundle minifies feybon.css, which writes `::before` as `:before`.
   // css-tree reads that as a pseudo-CLASS; treated as one, the base asked querySelector for
   // `.x:before`, matched nothing, and every state marker in the Reading view was pruned.
   test('treats the one-colon pseudo-elements as pseudo-elements: kept by the prune, fenced before them', () => {

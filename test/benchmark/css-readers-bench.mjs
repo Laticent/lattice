@@ -2,7 +2,7 @@
 /**
  * css-readers-bench — each CSS reader Segno P5b (PR #3596) moved onto the one CSS reader, timed against the hand-written
  * reader it replaced (frozen in tools/segno-legacy/), on the sheets the readers meet: a palette (small), the
- * 1.2 MB `dist/lattice-min.css` and the 3 MB `dist/lattice.css`. HARD RULE #19.
+ * 1.2 MB `dist/feybon-min.css` and the 3 MB `dist/feybon.css`. HARD RULE #19.
  *
  *   node test/benchmark/css-readers-bench.mjs           # the markdown table
  *   node test/benchmark/css-readers-bench.mjs --json    # the raw medians
@@ -27,8 +27,8 @@ const RUNS = 5;
 
 const SHEETS = {
   small: 'palettes/indaco/indaco.css',
-  '1.2 MB': 'dist/lattice-min.css',
-  '3 MB': 'dist/lattice.css',
+  '1.2 MB': 'dist/feybon-min.css',
+  '3 MB': 'dist/feybon.css',
 };
 
 // Computed values as Chromium serializes them (always `url("…")`), for the two value readers.

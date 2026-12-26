@@ -20,7 +20,7 @@ source: https://github.com/Laticent/lattice/pull/2887
                    tools/build-chart-finish-css.js (the icon-ink rules).
        done when — the icon ink is right in `--player` dark mode: either the rule paints the icon's fill with a
                    light-dark() in a real property, or the dual-mode pass scopes a custom property to its rule.
-       evidence  — `node dist/lattice.js deck.md out.html --player`, set data-lp-scheme=dark, read the icon's
+       evidence  — `node dist/feybon.js deck.md out.html --player`, set data-lp-scheme=dark, read the icon's
                    computed fill under etch.
        verify    — that probe, before and after.
 ```

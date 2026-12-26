@@ -11,9 +11,9 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 const html = (md) => engine.render(md).html;
 const sections = (h) => h.split(/(?=<section[\s>])/).filter((s) => /^<section[\s>]/.test(s));
 
@@ -39,9 +39,9 @@ describe('_focusSteps is one slide', () => {
     assert.match(s, /<li\b[^>]*data-step-recede="2 3"/);
   });
 
-  test('AT REST nothing is lit: no `.lat-focus`, no `.lat-recede`, no axis (S1)', () => {
+  test('AT REST nothing is lit: no `.fey-focus`, no `.fey-recede`, no axis (S1)', () => {
     const [s] = sections(html(DECK));
-    assert.doesNotMatch(s, /lat-focus|lat-recede/);
+    assert.doesNotMatch(s, /fey-focus|fey-recede/);
     assert.doesNotMatch(s, /data-focus-axis=/);
   });
 
@@ -53,7 +53,7 @@ describe('_focusSteps is one slide', () => {
 
   test('page numbers do not jump: a stepping slide is one page', () => {
     const deck = `---\npalette: indaco\npagination: true\n---\n\n# One\n\n---\n\n<!-- @meta{layout=table} -->\n<!-- @meta{focus-steps="row 1 | row 2 | row 3"} -->\n\n| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n\n---\n\n# Three\n`;
-    const pages = sections(html(deck)).map((s) => (s.match(/data-lattice-pagination="(\d+)"/) || [])[1]);
+    const pages = sections(html(deck)).map((s) => (s.match(/data-feybon-pagination="(\d+)"/) || [])[1]);
     assert.deepEqual(pages, ['1', '2', '3']);
   });
 
@@ -74,7 +74,7 @@ describe('_focusSteps is one slide', () => {
 describe('_focusSteps keeps quoted steps as written (checker round 2)', () => {
   test("`'row 1' | 'row 2'` splits on the pipe and drops the quotes", () => {
     const table = '| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n';
-    const out = latticeEngine.createEngine().render(`<!-- @meta{focus-steps="row 1' | 'row 2"} -->\n\n${table}`).html;
+    const out = feybonEngine.createEngine().render(`<!-- @meta{focus-steps="row 1' | 'row 2"} -->\n\n${table}`).html;
     assert.match(out, /data-steps="2"/);
     assert.match(out, /data-step-axes="row row"/);
   });
@@ -85,7 +85,7 @@ describe('a step lights exactly what the same `_focus` would', () => {
   const { applyStepAt } = require('../../../lib/core/step-state.mjs');
   const { recordValue } = require('../../../lib/authoring/meta-migrate.mjs');
   const dom = (h) => new JSDOM(`<!doctype html><body>${h}</body>`).window.document;
-  const marks = (doc) => [...doc.querySelectorAll('li, tr, td, th')].map((el) => (el.classList.contains('lat-focus') ? 'F' : el.classList.contains('lat-recede') ? 'r' : '.')).join('');
+  const marks = (doc) => [...doc.querySelectorAll('li, tr, td, th')].map((el) => (el.classList.contains('fey-focus') ? 'F' : el.classList.contains('fey-recede') ? 'r' : '.')).join('');
   const body = '| a | b |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |\n';
   const WALK = ['row 2', 'col 1', 'cell 3,2', 'row 1, row 3'];
 
@@ -107,7 +107,7 @@ describe('a step lights exactly what the same `_focus` would', () => {
     const sec = doc.querySelector('section');
     applyStepAt(sec, 2);
     applyStepAt(sec, null);
-    assert.equal(doc.querySelectorAll('.lat-focus, .lat-recede').length, 0);
+    assert.equal(doc.querySelectorAll('.fey-focus, .fey-recede').length, 0);
     assert.equal(sec.hasAttribute('data-step-at'), false);
     assert.equal(sec.hasAttribute('data-focus-axis'), false);
   });
@@ -117,7 +117,7 @@ describe('a step lights exactly what the same `_focus` would', () => {
     const doc = dom(html(md));
     const sec = doc.querySelector('section');
     applyStepAt(sec, 2);
-    const lit = [...doc.querySelectorAll('pre code .ln')].map((el) => (el.classList.contains('lat-focus') ? 'F' : 'r')).join('');
+    const lit = [...doc.querySelectorAll('pre code .ln')].map((el) => (el.classList.contains('fey-focus') ? 'F' : 'r')).join('');
     assert.equal(lit, 'rFF');
   });
 });
@@ -130,7 +130,7 @@ describe('a build slide paints by the same kernel', () => {
     const sec = doc.querySelector('section');
     assert.equal(sec.getAttribute('data-step-kind'), 'build');
     assert.equal(sec.getAttribute('data-steps'), '3');
-    const built = () => doc.querySelectorAll('li.lat-built').length;
+    const built = () => doc.querySelectorAll('li.fey-built').length;
     applyStepAt(sec, 0);
     assert.equal(built(), 0);
     assert.equal(sec.getAttribute('data-build-at'), '0');
@@ -164,7 +164,7 @@ describe('the red team\'s breaks stay fixed (2026-11-09)', () => {
     const g = resolveSize('portrait');
     return ss.structuralSplit(html(md), { deckSource: md, width: parseFloat(g.width), height: parseFloat(g.height), capacity: cap }).html;
   };
-  const walks = (h) => sections(h.slice(h.search(/<section\b[^>]*data-lattice-slide=/))).map((s) => ({
+  const walks = (h) => sections(h.slice(h.search(/<section\b[^>]*data-feybon-slide=/))).map((s) => ({
     steps: (s.match(/data-steps="(\d+)"/) || [])[1] ?? null,
     lit: [...s.matchAll(/<li\b[^>]*\sdata-step="([^"]*)"/g)].map((m) => m[1]),
   }));

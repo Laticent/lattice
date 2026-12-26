@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · word-cloud"
+header: "Feybon · word-cloud"
 ---
 
 <!-- @meta{title, class=silent} -->

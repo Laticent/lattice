@@ -16,10 +16,10 @@ why now   — After every frame's `fonts.ready`, `docs/scripts/bake-home-slides.
             slow runner the re-measure can land after it, and the bake keeps a slide measured on fallback metrics.
 where     — `docs/scripts/bake-home-slides.mjs` `captureLive` (the `setTimeout(r, 1500)` after `fonts.ready`);
             `lib/runtime/index.js` the font-settle re-measure (`settleDocumentFonts(2000).then(() => { invalidate(); sweep(); … })`).
-done when — The runtime stamps the document when its font-settle sweep has run (an attribute, as `data-lattice-runtime`
+done when — The runtime stamps the document when its font-settle sweep has run (an attribute, as `data-feybon-runtime`
             does for boot), and the bake waits on that stamp in every frame instead of the sleep.
 evidence  — `grep -n 'setTimeout(r, 1500)' docs/scripts/bake-home-slides.mjs`; the runtime sets no attribute after that
-            sweep (`grep -n "setAttribute('data-lattice" lib/runtime/index.js`).
+            sweep (`grep -n "setAttribute('data-feybon" lib/runtime/index.js`).
 verify    — The bake run with one frame's fonts held back by request interception: the old bake keeps the slide before
             the re-measure, the new one waits for it. Dark and light renders of a demo deck to the owner first, since the
             stamp changes exported bytes.

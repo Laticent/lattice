@@ -2,7 +2,7 @@
 // kernels) is staged in the same content-hashed directory, `/playground/v/<hash>/`, so a loader only
 // needs that directory. This module is the one place that knows it.
 //
-// The loaders used to read it off the engine's `<script data-lattice-engine>` tag. The docs site now
+// The loaders used to read it off the engine's `<script data-feybon-engine>` tag. The docs site now
 // loads the ESM engine with `import()`, which leaves no tag, and every one of those loaders would have
 // found nothing and quietly skipped its asset: math as source text, grey fences, missing icons
 // (engineering/decisions/2026-10-14-engine-spine.md §6). `ensureEngine` records the URL here instead;
@@ -13,7 +13,7 @@ import { ENGINE_FILE } from '@/lib/engine-file.mjs';
 /** The ESM engine's entry, relative to the versioned asset directory. */
 export const ENGINE_ENTRY = ENGINE_FILE;
 /** The single-file engine some tools and fixtures still load. */
-const ENGINE_IIFE = 'lattice-playground.js';
+const ENGINE_IIFE = 'feybon-playground.js';
 
 let recorded: string | null = null;
 
@@ -35,7 +35,7 @@ export function recordEngineUrl(engineUrl: string): void {
 export function engineBase(): string | null {
 	if (recorded) return recorded;
 	if (typeof document === 'undefined') return null;
-	const src = document.querySelector<HTMLScriptElement>('script[data-lattice-engine]')?.getAttribute('src');
+	const src = document.querySelector<HTMLScriptElement>('script[data-feybon-engine]')?.getAttribute('src');
 	return src ? engineBaseFor(src) : null;
 }
 

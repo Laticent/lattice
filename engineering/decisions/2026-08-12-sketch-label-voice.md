@@ -219,7 +219,7 @@ for charts even when it does fire.
 
 Harmless while no transform keyed on a deck token; a real desync the moment one
 keyed on it for MEASUREMENT. Reproduced against the shipped
-`dist/lattice-runtime.js` in jsdom: a `mode: sketch` gantt came out with **13
+`dist/feybon-runtime.js` in jsdom: a `mode: sketch` gantt came out with **13
 ticks (mono advances) painted in the hand face**, where the engine renders 8 —
 precisely the CSS-and-math-disagree failure this whole change exists to prevent.
 `mode:` is the register that breaks, because Marp stamps a native `class:` itself
@@ -316,7 +316,7 @@ Two choices inside that worth keeping:
   by test, because either being wrong is a defect.
 
 Verified the way #1664's fix was: the parity test drives the real shipped
-`dist/lattice-runtime.js` in jsdom, and now covers the fetch fallback (no baked
+`dist/feybon-runtime.js` in jsdom, and now covers the fetch fallback (no baked
 block, an `https://` origin, a stubbed `fetch` that resolves on a later turn than
 the synchronous first pass). **Confirmed to fail without the fix** — 1 of 9
 assertions, the tick count, exactly the one that reads which advance the builder
@@ -890,8 +890,8 @@ refuted, and is struck below rather than deleted so nobody re-derives it.**
    label clipped mid-word ("Raw Signals" → "Raw Signa"). The root cause is sharper than
    "proportional fonts are risky": `renderMermaidOne` shelled out to `mmdc` with only
    `--backgroundColor` and `--puppeteerConfigFile`, so **mmdc's page never loaded
-   Lattice's fonts at all**. Mermaid measured in a fallback face and sized the
-   `foreignObject`; the SVG was then embedded in the host page where `lattice.css` DOES
+   Feybon's fonts at all**. Mermaid measured in a fallback face and sized the
+   `foreignObject`; the SVG was then embedded in the host page where `feybon.css` DOES
    load the real face, and the wider text overflowed the box it was measured for. Mono
    survived only because its stack ends in the `monospace` generic — near-identical
    fallback metrics. No hand face has that property.
@@ -913,7 +913,7 @@ refuted, and is struck below rather than deleted so nobody re-derives it.**
    > `2026-08-17-mermaid-render-worker.md`.
 
 3. **`look: 'handDrawn'` works today** (Mermaid 11.14 bundles rough.js) and can be set
-   from a deck's own `%%{init}%%` — but it costs the palette. Lattice colored
+   from a deck's own `%%{init}%%` — but it costs the palette. Feybon colored
    flowchart nodes with `g.nodes > g.node:nth-of-type(N) > rect`, and the handDrawn
    renderer emits `g.rough-node > g.basic.label-container > path`, so both halves of
    that selector missed. *(Shipped in #1647 by painting with `stroke` instead of

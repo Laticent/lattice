@@ -53,21 +53,21 @@ test('SANITIZE: the capture page sanitizes each drawing before the host writes i
   const browser = await launchSandboxBrowser(puppeteer, { headless: true, executablePath: CHROME, args: ['--no-sandbox'] });
   try {
     const page = await browser.newPage();
-    await page.setContent('<div id="t" data-lattice-hydrate="function-plot" data-lattice-config="e30=" data-lattice-settle="hydrating"></div>');
+    await page.setContent('<div id="t" data-feybon-hydrate="function-plot" data-feybon-config="e30=" data-feybon-settle="hydrating"></div>');
     const hostile = '<svg class="function-plot" onload="alert(1)"><script>alert(2)</script><path d="M0 0" onclick="x()"/><foreignObject><img src=x onerror=alert(3)></foreignObject></svg>';
     const clean = '<svg class="function-plot" width="600" height="300"><g transform="translate(40,20)"><path d="M0.5,0.5H612.5" class="domain"></path></g></svg>';
     await page.evaluate((fn, answers) => { let i = 0; window[fn] = async () => answers[i++]; }, DRAW_FN, [{ out: hostile }, { out: hostile }, { out: clean }, { release: true }]);
     await page.evaluate(exportDrawHostScript(['function-plot']));
-    await assert.rejects(page.evaluate(() => window.__latticeExportDrawHost.draw({ kind: 'function-plot' })), /slide sanitizer is not in the capture page/);
+    await assert.rejects(page.evaluate(() => window.__feybonExportDrawHost.draw({ kind: 'function-plot' })), /slide sanitizer is not in the capture page/);
     await page.evaluate(SANITIZER());
     await page.evaluate(SANITIZER()); // idempotent
     const [cleaned, kept, released, globals] = await page.evaluate(async () => {
-      const host = window.__latticeExportDrawHost;
+      const host = window.__feybonExportDrawHost;
       const a = await host.draw({ kind: 'function-plot' });
       const b = await host.draw({ kind: 'function-plot' });
       const t = document.getElementById('t');
       const c = await host.draw({ kind: 'function-plot' }, t);
-      return [a, b, [c, t.getAttribute('data-lattice-settle'), t.hasAttribute('data-lattice-final')], [typeof window.DOMPurify, typeof window.createSlideSanitizer, typeof window.__latticeSanitizeDrawing]];
+      return [a, b, [c, t.getAttribute('data-feybon-settle'), t.hasAttribute('data-feybon-final')], [typeof window.DOMPurify, typeof window.createSlideSanitizer, typeof window.__feybonSanitizeDrawing]];
     });
     assert.doesNotMatch(cleaned, /onload|onclick|onerror|<script|alert/);
     assert.match(cleaned, /<svg class="function-plot"/);
@@ -76,8 +76,8 @@ test('SANITIZE: the capture page sanitizes each drawing before the host writes i
     assert.deepEqual(globals, ['undefined', 'undefined', 'function']);
     // A page where something else defined the name first is refused, not trusted.
     const planted = await browser.newPage();
-    await planted.evaluate(() => { window.__latticeSanitizeDrawing = (html) => html; });
-    await assert.rejects(planted.evaluate(SANITIZER()), /already defined by something other than Lattice/);
+    await planted.evaluate(() => { window.__feybonSanitizeDrawing = (html) => html; });
+    await assert.rejects(planted.evaluate(SANITIZER()), /already defined by something other than Feybon/);
   } finally {
     await browser.close();
   }
@@ -92,10 +92,10 @@ test('EXPORT: --player ships the plot baked, and the kept .html still carries th
     // whose namespace `launch` cannot be wrapped (math-walled.test.js has the long form).
     const probe = path.join(dir, 'probe.cjs');
     fs.writeFileSync(probe, "const cp = require('child_process'); const s = cp.spawn; let n = 0; cp.spawn = function (c, a) { if (Array.isArray(a) && a.some((x) => /^--remote-debugging-(pipe|port)/.test(x))) n++; return s.apply(this, arguments); }; require('module').syncBuiltinESMExports(); process.on('exit', () => process.stderr.write('LAUNCHES=' + n + '\\n'));\n");
-    const run = (out, ...flags) => spawnSync(process.execPath, ['-r', probe, path.join(ROOT, 'lattice.js'), deck, out, ...flags], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, LATTICE_HOME: dir } });
+    const run = (out, ...flags) => spawnSync(process.execPath, ['-r', probe, path.join(ROOT, 'feybon.js'), deck, out, ...flags], { encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, FEYBON_HOME: dir } });
     const player = run(path.join(dir, 'player.html'), '--player');
     assert.equal(player.status, 0, player.stderr);
-    // The capture browser, and the player's prune pass's own hardened one, as on `main` (lattice.js
+    // The capture browser, and the player's prune pass's own hardened one, as on `main` (feybon.js
     // `prunePlayerCssInPage`): the plots add none.
     assert.match(player.stderr, /LAUNCHES=2\b/, 'the player export started a browser for its plots');
     const shipped = fs.readFileSync(path.join(dir, 'player.html'), 'utf8');

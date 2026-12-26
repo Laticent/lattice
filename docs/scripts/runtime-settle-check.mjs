@@ -96,13 +96,13 @@ async function measure(browser, base, deck, windowMs) {
 	// `true` at this one, with IDENTICAL content).
 	await page.setViewport({ width: 1280, height: 900 });
 	await page.evaluateOnNewDocument((src) => {
-		try { localStorage.setItem('lattice-docs-pg-source', src); } catch {}
+		try { localStorage.setItem('feybon-docs-pg-source', src); } catch {}
 	}, deck);
 	await page.goto(`${base}/playground`, { waitUntil: 'load', timeout: 60000 });
 	await page
 		.waitForFunction(() => {
 			const fr = document.querySelector('#preview');
-			return fr?.contentDocument?.querySelector('.lattice section');
+			return fr?.contentDocument?.querySelector('.feybon section');
 		}, { timeout: 40000 })
 		.catch(() => {});
 	await new Promise((r) => setTimeout(r, 3000)); // settle: fonts, fit, async chart/mermaid draw

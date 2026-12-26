@@ -35,7 +35,7 @@ const PICTURE_CALLOUTS_FLUSHES_SRC = `function (how) {
   // \`el.style.left = …\` sets a property of the element's own declaration, which no prototype can wrap; so any reach for
   // an element's \`style\` counts as a write. The placer reaches for it only to write, so the count bounds from above.
   wrap(HTMLElement.prototype, 'style', 'write-on-get');
-  var P = globalThis.__latticePictureCallouts;
+  var P = globalThis.__feybonPictureCallouts;
   var lists = Array.prototype.slice.call(document.querySelectorAll('ol.picture-callouts'));
   try {
     if (how === 'all') P.placeAll(document);

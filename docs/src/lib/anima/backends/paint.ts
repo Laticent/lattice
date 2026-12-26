@@ -3,7 +3,7 @@
 // the same scene recolours with the theme, and a theme switch re-resolves on the next draw.
 // DOM-touching, so it lives under backends/ (the pure core stays DOM-free).
 
-/** Resolve ANY color expression — `var(--token)`, `light-dark(...)` (how Lattice themes
+/** Resolve ANY color expression — `var(--token)`, `light-dark(...)` (how Feybon themes
  *  define tokens), `hsl()/oklch()`, a hex, a keyword — to a concrete, NORMALIZED `rgb()`/
  *  `rgba()` string, by probing the browser's own computed style in the host's context (so
  *  the theme's custom props + color-scheme apply). Normalizing to rgb is what lets

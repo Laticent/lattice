@@ -26,7 +26,7 @@ require('../../../lib/core/dagre-layout.js');
 const { graphLayoutKernel } = require('@laticent/trama');
 const { parseFlowchart, outlineFromMarkdown } = require('../../../lib/core/flowchart-grammar');
 
-const dagre = globalThis.__latticeDagre;
+const dagre = globalThis.__feybonDagre;
 const K = graphLayoutKernel();
 const STAGE = { w: 1072, h: 440 };
 // 4, not the 2 it was: `sharedRuns` now counts two runs within 6 units (it was 4), because

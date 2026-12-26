@@ -19,11 +19,11 @@ export function hashString(s) {
  * The attribute a preview document wears to say "a runtime that draws diagram fences is
  * loaded into me from a URL, so something WILL replace a diagram fence". ONE place writes it, because it
  * is a promise about the document rather than a style hook: `mermaid.css` withholds an
- * un-tagged Mermaid fence's ink only under `[data-lattice-diagrams]`, on the reasoning
+ * un-tagged Mermaid fence's ink only under `[data-feybon-diagrams]`, on the reasoning
  * that hiding a diagram's source is right only where something is going to draw it.
  *
  * KEYED ON THE BUILDER'S COMMITMENT, not on the runtime's boot mark, and the distinction
- * is the whole point. The first version of this gate used `data-lattice-runtime` — a name the RUNTIME
+ * is the whole point. The first version of this gate used `data-feybon-runtime` — a name the RUNTIME
  * ITSELF has always written on `document.documentElement` at boot
  * (lib/runtime/index.js), which made "only a builder writes it" false in four documents
  * and, worse, turned the rule on in exactly the hosts it was meant to spare. On a page
@@ -57,5 +57,5 @@ export function hashString(s) {
  * See engineering/decisions/2026-09-05-diagram-fence-flash.md §4A.
  */
 export function previewDiagramsAttr(willDraw) {
-	return willDraw ? ' data-lattice-diagrams' : '';
+	return willDraw ? ' data-feybon-diagrams' : '';
 }

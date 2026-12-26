@@ -29,12 +29,12 @@ const speedBase = R.C0.c9_speed.medianMs;
 
 const pts = {
   '1 parser pains (20)': prop((i) => R[i].c1_parser.passed / R[i].c1_parser.of, true, 20),
-  '2 rendering outside Lattice (15)': Object.fromEntries(ids.map((i) => [i, 15 * (0.6 * (1 - Math.min(R[i].c2_rendering.meanExtraVisibleChars / 200, 1)) + 0.4 * R[i].c2_rendering.structureIntactRate)])),
+  '2 rendering outside Feybon (15)': Object.fromEntries(ids.map((i) => [i, 15 * (0.6 * (1 - Math.min(R[i].c2_rendering.meanExtraVisibleChars / 200, 1)) + 0.4 * R[i].c2_rendering.structureIntactRate)])),
   '3 jank (15)': prop((i) => R[i].c3_jank.passed / R[i].c3_jank.of, true, 15),
   '4 authoring size (10)': sizeScore(),
   '5 authoring correctness (15)': W?.writers.length ? prop((i) => W.candidates[i].exact / W.candidates[i].of, true, 15) : Object.fromEntries(ids.map((i) => [i, null])),
   '6 validation and completion (10)': Object.fromEntries(ids.map((i) => [i, RUBRIC[i].c6.filter((x) => x.yes).length])),
-  '7 house style and LFM fit (5)': Object.fromEntries(ids.map((i) => [i, RUBRIC[i].c7.filter((x) => x.yes).length])),
+  '7 house style and FFM fit (5)': Object.fromEntries(ids.map((i) => [i, RUBRIC[i].c7.filter((x) => x.yes).length])),
   '8 Marp bridge (5)': prop((i) => R[i].c8_marp.passed / R[i].c8_marp.of, true, 5),
   '9 speed (5)': Object.fromEntries(ids.map((i) => [i, R[i].c9_speed.medianMs > 2 * speedBase ? 5 * (speedBase / R[i].c9_speed.medianMs) : 5])),
 };

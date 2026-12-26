@@ -16,7 +16,7 @@ summary: >
   thumbnail at all: every frame was booting it at `author` level, so the shipped gallery painted an
   "Overflows" tab on the `image` tile and type-floor alarms on `state-chart`/`quadrant` — QA chrome
   describing a catalog sample nobody can fix — while each frame ran a layout-forcing probe pass on
-  every shared post-mutation dispatch. `<html data-lattice-specimen>` routes it to `off`, the level
+  every shared post-mutation dispatch. `<html data-feybon-specimen>` routes it to `off`, the level
   that already installs nothing — and it is scoped to the grid that shows CATALOG SAMPLES, because
   declaring it from the shared face silenced Present's overview and Reshape too, where the slides
   are the author's own. Measurement did NOT support the stronger claim that overflow is a
@@ -203,7 +203,7 @@ anyway.** Both are worth stating precisely, because the reasons differ.
 Every preview frame boots the engine runtime, and a frame with no export-settings block
 resolves to `author` — the loudest level, by design (`resolve-overflow-marker.js`: "the
 live preview and the Studio always show `author`, because you are the one who can fix a
-clipped slide"). Confirmed in a real Studio frame: `data-lattice-overflow-marker="author"`,
+clipped slide"). Confirmed in a real Studio frame: `data-feybon-overflow-marker="author"`,
 and on an overflowing slide, an `.overflow-tab` plus three Fix-Me culprit overlays.
 
 In a grid of thumbnails that is wrong twice over:
@@ -256,7 +256,7 @@ compounding §1's frame accumulation, not a second cause of it.
 
 ### The fix, and the wrong turn on the way to it
 
-The add-slide gallery's tiles stamp `<html data-lattice-specimen>` on the frames they render, via
+The add-slide gallery's tiles stamp `<html data-feybon-specimen>` on the frames they render, via
 `SlideThumbFace`'s `specimen` prop → `SingleSlideOptions.specimen` → `srcdoc()`. The runtime reads
 it and routes the watcher to `off`.
 
@@ -289,7 +289,7 @@ side effect: a reader of a thumbnail can no more resize a figure than fix a clip
 
 - **Real bundled runtime in jsdom** — five cases added to
   `test/integration/parity/runtime-overflow-marker.test.js` (the harness that boots
-  `dist/lattice-runtime.js`): a thumbnail resolves to `off`; a post-boot mutation draws no
+  `dist/feybon-runtime.js`): a thumbnail resolves to `off`; a post-boot mutation draws no
   ring, tab or alarm (so *nothing is installed*, not merely "nothing is showing"); a
   pre-marked thumbnail is swept clean; the flag outranks an export-settings block; and —
   the control — a document without the flag is still `author`.

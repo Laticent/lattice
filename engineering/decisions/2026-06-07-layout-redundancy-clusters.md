@@ -5,7 +5,7 @@ marp: true
 size: 4K
 palette: atelier
 paginate: true
-header: "Lattice · Layout redundancy clusters — keep / merge / drop"
+header: "Feybon · Layout redundancy clusters — keep / merge / drop"
 ---
 
 <!-- _class: title silent -->

@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Section rail"
+header: "Feybon · Section rail"
 footer: "Acme · Q3 board review"
 progress-track: on
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # Where am I in this deck?
 

@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · state marks"
+header: "Feybon · state marks"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

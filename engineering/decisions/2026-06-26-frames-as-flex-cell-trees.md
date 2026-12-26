@@ -236,7 +236,7 @@ occurs.
 
 "Responsive" conflates two things; grid is fine at one, awkward at the other:
 
-- **Scaling** (HD→4K / resolution): a grid sized in `fr`/`cqi` — which Lattice
+- **Scaling** (HD→4K / resolution): a grid sized in `fr`/`cqi` — which Feybon
   mandates (no fixed px) — scales identically to flex. **Not** a differentiator.
 - **Reflow** (landscape→portrait/square; the 2-col→1-col change): grid needs an
   explicit `grid-template-*` re-declaration per orientation; flex reflows with a
@@ -330,8 +330,8 @@ FM='---\nmarp: true\npalette: cuoio\npaginate: true\nheader: "X"\nfooter: "Y"\nm
 # 1. Author ONE deck body with deliberately UNEVEN cell content (1-line vs 3-line) — see C.
 # 2. grid.md = FM + body as-is.  3. flex.md = FM + body + a <style> applying the §A recipe,
 #    with the layout class DOUBLED for specificity (e.g. section.matrix-2x2.matrix-2x2 > ul {…}).
-node lattice-emulator.js grid.md grid.pdf
-node lattice-emulator.js flex.md flex.pdf
+node feybon-emulator.js grid.md grid.pdf
+node feybon-emulator.js flex.md flex.pdf
 pdftoppm -png -r 110 grid.pdf A ; pdftoppm -png -r 110 flex.pdf B
 compare -metric AE A-1.png B-1.png diff.png      # prints the CHANGED-PIXEL COUNT
 ```
@@ -410,7 +410,7 @@ means *fix the recipe*, not "grid wins".
 
 **Second correction — even "tables need grid" overstates it.** Cross-row column
 alignment is the textbook job of an HTML `<table>`, and Markdown *produces* a real
-`<table>` for `| a | b |`. Verified in Lattice: a plain Markdown table renders as a
+`<table>` for `| a | b |`. Verified in Feybon: a plain Markdown table renders as a
 `<table>`, its columns align natively, and it sits at the **top** with no vertical
 stretch — exactly the wanted behaviour, with **zero CSS layout** (no grid, no flex).
 So a table doesn't "need grid"; **a table is a `<table>`.** CSS grid only enters when a

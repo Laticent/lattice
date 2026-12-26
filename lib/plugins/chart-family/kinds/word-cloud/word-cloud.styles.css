@@ -44,9 +44,9 @@
  *
  * Sibling implementations:
  *   - lib/word-cloud.js     transform module (shared)
- *   - lattice.js   per-slide HTML-string transform
+ *   - feybon.js   per-slide HTML-string transform
  *   - lib/engine           the engine render path
- *   - lattice-runtime.js    DOM transform for marp-vscode preview
+ *   - feybon-runtime.js    DOM transform for marp-vscode preview
  */
 
 /* word-cloud is a chart-frame member (folded into the chart family): the

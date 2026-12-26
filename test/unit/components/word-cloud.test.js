@@ -436,13 +436,13 @@ describe('word-cloud', () => {
   // ── applyToRenderedHtml — section dispatch ──────────────────────────────
 
   const WC_SECTION = (
-    '<section id="1" class="word-cloud" data-lattice-slide="1"><h2>Q1</h2>' + UL_HTML + '</section>'
+    '<section id="1" class="word-cloud" data-feybon-slide="1"><h2>Q1</h2>' + UL_HTML + '</section>'
   );
   const WC_FOCAL_SECTION = (
-    '<section id="2" class="word-cloud focal" data-lattice-slide="2"><h2>Q1</h2>' + UL_HTML + '</section>'
+    '<section id="2" class="word-cloud focal" data-feybon-slide="2"><h2>Q1</h2>' + UL_HTML + '</section>'
   );
   const NON_WC_SECTION = (
-    '<section id="3" class="roadmap" data-lattice-slide="3"><h2>Q1</h2>' + UL_HTML + '</section>'
+    '<section id="3" class="roadmap" data-feybon-slide="3"><h2>Q1</h2>' + UL_HTML + '</section>'
   );
 
   test('dispatch: transforms default word-cloud sections', () => {
@@ -495,7 +495,7 @@ describe('word-cloud', () => {
 describe('word-cloud: the portrait size scale is derived from the pack boxes', () => {
   const wc = require('../../../lib/plugins/chart-family/kinds/word-cloud/word-cloud.transform.js');
   // Its own fixture — the dispatch suite's `WC_SECTION` is scoped to that describe.
-  const SECTION = '<section id="1" class="word-cloud" data-lattice-slide="1"><h2>Q1</h2>' +
+  const SECTION = '<section id="1" class="word-cloud" data-feybon-slide="1"><h2>Q1</h2>' +
     '<ul><li>velocity <code>12</code></li><li>ownership <code>9</code></li>' +
     '<li>handoffs <code>7</code></li><li>review <code>5</code></li></ul></section>';
 

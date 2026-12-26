@@ -1,7 +1,7 @@
 
-@font-face { font-family: 'Playfair Display'; src: url('file:///workspace/lattice/docs/src/playground/fonts/playfair-display-700.woff2') format('woff2'); font-weight: 400 900; font-style: normal; }
-@font-face { font-family: 'Outfit'; src: url('file:///workspace/lattice/docs/src/playground/fonts/outfit-300.woff2') format('woff2'); font-weight: 100 900; font-style: normal; }
-@font-face { font-family: 'JetBrains Mono'; src: url('file:///workspace/lattice/docs/src/playground/fonts/jetbrains-mono-400.woff2') format('woff2'); font-weight: 100 800; font-style: normal; }
+@font-face { font-family: 'Playfair Display'; src: url('file:///workspace/feybon/docs/src/playground/fonts/playfair-display-700.woff2') format('woff2'); font-weight: 400 900; font-style: normal; }
+@font-face { font-family: 'Outfit'; src: url('file:///workspace/feybon/docs/src/playground/fonts/outfit-300.woff2') format('woff2'); font-weight: 100 900; font-style: normal; }
+@font-face { font-family: 'JetBrains Mono'; src: url('file:///workspace/feybon/docs/src/playground/fonts/jetbrains-mono-400.woff2') format('woff2'); font-weight: 100 800; font-style: normal; }
 :root {
   --bg: #FBF8F3; --panel: #F4EEE5; --panel2: #EFE7DB; --line: #D8CEBF; --ink: #1E1912; --body: #4A4136; --muted: #7A6F61;
   --accent: #7A5512; --accent-soft: #EFE3C8; --good: #2F6B4F; --good-soft: #DCEBE1; --part: #9A6410; --part-soft: #F6E8CC; --weak: #A23B2A; --weak-soft: #F4DBD4; --blue: #2E5E86; --blue-soft: #DCE8F2;

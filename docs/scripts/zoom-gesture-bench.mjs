@@ -38,7 +38,7 @@ await page.waitForTimeout(3000);
 await page.evaluate(() => {
 	const w = window;
 	w.__probe = { renders: 0, frames: [], longTasks: [] };
-	const hook = w.__latticeRenderMetrics;
+	const hook = w.__feybonRenderMetrics;
 	if (hook?.on) hook.on(() => { w.__probe.renders++; });
 	let last = performance.now();
 	const tick = (t) => { w.__probe.frames.push(t - last); last = t; requestAnimationFrame(tick); };

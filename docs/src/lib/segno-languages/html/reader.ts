@@ -89,7 +89,7 @@ export const RAW_TEXT = new Set(['style', 'script', 'xmp', 'iframe', 'noembed', 
 // Inside `<svg>` or `<math>` the tree builder follows rules this reader does not: no raw text,
 // references and comments inside a `<style>`, a tag from this list leaves the foreign content,
 // and `<foreignObject>` holds HTML. One of these inside foreign content means the reading may
-// differ from the browser's, so it is `unsure`. Lattice's own SVG (charts, icons, diagrams) holds
+// differ from the browser's, so it is `unsure`. Feybon's own SVG (charts, icons, diagrams) holds
 // none of them: across 404 rendered decks, none.
 // The elements inside `<svg>` or `<math>` whose content the tree builder reads by HTML rules (HTML
 // integration points and MathML text integration points, HTML §13.2.6.5). The reader tracks the open ones

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · charts in one voice, drawn after the fonts load"
+header: "Feybon · charts in one voice, drawn after the fonts load"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

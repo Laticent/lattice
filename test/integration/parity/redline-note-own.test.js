@@ -52,7 +52,7 @@ before(async () => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   const browser = await puppeteer.launch({ executablePath: resolveChrome?.() || process.env.CHROME_PATH || undefined, args: ['--no-sandbox'] });
@@ -61,7 +61,7 @@ before(async () => {
     await page.setViewport({ width: 1080, height: 1080 });
     await page.goto(`file://${pdf.replace(/\.pdf$/, '.html')}`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
-    pages = await page.evaluate(() => [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
+    pages = await page.evaluate(() => [...document.querySelectorAll('section[data-feybon-slide]')].map((s) => {
       const code = s.querySelector('.cell-stage > p > code');
       const cs = code ? getComputedStyle(code) : null;
       return { role: s.getAttribute('data-split-role'), text: s.textContent.replace(/\s+/g, ' '), cite: cs ? `${cs.fontSize} ${cs.fontStyle}` : null };

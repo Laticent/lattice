@@ -86,7 +86,7 @@ both are wrong, so PPTX squares.
 
 **HTML/player stays rounded** even though a bare file on a white browser canvas looks
 like the PDF: nothing is flattened into bytes, so a host that paints a backdrop gets a
-real card. In Lattice's own `--player` the backdrop is the deck's own `--bg`
+real card. In Feybon's own `--player` the backdrop is the deck's own `--bg`
 (measured `rgb(0,29,51)` behind a `rgb(0,29,51)` slide), so the corner is **invisible** —
 a no-op, deliberately left alone rather than "fixed" with a contrasting backdrop.
 
@@ -157,7 +157,7 @@ disagreement this note exists to end. It now branches on the capability table.
 
   An earlier draft of this note cited `npm run build` as the evidence. That was wrong twice
   over: `tools/build.js` regenerates `dist/` and never renders an export at all, and this
-  change *does* move `dist/lattice.css` and friends. Corrected after the independent
+  change *does* move `dist/feybon.css` and friends. Corrected after the independent
   checker caught it — the claim was true, the evidence for it was not.
 - `examples/slide-corners.pdf` **is** regenerated: it is the corners demo deck, and
   under this rule its PDF is square.

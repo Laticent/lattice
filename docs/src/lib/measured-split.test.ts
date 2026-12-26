@@ -65,7 +65,7 @@ describe('studioPlan', () => {
 		await studioPlan(harness(key, 'v1').o);
 		const { o, host, measure } = harness(key, 'v2');
 		const ready = vi.fn();
-		host.addEventListener('lattice:measured-split-ready', ready);
+		host.addEventListener('feybon:measured-split-ready', ready);
 		const shown = await studioPlan(o);
 		expect(shown?.plan).toEqual(plan([2, 2]));
 		expect(measure).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe('studioPlan', () => {
 		const { o, host, measure } = harness(key, 'v2');
 		measure.mockResolvedValue({ html: 'm', plan: plan([1, 3]), memory: {}, fontsLoaded: false });
 		const ready = vi.fn();
-		host.addEventListener('lattice:measured-split-ready', ready);
+		host.addEventListener('feybon:measured-split-ready', ready);
 		// The first pause settles the preview with the fallback plan...
 		await studioPlan(o);
 		await vi.runAllTimersAsync();
@@ -177,7 +177,7 @@ describe('measuredSplitInFrame deadline', () => {
 		Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', { configurable: true, set() {}, get: () => '' });
 		try {
 			const run = measuredSplitInFrame({
-				html: '<section data-lattice-slide="1"></section>',
+				html: '<section data-feybon-slide="1"></section>',
 				split: () => ({ html: '', changed: 0 }),
 				buildDoc: () => '<html><head></head><body></body></html>',
 				runtimeUrl: '/v/x/esm/engine.js',
@@ -210,7 +210,7 @@ describe('withFitProbes', () => {
 	it('names the probes file at the top of <body>, never in <head> (#4194)', () => {
 		// A `<script src>` in <head> holds the parser in a render-blocked document; Firefox 159-161 then force its layout
 		// whenever the page's ResizeObservers flush the frame tree. The preview builder keeps its <head> clear for the same reason.
-		const doc = withFitProbes('<html><head><meta charset="utf-8"></head><body class="x"><article></article></body></html>', '/v/abc/lattice-runtime.js', 'N0NCE');
+		const doc = withFitProbes('<html><head><meta charset="utf-8"></head><body class="x"><article></article></body></html>', '/v/abc/feybon-runtime.js', 'N0NCE');
 		const head = doc.slice(doc.indexOf('<head>'), doc.indexOf('</head>'));
 		expect(head).not.toContain('<script');
 		expect(doc).toMatch(/<body class="x"><script nonce="N0NCE" src="[^"]+"><\/script><article>/);

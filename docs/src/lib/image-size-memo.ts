@@ -5,7 +5,7 @@
 // the DOM. On a slide SWAP (single-slide-render's patch path) the section painted composition-less
 // for a few frames — the panel filled the whole slide — then as the Clean floor, then in its final
 // layout: two jumps per navigation, reported from an iPhone on #2412. So this module remembers every
-// size a frame measured (`__latticeImageBuckets`, lib/transformers/image-adaptive.js), measures the
+// size a frame measured (`__feybonImageBuckets`, lib/transformers/image-adaptive.js), measures the
 // deck's other photos ahead of time THROUGH THE FRAME (its `Image`, so the frame's content policy
 // decides what may load — a redirect it refuses is refused here too), and stamps each section before
 // it is written (lib/core/image-aspect.js `stampImageSections`).
@@ -41,7 +41,7 @@ export function rememberSize(url: string, width: number, height: number) {
 /** Fold in every size the frame's own pass measured. */
 function learn(fr: HTMLIFrameElement | null | undefined) {
 	try {
-		const seen = (fr?.contentWindow as (Window & { __latticeImageBuckets?: Record<string, string | null> }) | null)?.__latticeImageBuckets;
+		const seen = (fr?.contentWindow as (Window & { __feybonImageBuckets?: Record<string, string | null> }) | null)?.__feybonImageBuckets;
 		if (seen) for (const [url, bucket] of Object.entries(seen)) if (IMAGE_BUCKETS.get(url) !== bucket) remember(url, bucket);
 	} catch {
 		/* a torn-down frame has nothing to teach */

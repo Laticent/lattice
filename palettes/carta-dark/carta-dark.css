@@ -1,6 +1,6 @@
 /* @theme carta-dark
  *
-/* Lattice · Carta (dark canvas)
+/* Feybon · Carta (dark canvas)
  * ────────────────────────────────────────────────────────────────────────
  * Thin wrapper over carta that flips the deck-wide color-scheme to dark.
  * Leverages carta's light-dark() surface tokens — every descendant lookup

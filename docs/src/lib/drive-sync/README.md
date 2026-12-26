@@ -1,37 +1,37 @@
 # Drive sync
 
-**The vault's synced paths, mirrored to a `Lattice/` folder in the person's Google Drive, both ways.** Slice 6
+**The vault's synced paths, mirrored to a `Feybon/` folder in the person's Google Drive, both ways.** Slice 6
 (v1) of `engineering/decisions/2026-11-22-local-first-drive-storage.md` (§6.3, §6.4, §10). Behind the same
-`localStorage['lattice:drive'] = 'on'` flag as the sign-in (`../drive-auth/README.md`).
+`localStorage['feybon:drive'] = 'on'` flag as the sign-in (`../drive-auth/README.md`).
 
 | File | What it is |
 |---|---|
 | `engine.ts` | `SyncEngine`: one cycle (pull, then push), the cadence, the honest status, big files left in Drive |
 | `drive-api.ts` | The Drive v3 calls sync makes, the retry rules (seeded, capped backoff; `Retry-After`; a full Drive never retries) |
 | `scope.ts` | Which vault paths sync, and the order they move in |
-| `store.ts` | The engine's own state (Drive ids, the changes token, paths still to push): IndexedDB `lattice-sync`, one record per account |
+| `store.ts` | The engine's own state (Drive ids, the changes token, paths still to push): IndexedDB `feybon-sync`, one record per account |
 | `engine.test.ts` | Two memory vaults as two devices over the fake Drive, on a controlled clock |
 | `engine.merge.test.ts` | Chats and settings (mergeable files) on two and three devices over the fake Drive |
 
-The Studio side is `components/studio/drive-sync.ts` (one tab syncs, under the `lattice-drive-sync` Web Lock) and
+The Studio side is `components/studio/drive-sync.ts` (one tab syncs, under the `feybon-drive-sync` Web Lock) and
 the account chip (`AccountChip.tsx`), which shows the status and offers Sync now. Every Drive call goes through the
 token worker's `drive` op (`../drive-auth/protocol.ts`): the page never holds the token, and the worker refuses
 any operation outside `DRIVE_OPS` and any account but the expected one.
 
 ## Why a file mirror is enough
 
-Every device writes only its own deck update files (`.lattice/decks/<id>/updates/<device>-<seq>.yjsu`), bases are
+Every device writes only its own deck update files (`.feybon/decks/<id>/updates/<device>-<seq>.yjsu`), bases are
 named by their content, and Library files never change after they are written. Pulling another device's files into
 the vault IS the merge: `DeckVault` applies whatever doc files it finds (`components/studio/deck-vault.ts`, slice 3).
 
 The one file every device writes is `Decks/<id>.md`, and it follows the doc:
 
-- **Lattice wrote it** (its Drive sha256 equals the `ls` stamp in its `appProperties`): never copied in. The deck is
+- **Feybon wrote it** (its Drive sha256 equals the `ls` stamp in its `appProperties`): never copied in. The deck is
   refreshed from its doc files (`DeckHooks.refresh`), which arrived first (`scope.ts` `rank`). The push hashes the
   bytes it reads and sends them only under a stamp that names that hash, with no pending file for the deck: a save
-  between a listing and the read must never send new bytes under an old `ls`, or the next device adopts Lattice's own
+  between a listing and the read must never send new bytes under an old `ls`, or the next device adopts Feybon's own
   write as an outside edit and doubles its new lines (S6c's close property test, seed 79).
-- **Edited outside Lattice** (bytes that do not match `ls`; Drive's web page cannot edit a `.md`, so this is Drive for
+- **Edited outside Feybon** (bytes that do not match `ls`; Drive's web page cannot edit a `.md`, so this is Drive for
   desktop, an uploaded new version, or another app): the engine walks deck.md's revisions back to the newest one whose
   bytes match `ls` (at most `OUTSIDE_WALK`, 20), and adopts each later revision in order as a Yjs edit, on forks chained
   from the doc state the stamp names (§6.4, a chained base; `deck-doc.ts` `adoptChain`). Each is a synthetic client keyed
@@ -39,8 +39,8 @@ The one file every device writes is `Decks/<id>.md`, and it follows the doc:
   revisions make the same items. The stamp's `appProperties` name the device (`lh`) and the sha256 (`lhs`) of that
   device's `heads/<device>.json`, a Drive-only copy of its `head.json`, uploaded right after deck.md. After an adoption,
   deck.md goes up again with a fresh stamp even when its bytes match Drive's.
-- **Renamed in Drive:** a file Lattice knows keeps its path by its Drive id, so a rename makes neither a second deck nor
-  a copy; Lattice goes on writing to it under the name Drive shows.
+- **Renamed in Drive:** a file Feybon knows keeps its path by its Drive id, so a rename makes neither a second deck nor
+  a copy; Feybon goes on writing to it under the name Drive shows.
 - **It goes up only when the doc files hold its text**: no pending file for the deck, and a `head.json` whose
   sha256 matches it. A tab turns its pending edits into an update file 4 s after the oldest was saved (`PROMOTE_MS`,
   S6c; `DeckHooks.promoteDue` is the backstop for a tab whose timer did not fire).
@@ -50,16 +50,16 @@ The one file every device writes is `Decks/<id>.md`, and it follows the doc:
 Adoption never waits for anyone: both sides are in the deck the moment sync takes the edit. Then one device asks, slide by
 slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `OutsideReview.tsx`):
 
-- **The claim.** The device that adopts the edit writes `.lattice/reviews/<id>.json` (the text before and after, the
+- **The claim.** The device that adopts the edit writes `.feybon/reviews/<id>.json` (the text before and after, the
   revision key, its own device id), which syncs. A device that adopts the same edit after that record reached it leaves
   the question to the first; a later outside edit updates the record and keeps the first one's text from before. Two
   devices adopting before either sees the other's record both write one; Drive keeps the older (two files at one path),
   so they settle on one device within a cycle.
 - **The question.** On the claiming device, when the deck is open, a dialog shows one row per slide the edit changed,
-  added or deleted (slides paired by a longest common subsequence), with Lattice's side picked. Before it shows, the deck
+  added or deleted (slides paired by a longest common subsequence), with Feybon's side picked. Before it shows, the deck
   as it was is saved as a pinned version, "Before the Drive edit", which never falls out of the 25-version cap
   (`checkpoint-store.ts` `capped`).
-- **The answer.** "Apply N choices" applies each Lattice choice to the deck as it is now, so typing since is kept, as
+- **The answer.** "Apply N choices" applies each Feybon choice to the deck as it is now, so typing since is kept, as
   one undo step (⌘Z reverts it). It finds each slide by its position in Drive's version (the deck now is aligned with
   it), never by its text, so a deck that repeats a slide never has the wrong copy changed; a slide edited again since is
   left as it is and counted, and a deleted slide goes back after the nearest slide before it that is still there.
@@ -71,8 +71,8 @@ slide, which side to keep (§6.4, §7; `components/studio/outside-review.ts`, `O
 
 ## Deletes
 
-**Only a delete made in Lattice deletes a deck elsewhere.** Deleting a deck uploads a Drive-only tombstone,
-`.lattice/deleted/<id>.json`, before deck.md goes to the trash; another device that pulls the tombstone removes the
+**Only a delete made in Feybon deletes a deck elsewhere.** Deleting a deck uploads a Drive-only tombstone,
+`.feybon/deleted/<id>.json`, before deck.md goes to the trash; another device that pulls the tombstone removes the
 deck, unless the deck changed there since its last sync, in which case the tombstone goes to the trash and every file
 of the deck goes up again (§6.3, "comes back"). A device also keeps it when one of its own update files reached Drive at or after the tombstone
 (both are Drive's `createdTime`; S6c): an edit made there that the delete could not have seen, even when it went up
@@ -83,13 +83,13 @@ skips its own tombstones (`ownTombs`) when the changes feed brings them back. In
 deleted leaves the deck list at once; if it was open, the Studio opens the first deck left and says so, unless the
 person typed in it since its last save, in which case the save keeps the deck (a save to a deck with no files writes
 its whole text as a new base, `DeckVault.save`) and it comes back everywhere. A deck made again with that id clears the tombstone. A deck this tab has staged for delete (its Undo is still up) when another device's delete arrives loses its files to the vault's Trash like any other; Undo then brings them back from the Trash, history and all, before any later save, and the deck syncs back up (studio-store `restoreDeckDelete`, deck-shelf-io `bringBackDeck`). If the Trash no longer holds them all, whatever came back goes back to the Trash and the deck is written whole from this browser's copy as a new copy, and the Undo says so. A removal decides from the deck list as it was when the removal arrived, so an Undo pressed before its read settles is never deleted by it. A file gone from
-Drive with no tombstone (trashed, moved out of `Lattice/`, a trashed `.lattice/` or `Decks/` folder) is never deleted
+Drive with no tombstone (trashed, moved out of `Feybon/`, a trashed `.feybon/` or `Decks/` folder) is never deleted
 here: a deck's files go up again into fresh folders (a trashed folder is forgotten with everything under it), and a
 Library file goes up again only if it changed here (§6.4: "the delete never spreads to the decks").
 
 ## Format
 
-The root folder carries `appProperties.latticeFormat` (`FORMAT`, 2 since compaction). A device that finds a higher number
+The root folder carries `appProperties.feybonFormat` (`FORMAT`, 2 since compaction). A device that finds a higher number
 stops (`update-required`) and touches nothing, so a later format (human file names) never fights an older tab. A device
 that finds a lower number marks the folder with its own first, on connecting and, for a folder it already synced, before
 its first compaction: a v1 tab would read a compacted file as one trashed in Drive and send it up again, so it stops at
@@ -101,7 +101,7 @@ Each device writes its own update files, at most one a minute, so a heavily edit
 Once a deck has `COMPACT_AT` (32) update files in Drive, one device merges every base and update file it holds into one
 base, `base-<sha256>.yjs`, with `Y.mergeUpdates`, which trims nothing (`deck-doc.ts` `compactDoc`, `DeckVault.syncCompact`):
 
-1. **The lease.** The device writes `latticeLease = <device>:<until>` (`LEASE_MS`, 10 minutes) on the deck's Drive folder,
+1. **The lease.** The device writes `feybonLease = <device>:<until>` (`LEASE_MS`, 10 minutes) on the deck's Drive folder,
    reads it back, and goes on only while it names itself. A lease another device holds and has not let run out means wait.
 2. **The base.** Written, then read back and checked against its name, before any file it holds is removed. An update that
    would sit pending on the merged history (made against a base this device lacks) is left out of the base and keeps its
@@ -120,9 +120,9 @@ removes nothing (its updates sit pending) is passed over until its count changes
 ## What syncs
 
 `Decks/*.md`, `Library/**` except `Library/Audio/` (only the narration cache lives there in v1), each deck's
-`base-*.yjs` and `updates/*.yjsu`, each Library photo or video's record, `.lattice/media/<id>.json`, each deck's chat,
-`.lattice/chats/<id>.yjs`, and the settings that roam, `.lattice/settings.json` (§Chats and settings). Never:
-`.lattice/backups/`, `pending/`, `head.json`.
+`base-*.yjs` and `updates/*.yjsu`, each Library photo or video's record, `.feybon/media/<id>.json`, each deck's chat,
+`.feybon/chats/<id>.yjs`, and the settings that roam, `.feybon/settings.json` (§Chats and settings). Never:
+`.feybon/backups/`, `pending/`, `head.json`.
 
 ## Chats and settings
 
@@ -147,7 +147,7 @@ Storage slice 8 (§6.1, §6.3, §10 row 8). A deck's chat and the settings that 
   where it was, and the next cycle merges the same copy. Drive is never overwritten in its place.
 
 **Chats** (`components/studio/chat-sync.ts`, the chat store of `engineering/decisions/2026-11-12-chat-threads-crdt.md`
-§11). `.lattice/chats/<deck-id>.yjs` holds the deck's chat document, as its V2 state. The tab that syncs mirrors each
+§11). `.feybon/chats/<deck-id>.yjs` holds the deck's chat document, as its V2 state. The tab that syncs mirrors each
 stored chat to the vault: every stored chat on the first cycle, then only those some tab announced a change to on the
 chat channel. A copy from Drive merges into the stored chat in one IndexedDB transaction (`chat-engine.ts`
 `mergeSyncedChat`), so a save in another tab at the same moment loses nothing. It shows at once in this tab's open chat
@@ -157,7 +157,7 @@ a deleted turn's id stays in the document. A deck deleted on one device drops it
 tombstone (`MergeHooks.dropDeck`), and Drive's copy goes to the trash. A chat dropped here is revived from Drive only when
 the deck is back in this browser's list.
 
-**Settings** (`components/studio/settings-sync.ts`). `.lattice/settings.json` is `{ v: 1, keys: { <key>: { value, at,
+**Settings** (`components/studio/settings-sync.ts`). `.feybon/settings.json` is `{ v: 1, keys: { <key>: { value, at,
 by } } }`. Last writer wins per key, ties to the larger device id. Only `ROAMING_SETTINGS` roam, an allowlist; the posture
 dial, the editor mode and crash reports stay on each device, and no API key or secret is a Studio setting. A change here
 is stamped `max(now, newest stamp seen for that key + 1)`, so a change made after another device's always wins over it
@@ -175,7 +175,7 @@ keeps Drive's revision id of the copy it last merged or sent, so the walk finds 
 
 A photo's bytes are a vault file, but its record (name, scope, size, description) lives in the Workbench `assets`
 store, which does not sync. So the Studio's `components/studio/media-sync.ts` (the engine's `LibraryHooks`) writes each
-record to the vault as `.lattice/media/<id>.json` before every pull, only when it changed, and a device that pulls one
+record to the vault as `.feybon/media/<id>.json` before every pull, only when it changed, and a device that pulls one
 lists the photo (`media-store.ts` `putSyncedRow`). The record arrives before the bytes (`rank`), so the card can show
 before its picture; the shelf and the deck's photo map read the rows again when either arrives (`onMediaSynced`).
 
@@ -204,7 +204,7 @@ before its picture; the shelf and the deck's photo map read the rows again when 
 ## A cycle
 
 1. **Token.** `status()` from the worker: not valid is `paused`; another account is `mismatch` (ruling 10).
-2. **Root.** The stored folder, else the oldest Lattice made (`appProperties.latticeRoot`), else a new one. Two devices
+2. **Root.** The stored folder, else the oldest Feybon made (`appProperties.feybonRoot`), else a new one. Two devices
    connecting at once each make one, look again, and both keep the oldest. For `ROOT_SETTLE_MS` (10 minutes) after
    choosing, each cycle looks again, in case Drive's search had not yet shown an older one; finding one, the device
    moves to it and sends everything there.
@@ -235,7 +235,7 @@ saying Synced the moment a save writes one, not at the next cycle.
 ## The recovery point: "Saved to Drive at"
 
 The account chip's menu says when Drive last held every edit made in this browser (`SyncStatus.savedAt`, kept in the
-engine's state and in `localStorage['lattice:drive-saved-at']` for other tabs and a paused tab). A cycle moves it only when
+engine's state and in `localStorage['feybon:drive-saved-at']` for other tabs and a paused tab). A cycle moves it only when
 every doc and Library file here is what Drive holds after the push (one another tab wrote while it ran stops it), and
 only as far as the oldest edit still waiting in this tab (read before the push reads the journal). A pending file another tab of this browser holds stops it, since this tab cannot know its age. While
 sync is paused, offline or stopped, the line adds that later edits stay in this browser until sync resumes. A sign-out
@@ -274,7 +274,7 @@ save or deck open. A tab that syncs and stays hidden, on a desktop say, holds it
 every 30 s and when used (`drive-presence.ts`), so a hidden tab that syncs keeps the pace of the tab the person looks at:
 10 s while that tab is used, 5 minutes when it is not.
 
-**Big files** (over 5 MB, outside `.lattice/`) stay in Drive as a record (`remoteOnly` in the status) until
+**Big files** (over 5 MB, outside `.feybon/`) stay in Drive as a record (`remoteOnly` in the status) until
 `fetchRemote(path)` brings them in.
 
 ## Measured
@@ -309,7 +309,7 @@ another account refused; the cadence (10 s while used, 5 minutes idle, none hidd
 with seeded backoff and `Retry-After` (seed 7); a reply lost after Drive did the work; the hour's quota units; and a
 seeded property test (seeds 11, 23, 37, 41, 53, 67) of two devices editing at random, online and off, converging with
 every edit kept exactly once; then what the review trio found: two LF outside edits in a row adopted once each; a
-deck.md trashed or moved, a trashed `.lattice/` and a trashed `Decks/` deleting nothing; a deck.md renamed in Drive
+deck.md trashed or moved, a trashed `.feybon/` and a trashed `Decks/` deleting nothing; a deck.md renamed in Drive
 staying one deck with no endless re-check; a delete carried by its tombstone and cleared by a deck made again; not
 Synced while an edit waits in a pending file; a newer format stopping sync; and the cost of an hour of bursty typing. Compaction (the follow-on slice): a deck past 32 update files compacted to one base, the other device
 dropping its copies and sending none back, a new device walking a few files; two devices editing while one compacts,
@@ -350,7 +350,7 @@ transaction, shown in two tabs, a concurrent save, a dropped chat, refused shape
 - **The review asks only on the claiming device**, and only when the deck is open there; until then the outside edit
   stays in the deck as adopted.
 - **Two devices that adopt one edit within the same poll** can each ask until the next pull settles the claim; if both
-  press Apply before it, Lattice's text for a chosen slide can land twice (a merge, never a loss). The stand-down check
+  press Apply before it, Feybon's text for a chosen slide can land twice (a merge, never a loss). The stand-down check
   narrows this to presses before that pull.
 - **An outside edit whose stamp's head file is not found** (its upload failed after deck.md's; the next push retries it)
   falls back to a three-way merge from the doc's text, which keeps local edits but is not idempotent across devices.

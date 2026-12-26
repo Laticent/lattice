@@ -92,7 +92,7 @@ export interface Slot<T> {
   readonly label: string;
   /** Bind a parsed value. */
   bind(v: Value): Bound<T>;
-  /** Bind items spread over several spans (Lattice's gantt task pills, say), as one record. */
+  /** Bind items spread over several spans (Feybon's gantt task pills, say), as one record. */
   bindItems?(items: readonly Item[]): Bound<T>;
   /** Parse and bind one span's text. */
   read(text: string): Bound<T>;

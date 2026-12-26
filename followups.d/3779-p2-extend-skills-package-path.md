@@ -13,20 +13,20 @@ source: https://github.com/Laticent/lattice/pull/3779
 
 ```text
   P2 · [no ticket] teach layout, chart-component, component-showcase, theme and finish to end in a package
-       why now   — The owner (2026-12-03): these five ship in the `lattice` plugin too, and a
+       why now   — The owner (2026-12-03): these five ship in the `feybon` plugin too, and a
                    person using them outside this repository must be able to build a theme or a
-                   layout and bring it into Lattice. Today they assume the repo (lib/layouts/,
+                   layout and bring it into Feybon. Today they assume the repo (lib/layouts/,
                    palettes/) and stop at a file in the tree.
        where     — design/skills/{layout,chart-component,component-showcase,theme,finish}.md;
                    the package format in engineering/decisions/2026-09-23-portable-packages.md
        done when — each skill ends with the steps that build a portable package outside the repo,
                    and one theme built that way imports in the Studio Library and with
-                   `lattice packages add`
-       also      — the same pass fixes two things the #3779 publish review found in the lattice
-                   plugin (both already true of Laticent/kits ai/): lattice-decks'
+                   `feybon packages add`
+       also      — the same pass fixes two things the #3779 publish review found in the feybon
+                   plugin (both already true of Laticent/kits ai/): feybon-decks'
                    references/pick-a-layout.md cites ../authoring/rules.md, which is not inside
                    the plugin; and the deck skills name each other `deck`, `theme`, and cite
-                   design/skills/*.md, where the plugin names them lattice-deck, lattice-theme
-       evidence  — a Studio Library import screenshot; `lattice packages check <file>.zip` output
+                   design/skills/*.md, where the plugin names them feybon-deck, feybon-theme
+       evidence  — a Studio Library import screenshot; `feybon packages check <file>.zip` output
        verify    — tier 1 checker, because the skills are also the Studio chat's guides
 ```

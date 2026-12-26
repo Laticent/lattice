@@ -54,7 +54,7 @@ Read from the code on `9dc7f3ed`.
 | The text changed, where, by whom | `hub.update` computes the span and origin (`hub.ts`) | Nobody: the hub publishes only focus. Compose re-diffs by hand (`change-flash.ts`, `followups.d/2884-p1`) |
 | A render started / painted / settled | `DeckPreview`, `single-slide-render.ts`, `lib/runtime/index.js` | Nobody outside: seven holders keep their own staleness (`2026-10-23-fuoco-owns-preview-state.md` §How an edit travels) |
 | The runtime's content pass finished | `onContentSettled` (`lib/runtime/index.js:558`) | In-frame listeners only (the overflow sweep) |
-| A diagram drew, or gave up | Plugin host, markup `data-lattice-settle` | The export POLLS for it every 120 ms, for up to 4 s, then 12 s (`deck-export.js:647` `waitForDiagrams`). That is the export's one polling loop: `waitForMeasuring` (`:843`) already awaits a callback (`lib/core/measure-kit.js` `idle`) |
+| A diagram drew, or gave up | Plugin host, markup `data-feybon-settle` | The export POLLS for it every 120 ms, for up to 4 s, then 12 s (`deck-export.js:647` `waitForDiagrams`). That is the export's one polling loop: `waitForMeasuring` (`:843`) already awaits a callback (`lib/core/measure-kit.js` `idle`) |
 | A plugin's library loaded or failed | `ensurePayload` injects a `<script>` and settles it `loaded` or `failed` (`lib/plugins/host-browser.mjs:157`) | The plugin host only, which then hydrates or releases its figures |
 | A plugin reported a diagnostic | `ctx.report(id, detail)` pushes onto `env.pluginDiagnostics` during the render (`lib/plugins/host.js:110`) | Whoever reads that render's `env` afterwards. Nothing is told when one appears |
 | A plugin renderer threw, or a hydrate ran past its budget | The host degrades it to `degradesTo`, or settles it `final` (`2026-09-27-plugin-system.md` §4.6) | Nobody: the author sees the fallback without a reason |
@@ -62,13 +62,13 @@ Read from the code on `9dc7f3ed`.
 | Compose inserted a block, opened a node view, parked or applied an outside change | ProseMirror (`ComposeView.tsx`; the image, raw and code node views; `resyncFrom` at :2747) | Compose itself, through about 22 refs (`followups.d/2884-p1`) |
 | A command ran | The Studio's action list, 26 `StudioCommandId` verbs (`studio-commands.ts`). Only lessons call `runCommand` (`use-studio-lesson.ts:129`); the palette calls each row's `run` directly (`CommandPalette.tsx:193`), and shortcuts call `setState` themselves (⌘K at `StudioShell.tsx:4113`) | The caller only. Nothing records what ran or how |
 | A keyboard shortcut fired | `addEventListener('keydown'` in 6 Studio files, plus keymaps registered as arrays (`live-controller.ts`, `use-studio-lesson.ts`); `StudioShell.tsx` alone has five, :566 to :5053, CodeMirror's keymaps, the present keymap (`lib/core/present-transport.mjs` `PRESENT_KEYMAP`) | Each listener only |
-| Text was copied or cut | At least nine clipboard writers: the code block's copy button (`window.__latticeCodeCopy`, in the preview runtime; the Studio host already calls it, `code-copy-host.js:28`), the chat's code block (`ChatCodeBlock.tsx:70`), the icon name (`StudioShell.tsx:8319`), the crash report, Finish Studio's CSS, the read-aloud trace, Live's log and its link (`live-controller.ts:2814`, `:2834`), and the editors' own ⌘C / ⌘X | Each writer, which shows its own "Copied" notice or none |
+| Text was copied or cut | At least nine clipboard writers: the code block's copy button (`window.__feybonCodeCopy`, in the preview runtime; the Studio host already calls it, `code-copy-host.js:28`), the chat's code block (`ChatCodeBlock.tsx:70`), the icon name (`StudioShell.tsx:8319`), the crash report, Finish Studio's CSS, the read-aloud trace, Live's log and its link (`live-controller.ts:2814`, `:2834`), and the editors' own ⌘C / ⌘X | Each writer, which shows its own "Copied" notice or none |
 | Present started, a slide was shown, the Stage window opened or closed, notes toggled, a rehearsal ran | `PresentOverlay.tsx` (notes :182, rehearsal clock :264, auto-advance :550-576, presenter view :626); `present/stage-window.js` (the `ready` / `nav` / `closed` handshake over `postMessage`, :792-813); `present/rehearsal.js` (the dwell plan and its coaching beats); the keys, swipes and wheel through `lib/core/present-transport.mjs` | The overlay's own state. The Stage's messages reach one handler in `stage-window.js` |
 | Something was dragged or dropped | Six owners, each with its own wiring: a deck file dropped anywhere opens it (`deck-drop.ts`, which REFUSES a drop in the editors, a dialog or Present); the slide strips reorder by press-and-drag (`strip-actions/drag.ts`, plain DOM); the Library splits a dropped set of files (`Library.tsx:82`); the motion drawing well (`MotionStudio.tsx:449`); Compose and the Markdown editor place dropped text or images at a caret (ProseMirror's own drop handling, `ComposeView.tsx:199`); the Architect chat takes dropped photos (`ChatAttach.tsx`, `ChatPhotos.tsx`) | Each owner. A refused drop shows its own toast; no other zone knows a drag is in progress |
 | A panel, sheet, drawer or menu opened or closed | About 25 `useState` flags in `StudioShell.tsx` (`historyOpen`, `shareOpen`, `workspaceOpen`, `cmdOpen`, `insertOpen`, `iconsOpen`, `presentOpen`, `deckTab`, `settingsView`, `mobilePane`, `chromeCollapsed`, …) | Only the shell. The tour library (Vetrina) learns that a panel opened by polling the DOM (`lib/vetrina/recipes.ts` `waitFor`, "the one public poll-wait"); focus return after a drawer child closes is its own flag (`drawerPendingReturn`, `StudioShell.tsx:951`) |
 | An author saved or deleted a Studio plugin | `saveStudioPlugin` / `deleteStudioPlugin` (`docs/src/components/studio/plugin-library.ts`) | The caller's own promise |
 | A Live session started, someone knocked, joined, left, reconnected, or a remote edit arrived | Tavola (`docs/src/lib/tavola/session.ts`: `onPeerJoin` :923, `onPeerLeave` :947, `onMessage` :983) and the Studio's controller (`live/live-controller.ts`, 3,103 lines); Follow has its own small seam (`live/follow-bus.ts`, `useViewKey` / `useAppliedKey`) | The Live panel and pill, through the controller's own React state. A remote edit reaches the hub as an ordinary `update` from the shell, so the change flash cannot tell a collaborator's edit from the Architect's |
-| The Architect was asked, used a tool, streamed, replied, was stopped, failed or compacted | `ArchitectChat.tsx` (Stop through its `AbortController`, :391), `chat-agent.ts`, `chat-activity.ts`, `chat-compact-run.ts`; the in-browser model's worker posts `progress` / `loaded` / `token` / `done` (`ai/architect-model.js` :617-628) | The chat panel's own state, plus `window` `lattice-spend-changed` (5 senders) and `lattice-chat-agent-ready` |
+| The Architect was asked, used a tool, streamed, replied, was stopped, failed or compacted | `ArchitectChat.tsx` (Stop through its `AbortController`, :391), `chat-agent.ts`, `chat-activity.ts`, `chat-compact-run.ts`; the in-browser model's worker posts `progress` / `loaded` / `token` / `done` (`ai/architect-model.js` :617-628) | The chat panel's own state, plus `window` `feybon-spend-changed` (5 senders) and `feybon-chat-agent-ready` |
 | The Coach assessed the deck, a finding was opened or fixed, the deck profile changed | `coach/coach-core.ts` (`assessDeck` :54, `applyProfileToSource` :116), `coach/FindingCard.tsx`, `coach/photo-contrast-watch.ts` | The Coach panel only. It re-runs its assessment on its own schedule; the rail cannot mark a slide the Coach has a finding on |
 | The Library changed: an asset saved, deleted, restored to a version, imported or refused | One IndexedDB store, `library/asset-store.js` (`putAsset` :188, `deleteAsset` :379, `restoreAssetVersion` :360), holding seven kinds: `theme`, `component`, `finish`, `plugin`, `scene` and `refdoc`, and media, which writes to the same object store through its own module (`media-store.ts`: `saveMedia`, `deleteMedia`, `setMediaScope`, `setMediaCaption`). Imports go through `importParsedBundle` (`library/import-parsed.ts`), refusals through `refuseGallery` and the name guards (`save-guard.ts`, `reserved-names.ts`) | Nobody. Twelve call sites read the store with `listAssets` (eleven outside `asset-store.js`, mostly the per-kind `list*` loaders), and their callers re-ask after their own write, so a palette saved in Finish Studio reaches an open Library panel only when it is re-opened. Another tab's save is never seen |
 | A chart drew, or fell back | Engine-drawn SVG for most of the 28 kinds; the runtime lays out `state-chart` and `flowchart` with dagre (`index.js:52-80`) | Nobody. When dagre is missing, the chart falls back to the reading-order grid and the only signal is a `console.warn` (`index.js:197`) |
@@ -79,7 +79,7 @@ Read from the code on `9dc7f3ed`.
 | An image loaded or failed | The browser | Nobody: the runtime listens to no `load` / `error` on media |
 | A video played, paused, ended | The browser (`imagery/video`) | Nobody |
 | An export started, moved through its stages, met an unreachable image, finished, failed | `export/deck-export.js` (`onProgress(done, total, phase)` with `photo` and `write` phases, :2212; `recordUnreachableImages` :1498; the PDF, PPTX and picture workers), `share-export.ts` (`onProgress` :799) | The status line of the sheet that started it, through an `onStatus` callback. An export started from the palette and one from the Share sheet each draw their own |
-| An AI reply arrived, an edit was applied, spend changed | `ArchitectChat.tsx`, `chat-agent.ts` | `window` event `lattice-spend-changed` |
+| An AI reply arrived, an edit was applied, spend changed | `ArchitectChat.tsx`, `chat-agent.ts` | `window` event `feybon-spend-changed` |
 | The model or voice setting changed | `architect-model.js`, TTS settings | `window` events `db-model-changed`, `db-voice-changed` |
 | A speaker note was committed or left | Notes editor | `window` events `cs-note-commit`, `cs-note-left` |
 | The Stage window opened, showed a slide | `present/stage-window.js` | `postMessage` to the opener, read in one place |
@@ -90,7 +90,7 @@ generated files excluded): 17 in the Studio, the Playground and their shared lib
 `lib/site-chrome.ts`), and three site `.astro` pages
 (`components/site/PwaHead.astro` and the Fuoco and Filo library demo pages), which are the
 docs site's own chrome and stay out of scope. Beside the five named in the table there are about ten more, each a constant:
-`SETTINGS_EVENT` (`lattice:settings`), `lattice:notify-action` / `-dismiss`, `lattice:preview-zoom`,
+`SETTINGS_EVENT` (`feybon:settings`), `feybon:notify-action` / `-dismiss`, `feybon:preview-zoom`,
 `COMMENTS_EVENT`, `CHROME_CHANGE_EVENT`, `DECKS_CLEARED_EVENT`, `FLUSH_EVENT`,
 `OPEN_CRASH_REPORT_EVENT`, `READY_EVENT`. Each is an untyped,
 unordered, originless channel: a listener cannot tell who sent it, cannot ignore its own, and gets
@@ -110,7 +110,7 @@ generation) and no way to tell the host. The rest are trapped in the layout that
    host is a sandboxed cross-origin frame; the Stage is a separate window.
 4. **Typing and naming.** A typed event map, or free strings.
 5. **What the core knows.** Fuoco's core is domain-free and gated (`checkFuocoBoundary`). Event
-   names like `figure.drawn` are Lattice's, not Fuoco's.
+   names like `figure.drawn` are Feybon's, not Fuoco's.
 
 ## 4. Recommendation per axis
 
@@ -139,8 +139,8 @@ channel (`hub.subscribeChanges`); this generalizes it rather than building it tw
 The core stays generic. The channel is its own module (`docs/src/lib/fuoco/events.ts`) that
 `createFocusHub` composes so both share one delivery queue, exposed as `hub.events` on a separate
 `FocusHubWithEvents` type, so the published `FocusHub` interface gains no method and nobody who
-implements it breaks. It takes an event map type and knows no names. Lattice's map lives in the
-adapter (`docs/src/lib/lattice-events.ts`), with its ledger test (§10.2). The hub is passed to every
+implements it breaks. It takes an event map type and knows no names. Feybon's map lives in the
+adapter (`docs/src/lib/feybon-events.ts`), with its ledger test (§10.2). The hub is passed to every
 emitter as an argument, never reached through a global.
 
 **4.2 Pre and post as lifecycle, notify-only.** Each long-running thing gets one id and three
@@ -155,8 +155,8 @@ REQUESTS, not events, and stay as explicit calls at the one place that decides. 
 form only when a named case cannot be written that way.
 
 **4.3 A frame bridge, installed by the host on the parent, one record per frame.** The host
-installs ONE `__latticeEvents` object on the page that embeds the frames, as
-`installPreviewDrawHost` installs `__latticeDrawHost` (`preview-draw-host.ts:35`, `defineProperty`,
+installs ONE `__feybonEvents` object on the page that embeds the frames, as
+`installPreviewDrawHost` installs `__feybonDrawHost` (`preview-draw-host.ts:35`, `defineProperty`,
 so nothing can replace it), and the runtime reaches it through `window.parent` inside the same
 `try` that guards its other host lookups (`index.js:3779-3790`), because a cross-origin parent
 throws on access. It cannot live on the frame's own window: a property defined on
@@ -166,8 +166,8 @@ every builder sets `srcdoc` (`deck-export.js:546`, `deck-render.js:584`,
 
 The runtime calls `emit(window, type, payload)`, passing its own window. The host keeps a map from
 each frame's window to its record `{ frameId, role: 'preview' | 'capture' | 'print' }`, written when
-it creates the frame (`role` read from the same `data-lattice-export` marker the draw host keys on),
-and drops a call from a window it does not know. It is NOT copied from `__latticeDrawHost` in one
+it creates the frame (`role` read from the same `data-feybon-export` marker the draw host keys on),
+and drops a call from a window it does not know. It is NOT copied from `__feybonDrawHost` in one
 respect: that one returns null in capture frames (`index.js:3783-3785`), and the bridge must answer
 there, because the export is its first consumer.
 
@@ -227,7 +227,7 @@ would read it on day one; a dash means it ships ahead of a consumer, as asked.
 | `export.*` | See §5, Export | 3 | |
 | `lint.changed` | `errors`, `warnings` | 3 | — |
 | `ai.requested` / `ai.replied` / `ai.applied` | `id`, `model` (a planned `SANCTIONED_EVENT_STRINGS` entry), `surface` (`chat`, `fabricate`, `reshape`, `describe-photo`, …), `tokens`, `usd`, `units[]` | 4 | Change flash attribution (`2884-p1` axis 4). This is the MODEL layer, for every surface that calls one; the conversation is `chat.*` (below) |
-| `spend.changed` | `usd` | 4 | Replaces `window` `lattice-spend-changed` |
+| `spend.changed` | `usd` | 4 | Replaces `window` `feybon-spend-changed` |
 | `settings.changed` | `key` (`model`, `voice`, …) | 4 | Replaces `db-model-changed`, `db-voice-changed` |
 | `note.committed` / `note.left` | `unit` | 4 | Replaces `cs-note-commit`, `cs-note-left` |
 
@@ -359,7 +359,7 @@ conversation around it:
 | `chat.stopped` | `id` (the author pressed Stop) | 4 | — |
 | `chat.failed` | `id`, `reason: 'offline' \| 'no-key' \| 'rate-limit' \| 'model-error'` | 4 | One error surface instead of the chat's own |
 | `chat.compacted` | `before`, `after` (transcript sizes), `usd` | 4 | — |
-| `model.loading` / `model.loaded` / `model.failed` | `model`, `file` (our model ids and file names: planned `SANCTIONED_EVENT_STRINGS` entries), `progress` (0-1) | 4 | Replaces `lattice-chat-agent-ready`; one loading bar for the in-browser model |
+| `model.loading` / `model.loaded` / `model.failed` | `model`, `file` (our model ids and file names: planned `SANCTIONED_EVENT_STRINGS` entries), `progress` (0-1) | 4 | Replaces `feybon-chat-agent-ready`; one loading bar for the in-browser model |
 
 A streamed token is not an event. It is the same text as the reply, sixty times a second, and only
 the bubble drawing it reads it; `chat.replied` fires once it is done. No chat event carries the
@@ -383,9 +383,9 @@ its own re-runs and listen for `doc.changed` on the `idle` lane.
 
 | Event | Payload | Slice | Consumer on day one |
 |---|---|---|---|
-| `export.started` | `id`, `format: 'pdf' \| 'png' \| 'pptx' \| 'webpage' \| 'print' \| 'lattice' \| 'marp' \| 'markdown'`, `slides`, `via: 'share' \| 'palette' \| 'shortcut'` | 3 | One progress strip for every export, instead of each sheet's `onStatus` line |
+| `export.started` | `id`, `format: 'pdf' \| 'png' \| 'pptx' \| 'webpage' \| 'print' \| 'feybon' \| 'marp' \| 'markdown'`, `slides`, `via: 'share' \| 'palette' \| 'shortcut'` | 3 | One progress strip for every export, instead of each sheet's `onStatus` line |
 | `export.phase` | `id`, `phase: 'capture' \| 'wait-figures' \| 'render' \| 'encode' \| 'write' \| 'assemble'`, `done`, `total` | 3 | The same strip. (An earlier draft called it `export.progress`.) The PDF path already reports `photo` and `write` phases, and the others get named ones |
-| `export.asset-missing` | `id`, `asset`, `unit`, `reason` (NEW: today `recordUnreachableImages`, `deck-export.js:1498`, records only the path, when an image is complete with no width; telling cross-origin from 404 from too-large is slice-3 work) | 3 | One "these photos are not in the file" notice, which today is assembled per format (`latticePhotoNote`) |
+| `export.asset-missing` | `id`, `asset`, `unit`, `reason` (NEW: today `recordUnreachableImages`, `deck-export.js:1498`, records only the path, when an image is complete with no width; telling cross-origin from 404 from too-large is slice-3 work) | 3 | One "these photos are not in the file" notice, which today is assembled per format (`feybonPhotoNote`) |
 | `export.settled` | `id`, `bytes`, `pages`, `ms`, `name` (SENSITIVE, §10.5) | 3 | The "export again" row, and a lesson step that checks an export happened |
 | `export.failed` | `id`, `phase`, `unit` (the slide that broke it, when known), `reason` | 3 | Crash report sheet |
 | `export.cancelled` | `id` | 3 | — |
@@ -595,7 +595,7 @@ await made after the emit both resolve.
 **10.2 The catalog must not rot.** About a hundred of the events ship before anything reads them,
 by the owner's choice. An event with no reader has nothing holding it to the truth, so it drifts
 (`export.settled` before the write, `library.saved` on the request) and the first reader in a year
-builds on the lie. **Rule:** `docs/src/lib/lattice-events.test.ts`, in the style of
+builds on the lie. **Rule:** `docs/src/lib/feybon-events.test.ts`, in the style of
 `live/follow-keys.test.ts`, holds the map as the single source:
 - every entry names its emitter file(s) and a consumer path, or `null` with a reason;
 - a source scan finds a literal `emit('x'` in each declared emitter file, and fails on an `emit`
@@ -627,7 +627,7 @@ failure in `stats` and continues; a drain is capped per top-level call and repor
   three drafts of it here were each wrong against the code, so the note fixes the requirement,
   the inventory of writers it must cover, and the tests that prove it.
   - *What exists today.* Only the Playground's full write carries an id (`deck-render.js` bumps
-    `st.writeId` at `:566` and stamps `data-lattice-write` on the new `<html>` at `:584`). The
+    `st.writeId` at `:566` and stamps `data-feybon-write` on the new `<html>` at `:584`). The
     Studio's full write (`single-slide-render.ts:2400`) stamps none, and neither do the export's
     capture frames (`deck-export.js:546`, written once). The Studio's renderer holds no hub `rev`
     at all (`DeckPreview.tsx`, `playground-engine.ts`), so the render call must be handed the rev
@@ -638,7 +638,7 @@ failure in `stats` and continues; a drain is capped per top-level call and repor
     (`deck-render.js:97-112`, a palette or theme flip); the virtual mount (`applyWindow` and its
     swap, `deck-render.js:213` on, which turns placeholders into sections from the latest patch's
     strings as the reader scrolls); and `patchSlideBody` (`single-slide-render.ts:274`, which
-    replaces the whole `.lattice` body). The Print frame (`PrintOptionsPanel.tsx:196`, `role: 'print'`) is
+    replaces the whole `.feybon` body). The Print frame (`PrintOptionsPanel.tsx:196`, `role: 'print'`) is
     written once, like a capture frame. Out of scope, because they carry no live slide content an
     event reports on: the newcomer bake frame (`pages/playground.astro:451`), the player-prune
     frame (`player-prune-browser.ts:57`), and the code-package runner and draw-host frames.
@@ -697,7 +697,7 @@ Counts that did not reproduce, and the right figures:
 Mechanisms that were overstated:
 - the palette, menus and shortcuts do not go through `runCommand`, so slice 3 routes them;
 - `doc.changed` spans are new work, not reuse;
-- the bridge must stay installed in capture frames, unlike `__latticeDrawHost`;
+- the bridge must stay installed in capture frames, unlike `__feybonDrawHost`;
 - a Live edit needs the controller to feed the hub itself.
 
 Smaller fixes: line references (`resyncFrom`, ProseMirror's drop handling, the Coach's `jump`

@@ -1,10 +1,10 @@
-// validateLtt — every rule of the LTT spec a machine can check, reported as plain sentences.
+// validateFtt — every rule of the FTT spec a machine can check, reported as plain sentences.
 //
 // Same contract as `validateTrack`: returns [] for a valid file, never throws, never mutates.
 // It checks more than the JSON Schema can say (the schema has no way to express "cue starts
 // are monotonic" or "the word at {cue, word} still reads as the action's `match`"), and less
 // than it in one place on purpose: it ignores keys it does not know, because a reader must
-// skip a layer it has not heard of (spec/LTT-1.0.md §Layers).
+// skip a layer it has not heard of (spec/FTT-1.0.md §Layers).
 
 import { validateTrack } from './track.js';
 import type { CaptionTrack } from './types.js';
@@ -30,8 +30,8 @@ function checkClosed(obj: Rec, allowed: Set<string>, where: string, out: string[
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
-/** The units a file may name its times in (spec/LTT-1.0.md §The file). */
-const LTT_UNITS: ReadonlySet<string> = new Set(['ms', 'us', 'ns']);
+/** The units a file may name its times in (spec/FTT-1.0.md §The file). */
+const FTT_UNITS: ReadonlySet<string> = new Set(['ms', 'us', 'ns']);
 // A time, in the file's unit: a SAFE integer, because past 2^53 the packed encoding's relative
 // times stop adding back exactly.
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
@@ -55,7 +55,7 @@ const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u;
  *  `normalizeCueWord` (vetrina/narrate.ts), which cannot import this until step 4 opens its gate. */
 export function normalizeMatch(s: string): string {
 	// A linear scan from each end, not `/[^\p{L}\p{N}]+$/u`: that regex restarts at every position of
-	// a long punctuation run, which made a 121 KB file block `validateLtt` for 20 seconds.
+	// a long punctuation run, which made a 121 KB file block `validateFtt` for 20 seconds.
 	const chars = Array.from(String(s).toLowerCase());
 	let a = 0;
 	let b = chars.length;
@@ -150,7 +150,7 @@ function checkAudio(audio: unknown, track: unknown, where: string, out: string[]
 		out.push(`${where}.audio.clips is not an array`);
 		return;
 	}
-	// One clip per CUE, in cue order, at most one each (spec/LTT-1.0.md §Layers). A player
+	// One clip per CUE, in cue order, at most one each (spec/FTT-1.0.md §Layers). A player
 	// advances on each clip's end, so a clip naming a cue the track does not have would speak a
 	// sentence no caption shows.
 	const cueCount = isRec(track) && Array.isArray(track.cues) ? track.cues.length : 0;
@@ -203,10 +203,10 @@ function checkActions(actions: unknown, track: unknown, where: string, out: stri
 }
 
 /**
- * Check an LTT in its canonical encoding against every rule of the spec a machine can check.
+ * Check an FTT in its canonical encoding against every rule of the spec a machine can check.
  * Returns [] when the file is valid.
  */
-export function validateLtt(ltt: unknown): string[] {
+export function validateFtt(ftt: unknown): string[] {
 	// The contract is "never throws", and the checks below read whatever they are handed. A value no
 	// JSON parser produces — a getter that throws, a revoked Proxy — can still reach them from a
 	// caller holding a live object, so the last line of defense turns a throw into a report.
@@ -214,28 +214,28 @@ export function validateLtt(ltt: unknown): string[] {
 	// field reports eleven, not one.
 	const out: string[] = [];
 	try {
-		check(ltt, out);
+		check(ftt, out);
 	} catch (e) {
 		out.push(`the validator could not read this file: ${e instanceof Error ? e.message : q(e)}`);
 	}
 	return out;
 }
 
-function check(ltt: unknown, out: string[]): string[] {
-	if (!isRec(ltt)) {
-		out.push('an LTT is a JSON object');
+function check(ftt: unknown, out: string[]): string[] {
+	if (!isRec(ftt)) {
+		out.push('an FTT is a JSON object');
 		return out;
 	}
-	if (ltt.format !== 'ltt') out.push(`format is ${q(ltt.format)}; want "ltt"`);
-	if ('encoding' in ltt) out.push(`this file is in the ${q(ltt.encoding)} encoding — unpack it before validating`);
+	if (ftt.format !== 'ftt') out.push(`format is ${q(ftt.format)}; want "ftt"`);
+	if ('encoding' in ftt) out.push(`this file is in the ${q(ftt.encoding)} encoding — unpack it before validating`);
 	// A 1.x reader reads every 1.y file: a minor revision only adds optional fields outside the
-	// closed core, which this reader ignores (spec/LTT-1.0.md §Versions). A new major is refused.
-	if (typeof ltt.version !== 'string' || !/^1\.[0-9]+$/.test(ltt.version)) out.push(`version is ${q(ltt.version)}; this reader knows 1.x`);
+	// closed core, which this reader ignores (spec/FTT-1.0.md §Versions). A new major is refused.
+	if (typeof ftt.version !== 'string' || !/^1\.[0-9]+$/.test(ftt.version)) out.push(`version is ${q(ftt.version)}; this reader knows 1.x`);
 	// Every time is in the file's unit; a file with none is in milliseconds. A unit this reader does
 	// not know is refused, because every time in the file would be read at the wrong scale.
-	if ('unit' in ltt && !LTT_UNITS.has(ltt.unit as string)) out.push(`unit is ${q(ltt.unit)}; a file's times are in "ms", "us" or "ns"`);
+	if ('unit' in ftt && !FTT_UNITS.has(ftt.unit as string)) out.push(`unit is ${q(ftt.unit)}; a file's times are in "ms", "us" or "ns"`);
 
-	const source = ltt.source;
+	const source = ftt.source;
 	const kind = isRec(source) ? source.kind : undefined;
 	if (!isRec(source)) out.push('source is missing');
 	else {
@@ -243,7 +243,7 @@ function check(ltt: unknown, out: string[]): string[] {
 		if (!isStr(source.id) || !source.id) out.push('source.id is empty');
 	}
 
-	const inputs = ltt.inputs;
+	const inputs = ftt.inputs;
 	if (!isRec(inputs)) out.push('inputs is missing');
 	else {
 		checkHash(inputs.engine, 'inputs.engine', out);
@@ -263,8 +263,8 @@ function check(ltt: unknown, out: string[]): string[] {
 		if (kind === 'tour' && 'deckPace' in inputs) out.push('inputs.deckPace is a deck input; a tour does not carry it');
 	}
 
-	if (typeof ltt.seekable !== 'boolean') out.push('seekable is not a boolean');
-	if (!Array.isArray(ltt.segments)) {
+	if (typeof ftt.seekable !== 'boolean') out.push('seekable is not a boolean');
+	if (!Array.isArray(ftt.segments)) {
 		out.push('segments is not an array');
 		return out;
 	}
@@ -272,7 +272,7 @@ function check(ltt: unknown, out: string[]): string[] {
 	const ids = new Set<string>();
 	let lastSlide = 0;
 	let lastBeat = Number.NEGATIVE_INFINITY;
-	Array.from(ltt.segments as unknown[]).forEach((seg: unknown, i: number) => {
+	Array.from(ftt.segments as unknown[]).forEach((seg: unknown, i: number) => {
 		const where = `segments[${i}]`;
 		if (!isRec(seg)) {
 			out.push(`${where} is not an object`);
@@ -303,7 +303,7 @@ function check(ltt: unknown, out: string[]): string[] {
 			if ('waited' in seg) {
 				if (!isTime(seg.waited)) out.push(`${where}.waited is not a whole, non-negative number`);
 				if (!('after' in seg)) out.push(`${where}.waited records a wait, but the stretch names none in \`after\``);
-			} else if ('after' in seg && ltt.seekable === true) {
+			} else if ('after' in seg && ftt.seekable === true) {
 				out.push(`${where} waits on "${String(seg.after)}" with no recorded waited, so the file cannot be seekable`);
 			}
 		} else {
@@ -335,14 +335,14 @@ function check(ltt: unknown, out: string[]): string[] {
 		if ('actions' in seg) checkActions(seg.actions, seg.track, where, out);
 	});
 
-	if (kind === 'deck' && ltt.seekable !== true) out.push('a deck is always seekable — every segment is a hold plus a track of known length');
-	if ('bookends' in ltt) checkBookends(ltt.bookends, kind, ids, out);
+	if (kind === 'deck' && ftt.seekable !== true) out.push('a deck is always seekable — every segment is a hold plus a track of known length');
+	if ('bookends' in ftt) checkBookends(ftt.bookends, kind, ids, out);
 	return out;
 }
 
 const GREETING_VARIANTS = ['morning', 'afternoon', 'evening', 'neutral'];
 
-/** The greeting and closing a deck says outside its slides (spec/LTT-1.0.md §Bookends). Each is
+/** The greeting and closing a deck says outside its slides (spec/FTT-1.0.md §Bookends). Each is
  *  laid out as a narrated slide with no arrival hold, so it carries the same core, hash and audio
  *  layer a slide does. Its id shares the file's id space, because a transport or a render log may
  *  name either. */

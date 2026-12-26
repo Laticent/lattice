@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { __resetWarmState, decide, injectPrefetch, onAppLinkIntent, type WarmSignals, warmEngine } from './prefetch-engine';
 import { warmPlayground } from './prefetch-playground';
 
-const ENGINE_URL = '/lattice/playground/v/177833f49f4e/lattice-playground.js';
+const ENGINE_URL = '/feybon/playground/v/177833f49f4e/feybon-playground.js';
 
 // Default jsdom has no Network Information API and no matchMedia, so readSignals
 // yields { saveData:false, reducedData:false, effectiveType:undefined,
@@ -13,9 +13,9 @@ function base(over: Partial<WarmSignals> = {}): WarmSignals {
 }
 
 // A minimal stand-in for the on-demand engine global — the prefetch code only
-// checks `window.LatticePlayground` for truthiness ("engine already present"), so
+// checks `window.FeybonPlayground` for truthiness ("engine already present"), so
 // the methods are inert stubs typed to the real interface (no `as any`).
-const engineStub: Window['LatticePlayground'] = {
+const engineStub: Window['FeybonPlayground'] = {
 	render: () => ({ html: '', css: '' }),
 	addThemes: () => {},
 	hasTheme: () => false,
@@ -29,7 +29,7 @@ afterEach(() => {
 	__resetWarmState();
 	document.head.innerHTML = '';
 	document.body.innerHTML = '';
-	delete (window as Window & { LatticePlayground?: unknown }).LatticePlayground;
+	delete (window as Window & { FeybonPlayground?: unknown }).FeybonPlayground;
 });
 
 describe('decide — connection-first policy', () => {
@@ -79,14 +79,14 @@ describe('injectPrefetch', () => {
 	});
 
 	it('skips when the engine is already loaded', () => {
-		window.LatticePlayground = engineStub;
+		window.FeybonPlayground = engineStub;
 		injectPrefetch(ENGINE_URL);
 		expect(prefetchLinks()).toHaveLength(0);
 	});
 
 	it('skips when the real engine <script> is already injected', () => {
 		const s = document.createElement('script');
-		s.setAttribute('data-lattice-engine', '');
+		s.setAttribute('data-feybon-engine', '');
 		s.src = ENGINE_URL;
 		document.head.appendChild(s);
 		injectPrefetch(ENGINE_URL);
@@ -112,7 +112,7 @@ describe('warmEngine — eager path', () => {
 });
 
 describe('warmEngine — intent path (jsdom default signals)', () => {
-	function addAppLink(href = '/lattice/playground/'): HTMLAnchorElement {
+	function addAppLink(href = '/feybon/playground/'): HTMLAnchorElement {
 		const a = document.createElement('a');
 		a.href = href;
 		document.body.appendChild(a);
@@ -138,7 +138,7 @@ describe('warmEngine — intent path (jsdom default signals)', () => {
 	});
 
 	it('is a no-op when no engine-bound links are present', () => {
-		document.body.innerHTML = '<a href="/lattice/overview/">Docs</a>';
+		document.body.innerHTML = '<a href="/feybon/overview/">Docs</a>';
 		warmEngine(ENGINE_URL);
 		document.querySelector('a')?.dispatchEvent(new Event('pointerenter'));
 		expect(prefetchLinks()).toHaveLength(0);
@@ -153,7 +153,7 @@ describe('warmEngine — intent path (jsdom default signals)', () => {
 	});
 
 	it('does nothing when the engine is already loaded', () => {
-		window.LatticePlayground = engineStub;
+		window.FeybonPlayground = engineStub;
 		const a = addAppLink();
 		warmEngine(ENGINE_URL);
 		a.dispatchEvent(new Event('pointerenter'));
@@ -162,7 +162,7 @@ describe('warmEngine — intent path (jsdom default signals)', () => {
 });
 
 describe('warmPlayground — the first Playground visit, from the home page', () => {
-	const urls = { bake: '/v/h/newcomer/light/', themes: ['/v/h/palettes/lattice.css', '/v/h/palettes/cuoio.css'] };
+	const urls = { bake: '/v/h/newcomer/light/', themes: ['/v/h/palettes/feybon.css', '/v/h/palettes/cuoio.css'] };
 	const wide = () => {
 		window.matchMedia = ((query: string) => ({ matches: query.includes('min-width'), media: query }) as MediaQueryList) as typeof window.matchMedia;
 	};
@@ -195,7 +195,7 @@ describe('warmPlayground — the first Playground visit, from the home page', ()
 
 	it('on an unknown narrow link, waits for intent toward an app link', () => {
 		const a = document.createElement('a');
-		a.href = '/lattice/playground/';
+		a.href = '/feybon/playground/';
 		document.body.appendChild(a);
 		warmPlayground(urls, { allowEager: true, palette: 'cuoio', bakePalette: 'cuoio' });
 		expect(prefetchLinks()).toHaveLength(0);
@@ -219,10 +219,10 @@ describe('onAppLinkIntent — which links lead into an app', () => {
 	};
 
 	it('a layout page loads the engine, so intent toward one warms it', () => {
-		expect(intentOn('/lattice/layouts/statement/big-number/')).toBe(1);
+		expect(intentOn('/feybon/layouts/statement/big-number/')).toBe(1);
 	});
 
 	it('the retired /components/ path is a redirect, not an app page', () => {
-		expect(intentOn('/lattice/components/statement/big-number/')).toBe(0);
+		expect(intentOn('/feybon/components/statement/big-number/')).toBe(0);
 	});
 });

@@ -12,7 +12,7 @@ const { cleanJpeg } = require('@laticent/lastra');
 const { WEB_IMAGE_PLACEHOLDER } = require('../../../lib/core/media-sources');
 
 const load = () => import('../../../lib/export/player-images.mjs');
-const JPEG = fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'lattice-input', 'upright-secret.jpg'));
+const JPEG = fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'feybon-input', 'upright-secret.jpg'));
 const DIRTY = `data:image/jpeg;base64,${JPEG.toString('base64')}`;
 const CLEAN = `data:image/jpeg;base64,${Buffer.from(cleanJpeg(new Uint8Array(JPEG))).toString('base64')}`;
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=';

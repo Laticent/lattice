@@ -64,7 +64,7 @@ test('each copy on disk is the one its manifest records', () => {
 
 test('each source is pinned exactly, installed at the build the copy came from, and ignored by Dependabot', () => {
   // A pin lives in the engine's manifest (a dependency it ships) or the root's (a devDependency).
-  const engine = require(path.join(ROOT, 'packages', 'lattice', 'package.json'));
+  const engine = require(path.join(ROOT, 'packages', 'feybon', 'package.json'));
   const root = require(path.join(ROOT, 'package.json'));
   const dependabot = read('.github/dependabot.yml');
   for (const { plugin, key, entry } of COPIES) {
@@ -101,7 +101,7 @@ test('every surface reads the plugin\'s copy', () => {
   assert.match(read('lib/plugins/host-katex-wall.js'), /const KATEX_SOURCE = require\('\.\.\/core\/payload-path\.js'\)\.vendorPath\('math', 'katex'\);/);
   assert.match(read('lib/plugins/math/shared/katex-provider.js'), /import katex from '\.\.\/vendor\/katex\/katex\.min\.js';/);
   assert.match(read('tools/build-css.js'), /const KATEX_CSS = vendorPath\('math', 'katex-css'\);/);
-  assert.match(read('lattice.js'), /vendorPath\('math', 'katex-css'\)/);
+  assert.match(read('feybon.js'), /vendorPath\('math', 'katex-css'\)/);
   assert.match(read('lib/export/html-player.js'), /vendorPath\('math', 'katex-css'\)/);
   // The docs site stages each plugin's copy beside the runtime.
   const sync = read('docs/scripts/sync-playground-assets.mjs');
@@ -118,7 +118,7 @@ test('every surface reads the plugin\'s copy', () => {
     "mermaid/dist/mermaid(\\.min)?\\.js'", 'mermaid-zenuml/dist', 'mermaid-cli/dist', 'mermaid-cli.*index\\.html',
     'function-plot/dist', 'katex/dist', "require\\('katex'\\)", "from 'katex'",
   ];
-  for (const dir of ['lib', 'tools', 'docs/scripts', 'lattice.js']) {
+  for (const dir of ['lib', 'tools', 'docs/scripts', 'feybon.js']) {
     // `git grep` exits 1 when nothing matches, which is the passing case.
     const r = spawnSync('git', ['grep', '-n', '-E', READS.join('|'), '--', dir], { cwd: ROOT, encoding: 'utf8' });
     assert.ok(r.status === 0 || r.status === 1, `git grep failed: ${r.stderr}`);
@@ -130,8 +130,8 @@ test('every surface reads the plugin\'s copy', () => {
   }
 });
 
-test('a bundle that inlines the reader still finds every copy (the installed CLI is dist/lattice.js)', () => {
-  // The installed `lattice` runs an esbuild bundle in dist/, which inlines payload-path.js, so its
+test('a bundle that inlines the reader still finds every copy (the installed CLI is dist/feybon.js)', () => {
+  // The installed `feybon` runs an esbuild bundle in dist/, which inlines payload-path.js, so its
   // `__dirname` is <pkg>/dist. A root COUNTED from __dirname (`../..`) pointed above the package there,
   // every copy read as missing, and the shipped CLI exported math without KaTeX's faces and plots
   // without their library — while every source-entry test passed (tier 1 checker). Bundle it one

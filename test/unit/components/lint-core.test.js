@@ -139,7 +139,7 @@ describe('lint-core: the capacity budget speaks, and autosplit is retired', () =
     `${Array.from({ length: 14 }, (_, i) => `- [ ] item ${i + 1}`).join('\n')}\n`;
 
   // WHICH terminal an over-`hard` slide gets is a question about the BOX, because the SPLIT
-  // move is gated on the box (lattice.js `AUTOSPLIT_APPLIES`): square · tall · strip
+  // move is gated on the box (feybon.js `AUTOSPLIT_APPLIES`): square · tall · strip
   // paginate, `wide` does not — 16:9 is the box a deck is AUTHORED in, and the engine does not
   // re-cut a slide its author composed. So the linter forks the same way, and each half must
   // describe the terminal that actually happens.
@@ -222,7 +222,7 @@ describe('lint-core: note-key-retired', () => {
       assert.equal(f[0].slide, 2, key);
       assert.equal(f[0].classToken, key, key);
       assert.ok(f[0].fix.includes(`<!-- ${note}{…} -->`), `${key}: ${f[0].fix}`);
-      assert.match(f[0].fix, /lattice migrate notes/);
+      assert.match(f[0].fix, /feybon migrate notes/);
     }
   });
 
@@ -397,7 +397,7 @@ describe('lint-core: lintTextWith rules', () => {
     assert.equal(ruleFor(steps('1. Find the record.\n2. Check it.\n'), 'list-steps-inline-body'), undefined, 'a short label ending in a period is a title');
   });
 
-  // The inversion on PR 3351: an LFM 1.x deck loses every speaker note to the four notes, silently.
+  // The inversion on PR 3351: an FFM 1.x deck loses every speaker note to the four notes, silently.
   test('plain-comment-notes: a deck with no named note and two plain comments is told, and its fix migrates it', () => {
     const src = `${FM}# A\n\n<!-- Open cold. -->\n\n---\n\n# B\n\n<!-- Land it. -->\n`;
     const f = ruleFor(src, 'plain-comment-notes');
@@ -1078,7 +1078,7 @@ describe('lint-core: a deck finish on a bookend is not a finding', () => {
   });
 });
 
-// `pagination: skip` / `hold` are Marp values Lattice does NOT implement: `truthy()` reads both as
+// `pagination: skip` / `hold` are Marp values Feybon does NOT implement: `truthy()` reads both as
 // `false`, so the deck shows no page numbers at all. Front matter is the only place `paginate:`
 // still means anything; a slide comment is `pagination-comment-retired` (below).
 describe('pagination: skip / hold in front matter are flagged rather than silently downgraded', () => {
@@ -1199,11 +1199,11 @@ describe('lint-core: stray overflow-marker (an export setting, not a deck key)',
     assert.deepEqual(rules(fm('')).filter((r) => r.startsWith('stray-')), []);
   });
 
-  // The shape that used to change behavior, and still does downstream: Lattice
+  // The shape that used to change behavior, and still does downstream: Feybon
   // strips the block when rendering, but it survives into a Marp bundle built from
   // this source, where marp-cli's browser reads it.
   test('a PLANTED export-settings block is flagged', () => {
-    const src = `${fm('')}\n<script type="application/lattice-export-settings">{"overflowMarker":"off"}</script>\n`;
+    const src = `${fm('')}\n<script type="application/feybon-export-settings">{"overflowMarker":"off"}</script>\n`;
     const f = core.lintTextWith(src, vocab).find((x) => x.rule === 'stray-export-settings');
     assert.ok(f, 'the planted block is named');
     assert.match(f.message, /copied from another export/);
@@ -1211,7 +1211,7 @@ describe('lint-core: stray overflow-marker (an export setting, not a deck key)',
   });
 
   test('both shapes at once produce both findings', () => {
-    const src = `${fm('overflow-marker: off\n')}\n<script type="application/lattice-export-settings">{"overflowMarker":"off"}</script>\n`;
+    const src = `${fm('overflow-marker: off\n')}\n<script type="application/feybon-export-settings">{"overflowMarker":"off"}</script>\n`;
     const found = rules(src).filter((r) => r.startsWith('stray-'));
     assert.deepEqual(found.sort(), ['stray-export-settings', 'stray-overflow-marker']);
   });
@@ -1436,7 +1436,7 @@ describe('lint-core: author-script-defers (#1792)', () => {
 
   test('a `<script src>` is NOT flagged — all three shipped decks carry one', () => {
     // examples/gallery-jargon.md, diagram.gallery.md and the baseline gallery each embed
-    // mermaid + lattice-runtime for the LIVE preview. Flagging src would fire on every one
+    // mermaid + feybon-runtime for the LIVE preview. Flagging src would fire on every one
     // of them, which is how a rule gets ignored.
     const src = deckWith('<script src="../mermaid-v11-min.js"></script>');
     assert.equal(ruleFor(src, 'author-script-defers'), undefined);
@@ -1453,7 +1453,7 @@ describe('lint-core: author-script-defers (#1792)', () => {
   });
 
   test('the inert export-settings block is left to its own rule', () => {
-    const src = deckWith('<script type="application/lattice+json">{"then":"(not code)"}</script>');
+    const src = deckWith('<script type="application/feybon+json">{"then":"(not code)"}</script>');
     assert.equal(ruleFor(src, 'author-script-defers'), undefined, 'a JSON data block never executes');
   });
 

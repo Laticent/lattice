@@ -1,5 +1,5 @@
 // The CLI's vector PDF step (lib/export/cli-pdf.js `printVectorPdf`): the shared writer, `--chrome-pdf` and the
-// fallback to Chrome's printer. lattice.js owns the browser and hands `closeBrowser` in; this step must close it once it
+// fallback to Chrome's printer. feybon.js owns the browser and hands `closeBrowser` in; this step must close it once it
 // has the bytes, before the notes, author and embed passes, AND on every way it can fail, so no Chrome outlives an error
 // (#4279). Each test drives a fake page: the real path needs Chrome, which the integration tier covers
 // (test/integration/export/export-formats.test.js, writer vs `--chrome-pdf` and the after-hide fallback).
@@ -16,7 +16,7 @@ function root(withBundle) {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cli-pdf-'));
 	if (withBundle) {
 		fs.mkdirSync(path.join(dir, 'dist'));
-		fs.writeFileSync(path.join(dir, 'dist', 'lattice-pdf-compose-min.js'), '/* stub writer */');
+		fs.writeFileSync(path.join(dir, 'dist', 'feybon-pdf-compose-min.js'), '/* stub writer */');
 	}
 	return dir;
 }

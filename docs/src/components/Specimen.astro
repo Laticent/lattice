@@ -3,7 +3,7 @@
 // editor. The preview renders the component's sample through the playground
 // engine and tracks the topbar palette / light-dark; "Edit" flips to a
 // CodeMirror source face. Behavior lives in ../playground/specimen.js; the
-// engine bundle (window.LatticePlayground) is the same one the playground
+// engine bundle (window.FeybonPlayground) is the same one the playground
 // loads.
 //
 // Props:
@@ -37,12 +37,12 @@ const dataJson = JSON.stringify({
 	from,
 	variants,
 	themeBase: url(pg + 'palettes/'),
-	runtimeUrl: url(pg + 'lattice-runtime.js'),
+	runtimeUrl: url(pg + 'feybon-runtime.js'),
 	engineUrl,
 	// Locally-vendored Mermaid + KaTeX. A specimen takes a `drawn` prop, so these
 	// tiles do render diagrams; with the CDN fallback removed, omitting these would
 	// silently leave a specimen's diagram blank instead of reaching jsdelivr.
-	dagreUrl: url(pg + 'lattice-dagre.js'),
+	dagreUrl: url(pg + 'feybon-dagre.js'),
 });
 ---
 

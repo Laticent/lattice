@@ -136,13 +136,13 @@ describe('resolveSource', () => {
   });
 });
 
-test('renderEnvOverrides refuses every LATTICE_* setting but the inert ones, and the test marker', () => {
+test('renderEnvOverrides refuses every FEYBON_* setting but the inert ones, and the test marker', () => {
   const env = {
-    PATH: '/bin', LATTICE_ACTOR: 'kirk', NODE_TEST_CONTEXT: 'child',
-    LATTICE_PDF_PHOTO_QUALITY: '60', LATTICE_MERMAID_SINGLE: '1', LATTICE_OVERFLOW_MARKER: 'off', LATTICE_HOME: '/tmp/h',
+    PATH: '/bin', FEYBON_ACTOR: 'kirk', NODE_TEST_CONTEXT: 'child',
+    FEYBON_PDF_PHOTO_QUALITY: '60', FEYBON_MERMAID_SINGLE: '1', FEYBON_OVERFLOW_MARKER: 'off', FEYBON_HOME: '/tmp/h',
   };
-  assert.deepEqual(m.renderEnvOverrides(env), ['LATTICE_HOME', 'LATTICE_MERMAID_SINGLE', 'LATTICE_OVERFLOW_MARKER', 'LATTICE_PDF_PHOTO_QUALITY', 'NODE_TEST_CONTEXT']);
-  assert.deepEqual(m.renderEnvOverrides({ PATH: '/bin', LATTICE_ACTOR: 'kirk' }), []);
+  assert.deepEqual(m.renderEnvOverrides(env), ['FEYBON_HOME', 'FEYBON_MERMAID_SINGLE', 'FEYBON_OVERFLOW_MARKER', 'FEYBON_PDF_PHOTO_QUALITY', 'NODE_TEST_CONTEXT']);
+  assert.deepEqual(m.renderEnvOverrides({ PATH: '/bin', FEYBON_ACTOR: 'kirk' }), []);
 });
 
 describe('renderBuildSteps and staleSteps', () => {
@@ -209,7 +209,7 @@ test('hostStateRefusals refuses an installed package store and an untracked plug
   const store = m.hostStateRefusals({ installed: ['component/tiered'], untrackedPluginList: false });
   assert.equal(store.length, 1);
   assert.match(store[0], /installed in your store \(component\/tiered\)/);
-  assert.match(m.hostStateRefusals({ installed: [], untrackedPluginList: true })[0], /untracked lattice-plugins\.json/);
+  assert.match(m.hostStateRefusals({ installed: [], untrackedPluginList: true })[0], /untracked feybon-plugins\.json/);
   const many = m.hostStateRefusals({ installed: ['a/1', 'a/2', 'a/3', 'a/4'], untrackedPluginList: true });
   assert.equal(many.length, 2);
   assert.match(many[0], /a\/1, a\/2, a\/3, …/);
@@ -229,7 +229,7 @@ test('renderGallery darkens with the rendered root\'s own injectDark, not this c
     fs.mkdirSync(path.join(root, 'tools'));
     fs.mkdirSync(path.join(root, 'gal'));
     fs.writeFileSync(path.join(root, 'tools', 'build-galleries.js'), "module.exports = { injectDark: (md) => 'STUB-ROOT-DARK\\n' + md };\n");
-    fs.writeFileSync(path.join(root, 'lattice.js'), "require('node:fs').copyFileSync(process.argv[2], process.argv[4]);\n");
+    fs.writeFileSync(path.join(root, 'feybon.js'), "require('node:fs').copyFileSync(process.argv[2], process.argv[4]);\n");
     const md = path.join(root, 'gal', 'probe.gallery.md');
     fs.writeFileSync(md, '# Probe\n');
     const dark = gr.renderGallery(root, md, 'dark');

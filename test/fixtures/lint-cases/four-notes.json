@@ -1,6 +1,6 @@
 {
   "title": "A slide's four asides are @note, @say, @alt and @handout; a plain comment is not an aside",
-  "spec": "LFM-1.0",
+  "spec": "FFM-1.0",
   "section": "2.4",
   "L2": {
     "findings": [

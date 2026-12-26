@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Live peer-to-peer collaboration in the Studio. One link starts it - the host shares it, the guest opens it, knocks, the host admits, and both edit the same deck with live carets, presence on the slide navigator, follow mode, text chat, and audio/video in a new Collaborate panel on the left rail. Edits and media travel browser to browser. Peers find each other over public Nostr relays through Trystero, so Lattice runs no server, pays nothing and stores nothing. Retargets the two June notes from the removed Drawing Board to the Studio and replaces their open questions with a concrete experience.
+summary: Live peer-to-peer collaboration in the Studio. One link starts it - the host shares it, the guest opens it, knocks, the host admits, and both edit the same deck with live carets, presence on the slide navigator, follow mode, text chat, and audio/video in a new Collaborate panel on the left rail. Edits and media travel browser to browser. Peers find each other over public Nostr relays through Trystero, so Feybon runs no server, pays nothing and stores nothing. Retargets the two June notes from the removed Drawing Board to the Studio and replaces their open questions with a concrete experience.
 companion:
   - ./2026-06-14-yjs-collaboration-exploration.md
   - ./2026-06-15-webrtc-av-collaboration.md
@@ -58,7 +58,7 @@ A scout pass mapped the Studio on 2026-10-06, and an independent fact-checker re
 | The rail exists only on desktop in Craft; tablet uses the ⋯ menu and a left sheet; mobile uses a bottom bar that is **full at eight cells** with a protected set | `StudioShell.tsx:6363`, `:5647-5650`, `:6283-6296` | The live session cannot depend on the panel being open, and mobile needs an entry point that is not a ninth cell (§5.6) |
 | Deck source is plain React state; CodeMirror receives it through a prefix/suffix diff, and those inbound dispatches land on the local undo stack | `StudioShell.tsx:416`, `Editor.tsx:859-889` | During a session the editor must bind to a shared `Y.Text` directly, and undo must become "undo **my** edits" (§6.1) |
 | The active slide is `activeSlide`; `goToSlide` and `onEditorCursorSlide` write it | `StudioShell.tsx:441`, `:2616`, `:2655` | Presence ("Amina is on slide 4") and follow mode hook in here |
-| Decks live in `localStorage` (`lattice-studio-src-<id>`) | `studio-store.ts:21` | A guest's copy of a shared deck is an ordinary deck entry (§5.5) |
+| Decks live in `localStorage` (`feybon-studio-src-<id>`) | `studio-store.ts:21` | A guest's copy of a shared deck is an ordinary deck entry (§5.5) |
 | No identity: the rail's account chip is a hard-coded "SA"; comment authors are "You" | `chrome-parts.tsx:309`, `slide-comments.ts:106` | Collaboration has to introduce a name and a color. The comments note already says identity "lands with collaboration" |
 | The Studio reads no hash; OpenRouter OAuth drops every query parameter on its round trip | `architect.ts:1943` | The link uses the hash fragment, and the Studio keeps the join intent in `sessionStorage` across OAuth (§4.1) |
 | No `yjs` and no WebRTC code in the repo. Web Workers exist (PDF/PPTX export, Kokoro voice, the AI model), none for sync | `docs/package.json` | Greenfield; everything collab is lazy-loaded so solo users pay nothing |
@@ -140,7 +140,7 @@ before they arrive.
 │                                              │
 │               [ Ask to join ]                │
 │  Your edits and calls go directly between    │
-│  browsers. Lattice has no server that sees them. │
+│  browsers. Feybon has no server that sees them. │
 └──────────────────────────────────────────────┘
 ```
 
@@ -392,7 +392,7 @@ back for the editor.
   checkpoint restore — go through one `applySourceEdit(next)` helper that computes a
   minimal diff and applies it to the `Y.Text` in one transaction. A checkpoint restore
   during a session asks first ("This replaces the deck for everyone").
-- **Persistence:** the host keeps writing `lattice-studio-src-<id>` on the existing
+- **Persistence:** the host keeps writing `feybon-studio-src-<id>` on the existing
   debounce; the guest writes their linked copy the same way. No IndexedDB migration is
   needed for the first slice (the June note's Phase 0 is not a prerequisite).
 
@@ -479,7 +479,7 @@ does not block S1.
 **What third parties see.** The public relays see an opaque room topic and the timing and
 size of encrypted offers. They never see the deck, the chat, names or media. The STUN
 server sees IP addresses. The relays are run by people we do not know, so the lobby copy
-says "Lattice has no server that sees them", which is true, and not "nobody relays them",
+says "Feybon has no server that sees them", which is true, and not "nobody relays them",
 which is not.
 
 **Measured (2026-10-06, Trystero 0.26.0, the default Nostr relay list).** A throwaway spike
@@ -1168,7 +1168,7 @@ guest's browser finds the host through public Nostr relays; the two exchange con
 the secret encrypts, then talk directly over WebRTC. The host proves who it is by signing a
 hello with the key the link names. The guest knocks; the host admits. Deck edits go browser to
 browser as Yjs updates; chat goes through the host, which numbers each line; the host's clock is
-the session clock. No Lattice server is involved.
+the session clock. No Feybon server is involved.
 
 **Libraries.**
 

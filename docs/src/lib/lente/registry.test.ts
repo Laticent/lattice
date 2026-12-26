@@ -39,7 +39,7 @@ describe('parseLensRegistry', () => {
 		const reg = parseLensRegistry('lens-defaults: off\nlenses:\n  custom: { label: "Only me", base: none }', WORKSPACE);
 		expect(reg.lenses.map((l) => l.id).sort()).toEqual(['custom', 'full']);
 	});
-	it('a repeated key reads as its LAST top-level line, as Lattice reads front matter (#3050, D1)', () => {
+	it('a repeated key reads as its LAST top-level line, as Feybon reads front matter (#3050, D1)', () => {
 		// `lens-defaults:` was a union (any `off` line won); the last line decides now.
 		const kept = parseLensRegistry('lens-defaults: off\nlens-defaults: on\nlenses:\n  custom: { label: "Only me", base: none }', WORKSPACE);
 		expect(kept.lenses.map((l) => l.id)).toContain('evidence');

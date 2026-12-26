@@ -35,19 +35,19 @@ const srv = http.createServer((req, res) => {
   const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
-  await ctx.addInitScript(() => { try { const k = 'lattice-studio-settings'; const cur = JSON.parse(localStorage.getItem(k) || '{}'); if (cur.posture !== 'craft') localStorage.setItem(k, JSON.stringify({ ...cur, posture: 'craft' })); } catch {} });
+  await ctx.addInitScript(() => { try { const k = 'feybon-studio-settings'; const cur = JSON.parse(localStorage.getItem(k) || '{}'); if (cur.posture !== 'craft') localStorage.setItem(k, JSON.stringify({ ...cur, posture: 'craft' })); } catch {} });
   const URL = 'http://localhost:4399/studio/';
-  const ready = (p) => p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.lattice').first().waitFor({ timeout: 60000 });
+  const ready = (p) => p.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon').first().waitFor({ timeout: 60000 });
   const openChat = async (p) => { await p.getByRole('button', { name: 'Toggle Chat', exact: true }).first().click(); await p.getByRole('textbox', { name: 'Message the Architect' }).waitFor(); };
-  const idb = (p, id) => p.evaluate((id) => new Promise((r) => { const o = indexedDB.open('lattice-studio-chats'); o.onsuccess = () => { const db = o.result; if (!db.objectStoreNames.contains('chats')) return r(null); const g = db.transaction('chats').objectStore('chats').get(id); g.onsuccess = () => r(g.result ? g.result.messages.map((m) => m.content) : null); }; o.onerror = () => r(null); }), id);
-  const key = (p, id) => p.evaluate((id) => localStorage.getItem('lattice-studio-chat-' + id), id);
+  const idb = (p, id) => p.evaluate((id) => new Promise((r) => { const o = indexedDB.open('feybon-studio-chats'); o.onsuccess = () => { const db = o.result; if (!db.objectStoreNames.contains('chats')) return r(null); const g = db.transaction('chats').objectStore('chats').get(id); g.onsuccess = () => r(g.result ? g.result.messages.map((m) => m.content) : null); }; o.onerror = () => r(null); }), id);
+  const key = (p, id) => p.evaluate((id) => localStorage.getItem('feybon-studio-chat-' + id), id);
   const log = (...a) => console.log(...a);
 
   // 1. The old build, with a thread on the open deck.
   which = 'old';
   const a = await ctx.newPage(); await a.goto(URL); await ready(a);
-  const deck = await a.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId);
-  await a.evaluate((id) => localStorage.setItem('lattice-studio-chat-' + id, JSON.stringify([{ role: 'user', content: 'question kept across builds' }, { role: 'assistant', content: 'answer kept across builds' }])), deck);
+  const deck = await a.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId);
+  await a.evaluate((id) => localStorage.setItem('feybon-studio-chat-' + id, JSON.stringify([{ role: 'user', content: 'question kept across builds' }, { role: 'assistant', content: 'answer kept across builds' }])), deck);
   await a.reload(); await ready(a); await openChat(a);
   log('1 old build shows thread:', await a.getByText('answer kept across builds').isVisible());
   await a.close();

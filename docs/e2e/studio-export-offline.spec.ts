@@ -75,7 +75,7 @@ async function armCaptureProbe(page: Page): Promise<void> {
 			for (const r of records) {
 				for (const n of r.addedNodes) {
 					if (!(n instanceof HTMLElement)) continue;
-					const host = n.closest<HTMLElement>('[data-lattice-export="capture"]') ?? (n.dataset.latticeExport === 'capture' ? n : null);
+					const host = n.closest<HTMLElement>('[data-feybon-export="capture"]') ?? (n.dataset.feybonExport === 'capture' ? n : null);
 					if (!host) continue;
 					for (const f of host.querySelectorAll('iframe')) watch(f);
 				}
@@ -85,7 +85,7 @@ async function armCaptureProbe(page: Page): Promise<void> {
 }
 
 const captureLoads = (page: Page) =>
-	page.evaluate(() => (window as unknown as { __captureLoads: CaptureLoad[] }).__captureLoads.filter((l) => l.url === 'about:srcdoc' || !l.url.endsWith('/lattice-capture-frame.html')));
+	page.evaluate(() => (window as unknown as { __captureLoads: CaptureLoad[] }).__captureLoads.filter((l) => l.url === 'about:srcdoc' || !l.url.endsWith('/feybon-capture-frame.html')));
 
 /** Export the image set through the real Share sheet; returns each slide PNG's bytes, by name. */
 async function exportImages(page: Page): Promise<Map<string, Buffer>> {
@@ -129,10 +129,10 @@ test('an offline export renders the same as an online one @gecko', async ({ page
 	try {
 		await page.addInitScript((deck) => {
 			try {
-				localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
-				localStorage.setItem('lattice-studio-diagrams-used', '1');
+				localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
+				localStorage.setItem('feybon-studio-diagrams-used', '1');
 				// The starter deck's stored source (studio-store.ts SRC_PREFIX), as a JSON string.
-				localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck));
+				localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck));
 			} catch {}
 		}, DECK);
 		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });

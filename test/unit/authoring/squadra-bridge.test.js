@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const core = require('../../../lib/authoring/lint-core');
 const { buildVocab } = require('../../../lib/authoring/lint');
 const { fixDeck, deckLanguage } = require('../../../lib/authoring/squadra/bridge');
-const { trimEdit } = require('../../../lib/authoring/squadra/lattice-line');
+const { trimEdit } = require('../../../lib/authoring/squadra/feybon-line');
 const { splitTopLevel, separatorLines } = require('../../../lib/authoring/slide-split');
 const { fencedLines } = require('../../../lib/core/shape-glyphs');
 
@@ -240,7 +240,7 @@ describe('the bridge deck language', () => {
     assert.deepEqual(shape.inert, ['key: 1\n---\n```']);
   });
 
-  test('lattice-line lowers a whole-text rewrite to its one smallest edit', () => {
+  test('feybon-line lowers a whole-text rewrite to its one smallest edit', () => {
     assert.deepEqual(trimEdit('abcdef', 'abXYef'), { from: 2, to: 4, text: 'XY' });
     assert.deepEqual(trimEdit('aaa', 'aaaa'), { from: 3, to: 3, text: 'a' });
     assert.deepEqual(trimEdit('line\n', ''), { from: 0, to: 5, text: '' });

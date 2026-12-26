@@ -44,7 +44,7 @@ describe('warnStorage', () => {
 		warnStorage('here', 'it failed', failure('DataError', 'bad key'));
 		warnStorage('here', 'it failed', failure('DataError', 'bad key'));
 		warnStorage('here', 'it failed');
-		expect(said()).toEqual(['lattice: here: it failed (DataError: bad key)', 'lattice: here: it failed']);
+		expect(said()).toEqual(['feybon: here: it failed (DataError: bad key)', 'feybon: here: it failed']);
 	});
 	it('writes an error as one line', () => {
 		expect(causeOf(new Error('out of memory'))).toBe('out of memory');
@@ -67,7 +67,7 @@ describe('warnStorage', () => {
 		revoke();
 		for (const hostile of [Object.create(null), getter, proxy]) expect(causeOf(hostile)).toBe('an error that cannot be read');
 		expect(() => warnStorage('here', 'it failed', Object.create(null))).not.toThrow();
-		expect(said()).toEqual(['lattice: here: it failed (an error that cannot be read)']);
+		expect(said()).toEqual(['feybon: here: it failed (an error that cannot be read)']);
 	});
 });
 
@@ -81,7 +81,7 @@ describe('the photo records (listMediaRows)', () => {
 			throw failure('InvalidStateError', 'The database connection is closing.');
 		});
 		expect(await listMediaRows()).toEqual([]);
-		expect(said()).toEqual(['lattice: listMediaRows: the photo records could not be read, so the shelf and any backup list no photos (InvalidStateError: The database connection is closing.)']);
+		expect(said()).toEqual(['feybon: listMediaRows: the photo records could not be read, so the shelf and any backup list no photos (InvalidStateError: The database connection is closing.)']);
 	});
 	it('a host with no IndexedDB at all lists none and says nothing, as before', async () => {
 		const idb = globalThis.indexedDB;
@@ -104,7 +104,7 @@ describe('the photos (listMedia)', () => {
 		const { listMedia, putSyncedRow } = await import('./media-store');
 		await putSyncedRow(vaultRow('hero', PHOTO));
 		expect(await listMedia()).toEqual([]);
-		expect(said()).toEqual(['lattice: listMedia: the photos could not be read, so the shelf and any backup list none (NotReadableError: the file went away)']);
+		expect(said()).toEqual(['feybon: listMedia: the photos could not be read, so the shelf and any backup list none (NotReadableError: the file went away)']);
 	});
 });
 
@@ -116,7 +116,7 @@ describe('a vault photo (vaultBlob through hydrate)', () => {
 		expect(said()).toEqual([]);
 		vault.read = async () => Promise.reject(failure('VaultError', `vault: the bytes of ${PHOTO} are missing`));
 		expect((await hydrate(vaultRow('hero', PHOTO))).blob.size).toBe(0);
-		expect(said()).toEqual([`lattice: vaultBlob: ${PHOTO} could not be read, so it shows as unreadable and a backup leaves it out (VaultError: vault: the bytes of ${PHOTO} are missing)`]);
+		expect(said()).toEqual([`feybon: vaultBlob: ${PHOTO} could not be read, so it shows as unreadable and a backup leaves it out (VaultError: vault: the bytes of ${PHOTO} are missing)`]);
 	});
 	it('a vault photo with no vault open says so', async () => {
 		const { pinStudioVault } = await import('./media-vault');
@@ -125,7 +125,7 @@ describe('a vault photo (vaultBlob through hydrate)', () => {
 		expect((await hydrate(vaultRow('hero', PHOTO))).blob.size).toBe(0);
 		await hydrate(vaultRow('hero-2', 'Library/Images/hero-2.png'));
 		// Once for the shelf, not once per photo.
-		expect(said()).toEqual(['lattice: vaultBlob: a photo is in the vault, but no vault opened, so every vault photo shows as unreadable and a backup leaves them out']);
+		expect(said()).toEqual(['feybon: vaultBlob: a photo is in the vault, but no vault opened, so every vault photo shows as unreadable and a backup leaves them out']);
 	});
 });
 
@@ -140,7 +140,7 @@ describe('the photos in a workspace backup (packWorkspace)', () => {
 		const zip = await packWorkspace(1, report);
 		expect(zip.size).toBeGreaterThan(0);
 		expect(report.mediaError).toBe('RangeError: Array buffer allocation failed');
-		expect(said()).toEqual(['lattice: packWorkspace: the photos could not be packed, so this backup holds none (RangeError: Array buffer allocation failed)']);
+		expect(said()).toEqual(['feybon: packWorkspace: the photos could not be packed, so this backup holds none (RangeError: Array buffer allocation failed)']);
 	});
 	it('a pack that works says nothing and reports no error', async () => {
 		const { packWorkspace } = await import('./workspace-backup');

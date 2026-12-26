@@ -40,7 +40,7 @@ function writePlugin(root, name, { syntax = {}, requires } = {}, { detect = true
 describe('the generated registries on a multi-plugin tree', () => {
   let root;
   before(() => {
-    root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-tree-'));
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-plugin-tree-'));
     // What the build's layout walk loads, and the host whose order the test compares against.
     fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
     fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });
@@ -64,7 +64,7 @@ describe('the generated registries on a multi-plugin tree', () => {
     // shared record reader (lib/core/meta-door.mjs), which needs the vocabulary, the internal form, the fence scan and
     // Segno (resolved through the repo's node_modules). meta-keys.mjs reads a directive's scalar value through
     // directive-scalar.mjs.
-    // The door reads a bare layout word as the layout (LFM §2.3), so it reads the layout names, from the stage catalog.
+    // The door reads a bare layout word as the layout (FFM §2.3), so it reads the layout names, from the stage catalog.
     for (const f of ['meta-door.mjs', 'meta-internal.mjs', 'meta-memo.mjs', 'meta-keys.mjs', 'directive-scalar.mjs', 'fence-ranges.mjs', 'fence-opener.js', 'layout-names.mjs']) {
       fs.copyFileSync(path.join(ROOT, 'lib/core', f), path.join(root, 'lib/core', f));
     }
@@ -133,7 +133,7 @@ describe('the generated registries on a multi-plugin tree', () => {
 // the real one (highlight.js's names), so a plugin that claims ```json fails `npm run build`.
 describe('the build refuses a fence a code language owns', () => {
   test('a plugin claiming ```json fails the registry build, naming it', () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-plugin-reserved-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-plugin-reserved-'));
     try {
       fs.cpSync(path.join(ROOT, 'lib/packages'), path.join(root, 'lib/packages'), { recursive: true });
       fs.cpSync(path.join(ROOT, 'lib/palette'), path.join(root, 'lib/palette'), { recursive: true });

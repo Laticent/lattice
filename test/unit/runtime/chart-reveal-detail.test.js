@@ -9,8 +9,8 @@ const load = () => import('../../../lib/runtime/chart-reveal/detail.mjs');
 
 function page() {
   const dom = new JSDOM(
-    `<!doctype html><html><head><style id="deck">article.lattice > section .pill{font-weight:700}</style></head><body>
-<article class="lattice"><section data-lattice-slide="1" id="s1" class="funnel" style="--accent:red"><p>slide</p></section></article></body></html>`,
+    `<!doctype html><html><head><style id="deck">article.feybon > section .pill{font-weight:700}</style></head><body>
+<article class="feybon"><section data-feybon-slide="1" id="s1" class="funnel" style="--accent:red"><p>slide</p></section></article></body></html>`,
     { pretendToBeVisual: true },
   );
   return dom.window;
@@ -29,11 +29,11 @@ test('a copied chain drops id, style and the slide-sizing hook, and author style
   d.body.append(host);
   renderDeckDetail(host, frag, sec, { drop: ['data-lp-view'] });
   const root = host.querySelector('div').shadowRoot;
-  const wrap = root.querySelector('.lat-desc');
+  const wrap = root.querySelector('.fey-desc');
   assert.ok(wrap, 'the content sits in a copy of the slide');
   assert.equal(wrap.getAttribute('id'), null);
-  assert.equal(wrap.getAttribute('data-lattice-slide'), null, 'never sized like a slide');
-  assert.equal(wrap.closest('article')?.classList.contains('lattice'), true, 'the deck scope is rebuilt');
+  assert.equal(wrap.getAttribute('data-feybon-slide'), null, 'never sized like a slide');
+  assert.equal(wrap.closest('article')?.classList.contains('feybon'), true, 'the deck scope is rebuilt');
   assert.equal(root.querySelector('#x').getAttribute('style'), null, 'the author style is gone');
   assert.equal(host.style.contain, 'paint');
 });
@@ -77,12 +77,12 @@ test('the deck CSS is read once, and read again only when a stylesheet changes',
   assert.equal(reads, 1, 'three more cards, no stylesheet change: the CSS is not read again');
   assert.equal(textScans, 0, 'and no card gathers the style text to compare it');
   // A restyle and a card in the SAME task: the observer has not delivered yet, and the card must still be current.
-  d.getElementById('deck').textContent = 'article.lattice > section .pill{font-weight:500}';
+  d.getElementById('deck').textContent = 'article.feybon > section .pill{font-weight:500}';
   assert.match(cssIn(render()), /font-weight: ?500/, 'a card drawn in the same task as the restyle');
   await new Promise((r) => w.setTimeout(r, 0));
   reads = 1;
   // A theme or mode flip rewrites a <style> in place: the next card must carry the new rules.
-  d.getElementById('deck').textContent = 'article.lattice > section .pill{font-weight:400}';
+  d.getElementById('deck').textContent = 'article.feybon > section .pill{font-weight:400}';
   await new Promise((r) => w.setTimeout(r, 0)); // MutationObserver delivers on a microtask
   const after = render();
   assert.equal(reads, 2, 'the change was seen');

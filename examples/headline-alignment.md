@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Headline alignment"
+header: "Feybon · Headline alignment"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

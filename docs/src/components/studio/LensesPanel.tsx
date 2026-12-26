@@ -31,7 +31,7 @@ import {
 } from '@/lib/lente-host';
 import { cn } from '@/lib/utils';
 import { slideClassValue } from '../../../../lib/core/class-entries.mjs';
-import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { slideTitle as deckSlideTitle, slideClass } from '../../lib/deck-lint';
 import { lensPlacesReady } from '../../lib/lens-places';
 import { installLensPlaces } from '../../lib/lente-places-load-stub.js';
@@ -125,7 +125,7 @@ function slideTitle(slideSrc: string): string {
 	for (const raw of lines) {
 		const line = raw.trim();
 		if (!line || line.startsWith('<!--')) continue;
-		// A backtick eyebrow (`Lattice · a guided tour`) or ordinary prose — strip markdown noise and use it.
+		// A backtick eyebrow (`Feybon · a guided tour`) or ordinary prose — strip markdown noise and use it.
 		if (/^[A-Za-z0-9"'(`]/.test(line)) {
 			const text = line.replace(/[*_`>#-]/g, '').trim();
 			if (text) return text.slice(0, 48);
@@ -184,7 +184,7 @@ export function LensesPanel({
 	const docRef = React.useRef<Doc<unknown> | null>(null);
 	const doc = React.useMemo(() => {
 		const prev = docRef.current;
-		const next = !prev ? openDoc(latticeCutAdapter, source) : prev.text === source ? prev : prev.type(source).doc;
+		const next = !prev ? openDoc(feybonCutAdapter, source) : prev.text === source ? prev : prev.type(source).doc;
 		docRef.current = next;
 		return next;
 	}, [source]);
@@ -247,7 +247,7 @@ export function LensesPanel({
 			else
 				void installLensPlaces().then(show, (e) => {
 					// A preview under the rule as written beats no preview at all (lens-places.ts `useLensPlaces`).
-					console.warn('lattice: the lens place rewrite did not load; the preview keeps the places as written', e);
+					console.warn('feybon: the lens place rewrite did not load; the preview keeps the places as written', e);
 					show();
 				});
 		}

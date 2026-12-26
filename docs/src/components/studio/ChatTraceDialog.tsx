@@ -22,7 +22,7 @@ import type { ChatTrace, ChatUsage } from './studio-store';
 // screen-reader-complete for free, and a custom disclosure would be a second one to maintain.
 
 const PARTS: { key: keyof ChatTrace['sent']; label: string; hint: string }[] = [
-	{ key: 'primer', label: 'Lattice primer', hint: 'Fixed instructions; read from cache after the first turn' },
+	{ key: 'primer', label: 'Feybon primer', hint: 'Fixed instructions; read from cache after the first turn' },
 	{ key: 'deck', label: 'Your deck', hint: 'The deck brief and its source' },
 	{ key: 'history', label: 'Conversation', hint: 'Earlier messages in this thread' },
 	{ key: 'tools', label: 'Tool definitions', hint: 'The commands Mastro may run' },

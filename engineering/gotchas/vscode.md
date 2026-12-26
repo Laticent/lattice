@@ -3,32 +3,32 @@
 One topic of the gotchas. Find a symptom in the generated index, `dist/engineering/gotchas.md`;
 this file is the detail. Entry shape and the rule for adding one are in the [guide](../gotchas.md).
 
-## The VS Code Marp preview runs marp-core directly, without Lattice's markdown-it plugins
+## The VS Code Marp preview runs marp-core directly, without Feybon's markdown-it plugins
 
-- **Symptom:** Lattice's authoring plugins (e.g., `splitPanelCounter`,
+- **Symptom:** Feybon's authoring plugins (e.g., `splitPanelCounter`,
   `verdictGridBadges`, `deckClassPropagate`) work in the owned engine
-  and the lattice pipeline but never fire in the VS Code Marp
+  and the Feybon pipeline but never fire in the VS Code Marp
   preview.
 - **Cause:** marp-vscode 3.5.1 has no `markdown.marp.engine` setting.
   It loads palettes via `markdown.marp.themes` but uses the bare Marp
   Core engine for rendering. There is no extension point for engine
-  plugins from the workspace, so the preview never runs Lattice's
+  plugins from the workspace, so the preview never runs Feybon's
   `lib/integrations/markdown-it/plugins.js`.
 - **Mitigation:** Behaviors that need to fire in VS Code preview must
   be mirrored as DOM transforms in
-  [lattice-runtime.js](../dist/lattice-runtime.js) (loaded into the
-  preview via `<script src="../lattice-runtime.js">` at the end of
+  [feybon-runtime.js](../dist/feybon-runtime.js) (loaded into the
+  preview via `<script src="../feybon-runtime.js">` at the end of
   every deck). Maintained as a separate code path; see the
   comments above each `transform*()` function.
 - **Triggered by:** Any deck opened in VS Code Marp preview.
 - **Removable when:** marp-vscode adds engine config support.
-- **Commits:** Original `lattice-runtime.js` design.
+- **Commits:** Original `feybon-runtime.js` design.
 
-## Known preview gaps — transforms shipped without a `lattice-runtime.js` mirror
+## Known preview gaps — transforms shipped without a `feybon-runtime.js` mirror
 
 Since `engineering/workflow.md`'s Two-renderer rule was demoted to opt-in
 (2026-07-09, `engineering/decisions/2026-07-09-marp-legacy-audit.md` §5(a)),
-a new transform is not required to get a `lattice-runtime.js` DOM mirror —
+a new transform is not required to get a `feybon-runtime.js` DOM mirror —
 only add one when an author actually needs it to look right in the VS Code
 preview. Nothing automated catches the case where a mirror *would* have been
 worth adding and nobody did it, so this register is the discipline-only
@@ -127,7 +127,7 @@ means "no gap logged for the runtime route", never "the preview is complete.
 
 **The answer.** The webview carries `script-src 'nonce-…'`. The extension's own
 scripts carry that nonce; **the deck's do not** — `mermaid-v11-min.js` and
-`lattice-runtime-min.js` both read back with `nonce: null`. So at the default
+`feybon-runtime-min.js` both read back with `nonce: null`. So at the default
 security level the deck's scripts sit in the DOM and never execute. Set the level
 to **Disable** and they all run.
 
@@ -136,9 +136,9 @@ the command palette: **Markdown: Change Preview Security Settings**.
 
 **The bootstrap breadcrumb still prints here, with no flag.** In a VS Code webview (desktop
 `vscode-webview:`, or code-server and vscode.dev under `…/webview/browser/pre/`) the runtime keeps logging
-`[lattice-runtime] bootstrap {…}` on boot, because there its ABSENCE is the diagnostic: no line means the
-`<script>` never ran. Every other host prints it only behind `lattice-runtime-debug`
-(`lib/runtime/runtime-debug.js`; engineering/gotchas/studio-playground.md). `<html data-lattice-runtime="loaded">`
+`[feybon-runtime] bootstrap {…}` on boot, because there its ABSENCE is the diagnostic: no line means the
+`<script>` never ran. Every other host prints it only behind `feybon-runtime-debug`
+(`lib/runtime/runtime-debug.js`; engineering/gotchas/studio-playground.md). `<html data-feybon-runtime="loaded">`
 answers the same question on every host.
 
 **The four markers, both ways.** This is the entry's own protocol, run as written —
@@ -148,7 +148,7 @@ Electron 42.10.0:
 
 | marker | Strict (the default) | Disable |
 |---|---|---|
-| `<html data-lattice-runtime>` | `null` | `"loaded"` |
+| `<html data-feybon-runtime>` | `null` | `"loaded"` |
 | `typeof window.mermaid` | `undefined` | `object` |
 | `_class: diagram` — a drawn flowchart | **0 SVGs**, fence VISIBLE | **0 SVGs**, fence hidden |
 | `_class: split-panel` — `.panel-left` / `.panel-right` | 0 / 0 | **1 / 1** |
@@ -177,7 +177,7 @@ this protocol has to record the level, or it is measuring a coin flip.
   explain. It is explained now: that reporter's preview was at Disable, or their
   workspace was trusted into it. It was not wrong, and neither was the register.
 - **THE BLANK DIAGRAM — SOLVED 2026-10-16: a built-in VS Code extension strips our SVGs.**
-  The symptom was a fence at `data-lattice-settle="rendered"` beside an EMPTY `.mermaid`
+  The symptom was a fence at `data-feybon-settle="rendered"` beside an EMPTY `.mermaid`
   container: the source hidden, no SVG, a blank where the diagram belongs. It was
   intermittent, which is why two runs saw it and the owner's VS Code did not. The cause is
   VS Code's built-in **`mermaid-markdown-features`** extension (present in VS Code 1.142.0
@@ -289,9 +289,9 @@ sign-in modal first, or it covers the preview. Opening the preview needs a comma
 
 - **No dot-directory and no symlink in the workspace path.** With the workspace under
   `~/.cache/…`, or reached through a symlinked directory, marp-vscode never registered the
-  workspace's `markdown.marp.themes`. The preview still rendered, without Lattice, and VS
+  workspace's `markdown.marp.themes`. The preview still rendered, without Feybon, and VS
   Code's built-in Mermaid extension drew the diagrams with its OWN click handling, so a click
-  probe passed against the wrong renderer. The tool defaults to `~/lattice-vscode`, refuses
+  probe passed against the wrong renderer. The tool defaults to `~/feybon-vscode`, refuses
   either kind of path, and fails any step where our runtime settled fewer fences than the
   probe expects.
 
@@ -303,7 +303,7 @@ adding one is a separate CI-contract decision, and each fresh runner would downl
 carried over by its successor PR). Both hosts passed all four steps, first paint and three edits,
 with three diagrams settled and the host's strips handed back (6, 12 and 18 strips). The same run
 at `--level strict`, where the webview blocks the runtime, failed all four steps as hollow ("only 0
-fence(s) settled by the Lattice runtime; expected 3") and exited 1, so the tool can fail.
+fence(s) settled by the Feybon runtime; expected 3") and exited 1, so the tool can fail.
 With `--runtime` pointed at a runtime built from 9e3644aa9, the commit before #2734, both hosts failed
 all four steps and exited 1, and not as hollow runs: the runtime loaded and settled all three diagrams,
 and the click and tooltip checks failed (the tooltip read empty after the first edit). So the probe
@@ -316,9 +316,9 @@ links gone) rather than being dead outright.
 At `--level strict` the notice drew across the top of the preview, opacity 1, `Mark` on `MarkText`, 127px,
 with the runtime absent: 3 of 3 runs passed. With the runtime allowed (`--level disable`) the notice was gone and
 the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. Two traps, both met on the way:
-- **The deck needs the kit's `<link rel="stylesheet" href="lattice-vscode-min.css">` line.** The tool appends the
+- **The deck needs the kit's `<link rel="stylesheet" href="feybon-vscode-min.css">` line.** The tool appends the
   kit's scripts but not that line, and the kit registers palette stubs only (§ the palette, on every keystroke, below), so
-  a deck without it renders with no Lattice CSS at all, notice included. That run is also the probe's failing arm:
+  a deck without it renders with no Feybon CSS at all, notice included. That run is also the probe's failing arm:
   without the line, strict exits 1 with no notice.
 - **The notice fades in 1.5 s after load, and VS Code re-created the preview frame during that wait.** The probe waits
   for opacity 1 and re-finds the live frame for each read; the tool's state read after the probe now does the same
@@ -328,7 +328,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
 
 - **Symptom:** The last slide of a deck (or an Export-to-Marp bundle) shows a
   literal `<script src="mermaid-v11-min.js"></script> <script
-  src="lattice-runtime-min.js"></script>` across the page, and no
+  src="feybon-runtime-min.js"></script>` across the page, and no
   runtime-built layout renders anywhere in the deck.
 - **Cause:** marp-core defaults to `html: false`, which ESCAPES raw HTML
   rather than dropping it — so the tags survive as visible text and the
@@ -358,7 +358,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
   to SVG's black initial value).
 - **Cause:** Marpit scopes a palette rule off its LEFTMOST compound: a literal
   leading `section` IS the slide and is root-replaced (`… > section.foo`);
-  anything else is treated as a slide DESCENDANT and prefixed. Lattice's
+  anything else is treated as a slide DESCENDANT and prefixed. Feybon's
   dual-surface head `:is(section.x, figure.x)` is not a literal `section`, so
   marp-core emits `… > section :is(section.x, …)` — a slide nested inside a
   slide, which cannot exist. Roughly **835 rules** died this way. Same root
@@ -367,15 +367,15 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
 - **Mitigation:** the distribution runs at BUILD time —
   `tools/build-css.js` `bundle()` pipes the assembled sheet through
   `distributeLeadingIs` (`lib/core/leading-is.js`), so **every stylesheet dist/
-  ships is already scopable**: `lattice.css`, `lattice-min.css`, the
-  `lattice-default` pair, and `dist/palettes/*`. `lib/engine/css.js` distributes
+  ships is already scopable**: `feybon.css`, `feybon-min.css`, the
+  `feybon-default` pair, and `dist/palettes/*`. `lib/engine/css.js` distributes
   again at pack time (harmless — the pass is idempotent), and the
   Export-to-Marp bundle's `marpScopableCss` is now a belt-and-braces no-op for
   a current dist. Authors keep writing the readable dual-surface
   `:is(section.x, figure.x)` head in source; only the artifact is rewritten.
   **This started as an export-only rewrite and that was wrong** — it left the
   manual marp-vscode recipe (`markdown.marp.themes` pointing straight at
-  `dist/lattice.css`, which is what this repo's own `.vscode/settings.json`
+  `dist/feybon.css`, which is what this repo's own `.vscode/settings.json`
   does) still carrying every dead rule. Measured against real marp-core: **835
   dead selectors across 518 blocks**, of which 465 are `:is(section, figure)`
   heads over MERMAID diagram internals and the rest are the chart bucket. Only
@@ -425,17 +425,17 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
 - **Cause:** The convenience `logo:` directive is handled by
   `applyDeckLogoToHtml` in `lib/integrations/markdown-it/plugins.js`
   (run by the owned engine) plus the post-render hook in
-  [lattice.js](../lattice.js) and the runtime
+  [feybon.js](../feybon.js) and the runtime
   mirror `applyDeckLogoFromFrontMatter` in
-  [lattice-runtime.js](../dist/lattice-runtime.js). The owned-engine and
+  [feybon-runtime.js](../dist/feybon-runtime.js). The owned-engine and
   emulator paths run at build time; the runtime path fetches the
   source `.md` from the same origin as the rendered HTML. The VS Code
-  Marp preview runs marp-core directly, without Lattice's markdown-it
+  Marp preview runs marp-core directly, without Feybon's markdown-it
   plugins, so the build-time hook never fires there, AND the runtime's
   `fetch()` can't reach workspace files in
   the `vscode-webview://` sandbox — same limitation
   `applyDeckClassFromFrontMatter` documents at
-  [lattice-runtime.js:3463-3465](../dist/lattice-runtime.js#L3463-L3465).
+  [feybon-runtime.js:3463-3465](../dist/feybon-runtime.js#L3463-L3465).
   Net result: no path works in the marp-vscode preview.
 - **Mitigation:** None inside marp-vscode preview today. The author
   sees the logo only when they build the PDF or view the exported
@@ -454,7 +454,7 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
   runs for >60s on a fixture with two slides and times out.
 - **Cause:** marp-cli fetches Google Fonts on cold starts (the
   Playfair / Outfit / JetBrains-Mono imports we use). Slow network or
-  DNS resolution makes this multiply. The lattice pre-emits
+  DNS resolution makes this multiply. Feybon's engine pre-emits
   the font links the same way but doesn't block on them at render time
   (and self-hosts the woff2 for offline renders — see "A rendered PDF shows
   serif/fallback type" in `fonts.md`), so the owned engine doesn't hit this.
@@ -501,9 +501,9 @@ the runtime drew 6 coda cells with 4 key insights: 2 of 2, and 3 of 3 earlier. T
 
 ## Mermaid on a 4K deck renders at HD size in the VS Code preview
 
-- **Filed under Lattice internals, on purpose.** The full entry is
+- **Filed under Feybon internals, on purpose.** The full entry is
   [Mermaid diagrams render at HD size inside 4K slides in VS Code
-  preview](lattice-internals.md#mermaid-diagrams-render-at-hd-size-inside-4k-slides-in-vs-code-preview).
+  preview](feybon-internals.md#mermaid-diagrams-render-at-hd-size-inside-4k-slides-in-vs-code-preview).
 - **Why it is not here:** it is one finding with one cause shared with the docs-site
   4K entry — `GEOM` globals plus a fixed-box FIT scale — and the trap catalog cites
   the two as a pair. Splitting them across the surface files where each was *observed*
@@ -520,13 +520,13 @@ chart flashing empty on every keystroke.
 **Two causes, measured in VS Code 1.145.2 with Marp for VS Code 3.6.1** (a real editor under xvfb, keystrokes applied through
 the extension API, every frame in the preview sampled; 2026-11-10):
 
-1. **The palette, on every keystroke.** Marp re-processes every registered palette on each render: our 1.1 MB `lattice-min.css`
+1. **The palette, on every keystroke.** Marp re-processes every registered palette on each render: our 1.1 MB `feybon-min.css`
    costs 700–1,200 ms per render in marp-core (its default theme: ~100 ms), and the 1.5 MB of scoped CSS it emits is shipped to
    the preview again. With the same deck on Marp's default palette a keystroke reaches the preview in ~550 ms; with ours,
    ~1,330 ms (p50). Fixed: the kit and an Export-to-Marp bundle register directive-only palette stubs with VS Code and the deck
    links a stylesheet packed at build time (p50 ~1.0 s → ~0.3 s, slides pixel-identical), see
    engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md. **If the preview is plain but a marp-cli export is styled**,
-   the deck lost its `<link rel="stylesheet" …>` line (the kit's `lattice-vscode-min.css`, a bundle's `lattice-vscode.css`):
+   the deck lost its `<link rel="stylesheet" …>` line (the kit's `feybon-vscode-min.css`, a bundle's `feybon-vscode.css`):
    put it back above the scripts. A bundle carrying a Studio library palette registers the full palettes and stays slow.
 2. **The runtime redid every slide.** The preview diffs Marp's raw HTML into the page, which takes every laid-out slide back to
    raw, and the runtime waited for its 150 ms debounce while Mermaid's cache missed: fixed, see
@@ -534,9 +534,9 @@ the extension API, every frame in the preview sampled; 2026-11-10):
    render on every keystroke; the runtime now holds the previous drawing (§10.1).
 
 **VS Code's built-in Mermaid script removes every `.mermaid > svg` on every preview update** (`mermaid-markdown-features`,
-`go()` on `vscode.markdown.updateContent`). Lattice's drawings sit in `.mermaid` boxes, so it strips them all; the runtime puts a
+`go()` on `vscode.markdown.updateContent`). Feybon's drawings sit in `.mermaid` boxes, so it strips them all; the runtime puts a
 finished drawing back from its cache and a held one back as it is (`restoreStrippedDiagrams`). If a diagram vanishes in the VS
-Code preview and nothing in Lattice removed it, look there first.
+Code preview and nothing in Feybon removed it, look there first.
 
 **Not the cause:** VS Code's built-in `mermaid-markdown-features` (disabling it changed nothing measurable), and an idle preview
 (zero mutations in 5 s at rest).

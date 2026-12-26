@@ -1,7 +1,7 @@
 /**
  * Integration: Mermaid pre-rendering smoke test.
  *
- * Renders a deck with one trivial flowchart through lattice.js.
+ * Renders a deck with one trivial flowchart through feybon.js.
  * mmdc converts the ```mermaid block to SVG at build time; the emulator
  * inlines the SVG into the HTML. Asserts:
  *
@@ -27,13 +27,13 @@ const { readStartMark } = require('../../../lib/core/export-shell-marks.js');
 
 describe('mermaid-smoke', () => {
   const ROOT     = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE  = path.join(ROOT, 'test', 'fixtures', 'mermaid-smoke.md');
 
   const TIMEOUT = 60000;
 
   function tmpDir() {
-    return fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-mermaid-'));
+    return fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-mermaid-'));
   }
 
   function run(args) {
@@ -99,7 +99,7 @@ describe('mermaid-smoke', () => {
     const html = render();
     // Mermaid resolves its theme variables into the `<style>` it ships INSIDE the diagram's
     // own `<svg>`. Read THAT sheet: an earlier version of this test searched the whole
-    // document for `style="fill:#…"` and passed only because a CSS comment in lattice.css
+    // document for `style="fill:#…"` and passed only because a CSS comment in feybon.css
     // quoted one, so it proved nothing about the diagram.
     const at = html.indexOf('aria-roledescription="flowchart');
     assert.ok(at > 0, 'no flowchart svg in the export');

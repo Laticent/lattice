@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · panes"
+header: "Feybon · panes"
 footer: "Radar in a pane — it lays out for the pane's box"
 ---
 

@@ -30,7 +30,7 @@ The method scripts are attached to this PR in a comment; slice S0 turns them int
 `npm run quality:check` reproduces the ⚡ Optimize Desk's numbers exactly: 1 cycle, 470 clones (1.57%),
 943 functions at complexity 15 or more, worst 185. The gated scan only reads `.js` files in `lib/` and `tools/`.
 To see the whole tree, I ran jscpd with the same thresholds (50 tokens, 5 lines) over JS, TS, TSX and CSS in
-`lib/`, `tools/`, `test/`, `docs/src/`, `docs/scripts/`, `desktop/scripts/` and `lattice.js`. That finds
+`lib/`, `tools/`, `test/`, `docs/src/`, `docs/scripts/`, `desktop/scripts/` and `feybon.js`. That finds
 2,767 clones in 1.17M lines (2.28%).
 
 | Area | Ships to users | Clones touching it | Duplicated lines | Lines | Dup % | Complexity ≥ 15 (worst) |
@@ -42,7 +42,7 @@ To see the whole tree, I ran jscpd with the same thresholds (50 tokens, 5 lines)
 | `lib/export` | engine | 19 | 810 | 14,476 | 5.6 | 32 (58) |
 | `lib/runtime` | engine | 9 | 194 | 7,631 | 2.5 | 24 (63) |
 | `lib/engine` | engine | 3 | 25 | 3,871 | 0.7 | — |
-| other `lib/` (incl. `lib/base` CSS) + `lattice.js` | engine, CLI | 131 | 2,210 | 57,490 | 3.8 | 123 |
+| other `lib/` (incl. `lib/base` CSS) + `feybon.js` | engine, CLI | 131 | 2,210 | 57,490 | 3.8 | 123 |
 | `docs/src` Studio | Studio | 112 | 2,044 | 120,280 | 1.7 | not scanned |
 | `docs/src` site | docs site | 125 | 2,222 | 148,989 | 1.5 | not scanned |
 | `tools/`, `docs/scripts/`, `desktop/scripts/` | no | 369 | 7,228 | 163,590 | 4.4 | 345 (105) |
@@ -112,7 +112,7 @@ Each estimate names its method (HARD RULE #19). "Removable" means one copy of ea
 
 | Target | Today | Saving from consolidation | Kind | Method |
 |---|---|---|---|---|
-| Engine runtime (`lattice-runtime-min.js`) | 1,654 KB raw, 584 KB gz | ≈ 19 KB raw (1.2%), at most 7 KB gz | estimated | esbuild metafile bytes per module × that module's removable duplicated-line share |
+| Engine runtime (`feybon-runtime-min.js`) | 1,654 KB raw, 584 KB gz | ≈ 19 KB raw (1.2%), at most 7 KB gz | estimated | esbuild metafile bytes per module × that module's removable duplicated-line share |
 | Studio first load (route budget) | 608 KB eager JS gz + 690 KB engine gz | at least 10 KB gz eager from engine modules that also ship in Astro chunks; about 1.7% from in-source duplication | lower bound measured; rest estimated | string fingerprints of each engine module found in the route's 182 eager chunks; jscpd line share |
 | Lazy Studio chunks | export cores (`player-core` 259 KB gz, `player-fonts` 552 KB gz, `read-along-core` 148 KB gz, `layout-core` 105 KB gz) | 17 modules ship in 2 to 7 chunks, about 200 KB raw of extra copies. Segno's reader alone is in 11 chunks. | lower bound measured | fingerprints across `_astro/` and the engine ESM; S0 replaces this with a sourcemap count |
 | Docs site routes | 145 to 167 KB eager gz | about 1.5% | estimated | jscpd line share |

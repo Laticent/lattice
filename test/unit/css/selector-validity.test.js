@@ -122,7 +122,7 @@ describe('engine CSS — every selector parses in the browser that ships it', ()
 
   // The bundle is what ships; the two sources are what a person edits, so a
   // failure names a file someone can open rather than a line in a 1.6MB artifact.
-  for (const rel of ['dist/lattice.css', 'dist/lattice-default.css']) {
+  for (const rel of ['dist/feybon.css', 'dist/feybon-default.css']) {
     test(`${rel} has no selector Chromium rejects`, async (t) => {
       { const why = skipWithoutChrome(exe); if (why) return t.skip(why); }
       const file = path.join(ROOT, rel);

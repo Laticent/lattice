@@ -2,7 +2,7 @@
  * lib/core/directive-island.mjs: the deck model's comment blocks read as islands (Segno P3,
  * engineering/decisions/2026-10-22-segno-deck-pipeline.md §P3 landed).
  *
- * The bar is the engine: a directive counts where `lattice_directives` (lib/engine/slides.js) reads one, which is
+ * The bar is the engine: a directive counts where `feybon_directives` (lib/engine/slides.js) reads one, which is
  * `readDirectiveComment(token.content)` on each comment `html_block` markdown-it opens. The fuzz below holds the
  * source-side reader (`scanMetaSource`) to that, per slide, over atoms drawn from the shapes block structure
  * decides: fences, indented code, HTML blocks, quotes, list items, unclosed comments, breaks.
@@ -187,7 +187,7 @@ describe('a record sets every field it names', () => {
     assert.equal(two.resolved.get('footer')?.value, 'P');
   });
   test('an authored internal comment resolves nothing: the door blanks it as a forgery', () => {
-    const [island] = directiveIslands(bodyModel('<!-- lat-meta: {"carry":false,"d":{"class":"cards","footer":"F"}} -->\n'));
+    const [island] = directiveIslands(bodyModel('<!-- fey-meta: {"carry":false,"d":{"class":"cards","footer":"F"}} -->\n'));
     assert.deepEqual(readIsland(island).dirs, []);
   });
   test('a record\'s fields are marked, so a rule for the one-line form leaves them alone', () => {

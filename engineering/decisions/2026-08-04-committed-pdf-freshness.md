@@ -81,7 +81,9 @@ The three exclusions each restate a `PDF_OWNERSHIP` rule that already says, in p
 why re-rendering that file is wrong:
 
 - `engineering/decisions/**` — frozen evidence beside a dated record. Rebuilding
-  destroys the thing being evidenced.
+  destroys the thing being evidenced. *(Removed 2026-12-25, #4223: the rename deleted the last such PDFs, the
+  owner's call, so this exclusion and its `PDF_OWNERSHIP` row went with them. PDFs beside dated decision records are
+  no longer PR-committable; re-add the row with its file if one is ever needed.)*
 - `kit/**` — rendered by **real marp-cli** on purpose, to show what a recipient's
   toolchain produces. Re-rendering it through our engine replaces the artifact with one
   made by the engine it exists to be compared against.
@@ -91,7 +93,7 @@ why re-rendering that file is wrong:
 ### Two details that would have made it false-fail
 
 **The render invocation must match the producer's exactly.** The gallery path renders
-with `[EMULATOR, md, dist/lattice.css, out, 'indaco']`. The producers for these decks —
+with `[EMULATOR, md, dist/feybon.css, out, 'indaco']`. The producers for these decks —
 `build-staged-pdfs.js` (the hook) and `build-exemplar-pdfs.js` — render with
 `[EMULATOR, md, out]`, no CSS path and no palette, so the deck's own `theme:` front
 matter decides. Passing the gallery form would override the palette and false-fail every
@@ -223,7 +225,8 @@ budget rather than a PR's — but the case for blocking now has numbers instead 
   - `examples/chart-theme-gallery/**` (6) — hand-produced, no sibling deck; their own README
     calls them "reviewer deliverables, not regression baselines."
   - `kit/Sample-Deck.pdf` — rendered by real marp-cli on purpose.
-  - `engineering/decisions/2026-05-12-kpi-candidates.pdf` — frozen evidence.
+  - `engineering/decisions/2026-05-12-kpi-candidates.pdf` — frozen evidence. Deleted at the rename (2026-12-25, the
+    owner's call); it is kept in history [at 2ac09abf8](https://github.com/Laticent/lattice/blob/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-05-12-kpi-candidates.pdf).
   - **`examples/data-viz-gallery.{light,dark}.pdf`** — and this pair is a genuine remaining
     gap, not a deliberate exclusion. They are a showcase light/dark pair built from
     `examples/data-viz-gallery.md`, so the sibling-`.md` rule drops them (the sibling would

@@ -61,7 +61,7 @@ export const settingsSectionLabel = (id: SettingsSectionId) => SETTINGS_SECTIONS
  * once mounted, listens and moves to the section. The id is also kept until the sheet takes it,
  * because the sheet's code loads lazily: an ask made before it has loaded is not lost.
  */
-export const SETTINGS_SECTION_EVENT = 'lattice:settings-section';
+export const SETTINGS_SECTION_EVENT = 'feybon:settings-section';
 let pending: SettingsSectionId | null = null;
 export function openSettingsSection(id: SettingsSectionId) {
 	pending = id;

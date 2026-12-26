@@ -183,7 +183,7 @@ describe('code packages: every shipped transform runs in the locked page and mat
   });
 
   test('the transform is handed measure() and nothing else, in a worker with no document, and measure() works', async () => {
-    const probe = 'function t(s,k){return JSON.stringify([Object.keys(s),Object.keys(k),k.measure("Lattice","16px serif")>0,Object.isFrozen(k),typeof document,typeof location.assign,Object.isFrozen(s.facts.blocks[0]),s.facts.title])}export{t as default};';
+    const probe = 'function t(s,k){return JSON.stringify([Object.keys(s),Object.keys(k),k.measure("Feybon","16px serif")>0,Object.isFrozen(k),typeof document,typeof location.assign,Object.isFrozen(s.facts.blocks[0]),s.facts.title])}export{t as default};';
     const sandbox = await openPackageSandbox(browser, probe);
     try {
       // `facts` (slide-facts.mjs) arrives frozen all the way down.
@@ -254,10 +254,10 @@ describe('code packages: every shipped transform runs in the locked page and mat
   });
 
   test('the bundle cannot reach the runner: it lives in another realm', async () => {
-    // The first runner shared the page with the bundle, which could claim `__latticeRun` first (the
+    // The first runner shared the page with the bundle, which could claim `__feybonRun` first (the
     // red team did). In the worker there is no such name to take, and a reply the bundle forges is
     // held to the same checks as a real one.
-    const forge = 'try{self.__latticeRun=()=>"forged"}catch(e){}self.addEventListener("message",(e)=>postMessage({id:e.data.id,out:12345}));function t(s){return s.html}export{t as default};';
+    const forge = 'try{self.__feybonRun=()=>"forged"}catch(e){}self.addEventListener("message",(e)=>postMessage({id:e.data.id,out:12345}));function t(s){return s.html}export{t as default};';
     const sandbox = await openPackageSandbox(browser, forge);
     try {
       await assert.rejects(runPackage(sandbox, { html: '<section></section>', index: 0 }), /returned number, not a string/);
@@ -339,9 +339,9 @@ describe('code packages: every shipped transform runs in the locked page and mat
   test('the id prefix and the asset base reach the package as they reach the in-repo render', async () => {
     const charts = captureAdapter(codePackages().find((p) => p.name === 'bar').adapter, sampleDeck('bar'));
     const i = sections(charts.input).findIndex((h) => chartOf(h.slice(0, h.indexOf('>') + 1)) === 'bar');
-    const barSlide = { html: sections(charts.input)[i], index: i, idPrefix: 'lat-r2-' };
+    const barSlide = { html: sections(charts.input)[i], index: i, idPrefix: 'fey-r2-' };
     const barExpected = inRepo(charts.adapter, barSlide, charts.ctx);
-    assert.match(barExpected, /id="lat-r2-/, 'the prefix case must mint a prefixed id');
+    assert.match(barExpected, /id="fey-r2-/, 'the prefix case must mint a prefixed id');
     assert.deepEqual((await inSandbox(browser, 'bar', [barSlide])).outs, [barExpected]);
 
     const people = captureAdapter(codePackages().find((p) => p.name === 'team-profile').adapter, sampleDeck('team-profile'));
@@ -408,7 +408,7 @@ describe('code packages: every shipped transform runs in the locked page and mat
   // is a loss the door means to cause:
   //   scene section@data-img-*    — the image markers the engine stamps (and stamps again after the
   //       door on the section's own tag, which the splice keeps), not the package's to set;
-  //   journey p@data-lattice-desc — an engine-namespaced attribute the slide did not hand over;
+  //   journey p@data-feybon-desc — an engine-namespaced attribute the slide did not hand over;
   //       a package names its own data-* attributes (lib/core/door-attr.mjs doorFilterAttr).
   //   (`video a@target` used to be lost here too: the slide sanitizer now keeps target="_blank" on a safe link, with
   //   rel="noopener noreferrer", so the reader's tap opens a new tab that cannot reach back (#4352, content-policy.js).)
@@ -418,7 +418,7 @@ describe('code packages: every shipped transform runs in the locked page and mat
   test("the door's sanitizer removes only what it means to from the 29 packages' output", () => {
     assert.ok(afterDoor.slides > 0, 'runs after the package tests');
     assert.deepEqual([...losses].sort(), [
-      ['journey p@data-lattice-desc', 9],
+      ['journey p@data-feybon-desc', 9],
       ['scene section@data-img-bucket', 10],
       ['scene section@data-img-composition', 10],
     ]);

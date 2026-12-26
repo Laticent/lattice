@@ -15,7 +15,7 @@ source: https://github.com/Laticent/lattice/pull/3751
   P3 · [no ticket] decide whether the single-slide lab should apply a deck's style: block
        why now   — while building the typography labs (#3751), a CraftLab seeded with front
                    matter `style: |` (section h2 { font-family: var(--font-body) }) rendered
-                   unchanged, while the CLI (node lattice.js) applied the same block.
+                   unchanged, while the CLI (node feybon.js) applied the same block.
                    `typography:` front matter IS honored in the same lab. Probed in Chromium:
                    the lab iframe has no <style> carrying the block's text.
        not known — whether this is deliberate (the preview is a #22 sanitizer sink; see

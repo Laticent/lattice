@@ -25,7 +25,7 @@ import { expect, test } from './studio-fixture';
 //
 // THE PAYLOAD MUST STILL BE IN THE DOM. Since trio follow-up 11 (owner, 2026-09-25) the frame
 // DOES rewrite a web image, on purpose: it becomes a drawn placeholder that keeps its address in
-// `data-lattice-web-src`, and a web `url()` background becomes a hatch. So the arm now asserts
+// `data-feybon-web-src`, and a web `url()` background becomes a hatch. So the arm now asserts
 // the address is kept there, which still catches a change that silently DROPS the image (and
 // would make this spec pass for the wrong reason). The policy is what holds when a rewrite
 // cannot reach a spelling, so it is asserted on the live document separately.
@@ -40,7 +40,7 @@ import { expect, test } from './studio-fixture';
 // the request rather than for a duration someone guessed.
 
 const ATTACKER = 'attacker.invalid';
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 const DECK = `---
 palette: indaco
@@ -78,7 +78,7 @@ test('a deck cannot beacon out of the Playground preview frame', async ({ page }
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 
 	const preview = page.frameLocator('#preview');
-	await expect(preview.locator('.lattice').first()).toBeVisible({ timeout: 45_000 });
+	await expect(preview.locator('.feybon').first()).toBeVisible({ timeout: 45_000 });
 
 	// The CSP the frame actually received — read off the live document, not off the builder.
 	const csp = preview.locator('meta[http-equiv="Content-Security-Policy"]').first();
@@ -92,13 +92,13 @@ test('a deck cannot beacon out of the Playground preview frame', async ({ page }
 	// Settle: both <img> vectors have been decided one way or the other. A refused load
 	// still completes, so this is the point after which a beacon cannot still be in flight.
 	await expect
-		.poll(async () => preview.locator(`img[data-lattice-web-src*="${ATTACKER}"]`).evaluateAll((els) => els.length > 0 && els.every((e) => (e as HTMLImageElement).complete)), {
+		.poll(async () => preview.locator(`img[data-feybon-web-src*="${ATTACKER}"]`).evaluateAll((els) => els.length > 0 && els.every((e) => (e as HTMLImageElement).complete)), {
 			timeout: 30_000,
 		})
 		.toBe(true);
 
 	// THE PAYLOAD SURVIVED as a placeholder that keeps its address; nothing fetches it.
-	expect(await preview.locator(`img[data-lattice-web-src*="${ATTACKER}"]`).count()).toBe(2);
+	expect(await preview.locator(`img[data-feybon-web-src*="${ATTACKER}"]`).count()).toBe(2);
 	expect(await preview.locator(`img[src*="${ATTACKER}"]`).count()).toBe(0);
 	expect(await preview.locator(`[style*="${ATTACKER}/bg.png"]`).count()).toBe(0);
 	// The CSS escape (`\68ttps:`) is read too, since the scanner's CSS reader decodes escapes (Segno R2).

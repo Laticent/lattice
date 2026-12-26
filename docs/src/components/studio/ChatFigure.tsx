@@ -7,7 +7,7 @@ import { PooledThumbFace } from './preview-pool';
 import type { ExtraTheme } from './share-export';
 
 // A fenced figure in a Mastro reply, drawn instead of printed: a mermaid diagram, an equation,
-// a plot, or a whole Lattice slide. The reply's own fence is the source; the author can flip to it.
+// a plot, or a whole Feybon slide. The reply's own fence is the source; the author can flip to it.
 //
 // DRAWN BY A POOL, NOT A FRAME PER FIGURE. `MastroChat` wraps its transcript in a `PreviewPool`
 // of its own and each figure is a tile in it, so a conversation with forty figures holds about four

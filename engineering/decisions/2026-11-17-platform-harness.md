@@ -35,7 +35,7 @@ build once and submit jobs to" (2026-11-17), and chose this design and the PR th
   file is on the default branch, so a new file could not be proven on the branch that adds it. With `harness` set, `plan` is
   skipped (and with it `docs-site`, `run` and `alert`) and the `harness` job runs alone.
 - **The mailbox is the pull request thread.** Commands are PR comments that start with `/harness`; replies are PR comments
-  marked `<!-- lattice-harness -->`. The session that subscribed to the PR may receive the replies as events. Whether a
+  marked `<!-- feybon-harness -->`. The session that subscribed to the PR may receive the replies as events. Whether a
   bot's comment reaches it that way is checked on first use and recorded below.
 - **Pushing is the common trigger.** Before each job the harness fetches the branch (an explicit `refs/heads/` refspec, so a
   tag of the same name cannot shadow it) and rebuilds from the commit it last built, not the one it last checked out, so a

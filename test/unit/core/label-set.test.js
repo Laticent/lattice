@@ -53,8 +53,8 @@ describe('the inline form does not collide with the pill grammar', () => {
   });
 
   test('and the single-brace pill still does', () => {
-    assert.match(renderHtml('{1}') || '', /lat-pill/);
-    assert.match(renderHtml('{Good}') || '', /lat-pill/);
+    assert.match(renderHtml('{1}') || '', /fey-pill/);
+    assert.match(renderHtml('{Good}') || '', /fey-pill/);
   });
 });
 

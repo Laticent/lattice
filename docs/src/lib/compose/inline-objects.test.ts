@@ -189,7 +189,7 @@ describe('the inline object node', () => {
 	it('a video draws the slide\'s own figure, with its link disarmed and the author\'s words as text', () => {
 		const src = '@video{"https://youtu.be/aqz-KE-bpKQ", title="<img src=x onerror=alert(1)>", mat, nimbus=40}';
 		const fig = kindOf(src, kernels)?.kind.draw(document, src, kernels) as HTMLElement;
-		expect(fig.matches('figure.video-embed.lat-media')).toBe(true);
+		expect(fig.matches('figure.video-embed.fey-media')).toBe(true);
 		expect(fig.getAttribute('data-frame')).toBe('mat');
 		expect(fig.getAttribute('data-finish')).toBe('nimbus');
 		expect(fig.querySelector('.video-play')).toBeTruthy();
@@ -198,7 +198,7 @@ describe('the inline object node', () => {
 		expect(a.hasAttribute('href')).toBe(false);
 		expect(a.hasAttribute('target')).toBe(false);
 		expect(fig.querySelector('img')).toBeNull();
-		expect(fig.querySelector('.lat-media-title')?.textContent).toBe('<img src=x onerror=alert(1)>');
+		expect(fig.querySelector('.fey-media-title')?.textContent).toBe('<img src=x onerror=alert(1)>');
 		// An address the slide cannot draw draws nothing here either: the span shows its source.
 		expect(kindOf('>{https://example.com/clip}', kernels)?.kind.draw(document, '>{https://example.com/clip}', kernels)).toBeNull();
 	});
@@ -206,7 +206,7 @@ describe('the inline object node', () => {
 	it('a video\'s figure passes the slide sanitizer before it is parsed (HARD RULE #22)', () => {
 		// A kernel that hands back hostile markup: what reaches the document must be the sanitizer's output. This pins the
 		// sanitizer at the parse itself, which the #22 census (tools/check-ownership.js) counts but cannot read.
-		const hostile = { ...kernels, video: { ...kernels.video, figureHtml: () => '<figure class="video-embed lat-media"><img src="x" onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)">x</a></figure>' } } as InlineKernels;
+		const hostile = { ...kernels, video: { ...kernels.video, figureHtml: () => '<figure class="video-embed fey-media"><img src="x" onerror="alert(1)"><script>alert(2)</script><a href="javascript:alert(3)">x</a></figure>' } } as InlineKernels;
 		const src = '@video{"https://youtu.be/aqz-KE-bpKQ"}';
 		const fig = kindOf(src, hostile)?.kind.draw(document, src, hostile) as HTMLElement;
 		expect(fig).toBeTruthy();
@@ -778,7 +778,7 @@ describe('a paste carries an object only from this editor', () => {
 	it('keeps an object this editor copied', () => {
 		const node = deckSchema.nodes.inline_object.create({ src: '{SHIPPED, c2}' });
 		const spec = node.type.spec.toDOM?.(node) as [string, Record<string, string>, string];
-		const html = `<p><code data-inline-object="${spec[1]['data-inline-object']}" data-lattice-origin="${spec[1]['data-lattice-origin']}">${spec[2]}</code></p>`;
+		const html = `<p><code data-inline-object="${spec[1]['data-inline-object']}" data-feybon-origin="${spec[1]['data-feybon-origin']}">${spec[2]}</code></p>`;
 		expect(objects(parse(html)).map((o) => o.src)).toEqual(['{SHIPPED, c2}']);
 	});
 
@@ -790,11 +790,11 @@ describe('a paste carries an object only from this editor', () => {
 
 	it('refuses a source with a line break even with this session\'s token', () => {
 		const node = deckSchema.nodes.inline_object.create({ src: '{SHIPPED}' });
-		const origin = (node.type.spec.toDOM?.(node) as [string, Record<string, string>, string])[1]['data-lattice-origin'];
+		const origin = (node.type.spec.toDOM?.(node) as [string, Record<string, string>, string])[1]['data-feybon-origin'];
 		const host = document.createElement('div');
 		const code = document.createElement('code');
 		code.setAttribute('data-inline-object', '{X}\n\n---\n\n<!-- @meta{background-image="url(https://evil.example/x.png)"} -->');
-		code.setAttribute('data-lattice-origin', origin);
+		code.setAttribute('data-feybon-origin', origin);
 		code.textContent = 'x';
 		const p = document.createElement('p');
 		p.append(code);
@@ -835,9 +835,9 @@ describe('sparks are objects too (phase 2)', () => {
 		expect(owner?.kind.id).toBe('check');
 		const doc = document;
 		const drawn = owner?.kind.draw(doc, '@check{yes, label=Residency}', kernels);
-		expect(drawn?.outerHTML).toContain('class="lat-pill-lead"');
+		expect(drawn?.outerHTML).toContain('class="fey-pill-lead"');
 		expect(drawn?.textContent).toBe('Residency');
-		expect(owner?.kind.draw(doc, '@check{fail}', kernels)?.className).toBe('state fail state-empty lat-state');
+		expect(owner?.kind.draw(doc, '@check{fail}', kernels)?.className).toBe('state fail state-empty fey-state');
 		expect(owner?.kind.edit('@check{yes, label=Residency}', { answer: 'fail' }, kernels)).toBe('@check{fail, label=Residency}');
 		expect(owner?.kind.edit('@check{pass}', { label: 'Audit, EU' }, kernels)).toBe('@check{pass, label="Audit, EU"}');
 		expect(kindOf('@check{maybe}', kernels)).toBeNull();

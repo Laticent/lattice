@@ -5,7 +5,7 @@ marp: true
 size: 4K
 palette: atelier
 paginate: true
-header: "Lattice · Layout consolidation — what shipped"
+header: "Feybon · Layout consolidation — what shipped"
 ---
 
 <!-- _class: title silent -->
@@ -139,4 +139,4 @@ Both were flat one-line-item stacks differing from `list` only in finish. Now `l
 
 ## Same expressive range, four fewer ways to say the same thing.
 
-`Lattice · layout-redundancy consolidation`
+`Feybon · layout-redundancy consolidation`

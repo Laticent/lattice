@@ -38,7 +38,7 @@ earlier draft of this doc called `gantt`/`journey` "Mermaid SVG". They are NOT �
 SVG. The only true Mermaid surface is the separate `diagram` layout, which
 already reorients flowchart/graph `LR↔TB` and is out of this chart scope.)** So the
 HTML/CSS charts restructure with the *same* box-local
-`@container lattice (aspect-ratio …)` mechanism the layout sweep uses; the
+`@container feybon (aspect-ratio …)` mechanism the layout sweep uses; the
 native-SVG charts restyle in their kernel. Because the rules gate to tall/square
 aspects, **landscape output stays byte-identical** (normal visual review, not the
 export-gated path).
@@ -46,7 +46,7 @@ export-gated path).
 ## 3. The decision (confirmed)
 
 - **Own-renderers (11): CSS box-local restructure.** Not "fill/center better" —
-  genuinely re-lay-out per box family. Keyed on the nearest `lattice` container,
+  genuinely re-lay-out per box family. Keyed on the nearest `feybon` container,
   so it fires on a portrait deck AND inside a narrow nested cell.
 - **Native timeline/graph charts (gantt, journey, state-chart): restyle in the
   kernel.** *(Corrected from the original "switch the Mermaid LR→TB direction" —
@@ -79,7 +79,7 @@ the cheaper path that also composes with nesting.
 ## 5. The proven pattern (Phase 1 — `timeline-list`)
 
 The horizontal grid spine (`grid-auto-flow: column`) becomes a vertical timeline
-via one `@container lattice (aspect-ratio <= 0.9)` block:
+via one `@container feybon (aspect-ratio <= 0.9)` block:
 
 - `.timeline-spine` → `grid-auto-flow: row`, one column, `align-content:
   space-evenly`, full height — items distribute down the page.
@@ -182,7 +182,7 @@ padding) balloons that inset on a narrow canvas and starves the figure. The oute
 horizontal insets scaling up where width is most precious.
 
 Fix is **box-local, not systemic** (chosen after rendering both): a
-`@container lattice (aspect-ratio <= 0.9)` rule pulls `.chart-body`'s side inset in
+`@container feybon (aspect-ratio <= 0.9)` rule pulls `.chart-body`'s side inset in
 (`width: 100cqi − 2·--sp-sm`, `padding: --sp-md --sp-sm`). This is the right axis —
 the squeeze is a *centered-figure* problem (the SVG sits centered in the body), so
 it bites charts (incl. the SVG-baked `quadrant`/`radar`/`piechart`, all chart-frame
@@ -268,7 +268,7 @@ that can't exist:
   the chart's structure — which is exactly what being native lets us do.
 
 **`gantt` — CSS box-local reflow (it was misfiled as render-time).** Because it's
-HTML/CSS, it reflows with the same `@container lattice (aspect-ratio <= 0.9)`
+HTML/CSS, it reflows with the same `@container feybon (aspect-ratio <= 0.9)`
 mechanism as `timeline-list`/`kanban`/`progress` — no kernel change, landscape
 untouched. On a tall box: the lane label moves ABOVE its bars (freeing the 14cqi
 label column), the axis spacer collapses so the Q-ticks span the full width and stay
@@ -348,7 +348,7 @@ now restructures to the box it occupies. Demos: `examples/portrait-journey.md`,
 `examples/portrait-roadmap.md` (+ committed `.pdf`s).
 
 > **Mechanism superseded (2026-07-27).** The per-family chart recipes below still
-> hold; the `@container lattice (aspect-ratio …)` trigger they are written with does
+> hold; the `@container feybon (aspect-ratio …)` trigger they are written with does
 > not. It measures the section's CONTENT box, which drifts off the deck aspect
 > (#1218), so charts now select the engine's `data-family` stamp instead. See
 > `2026-07-27-family-stamp-replaces-container-queries.md`.

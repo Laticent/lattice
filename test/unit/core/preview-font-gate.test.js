@@ -16,7 +16,7 @@ const { fontGateAgent, onFontsReady, PREVIEW_FONT_GATE_MS } = require('../../../
  *  hand-built host is both sufficient and honest about what is being exercised. */
 function runAgent(src, { fonts, throwOnFonts = false, readyState = 'complete', probes } = {}) {
 	const timers = [];
-	const win = probes ? { __latticeImageProbes: probes } : {};
+	const win = probes ? { __feybonImageProbes: probes } : {};
 	const documentElement = { offsetHeight: 0 };
 	let layoutReads = 0;
 	// `readyState` defaults to 'complete' so the simple arms below run `start()` inline.
@@ -90,7 +90,7 @@ describe('preview font gate — the agent', () => {
 	it('reports faces that land AFTER the backstop revealed, once, and never faces that landed in time', async () => {
 		// The backstop reveals a document whose faces are still in flight (a slow phone link),
 		// and their arrival re-lays the text out in front of the reader. The agent says so with
-		// `lattice:fonts-late`, which single-slide-render answers with a fade through the relayout.
+		// `feybon:fonts-late`, which single-slide-render answers with a fade through the relayout.
 		let land;
 		const ready = new Promise((r) => {
 			land = r;
@@ -99,25 +99,25 @@ describe('preview font gate — the agent', () => {
 		const events = [];
 		host.win.dispatchEvent = (e) => events.push(e.type);
 		host.advance(PREVIEW_FONT_GATE_MS);
-		assert.equal(host.win.__latticeFontsSettled, true, 'the backstop revealed');
+		assert.equal(host.win.__feybonFontsSettled, true, 'the backstop revealed');
 		land();
 		await resolved(ready);
-		assert.equal(host.win.__latticeFontsLate, true, 'late faces are flagged');
-		assert.deepEqual(events, ['lattice:fonts-late'], 'and announced exactly once');
+		assert.equal(host.win.__feybonFontsLate, true, 'late faces are flagged');
+		assert.deepEqual(events, ['feybon:fonts-late'], 'and announced exactly once');
 
 		const inTime = runAgent(fontGateAgent(), { fonts: { ready: Promise.resolve() } });
 		const quiet = [];
 		inTime.win.dispatchEvent = (e) => quiet.push(e.type);
 		await resolved(Promise.resolve());
 		inTime.advance(PREVIEW_FONT_GATE_MS);
-		assert.equal(inTime.win.__latticeFontsLate, undefined, 'faces that beat the backstop are not late');
+		assert.equal(inTime.win.__feybonFontsLate, undefined, 'faces that beat the backstop are not late');
 		assert.deepEqual(quiet, []);
 	});
 
 	it('publishes a promise that resolves once the document fonts settle', async () => {
 		const host = runAgent(fontGateAgent(), { fonts: { ready: Promise.resolve() } });
-		assert.ok(host.win.__latticeFontsReady, 'the agent must publish window.__latticeFontsReady');
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.ok(host.win.__feybonFontsReady, 'the agent must publish window.__feybonFontsReady');
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 	});
 
 	it('FORCES LAYOUT before reading fonts.ready', async () => {
@@ -131,9 +131,9 @@ describe('preview font gate — the agent', () => {
 	it('resolves on the BACKSTOP when the face fetches never answer', async () => {
 		// A hung face fetch must cost a shift, never a preview that does not appear.
 		const host = runAgent(fontGateAgent(), { fonts: { ready: new Promise(() => {}) } });
-		assert.equal(await resolved(host.win.__latticeFontsReady), false, 'must not resolve before the backstop');
+		assert.equal(await resolved(host.win.__feybonFontsReady), false, 'must not resolve before the backstop');
 		host.advance(PREVIEW_FONT_GATE_MS);
-		assert.equal(await resolved(host.win.__latticeFontsReady), true, 'the backstop timer must release the reveal');
+		assert.equal(await resolved(host.win.__feybonFontsReady), true, 'the backstop timer must release the reveal');
 	});
 
 	it('resolves when the fonts API itself throws on access', async () => {
@@ -141,12 +141,12 @@ describe('preview font gate — the agent', () => {
 		// unconditional timer sits OUTSIDE the try, which is the only reason a host
 		// whose `document.fonts` getter throws still reveals.
 		const host = runAgent(fontGateAgent(), { throwOnFonts: true });
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 	});
 
 	it('resolves when the host has no fonts API at all', async () => {
 		const host = runAgent(fontGateAgent(), { fonts: undefined });
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 	});
 
 	it('DEFERS its measurement to DOMContentLoaded while the document is still parsing', async () => {
@@ -155,11 +155,11 @@ describe('preview font gate — the agent', () => {
 		const host = runAgent(fontGateAgent(), { fonts: { ready: Promise.resolve() }, readyState: 'loading' });
 		assert.deepEqual(host.listenerTypes(), ['DOMContentLoaded'], 'the agent must wait for DOMContentLoaded, spelled exactly');
 		assert.equal(host.layoutReads(), 0, 'nothing may be measured before the DOM is parsed');
-		assert.equal(await resolved(host.win.__latticeFontsReady), false, 'must not settle before DOMContentLoaded');
+		assert.equal(await resolved(host.win.__feybonFontsReady), false, 'must not settle before DOMContentLoaded');
 
 		host.fire('DOMContentLoaded');
 		assert.ok(host.layoutReads() > 0, 'the layout flush must run once the DOM is parsed');
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 	});
 
 	it('publishes its flag and promise SYNCHRONOUSLY, before any measurement', () => {
@@ -168,14 +168,14 @@ describe('preview font gate — the agent', () => {
 		// "no gate" and the reveal happens early. That shipped once and measured as no
 		// fix at all, so it is pinned rather than trusted.
 		const host = runAgent(fontGateAgent(), { fonts: { ready: new Promise(() => {}) }, readyState: 'loading' });
-		assert.equal(host.win.__latticeFontsSettled, false, 'the flag must exist, and be false, before DOMContentLoaded');
-		assert.ok(host.win.__latticeFontsReady, 'the promise must exist before DOMContentLoaded');
+		assert.equal(host.win.__feybonFontsSettled, false, 'the flag must exist, and be false, before DOMContentLoaded');
+		assert.ok(host.win.__feybonFontsReady, 'the promise must exist before DOMContentLoaded');
 	});
 
 	it('still releases on the backstop when DOMContentLoaded never fires', async () => {
 		const host = runAgent(fontGateAgent(), { fonts: { ready: Promise.resolve() }, readyState: 'loading' });
 		host.advance(PREVIEW_FONT_GATE_MS);
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 	});
 
 	it('arms exactly one backstop timer, at the configured bound', () => {
@@ -210,7 +210,7 @@ describe('preview font gate — a slow ready promise is not a late face', () => 
 		host.advance(PREVIEW_FONT_GATE_MS);
 		land();
 		await resolved(ready);
-		assert.deepEqual(events, ['lattice:fonts-late']);
+		assert.deepEqual(events, ['feybon:fonts-late']);
 	});
 	it('announces nothing when every face was loaded at the backstop', async () => {
 		// WebKit holds `document.fonts.ready` until the document's other loads finish, so a slow
@@ -224,11 +224,11 @@ describe('preview font gate — a slow ready promise is not a late face', () => 
 		const events = [];
 		host.win.dispatchEvent = (e) => events.push(e.type);
 		host.advance(PREVIEW_FONT_GATE_MS);
-		assert.equal(host.win.__latticeFontsSettled, true, 'the backstop revealed');
+		assert.equal(host.win.__feybonFontsSettled, true, 'the backstop revealed');
 		land();
 		await resolved(ready);
 		assert.deepEqual(events, [], 'nothing re-laid out, so nothing to fade');
-		assert.notEqual(host.win.__latticeFontsLate, true);
+		assert.notEqual(host.win.__feybonFontsLate, true);
 	});
 });
 
@@ -250,7 +250,7 @@ describe('preview font gate — the revealer idiom', () => {
 			promise.catch(() => {});
 			let revealed = 0;
 			// eslint-disable-next-line no-new-func
-			new Function('window', 'reveal', onFontsReady('reveal'))({ __latticeFontsReady: promise }, () => {
+			new Function('window', 'reveal', onFontsReady('reveal'))({ __feybonFontsReady: promise }, () => {
 				revealed++;
 			});
 			assert.equal(revealed, 0, 'must not reveal synchronously when the gate is present');
@@ -293,32 +293,32 @@ describe('preview font gate — the injection order at every call site', () => {
 			agent: 'stage-reveal',
 			what: 'the Stage window, which under `standalone` an audience watches',
 			// NOT <head>, and the one exception. The opener writes this document with `document.write`,
-			// which stops at a `<script src>` until the file loads, then asks `isOpen()` (is `#latt-stage`
+			// which stops at a `<script src>` until the file loads, then asks `isOpen()` (is `#fey-stage`
 			// there?) the moment the write returns. A gate in <head> hid the marker, so every Stage that
 			// opened also said "Allow pop-ups…" (stage-window.spec.ts, the hand-close cell). The Stage
 			// reveals itself from inside the document and nothing outside it polls the flag, so the
 			// <head> reason below does not apply; the gate still precedes the runtime and the revealer.
-			after: 'id="latt-stage"',
+			after: 'id="fey-stage"',
 			before: "' src=\"' + rt + '\"",
 		},
 		{
 			file: 'docs/src/playground/single-slide-render.ts',
 			revealer: "fr.style.opacity = '1'",
-			// The REVEAL CONDITION itself, not the flag name. `__latticeFontsSettled` also
+			// The REVEAL CONDITION itself, not the flag name. `__feybonFontsSettled` also
 			// appears in the `LiveHost` type declaration, so keying on it passed even with
 			// `facesReady` deleted from the condition — a pin that certified the exact
 			// deletion it exists to prevent.
 			waiter: 'frameHasPainted(fr) && facesReady(fr, host)',
 			what: 'the landing islands / specimens, revealed by the PARENT in scaleFrame',
 			// NOT <head> since #4194, and what the <head> rule below protects still holds. The parent reads the flag
-			// only once `.lattice` exists (`frameHasPainted`), and the gate is a parser-blocking `<script src>` (no
-			// async, no defer) emitted AHEAD of the slide markup, so a document that has `.lattice` has always run
+			// only once `.feybon` exists (`frameHasPainted`), and the gate is a parser-blocking `<script src>` (no
+			// async, no defer) emitted AHEAD of the slide markup, so a document that has `.feybon` has always run
 			// the gate. It moved out of <head> because a `<script src>` there held this document render-blocked
 			// while the Studio's ResizeObservers flushed the frame tree, and Firefox 159-161 forced its layout and
 			// warned on every write (single-slide-render.ts `srcdoc`).
 			gateTag: "agentTag(frameAgentsUrl(runtimeUrl), 'fontgate', {}, n) +",
 			slide: '\n\t\t\thtml;\n',
-			painted: "querySelector('.lattice')",
+			painted: "querySelector('.feybon')",
 		},
 	];
 	const AGENTS = fs.readFileSync(path.join(ROOT, 'lib/core/frame-agents.mjs'), 'utf8');
@@ -357,7 +357,7 @@ describe('preview font gate — the injection order at every call site', () => {
 				assert.ok(slide !== -1, `${site.file} no longer appends the slide markup where this test looks for it`);
 				assert.ok(
 					gate < slide,
-					`${site.file} emits the fontgate agent after the slide markup. The parent reveals once \`.lattice\` exists, so ` +
+					`${site.file} emits the fontgate agent after the slide markup. The parent reveals once \`.feybon\` exists, so ` +
 						'a gate parsed after it reads as "no gate" and the frame reveals early.',
 				);
 				// In frameHasPainted's own body: the call appears elsewhere in the file too, so a file-wide match would pass
@@ -365,7 +365,7 @@ describe('preview font gate — the injection order at every call site', () => {
 				const fn = src.indexOf('function frameHasPainted(');
 				assert.ok(fn !== -1, `${site.file} no longer defines frameHasPainted`);
 				const body = src.slice(fn, src.indexOf('\n}', fn));
-				assert.ok(body.includes(site.painted), `${site.file}: frameHasPainted no longer waits for \`.lattice\``);
+				assert.ok(body.includes(site.painted), `${site.file}: frameHasPainted no longer waits for \`.feybon\``);
 			});
 			continue;
 		}
@@ -373,7 +373,7 @@ describe('preview font gate — the injection order at every call site', () => {
 			// Placement is the contract, not a preference. The agent publishes its flag
 			// synchronously and defers its measurement to DOMContentLoaded precisely so
 			// <head> is correct everywhere — and for the parent-polled site it is
-			// REQUIRED: `.lattice` parses before an end-of-body script runs, so a poll
+			// REQUIRED: `.feybon` parses before an end-of-body script runs, so a poll
 			// would read `undefined`, conclude "no gate", and reveal early. That exact
 			// mistake shipped in this change's first cut and measured as no fix at all.
 			const src = fs.readFileSync(path.join(ROOT, site.file), 'utf8');
@@ -407,7 +407,7 @@ describe('preview font gate — the injection order at every call site', () => {
 describe('preview font gate — photos never hold the reveal', () => {
 	it('reveals on the faces while a photo probe is still pending, and arms no second timer', async () => {
 		const host = runAgent(fontGateAgent(), { fonts: { ready: Promise.resolve() }, probes: [new Promise(() => {})] });
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 		assert.deepEqual(
 			host.timers.map((t) => t.ms),
 			[PREVIEW_FONT_GATE_MS],
@@ -415,7 +415,7 @@ describe('preview font gate — photos never hold the reveal', () => {
 	});
 
 	it('the agent source reads no image list at all', () => {
-		assert.doesNotMatch(fontGateAgent(), /__latticeImageProbes|Image/);
+		assert.doesNotMatch(fontGateAgent(), /__feybonImageProbes|Image/);
 	});
 });
 
@@ -429,26 +429,26 @@ describe('preview font gate — the status poll', () => {
 	it('settles when status reads "loaded" while `ready` is still held', async () => {
 		const fonts = { ready: pending(), status: 'loading' };
 		const host = runAgent(fontGateAgent(), { fonts });
-		assert.equal(await resolved(host.win.__latticeFontsReady), false, 'no inline read of the status');
+		assert.equal(await resolved(host.win.__feybonFontsReady), false, 'no inline read of the status');
 		polls(host).at(-1).fn();
-		assert.equal(await resolved(host.win.__latticeFontsReady), false, 'still loading: held');
+		assert.equal(await resolved(host.win.__feybonFontsReady), false, 'still loading: held');
 		fonts.status = 'loaded';
 		polls(host).at(-1).fn();
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
-		assert.equal(host.win.__latticeFontsLate, undefined, 'settled in time: nothing is late');
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
+		assert.equal(host.win.__feybonFontsLate, undefined, 'settled in time: nothing is late');
 	});
 
 	it('never reads the status inline after the flush, even when it already says "loaded"', async () => {
 		const host = runAgent(fontGateAgent(), { fonts: { ready: pending(), status: 'loaded' } });
-		assert.equal(await resolved(host.win.__latticeFontsReady), false);
+		assert.equal(await resolved(host.win.__feybonFontsReady), false);
 		polls(host).at(-1).fn();
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 	});
 
 	it('stops polling once the gate has settled', async () => {
 		const fonts = { ready: Promise.resolve(), status: 'loading' };
 		const host = runAgent(fontGateAgent(), { fonts });
-		assert.equal(await resolved(host.win.__latticeFontsReady), true);
+		assert.equal(await resolved(host.win.__feybonFontsReady), true);
 		const before = polls(host).length;
 		polls(host).at(-1).fn();
 		assert.equal(polls(host).length, before, 'no further tick is armed');
@@ -465,11 +465,11 @@ describe('preview font gate — the status poll', () => {
 			}
 		};
 		host.timers.find((t) => t.ms === PREVIEW_FONT_GATE_MS).fn();
-		assert.equal(await resolved(host.win.__latticeFontsReady), true, 'the backstop revealed');
+		assert.equal(await resolved(host.win.__feybonFontsReady), true, 'the backstop revealed');
 		polls(host).at(-1).fn();
 		assert.deepEqual(late, [], 'still loading: nothing to announce yet');
 		fonts.status = 'loaded';
 		polls(host).at(-1).fn();
-		assert.equal(host.win.__latticeFontsLate, true);
+		assert.equal(host.win.__feybonFontsLate, true);
 	});
 });

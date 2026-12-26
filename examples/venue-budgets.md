@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 venue: hall
 pagination: true
-header: "Lattice · venue budgets"
+header: "Feybon · venue budgets"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -18,7 +18,7 @@ test.before(async () => {
 });
 
 function engineRendersMath(src) {
-  const { html } = createEngine().render(src, 'lattice');
+  const { html } = createEngine().render(src, 'feybon');
   return /class="katex"/.test(html);
 }
 

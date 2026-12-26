@@ -43,13 +43,13 @@ import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 
 const { rewriteCssUrls } = cssTokensLib;
 
-export const SNAPSHOT_KEY = 'lattice-studio-last-slide';
+export const SNAPSHOT_KEY = 'feybon-studio-last-slide';
 // The Playground's OWN key — a SEPARATE store from the Studio's. The two surfaces
 // snapshot different things (the Studio a single-slide DeckPreview keyed by deckId;
 // the Playground the FIRST section of a multi-slide filmstrip keyed by a source
 // hash), so a shared key would let one surface's replay try to paint the other's
 // snapshot. See engineering/decisions/2026-07-11-preview-performance-diagnosis.md.
-export const PG_SNAPSHOT_KEY = 'lattice-docs-pg-last-slide';
+export const PG_SNAPSHOT_KEY = 'feybon-docs-pg-last-slide';
 // The Playground instant-shell box (playground.astro / playground.css). The captured
 // CSS is scoped under this so it's inert everywhere else in the top document.
 export const PG_SHELL_SCOPE = '.pg-ssr-shell';
@@ -128,14 +128,14 @@ export function stripPseudo(sel) {
 	return out;
 }
 
-// A PANE arm (`section lat-pane.x …`, lib/core/pane-css.js) can only match inside a pane. A
+// A PANE arm (`section fey-pane.x …`, lib/core/pane-css.js) can only match inside a pane. A
 // deck with panes composes one beside each layout rule that reaches a pane. The probe below
 // keeps an arm it cannot evaluate, and stripping `:is(ul, ol)` leaves many probes invalid, so
 // without this a slide with no pane kept every pane arm and the Playground snapshot outgrew
-// MAX_UNITS (315K units measured; stored nothing). When the captured slide holds no `lat-pane`,
+// MAX_UNITS (315K units measured; stored nothing). When the captured slide holds no `fey-pane`,
 // those arms provably match nothing, so they are dropped exactly, not conservatively. The host
-// class `lat-pane-host` is a slide's own class, not a pane arm.
-const isPaneArm = (sel) => /\blat-pane(?![\w-])/.test(sel);
+// class `fey-pane-host` is a slide's own class, not a pane arm.
+const isPaneArm = (sel) => /\bfey-pane(?![\w-])/.test(sel);
 
 // A CHART-FINISH arm (`section.chart-finish-tone :where(…)`, tools/build-chart-finish-css.js)
 // can only match under an element carrying that finish's class. Its mark part nests `:is()`
@@ -189,7 +189,7 @@ const finishMarksAbsent = (doc, sel) => {
 // fallback family draws the glyphs the first one lacks). A face no captured element or ::before/::after
 // names can never draw in the replayed slide, so it is dropped exactly, like a pane arm. Every theme ships
 // every face, so kept whole they cost the default Edit deck's snapshot about 1.5K units (Caveat, Shantell Sans,
-// and the Lattice Icons font, engineering/decisions/2026-11-01-icon-font.md)
+// and the Feybon Icons font, engineering/decisions/2026-11-01-icon-font.md)
 // and took it past half MAX_UNITS (e2e/playground-paint.spec.ts). When no family can be read, every face is kept.
 const PSEUDOS = [null, '::before', '::after'];
 const familyList = (value) =>
@@ -304,7 +304,7 @@ const ROOT_COMPOUND = /^(?:html|body|:root)(?:\[[^\]]*\]|[.:#][\w-]+|\([^)]*\))*
 function scopeSelector(sel, scope) {
 	const s = sel.trim();
 	const m = ROOT_COMPOUND.exec(s);
-	if (m) return scope + s.slice(m[0].length); // ':root[..] .lattice' → '<scope> .lattice'; ':root[..]' → '<scope>'
+	if (m) return scope + s.slice(m[0].length); // ':root[..] .feybon' → '<scope> .feybon'; ':root[..]' → '<scope>'
 	return `${scope} ${s}`;
 }
 
@@ -358,7 +358,7 @@ function collectRules(rules, doc, out, scope, hasPane, named, points) {
  *  a pane on slide 2 says nothing about the slide-1 snapshot. */
 export function extractCriticalFromDoc(doc, scope, root = doc) {
 	const out = [];
-	const hasPane = !!root?.querySelector?.('lat-pane');
+	const hasPane = !!root?.querySelector?.('fey-pane');
 	const named = familiesNamedIn(doc, root);
 	const points = codePointsIn(doc, root);
 	for (const sheet of doc.styleSheets) {
@@ -378,8 +378,8 @@ export function extractCriticalFromDoc(doc, scope, root = doc) {
 export function captureFromFrame(frame, meta) {
 	try {
 		const doc = frame?.contentDocument;
-		const lattice = doc?.querySelector('.lattice');
-		if (!lattice) return null;
+		const feybon = doc?.querySelector('.feybon');
+		if (!feybon) return null;
 		// SANITIZE AT THE CHOKEPOINT (#22): the replay injects this HTML into the TOP
 		// document (not a sandboxed iframe), and for a returning user it derives from
 		// whatever deck they last viewed — including a shared/AI deck. Running DOMPurify
@@ -387,7 +387,7 @@ export function captureFromFrame(frame, meta) {
 		// impossible by construction (browser-verified: keeps chart SVGs, strips
 		// onerror/javascript:). The slide was already sanitized before render; this is
 		// the enforcing pass for the new main-document sink.
-		const html = sanitizeSlideHtml(lattice.outerHTML);
+		const html = sanitizeSlideHtml(feybon.outerHTML);
 		let css = extractCriticalFromDoc(doc);
 		if (!html || !css) return null;
 		// The engine's @font-face use relative `url(fonts/…)`, which would resolve
@@ -411,9 +411,9 @@ export function captureFromFrame(frame, meta) {
 
 /**
  * Snapshot JUST the FIRST section of a multi-slide filmstrip preview (the Playground's
- * `iframe#preview`, whose `.lattice` holds ALL N sections). An instant-shell shows one
- * slide, and grabbing the whole `.lattice` would blow `MAX_UNITS` on a big deck (capture
- * silently fails → the flash persists) — so wrap only slide 0 in a fresh `.lattice`.
+ * `iframe#preview`, whose `.feybon` holds ALL N sections). An instant-shell shows one
+ * slide, and grabbing the whole `.feybon` would blow `MAX_UNITS` on a big deck (capture
+ * silently fails → the flash persists) — so wrap only slide 0 in a fresh `.feybon`.
  * `meta.srcHash` is the identity (a hash of the persisted draft source) the Playground's
  * pre-paint replay matches on, in place of the Studio's deckId. SANITIZES at the
  * chokepoint (#22) exactly like captureFromFrame — the capture-without-sanitize path is
@@ -432,9 +432,9 @@ export function captureFromFrame(frame, meta) {
 export function captureFirstSectionFromFrame(frame, meta) {
 	try {
 		const doc = frame?.contentDocument;
-		const lattice = doc?.querySelector('.lattice');
-		if (!lattice) return null;
-		const first = lattice.querySelector(':scope > section, :scope > div[data-lv-ph]');
+		const feybon = doc?.querySelector('.feybon');
+		if (!feybon) return null;
+		const first = feybon.querySelector(':scope > section, :scope > div[data-lv-ph]');
 		// A PLACEHOLDER is not a slide: the Playground's virtual filmstrip keeps unmounted
 		// slides as empty placeholder divs (`div[data-lv-ph]`, virtual-window.js), and slide 1 is one once
 		// the reader has scrolled away. Replaying it would paint an empty slide at first paint;
@@ -447,19 +447,19 @@ export function captureFirstSectionFromFrame(frame, meta) {
 		// refuses to paint rather than guess a position. A missing shell costs one dull pane;
 		// a guessed one costs the jump this whole mechanism exists to remove.
 		if (!fit) return null;
-		// Clone slide 0 into a fresh `.lattice` wrapper (preserving any modifier classes
-		// on the filmstrip's `.lattice`). Strip the FIT agent's inline scale/margin — they
+		// Clone slide 0 into a fresh `.feybon` wrapper (preserving any modifier classes
+		// on the filmstrip's `.feybon`). Strip the FIT agent's inline scale/margin — they
 		// scale the LIVE filmstrip to its container and are meaningless once detached; the
 		// shell CSS sizes the slide to the preview pane itself.
 		// Mirror the LIVE container's element, don't hardcode one. The engine emits
-		// `<article class="lattice">` (it was a `<div>` until the semantic-HTML pass), and
-		// the CSS captured alongside this snapshot is scoped `article.lattice > section`.
+		// `<article class="feybon">` (it was a `<div>` until the semantic-HTML pass), and
+		// the CSS captured alongside this snapshot is scoped `article.feybon > section`.
 		// Synthesizing a `<div>` here would replay that stylesheet against a container it
 		// can never match — the full CSS retained, none of it applying, i.e. a first paint
 		// of raw unstyled Markdown. That is precisely the failure the same retag avoided in
 		// `share-export.ts`; this consumer was missed on the first pass.
-		const wrap = doc.createElement(lattice.tagName ? lattice.tagName.toLowerCase() : 'article');
-		wrap.className = lattice.className || 'lattice';
+		const wrap = doc.createElement(feybon.tagName ? feybon.tagName.toLowerCase() : 'article');
+		wrap.className = feybon.className || 'feybon';
 		const sec = first.cloneNode(true);
 		sec.style.removeProperty('transform');
 		sec.style.removeProperty('transform-origin');
@@ -471,8 +471,8 @@ export function captureFirstSectionFromFrame(frame, meta) {
 		// Nor the loading painting over a photo, or a text re-fade (lib/core/image-painting.js): the
 		// replay would hold the painting over a photo that is likely in the cache by then.
 		sec.removeAttribute('data-img-relayout');
-		for (const el of sec.querySelectorAll('[data-lattice-painting]')) el.removeAttribute('data-lattice-painting');
-		for (const el of sec.querySelectorAll('.lattice-paint-brush')) el.remove();
+		for (const el of sec.querySelectorAll('[data-feybon-painting]')) el.removeAttribute('data-feybon-painting');
+		for (const el of sec.querySelectorAll('.feybon-paint-brush')) el.remove();
 		// Nor a card mid-morph: where the host has no Web Animations API, image-adaptive pins it at its
 		// old box with an inline transform, and a replay would paint it there for good.
 		for (const el of sec.querySelectorAll('[data-img-morph]')) {
@@ -484,7 +484,7 @@ export function captureFirstSectionFromFrame(frame, meta) {
 		wrap.appendChild(sec);
 		const html = sanitizeSlideHtml(wrap.outerHTML);
 		// SCOPE the critical CSS under the shell box: the filmstrip's srcdoc carries
-		// page-level `html,body{…}` / `.lattice{visibility:hidden}` and the theme's
+		// page-level `html,body{…}` / `.feybon{visibility:hidden}` and the theme's
 		// `:root[data-palette]` token block — injected RAW into the TOP document they
 		// would repaint the whole Playground page and hide the slide. Scoping re-targets
 		// them onto `.pg-ssr-shell` so the slide gets its tokens while the page is untouched.

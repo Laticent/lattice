@@ -24,14 +24,14 @@ test('a deck that asks for motion and HAS chart marks gets the chart player', as
 	const { playerJs } = await core();
 	const { ANIMA_CHART_JS } = await import('../../../lib/export/anima-player-bundle.generated.mjs');
 	const js = await playerJs('', null, false, undefined, { js: ANIMA_CHART_JS, deck: { motion: 'on', style: null, speed: null } });
-	assert.ok(js.includes('__latticeAnimaCharts'), 'the chart bundle was not injected');
+	assert.ok(js.includes('__feybonAnimaCharts'), 'the chart bundle was not injected');
 	assert.ok(js.includes('"motion":"on"'), 'the deck scalars were not baked in — an exported file has no front matter to re-read');
 });
 
 test('no chart config means no chart bytes at all', async () => {
 	const { playerJs } = await core();
 	const js = await playerJs('', null, false, undefined, null);
-	assert.equal(js.includes('__latticeAnimaCharts'), false, 'chart code reached a player that asked for none');
+	assert.equal(js.includes('__feybonAnimaCharts'), false, 'chart code reached a player that asked for none');
 });
 
 test('the two bundles are separate, and the chart one carries neither heavy backend', async () => {
@@ -71,7 +71,7 @@ test('the CLI flag overrides the deck: playerMotion false wins over motion: on',
 	// an assembler that stopped running at all, which is the failure it exists to catch.
 	// The reverse is deliberately NOT offered: the flag can only suppress, so a deck that
 	// says `motion: off` can never be made to move by whoever exports it.
-	const docHtml = '<section data-lattice-slide="1" class="funnel"><svg><polygon data-anima-role="bar"/></svg></section>';
+	const docHtml = '<section data-feybon-slide="1" class="funnel"><svg><polygon data-anima-role="bar"/></svg></section>';
 	const caps = {
 		parseHtml: (h) => new JSDOM(h).window.document,
 		sanitize: (h) => h,
@@ -81,8 +81,8 @@ test('the CLI flag overrides the deck: playerMotion false wins over motion: on',
 	const source = FM('motion: on\n');
 	const withFlag = await assemblePlayer({ docHtml, source, playerMotion: false }, caps);
 	const withoutFlag = await assemblePlayer({ docHtml, source }, caps);
-	assert.equal(withFlag.html.includes('__latticeAnimaCharts'), false, 'the flag did not suppress the chart player');
-	assert.ok(withoutFlag.html.includes('__latticeAnimaCharts'), 'the same deck without the flag lost its chart player — the control is broken, so the assertion above proves nothing');
+	assert.equal(withFlag.html.includes('__feybonAnimaCharts'), false, 'the flag did not suppress the chart player');
+	assert.ok(withoutFlag.html.includes('__feybonAnimaCharts'), 'the same deck without the flag lost its chart player — the control is broken, so the assertion above proves nothing');
 });
 
 test('a front-matter scalar cannot break out of the player script', async () => {

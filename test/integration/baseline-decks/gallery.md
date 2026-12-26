@@ -3,7 +3,7 @@ marp: true
 size: 4k
 palette: mustard
 pagination: true
-header: "Lattice · Layout Gallery"
+header: "Feybon · Layout Gallery"
 ---
 
 <!-- @meta{layout=title, header="", footer=Title slide · title} -->
@@ -502,7 +502,7 @@ The pilot kept both — the feed for the two teams that mute nothing, the digest
 
 ---
 
-<!-- @meta{layout=content, header=Lattice · Layout Gallery} -->
+<!-- @meta{layout=content, header=Feybon · Layout Gallery} -->
 
 
 <!-- @meta{footer=Header stays uppercase · footer renders as written} -->
@@ -1936,9 +1936,9 @@ Every other page wears the full spectrum on its top edge — the mark of belongi
 
 Slide 117, for the record: decision logged, retrospective booked, attendance aspirational.
 
-<!-- Import Mermaid and the Lattice runtime theme for VS Code / web preview.
-     The build script (lattice.js) pre-renders Mermaid to SVG at build time
+<!-- Import Mermaid and the Feybon runtime theme for VS Code / web preview.
+     The build script (feybon.js) pre-renders Mermaid to SVG at build time
      so these scripts are a no-op in the PDF/HTML output. -->
 <!-- markdownlint-disable MD033 -->
 <script src="../node_modules/mermaid/dist/mermaid.min.js"></script>
-<script src="../dist/lattice-runtime.js"></script>
+<script src="../dist/feybon-runtime.js"></script>

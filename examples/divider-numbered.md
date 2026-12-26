@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · numbered bookends"
+header: "Feybon · numbered bookends"
 meta: "numbered · the divider section mark"
 ---
 
@@ -147,7 +147,7 @@ A centered block grows both ways, so at four lines the heading climbed into the 
 Three counters used to run in parallel — `divider`, `divider light` and `closing` each restarting at 01. A closing that announces itself as section 01 is a number telling the room nothing.
 
 - One series
-  - `divider` and `divider light` share `lat-divider`, so mixing them never restarts the count.
+  - `divider` and `divider light` share `fey-divider`, so mixing them never restarts the count.
 - No bookends
   - `closing` and `title` do not take the modifier. A bookend is not a section.
 - The chrome steps aside

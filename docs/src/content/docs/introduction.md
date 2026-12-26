@@ -1,6 +1,6 @@
 ---
-title: What is Lattice?
-description: Write what you mean, like a memo. Lattice designs each slide, and every deck your team sends matches.
+title: What is Feybon?
+description: Write what you mean, like a memo. Feybon designs each slide, and every deck your team sends matches.
 ---
 
 You have been on the receiving end of slide decks where every slide is
@@ -11,16 +11,16 @@ corner. Nobody planned the drift — it happens because slide tools
 make every slide a blank canvas, and no one owns consistency the night
 before the meeting.
 
-**Lattice is what you build when you want to stop that from happening.**
+**Feybon is what you build when you want to stop that from happening.**
 
 You write the deck in **Compose** the way you write a memo: a headline
 and the points under it, one slide at a time. For each slide you pick a
 layout from a menu ("split panel", "verdict grid", "big number"), and
-Lattice handles the design: your team's colors and type and the spacing,
+Feybon handles the design: your team's colors and type and the spacing,
 and it checks each slide as you go. Every deck comes out of the same frame,
 so every deck reads like one team made it.
 
-Start in the [Studio](/studio/). It runs in your browser, with no Lattice
+Start in the [Studio](/studio/). It runs in your browser, with no Feybon
 account and nothing to install, and it exports PowerPoint and PDF. Underneath,
 every deck is an open plain-text file in Markdown, the format GitHub
 READMEs use. You own it, Git shows what changed, and the same file builds
@@ -47,7 +47,7 @@ themable in any palette — see the [layout reference](/layouts/).
 - **Accessibility built in.** Every palette's text colors meet WCAG AA,
   checked on every change. Each night, the shipped decks that changed are
   checked against a list of known misses that can only shrink.
-- **No Lattice account, no telemetry.** Lattice runs in your browser tab,
+- **No Feybon account, no telemetry.** Feybon runs in your browser tab,
   on your laptop or in your build system. The AI features use your own
   provider account. Once you have opened the Studio online, it keeps
   working offline.
@@ -55,7 +55,7 @@ themable in any palette — see the [layout reference](/layouts/).
 ## A native vocabulary for every field
 
 The layouts aren't generic boxes. You write a list, a table, a block
-of code or an inline equation, and Lattice renders it in the notation
+of code or an inline equation, and Feybon renders it in the notation
 your discipline already uses:
 
 - **Mathematicians, quants, and ML researchers** — KaTeX equations with
@@ -98,29 +98,29 @@ key; the [privacy page](/privacy/) lists what leaves the device. It's open sourc
 redistributing or serving the engine itself, not rendering decks with
 it — the files it produces are yours outright.
 The output is a standard PDF or PowerPoint. No lock-in: if your
-organization ever moves away from Lattice, every deck it produced still
+organization ever moves away from Feybon, every deck it produced still
 opens in any PDF reader.
 
 ## What it isn't
 
-Lattice produces documents, not stage performances. It has no fly-ins,
+Feybon produces documents, not stage performances. It has no fly-ins,
 no spinning transitions and no per-object animation timeline. What moves
 is there to carry meaning: a chart can build as you present, a slide can
 reveal its points one at a time, and Present mode has speaker notes and a
 rehearsal clock. The PDF is always still. Use Keynote or Google Slides when
-you need stagecraft. Use Lattice when the deck has to *read* as well as
+you need stagecraft. Use Feybon when the deck has to *read* as well as
 it *presents* — board memos, briefing books, regulatory submissions,
 anything that gets emailed and stands on its own.
 
 ## Two ways to use it
 
-- **Lattice Studio, in your browser.** Write in Compose, pick a layout
+- **Feybon Studio, in your browser.** Write in Compose, pick a layout
   for each slide, refine the deck with Chat and check it with Coach, then
   present or export. Reader views cut a shorter version of a deck for another
   audience. No sign-up, nothing to install. Your decks stay in that
   browser, on that device
   ([where are my decks kept?](/faq/#where-are-my-decks-kept)).
-  **Lattice Studio Desktop**, the same Studio in a native window, is on
+  **Feybon Studio Desktop**, the same Studio in a native window, is on
   its way for teams that want an installed app.
 - **Source, CLI and automation.** Every deck is a plain-text Markdown file
   you can open in Source view or any editor. Keep it in Git, render it

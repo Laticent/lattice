@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · EP curve"
+header: "Feybon · EP curve"
 meta: "EP curve"
 terms:
   OEP: { expansion: occurrence exceedance probability }

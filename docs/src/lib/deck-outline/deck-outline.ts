@@ -1,4 +1,4 @@
-// THE LATTICE DECK OUTLINER — a slide deck as a Fuoco outline (docs/src/lib/fuoco/outline.ts), read off the deck's one
+// THE FEYBON DECK OUTLINER — a slide deck as a Fuoco outline (docs/src/lib/fuoco/outline.ts), read off the deck's one
 // Lente `Doc` (engineering/decisions/2026-12-11-lente-deck-state-machine.md §2.2, §10.2; spine slice 1).
 //
 // A `DeckIndex` is an immutable snapshot of one deck source. Its UNITS are the authored slides (the text between two
@@ -7,7 +7,7 @@
 // `#`/`##` in a unit starts a new part (lib/core/heading-split-core.js). Counting parts is counting what the PDF counts.
 //
 // WHERE THE WORK IS. Since spine slice 1 this module owns none of it. The deck model, the separators, the region an
-// edit touched and each slide's parts are Lente's Lattice adapter (lib/core/lente-host.mjs), which the CLI reaches too
+// edit touched and each slide's parts are Lente's Feybon adapter (lib/core/lente-host.mjs), which the CLI reaches too
 // (HARD RULE #1); the slide ids, minted, carried through typing and retired, are Lente's (docs/src/lib/lente/doc.ts).
 // A `DeckIndex` is the Fuoco view of one `Doc`: the same units, with Fuoco's numeric revision and `partBase` added.
 // Fuoco holds the ids as opaque keys (`UnitId`, outline.ts), so Lente's `s<n>~<nonce>` crosses as it is, and a typing
@@ -27,7 +27,7 @@
 import { type Change, type Doc, type DocAdapter, pages } from '@laticent/lente';
 import { boundaryRulesGeneration } from '../../../../lib/core/boundary-parser.mjs';
 import { deriveFromNearest } from '../../../../lib/core/deck-model.mjs';
-import { type DeckState, deckSourceStats, latticeDocAdapter, openDeck } from '../../../../lib/core/lente-host.mjs';
+import { type DeckState, deckSourceStats, feybonDocAdapter, openDeck } from '../../../../lib/core/lente-host.mjs';
 import { setBoundaryDeriver } from '../../../../lib/core/slide-boundaries.mjs';
 import { type EditSpan, type Kinds, nextRevision, type Outline, type Outliner, partBaseOf, partEnd, partStart, type Unit } from '../fuoco/outline';
 
@@ -43,7 +43,7 @@ setBoundaryDeriver(deriveFromNearest);
 /** The part of `@laticent/segno-languages/markdown`'s DeckModel the outline reads (the model of a deck BODY). */
 type BodyModel = DeckState['model'];
 
-/** A Lattice deck as a Fuoco outline: units are authored slides (the text between separators),
+/** A Feybon deck as a Fuoco outline: units are authored slides (the text between separators),
  *  parts are the rendered slides a unit becomes (heading sections). */
 export interface DeckIndex extends Outline {
 	/** Length of the front-matter block (and the blank lines after it). */
@@ -101,9 +101,9 @@ function view(doc: Doc<DeckState>, rev: number, change?: Change): DeckIndex {
 	return { rev, kinds: DECK_KINDS, source: doc.text, bodyStart: st.bodyStart, mode: st.mode, units, partBase: partBaseOf(units), seps: st.seps, rulesGeneration: st.rulesGeneration, model: st.model, doc, ...(change ? { change } : {}), ...(change?.land !== undefined ? { land: change.land } : {}) };
 }
 
-/** Build an index of `source` from nothing: a new Doc, with new ids. `adapter` is the suite's (`makeLatticeDocAdapter`
+/** Build an index of `source` from nothing: a new Doc, with new ids. `adapter` is the suite's (`makeFeybonDocAdapter`
  *  with a test switch); every product caller leaves it out. */
-export function buildDeckIndex(source: string, adapter: DocAdapter<DeckState> = latticeDocAdapter): DeckIndex {
+export function buildDeckIndex(source: string, adapter: DocAdapter<DeckState> = feybonDocAdapter): DeckIndex {
 	return view(openDeck(String(source ?? ''), adapter), nextRevision());
 }
 
@@ -154,7 +154,7 @@ export function deckPageCount(ix: Pick<DeckIndex, 'doc'>, o: { pieces?: (unitTex
 }
 const pageCounts = new WeakMap<Doc<DeckState>, number>();
 
-/** The Lattice deck outliner, for `createFocusHub({ outliner: deckOutliner })`. */
+/** The Feybon deck outliner, for `createFocusHub({ outliner: deckOutliner })`. */
 export const deckOutliner: Outliner<DeckIndex> = {
 	update: (prev, text, o) => updateDeckIndex(prev, text, o),
 };

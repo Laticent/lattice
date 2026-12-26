@@ -2,7 +2,7 @@
 /**
  * check-chart-responsiveness — the S4 responsiveness lint (#180).
  *
- * Lattice renders the slide DOM at its NATIVE pixel size, so `cqi` tracks real
+ * Feybon renders the slide DOM at its NATIVE pixel size, so `cqi` tracks real
  * pixels (1cqi = 12.8px @HD, 38.4px @4K) and a fixed-px CSS-box length is a
  * genuine jank vector: it pins while the cqi-driven type and slide grow around
  * it. The cqi-first conversions (radar/quadrant caps, hairlines, state-chart,

@@ -1,18 +1,18 @@
 ---
 status: shipped
-summary: Lattice layouts run first-party JS transformers (`lib/transformers/*`, `*.transform.js` — `applyToHtml`/`applyToDom`) with FULL power on every render path, including Node during PDF/PPTX export and the browser during preview. The question this doc answers: when designers author their own layouts, can they write and use custom JS transformers too? DECISION — no. Designer-authored layouts stay declarative (CSS + markdown skeleton today); the "magic" designers want is delivered through a safe, first-party-INTERPRETED declarative transform DSL, never arbitrary user JS. Reason: layouts are SHAREABLE (library + `lattice-asset` zip import) and AI-GENERABLE, so a user JS transformer is untrusted code that would run as RCE on whoever exports a deck (Node) and as XSS — incl. theft of the OpenRouter key in localStorage — on whoever previews it (the preview is a same-origin, UN-sandboxed `srcdoc` iframe that reads `parent.localStorage`). A real isolate for the Node export path is the kind of security problem that is never quite done; the declarative architecture (palette-blind CSS, `var(--token)`, skeleton markdown) already points the other way. Arbitrary JS transformers remain a FIRST-PARTY-ONLY capability. CAVEAT (red-team of this doc): "declarative" is not "inert" today — a shared/AI layout's markdown skeleton renders with `html:true` into that un-sandboxed frame (raw-HTML XSS) and the CSS gate blocks only scope/hex, not `@import`/`url()` exfil — so sanitizing skeleton HTML + hardening the CSS gate (#616) are PRECONDITIONS of "declarative is safe to import/generate", not separate cleanup; zip-slip on future filesystem imports is #617. This doc is the gate: any future "let designers transform" build goes through the DSL; reopening user JS requires the six conditions in §7.1.
+summary: Feybon layouts run first-party JS transformers (`lib/transformers/*`, `*.transform.js` — `applyToHtml`/`applyToDom`) with FULL power on every render path, including Node during PDF/PPTX export and the browser during preview. The question this doc answers: when designers author their own layouts, can they write and use custom JS transformers too? DECISION — no. Designer-authored layouts stay declarative (CSS + markdown skeleton today); the "magic" designers want is delivered through a safe, first-party-INTERPRETED declarative transform DSL, never arbitrary user JS. Reason: layouts are SHAREABLE (library + `feybon-asset` zip import) and AI-GENERABLE, so a user JS transformer is untrusted code that would run as RCE on whoever exports a deck (Node) and as XSS — incl. theft of the OpenRouter key in localStorage — on whoever previews it (the preview is a same-origin, UN-sandboxed `srcdoc` iframe that reads `parent.localStorage`). A real isolate for the Node export path is the kind of security problem that is never quite done; the declarative architecture (palette-blind CSS, `var(--token)`, skeleton markdown) already points the other way. Arbitrary JS transformers remain a FIRST-PARTY-ONLY capability. CAVEAT (red-team of this doc): "declarative" is not "inert" today — a shared/AI layout's markdown skeleton renders with `html:true` into that un-sandboxed frame (raw-HTML XSS) and the CSS gate blocks only scope/hex, not `@import`/`url()` exfil — so sanitizing skeleton HTML + hardening the CSS gate (#616) are PRECONDITIONS of "declarative is safe to import/generate", not separate cleanup; zip-slip on future filesystem imports is #617. This doc is the gate: any future "let designers transform" build goes through the DSL; reopening user JS requires the six conditions in §7.1.
 ---
 
 # Threat model — designer-authored layout transformers
 
 ## 1. The question
 
-> "components in lattice can have js do some magic. the question is when authoring
+> "components in feybon can have js do some magic. the question is when authoring
 > components can we have designers create and use js transformers too?"
 
-Lattice layouts run **transformers** — JS that rewrites the rendered structure
+Feybon layouts run **transformers** — JS that rewrites the rendered structure
 (`lib/transformers/*` + per-layout `*.transform.js`). Today those are written
-by the Lattice team. The question is whether a *designer* authoring a custom
+by the Feybon team. The question is whether a *designer* authoring a custom
 layout in the Layout Studio should be able to write and ship their own JS
 transformer. This doc is the gate that any such build must pass; the original
 Studio-AI track flagged it as **must land before any transformer build**.
@@ -33,7 +33,7 @@ module.exports = {
 This is **arbitrary JavaScript with full ambient authority**, and the registry is
 consumed by **every render path**:
 
-- **the engine** (`lib/engine`) — runs in **Node** in the emulator (`lattice-emulator.js`),
+- **the engine** (`lib/engine`) — runs in **Node** in the emulator (`feybon-emulator.js`),
   i.e. during **PDF / PPTX export**;
 - **the runtime** (`lib/runtime`) — runs in the **browser** during live preview;
 - the docs-site Studio preview renders engine output into a **`srcdoc` iframe with
@@ -52,7 +52,7 @@ origin, and `localStorage`.
 Two shifts moved layout content across the trust boundary:
 
 - **Layouts are shareable.** The Layout Studio saves to a library and exports
-  a portable `.lattice-component.zip` (`asset-bundle.ts`); decks and layouts
+  a portable `.feybon-component.zip` (`asset-bundle.ts`); decks and layouts
   import from other people. Today that zip is `manifest.json + <slug>.css +
   <slug>.skeleton.md` — **declarative, no executable code** — so importing is safe.
 - **Layouts are AI-generable.** The Studio AI now generates deck/theme content
@@ -67,7 +67,7 @@ component" becomes "execute a stranger's code on my machine."
 
 | | Author | Carries | Crosses share/AI boundary as |
 |---|---|---|---|
-| **First-party transformer** (`lib/transformers/*`) | Lattice team | arbitrary JS | trusted code, shipped in the engine |
+| **First-party transformer** (`lib/transformers/*`) | Feybon team | arbitrary JS | trusted code, shipped in the engine |
 | **Designer layout** (Layout Studio) | the user | CSS (gated for *scope* only) + markdown skeleton | **declarative data** — but *not inert today* (see below) |
 
 The clean line we want is: **executable JS is first-party-only; everything that
@@ -86,7 +86,7 @@ declarative side actually inert) are distinct, and both must be answered.
 
 1. **The export host machine** — fs, network, env (an exporter may be a different
    person than the layout author).
-2. **The OpenRouter API key** — stored in `localStorage` (`lattice-db-or-key`),
+2. **The OpenRouter API key** — stored in `localStorage` (`feybon-db-or-key`),
    readable by any same-origin script in the preview/Studio.
 3. **Deck content & its confidentiality** — boardroom decks; the on-device tiers
    exist precisely so content needn't leave the device.
@@ -95,7 +95,7 @@ declarative side actually inert) are distinct, and both must be answered.
 ## 5. Threats if designers can author JS transformers
 
 - **T1 — Remote code execution on the export host (Node).** A shared or AI-generated
-  layout's `applyToHtml`/`applyToDom` runs in `lattice-emulator.js` during PDF/PPTX
+  layout's `applyToHtml`/`applyToDom` runs in `feybon-emulator.js` during PDF/PPTX
   export. That is arbitrary Node: read `~/.ssh`, POST it out, drop a file. The victim
   is *whoever exports a deck that uses the layout*, not its author. **Critical.**
 - **T2 — XSS / credential theft in the browser preview.** The same transformer runs
@@ -241,7 +241,7 @@ The §5.1 content/CSS holes are **preconditions** (above, #616), not "adjacent".
   so any future filesystem-backed import (the Tauri desktop wrapper, a CLI) inherits a
   path-traversal vector — validate entry names (reject `..`, absolute, drive letters)
   before resolving. Tracked: **#617**.
-  **Pinned 2026-10-26 (#617).** The filesystem import that exists today, `lattice packages
+  **Pinned 2026-10-26 (#617).** The filesystem import that exists today, `feybon packages
   add`, refuses a whole archive if ANY entry's raw name holds a `..` segment, a leading
   `/`, a drive letter, a backslash or a NUL (a `./` prefix is allowed: it traverses nothing,
   and some packers write it) (`unsafeEntryName`,

@@ -82,7 +82,7 @@ function shapePage({ outerCss = '', cellCss = '', inner, font = '16px/normal Ari
     .outer{${outerCss}}
     .cell-stage{width:800px;height:600px;overflow:hidden;${cellCss}}
   </style>
-  <div class="outer"><section data-lattice-slide class="fit-trim">
+  <div class="outer"><section data-feybon-slide class="fit-trim">
     <div class="cell-stage">${inner}</div>
   </section></div>`;
 }
@@ -149,7 +149,7 @@ describe('the TRIM measurer geometry, in real Chromium', () => {
     // 0.94375 is not a round number and not a guess: it is what the STUDIO EXPORT
     // capture frame actually runs at. `deck-export.js` sizes its iframe to the geom box
     // (1280) and `buildSrcdoc` puts `padding: 18px` on BOTH `html` and `body`, so
-    // `.lattice` measures 1208 and the fit agent scales every section by 1208/1280.
+    // `.feybon` measures 1208 and the fit agent scales every section by 1208/1280.
     // Measured in real Chromium. It matters because that frame's DOM is what the export
     // bakes — so with the coordinate-space bug the trim ran at the wrong scale in
     // EXPORTED BYTES, not only in a preview. Pinned here so a change to that frame's
@@ -341,7 +341,7 @@ describe('the TRIM measurer geometry, in real Chromium', () => {
         const p = args.plan;
         applyTrim(sec, p);
         const v = verifyTrim(sec, p, ${OPTS} probe: probeSectionOverflow });
-        return { v, left: sec.querySelectorAll('[data-lattice-trimmed]').length };
+        return { v, left: sec.querySelectorAll('[data-feybon-trimmed]').length };
       `, { plan }) };
     });
     assert.equal(good.v.clean, true, 'a cut that fits was reported as not clean');
@@ -380,13 +380,13 @@ describe('the TRIM measurer geometry, in real Chromium', () => {
         const sec = document.querySelector('section');
         const p = args.plan;
         applyTrim(sec, p);
-        const before = sec.querySelectorAll('[data-lattice-trimmed]').length;
+        const before = sec.querySelectorAll('[data-feybon-trimmed]').length;
         const cell = document.querySelector('.cell-stage');
         const residual = cell.scrollHeight - cell.clientHeight;
         const frameSays = probeSectionOverflow(sec, '.cell-stage', 12, '').over;
         const v = verifyTrim(sec, p, ${OPTS} probe: probeSectionOverflow });
         return { before, residual, frameSays, planned: p.actions.length, v,
-                 left: sec.querySelectorAll('[data-lattice-trimmed]').length };
+                 left: sec.querySelectorAll('[data-feybon-trimmed]').length };
       `, { plan: over });
     });
     assert.ok(bad.before > 0, 'anti-vacuity: the forged plan applied no clamp at all');
@@ -414,7 +414,7 @@ describe('the TRIM measurer geometry, in real Chromium', () => {
         const p = args.plan;
         applyTrim(sec, p);
         const v = verifyTrim(sec, p, ${OPTS} probe: () => { throw new Error('probe exploded'); } });
-        return { v, left: sec.querySelectorAll('[data-lattice-trimmed]').length };
+        return { v, left: sec.querySelectorAll('[data-feybon-trimmed]').length };
       `, { plan });
     });
     assert.equal(thrown.v.clean, false, 'a throwing probe was treated as "not over" and the cut was kept');
@@ -432,7 +432,7 @@ describe('the TRIM measurer geometry, in real Chromium', () => {
         const p = args.plan;
         applyTrim(sec, p);
         const v = verifyTrim(sec, p, { clipSel: '.cell-stage', ignoreSel: '', ns: 'tb', eps: 0.5, tol: 12 });
-        return { v, left: sec.querySelectorAll('[data-lattice-trimmed]').length };
+        return { v, left: sec.querySelectorAll('[data-feybon-trimmed]').length };
       `, { plan });
     });
     assert.equal(absent.v.clean, false,
@@ -463,7 +463,7 @@ describe('the TRIM measurer geometry, in real Chromium', () => {
           const p = args.plan;
           applyTrim(sec, p);
           const v = verifyTrim(sec, p, ${OPTS} probe: ${src} });
-          return { v, left: sec.querySelectorAll('[data-lattice-trimmed]').length };
+          return { v, left: sec.querySelectorAll('[data-feybon-trimmed]').length };
         `, { plan });
       });
       assert.equal(got.v.clean, false,

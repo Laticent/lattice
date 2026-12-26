@@ -390,7 +390,7 @@ describe('the adapter routes the cloud tier to the chosen provider', () => {
 		const m = createMastroModel({});
 		m.saveProviderKey('gemini', fakeKey('AIza', 'TestKey000000000000000'));
 		await openRouterKeySettled();
-		const raw = localStorage.getItem('lattice-db-gemini-key') ?? '';
+		const raw = localStorage.getItem('feybon-db-gemini-key') ?? '';
 		// jsdom has no IndexedDB, so the key is kept in memory only (§9), never written in clear.
 		expect(raw).not.toContain('AIzaTestKey');
 	});
@@ -443,7 +443,7 @@ describe('red-team and checker findings (BYOK phase 2)', () => {
 	});
 
 	it('a stored provider name that is not a provider is no pick: Not set without a key', () => {
-		localStorage.setItem('lattice-db-provider', 'constructor');
+		localStorage.setItem('feybon-db-provider', 'constructor');
 		expect(readChatSelection().provider).toBe('');
 	});
 });

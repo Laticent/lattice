@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · checkbox semantics"
+header: "Feybon · checkbox semantics"
 footer: "Six answers, one meaning each"
 ---
 

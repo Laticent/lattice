@@ -216,7 +216,7 @@ export function onChatStoreError(fn: (e: ChatStoreError) => void): () => void {
 
 // Unit tests render the Studio many times in one module, each test a fresh tab: vitest.setup.ts forgets the loaded
 // documents after every test, as a new page would. `MODE` is a build-time constant, so the site's build drops this line.
-if (import.meta.env?.MODE === 'test') (globalThis as { __latticeResetChatStore?: () => void }).__latticeResetChatStore = () => __resetChatStoreForTests();
+if (import.meta.env?.MODE === 'test') (globalThis as { __feybonResetChatStore?: () => void }).__feybonResetChatStore = () => __resetChatStoreForTests();
 
 /** Test seam: forget all module state (the engine's too). Not used by the app. */
 export function __resetChatStoreForTests(opts: { backend?: 'idb' | 'local' } = {}): void {

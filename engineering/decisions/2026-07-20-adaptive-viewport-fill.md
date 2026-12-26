@@ -17,7 +17,7 @@ summary: >
   honors the locked "don't silently reshape shared decks" principle), PROMOTED to default only
   after the edge cap + honest overflow ring are built and reviewed. Canonical exports
   (PDF/PPTX/PNG + the canonical export HTML) stay byte-identical throughout.
-builds-on: 2026-06-22-the-fit-spine.md, 2026-06-21-fluid-box-viewer-design.md, 2026-06-25-runtime-autosplit-eventual-consistency.md, 2026-07-07-html-lattice-player.md
+builds-on: 2026-06-22-the-fit-spine.md, 2026-06-21-fluid-box-viewer-design.md, 2026-06-25-runtime-autosplit-eventual-consistency.md, 2026-07-07-html-feybon-player.md
 ---
 
 # Adaptive viewport fill — the deck fills present mode + the player, it never letterboxes
@@ -61,7 +61,7 @@ mechanism, near-free) → build the edge cap + honest overflow ring → **then**
 ## 1. The problem — the strip, made visible
 
 A slide is authored at a fixed shape; that shape is baked into a fixed px box
-(`lib/engine/css.js` `scaffold()` emits `div.lattice > section { width:1280px; height:720px }`
+(`lib/engine/css.js` `scaffold()` emits `div.feybon > section { width:1280px; height:720px }`
 for a deck that declares no `size:`; a declared one changes those numbers — **CORRECTION
 2026-08-11 (#1599/#1604):** this note originally said the exported player "pins 1280×720", which
 was true when written and is not now. The player takes the deck's canvas from the host, derives
@@ -131,7 +131,7 @@ The box is **not** selected in one place, and three consumers cached the authore
   the authored box (§7).
 
 **Corrected invariant (HARD #1):** the box has one owner — a **DOM-level box-selector** (the
-section-sizing rule keyed off `data-lattice-view`), **not** the DOM-free `fitScale`. The build
+section-sizing rule keyed off `data-feybon-view`), **not** the DOM-free `fitScale`. The build
 must **converge** those ≥3 hard-coded boxes onto that one selector, and add fill as a *mode* of
 it — otherwise "one owner" is satisfied on paper while three surfaces keep private constants.
 
@@ -230,7 +230,7 @@ in P2. The first draft conflated the two under "fill"; they are different surfac
 
 ### 6.1 The player `.html` is an exported artifact
 
-The self-contained player (`player-core.mjs`, emitted by `lattice-emulator.js` after raster) is
+The self-contained player (`player-core.mjs`, emitted by `feybon-emulator.js` after raster) is
 **golden-pinned and `sha256`-CSP-hashed** — a file the author exports and emails. Changing its
 *default* to fill (P3) changes its bytes and breaks its golden + CSP tests. Per the Quality Bar,
 altering the **HTML export pipeline's bytes is an export-sign-off change**. P3 is therefore
@@ -241,13 +241,13 @@ P1–P2 are opt-in and leave the shipped bytes untouched.
 
 | To GUARANTEE this becomes a mess, we would… | …so the rule is |
 |---|---|
-| Name the DOM-free `fitScale` as "the one box owner" while 3 surfaces keep private `1280×720`/`16/9` constants | **One box owner = a DOM-level `data-lattice-view` selector; P1/P2 CONVERGE the player, docs-filmstrip, and fluid boxes onto it.** A surface keeping a private constant after is a HARD #1 violation |
+| Name the DOM-free `fitScale` as "the one box owner" while 3 surfaces keep private `1280×720`/`16/9` constants | **One box owner = a DOM-level `data-feybon-view` selector; P1/P2 CONVERGE the player, docs-filmstrip, and fluid boxes onto it.** A surface keeping a private constant after is a HARD #1 violation |
 | Let build-time autosplit (count frozen for the AUTHORED box) act as the fill clip fix | **Autosplit is calibrated to the authored box; fill must not silently re-aspect a build-split deck.** Interim clip story is the honest ring, not build-split |
 | Stamp `data-orientation` (build) and `data-family` (runtime) against DIFFERENT boxes and let a geometry-baked transform (funnel viewBox) diverge | **One box per slide for stamping; a geometry-baked transform that read the build stamp is re-run or frozen when fill changes the runtime box** |
 | Enable fill on an aspect whose edge defect is fixed in a LATER phase (ultrawide before the cap; portrait clip before the ring) | **No phase enables a fill regime whose edge defect is unfixed. P1 gates fill to band + `wide`/`square`, no ultrawide fill until P2's cap; P3 blocked until portrait has the ring or live split** (HARD #18) |
 | Flip the default so a rehearsed deck reshapes on stage and shared links reshape on a colleague's screen | **Authored look is the default for a shared link + a fresh session; the viewer's fill choice persists per-deck. Rehearsal guarantee = "same family," not "same pixels"** |
 | Re-classify family every frame on a `dvh`/drag-resizing box, oscillating `data-family` at a boundary | **Family classification under fill is HYSTERETIC: a boundary crossing commits only after the box settles (debounced) + needs margin to reverse; continuous resize drives CSS breathe only, never a per-frame re-stamp** |
-| Keep `injectOrientationStyle`'s one-shot style across a rotation (it early-returns on the existing node; only the fluid toggle clears it) | **Clear `#lattice-orientation` on ANY aspect-band crossing, not just the toggle** (`runtime/index.js:1342,1791`) |
+| Keep `injectOrientationStyle`'s one-shot style across a rotation (it early-returns on the existing node; only the fluid toggle clears it) | **Clear `#feybon-orientation` on ANY aspect-band crossing, not just the toggle** (`runtime/index.js:1342,1791`) |
 | Apply the fluid `flex-grow:0` sparse rule (authored for TALL boxes) on a wide box, fighting multi-column fill | **Scope `flex-grow:0` to portrait families** (`base.fluid-view.css:57-61`) |
 | Record "Option A gated behind the clip fix" as prose anyone can loosen | **The band is a TEST: reflow lands only on a `families.js` family (no interpolated aspect); the box aspect handed to layouts is clamped; continuous fill (A) is unreachable until a PR citing the landed clip fix removes the clamp** |
 | Ship the player-view fill as a bytes change without re-blessing its golden/CSP | **P3 re-blesses the player golden + `sha256` CSP and is export-sign-off-gated** (§6.1) |
@@ -313,7 +313,7 @@ P1–P2 are opt-in and leave the shipped bytes untouched.
     frame width breathes with the mobile URL bar — **UNVERIFIED** on a real device (HARD #23).*
   - **The present-preserving fill box + convergence — ☐ next.** Build the resize-the-section,
     keep-one-slide-nav box for present mode + the player Present view; **converge** the player-CSP,
-    docs-filmstrip, and fluid boxes onto one `data-lattice-view` selector (§2.2/§7); extend the cap +
+    docs-filmstrip, and fluid boxes onto one `data-feybon-view` selector (§2.2/§7); extend the cap +
     wide-but-tall vertical distribution to it. The player Present view is an **export-sign-off** change
     (§6.1).
 - **P3 — promote fill to DEFAULT on present/player.** Gated behind: ring (P1) + edge cap (P2)

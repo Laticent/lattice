@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · sequence narration"
+header: "Feybon · sequence narration"
 footer: "read-aloud narrates the message script"
 ---
 

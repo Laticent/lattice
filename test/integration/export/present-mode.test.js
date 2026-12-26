@@ -21,14 +21,14 @@ const { PDFDocument, PDFName } = require('pdf-lib');
 
 describe('present-mode', () => {
   const ROOT     = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const FIXTURE  = path.join(ROOT, 'test', 'fixtures', 'preview-deck.md');
   const TIMEOUT  = 60000;
 
   const FM_FIXTURE = path.join(ROOT, 'test', 'fixtures', 'present-frontmatter.md');
 
   function render(extraArgs = [], fixture = FIXTURE) {
-    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-present-')), 'deck.pdf');
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-present-')), 'deck.pdf');
     const r = spawnSync(process.execPath, [EMULATOR, fixture, out, '--quiet', ...extraArgs], {
       cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
     });

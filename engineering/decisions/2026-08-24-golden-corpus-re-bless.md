@@ -110,7 +110,7 @@ session telling them so. The last three blesses all took that default:
 | #1804 (2026-08-24) | galleries | default (its one deck PDF is a new demo, not a re-bless) |
 
 Deck goldens were last re-blessed on **2026-08-18**. Between that and `fd3176e` sit twelve
-commits touching `lib/`, `palettes/` or `lattice-emulator.js`. 184 of 199 is what six days of
+commits touching `lib/`, `palettes/` or `feybon-emulator.js`. 184 of 199 is what six days of
 that costs.
 
 **#1789 is not the sole cause, and the correction matters.** It is the loudest — eighteen

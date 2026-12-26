@@ -25,7 +25,7 @@
  * emits a state-chart as an `<ol>` that the browser pass repaints into the SVG
  * overlay. Deriving from `engine.render()` alone would call `diagram` an HTML
  * layout and would miss the state-chart repaint entirely. So this gate
- * derives from the EXPORT surface: `lattice.js` renders the bucket
+ * derives from the EXPORT surface: `feybon.js` renders the bucket
  * gallery to its HTML sidecar (mermaid baked), Chromium loads that sidecar (the
  * runtime pass runs), and the measurement reads the resulting live DOM.
  *
@@ -81,7 +81,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const { layoutDir, loadAll, manifestBucket } = require('../lib/layouts');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
@@ -97,17 +97,17 @@ const GEOMETRY = ['path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'l
  * rather than to the whole stage: a diagram slide may carry authored prose beside
  * its diagram, and that prose says nothing about how the diagram is drawn.
  * `.chart-body` is the chart-frame's picture cell (every chart-bucket layout);
- * `[data-lattice-figure]` is the baked diagram (the host's figure marker), `.mermaid-fallback` the `<pre>` that ships
+ * `[data-feybon-figure]` is the baked diagram (the host's figure marker), `.mermaid-fallback` the `<pre>` that ships
  * when mmdc fails — measured deliberately, so a broken mermaid build derives
  * `html` and fails this gate instead of passing silently.
  */
-const PICTURE_SEL = '.chart-body, [data-lattice-figure], .mermaid-fallback';
+const PICTURE_SEL = '.chart-body, [data-feybon-figure], .mermaid-fallback';
 
 /**
  * SVG containers whose contents lay out but NEVER paint. A `<text>` in `<defs>`
  * or a `<path>` in a `<pattern>` has client rects, so the visibility predicate
  * alone counts them as content — enough to flip a pure-HTML picture to `hybrid`
- * on the strength of an inert sprite. Lattice already ships `<defs>` full of
+ * on the strength of an inert sprite. Feybon already ships `<defs>` full of
  * `<path>`s for the categorical textures (lib/core/accessibility-textures.js);
  * they sit at page level today, outside any section, which is the only reason
  * this has not bitten yet.

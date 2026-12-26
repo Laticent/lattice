@@ -17,8 +17,8 @@ in layout properties (the key stayed put while the diagram scaled).
 **Files in scope (spike):** `lib/layouts/chart/_chart-family/chart-family.js`
 (pie legend emit), `lib/layouts/chart/_chart-family/chart-family.css` (retire
 the 70/30 grid + spine `::before` + legend flex *for piechart*), the two sibling
-render paths (`lattice-emulator.js` inline chart-family block,
-`dist/lattice-runtime.js` mirror) per HARD RULE 1.
+render paths (`feybon-emulator.js` inline chart-family block,
+`dist/feybon-runtime.js` mirror) per HARD RULE 1.
 
 ---
 

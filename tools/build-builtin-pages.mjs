@@ -5,7 +5,7 @@
  * WHY: the deck switcher and the deck chip name a deck's pages with no hedge (owner, 2026-12-22, events a4895bb3 and
  * bad7dac7: "we already know the page count of the initial decks"). A built-in deck ships with its text, so its count
  * can ship with it: this step renders each deck in docs/src/components/studio/decks.ts to a PDF with this repo's own
- * engine (dist/lattice.js, the CLI's render, HARD RULE #1), counts the PDF's pages, and writes
+ * engine (dist/feybon.js, the CLI's render, HARD RULE #1), counts the PDF's pages, and writes
  * docs/src/components/studio/builtin-pages.json as `{ "<fnv of the deck text>": pages }`. The Studio trusts a count
  * only for text with that fingerprint (studio-store.ts `deckPages`), so an edited built-in falls back to its
  * own measured count. The key is the deck's text, not the engine: after an engine change that splits a built-in slide,
@@ -25,7 +25,7 @@ import { pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'docs/src/components/studio/builtin-pages.json');
-const ENGINE = path.join(ROOT, 'dist/lattice.js');
+const ENGINE = path.join(ROOT, 'dist/feybon.js');
 
 /** The Studio's text fingerprint, studio-store.ts `fnv`: the text's length and its 32-bit FNV-1a hash in base 36. */
 export function fnv(text) {

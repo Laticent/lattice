@@ -11,7 +11,7 @@ import { withExportSettings } from './deck-export.js';
 // block through the data-block kernel rather than export-settings.js (that file `require`s, which
 // the dev server's CommonJS shim refuses), so this pins what that route could get wrong: the bytes,
 // the place, and that the runtime's OWN reader finds it.
-const srcdoc = buildSrcdoc({ html: '<div class="lattice"><section><h1>x</h1></section></div>', css: 'section{}', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '/rt.js' });
+const srcdoc = buildSrcdoc({ html: '<div class="feybon"><section><h1>x</h1></section></div>', css: 'section{}', mode: 'light', geom: { w: 1280, h: 720 }, runtimeUrl: '/rt.js' });
 
 describe('withExportSettings', () => {
 	it('writes a block the runtime reads, in <head>, before the runtime script', () => {

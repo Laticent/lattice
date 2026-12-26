@@ -19,7 +19,7 @@ time on the direction rather than on this map), the owner decided in this desk's
 | Question | Answer |
 |---|---|
 | When does the release go out? | **As soon as the Apache library PR merges.** rc.1 targets Sun Nov 29 and may float a day or two. This reverses D1 C |
-| Which libraries go Apache? | **15 of 18.** Calco (editable PPTX/ODP) and Trama (graph layout) stay AGPL-3.0-only as product features. At 03:48 UTC the owner also kept **Lente** AGPL, because it carries Lattice's slide-picking rules (`suggest.ts`). Cenno stays private |
+| Which libraries go Apache? | **15 of 18.** Calco (editable PPTX/ODP) and Trama (graph layout) stay AGPL-3.0-only as product features. At 03:48 UTC the owner also kept **Lente** AGPL, because it carries Feybon's slide-picking rules (`suggest.ts`). Cenno stays private |
 | Do E3–E7 still block 1.0? | **No.** The runtime split (E3–E5) waits for a real adopter or scanner rejecting an exported deck; Desktop and intake (E6–E7) wait for a Desktop candidate. #3540 now says so at the top |
 | Counsel review? | **Not required** (typed: "I don't need a lawyer") |
 
@@ -46,10 +46,10 @@ held 1.0, not before Sunday. §1 below is the analysis as written before these d
 
 The initiative gates its mandatory work on **"Engine 1.0"**: all 18 public libraries cleared, on
 Apache-2.0 and "released/verified"; a proven runtime boundary; counsel-reviewed rights; artifact CI gates;
-an independent review. E2 links "Engine package" to `packages/lattice/package.json`, so the text means the
-npm `@laticent/lattice`.
+an independent review. E2 links "Engine package" to `packages/feybon/package.json`, so the text means the
+npm `@laticent/feybon`.
 
-The release desk ships `@laticent/lattice@1.0.0-rc.1` on **Sun Nov 29** and the real `1.0.0` about
+The release desk ships `@laticent/feybon@1.0.0-rc.1` on **Sun Nov 29** and the real `1.0.0` about
 **Dec 1–2** (#3449; the owner's ruling in #3518, dated Nov 25). None of the initiative's 1.0 gates can be
 met by then. Six of the 18 libraries are not even published (`.changeset/config.json` ignores them).
 
@@ -66,7 +66,7 @@ due **at the freeze, Sat Nov 28 23:59 UTC**, not on Dec 1–2, because Sunday is
   its wording is frozen into rc.1 and 1.0.0 (§5, B-1).
 - 1.0.0 puts the engine's `./runtime` and `./engine` exports under semver. E3 moves semantic resolution
   out of `player-core`, which will likely need an engine 2.0. "Runtime" will also name two things: the
-  AGPL `@laticent/lattice/runtime` and the planned Apache document runtime.
+  AGPL `@laticent/feybon/runtime` and the planned Apache document runtime.
 
 What holds after Sunday: no library reaches 1.0 ahead of clearance, because a guard already rejects a
 `major` changeset on a 0.x library (`2026-10-07-first-npm-release.md` lines 363–365).
@@ -78,7 +78,7 @@ of AI-written code (⚖️).
 
 ## 2. What the initiative is
 
-#3540 sets the licensing and architecture for Lattice 1.0 and the future Desktop app: Apache libraries,
+#3540 sets the licensing and architecture for Feybon 1.0 and the future Desktop app: Apache libraries,
 an AGPL protected core (Studio and Engine), documents that play without the protected core, and a
 free-for-companies proprietary Desktop. It has 7 epics and no child issues (`sub_issues` is empty on all
 8; the epics keep "candidate slices" in their bodies by design).
@@ -97,7 +97,7 @@ The gate chain is A0 inventory → A1 provisional contract → A2 stop/go slice 
 cutover → G1 Engine 1.0. Desktop gates G2–G4 come after G1 and do not block it.
 
 **The source documents are missing.** The initiative names an owner-held archive
-(`Lattice_Pre_1_0_Architecture_Complete.zip`: three memoranda) as its first deliverable. No file in the
+(the owner's pre-1.0 architecture zip: three memoranda) as its first deliverable. No file in the
 repo names it or its parts (0 grep hits). Every epic cites "rev 1.1 D1–D7", "DT-01–15" or "R-ADR1–11"
 from it; until the owner hands it over, none of those references can be checked.
 
@@ -115,26 +115,26 @@ Verdict column: was the epic's claim right, not whether the thing it describes i
 | Peers: Fuoco and Vetrina React; Tavola lib0, Trystero, y-protocols, Yjs (E2) | ✅ right | manifests |
 | MediaBunny to review (E2) | ✅ right | 1.60.0, **MPL-2.0**, an engine dependency only (`lib/export/video*.mjs`); no library depends on it |
 | "Reconcile 13 catalog entries and in-tree Meta/Legend" (E2) | ⚠️ recount | `docs/src/content/catalog/plugins/` has 11 files (also at the epic's pin `e0598ab`); 11 + meta + legend = 13; `lib/plugins/` has 16 plugin folders |
-| LTT spec is CC-BY-4.0 (E2) | ✅ right | `spec/LTT-1.0.md` line 10. The packed `@laticent/ltt` carries `ltt.schema.json` and no CC-BY notice; whether the schema counts as spec is open |
+| FTT spec is CC-BY-4.0 (E2) | ✅ right | `spec/FTT-1.0.md` line 10. The packed `@laticent/ftt` carries `ftt.schema.json` and no CC-BY notice; whether the schema counts as spec is open |
 | Every source path cited in E3, E4, E5 exists | ✅ right | all resolve; `GuideStage` is a type in `docs/src/components/studio/guide-conductor.ts` line 70 |
 | `player-core.mjs` imports semantic resolvers (E3) | ✅ right | lines 27–39: delivery, typography, motion, pace, font and image policy, chart finish, color mode |
 | Venue scale 1/1.15/1.3/1.5, meta lift 1/1/1.15/1.3, compact lift 1/1/1.15/1.14 (E4) | ✅ right for 16:9 | `lib/core/resolve-venue.js` lines 70, 144, 147 |
 | "All four venues" (E4) | ⚠️ incomplete | `VENUE_SCALE` also has `phone` and `tablet`; square, tall and strip have their own scales (lines 88–92) |
 | Tauri note claims MIT (E1, E6) | ✅ right, still stale | `2026-05-10-tauri-exploration.md` lines 258, 318, 2487; the repo is AGPL-3.0-only |
-| Desktop "not assumed built … verify current state" (E6) | ✅ right | `main` has no `desktop/`. **PR #2354** (open, last push Oct 16, unmergeable as is) adds one with Tauri 2 and declares `license = "AGPL-3.0-only"` (`desktop/src-tauri/Cargo.toml` line 6). Its decision note `2026-09-24-lattice-studio-desktop.md` is only on that branch. No epic links #2354 |
+| Desktop "not assumed built … verify current state" (E6) | ✅ right | `main` has no `desktop/`. **PR #2354** (open, last push Oct 16, unmergeable as is) adds one with Tauri 2 and declares `license = "AGPL-3.0-only"` (`desktop/src-tauri/Cargo.toml` line 6). Its decision note `2026-09-24-feybon-studio-desktop.md` is only on that branch. No epic links #2354 |
 | Six-month symmetry pledge (E1) | ✅ right | `CONTRIBUTING.md` lines 23–24 |
-| Output exception v1.1 covers only assets Lattice itself embeds (E5) | ✅ right | `LICENSE-EXCEPTIONS` line 1, §Limits from line 23; `2026-08-04-marp-render-output-exception.md` is blocked on the owner for exactly this |
+| Output exception v1.1 covers only assets Feybon itself embeds (E5) | ✅ right | `LICENSE-EXCEPTIONS` line 1, §Limits from line 23; `2026-08-04-marp-render-output-exception.md` is blocked on the owner for exactly this |
 | #1354 closed; #2728 merged; #2731, #3531, #3527, #2449, #1956, #2843 open | ✅ right | REST reads, 2026-11-27 |
 
 **Licensing copy that over-claims today** (not an epic claim, but E2 asks for consistent site claims):
 `README.md` lines 469–475 ("every deck you render is yours outright … publishing a deck on a web server
 imposes nothing on you") and `/comparison` (`docs/src/pages/comparison.astro` line 71, the exception
 "frees every deck you make") both say more than §Limits grants: a modified engine is excluded, and
-`marp --html` output is not "embedded by Lattice itself". `comparison.astro` line 221 ("The engine is at
+`marp --html` output is not "embedded by Feybon itself". `comparison.astro` line 221 ("The engine is at
 v1") is false until 1.0.0. The AGPL lines on the home page (`index.astro` lines 208, 439) and
 `features.astro` are accurate. No page claims Apache, freeware or a Desktop license.
 
-Not checked (UNVERIFIED, HARD RULE #23): the LPM signing implementation (E2); npm's `latest` behavior on a
+Not checked (UNVERIFIED, HARD RULE #23): the FPM signing implementation (E2); npm's `latest` behavior on a
 first `next` publish; anything on a real device (iOS and Windows suites are dispatch-only, #3580).
 
 ### Open PRs that already touch the initiative
@@ -198,7 +198,7 @@ blockers", and A-1 waits on the owner, not on work.
 | A-2 | Owner hands over the archive; land the three memoranda as canonical records | every "rev 1.1" reference | 🔒 ⚖️ |
 | A-3 | Engage counsel on the E1 rights model and terms: the longest lead time in the initiative | A-9, A-10, E6 grants | 🔒 ⚖️ |
 | A-4 | **Artifact license gate** in CI: every packed tarball carries its LICENSE and notices. Needs no counsel; protects the weekly releases from Tue Dec 1 | E2, E5, E7 public-artifact gates | 🔒 CI |
-| A-5 | E3 runtime inventory (player-core's semantic imports, loaders, CSS closure, the `./runtime` / `./engine` / `./css` exports with a "breaks semver?" column), with the E4 baseline matrix (six venue rungs, narration, Guide, motion, pagination). E2 per-library audit (Calco, Trama, Fluido, Lente, Squadra first; LTT first in cutover). E5 byte inventory (read #3362, #2007 first) | A1 provisional contract | none |
+| A-5 | E3 runtime inventory (player-core's semantic imports, loaders, CSS closure, the `./runtime` / `./engine` / `./css` exports with a "breaks semver?" column), with the E4 baseline matrix (six venue rungs, narration, Guide, motion, pagination). E2 per-library audit (Calco, Trama, Fluido, Lente, Squadra first; FTT first in cutover). E5 byte inventory (read #3362, #2007 first) | A1 provisional contract | none |
 | A-6 | E6 host and edition ADR, reconciling #2354 | G1 Desktop architecture, E7 plan | 🔒 ⚖️ |
 | A-7 | E7 evidence schema and SBOM format; scanner access (Black Duck, Xray) recorded as a blocker | E7 gates | 🔒 paid tooling |
 | A-8 | A1 provisional contract and budgets (E3 + E4) | A2 slice | budgets 🔒 |

@@ -1,8 +1,8 @@
 {
   "name": "a fractional time is refused",
-  "why": "spec/LTT-1.0.md §The file: every time is a whole number in the file's unit. A producer that needs finer timing names a finer unit; it never writes a fraction.",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §The file: every time is a whole number in the file's unit. A producer that needs finer timing names a finer unit; it never writes a fraction.",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "source": {
       "kind": "deck",

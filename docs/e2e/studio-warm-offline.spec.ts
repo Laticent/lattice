@@ -15,7 +15,7 @@ import { CHROME, openSettings, waitForStudioPaint } from './studio-fixture';
 test.use({ serviceWorkers: 'allow' });
 
 const chunk = (name: string) => new RegExp(`^/_astro/${name}\\.[\\w-]+\\.js$`);
-const KATEX = /^\/playground\/v\/[0-9a-f]+\/lattice-katex\.js$/;
+const KATEX = /^\/playground\/v\/[0-9a-f]+\/feybon-katex\.js$/;
 const MERMAID = /^\/playground\/v\/[0-9a-f]+\/mermaid\.min\.js$/;
 // A deck with math OUTSIDE code. The starter deck's only math sits in inline code, and since the Studio stopped reading
 // that as math (`sourceHasMathOutsideCode`), the warm-up rightly skips KaTeX for it, so the KaTeX case needs its own deck.
@@ -49,17 +49,17 @@ async function warmOnline(
 	await page.addInitScript(
 		([used, legacy, diagrams, save, deckSource, perf]) => {
 			try {
-				localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
+				localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
 				// The device tier, set through Performance mode (the person's own setting). The warm-up is FULL behavior: a
 				// LITE device prefetches nothing on a guess (device-capability-tiers §4.2), and this runner draws in
 				// software, so unpinned it reads as LITE (HARD RULE #32: the runner's GPU never decides a result).
-				localStorage.setItem('lattice-device-tier-override', perf);
-				if (used) localStorage.setItem('lattice-studio-foundry-used', '1');
+				localStorage.setItem('feybon-device-tier-override', perf);
+				if (used) localStorage.setItem('feybon-studio-foundry-used', '1');
 				// The key's name before the Fabricate → Foundry rename (2026-12-02): a browser that opened the view then.
-				if (legacy) localStorage.setItem('lattice-studio-fabricate-used', '1');
-				if (diagrams) localStorage.setItem('lattice-studio-diagrams-used', '1');
+				if (legacy) localStorage.setItem('feybon-studio-fabricate-used', '1');
+				if (diagrams) localStorage.setItem('feybon-studio-diagrams-used', '1');
 				// A test's own deck, stored as the starter deck's source (studio-store.ts SRC_PREFIX), as a JSON string.
-				if (deckSource !== null) localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deckSource));
+				if (deckSource !== null) localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deckSource));
 			} catch {}
 			if (save) Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
 		},
@@ -116,7 +116,7 @@ async function goOffline(page: Page, server: import('node:http').Server): Promis
 					title: document.title,
 					controlled: Boolean(navigator.serviceWorker?.controller),
 					preview: Boolean(document.querySelector('[aria-label="Live deck preview"]')),
-					frames: [...document.querySelectorAll<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe')].map((f) => `${f.className}:${f.contentDocument?.readyState ?? 'no-doc'}:${f.contentDocument?.querySelectorAll('.lattice').length ?? 0}`),
+					frames: [...document.querySelectorAll<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe')].map((f) => `${f.className}:${f.contentDocument?.readyState ?? 'no-doc'}:${f.contentDocument?.querySelectorAll('.feybon').length ?? 0}`),
 					alerts: [...document.querySelectorAll('[role="alert"]')].map((a) => (a.textContent ?? '').trim().slice(0, 120)),
 				}))
 				.then((v) => JSON.stringify(v))
@@ -155,8 +155,8 @@ const presentAndReadOffline = async ({ page }: { page: Page }) => {
 		// The deck has math, so the article loaded the math plugin's library, offline, from the copy the warm-up cached.
 		// Without it, math would fall back to source text. The host's ready signal is keyed by library, so the Studio's one
 		// loader never names the plugin (#3666 S6: lib/plugins/math/shared/katex-provider.js).
-		expect(await page.evaluate(() => (window as { __latticeLibraryReady?: Record<string, boolean> }).__latticeLibraryReady?.katex)).toBe(true);
-		await expect(page.locator('article.st-read-article [data-lattice-inline="math"] .katex').first()).toBeVisible({ timeout: 30_000 });
+		expect(await page.evaluate(() => (window as { __feybonLibraryReady?: Record<string, boolean> }).__feybonLibraryReady?.katex)).toBe(true);
+		await expect(page.locator('article.st-read-article [data-feybon-inline="math"] .katex').first()).toBeVisible({ timeout: 30_000 });
 	} finally {
 		server.closeAllConnections();
 		server.close();
@@ -192,7 +192,7 @@ test('Foundry opens offline for a browser that used it under its old name (Fabri
 	try {
 		await warmOnline(page, origin, ['Foundry'], { legacyFoundryUsed: true });
 		expect(
-			await page.evaluate(() => [localStorage.getItem('lattice-studio-foundry-used'), localStorage.getItem('lattice-studio-fabricate-used')]),
+			await page.evaluate(() => [localStorage.getItem('feybon-studio-foundry-used'), localStorage.getItem('feybon-studio-fabricate-used')]),
 			'the old key moved to the new one',
 		).toEqual(['1', null]);
 		await goOffline(page, server);
@@ -230,9 +230,9 @@ const diagramDrawsOffline = async ({ page }: { page: Page }) => {
 		const liveState = () =>
 			page.evaluate(() => {
 				const d = document.querySelector<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe.live')?.contentDocument;
-				const fence = d?.querySelector('pre[data-lattice-hydrate="mermaid"][data-lattice-settle]');
+				const fence = d?.querySelector('pre[data-feybon-hydrate="mermaid"][data-feybon-settle]');
 				const svg = !!d && [...d.querySelectorAll('svg')].some((s) => (s.textContent || '').includes('Review'));
-				return `${fence?.getAttribute('data-lattice-settle') ?? 'none'} svg=${svg}`;
+				return `${fence?.getAttribute('data-feybon-settle') ?? 'none'} svg=${svg}`;
 			});
 		await expect.poll(liveState, { timeout: 30_000, message: 'the diagram did not render offline' }).toBe('rendered svg=true');
 	} finally {

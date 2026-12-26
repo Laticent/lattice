@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Risk matrix"
+header: "Feybon · Risk matrix"
 meta: "Risk matrix"
 ---
 

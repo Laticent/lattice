@@ -116,7 +116,7 @@ function offerBehindToast(file, blob, saveWithAnchor, onSaved) {
 	// cancels the event when it shows the toast; uncancelled, nobody did, so save plainly.
 	const message = items.length === 1 ? `${filename} is ready` : `${items.length} files are ready`;
 	const detail = { message, opts };
-	const shown = !window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail }));
+	const shown = !window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail }));
 	if (shown) {
 		setPendingSave(/** @type {{ handle?: unknown }} */ (detail).handle ?? null);
 		return;

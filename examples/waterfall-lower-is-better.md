@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Waterfall lower-is-better"
+header: "Feybon · Waterfall lower-is-better"
 meta: "Lower is better"
 ---
 

@@ -23,9 +23,9 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { median } from './lib/median.mjs';
 
-// LATTICE_CSS_TRIM=on: the spike measures the export a viewer gets, so it keeps the shipped, trimmed sheet; an
+// FEYBON_CSS_TRIM=on: the spike measures the export a viewer gets, so it keeps the shipped, trimmed sheet; an
 // inherited `off` would add the whole sheet's rules to every layout it times.
-const SHIPPED = { ...process.env, LATTICE_CSS_TRIM: 'on' };
+const SHIPPED = { ...process.env, FEYBON_CSS_TRIM: 'on' };
 
 const ROOT = process.cwd();
 const require = createRequire(path.join(ROOT, 'package.json'));
@@ -46,7 +46,7 @@ const DECKS = [
 
 function render(deck) {
 	const base = path.join(OUT, path.basename(deck.file, '.md'));
-	execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck.file, `${base}.html`, '-q'], { stdio: 'pipe', cwd: ROOT, env: SHIPPED });
+	execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck.file, `${base}.html`, '-q'], { stdio: 'pipe', cwd: ROOT, env: SHIPPED });
 	return `${base}.html`;
 }
 
@@ -253,10 +253,10 @@ async function measureResolver(browser) {
 	const { buildPlayerHtml } = require(path.join(ROOT, 'lib/export/html-player.js'));
 	const { buildTrack } = require('@laticent/cadenza');
 	const base = path.join(OUT, 'q3-narrated');
-	execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, base, '-q', '--captions', '--keep-html'], { stdio: 'pipe', cwd: ROOT, env: SHIPPED });
+	execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, base, '-q', '--captions', '--keep-html'], { stdio: 'pipe', cwd: ROOT, env: SHIPPED });
 	const docHtml = readFileSync(`${base}.html`, 'utf8');
 	const source = readFileSync(deck, 'utf8');
-	const n = (docHtml.match(/<section[^>]*data-lattice-slide=/g) || []).length;
+	const n = (docHtml.match(/<section[^>]*data-feybon-slide=/g) || []).length;
 	const pad = Math.max(2, String(n).length);
 	const texts = Array.from({ length: n }, (_, i) => {
 		try {

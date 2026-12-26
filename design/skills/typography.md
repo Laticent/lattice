@@ -61,7 +61,7 @@ A 10/10 page of type:
    | `festival` | Fraunces over Inter | culture, nonprofit, donor decks |
 
    A `theme:` may already carry a set (`editorial` carries `editorial`, `brand` carries `condensed`).
-   Full reference: `lattice layouts docs registers` § `typography:`.
+   Full reference: `feybon layouts docs registers` § `typography:`.
 3. **Pick the venue from the room**, not the screen:
 
    | `venue:` | Who is watching | Type step |
@@ -72,9 +72,9 @@ A 10/10 page of type:
    | `hall` | 50 or more people, a stage screen | 1.5× |
    | `phone` · `tablet` | a handheld screen (the default on square and portrait) | set by shape |
 
-   Every role scales together. A bigger venue fits fewer rows, and `lattice lint` reports the overflow.
-4. **Render and look.** `lattice deck.md deck.png` (one PNG per slide), then open the images and look.
-   Lint with `lattice lint <file>`.
+   Every role scales together. A bigger venue fits fewer rows, and `feybon lint` reports the overflow.
+4. **Render and look.** `feybon deck.md deck.png` (one PNG per slide), then open the images and look.
+   Lint with `feybon lint <file>`.
 
 Example front matter and slide:
 

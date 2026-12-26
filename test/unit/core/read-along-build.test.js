@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 // (builder → manifest field → .vtt deriver) composes end-to-end, all in root CJS
 // now that Cadenza is a require-able workspace package.
 const { buildReadAlong, mergeNarration, plainSay } = require('../../../lib/core/read-along-build.js');
-const { buildEnvelope, parseEnvelope } = require('../../../lib/core/lattice-doc.js');
+const { buildEnvelope, parseEnvelope } = require('../../../lib/core/feybon-doc.js');
 const { readAlongToVtt } = require('../../../lib/core/read-along-vtt.js');
 
 const VOICE = { model: 'hexgrad/kokoro-82m', voice: 'af_heart', speed: 1 };

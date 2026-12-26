@@ -27,7 +27,7 @@ source: https://github.com/Laticent/lattice/pull/3351
        where     — lib/authoring/notes-core.js `removeCommentSpans` / `isPrivateComment`;
                    lib/authoring/notes-core.js `notesToMarp` (4).
        done when — each shape scrubs to the deck as if the author had not written the private text, or
-                   is refused with a lint error that names it; 4: the Marp bundle drops Lattice-only markers.
+                   is refused with a lint error that names it; 4: the Marp bundle drops Feybon-only markers.
        evidence  — the checker's repro decks on PR 3351 (`cm/`, `pc.md` shapes).
        verify    — `--player --strip-notes` on each shape, then decode the envelope source and grep.
 ```

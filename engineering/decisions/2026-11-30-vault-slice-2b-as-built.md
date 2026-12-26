@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Slice 2b of local-first storage, as built. Narration audio (the spoken sentences read-aloud and the webpage export save so a deck is never voiced or billed twice) keeps its bytes in the storage vault at Library/Audio/<sha256 of the cache key>.<ext>, and only its index in IndexedDB lattice-narration. Clips saved before this slice move once at the first idle moment after boot, after photos and decks, each one read back from the vault and hashed before its old copy goes. A direction switch moves every clip back the same way. The Library does not list the clips: the owner keeps Media → Audio for audio a person owns, and generated narration is a cache. The workspace backup holds no narration, so the move writes no backup of its own.
+summary: Slice 2b of local-first storage, as built. Narration audio (the spoken sentences read-aloud and the webpage export save so a deck is never voiced or billed twice) keeps its bytes in the storage vault at Library/Audio/<sha256 of the cache key>.<ext>, and only its index in IndexedDB feybon-narration. Clips saved before this slice move once at the first idle moment after boot, after photos and decks, each one read back from the vault and hashed before its old copy goes. A direction switch moves every clip back the same way. The Library does not list the clips: the owner keeps Media → Audio for audio a person owns, and generated narration is a cache. The workspace backup holds no narration, so the move writes no backup of its own.
 ---
 
 # Vault, slice 2b: as built
@@ -20,7 +20,7 @@ move. This slice moves it. It first also built the Library's Audio kind over the
    (`rung | model·voice | speed | sentence`) cannot be a file name, and its hash is stable, so a re-put of the same
    sentence lands on the same path. The extension follows the clip's MIME type, so the WAV-to-Ogg swap
    (`replaceClip`) writes a new file and removes the old one.
-2. **The index stays in IndexedDB.** `lattice-narration`'s `meta` store keeps every row it had (key, size, recency,
+2. **The index stays in IndexedDB.** `feybon-narration`'s `meta` store keeps every row it had (key, size, recency,
    type) and gains `vault`, the file's path. `clipStats`, `readyKeys` and `clipSizes` read only `meta`, so they did not
    change. `touchClips` rewrites `meta` rows, and now spreads each row in the transaction that read it: it used to
    rebuild a row from a list of fields, which would have dropped `vault` and orphaned every clip a bake touched (the
@@ -77,8 +77,8 @@ the file. A file that does not check out stays, its row keeps naming it, and `ge
 (not found or damaged) has no bytes anywhere to move back: the move-back drops it, counts it as `dropped`, not
 `failed`, so the left-behind count can reach 0 (the checker's finding). `getClip` reads the vault
 in both directions, so undoing the slice is two releases: one with `'rows'`, then the revert, keeping the vault reader
-for one more release. `lattice-narration-storage: rows` in localStorage turns the way back on for one browser, and each
-device records what it left behind in `lattice-narration-move-back-left`.
+for one more release. `feybon-narration-storage: rows` in localStorage turns the way back on for one browser, and each
+device records what it left behind in `feybon-narration-move-back-left`.
 
 ## What it costs
 
@@ -122,7 +122,7 @@ device records what it left behind in `lattice-narration-move-back-left`.
   load: `gecko` and `desktop`, `--workers=4 --repeat-each=5`, three runs, 40 of 40 each. Three earlier red runs were
   the spec's own, each fixed in the spec and never retried: an assertion on a 0.3 s clip's Stop button (removed with the
   Library UI), a Studio opened before the seed moving a clip early (now seeded from a plain page), and a helper that
-  opened `lattice-vault` before the Studio made it, creating an empty database the vault's upgrade then skipped (it now
+  opened `feybon-vault` before the Studio made it, creating an empty database the vault's upgrade then skipped (it now
   checks `indexedDB.databases()` first). `webkit-phone` is Linux WebKit: iOS is UNVERIFIED.
 - **What no real engine drives: `getClip` reading a moved clip.** The e2e cases check where each clip's bytes are and
   that its vault file has the row's size; the move itself reads every clip back from the vault and hashes it, on all

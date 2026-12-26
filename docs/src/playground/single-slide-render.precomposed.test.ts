@@ -1,6 +1,6 @@
 /**
  * THE PRECOMPOSED PREVIEW SHEET, host side (#3644). The focused preview of a default deck asks the
- * engine to render with the build-composed sheet instead of fetching and registering lattice.css and
+ * engine to render with the build-composed sheet instead of fetching and registering feybon.css and
  * the palette. The engine decides (test/unit/engine/precomposed-preview.test.js); what is tested here
  * is that the host takes the sheet only when the engine used it, and otherwise renders the normal way.
  */
@@ -39,7 +39,7 @@ beforeEach(() => {
 		unobserve() {}
 		disconnect() {}
 	};
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	document.documentElement.setAttribute('data-palette', 'cuoio');
 	document.documentElement.setAttribute('data-mode', 'light');
 	__resetPreviewSheets();
@@ -67,7 +67,7 @@ async function render(focused: boolean, extraCss?: string) {
 
 /** The engine as the real one behaves: it returns the sheet it was handed when it accepts it. */
 const accepting = async (_pg: unknown, _src: string, _theme: string, o: { preparedPreviewCss?: { css: string } }) => ({
-	html: '<article class="lattice"><section id="1"><h1>Quarterly review</h1></section></article>',
+	html: '<article class="feybon"><section id="1"><h1>Quarterly review</h1></section></article>',
 	css: o?.preparedPreviewCss?.css ?? '/* composed */',
 });
 
@@ -85,7 +85,7 @@ describe('the precomposed preview sheet', () => {
 	it('keeps the fast path for a deck with author CSS (a photo or code stamp), which never changes the theme CSS', async () => {
 		serve(true);
 		engine().mockImplementation(accepting);
-		await render(true, '.lattice img[data-asset="bench-0"]{object-position:50% 50%}');
+		await render(true, '.feybon img[data-asset="bench-0"]{object-position:50% 50%}');
 		expect(engine()).toHaveBeenCalledTimes(1);
 		expect(engine().mock.calls[0][3]).toMatchObject({ preparedPreviewCss: { css: SHEET_CSS } });
 		expect(ensure).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe('the precomposed preview sheet', () => {
 	});
 
 	it('is never asked for once a host has registered the themes: the engine would decline it', async () => {
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: (n: string) => n === 'lattice', addThemes: () => {} };
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: (n: string) => n === 'feybon', addThemes: () => {} };
 		engine().mockImplementation(accepting);
 		await render(true);
 		expect(sheetRequests()).toBe(0);
@@ -152,7 +152,7 @@ describe('the precomposed preview sheet', () => {
 		// The engine serves `cuoio-dark` from the Cuoio sheet with its one dark rule after it (lib/engine/index.js "THE
 		// DARK TWIN"), so the host keeps a result that starts with the sheet and fetches no palette.
 		serve(true);
-		const DARK_RULE = 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}';
+		const DARK_RULE = 'article.feybon > :where(section):not([\\20 root]){color-scheme:dark}';
 		engine().mockImplementation(async (pg: unknown, src: string, theme: string, o: { preparedPreviewCss?: { css: string } }) => {
 			const out = await accepting(pg, src, theme, o);
 			return theme === 'cuoio-dark' ? { ...out, css: out.css + DARK_RULE } : out;

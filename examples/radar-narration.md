@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · radar narration"
+header: "Feybon · radar narration"
 footer: "read-aloud narrates the radar chart"
 ---
 

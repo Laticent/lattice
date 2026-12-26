@@ -39,7 +39,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 
 /** A throwaway changelog.d/ with the given `{ name: body }` files. */
 function fixture(files, { readme = true } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'latt-changelog-d-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-changelog-d-'));
   if (readme) fs.writeFileSync(path.join(dir, 'README.md'), '# fragments\n');
   for (const [name, body] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), body);
   return dir;
@@ -96,7 +96,7 @@ describe('changelog fragments — the gate', () => {
   });
 
   test('a MISSING changelog.d/ is an error, not a vacuous pass', () => {
-    const gone = path.join(os.tmpdir(), 'latt-changelog-d-does-not-exist');
+    const gone = path.join(os.tmpdir(), 'fey-changelog-d-does-not-exist');
     fs.rmSync(gone, { recursive: true, force: true });
     const problems = fragmentProblems(gone);
     assert.equal(problems.length, 1);

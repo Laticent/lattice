@@ -2176,7 +2176,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "lattice-studio"
+name = "feybon-studio"
 version = "0.1.0"
 dependencies = [
  "notify",

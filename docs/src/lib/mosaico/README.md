@@ -18,7 +18,7 @@ server, in a browser and in a worker. The design contract, including the strateg
 come (`rows`, `template`, items with a range of shapes), is
 [`engineering/decisions/2026-10-16-mosaico-layout-library.md`](https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-16-mosaico-layout-library.md).
 
-**Status: 0.1.0, unpublished.** Lattice's `collage` and `logo-wall` both run on it now, which is
+**Status: 0.1.0, unpublished.** Feybon's `collage` and `logo-wall` both run on it now, which is
 what the first npm release waited for (design note §9, decision 8); the release itself is the
 owner's to trigger.
 
@@ -53,7 +53,7 @@ Mosaico takes shapes, never pixels from the DOM. The host side of reading them l
 `aspectOfImage` (a loaded or loading `<img>`), `remember` (one shape per URL, kept for the life of
 the document), and `run`, which holds a list as `measuring` until every shape is known or a 4 s cap
 passes, then calls your `finish` once. A list packs once and never again as a late item arrives.
-`doc.__latticeMeasure.idle(ms)` and `.settle()` let a caller outside the page, such as an export,
+`doc.__feybonMeasure.idle(ms)` and `.settle()` let a caller outside the page, such as an export,
 wait for the lists. Design note §8.5.
 
 ## Spacing, padding and units
@@ -269,7 +269,7 @@ as image sizes arrive. Three things make it fit, none of which changes a result:
 - **Bounds before work.** Empty space and crop are known from the outline alone, and they bound
   the score from below; an arrangement that already loses on that bound is never laid out.
 
-`result.work` reports how many arrangements the search kept and how many it scored, and Lattice's
+`result.work` reports how many arrangements the search kept and how many it scored, and Feybon's
 benchmark (`npm run bench`, the collage pack tier) gates on those counts.
 
 ## Build
@@ -283,4 +283,4 @@ npm run test:mosaico        # the unit tests
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

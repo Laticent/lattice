@@ -48,24 +48,24 @@ export type StorageCategory = {
 };
 
 // The categories, in display order. First match wins, so the specific Studio
-// prefixes are listed before the `lattice-` catch-all; anything not ours falls to
+// prefixes are listed before the `feybon-` catch-all; anything not ours falls to
 // 'other'. Mirrors the key prefixes owned by studio-store.ts / slide-comments.ts /
 // snapshot-cache.js — kept in sync by hand (deckContentStats does the same).
 type CategoryDef = { key: string; label: string; match: (k: string) => boolean };
 const CATEGORY_DEFS: CategoryDef[] = [
 	// A deck's source and the small hash the Studio writes beside it (Filo's reload sidecar, FILO_SUM_PREFIX).
-	{ key: 'sources', label: 'deck sources', match: (k) => k.startsWith('lattice-studio-src-') || k === 'lattice-studio-boot-src' || k.startsWith('lattice-studio-filo-sum-') || k === 'lattice-studio-list-titles' || k.startsWith('lattice-studio-saved-slide') },
-	{ key: 'checkpoints', label: 'checkpoints', match: (k) => k.startsWith('lattice-studio-snap-') },
+	{ key: 'sources', label: 'deck sources', match: (k) => k.startsWith('feybon-studio-src-') || k === 'feybon-studio-boot-src' || k.startsWith('feybon-studio-filo-sum-') || k === 'feybon-studio-list-titles' || k.startsWith('feybon-studio-saved-slide') },
+	{ key: 'checkpoints', label: 'checkpoints', match: (k) => k.startsWith('feybon-studio-snap-') },
 	// The legacy thread key, and the Yjs store's localStorage fallback (chat-store.ts CHAT_DOC_PREFIX): both are chats.
-	{ key: 'chats', label: 'AI chats', match: (k) => k.startsWith('lattice-studio-chat-') || k.startsWith('lattice-studio-chatdoc-') },
-	{ key: 'drafts', label: 'chat drafts', match: (k) => k.startsWith('lattice-studio-chatdraft-') },
-	{ key: 'comments', label: 'review comments', match: (k) => k.startsWith('lattice-studio-comments-') },
-	{ key: 'snapshots', label: 'preview snapshots', match: (k) => k === 'lattice-studio-last-slide' || k === 'lattice-docs-pg-last-slide' },
-	// Catch-all for every OTHER lattice- key (settings, instructions, overlay prefs, the
+	{ key: 'chats', label: 'AI chats', match: (k) => k.startsWith('feybon-studio-chat-') || k.startsWith('feybon-studio-chatdoc-') },
+	{ key: 'drafts', label: 'chat drafts', match: (k) => k.startsWith('feybon-studio-chatdraft-') },
+	{ key: 'comments', label: 'review comments', match: (k) => k.startsWith('feybon-studio-comments-') },
+	{ key: 'snapshots', label: 'preview snapshots', match: (k) => k === 'feybon-studio-last-slide' || k === 'feybon-docs-pg-last-slide' },
+	// Catch-all for every OTHER feybon- key (settings, instructions, overlay prefs, the
 	// deck index, the active pointer, backups, …) — deliberately last so the content
 	// prefixes above win. If a NEW content prefix is added to studio-store without a
 	// matcher here, it lands in this bucket silently — the drift the routing test guards.
-	{ key: 'app', label: 'app state & prefs', match: (k) => k.startsWith('lattice-') },
+	{ key: 'app', label: 'app state & prefs', match: (k) => k.startsWith('feybon-') },
 	// Same-origin keys that aren't ours (analytics, injected scripts). localStorage is
 	// single-origin, so these are NOT "other origins" — just other keys on this origin.
 	{ key: 'other', label: 'other keys', match: () => true },
@@ -167,7 +167,7 @@ export type CacheScan = {
 
 /**
  * The service-worker Cache Storage footprint — one entry count per named cache
- * (the SW's `lattice-v1-{pages,assets,fonts}` buckets, plus any others). This is
+ * (the SW's `feybon-v1-{pages,assets,fonts}` buckets, plus any others). This is
  * the OTHER half of the accumulation the SW's stale-while-revalidate strategy
  * fills across deploys; incognito's cache is ephemeral, so it stays tiny. Returns
  * null where the Cache API is unavailable.

@@ -52,7 +52,7 @@ await esbuild.build({ entryPoints: [path.join(root, 'lib/core/remote-ref.js')], 
 fs.writeFileSync(
 	path.join(dir, 'index.html'),
 	`<!doctype html><body style="margin:0"><div id=g></div><script src="remote-ref.js"></script><script src="scale.js"></script><script>
-const doc = (u) => '<!doctype html><body style=margin:0><section><div class="lattice-bg" style="width:1280px;height:720px;background-image:url(&quot;' + u + '&quot;);background-size:cover"></div></section>';
+const doc = (u) => '<!doctype html><body style=margin:0><section><div class="feybon-bg" style="width:1280px;height:720px;background-image:url(&quot;' + u + '&quot;);background-size:cover"></div></section>';
 window.run = (n, scaled, tile, dpr) => new Promise((done) => {
 	let left = n;
 	for (let i = 0; i < n; i++) {

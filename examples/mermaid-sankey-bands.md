@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Mermaid sankey bands"
+header: "Feybon · Mermaid sankey bands"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

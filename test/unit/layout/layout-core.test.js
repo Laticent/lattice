@@ -5,7 +5,7 @@
  * render until it clears the SAME invariants the engine enforces at build time
  * — var(--token)-only, .<name> selector scoping, manifest/skeleton coherence —
  * run here client-side. The scaffold turns a clean draft into the files a
- * graduation PR (or a .latticepack) needs, in the engine's own folder shape.
+ * graduation PR (or a .feybonpack) needs, in the engine's own folder shape.
  */
 
 const { test, describe } = require('node:test');

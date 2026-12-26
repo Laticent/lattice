@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 /**
- * Publish the owned LFM standards (spec/*.md) onto the docs website as
+ * Publish the owned FFM standards (spec/*.md) onto the docs website as
  * Starlight content pages — generated, never hand-copied, so the website can
  * never drift from the canonical spec.
  *
- *   spec/LFM-1.0.md    → docs/src/content/docs/spec/lfm.md         (/spec/lfm/)
+ *   spec/FFM-1.0.md    → docs/src/content/docs/spec/ffm.md         (/spec/ffm/)
  *   spec/diagnostics.md → docs/src/content/docs/spec/diagnostics.md (/spec/diagnostics/)
- *   spec/LTT-1.0.md    → docs/src/content/docs/spec/ltt.md         (/spec/ltt/)
+ *   spec/FTT-1.0.md    → docs/src/content/docs/spec/ftt.md         (/spec/ftt/)
  *   spec/PALETTE-1.0.md  → docs/src/content/docs/spec/palette.md     (/spec/palette/)
- *   spec/LPM-1.0.md    → docs/src/content/docs/spec/plugins.md     (/spec/plugins/)
+ *   spec/FPM-1.0.md    → docs/src/content/docs/spec/plugins.md     (/spec/plugins/)
  *
  * `spec/*.md` stays the single source of truth (it is what we license CC-BY-4.0
  * and ask a second implementation to follow). This generator only mirrors it
@@ -18,15 +18,15 @@
  *      as the page <h1>; a body H1 would double it.
  *   2. Inject Starlight front-matter (title + description) and a "canonical
  *      source" note that links back to the repo file and to the plain-words
- *      teaching page (/spec/understanding-lfm/).
+ *      teaching page (/spec/understanding-ffm/).
  *   3. Rewrite the repo-relative links so they resolve on the website:
- *        ./diagnostics.md / LFM-1.0.md → the sibling site routes
+ *        ./diagnostics.md / FFM-1.0.md → the sibling site routes
  *        ../README.md                  → /overview/ (the site's README analog)
  *        every other repo path         → the GitHub source (blob/main)
  *      Links inside fenced code blocks are left verbatim.
  *
  * The hand-authored front door of the Specification group —
- * docs/src/content/docs/spec/understanding-lfm.md — is NOT touched here; it is
+ * docs/src/content/docs/spec/understanding-ffm.md — is NOT touched here; it is
  * prose (the non-technical register) and lives in the repo like every other
  * authored docs page.
  *
@@ -48,11 +48,11 @@ const GH_BLOB = 'https://github.com/Laticent/lattice/blob/main';
 
 // Repo-relative spec file → site route, for cross-spec links.
 const SITE_ROUTES = {
-  'spec/LFM-1.0.md': '/spec/lfm/',
+  'spec/FFM-1.0.md': '/spec/ffm/',
   'spec/diagnostics.md': '/spec/diagnostics/',
-  'spec/LTT-1.0.md': '/spec/ltt/',
+  'spec/FTT-1.0.md': '/spec/ftt/',
   'spec/PALETTE-1.0.md': '/spec/palette/',
-  'spec/LPM-1.0.md': '/spec/plugins/',
+  'spec/FPM-1.0.md': '/spec/plugins/',
   'README.md': '/overview/',
 };
 
@@ -60,28 +60,28 @@ const SITE_ROUTES = {
 // OUT_DIR (its basename, sans .md, is the site slug → /spec/<slug>/).
 const SPECS = [
   {
-    source: 'spec/LFM-1.0.md',
-    out: 'lfm.md',
-    title: 'LFM 1.0 — the specification',
+    source: 'spec/FFM-1.0.md',
+    out: 'ffm.md',
+    title: 'FFM 1.0 — the specification',
     description:
-      'The normative specification for Lattice-Flavored Markdown: the extension set over CommonMark + GFM, how each construct degrades, and what makes a document conformant.',
+      'The normative specification for Feybon-Flavored Markdown: the extension set over CommonMark + GFM, how each construct degrades, and what makes a document conformant.',
     intro:
-      'New to LFM? Start with [Understanding LFM](/spec/understanding-lfm/). A slide\'s settings are one ' +
+      'New to FFM? Start with [Understanding FFM](/spec/understanding-ffm/). A slide\'s settings are one ' +
       '`@meta{…}` record written inside an HTML comment (`<!-- @meta{…} -->`, §2.3).',
   },
   {
     source: 'spec/diagnostics.md',
     out: 'diagnostics.md',
-    title: 'LFM Diagnostic Protocol',
+    title: 'FFM Diagnostic Protocol',
     description:
-      'The stable contract a tooling vendor implements to give LFM authors inline findings and quick-fixes: the finding shape, the frozen rule registry, severities, and machine-applicable fixes.',
+      'The stable contract a tooling vendor implements to give FFM authors inline findings and quick-fixes: the finding shape, the frozen rule registry, severities, and machine-applicable fixes.',
   },
   {
-    source: 'spec/LTT-1.0.md',
-    out: 'ltt.md',
-    title: 'LTT 1.0 — the Lattice Timing Track',
+    source: 'spec/FTT-1.0.md',
+    out: 'ftt.md',
+    title: 'FTT 1.0 — the Feybon Timing Track',
     description:
-      'The normative specification for the Lattice Timing Track: one JSON file that says when each word of a narration is spoken, for a deck or a tour, with its encodings, staleness hash, timing functions and transport rules.',
+      'The normative specification for the Feybon Timing Track: one JSON file that says when each word of a narration is spoken, for a deck or a tour, with its encodings, staleness hash, timing functions and transport rules.',
     intro: 'The reference implementation is the `@laticent/battuta` package.',
   },
   {
@@ -89,20 +89,20 @@ const SPECS = [
     out: 'palette.md',
     title: 'PALETTE 1.0 — the palette contract',
     description:
-      'The normative specification for a Lattice palette: what a palette file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
+      'The normative specification for a Feybon palette: what a palette file holds, the tokens it must declare, the ramps and contrast rules it must meet, and what a reader must refuse.',
     intro:
       'New to palettes? The [token tour](/craft/themes/tokens/) teaches the same tokens in plain words. The reference ' +
-      'implementation is `lib/palette/` in the Lattice repository.',
+      'implementation is `lib/palette/` in the Feybon repository.',
   },
   {
-    source: 'spec/LPM-1.0.md',
+    source: 'spec/FPM-1.0.md',
     out: 'plugins.md',
-    title: 'LPM 1.0 — the plugin contract',
+    title: 'FPM 1.0 — the plugin contract',
     description:
-      'The normative specification for a Lattice plugin from outside the host: its package and manifest, how a host loads it, the sandbox its renderer runs in, the consent that pins it, and the zip and npm doors.',
+      'The normative specification for a Feybon plugin from outside the host: its package and manifest, how a host loads it, the sandbox its renderer runs in, the consent that pins it, and the zip and npm doors.',
     intro:
       'Writing a plugin? Start with [Writing a code package](/guides/code-packages/). The reference implementation is ' +
-      'the zip and npm doors in the Lattice repository.',
+      'the zip and npm doors in the Feybon repository.',
   },
 ];
 
@@ -164,7 +164,7 @@ function render(spec) {
     `:::note[Canonical source]\n` +
     `This page is generated from [\`${spec.source}\`](${GH_BLOB}/${spec.source}) and ` +
     `published under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). ` +
-    `${spec.intro ?? 'New to LFM? Start with [Understanding LFM](/spec/understanding-lfm/).'}\n` +
+    `${spec.intro ?? 'New to FFM? Start with [Understanding FFM](/spec/understanding-ffm/).'}\n` +
     `:::`;
   return (
     `---\n` +

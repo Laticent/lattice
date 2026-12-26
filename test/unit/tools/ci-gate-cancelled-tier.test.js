@@ -280,7 +280,7 @@ test('the mq step classifies dependency and CI paths for the node 24 leg', () =>
   const m = step.run.match(/grep -qE '([^']+)' <<<"\$files"; then\n\s+echo "deps=true"/);
   assert.ok(m, 'the deps classifier is missing from the mq step');
   const re = new RegExp(m[1]);
-  for (const f of ['package.json', 'package-lock.json', 'docs/package-lock.json', 'packages/lattice/package.json', '.nvmrc', '.github/workflows/ci.yml', '.github/actions/apt-cached/action.yml']) {
+  for (const f of ['package.json', 'package-lock.json', 'docs/package-lock.json', 'packages/feybon/package.json', '.nvmrc', '.github/workflows/ci.yml', '.github/actions/apt-cached/action.yml']) {
     assert.ok(re.test(f), `${f} must trigger node 24`);
   }
   for (const f of ['lib/engine/index.js', 'test/unit/core/x.test.js', 'docs/src/pages/index.astro', 'mypackage.json.md']) {

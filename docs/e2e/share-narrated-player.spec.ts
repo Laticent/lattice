@@ -1,7 +1,7 @@
 // The Studio's narrated webpage export, PLAYED. share-emphasis.spec.ts reads the exported bytes;
 // this opens the downloaded file from disk, offline, and presses Play. It is the one test that
-// runs the player the production Studio bundle assembled — its LTT kernels inlined from the
-// minified build — end to end (LTT step 2, spec/LTT-1.0.md §The timing functions).
+// runs the player the production Studio bundle assembled — its FTT kernels inlined from the
+// minified build — end to end (FTT step 2, spec/FTT-1.0.md §The timing functions).
 import * as fs from 'node:fs';
 import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
@@ -35,7 +35,7 @@ test('the Webpage player the Studio exports plays itself from its timing track, 
 	await setEditorContent(page, DECK);
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await page.getByRole('button', { name: /Webpage/ }).click();
-	// Captions ON, audio OFF: narration with no key (HARD RULE #24), timed entirely by the LTT.
+	// Captions ON, audio OFF: narration with no key (HARD RULE #24), timed entirely by the FTT.
 	const captions = page.getByRole('switch', { name: 'Include captions' });
 	await expect(captions).toBeVisible();
 	if ((await captions.getAttribute('aria-checked')) !== 'true') await captions.click();
@@ -43,7 +43,7 @@ test('the Webpage player the Studio exports plays itself from its timing track, 
 	const file = testInfo.outputPath('narrated.html');
 	await dl.saveAs(file);
 	const html = fs.readFileSync(file, 'utf8');
-	expect(html).toContain('application/lattice+ltt');
+	expect(html).toContain('application/feybon+ftt');
 	expect(html).toContain('var positionAt=');
 
 	// Offline is the export's whole contract: any request the page tries fails hard.
@@ -108,7 +108,7 @@ test('a delivery: chart deck exports its binding, and the player focuses the sta
 	await p.click('#lp-play');
 	// Every stage the narration names is focused in turn, from its binding; the other stages recede.
 	await p.waitForFunction(
-		() => !!document.querySelector('.lp-frame.lp-active polygon.funnel-band.lat-guide-undim') && document.querySelectorAll('.lp-frame.lp-active polygon.funnel-band.lat-guide-dim').length === 2,
+		() => !!document.querySelector('.lp-frame.lp-active polygon.funnel-band.fey-guide-undim') && document.querySelectorAll('.lp-frame.lp-active polygon.funnel-band.fey-guide-dim').length === 2,
 		null,
 		{ timeout: 20000 },
 	);
@@ -158,8 +158,8 @@ test('a prose deck exports its bullet bindings, and the player focuses each bull
 	for (const item of ['Approve the Q4 hiring plan', 'Fund the data platform migration', 'Close the SMB pilot']) {
 		await p.waitForFunction(
 			(want) => {
-				const on = [...document.querySelectorAll('.lp-frame.lp-active li.lat-guide-undim')].filter((li) => !li.classList.contains('lat-guide-dim'));
-				const dim = document.querySelectorAll('.lp-frame.lp-active li.lat-guide-dim').length;
+				const on = [...document.querySelectorAll('.lp-frame.lp-active li.fey-guide-undim')].filter((li) => !li.classList.contains('fey-guide-dim'));
+				const dim = document.querySelectorAll('.lp-frame.lp-active li.fey-guide-dim').length;
 				return on.length === 1 && (on[0]?.textContent ?? '').includes(want) && dim === 2;
 			},
 			item,

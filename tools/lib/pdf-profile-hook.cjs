@@ -1,5 +1,5 @@
 /**
- * THE PDF EXPORT PHASE HOOK, loaded into `lattice.js` with `node -r` by tools/pdf-profile.mjs. It changes no product code:
+ * THE PDF EXPORT PHASE HOOK, loaded into `feybon.js` with `node -r` by tools/pdf-profile.mjs. It changes no product code:
  * it wraps what the CLI already calls and writes one JSON record to $PDF_PROFILE_OUT when the process exits.
  *
  *   node.composeStart/End  the vector PDF step (lib/export/cli-pdf.js printVectorPdf), on the Node clock
@@ -9,7 +9,7 @@
  *   spawns                 synchronous child processes: fit grace's trial renders (lib/cli/fit-grace.js)
  *
  * $PDF_PROFILE_CPU=<file> also writes a CDP CPU profile of the page across the compose. $PDF_PROFILE_BUNDLE=<file> hands
- * the CLI that bundle in place of dist/lattice-pdf-compose-min.js, so the profile can name functions (an unminified build).
+ * the CLI that bundle in place of dist/feybon-pdf-compose-min.js, so the profile can name functions (an unminified build).
  */
 'use strict';
 
@@ -23,7 +23,7 @@ const rec = { node: {}, page: null, nav: [], spawns: [] };
 
 // In the page: composeDeckPdf with phase marks and timed camera and asset fetchers.
 const INSTALL = `(() => {
-	const L = globalThis.LatticePdfCompose;
+	const L = globalThis.FeybonPdfCompose;
 	if (!L || L.__profiled) return;
 	const compose = L.composeDeckPdf;
 	L.composeDeckPdf = async (secs, host) => {
@@ -35,7 +35,7 @@ const INSTALL = `(() => {
 			host.onProgress?.(i, n, ph);
 		};
 		const h = { ...host, onProgress, camera: timed(host.camera, 'cam', 'shots'), fetchAsset: timed(host.fetchAsset, 'asset', 'fetches'), fetchBytes: timed(host.fetchBytes, 'asset', 'fetches') };
-		try { return await compose(secs, h); } finally { t.end = performance.now() - t0; window.__latticePdfProfile = t; }
+		try { return await compose(secs, h); } finally { t.end = performance.now() - t0; window.__feybonPdfProfile = t; }
 	};
 	L.__profiled = true;
 })()`;
@@ -96,7 +96,7 @@ function wrapCliPdf(m) {
 			rec.node.composeStart = now();
 			const closeBrowser = async () => {
 				rec.node.composeEnd = now();
-				rec.page = await page.evaluate(() => window.__latticePdfProfile || null).catch(() => null);
+				rec.page = await page.evaluate(() => window.__feybonPdfProfile || null).catch(() => null);
 				if (cdp) fs.writeFileSync(process.env.PDF_PROFILE_CPU, JSON.stringify((await cdp.send('Profiler.stop')).profile));
 				const s = now();
 				await args.closeBrowser();
@@ -143,7 +143,7 @@ cp.spawnSync = function (cmd, args, ...rest) {
 if (process.env.PDF_PROFILE_BUNDLE) {
 	const readFileSync = fs.readFileSync;
 	fs.readFileSync = function (file, ...rest) {
-		const swap = typeof file === 'string' && file.endsWith('lattice-pdf-compose-min.js');
+		const swap = typeof file === 'string' && file.endsWith('feybon-pdf-compose-min.js');
 		return readFileSync.call(this, swap ? process.env.PDF_PROFILE_BUNDLE : file, ...rest);
 	};
 }

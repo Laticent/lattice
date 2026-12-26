@@ -123,7 +123,7 @@ The export bundle concatenates the base *after* the palette, so
 comment as a *fallback* — beats every palette's `:root` anchor on equal
 specificity and later source order. Concrete and onyx have shipped hand-solved
 anchors that no PDF has ever rendered. The engine path composes the other way (a
-palette `@import 'lattice'` first, so the base is inlined *above* the palette), and
+palette `@import 'feybon'` first, so the base is inlined *above* the palette), and
 there the palette wins; that asymmetry is #1527, and `--hljs-*` and `--cat-N-ink`
 sit in it too.
 
@@ -202,7 +202,7 @@ artifact** and one is **real**:
   is `--seq-400`, derived on the export path from the *base's* anchor, so
   mustard's curated `#7B5A00` light arm — the one that lifts it to 3.41:1 — is
   the value the concat order discards. Rendered and confirmed through
-  `lattice-emulator.js`: `#a58a52` on `#F5EFD8`. It is the single deck-visible
+  `feybon-emulator.js`: `#a58a52` on `#F5EFD8`. It is the single deck-visible
   contrast defect this change does not close, and #1527 closes it.
 
 `node tools/composed-contrast.js` goes from 147 frozen sub-threshold pairs to

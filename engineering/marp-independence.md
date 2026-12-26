@@ -1,6 +1,6 @@
 # Marp independence — living status
 
-> **Living document.** The running scorecard of where Lattice's owned engine
+> **Living document.** The running scorecard of where Feybon's owned engine
 > stands against Marp. Update it whenever the engine gains or loses a capability,
 > the benchmark is re-run, or a cost line resolves. **Last verified against the
 > engine: 2026-06-14** (architecture settled; L3 invariant coverage 53 / 53 —
@@ -13,16 +13,16 @@
 ## TL;DR
 
 Marp is gone as a **dependency** and as our **render path** — `lib/engine/`
-natively re-implements the Marpit core, `npm install @laticent/lattice`
+natively re-implements the Marpit core, `npm install @laticent/feybon`
 pulls **zero** `@marp-team` packages, and the BYO marp-cli config (`marp.config.js`)
 is **retired** (no marp-cli render path ships, and nothing of ours uses
-marp-core for parity/verification). Lattice is a *superset* of Marp; the
+marp-core for parity/verification). Feybon is a *superset* of Marp; the
 one-way **export target** (`export:marp`, the Studio) is a clean
 handoff behind a boundary — its own thing.
 
 **One caveat this scorecard used to omit:** the third-party **"Marp for
 VS Code" extension previews `.md` decks by running raw marp-core directly**,
-not Lattice's own engine — that's a live author-time surface, not an export
+not Feybon's own engine — that's a live author-time surface, not an export
 handoff, and it's genuinely load-bearing today (`README.md`,
 `engineering/development.md`'s recommended extensions,
 `design/theming.md`'s palette-authoring workflow all point authors at it).
@@ -38,7 +38,7 @@ cataloged in full in
 | Source imports | **zero** real `@marp-team` / `marpit` imports | repo-wide grep; remaining marp strings are comments citing the porting source |
 | First-party render (CLI · emulator · playground) | **owned engine** | `lib/engine/` |
 | `marp.config.js` (BYO marp-cli render path) | **retired** | deleted; the owned engine is the only render path |
-| Export-to-Marp (#250 / #257) | **stays — generates recipient bundles** | the bundle pins marp-cli for the *recipient*, not for us; its generated config ships no engine — the deck is **rendered by the recipient's Marp**, and the bundle carries the minified `lattice.css` + palettes, the browser runtime, and Mermaid for fidelity. There is **no bundled emulator** (`lib/export/marp-bundle.js`). |
+| Export-to-Marp (#250 / #257) | **stays — generates recipient bundles** | the bundle pins marp-cli for the *recipient*, not for us; its generated config ships no engine — the deck is **rendered by the recipient's Marp**, and the bundle carries the minified `feybon.css` + palettes, the browser runtime, and Mermaid for fidelity. There is **no bundled emulator** (`lib/export/marp-bundle.js`). |
 | VS Code live preview | **clean handoff, KNOWN CEILING** | the Export-to-Marp bundle is self-contained — anyone who wants Marp tooling exports it and runs Marp on the far side of the boundary. What the handoff delivers is now measured, not assumed: `npm run pdf` / `npm run html` in the bundle carry every layout, the deck-wide registers, and Mermaid (marp-cli drives a real headless browser, so the runtime executes) with **the exceptions `lib/export/marp-fidelity.js` enumerates** (deliberately not a number here — it moved from six to seven to six again inside two changes, and a hardcoded count in prose drifts silently); the ledger is the source and the generated bundle README prints it; the marp-vscode PREVIEW pane is *believed* to be palette + CSS only, on the reading that its webview blocks scripts — **UNVERIFIED and contested**, see `engineering/gotchas.md`. See §5 Cost 3 and `engineering/gotchas.md`. |
 
 **Marp is fully externalized.** We render every first-party path; Marp is an
@@ -54,7 +54,7 @@ The full Marpit pipeline, re-implemented as 7 modules:
 | `slides.js` | slide tokenizer (`---` → sections) |
 | `directives.js` | front-matter / comment directive parser |
 | `css.js` | `ThemeSet.pack` + `scaffold.js` + `printable.js` — selector scoping, `@page` / print, `@import` / `@size` |
-| `background-image.js` | `sample:` / `asset:` picture names (it drew `![bg]` until 2026-11-13; Lattice no longer reads the keyword) |
+| `background-image.js` | `sample:` / `asset:` picture names (it drew `![bg]` until 2026-11-13; Feybon no longer reads the keyword) |
 | `themes.js` | palette registry |
 | `math.js` | marp-core math → KaTeX (ours) |
 | `index.js` | the orchestrator |
@@ -90,7 +90,7 @@ are shared and stay — the honest delta is the marp tree only.)
 2. **Weight** — marp-free install, −42M.
 3. **Control** — we fix our own browser-compat (e.g. the iOS `:root` cqi bug, P5) instead of waiting upstream.
 4. **Capability** — structural layouts stock marp-core literally cannot render.
-5. **CSS fidelity** — we drive selector scoping / specificity; the owned engine's own render never loads a competing Marp scaffold, so nothing there needs to fight one. (`scaffold.css` still carries a defensive `!important` for the one context where it DOES compete — real marp-core, in the Export-to-Marp bundle; see `cascade.md` § "What that means for Lattice today".)
+5. **CSS fidelity** — we drive selector scoping / specificity; the owned engine's own render never loads a competing Marp scaffold, so nothing there needs to fight one. (`scaffold.css` still carries a defensive `!important` for the one context where it DOES compete — real marp-core, in the Export-to-Marp bundle; see `cascade.md` § "What that means for Feybon today".)
 6. **No upstream coupling** — marp's version / roadmap / abandonment can't break us.
 7. **Output ownership** — PDF / PPTX / PNG / HTML through our CLI.
 
@@ -99,7 +99,7 @@ are shared and stay — the honest delta is the marp tree only.)
 1. **Maintenance burden** — we own every Marpit bug marp-team used to fix.
 2. **Ecosystem labor** — community, plugins, docs, and browser-compat are ours alone.
 3. **Marp-compatibility tax** — marp-core is a genuinely different renderer,
-   and every difference is ours to absorb. A `lattice-runtime.js` DOM mirror
+   and every difference is ours to absorb. A `feybon-runtime.js` DOM mirror
    is the only way to make a transform look right on any Marp surface (**2,182
    lines**, a dozen dual-kernel test files, a permanent CSS-selector ban, a
    Chromium-91 feature ceiling on the whole runtime bundle) — all still real,
@@ -167,7 +167,7 @@ gate, so we deepen it ourselves rather than wish for a second renderer:
 
 `lib/export/marp-fidelity.js` classifies every markdown-it plugin as `baked`,
 `mirrored`, `unmirrored` or `moot`. **`mirrored` is the load-bearing one**: it
-promises that `lib/runtime/**`, bundled into `dist/lattice-runtime.js`,
+promises that `lib/runtime/**`, bundled into `dist/feybon-runtime.js`,
 reproduces the plugin for a reader who is looking at the exported HTML rather
 than at an engine render.
 
@@ -188,7 +188,7 @@ no prose line. The ledger was green throughout.
 
 **A claim is now a comparison** — `test/unit/core/marp-fidelity-render.test.js`.
 Each `mirrored` row registers a probe: a deck, the marp-core-shaped markup the
-same content arrives as before any lattice transform has run, and a projection
+same content arrives as before any Feybon transform has run, and a projection
 of the thing that row is responsible for. The deck goes through `lib/engine`,
 the markup is booted through the real **bundle** in jsdom, and the two
 projections must be equal. Four points of the design are worth knowing before

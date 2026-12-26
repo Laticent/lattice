@@ -1,16 +1,16 @@
 ---
 status: proposed
-summary: A stateless "gift link" lets anyone share a spend-capped OpenRouter key made from their own account; an admin CLI creates the keys, renders business cards with a QR code as a Lattice deck, and writes a CSV; the Studio reads the key from the link's fragment. Short typed codes are ruled out without hosted state.
+summary: A stateless "gift link" lets anyone share a spend-capped OpenRouter key made from their own account; an admin CLI creates the keys, renders business cards with a QR code as a Feybon deck, and writes a CSV; the Studio reads the key from the link's fragment. Short typed codes are ruled out without hosted state.
 ---
 
 # Gift links: a stateless way to share a capped OpenRouter key
 
-**Asked (2026-11-06).** The owner wants people to try Lattice with almost no friction: hand out
-business cards in coffee shops whose QR code opens Lattice with a working model key already
-set, so the visitor feels welcomed rather than sold to. Lattice stays fully bring-your-own-key
+**Asked (2026-11-06).** The owner wants people to try Feybon with almost no friction: hand out
+business cards in coffee shops whose QR code opens Feybon with a working model key already
+set, so the visitor feels welcomed rather than sold to. Feybon stays fully bring-your-own-key
 (BYOK) and owns nothing: the giver's own OpenRouter account pays, and the same tool lets anyone
 share a key with a friend. The owner asked for a CLI that makes the keys and the cards, with a
-CSV, one key by default and many on request, and for the card itself to be a Lattice deck at
+CSV, one key by default and many on request, and for the card itself to be a Feybon deck at
 business-card size.
 
 **Settled in the conversation (2026-11-06):**
@@ -22,21 +22,21 @@ business-card size.
 | Spending cap per card | **$1**, enforced by OpenRouter on the key itself |
 | What the card leads with | The QR code; nothing to type |
 | How keys are made | An admin CLI using the giver's own OpenRouter **management key** |
-| Card rendering | Reuse Lattice: the cards are a deck, one card per slide |
+| Card rendering | Reuse Feybon: the cards are a deck, one card per slide |
 | Output | The cards (PDF) and a CSV; one key by default, `--count N` for a batch |
 
 ## 1. What a gift link is
 
-A gift link is a Lattice URL with the key after the `#`:
+A gift link is a Feybon URL with the key after the `#`:
 
 ```
-https://<lattice site>/gift#v1.<key bytes, base64url>.<check>
+https://<feybon site>/gift#v1.<key bytes, base64url>.<check>
 ```
 
 - **The key travels in the fragment.** Browsers never send the part after `#` to the server,
-  so Lattice's site never receives the key in a request or a log. The page reads it in the
+  so Feybon's site never receives the key in a request or a log. The page reads it in the
   browser, stores it where a signed-in author's key goes, through the one writer for that slot
-  (`writeOpenRouterKey` in `docs/src/lib/openrouter-key.js`, which owns `lattice-db-or-key`),
+  (`writeOpenRouterKey` in `docs/src/lib/openrouter-key.js`, which owns `feybon-db-or-key`),
   clears the fragment from the address bar, and opens the Studio.
 - **The token is 51 characters** (69 with a PIN). The key's fixed prefix is dropped and its hex
   digits are packed as bytes, then written in base64url (§2). A QR code of that size is small and
@@ -80,7 +80,7 @@ owner chose stateless.
 ## 3. The admin CLI
 
 A separate tool that lives only in this repository (for example `tools/gift-cards.mjs`, or a
-small package with its own name). It is never part of the published `lattice` CLI, the docs
+small package with its own name). It is never part of the published `feybon` CLI, the docs
 site or the tests: it creates keys on someone's account.
 
 **Authentication.** OpenRouter's browser sign-in (OAuth PKCE, which the Studio already uses)
@@ -104,7 +104,7 @@ gift-cards revoke [--label …]     # delete a batch's keys at OpenRouter
   link in the terminal, ready to paste into a message.
 - **`--count N`** makes a batch for printing.
 - **Outputs:**
-  - `cards.md`, the deck; `cards.pdf`, rendered by the normal `lattice` render;
+  - `cards.md`, the deck; `cards.pdf`, rendered by the normal `feybon` render;
   - `cards.csv`, the giver's record: card number, key label, OpenRouter key id (enough to
     revoke), cap, created, expires. **The gift links are left out by default**; `--with-links`
     adds them. The PDF holds working keys inside its QR codes, so the tool says so: treat it
@@ -121,7 +121,7 @@ that fails part way keeps the keys it made, writes them to the CSV whatever went
 how to revoke them;
 `--pin` gives each card its own 6-digit PIN, kept in the CSV beside the card number (a PIN alone
 opens nothing). `cards-sheet.pdf` lays ten cards on Letter (US) or A4 (ISO) at their exact size
-with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export untouched.
+with crop marks in the margins, using `pdf-lib`; it leaves Feybon's own export untouched.
 
 ## 4. The security model: a gift card, not a password
 
@@ -131,12 +131,12 @@ with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export 
   on Claude Haiku 5.5 cost $0.0056, about $0.001 per call, and a chat turn takes one or a few
   calls, so most cards will spend cents.
 - **The giver can delete any key at any time**, from OpenRouter or with `gift-cards revoke`.
-- **Lattice is never in the path.** It never receives the key in a request, so it cannot leak or
+- **Feybon is never in the path.** It never receives the key in a request, so it cannot leak or
   misuse it. HARD RULE #24 is untouched: no key lives in the site, and the site spends nothing.
 - **What it does not do:** limit a card to a number of devices, or switch off a code without
   deleting its key. Both need hosted state.
 
-## 5. The card, as a Lattice deck
+## 5. The card, as a Feybon deck
 
 - **Already there:** a QR encoder (`lib/layouts/*/_qr-card/`, used by the `contact` layout,
   whose `qr: url` mode encodes just a link).
@@ -146,7 +146,7 @@ with crop marks in the margins, using `pdf-lib`; it leaves Lattice's own export 
 - **A small `gift-card` layout:** a warm line ("A deck on us"), the QR code, and one short
   note. With more than one key the deck repeats per key; for double-sided printing the front can
   be one shared slide and the backs carry the codes.
-- **Printing.** Lattice's PDF export works in screen pixels. Two routes:
+- **Printing.** Feybon's PDF export works in screen pixels. Two routes:
   - **Home printing first:** cards laid out on letter or A4 with cut lines. No export change.
   - **Print-shop PDF:** exact physical size, bleed and crop marks. That changes exported bytes,
     so the Quality Bar requires the owner's sign-off on real PDFs.
@@ -167,9 +167,9 @@ no page number, and a bar on the edge is the first thing a home cut gets wrong. 
 - A `/gift` route that reads the fragment with the shared module, stores the key with
   `writeOpenRouterKey(key, { minted: true })` (never a raw storage write), clears the
   fragment, and opens the Studio with the chat ready and a short welcome, with no signup.
-- On a phone, the page says Lattice is at its best on a laptop and offers **Send to my laptop**
+- On a phone, the page says Feybon is at its best on a laptop and offers **Send to my laptop**
   through the phone's own share sheet (AirDrop, Messages, email to yourself). The person's own
-  channels carry the link; Lattice stores nothing.
+  channels carry the link; Feybon stores nothing.
 - **A fresh key may not work at once.** OpenRouter can refuse a newly created key for a minute
   or two while it activates (`OPENROUTER_ACTIVATION_MS` in `docs/src/lib/openrouter-key.js`; a real
   sign-in was accepted 94 s after the key was made, 2026-11-09). Cards made days ahead never meet

@@ -63,7 +63,7 @@ test('@smoke a Library photo paints in the live preview, and deleting it falls b
 	// An image slide's photo panel paints too.
 	await setEditorContent(page, '<!-- @meta{layout=image} -->\n\n## Cover\n\n![Probe photo](asset:probe-photo)\n');
 	await expect
-		.poll(async () => livePreview(page).locator('.lattice-bg').first().evaluate((el) => getComputedStyle(el).backgroundImage), { timeout: 30_000 })
+		.poll(async () => livePreview(page).locator('.feybon-bg').first().evaluate((el) => getComputedStyle(el).backgroundImage), { timeout: 30_000 })
 		.toMatch(/blob:/);
 
 	// Delete the asset. The slide must re-render to the drawn stand-in — not keep the dead blob URL,
@@ -120,7 +120,7 @@ test('@smoke a deck-only photo renders in its own deck, and flipping it to share
 		.toBe(true);
 
 	// The photo's own address: the Library's object URL, kept beside a copy when the preview shows one.
-	const photo = (el: HTMLImageElement) => el.getAttribute('data-lattice-original') || el.getAttribute('src');
+	const photo = (el: HTMLImageElement) => el.getAttribute('data-feybon-original') || el.getAttribute('src');
 	const own = await img.evaluate(photo);
 	expect(own).toMatch(/^blob:/);
 
@@ -133,7 +133,7 @@ test('@smoke a deck-only photo renders in its own deck, and flipping it to share
 	expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), 'the picture blinked out').toBe(true);
 	// The photo itself is the Library's 800px picture (measured from its own address when a copy shows).
 	const width = await img.evaluate(async (el: HTMLImageElement) => {
-		const own = el.getAttribute('data-lattice-original');
+		const own = el.getAttribute('data-feybon-original');
 		if (!own) return el.naturalWidth;
 		const probe = new Image();
 		probe.src = own;

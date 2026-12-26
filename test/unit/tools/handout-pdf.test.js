@@ -135,12 +135,12 @@ async function pageOneBodies(bytes) {
 }
 
 test('a fallback face that holds none of the text is skipped, not fatal', async () => {
-	// The real subsetter on the deck's real faces: Lattice Symbols ships in several files, and a file that holds none of a
+	// The real subsetter on the deck's real faces: Feybon Symbols ships in several files, and a file that holds none of a
 	// note's characters subsets to a face with no character map. Embedded as is, pdf-lib failed only at save.
 	const { fs, fontkit, subset } = await realFonts();
 	const text = 'Growth Q3 → Q4 ≥ 12% ✓ done. SLIDE 01 PAGE 1 OF';
 	const face = (f) => subset(fs.readFileSync(path.join(ROOT, 'assets/fonts', `${f}.woff2`)), text, { wght: 400 });
-	const chain = [await face('outfit-400'), await face('lattice-symbols-enclosed'), await face('lattice-symbols-inter')];
+	const chain = [await face('outfit-400'), await face('feybon-symbols-enclosed'), await face('feybon-symbols-inter')];
 	assert.throws(() => fontkit.create(chain[1]).characterSet, /cmap/, 'the enclosed-symbols file holds none of this text: no character map');
 	const bytes = await writeSheet({ fontkit, slides: [{ title: 'Growth', notes: ['Growth Q3 → Q4 ≥ 12% ✓ done.'] }], faces: { note: chain, title: chain, label: chain, head: chain } });
 	assert.equal((await pdfLib.PDFDocument.load(bytes)).getPageCount(), 1);
@@ -148,7 +148,7 @@ test('a fallback face that holds none of the text is skipped, not fatal', async 
 
 test('a deck whose only readable face is a symbols file still prints its words, each run after the last', async () => {
 	const { fs, fontkit, subset } = await realFonts();
-	const symbols = await subset(fs.readFileSync(path.join(ROOT, 'assets/fonts/lattice-symbols-inter.woff2')), 'Growth → done.', { wght: 400 });
+	const symbols = await subset(fs.readFileSync(path.join(ROOT, 'assets/fonts/feybon-symbols-inter.woff2')), 'Growth → done.', { wght: 400 });
 	const bytes = await writeSheet({ fontkit, slides: [{ title: 'G', notes: ['Growth → done.'] }], faces: { note: [symbols], title: [symbols], label: [symbols], head: [symbols] } });
 	// Every text run with the x pdf-lib places it at (`1 0 0 1 x y Tm` then the run).
 	const runs = [];

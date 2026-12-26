@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · sequential ramp"
+header: "Feybon · sequential ramp"
 footer: "Canvas-relative stops · #1697"
 ---
 

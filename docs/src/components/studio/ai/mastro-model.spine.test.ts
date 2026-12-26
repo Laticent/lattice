@@ -81,7 +81,7 @@ describe('model spine — chat', () => {
 	});
 
 	it('the unseal race: a chosen direct key still opening reads warming, never OpenRouter or the built-in model', () => {
-		localStorage.setItem('lattice-db-anthropic-key', 'v1:AAAA:BBBB'); // sealed, not open yet
+		localStorage.setItem('feybon-db-anthropic-key', 'v1:AAAA:BBBB'); // sealed, not open yet
 		selectChat({ provider: 'anthropic' });
 		const m = make();
 		m.__setOpenRouter(fakeOpenRouter([]));
@@ -288,8 +288,8 @@ describe('model spine — a retired version heals within its family', () => {
 		events.length = 0;
 		__resetSelectionForTests();
 		__resetRetiredForTests(); // the retired list lasts a page; each case is a fresh page
-		window.addEventListener('lattice:model-retired', onRetired);
-		return () => window.removeEventListener('lattice:model-retired', onRetired);
+		window.addEventListener('feybon:model-retired', onRetired);
+		return () => window.removeEventListener('feybon:model-retired', onRetired);
 	});
 
 	it('moves Sonnet 5 to the newest live Sonnet on the same route, stores it, and says so', async () => {
@@ -473,9 +473,9 @@ describe('model spine — a freshly minted key is activating, not rejected', () 
 		keys.noteOpenRouterStatus(401, fakeKey('sk-or-v1-', 'fresh-oauth-key-0a0a'));
 		vi.useRealTimers();
 		expect(keys.openRouterKeyActivating()).toBe(true);
-		keys.isOpenRouterKeyEvent({ key: 'lattice-db-gemini-key' } as StorageEvent);
+		keys.isOpenRouterKeyEvent({ key: 'feybon-db-gemini-key' } as StorageEvent);
 		expect(keys.openRouterKeyActivating()).toBe(true); // another provider's key leaves it alone
-		keys.isOpenRouterKeyEvent({ key: 'lattice-db-or-key' } as StorageEvent);
+		keys.isOpenRouterKeyEvent({ key: 'feybon-db-or-key' } as StorageEvent);
 		expect(keys.openRouterKeyActivating()).toBe(false);
 	});
 	it('Disconnect then Undo keeps a just-minted key in its window', async () => {

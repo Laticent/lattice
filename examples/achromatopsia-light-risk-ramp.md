@@ -3,7 +3,7 @@ marp: true
 palette: a11y-achromatopsia
 size: hd
 pagination: true
-header: "Lattice · status on a monochromacy palette"
+header: "Feybon · status on a monochromacy palette"
 footer: "Light face: severity darkens in order"
 ---
 

@@ -22,7 +22,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#2085](https://github.com/Laticent/lattice/issues/2085) [perf-nightly] docs perf regression detected — critical · website
 - [#2120](https://github.com/Laticent/lattice/issues/2120) [perf-nightly-engine] engine / preview / export perf regression — critical · engine
 - [#515](https://github.com/Laticent/lattice/issues/515) feat(playground): Google Drive bring-your-own-storage — Connect / Save / Open — high · website
-- [#617](https://github.com/Laticent/lattice/issues/617) Harden .lattice-*.zip import against zip-slip / path traversal on filesystem-backed (desktop/CLI) imports — high · engine
+- [#617](https://github.com/Laticent/lattice/issues/617) Harden .feybon-*.zip import against zip-slip / path traversal on filesystem-backed (desktop/CLI) imports — high · engine
 - [#1213](https://github.com/Laticent/lattice/issues/1213) HARD RULE #4: human-readable chart text is sized in raw cqi with no floor — ~9px labels at portrait — high · chart
 - [#1246](https://github.com/Laticent/lattice/issues/1246) security: Mermaid renders after sanitizeSlideHtml, so a diagram can put javascript: into a same-origin preview frame — high · website
 - [#1252](https://github.com/Laticent/lattice/issues/1252) spike: eleven agent errors in one session cluster into three shapes — find the procedural fix, not more reviewers — high · infra
@@ -101,7 +101,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#610](https://github.com/Laticent/lattice/issues/610) Studio AI track (G6 → G7): model backbone, theme/component chat, voice — key-gated, budget-guarded — medium · website
 - [#648](https://github.com/Laticent/lattice/issues/648) Studio-AI: render-in-the-loop harness — give the generator eyes so "10/10" becomes a measured target, not a wish — medium · website
 - [#668](https://github.com/Laticent/lattice/issues/668) Add a real-surface Playwright smoke against the built Playground in CI — medium · infra
-- [#757](https://github.com/Laticent/lattice/issues/757) feat(export): the self-contained .lattice .html player + full theme/asset envelope — medium · website
+- [#757](https://github.com/Laticent/lattice/issues/757) feat(export): the self-contained .feybon .html player + full theme/asset envelope — medium · website
 - [#783](https://github.com/Laticent/lattice/issues/783) verify(playground): Explore surface on real iOS Safari — touch stepping, scroll snap, transcript disclosure — medium · website
 - [#1069](https://github.com/Laticent/lattice/issues/1069) lint: proseWordCount counts fenced-code content as prose (wall-of-text false positive on decks with code/anima blocks) — medium · infra
 - [#1075](https://github.com/Laticent/lattice/issues/1075) cards-stack: per-card overflow is unguarded (slide-level probe misses card-level clip) — medium · engine
@@ -215,7 +215,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#2012](https://github.com/Laticent/lattice/issues/2012) `maskCodeRegions` has three holes, and `--strip-notes` deletes code through them — medium · engine
 - [#2032](https://github.com/Laticent/lattice/issues/2032) read-aloud's arming-window test flakes ~50% under full-suite load — likely a real race in resume() — medium · website
 - [#2033](https://github.com/Laticent/lattice/issues/2033) docs(read-aloud): the voice-arming test races a real dynamic import against the fake clock — medium · docs
-- [#2082](https://github.com/Laticent/lattice/issues/2082) kit(marp): rework the Marp kit once @laticent/lattice is on npm — medium · infra
+- [#2082](https://github.com/Laticent/lattice/issues/2082) kit(marp): rework the Marp kit once @laticent/feybon is on npm — medium · infra
 - [#2134](https://github.com/Laticent/lattice/issues/2134) The E2E suite runs against a site `npm run build` would not ship — `build:e2e` skips two head-rewriting post-build steps — medium · website
 - [#2153](https://github.com/Laticent/lattice/issues/2153) check-jank measures a ROTATED anchor as its axis-aligned bounding box, so `stamp-ribbon` reports a confident COLLISION over ~145px of real clearance — medium · infra
 - [#2160](https://github.com/Laticent/lattice/issues/2160) check-family-tiers reports four live rules as `unexercised` — three of them could be deleted and the oracle would not move — medium · infra
@@ -273,7 +273,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 - [#1369](https://github.com/Laticent/lattice/issues/1369) 15 test files still hand-roll a Chromium resolver, and one still shells out to a hard-coded /root path — low · infra
 - [#1375](https://github.com/Laticent/lattice/issues/1375) A wrapped `Text:` row collides with its neighbours in a Mermaid requirement diagram — low · diagram
 - [#1395](https://github.com/Laticent/lattice/issues/1395) Spike: the published package surface sits outside every line-ending boundary — how far does "no reader has to remember" actually reach? — low · engine
-- [#1396](https://github.com/Laticent/lattice/issues/1396) Spike: can a .lattice restore misplace its comments now that ingest normalization changes a lone-CR deck's slide count? — low · engine
+- [#1396](https://github.com/Laticent/lattice/issues/1396) Spike: can a .feybon restore misplace its comments now that ingest normalization changes a lone-CR deck's slide count? — low · engine
 - [#1407](https://github.com/Laticent/lattice/issues/1407) `section pre.hljs` / `section code.hljs` are dead rules — no render path emits the `hljs` class — low · code
 - [#1413](https://github.com/Laticent/lattice/issues/1413) premise's "common mistake" contradicts its own slots table and every shipped example — low · docs
 - [#1429](https://github.com/Laticent/lattice/issues/1429) engine(overflow): move both marker registers to the bottom edge — and the measured reason the current tab metrics can't go there as-is — low · engine
@@ -352,7 +352,7 @@ Pending work that has no issue is not here: it lives in [`followups.d/`](followu
 ## Ready (15)
 
 - [#1437](https://github.com/Laticent/lattice/issues/1437) Configure Release Pipeline — critical · infra
-- [#287](https://github.com/Laticent/lattice/issues/287) refactor(engine): LPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels — high · engine
+- [#287](https://github.com/Laticent/lattice/issues/287) refactor(engine): FPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels — high · engine
 - [#506](https://github.com/Laticent/lattice/issues/506) feat(runtime): live structural auto-split — the split as a preprocessor on every preview surface — high · engine
 - [#667](https://github.com/Laticent/lattice/issues/667) Verify + fix debug-overlay touch reveal on real iOS Safari (PR #658) — high · website
 - [#1605](https://github.com/Laticent/lattice/issues/1605) quadrant: one crowded slide sets the label size for every slide — and a name that doesn't fit is silently deleted — high · chart

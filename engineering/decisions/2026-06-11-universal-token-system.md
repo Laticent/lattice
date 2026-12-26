@@ -12,7 +12,7 @@ canonical (issue #337): group 1 sequential = PR #339, groups 2–5 = the
 follow-on PR; the engine + all 14 palettes now declare only the new names. Closeout
 remains — post-flip token-tier lint, HARD RULE #11 flip, toggle inversion.**
 **Scope:** `lib/base/base.tokens.css`, `palettes/*.css`, the three render-path
-Mermaid bridges (`lattice-emulator.js`, `lib/runtime/index.js`,
+Mermaid bridges (`feybon-emulator.js`, `lib/runtime/index.js`,
 `marp.config.js`), `lib/palette/derive.js`, the gates
 (`tools/check-ownership.js`, `lib/palette/contrast.js`), and the token docs
 (`design/theming.md`, `CLAUDE.md`).
@@ -219,7 +219,7 @@ Mirrors the typography template, with the maker–checker corrections folded in:
 - `lib/base/base.tokens.css` — the `--cat-N-fill/mark` + `--cat-on-fill/mark`
   vocabulary, aliased new→old (palette-blind, so all 14 palettes inherit it;
   values byte-identical).
-- `lattice-emulator.js` `MERMAID_VAR_MAP` (105 string sites) and
+- `feybon-emulator.js` `MERMAID_VAR_MAP` (105 string sites) and
   `lib/runtime/index.js` (34 sites) repointed to the new names. `mermaid.css`
   (~250 SVG-override rules) and the chart transforms stay on the old names via
   the alias — zero churn there — and migrate in a later phase.

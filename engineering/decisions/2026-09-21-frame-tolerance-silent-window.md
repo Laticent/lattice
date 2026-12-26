@@ -21,7 +21,7 @@ stated; the tolerance change itself is the owner's call, with the numbers below
 
 ## The claim under test
 
-`lattice-emulator.js` reports a slide as clipped on one of two lines — `⚠ OVERFLOW` (content
+`feybon-emulator.js` reports a slide as clipped on one of two lines — `⚠ OVERFLOW` (content
 exceeds the frame) or `⚠ CONTENT CLIPPED` (a bearer crossed a clipping box without exceeding the
 frame). Several layouts cite the second as their whole enforcement story. `gantt` is the
 sharpest case: it deliberately declares no machine-readable `capacity` block, because the schema
@@ -278,7 +278,7 @@ see what the string renders to.
 
 The corpus figures come from a one-render-per-deck sweep that evaluates every tolerance in the
 same page, rather than N corpus runs. It is not committed — it is a measurement, not a gate — but
-the shape is three files under `.scratch/` driving `lattice-emulator.js`'s own sidecar HTML
+the shape is three files under `.scratch/` driving `feybon-emulator.js`'s own sidecar HTML
 through `probeSectionOverflow` / `probeContentClipped` at each tolerance. Re-derive with
 `node tools/check-overflow-corpus.js --json` for the verdicts and the probes directly for the
 numbers; the boundary half reproduces from a 13-slide deck in minutes.

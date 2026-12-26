@@ -2,11 +2,11 @@ import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { gotoStudio, setEditorContent } from './studio-fixture';
 import { appendLine, deckEditorText, newDeck, onVault, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test } from './vault-profile';
 
-// EACH TAB HAS ITS OWN BOOT TEXT. The boot cache (`lattice-studio-boot-src`) is one slot per origin and follows the deck
+// EACH TAB HAS ITS OWN BOOT TEXT. The boot cache (`feybon-studio-boot-src`) is one slot per origin and follows the deck
 // last used in any tab. Since each tab keeps its own open deck (open-deck-per-tab.spec.ts), a reload of tab A onto its
 // deck after tab C switched found no cached text: an edit whose save the reload cut off was never replayed, and a
 // non-16:9 deck painted 16:9 until the app loaded. Now each tab caches its own deck's text in sessionStorage
-// (`lattice-studio-tab-boot-src`). On the shipped store (the vault), one project per engine.
+// (`feybon-studio-tab-boot-src`). On the shipped store (the vault), one project per engine.
 
 test.describe.configure({ timeout: 240_000 });
 
@@ -25,7 +25,7 @@ async function replayedSaveLands(a: Page, o: string): Promise<void> {
 }
 
 /** The length `saveSource` recorded for deck `id` (the list-title mirror), written in the same call as the boot cache. */
-const recordedLength = (page: Page, id: string) => page.evaluate((d) => JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}')[d]?.[0] as number | undefined, id);
+const recordedLength = (page: Page, id: string) => page.evaluate((d) => JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}')[d]?.[0] as number | undefined, id);
 
 /** Tab A with two saved decks, "Deck S" then "Deck O" (`deckO`); A ends on O, the deck last used. */
 async function tabWithTwoDecks(profile: BrowserContext, deckO: string): Promise<{ a: Page; o: string }> {
@@ -123,7 +123,7 @@ async function holdVault(c: Page): Promise<() => Promise<void>> {
 	await c.evaluate(
 		() =>
 			new Promise<void>((granted) => {
-				void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => {
+				void navigator.locks.request('feybon-vault', { mode: 'exclusive' }, () => {
 					granted();
 					return new Promise<void>((release) => {
 						(window as unknown as { __releaseVault: () => void }).__releaseVault = release;
@@ -145,11 +145,11 @@ test(`a big deck's edit typed while it was the last used, cut off, survives anot
 		await appendLine(a, '\n- typed before tab C switched\n');
 		const typed = (await deckEditorText(a)) ?? '';
 		await expect.poll(() => recordedLength(a, o), { timeout: 30_000, message: 'tab A saved the line' }).toBe(JSON.stringify(typed).length);
-		expect(await a.evaluate(() => sessionStorage.getItem('lattice-studio-tab-boot-src')), 'a big deck in both roles is in the shared slot alone').toBeNull();
+		expect(await a.evaluate(() => sessionStorage.getItem('feybon-studio-tab-boot-src')), 'a big deck in both roles is in the shared slot alone').toBeNull();
 		// Tab C switches: the shared slot now holds deck S. Tab A hears the switch and keeps its own text for its reload.
 		await switchDeck(c, 'Deck S');
 		await expect
-			.poll(() => a.evaluate(() => sessionStorage.getItem('lattice-studio-tab-boot-src') ?? ''), { timeout: 30_000, message: 'tab A keeps its own text on hearing the switch' })
+			.poll(() => a.evaluate(() => sessionStorage.getItem('feybon-studio-tab-boot-src') ?? ''), { timeout: 30_000, message: 'tab A keeps its own text on hearing the switch' })
 			.toContain('typed before tab C switched');
 		await a.reload();
 		await expect.poll(() => deckEditorText(a), { timeout: 30_000, message: "tab A's cut-off edit is back after the reload" }).toContain('typed before tab C switched');
@@ -186,7 +186,7 @@ async function frozenAndDiscarded(profile: BrowserContext, deckO: string, line: 
 		// What a discarded tab keeps: its sessionStorage as it froze. Script evaluation still runs in a frozen page; its tasks do not.
 		const kept = await a.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(sessionStorage))));
 		await switchDeck(c, 'Deck S');
-		await expect.poll(() => c.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-boot-src') ?? 'null')?.text ?? ''), { message: 'the shared slot left deck O' }).toContain('# Deck S');
+		await expect.poll(() => c.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-boot-src') ?? 'null')?.text ?? ''), { message: 'the shared slot left deck O' }).toContain('# Deck S');
 		// The person comes back: the browser restores the discarded tab with its sessionStorage, and it boots afresh.
 		const back = await profile.newPage();
 		await back.addInitScript((k) => {

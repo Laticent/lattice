@@ -30,7 +30,7 @@ const drawn = variants.some((v) => sourceHasDrawnFence(v.sample));
 const others = plugins.filter((p) => p.id !== entry.id);
 ---
 
-<CatalogLayout title={`${d.name} — a Lattice plugin, live`} description={`${d.promise} ${plainText(d.intro)}`} specimen={true}>
+<CatalogLayout title={`${d.name} — a Feybon plugin, live`} description={`${d.promise} ${plainText(d.intro)}`} specimen={true}>
 	<CatalogTabs slot="subbar" kind="plugin" name={d.name} hrefs={hrefs} current="demo" />
 
 	<header class="cat-demo-hero">

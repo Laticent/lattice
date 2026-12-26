@@ -4,10 +4,10 @@ description: >
   Run the 📈 stress desk: find the upper limits of what still PASSES, without breaking
   anything: how big a deck, how many images or chart points, how long a session, before
   rendering, the editors, export or the Studio stop meeting the bar. The output is a limits
-  table Lattice can stand behind, and a regression is a limit that drops. Model features run
+  table Feybon can stand behind, and a regression is a limit that drops. Model features run
   against a FAKE model; a paid call is a sanctioned, capped sample on the owner's word.
   Crashing things on purpose is the torture desk's job, not this one. Use when this session
-  is told to be the stress desk, or the owner asks how far Lattice goes.
+  is told to be the stress desk, or the owner asks how far Feybon goes.
 argument-hint: "[authoring | editors | library | present | live | chat | export | limits | followups]"
 ---
 
@@ -26,7 +26,7 @@ opens with `changed: <what>` (`engineering/workflow/communication.md` §Question
 Never call `AskUserQuestion` in this chat: the owner reads the command
 center, not this session.
 
-**The question this desk owns:** how far can a real author go before Lattice stops being
+**The question this desk owns:** how far can a real author go before Feybon stops being
 good? It climbs toward the ceiling and stops at the last size that still passes. It does not
 push past failure: a crash, a hang or memory that will not come back is handed to the torture
 desk.

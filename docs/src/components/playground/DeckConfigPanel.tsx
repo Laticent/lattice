@@ -205,7 +205,7 @@ export function DeckConfigPanel({
 
 			{group('On every slide', ['pagination', 'header', 'footer'])}
 			{show('pagination') && <SwitchRow label={settingLabel('pagination')} hint="Show pagination on every slide" on={fm.pagination} onChange={(on) => apply('pagination', on)} />}
-			{show('header') && <TextField label={settingLabel('header')} hint="Running header text on every slide" value={fm.header} placeholder="e.g. Lattice · Q3 Board Review" onCommit={(v) => apply('header', v)} />}
+			{show('header') && <TextField label={settingLabel('header')} hint="Running header text on every slide" value={fm.header} placeholder="e.g. Feybon · Q3 Board Review" onCommit={(v) => apply('header', v)} />}
 			{show('footer') && <TextField label={settingLabel('footer')} hint="Running footer text on every slide" value={fm.footer} placeholder="e.g. Confidential" onCommit={(v) => apply('footer', v)} />}
 
 			{group('Editing', ['validate', 'glossary'])}

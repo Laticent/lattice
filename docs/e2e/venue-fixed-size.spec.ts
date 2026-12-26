@@ -24,7 +24,7 @@ const deck = (steps: number, venue = 'venue: conference\n') =>
 
 type Shown = { scale: string; header: string | null; overflow: boolean };
 async function shown(frame: ReturnType<import('@playwright/test').Page['frameLocator']>): Promise<Shown> {
-	return await frame.locator('section[data-lattice-slide]').first().evaluate((s) => {
+	return await frame.locator('section[data-feybon-slide]').first().evaluate((s) => {
 		const h = s.querySelector(':scope > header');
 		return {
 			scale: getComputedStyle(s).getPropertyValue('--fs-scale').trim(),
@@ -71,7 +71,7 @@ test('every slide renders at the venue size in the preview and in Present; nothi
 	await expect(notice(page)).toContainText('Conference');
 	await cursorTo(page, 'First slide');
 	await expect(notice(page)).toBeHidden(opts);
-	expect(await page.locator('[data-lattice-scale-measure]').count(), 'no whole-deck measuring frame').toBe(0);
+	expect(await page.locator('[data-feybon-scale-measure]').count(), 'no whole-deck measuring frame').toBe(0);
 
 	// 1b — Present, slide by slide.
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
@@ -98,7 +98,7 @@ test('every slide renders at the venue size in the preview and in Present; nothi
 	// Back in the editor the deck's own venue holds.
 	await cursorTo(page, 'Third slide');
 	await expect.poll(async () => (await shown(live(page))).scale, opts).toBe('1.3');
-	expect(await page.locator('[data-lattice-scale-measure]').count(), 'still no measuring frame').toBe(0);
+	expect(await page.locator('[data-feybon-scale-measure]').count(), 'still no measuring frame').toBe(0);
 });
 
 test('the clip notice: "Split slide" divides the slide, "Use Huddle" moves the deck down a room', async ({ page }) => {

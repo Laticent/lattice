@@ -8,7 +8,7 @@ summary: >
   Munger inversion, independent checker), each grounded in the code, reviewed it.
   Verdict: the DIRECTION is right and largely ALREADY BUILT (the theme-AI and
   layout-AI propose→gate→repair pipelines), but the central promise was overstated
-  and three sub-claims fail. The unanimous finding: Lattice's gates certify "not
+  and three sub-claims fail. The unanimous finding: Feybon's gates certify "not
   broken," never "brilliant" — so "correctness = gates" raises the FLOOR
   (structurally valid + AA-clean) but the correction loop's "never ship red →
   safe-default" rule actively pressures output toward BLAND. The 2→10 "killer"
@@ -69,7 +69,7 @@ why running them blind was worth it — and converged unanimously on the deepest
 
 ## The unanimous finding — gates are the FLOOR, not the ceiling
 
-**Lattice's gates certify "not broken," never "brilliant," and the correction
+**Feybon's gates certify "not broken," never "brilliant," and the correction
 loop's terminal rule pressures output toward bland.**
 
 - `lib/authoring/scorecard.js`'s own header: *"it measures the ABSENCE of detected

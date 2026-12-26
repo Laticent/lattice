@@ -1,7 +1,7 @@
 // Single canonical ambient declaration of the on-demand engine globals
-// (`window.LatticePlayground` — the marp render bridge — and
-// `window.LatticeDeckPreview` — the filmstrip controller). Both are attached by
-// the classic-script engine bundle (`lattice-playground.js`); callers guard their
+// (`window.FeybonPlayground` — the marp render bridge — and
+// `window.FeybonDeckPreview` — the filmstrip controller). Both are attached by
+// the classic-script engine bundle (`feybon-playground.js`); callers guard their
 // presence via `whenReady`/`ensureEngine` before use.
 //
 // WHY THIS FILE EXISTS: every lib module that touches these globals used to
@@ -9,12 +9,12 @@
 // said `unknown`, others said `{ render, addThemes, hasTheme }`, another the
 // subset `{ addThemes, hasTheme }`. TypeScript merges those declarations and, on
 // the conflicting member types, both reports TS2717 ("subsequent property
-// declarations must have the same type") AND collapses `Window.LatticePlayground`
+// declarations must have the same type") AND collapses `Window.FeybonPlayground`
 // to `{}` — which then cascaded into every `.render`/`.addThemes`/`.hasTheme`
 // "does not exist on type '{}'" error. Declaring the globals exactly once here,
 // with the full shape, is the fix.
 
-export interface LatticePlaygroundEngine {
+export interface FeybonPlaygroundEngine {
 	render: (
 		source: string,
 		theme: string,
@@ -46,10 +46,10 @@ export interface LatticePlaygroundEngine {
 	/** One typed span drawn by its plugin for a source editor's preview (lib/plugins/host.js `renderTyped`), or null. Markup: sanitize it. */
 	renderTyped?: (token: string, content: string) => string | null;
 	/** Fenced-code grammars this deck asks for that the bundle cannot color.
-	 *  The bundle carries highlight.js core and Lattice's shell grammar only; every
+	 *  The bundle carries highlight.js core and Feybon's shell grammar only; every
 	 *  other grammar is fetched per deck by docs/src/lib/ensure-hljs-language.ts. */
 	missingLanguages?: (markdown: string) => string[];
-	/** Register everything queued on `window.__latticeHljs`; returns what took. */
+	/** Register everything queued on `window.__feybonHljs`; returns what took. */
 	drainLanguages?: () => string[];
 	/** The chart layouts this deck's directives name whose kernel is not loaded (ESM engine only;
 	 *  docs/src/lib/ensure-charts.ts loads them). Empty on the single-file engine. */
@@ -102,7 +102,7 @@ export interface LatticePlaygroundEngine {
 /** The virtual filmstrip's window controls (deck-preview.js). Optional: a bundle from before
  *  the virtual list has none, and the host then runs fully mounted. */
 type VirtualState = { lastSections: unknown } | null | undefined;
-export interface LatticeDeckPreviewController {
+export interface FeybonDeckPreviewController {
 	/** The frame's host markup and runtime tokens, for the on-demand style loader's scan (deck-preview.js). */
 	scanShell?: import('./style-loader').ScanShell;
 	attachVirtual?: (frame: HTMLIFrameElement, getState: () => VirtualState, onChange?: () => void) => void;
@@ -117,29 +117,29 @@ export interface LatticeDeckPreviewController {
 
 declare global {
 	interface Window {
-		LatticePlayground?: LatticePlaygroundEngine;
-		LatticeDeckPreview?: LatticeDeckPreviewController;
+		FeybonPlayground?: FeybonPlaygroundEngine;
+		FeybonDeckPreview?: FeybonDeckPreviewController;
 		// Injected INSIDE the preview iframe by deck-preview.js's FIT agent: rescale
-		// every slide to the iframe width and flip `.lattice` visible. A host reads
+		// every slide to the iframe width and flip `.feybon` visible. A host reads
 		// it off `iframe.contentWindow` to re-reveal a deck that was rendered while
 		// its pane was `display:none` (0-width) — the FIT gate can't scale a 0-width
 		// iframe, so the reveal has to be re-triggered once the pane is laid out.
-		__latticeFit?: () => void;
+		__feybonFit?: () => void;
 		// Drag-time FIT suspension (pane-splitter): the parent suspends per-frame
 		// re-fits while dragging the divider and resumes (one fit) on release.
-		__latticeFitSuspend?: () => void;
-		__latticeFitResume?: () => void;
+		__feybonFitSuspend?: () => void;
+		__feybonFitResume?: () => void;
 		// A plugin's browser library (docs/src/lib/ensure-plugin-libraries.ts; the manifest's `assets.library`): the
-		// host's stub baked into lattice-playground.js (lib/engine/katex-browser-stub.js) exposes the register call to
+		// host's stub baked into feybon-playground.js (lib/engine/katex-browser-stub.js) exposes the register call to
 		// receive the real library once its script loads, and the script sets its flag here, the loader's poll target.
-		__latticeRegisterKatex?: (katex: unknown) => void;
-		__latticeLibraryReady?: Record<string, boolean>;
+		__feybonRegisterKatex?: (katex: unknown) => void;
+		__feybonLibraryReady?: Record<string, boolean>;
 		// On-demand highlight.js grammars (docs/src/lib/ensure-hljs-language.ts +
 		// tools/build-hljs-languages.js): each grammar file pushes
 		// `[name, definition]` onto this queue, and lib/playground's
 		// `drainLanguages()` registers them. A QUEUE rather than a callback so a
 		// file that lands before the engine bundle finishes evaluating is not lost —
 		// classic <script> arrival order is not something the page controls.
-		__latticeHljs?: Array<[string, unknown]>;
+		__feybonHljs?: Array<[string, unknown]>;
 	}
 }

@@ -26,7 +26,7 @@ const videoPlugin = require('../lib/plugins/video/video.inline.js');
 function httpGetJson(url) {
   return new Promise((resolve, reject) => {
     https
-      .get(url, { headers: { 'User-Agent': 'lattice-video-oembed/1.0' } }, (res) => {
+      .get(url, { headers: { 'User-Agent': 'feybon-video-oembed/1.0' } }, (res) => {
         if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           return resolve(httpGetJson(res.headers.location));
         }
@@ -71,7 +71,7 @@ function download(url, dest) {
   return new Promise((resolve) => {
     const file = fs.createWriteStream(dest);
     https
-      .get(url, { headers: { 'User-Agent': 'lattice-video-oembed/1.0' } }, (res) => {
+      .get(url, { headers: { 'User-Agent': 'feybon-video-oembed/1.0' } }, (res) => {
         if (res.statusCode !== 200) { res.resume(); file.close(); fs.rmSync(dest, { force: true }); return resolve(''); }
         res.pipe(file);
         file.on('finish', () => file.close(() => resolve(dest)));

@@ -1,8 +1,0 @@
-{
- "title": "Every register in §4.2 takes its listed values, and a key no reader knows is reported",
- "spec": "LFM-1.0",
- "section": "2.1",
- "rows": [
-  { "name": "a misspelled key is reported", "source": "---\nfinsh: halo\n---\n\n## A\n\nText.\n", "L1": { "deck": { "finish": "none" } } }
- ]
-}

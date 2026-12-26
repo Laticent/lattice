@@ -1,7 +1,7 @@
 // Shared single-slide live renderer — the de-duplicated successor of
 // landing-engine.ts (landing islands) AND live-render.js (layout specimens).
 //
-// WRAP, DON'T REINVENT. The marp render path lives in window.LatticePlayground
+// WRAP, DON'T REINVENT. The marp render path lives in window.FeybonPlayground
 // (the on-demand engine bundle, injected by load-engine.ts). This module only
 // orchestrates the SAME calls both copies made — fetch theme css → PG.addThemes
 // (via theme-fetch.ts) → PG.render → write an isolated `srcdoc` iframe + scale
@@ -86,7 +86,7 @@ const { rewriteCssUrls } = cssTokensLib;
 // removed, and test/unit/docs/no-cdn-runtime.test.js for the pin that keeps it out
 // (that test bars the host names outright, so do not spell one out even in a comment).
 
-// `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
+// `window.FeybonPlayground` is declared once, canonically, in playground-global.d.ts.
 
 // ── Drag-time observer gating (2026-07-02 resizable-panes decision §8) ──────
 // Every live host gets a ResizeObserver that re-runs scaleFrame on any host
@@ -106,12 +106,12 @@ const scaleTargets = new Map<HTMLElement, () => void>();
 // level like the scale gate: one switch covers every live frame, and each fit brings a new document in line with it.
 let calloutGridOn = false;
 const gridFrames = new Set<HTMLIFrameElement>();
-type GridWindow = Window & { __latticeCalloutGrid?: (on: boolean) => unknown };
+type GridWindow = Window & { __feybonCalloutGrid?: (on: boolean) => unknown };
 function syncCalloutGrid(fr: HTMLIFrameElement): void {
 	try {
 		const root = fr.contentDocument?.documentElement;
 		if (!root || root.hasAttribute('data-callout-grid') === calloutGridOn) return;
-		(fr.contentWindow as GridWindow | null)?.__latticeCalloutGrid?.(calloutGridOn);
+		(fr.contentWindow as GridWindow | null)?.__feybonCalloutGrid?.(calloutGridOn);
 	} catch {
 		/* a torn-down frame has no pictures to grid */
 	}
@@ -142,9 +142,9 @@ export function suspendScaleObservers(on: boolean): void {
 
 /** `html` with the place classes the engine stamps on each slide's open tag (lib/engine/positional.js) taken out. */
 function withoutPlaceClasses(html: string): string {
-	if (!html.includes('lattice-pos-')) return html;
+	if (!html.includes('feybon-pos-')) return html;
 	const keep = (_m: string, list: string) => {
-		const rest = list.split(/\s+/).filter((c) => c && !c.startsWith('lattice-pos-'));
+		const rest = list.split(/\s+/).filter((c) => c && !c.startsWith('feybon-pos-'));
 		return rest.length ? ` class="${rest.join(' ')}"` : '';
 	};
 	return html.replace(/<section\b[^>]*>/g, (tag) => tag.replace(/\sclass="([^"]*)"/, keep));
@@ -187,7 +187,7 @@ export type RenderStatus = {
 	error: string | null;
 	/** The failure was a module that never arrived (`isChunkLoadError`): a chart kernel or engine chunk. */
 	chunkLoad?: boolean;
-	/** Which regime drew this render: 'patch' swapped only the `.lattice` body (cheap,
+	/** Which regime drew this render: 'patch' swapped only the `.feybon` body (cheap,
 	 * ~2ms); 'restyle' swapped the resident theme `<style>` in place + the body (a
 	 * theme/mode/palette change with no srcdoc rewrite — no new iframe realm minted, the
 	 * fix for the theme-toggle realm-churn leak); 'write' rebuilt the whole srcdoc (a full
@@ -210,7 +210,7 @@ export type RenderStatus = {
 
 export type SingleSlideOptions = {
 	/** Show each background photo through a preview-sized copy (../lib/preview-image-scale.ts). ONLY a
-	 *  host that re-renders on `lattice:preview-images-ready` may opt in (DeckPreview does): a photo
+	 *  host that re-renders on `feybon:preview-images-ready` may opt in (DeckPreview does): a photo
 	 *  whose copy is still being made renders with no `url()` at all, and a host that never hears
 	 *  the copy land would keep the Underpainting until its next edit. Absent, photos load as-is. */
 	scaleImages?: boolean;
@@ -233,7 +233,7 @@ export type SingleSlideOptions = {
 	// (lib/plugins/host-browser.mjs `ensureLibrary`) — so no host threads its address, and a
 	// frame that gains its first diagram by a patch still draws it.
 	/**
-	 * URL of the dagre layout engine (`<assetBase>lattice-dagre.js`, staged by
+	 * URL of the dagre layout engine (`<assetBase>feybon-dagre.js`, staged by
 	 * sync-playground-assets) injected into a slide that carries a drawn state chart.
 	 *
 	 * **Absent → a state chart that BRANCHES falls back to the numbered column.** Not a
@@ -246,7 +246,7 @@ export type SingleSlideOptions = {
 	/**
 	 * This host renders a SPECIMEN — a catalog sample the author did not write and cannot
 	 * edit, shown so they can pick one (the add-slide gallery's tiles and its looks panel).
-	 * Stamps `data-lattice-specimen` on the frame's root element, which the runtime reads to
+	 * Stamps `data-feybon-specimen` on the frame's root element, which the runtime reads to
 	 * route its overflow/legibility watcher to the `off` level: the marks are unreadable at
 	 * ~260px, they describe content the author is not responsible for, and the watcher's
 	 * probe pass forces layout once per frame across the whole grid. See
@@ -264,7 +264,7 @@ export type SingleSlideOptions = {
 	specimen?: boolean;
 	/**
 	 * This host is WATCHED, not read: a tile in the Studio's preview pool, or Present's delivered slide
-	 * and next-slide tile. Stamps `data-lattice-chromeless` on the frame's root element, and the runtime
+	 * and next-slide tile. Stamps `data-feybon-chromeless` on the frame's root element, and the runtime
 	 * draws no reader chrome into it: a code block's copy buttons are untappable there, and on a
 	 * projected slide they are clutter (lib/core/code-copy.mjs). It does NOT touch the overflow
 	 * watcher; that is `specimen`.
@@ -272,7 +272,7 @@ export type SingleSlideOptions = {
 	chromeless?: boolean;
 	/**
 	 * This host is the preview an author TYPES into (the Studio's editing preview). Stamps
-	 * `data-lattice-live-layout` on the frame's root element, and the flowchart pass then lays
+	 * `data-feybon-live-layout` on the frame's root element, and the flowchart pass then lays
 	 * a chart out in a worker when it redraws one it has drawn before, keeping the old drawing
 	 * up meanwhile, so a keystroke never waits on a layout. The first draw stays synchronous,
 	 * and no other host sets this: an export must never capture a drawing still in flight.
@@ -365,7 +365,7 @@ export function currentPaletteMode(paletteOverride?: string): { palette: string;
 // unchanged sig means the next render can PATCH the section in place; plus a
 // pending-load flag so a same-sig render can't patch an outgoing (still-loading)
 // full-write document.
-type LiveHost = HTMLElement & { __latticeGeom?: Geom; __latticeCoalesce?: number; __latticeFrameSig?: string; __latticeFrameCss?: { extraCss: string; themeCss: string }; __latticeRestyleSig?: string; __latticeShownSlide?: { index: number; key: string | null }; __latticeShownGen?: number; __latticePendingLoad?: boolean; __latticeRenderGen?: number; __latticeOwnerGen?: number; __latticeRevealPoll?: ReturnType<typeof setInterval>; __latticeFontWake?: Promise<void>; __latticeDocLoad?: Promise<void>; __latticeDocSettle?: () => void; __latticeScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __latticeCanvasCall?: number; __latticeWriteGen?: number; __latticeStaleRewrites?: number };
+type LiveHost = HTMLElement & { __feybonGeom?: Geom; __feybonCoalesce?: number; __feybonFrameSig?: string; __feybonFrameCss?: { extraCss: string; themeCss: string }; __feybonRestyleSig?: string; __feybonShownSlide?: { index: number; key: string | null }; __feybonShownGen?: number; __feybonPendingLoad?: boolean; __feybonRenderGen?: number; __feybonOwnerGen?: number; __feybonRevealPoll?: ReturnType<typeof setInterval>; __feybonFontWake?: Promise<void>; __feybonDocLoad?: Promise<void>; __feybonDocSettle?: () => void; __feybonScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __feybonCanvasCall?: number; __feybonWriteGen?: number; __feybonStaleRewrites?: number };
 
 /** lib/core/sizes.js `withSize`, loaded only when a 4K deck is first shown small (see THE SCREEN CANVAS in renderInto). */
 let withSizeCore: ((source: string, name: string) => string) | null = null;
@@ -385,8 +385,8 @@ function loadWithSize(): Promise<void> {
 	return withSizeLoad;
 }
 // "Has the live iframe actually painted a slide yet?" — true once its document holds a
-// rendered `.lattice`. scaleFrame reveals the frame only when this is true, so it never
-// unhides the pre-load `about:blank` white document (no `.lattice`) — the white-flash
+// rendered `.feybon`. scaleFrame reveals the frame only when this is true, so it never
+// unhides the pre-load `about:blank` white document (no `.feybon`) — the white-flash
 // gate — WITHOUT depending on the `onload` event, which iOS Safari fires unreliably for
 // srcdoc (the on-device stuck-hidden blank). Best-effort: a cross-doc read can't actually
 // throw for a same-origin srcdoc, but guard anyway for teardown races.
@@ -413,27 +413,27 @@ function docOrMount(fr: HTMLIFrameElement, host: HTMLElement, build: () => strin
  * in one step, which DeckPreview and the reveal gate read.
  */
 function frameSlot(host: HTMLElement): HTMLElement {
-	const h = host as HTMLElement & { __latticeFrameSlot?: HTMLElement };
-	let slot = h.__latticeFrameSlot;
+	const h = host as HTMLElement & { __feybonFrameSlot?: HTMLElement };
+	let slot = h.__feybonFrameSlot;
 	if (slot && slot.parentNode === host) return slot;
 	slot = host.ownerDocument.createElement('span');
-	slot.className = 'lat-frame-slot';
+	slot.className = 'fey-frame-slot';
 	slot.style.cssText = 'position:absolute;inset:0;display:block;overflow:hidden;';
 	host.appendChild(slot);
-	h.__latticeFrameSlot = slot;
+	h.__feybonFrameSlot = slot;
 	return slot;
 }
 
 /** Fade the frame's slot in over the reveal ease. A no-op where the frame has no slot or Web Animations are missing. */
 function fadeInSlot(fr: HTMLIFrameElement): void {
 	const slot = fr.parentElement;
-	if (!slot || slot.className !== 'lat-frame-slot' || typeof slot.animate !== 'function') return;
+	if (!slot || slot.className !== 'fey-frame-slot' || typeof slot.animate !== 'function') return;
 	slot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
 }
 
 function frameHasPainted(fr: HTMLIFrameElement): boolean {
 	try {
-		return !!fr.contentDocument?.querySelector('.lattice');
+		return !!fr.contentDocument?.querySelector('.feybon');
 	} catch {
 		return false;
 	}
@@ -450,12 +450,12 @@ function frameHasPainted(fr: HTMLIFrameElement): boolean {
  */
 function stampWrite(doc: string, gen: number): string {
 	// Last on the <html> tag, so every flag the document builder puts first keeps its place.
-	return doc.replace('><head>', ` data-lattice-write="${gen}"><head>`);
+	return doc.replace('><head>', ` data-feybon-write="${gen}"><head>`);
 }
 
 function writtenBy(fr: HTMLIFrameElement): number {
 	try {
-		return Number(fr.contentDocument?.documentElement?.getAttribute('data-lattice-write') ?? Number.NaN);
+		return Number(fr.contentDocument?.documentElement?.getAttribute('data-feybon-write') ?? Number.NaN);
 	} catch {
 		return Number.NaN;
 	}
@@ -464,31 +464,31 @@ function writtenBy(fr: HTMLIFrameElement): number {
 /** How many times one write re-sends its document over a stale commit before it leaves the frame as it is. */
 const STALE_REWRITES = 3;
 
-// Replace ONLY the live document's `.lattice` contents with a new (already
+// Replace ONLY the live document's `.feybon` contents with a new (already
 // sanitized) slide — the resident theme <style> + runtime <script> stay parsed and
 // executed, so the runtime's body observer re-processes the swapped section for
 // free. Returns false if the live document is gone (caller falls back to a full
 // srcdoc write). The single-slide twin of deck-preview.js's patchSections.
 function patchSlideBody(fr: HTMLIFrameElement, safeHtml: string, inPlace: boolean): boolean {
 	const doc = fr.contentDocument;
-	const lattice = doc?.querySelector('.lattice');
-	if (!doc || !lattice) return false;
+	const feybon = doc?.querySelector('.feybon');
+	if (!doc || !feybon) return false;
 	const holder = doc.createElement('div');
 	holder.innerHTML = safeHtml;
-	const fresh = holder.querySelector('.lattice');
+	const fresh = holder.querySelector('.feybon');
 	// SAY WHICH SLIDE THIS IS, BEFORE THE WRITE. The runtime holds a rendered diagram on
 	// screen while an edited fence re-renders, and that is only correct when the arriving
 	// fence is the SAME fence. From inside the frame the two cases are indistinguishable —
-	// this path replaces the whole `.lattice` body in one mutation, so an edit and a
+	// this path replaces the whole `.feybon` body in one mutation, so an edit and a
 	// navigation to another slide produce identical MutationRecords (same node count, same
 	// fence count, same scope key). Only the caller knows which happened, so the caller says
 	// so. Stamped BEFORE the write, because the runtime reads it from the observer callback
 	// that write triggers. See adoptOutgoingDiagrams in lib/runtime/index.js.
-	lattice.setAttribute('data-lattice-swap', inPlace ? 'in-place' : 'reflow');
+	feybon.setAttribute('data-feybon-swap', inPlace ? 'in-place' : 'reflow');
 	// CARRY THE MARKER LEVEL ACROSS THE SWAP, and this is not bookkeeping — it is the one
 	// thing a patch cannot get from the runtime.
 	//
-	// The runtime stamps `data-lattice-overflow-marker` at boot and then keeps it current from
+	// The runtime stamps `data-feybon-overflow-marker` at boot and then keeps it current from
 	// its own observer. At `off` — the level a SPECIMEN resolves to — it deliberately installs
 	// nothing: "no probe, no observer, no resize handler" (lib/runtime/index.js). So an `off`
 	// document has no one left to stamp a section that arrives later, and a patched-in slide
@@ -510,54 +510,54 @@ function patchSlideBody(fr: HTMLIFrameElement, safeHtml: string, inPlace: boolea
 	// re-derive it — but the section the runtime stamped is right here, one statement before we
 	// overwrite it. Hence the read is BEFORE the write and the stamp is after.
 	//
-	// AND STAMP THE ARTICLE'S OWN CHILDREN, not `section[data-lattice-slide]`. That attribute is
+	// AND STAMP THE ARTICLE'S OWN CHILDREN, not `section[data-feybon-slide]`. That attribute is
 	// written by the RUNTIME (`applyFormDefaultToDom`, lib/runtime/index.js), not by the engine —
 	// so the sections arriving in `safeHtml` do not carry it yet, and a selector keyed on it
 	// matches NOTHING at patch time. Measured on the pooled gallery with the selector in place:
 	// `matched=0` on all six patched frames, while the same documents read
-	// `section[data-lattice-slide]` a second later once the runtime's pass had run. A slide is a
-	// top-level `<section>` of the `.lattice` article, which is true the instant the write lands.
+	// `section[data-feybon-slide]` a second later once the runtime's pass had run. A slide is a
+	// top-level `<section>` of the `.feybon` article, which is true the instant the write lands.
 	const level =
-		[...lattice.children]
-			.find((el) => el.tagName === 'SECTION' && el.hasAttribute('data-lattice-overflow-marker'))
-			?.getAttribute('data-lattice-overflow-marker') ??
+		[...feybon.children]
+			.find((el) => el.tagName === 'SECTION' && el.hasAttribute('data-feybon-overflow-marker'))
+			?.getAttribute('data-feybon-overflow-marker') ??
 		// Fallback for the one case the read cannot cover: an outgoing slide that carries no
 		// stamp at all. A SPECIMEN document resolves to `off` by construction
 		// (`isSpecimenDocument` in lib/runtime/index.js routes it there), so the flag on <html>
 		// answers it without guessing. Any other document is left alone — it has a watcher.
-		(doc.documentElement.hasAttribute('data-lattice-specimen') ? 'off' : null);
+		(doc.documentElement.hasAttribute('data-feybon-specimen') ? 'off' : null);
 	// MOVE THE PARSED NODES; NEVER SERIALIZE AND PARSE AGAIN. `safeHtml` is the string DOMPurify
 	// returned, and the holder's parse above is the one parse of that string. Writing
-	// `(fresh || holder).innerHTML` back into `lattice.innerHTML` serialized the holder's tree and parsed
+	// `(fresh || holder).innerHTML` back into `feybon.innerHTML` serialized the holder's tree and parsed
 	// the text once more, in a same-origin frame: one more round trip of the parse-serialize-parse kind
 	// that mutation XSS lives in (#1993). `replaceChildren` keeps the tree the holder's parse built, in
 	// one mutation, so the runtime's observer still sees a single swap.
-	lattice.replaceChildren(...(fresh || holder).childNodes);
+	feybon.replaceChildren(...(fresh || holder).childNodes);
 	if (level) {
-		for (const s of lattice.children) {
-			if (s.tagName === 'SECTION') s.setAttribute('data-lattice-overflow-marker', level);
+		for (const s of feybon.children) {
+			if (s.tagName === 'SECTION') s.setAttribute('data-feybon-overflow-marker', level);
 		}
 	}
 	return true;
 }
 
 // ── Deck-context render: keep ONE section of a whole-deck render ─────────────
-// Keep only section `index` of a rendered deck, preserving the `<article class="lattice">`
+// Keep only section `index` of a rendered deck, preserving the `<article class="feybon">`
 // wrapper and any trailing chrome (the engine emits a `<script>`/`<style>` tail on some
 // decks), and dropping every other section.
 //
 // WHY a whole-deck render is rendered at all when one slide is shown: the engine numbers a
 // slide by its ORDINAL POSITION among the sections of the document it parses
-// (`lattice_directives_apply` in lib/engine/slides.js — `pageNumber += 1` per section, then
-// `data-lattice-pagination-total` = the final count). There is no offset to hand it; the
+// (`feybon_directives_apply` in lib/engine/slides.js — `pageNumber += 1` per section, then
+// `data-feybon-pagination-total` = the final count). There is no offset to hand it; the
 // count IS the position. So a caller that slices one slide out and renders it ALONE gets
 // "1 of 1" — which is exactly what every Studio preview showed, on every slide. Rendering
 // the deck and DISPLAYING one section is the only way to get a true number without teaching
 // the engine a second numbering mode.
 //
-// The kept section carries the engine-stamped `data-lattice-pagination` / `-total` (read by
-// the `section[data-lattice-pagination]::after` pseudo in lib/engine/css.js), the visible
-// `<span class="lat-pagination">` the footer dock uses, AND its positional `id` — all
+// The kept section carries the engine-stamped `data-feybon-pagination` / `-total` (read by
+// the `section[data-feybon-pagination]::after` pseudo in lib/engine/css.js), the visible
+// `<span class="fey-pagination">` the footer dock uses, AND its positional `id` — all
 // computed against the real deck.
 //
 // COST: one whole-deck engine parse per render instead of one slide's. That is the same
@@ -1224,7 +1224,7 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 	setTimeout(() => {
 		try {
 			const doc = getDoc();
-			if (doc?.querySelector('.lattice svg')) recordVizScan(scanBlackFills(doc), performance.now());
+			if (doc?.querySelector('.feybon svg')) recordVizScan(scanBlackFills(doc), performance.now());
 			else if (doc) recordVizScan([], performance.now()); // no SVG on this slide → clear stale findings
 		} catch {}
 	}, 650);
@@ -1310,14 +1310,14 @@ export const __absolutizeUrlsForTest = absolutizeUrls;
  * renders `<palette>-dark`, gets back the same ~1.5 MB sheet plus this one rule (and two more blank lines). Shared
  * whole, that new sheet is a new url, and the frame re-parsed all of it: 252 ms a toggle at 4x CPU, against 38 ms
  * when the theme was an inline swap (docs/scripts/frame-bench.mjs, 2026-12-06). Split, the sheet is the light
- * twin's, already loaded, and the rule rides in `<style id="lattice-sheet-mode">` right after the sheet link.
+ * twin's, already loaded, and the rule rides in `<style id="feybon-sheet-mode">` right after the sheet link.
  *
  * WHY THE CASCADE IS UNCHANGED. The rule's only declaration is `color-scheme`, so it competes with nothing else.
  * It moves from its place in the sheet to just after the sheet, past only text with no `color-scheme` in it (the
  * engine's geometry block). So it is split only when it sits at the top level (not inside an at-rule) and no
  * `color-scheme` follows it; otherwise the sheet is shared whole, as before.
  */
-const MODE_RULE = /article\.lattice > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
+const MODE_RULE = /article\.feybon > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
 
 type SplitSheet = { sheet: string; mode: string; ident: string };
 const splitMemo = new Map<string, SplitSheet>();
@@ -1419,7 +1419,7 @@ function sharedSheetHref(css: string, preparedAbsoluteCss?: string): string | nu
 	}
 }
 
-/** The load a `<link id="lattice-sheet">` is still waiting on, so a second swap to the same sheet can share it. */
+/** The load a `<link id="feybon-sheet">` is still waiting on, so a second swap to the same sheet can share it. */
 const sheetLoads = new WeakMap<Element, Promise<void>>();
 
 /**
@@ -1438,7 +1438,7 @@ const sheetLoads = new WeakMap<Element, Promise<void>>();
  * a ~1.5 MB sheet takes long enough to see).
  */
 function swapSharedSheet(doc: Document, url: string): Promise<void> | null {
-	const current = doc.getElementById('lattice-sheet') as HTMLLinkElement | null;
+	const current = doc.getElementById('feybon-sheet') as HTMLLinkElement | null;
 	if (!current) return null;
 	// Already the sheet we want. If it is still LOADING (an earlier render swapped to it and is waiting),
 	// share that wait, so a second render never writes its body ahead of the sheet it needs.
@@ -1446,8 +1446,8 @@ function swapSharedSheet(doc: Document, url: string): Promise<void> | null {
 	const next = doc.createElement('link');
 	next.rel = 'stylesheet';
 	next.setAttribute('href', url);
-	next.id = 'lattice-sheet';
-	current.id = 'lattice-sheet-outgoing';
+	next.id = 'feybon-sheet';
+	current.id = 'feybon-sheet-outgoing';
 	const loaded = new Promise<void>((resolve) => {
 		const drop = () => {
 			sheetLoads.delete(next);
@@ -1476,7 +1476,7 @@ export const __swapSharedSheetForTest = swapSharedSheet;
  *   - whenReady()       → Promise<void> (triggers on-demand engine load)
  *   - onThemeChange(cb) → re-run cb (debounced) on a data-palette/-mode flip
  *   - scaleFrame(host)  → re-fit the host's iframe (after a reveal/resize)
- *   - ready()           → window.LatticePlayground present?
+ *   - ready()           → window.FeybonPlayground present?
  */
 // The page of a split run each preview host last showed, so a caret line that places nowhere (a
 // blank line between bullets) keeps the page instead of flashing the cover. Keyed by host, and
@@ -1519,7 +1519,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
 	// PR #3645). One per MODE: the `primary` gate fixes the rest (Cuoio, no saved theme), so what a render captures is
 	// its mode's theme (`cuoio` or the dark twin `cuoio-dark`, which the engine serves from the same sheet) and
-	// `themes.ensure('cuoio', mode)`; the engine is the page's one LatticePlayground.
+	// `themes.ensure('cuoio', mode)`; the engine is the page's one FeybonPlayground.
 	const preparedRenderers: Partial<
 		Record<'light' | 'dark', Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>>
 	> = {};
@@ -1562,7 +1562,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// This module used to prepend `previewFontFaceCss()` — 17 @font-face rules pointing at
 	// docs-bundled woff2 — on top of the theme CSS below. Its stated reason was that "the
 	// engine's Google-Fonts @import is inert inside the srcdoc <style>", and that @import is
-	// GONE: tools/build-css.js emits self-hosted @font-face into lattice.css, and
+	// GONE: tools/build-css.js emits self-hosted @font-face into feybon.css, and
 	// theme-fetch.ts rewrites those URLs for the preview. The two supplies declared the SAME
 	// 17 family/weight/style combinations, so the frame fetched every text face twice under
 	// two URL schemes (~288KB). Worse, the docs-side supply is weight-collapsed — 17
@@ -1570,7 +1570,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// `previewFontFaceCss` itself stays: share-export.ts still needs it for a STANDALONE
 	// exported deck, which carries no theme CSS of ours.
 
-	// The inner text of the srcdoc's resident `<style id="lattice-theme">` — the ONE place a
+	// The inner text of the srcdoc's resident `<style id="feybon-theme">` — the ONE place a
 	// slide's theme, mode, size-box, and author CSS are baked. Extracted so srcdoc() (full write)
 	// and the RESTYLE fast path (renderInto) build it identically: a theme/mode change swaps THIS
 	// string into the live document's existing <style> instead of rewriting the whole srcdoc, so
@@ -1584,8 +1584,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 *
 	 * The split is what lets the engine sheet move into a shared `<link>` (see
 	 * `sharedSheetHref`) without changing which rule wins. `singleSlideFrame` emits
-	 * `.lattice>section{width;height}` and frame-css.js is explicit that it "must AGREE with the
-	 * engine scaffold's `article.lattice > section`" — so the two DO collide, and today the
+	 * `.feybon>section{width;height}` and frame-css.js is explicit that it "must AGREE with the
+	 * engine scaffold's `article.feybon > section`" — so the two DO collide, and today the
 	 * engine's copy wins by coming later. Emitting this as one element, the sheet as the next,
 	 * and the author's CSS as the last keeps that order byte-for-byte; collapsing any two of them
 	 * would silently hand the win to the other side, which is exactly the disagreement that
@@ -1618,7 +1618,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// keeps the figure's box (no reflow / no Fit-math corruption on reveal, unlike display:none). The
 			// class is added ONLY by the live parent host — never by engine output — so it is inert in export.
 			'.anima-prehide{visibility:hidden}' +
-			// PREVIEW-ONLY too: in the editing preview (`data-lattice-live-layout`), a logo wall the runtime has not stamped
+			// PREVIEW-ONLY too: in the editing preview (`data-feybon-live-layout`), a logo wall the runtime has not stamped
 			// yet is held back exactly as a `measuring` one is (logo-wall.styles.css). The stamp comes when the runtime's pass
 			// runs, which can be a frame after the slide's markup lands, so the unpacked grid painted once first
 			// (logo-wall-first-visit.spec.ts: 1 run in 48 at eight workers). Only the lists the stamp takes (the stage's first
@@ -1626,8 +1626,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// wall the stamp never REACHES (the runtime failed to load, or an earlier transform threw) is not stranded: past
 			// the measure kit's cap (4 s, measure-kit.js DEFAULT_CAP_MS) plus a margin, the animation shows it as the grid,
 			// which is what the preview showed before. A stamp removes the match, and the animation with it.
-			'@keyframes lat-logo-unhold{to{visibility:visible}}' +
-			'html[data-lattice-live-layout] section.logo-wall>.cell-stage>ul:first-child:not([data-logo-wall]):has(>li>.logo-mark){visibility:hidden;animation:lat-logo-unhold 0s 4.5s forwards}'
+			'@keyframes fey-logo-unhold{to{visibility:visible}}' +
+			'html[data-feybon-live-layout] section.logo-wall>.cell-stage>ul:first-child:not([data-logo-wall]):has(>li>.logo-mark){visibility:hidden;animation:fey-logo-unhold 0s 4.5s forwards}'
 		);
 	}
 
@@ -1668,14 +1668,14 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 * exactly what this builder emitted before the split.
 	 */
 	function styleMarkup(css: string, mode: 'light' | 'dark', geom: Geom, extraCss: string, sheetUrl: string | null): { head: string; body: string } {
-		const frame = '<style id="lattice-frame">' + styleElementText(frameStyleContent(mode, geom)) + '</style>';
+		const frame = '<style id="feybon-frame">' + styleElementText(frameStyleContent(mode, geom)) + '</style>';
 		// The mode element sits right after the link, where the rule it carries stood in the cascade (`splitModeRule`).
 		// Inline, the sheet keeps the rule and the element is empty; the restyle path finds it by id either way.
 		const sheet = sheetUrl
-			? '<link id="lattice-sheet" rel="stylesheet" href="' + sheetUrl + '"><style id="lattice-sheet-mode">' + styleElementText(splitModeRule(css).mode) + '</style>'
-			: '<style id="lattice-sheet">' + styleElementText(css) + '</style><style id="lattice-sheet-mode"></style>';
+			? '<link id="feybon-sheet" rel="stylesheet" href="' + sheetUrl + '"><style id="feybon-sheet-mode">' + styleElementText(splitModeRule(css).mode) + '</style>'
+			: '<style id="feybon-sheet">' + styleElementText(css) + '</style><style id="feybon-sheet-mode"></style>';
 		// Keeps the id the RESTYLE path and single-slide-render.cache-keys.test.ts already know.
-		const author = '<style id="lattice-theme">' + styleElementText(authorStyleContent(extraCss)) + '</style>';
+		const author = '<style id="feybon-theme">' + styleElementText(authorStyleContent(extraCss)) + '</style>';
 		return { head: frame, body: sheet + author };
 	}
 
@@ -1698,19 +1698,19 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		let s =
 			// The theme <style> carries an id so the RESTYLE fast path (renderInto) can find
 			// and swap it in place on a theme/mode change — no srcdoc rewrite, no new realm.
-			// `data-lattice-chromeless` (opts.chromeless) rides on the <html> tag rather than
+			// `data-feybon-chromeless` (opts.chromeless) rides on the <html> tag rather than
 			// the body or the section: the runtime reads it once at boot, before it has a
 			// section to consult, and the restyle/patch fast paths never rewrite this tag —
 			// so the flag survives every re-render short of a full write, which rebuilds it.
-			// `data-lattice-live-media`: this frame is ON SCREEN, so a picture still loading shows the
+			// `data-feybon-live-media`: this frame is ON SCREEN, so a picture still loading shows the
 			// Underpainting (lib/core/image-painting.js), held still on a LITE device (live-media-attr.ts). An export capture never sets it.
-			'<!doctype html><html' + (specimen ? ' data-lattice-specimen' : '') + (chromeless ? ' data-lattice-chromeless' : '') + (liveLayout ? ' data-lattice-live-layout' : '') + previewDiagramsAttr(drawn && !!runtimeUrl) +
-			// `data-lattice-preview`: a person reads this frame, so the runtime settles only the faces its
+			'<!doctype html><html' + (specimen ? ' data-feybon-specimen' : '') + (chromeless ? ' data-feybon-chromeless' : '') + (liveLayout ? ' data-feybon-live-layout' : '') + previewDiagramsAttr(drawn && !!runtimeUrl) +
+			// `data-feybon-preview`: a person reads this frame, so the runtime settles only the faces its
 			// laid-out text uses and re-measures when a later one lands (lib/runtime/index.js
 			// `isPreviewFonts`). Without it the runtime force-loads every declared face (28 files, the
 			// emoji subsets among them), `fonts.ready` goes pending again, and the reveal below waits out
 			// its whole PREVIEW_FONT_GATE_MS backstop on a cold load: about 1.5 s on the phone profile.
-			liveMediaAttr() + ' data-lattice-preview><head><meta charset="utf-8">' +
+			liveMediaAttr() + ' data-feybon-preview><head><meta charset="utf-8">' +
 			// Remote-subresource containment, before any content (#1753). A plugin's document stylesheets sit beside the
 			// runtime (lib/plugins/plugin-assets.mjs), so their origin, if remote, joins font-src.
 			previewCspMeta({ assetUrls: pluginStyleUrls(runtimeUrl), webOrigins: webAllow, blocked: webBlocked, scriptNonce: PREVIEW_SCRIPT_NONCE }) +
@@ -1718,8 +1718,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// The diagram library's fetch starts with the document, not after the runtime boots.
 			// A library whose kind the page's draw host offers is drawn in the host's own sandboxed frame, so the preview frame loads none.
 			// The preload carries the nonce too: under 'strict-dynamic' a script preload without it is refused.
-			(drawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, window.__latticeDrawHost?.kinds).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
-			// <HEAD> HOLDS NOTHING THAT MAKES THE PARSER WAIT: the CSP, the frame box (which hides `.lattice` until the reveal)
+			(drawn && runtimeUrl ? drawnLibraryPreload(runtimeUrl, window.__feybonDrawHost?.kinds).replaceAll('<link rel="preload" as="script"', '<link rel="preload" as="script"' + n) : '') +
+			// <HEAD> HOLDS NOTHING THAT MAKES THE PARSER WAIT: the CSP, the frame box (which hides `.feybon` until the reveal)
 			// and the preload above. The engine sheet's `<link>` and the font gate's `<script src>` open <body> instead.
 			// In <head>, Firefox counts the document as render-blocked until the parser reaches <body>, and the parser sat
 			// there waiting on the sheet and the agent's fetch. Meanwhile the Studio's ResizeObservers make every rendering
@@ -1738,10 +1738,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// than merely consistent. This document does not reveal itself: the parent
 			// fades the iframe in from `scaleFrame`, which POLLS. `facesReady` decides
 			// "is there a gate in this document?" by whether the flag exists, and
-			// `.lattice` is parsed long before an end-of-body script runs — so with the
+			// `.feybon` is parsed long before an end-of-body script runs — so with the
 			// agent at the end of <body> the poll read `undefined`, concluded "no gate",
 			// and revealed at 117ms against a settle at ~520ms. Correctly wired, and a
-			// no-op. At the top of <body> it is still parsed before `.lattice`. See lib/core/preview-font-gate.mjs.
+			// no-op. At the top of <body> it is still parsed before `.feybon`. See lib/core/preview-font-gate.mjs.
 			agentTag(frameAgentsUrl(runtimeUrl), 'fontgate', {}, n) +
 			html;
 		// Read off the SANITIZED html above rather than taken as a caller flag the way
@@ -1751,7 +1751,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// survive DOMPurify. Content AND url, so a missing URL emits nothing.
 		//
 		// BEFORE the runtime tag: classic scripts run in document order, and the runtime's
-		// pass reads `globalThis.__latticeDagre` synchronously on its first draw.
+		// pass reads `globalThis.__feybonDagre` synchronously on its first draw.
 		// A flowchart always needs it (`data-fc-model`, on every flowchart figure).
 		if ((html.indexOf('data-sc-model') !== -1 || html.indexOf('data-fc-model') !== -1) && dagreUrl) {
 			s += '<scr' + 'ipt' + n + ' src="' + dagreUrl + '"></scr' + 'ipt>';
@@ -1776,7 +1776,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// it (docs/src/components/studio/undo-doorbell.ts). A new frame anywhere in the Studio does the same.
 		const fr = document.createElement('iframe');
 		fr.className = 'live';
-		fr.setAttribute('title', 'Live-rendered Lattice slide');
+		fr.setAttribute('title', 'Live-rendered Feybon slide');
 		fr.setAttribute('scrolling', 'no');
 		fr.setAttribute('tabindex', '-1');
 		// Fixed intrinsic slide box, scaled to fit via a CSS transform set in
@@ -1844,10 +1844,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 * in place, and past that the full write replaces it (srcdoc over srcdoc adds no history entry).
 	 */
 	function adoptBake(host: HTMLElement, bake: NewcomerBake, want: { markdown: string; slideIndex?: number; paletteOverride?: string; modeOverride?: 'light' | 'dark' }): boolean {
-		// The outcome rides on the host as `data-lattice-bake`, so a test or a person in devtools can see
+		// The outcome rides on the host as `data-feybon-bake`, so a test or a person in devtools can see
 		// whether this visit adopted the bake and, when it did not, which check refused it.
 		const refuse = (why: string) => {
-			host.setAttribute('data-lattice-bake', 'refused:' + why);
+			host.setAttribute('data-feybon-bake', 'refused:' + why);
 			return false;
 		};
 		try {
@@ -1864,23 +1864,23 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			const liveHost = host as LiveHost;
 			const { write } = bake;
 			const geom = write.geom;
-			liveHost.__latticeGeom = geom;
+			liveHost.__feybonGeom = geom;
 			// The bake is made with no web images allowed or blocked; a deck that had any is not baked.
 			webAllow = [];
 			webBlocked = [];
 			const fr = mountLiveFrame(host, geom);
 			let settle: () => void = () => {};
-			liveHost.__latticeDocLoad = new Promise<void>((resolve) => {
+			liveHost.__feybonDocLoad = new Promise<void>((resolve) => {
 				settle = resolve;
 			});
 			// Held on the host so a full write that replaces the bake (or a dispose) can release every render still
 			// waiting on it, instead of leaving each to wait out DOC_LOAD_WAIT_MS on a document that is gone.
-			liveHost.__latticeDocSettle = () => settle();
+			liveHost.__feybonDocSettle = () => settle();
 			let loadRan = false;
 			const onLoad = () => {
 				if (loadRan) return;
 				loadRan = true;
-				liveHost.__latticePendingLoad = false;
+				liveHost.__feybonPendingLoad = false;
 				scaleFrame(host);
 				applyDebug(fr, { force: null });
 				installVideoBridge(fr.contentWindow);
@@ -1888,23 +1888,23 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				settle();
 			};
 			fr.onload = onLoad;
-			liveHost.__latticePendingLoad = true;
-			liveHost.__latticeShownSlide = bake.host.shownSlide;
-			liveHost.__latticeShownGen = liveHost.__latticeRenderGen ?? 0;
+			liveHost.__feybonPendingLoad = true;
+			liveHost.__feybonShownSlide = bake.host.shownSlide;
+			liveHost.__feybonShownGen = liveHost.__feybonRenderGen ?? 0;
 			// writeSrcdoc, not `fr.srcdoc =`: a rewrite keeps Firefox's service worker serving the frame (lib/srcdoc-write.js).
 			// Stamped like a full write (`stampWrite`), so a render that writes while this bake still loads knows the bake
 			// for the older document if it commits late.
-			const bakeGen = (liveHost.__latticeWriteGen = (liveHost.__latticeWriteGen ?? 0) + 1);
+			const bakeGen = (liveHost.__feybonWriteGen = (liveHost.__feybonWriteGen ?? 0) + 1);
 			writeSrcdoc(fr, stampWrite(docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), bakeGen), frameSlot(host));
 			scaleFrame(host);
 			// The same content-driven reveal poll a full write arms, for the same reason: iOS drops srcdoc `onload`.
 			let ticks = 0;
 			const poll = setInterval(() => {
 				ticks++;
-				if (disposed || !host.isConnected || liveHost.__latticePendingLoad === false || ticks > 300) {
+				if (disposed || !host.isConnected || liveHost.__feybonPendingLoad === false || ticks > 300) {
 					clearInterval(poll);
 					ownedIntervals.delete(poll);
-					if (liveHost.__latticeRevealPoll === poll) liveHost.__latticeRevealPoll = undefined;
+					if (liveHost.__feybonRevealPoll === poll) liveHost.__feybonRevealPoll = undefined;
 					// Release the waiters on EVERY exit, not only when the budget runs out: a host that left the page stops
 					// this poll, and a waiter left parked would sit out the whole wait (see the full write's poll).
 					settle();
@@ -1914,12 +1914,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				if (frameHasPainted(fr)) onLoad();
 			}, 100);
 			ownedIntervals.add(poll);
-			liveHost.__latticeRevealPoll = poll;
+			liveHost.__feybonRevealPoll = poll;
 			host.classList.add('is-live');
-			liveHost.__latticeFrameSig = bake.host.frameSig;
-			liveHost.__latticeFrameCss = bake.host.frameCss;
-			liveHost.__latticeRestyleSig = bake.host.restyleSig;
-			host.setAttribute('data-lattice-bake', 'adopted');
+			liveHost.__feybonFrameSig = bake.host.frameSig;
+			liveHost.__feybonFrameCss = bake.host.frameCss;
+			liveHost.__feybonRestyleSig = bake.host.restyleSig;
+			host.setAttribute('data-feybon-bake', 'adopted');
 			return true;
 		} catch (e) {
 			console.error('newcomer bake not adopted', e);
@@ -1936,7 +1936,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// 1280×720 — otherwise a 4K (3840-wide) slide is scaled 3× too large. The
 		// element's CSS pins it to HD by default, so a non-HD deck also needs the
 		// element resized to its real box here before the transform fits it.
-		const geom = (host as LiveHost).__latticeGeom || { width: DEFAULT_W, height: DEFAULT_H };
+		const geom = (host as LiveHost).__feybonGeom || { width: DEFAULT_W, height: DEFAULT_H };
 		// Armed on EVERY fit, not only at reveal: faces that land between the gate's backstop and
 		// the reveal would otherwise announce themselves to no one (the handler ignores a frame
 		// that is not yet visible, so arming early costs nothing).
@@ -1948,12 +1948,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// Not while `withSize` is still loading: the render waiting on it reads the host's width when it resumes, so it
 		// already lands on the right canvas, and a re-render here would supersede it and leave its caller a stand-down
 		// instead of the render's own result.
-		const sc = (host as LiveHost).__latticeScreenCanvas;
+		const sc = (host as LiveHost).__feybonScreenCanvas;
 		const sizeLoading = !!withSizeLoad && !withSizeCore;
 		if (sc && w > 0 && !sc.pending && !sizeLoading && screenCanvas(sc.deckSize, w, window.devicePixelRatio || 1) !== sc.canvas) {
 			sc.pending = true;
 			setTimeout(() => {
-				if (!disposed && host.isConnected && (host as LiveHost).__latticeScreenCanvas === sc) sc.rerender();
+				if (!disposed && host.isConnected && (host as LiveHost).__feybonScreenCanvas === sc) sc.rerender();
 			}, 150);
 		}
 		if (w > 0) {
@@ -1976,12 +1976,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			}
 			// Reveal once we have (a) a real width to scale to — else the frame shows UNSCALED
 			// at its intrinsic 1280px and the centered content falls outside the box (blank) —
-			// AND (b) the srcdoc has actually PAINTED its slide, detected by a `.lattice` in the
+			// AND (b) the srcdoc has actually PAINTED its slide, detected by a `.feybon` in the
 			// frame's document. Keying on CONTENT, not the `onload` event, is load-bearing:
 			// iOS Safari fires `onload` UNRELIABLY for srcdoc (re)assignment, which left the
 			// frame stuck hidden forever (rev:NO on-device — the "blank"). Content-presence is
 			// onload-independent AND closes the white about:blank window (about:blank has no
-			// `.lattice`, so the pre-load scaleFrame below can't reveal a blank white frame).
+			// `.feybon`, so the pre-load scaleFrame below can't reveal a blank white frame).
 			// Reveal by flipping the frame's OPACITY 0→1 and fading its slot in over ~180ms (`fadeInSlot`) rather
 			// than a hard visibility cut, so the slide eases in over the loader instead of
 			// popping — no flicker. opacity:0 hides the about:blank white just as well.
@@ -2011,7 +2011,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 * The gate's backstop (PREVIEW_FONT_GATE_MS) reveals a frame whose faces have NOT landed —
 	 * a slow phone link can take longer — and when they land the text re-lays out in front of
 	 * the reader: the title "shifts a beat after it appears". The gate reports that case as a
-	 * `lattice:fonts-late` event, and this answers it by dropping the frame to transparent for
+	 * `feybon:fonts-late` event, and this answers it by dropping the frame to transparent for
 	 * the frame the new layout paints in, then fading it back in over the same 180ms reveal
 	 * transition. A fade instead of a jump; nothing is hidden for longer than one ease.
 	 * Armed once per document.
@@ -2022,15 +2022,15 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function armLateFonts(fr: HTMLIFrameElement) {
 		try {
-			const win = fr.contentWindow as (Window & { __latticeLateArmed?: boolean }) | null;
-			if (!win || win.__latticeLateArmed) return;
-			win.__latticeLateArmed = true;
+			const win = fr.contentWindow as (Window & { __feybonLateArmed?: boolean }) | null;
+			if (!win || win.__feybonLateArmed) return;
+			win.__feybonLateArmed = true;
 			// Through the SLOT, from transparent, for the frame the new layout paints in; the frame stays revealed.
 			const fadeThrough = () => {
 				if (disposed || fr.style.opacity !== '1') return;
 				fadeInSlot(fr);
 			};
-			win.addEventListener('lattice:fonts-late', fadeThrough);
+			win.addEventListener('feybon:fonts-late', fadeThrough);
 		} catch {
 			/* a torn-down or cross-realm frame has nothing to re-fade */
 		}
@@ -2052,18 +2052,18 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function facesReady(fr: HTMLIFrameElement, host: HTMLElement): boolean {
 		try {
-			const win = fr.contentWindow as (Window & { __latticeFontsSettled?: boolean; __latticeFontsReady?: Promise<void> }) | null;
-			if (!win || typeof win.__latticeFontsSettled !== 'boolean') return true;
-			if (win.__latticeFontsSettled) return true;
+			const win = fr.contentWindow as (Window & { __feybonFontsSettled?: boolean; __feybonFontsReady?: Promise<void> }) | null;
+			if (!win || typeof win.__feybonFontsSettled !== 'boolean') return true;
+			if (win.__feybonFontsSettled) return true;
 			// Arm once per DOCUMENT, not per call — scaleFrame runs on every resize and
 			// on every poll tick, and a `.then` per tick would queue hundreds of wakes.
-			const armed = (host as LiveHost).__latticeFontWake;
-			if (armed !== win.__latticeFontsReady) {
-				(host as LiveHost).__latticeFontWake = win.__latticeFontsReady;
+			const armed = (host as LiveHost).__feybonFontWake;
+			if (armed !== win.__feybonFontsReady) {
+				(host as LiveHost).__feybonFontWake = win.__feybonFontsReady;
 				const wake = () => {
 					if (!disposed && host.isConnected) scaleFrame(host);
 				};
-				win.__latticeFontsReady?.then(wake, wake);
+				win.__feybonFontsReady?.then(wake, wake);
 			}
 			return false;
 		} catch {
@@ -2073,7 +2073,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 
 	/** True once the engine bundle has loaded. */
 	function ready(): boolean {
-		return Boolean(window.LatticePlayground);
+		return Boolean(window.FeybonPlayground);
 	}
 
 	/**
@@ -2088,12 +2088,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', focused?: boolean): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
 		// The focused preview of a default deck, light or dark, renders from the build-precomposed sheet
-		// (renderInto below), so warm that one file instead of lattice.css and the palette.
+		// (renderInto below), so warm that one file instead of feybon.css and the palette.
 		if (focused && palette === 'cuoio') {
 			void sheetModule().then((m) => m.preparePreviewCss(themeBase)).catch(() => {});
 			return;
 		}
-		void themes.fetch('lattice').catch(() => {});
+		void themes.fetch('feybon').catch(() => {});
 		void themes.fetch(palette).catch(() => {});
 		if ((modeOverride ?? mode) === 'dark') void themes.fetch(palette + '-dark').catch(() => {});
 	}
@@ -2168,7 +2168,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			unmeasured?: { tStart: number; coalesced: number };
 		},
 	): Promise<RenderStatus> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.resolve({ ok: false, slides: 0, error: 'engine not loaded' });
 		// The arguments as the host passed them, before the 4K canvas below rewrites `markdown` and `opts`: the
 		// unmeasured retry re-enters with these, so it takes the same canvas route as this call did.
@@ -2192,13 +2192,13 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		{
 			// Every call takes a turn here, before any wait, so a render deferred for `withSize` below can tell that a
 			// newer one has started and stand down instead of drawing an older deck over it.
-			const canvasCall = ((host as LiveHost).__latticeCanvasCall = ((host as LiveHost).__latticeCanvasCall ?? 0) + 1);
+			const canvasCall = ((host as LiveHost).__feybonCanvasCall = ((host as LiveHost).__feybonCanvasCall ?? 0) + 1);
 			const deckSize = deckSizeOf(markdown);
 			if (/^4k$/i.test(deckSize.trim())) {
 				const original = { markdown, slideMarkdown: opts?.slideMarkdown };
 				const canvas = screenCanvas(deckSize, host.clientWidth, window.devicePixelRatio || 1);
-				const prev = (host as LiveHost).__latticeScreenCanvas;
-				(host as LiveHost).__latticeScreenCanvas = {
+				const prev = (host as LiveHost).__feybonScreenCanvas;
+				(host as LiveHost).__feybonScreenCanvas = {
 					deckSize,
 					canvas,
 					pending: false,
@@ -2213,7 +2213,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				if (canvas && !withSizeCore) {
 					return loadWithSize().then(() => {
 						// A disposed renderer needs no check here: the call below meets renderInto's own `disposed` latch first.
-						if (!host.isConnected || (host as LiveHost).__latticeCanvasCall !== canvasCall) {
+						if (!host.isConnected || (host as LiveHost).__feybonCanvasCall !== canvasCall) {
 							return { ok: false, slides: 0, error: 'renderer disposed' };
 						}
 						return renderInto(host, original.markdown, drawn, paletteOverride, extra, modeOverride, extraCss, opts);
@@ -2224,7 +2224,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					markdown = withSize(markdown, canvas);
 					if (opts?.slideMarkdown) opts = { ...opts, slideMarkdown: withSize(opts.slideMarkdown, canvas) };
 				}
-			} else (host as LiveHost).__latticeScreenCanvas = undefined;
+			} else (host as LiveHost).__feybonScreenCanvas = undefined;
 		}
 		const allow = [...new Set(opts?.webOrigins ?? [])].sort();
 		const { palette, mode: docMode } = currentPaletteMode(paletteOverride);
@@ -2240,9 +2240,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const liveHost = host as LiveHost;
 		// This render's turn on the host. The restyle path waits for a sheet to load; a newer render that
 		// starts meanwhile must win, so the older one checks this after its wait and stands down.
-		const renderGen = (liveHost.__latticeRenderGen = (liveHost.__latticeRenderGen ?? 0) + 1);
-		// WHICH STEP THE NEWEST RENDER IS WAITING ON, on the host as `data-lattice-gate="<step>"`, the way
-		// `data-lattice-bake` carries the bake's outcome. A first render that stalled after the engine loaded showed no frame, no
+		const renderGen = (liveHost.__feybonRenderGen = (liveHost.__feybonRenderGen ?? 0) + 1);
+		// WHICH STEP THE NEWEST RENDER IS WAITING ON, on the host as `data-feybon-gate="<step>"`, the way
+		// `data-feybon-bake` carries the bake's outcome. A first render that stalled after the engine loaded showed no frame, no
 		// sample and no alert for 150 s on an iPad simulator (followups.d/3368-p1, run 46081960658). Write-only.
 		// The step is a number, to keep the Studio's eager bundle under its ceiling; RENDER_GATE_STEPS in
 		// docs/scripts/ios-safari/panes-probe.js names them: 0 theme (the deck's CSS and KaTeX faces), 1 engine render (with
@@ -2253,7 +2253,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// that returns before step 0 (no engine yet, already disposed) writes nothing. A gate short of done long after
 		// frame-scheduler.ts's 4 s watchdog is a render that never settled: the scheduler has cleared its guard, and with no
 		// new edit nothing renders again.
-		const markGate = (step: number) => liveHost.__latticeRenderGen === renderGen && host.setAttribute('data-lattice-gate', step as unknown as string); // setAttribute stringifies; `'' +` cost the budget's last bytes
+		const markGate = (step: number) => liveHost.__feybonRenderGen === renderGen && host.setAttribute('data-feybon-gate', step as unknown as string); // setAttribute stringifies; `'' +` cost the budget's last bytes
 		// Step 0 lands as this render takes its turn, before the synchronous theme setup below: a throw there must not leave
 		// an older render's step on the host, which this render's turn has already shut out.
 		markGate(0);
@@ -2264,12 +2264,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// sheet out from under a newer one that is waiting on its own (the swap would drop the newer render's link,
 		// which then never loads, and the slide would write under the wrong sheet); the second stops it overwriting
 		// a slide that already landed.
-		const newerOwns = () => (liveHost.__latticeOwnerGen ?? 0) > renderGen;
+		const newerOwns = () => (liveHost.__feybonOwnerGen ?? 0) > renderGen;
 		const claim = () => {
-			liveHost.__latticeOwnerGen = Math.max(liveHost.__latticeOwnerGen ?? 0, renderGen);
+			liveHost.__feybonOwnerGen = Math.max(liveHost.__feybonOwnerGen ?? 0, renderGen);
 		};
-		const coalesced = opts?.unmeasured?.coalesced ?? liveHost.__latticeCoalesce ?? 1;
-		liveHost.__latticeCoalesce = 1;
+		const coalesced = opts?.unmeasured?.coalesced ?? liveHost.__feybonCoalesce ?? 1;
+		liveHost.__feybonCoalesce = 1;
 		// The perf overlay's SOURCE-BYTES figure means "how much markdown produced the slide on
 		// screen". Under deck context `markdown` is the whole deck, so reporting its length would
 		// silently redefine the number (a 40× jump that reads as a content explosion, not as a
@@ -2282,21 +2282,21 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// A plugin's faces (the math plugin's 20) are stripped from the registered theme until a source actually uses
 		// the plugin (2026-08-17 loading audit §9.6). Gate on each plugin's own answer with code skipped (the
 		// `usedOutsideCode` query, plugin-use.ts): math inside a code span or fence never renders, and counting it loaded
-		// the faces and re-registered lattice.css before the welcome deck's first slide (Studio performance audit, PR
+		// the faces and re-registered feybon.css before the welcome deck's first slide (Studio performance audit, PR
 		// #2868). AWAIT it as part of themeReady so the first slide that uses the plugin already has its faces — no
 		// fallback-font flash.
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		const facesReady = facedUsed.length ? themes.ensurePluginFaces(facedUsed) : Promise.resolve();
 		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light or dark, no
 		// saved theme, no plugin faces to add) renders from one build-composed file instead of
-		// fetching, registering and composing lattice.css plus the palette. The engine decides whether the
+		// fetching, registering and composing feybon.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
 		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
 		// cost a wasted render each time (checker on #3645).
 		// Author CSS (`extraCss`: saved layouts, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && !extra && !facedUsed.length && !PG.hasTheme('lattice') && !PG.hasTheme('cuoio') && !PG.hasTheme('cuoio-dark'));
+		const primary = !!(opts?.focused && palette === 'cuoio' && !extra && !facedUsed.length && !PG.hasTheme('feybon') && !PG.hasTheme('cuoio') && !PG.hasTheme('cuoio-dark'));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
@@ -2400,7 +2400,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// The position is part of the key: two BYTE-IDENTICAL slides at different
 					// deck positions render differently now (they print different numbers), so a
 					// key over source alone would serve slide 7 the number it cached for slide 3.
-					// PLUGIN ADMISSION IS DECK-WIDE (spec/LPM.md §3.2.1): a `diagram` slide anywhere loads
+					// PLUGIN ADMISSION IS DECK-WIDE (spec/FPM.md §3.2.1): a `diagram` slide anywhere loads
 					// Mermaid for every slide. A slide rendered alone would admit on itself, so under a host
 					// that narrowed its default set it hands the slice the WHOLE deck's answer. `undefined` on
 					// the shipped default set, where every plugin loads. Both are part of the key, with the
@@ -2657,7 +2657,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					const mayMeasure = !opts.unmeasured && (r.changed > 0 || (r.applies === true && PG.codaMayMove?.(r.html) === true));
 					const ms = mayMeasure
 						? ((await withinMs(import('../lib/measured-split'), LAZY_LOAD_MS).catch((e) => {
-								console.warn('lattice: the measured split did not load; keeping the structural split', e);
+								console.warn('feybon: the measured split did not load; keeping the structural split', e);
 								return null;
 							})) ?? null)
 						: opts.unmeasured
@@ -2698,7 +2698,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// this host (checker, 2026-11-27): stand down if one has started. DeckPreview never overlaps two renders on
 						// one host (its scheduler awaits each render), so there this never fires: a slow slide paints, then the
 						// queued render of the slide the author moved to follows. It guards a host that calls renderInto unqueued.
-						if (newerOwns() || liveHost.__latticeRenderGen !== renderGen) return { ok: false, slides: 0, error: 'renderer disposed' };
+						if (newerOwns() || liveHost.__feybonRenderGen !== renderGen) return { ok: false, slides: 0, error: 'renderer disposed' };
 						return renderInto(host, entryMarkdown, drawn, paletteOverride, extra, modeOverride, extraCss, { ...entryOpts, unmeasured: { tStart, coalesced } });
 					}
 					canSplit = r.applies === true;
@@ -2718,11 +2718,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						if (narrowed !== null) {
 							out.html = narrowed;
 							splitPageByHost.set(host, { deck: opts.deckId ?? '', slide: opts.slideIndex, page: k });
-							// The number the frame itself PRINTS (`data-lattice-pagination`), so the pill and the
+							// The number the frame itself PRINTS (`data-feybon-pagination`), so the pill and the
 							// slide cannot disagree — they would on a slide rendered alone (a `split: headings`
 							// deck's fallback), whose engine numbering starts at 1.
-							const printed = (pages[k].match(/\sdata-lattice-pagination="([^"]+)"/) || [])[1];
-							splitPage = { index: k, count: pages.length, label: printed ?? (pages[k].match(/data-lattice-slide="([^"]+)"/) || [])[1] ?? String(k + 1) };
+							const printed = (pages[k].match(/\sdata-feybon-pagination="([^"]+)"/) || [])[1];
+							splitPage = { index: k, count: pages.length, label: printed ?? (pages[k].match(/data-feybon-slide="([^"]+)"/) || [])[1] ?? String(k + 1) };
 						}
 					}
 				}
@@ -2730,7 +2730,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// AUTHOR CSS REACHES A PANE. `extraCss` (saved layouts, a saved finish) is appended
 				// after the theme as written, so a `section.<layout>` rule styled that layout's
 				// slide and skipped a pane of it. Widened here, against the one slide the frame now
-				// holds, it gains a `section lat-pane.<layout>` twin for exactly the panes shown
+				// holds, it gains a `section fey-pane.<layout>` twin for exactly the panes shown
 				// (lib/core/pane-css.js, through the engine bundle). A frame with no pane gets it back
 				// unchanged, so every other deck's frame signature and bytes stay as they were. The
 				// result still reaches the frame only through `styleElementText` (HARD RULE #22).
@@ -2845,7 +2845,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				}
 				// Stash the resolved slide box so scaleFrame divides by the right width.
 				const geom: Geom = { width: out.width || DEFAULT_W, height: out.height || DEFAULT_H };
-				(host as LiveHost).__latticeGeom = geom;
+				(host as LiveHost).__feybonGeom = geom;
 				// Section count — computed here so the onload sample below captures it.
 				// The shared walker, not a count of `</section>`: a close tag quoted in a comment is text.
 				// A section that never closes still counts: the DOM holds it (see `unclosedSectionAt`).
@@ -2854,7 +2854,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// PATCH FAST PATH. Everything baked into the srcdoc OUTSIDE the section —
 				// the theme <style> (out.css + extra/author CSS) and the runtime <script> —
 				// is fingerprinted here. When it's unchanged and a live document already
-				// exists, swap ONLY the `.lattice` body: the browser skips re-parsing the
+				// exists, swap ONLY the `.feybon` body: the browser skips re-parsing the
 				// ~560KB theme sheet and re-executing the runtime (a ~485ms full-write on a
 				// throttled phone → ~2ms), and the resident runtime's observer re-processes
 				// the new section. Any change to theme/mode/size/mermaid/author-CSS misses
@@ -2923,17 +2923,17 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// Reading and STAMPING are separate on purpose. The old closure did both, so a
 				// second call in the same render (the patch path falling through to the restyle
 				// path) compared the identity against itself and always said `in-place`.
-				// `__latticeShownGen` names the render whose document the frame now holds, so a reader of the host (the startup probe,
+				// `__feybonShownGen` names the render whose document the frame now holds, so a reader of the host (the startup probe,
 				// docs/scripts/startup-probe.mjs) can tell the newest render's slide from an older one still on screen (#3644 E1).
-				const stampShownSlide = () => { (host as LiveHost).__latticeShownSlide = shownSlide; (host as LiveHost).__latticeShownGen = renderGen; };
-				const swapKind = () => swapKindForSlide((host as LiveHost).__latticeShownSlide, shownSlide) === SWAP_IN_PLACE;
+				const stampShownSlide = () => { (host as LiveHost).__feybonShownSlide = shownSlide; (host as LiveHost).__feybonShownGen = renderGen; };
+				const swapKind = () => swapKindForSlide((host as LiveHost).__feybonShownSlide, shownSlide) === SWAP_IN_PLACE;
 				// The same hash-is-a-filter argument the render caches make (see KeyInputs), applied to
 				// the one other djb2 key in this file. Here a collision is not another deck's content —
 				// it is the author's live CSS edit landing on the PATCH path, which reuses the resident
 				// <style> and so silently never applies the new rules. Cheap to close: the two CSS
 				// strings already exist, so the host holds them beside the sig and they decide the hit.
 				const frameCss = { extraCss: authorCss, themeCss: extra?.css || '' };
-				const sameFrameCss = (a: LiveHost['__latticeFrameCss']) => !!a && a.extraCss === frameCss.extraCss && a.themeCss === frameCss.themeCss;
+				const sameFrameCss = (a: LiveHost['__feybonFrameCss']) => !!a && a.extraCss === frameCss.extraCss && a.themeCss === frameCss.themeCss;
 				// RESTYLE sig — everything a theme/mode change CANNOT re-render in place: the frame
 				// box (geom, which sizes the resident <style>'s singleSlideFrame + the iframe element)
 				// and the mermaid <script> presence (prop-driven, so it can't be injected post-hoc).
@@ -2957,8 +2957,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// (a render that gave up on a document that never painted): that document is now
 				// this render's best outcome, for the same reason the first one was.
 				for (let round = 0; round < 3; round++) {
-					const docLoad = (host as LiveHost).__latticeDocLoad;
-					if (!docLoad || !(host as LiveHost).__latticePendingLoad || (host as LiveHost).__latticeRestyleSig !== restyleSig) break;
+					const docLoad = (host as LiveHost).__feybonDocLoad;
+					if (!docLoad || !(host as LiveHost).__feybonPendingLoad || (host as LiveHost).__feybonRestyleSig !== restyleSig) break;
 					// A newer render already owns the frame: stand down now, rather than park and hold the scheduler.
 					if (newerOwns()) return { ok: false, slides: 0, error: 'renderer disposed' };
 					let waited: ReturnType<typeof setTimeout> | undefined;
@@ -2968,19 +2968,19 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// A newer render may have written while this one waited: it owns the frame now.
 					if (disposed || !host.isConnected || newerOwns()) return { ok: false, slides: 0, error: 'renderer disposed' };
 					// The same document: it loaded (patch it below) or the bound passed (write over it below).
-					if ((host as LiveHost).__latticeDocLoad === docLoad) break;
+					if ((host as LiveHost).__feybonDocLoad === docLoad) break;
 				}
 				const live = host.querySelector<HTMLIFrameElement>('iframe.live');
 				// Skip the patch while a full-write srcdoc is still loading: its
-				// contentDocument is briefly the OUTGOING one (which still has `.lattice`),
+				// contentDocument is briefly the OUTGOING one (which still has `.feybon`),
 				// and patching THAT would be lost when the pending navigation commits. The
-				// full write below sets __latticePendingLoad and clears it in onload.
+				// full write below sets __feybonPendingLoad and clears it in onload.
 				if (
 					live &&
-					!(host as LiveHost).__latticePendingLoad &&
-					(host as LiveHost).__latticeFrameSig === sig &&
-					sameFrameCss((host as LiveHost).__latticeFrameCss) &&
-					live.contentDocument?.querySelector('.lattice')
+					!(host as LiveHost).__feybonPendingLoad &&
+					(host as LiveHost).__feybonFrameSig === sig &&
+					sameFrameCss((host as LiveHost).__feybonFrameCss) &&
+					live.contentDocument?.querySelector('.feybon')
 				) {
 					const tSan = performance.now();
 					const safe = sanitizeOnce(out.html);
@@ -3030,18 +3030,18 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// the whole srcdoc for it, minting a fresh iframe realm every time; those detached
 				// realms accumulate (~1.3 MB per toggle across the live previews — the theme-toggle
 				// realm-churn leak, 2026-07-20-studio-audit-instrument-fix). Instead, when a live doc
-				// already exists, swap the resident `<style id="lattice-theme">` in place and patch
+				// already exists, swap the resident `<style id="feybon-theme">` in place and patch
 				// the body — the same iframe + same realm, restyled. No reparse of the runtime, no new
 				// realm. Falls through to a full write only when there is no live doc, a write is still
 				// in flight, or the frame box / mermaid changed (which the resident <style>/<script>
 				// can't express).
-				const themeStyleEl = live?.contentDocument?.getElementById('lattice-theme') as HTMLStyleElement | null | undefined;
+				const themeStyleEl = live?.contentDocument?.getElementById('feybon-theme') as HTMLStyleElement | null | undefined;
 				if (
 					live &&
-					!(host as LiveHost).__latticePendingLoad &&
-					(host as LiveHost).__latticeRestyleSig === restyleSig &&
+					!(host as LiveHost).__feybonPendingLoad &&
+					(host as LiveHost).__feybonRestyleSig === restyleSig &&
 					themeStyleEl &&
-					live.contentDocument?.querySelector('.lattice')
+					live.contentDocument?.querySelector('.feybon')
 				) {
 					const tSan = performance.now();
 					const safe = sanitizeOnce(out.html);
@@ -3073,7 +3073,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// render that starts now (the landing demo's palette picker does not queue its renders) misses the
 						// patch path and goes through this one, where it waits on the same sheet instead of writing its
 						// body into a document that is mid-swap and keeping a stale signature after.
-						(host as LiveHost).__latticeFrameSig = undefined;
+						(host as LiveHost).__feybonFrameSig = undefined;
 						markGate(5);
 						await sheetLoaded;
 						// The renderer may have been torn down, the frame's document replaced, or a newer render
@@ -3081,15 +3081,15 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// (DeckPreview reads this sentinel as no failure).
 						if (disposed || !host.isConnected || live.contentDocument !== doc || newerOwns()) return { ok: false, slides: 0, error: 'renderer disposed' };
 					}
-					const frameEl = doc.getElementById('lattice-frame');
+					const frameEl = doc.getElementById('feybon-frame');
 					if (frameEl) frameEl.textContent = styleElementText(frameStyleContent(mode, geom));
 					if (!nextSheet) {
 						// Fallback delivery — the sheet is an inline <style> in this document too.
-						const inlineSheet = doc.getElementById('lattice-sheet');
+						const inlineSheet = doc.getElementById('feybon-sheet');
 						if (inlineSheet) inlineSheet.textContent = styleElementText(out.css);
 					}
 					// The mode rule the shared sheet leaves out (`splitModeRule`): a light/dark toggle lands here, not in a new sheet.
-					const modeEl = doc.getElementById('lattice-sheet-mode');
+					const modeEl = doc.getElementById('feybon-sheet-mode');
 					if (modeEl) modeEl.textContent = styleElementText(nextSheet ? splitModeRule(out.css).mode : '');
 					themeStyleEl.textContent = styleElementText(authorStyleContent(authorCss));
 					const inPlace = swapKind();
@@ -3100,9 +3100,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						// through to the restyle path, which asks again — against an identity it had
 						// just overwritten, so the second answer was always `in-place`.
 						stampShownSlide();
-						(host as LiveHost).__latticeFrameSig = sig;
-						(host as LiveHost).__latticeFrameCss = frameCss;
-						(host as LiveHost).__latticeRestyleSig = restyleSig;
+						(host as LiveHost).__feybonFrameSig = sig;
+						(host as LiveHost).__feybonFrameCss = frameCss;
+						(host as LiveHost).__feybonRestyleSig = restyleSig;
 						const tFit = performance.now();
 						scaleFrame(host);
 						const restyleFitMs = performance.now() - tFit;
@@ -3169,9 +3169,9 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						answeredStale = doc;
 						if (staleRewrites < STALE_REWRITES) {
 							staleRewrites++;
-							(host as LiveHost).__latticeStaleRewrites = ((host as LiveHost).__latticeStaleRewrites ?? 0) + 1;
+							(host as LiveHost).__feybonStaleRewrites = ((host as LiveHost).__feybonStaleRewrites ?? 0) + 1;
 							prevDoc = doc;
-							prevHadLattice = true;
+							prevHadFeybon = true;
 							writeSrcdoc(fr, written, frameSlot(host));
 						}
 						return;
@@ -3184,7 +3184,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// srcdoc: from the end of our synchronous setup below to this load event.
 					// This srcdoc has committed — future same-sig renders may now patch it, and a render waiting on it
 					// (the document-load wait above) may go ahead.
-					(host as LiveHost).__latticePendingLoad = false;
+					(host as LiveHost).__feybonPendingLoad = false;
 					settleWrite();
 					const tFit = performance.now();
 					// onload, when it DOES fire, is just one more reveal trigger — scaleFrame
@@ -3242,25 +3242,25 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// The document the incoming srcdoc must REPLACE — the outgoing live document on a
 				// subsequent write, or the freshly-created `about:blank` on the first write. The
 				// reveal poll below fires the load-work only once the frame holds a NEW, PAINTED
-				// document (identity !== this one): on a subsequent write the OLD `.lattice` lingers
+				// document (identity !== this one): on a subsequent write the OLD `.feybon` lingers
 				// until the new navigation commits, so a bare presence check would false-fire
 				// onFrameLoad against the outgoing doc.
 				let prevDoc = fr.contentDocument;
 				// Did the OUTGOING doc already hold a slide? On the FIRST write it's `about:blank` (none),
-				// so a painted `.lattice` is unambiguously the new one — presence alone fires, EXACTLY the
+				// so a painted `.feybon` is unambiguously the new one — presence alone fires, EXACTLY the
 				// original create-path behavior (zero regression, and no dependence on whether the browser
 				// mints a new document object for the first srcdoc navigation). On a SUBSEQUENT write it
 				// does hold the old slide, so we additionally require a NEW document object (identity guard
-				// below) — otherwise the lingering old `.lattice` would false-fire onFrameLoad before the
+				// below) — otherwise the lingering old `.feybon` would false-fire onFrameLoad before the
 				// new navigation commits. Best-effort read (a same-origin doc won't throw, but guard for
 				// teardown races).
-				let prevHadLattice = false;
+				let prevHadFeybon = false;
 				try {
-					prevHadLattice = !!prevDoc?.querySelector('.lattice');
+					prevHadFeybon = !!prevDoc?.querySelector('.feybon');
 				} catch {}
 				// Mark the navigation in flight BEFORE assigning srcdoc: until onload (or the poll's
 				// paint detection) clears it, the patch guard above must not touch the outgoing document.
-				(host as LiveHost).__latticePendingLoad = true;
+				(host as LiveHost).__feybonPendingLoad = true;
 				// STAMP HERE TOO. A full write changes the shown slide just as a patch does, and
 				// leaving the identity behind describing a slide the frame is no longer showing
 				// made the NEXT patch compare against it: navigate away on a full write, navigate
@@ -3270,15 +3270,15 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// This write replaces any document still loading (an adopted bake, an earlier write): release every
 				// render waiting on it. Then publish THIS write's load, so a render that starts before it commits waits
 				// for it and patches, instead of writing the same document again (the wait above).
-				(host as LiveHost).__latticeDocSettle?.();
-				(host as LiveHost).__latticeDocLoad = new Promise<void>((resolve) => {
+				(host as LiveHost).__feybonDocSettle?.();
+				(host as LiveHost).__feybonDocLoad = new Promise<void>((resolve) => {
 					settleWrite = resolve;
 				});
-				(host as LiveHost).__latticeDocSettle = () => settleWrite();
+				(host as LiveHost).__feybonDocSettle = () => settleWrite();
 				captureWrite?.({ html: out.html, css: out.css, mode, drawn, geom, extraCss: authorCss });
 				// writeSrcdoc, not `fr.srcdoc =`: on Firefox a srcdoc set on a frame already in the page loses the service worker, so offline the
 				// runtime, fonts and Mermaid fail to load after the first edit (lib/srcdoc-write.js).
-				writeGen = (host as LiveHost).__latticeWriteGen = ((host as LiveHost).__latticeWriteGen ?? 0) + 1;
+				writeGen = (host as LiveHost).__feybonWriteGen = ((host as LiveHost).__feybonWriteGen ?? 0) + 1;
 				written = stampWrite(docOrMount(fr, host, () => srcdoc(out.html, out.css, mode, drawn, geom, authorCss, preparedAbsoluteCss)), writeGen);
 				writeSrcdoc(fr, written, frameSlot(host));
 				// srcdoc() runs the sanitize pass; copy its duration out of the shared
@@ -3288,7 +3288,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// CONTENT-DRIVEN reveal poll — armed for EVERY full write (first mount AND every
 				// subsequent edit), NOT just the create branch (#1163). iOS Safari fires the srcdoc
 				// `onload` UNRELIABLY: on the FIRST load that left the frame scaled-but-stuck-hidden
-				// forever (rev:NO — "the blank"); on a SUBSEQUENT write it left `__latticePendingLoad`
+				// forever (rev:NO — "the blank"); on a SUBSEQUENT write it left `__feybonPendingLoad`
 				// stuck true, disabling the patch/restyle fast paths so every later edit fell back to a
 				// full realm-churning rewrite — the very leak the restyle path exists to prevent. The
 				// poll re-fits + reveals the moment the host has width AND the NEW doc has painted, and
@@ -3300,7 +3300,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// start a new write before the previous paint — supersede that stale poll so only the
 				// latest write's poll runs.
 				const revealFr = fr;
-				const stalePoll = (host as LiveHost).__latticeRevealPoll;
+				const stalePoll = (host as LiveHost).__feybonRevealPoll;
 				if (stalePoll) {
 					clearInterval(stalePoll);
 					ownedIntervals.delete(stalePoll);
@@ -3308,7 +3308,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				let revealTicks = 0;
 				const revealPoll = setInterval(() => {
 					revealTicks++;
-					// Stop once the load-work cleared `__latticePendingLoad` (its once-guarded run both
+					// Stop once the load-work cleared `__feybonPendingLoad` (its once-guarded run both
 					// reveals the frame AND re-enables the fast paths), the host is gone, or the ~30s
 					// budget is spent. Keying the stop on pendingLoad (NOT "looks revealed",
 					// `opacity !== '0'`) is load-bearing: the persistent ResizeObserver can reveal the
@@ -3316,7 +3316,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// opacity there would strand `pendingLoad = true` → the fast paths stay disabled and
 					// every edit falls to a full realm-churning re-write. A frame that truly never paints
 					// simply stays on the safe write path (we never patch an unpainted doc).
-					if (disposed || !host.isConnected || (host as LiveHost).__latticePendingLoad === false || revealTicks > 300) {
+					if (disposed || !host.isConnected || (host as LiveHost).__feybonPendingLoad === false || revealTicks > 300) {
 						// Release the waiters on EVERY exit. A frame that never painted: they write as before. A host that left
 						// the page (or a disposed renderer): they find it gone and stand down, instead of sitting out the whole
 						// wait. That mattered once the wait grew to the poll's budget: a host detached and put back while its
@@ -3326,28 +3326,28 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 						settleWrite();
 						clearInterval(revealPoll);
 						ownedIntervals.delete(revealPoll);
-						if ((host as LiveHost).__latticeRevealPoll === revealPoll) (host as LiveHost).__latticeRevealPoll = undefined;
+						if ((host as LiveHost).__feybonRevealPoll === revealPoll) (host as LiveHost).__feybonRevealPoll = undefined;
 						return;
 					}
-					scaleFrame(host); // reveals IFF host width>0 AND the NEW srcdoc has painted .lattice — never a broken frame
+					scaleFrame(host); // reveals IFF host width>0 AND the NEW srcdoc has painted .feybon — never a broken frame
 					// Fire the once-guarded load-work on the FIRST paint of the NEW doc. When the outgoing
 					// doc had no slide (first write) presence suffices; when it did (subsequent write) also
-					// require a NEW document object, so the lingering old `.lattice` can't false-fire before
+					// require a NEW document object, so the lingering old `.feybon` can't false-fire before
 					// the new navigation commits.
-					if (frameHasPainted(revealFr) && (!prevHadLattice || revealFr.contentDocument !== prevDoc)) onFrameLoad?.();
+					if (frameHasPainted(revealFr) && (!prevHadFeybon || revealFr.contentDocument !== prevDoc)) onFrameLoad?.();
 				}, 100);
 				ownedIntervals.add(revealPoll);
-				(host as LiveHost).__latticeRevealPoll = revealPoll;
+				(host as LiveHost).__feybonRevealPoll = revealPoll;
 				host.classList.add('is-live');
 				// Record the sig this full document was built for, so the NEXT render can
 				// take the patch fast path above when nothing outside the section changed.
-				(host as LiveHost).__latticeFrameSig = sig;
+				(host as LiveHost).__feybonFrameSig = sig;
 				claim();
-				(host as LiveHost).__latticeFrameCss = frameCss;
+				(host as LiveHost).__feybonFrameCss = frameCss;
 				// Record the frame box + mermaid this srcdoc was built for, so the NEXT theme/mode/
 				// palette change can take the RESTYLE fast path above (swap the <style> in place)
 				// instead of rewriting the whole srcdoc and minting a new realm.
-				(host as LiveHost).__latticeRestyleSig = restyleSig;
+				(host as LiveHost).__feybonRestyleSig = restyleSig;
 				// Stamp AFTER the synchronous setup (srcdoc build + sanitize + pre-load
 				// fit) so frameMs isolates the browser's async parse/layout — the build
 				// and sanitize costs are still captured by totalMs and sanitizeMs.
@@ -3475,12 +3475,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// `opacity` to '0', so `facesReady` is not called again to overwrite it. One
 			// realm per host rather than N, but this file's doctrine is to release every
 			// root it owns, and this is one.
-			(h as LiveHost).__latticeFontWake = undefined;
+			(h as LiveHost).__feybonFontWake = undefined;
 			// An adopted bake this renderer wrote: release its waiters, so a later renderer on the same host (a StrictMode
 			// remount) does not wait on a load this renderer's cleared poll will never report.
-			(h as LiveHost).__latticeDocSettle?.();
-			(h as LiveHost).__latticeDocLoad = undefined;
-			(h as LiveHost).__latticeDocSettle = undefined;
+			(h as LiveHost).__feybonDocSettle?.();
+			(h as LiveHost).__feybonDocLoad = undefined;
+			(h as LiveHost).__feybonDocSettle = undefined;
 		}
 		ownedHosts.clear();
 		// Unsubscribe theme watchers via their own closures so the pending debounce
@@ -3496,7 +3496,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		for (const t of ownedTimers) clearTimeout(t);
 		ownedTimers.clear();
 		// This clears the reveal poll too (it's in ownedIntervals). We deliberately do NOT null the
-		// host's `__latticeRevealPoll` field here — the interval is already stopped, and the module's
+		// host's `__feybonRevealPoll` field here — the interval is already stopped, and the module's
 		// re-register path is safe: the next write's supersession clears that stale id (a harmless
 		// no-op on an already-cleared interval) before arming a fresh poll.
 		for (const iv of ownedIntervals) clearInterval(iv);

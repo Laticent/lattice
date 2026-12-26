@@ -91,11 +91,11 @@ are Chromium-only); a real phone.
 
 | Data | Where | Shape | Read at boot |
 |---|---|---|---|
-| Deck list | localStorage `lattice-studio-deck-index` | `[{id, title, builtin, derived?, restored?}]` | Yes, and by the pre-paint shell |
-| Deck text | localStorage `lattice-studio-src-<id>`, JSON string; absent means "unedited" | Whole text | **Every deck's** (§1 #2); the open deck's also by the pre-paint shell |
-| Versions | IndexedDB `lattice-studio-versions` / `checkpoints` | `{deckId, id, ts, label, source}`, full text each | **Every deck's, every version** (§1 #1) |
-| Undo history | IndexedDB `lattice-filo` | Patches per deck, 50 MB budget | Open deck only |
-| Photos, videos, palettes, reference PDFs | IndexedDB `lattice-workbench` / `assets` | Record with a Blob | By kind, when needed |
+| Deck list | localStorage `feybon-studio-deck-index` | `[{id, title, builtin, derived?, restored?}]` | Yes, and by the pre-paint shell |
+| Deck text | localStorage `feybon-studio-src-<id>`, JSON string; absent means "unedited" | Whole text | **Every deck's** (§1 #2); the open deck's also by the pre-paint shell |
+| Versions | IndexedDB `feybon-studio-versions` / `checkpoints` | `{deckId, id, ts, label, source}`, full text each | **Every deck's, every version** (§1 #1) |
+| Undo history | IndexedDB `feybon-filo` | Patches per deck, 50 MB budget | Open deck only |
+| Photos, videos, palettes, reference PDFs | IndexedDB `feybon-workbench` / `assets` | Record with a Blob | By kind, when needed |
 | Chats, drafts, comments, settings | localStorage | JSON per deck or setting | Settings |
 | Narration audio | IndexedDB (`narration-store.js`) | Blob + metadata | No |
 
@@ -123,7 +123,7 @@ Ordered by what each protects or unblocks.
 3. **Name decks without reading them.** `IndexEntry.derived` is not the right source: its own contract says nothing
    in the app reads it (it serves the pre-paint shell), and it holds the unformatted title, not the list's. Instead
    `saveSource`, the one writer of deck text, records each deck's list title with the length of the stored text in
-   `lattice-studio-list-titles`. `loadDeckList` trusts an entry only while that length still matches (one `getItem`,
+   `feybon-studio-list-titles`. `loadDeckList` trusts an entry only while that length still matches (one `getItem`,
    no parse) and reads, names and records any deck written around `saveSource` (an older build, a hand edit). Clear all
    removes the key; deleting a deck removes its entry. Done when row 2 of §2 matches row 1 within the same spread.
 4. **Warn before the quota, then decide on moving decks.** The Privacy & Data tab already measures local storage; it
@@ -188,7 +188,7 @@ sweep. The Tauri app addresses files by path, which fits this and not a hash. Th
 
 - **One pending key per deck, not one shared boot record.** localStorage is shared by every tab; a single record lets
   tab B's save overwrite tab A's unsaved text, and a deck switch leaves the old deck's last edit without a synchronous
-  copy. Keep `lattice-studio-src-<id>` as a per-deck pending write and delete it only after IndexedDB commits that
+  copy. Keep `feybon-studio-src-<id>` as a per-deck pending write and delete it only after IndexedDB commits that
   exact text (red team #1, checker #2).
 - **Ordered writes with a stored generation.** Queue each deck's writes with a sequence number and check a generation
   stored in the database inside every write transaction, as Filo does (`lib/filo/store.ts:385-390`); a per-tab counter
@@ -198,8 +198,8 @@ sweep. The Tauri app addresses files by path, which fits this and not a hash. Th
 - **"Unedited" must stay representable.** A missing source row drives built-in updates, the backup nudge, restore in
   place and the pre-paint caption (`StudioShell.tsx:2316-2321`, `studio-store.ts:1301-1310`, `studio.astro:586`);
   `body: null` for an unedited deck, and migrate only rows that exist (red team #4).
-- **The pre-paint shell keeps its localStorage inputs:** `lattice-studio-active` (since 2026-12-18 read after this tab's
-  own `lattice-studio-tab-deck` in sessionStorage: `2026-11-28-vault-slice-3-as-built.md` §Which deck a tab has open), a deck-list mirror with `derived`
+- **The pre-paint shell keeps its localStorage inputs:** `feybon-studio-active` (since 2026-12-18 read after this tab's
+  own `feybon-studio-tab-deck` in sessionStorage: `2026-11-28-vault-slice-3-as-built.md` §Which deck a tab has open), a deck-list mirror with `derived`
   and an edited flag, and the open deck's text for `size:` (`studio.astro:579-645`) (red team #5).
 - **Async reads need request tokens and an awaited restore.** A slow read for deck B must not land in deck C after a
   second switch; `Library.tsx:709-712` reads a save back immediately; `importStudioState`, `exportStudioState`,
@@ -358,7 +358,7 @@ non-Latin-1 character on WebKit (it tells WebKit by `navigator.vendor`).
 about 15 s after boot (after the chat migration has had its chance to free space). Seen at 1440, 820 and 390 px, light
 and dark. The arithmetic is unit-tested; `studio-chat-storage.spec.ts` fills the real Studio to 85% and sees it.
 
-**Chats** moved to `lattice-studio-chats` / `chats`, one record per deck, behind a synchronous cache
+**Chats** moved to `feybon-studio-chats` / `chats`, one record per deck, behind a synchronous cache
 (`chat-store.ts`). Nothing reads a chat before paint, so the move frees space rather than time:
 
 | `storage-bench.cjs` "everything" row (Chromium, 4x, 7 reloads) | before | after |
@@ -452,7 +452,7 @@ the space is the point; a rollback hides migrated chats from the older build (th
 build writes meanwhile is merged, not lost). Clear all is guarded by a per-tab generation only, as the localStorage
 store was. A session whose database will not open makes a backup without the threads stored there; it says so.
 
-**Found on the path and fixed:** `lattice-studio-chat-selection` (the chat's model choice, `lib/model-selection.js`)
+**Found on the path and fixed:** `feybon-studio-chat-selection` (the chat's model choice, `lib/model-selection.js`)
 shares the chat prefix, so "Clear decks" has been wiping a preference. Both stores now skip it (`NOT_A_THREAD`).
 
 **Deck text stays in localStorage.** The owner's standing decision: move it (with §6's constraints) only on evidence

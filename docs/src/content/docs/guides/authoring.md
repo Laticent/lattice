@@ -1,9 +1,9 @@
 ---
 title: Authoring decks
-description: How a Lattice deck is built — slides, layouts, slots and deck settings in Compose, then the Markdown format underneath for Source view, the CLI and agents.
+description: How a Feybon deck is built — slides, layouts, slots and deck settings in Compose, then the Markdown format underneath for Source view, the CLI and agents.
 ---
 
-A Lattice deck is a run of slides, and each slide uses one named
+A Feybon deck is a run of slides, and each slide uses one named
 **layout** (a *layout*, in the catalog's vocabulary). In the
 [Studio](/studio/) you write in **Compose**: type a headline and its
 points, and pick the slide's layout from the layout button above it. The
@@ -73,7 +73,7 @@ layouts on one slide (`columns`, `rows`).
 The fastest way to choose is the **[layout reference](/layouts/)**:
 an interactive catalog of every layout with its slots, variants, when to
 reach for it, and when not to — and you can preview the whole thing in
-any Lattice palette. The same content is also available as a single
+any Feybon palette. The same content is also available as a single
 [Markdown document](/layouts.md). An AI agent should start from
 [`/agents/start.md`](/agents/start.md) instead: the short contract, in under
 1,500 tokens. [`/agents/layouts.md`](/agents/layouts.md) gives every layout in one
@@ -144,7 +144,7 @@ on a slide keeps a closing sentence as body text.
 **Where it lands depends on the layout.** On a chart, `diagram` or `video`, the
 note is the figure's **caption**, drawn under the figure. Both beats together take
 about a sixth of the slide; a dense `gantt`, `journey`, `matrix-grid` or `roadmap`
-will not shrink to make room, so Lattice flags it as clipped. Trim it, or keep one beat. On a `quote`, the first
+will not shrink to make room, so Feybon flags it as clipped. Trim it, or keep one beat. On a `quote`, the first
 line after the quotation is the attribution and a second one is the note. On the
 split layouts it closes the supporting column. A few layouts use the element for
 their own anatomy and do not take it. The title, closing, divider and topic slides
@@ -163,7 +163,7 @@ words are cut and no type shrinks.
 `npm run lint:deck -- deck.md --fit` gives the same advice while you draft.
 
 **In a deck Marp renders** (the copy-and-go kit, the VS Code preview) the closing
-beats are built by Lattice's runtime script, so they appear only where it runs.
+beats are built by Feybon's runtime script, so they appear only where it runs.
 
 ## Modifiers
 
@@ -278,7 +278,7 @@ and the linter use. Every suggestion is deterministic and offline;
 - **Other slide fields** — `header=`, `footer=`, `focus=`, and friends
   inside the same record.
 - **Fence languages** — the language id after ` ``` `, including the
-  `mermaid` and `chart` blocks Lattice renders.
+  `mermaid` and `chart` blocks Feybon renders.
 - **Inside a `mermaid` block** — the Mermaid diagram and flow keywords.
 - **Inside a `map` slide's list** — the country, state, and group names the
   basemap resolves, including blocs and categories like `European Union` or
@@ -323,7 +323,7 @@ know. The choice lives in front matter, so it travels with the deck.
 
 **A deck is named by its first heading.** Type `# Q4 Board Pack` onto the cover
 slide and that is what the deck is called everywhere the Studio names it — the
-deck switcher, the header, ⌘K, Share, and the `.md` / `.pdf` / `.lattice`
+deck switcher, the header, ⌘K, Share, and the `.md` / `.pdf` / `.feybon`
 filenames. There is no separate "deck name" field to keep in step, and no rename
 step: the name tracks as you type.
 
@@ -372,20 +372,20 @@ added there, and the editor takes dropped text.
 
 | Send | What they get |
 |---|---|
-| **Share → Lattice project (.lattice)** | The deck, its review comments, the saved palettes, layouts and finishes it uses, and the Library photos it names (an "Include photos" switch, on by default). The complete handoff. |
-| **Share → PDF** or **PowerPoint**, with **Re-openable in Lattice** on | A normal PDF or PowerPoint that also carries the deck. Anyone can view it; anyone with Lattice can import it and edit. |
+| **Share → Feybon project (.feybon)** | The deck, its review comments, the saved palettes, layouts and finishes it uses, and the Library photos it names (an "Include photos" switch, on by default). The complete handoff. |
+| **Share → PDF** or **PowerPoint**, with **Re-openable in Feybon** on | A normal PDF or PowerPoint that also carries the deck. Anyone can view it; anyone with Feybon can import it and edit. |
 | **Share → Webpage (.html)** | The self-contained player, which always carries the deck. |
 | **Share → Markdown** | The source, and nothing else. |
 
-**Re-openable in Lattice is off by default**, because the deck it carries includes
+**Re-openable in Feybon is off by default**, because the deck it carries includes
 your speaker notes and any hidden slides. The switch is remembered per deck: turn it
 on for a deck you pass between collaborators, and leave it off for the board PDF you
 send outside. Review comments never ride in a PDF or PowerPoint this way. To pass
-comments along, send the `.lattice` file.
+comments along, send the `.feybon` file.
 
 A PDF or PowerPoint exported **without** the switch (or from before it existed) holds
 only pictures of the slides. Import says so and doesn't guess. Ask the sender for the
-`.lattice` file, or for a copy exported with the switch on.
+`.feybon` file, or for a copy exported with the switch on.
 
 ## Deck setup (front matter without the YAML)
 
@@ -433,7 +433,7 @@ Every one of them is a **switch**, and every switch is spelled the same way:
 
 A front-matter `class:` reaches **every** slide, including one that sets its own
 `class=` in its `@meta{…}` record (`<!-- @meta{class=…} -->`): the slide's classes are added to the deck's, never swapped
-for them. (That is Lattice's rule. Marp's own is the opposite, a slide's classes
+for them. (That is Feybon's rule. Marp's own is the opposite, a slide's classes
 replace the deck's, so in a deck Marp renders, put deck-wide classes in the
 settings block below.) So `class: no-progress` takes the rail off everywhere, and one slide
 brings it back with `<!-- @meta{content, class=with-progress} -->`. A slide's `with-X`
@@ -451,13 +451,13 @@ more. The full list is in [Switches](/reference/switches/).
 `finish:`, `logo:`, …) sit in a settings block directly under the front matter,
 and that is where you change them. Every place that opens the bundle (marp-cli,
 the VS Code preview, VS Code's Export command) reads that block as you edit it,
-provided Lattice's runtime script runs there: the VS Code preview runs it only at
+provided Feybon's runtime script runs there: the VS Code preview runs it only at
 security level *Disable*, and says so across the top when it does not. The same
 block works in a hand-written deck that uses the copy-and-go kit.
 
 A `header`, `footer` or page-number field in a slide's record sets **that slide
 only**: `<!-- @meta{header=Appendix} -->` on slide 12 puts the text on slide 12
-and nowhere else. This is where Lattice differs from Marp, which
+and nowhere else. This is where Feybon differs from Marp, which
 carries the plain form onto every later slide. To set one for every slide, put it
 in the front matter.
 

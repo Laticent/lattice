@@ -194,7 +194,7 @@ Each merge is a **breaking change** and must:
 1. Keep the retired class working as a **deprecation alias** (decks in the wild
    — `split-statement`/`split-metric` are in 13 each; `divider`/`title` in 15+).
 2. Land the variant CSS + transform in **all three render paths**
-   (`lattice-emulator.js`, `lib/` marp path, `dist/lattice-runtime.js`).
+   (`feybon-emulator.js`, `lib/` marp path, `dist/feybon-runtime.js`).
 3. Update the merged manifest's `variants`, retire the absorbed manifests,
    re-run `npm run check:ownership` (duplicate-name / co-ownership gate).
 4. Regenerate galleries, docs, snippets; pixel-diff every affected deck via
@@ -273,7 +273,7 @@ done and verified:
   class, so no 3-path lift edits are needed — but couplings (1) and (2) must be
   untangled first. Recommend a dedicated follow-up.
 
-A minor follow-up from 1a: the cards-grid post-processor in `lattice-emulator.js`
+A minor follow-up from 1a: the cards-grid post-processor in `feybon-emulator.js`
 and `lib/runtime/index.js` still name-checks `cards-side` as a harmless no-op
 (left to avoid a bundle rebuild).
 

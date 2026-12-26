@@ -93,15 +93,15 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 		// flushActiveDeck, `sourceOwnerRef`). The microtask lands after the import's synchronous writes and before
 		// React's commit, which is the gap.
 		await openDeck(page);
-		const oldId = await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId as string);
-		const stored = (id: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`lattice-studio-src-${k}`) || '""') as string, id);
+		const oldId = await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId as string);
+		const stored = (id: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`feybon-studio-src-${k}`) || '""') as string, id);
 		await expect.poll(() => stored(oldId), { message: 'the edit was never autosaved' }).toBe(DECK);
 		await page.evaluate(() => {
 			const orig = Storage.prototype.setItem;
 			let armed = true;
 			Storage.prototype.setItem = function (k: string, v: string) {
 				const r = orig.call(this, k, v);
-				if (armed && k === 'lattice-studio-deck-index') {
+				if (armed && k === 'feybon-studio-deck-index') {
 					armed = false;
 					queueMicrotask(() => window.dispatchEvent(new Event('pagehide')));
 				}
@@ -109,7 +109,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`typing in flight 
 			};
 		});
 		await page.locator('[data-testid="deck-import-input"]').first().setInputFiles({ name: 'imported.md', mimeType: 'text/markdown', buffer: Buffer.from('# Imported deck\n\nIMPORTED-7f2c\n') });
-		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId as string)).not.toBe(oldId);
+		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId as string)).not.toBe(oldId);
 		expect(await stored(oldId), 'the deck being left was overwritten with the imported text').toBe(DECK);
 	});
 });

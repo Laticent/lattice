@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  Segno is an owned grammar engine and ONE inline notation that replaces the 27 inline-code grammars Lattice ships
+  Segno is an owned grammar engine and ONE inline notation that replaces the 27 inline-code grammars Feybon ships
   today (34 counting list-text and retired ones, 21 sigils, `[…]` meaning six things, `:` five, `,` five, six
   charts parsing numbers with private regexes that disagree on `1,25M`). The notation has three shapes — a
   value, a `[list]`, a `{record}` — one separator (the comma), `name=value` for named arguments, double quotes
@@ -12,7 +12,7 @@ summary: >
   scan ahead unboundedly, so linear time on hostile input is a property of the engine rather than of review.
   Owner decisions so far: brace-record spelling, `|` reserved, an owned engine shipped as an @laticent library
   named Segno with a demo page and branding, per-deck alias consistency, and a clean break with no dual-syntax
-  period because Lattice is not GA.
+  period because Feybon is not GA.
 ---
 
 # Segno: one inline notation, and the engine that reads it
@@ -57,23 +57,23 @@ them, and the rest are ordinary code that must stay literal.
 | 6 | **Aliases and shortcuts** are supported | owner |
 | 7 | The linter asks for **one spelling per deck** among aliases, with an autofix | owner |
 | 8 | The library is named **Segno** ("sign, mark"; also the musical *dal segno* sign), with a **demo page and branding** | owner, after a scored shortlist |
-| 9 | **Clean break**: a codemod rewrites every shipped deck and doc, the old parsers are deleted, no dual-syntax period | owner — Lattice is not GA |
+| 9 | **Clean break**: a codemod rewrites every shipped deck and doc, the old parsers are deleted, no dual-syntax period | owner — Feybon is not GA |
 | 10 | **Coordinates are one record** for quadrant and scatter alike: `{3, 70, size=12}` | owner |
 | 11 | **Journey is a record** `{who=Customer, mood=4, volume=120}`, with `@Customer` kept as a declared shortcut for `who=`; `:4` and `+120` are dropped. **Amended 2026-10-14 (owner): the `@Customer` shortcut is retired too; journey reads standard Segno only** | owner |
 | 12 | **One `color` type**, `c1`–`c12`, and each slot declares its ceiling (the flowchart's is 8), so `c9` on a flowchart is an error that names the limit | owner |
-| 13 | **Segno is a general-purpose library; Lattice is its first user.** It is meant for non-Lattice uses too, so nothing in its API, messages or docs may assume Lattice: "per deck" is "per document", examples lead with general cases (a rollout rule, a retry policy), and Lattice is the documented first user. The phase-1 audit and what it left open: § General-purpose, not Lattice's | owner |
-| 14 | **The license stays `AGPL-3.0-only`**, as its sibling libraries are, with the adoption cost stated (§ General-purpose, not Lattice's). **Superseded 2026-11-28:** Segno is Apache-2.0 (#3542, `LICENSING.md`) | owner, over Apache-2.0 and MIT |
-| 15 | **`color()` becomes a general `indexed(prefix, { max })`**; Lattice's color slots are `indexed('c', { max: 12, label: 'a color' })`, so decision 12 stands with a general type under it | owner |
+| 13 | **Segno is a general-purpose library; Feybon is its first user.** It is meant for non-Feybon uses too, so nothing in its API, messages or docs may assume Feybon: "per deck" is "per document", examples lead with general cases (a rollout rule, a retry policy), and Feybon is the documented first user. The phase-1 audit and what it left open: § General-purpose, not Feybon's | owner |
+| 14 | **The license stays `AGPL-3.0-only`**, as its sibling libraries are, with the adoption cost stated (§ General-purpose, not Feybon's). **Superseded 2026-11-28:** Segno is Apache-2.0 (#3542, `LICENSING.md`) | owner, over Apache-2.0 and MIT |
+| 15 | **`color()` becomes a general `indexed(prefix, { max })`**; Feybon's color slots are `indexed('c', { max: 12, label: 'a color' })`, so decision 12 stands with a general type under it | owner |
 | 16 | **No publish plan.** Segno, like every Laticent library, is not scheduled for publishing; the owner will publish the libraries together, deliberately, as its own act. No work plans around a release, and no step publishes anything | owner, correcting an earlier "publish after phase 2" |
-| 17 | **The authoring semantics stand; only very strong evidence reopens them.** Decisions 3, 9, 10 and 11 (brace records, the clean break, coordinates as one record, journey as a record) are the better authoring choices, and Lattice is not GA, so they are not held open. Evidence still guides phase 2, but the bar to change one is high: phase 2's corpus binding must show the notation cannot express content the shipped decks hold, or that authors mis-write it in measured, repeated cases, not that a spelling looks unfamiliar. Raised by the trio's inversion | owner |
+| 17 | **The authoring semantics stand; only very strong evidence reopens them.** Decisions 3, 9, 10 and 11 (brace records, the clean break, coordinates as one record, journey as a record) are the better authoring choices, and Feybon is not GA, so they are not held open. Evidence still guides phase 2, but the bar to change one is high: phase 2's corpus binding must show the notation cannot express content the shipped decks hold, or that authors mis-write it in measured, repeated cases, not that a spelling looks unfamiliar. Raised by the trio's inversion | owner |
 | 18 | **Both Segno build steps run on every PR.** Measured 2026-09-29: the generated-parser step takes about 0.1 s and is how `npm run build` regenerates `notation.generated.ts`; the library build takes about 1.7 s (it runs in `prepare` and in `npm run build`, so about 3.4 s of wall time in each of about seven CI jobs) and is the only check that catches a broken built package: a planted TS4094 declaration error passed the docs typecheck and failed only here. The rule: a per-PR step must add value and be fast, or it moves to nightly | owner, over moving the library build to nightly |
 | 19 | **Sparks join the notation** as a record behind their own opener: `` `~{12 14 17, bar, c3}` ``, `` `~{72/80, bullet}` ``, replacing `` `~{12 14 17}:bar:c3` ``. Sparks shipped (#2453) the day this note was written and were missing from its migration table; they are row 28 now, and the phase-2 codemod rewrites them (211 spans in 10 files on 2026-10-04) under the clean break (decision 9) | owner, 2026-10-04, over keeping the colon syntax as a second grammar |
-| 20 | **Segno is Lattice's one parser.** Pills, sparks, axes, labels and every grammar Lattice adds later are Segno grammars with slot schemas, never a new hand-written parser. Recorded here and not as a CLAUDE.md rule; a gate can follow once phase 2 has deleted the old parsers | owner, 2026-10-04, over a HARD RULE and over a gate with a 27-entry allowlist |
+| 20 | **Segno is Feybon's one parser.** Pills, sparks, axes, labels and every grammar Feybon adds later are Segno grammars with slot schemas, never a new hand-written parser. Recorded here and not as a CLAUDE.md rule; a gate can follow once phase 2 has deleted the old parsers | owner, 2026-10-04, over a HARD RULE and over a gate with a 27-entry allowlist |
 | 21 | **The engine takes three additions now, as their own PR**: `greedy()` (longest match, opt-in per loop), `until()` (skip to a literal of at most 64 characters) and a per-grammar `maxDepth` (to 1,000). Each one keeps the linear bound. The README's promise changes from "every ambiguous grammar is refused" to "refused unless a loop is marked greedy". § The engine has the measurements | owner, 2026-10-04, over waiting for phase 3 |
 | 22 | **Pills accept 2.0x.** A pill reads in 0.7 µs against today's 0.35 µs; across all 183 pill spans in the repo's Markdown that is about 0.06 ms per full render, so binding off the flat tree is not worth its complexity | owner, 2026-10-04, at the phase-2 check-in |
 | 23 | **A no-break space (U+00A0) is a space.** It separates and trims like a space and tab, and is kept inside quotes; text pasted from documents and chat carries it | owner, 2026-10-04, closing the open question |
-| 24 | **Our decks are rewritten; nothing else reads the old spellings.** Every shipped deck and doc is rewritten, with no lint rule pointing at an old spelling. Lattice is not GA, so the one-off codemod was deleted before merge and a unit test keeps our own decks current | owner, 2026-10-04, over a retired-spelling lint with an autofix; the codemod dropped 2026-10-05 |
-| 25 | **Tagged records live in the grammar.** One tag character directly before a span's `{` — `~` for a spark, `^` for an icon (`2026-09-29-inline-icons.md`) — is a production of the notation, not a check in Lattice's dispatcher. At the start of a span a tag character always opens a tagged record, so the grammar stays LL(1); a top-level bare value cannot start with one, and `~/path` simply fails to parse and stays code. A slot declares the tag it needs (`record({ tag: '~' })`) | owner, 2026-10-04, over a dispatcher check before the parse |
+| 24 | **Our decks are rewritten; nothing else reads the old spellings.** Every shipped deck and doc is rewritten, with no lint rule pointing at an old spelling. Feybon is not GA, so the one-off codemod was deleted before merge and a unit test keeps our own decks current | owner, 2026-10-04, over a retired-spelling lint with an autofix; the codemod dropped 2026-10-05 |
+| 25 | **Tagged records live in the grammar.** One tag character directly before a span's `{` — `~` for a spark, `^` for an icon (`2026-09-29-inline-icons.md`) — is a production of the notation, not a check in Feybon's dispatcher. At the start of a span a tag character always opens a tagged record, so the grammar stays LL(1); a top-level bare value cannot start with one, and `~/path` simply fails to parse and stays code. A slot declares the tag it needs (`record({ tag: '~' })`) | owner, 2026-10-04, over a dispatcher check before the parse |
 
 ## The notation
 
@@ -360,7 +360,7 @@ places: a run of letters next to another run (longest match), `/` against `/*`, 
   on one with 30 expressions per level. The generated parser reached about 8,600. On a thick grammar
   the two runtimes can therefore disagree. The shipped engine's `compile()` threw there.
 
-**Nothing Lattice runs changes.** `generate(notationSpec)` is byte-identical, and the generator emits
+**Nothing Feybon runs changes.** `generate(notationSpec)` is byte-identical, and the generator emits
 the backstop only when a grammar raises `maxDepth` above 64.
 
 **Measured on the repository's own files** on 2026-10-04 (fresh process per run, median of five, on
@@ -484,7 +484,7 @@ corpus that page carries: CSS 224 → 324 (1.45x), HTML 236 → 304 (1.29x), Mar
 with identical trees on every file. Safari on an ARM Mac, which runs the same engine and compiler, was
 not run.
 
-"Fastest" holds for what was measured: among JavaScript tokenizers on Lattice's own files, on one
+"Fastest" holds for what was measured: among JavaScript tokenizers on Feybon's own files, on one
 machine and engine. The tokenizers it beats also classify tokens (css-tree tells a number from a
 dimension, parse5 decodes entities). Matching that classification is grammar work, and it is
 where an honest race against a full parser would start.
@@ -755,32 +755,32 @@ Before merge, the owner asked for the full trio (HARD RULE #25) on what ships.
   Its strongest objection is to the direction itself: the bake-off recommended keeping the
   kernels, and the notation, not the engine, is where the user value is.
 
-## General-purpose, not Lattice's
+## General-purpose, not Feybon's
 
-Decision 13 makes Segno a library other projects can adopt. Phase 1 audited it for Lattice leaking in:
+Decision 13 makes Segno a library other projects can adopt. Phase 1 audited it for Feybon leaking in:
 
 - **Code:** clean. Nothing in the source imports outside its folder (`checkSegnoBoundary`), and no
-  message or type depends on Lattice.
+  message or type depends on Feybon.
 - **Fixed in phase 1:**
   - `consistency()` said "this deck writes…" to every user; it now says where else the value is
     written, and "document" is whatever the host groups by.
   - An unlabeled list named itself "this list" in errors; it now says what it holds.
   - A list's spellings reported the element type's description as their parameter; they now report
     the parameter.
-  - The README, package description and `/segno` page lead with the general engine, with Lattice
+  - The README, package description and `/segno` page lead with the general engine, with Feybon
     as its first user.
 - **Decided with the owner:**
   - **License: `AGPL-3.0-only`** (decision 14). AGPL requires anyone who serves software built on
     it over a network to publish their source, which many companies will not accept in a
     dependency; the owner kept it with that cost stated.
-  - **`indexed(prefix, { max })`** replaced `color({ max })`, whose `c1…cN` spelling was a Lattice
+  - **`indexed(prefix, { max })`** replaced `color({ max })`, whose `c1…cN` spelling was a Feybon
     convention (decision 15). It takes any letter prefix, reads without a regular expression, and
     refuses a prefix an author could not type.
   - **No publish plan** (decision 16): the owner publishes the libraries together, deliberately.
 - **Still to settle, whenever Segno leaves this repository:** `number()`'s rules (accounting parentheses, `k`/`M`/`B`,
   European separators) are documented as "numbers as people write them" and are opinionated; the
-  parity test that holds them to `lib/core/chart-values.js` is Lattice's contract, and belongs on
-  Lattice's side if the library moves to its own repository.
+  parity test that holds them to `lib/core/chart-values.js` is Feybon's contract, and belongs on
+  Feybon's side if the library moves to its own repository.
 
 ## Demo page and branding
 
@@ -814,9 +814,9 @@ its own mark and palette.
 | phase | what lands | PR |
 |---|---|---|
 | 0 | This note, confirmed | with phase 1 |
-| 1 | The Segno engine, the notation grammar, schema binding, aliases and shortcuts, typed output and diagnostics; unit tests, fuzz and the scaling ladder; the `/segno` page and mark. No Lattice wiring. | one |
+| 1 | The Segno engine, the notation grammar, schema binding, aliases and shortcuts, typed output and diagnostics; unit tests, fuzz and the scaling ladder; the `/segno` page and mark. No Feybon wiring. | one |
 | 1b | `greedy()`, `until()`, per-grammar `maxDepth` (decision 21) | one |
-| 2 | Lattice on Segno: the 27 slot schemas plus sparks (row 28, decision 19) in the manifests, binding straight off the flat tree, the dispatcher, lint rules (including per-deck alias consistency), a codemod over every shipped deck and doc, the old parsers deleted, layout docs updated, a `**Breaking:**` changelog fragment | one |
+| 2 | Feybon on Segno: the 27 slot schemas plus sparks (row 28, decision 19) in the manifests, binding straight off the flat tree, the dispatcher, lint rules (including per-deck alias consistency), a codemod over every shipped deck and doc, the old parsers deleted, layout docs updated, a `**Breaking:**` changelog fragment | one |
 | 3a | `attempt()` in both runtimes, and the flowchart-row grammar that uses it, in the bake-off (§ Flowchart rows need a bounded attempt, "Built") | #2519's follow-up |
 | 3b | Flowchart rows on Segno: `splitRow` walks a parser generated from 3a's row grammar, and the hand-written scan is deleted (§ Phase 3b as built) | #2545 |
 | 3 | The remaining list-text grammars: leading markers, the matrix-grid cell, `_track` (§ Phase 3 as built: list text) | this PR |
@@ -829,7 +829,7 @@ full adversarial trio before merge (HARD RULE #25).
 Branch `claude/segno-phase-2`, one commit per slice: plumbing; pills and sparks; one number reader;
 axes, label sets and points; gantt dependencies, status words and markers; the per-chart records.
 A one-off codemod rewrote the corpus, re-reading every rewrite through the new reader. It was deleted
-before merge: Lattice is not GA, so once our own decks were converted nothing needed to read the old
+before merge: Feybon is not GA, so once our own decks were converted nothing needed to read the old
 spellings again (owner, 2026-10-05). It is in the branch history if that ever changes.
 
 **Where each slot lives.** A slot that works in any prose is a CORE slot in `lib/core/segno-slots.js`
@@ -885,7 +885,7 @@ thousands comma) behaves the same way. `lint:deck` is silent in every case. The 
 found this, and the choice it raises — a data-integrity lint for an unreadable record, which is not a
 lint aimed at retired spellings — was put to the owner.
 
-**Settled by the owner, 2026-10-05: no handling.** Lattice is not GA, so the only old spellings that
+**Settled by the owner, 2026-10-05: no handling.** Feybon is not GA, so the only old spellings that
 matter are our own, and they are converted. A unit test
 (`test/unit/authoring/segno-decks-current.test.js`) scans every deck we ship for the old shapes that
 cannot be mistaken for anything else and fails if one comes back, so a parallel PR written before phase 2 cannot

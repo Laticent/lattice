@@ -1,8 +1,8 @@
 {
   "name": "a time field with the pre-1.0 \"Ms\" suffix is refused",
-  "why": "spec/LTT-1.0.md §The file names the time fields start, end, duration, hold, tail, waited, lead and measured, with no unit in the name. The core is closed, so a word or cue that says startMs or endMs instead is refused, and is missing its start and end.",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §The file names the time fields start, end, duration, hold, tail, waited, lead and measured, with no unit in the name. The core is closed, so a word or cue that says startMs or endMs instead is refused, and is missing its start and end.",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "source": {
       "kind": "deck",

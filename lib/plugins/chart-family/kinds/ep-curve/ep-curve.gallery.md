@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · ep-curve"
+header: "Feybon · ep-curve"
 ---
 
 <!-- @meta{title, class=silent} -->

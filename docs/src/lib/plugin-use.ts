@@ -1,4 +1,4 @@
-// WHICH PLUGINS A DECK USES, asked of the plugins themselves (spec/LPM.md §3.5): each plugin's own `detect`, or, for a
+// WHICH PLUGINS A DECK USES, asked of the plugins themselves (spec/FPM.md §3.5): each plugin's own `detect`, or, for a
 // surface deciding what to DOWNLOAD, its `usedOutsideCode` query, through lib/plugins/detect.generated.mjs. A caller
 // hands the plugin names it cares about (read from a table: the plugins with a browser library, or with fonts), so no
 // surface names a plugin and none imports a plugin's folder.

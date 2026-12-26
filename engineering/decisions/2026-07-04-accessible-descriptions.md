@@ -41,12 +41,12 @@ rules and **inverted the description's** — those are corrected below.
 
 ## The problem (why this is Level-A, not a nicety)
 
-Lattice's PPTX export is **one full-bleed image per slide** (`lib/export/pptx-export.js:68`,
+Feybon's PPTX export is **one full-bleed image per slide** (`lib/export/pptx-export.js:68`,
 `addImage({ data, … })` with no alt). A screen reader announces *"Slide N, Picture"*
 and stops — every word, number, and chart is locked in pixels. That is a **WCAG SC
 1.1.1 Non-text Content failure at Level A** (the floor of ADA / Section 508 / EN 301 549),
 already tracked as **G1** in [`2026-07-03-semantic-html-accessibility.md`](./2026-07-03-semantic-html-accessibility.md).
-The PDF is untagged (`lattice-emulator.js:1791` prints with no tagged option; no `/Alt`,
+The PDF is untagged (`feybon-emulator.js:1791` prints with no tagged option; no `/Alt`,
 `/Lang`, `/Title`). Today the only per-slide "text about the slide" is the speaker note,
 which is the *wrong* register (see below) and routes only to the presenter-notes field.
 
@@ -76,7 +76,7 @@ the slide shows, for someone who can't see it and can't correct a wrong one.
 ## The register split — the load-bearing correction
 
 A speaker note and a description are governed by **opposite rules**. Conflating them
-corrupts both — and Lattice already codified "keep these channels distinct" in
+corrupts both — and Feybon already codified "keep these channels distinct" in
 [`2026-07-04-comments-layer.md`](./2026-07-04-comments-layer.md) (§"Three travelling channels").
 
 | | **Speaker note** | **Description (alt-text)** |
@@ -198,7 +198,7 @@ These are accepted, bounded trade-offs — recorded here so they are known, not 
   (`exportPptx` never took a notes argument); the CLI PPTX carries both. Tracked as a follow-on —
   wire the Studio browser export's `addNotes` the same way it now wires `altText`.
 - **Deck delete now also clears the per-deck comment store** (`clearComments` in `deleteDeck`);
-  a sibling gap — checkpoints (`lattice-studio-snap-<id>`) are still orphaned on delete — is
+  a sibling gap — checkpoints (`feybon-studio-snap-<id>`) are still orphaned on delete — is
   pre-existing and off-path, logged here rather than pulled into this diff (HARD RULE #18).
 
 ## Related decisions
@@ -206,7 +206,7 @@ These are accepted, bounded trade-offs — recorded here so they are known, not 
 - [`2026-07-03-semantic-html-accessibility.md`](./2026-07-03-semantic-html-accessibility.md) — the a11y groundwork + gap register (G1 PPTX alt from source; G5 chart data-table single-source; G2 tagged PDF).
 - [`2026-07-04-comments-layer.md`](./2026-07-04-comments-layer.md) — the "three travelling channels, keep them distinct" model (note vs description vs comment); export-options step.
 - [`2026-07-03-author-reader-notes-deferred.md`](./2026-07-03-author-reader-notes-deferred.md) — the register analysis this came from + the "consumed directive, or it leaks into the note" engine-first gate.
-- [`2026-06-16-lattice-export-format.md`](./2026-06-16-lattice-export-format.md) — the `.lattice` manifest (an alternative home if the description is not a source directive).
+- [`2026-06-16-feybon-export-format.md`](./2026-06-16-feybon-export-format.md) — the `.feybon` manifest (an alternative home if the description is not a source directive).
 - [`2026-06-16-colour-blindness-accessibility.md`](./2026-06-16-colour-blindness-accessibility.md) — sibling a11y work (palette).
 - [`2026-07-03-slide-context-editor.md`](./2026-07-03-slide-context-editor.md) — the per-slide drawer whose Notes tab hosts the field.
 - Shipped: **#741** — PPTX now carries speaker notes via `addNotes` (the threading pattern the PPTX `altText` export mirrors); `lib/export/pptx-export.js`, `lib/authoring/notes-core.js`.

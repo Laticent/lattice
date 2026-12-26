@@ -3,7 +3,7 @@
  * preview frame's <style> element?
  *
  * Reproduces the concatenation shape of docs/src/lib/single-slide-render.ts:663
- *   '…<style id="lattice-theme">' + themeStyleContent(css, …) + '</style></head><body>' + html
+ *   '…<style id="feybon-theme">' + themeStyleContent(css, …) + '</style></head><body>' + html
  * with the REAL lib/palette/serialize.js output, and loads it as a same-origin,
  * un-sandboxed srcdoc iframe in a real Chromium. A sentinel on window.top is the
  * only evidence accepted.
@@ -28,13 +28,13 @@ const map = deriveTheme(STARTERS[0].essentials);
 /** The srcdoc assembly, byte-for-byte the shape single-slide-render.ts uses. */
 function frame(css) {
   return (
-    '<!doctype html><html><head><meta charset="utf-8"><style id="lattice-theme">' +
+    '<!doctype html><html><head><meta charset="utf-8"><style id="feybon-theme">' +
     ':root{color-scheme:light}html,body{background:transparent}' + css +
-    '</style></head><body><section class="lattice"><h1>slide</h1></section></body></html>'
+    '</style></head><body><section class="feybon"><h1>slide</h1></section></body></html>'
   );
 }
 
-const SENTINEL = '__LATTICE_PROBE_PWNED';
+const SENTINEL = '__FEYBON_PROBE_PWNED';
 const cases = {
   // B alone: no comment breakout at all, just the element terminator.
   'B: </style> only': `A perfectly nice palette</style><img src=x onerror="window.top.${SENTINEL}='B'">`,
@@ -68,7 +68,7 @@ for (const [label, description] of Object.entries(cases)) {
     const d = fr.contentDocument;
     return {
       // The <style> element's text stops where the tokenizer stopped it.
-      styleLen: d?.querySelector('#lattice-theme')?.textContent?.length ?? -1,
+      styleLen: d?.querySelector('#feybon-theme')?.textContent?.length ?? -1,
       // Nodes the tokenizer built AFTER the style element closed early.
       strayImgs: d ? d.querySelectorAll('img').length : -1,
       sentinel: window[SENTINEL] || null,

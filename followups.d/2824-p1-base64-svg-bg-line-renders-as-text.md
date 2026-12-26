@@ -18,7 +18,7 @@ Found while fixing the pale-photo e2e on #2824. `origin/main` does the same, so 
                    overflow warning, with no diagnostic naming the cause.
        where     — the `![bg]` lifter (lib/core/bg-directive.js BG_RE) and the declaration
                    sink (`realDeclValueIsSafe`, lib/engine/slides.js); render
-                   `![bg](data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=)` with `node dist/lattice.js`.
+                   `![bg](data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=)` with `node dist/feybon.js`.
        done when — the SVG data URI becomes the slide's photo, or lint says why it cannot.
        evidence  — the rendered HTML (`data-img-composition`, no literal `![bg]`) and a unit test.
        verify    — tier 1 checker, because it touches the engine's declaration sink (#22 area).

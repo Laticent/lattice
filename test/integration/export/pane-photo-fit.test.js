@@ -20,7 +20,7 @@ const { pathToFileURL } = require('node:url');
 
 describe('export: a photo in a plain pane is fitted, not cropped', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 240000;
 	const SHAPES = ['wide', 'tall', 'pano', 'square'];
 	const RATIOS = ['ratio-25-75', 'ratio-50-50', 'ratio-75-25'];
@@ -30,7 +30,7 @@ describe('export: a photo in a plain pane is fitted, not cropped', () => {
 	let dir;
 	let browser;
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-pane-photo-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-pane-photo-'));
 		fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
 		const puppeteer = require('puppeteer');
 		browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -46,10 +46,10 @@ describe('export: a photo in a plain pane is fitted, not cropped', () => {
 		const page = await browser.newPage();
 		await page.setViewport({ width: 1280, height: 720 });
 		await page.goto(pathToFileURL(out).href, { waitUntil: 'load' });
-		await page.waitForFunction(() => [...document.querySelectorAll('lat-pane img')].every((i) => i.complete && i.naturalWidth > 0), { timeout: 30000 });
-		const got = await page.evaluate(() => [...document.querySelectorAll('section.lat-pane-host')].map((s) => {
+		await page.waitForFunction(() => [...document.querySelectorAll('fey-pane img')].every((i) => i.complete && i.naturalWidth > 0), { timeout: 30000 });
+		const got = await page.evaluate(() => [...document.querySelectorAll('section.fey-pane-host')].map((s) => {
 			const title = s.querySelector('h2')?.textContent || '';
-			const pane = s.querySelector('lat-pane');
+			const pane = s.querySelector('fey-pane');
 			const stage = (pane.querySelector('.cell-stage') || pane).getBoundingClientRect();
 			const img = pane.querySelector('img');
 			const b = img.getBoundingClientRect();

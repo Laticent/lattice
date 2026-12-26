@@ -16,7 +16,7 @@ why now   — #3894's card grader found it: `kpi.gallery.md` rendered at `--size
             changes no `ops` rule.
 where     — `lib/layouts/evidence/kpi/kpi.styles.css`, the tall/strip block: `ops` is excluded
             from the linearized ledger (`:not(.ops)`), so at story size its tiles keep their grid.
-            Reproduce: `node lattice.js lib/layouts/evidence/kpi/kpi.gallery.md /tmp/g.html cuoio --size story`,
+            Reproduce: `node feybon.js lib/layouts/evidence/kpi/kpi.gallery.md /tmp/g.html cuoio --size story`,
             then page 4 carries `overflow`.
 done when — `kpi ops` fits at story and strip size on the gallery slide, or its manifest says it does
             not hold a tall deck and `lint:deck` warns there; the overflow probe at `--size story`

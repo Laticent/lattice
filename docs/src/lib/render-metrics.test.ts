@@ -30,7 +30,7 @@ describe('recordRenderSample per-regime smoothing', () => {
 	});
 
 	it('exposes the tooling hook on window (frame-bench reads raw samples through it)', () => {
-		const hook = (window as unknown as { __latticeRenderMetrics?: { latest: unknown; on: unknown } }).__latticeRenderMetrics;
+		const hook = (window as unknown as { __feybonRenderMetrics?: { latest: unknown; on: unknown } }).__feybonRenderMetrics;
 		expect(typeof hook?.latest).toBe('function');
 		expect(typeof hook?.on).toBe('function');
 	});

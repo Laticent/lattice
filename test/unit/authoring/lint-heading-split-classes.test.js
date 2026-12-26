@@ -25,7 +25,7 @@ function rendered(md) {
     .render(md, 'indaco')
     .html.split(/<section/)
     .slice(1)
-    .map((s) => ({ cls: s.match(/class="([^" ]*)/)?.[1] ?? '', clips: (s.match(/data-lattice-media/g) || []).length }));
+    .map((s) => ({ cls: s.match(/class="([^" ]*)/)?.[1] ?? '', clips: (s.match(/data-feybon-media/g) || []).length }));
 }
 
 /** The video rules' findings, as `rule@slide`. */

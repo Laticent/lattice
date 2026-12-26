@@ -139,14 +139,14 @@ test('a link reads the link roles, and every rule that rebinds the chip ink on a
   assert.deepEqual(missing, [], 'a link on these islands keeps the canvas color');
   // The print de-flood repaints an accent cover with the light --bg-inverse, so the --on-accent island must not apply
   // in print: a white link there read 1.18:1.
-  assert.match(css, /\.lat-split-cover\):not\(\.print\) :is\(code, a\)/, 'the accent-cover island must skip print');
+  assert.match(css, /\.fey-split-cover\):not\(\.print\) :is\(code, a\)/, 'the accent-cover island must skip print');
 });
 
 test('a layout that inks prose on an accent fill or a status tint hands links that ink too', () => {
   // The island rules above cover the six accent covers and split-panel's watermark rail. Any other block that sets
   // `color: var(--on-accent)` on an element sits on an `--accent` fill (inventory's takeaway band, list-steps' chevron),
   // so a link or chip there in the canvas color would be accent on accent: 1.16:1 on indaco, 1.00:1 on its dark side.
-  const COVERED = /\.(decision|compare-code|compare-split|list-tabular|split-panel|lat-split)-cover\b|\.split-panel\.watermark/;
+  const COVERED = /\.(decision|compare-code|compare-split|list-tabular|split-panel|fey-split)-cover\b|\.split-panel\.watermark/;
   const handsLink = (body) => /--link\s*:/.test(body) && /--link-visited\s*:/.test(body);
   // Why a block owes links its ink and does not hand it over, or null when it is fine.
   const gap = (sel, body) => {

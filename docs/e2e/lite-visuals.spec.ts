@@ -62,7 +62,7 @@ async function probeFinishLayer(page: Page): Promise<string> {
 	});
 }
 
-/** The `data-lattice-live-media` value on the Studio slide frame's <html>, once a frame has been written. */
+/** The `data-feybon-live-media` value on the Studio slide frame's <html>, once a frame has been written. */
 async function frameLiveMedia(page: Page): Promise<string | null> {
 	let value: string | null | undefined;
 	await expect
@@ -70,7 +70,7 @@ async function frameLiveMedia(page: Page): Promise<string | null> {
 			async () => {
 				for (const f of page.frames()) {
 					if (f === page.mainFrame()) continue;
-					const v = await f.evaluate(() => (document.documentElement.hasAttribute('data-lattice-live-media') ? document.documentElement.getAttribute('data-lattice-live-media') : undefined)).catch(() => undefined);
+					const v = await f.evaluate(() => (document.documentElement.hasAttribute('data-feybon-live-media') ? document.documentElement.getAttribute('data-feybon-live-media') : undefined)).catch(() => undefined);
 					if (v !== undefined) {
 						value = v;
 						return true;

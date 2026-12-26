@@ -34,18 +34,18 @@ test('stripUnloadableFontFaces drops a face whose every source is a non-data URL
 test('an assembled player keeps no @font-face outside the embedded block, from either host shape', async () => {
 	const docHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Faces</title>
-<style id="lattice-embedded-fonts">@font-face{font-family:Outfit;font-weight:400;src:url(data:font/woff2;base64,AA)}</style>
-<style>${face('Outfit', 'url(fonts/outfit-400.woff2)')}${face('Outfit', 'url(/playground/v/1a96cd309b82/palettes/fonts/outfit-400.woff2)format("woff2")')}section[data-lattice-slide]{font-family:Outfit}</style>
-</head><body><section data-lattice-slide="1" id="1"><h1>Faces</h1></section></body></html>`;
+<style id="feybon-embedded-fonts">@font-face{font-family:Outfit;font-weight:400;src:url(data:font/woff2;base64,AA)}</style>
+<style>${face('Outfit', 'url(fonts/outfit-400.woff2)')}${face('Outfit', 'url(/playground/v/1a96cd309b82/palettes/fonts/outfit-400.woff2)format("woff2")')}section[data-feybon-slide]{font-family:Outfit}</style>
+</head><body><section data-feybon-slide="1" id="1"><h1>Faces</h1></section></body></html>`;
 	const { html } = await buildPlayerHtml({ docHtml, source: '# Faces\n', now: 0 });
 	for (const [, attrs, body] of html.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)) {
-		if (/lattice-embedded-fonts/.test(attrs)) {
+		if (/feybon-embedded-fonts/.test(attrs)) {
 			assert.match(body, /@font-face/, 'the embedded faces ship');
 			continue;
 		}
 		assert.doesNotMatch(body, /@font-face/, `a dead face survived in <style${attrs}>`);
 	}
-	assert.match(html, /section\[data-lattice-slide\]\{font-family:Outfit\}/, 'the rules around the dead faces still ship');
+	assert.match(html, /section\[data-feybon-slide\]\{font-family:Outfit\}/, 'the rules around the dead faces still ship');
 });
 
 // Found by the checker on the change that widened the strip. Run on the element's MARKUP, the strip
@@ -54,9 +54,9 @@ test('an assembled player keeps no @font-face outside the embedded block, from e
 test('stripping a face never splices a live </style> out of the text around it (HARD RULE #22)', async () => {
 	const docHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Splice</title>
-<style id="lattice-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
+<style id="feybon-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
 <style>.a{color:red}</sty@font-face{src:url(https://e.com/x.woff2)}le><svg id="INJECTED"><a href="https://e.com">x</a></svg>section{outline:0}</style>
-</head><body><section data-lattice-slide="1" id="1"><h1>Splice</h1></section></body></html>`;
+</head><body><section data-feybon-slide="1" id="1"><h1>Splice</h1></section></body></html>`;
 	const { html } = await buildPlayerHtml({ docHtml, source: '# Splice\n', now: 0 });
 	const openers = (html.match(/<style[\s>]/gi) || []).length;
 	const closers = (html.match(/<\/style/gi) || []).length;

@@ -953,7 +953,7 @@ describe('front-matter keys already set', () => {
 	});
 });
 
-// Slice 3's empty-Library gap: an image reference completes Lattice's sample art (`sample:<name>`) beside the photos.
+// Slice 3's empty-Library gap: an image reference completes Feybon's sample art (`sample:<name>`) beside the photos.
 describe('makeAssetCompletion: sample art', () => {
 	const samples = makeAssetCompletion(() => [], () => ['photo-wide.jpg', 'logo-acme.svg']);
 	const at = async (doc: string) => {

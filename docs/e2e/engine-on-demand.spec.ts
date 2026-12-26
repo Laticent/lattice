@@ -36,7 +36,7 @@ async function assetsResolveBesideTheEngine(page: Page) {
 	await typeDeck(page, '# Assets\n\n$$\nE = mc^2\n$$\n\nRaw files land in `^{bucket, c4}` S3.\n\n```powershell\nGet-ChildItem -Path C:\\ | Where-Object { $_.Length -gt 1kb }\n```\n');
 	const frame = live(page);
 	await expect(frame.locator('.katex').first()).toBeVisible({ timeout: 20_000 });
-	await expect(frame.locator('.lat-icon[data-icon="bucket"] svg')).toHaveCount(1, { timeout: 20_000 });
+	await expect(frame.locator('.fey-icon[data-icon="bucket"] svg')).toHaveCount(1, { timeout: 20_000 });
 	await expect(frame.locator('pre code [class^="hljs-"]').first()).toBeAttached({ timeout: 20_000 });
 }
 
@@ -50,7 +50,7 @@ function grammarRequests(page: Page): string[] {
 	return seen;
 }
 
-// The code plugin's browser half carries no grammar but Lattice's shell grammar
+// The code plugin's browser half carries no grammar but Feybon's shell grammar
 // (engineering/decisions/2026-10-15-code-plugin.md §4.3): a deck fetches the languages its fences
 // name and the ones those embed, and a deck with no code fetches none. Each half of that is a way
 // for a fence to fail silently — plain monospace in the preview while the export is colored.
@@ -66,7 +66,7 @@ async function grammarsArriveWithTheirEmbeds(page: Page) {
 	// HTML colors the script and style it embeds: JavaScript and CSS came with it.
 	await expect(frame.locator('code.language-html .hljs-keyword').first()).toHaveText('let', { timeout: 20_000 });
 	await expect(frame.locator('code.language-html .hljs-attribute').first()).toHaveText('color');
-	// The shell grammar is built in, never fetched, and it is Lattice's (docker is a built-in).
+	// The shell grammar is built in, never fetched, and it is Feybon's (docker is a built-in).
 	await expect(frame.locator('code.language-sh .hljs-built_in').first()).toHaveText('docker');
 	expect(grammars).toEqual(expect.arrayContaining(['typescript', 'xml', 'javascript', 'css']));
 	expect(grammars).not.toContain('bash');

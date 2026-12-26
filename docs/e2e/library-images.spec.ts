@@ -79,7 +79,7 @@ type Stored = { name: string; scope: string; width: number; height: number; byte
 async function storedMedia(page: Page): Promise<Stored[]> {
 	return page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -89,8 +89,8 @@ async function storedMedia(page: Page): Promise<Stored[]> {
 		});
 		const out: Stored[] = [];
 		for (const a of rows.filter((x) => x.kind === 'image')) {
-			// The stored bytes, wherever they live (studio-fixture `__latticeRowBlob`).
-			const buf = new Uint8Array(await (await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(a)).arrayBuffer());
+			// The stored bytes, wherever they live (studio-fixture `__feybonRowBlob`).
+			const buf = new Uint8Array(await (await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(a)).arrayBuffer());
 			// "Exif\0\0" anywhere in the first 64 KB — an APP1 segment sits at the very start.
 			const head = new TextDecoder('latin1').decode(buf.subarray(0, 65536));
 			out.push({ name: a.name as string, scope: a.scope as string, width: a.width as number, height: a.height as number, bytes: a.bytes as number, original: a.original as boolean, mime: a.mime as string, hasExif: head.includes('Exif\u0000\u0000') });
@@ -154,7 +154,7 @@ for (const vw of WIDTHS) {
 		// rotation from a bitmap that was merely given swapped dimensions.
 		const probe = await page.evaluate(async () => {
 			const db: IDBDatabase = await new Promise((res, rej) => {
-				const r = indexedDB.open('lattice-workbench');
+				const r = indexedDB.open('feybon-workbench');
 				r.onsuccess = () => res(r.result);
 				r.onerror = () => rej(r.error);
 			});
@@ -162,8 +162,8 @@ for (const vw of WIDTHS) {
 				const r = db.transaction('assets').objectStore('assets').index('kind').getAll('image');
 				r.onsuccess = () => res(r.result[0]);
 			});
-			// The stored bytes, wherever they live (studio-fixture `__latticeRowBlob`).
-			const bmp = await createImageBitmap(await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(rec), { imageOrientation: 'none' });
+			// The stored bytes, wherever they live (studio-fixture `__feybonRowBlob`).
+			const bmp = await createImageBitmap(await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(rec), { imageOrientation: 'none' });
 			const c = document.createElement('canvas');
 			c.width = bmp.width;
 			c.height = bmp.height;
@@ -322,7 +322,7 @@ test('@smoke a PNG with an eXIf GPS chunk loses it and still decodes, and a GIF 
 	await expect(page.locator('[data-media-card="marked-gif"]')).toHaveCount(0);
 	const after = await page.evaluate(async (mark) => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -332,7 +332,7 @@ test('@smoke a PNG with an eXIf GPS chunk loses it and still decodes, and a GIF 
 		});
 		const out: Record<string, { mime: string; marked: boolean; decodes: boolean; original: boolean; bytes: number; shown: number[] }> = {};
 		for (const row of rows) {
-			const blob = await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(row);
+			const blob = await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(row);
 			const bytes = new Uint8Array(await blob.arrayBuffer());
 			let decodes = true;
 			let shown: number[] = [];
@@ -397,7 +397,7 @@ test('a JPEG is stored at its own quality, never above 90, and never bigger than
 	await expect(page.locator('[data-media-card="tight"]')).toBeVisible({ timeout: 30_000 });
 	const stored = await page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -407,7 +407,7 @@ test('a JPEG is stored at its own quality, never above 90, and never bigger than
 		});
 		const out: Record<string, { mime: string; original: boolean; bytes: number[] }> = {};
 		for (const row of rows) {
-			const blob = await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(row);
+			const blob = await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(row);
 			out[row.name] = { mime: row.mime, original: row.original, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
 		}
 		return out;
@@ -492,7 +492,7 @@ for (const engine of [' @gecko', ' @webkit-tablet']) test(`@smoke adding a photo
 test('a remembered PNG falls back to the default for a photo and is still remembered after', async ({ page }) => {
 	await gotoStudio(page);
 	await page.setViewportSize({ width: 1440, height: 900 });
-	await page.evaluate(() => localStorage.setItem('lattice-photo-format', 'png'));
+	await page.evaluate(() => localStorage.setItem('feybon-photo-format', 'png'));
 	await openLibraryImages(page, 1440);
 	await page.evaluate(async () => {
 		const c = document.createElement('canvas');
@@ -513,7 +513,7 @@ test('a remembered PNG falls back to the default for a photo and is still rememb
 	await expect(dialog.getByRole('radio', { name: 'Keep original' })).toHaveAttribute('aria-checked', 'true');
 	await dialog.getByRole('button', { name: /^Add photos?/ }).click();
 	await expect.poll(async () => (await storedMedia(page))[0]?.mime, { timeout: 30_000 }).toBe('image/jpeg');
-	expect(await page.evaluate(() => localStorage.getItem('lattice-photo-format')), 'the remembered PNG is kept for the next screenshot').toBe('png');
+	expect(await page.evaluate(() => localStorage.getItem('feybon-photo-format')), 'the remembered PNG is kept for the next screenshot').toBe('png');
 });
 
 // PNG STAYS ON OFFER WHERE IT KEEPS SOMETHING: a PNG (a screenshot, a logo, anything see-through) can be stored as PNG.

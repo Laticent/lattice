@@ -27,7 +27,7 @@
 // CHANGING THIS FILE MEANS RE-BLESSING. That is the point: the re-bless is now a
 // deliberate edit to a fixture, not a side effect of unrelated work.
 
-/** The fixture's deck id in `localStorage` — `lattice-studio-src-<id>`. */
+/** The fixture's deck id in `localStorage` — `feybon-studio-src-<id>`. */
 export const VISUAL_DECK_ID = 'visual-baseline-fixture';
 
 /** The deck's name. Must BE the first slide's `h1`: a deck is named by its first heading
@@ -48,5 +48,5 @@ const SLIDES = [
  *  the cheapest thing that can ONLY be true if the seeded source actually loaded. */
 export const VISUAL_DECK_SLIDES = SLIDES.length;
 
-/** The fixture as deck source — the shape `lattice-studio-src-<id>` holds. */
+/** The fixture as deck source — the shape `feybon-studio-src-<id>` holds. */
 export const VISUAL_DECK_SOURCE = SLIDES.join('\n\n---\n\n');

@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Design for mosaico, a general box-packing library grown out of the collage packer. Each item is a size rule (fixed shape, a shape range, one-axis stretch, a flexible pane, or not-yet-measured), the container may be fully known, width-only, shape-only or not laid out, and three strategies (tree, rows, template) serve three goals (fill, equal visual weight, equal size). Proves the exact-gutter math still holds when items have ranges instead of one shape, measures today's packer (92-113 ms at six photos, half of it in one function), maps six Lattice surfaces onto it, and records the owner's eight decisions.
+summary: Design for mosaico, a general box-packing library grown out of the collage packer. Each item is a size rule (fixed shape, a shape range, one-axis stretch, a flexible pane, or not-yet-measured), the container may be fully known, width-only, shape-only or not laid out, and three strategies (tree, rows, template) serve three goals (fill, equal visual weight, equal size). Proves the exact-gutter math still holds when items have ranges instead of one shape, measures today's packer (92-113 ms at six photos, half of it in one function), maps six Feybon surfaces onto it, and records the owner's eight decisions.
 ---
 
 # mosaico: a box-packing library grown from the collage packer (2026-10-16)
@@ -210,11 +210,11 @@ points:
 The exact signature is slice 1's to settle against real callers. This note fixes only the parts above:
 items as rules, container as optional, strategy and goal as options, and output as rectangles plus adapters.
 
-**Lattice constants stay in Lattice.** `STAGE_ASPECT` and its `beside` / `above` / `bleed` rows, `DEFAULT_GAP`
+**Feybon constants stay in Feybon.** `STAGE_ASPECT` and its `beside` / `above` / `bleed` rows, `DEFAULT_GAP`
 and `FILL_MAX` (each pinned to a CSS custom property in `collage.styles.css`) are collage's, not the
 library's. `collage` passes them in.
 
-## 6. Lattice surfaces
+## 6. Feybon surfaces
 
 **Status:** proposed. "Today" cites the code. The logo-wall ratio was measured on a CLI render (a fact-check pass, 2026-10-16).
 
@@ -234,7 +234,7 @@ Surveyed and left out, because every item has one shape or the layout crops on p
 ## 7. Options not taken
 
 - **Keep the packer inside `collage`.** No other surface could use it, and the logo-wall defect stays.
-- **Put mosaico in `lib/core`.** It works for Lattice, but a library anyone can reuse needs its own package,
+- **Put mosaico in `lib/core`.** It works for Feybon, but a library anyone can reuse needs its own package,
   and `segno` already proves the workspace route.
 - **One search for everything.** A full tree search for a 30-logo wall is unaffordable, and rows are what a logo
   wall should look like anyway.
@@ -271,8 +271,8 @@ units (the layout is 1 tall), not container units as §4.6 sketched: slice 1 has
 container, and the grid adapter is what fits the real box. Container units arrive with the width-and-height
 container.
 
-**Where Lattice's side lives.** `lib/core/collage-pack.js` moved to
-`lib/layouts/imagery/collage/collage.pack.js` and now holds only what is Lattice's: `STAGE_ASPECT`,
+**Where Feybon's side lives.** `lib/core/collage-pack.js` moved to
+`lib/layouts/imagery/collage/collage.pack.js` and now holds only what is Feybon's: `STAGE_ASPECT`,
 `DEFAULT_GAP`, `FILL_MAX`, the bleed weights, the even-grid fallback and the result shape the transform
 emits. The one-photo case keeps its old shortcut (`crop: 0` even under `fill`) so the output stays the same.
 
@@ -455,10 +455,10 @@ gap all resolve against it. The first and last cells of a row carry the row's le
 padding, which centers the row and fills the line, so the browser breaks exactly where the plan does. Each
 mark is padded to its row's height (mask and inline SVG draw in the content box), so captions line up.
 
-**Both paths.** The CLI stamps after `lattice.js` inlines each mark's SVG, reading the aspect from the inline
+**Both paths.** The CLI stamps after `feybon.js` inlines each mark's SVG, reading the aspect from the inline
 `<svg>` (the shared `aspectFromSvgTag`); the live preview (`logo-marks.js` `applyToDom`) fetches same-origin
 SVG marks and parses them with the same function, and stamps once, with a 4 s cap like the collage's. In a
-served page running the real `dist/lattice-runtime.js`, the live stamp matched the CLI's for all 10 marks of a
+served page running the real `dist/feybon-runtime.js`, the live stamp matched the CLI's for all 10 marks of a
 two-wall deck, and `docs/e2e/logo-wall-equal-weight.spec.ts` drives the real Studio (desktop, mobile and
 WebKit phone): four mixed marks draw within 3% of one area, in one row.
 
@@ -496,7 +496,7 @@ keeps its size there too. The score is unchanged: it still reads the layout at h
 (the first cut) stretched boxes past `stretch` once there were gutters, sometimes shrank the frame, and
 scaled the gutters; the checker found all three.
 
-**Nothing moved for Lattice.** With none of the new options the arithmetic is the old arithmetic (a division
+**Nothing moved for Feybon.** With none of the new options the arithmetic is the old arithmetic (a division
 by 1, an offset of 0), so the collage golden file (4,128 layouts) and the logo-wall tests pass unchanged. Two
 edges move for other callers, both found by the checker's differential fuzz against the previous build:
 `toGrid` on a `rows` result now uses `rowGap` for the row tracks, and the search skips a root wider than the
@@ -550,7 +550,7 @@ sources, finish })`; the kit does the rest:
   stability rule: a list packs once, never again as a late item arrives.** Both layouts pack from
   the final shapes and never re-pack, so the "re-run only the sizing step" refinement in §4.5 is not
   built; nothing needed it.
-- **Signal.** Each run registers on `doc.__latticeMeasure`. `idle(ms)` resolves true when nothing is
+- **Signal.** Each run registers on `doc.__feybonMeasure`. `idle(ms)` resolves true when nothing is
   measuring and false at `ms`; `settle()` finishes whatever is still measuring with what is known.
 
 **The kit lives in `lib/core`, not in the Mosaico package.** Mosaico has no DOM by contract (§5), and

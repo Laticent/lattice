@@ -12,8 +12,8 @@
 import { BITRATE_CHOICES, DEFAULT_BITRATE_KBPS } from './narration-encode.js';
 import { latencyStats } from './narration-latency.js';
 
-const LOOKAHEAD_KEY = 'lattice-present-lookahead';
-const CACHE_KEY = 'lattice-present-narration-cache';
+const LOOKAHEAD_KEY = 'feybon-present-lookahead';
+const CACHE_KEY = 'feybon-present-narration-cache';
 
 /** How many slides ahead Present prefetches when the pref is left on `auto`. Sized from
  *  the measured p95 synth latency for the active voice — see `resolveLookahead`. */
@@ -116,9 +116,9 @@ export function resolveLookahead(voiceKey) {
 // TypeScript module — the same constraint the file header describes. So: names and numbers
 // travel through here, meaning comes from cadence.ts.
 
-const PACE_KEY = 'lattice-present-pace';
-const SLIDE_BEAT_KEY = 'lattice-present-slide-beat';
-const SECTION_BEAT_KEY = 'lattice-present-section-beat';
+const PACE_KEY = 'feybon-present-pace';
+const SLIDE_BEAT_KEY = 'feybon-present-slide-beat';
+const SECTION_BEAT_KEY = 'feybon-present-section-beat';
 
 const PACE_NAMES = ['brisk', 'natural', 'deliberate'];
 
@@ -166,7 +166,7 @@ export function setNarrationCacheEnabled(on) {
 // (tts-cost.js's pickCheapestTtsModel) instead of the fixed default. A model the author
 // picked themselves ALWAYS wins over it — this only replaces the default. Default OFF.
 
-const CHEAPEST_VOICE_KEY = 'lattice-cheapest-voice';
+const CHEAPEST_VOICE_KEY = 'feybon-cheapest-voice';
 
 export function cheapestVoiceEnabled() {
 	return readLS(CHEAPEST_VOICE_KEY) === '1';
@@ -191,7 +191,7 @@ export function setCheapestVoiceEnabled(on) {
 // It is a SIZE/quality dial, not a correctness one — every value here produces audio that
 // plays everywhere — so it needs no migration and no gate.
 
-const BITRATE_KEY = 'lattice-present-narration-bitrate';
+const BITRATE_KEY = 'feybon-present-narration-bitrate';
 
 /** The narration bitrate in kbps. Defaults to `DEFAULT_BITRATE_KBPS`; an unrecognized stored
  *  value falls back to it rather than being honored, so a hand-edited localStorage entry can
@@ -216,7 +216,7 @@ export { BITRATE_CHOICES, DEFAULT_BITRATE_KBPS };
 // account with a higher (or lower) rate limit than the default assumes. On-device Kokoro ignores it: one model instance
 // runs one sentence at a time. engineering/decisions/2026-11-11-voice-synthesis-spine.md §3.4.
 
-const PARALLEL_KEY = 'lattice-voice-parallel';
+const PARALLEL_KEY = 'feybon-voice-parallel';
 /** The highest cap an author can set. Above this a single deck is a burst most accounts' limits will refuse. */
 export const MAX_PARALLEL = 8;
 

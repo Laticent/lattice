@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · web images"
+header: "Feybon · web images"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -11,7 +11,7 @@ header: "Lattice · web images"
 
 # A deck's web images wait for your say-so.
 
-An image a deck loads from the web tells its server who opened the deck, and when. So Lattice leaves each one out until you choose to load it, and shows a placeholder where it would be. Every web address in this deck points at a site that serves nothing: what you see is exactly what a reader sees before they choose.
+An image a deck loads from the web tells its server who opened the deck, and when. So Feybon leaves each one out until you choose to load it, and shows a placeholder where it would be. Every web address in this deck points at a site that serves nothing: what you see is exactly what a reader sees before they choose.
 
 ---
 

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · fluid chart redraw"
+header: "Feybon · fluid chart redraw"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

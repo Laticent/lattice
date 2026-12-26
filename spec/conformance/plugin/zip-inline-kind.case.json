@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A zip plugin may draw an inline kind with the same renderer",
   "section": "7.3",
   "manifest": {
@@ -25,6 +25,6 @@
   "expect": {
     "valid": true,
     "door": "admit",
-    "consent": "2265677b9ddc10e88a74c1f6d444fed5927277c873909ab5853c00e6c872e403"
+    "consent": "79b0687cb5557b277ff56b81326fff513d4ebbd1ba7d23ed0c996572ba35dbbb"
   }
 }

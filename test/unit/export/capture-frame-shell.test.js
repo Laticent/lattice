@@ -40,10 +40,10 @@ test('the shell file carries its policy as the first thing in <head>', async () 
 test('the capture document loads every script by src, so the shell refuses none of them', async () => {
 	const { buildSrcdoc } = await import('../../../docs/src/playground/deck-preview.js');
 	const doc = buildSrcdoc({
-		html: '<div class="lattice"><section><h1>One</h1></section></div>',
+		html: '<div class="feybon"><section><h1>One</h1></section></div>',
 		css: '',
 		mode: 'light',
-		runtimeUrl: '/playground/v/x/lattice-runtime.js',
+		runtimeUrl: '/playground/v/x/feybon-runtime.js',
 		dagreUrl: '/playground/v/x/dagre.js',
 		diagrams: false,
 		contentVisibility: false,

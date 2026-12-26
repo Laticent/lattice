@@ -1,5 +1,5 @@
 // ONE import funnel for packages from someone else — the Library's `.zip` import and the
-// packages a `.lattice` project carries (engineering/decisions/2026-09-23-portable-packages.md
+// packages a `.feybon` project carries (engineering/decisions/2026-09-23-portable-packages.md
 // §4). Every item passes the same gates, is renamed the same way when it takes a shipped
 // name, and is refused the same way; a second copy of this loop would be a second place for
 // a gate to be forgotten.
@@ -9,11 +9,11 @@
 // TWO POSTURES, because the two doors differ in who asked for what.
 //   - The Library's import is a deliberate act on a file the user chose, so a same-name
 //     record is REPLACED (with a history snapshot) — the behavior that door always had.
-//   - Opening a `.lattice` is not a request to change your Library. `keepMine` never
+//   - Opening a `.feybon` is not a request to change your Library. `keepMine` never
 //     overwrites: an item identical to a saved one is skipped, and one that differs is
 //     saved under a FREE name. The caller rewrites the opened deck to that name
 //     (`renames`), so the deck renders what its author sent and every other deck keeps
-//     rendering yours. Before this, a stranger's `.lattice` carrying `brand` silently
+//     rendering yours. Before this, a stranger's `.feybon` carrying `brand` silently
 //     re-skinned every deck of yours that said `palette: brand`.
 
 import type { ParsedBundle } from '../asset-bundle';
@@ -144,7 +144,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 			}
 		}
 		if (moved && c.pkg?.files?.['transform.js'] != null) {
-			t.refused.push({ name: c.name, why: `"${c.name}" is a name ${why === 'yours' ? 'one of your layouts already has' : 'Lattice uses'}, and a code package can't be renamed (its transform knows its own name)` });
+			t.refused.push({ name: c.name, why: `"${c.name}" is a name ${why === 'yours' ? 'one of your layouts already has' : 'Feybon uses'}, and a code package can't be renamed (its transform knows its own name)` });
 			continue;
 		}
 		// A package carries the full manifest, so a component imported from one keeps its
@@ -174,7 +174,7 @@ export async function importParsedBundle(parsed: ParsedBundle, opts: { keepMine?
 		const mine = await listStudioPlugins();
 		for (const pl of parsed.plugins) {
 			if ((PLUGIN_NAMES as readonly string[]).includes(pl.name)) {
-				t.refused.push({ name: pl.name, why: `"${pl.name}" is the name of a plugin that ships with Lattice, and a shipped plugin is never replaced` });
+				t.refused.push({ name: pl.name, why: `"${pl.name}" is the name of a plugin that ships with Feybon, and a shipped plugin is never replaced` });
 				continue;
 			}
 			// The saved set AND the siblings this zip already added: two plugins in one zip can conflict with each other.

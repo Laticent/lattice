@@ -7,7 +7,7 @@
  *
  *  1. `packTheme` (lib/engine/css.js) mirrors Marpit's pagination plugin and comments
  *     out every `content` on a `section…::after` rule that isn't
- *     `attr(data-lattice-pagination)`. That mask runs over the whole inlined base
+ *     `attr(data-feybon-pagination)`. That mask runs over the whole inlined base
  *     bundle, so the counter was stripped from the stylesheet the docs Playground, the
  *     Studio and lib/runtime load — while the unpacked emulator/CLI path kept it. One
  *     modifier, two render paths, two different pictures.
@@ -40,7 +40,7 @@ const puppeteer = require('puppeteer');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const OUT = path.join(ROOT, '.scratch', 'numbered-bookend-stamp');
 const TIMEOUT = 300000;
 
@@ -171,7 +171,7 @@ function assertStamps(rows, surface) {
       if (want.footer) assert.equal(row.footer, want.footer, `${surface}: "${want.cls}" footer display`);
       return;
     }
-    // THE RESOLVED VALUE, not the declaration. It used to assert `^counter\(lat-divider,`
+    // THE RESOLVED VALUE, not the declaration. It used to assert `^counter\(fey-divider,`
     // — the shape of the rule rather than what it produces — which could not have caught
     // the defect that retired the counter: on the Marp path the declaration was present
     // and correct on every divider and every one of them resolved to `01`. Asserting the
@@ -211,7 +211,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
     // unscoped bundle the emulator inlines. The mask that broke this lives in here.
     const css = composeCss({
       themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
-      baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
+      baseFeybonCss: fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'),
       sizeName: out.sizeName,
     });
     const page = await browser.newPage();
@@ -219,11 +219,11 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
       await page.setViewport({ width: 1280, height: 720 });
       await page.setContent(
         `<!doctype html><html><head><style>${css}\n` +
-          'html,body{margin:0}.lattice>section{width:1280px;height:720px}</style></head>' +
-          `<body><article class="lattice">${out.html}</article></body></html>`,
+          'html,body{margin:0}.feybon>section{width:1280px;height:720px}</style></head>' +
+          `<body><article class="feybon">${out.html}</article></body></html>`,
         { waitUntil: 'networkidle0' }
       );
-      assertStamps(await readStamps(page, 'article.lattice > section'), 'packed');
+      assertStamps(await readStamps(page, 'article.feybon > section'), 'packed');
 
       // THE PIXEL ARM — and it compares ONE section against ITSELF, which is the whole
       // point of the shape.
@@ -241,7 +241,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
       // screenshot again. Same element, same position, same rasterization — the numeral
       // is now the only thing that can differ, and byte equality means it painted
       // nothing. The guard below proves the harness can still detect sameness.
-      const sections = await page.$$('article.lattice > section');
+      const sections = await page.$$('article.feybon > section');
       const stampedEl = sections[PIXEL_STAMPED];
       // THE CROP ISOLATES THE NUMERAL, and that is load-bearing too. A crop wide enough
       // to include the HAIRLINE passes on the rule alone: mutation-tested with
@@ -307,7 +307,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
     const out = engine.render(BAND_DECK, 'indaco', { preview: true });
     const css = composeCss({
       themeCss: fs.readFileSync(path.join(ROOT, 'palettes', 'indaco', 'indaco.css'), 'utf8'),
-      baseLatticeCss: fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'),
+      baseFeybonCss: fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'),
       sizeName: out.sizeName,
     });
     const page = await browser.newPage();
@@ -315,17 +315,17 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
       await page.setViewport({ width: 1280, height: 720 });
       await page.setContent(
         `<!doctype html><html><head><style>${css}\n` +
-          'html,body{margin:0}.lattice>section{width:1280px;height:720px}</style></head>' +
-          `<body><article class="lattice">${out.html}</article></body></html>`,
+          'html,body{margin:0}.feybon>section{width:1280px;height:720px}</style></head>' +
+          `<body><article class="feybon">${out.html}</article></body></html>`,
         { waitUntil: 'networkidle0' }
       );
       const rows = await page.evaluate(() => {
-        return [...document.querySelectorAll('article.lattice > section')].map((s, i) => {
+        return [...document.querySelectorAll('article.feybon > section')].map((s, i) => {
           const sr = s.getBoundingClientRect();
           const h = s.querySelector('h2');
           let blockTop = Infinity;
           for (const c of s.children) {
-            if (c.hasAttribute('data-lattice-berth')) continue;
+            if (c.hasAttribute('data-feybon-berth')) continue;
             const st = getComputedStyle(c);
             if (st.position === 'absolute' || st.position === 'fixed') continue;
             const r = c.getBoundingClientRect();
@@ -385,7 +385,7 @@ describe('numbered bookend stamp — both render paths', { skip: skipWithoutChro
     try {
       await page.setViewport({ width: 1280, height: 720 });
       await page.goto(`file://${html}`, { waitUntil: 'networkidle0' });
-      assertStamps(await readStamps(page, 'section[data-lattice-slide]'), 'emulator');
+      assertStamps(await readStamps(page, 'section[data-feybon-slide]'), 'emulator');
     } finally {
       await page.close();
     }

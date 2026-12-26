@@ -31,7 +31,7 @@ const CANARY = fakeKey('sk-or-v1-', 'plugin-isolation-canary-4d9e');
 // Runs in the package's worker, and (as the control) in the Studio page. ES5 on purpose: it is
 // spliced into a transform.js and into page.evaluate as text.
 const PROBE = `function probe() {
-  var K = 'lattice-db-or-key';
+  var K = 'feybon-db-or-key';
   var out = {};
   function t(name, f) { try { var v = f(); out[name] = v == null ? 'none' : String(v); } catch (e) { out[name] = 'refused'; } }
   t('local', function () { return localStorage.getItem(K); });
@@ -46,7 +46,7 @@ const PROBE = `function probe() {
   return out;
 }`;
 
-const leak = (tag: string) => `top.__pluginLeak=(top.__pluginLeak||[]).concat('${tag}:'+localStorage.getItem('lattice-db-or-key'))`;
+const leak = (tag: string) => `top.__pluginLeak=(top.__pluginLeak||[]).concat('${tag}:'+localStorage.getItem('feybon-db-or-key'))`;
 
 // What the package returns beside its report: handlers that would read the key if they ever ran in
 // the preview frame. Embedded with JSON.stringify so its quotes cannot break the transform's syntax.
@@ -82,7 +82,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		test.slow();
 		await page.addInitScript((key) => {
 			try {
-				localStorage.setItem('lattice-db-or-key', key);
+				localStorage.setItem('feybon-db-or-key', key);
 			} catch {
 				/* storage unavailable — the control below fails loudly */
 			}

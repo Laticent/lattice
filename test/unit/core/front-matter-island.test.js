@@ -99,15 +99,15 @@ test('a key main read by its regex head: `a.b`, `$x` and `1x` now read as the wh
   assert.equal(frontMatterValue('1x: first\n1x: last', '1x'), 'last');
 });
 
-test('the island marks a block scalar body; lattice-deck gives its span and each key\'s parent', () => {
+test('the island marks a block scalar body; feybon-deck gives its span and each key\'s parent', () => {
   const y = 'foo:\n  footer: x\n  sub:\n    deep: 1\nstyle: |\n  a { b: c }\n\n  d\n\nz: 1\ne: |\nq: 2';
   const keys = frontMatterKeys(y);
   assert.deepEqual(keys.map((k) => [k.name, k.bodyEnd]), [['foo', 0], ['footer', 0], ['sub', 0], ['deep', 0], ['style', 9], ['z', 0], ['e', 11], ['q', 0]]);
   assert.ok(Object.isFrozen(keys) && Object.isFrozen(keys[0]));
-  const { latticeDeck } = require('../../../lib/authoring/squadra/lattice-deck.js');
+  const { feybonDeck } = require('../../../lib/authoring/squadra/feybon-deck.js');
   for (const eol of ['\n', '\r\n']) {
     const src = `---${eol}${y.replace(/\n/g, eol)}${eol}---${eol}# A${eol}`;
-    const fm = latticeDeck.parse({ text: src }).tree.kids.find((k) => k.kind === 'front-matter');
+    const fm = feybonDeck.parse({ text: src }).tree.kids.find((k) => k.kind === 'front-matter');
     assert.deepEqual(fm.kids.map((k) => [k.attrs.name, k.attrs.parent, k.attrs.parentIndex]), [['foo', '', -1], ['footer', 'foo', 0], ['sub', 'foo', 0], ['deep', 'sub', 2], ['style', '', -1], ['z', '', -1], ['e', '', -1], ['q', '', -1]]);
     const style = fm.kids.find((k) => k.attrs.name === 'style');
     assert.equal(src.slice(style.parts.body.from, style.parts.body.to), `  a { b: c }${eol}${eol}  d`, JSON.stringify(eol));
@@ -265,11 +265,11 @@ test('differential: the island readers equal the regexes they replaced on 4,000 
   assert.equal(compared, 4000);
 });
 
-test('lattice-deck: an fm-key per key line, with name and value parts in source offsets, and deck.settings', () => {
-  const { latticeDeck } = require('../../../lib/authoring/squadra/lattice-deck.js');
+test('feybon-deck: an fm-key per key line, with name and value parts in source offsets, and deck.settings', () => {
+  const { feybonDeck } = require('../../../lib/authoring/squadra/feybon-deck.js');
   // A BOM and CRLF: S0 strips and folds them, and every span still indexes the author's text.
   const src = '﻿---\r\npalette: cuoio  # brand\r\nstyle: |\r\n  color: red\r\nfoo:\r\n  footer: nested\r\nclass: kpi\r\nclass: dark\r\n---\r\n\r\n# A\r\n';
-  const { tree } = latticeDeck.parse({ text: src });
+  const { tree } = feybonDeck.parse({ text: src });
   const fm = tree.kids.find((k) => k.kind === 'front-matter');
   assert.deepEqual(
     fm.kids.map((k) => [k.kind, k.attrs.name, src.slice(k.parts.name.from, k.parts.name.to), src.slice(k.parts.value.from, k.parts.value.to), k.attrs.value, k.attrs.top]),
@@ -282,15 +282,15 @@ test('lattice-deck: an fm-key per key line, with name and value parts in source 
       ['fm-key', 'class', 'class', 'dark', 'dark', true],
     ],
   );
-  const settings = latticeDeck.facts['deck.settings'](tree);
+  const settings = feybonDeck.facts['deck.settings'](tree);
   assert.deepEqual([...settings.keys()], ['palette', 'style', 'foo', 'class']);
   assert.equal(settings.get('class').attrs.value, 'dark', 'a repeated key: the last line wins (#3050, D1)');
-  assert.equal(latticeDeck.facts['deck.settings'](latticeDeck.parse({ text: '# No front matter\n' }).tree).size, 0);
-  assert.ok(latticeDeck.kinds.includes('fm-key'));
+  assert.equal(feybonDeck.facts['deck.settings'](feybonDeck.parse({ text: '# No front matter\n' }).tree).size, 0);
+  assert.ok(feybonDeck.kinds.includes('fm-key'));
 });
 
 test('the two halves CommonJS requires stay import-free (a required ES module that imports another fails under Playwright)', () => {
-  // `front-matter-key.js`, `directives.js`, `lattice-deck.js` and the resolvers `require()` these. When the key reader
+  // `front-matter-key.js`, `directives.js`, `feybon-deck.js` and the resolvers `require()` these. When the key reader
   // imported the fence, every Playwright run died loading its config: "request for './front-matter-fence.mjs' is from a
   // module not been linked" (PR #3228, 2026-11-16).
   const fs = require('node:fs');

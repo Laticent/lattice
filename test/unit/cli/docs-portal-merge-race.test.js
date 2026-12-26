@@ -97,7 +97,7 @@ describe(`docs-portal artifacts survive a concurrent-PR three-way merge — remo
       b:     without(X),      // PR B's branch, generated before A landed
       fresh: all,             // what build:check regenerates in the queue
     };
-    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'latt-portal-race-'));
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-portal-race-'));
     states = RENDERERS.map(([label, render]) => {
       const out = Object.fromEntries(Object.entries(sets).map(([k, ms]) => [k, render(ms)]));
       const w = (n) => { const p = path.join(tmp, `${path.basename(label)}.${n}`); fs.writeFileSync(p, out[n]); return p; };

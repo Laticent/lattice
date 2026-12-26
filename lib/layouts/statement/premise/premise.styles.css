@@ -15,14 +15,14 @@
  *    - A framing question?
  *
  * The ledger is an ORDERED list — the same shape every other numbered layout
- * in Lattice uses (LEDGER_LAYOUTS, lib/authoring/lint-core.js). The ordinal
+ * in Feybon uses (LEDGER_LAYOUTS, lib/authoring/lint-core.js). The ordinal
  * is a CSS counter (the built-in `list-item`), so rows renumber on reorder — but
  * an explicit `<ol start="N">` DOES flow through as a presentational hint, which
  * is exactly what lets a split run continue 05/06 instead of restarting. Each row's
  * two nested items are, in order, the description and the framing question.
  *
  * The section-level restructure (grouping <h2> + lede into one .premise-claim
- * wrapper) happens in lib/core/premise.js. The term is lifted to `.lat-label` by
+ * wrapper) happens in lib/core/premise.js. The term is lifted to `.fey-label` by
  * the shared slotLabelLift (premise is in its SLOT_LAYOUTS); no premise-only
  * markdown plugin is involved.
  *
@@ -35,12 +35,12 @@
  *
  * `height: 100%` shipped here in #1207 and broke every live preview while
  * leaving the PDF perfect. The export was unharmed only because
- * lattice.js emits `section[data-lattice-slide] { width/height:
+ * feybon.js emits `section[data-feybon-slide] { width/height:
  * !important }` — importance, not specificity, is what kept it out. In the
- * Playground the percentage resolved against `article.lattice`, whose inline
+ * Playground the percentage resolved against `article.feybon`, whose inline
  * height the preview's fit() routine sets to the height of the WHOLE
  * FILMSTRIP: measured on the real Playground at 390px, the section became
- * 2517px — exactly `.lattice`'s 2517px — against ~667px of actual content.
+ * 2517px — exactly `.feybon`'s 2517px — against ~667px of actual content.
  * lib/runtime/index.js stampOrientation() then read that 1280x2517 box
  * (aspect 0.51) as portrait and applied the portrait type scale (--fs-h1
  * 9.05x vs landscape 5x) to a landscape slide.
@@ -155,7 +155,7 @@ section.premise > ol > li::before {
   font-size: var(--fs-meta);
   color: var(--text-secondary);
 }
-section.premise > ol > li > .lat-label {
+section.premise > ol > li > .fey-label {
   font-size: var(--fs-body);
   /* `--row-ink`, not `--row-mark`. The mark tier is guaranteed 3:1 against the
    * background — the WCAG NON-TEXT bar a stroke token is scoped to, right for the
@@ -365,7 +365,7 @@ section.premise:where([data-family="square"], [data-family="tall"], [data-family
   padding: var(--sp-xs) var(--sp-md);
   gap: var(--sp-2xs) var(--sp-sm);
 }
-section.premise:where([data-family="square"], [data-family="tall"], [data-family="strip"]) > ol > li > .lat-label {
+section.premise:where([data-family="square"], [data-family="tall"], [data-family="strip"]) > ol > li > .fey-label {
   overflow: visible;
   text-overflow: clip;
 }
@@ -392,7 +392,7 @@ section.premise:where([data-family="square"], [data-family="tall"], [data-family
    share the first line and the gloss takes the row's full width under them. The family block
    above stays on `data-family`: it styles `section.premise` itself, and a container query cannot
    style its own container. */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.premise > ol > li { grid-template-columns: auto minmax(0, 1fr); }
   section.premise > ol > li > ul { grid-column: 1 / -1; }
 }

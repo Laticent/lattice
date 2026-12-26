@@ -339,7 +339,7 @@ HARD RULE #22 and goes through that review.
 import { createFilo, idbStore } from '@laticent/filo';
 
 const filo = createFilo({
-  store: idbStore('lattice-filo'),       // or memoryStore(); persistence is optional
+  store: idbStore('feybon-filo'),       // or memoryStore(); persistence is optional
   limits: { entries: 100, bytes: 2e6 },  // entries: default 100, clamped to the hard maximum of 500
   scheduler,                             // where idle work runs; requestIdleCallback by default
   boundary,                              // optional: offsets typing must not merge across
@@ -479,7 +479,7 @@ stored source behind the Studio's back.
 
 ## 7. Where else it helps
 
-Inside Lattice: the Library asset editors (palettes, layouts, finishes), Motion Studio,
+Inside Feybon: the Library asset editors (palettes, layouts, finishes), Motion Studio,
 Fabricate's drafts and code fields, the Lexicon and Acronym editors, and the Tauri app (file-backed
 decks, the Edit menu, and a file changing on disk, which is the gap path of §5). Outside it, any app
 with one document and more than one way to change it: notes and Markdown apps, config editors,
@@ -752,7 +752,7 @@ route-budget ceiling (`check:route-budget`). Now 540.8 KB against a 542.3 KB cei
 it differs from the plan above, and why:
 
 - **The sidecar is written only by the Studio's own save of the open deck** (`saveSourceGuarded`,
-  beside the source, key `lattice-studio-filo-sum-<id>`), never by the Library's rename, a backup
+  beside the source, key `feybon-studio-filo-sum-<id>`), never by the Library's rename, a backup
   restore, an import or a save for another deck (`onRetire`). Those writes did not go through the
   history, so on the next open they read as changed outside the Studio, which is what they are.
   During a live session the sidecar is removed, so the session's text also comes back as one

@@ -30,7 +30,7 @@ const KEY_HEAD = /^([ \t]*)([\w$][\w$.-]*)([ \t]*):/;
  * @property {number} valueTo
  * @property {boolean} blockScalar  whether the value is a block scalar header (`|`, `>-` …); its body lines are not keys
  * @property {number} bodyEnd     a block scalar's body is YAML lines `line + 1` to `bodyEnd` (exclusive); 0 on any other
- *                                key. (Spans and the key each nests under are `lattice-deck`'s, which alone reads them:
+ *                                key. (Spans and the key each nests under are `feybon-deck`'s, which alone reads them:
  *                                this module ships in every page that reads a register, so it carries only what they use.)
  */
 

@@ -29,8 +29,8 @@ const launch = () => chromium.launch({ ...(executablePath ? { executablePath } :
 const t0 = Date.now();
 const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
 const seed = () => {
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
-	localStorage.setItem('lattice-docs-mode', 'light');
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
+	localStorage.setItem('feybon-docs-mode', 'light');
 	window.__copied = '';
 	try {
 		const write = navigator.clipboard.writeText.bind(navigator.clipboard);

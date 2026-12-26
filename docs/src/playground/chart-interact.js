@@ -296,7 +296,7 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
     while (timers.length) clearTimeout(timers.pop());
     watchFrame();
     const d = doc();
-    setChart(d ? d.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]')[curIdx] : null);
+    setChart(d ? d.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]')[curIdx] : null);
     if (interactive()) {
       // The iframe re-fits at [60, 300, 1200]ms after a pv message; re-pin just after.
       [80, 360, 1240].forEach((t) => { timers.push(setTimeout(reflow, t)); });
@@ -506,7 +506,7 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
   function resolveAt(target, e) {
     const w = target?.closest?.(MARK_SEL);
     if (w) {
-      setChart(w.closest('.lattice > section') || w.closest('section'));
+      setChart(w.closest('.feybon > section') || w.closest('section'));
       return interactive() ? markIndex(w) : -1;
     }
     // A near miss inside a chart (see nearestMark). Only searched when the pointer is over a
@@ -517,7 +517,7 @@ export function createChartInteract({ stage, getFrame, lift = true, onReveal, on
     const named = namedMark(target, svg);
     const i = named >= 0 ? named : nearestMark(svg, e.clientX, e.clientY, reachPx() / (g?.S || 1));
     if (i < 0) return -1;
-    setChart(svg.closest('.lattice > section') || svg.closest('section'));
+    setChart(svg.closest('.feybon > section') || svg.closest('section'));
     return interactive() ? i : -1;
   }
   // Preview events fire on the IFRAME document, so map their iframe-INNER coords into parent-viewport

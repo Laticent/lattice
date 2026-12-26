@@ -1,7 +1,7 @@
 /**
  * docs/src/lib/lente-write.mjs
  *
- * THE LATTICE WRITER FOR LENTE'S `applyOps` (engineering/decisions/2026-11-28-slide-spine-on-segno.md §5; the state
+ * THE FEYBON WRITER FOR LENTE'S `applyOps` (engineering/decisions/2026-11-28-slide-spine-on-segno.md §5; the state
  * machine note §2.2, §8.1). Lente plans a changeset over slide ids and checks the result; this file is the text side:
  * it lays a deck's written slides out again, one primitive at a time (insert, copy, remove, move, replace), and says
  * whether a slide is hidden and how to hide or show it, and `applyDeck` hands it to Lente per call.
@@ -43,7 +43,7 @@ export { slideHidden };
 // such as `<!-- hide: if short on time -->`, a sample in code, and a comment in a list item, a blockquote or an HTML
 // block all survive both. A removed line takes one adjacent blank line with it, so Hide then Show gives the slide back
 // byte for byte. Hiding then writes the record, `<!-- @meta{hide} -->`, as the slide's first line (the one spelling
-// Lattice writes, record note §15); since every other hide line is gone, no older `_hide: false` can outvote it. A hide
+// Feybon writes, record note §15); since every other hide line is gone, no older `_hide: false` can outvote it. A hide
 // written some other way that survives the removal is outvoted at the end: `<!-- @meta{hide} -->` to hide,
 // `<!-- @meta{hide=false} -->` to show, the last hide on a slide winning.
 /** @param {string} text */
@@ -179,8 +179,8 @@ export function replacePane(/** @type {string} */ text, /** @type {number} */ k,
   return withPanes(r, next);
 }
 
-/** The writer Lente's `applyOps` runs a Lattice deck through. @type {import('@laticent/lente').DocWriter<any>} */
-export const latticeDocWriter = /* @__PURE__ */ Object.freeze({
+/** The writer Lente's `applyOps` runs a Feybon deck through. @type {import('@laticent/lente').DocWriter<any>} */
+export const feybonDocWriter = /* @__PURE__ */ Object.freeze({
   edit: deckEdit,
   hidden: slideHidden,
   setHidden: (/** @type {string} */ text, /** @type {boolean} */ hidden) => withHidden(bodyOf(text), hidden),
@@ -190,12 +190,12 @@ export const latticeDocWriter = /* @__PURE__ */ Object.freeze({
 });
 
 /**
- * Apply `ops` to a Lattice deck's Doc (lib/core/lente-host.mjs `openDeck`) through this writer: Lente's `applyOps`, whole
- * or not at all, every id carried. The one entry every Lattice host writes through.
+ * Apply `ops` to a Feybon deck's Doc (lib/core/lente-host.mjs `openDeck`) through this writer: Lente's `applyOps`, whole
+ * or not at all, every id carried. The one entry every Feybon host writes through.
  * @template S
  * @param {import('@laticent/lente').Doc<S>} doc @param {readonly import('@laticent/lente').Op[]} ops
  * @param {{ base?: string, anchors?: readonly string[] }} [o]
  */
 export function applyDeck(doc, ops, o = {}) {
-  return applyOps(doc, ops, { ...o, writer: latticeDocWriter });
+  return applyOps(doc, ops, { ...o, writer: feybonDocWriter });
 }

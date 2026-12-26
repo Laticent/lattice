@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · containment tier"
+header: "Feybon · containment tier"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

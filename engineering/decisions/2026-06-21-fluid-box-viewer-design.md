@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Design for the fluid-box viewer mode — the keystone that makes Lattice's already-built responsive runtime fire for the emailed-link-on-a-phone reader. Today every deck is a fixed-size artifact pinned to its authored aspect, so a phone gets a tiny letterboxed 16:9 rectangle; meanwhile the runtime already measures the live section and re-derives orientation/type/reflow on every resize — it just always measures the bolted-down authored box. Fluid mode unbolts the box for a *viewing* mode: the section sizes to the viewport, the phone makes it portrait, and the existing machinery fires reflow + the portrait type scale for free. Locked decisions — (1) reading model is one-slide-per-screen vertical scroll-snap (swipe), (2) opt-in only (off by default; a toggle / URL flag turns it on — NOT auto-on for shared HTML), (3) first slice is the keystone only (fluid box + reflow; no auto-shrink, no re-pagination). Additive and export-safe: the PDF and the canonical export HTML are untouched; fluid is a separate viewer output that keeps the runtime instead of stripping it.
+summary: Design for the fluid-box viewer mode — the keystone that makes Feybon's already-built responsive runtime fire for the emailed-link-on-a-phone reader. Today every deck is a fixed-size artifact pinned to its authored aspect, so a phone gets a tiny letterboxed 16:9 rectangle; meanwhile the runtime already measures the live section and re-derives orientation/type/reflow on every resize — it just always measures the bolted-down authored box. Fluid mode unbolts the box for a *viewing* mode: the section sizes to the viewport, the phone makes it portrait, and the existing machinery fires reflow + the portrait type scale for free. Locked decisions — (1) reading model is one-slide-per-screen vertical scroll-snap (swipe), (2) opt-in only (off by default; a toggle / URL flag turns it on — NOT auto-on for shared HTML), (3) first slice is the keystone only (fluid box + reflow; no auto-shrink, no re-pagination). Additive and export-safe: the PDF and the canonical export HTML are untouched; fluid is a separate viewer output that keeps the runtime instead of stripping it.
 version: 1
 supersedes: none
 builds-on: 2026-06-20-native-to-reflow-feasibility.md
@@ -62,7 +62,7 @@ change is the trigger.
 
 It is **additive and export-safe**. The PDF and the canonical export HTML are a
 fixed-paper deliverable and stay byte-for-byte unchanged (the export HTML even
-deliberately *strips* the runtime to stay print-clean — `lattice-emulator.js`
+deliberately *strips* the runtime to stay print-clean — `feybon-emulator.js`
 §"Strip the live-preview runtime"). Fluid mode is therefore **a separate viewer
 output that keeps the runtime** rather than a flag on the canonical export. No
 exported bytes change → **not** an export-sign-off change under the Quality Bar.
@@ -190,14 +190,14 @@ The keystone is built — the design and the build ship together. What landed:
 - **`lib/base/base.fluid-view.css`** — the gated fluid-box CSS (viewport box +
   vertical scroll-snap + the sparse-slide centring + the toggle styling). Added
   to the `tools/build-css.js` bundle order; unlayered, so it wins on specificity
-  per §5. Inert until `:root[data-lattice-view="fluid"]` is set.
+  per §5. Inert until `:root[data-feybon-view="fluid"]` is set.
 - **`lib/runtime/index.js`** — `initFluidView()`, inert unless the page is flagged
-  `data-lattice-fluid-capable`. On a fluid-capable page `boot()` takes a minimal
+  `data-feybon-fluid-capable`. On a fluid-capable page `boot()` takes a minimal
   path: it runs the controller + `patchSectionGeometry()` only, deliberately
   **skipping the live-preview content transforms** (the export DOM is already
   transformed; re-running them throws — the reason a normal export strips this
   runtime).
-- **`lattice-emulator.js`** — `--fluid` (or a `fluid: true` front-matter key)
+- **`feybon-emulator.js`** — `--fluid` (or a `fluid: true` front-matter key)
   emits the `.html` as the viewer. **Export-safety is structural:** the PDF/PPTX/
   PNG raster loads the *clean* HTML (runtime stripped, no marker); the viewer
   (marker + inlined runtime) is written over the `.html` **only after**

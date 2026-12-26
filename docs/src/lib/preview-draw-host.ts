@@ -1,5 +1,5 @@
 // THE PREVIEWS' DRAW HOST, installed on the page that embeds preview frames (owner decisions 14 and 15, D1 A):
-// `window.__latticeDrawHost.draw(job)`. A preview frame's runtime (lib/runtime/index.js) finds it through
+// `window.__feybonDrawHost.draw(job)`. A preview frame's runtime (lib/runtime/index.js) finds it through
 // `window.parent` and sends the figures that need a screen out instead of loading their libraries into the deck's page
 // (lib/plugins/host-browser.mjs `drawHost`). Every export, and the plain `.html`, has no parent host and keeps loading
 // the library, so nothing there changes.
@@ -16,7 +16,7 @@ type Job = { kind: string } & Record<string, unknown>;
 
 declare global {
 	interface Window {
-		__latticeDrawHost?: { draw: (job: Job) => Promise<string>; warm?: (kind: string) => void; kinds?: readonly string[] };
+		__feybonDrawHost?: { draw: (job: Job) => Promise<string>; warm?: (kind: string) => void; kinds?: readonly string[] };
 	}
 }
 
@@ -39,8 +39,8 @@ function unavailable(kind: unknown, e: unknown): Error {
 
 /** Install the host on `win`, once. Idempotent; never replaces a host something else defined. */
 export function installPreviewDrawHost(win: Window = window): void {
-	if (Object.getOwnPropertyDescriptor(win, '__latticeDrawHost')) return;
-	Object.defineProperty(win, '__latticeDrawHost', {
+	if (Object.getOwnPropertyDescriptor(win, '__feybonDrawHost')) return;
+	Object.defineProperty(win, '__feybonDrawHost', {
 		value: Object.freeze({
 			get kinds() {
 				return Object.freeze(KINDS.filter((k) => !drawKindIsDown(k)));
@@ -53,5 +53,5 @@ export function installPreviewDrawHost(win: Window = window): void {
 
 /** Ask the page's host to get ready for a kind of figure: the preview builder calls it for a deck that holds one. */
 export function warmPreviewDrawHost(kind: string, win: Window = window): void {
-	win.__latticeDrawHost?.warm?.(kind);
+	win.__feybonDrawHost?.warm?.(kind);
 }

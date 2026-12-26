@@ -1,15 +1,15 @@
 ---
 title: Privacy
-description: What leaves your device when you use Lattice, who receives it, and when. Lattice runs no server that sees your decks.
+description: What leaves your device when you use Feybon, who receives it, and when. Feybon runs no server that sees your decks.
 ---
 
-Lattice has no server that sees your decks. This table lists
+Feybon has no server that sees your decks. This table lists
 everything that sends something out, and when.
 
 | Feature | What leaves your device | Who gets it |
 |---|---|---|
 | Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
-| Google Drive (not offered yet) | Files Lattice creates there | Google |
+| Google Drive (not offered yet) | Files Feybon creates there | Google |
 | Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
 | AI and voice price lists | A request with no key and no deck in it | OpenRouter, whichever provider you use |
 | On-device AI or voice | Only a download request | jsDelivr, Hugging Face, GitHub |
@@ -17,14 +17,14 @@ everything that sends something out, and when.
 | A video in a deck | A request for the player, when you play it | YouTube, Vimeo, Instagram or TikTok |
 | Crash report or feedback | The report, and the error log if you attach it | GitHub, as soon as you click to open the issue |
 | Gift link | Nothing | No one |
-| Lattice Studio Desktop (not released yet) | An update check at each launch | GitHub |
+| Feybon Studio Desktop (not released yet) | An update check at each launch | GitHub |
 
 Everything else (writing, rendering, exporting) happens on your device and sends nothing.
 
 ## Live sessions: who sees your IP address
 
 A Live session lets up to four people edit one deck together. Each browser connects straight to the
-others, with no Lattice server in between.
+others, with no Feybon server in between.
 
 - **Everyone in the session sees your IP address.** That starts as soon as a guest opens the invite
   link, before they ask to join and before the host lets them in. A host's address is visible to
@@ -39,19 +39,19 @@ others, with no Lattice server in between.
 **What you can do:** share an invite link only with people you would give your IP address to. If
 your IP address must stay private, use a VPN, or stay out of Live sessions.
 
-## Google Drive: what Lattice keeps
+## Google Drive: what Feybon keeps
 
 **Drive sync is not offered yet.** It is still being tested, so it is off for everyone and the
 Studio offers no way to connect it. This section says what will happen once it is on and you
 connect Drive from the Library. Your browser will talk to Google directly.
 
-- **Lattice sees only the files it creates in your Drive.** It cannot list, open or change anything
+- **Feybon sees only the files it creates in your Drive.** It cannot list, open or change anything
   else there.
 - **This browser keeps** your name, a small copy of your profile photo, your Drive account id, your
   email address (only so Google picks the same account next time; never shown or put in a file) and
   when you last signed in. Your Google sign-in is held in memory only and lasts about an hour.
 - **Google's photo server** will get one request for your photo when you connect, without your
-  sign-in. After that, Lattice shows the copy it keeps here.
+  sign-in. After that, Feybon shows the copy it keeps here.
 - **Your photo stays on this device.** Your name fills in the "Your name" field for Live sessions,
   and you can change it there.
 - **Your name can go into a deck.** It is offered in a deck's **Settings ▸ General ▸ Author** field
@@ -60,14 +60,14 @@ connect Drive from the Library. Your browser will talk to Google directly.
 - **Backups you download** never include your sign-in, name, photo or email address.
 
 After 7 days without using Drive, or when you choose Disconnect in the Library's account menu, this
-browser forgets all of it. Disconnect also cancels Lattice's access to that Google account, on every
+browser forgets all of it. Disconnect also cancels Feybon's access to that Google account, on every
 device. Your decks and files stay where they are.
 
 ## Cloud AI: where your deck goes
 
 Cloud AI is off until you connect a provider. Your browser then sends each request straight to the
 provider you chose: [OpenRouter](https://openrouter.ai) by default, or OpenAI, Gemini or Anthropic
-if you paste a key from one of them. No Lattice server sits in between.
+if you paste a key from one of them. No Feybon server sits in between.
 
 A request carries your message and the slides it works on. When the assistant looks at a slide or a
 photo, it sends that slide or photo as a picture too. The provider sees all of it, your IP address
@@ -76,7 +76,7 @@ so the Studio can check it, and, with OpenAI, Gemini or Anthropic, when the Stud
 models. With an OpenRouter key, the Studio also asks OpenRouter what that key has spent and what
 credit is left, so the chat can show it.
 
-Lattice has no account of its own: "Connect" signs you in to your own OpenRouter account.
+Feybon has no account of its own: "Connect" signs you in to your own OpenRouter account.
 
 **OpenRouter's public price lists.** The Studio fetches them so it can show what a request costs,
 with no key and no deck in the request; OpenRouter sees your IP address. The chat list is fetched

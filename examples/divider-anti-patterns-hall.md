@@ -4,7 +4,7 @@ palette: indaco
 pagination: true
 size: square
 venue: hall
-header: "Lattice · divider at hall"
+header: "Feybon · divider at hall"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -27,7 +27,7 @@ function parserFor(lang: string) {
 	if (l === 'css') return cssLanguage.parser;
 	if (l === 'html' || l === 'xml' || l === 'svg') return htmlLanguage.parser;
 	if (l === 'py' || l === 'python') return pythonLanguage.parser;
-	if (l === '' || l === 'md' || l === 'markdown' || l === 'lattice' || l === 'deck' || l === 'text') return markdownLanguage.parser;
+	if (l === '' || l === 'md' || l === 'markdown' || l === 'feybon' || l === 'deck' || l === 'text') return markdownLanguage.parser;
 	return null; // unknown language → no highlight (plain, still escaped by React)
 }
 

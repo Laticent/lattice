@@ -2377,7 +2377,7 @@
    ],
    [
     "**Mermaid**",
-    "The diagram syntax Lattice renders inside a fenced code block."
+    "The diagram syntax Feybon renders inside a fenced code block."
    ]
   ]
  },
@@ -2536,19 +2536,19 @@
   "body": [
    [
     "bash (3.2 or newer)",
-    "`eval \"$(lattice completion bash)\"` in `~/.bashrc`"
+    "`eval \"$(feybon completion bash)\"` in `~/.bashrc`"
    ],
    [
     "zsh",
-    "`source <(lattice completion zsh)` in `~/.zshrc`, after `compinit`"
+    "`source <(feybon completion zsh)` in `~/.zshrc`, after `compinit`"
    ],
    [
     "fish",
-    "run `mkdir -p ~/.config/fish/completions && lattice completion fish > ~/.config/fish/completions/lattice.fish` once"
+    "run `mkdir -p ~/.config/fish/completions && feybon completion fish > ~/.config/fish/completions/feybon.fish` once"
    ],
    [
     "PowerShell",
-    "`lattice completion powershell \\",
+    "`feybon completion powershell \\",
     "Out-String \\",
     "Invoke-Expression` in your `$PROFILE`"
    ]
@@ -2567,7 +2567,7 @@
   "body": [
    [
     "`error: palette not found: brand`",
-    "Check the spelling against `npx lattice packages list --type theme`, or install the theme with `packages add`"
+    "Check the spelling against `npx @laticent/feybon packages list --type theme`, or install the theme with `packages add`"
    ],
    [
     "`error: unsupported output extension`",
@@ -3290,7 +3290,7 @@
    ],
    [
     "`-c`, `--css <path>`",
-    "Replace the bundled `lattice.css` layout sheet. For engine development, not for decks"
+    "Replace the bundled `feybon.css` layout sheet. For engine development, not for decks"
    ],
    [
     "`-q`, `--quiet`",
@@ -3310,7 +3310,7 @@
    ],
    [
     "`--keep-html`",
-    "Keep the `<output>.html` sidecar beside a `.pdf`/`.pptx`/`.odp`/`.png`/`.zip` instead of deleting it on success. Also via `LATTICE_KEEP_HTML=1`"
+    "Keep the `<output>.html` sidecar beside a `.pdf`/`.pptx`/`.odp`/`.png`/`.zip` instead of deleting it on success. Also via `FEYBON_KEEP_HTML=1`"
    ],
    [
     "`--packages <dir>`",
@@ -3367,11 +3367,11 @@
    ],
    [
     "`--reopenable`",
-    "Carry the deck inside the `.pdf` or `.pptx` as a `.lattice`, so the Studio's **Import deck…** opens it for editing. The same payload as the Studio's \"Re-openable in Lattice\" switch. No comments; hidden slides and speaker notes ride along unless you add `--strip-notes`"
+    "Carry the deck inside the `.pdf` or `.pptx` as a `.feybon`, so the Studio's **Import deck…** opens it for editing. The same payload as the Studio's \"Re-openable in Feybon\" switch. No comments; hidden slides and speaker notes ride along unless you add `--strip-notes`"
    ],
    [
     "`--chrome-pdf`",
-    "Print with Chrome's PDF printer instead of Lattice's writer"
+    "Print with Chrome's PDF printer instead of Feybon's writer"
    ],
    [
     "`--keep-vector-images`",
@@ -3445,7 +3445,7 @@
    ],
    [
     "`--narrate`",
-    "Voice the player with Kokoro, the Studio's on-device voice. Needs the optional voice install (see [`lattice video`](#lattice-video))"
+    "Voice the player with Kokoro, the Studio's on-device voice. Needs the optional voice install (see [`feybon video`](#feybon-video))"
    ],
    [
     "`--no-guide`",
@@ -3583,7 +3583,7 @@
    ],
    [
     "`packages new plugin <name> [--dir <dir>]`",
-    "Scaffold a plugin: a manifest, render script, styles, docs and fixtures. In a Lattice checkout it writes `lib/plugins/<name>/`; `--dir <dir>` writes `<dir>/<name>/` instead"
+    "Scaffold a plugin: a manifest, render script, styles, docs and fixtures. In a Feybon checkout it writes `lib/plugins/<name>/`; `--dir <dir>` writes `<dir>/<name>/` instead"
    ]
   ]
  },
@@ -3679,19 +3679,19 @@
   "body": [
    [
     "`bash`",
-    "`eval \"$(lattice completion bash)\"` in `~/.bashrc` (bash 3.2 or newer)"
+    "`eval \"$(feybon completion bash)\"` in `~/.bashrc` (bash 3.2 or newer)"
    ],
    [
     "`zsh`",
-    "`source <(lattice completion zsh)` in `~/.zshrc`, after `compinit`"
+    "`source <(feybon completion zsh)` in `~/.zshrc`, after `compinit`"
    ],
    [
     "`fish`",
-    "`mkdir -p ~/.config/fish/completions && lattice completion fish > ~/.config/fish/completions/lattice.fish`"
+    "`mkdir -p ~/.config/fish/completions && feybon completion fish > ~/.config/fish/completions/feybon.fish`"
    ],
    [
     "`powershell`",
-    "`lattice completion powershell \\",
+    "`feybon completion powershell \\",
     "Out-String \\",
     "Invoke-Expression` in `$PROFILE`"
    ]
@@ -3709,19 +3709,19 @@
   ],
   "body": [
    [
-    "`LATTICE_PALETTE`",
+    "`FEYBON_PALETTE`",
     "The palette, below the command line and above the deck's `palette:`"
    ],
    [
-    "`LATTICE_OVERFLOW_MARKER`",
+    "`FEYBON_OVERFLOW_MARKER`",
     "The standing `--overflow-marker` level (`reader` or `author`; `off` is per render only)"
    ],
    [
-    "`LATTICE_KEEP_HTML`",
+    "`FEYBON_KEEP_HTML`",
     "`1` keeps the `<output>.html` sidecar beside a non-HTML export, same as `--keep-html`"
    ],
    [
-    "`LATTICE_HOME`",
+    "`FEYBON_HOME`",
     "The folder that holds the package store, `<dir>/packages`"
    ],
    [
@@ -3729,7 +3729,7 @@
     "The Chrome or Chromium binary to render with. `PUPPETEER_EXECUTABLE_PATH` wins when both are set"
    ],
    [
-    "`LATTICE_RENDER_WATCHDOG_MS`",
+    "`FEYBON_RENDER_WATCHDOG_MS`",
     "How long one render step may take before it is stopped. Default `90000`"
    ]
   ]
@@ -4687,7 +4687,7 @@
     "`pagination-unsupported-value`",
     "suggestion",
     "—",
-    "`paginate: skip` or `paginate: hold` in front matter, Marp values Lattice treats as `false`."
+    "`paginate: skip` or `paginate: hold` in front matter, Marp values Feybon treats as `false`."
    ],
    [
     "`pagination-comment-retired`",
@@ -5447,7 +5447,7 @@
  {
   "id": "T113",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/lfm.md",
+  "file": "docs/src/content/docs/spec/ffm.md",
   "line": 44,
   "cls": "",
   "head": [
@@ -5459,16 +5459,16 @@
    [
     "**L0**",
     "*Markdown-faithful*",
-    "The document is valid CommonMark + GFM. An LFM-unaware renderer produces a readable result. **Every conformant LFM document is L0.**"
+    "The document is valid CommonMark + GFM. An FFM-unaware renderer produces a readable result. **Every conformant FFM document is L0.**"
    ],
    [
     "**L1**",
-    "*Lattice-structured*",
-    "The renderer understands the **slide** and **block** extensions (§2–§3): `_class` directives, front-matter directives, the card grammar, and state markers. It produces Lattice layouts."
+    "*Feybon-structured*",
+    "The renderer understands the **slide** and **block** extensions (§2–§3): `_class` directives, front-matter directives, the card grammar, and state markers. It produces Feybon layouts."
    ],
    [
     "**L2**",
-    "*Lattice-diagnostic*",
+    "*Feybon-diagnostic*",
     "The tool additionally implements the [Diagnostic Protocol](/spec/diagnostics/): it validates a document, reports findings with stable rule IDs, and offers machine-applicable fixes."
    ]
   ]
@@ -5476,7 +5476,7 @@
  {
   "id": "T114",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/lfm.md",
+  "file": "docs/src/content/docs/spec/ffm.md",
   "line": 154,
   "cls": "",
   "head": [
@@ -5520,7 +5520,7 @@
  {
   "id": "T115",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/lfm.md",
+  "file": "docs/src/content/docs/spec/ffm.md",
   "line": 175,
   "cls": "",
   "head": [
@@ -5554,7 +5554,7 @@
  {
   "id": "T116",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/lfm.md",
+  "file": "docs/src/content/docs/spec/ffm.md",
   "line": 421,
   "cls": "",
   "head": [
@@ -5581,14 +5581,14 @@
    [
     "**1.0**",
     "2026-10-08",
-    "**Ratified** as the core it describes, with an owner. §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values (they moved off `finish:` before ratification), and `finish:` names a backdrop. §2.2 notes that a renderer may also divide at headings, as the reference implementation does by default, and when that changes nothing. §3.3 lists the `math` fence, which `grammar.json` already recorded. §8: the shared test cases ship in `spec/conformance/lfm/`. Owner ruling: `engineering/decisions/2026-10-08-spec-audit.md` §8.2."
+    "**Ratified** as the core it describes, with an owner. §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values (they moved off `finish:` before ratification), and `finish:` names a backdrop. §2.2 notes that a renderer may also divide at headings, as the reference implementation does by default, and when that changes nothing. §3.3 lists the `math` fence, which `grammar.json` already recorded. §8: the shared test cases ship in `spec/conformance/ffm/`. Owner ruling: `engineering/decisions/2026-10-08-spec-audit.md` §8.2."
    ]
   ]
  },
  {
   "id": "T117",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/ltt.md",
+  "file": "docs/src/content/docs/spec/ftt.md",
   "line": 33,
   "cls": "",
   "head": [
@@ -5602,11 +5602,11 @@
    ],
    [
     "The JSON Schema",
-    "`docs/src/lib/battuta/ltt.schema.json`, **generated** from the types by `tools/build-ltt-schema.js`. `npm run build:check` fails when the two differ. Do not edit it by hand."
+    "`docs/src/lib/battuta/ftt.schema.json`, **generated** from the types by `tools/build-ftt-schema.js`. `npm run build:check` fails when the two differ. Do not edit it by hand."
    ],
    [
     "The validator",
-    "`validateLtt` in `docs/src/lib/battuta/validate.ts`"
+    "`validateFtt` in `docs/src/lib/battuta/validate.ts`"
    ],
    [
     "The two encodings",
@@ -5630,7 +5630,7 @@
    ],
    [
     "The deck producer",
-    "`deckLtt` in `lib/core/ltt-deck.mjs`, called by the HTML export (`narrationPayload` in `lib/export/player-core.mjs`)"
+    "`deckFtt` in `lib/core/ftt-deck.mjs`, called by the HTML export (`narrationPayload` in `lib/export/player-core.mjs`)"
    ],
    [
     "The timing engine's hash",
@@ -5641,7 +5641,7 @@
  {
   "id": "T118",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/ltt.md",
+  "file": "docs/src/content/docs/spec/ftt.md",
   "line": 141,
   "cls": "",
   "head": [
@@ -5674,7 +5674,7 @@
  {
   "id": "T119",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/ltt.md",
+  "file": "docs/src/content/docs/spec/ftt.md",
   "line": 225,
   "cls": "",
   "head": [
@@ -5698,7 +5698,7 @@
  {
   "id": "T120",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/ltt.md",
+  "file": "docs/src/content/docs/spec/ftt.md",
   "line": 394,
   "cls": "",
   "head": [
@@ -5711,7 +5711,7 @@
     "the fixtures, against the source"
    ],
    [
-    "`test/unit/export/ltt-conformance.test.js`",
+    "`test/unit/export/ftt-conformance.test.js`",
     "the fixtures, against the inlined copy the player ships, plain and after an esbuild minify"
    ],
    [
@@ -5719,7 +5719,7 @@
     "the fixtures, after rolldown (Vite 8's bundler) minifies the package on its own. Not the whole app bundle, which only the Studio e2e reaches"
    ],
    [
-    "`test/unit/export/ltt-player-transport.test.js`",
+    "`test/unit/export/ftt-player-transport.test.js`",
     "the real exported player, in jsdom on a fake clock: every slide must arrive when `timeline()` says, to the millisecond, and narration must stop when the last segment ends"
    ]
   ]
@@ -5727,7 +5727,7 @@
  {
   "id": "T121",
   "src": "docs",
-  "file": "docs/src/content/docs/spec/ltt.md",
+  "file": "docs/src/content/docs/spec/ftt.md",
   "line": 521,
   "cls": "",
   "head": [
@@ -5739,12 +5739,12 @@
    [
     "1.0",
     "2026-10-08",
-    "Moved from `engineering/ltt.md` to `spec/LTT-1.0.md` and published at `/spec/ltt/` (spec audit §6 step 2). Three clarifications from the library trio, each matching what the reference implementation already did or what §Versions already implied: a 1.x reader reads every 1.y file and refuses a new major; the staleness hash input is `[text, inputs]` or `[text, inputs, emphasis]`; `charOffset` counts UTF-16 code units. Record: `engineering/decisions/2026-10-08-library-trio-before-publish.md`."
+    "Moved from `engineering/ftt.md` to `spec/FTT-1.0.md` and published at `/spec/ftt/` (spec audit §6 step 2). Three clarifications from the library trio, each matching what the reference implementation already did or what §Versions already implied: a 1.x reader reads every 1.y file and refuses a new major; the staleness hash input is `[text, inputs]` or `[text, inputs, emphasis]`; `charOffset` counts UTF-16 code units. Record: `engineering/decisions/2026-10-08-library-trio-before-publish.md`."
    ],
    [
     "1.0",
     "2026-09-24",
-    "First version, with bookends added before any reader shipped. Record: `engineering/decisions/2026-09-24-lattice-timing-track.md`."
+    "First version, with bookends added before any reader shipped. Record: `engineering/decisions/2026-09-24-feybon-timing-track.md`."
    ]
   ]
  },
@@ -7044,7 +7044,7 @@
    ],
    [
     "reconciliation marker",
-    "`data-lattice-slide-bake`",
+    "`data-feybon-slide-bake`",
     "deleted"
    ]
   ]
@@ -8116,7 +8116,7 @@
   "body": [
    [
     "Layout source",
-    "lattice.css",
+    "feybon.css",
     "marp-core"
    ],
    [
@@ -8481,7 +8481,7 @@
  {
   "id": "T197",
   "src": "docs",
-  "file": "spec/LATTICE-FILE-1.0.md",
+  "file": "spec/FEYBON-FILE-1.0.md",
   "line": 28,
   "cls": "",
   "head": [
@@ -8499,18 +8499,18 @@
    ],
    [
     "Reference implementation",
-    "the writer, `buildLatticeZip` and `buildLatticeManifest` in `lib/core/reopenable.js`; the reader, `readLatticeFile` and `parseLatticeManifest` in `docs/src/components/studio/lattice-file.ts`, with each comment's shape checked by `isComment` in `docs/src/components/studio/slide-comments.ts` before it is stored"
+    "the writer, `buildFeybonZip` and `buildFeybonManifest` in `lib/core/reopenable.js`; the reader, `readFeybonFile` and `parseFeybonManifest` in `docs/src/components/studio/feybon-file.ts`, with each comment's shape checked by `isComment` in `docs/src/components/studio/slide-comments.ts` before it is stored"
    ],
    [
     "Shared test cases",
-    "[`spec/conformance/lattice-file/`](./conformance/lattice-file/README.md)"
+    "[`spec/conformance/feybon-file/`](./conformance/feybon-file/README.md)"
    ]
   ]
  },
  {
   "id": "T198",
   "src": "docs",
-  "file": "spec/LATTICE-FILE-1.0.md",
+  "file": "spec/FEYBON-FILE-1.0.md",
   "line": 39,
   "cls": "",
   "head": [
@@ -8522,7 +8522,7 @@
    [
     "`deck.md`",
     "yes",
-    "The deck's LFM source (see `spec/LFM-1.0.md`), UTF-8, exactly as written."
+    "The deck's FFM source (see `spec/FFM-1.0.md`), UTF-8, exactly as written."
    ],
    [
     "`manifest.json`",
@@ -8539,7 +8539,7 @@
  {
   "id": "T199",
   "src": "docs",
-  "file": "spec/LATTICE-FILE-1.0.md",
+  "file": "spec/FEYBON-FILE-1.0.md",
   "line": 65,
   "cls": "",
   "head": [
@@ -8550,7 +8550,7 @@
   "body": [
    [
     "`format`",
-    "`\"lattice\"`",
+    "`\"feybon\"`",
     "Required. A reader refuses a file whose manifest lacks it."
    ],
    [
@@ -8565,7 +8565,7 @@
    ],
    [
     "`engine`",
-    "`\"lattice\"`",
+    "`\"feybon\"`",
     "The renderer the deck was written for."
    ],
    [
@@ -8583,7 +8583,7 @@
  {
   "id": "T200",
   "src": "docs",
-  "file": "spec/LATTICE-FILE-1.0.md",
+  "file": "spec/FEYBON-FILE-1.0.md",
   "line": 139,
   "cls": "",
   "head": [
@@ -8595,14 +8595,14 @@
    [
     "1",
     "2026-10-08",
-    "First version, written from the reference implementation (spec audit §8.1), which has written manifest version 1 since 2026-06-16 (`engineering/decisions/2026-06-16-lattice-export-format.md`). Waits on the owner's sign-off."
+    "First version, written from the reference implementation (spec audit §8.1), which has written manifest version 1 since 2026-06-16 (`engineering/decisions/2026-06-16-feybon-export-format.md`). Waits on the owner's sign-off."
    ]
   ]
  },
  {
   "id": "T201",
   "src": "docs",
-  "file": "spec/LFM-1.0.md",
+  "file": "spec/FFM-1.0.md",
   "line": 35,
   "cls": "",
   "head": [
@@ -8614,16 +8614,16 @@
    [
     "**L0**",
     "*Markdown-faithful*",
-    "The document is valid CommonMark + GFM. An LFM-unaware renderer produces a readable result. **Every conformant LFM document is L0.**"
+    "The document is valid CommonMark + GFM. An FFM-unaware renderer produces a readable result. **Every conformant FFM document is L0.**"
    ],
    [
     "**L1**",
-    "*Lattice-structured*",
-    "The renderer understands the **slide** and **block** extensions (§2–§3): `_class` directives, front-matter directives, the card grammar, and state markers. It produces Lattice layouts."
+    "*Feybon-structured*",
+    "The renderer understands the **slide** and **block** extensions (§2–§3): `_class` directives, front-matter directives, the card grammar, and state markers. It produces Feybon layouts."
    ],
    [
     "**L2**",
-    "*Lattice-diagnostic*",
+    "*Feybon-diagnostic*",
     "The tool additionally implements the [Diagnostic Protocol](./diagnostics.md): it validates a document, reports findings with stable rule IDs, and offers machine-applicable fixes."
    ]
   ]
@@ -8631,7 +8631,7 @@
  {
   "id": "T202",
   "src": "docs",
-  "file": "spec/LFM-1.1.md",
+  "file": "spec/FFM-1.1.md",
   "line": 36,
   "cls": "",
   "head": [
@@ -8643,16 +8643,16 @@
    [
     "**L0**",
     "*Markdown-faithful*",
-    "The document is valid CommonMark + GFM. An LFM-unaware renderer produces a readable result. **Every conformant LFM document is L0.**"
+    "The document is valid CommonMark + GFM. An FFM-unaware renderer produces a readable result. **Every conformant FFM document is L0.**"
    ],
    [
     "**L1**",
-    "*Lattice-structured*",
-    "The renderer understands the **slide** and **block** extensions (§2–§3): `_class` directives, front-matter directives, the `_lens` tag, the card grammar, state markers and the inline notation. It produces Lattice layouts."
+    "*Feybon-structured*",
+    "The renderer understands the **slide** and **block** extensions (§2–§3): `_class` directives, front-matter directives, the `_lens` tag, the card grammar, state markers and the inline notation. It produces Feybon layouts."
    ],
    [
     "**L2**",
-    "*Lattice-diagnostic*",
+    "*Feybon-diagnostic*",
     "The tool additionally implements the [Diagnostic Protocol](./diagnostics.md): it validates a document, reports findings with stable rule IDs, and offers machine-applicable fixes."
    ]
   ]
@@ -8660,7 +8660,7 @@
  {
   "id": "T203",
   "src": "docs",
-  "file": "spec/LFM-1.1.md",
+  "file": "spec/FFM-1.1.md",
   "line": 107,
   "cls": "",
   "head": [
@@ -8679,7 +8679,7 @@
    [
     "`finish:`",
     "`none` · `atrium` · `meridian` · `strata` · `halo` · `ledger` · `nimbus` · `loom` · `savile` · `gallery`",
-    "The backdrop painted behind every slide. A host MAY also accept the name of a finish package it holds or the deck carries (LATTICE-FILE §4); the list is the finishes every renderer knows.",
+    "The backdrop painted behind every slide. A host MAY also accept the name of a finish package it holds or the deck carries (FEYBON-FILE §4); the list is the finishes every renderer knows.",
     "`unknown-finish`"
    ],
    [
@@ -8855,7 +8855,7 @@
  {
   "id": "T204",
   "src": "docs",
-  "file": "spec/LFM-1.1.md",
+  "file": "spec/FFM-1.1.md",
   "line": 142,
   "cls": "",
   "head": [
@@ -8888,7 +8888,7 @@
  {
   "id": "T205",
   "src": "docs",
-  "file": "spec/LFM-1.1.md",
+  "file": "spec/FFM-1.1.md",
   "line": 151,
   "cls": "",
   "head": [
@@ -8921,7 +8921,7 @@
  {
   "id": "T206",
   "src": "docs",
-  "file": "spec/LFM-1.1.md",
+  "file": "spec/FFM-1.1.md",
   "line": 350,
   "cls": "",
   "head": [
@@ -8955,7 +8955,7 @@
  {
   "id": "T207",
   "src": "docs",
-  "file": "spec/LFM-1.1.md",
+  "file": "spec/FFM-1.1.md",
   "line": 572,
   "cls": "",
   "head": [
@@ -8982,22 +8982,22 @@
    [
     "**1.0**",
     "2026-10-08",
-    "**Ratified** as the core it describes, with an owner. §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values (they moved off `finish:` before ratification), and `finish:` names a backdrop. §2.2 notes that a renderer may also divide at headings, as the reference implementation does by default. §3.3 lists the `math` fence, which `grammar.json` already recorded. §8: the shared test cases ship in `spec/conformance/lfm/`. Owner ruling: `engineering/decisions/2026-10-08-spec-audit.md` §8.2."
+    "**Ratified** as the core it describes, with an owner. §2.3 now matches the engine: `boardroom`, `sketch` and `sketch-clean` are `mode:` values (they moved off `finish:` before ratification), and `finish:` names a backdrop. §2.2 notes that a renderer may also divide at headings, as the reference implementation does by default. §3.3 lists the `math` fence, which `grammar.json` already recorded. §8: the shared test cases ship in `spec/conformance/ffm/`. Owner ruling: `engineering/decisions/2026-10-08-spec-audit.md` §8.2."
    ],
    [
     "1.1-draft",
     "2026-10-08",
-    "§2.3 lists every front-matter register the reference implementation reads, each with its values and its `unknown-<key>` diagnostic, plus the settings (`logo:`, `plugins:`) and the delivery keys (`pace:`, `delivery:`, `greeting:`, `closing:`). §2.2 specifies the heading split. §2.4 adds the `_lens` tag. §3.6 adds the inline notation: pills, marks, sparks and icons. Each has shared test cases in `spec/conformance/lfm/`. Additive (a minor version, §7). Waits on the owner's sign-off."
+    "§2.3 lists every front-matter register the reference implementation reads, each with its values and its `unknown-<key>` diagnostic, plus the settings (`logo:`, `plugins:`) and the delivery keys (`pace:`, `delivery:`, `greeting:`, `closing:`). §2.2 specifies the heading split. §2.4 adds the `_lens` tag. §3.6 adds the inline notation: pills, marks, sparks and icons. Each has shared test cases in `spec/conformance/ffm/`. Additive (a minor version, §7). Waits on the owner's sign-off."
    ],
    [
     "1.1-draft",
     "2026-10-14",
-    "§3.6 rule 4: a span in a declared data slot belongs to that slot and never renders as a pill, mark, spark or icon; `grammar.json` publishes the slots as `dataSlots` (§4). This writes down what the reference implementation already does for flowchart, hub-spoke and state-chart rows, and it keeps `` `{4.2}` `` on a chart row from becoming a pill once a chart declares its rows. A change to a normative meaning, landed before ratification (§7). Shared case: `spec/conformance/lfm/data-slots.json`. Record: `engineering/decisions/2026-10-14-chart-authoring-uniform-model.md` §3 decision 12, §6."
+    "§3.6 rule 4: a span in a declared data slot belongs to that slot and never renders as a pill, mark, spark or icon; `grammar.json` publishes the slots as `dataSlots` (§4). This writes down what the reference implementation already does for flowchart, hub-spoke and state-chart rows, and it keeps `` `{4.2}` `` on a chart row from becoming a pill once a chart declares its rows. A change to a normative meaning, landed before ratification (§7). Shared case: `spec/conformance/ffm/data-slots.json`. Record: `engineering/decisions/2026-10-14-chart-authoring-uniform-model.md` §3 decision 12, §6."
    ],
    [
     "1.1-draft",
     "2026-10-16",
-    "§2.3 adds the four registers the reference implementation read but the table omitted: `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` and the avatars plugin's `avatar:`. An L2 tool SHOULD report an unknown top-level key as `unknown-key`. Additive. The table is now checked against `lib/core/deck-settings.js`, so a register the engine reads cannot go missing from it again. Shared case: `spec/conformance/lfm/front-matter-keys.json`. Record: `engineering/decisions/2026-10-15-conformance-harness.md` §9 phase 1."
+    "§2.3 adds the four registers the reference implementation read but the table omitted: `spectrum-card:`, `spectrum-card-edge:`, `spectrum-trim:` and the avatars plugin's `avatar:`. An L2 tool SHOULD report an unknown top-level key as `unknown-key`. Additive. The table is now checked against `lib/core/deck-settings.js`, so a register the engine reads cannot go missing from it again. Shared case: `spec/conformance/ffm/front-matter-keys.json`. Record: `engineering/decisions/2026-10-15-conformance-harness.md` §9 phase 1."
    ],
    [
     "1.1-draft",
@@ -9014,7 +9014,7 @@
  {
   "id": "T208",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 109,
   "cls": "",
   "head": [
@@ -9068,7 +9068,7 @@
  {
   "id": "T209",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 124,
   "cls": "",
   "head": [
@@ -9084,7 +9084,7 @@
    ],
    [
     "essential",
-    "Comes with Lattice",
+    "Comes with Feybon",
     "In the tree and in the default set; a host or a deck may narrow it."
    ],
    [
@@ -9097,7 +9097,7 @@
  {
   "id": "T210",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 132,
   "cls": "",
   "head": [
@@ -9118,7 +9118,7 @@
  {
   "id": "T211",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 145,
   "cls": "",
   "head": [
@@ -9132,7 +9132,7 @@
    ],
    [
     "default",
-    "the host's default set — every essential plugin (one that comes with Lattice), unless the host narrows it"
+    "the host's default set — every essential plugin (one that comes with Feybon), unless the host narrows it"
    ],
    [
     "listed",
@@ -9147,7 +9147,7 @@
  {
   "id": "T212",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 206,
   "cls": "",
   "head": [
@@ -9173,7 +9173,7 @@
    ],
    [
     "`inline`",
-    "inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: \"<char>\"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Lattice draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is",
+    "inline-code KINDS, keyed by NAME (the zip half is PROVISIONAL, outside the 1.0 freeze; §12): an author calls one as `` `@name{…}` `` (2026-10-14-plugin-inline-door.md). In-tree: `{ sigil }`, a one-character alias (`^{…}` is `@icon{…}`), or `{ named: true }` for a kind with no alias, reached only as `@kind{…}` and handed the bare record; an EMBEDDED plugin may instead declare `untagged: true` (the bare `` `{…}` ``, at most one kind in the registry) or `shortcut: \"<char>\"` (a short fixed spelling such as `[x]`, not a record); either may add `address: true` (the record becomes an address a viewer's browser loads, so the kind resolves on the markdown-it path only, never on the runtime's DOM mirror, 2026-10-16-media-plugins.md §4.5) and its `inline.js` row `block: true` with a `blockHtml` (a figure: a lone span leaves its paragraph; in running text it stays code). Zip: `{ slot?, placeholder?: { size }, title? }`, never a `sigil` — `slot` is a Segno slot spec the host reads each span's record with, bounded, compiled at import, and pinned in the approval. A kind Feybon draws itself, or one two listed plugins claim, is not drawn; the rest of the plugin is",
     "in-tree: `inline.js` exporting `inline`, a factory `(ctx) => ({ <kind>: { resolve, html, element, diagnose } })` the host builds once per set of plugins switched off. Zip: the one `render.js`, handed `{ type: \"inline\", kind, text, record, fields, id }` in the sandbox; its output MUST be phrasing content (no block, no `<a>`, no `<code>`), and the host strips bidi controls and any style that moves it out of its line"
    ],
    [
@@ -9198,7 +9198,7 @@
    ],
    [
     "`extensionPoints`",
-    "slots the plugin OFFERS and components FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A component fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the component manifest schema defines, and which only one plugin reads. Every component in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-lattice-off=\"<plugin>\"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree components; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field",
+    "slots the plugin OFFERS and components FILL, keyed by the plugin's own slot name: `{ block?, bucket, role, entry, description }`. At most one slot per plugin in api 1. A component fills a slot by declaring its BLOCK (`block`, default the slot name: the chart family's `kernel`), which MUST be an object block the component manifest schema defines, and which only one plugin reads. Every component in `bucket` that declares the block fills the slot: it ships `<name>.<role>.js` exporting `entry`, called with the signature the offering plugin's `api` fixes, and by filling it REQUIRES the plugin (§3.2.1), with no `plugins` block. Not running, the plugin passes every filler's section through as authored and marks it (and a pane of it) `data-feybon-off=\"<plugin>\"`, which a browser pass MUST skip as it skips a marked fence. In api 1 a slot is filled only by in-tree components; a slot filled by PLUGINS (data, such as an icon pack) is reserved for a later version as an additive field",
     "`<name>.dispatch.js`, the plugin's own module that calls the fillers (§2, §4.7; in-tree only); the registry records the slot in `extension-points.generated.json`, keyed by block. The chart-family plugin's fillers are its own `kinds/` (§2)"
    ],
    [
@@ -9252,7 +9252,7 @@
  {
   "id": "T213",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 228,
   "cls": "",
   "head": [
@@ -9286,7 +9286,7 @@
    ],
    [
     "`render.figureClasses`",
-    "the CSS classes of the container the plugin draws a figure into (its pass, its bake). They are the plugin's OWN: the plugin MUST also write the host's figure marker, `data-lattice-figure=\"<name>\"`, on that container, and every consumer outside the plugin selects `[data-lattice-figure]` — never these classes (`checkPluginMigration` `drawnFigureClasses`, budget 0)"
+    "the CSS classes of the container the plugin draws a figure into (its pass, its bake). They are the plugin's OWN: the plugin MUST also write the host's figure marker, `data-feybon-figure=\"<name>\"`, on that container, and every consumer outside the plugin selects `[data-feybon-figure]` — never these classes (`checkPluginMigration` `drawnFigureClasses`, budget 0)"
    ],
    [
     "`render.surfaces`",
@@ -9301,7 +9301,7 @@
  {
   "id": "T214",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 408,
   "cls": "",
   "head": [
@@ -9338,7 +9338,7 @@
  {
   "id": "T215",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 420,
   "cls": "",
   "head": [
@@ -9387,7 +9387,7 @@
  {
   "id": "T216",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 434,
   "cls": "",
   "head": [
@@ -9424,11 +9424,11 @@
  {
   "id": "T217",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 453,
   "cls": "",
   "head": [
-   "`data-lattice-settle`",
+   "`data-feybon-settle`",
    "Written by",
    "Meaning"
   ],
@@ -9463,7 +9463,7 @@
  {
   "id": "T218",
   "src": "docs",
-  "file": "spec/LPM.md",
+  "file": "spec/FPM.md",
   "line": 560,
   "cls": "",
   "head": [
@@ -9476,7 +9476,7 @@
     "every contribution"
    ],
    [
-    "Zip — the Studio Library, `lattice packages add` (later phase)",
+    "Zip — the Studio Library, `feybon packages add` (later phase)",
     "`styles`, `diagnostics` and `returns` (data `contributes`), and the top-level `icon` (data, drawn by the host); fence code and `inline` kinds only through the code-package door (consent pinned to the code's hash, its fence and its kinds with their slots, then a sandbox). Never `syntax`, `hydrate` (a pass least of all), `highlight`, `bake`, `payload`, `meta`, `extensionPoints`, or the in-tree-only `services`, `lint`, `providers`, `registers`, `data`, `codeRenderer`, `draw` and `hostApi` — and a zip COMPONENT cannot fill a slot either, because a filler is code — a `bake` runs with full Node privileges in the CLI's process, which no sandbox the door has can hold"
    ],
    [

@@ -4,7 +4,7 @@
  *
  * The Tile is what makes the page number ONE mark (#2206). Before it, the mark
  * a slide got was decided by its frame's `kind` and was invisible to the author:
- * a real `<span class="lat-pagination">` inside the footer Cell on `minimal` /
+ * a real `<span class="fey-pagination">` inside the footer Cell on `minimal` /
  * `standard`, the `section::after` PSEUDO on the other nine frames. This suite
  * pins the kernel's contract and the PARITY of its two adapters — the same
  * consolidation the meta / progress / watermark Tiles use (issue #356), so
@@ -26,10 +26,10 @@ const pag = require('../../../lib/forms/tile/pagination/pagination.transform');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const sec = (attrs, inner = '') => `<section ${attrs}>${inner}</section>`;
 const paginated = (n, cls, inner = '') =>
-  sec(`class="${cls}" data-lattice-slide="${n}" data-lattice-pagination="${n}"`, inner);
+  sec(`class="${cls}" data-feybon-slide="${n}" data-feybon-pagination="${n}"`, inner);
 const doc = (html) => new JSDOM(`<!DOCTYPE html><body>${html}</body>`).window.document;
-const spansHtml = (html) => [...html.matchAll(/<span class="lat-pagination">([^<]*)<\/span>/g)].map((m) => m[1]);
-const spansDom = (d) => [...d.querySelectorAll('.lat-pagination')].map((n) => n.textContent);
+const spansHtml = (html) => [...html.matchAll(/<span class="fey-pagination">([^<]*)<\/span>/g)].map((m) => m[1]);
+const spansDom = (d) => [...d.querySelectorAll('.fey-pagination')].map((n) => n.textContent);
 
 describe('pagination Tile — applyToHtml (HTML-string path)', () => {
   test('mints the real element on a SOVEREIGN frame, seeded from the section attribute', () => {
@@ -38,16 +38,16 @@ describe('pagination Tile — applyToHtml (HTML-string path)', () => {
     assert.deepEqual(spansHtml(out), ['3']);
     // A DIRECT child of the section — the span is absolutely positioned against the
     // section's padding box, so a deeper home would resolve against the wrong element.
-    assert.ok(out.endsWith('<span class="lat-pagination">3</span></section>'));
+    assert.ok(out.endsWith('<span class="fey-pagination">3</span></section>'));
   });
 
   test('no-op where a footer Cell already holds the real element', () => {
-    const html = paginated(4, 'content form', '<div class="cell-footer"><span class="lat-pagination">4</span></div>');
+    const html = paginated(4, 'content form', '<div class="cell-footer"><span class="fey-pagination">4</span></div>');
     assert.deepEqual(spansHtml(pag.applyToHtml(html)), ['4']);
   });
 
   test('an UNPAGINATED section gets nothing', () => {
-    const html = sec('class="premise" data-lattice-slide="2"', '<h2>x</h2>');
+    const html = sec('class="premise" data-feybon-slide="2"', '<h2>x</h2>');
     assert.equal(pag.applyToHtml(html), html);
   });
 
@@ -59,9 +59,9 @@ describe('pagination Tile — applyToHtml (HTML-string path)', () => {
   test('a deck of mixed frame kinds gets exactly one mark per paginated slide', () => {
     const html = [
       paginated(1, 'title silent spectrum'),
-      paginated(2, 'content form', '<div class="cell-footer"><span class="lat-pagination">2</span></div>'),
+      paginated(2, 'content form', '<div class="cell-footer"><span class="fey-pagination">2</span></div>'),
       paginated(3, 'premise'),
-      sec('class="content form" data-lattice-slide="4"'),
+      sec('class="content form" data-feybon-slide="4"'),
     ].join('');
     assert.deepEqual(spansHtml(pag.applyToHtml(html)), ['1', '2', '3']);
   });
@@ -71,7 +71,7 @@ describe('pagination Tile — applyToHtml (HTML-string path)', () => {
     // re-render, so the seed has to be whatever the attribute says — never a counter of
     // its own. A counter would renumber a run's pages back to sequential and undo the
     // hierarchical numbering the split exists to preserve.
-    const html = sec('class="premise" data-lattice-pagination="2.3"');
+    const html = sec('class="premise" data-feybon-pagination="2.3"');
     assert.deepEqual(spansHtml(pag.applyToHtml(html)), ['2.3']);
   });
 
@@ -85,7 +85,7 @@ describe('pagination Tile — applyToDom (live-DOM path)', () => {
   test('parity with applyToHtml on a mixed deck', () => {
     const html = [
       paginated(1, 'title'),
-      paginated(2, 'content form', '<div class="cell-footer"><span class="lat-pagination">2</span></div>'),
+      paginated(2, 'content form', '<div class="cell-footer"><span class="fey-pagination">2</span></div>'),
       paginated(3, 'premise'),
     ].join('');
     const d = doc(html);
@@ -103,7 +103,7 @@ describe('pagination Tile — applyToDom (live-DOM path)', () => {
   test('the DOM adapter also lands the span as a DIRECT child', () => {
     const d = doc(paginated(6, 'premise', '<div class="cell-stage">body</div>'));
     pag.applyToDom(d);
-    const span = d.querySelector('.lat-pagination');
+    const span = d.querySelector('.fey-pagination');
     assert.equal(span.parentElement.tagName, 'SECTION');
   });
 });
@@ -111,8 +111,8 @@ describe('pagination Tile — applyToDom (live-DOM path)', () => {
 describe('the two marks read the SAME --pagination-inset default', () => {
   // The pagination-right Cell owns the page number's POSITION (design/forms.md 7.3), and
   // since #2206 two rules read its token: `section.form::after` in the Cell's own file
-  // (what the Marp path still draws) and `section > .lat-pagination` in the Tile's
-  // (what every Lattice render draws). Both spell the same fallback. Nothing made them
+  // (what the Marp path still draws) and `section > .fey-pagination` in the Tile's
+  // (what every Feybon render draws). Both spell the same fallback. Nothing made them
   // stay equal, and a drift would move the mark on ONE path only — the cross-path split
   // HARD RULE #1 exists to stop, and the hardest kind to notice because each path looks
   // internally consistent. Compared as TEXT because that is the only thing a CSS file
@@ -140,7 +140,7 @@ describe('the retirement rule\'s SELECTOR SHAPE (lib/forms/cell/stage/stage.css)
   // these two properties was lost, and they fail in different places.
   const arms = stageCss
     .split('\n')
-    .filter((l) => /^section\[data-lattice-pagination\].*::after/.test(l.trim()));
+    .filter((l) => /^section\[data-feybon-pagination\].*::after/.test(l.trim()));
 
   test('both arms are present', () => {
     assert.equal(arms.length, 2, 'expected the direct-child and footer-Cell arms');
@@ -149,8 +149,8 @@ describe('the retirement rule\'s SELECTOR SHAPE (lib/forms/cell/stage/stage.css)
   test('each arm carries a CHILD COMBINATOR inside :has(), so packTheme cannot mask it', () => {
     // lib/engine/css.js mirrors Marpit's pagination plugin: on a SLIDE-OWN
     // `section…::after` rule it comments out every `content` declaration that is not
-    // `attr(data-lattice-pagination)`. The test is the selector SHAPE — no whitespace and
-    // no combinator — so `section:has(.lat-pagination)::after` (the descendant form) is a
+    // `attr(data-feybon-pagination)`. The test is the selector SHAPE — no whitespace and
+    // no combinator — so `section:has(.fey-pagination)::after` (the descendant form) is a
     // target and its `content: none` would be deleted on the packed path the Playground,
     // the Studio and lib/runtime load. `> ` is what keeps it out of reach; it is the same
     // trap that leaves `section.silent.silent::after { content: none }` inert there.
@@ -164,13 +164,13 @@ describe('the retirement rule\'s SELECTOR SHAPE (lib/forms/cell/stage/stage.css)
 
   test('each arm carries a SECOND class-level term, so it outranks the engine scaffold', () => {
     // `:has()` takes the specificity of its most specific argument, so a bare
-    // `section:has(> .lat-pagination)::after` is (0,1,2) — which LOSES to the scaffold's
-    // `article.lattice > section::after { content: attr(…) }` at (0,1,3). Written that
+    // `section:has(> .fey-pagination)::after` is (0,1,2) — which LOSES to the scaffold's
+    // `article.feybon > section::after { content: attr(…) }` at (0,1,3). Written that
     // way, the pseudo kept painting UNDERNEATH the new element: two numerals overprinted
     // in one corner on all seven sovereign slides of bloom-engineering-journey. The
-    // `[data-lattice-pagination]` term is what carries each arm to (0,2,2).
+    // `[data-feybon-pagination]` term is what carries each arm to (0,2,2).
     for (const arm of arms) {
-      assert.ok(arm.includes('section[data-lattice-pagination]'),
+      assert.ok(arm.includes('section[data-feybon-pagination]'),
         `arm must carry the attribute term for specificity: ${arm}`);
     }
   });

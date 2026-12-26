@@ -30,7 +30,7 @@ type Job = { kind: string } & Record<string, unknown>;
 
 const mark = (name: string) => {
 	try {
-		performance.mark(`lattice-draw:${name}`);
+		performance.mark(`feybon-draw:${name}`);
 	} catch {
 		/* no performance timeline */
 	}

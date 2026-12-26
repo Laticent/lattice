@@ -20,7 +20,7 @@ why now   — the panes-chart-labels PR made a name painted cut short report as 
 where     — the two decks' waterfall slides (shorter step names, fewer steps), or waterfall's
             category band (lib/plugins/chart-family/kinds/waterfall/waterfall.transform.js
             fitCategoryLabels), which gives each step two lines of about 12 characters.
-status    — narrowed 2026-12-12 (backlog pass 2), rendered on main 0cf9ce4 with `node lattice.js`:
+status    — narrowed 2026-12-12 (backlog pass 2), rendered on main 0cf9ce4 with `node feybon.js`:
             the nine-step walk's three names ("Receip…", "Tax settl…", "Facility…") were fixed by d740947c8
             (#2951). Two names remain: examples/mobile-landscape.md page 3 prints "Contract…"
             (`"Contraction" (truncate)`, source line 67), and waterfall.gallery.md page 4, the

@@ -4,7 +4,7 @@ priority: P2
 recorded: 2026-12-06
 area: docs
 severity: low
-swimlane: engineering/decisions/2026-12-02-lfm-versions-migrate-dont-emulate.md
+swimlane: engineering/decisions/2026-12-02-ffm-versions-migrate-dont-emulate.md
 deferred: blocked — the #3873 session's sandbox refused to download marp-cli
 source: https://github.com/Laticent/lattice/pull/3873
 ---

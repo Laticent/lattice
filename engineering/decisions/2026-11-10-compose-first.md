@@ -191,7 +191,7 @@ matches one source line to one block, so a paragraph wrapped over several source
 and a repeated line fall back to the slide's first line.
 `docs/e2e/studio-pane-sync.spec.ts` drives the owner's sequence and a reload on five projects (desktop, mobile,
 webkit-phone, webkit-tablet, gecko); all five of its runs on desktop, mobile and webkit-phone failed on the code before
-the fix (slide 1 for 3; `` `Why Lattice` `` for the paragraph). `ComposeView.sync.test.tsx` pins the mount and the resync
+the fix (slide 1 for 3; `` `Why Feybon` `` for the paragraph). `ComposeView.sync.test.tsx` pins the mount and the resync
 at unit level, including a slide inserted above the caret's (it fails with the old index).
 
 An independent checker found the index bug above, and that a Compose built while its pane is `display: none` (a desktop
@@ -210,7 +210,7 @@ and persists nothing itself, so the Studio does both:
 | A switch with a real keyboard (a fine pointer that hovers: a desktop, a tablet with a trackpad) | the editor that comes up takes focus, caret where the author was |
 | A phone switching straight between Compose and Source | the same: the author was writing, so the keyboard comes up |
 | A phone arriving from the preview | no keyboard; a drawn caret marks the place, and a tap puts the real caret |
-| A reload | the slide AND the caret's line come back (`lattice-studio-active` gains `line`, written on leaving); with a real keyboard the editor takes focus on it, on a phone the drawn caret shows it |
+| A reload | the slide AND the caret's line come back (`feybon-studio-active` gains `line`, written on leaving); with a real keyboard the editor takes focus on it, on a phone the drawn caret shows it |
 | Any of these in a Live session (joined, or a `#live=` link) | no editor takes the keyboard on its own: the drawn caret shows the place and the author clicks in |
 
 Why the Live exception, and what replaced the hold-back in a session: Compose holds back an outside change while it has
@@ -240,7 +240,7 @@ italic, code and inline math map exactly; a line with a link (`[text](url)` in S
 at all, so the caret falls back to the slide's first line. A Source caret that comes back to Source (a reload) is put
 back at its exact raw column, not through the plain form, so a caret after `**bold**` stays outside the closing `**`. A
 line from Source that the Markdown holds more than once, or that Compose does not show (a speaker note), is not matched
-in Compose: the caret falls back to the slide's start rather than onto a visible block with the same words. The shell reads the column from the editor being left (each editor's `caretColumn()` handle), hands it to the one arriving, and saves it with the line (`lattice-studio-active` gains `col`). Arriving, Compose
+in Compose: the caret falls back to the slide's start rather than onto a visible block with the same words. The shell reads the column from the editor being left (each editor's `caretColumn()` handle), hands it to the one arriving, and saves it with the line (`feybon-studio-active` gains `col`). Arriving, Compose
 frames the caret, not only the slide, when the caret sits lower than one screen shows.
 
 Source FRAMES THE SLIDE as Compose does (owner, iPad, 2026-11-12: Compose showed the whole slide, Source put the caret's

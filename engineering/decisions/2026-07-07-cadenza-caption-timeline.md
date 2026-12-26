@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Cadenza — a pure, framework-free caption/timeline/delivery ENGINE for reading a Lattice deck aloud with synchronized captions. Text → cues → words (each carrying a DISPLAY form and a SPOKEN form) with start/end ms; hybrid timing (a deterministic text ESTIMATE baseline, re-anchored by measured TTS sentence spans); a pure clock→active-word CURSOR; WebVTT/SRT export. It owns NO audio and NO DOM — it emits a timeline and reads an injected clock (the voice ladder's WebAudio time, a plain timer for a silent read-along, or a scrub bar); highlighting is the consumer's job. Zero Lattice deps, import-boundary gated, Vitest-tested — lives docs-side beside its consumers (the Vetrina shape, docs/src/lib/cadenza/), designed to SPIN OFF as its own open-source library. Ships REAL value on its own, with no AI: accessibility captions, a presenter rehearsal read-along, and a .vtt export edition. It is the substrate the separate, gated "self-delivering presentation" bet (2026-07-07-self-delivering-presentation.md) consumes — but it is decoupled from it by construction and must not be held hostage to it (the split was forced by the adversarial trio: the clean library ships now; the AI narrative is a prove-it-first bet). Delivery surfaces: a small voice-ladder instrumentation to expose sentence onset/duration + eyes-free transport. Reuses the correct primitives (notes-core boundary, the voice ladder, describe: as a text source) and treats today's read-aloud/rehearsal code as PRIOR ART, not foundation. Design only; nothing built.
+summary: Cadenza — a pure, framework-free caption/timeline/delivery ENGINE for reading a Feybon deck aloud with synchronized captions. Text → cues → words (each carrying a DISPLAY form and a SPOKEN form) with start/end ms; hybrid timing (a deterministic text ESTIMATE baseline, re-anchored by measured TTS sentence spans); a pure clock→active-word CURSOR; WebVTT/SRT export. It owns NO audio and NO DOM — it emits a timeline and reads an injected clock (the voice ladder's WebAudio time, a plain timer for a silent read-along, or a scrub bar); highlighting is the consumer's job. Zero Feybon deps, import-boundary gated, Vitest-tested — lives docs-side beside its consumers (the Vetrina shape, docs/src/lib/cadenza/), designed to SPIN OFF as its own open-source library. Ships REAL value on its own, with no AI: accessibility captions, a presenter rehearsal read-along, and a .vtt export edition. It is the substrate the separate, gated "self-delivering presentation" bet (2026-07-07-self-delivering-presentation.md) consumes — but it is decoupled from it by construction and must not be held hostage to it (the split was forced by the adversarial trio: the clean library ships now; the AI narrative is a prove-it-first bet). Delivery surfaces: a small voice-ladder instrumentation to expose sentence onset/duration + eyes-free transport. Reuses the correct primitives (notes-core boundary, the voice ladder, describe: as a text source) and treats today's read-aloud/rehearsal code as PRIOR ART, not foundation. Design only; nothing built.
 companion:
   - ./2026-07-07-self-delivering-presentation.md
 ---
@@ -71,7 +71,7 @@ machinery on top.** SRT is a lesser line-only export.
 ## 5. Module shape (pure ESM core — designed to spin off)
 
 ```
-docs/src/lib/cadenza/        ← pure ESM/TS, fs-free, zero Lattice deps, import-boundary gated (the Vetrina shape)
+docs/src/lib/cadenza/        ← pure ESM/TS, fs-free, zero Feybon deps, import-boundary gated (the Vetrina shape)
   track.ts     CaptionTrack — cues[] each with words[] { display, spoken, startMs, endMs, charOffset }
   segment.ts   the CANONICAL segmenter — retires THREE live copies (voice-model.splitSentences,
                read-aloud.ts splitForCaption) to re-exports (HARD RULE #15)
@@ -142,7 +142,7 @@ across child cues — v1 sidesteps via one cue == one sentence).
 4. **`.vtt` export** — the accessibility caption artifact next to PDF/HTML.
 
 **Consumed by** `2026-07-07-self-delivering-presentation.md` (the gated AI-narrative bet) — Cadenza builds,
-tests, and ships against a **hand-written `NarrationPlan`, no model, zero Lattice deps**; the AI drafter is
+tests, and ships against a **hand-written `NarrationPlan`, no model, zero Feybon deps**; the AI drafter is
 a *consumer* of Cadenza, never a dependency of it (enforced by the import-boundary gate). **Related:**
 `2026-07-04-accessible-descriptions.md` (the `describe:` channel Cadenza can read as a text source),
 `2026-06-14-read-aloud-kokoro.md` (the voice ladder), `docs/src/lib/vetrina/` (the pointer + the

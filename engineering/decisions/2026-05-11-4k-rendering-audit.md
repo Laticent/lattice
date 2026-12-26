@@ -52,7 +52,7 @@ At 4K in VS Code preview:
 
 ### Fix options (evaluate in order)
 
-**Option A — Empirical test first.** Render a 4K slide via `lattice-emulator.js`
+**Option A — Empirical test first.** Render a 4K slide via `feybon-emulator.js`
 and check the emitter's `--scale` flag or verify the Puppeteer viewport config
 in `tools/screenshot.js`. If the viewport IS set to 3840px for 4K renders, the
 issue only affects VS Code preview — acceptable, with a note in gotchas.
@@ -60,7 +60,7 @@ issue only affects VS Code preview — acceptable, with a note in gotchas.
 **Option B — `html { container-type: size }`.** Adds html as an ancestor
 container. If html's width matches the viewport (= slide in PDF export), then
 `cqi` on section falls back to html's size instead of viewport. Test: add
-`html { container-type: size; }` to the top of `lattice.css` (after `:root`).
+`html { container-type: size; }` to the top of `feybon.css` (after `:root`).
 This might interact with Marp's internal layout so verify nothing breaks.
 
 **Option C — Revert section own-properties to px, add size-class override.**
@@ -94,7 +94,7 @@ Run the following after reading and verifying each block. Do NOT use a blanket
 `s/\([0-9]\+\)px/calc.../g` — it would corrupt border values.
 
 ```bash
-grep -n "[0-9]px" lattice.css | grep -v "border:" | grep -v "border-top:" | grep -v "border-left:" | grep -v "border-bottom:" | grep -v "border-right:" | grep -v "box-shadow:" | grep -v "stroke-width" | grep -v "height:1px\|height:2px\|height:3px" | grep -v "border-radius:999"
+grep -n "[0-9]px" feybon.css | grep -v "border:" | grep -v "border-top:" | grep -v "border-left:" | grep -v "border-bottom:" | grep -v "border-right:" | grep -v "box-shadow:" | grep -v "stroke-width" | grep -v "height:1px\|height:2px\|height:3px" | grep -v "border-radius:999"
 ```
 
 Use this to find candidates, then convert each by hand or in small logical batches.
@@ -401,7 +401,7 @@ which at 4K = 3840 - 384 = 3456px. **This is correct.** However:
 1. Mermaid reads `getBoundingClientRect()` during rendering. If the container
    resolves to 3456px *in CSS* but the browser layout hasn't committed yet
    (e.g., during VS Code preview initialization), Mermaid may read 0 or 1152px.
-2. `lattice-runtime.js` may have hardcoded resize logic that needs to be
+2. `feybon-runtime.js` may have hardcoded resize logic that needs to be
    checked for 4K awareness.
 3. The non-slide fallback containers (lines 1835, 1874, 1897 — `width: 1152px`)
    stay at HD dimensions. This is intentional but means Mermaid that rendered
@@ -409,7 +409,7 @@ which at 4K = 3840 - 384 = 3456px. **This is correct.** However:
 
 ### Investigation steps
 
-1. Check `lattice-runtime.js` for any `1152px` or fixed-width Mermaid logic.
+1. Check `feybon-runtime.js` for any `1152px` or fixed-width Mermaid logic.
 2. In a 4K rendered PDF (not VS Code preview), check if the Mermaid SVG fills
    3456px or stays at ~1152px.
 3. If the SVG is correctly sized, the issue is only a preview artifact.
@@ -426,7 +426,7 @@ See "Critical issue" section above. Run Option A first:
 # Check screenshot tool for viewport setup
 grep -n "viewport\|width\|height" tools/screenshot.js | head -30
 # Check emulator for how it handles 4K size
-grep -n "size\|viewport\|3840\|4k" lattice-emulator.js | head -30
+grep -n "size\|viewport\|3840\|4k" feybon-emulator.js | head -30
 ```
 
 Render a single 4K slide and compare VS Code preview vs PDF to determine
@@ -456,7 +456,7 @@ Sections 13-18: compare-table, glossary, image layouts, code blocks, misc.
 
 ### Step 5 — Mermaid investigation
 
-Check `lattice-runtime.js` for hardcoded px. Test a diagram slide at 4K
+Check `feybon-runtime.js` for hardcoded px. Test a diagram slide at 4K
 in PDF export. Verify SVG dimensions match the expected 3456px container.
 
 ### Step 6 — Visual check

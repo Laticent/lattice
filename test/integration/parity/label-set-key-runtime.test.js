@@ -4,7 +4,7 @@
  * WHY THIS IS NOT A UNIT TEST, and the reason is a bug this file exists to keep
  * fixed. `lib/transformers/label-set-key.js` has two arms (HARD RULE #1): the
  * HTML-string one the exporter runs, and `applyToDom`, which runs inside
- * `dist/lattice-runtime.js` on the live preview surfaces. The jsdom arms in
+ * `dist/feybon-runtime.js` on the live preview surfaces. The jsdom arms in
  * `test/unit/transformers/label-set-key.test.js` cover the second by handing it
  * `document.body` — and every one of them passed while the transformer threw on
  * the real surface, because THE RUNTIME PASSES THE DOCUMENT ITSELF as root and
@@ -29,8 +29,8 @@ const fs = require('node:fs');
 const { trackPageWork, installLedger } = require('../../helpers/page-settle');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const RUNTIME = fs.readFileSync(path.join(ROOT, 'dist', 'lattice-runtime.js'), 'utf8');
-const CSS = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+const RUNTIME = fs.readFileSync(path.join(ROOT, 'dist', 'feybon-runtime.js'), 'utf8');
+const CSS = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 
 // The shape a preview actually holds: cells already carry `state {sem} {shape}`,
 // stamped by the parse-time markdown-it rule, before any transformer runs.

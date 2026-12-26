@@ -188,10 +188,10 @@ async function handle(m) {
 		if (props.creator) doc.setCreator(props.creator);
 		if (props.keywords) doc.setKeywords(String(props.keywords).split('; ').filter(Boolean));
 		// pdf-lib otherwise advertises ITSELF (a GitHub URL) in /Producer. The deck's
-		// provenance is Lattice's to state. Note the fallback lane does NOT match here:
+		// provenance is Feybon's to state. Note the fallback lane does NOT match here:
 		// jsPDF writes its own name into /Producer and puts ours in /Creator, so the
 		// field is a reliable tell of which lane built a given file.
-		doc.setProducer(props.creator || 'Lattice');
+		doc.setProducer(props.creator || 'Feybon');
 		const bytes = (await doc.save()).buffer;
 		self.postMessage({ type: 'done', bytes }, [bytes]);
 	}

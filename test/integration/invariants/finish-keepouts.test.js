@@ -77,7 +77,7 @@ describe('finish keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }, 
   // Every box in slide coordinates (relative to the section's padding box), so the slides'
   // vertical stacking in the page cancels out.
   const read = (n) => page.evaluate((n) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
     const sr = sec.getBoundingClientRect();
     const ss = getComputedStyle(sec);
     const px = (v) => parseFloat(v) || 0;
@@ -112,7 +112,7 @@ describe('finish keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }, 
       };
     }).filter(Boolean);
     const footText = [...sec.querySelectorAll('footer')].map((f) => f.getBoundingClientRect()).find((r) => r.width > 0);
-    const pag = sec.querySelector('.lat-pagination')?.getBoundingClientRect();
+    const pag = sec.querySelector('.fey-pagination')?.getBoundingClientRect();
     return {
       cls: sec.className,
       bleed: px(ms.paddingTop),
@@ -201,7 +201,7 @@ describe('finish keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }, 
   test('tone slide: the band stops at the mask, so the 8px rail keeps its color', async () => {
     const { PNG } = require('pngjs');
     const at = await page.evaluate((n) => {
-      const r = document.querySelector(`section[data-lattice-slide="${n}"]`).getBoundingClientRect();
+      const r = document.querySelector(`section[data-feybon-slide="${n}"]`).getBoundingClientRect();
       return { x: r.left + 3, top: r.top + r.height * 0.5, band: r.bottom - 12 };
     }, TONE);
     const px = async (y) => {
@@ -218,7 +218,7 @@ describe('finish keep-outs (real render)', { skip: skipWithoutChrome(CHROME) }, 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'keepouts-pdf-'));
     const md = path.join(dir, 'keepouts.md');
     fs.writeFileSync(md, DECK);
-    const out = execFileSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), md, path.join(dir, 'keepouts.pdf')], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: CHROME || '' } });
+    const out = execFileSync(process.execPath, [path.join(__dirname, '../../../feybon.js'), md, path.join(dir, 'keepouts.pdf')], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: CHROME || '' } });
     const covered = out.split('\n').filter((l) => /slide \d+:.*\b\d+ covered\b/.test(l));
     assert.deepEqual(covered, [], `words were pushed into the photo as covered:\n${covered.join('\n')}`);
   }, { timeout: 300000 });

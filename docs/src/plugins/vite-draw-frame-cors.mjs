@@ -52,7 +52,7 @@ export function frameAssetsSameOrigin(req, _res, next) {
 
 export default function drawFrameCors() {
 	return {
-		name: 'lattice-draw-frame-cors',
+		name: 'feybon-draw-frame-cors',
 		/** @param {{ middlewares: { use: (fn: Middleware) => void, stack: { route: string, handle: Middleware }[] } }} server */
 		configureServer(server) {
 			server.middlewares.use(allowAnyOrigin);

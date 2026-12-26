@@ -1,5 +1,5 @@
 /**
- * S2, the inline pass, for CommonMark as Lattice configures markdown-it (`commonmark` preset, `html: true`,
+ * S2, the inline pass, for CommonMark as Feybon configures markdown-it (`commonmark` preset, `html: true`,
  * `strikethrough` enabled, plugin inline rules installed where their anchors say). It reads one leaf's text
  * (a paragraph's, a heading's, a table cell's) and writes a flat tape of inline records instead of markdown-it's
  * `Token` objects. The rules are markdown-it 14.3.4's, line for line, so the structure matches it by construction,
@@ -165,7 +165,7 @@ export interface InlineSide {
 
 export type InlineRuleFn = (state: InlineState, silent: boolean) => boolean;
 
-/** An inline rule a host adds (Lattice's plugins: `math_inline`). */
+/** An inline rule a host adds (Feybon's plugins: `math_inline`). */
 export interface ExtraInlineRule {
 	name: string;
 	rule: InlineRuleFn;
@@ -182,15 +182,15 @@ export interface ExtraInlineRule {
 }
 
 export interface InlineParserOptions {
-	/** markdown-it's `html` option: inline HTML is recognized. Lattice: true. */
+	/** markdown-it's `html` option: inline HTML is recognized. Feybon: true. */
 	html?: boolean;
-	/** The GFM `~~` rule, which Lattice enables. */
+	/** The GFM `~~` rule, which Feybon enables. */
 	strikethrough?: boolean;
 	/** Extra inline rules, in installation order. */
 	rules?: readonly ExtraInlineRule[];
 	/**
 	 * Whether `&name;` is a named character reference (markdown-it: `decodeHTMLStrict(match) !== match`). The HTML
-	 * entity table is a host's to supply (Lattice's bridge reads markdown-it's own); this package has none, and
+	 * entity table is a host's to supply (Feybon's bridge reads markdown-it's own); this package has none, and
 	 * a named reference is a token only when this says so.
 	 */
 	namedEntity: (match: string) => boolean;
@@ -488,7 +488,7 @@ class State implements InlineState {
 
 	/**
 	 * What a plugin rule is handed: a view of this parse, new per parse. A host keys per-parse state on the object a
-	 * rule receives (Lattice's facade keeps a plugin's `memo` in a WeakMap by it), and this state object is reused
+	 * rule receives (Feybon's facade keeps a plugin's `memo` in a WeakMap by it), and this state object is reused
 	 * across parses, so handing it over would carry one leaf's memo into the next.
 	 */
 	view: InlineState | null = null;

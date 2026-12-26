@@ -43,7 +43,7 @@ describe('list-tabular — an inline pill is placed wherever a trailing code is'
     (r) => /li > code(?![\w-])/.test(r.sel) && /grid-column\s*:/.test(r.body),
   );
   const placesPill = rules.filter(
-    (r) => /li > \.lat-pill(?![\w-])/.test(r.sel) && /grid-column\s*:/.test(r.body),
+    (r) => /li > \.fey-pill(?![\w-])/.test(r.sel) && /grid-column\s*:/.test(r.body),
   );
 
   test('the census is not vacuous — the layout really does place codes', () => {

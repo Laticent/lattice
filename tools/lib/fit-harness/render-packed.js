@@ -37,5 +37,5 @@ process.on('exit', (code) => {
     process.exitCode = 3;
   }
 });
-process.argv.splice(1, 2, path.join(__dirname, '../../../lattice.js'));
-require('../../../lattice.js');
+process.argv.splice(1, 2, path.join(__dirname, '../../../feybon.js'));
+require('../../../feybon.js');

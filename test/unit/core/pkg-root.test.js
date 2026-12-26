@@ -1,8 +1,8 @@
 /**
  * Unit: lib/core/pkg-root.js — the one package-root walk.
  *
- * Two callers depend on it agreeing with itself: lattice.js resolves
- * sibling assets (palettes/, dist/lattice.css) through it, and
+ * Two callers depend on it agreeing with itself: feybon.js resolves
+ * sibling assets (palettes/, dist/feybon.css) through it, and
  * lib/layouts/index.js resolves manifest.schema.json through it. The schema
  * and the manifests it governs must come from ONE tree, or the bundle validates
  * the live tree against a contract from somewhere else — see

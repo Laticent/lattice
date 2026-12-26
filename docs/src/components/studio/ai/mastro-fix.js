@@ -14,24 +14,24 @@
 // EDIT BLOCK protocol (mastro-edits.js), reused here, so a fix is consistent
 // wherever it's offered.
 
-import { buildLatticePrimer } from '../../../lib/mastro-knowledge.js';
+import { buildFeybonPrimer } from '../../../lib/mastro-knowledge.js';
 import { EDIT_PROTOCOL, numberSlides, parseEdits, sliceSlide } from './mastro-edits.js';
 import { canonForFinding } from './presentation-canon.js';
 
 // Build the messages for fixing ONE finding. Mirrors the chat's rich prompt: a
-// cacheable STATIC prefix (persona + Lattice primer + the edit protocol —
+// cacheable STATIC prefix (persona + Feybon primer + the edit protocol —
 // byte-identical across findings and decks) and a DYNAMIC tail (this finding + the
 // deck). Only the caching-capable cloud path sends the structured cache_control
 // blocks; every other backend gets the flattened string (behavior-identical).
 export function buildFixMessages({ source, finding, catalog, cache } = {}) {
 	const slideNo = finding?.slide;
 	const persona =
-		'You are Mastro inside the Lattice Drawing Board. The deterministic ' +
+		'You are Mastro inside the Feybon Drawing Board. The deterministic ' +
 		'review flagged ONE issue on ONE slide; rewrite THAT slide to resolve it. ' +
 		'Keep the author’s facts and intent — improve the structure, wording, and the ' +
 		'layout choice; never invent content the author didn’t give you. Return EXACTLY ' +
 		'ONE edit block for the flagged slide and nothing else (no prose, no preamble).';
-	const systemStatic = `${persona}\n\n${buildLatticePrimer(catalog)}\n\n${EDIT_PROTOCOL}`;
+	const systemStatic = `${persona}\n\n${buildFeybonPrimer(catalog)}\n\n${EDIT_PROTOCOL}`;
 	// Ground the rewrite in the canon principle behind this finding (when one maps),
 	// so the fix follows the field's guidance, not the model's generic instinct.
 	const card = canonForFinding(finding);

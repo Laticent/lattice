@@ -1,9 +1,9 @@
 ---
 status: shipped
-summary: The adversarial trio over LTT, Segno and Trama before their first npm version — the verdicts, every finding and what happened to it; all nine libraries now point TypeScript at their built .d.ts, and LTT's reader accepts every 1.x file.
+summary: The adversarial trio over FTT, Segno and Trama before their first npm version — the verdicts, every finding and what happened to it; all nine libraries now point TypeScript at their built .d.ts, and FTT's reader accepts every 1.x file.
 ---
 
-# Library trio before the first publish: LTT, Segno, Trama (2026-10-08)
+# Library trio before the first publish: FTT, Segno, Trama (2026-10-08)
 
 **The answer.** The trio rated all three libraries **FIX-FIRST**, and after this change they
 are fit to publish as 0.1.0. One defect was shared and serious. Every one of the nine
@@ -11,13 +11,13 @@ workspace libraries pointed TypeScript users at its raw `.ts` source instead of 
 builds. An outside project with common strict settings therefore type-checked our source under
 its own rules, and got 904 errors inside our packages; `skipLibCheck` does not help, because it
 skips only `.d.ts` files. All nine now point `types` at `dist/*.d.ts`. The second defect would
-have been permanent. LTT's reader rejected any file whose `version` was not exactly `"1.0"`, which
+have been permanent. FTT's reader rejected any file whose `version` was not exactly `"1.0"`, which
 contradicts the spec's own rule that a minor revision only adds optional fields. Every 0.1.0
-reader in the wild would then have refused every LTT 1.1 file. It now reads any `1.x`. Each
+reader in the wild would then have refused every FTT 1.1 file. It now reads any `1.x`. Each
 remaining finding is either fixed below or ruled on, with the reason.
 
 The owner ruled on 2026-10-08 that these three get the trio before their first npm version
-(`2026-10-08-library-audit.md` §6.3). They publish as dependencies of `@laticent/lattice`, and an
+(`2026-10-08-library-audit.md` §6.3). They publish as dependencies of `@laticent/feybon`, and an
 npm version number can never be reused.
 
 ## 1. How it ran
@@ -31,14 +31,14 @@ scratch project, and probed the installed `dist/` as an outside user would.
 | Lens | The question | Verdict |
 |---|---|---|
 | Red team | How does a hostile caller, or hostile input, break it? | FIX-FIRST, all three |
-| Inversion | How would we make sure we regret this 0.1.0 in a year? | LTT and Segno FIX-FIRST; Trama SHIP after the types fix |
+| Inversion | How would we make sure we regret this 0.1.0 in a year? | FTT and Segno FIX-FIRST; Trama SHIP after the types fix |
 | Checker | Does it do what its README and comments claim? | FIX-FIRST, all three, for the types fix; the code held under fuzzing |
 
 ## 2. What held
 
 The checker and the red team report these as tested, not assumed.
 
-- **LTT.** `validateLtt` never threw on 30,000 mutated files, cyclic input or million-deep
+- **FTT.** `validateFtt` never threw on 30,000 mutated files, cyclic input or million-deep
   nesting. Every file it accepted round-tripped through `pack` and `unpack`, and `timeline` and
   `positionAt` stayed finite. Neither `pack` nor `makeCursor` mutates its input, and a packed file
   with a `__proto__` key polluted nothing. `dist/` and the schema were current.
@@ -64,20 +64,20 @@ lenses found the same thing, both IDs are listed.
 | CROSS-I3 | Each entry bundles its own copy of shared classes. | **Fixed where it bites** (Segno's error classes, SEG-R3); the rest is in the 0.2 follow-up. |
 | — | No `engines` field. | **Ruled: left as is.** The newest API in `dist/` is `Object.hasOwn` (Node 16.9), and the root package's `engines` already covers the install. |
 
-### LTT
+### FTT
 
 | ID | Finding | Outcome |
 |---|---|---|
-| LTT-I1 | The reader refused any `version` but `"1.0"`, against the spec's minor-revision rule. Permanent once readers exist. | **Fixed.** `validateLtt` accepts `^1\.[0-9]+$` and refuses a new major; the type and schema say `1.<minor>`. |
-| LTT-I2 · LTT-I3 | The spec lived in `engineering/ltt.md`, a path the owner ruled will move, and the frozen README linked it. | **Fixed in this PR:** the spec moves to `spec/LTT-1.0.md` and the site (`/spec/ltt/`), and the README links the site. |
-| LTT-I4 | The spec's §Staleness gave a two-element hash input; the code adds `emphasis` as a third. | **Fixed in the spec text,** which now states the three-element form the code has always used. |
-| LTT-2 | `charOffset` never said what it counts. | **Fixed:** UTF-16 code units, in the types, the schema and the spec. |
-| LTT-3 · LTT-R1 | `canonicalJson` wrote `[1,,3]` for a sparse array, `{}` for every `Date`, and `null` for a function key. | **Fixed:** it follows `JSON.stringify`'s rules. No stored hash moves, because a valid LTT file holds plain JSON only. |
-| LTT-1 | No test pinned that an action fires on the exact word it names. | **Fixed:** two probes in the shared fixture `tour-recorded-waits.json`, at 249 ms and 250 ms. |
-| LTT-R2 · LTT-I5 | The schema's `$id` URL returned 404. | **Fixed:** the site serves the schema at its `$id`, now `https://lattice.style/schemas/ltt-1.0.schema.json`. |
-| LTT-R3 | `unpack` threw raw `TypeError`s on malformed input. | **Fixed:** it names the part that is wrong. |
-| LTT-R4 | `timeline(ltt, { greeting: 'constructor' })` read the prototype and threw. | **Fixed:** own keys only; tested. |
-| LTT-I6 | Mixed type naming (`Cue` beside `LttSegment`). | **Ruled: fine for 0.x**, in the 0.2 follow-up. |
+| FTT-I1 | The reader refused any `version` but `"1.0"`, against the spec's minor-revision rule. Permanent once readers exist. | **Fixed.** `validateFtt` accepts `^1\.[0-9]+$` and refuses a new major; the type and schema say `1.<minor>`. |
+| FTT-I2 · FTT-I3 | The spec lived in `engineering/ftt.md`, a path the owner ruled will move, and the frozen README linked it. | **Fixed in this PR:** the spec moves to `spec/FTT-1.0.md` and the site (`/spec/ftt/`), and the README links the site. |
+| FTT-I4 | The spec's §Staleness gave a two-element hash input; the code adds `emphasis` as a third. | **Fixed in the spec text,** which now states the three-element form the code has always used. |
+| FTT-2 | `charOffset` never said what it counts. | **Fixed:** UTF-16 code units, in the types, the schema and the spec. |
+| FTT-3 · FTT-R1 | `canonicalJson` wrote `[1,,3]` for a sparse array, `{}` for every `Date`, and `null` for a function key. | **Fixed:** it follows `JSON.stringify`'s rules. No stored hash moves, because a valid FTT file holds plain JSON only. |
+| FTT-1 | No test pinned that an action fires on the exact word it names. | **Fixed:** two probes in the shared fixture `tour-recorded-waits.json`, at 249 ms and 250 ms. |
+| FTT-R2 · FTT-I5 | The schema's `$id` URL returned 404. | **Fixed:** the site serves the schema at its `$id`, now `https://lattice.style/schemas/ftt-1.0.schema.json`. |
+| FTT-R3 | `unpack` threw raw `TypeError`s on malformed input. | **Fixed:** it names the part that is wrong. |
+| FTT-R4 | `timeline(ftt, { greeting: 'constructor' })` read the prototype and threw. | **Fixed:** own keys only; tested. |
+| FTT-I6 | Mixed type naming (`Cue` beside `FttSegment`). | **Ruled: fine for 0.x**, in the 0.2 follow-up. |
 | — | The package is AGPL while the spec it implements is CC-BY. | **Owner call, flagged:** the license stays AGPL for 1.0 (owner ruling 2026-10-08), so an outside implementer reuses the spec and its schema from `spec/`, not from the tarball. |
 
 ### Segno
@@ -89,7 +89,7 @@ lenses found the same thing, both IDs are listed.
 | SEG-R3 · SEGNO-I3 | `SchemaError` from `/read` was not `instanceof` the root's `SchemaError`. | **Fixed:** `SchemaError` and `GrammarError` carry a registered-symbol brand, and `instanceof` checks it. |
 | SEG-R6 | `lint()` on 3,000 overlapping branches took 12.7 s and built 4.5M strings. | **Fixed:** it names ten pairs per alternation and counts the rest; the same input now takes under 0.1 s. |
 | SEG-R7 | A JSON spec with a `__proto__` rule threw an internal `TypeError`. | **Fixed:** `compile()` refuses the name as a `GrammarError`. |
-| SEGNO-I2 | About 60 exports, including engine internals and the unratified notation. | **Fixed in the README:** a "What is stable" section marks the grammar engine and the notation grammar experimental and points at LFM 1.1 §3.6 as the notation's spec. Un-exporting is in the 0.2 follow-up. |
+| SEGNO-I2 | About 60 exports, including engine internals and the unratified notation. | **Fixed in the README:** a "What is stable" section marks the grammar engine and the notation grammar experimental and points at FFM 1.1 §3.6 as the notation's spec. Un-exporting is in the 0.2 follow-up. |
 | SEGNO-3 | A newline is not whitespace in the notation. | **Ruled and documented:** the notation is one line, as Markdown inline code is. |
 | SEGNO-I5 | "Never a stack overflow" overstated the guarantee. | **Fixed:** the README says it returns an error. |
 | SEGNO-2 · SEG-R2 | `1.234,5` reads 1,000 times too small; `--5`, `(5`, `1,2,3` read as numbers. | **Deferred, with a reason:** Segno mirrors `lib/core/chart-values.js` on purpose and a parity test holds them together, so the fix changes how every chart reads values. That is a rendered-surface change owing its own demo deck (HARD RULE #9). **Done since:** the chart-authoring phase 2 PR made both readers refuse them, with lint's `chart-value-malformed`. |
@@ -104,14 +104,14 @@ lenses found the same thing, both IDs are listed.
 | TRAMA-1 | X-1, including `./radial`. | **Fixed** with X-1. |
 | TRAMA-2 | A cache hit came back on `Object.prototype` where a fresh layout used null-prototype records, so the two were not equal. | **Fixed:** the hit restores the null prototype; tested with a shape named `constructor`. |
 | TRAMA-3 · TRA-R2 | The README said "Not yet on npm", and twice "centre". | **Fixed.** |
-| TRAMA-4 | The README's example passed a Lattice-internal global. | **Fixed:** it passes stock dagre as `{ layout, Graph: graphlib.Graph }`, checked against a real dagre build. |
+| TRAMA-4 | The README's example passed a Feybon-internal global. | **Fixed:** it passes stock dagre as `{ layout, Graph: graphlib.Graph }`, checked against a real dagre build. |
 | TRA-R3 | `solveStar` returned `bad: []` with NaN geometry for invalid input. | **Fixed:** invalid input is reported in `bad`; tested. |
 | TRA-R5 | The worker loaded any `script[src]` named like dagre, including an inert one. UNCONFIRMED (needs a browser). | **Fixed anyway:** only a script of a JavaScript type is used. Cheap, and it closes the path. |
 | TRAMA-I1 | `LayoutOptions` published seven internal fields. | **Fixed in the docs:** marked `@internal`, and the README says they are not API. |
 | TRAMA-I3 | `paint` returns markup the pipeline sets as `innerHTML`. | **Fixed in the docs:** the README states the threat and marks the adapter API experimental. |
 | TRA-R1 | The route solver's budget does not bound wall-clock time: 79 s at 160 shapes and 480 edges. | **Deferred:** a perf change owes a bench scenario and before/after numbers (HARD RULE #19), and moves layouts the goldens pin. `followups.d/2609-p2-trama-route-wall-clock.md`. |
 | TRA-R4 | `layout(…, null)` was said to throw. | **Not reproduced:** it returns `null`, as documented. |
-| TRAMA-I2 · I4 · I5 · I6 · TRAMA-5 | Worker shaped by the Lattice global, cryptic radial helpers, three rectangle shapes, no disposer, NaN `route()` input. | **Ruled: fine for 0.x**, in the 0.2 follow-up (TRAMA-5 is a documented precondition). |
+| TRAMA-I2 · I4 · I5 · I6 · TRAMA-5 | Worker shaped by the Feybon global, cryptic radial helpers, three rectangle shapes, no disposer, NaN `route()` input. | **Ruled: fine for 0.x**, in the 0.2 follow-up (TRAMA-5 is a documented precondition). |
 
 ## 4. What is left, and where it is tracked
 

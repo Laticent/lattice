@@ -14,11 +14,11 @@ export function setWaits(w: Waits | null): void {
 export const getWaits = (): Waits | null => waits;
 
 /** The event a preview fires each time it paints, with its document (wait-capture.ts records the plugin drawings). */
-export const PREVIEW_PAINTED = 'lattice-preview-painted';
+export const PREVIEW_PAINTED = 'feybon-preview-painted';
 
 /**
  * The localStorage key that holds this browser's code-package and plugin approvals (door.ts). Here, beside the eager entry,
  * so the Studio shell can hear an approval given in another tab (a `storage` event) without loading the door, and
  * without a chunk of its own on the Studio's first load (the route budget).
  */
-export const CODE_APPROVALS_KEY = 'lattice-code-package-approvals';
+export const CODE_APPROVALS_KEY = 'feybon-code-package-approvals';

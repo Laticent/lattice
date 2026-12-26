@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 drawing: sketch
 pagination: true
-header: "Lattice · sketch"
+header: "Feybon · sketch"
 footer: "The sketch ledger — its frame hugs the rows"
 ---
 

@@ -21,7 +21,7 @@ import { expect, gotoStudio, LIVE_PREVIEW, test } from './studio-fixture';
 // there the events are dispatched inside the real frame. On main's runtime both surfaces
 // fail on all three engines.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 const TIP = 'Opens the API reference';
 
 const FLOWCHART_DECK = [
@@ -108,7 +108,7 @@ type Surface = (typeof SURFACES)[number];
 /** Every fence on the slide reads `rendered` and holds an SVG. */
 async function waitForDiagrams(page: Page, surface: Surface, diagrams: number) {
 	const preview = page.frameLocator(surface.frame);
-	await expect(preview.locator('pre[data-lattice-hydrate="mermaid"][data-lattice-settle="rendered"]')).toHaveCount(diagrams, { timeout: 40_000 });
+	await expect(preview.locator('pre[data-feybon-hydrate="mermaid"][data-feybon-settle="rendered"]')).toHaveCount(diagrams, { timeout: 40_000 });
 	await expect(preview.locator('.mermaid > svg')).toHaveCount(diagrams, { timeout: 40_000 });
 }
 
@@ -150,7 +150,7 @@ for (const surface of SURFACES) {
 				for (const el of els) el.textContent = '';
 			});
 			// The node by its class, not its `title`: in a preview with a draw host the shim's binder moves the
-			// title into `data-lattice-tip` when it binds (lib/plugins/mermaid/mermaid.draw-shim.mjs `tooltipBinder`).
+			// title into `data-feybon-tip` when it binds (lib/plugins/mermaid/mermaid.draw-shim.mjs `tooltipBinder`).
 			const node = preview.locator('.mermaid > svg g.node.clickable');
 			if (surface.pointer === 'real') await node.hover();
 			else await node.dispatchEvent('mouseover');
@@ -229,7 +229,7 @@ test('Playground on a phone: a gantt link opens from a tap, fresh and after typi
 	const explore = async () => {
 		await page.getByRole('tab', { name: 'Explore' }).click();
 		await expect(page.locator('body')).toHaveAttribute('data-view', 'read');
-		await expect(preview.locator('pre[data-lattice-hydrate="mermaid"][data-lattice-settle="rendered"]')).toHaveCount(2, { timeout: 40_000 });
+		await expect(preview.locator('pre[data-feybon-hydrate="mermaid"][data-feybon-settle="rendered"]')).toHaveCount(2, { timeout: 40_000 });
 		await expect(preview.locator('.mermaid > svg')).toHaveCount(2, { timeout: 40_000 });
 	};
 	const tapTasks = async () => {

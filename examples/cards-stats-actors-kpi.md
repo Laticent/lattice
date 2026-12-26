@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · align: stats, actors, kpi"
+header: "Feybon · align: stats, actors, kpi"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

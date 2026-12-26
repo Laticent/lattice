@@ -13,7 +13,7 @@ argument-hint: "[new | repro | summary | followups]"
 # 💬 Feedback Desk
 
 Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
-your lane first"), `.github/ISSUE_TEMPLATE/studio-feedback.yml`, and the `lattice-studio`
+your lane first"), `.github/ISSUE_TEMPLATE/studio-feedback.yml`, and the `feybon-studio`
 skill for what the Studio does. Tag this session `desk:feedback` and `ui:pinned`.
 
 **Ask the owner only through the command center** (`engineering/workflow/decision-card.md` §❓ Decision

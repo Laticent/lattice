@@ -71,7 +71,7 @@ for (const [label, width, height] of [
 
 test('@crosswidth @gecko @webkit-tablet Fix all works in Compose', async ({ page }) => {
 	test.skip(isPhone(page), 'the phone has no editor toolbar; Fix all lives in it');
-	await openFresh(page, { 'lattice-studio-src-welcome': JSON.stringify(FIXABLE) });
+	await openFresh(page, { 'feybon-studio-src-welcome': JSON.stringify(FIXABLE) });
 	const fix = page.getByRole('button', { name: 'Fix all issues', exact: true });
 	await expect(fix).toBeEnabled({ timeout: 20_000 });
 	await fix.click();
@@ -96,7 +96,7 @@ const storedCompose = (page: Page) => persistedSource(page).then((v) => (v.start
 test('@crosswidth @gecko @webkit-tablet typing in Compose while Fix all runs keeps the typing, writes no fixes, and says so', async ({ page }) => {
 	test.skip(isPhone(page), 'the phone has no editor toolbar; Fix all lives in it');
 	test.setTimeout(240_000);
-	await openFresh(page, { 'lattice-studio-src-welcome': JSON.stringify(LONG) });
+	await openFresh(page, { 'feybon-studio-src-welcome': JSON.stringify(LONG) });
 	const fix = page.getByRole('button', { name: 'Fix all issues', exact: true });
 	await expect(fix).toBeEnabled({ timeout: 60_000 });
 	await fix.click();
@@ -129,7 +129,7 @@ test('@crosswidth @gecko @webkit-tablet typing in Compose while Fix all runs kee
 test('@crosswidth @gecko @webkit-tablet a second Fix all press in Compose while one runs starts nothing', async ({ page }) => {
 	test.skip(isPhone(page), 'the phone has no editor toolbar; Fix all lives in it');
 	test.setTimeout(240_000);
-	await openFresh(page, { 'lattice-studio-src-welcome': JSON.stringify(LONG) });
+	await openFresh(page, { 'feybon-studio-src-welcome': JSON.stringify(LONG) });
 	const fix = page.getByRole('button', { name: 'Fix all issues', exact: true });
 	await expect(fix).toBeEnabled({ timeout: 60_000 });
 	await fix.click();
@@ -164,9 +164,9 @@ test('@crosswidth @gecko Fix all comes back after a Source round trip and after 
 	test.skip(isPhone(page), 'the phone has no editor toolbar; Fix all lives in it');
 	// The Craft stop (the Inspector's launcher) and the advanced settings tier (its sections), with NO stored mode: Compose.
 	await openFresh(page, {
-		'lattice-studio-src-welcome': JSON.stringify(FIXABLE),
-		'lattice-studio-settings': JSON.stringify({ posture: 'craft' }),
-		'lattice-studio-settings-tier': JSON.stringify('advanced'),
+		'feybon-studio-src-welcome': JSON.stringify(FIXABLE),
+		'feybon-studio-settings': JSON.stringify({ posture: 'craft' }),
+		'feybon-studio-settings-tier': JSON.stringify('advanced'),
 	});
 	const fix = page.getByRole('button', { name: 'Fix all issues', exact: true });
 	await expect(fix).toBeEnabled({ timeout: 20_000 });
@@ -254,7 +254,7 @@ test('@crosswidth @webkit-tablet the selected Compose segment keeps its gold wor
 
 test('@crosswidth @webkit-tablet the unselected Compose segment keeps its gold word at AA in every palette', async ({ page }) => {
 	test.skip(isPhone(page), 'the phone bar has its own case below');
-	await openFresh(page, { 'lattice-studio-settings': JSON.stringify({ editMode: 'source' }) });
+	await openFresh(page, { 'feybon-studio-settings': JSON.stringify({ editMode: 'source' }) });
 	await expect(page.getByRole('button', { name: SOURCE, exact: true })).toHaveAttribute('aria-pressed', 'true');
 	const worst = await worstContrast(page.locator('[data-edit-seg=compose][aria-pressed]').first());
 	expect(worst.ratio, `lowest: ${worst.where}`).toBeGreaterThanOrEqual(4.5);

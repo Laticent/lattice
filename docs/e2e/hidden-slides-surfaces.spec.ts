@@ -58,7 +58,7 @@ test('Present skips the hidden slide: 3 slides, Bravo never shown @webkit-phone 
 	const present = await enterPresent(page);
 	// The editor's caret sits on the last slide, so Present opens there; Home goes to the first presented slide.
 	await page.keyboard.press('Home');
-	const heading = present.frameLocator('iframe').first().locator('.lattice h2').first();
+	const heading = present.frameLocator('iframe').first().locator('.feybon h2').first();
 	const counter = async () => ((await present.textContent()) ?? '').replace(/\s+/g, ' ');
 	// The counter moves before the slide's frame repaints, so WAIT for each heading rather than read it: were Bravo
 	// ever presented, the wait for Charlie would fail on it.
@@ -83,7 +83,7 @@ test('the PDF export has 3 pages, numbered 1 to 3, and no hidden slide', async (
 
 test('the Webpage export carries 3 slides and no hidden slide or its note', async ({ page }) => {
 	const html = readFileSync(await downloadShareExport(page, 'webpage', 'html'), 'utf8');
-	const slides = [...html.matchAll(/<section\b[^>]*\bdata-lattice-slide="[^"]*"/g)];
+	const slides = [...html.matchAll(/<section\b[^>]*\bdata-feybon-slide="[^"]*"/g)];
 	expect(slides).toHaveLength(3);
 	expect(html).not.toContain('This slide is hidden.');
 });

@@ -66,7 +66,7 @@ true here.
 
 **1. The judgment/lookup split does not survive contact with this codebase.**
 The routing procedure assumed a large class of tasks that are retrieve-and-
-summarize against a spec someone already wrote. Lattice has less of that than it
+summarize against a spec someone already wrote. Feybon has less of that than it
 looks. "Where does X live" here means knowing whether the answer is in the
 shared kernel or one render path (#1), whether a token is universal or retired
 (#11), whether a layout measures with `padding` because `margin` corrupts the

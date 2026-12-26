@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · verdict-grid"
+header: "Feybon · verdict-grid"
 ---
 
 <!-- @meta{title, class=silent} -->

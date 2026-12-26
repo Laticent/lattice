@@ -17,8 +17,8 @@
 > `v3/v3-tablet.png` (1180), `v3/v3-mobile.png` (390).
 
 High-fidelity visual specs for [`../../2026-06-21-app-redesign.md`](../../2026-06-21-app-redesign.md).
-Built from the **real** Lattice indaco tokens (mirrored from
-`docs/src/styles/lattice-tokens.generated.css`) + the real type stack — Outfit
+Built from the **real** Feybon indaco tokens (mirrored from
+`docs/src/styles/feybon-tokens.generated.css`) + the real type stack — Outfit
 (body), Playfair Display (wordmark), JetBrains Mono (code) — and lucide-style
 icons, so palette, type, and density are faithful. **These are zero-behavior
 visual specs, not shipped code** (PM-12) — the real surfaces carry ~30 modules of
@@ -43,7 +43,7 @@ and every other surface are identical between the two.
 |---|---|---|
 | Intent switch | Left vertical rail, 66px, icon + label (VS Code-like) | Horizontal top tabs with an underline (lighter, web-like) |
 | Header | One bar (rail + a single AppBar) | Two rows: global topbar (brand · tabs · chrome) + a context bar (deck switcher · intent actions) |
-| Brand | Small “L” tile on the rail | Playfair “Lattice” wordmark + an account avatar |
+| Brand | Small “L” tile on the rail | Playfair “Feybon” wordmark + an account avatar |
 | Left-edge cost | Permanent 66px rail | 0px — the work area reaches the edge |
 | Scales to more intents | Better (holds 6+) | Fine for 3; crowds past ~5 |
 | **Mobile intent switch** | rail collapses into a top **hamburger → drawer** | a thumb-friendly **bottom intent bar** |

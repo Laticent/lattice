@@ -238,7 +238,7 @@ describe('the unsaved draft', () => {
 			fireEvent.click(screen.getByText('Save'));
 		});
 		await waitFor(() => expect(screen.queryByLabelText('Credit')).toBeNull());
-		expect(localStorage.getItem('lattice-library-drafts')).toBeNull();
+		expect(localStorage.getItem('feybon-library-drafts')).toBeNull();
 	});
 });
 

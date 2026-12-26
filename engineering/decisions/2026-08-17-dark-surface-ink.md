@@ -91,7 +91,7 @@ over enumerating every panel fill.
 
 `base.tokens.css` declared `--code-inline-fg: var(--accent)`, and on the
 **CLI/export path** that default beat the palette's own value.
-`lattice-emulator.js` composes a render as `paletteCSS + '\n' + layoutCSS` — raw
+`feybon-emulator.js` composes a render as `paletteCSS + '\n' + layoutCSS` — raw
 palette first, engine bundle second, both declarations at the same specificity
 where source order decides. `tools/check-ownership.js` already recorded exactly
 this: *"the export bundle concatenates the palette BEFORE the base, so a default
@@ -100,7 +100,7 @@ there would win."*
 **The mechanism is path-specific, and an earlier draft of this record blamed the
 wrong one.** It said `packTheme` relocates `:root` onto `section` and the two
 collided there. The packing path does the opposite: `composeCss` inlines the base
-AT the palette's `@import 'lattice'` line, so base lands first and palette last — and
+AT the palette's `@import 'feybon'` line, so base lands first and palette last — and
 there the palette's value won and always reached the page. That path is the browser
 runtime, the Playground and the Studio. Only the CLI lost it.
 

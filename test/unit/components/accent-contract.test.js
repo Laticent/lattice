@@ -1,7 +1,7 @@
 /**
  * Unit: the accent-container ink contract.
  *
- * Lattice fills two accent "containers" (see design/theming.md "Accent
+ * Feybon fills two accent "containers" (see design/theming.md "Accent
  * containers"):
  *
  *   BOLD  background:var(--accent)       → ink from the --on-accent ramp

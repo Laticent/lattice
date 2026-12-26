@@ -6,7 +6,7 @@ summary: >
   <iframe> element but mints a fresh document + JS realm each time; the detached realms accumulate
   (~1.3MB per toggle across the live previews — the peak-memory driver of iOS tab-discard). Adds a
   RESTYLE fast path to single-slide-render: when only the theme/mode/palette changed (frame box +
-  mermaid unchanged), swap the resident `<style id="lattice-theme">` textContent in place + patch the
+  mermaid unchanged), swap the resident `<style id="feybon-theme">` textContent in place + patch the
   body — same iframe, same realm, restyled. No srcdoc rewrite, no new realm. Measured clean on
   landing (12 palette toggles, double-GC): heap growth +1.32MB/cyc → +0.17MB/cyc (~88% eliminated),
   nodes/frames/documents flat; visually verified the palette AND dark-mode both re-color correctly
@@ -33,13 +33,13 @@ a Map.
 
 ## The fix — a RESTYLE fast path between patch and full write
 
-`single-slide-render.ts` already had two render regimes: `patch` (swap only the `.lattice` body when
+`single-slide-render.ts` already had two render regimes: `patch` (swap only the `.feybon` body when
 the whole render signature is unchanged — the typing fast path) and `write` (rebuild the whole srcdoc).
 A theme/mode change misses the patch signature (`theme|mode` are in it) and fell through to a full write.
 
 This adds a third regime, `restyle`, sitting between them:
 
-- The srcdoc's palette CSS is baked into ONE `<style>`; it now carries `id="lattice-theme"`, and its inner
+- The srcdoc's palette CSS is baked into ONE `<style>`; it now carries `id="feybon-theme"`, and its inner
   text is built by a shared `themeStyleContent()` helper (used by both `srcdoc()` and the restyle path,
   so they can never drift).
 - A new `restyleSig = `${geom}|${mermaid}`` fingerprints only what a palette change CANNOT re-render in
@@ -48,12 +48,12 @@ This adds a third regime, `restyle`, sitting between them:
   all bake into the swappable `<style>`, so they are deliberately absent — a change in any of them keeps
   the same restyleSig, hits the restyle path, and swaps the `<style>` instead of rewriting.
 - When a live doc exists, no write is in flight, `restyleSig` matches, and the doc has both
-  `#lattice-theme` and `.lattice`: set `#lattice-theme`.textContent to the new `themeStyleContent(...)`
+  `#feybon-theme` and `.feybon`: set `#feybon-theme`.textContent to the new `themeStyleContent(...)`
   and `patchSlideBody(...)` the new section — same iframe, same realm, restyled. Returns `writePath:'restyle'`.
 - Falls through to the full write (new realm) only when there is no live doc, a write is in flight, or the
   frame box / mermaid changed.
 
-`__latticeRestyleSig` is stamped on the host by both the full-write path (so the next palette change can
+`__feybonRestyleSig` is stamped on the host by both the full-write path (so the next palette change can
 restyle) and the restyle path itself.
 
 ## Evidence

@@ -34,7 +34,7 @@ some teams for ownership-at-a-glance) get deleted or disciplined?
 ## Exploration
 
 Five directions were built as standalone CSS over a faithful render harness (the
-real `dist/lattice.css` + palette tokens + the real `lattice` container, screenshot
+real `dist/feybon.css` + palette tokens + the real `feybon` container, screenshot
 in both canvases), each **iterated five times** with a look-and-critique loop:
 
 | # | Direction | Thesis |

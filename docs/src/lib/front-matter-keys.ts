@@ -3,7 +3,7 @@
 // A VIEW of the engine's table, lib/core/deck-settings.js, since 2026-10-16. This file used to
 // be the list itself, one of four hand-written enumerations of the front-matter surface that
 // checked only each other, and it had drifted: `icon` and `avatar` (plugin registers) were
-// never offered, and `plugins`, `greeting` and `closing` were documented in LFM but not here.
+// never offered, and `plugins`, `greeting` and `closing` were documented in FFM but not here.
 // Every offered row of the table is a key here, and each plugin-declared register joins it
 // from the plugin registry's data, so a new register is offered the day its plugin ships.
 //

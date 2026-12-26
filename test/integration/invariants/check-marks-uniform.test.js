@@ -74,22 +74,22 @@ function measure() {
   const rows = [];
   for (const sec of document.querySelectorAll('section')) {
     const slide = sec.querySelector('h2')?.textContent.trim();
-    for (const pill of sec.querySelectorAll('.lat-pill')) {
-      // An icon is drawn as its <svg> or its Lattice Icons glyph box (`icon: font`, the default), one of them hidden: measure the one
+    for (const pill of sec.querySelectorAll('.fey-pill')) {
+      // An icon is drawn as its <svg> or its Feybon Icons glyph box (`icon: font`, the default), one of them hidden: measure the one
       // that renders. Both take the same box (engineering/decisions/2026-11-01-icon-font.md).
-      const lead = [...pill.querySelectorAll(':scope > .lat-pill-lead > .lat-state, :scope > .lat-pill-icon, :scope > .lat-pill-glyph')].find((e) => e.getClientRects().length);
+      const lead = [...pill.querySelectorAll(':scope > .fey-pill-lead > .fey-state, :scope > .fey-pill-icon, :scope > .fey-pill-glyph')].find((e) => e.getClientRects().length);
       if (!lead) continue;
       const pr = pill.getBoundingClientRect(); const lr = lead.getBoundingClientRect();
-      const o = lead.classList.contains('lat-state') ? outer(lead) : 0;
+      const o = lead.classList.contains('fey-state') ? outer(lead) : 0;
       // An icon's box carries its own trailing gap as padding; a check's lead carries it on the wrapper.
-      const right = lr.right + o - (lead.classList.contains('lat-state') ? 0 : px(getComputedStyle(lead).paddingRight));
+      const right = lr.right + o - (lead.classList.contains('fey-state') ? 0 : px(getComputedStyle(lead).paddingRight));
       const t = [...pill.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
       const tr = t && textRect(t);
       rows.push({ slide, ctx: 'pill', ans: answer(lead) || 'icon', d: lr.height + 2 * o, h: pr.height, padL: lr.left - o - pr.left,
         gap: tr ? tr.left - right : null, dy: (lr.top + lr.height / 2) - (pr.top + pr.height / 2) });
     }
     // A pricing row's check leads its words; a matrix cell's check stands alone, so only its size is compared.
-    for (const d of sec.querySelectorAll('li > .lat-state:first-child, td > .state')) {
+    for (const d of sec.querySelectorAll('li > .fey-state:first-child, td > .state')) {
       const r = d.getBoundingClientRect(); const o = outer(d);
       let n = d.nextSibling; while (n && !n.textContent.trim()) n = n.nextSibling;
       const tr = d.matches('td > .state') || !n ? null : textRect(n);
@@ -103,7 +103,7 @@ function measure() {
         .map((x) => { const n = x.replace(/rgba?\([^)]*\)|color\([^)]*\)/g, '').match(/-?[\d.]+px/g) || []; return px(n[3]); }));
       rows.push({ slide, ctx: 'list', ans: answer(li), d: px(ps.height) + 2 * ring });
     }
-    for (const d of sec.querySelectorAll('p > .lat-state')) {
+    for (const d of sec.querySelectorAll('p > .fey-state')) {
       const r = d.getBoundingClientRect();
       let n = d.previousSibling; while (n && !n.textContent.trim()) n = n.previousSibling;
       const tr = n && textRect(n);
@@ -144,7 +144,7 @@ function outliers(rows) {
 
 describe('every check is the same size, height and gap as its siblings', { skip: skipWithoutChrome(resolveChrome()) }, () => {
   const chrome = resolveChrome();
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-check-marks-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-check-marks-'));
   let browser;
   let html;
 
@@ -164,7 +164,7 @@ describe('every check is the same size, height and gap as its siblings', { skip:
     const md = path.join(tmp, 'checks.md');
     html = path.join(tmp, 'checks.html');
     fs.writeFileSync(md, deck());
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, '-q'], {
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, html, '-q'], {
       cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, CHROME_PATH: chrome },
     });
     assert.equal(r.status, 0, `render failed: ${r.stderr || r.stdout}`);
@@ -191,7 +191,7 @@ describe('every check is the same size, height and gap as its siblings', { skip:
   test('the instrument goes red on the old hollow ring', { timeout: TIMEOUT }, async () => {
     // The old recipe: a fixed box (`--_disc`, no give-back for the rim) and a 2.2px OUTER ring on the hollow answers.
     const old = 'section .state.todo, section .state.unknown { --state-ring-outer-w: 2.2px !important; --state-ring-inner-w: 0px !important; }'
-      + ' section .lat-state { width: var(--_disc) !important; height: var(--_disc) !important; }';
+      + ' section .fey-state { width: var(--_disc) !important; height: var(--_disc) !important; }';
     const found = outliers(await rowsWith(old));
     assert.ok(found.some((f) => /answers' d spans 4\.[0-9]/.test(f)), `the old ring went unseen: ${found.slice(0, 4).join('; ')}`);
   });

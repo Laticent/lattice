@@ -1,5 +1,5 @@
 /**
- * Integration: the VS Code-shaped stylesheet (dist/lattice-vscode-min.css, tools/build-marp-vscode-css.js) styles a Marp for VS
+ * Integration: the VS Code-shaped stylesheet (dist/feybon-vscode-min.css, tools/build-marp-vscode-css.js) styles a Marp for VS
  * Code preview EXACTLY as registering the full theme did, slide for slide, pixel for pixel.
  *
  * WHY IT EXISTS. The kit stopped registering the 1.1 MB theme with Marp for VS Code, which re-processed it on every keystroke
@@ -14,8 +14,8 @@
  * Both pages run the real runtime in Chromium and settle (the runtime loaded, fonts ready, no figure pending), then every slide is
  * screenshotted and the two PNGs must be identical bytes. A difference names the slide and keeps both images.
  *
- * Both hand-offs are covered: the copy-and-go kit (dist/lattice-vscode-min.css) and an Export-to-Marp bundle, whose themes pass
- * through `marpScopableCss` first (dist/lattice-vscode-bundle-min.css, shipped as `lattice-vscode.css`). The decks: the kit's
+ * Both hand-offs are covered: the copy-and-go kit (dist/feybon-vscode-min.css) and an Export-to-Marp bundle, whose themes pass
+ * through `marpScopableCss` first (dist/feybon-vscode-bundle-min.css, shipped as `feybon-vscode.css`). The decks: the kit's
  * Sample-Deck (cuoio, and cuoio-dark, a palette that `@import`s another), and the layout gallery (every layout, mustard, 4K:
  * also proves the stubs keep a deck's own `size:`).
  *
@@ -37,7 +37,7 @@ const KIT = path.join(ROOT, 'dist', 'marp-kit');
 const OUT = path.join(ROOT, '.scratch', `marp-vscode-css-parity-${process.pid}`);
 const link = (href) => `<link rel="stylesheet" href="${href}">`;
 const VIEW = 5400;
-const TAGS = '<script src="mermaid-v11-min.js"></script>\n<script src="lattice-dagre-min.js"></script>\n<script src="lattice-runtime-min.js"></script>\n';
+const TAGS = '<script src="mermaid-v11-min.js"></script>\n<script src="feybon-dagre-min.js"></script>\n<script src="feybon-runtime-min.js"></script>\n';
 
 let Marp;
 try { ({ Marp } = require('@marp-team/marp-core')); } catch { Marp = null; }
@@ -49,12 +49,12 @@ const { withBundleFrontMatter } = require('../../../lib/export/bundle-front-matt
 // as they are; an Export-to-Marp bundle registers them through the same `prepare` its producers use (tools/export-marp.js
 // `copyCssInto`), and links a stylesheet the build cut from those prepared themes.
 const HANDOFFS = {
-  kit: { prepare: (css) => css, href: 'lattice-vscode-min.css', from: null, engineStub: 'dist/lattice-vscode-stub.css' },
-  bundle: { prepare: (css) => marpScopableCss(withoutEmojiFont(css)), href: VSCODE_STYLESHEET, from: 'dist/lattice-vscode-bundle-min.css', engineStub: 'dist/lattice-vscode-bundle-stub.css' },
+  kit: { prepare: (css) => css, href: 'feybon-vscode-min.css', from: null, engineStub: 'dist/feybon-vscode-stub.css' },
+  bundle: { prepare: (css) => marpScopableCss(withoutEmojiFont(css)), href: VSCODE_STYLESHEET, from: 'dist/feybon-vscode-bundle-min.css', engineStub: 'dist/feybon-vscode-bundle-stub.css' },
 };
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const ENGINE = () => read('dist/lattice-min.css');
+const ENGINE = () => read('dist/feybon-min.css');
 // Every palette is registered, as a hand-off registers every theme it ships: a palette `@import`s the one it extends
 // (cuoio-dark → cuoio), and Marp resolves that by name among the registered themes.
 const PALETTES = () => fs.readdirSync(path.join(ROOT, 'dist', 'palettes-min')).filter((f) => f.endsWith('-min.css')).map((f) => read(`dist/palettes-min/${f}`));
@@ -73,7 +73,7 @@ function previewPage(deck, themes, href, MarpClass = Marp) {
 const inPalette = (deck, palette) => deck.replace(/^theme: \S+$/m, `theme: ${palette}`);
 
 const SAMPLE = () => read('kit/Sample-Deck.md');
-// The gallery is a Lattice deck (`palette: mustard`); Marp reads it as a hand-off writes it, through the bridge, which gives
+// The gallery is a Feybon deck (`palette: mustard`); Marp reads it as a hand-off writes it, through the bridge, which gives
 // Marp its `theme: mustard` (lib/export/bundle-front-matter.js).
 const GALLERY = () => `${withBundleFrontMatter(read('test/integration/baseline-decks/gallery.md'))}\n\n<!-- markdownlint-disable MD033 -->\n${TAGS}`;
 // A deck that overrides the engine from its own CSS, both ways Marp takes it: a global `<style>` and the `style:` directive. Marp
@@ -102,7 +102,7 @@ describe('the VS Code-shaped stylesheet styles the preview exactly as the regist
 
   before(async () => {
     if (!Marp) { skip = '@marp-team/marp-core is not installed (npm ci)'; return; }
-    if (!fs.existsSync(path.join(KIT, 'lattice-vscode-min.css'))) { skip = 'dist/marp-kit is not built (npm run build)'; return; }
+    if (!fs.existsSync(path.join(KIT, 'feybon-vscode-min.css'))) { skip = 'dist/marp-kit is not built (npm run build)'; return; }
     fs.rmSync(OUT, { recursive: true, force: true });
     fs.cpSync(KIT, OUT, { recursive: true });
     for (const h of Object.values(HANDOFFS)) if (h.from) fs.copyFileSync(path.join(ROOT, h.from), path.join(OUT, h.href));
@@ -126,9 +126,9 @@ describe('the VS Code-shaped stylesheet styles the preview exactly as the regist
     page.setDefaultTimeout(90000);
     await page.goto(`file://${path.join(OUT, file)}`, { waitUntil: 'networkidle0', timeout: 90000 });
     // Signals, not durations (HARD RULE #32): the runtime ran, every font arrived, no figure is still being drawn.
-    await page.waitForFunction(() => document.documentElement.dataset.latticeRuntime === 'loaded', { timeout: 60000 });
+    await page.waitForFunction(() => document.documentElement.dataset.feybonRuntime === 'loaded', { timeout: 60000 });
     await page.waitForFunction(() => document.fonts.status === 'loaded', { timeout: 60000 });
-    await page.waitForFunction(() => !document.querySelector('[data-lattice-settle="pending"], [data-lattice-settle="hydrating"]'), { timeout: 60000 });
+    await page.waitForFunction(() => !document.querySelector('[data-feybon-settle="pending"], [data-feybon-settle="hydrating"]'), { timeout: 60000 });
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const boxes = await page.$$eval('svg[data-marpit-svg]', (all) => all.map((el) => {
       const r = el.getBoundingClientRect();

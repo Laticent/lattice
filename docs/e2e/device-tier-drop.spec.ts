@@ -37,7 +37,7 @@ test('a visit measured slow after it starts drops to Lite and says so', async ({
 		Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
 		try {
 			// lib/device-tier.ts CPU_KEY: a fast score from earlier today, so this visit does not probe.
-			localStorage.setItem('lattice-device-cpu', JSON.stringify({ score: 500, at: Date.now() }));
+			localStorage.setItem('feybon-device-cpu', JSON.stringify({ score: 500, at: Date.now() }));
 		} catch {}
 		// The slow boot, caused on purpose and timed by the page, not the test: five 500 ms tasks once the page has loaded,
 		// all inside the boot probe's 10 s window. The top page only; this script runs in every frame.
@@ -54,11 +54,11 @@ test('a visit measured slow after it starts drops to Lite and says so', async ({
 	});
 	await gotoStudio(page);
 	// The notice is the proof the visit started at Full: `onDrop` fires only on a change from Full to Lite.
-	await expectNotice(page, /Lattice switched to Lite mode to stay smooth\. Lattice fell behind while starting up\./, { timeout: 30_000 });
+	await expectNotice(page, /Feybon switched to Lite mode to stay smooth\. Feybon fell behind while starting up\./, { timeout: 30_000 });
 	expect(await tier(page)).toBe('lite');
 	// A drop is this visit's measurement, saved for the next one, and never the person's own choice. It is saved only once
 	// every measurement has answered (lib/device-tier.ts `apply`, PENDING), and the GPU rank fetches its table: on a loaded
 	// machine that table lands after the drop is on screen, so the test waits for the save itself, not for the notice.
-	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-device-tier')), { timeout: 30_000 }).toBe('lite');
-	expect(await page.evaluate(() => localStorage.getItem('lattice-device-tier-override'))).toBeNull();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-device-tier')), { timeout: 30_000 }).toBe('lite');
+	expect(await page.evaluate(() => localStorage.getItem('feybon-device-tier-override'))).toBeNull();
 });

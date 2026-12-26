@@ -75,7 +75,7 @@ jobs:
       # WebKit and Firefox for the npm-plugin export check (test/integration/export-nightly/). The
       # check opens real HTML exports in Chromium, WebKit and Firefox, and an engine that cannot
       # start is reported UNVERIFIED, never as a pass (HARD RULE #23). Playwright lives in docs/, so
-      # the docs deps are installed too, and LATTICE_PLAYWRIGHT points the test at it. Chromium is not
+      # the docs deps are installed too, and FEYBON_PLAYWRIGHT points the test at it. Chromium is not
       # installed here: the check drives the puppeteer one this job already has.
       - name: Install docs deps (Playwright)
         run: npm ci
@@ -96,18 +96,18 @@ jobs:
         run: |
           set -uo pipefail
           REPORT="$GITHUB_WORKSPACE/integration-nightly-report.txt"
-          export LATTICE_PLAYWRIGHT="$GITHUB_WORKSPACE/docs/node_modules/playwright"
+          export FEYBON_PLAYWRIGHT="$GITHUB_WORKSPACE/docs/node_modules/playwright"
           if npm run --silent test:integration:nightly 2>&1 | tee "$REPORT"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
             echo "failed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # THE NEWEST marp-cli IN THE RANGE. Lattice supports a range of Marp versions, held at both
+      # THE NEWEST marp-cli IN THE RANGE. Feybon supports a range of Marp versions, held at both
       # ends (MARP_SUPPORT in lib/export/marp-bundle.js): per-PR CI renders the Marp suites on the
       # FLOOR, an exact pin with a lockfile (test/fixtures/marp-cli), so no PR test reaches the
       # registry. This arm is the other end: the same files on the newest release in the range
-      # (LATTICE_MARP_CLI=range, npx with install scripts off), which is what a fresh install gets.
+      # (FEYBON_MARP_CLI=range, npx with install scripts off), which is what a fresh install gets.
       # A red night means a new release breaks the bundle or the kit: fix it, or narrow the range.
       - name: Export-to-Marp on the newest marp-cli in the range
         id: marprange
@@ -115,8 +115,8 @@ jobs:
           set -uo pipefail
           REPORT="$GITHUB_WORKSPACE/integration-nightly-report.txt"
           echo '' >> "$REPORT"
-          echo '--- marp-cli range (LATTICE_MARP_CLI=range) ---' >> "$REPORT"
-          if LATTICE_MARP_CLI=range node --test test/integration/export/marp-*.test.js 2>&1 | tee -a "$REPORT"; then
+          echo '--- marp-cli range (FEYBON_MARP_CLI=range) ---' >> "$REPORT"
+          if FEYBON_MARP_CLI=range node --test test/integration/export/marp-*.test.js 2>&1 | tee -a "$REPORT"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
             echo "failed=true" >> "$GITHUB_OUTPUT"

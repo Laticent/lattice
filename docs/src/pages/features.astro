@@ -1,11 +1,11 @@
 ---
-// Lattice features page — a standalone Astro route (NOT a Starlight page), a
+// Feybon features page — a standalone Astro route (NOT a Starlight page), a
 // sibling to index.astro and comparison.astro.
 //
 // Format: a SCANNABLE, SEGMENTED CATALOG. The landing already does the
 // marketing prose; this page is the reference — every capability, grouped by
 // area, with a details column. Same table styling as the comparison matrix, but
-// "just Lattice" (no competitor columns). Static, zero client JS.
+// "just Feybon" (no competitor columns). Static, zero client JS.
 //
 // Honesty bar: the layout/bucket/palette counts and the per-bucket name
 // lists are GENERATED from the manifests and theme tokens at build time — a
@@ -35,7 +35,7 @@ const { loadAll, groupByBucket } = require(join(repoRoot, 'lib/layouts', 'index.
 const manifests = loadAll();
 const layoutCount = manifests.length;
 
-const tokensCss = readFileSync(join(docsRoot, 'src/styles/lattice-tokens.generated.css'), 'utf8');
+const tokensCss = readFileSync(join(docsRoot, 'src/styles/feybon-tokens.generated.css'), 'utf8');
 const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].map((m) => m[1]))];
 const editorialPalettes = palettes.filter((p) => !p.startsWith('a11y-'));
 const cbSafePalettes = palettes.filter((p) => p.startsWith('a11y-'));
@@ -74,14 +74,14 @@ for (const b of Object.keys(bucketMap)) {
 // reference, not a pitch.
 const CATALOG = [
 	{
-		cat: 'Lattice Studio — in your browser',
+		cat: 'Feybon Studio — in your browser',
 		rows: [
 			['Compose', 'Write the deck like a memo: a headline and its points, one slide at a time. Pick each slide’s layout from a menu, then refine it with Chat and check it with Coach. No boxes to nudge.'],
 			['Preview', 'Every slide renders as you type, in your palette. Present mode, the deck library and the finish designer sit one click away.'],
 			['Coach', 'A deterministic reviewer that checks and scores every slide. It works offline and spends no tokens.'],
 			['Chat', 'Drafts slides, tightens wording and turns numbers into a chart. In Review mode each change waits for your Apply.'],
 			['Source', 'The same deck as Markdown text. Compose and Source are two views of one deck.'],
-			['Nothing to install', 'Opens in a browser tab with no Lattice account. Your decks stay in that browser, on that device.'],
+			['Nothing to install', 'Opens in a browser tab with no Feybon account. Your decks stay in that browser, on that device.'],
 		],
 	},
 	{
@@ -135,7 +135,7 @@ const CATALOG = [
 		id: 'ai-authoring',
 		rows: [
 			['Machine catalog + spec', 'A machine-readable layout catalog and a published authoring spec let an agent compose valid, on-brand decks.'],
-			['Describe it', 'Describe a palette, layout, finish or drawing in words. The model proposes; Lattice\'s own checks (AA contrast, scoped CSS) decide what lands.'],
+			['Describe it', 'Describe a palette, layout, finish or drawing in words. The model proposes; Feybon\'s own checks (AA contrast, scoped CSS) decide what lands.'],
 			['Bring your own model', 'Drive 500+ models through OpenRouter on your own account. The key stays in this browser; a failed request says why (out of credits, rate-limited, key revoked). Default: Claude Sonnet.'],
 			['Cloud read-aloud', 'Narrate a deck in a hosted voice on the same key, or on-device with no key at all.'],
 			['Cost controls', 'Deterministic-first checks, prompt caching, a session budget cap, and live spend + balance on screen.'],
@@ -145,12 +145,12 @@ const CATALOG = [
 		cat: 'Ownership',
 		rows: [
 			['Open source (AGPL-3.0)', 'Free to use and fork. Ship or serve a modified engine and those changes stay open. No seat fees.'],
-			['Offline & private', 'A build step on your machine. No account with us, no telemetry, and no Lattice server that keeps your files. What leaves your device goes only where you send it: the AI features send your deck text to OpenRouter on your own key.'],
+			['Offline & private', 'A build step on your machine. No account with us, no telemetry, and no Feybon server that keeps your files. What leaves your device goes only where you send it: the AI features send your deck text to OpenRouter on your own key.'],
 			['No lock-in', 'The source is Markdown you own. Export a Marp bundle any time you want to leave.'],
 		],
 	},
 ];
-const featuresDescription = `A scannable, segmented catalog of everything Lattice does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native layouts across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
+const featuresDescription = `A scannable, segmented catalog of everything Feybon does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native layouts across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
 ---
 
 <!doctype html>
@@ -158,7 +158,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<PageMeta title="Features — the full Lattice capability catalog" description={featuresDescription} />
+		<PageMeta title="Features — the full Feybon capability catalog" description={featuresDescription} />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		{/* This page has its own head, so it doesn't go through <ResourceHints>:
 		    the font preloads and the manifest + service-worker registration
@@ -169,9 +169,9 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 			(function () {
 				var r = document.documentElement;
 				try {
-					var p = localStorage.getItem('lattice-docs-palette');
+					var p = localStorage.getItem('feybon-docs-palette');
 					if (p) r.setAttribute('data-palette', p);
-					var m = localStorage.getItem('lattice-docs-mode');
+					var m = localStorage.getItem('feybon-docs-mode');
 					if (m === 'light' || m === 'dark') r.setAttribute('data-mode', m);
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)
 						r.setAttribute('data-mode', 'dark');
@@ -219,7 +219,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 						Features
 					</p>
 					<h1 class="m-0 mb-4 font-[family-name:var(--font-display)] text-[clamp(32px,4.6vw,52px)] font-bold leading-[1.05] tracking-[-0.02em] text-[var(--text-heading)]">
-						Everything Lattice does, in one place.
+						Everything Feybon does, in one place.
 					</h1>
 					<p class="m-0 text-[clamp(16px,1.8vw,18px)] leading-[1.5] text-foreground">
 						The full capability catalog, grouped and scannable. For the pitch, see the{' '}
@@ -276,7 +276,7 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 							class="group block rounded-xl border border-border bg-card p-[24px] text-card-foreground shadow-sm transition-[translate,box-shadow,border-color] ease-out motion-safe:hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
 							<h2 class="mb-2 font-[family-name:var(--font-body)] text-[18px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Open the Studio</h2>
-							<p class="m-0 text-[14.5px] text-foreground">Write in Compose, pick a layout, export a PDF or a PowerPoint. No install, no Lattice account.</p>
+							<p class="m-0 text-[14.5px] text-foreground">Write in Compose, pick a layout, export a PDF or a PowerPoint. No install, no Feybon account.</p>
 						</a>
 						<a
 							href={url('layouts/')}
@@ -300,11 +300,11 @@ const featuresDescription = `A scannable, segmented catalog of everything Lattic
 		<footer class="foot">
 			<div class="wrap foot-inner">
 				<a class="brand" href={url('')}>
-					<img class="brand-logo" src={url('lattice-mark-min.svg')} alt="" width="26" height="26" />
-					<span class="brand-mark">Lattice</span>
+					<img class="brand-logo" src={url('feybon-mark-min.svg')} alt="" width="26" height="26" />
+					<span class="brand-mark">Feybon</span>
 				</a>
 				<nav>
-					<a href={url('introduction/')}>What is Lattice?</a>
+					<a href={url('introduction/')}>What is Feybon?</a>
 					<a href={url('story/')}>Story</a>
 					<a href={url('getting-started/')}>Get started</a>
 					<a href={url('playground/')}>Playground</a>

@@ -1,6 +1,6 @@
 {
  "title": "A span in a declared data slot belongs to that slot: it is never notation, the slot's own grammar reports it, and outside every slot it is notation again",
- "spec": "LFM-1.0",
+ "spec": "FFM-1.0",
  "section": "5.1",
  "rows": [
   {

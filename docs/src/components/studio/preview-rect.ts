@@ -33,7 +33,7 @@ import { bucketFor, collapseKeyFor } from '../ui/split-storage';
  * under a new key is simply absent, and absent means the compute fallback runs —
  * correct by construction, at the cost of one un-replayed load.
  */
-export const PREVIEW_RECT_KEY = 'lattice-studio-preview-rect-v2';
+export const PREVIEW_RECT_KEY = 'feybon-studio-preview-rect-v2';
 
 /**
  * Where the app persists the editor|preview split — `useResizableSplit`'s `storageKey`
@@ -46,7 +46,7 @@ export const PREVIEW_RECT_KEY = 'lattice-studio-preview-rect-v2';
  * configuration the shell models, and the one every visitor is in at Read and Write.
  * The collapsed side lives in sessionStorage under `<key>-collapsed`.
  */
-export const STUDIO_SPLIT_KEY = 'lattice-docs-split-studio';
+export const STUDIO_SPLIT_KEY = 'feybon-docs-split-studio';
 
 /**
  * The Studio split's panel ids — ONE declaration, consumed by every side (#1495).

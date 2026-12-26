@@ -4,7 +4,7 @@
  * The root CHANGELOG.md is an INDEX: it points at each package's own changelog and at the
  * pre-release archive, and it takes no entries. Each package's CHANGELOG.md is written by
  * `changeset version` and ships in that package's tarball (the engine's from
- * packages/lattice/, which `files` lists and the staging tool leaves alone).
+ * packages/feybon/, which `files` lists and the staging tool leaves alone).
  *
  * What can still go wrong, and what this holds:
  * - a PR appends an entry to the index, which is the shared-region conflict #1593 removed;
@@ -20,7 +20,7 @@ const { workspacePackages } = require('../../../tools/release-packages.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const INDEX = path.join(ROOT, 'CHANGELOG.md');
-const ENGINE_CHANGELOG = path.join(ROOT, 'packages', 'lattice', 'CHANGELOG.md');
+const ENGINE_CHANGELOG = path.join(ROOT, 'packages', 'feybon', 'CHANGELOG.md');
 const ARCHIVE_URL = 'https://github.com/Laticent/lattice/blob/main/changelog/';
 
 /** Every changelog that ships: the index (release zip) and each package's own. */
@@ -31,10 +31,10 @@ function shippedChangelogs() {
 
 describe('changelogs after the Changesets cutover', () => {
   test('the engine has its own committed CHANGELOG.md, and the engine manifest ships it', () => {
-    assert.ok(fs.existsSync(ENGINE_CHANGELOG), 'packages/lattice/CHANGELOG.md is missing');
-    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), 'utf8'));
+    assert.ok(fs.existsSync(ENGINE_CHANGELOG), 'packages/feybon/CHANGELOG.md is missing');
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'feybon', 'package.json'), 'utf8'));
     assert.ok(manifest.files.includes('CHANGELOG.md'));
-    assert.match(fs.readFileSync(ENGINE_CHANGELOG, 'utf8'), /^# @laticent\/lattice\n/);
+    assert.match(fs.readFileSync(ENGINE_CHANGELOG, 'utf8'), /^# @laticent\/feybon\n/);
   });
 
   test('the root CHANGELOG.md is an index: no `## Unreleased`, no version section', () => {

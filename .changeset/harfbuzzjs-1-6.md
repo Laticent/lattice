@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The command line and the Studio now subset fonts with the same, current HarfBuzz, and exported files stay byte-for-byte the same.

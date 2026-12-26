@@ -25,11 +25,11 @@ describe('storage-overlay pref', () => {
 	it('round-trips on/off through localStorage', () => {
 		setStorageOverlayEnabled(true);
 		expect(storageOverlayEnabled()).toBe(true);
-		expect(localStorage.getItem('lattice-storage-overlay')).toBe('on');
+		expect(localStorage.getItem('feybon-storage-overlay')).toBe('on');
 		setStorageOverlayEnabled(false);
 		expect(storageOverlayEnabled()).toBe(false);
 		// Off clears the key entirely rather than storing 'off'.
-		expect(localStorage.getItem('lattice-storage-overlay')).toBeNull();
+		expect(localStorage.getItem('feybon-storage-overlay')).toBeNull();
 	});
 
 	it('notifies same-page subscribers on every flip, and stops after unsubscribe', () => {

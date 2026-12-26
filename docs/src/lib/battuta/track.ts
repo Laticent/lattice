@@ -1,5 +1,5 @@
 // The core check — a caption track's timeline invariants. Moved here from Cadenza's `track.ts`
-// with its checks intact, so there is ONE structural validator: `validateLtt` runs it on every segment's
+// with its checks intact, so there is ONE structural validator: `validateFtt` runs it on every segment's
 // track, and Cadenza re-exports it for the callers that already import it from there
 // (`lib/core/read-along-vtt.js`).
 
@@ -56,7 +56,7 @@ function checkTrack(track: CaptionTrack, problems: string[]): void {
 	let prevStart = Number.NEGATIVE_INFINITY;
 	Array.from(track.cues).forEach((cue, i) => {
 		// A diagnostic must survive the input it diagnoses: a null cue, or a cue with no word list,
-		// is reported rather than dereferenced (validateLtt hands this files it has not trusted yet).
+		// is reported rather than dereferenced (validateFtt hands this files it has not trusted yet).
 		if (!cue || typeof cue !== 'object') {
 			problems.push(`cue ${i} is not an object`);
 			return;

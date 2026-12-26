@@ -1,4 +1,4 @@
-import { addedNote, CHROME, expect, gotoStudio, livePreview, openAddSlide, persistedSource, railButtons, slideCount, test } from './studio-fixture';
+import { CHROME, expect, expectAddedNote, gotoStudio, livePreview, openAddSlide, persistedSource, railButtons, slideCount, test } from './studio-fixture';
 
 // The add-slide gallery over the layout catalog: open, search, insert → a new
 // slide carrying that layout's skeleton (rail count +1). The gallery replaced
@@ -22,9 +22,7 @@ test('inserting a layout adds a slide from the catalog @journey-6', async ({ pag
 	await search.fill('divider');
 
 	// Pick the matching tile — each tile is a button labeled "Insert <name> — …".
-	await page.getByRole('button', { name: /^Insert divider/i }).first().click();
-
-	await expect(addedNote(page)).toContainText('Added after');
+	await expectAddedNote(page, 'Added after', () => page.getByRole('button', { name: /^Insert divider/i }).first().click());
 	await expect(railButtons(page)).toHaveCount(n + 1);
 });
 
@@ -89,8 +87,7 @@ test('the list · roman look inserts a principles list that draws roman numerals
 	await openAddSlide(page);
 	await page.getByPlaceholder(/Search/).filter({ visible: true }).first().fill('list');
 	await page.getByRole('button', { name: /^list looks/ }).first().click();
-	await page.getByRole('button', { name: 'Insert list · roman' }).click();
-	await expect(addedNote(page)).toContainText('Added after');
+	await expectAddedNote(page, 'Added after', () => page.getByRole('button', { name: 'Insert list · roman' }).click());
 	await expect(railButtons(page)).toHaveCount(n + 1);
 
 	// The store holds the source JSON-encoded.

@@ -92,7 +92,7 @@ The `.vtt` is a sidecar, not baked into the deck's bytes. Export a PDF, an HTML 
 
 ## One line at the command line.
 
-`lattice deck.md deck.pdf --captions`
+`feybon deck.md deck.pdf --captions`
 
 That is the whole feature. Slides in, caption track out — accessible by default, and honest about its timing.
 

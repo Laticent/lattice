@@ -37,7 +37,7 @@ describe('render-inputs: isRenderInput', () => {
       'lib/base/base.tokens.css',
       'lib/layouts/statement/split-panel/split-panel.styles.css',
       'palettes/indaco/indaco.css',
-      'dist/lattice.css',
+      'dist/feybon.css',
     ]) assert.equal(isRenderInput(p), true, `${p} should count`);
   });
 
@@ -46,7 +46,7 @@ describe('render-inputs: isRenderInput', () => {
       'lib/integrations/markdown-it/plugins.js',
       'lib/core/present-transport.mjs',
       'lib/transformers/index.js',
-      'lattice.js',
+      'feybon.js',
     ]) assert.equal(isRenderInput(p), true, `${p} should count`);
   });
 
@@ -82,7 +82,7 @@ describe('render-inputs: git query', () => {
   });
 
   test('the changed set is NOT scoped to the render-input roots', (t) => {
-    // The git query used to carry `-- lib/ palettes/ dist/ lattice.js`, which made
+    // The git query used to carry `-- lib/ palettes/ dist/ feybon.js`, which made
     // `paths` unable to hold an artifact that lives anywhere else. That broke
     // `stalenessAgainstInputs`' "this PDF was already rebuilt in this tree" arm for the
     // showcase gallery, whose PDFs render into `examples/`: the arm could never fire, so

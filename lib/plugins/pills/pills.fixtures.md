@@ -14,7 +14,7 @@ bullet is an assertion about that render:
 Status `{LIVE}` today.
 ```
 
-- renders `<span class="lat-pill" data-shape="pill">LIVE</span>`
+- renders `<span class="fey-pill" data-shape="pill">LIVE</span>`
 - omits `<code>{LIVE}</code>`
 - detect true
 
@@ -44,8 +44,8 @@ Build `{BETA, tag, c4}` is out.
 Write `\{LIVE}` to show the braces.
 ```
 
-- renders `data-lat-escaped="">{LIVE}</code>`
-- omits `lat-pill`
+- renders `data-fey-escaped="">{LIVE}</code>`
+- omits `fey-pill`
 - detect true
 
 ## a JavaScript object literal stays code
@@ -55,7 +55,7 @@ Pass `{ ok, scene }` to the helper.
 ```
 
 - renders `<code>{ ok, scene }</code>`
-- omits `lat-pill`
+- omits `fey-pill`
 - detect true
 
 ## an unknown word fails back to literal
@@ -65,7 +65,7 @@ Pass `{ ok, scene }` to the helper.
 ```
 
 - renders `<code>{X, c13}</code>`
-- omits `lat-pill`
+- omits `fey-pill`
 - detect true
 
 ## a deck with no braces has no pills
@@ -74,7 +74,7 @@ Pass `{ ok, scene }` to the helper.
 Plain text and `getUserId()`.
 ```
 
-- omits `lat-pill`
+- omits `fey-pill`
 - detect false
 
 ## hostile: an attribute breakout in the label stays code
@@ -93,6 +93,6 @@ A `{x" onmouseover="alert(1)}` b.
 A `{</span><script>alert(1)</script>}` b.
 ```
 
-- renders `<span class="lat-pill" data-shape="pill">&lt;/span&gt;&lt;script&gt;alert(1)&lt;/script&gt;</span>`
+- renders `<span class="fey-pill" data-shape="pill">&lt;/span&gt;&lt;script&gt;alert(1)&lt;/script&gt;</span>`
 - omits `<script`
 - detect true

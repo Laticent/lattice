@@ -9,10 +9,10 @@
  * so a LITE device (ceiling 12) paid about two documents on every reopen, without limit.
  *
  * The steps are MR-3's (docs/e2e/gallery-preview-metamorphic.spec.ts), because a plain open and close does not hit the
- * leak: the pool has to be at its high-water mark first. `latticeGalleryInstall` counts every preview document the page
+ * leak: the pool has to be at its high-water mark first. `feybonGalleryInstall` counts every preview document the page
  * makes from then on (each `<iframe>` made, each `srcdoc` written) and every REWRITE (a `srcdoc` into a frame that already
  * held one), as docs/e2e/preview-documents.ts does. Installing it after the page loads is enough: the gallery's frames
- * are all made after it. `latticeGalleryCycle(i)` then opens the gallery through "New slide" → "New slide after", primes
+ * are all made after it. `feybonGalleryCycle(i)` then opens the gallery through "New slide" → "New slide after", primes
  * the pool on the first cycle with a stepped walk to the bottom and back, flicks to the bottom, closes, and returns the
  * counts. The runner reads memory between cycles. The verdict, `galleryChecks` in gallery-memory.mjs, counts work, not
  * time (HARD RULE #32): no rewrite after the first close, and no per-open residue.
@@ -20,18 +20,18 @@
  * The file defines globals for WebDriver's execute-script and Playwright's addScriptTag. Plain browser JS on purpose:
  * WebDriver's execute-script sends source text, not a module.
  */
-const LATTICE_GALLERY_SCROLLER = 'div.overflow-y-auto.overscroll-contain';
+const FEYBON_GALLERY_SCROLLER = 'div.overflow-y-auto.overscroll-contain';
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-function latticeGalleryInstall() {
+function feybonGalleryInstall() {
 	const w = window;
-	if (w.__latticeGalleryCounting) return { ok: true, already: true };
-	w.__latticeGalleryCounting = true;
-	w.__latticeDocs = 0;
-	w.__latticeRewrites = 0;
+	if (w.__feybonGalleryCounting) return { ok: true, already: true };
+	w.__feybonGalleryCounting = true;
+	w.__feybonDocs = 0;
+	w.__feybonRewrites = 0;
 	const written = new WeakSet();
 	const note = (f) => {
-		if (written.has(f)) w.__latticeRewrites++;
+		if (written.has(f)) w.__feybonRewrites++;
 		else written.add(f);
 	};
 	// Frames that already hold a document when the counter starts (the Studio's own preview) count as written, so their
@@ -43,7 +43,7 @@ function latticeGalleryInstall() {
 		Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', {
 			...d,
 			set(v) {
-				w.__latticeDocs++;
+				w.__feybonDocs++;
 				note(this);
 				set.call(this, v);
 			},
@@ -52,22 +52,22 @@ function latticeGalleryInstall() {
 	const setAttr = Element.prototype.setAttribute;
 	Element.prototype.setAttribute = function (name, value) {
 		if (this instanceof HTMLIFrameElement && String(name).toLowerCase() === 'srcdoc') {
-			w.__latticeDocs++;
+			w.__feybonDocs++;
 			note(this);
 		}
 		return setAttr.call(this, name, value);
 	};
 	const ce = Document.prototype.createElement;
 	Document.prototype.createElement = function (tag, opts) {
-		if (String(tag).toLowerCase() === 'iframe') w.__latticeDocs++;
+		if (String(tag).toLowerCase() === 'iframe') w.__feybonDocs++;
 		return ce.call(this, tag, opts);
 	};
 	return { ok: true, ua: navigator.userAgent, width: innerWidth, tier: document.documentElement.dataset.deviceTier || '' };
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeGalleryCycle(cycle) {
-	const sel = LATTICE_GALLERY_SCROLLER;
+async function feybonGalleryCycle(cycle) {
+	const sel = FEYBON_GALLERY_SCROLLER;
 	// One animation frame, or 100 ms if no frame comes: a page Safari stops painting (a simulator screen
 	// that sleeps, a tab it puts in the background) delivers no frames, and an unbounded wait would hang
 	// the probe until WebDriver's 360 s script limit, once per call.
@@ -218,13 +218,13 @@ async function latticeGalleryCycle(cycle) {
 			closedBy,
 			primeSeen,
 			flickSeen,
-			docs: window.__latticeDocs ?? 0,
-			rewrites: window.__latticeRewrites ?? 0,
+			docs: window.__feybonDocs ?? 0,
+			rewrites: window.__feybonRewrites ?? 0,
 			tier: document.documentElement.dataset.deviceTier || '',
 			ms: Math.round(performance.now() - t0),
 		};
 	} catch (e) {
-		return { ok: false, cycle, error: String(e?.message || e), docs: window.__latticeDocs ?? 0, rewrites: window.__latticeRewrites ?? 0 };
+		return { ok: false, cycle, error: String(e?.message || e), docs: window.__feybonDocs ?? 0, rewrites: window.__feybonRewrites ?? 0 };
 	}
 }
 
@@ -237,8 +237,8 @@ async function latticeGalleryCycle(cycle) {
  * tiles on screen still showing no slide after 20 s, or an empty list.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeGalleryShows(open) {
-	const sel = LATTICE_GALLERY_SCROLLER;
+async function feybonGalleryShows(open) {
+	const sel = FEYBON_GALLERY_SCROLLER;
 	const frame = () =>
 		new Promise((r) => {
 			const t = setTimeout(r, 100);
@@ -282,7 +282,7 @@ async function latticeGalleryShows(open) {
 			});
 			let painted = false;
 			try {
-				painted = !!fr?.contentDocument?.querySelector('.lattice, section[data-lattice-slide]');
+				painted = !!fr?.contentDocument?.querySelector('.feybon, section[data-feybon-slide]');
 			} catch {
 				painted = false;
 			}

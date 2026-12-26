@@ -41,7 +41,7 @@ radius, no gradient, no transform or filter.
 
 Three things this table says:
 
-- **Cards are rarely "plain".** A Lattice card usually has a shadow (16 of card-tags' 27
+- **Cards are rarely "plain".** A Feybon card usually has a shadow (16 of card-tags' 27
   card-like boxes: the shadow, accent-edge and plain-container rows) and often an accent
   edge drawn as a one-sided border. So "cards as shapes" means shapes with native shadows,
   plus separate line shapes for accent edges.
@@ -158,7 +158,7 @@ only by `::before`/`::after` (until the scoped-stylesheet hide exists).
 ## 6. How the census was taken, and how the build would be checked
 
 The census script runs in headless Chromium over each deck's `.html` export
-(`node dist/lattice-emulator.js examples/<deck>.md <deck>.html`). For every element of
+(`node dist/feybon-emulator.js examples/<deck>.md <deck>.html`). For every element of
 every `section` outside SVG and MathML that is visible and at least 2px wide, it reads
 `getComputedStyle` for the background, the four borders, the four radii, the shadow,
 transform, filter and blend, and the paint of its `::before`/`::after`. A box counts once,
@@ -283,7 +283,7 @@ Run from the repository root: `node box-census.cjs $PWD/card-tags.html …` with
 `CHROME_PATH` set (the SessionStart hook exports it).
 
 ```js
-// Census of painted boxes on every slide of a Lattice HTML export: which could be a native shape.
+// Census of painted boxes on every slide of a Feybon HTML export: which could be a native shape.
 const puppeteer = require('/home/user/lattice/node_modules/puppeteer');
 (async () => {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] });

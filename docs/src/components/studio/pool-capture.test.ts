@@ -35,7 +35,7 @@ function slot() {
 	const f = document.createElement('iframe');
 	s.appendChild(f);
 	document.body.appendChild(s);
-	f.contentDocument?.body.insertAdjacentHTML('beforeend', '<div class="lattice"><section style="font-family: Inter, sans-serif"><h1>Hi</h1></section></div>');
+	f.contentDocument?.body.insertAdjacentHTML('beforeend', '<div class="feybon"><section style="font-family: Inter, sans-serif"><h1>Hi</h1></section></div>');
 	const section = f.contentDocument?.querySelector('section') as HTMLElement;
 	// jsdom lays nothing out: give the slide and its slot the sizes a real one has.
 	Object.defineProperty(section, 'offsetWidth', { value: 1280 });

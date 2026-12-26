@@ -467,7 +467,7 @@ rows. Filling the manifests fixes both surfaces at once; nothing here needs to c
   call pruning “available and tempting”.** Two of the four heavy fields are load-bearing
   for the Studio (see the table above), `whenToUse`/`antiPatterns` feed the
   `tools/intent-bakeoff` evaluators, and the file is a published machine surface — the
-  LFM spec names it, `sync-playground-assets.mjs` ships it into the playground bundle,
+  FFM spec names it, `sync-playground-assets.mjs` ships it into the playground bundle,
   and `lib/core/marp-bundle.js` copies it into every exported deck. The pick list makes
   its SIZE irrelevant to agents, which was the actual problem; its CONTENT is not spare.
 - **The 62 `*.docs.md` files (105k tokens combined) are untouched.** Nobody reads them

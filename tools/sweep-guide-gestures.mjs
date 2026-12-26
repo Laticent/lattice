@@ -52,7 +52,7 @@ const require = createRequire(import.meta.url);
 const { resolveChrome } = require('./lib/resolve-chrome');
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const OUT = path.join(ROOT, '.scratch', 'guide-sweep');
 /** The cursor's half-footprint in PARENT pixels (`POINTER_BOX / 2`), and the width Present shows
  *  a slide at. The footprint does NOT scale with the preview, so inside a 3840-wide deck shown in
@@ -148,7 +148,7 @@ async function bundleGuide() {
 		entryPoints: [path.join(ROOT, 'docs', 'src', 'components', 'studio', 'present-guide.ts')],
 		bundle: true,
 		format: 'iife',
-		globalName: 'LatticeGuide',
+		globalName: 'FeybonGuide',
 		write: false,
 		platform: 'browser',
 		alias: { '@': path.join(ROOT, 'docs', 'src') },
@@ -224,18 +224,18 @@ async function main() {
 			await page.setViewport({ width: 1920, height: 1080 });
 			await page.goto(`file://${base}.html`, { waitUntil: 'networkidle0', timeout: 120_000 });
 			// `Runtime.evaluate`, NOT a `<script>` node: an exported deck can carry a
-			// Content-Security-Policy, and a blocked script tag leaves `window.LatticeGuide`
+			// Content-Security-Policy, and a blocked script tag leaves `window.FeybonGuide`
 			// undefined — which killed a whole run 42 decks in. Asserted, not assumed, because a
 			// harness that silently measures nothing is worse than one that stops.
 			await page.evaluate(guideJs);
-			if (!(await page.evaluate(() => typeof window.LatticeGuide?.guideCueIn === 'function'))) {
+			if (!(await page.evaluate(() => typeof window.FeybonGuide?.guideCueIn === 'function'))) {
 				await page.close();
 				console.error(`  skipped (the classifier would not load): ${path.relative(ROOT, md)}`);
 				continue;
 			}
 			const rows = await page.evaluate(
 				(cueEntries, halfParent, presentWidth, compNames, budget, floor) => {
-					const G = window.LatticeGuide;
+					const G = window.FeybonGuide;
 					const known = new Set(compNames);
 					// WHICH LAYOUT IS THIS SLIDE? The `_class:` directive lands as classes on the
 					// section alongside every modifier and form name, so the only sound answer is the
@@ -267,7 +267,7 @@ async function main() {
 						}
 						return false;
 					};
-					const sections = [...document.querySelectorAll('section[data-lattice-slide]')];
+					const sections = [...document.querySelectorAll('section[data-feybon-slide]')];
 					const out = [];
 					for (const [n, cues] of cueEntries) {
 						const sec = sections[n - 1];

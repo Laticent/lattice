@@ -3,7 +3,7 @@
  * (engineering/decisions/2026-10-16-player-as-library-audit.md §4.3, §11.4).
  *
  * Off unless the author declares origins. Then each web picture from a declared origin ships as
- * the inert placeholder (`data-lattice-web-src` keeps the address), the policy grants `connect-src`
+ * the inert placeholder (`data-feybon-web-src` keeps the address), the policy grants `connect-src`
  * (never `img-src`) for exactly those origins, and a banner's script fetches them only on "Load
  * pictures" and swaps them in as blob URLs. The real-browser
  * behavior (nothing fetched before Allow or with JavaScript off, the pictures after Allow, the
@@ -18,12 +18,12 @@ const { buildPlayerHtml } = require('../../../lib/export/html-player.js');
 const PH = 'data:image/svg+xml,%3Csvg%3E%3C/svg%3E';
 const docWith = (imgs) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Consent</title>
-<style id="lattice-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
-<style>section[data-lattice-slide]{color:red}</style>
+<style id="feybon-embedded-fonts">@font-face{font-family:X;src:url(data:font/woff2;base64,AA)}</style>
+<style>section[data-feybon-slide]{color:red}</style>
 </head><body>
-<section data-lattice-slide="1" id="1"><h1>Pictures</h1>${imgs}</section>
+<section data-feybon-slide="1" id="1"><h1>Pictures</h1>${imgs}</section>
 </body></html>`;
-const placeholder = (url, alt = 'A picture') => `<img src="${PH}" alt="${alt}" data-lattice-web-src="${url}">`;
+const placeholder = (url, alt = 'A picture') => `<img src="${PH}" alt="${alt}" data-feybon-web-src="${url}">`;
 const policy = (html) => html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)[1];
 
 test('normalizeConsentOrigins keeps web origins only, normalized and deduplicated', async () => {
@@ -57,7 +57,7 @@ test('a declared origin the deck uses: banner, links, runtime, and connect-src f
 	assert.match(html, /id="lp-consent-allow"/);
 	assert.match(html, /var allowed=\["https:\/\/images\.example\.com"\]/);
 	// Still inert in the shipped markup: the address waits in the data attribute.
-	assert.match(html, /data-lattice-web-src="https:\/\/images\.example\.com\/a\.png/);
+	assert.match(html, /data-feybon-web-src="https:\/\/images\.example\.com\/a\.png/);
 	assert.doesNotMatch(html, /<img[^>]*\ssrc="https:/, 'nothing ships with a live remote src');
 });
 

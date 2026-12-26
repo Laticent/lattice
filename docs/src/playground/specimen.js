@@ -20,7 +20,7 @@ import { createEditor } from './editor.js';
 import { createSingleSlideRenderer } from './single-slide-render';
 
 const PLAYGROUND_HREF = joinBase(import.meta.env.BASE_URL || '/', 'playground/');
-const _SOURCE_KEY = 'lattice-docs-pg-source'; // shared handoff key the playground reads
+const _SOURCE_KEY = 'feybon-docs-pg-source'; // shared handoff key the playground reads
 
 export function initSpecimen() {
   const dataEl = document.getElementById('specimen-data');
@@ -48,7 +48,7 @@ export function initSpecimen() {
   const variantMap = Object.create(null);
   for (const v of variants) variantMap[v.key] = v;
 
-  const storeKey = 'lattice-specimen-' + data.name;
+  const storeKey = 'feybon-specimen-' + data.name;
   const read = (k) => {
     try {
       return sessionStorage.getItem(k);
@@ -188,7 +188,7 @@ export function initSpecimen() {
   function openInPlayground(markdown) {
     try {
       localStorage.setItem(
-        'lattice-docs-pg-handoff',
+        'feybon-docs-pg-handoff',
         JSON.stringify({ md: markdown, from: data.from || 'the layout reference', ts: Date.now() }),
       );
     } catch {

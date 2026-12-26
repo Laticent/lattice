@@ -3,7 +3,7 @@
  * render-path applications.
  *
  * A slide that names no layout used to render unstyled — none of the
- * layout CSS matched, so it came out as raw markdown defaults on a Lattice
+ * layout CSS matched, so it came out as raw markdown defaults on a Feybon
  * canvas (#1292). `content`, the catch-all prose layout, is now the fallback.
  *
  * The load-bearing claim here is that the component-name vocabulary is the REAL

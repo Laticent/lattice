@@ -1,7 +1,7 @@
 ---
 status: in-progress
 summary: >
-  One design proposal for the home page redesign (issue #3763). The page becomes one story: you tell it, Lattice
+  One design proposal for the home page redesign (issue #3763). The page becomes one story: you tell it, Feybon
   designs it, AI helps when you ask, and you decide what stays. The hero leads with "Human-led, AI-assisted" and shows
   the Studio's chat turning a memo paragraph into a board slide. Under it, visitors pick who is in the room (seven
   journeys, built from the audit's six rooms plus developers); each journey shows its own slide, what to ask the AI, and
@@ -9,7 +9,7 @@ summary: >
   seven. The journey picker and all motion are CSS only: no new eager JavaScript.
 ---
 
-# Home page redesign: you tell the story, Lattice designs it
+# Home page redesign: you tell the story, Feybon designs it
 
 *2026-12-02 · approved by the owner: "approve all" (command center, event
 `1d6b5154-fc28-44b6-bf5f-1b83570483f2`), D1–D4 as recommended, and "let's go and implement it" in
@@ -22,7 +22,7 @@ A first-time reader found today's page technical, its pitch buried, its AI invis
 audience unclear (#3763). The redesign tells one story in one sentence, then lets the visitor
 find their own room:
 
-> **You tell the story. Lattice designs the deck.** AI helps when you ask, and you decide what
+> **You tell the story. Feybon designs the deck.** AI helps when you ask, and you decide what
 > stays.
 
 Three moves carry it:
@@ -39,7 +39,7 @@ Three moves carry it:
 
 | Beat | The visitor thinks | The page answers |
 |---|---|---|
-| Hero | "What is this, and what does it do for me?" | You write what you mean; Lattice designs it; AI helps; you decide. Shown in the Studio |
+| Hero | "What is this, and what does it do for me?" | You write what you mean; Feybon designs it; AI helps; you decide. Shown in the Studio |
 | Journey | "Is it for someone like me?" | Your room, your slide, your ask, your next step |
 | The Studio | "How does working in it feel?" | Write, check, present, in a browser tab; the chat on your terms |
 | Say more with less | "Why would slides like this land better?" | One idea per slide, in a form built for that job. Live |
@@ -47,7 +47,7 @@ Three moves carry it:
 | Quality | "Will it hold up in the real room?" | The engine checks the slide against the room's screen |
 | Next steps | "Where do I start?" | Open the Studio, see a finished deck, read the FAQ |
 
-The "storyteller" line runs through it: the person tells the story; Lattice and AI do the
+The "storyteller" line runs through it: the person tells the story; Feybon and AI do the
 design work; the person decides what stays.
 
 ## 3. The hero
@@ -59,8 +59,8 @@ copy, the two buttons, then the demo, so both buttons stay on the first screen.
 
 - **Lead-in line, above the H1:** Human-led, AI-assisted. Set at body size (17 px) in the
   accent color, not today's 11 px capital-letter label, so it reads as the first words of the pitch.
-- **H1:** You tell the story. Lattice designs the deck.
-- **Lead:** Write what you mean, the way you'd write a document. Lattice lays out every slide to
+- **H1:** You tell the story. Feybon designs the deck.
+- **Lead:** Write what you mean, the way you'd write a document. Feybon lays out every slide to
   a boardroom standard, and an AI assistant drafts, tightens and checks when you ask. You
   review each change before it lands, and can undo any of them.
 - **Buttons:** **Open the Studio** (primary) · **See a finished deck** (the gallery PDF)
@@ -83,12 +83,12 @@ picture), in three beats:
    the current hero already uses (revenue from $12.0M to $14.6M…).
 2. **The AI proposes.** A change card, styled as the Studio's real Review-mode card: "Slide 3 ·
    new waterfall slide", with **Apply** and **Discard**.
-3. **Lattice designs.** The live waterfall slide, rendered by the engine (today's
+3. **Feybon designs.** The live waterfall slide, rendered by the engine (today's
    `HERO_SLIDE` and `HeroPreview`), with the **Apply** button shown pressed.
 
 A caption under it says what is real: "An example of the Studio's chat. It runs on your own AI
 account or a model on your device. In Review mode, the default, each change waits for your
-Apply. The slide is live, drawn by Lattice." We script the exchange, and the page never calls it
+Apply. The slide is live, drawn by Feybon." We script the exchange, and the page never calls it
 a recording (HARD RULE #23).
 
 The six lines behind the slide move to the "I build with code" journey, where they are the point.
@@ -167,12 +167,12 @@ row), rewritten so AI shows up where you work:
   issue is named and underlined where to fix it. Share a link and up to four people edit with you.
 - **Ask.** The chat drafts, tightens, finds and replaces, and checks, on your own AI account or a
   model on your device. In Review mode, the default, its changes wait for your Apply; any change
-  can be undone. The AI suggests; Lattice designs: the same text and palette give the same
+  can be undone. The AI suggests; Feybon designs: the same text and palette give the same
   design. Switch the AI off and nothing else changes.
 - **Present and share.** Your notes on your screen, the deck on theirs. Export a PDF, a
   PowerPoint or a web page that works offline.
 
-The Ask row carries the job the "Bring your own model" section's eyebrow and lead did: Lattice
+The Ask row carries the job the "Bring your own model" section's eyebrow and lead did: Feybon
 itself never guesses a layout. The "how it works" steps folded into this panel today go: the
 hero demo shows the flow.
 
@@ -297,7 +297,7 @@ logos, faces and looping media.
 
 | They | We do instead, because |
 |---|---|
-| Make the AI the creative partner that writes and designs | The person tells the story; AI helps inside a deck they wrote; Lattice designs. Our rooms want the author's argument, not a generated one |
+| Make the AI the creative partner that writes and designs | The person tells the story; AI helps inside a deck they wrote; Feybon designs. Our rooms want the author's argument, not a generated one |
 | Sell breadth: presentations, documents, social, video, websites | One thing done to a boardroom bar: decks for rooms that decide |
 | Choose by tool, workflow step or company size | Choose by **who's in the room**: the audience the deck must persuade |
 | Prove with logo walls, portraits and testimonials | Prove with the live engine: real slides rendered on the page. Real-user proof stays open (§12), and none is invented |
@@ -320,7 +320,7 @@ We lift no copy, layout or visual identity from either.
 | No Markdown | Gone from the hero (the Source tab included), the Studio rows and the main scroll; lives in the "I build with code" journey and the FAQ |
 | Drop the install and download talk | No command-line button; the waitlist is one line in next steps; install lives in the "I build with code" journey |
 | Looks like a blog, not a hero page | A two-column hero with a product window, one large H1, two buttons, then an interactive chooser |
-| The pitch is buried | The pitch is the H1: "You tell the story. Lattice designs the deck." |
+| The pitch is buried | The pitch is the H1: "You tell the story. Feybon designs the deck." |
 | "Write the words" is unclear | Cut |
 | Reads as template software | The hero shows your words becoming the right slide, not a template gallery |
 | Speak in impact | Every journey leads with its outcome line, in the audience's words |
@@ -338,7 +338,7 @@ We lift no copy, layout or visual identity from either.
 
 - **"Decision makers decide": confirmed, with one sharpening.** The page speaks to the person who
   presents, about the people who decide. The buyer is usually that same presenter, so the copy
-  says what the deck does for them ("the board reads the decision"), not what Lattice is.
+  says what the deck does for them ("the board reads the decision"), not what Feybon is.
 - **"Artsy or boardroom?": confirmed.** The page didn't say who it was for. The proof strip's
   "artsy deck" line made it worse by naming the other camp in a headline; it leaves home
   (`/comparison` keeps it), and the journey picker answers the question directly.
@@ -361,7 +361,7 @@ until then.
   **Recommend: replace it with "Human-led, AI-assisted"**, set larger, and move the protected line
   to the "I build with code" journey. It's the one protected line that talks file formats at the
   top of the page.
-- **D2. The H1.** **Recommend: "You tell the story. Lattice designs the deck."**, with
+- **D2. The H1.** **Recommend: "You tell the story. Feybon designs the deck."**, with
   "Human-led, AI-assisted" just above it. Alternates: "Human-led, AI-assisted decks for the rooms
   that decide." (the phrase in the H1 itself), or "Your story, designed for the room that decides."
 - **D3. The FAQ page.** **Recommend: build it in this line of work**, as the last commit; it is
@@ -464,7 +464,7 @@ notes in #3763 stay one person's view, weighed where they hold.
 - **The hero walkthrough** (`HeroWalkthrough.tsx`, CSS in landing.css "Hero walkthrough"): a line
   drawing of the real Studio (top bar, Compose with its layout pill, the preview, "New slide" and its
   "Search N slides" gallery, the Chat panel) in four captioned steps, the assistant last: choose a
-  layout, write it like a memo, Lattice designs it, the assistant sharpens it and you approve. CSS
+  layout, write it like a memo, Feybon designs it, the assistant sharpens it and you approve. CSS
   only: transform, opacity and clip-path on one 12 s timeline, twice, then the finished frame; a
   Pause control (a checkbox) for moving content past 5 s; reduced motion shows the finished frame; the
   pointer moves in container units on wide windows, and a phone gets tap rings on the targets. Its
@@ -476,7 +476,7 @@ notes in #3763 stay one person's view, weighed where they hold.
 - **AI second everywhere:** the lead's AI sentence comes after the outcome, bounded to Review mode
   ("By default, nothing changes until you apply it"); the rooms' asks became one small "Ask the
   assistant:" line under the links; the Studio's Ask row names "the assistant".
-- **Order:** hero, rooms, **your brand** (moved up: consistency is why a team adopts Lattice), say
+- **Order:** hero, rooms, **your brand** (moved up: consistency is why a team adopts Feybon), say
   more with less, the Studio, quality, next steps.
 - **Copy:** jargon out of the main scroll (verdict grid, palette, Contract, live, Markdown in a frame
   label); repeats cut (the Studio intro's third "nothing to install", the quality intro, the next-steps
@@ -490,7 +490,7 @@ notes in #3763 stay one person's view, weighed where they hold.
 
 ## 18. Round 3: the owner's score review (2026-12-02, in this PR)
 
-- **The sketch renders as you type.** Lattice re-renders on each edit, so "Lattice designs it" is no
+- **The sketch renders as you type.** Feybon re-renders on each edit, so "Feybon designs it" is no
   longer a step of its own: the slide's title types with the editor's headline and each bar rises as
   its line lands. Three steps: Choose a layout · Write. The slide keeps up. · The assistant sharpens it.
 - **It starts when seen.** Measured before: the sketch began at ~140 ms, the fonts landed at ~1 s, and

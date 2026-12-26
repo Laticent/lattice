@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: cuoio
 pagination: true
-header: "Lattice · Chart family coverage"
+header: "Feybon · Chart family coverage"
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->
@@ -128,6 +128,6 @@ Same chart-frame header and caption as the two new members above.
 
 <!-- @meta{layout=divider} -->
 
-`Lattice · Chart family`
+`Feybon · Chart family`
 
 # The frame is the membership.

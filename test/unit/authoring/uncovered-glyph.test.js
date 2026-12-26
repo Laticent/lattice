@@ -1,6 +1,6 @@
-// `uncovered-glyph` (lib/authoring/lint-core.js findUncoveredGlyphs): a character no font Lattice ships draws.
+// `uncovered-glyph` (lib/authoring/lint-core.js findUncoveredGlyphs): a character no font Feybon ships draws.
 // It warns once per slide and kind (CJK or not), skips what never reaches the slide as text (comments, math),
-// reads the front matter's rendered keys, and stays silent on everything Lattice Symbols and the text faces cover.
+// reads the front matter's rendered keys, and stays silent on everything Feybon Symbols and the text faces cover.
 // Pure: lint-core only, no fs.
 const test = require('node:test');
 const assert = require('node:assert/strict');

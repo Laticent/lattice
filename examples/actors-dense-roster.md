@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · actors, dense roster"
+header: "Feybon · actors, dense roster"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

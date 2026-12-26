@@ -3,9 +3,9 @@
  * scripts deliver it.
  *
  *   1. DRIFT — every option the parsers accept (the render command's table in
- *      lib/cli/options.js, `lattice packages`' and `lattice video`'s if-chains, and the known-flag
- *      lists of `lattice lint`, `lattice fmt` and both `lattice migrate` forms) is a Tab
- *      candidate, and Tab offers no option its parser refuses. Tab lists every verb lattice.js
+ *      lib/cli/options.js, `feybon packages`' and `feybon video`'s if-chains, and the known-flag
+ *      lists of `feybon lint`, `feybon fmt` and both `feybon migrate` forms) is a Tab
+ *      candidate, and Tab offers no option its parser refuses. Tab lists every verb feybon.js
  *      dispatches and no verb it does not. `parseArgs` carries no flag of its own outside the
  *      options table. Each check has a failing arm, so a green run means the check ran.
  *   2. VALUES — closed-set values, the palettes, plugins and installed package names.
@@ -75,13 +75,13 @@ function missing(accepted, prevs) {
 /** Flag literals in a parseArgs body that bypass the options table. */
 const strayInParseArgs = (body) => [...literals(body)].filter((f) => !PARSEARGS_OWN.has(f));
 
-const PARSE_ARGS = between(read('lattice.js'), 'function parseArgs(argv)', 'return { flags, positional };');
+const PARSE_ARGS = between(read('feybon.js'), 'function parseArgs(argv)', 'return { flags, positional };');
 const RENDER = new Set([...O.VALUE_OPTIONS, ...O.SWITCHES, ...O.EARLY_FLAGS].flatMap((r) => r.flags));
 const PACKAGES = literals(between(read('lib/cli/packages.js'), 'function parse(argv)', 'return { flags, pos };'));
 // video-cli.mjs tests each option with `a === '…'`, and help with `argv.includes('…')`.
 const VIDEO = new Set([...read('lib/export/video-cli.mjs').matchAll(/(?:a === |argv\.includes\()'(--?[A-Za-z][\w-]*)'/g)].map((m) => m[1]));
 // lint and fmt: each parser names its known flags in one list, and both take -h and --help. `--all` is
-// only in the list when a caller passes `discover` (the repo's `npm run lint:deck`); `lattice lint` refuses it.
+// only in the list when a caller passes `discover` (the repo's `npm run lint:deck`); `feybon lint` refuses it.
 const LINT = new Set([...literals(between(read('lib/cli/lint-deck.js'), 'const KNOWN = [', ']')), '-h', '--help']);
 LINT.delete('--all');
 const FMT = new Set([...literals(between(read('lib/authoring/code-format/fmt-cli.mjs'), "if (!['--check'", '.includes(f)')), '-h', '--help']);
@@ -90,12 +90,12 @@ const migrateFlags = (rel) => new Set([...literals(between(read(rel), "a.startsW
 const MIGRATE = { meta: migrateFlags('lib/cli/migrate-meta.mjs'), notes: migrateFlags('lib/cli/migrate-notes.mjs') };
 // layouts: its list parser reads each option as `a === '--x'` (lib/cli/layouts.js); --help and -h are read before it.
 const LAYOUTS = new Set([...read('lib/cli/layouts.js').matchAll(/a === '(--?[A-Za-z][\w-]*)'/g)].map((m) => m[1]));
-// The verbs lattice.js dispatches on its first word: an `argv[2] === '<verb>'` test, or a key of its CHILD_COMMANDS table
+// The verbs feybon.js dispatches on its first word: an `argv[2] === '<verb>'` test, or a key of its CHILD_COMMANDS table
 // (the subcommands that run their own script). `__complete` is the hidden protocol command, never offered.
-const LATTICE_JS = read('lattice.js');
-const CHILD_TABLE = LATTICE_JS.slice(LATTICE_JS.indexOf('const CHILD_COMMANDS = {'), LATTICE_JS.indexOf('\n};', LATTICE_JS.indexOf('const CHILD_COMMANDS = {')));
+const FEYBON_JS = read('feybon.js');
+const CHILD_TABLE = FEYBON_JS.slice(FEYBON_JS.indexOf('const CHILD_COMMANDS = {'), FEYBON_JS.indexOf('\n};', FEYBON_JS.indexOf('const CHILD_COMMANDS = {')));
 const DISPATCHED = new Set(
-  [...[...LATTICE_JS.matchAll(/process\.argv\[2\] === '([\w-]+)'/g)].map((m) => m[1]), ...[...CHILD_TABLE.matchAll(/^ {2}([\w-]+): /gm)].map((m) => m[1])].filter((v) => v !== '__complete'),
+  [...[...FEYBON_JS.matchAll(/process\.argv\[2\] === '([\w-]+)'/g)].map((m) => m[1]), ...[...CHILD_TABLE.matchAll(/^ {2}([\w-]+): /gm)].map((m) => m[1])].filter((v) => v !== '__complete'),
 );
 const LISTED = new Set(C.SUBCOMMANDS.map(([name]) => name));
 const PACKAGES_PREVS = [['packages'], ...C.PACKAGES_COMMANDS.map(([c]) => ['packages', c])];
@@ -117,13 +117,13 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     assert.deepEqual(strayInParseArgs(PARSE_ARGS), []);
   });
 
-  test('lattice packages and lattice video', () => {
+  test('feybon packages and feybon video', () => {
     assert.ok(PACKAGES.size >= 8 && VIDEO.size >= 8, 'the subcommand parsers moved');
     assert.deepEqual(missing(PACKAGES, PACKAGES_PREVS), []);
     assert.deepEqual(missing(VIDEO, [['video']]), []);
   });
 
-  test('lattice lint and lattice fmt', () => {
+  test('feybon lint and feybon fmt', () => {
     assert.ok(LINT.size >= 6 && FMT.size >= 5, 'the lint or fmt parser moved');
     assert.deepEqual(missing(LINT, [['lint']]), []);
     assert.deepEqual(missing(FMT, [['fmt']]), []);
@@ -138,7 +138,7 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     assert.deepEqual(missing(new Set([...FMT, '--not-a-fmt-flag']), [['fmt']]), ['--not-a-fmt-flag']);
   });
 
-  test('lattice migrate meta and lattice migrate notes', () => {
+  test('feybon migrate meta and feybon migrate notes', () => {
     assert.ok(MIGRATE.meta.size >= 4 && MIGRATE.notes.size >= 5, 'a migrate parser moved');
     for (const form of ['meta', 'notes']) assert.deepEqual(missing(MIGRATE[form], [['migrate', form]]), [], form);
     // Failing arm: --back is a notes flag only.
@@ -146,7 +146,7 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     assert.ok(!offered(['migrate', 'notes', '--back', 'a.md'], '--').has('--back'), 'migrate re-offers --back');
   });
 
-  test('lattice layouts', () => {
+  test('feybon layouts', () => {
     assert.ok(LAYOUTS.size >= 6 && LAYOUTS.has('--charts'), 'the layouts parser moved');
     assert.deepEqual(missing(LAYOUTS, [['layouts'], ['layouts', 'list']]), []);
     assert.deepEqual(missing(new Set([...LAYOUTS, '--not-a-layouts-flag']), [['layouts']]), ['--not-a-layouts-flag']);
@@ -164,7 +164,7 @@ describe('drift: Tab offers every option the CLI accepts', () => {
     assert.equal(offered(['layouts', 'docs', 'quote'], '').size, 0);
   });
 
-  test('Tab lists every verb lattice.js dispatches, and no verb it does not', () => {
+  test('Tab lists every verb feybon.js dispatches, and no verb it does not', () => {
     assert.ok(DISPATCHED.size >= 7, `only ${DISPATCHED.size} verbs read; the dispatch moved`);
     const notListed = (dispatched, listed) => [...dispatched].filter((v) => !listed.has(v));
     assert.deepEqual(notListed(DISPATCHED, LISTED), [], 'dispatched but not in SUBCOMMANDS');
@@ -212,24 +212,24 @@ describe('robustness', () => {
       assert.equal(O.SWITCH_BY_FLAG[w], undefined);
     }
     // A deck named `constructor` is still the first positional, so the output comes next.
-    assert.equal(C.complete(['constructor'], '').directive, ':files pdf,pptx,odp,png,zip,html,lattice,css');
+    assert.equal(C.complete(['constructor'], '').directive, ':files pdf,pptx,odp,png,zip,html,feybon,css');
   });
 
   test('the store Tab reads is the store packagesRoot resolves', () => {
     const { packagesRoot } = require('../../../lib/packages/home.js');
-    const saved = process.env.LATTICE_HOME;
+    const saved = process.env.FEYBON_HOME;
     try {
       for (const home of [undefined, '/tmp/lh']) {
-        if (home === undefined) delete process.env.LATTICE_HOME;
-        else process.env.LATTICE_HOME = home;
+        if (home === undefined) delete process.env.FEYBON_HOME;
+        else process.env.FEYBON_HOME = home;
         assert.equal(C.storeRoot([]), packagesRoot());
         assert.equal(C.storeRoot(['--packages', 'rel/dir']), packagesRoot({ flag: 'rel/dir' }));
         assert.equal(C.storeRoot(['--packages=/abs']), packagesRoot({ flag: '/abs' }));
       }
       assert.equal(C.storeRoot(['--packages', '~/store']), path.join(os.homedir(), 'store'));
     } finally {
-      if (saved === undefined) delete process.env.LATTICE_HOME;
-      else process.env.LATTICE_HOME = saved;
+      if (saved === undefined) delete process.env.FEYBON_HOME;
+      else process.env.FEYBON_HOME = saved;
     }
   });
 });
@@ -237,14 +237,14 @@ describe('robustness', () => {
 describe('values', () => {
   let home;
   before(() => {
-    home = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-complete-'));
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-complete-'));
     for (const d of ['packages/palette/my-brand', 'packages/component/kpi-strip', 'other/palette/elsewhere']) {
       fs.mkdirSync(path.join(home, d), { recursive: true });
     }
-    process.env.LATTICE_HOME = home;
+    process.env.FEYBON_HOME = home;
   });
   after(() => {
-    delete process.env.LATTICE_HOME;
+    delete process.env.FEYBON_HOME;
     fs.rmSync(home, { recursive: true, force: true });
   });
 
@@ -276,8 +276,8 @@ describe('values', () => {
   });
 
   test('paths are left to the shell, with the extensions that fit', () => {
-    assert.equal(C.complete([], '').directive, ':files md,lattice');
-    assert.equal(C.complete(['deck.md'], '').directive, ':files pdf,pptx,odp,png,zip,html,lattice,css');
+    assert.equal(C.complete([], '').directive, ':files md,feybon');
+    assert.equal(C.complete(['deck.md'], '').directive, ':files pdf,pptx,odp,png,zip,html,feybon,css');
     assert.equal(C.complete(['--packages'], '').directive, ':dirs');
     assert.equal(C.complete(['--image-quality'], '').directive, ':values');
     assert.equal(C.complete(['video'], '').directive, ':files md,html');
@@ -303,27 +303,27 @@ describe('values', () => {
     assert.equal(C.complete(['migrate', 'nope'], '').directive, ':values');
   });
 
-  test('the protocol: the last word is the current one, or --lattice-cur= carries it', () => {
+  test('the protocol: the last word is the current one, or --feybon-cur= carries it', () => {
     assert.equal(C.protocolOutput(['--pal']), ':values\n--palette\tColor palette\n');
-    assert.equal(C.protocolOutput(['--lattice-cur=--pal']), ':values\n--palette\tColor palette\n');
-    assert.equal(C.protocolOutput(['--lattice-cur=', 'completion']), ':values\nbash\nzsh\nfish\npowershell\n');
+    assert.equal(C.protocolOutput(['--feybon-cur=--pal']), ':values\n--palette\tColor palette\n');
+    assert.equal(C.protocolOutput(['--feybon-cur=', 'completion']), ':values\nbash\nzsh\nfish\npowershell\n');
   });
 
-  test('lattice completion: a script per shell, an error for any other', () => {
-    for (const s of C.SHELLS) assert.match(C.script(s), /lattice __complete/);
+  test('feybon completion: a script per shell, an error for any other', () => {
+    for (const s of C.SHELLS) assert.match(C.script(s), /feybon __complete/);
     assert.equal(C.script('cmd'), null);
-    const ok = run(process.execPath, [path.join(ROOT, 'lattice.js'), 'completion', 'bash']);
+    const ok = run(process.execPath, [path.join(ROOT, 'feybon.js'), 'completion', 'bash']);
     assert.equal(ok.status, 0);
-    assert.match(ok.stdout, /complete -F _lattice_complete lattice/);
-    // `lat` is the short bin (package.json). Each shell's script registers it beside `lattice`,
+    assert.match(ok.stdout, /complete -F _feybon_complete feybon/);
+    // `fey` is the short bin (package.json). Each shell's script registers it beside `feybon`,
     // or tab-complete silently does nothing for the command people type most.
-    assert.ok(require('../../../packages/lattice/package.json').bin.lat, 'packages/lattice/package.json ships the `lat` bin');
-    assert.match(C.script('bash'), /complete -F _lattice_complete lattice lat\n/);
-    assert.match(C.script('zsh'), /^#compdef lattice lat\n/);
-    assert.match(C.script('zsh'), /compdef _lattice lattice lat\n/);
-    assert.match(C.script('fish'), /complete -c lat -f -a/);
-    assert.match(C.script('powershell'), /-CommandName lattice, lat /);
-    const bad = run(process.execPath, [path.join(ROOT, 'lattice.js'), 'completion', 'cmd']);
+    assert.ok(require('../../../packages/feybon/package.json').bin.fey, 'packages/feybon/package.json ships the `fey` bin');
+    assert.match(C.script('bash'), /complete -F _feybon_complete feybon fey\n/);
+    assert.match(C.script('zsh'), /^#compdef feybon fey\n/);
+    assert.match(C.script('zsh'), /compdef _feybon feybon fey\n/);
+    assert.match(C.script('fish'), /complete -c fey -f -a/);
+    assert.match(C.script('powershell'), /-CommandName feybon, fey /);
+    const bad = run(process.execPath, [path.join(ROOT, 'feybon.js'), 'completion', 'cmd']);
     assert.equal(bad.status, 1);
     assert.match(bad.stderr, /pick one of bash, zsh, fish, powershell/);
   });
@@ -345,14 +345,14 @@ describe('the real scripts', () => {
   let dir;
   let script;
   before(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-complete-sh-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-complete-sh-'));
     for (const f of ['deck.md', 'notes.txt', 'talk.html', 'my deck.md', 'out.pdf', 'style.css', "it's.pdf"]) fs.writeFileSync(path.join(dir, f), '');
     fs.mkdirSync(path.join(dir, 'decks'));
     fs.mkdirSync(path.join(dir, 'sp dir'));
     fs.mkdirSync(path.join(dir, 'packages'));
     script = (shell, opts) => {
       // PowerShell dot-sources only a .ps1.
-      const file = path.join(dir, `lattice${opts ? '-alt' : ''}.${shell === 'powershell' ? 'ps1' : shell}`);
+      const file = path.join(dir, `feybon${opts ? '-alt' : ''}.${shell === 'powershell' ? 'ps1' : shell}`);
       fs.writeFileSync(file, C.script(shell, opts));
       return file;
     };
@@ -368,7 +368,7 @@ describe('the real scripts', () => {
     const drive = `source "$1"
 COMP_LINE="$2"; COMP_POINT=\${#COMP_LINE}
 shift 2; COMP_WORDS=("$@"); COMP_CWORD=$((\${#COMP_WORDS[@]}-1))
-_lattice_complete
+_feybon_complete
 for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
     const r = run(bin, ['--norc', '--noprofile', '-c', drive, 'drive', file, line, ...words], { cwd: dir, env });
     assert.equal(r.status, 0, r.stderr);
@@ -382,44 +382,44 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
     test(`bash (${bin}): options, values, subcommands and paths`, () => {
       const f = script('bash');
       const t = (line, words) => bash(bin, f, line, words);
-      assert.deepEqual(t('lattice --pa', ['lattice', '--pa']), ['--packages', '--palette', '--paper']);
-      const p = t('lattice -p ', ['lattice', '-p', '']);
+      assert.deepEqual(t('feybon --pa', ['feybon', '--pa']), ['--packages', '--palette', '--paper']);
+      const p = t('feybon -p ', ['feybon', '-p', '']);
       assert.ok(p.includes('indaco') && p.includes('cuoio') && p.length >= 30, p.join(' '));
-      assert.deepEqual(t('lattice pack', ['lattice', 'pack']), ['packages']);
-      assert.deepEqual(t('lattice ', ['lattice', '']), ['completion', 'css', 'deck.md', 'decks', 'facts', 'fmt', 'layouts', 'lint', 'mcp', 'migrate', 'my deck.md', 'packages', 'sp dir', 'video']);
-      assert.deepEqual(t('lattice video ', ['lattice', 'video', '']), ['deck.md', 'decks', 'my deck.md', 'packages', 'sp dir', 'talk.html']);
+      assert.deepEqual(t('feybon pack', ['feybon', 'pack']), ['packages']);
+      assert.deepEqual(t('feybon ', ['feybon', '']), ['completion', 'css', 'deck.md', 'decks', 'facts', 'fmt', 'layouts', 'lint', 'mcp', 'migrate', 'my deck.md', 'packages', 'sp dir', 'video']);
+      assert.deepEqual(t('feybon video ', ['feybon', 'video', '']), ['deck.md', 'decks', 'my deck.md', 'packages', 'sp dir', 'talk.html']);
     });
 
     test(`bash (${bin}): a word bash splits at '=' or ':' is rejoined, and only the piece it replaces comes back`, () => {
       const f = script('bash');
       const t = (line, words) => bash(bin, f, line, words);
-      assert.deepEqual(t('lattice --palette=ind', ['lattice', '--palette', '=', 'ind']), ['indaco', 'indaco-dark']);
+      assert.deepEqual(t('feybon --palette=ind', ['feybon', '--palette', '=', 'ind']), ['indaco', 'indaco-dark']);
       // The cursor right after the break: bash inserts after it, so the reply is the bare value.
-      assert.ok(t('lattice --palette=', ['lattice', '--palette', '=']).includes('indaco'));
-      assert.deepEqual(t('lattice --size 16:', ['lattice', '--size', '16', ':']), ['9']);
-      assert.deepEqual(t('lattice --output=o', ['lattice', '--output', '=', 'o']), ['out.pdf']);
-      assert.deepEqual(t('lattice --output=', ['lattice', '--output', '=']), ['decks', "it's.pdf", 'out.pdf', 'packages', 'sp dir', 'talk.html']);
-      assert.deepEqual(t('lattice --css=', ['lattice', '--css', '=']), ['decks', 'packages', 'sp dir', 'style.css']);
-      assert.deepEqual(t('lattice --packages=s', ['lattice', '--packages', '=', 's']), ['sp dir']);
+      assert.ok(t('feybon --palette=', ['feybon', '--palette', '=']).includes('indaco'));
+      assert.deepEqual(t('feybon --size 16:', ['feybon', '--size', '16', ':']), ['9']);
+      assert.deepEqual(t('feybon --output=o', ['feybon', '--output', '=', 'o']), ['out.pdf']);
+      assert.deepEqual(t('feybon --output=', ['feybon', '--output', '=']), ['decks', "it's.pdf", 'out.pdf', 'packages', 'sp dir', 'talk.html']);
+      assert.deepEqual(t('feybon --css=', ['feybon', '--css', '=']), ['decks', 'packages', 'sp dir', 'style.css']);
+      assert.deepEqual(t('feybon --packages=s', ['feybon', '--packages', '=', 's']), ['sp dir']);
     });
 
     test(`bash (${bin}): a quoted or escaped space stays inside its word`, () => {
       const f = script('bash');
       const t = (line, words) => bash(bin, f, line, words);
       // One positional (the deck) is typed, so the next is the output, not a palette.
-      assert.deepEqual(t('lattice my\\ deck.md ', ['lattice', 'my\\ deck.md', '']), ['decks', "it's.pdf", 'out.pdf', 'packages', 'sp dir', 'style.css', 'talk.html']);
-      assert.deepEqual(t("lattice 'my deck.md' out.pdf ind", ['lattice', "'my deck.md'", 'out.pdf', 'ind']), ['indaco', 'indaco-dark']);
-      assert.deepEqual(t('lattice my\\ d', ['lattice', 'my\\ d']), ['my deck.md']);
+      assert.deepEqual(t('feybon my\\ deck.md ', ['feybon', 'my\\ deck.md', '']), ['decks', "it's.pdf", 'out.pdf', 'packages', 'sp dir', 'style.css', 'talk.html']);
+      assert.deepEqual(t("feybon 'my deck.md' out.pdf ind", ['feybon', "'my deck.md'", 'out.pdf', 'ind']), ['indaco', 'indaco-dark']);
+      assert.deepEqual(t('feybon my\\ d', ['feybon', 'my\\ d']), ['my deck.md']);
     });
 
-    test(`bash (${bin}): falls back to \`lattice __complete\` when the install moved`, () => {
-      // Outside `dir`, so the fake `lattice` never shows up as a path candidate in another arm.
-      const bin2 = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-complete-bin-'));
-      fs.writeFileSync(path.join(bin2, 'lattice'), `#!/bin/sh\nexec "${process.execPath}" "${path.join(ROOT, 'lattice.js')}" "$@"\n`, { mode: 0o755 });
+    test(`bash (${bin}): falls back to \`feybon __complete\` when the install moved`, () => {
+      // Outside `dir`, so the fake `feybon` never shows up as a path candidate in another arm.
+      const bin2 = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-complete-bin-'));
+      fs.writeFileSync(path.join(bin2, 'feybon'), `#!/bin/sh\nexec "${process.execPath}" "${path.join(ROOT, 'feybon.js')}" "$@"\n`, { mode: 0o755 });
       const moved = script('bash', { node: path.join(dir, 'gone', 'node'), self: path.join(dir, 'gone', 'complete.js') });
       const env = { ...process.env, PATH: `${bin2}:${process.env.PATH}` };
       try {
-        assert.deepEqual(bash(bin, moved, 'lattice --pa', ['lattice', '--pa'], env), ['--packages', '--palette', '--paper']);
+        assert.deepEqual(bash(bin, moved, 'feybon --pa', ['feybon', '--pa'], env), ['--packages', '--palette', '--paper']);
       } finally {
         fs.rmSync(bin2, { recursive: true, force: true });
       }
@@ -434,21 +434,21 @@ for c in "\${COMPREPLY[@]}"; do printf '%s\\n' "$c"; done`;
         assert.equal(r.status, 0, r.stderr);
         return r.stdout.split('\n').filter(Boolean).map((l) => l.split('\t')[0]).sort();
       };
-      assert.deepEqual(complete('lattice --pa'), ['--packages', '--palette', '--paper']);
-      assert.deepEqual(complete('lattice --palette=indaco'), ['--palette=indaco', '--palette=indaco-dark']);
-      assert.deepEqual(complete('lattice de'), ['deck.md', 'decks/']);
-      assert.deepEqual(complete('lattice --output=o'), ['--output=out.pdf']);
-      assert.deepEqual(complete('lattice my\\ deck.md out.pdf ind'), ['indaco', 'indaco-dark']);
-      assert.deepEqual(complete('lattice packages un'), ['untrust']);
+      assert.deepEqual(complete('feybon --pa'), ['--packages', '--palette', '--paper']);
+      assert.deepEqual(complete('feybon --palette=indaco'), ['--palette=indaco', '--palette=indaco-dark']);
+      assert.deepEqual(complete('feybon de'), ['deck.md', 'decks/']);
+      assert.deepEqual(complete('feybon --output=o'), ['--output=out.pdf']);
+      assert.deepEqual(complete('feybon my\\ deck.md out.pdf ind'), ['indaco', 'indaco-dark']);
+      assert.deepEqual(complete('feybon packages un'), ['untrust']);
     });
   }
 
   test('PowerShell: through TabExpansion2', { skip: skipUnlessCI(!has('pwsh'), 'pwsh is not installed') }, () => {
     const f = script('powershell');
     const lines = [
-      'lattice --pa', 'lattice --palette=indaco', 'lattice --disable-plugin mermaid,m', 'lattice packages un',
-      'lattice --output=o', 'lattice --css=st', "lattice 'my deck.md' out.pdf ind",
-      'lattice --output=it', 'lattice pack',
+      'feybon --pa', 'feybon --palette=indaco', 'feybon --disable-plugin mermaid,m', 'feybon packages un',
+      'feybon --output=o', 'feybon --css=st', "feybon 'my deck.md' out.pdf ind",
+      'feybon --output=it', 'feybon pack',
     ];
     // A fixed script, with the completion script's path and each line passed as arguments, so no value is spliced into
     // a command string (a temp folder with a quote in it would otherwise break the quoting).
@@ -535,14 +535,14 @@ describe('interactive shells, through a pty', () => {
   let file;
   const python = has('python3');
   before(() => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-complete-pty-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-complete-pty-'));
     for (const f of ['deck.md', 'my deck.md', 'out.pdf', 'style.css', 'c:d.pdf']) fs.writeFileSync(path.join(dir, f), '');
     fs.mkdirSync(path.join(dir, 'sp dir'));
     fs.mkdirSync(path.join(dir, 'packages'));
     // HOME for the shells: a folder under ~/ must complete like any other.
     fs.mkdirSync(path.join(dir, 'home', 'talks', 'q3'), { recursive: true });
     file = (shell) => {
-      const f = path.join(dir, `.lattice.${shell}`);
+      const f = path.join(dir, `.feybon.${shell}`);
       fs.writeFileSync(f, C.script(shell));
       return f;
     };
@@ -552,25 +552,25 @@ describe('interactive shells, through a pty', () => {
   // [typed, the line after one Tab (or the lines any one of which is right)]. Trailing space and a folder's '/' are trimmed, since zsh
   // shows both as removable suffixes rather than putting them in the line.
   const CASES = [
-    ['lattice --pale', 'lattice --palette'],
-    ['lattice --palette=cuoio-d', 'lattice --palette=cuoio-dark'],
-    ['lattice --size 16:', 'lattice --size 16:9'],
-    ['lattice --output=ou', 'lattice --output=out.pdf'],
-    ['lattice --css=st', 'lattice --css=style.css'],
-    ['lattice --packages=sp', 'lattice --packages=sp\\ dir'],
-    ['lattice my\\ d', 'lattice my\\ deck.md'],
-    ['lattice my\\ deck.md out.pdf indaco-d', 'lattice my\\ deck.md out.pdf indaco-dark'],
-    ['lattice "my deck.md" st', 'lattice "my deck.md" style.css'],
-    ['lattice --overflow-marker=re', 'lattice --overflow-marker=reader'],
-    ['lattice --disable-plugin mermaid,ma', 'lattice --disable-plugin mermaid,math'],
-    ['lattice packages unt', 'lattice packages untrust'],
+    ['feybon --pale', 'feybon --palette'],
+    ['feybon --palette=cuoio-d', 'feybon --palette=cuoio-dark'],
+    ['feybon --size 16:', 'feybon --size 16:9'],
+    ['feybon --output=ou', 'feybon --output=out.pdf'],
+    ['feybon --css=st', 'feybon --css=style.css'],
+    ['feybon --packages=sp', 'feybon --packages=sp\\ dir'],
+    ['feybon my\\ d', 'feybon my\\ deck.md'],
+    ['feybon my\\ deck.md out.pdf indaco-d', 'feybon my\\ deck.md out.pdf indaco-dark'],
+    ['feybon "my deck.md" st', 'feybon "my deck.md" style.css'],
+    ['feybon --overflow-marker=re', 'feybon --overflow-marker=reader'],
+    ['feybon --disable-plugin mermaid,ma', 'feybon --disable-plugin mermaid,math'],
+    ['feybon packages unt', 'feybon packages untrust'],
     // A folder named like the subcommand does not turn it into a path.
-    ['lattice pack', 'lattice packages'],
+    ['feybon pack', 'feybon packages'],
     // An escaped ':' is part of the name, not a break. bash 5 keeps the escape, bash 3.2 and zsh
     // drop it; ':' is not special to the shell, so both name the same file.
-    ['lattice deck.md c\\:d.p', ['lattice deck.md c\\:d.pdf', 'lattice deck.md c:d.pdf']],
-    ['lattice ~/ta', 'lattice ~/talks'],
-    ['lattice --packages ~/talks/q', 'lattice --packages ~/talks/q3'],
+    ['feybon deck.md c\\:d.p', ['feybon deck.md c\\:d.pdf', 'feybon deck.md c:d.pdf']],
+    ['feybon ~/ta', 'feybon ~/talks'],
+    ['feybon --packages ~/talks/q', 'feybon --packages ~/talks/q3'],
   ];
 
   /** Each line matches its case; a case with several right answers takes whichever came back. */
@@ -592,22 +592,22 @@ describe('interactive shells, through a pty', () => {
         `source ${file('bash')}`,
         // A user's nounset must not cost them the line they typed.
         'set -u',
-        `eval "$(declare -f _lattice_complete | sed '1s/_lattice_complete/_lattice_complete_inner/')"`,
-        '_lattice_complete() { _lattice_complete_inner "$@"; local r=$?; printf TABDONE > /dev/tty; return $r; }',
+        `eval "$(declare -f _feybon_complete | sed '1s/_feybon_complete/_feybon_complete_inner/')"`,
+        '_feybon_complete() { _feybon_complete_inner "$@"; local r=$?; printf TABDONE > /dev/tty; return $r; }',
       ];
       expectLines(drive([bin, '--norc', '--noprofile', '-i'], setup));
     });
   }
   test('failing arm: with no script loaded, the same Tab leaves the line as typed', { skip: skipUnlessCI(!has('bash') || !python, 'bash or python3 is not installed') }, () => {
-    assert.deepEqual(drive(['bash', '--norc', '--noprofile', '-i'], ['complete -r lattice 2>/dev/null; :'], CASES.slice(0, 2), false), ['lattice --pale', 'lattice --palette=cuoio-d']);
+    assert.deepEqual(drive(['bash', '--norc', '--noprofile', '-i'], ['complete -r feybon 2>/dev/null; :'], CASES.slice(0, 2), false), ['feybon --pale', 'feybon --palette=cuoio-d']);
   });
   for (const bin of shells('fish', 'COMPLETION_TEST_FISH')) {
     test(`fish (${bin}), interactive`, { skip: skipUnlessCI(!python, 'python3 is not installed') }, () => {
       expectLines(drive([bin, '--no-config', '-i'], [
         'function fish_prompt; printf "READY> "; end',
         `source ${file('fish')}`,
-        'functions -c __lattice_complete __lattice_inner',
-        'function __lattice_complete; __lattice_inner; printf TABDONE > /dev/tty; end',
+        'functions -c __feybon_complete __feybon_inner',
+        'function __feybon_complete; __feybon_inner; printf TABDONE > /dev/tty; end',
       ]));
     });
   }
@@ -624,8 +624,8 @@ describe('interactive shells, through a pty', () => {
       'bindkey -e',
       `source ${file('zsh')}`,
       'setopt nounset',
-      'functions[_lattice_inner]=$functions[_lattice]',
-      '_lattice() { _lattice_inner "$@"; local r=$?; print -n TABDONE > /dev/tty; return r; }',
+      'functions[_feybon_inner]=$functions[_feybon]',
+      '_feybon() { _feybon_inner "$@"; local r=$?; print -n TABDONE > /dev/tty; return r; }',
     ]);
     expectLines(got);
   });
@@ -636,8 +636,8 @@ describe('interactive shells, through a pty', () => {
       'autoload -Uz compinit && compinit -u',
       `source ${file('zsh')}`,
       'setopt nounset',
-      'functions[_lattice_inner]=$functions[_lattice]',
-      '_lattice() { _lattice_inner "$@"; local r=$?; print -n TABDONE > /dev/tty; return r; }',
+      'functions[_feybon_inner]=$functions[_feybon]',
+      '_feybon() { _feybon_inner "$@"; local r=$?; print -n TABDONE > /dev/tty; return r; }',
     ]);
     expectLines(got);
   });

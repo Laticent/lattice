@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Lattice draws a label on a card six different ways. Four are copies of one flush top-left "corner tag" recipe that have already drifted apart, list-steps draws a fifth kind under another name ("STEP 01"), and none of them keeps sibling tags the same height when one wraps. This note audits every card marker in the tree, says which qualify as card tags, and proposes one shared tag kernel plus a `tag:` front-matter register and `tag-*` slide classes packed the way `backdrop:` packs its axes, covering color (plain, color, none), placement on the card, text alignment and size. It also lists the phases to get there.
+summary: Feybon draws a label on a card six different ways. Four are copies of one flush top-left "corner tag" recipe that have already drifted apart, list-steps draws a fifth kind under another name ("STEP 01"), and none of them keeps sibling tags the same height when one wraps. This note audits every card marker in the tree, says which qualify as card tags, and proposes one shared tag kernel plus a `tag:` front-matter register and `tag-*` slide classes packed the way `backdrop:` packs its axes, covering color (plain, color, none), placement on the card, text alignment and size. It also lists the phases to get there.
 ---
 
 # One card tag — an audit, a design and a plan
@@ -383,7 +383,7 @@ use, with a word to keep one primary color. What changed:
   the palette gate pins at 4.5:1 in both modes. Not the bare `--cat-N-edge` mark, a pale tint on a
   dark canvas that washed tags out (PR #3937). The pair is gated by `test/unit/palette/chart-solids.test.js`. A list that starts past 1 (`ol[start]`, a
   page of a split run or an author's `4.`) rotates the cycle, so a step keeps its color across
-  pages. The rotation keys on `start`, not on the `--lat-split-offset` inline style: a `:` or `;`
+  pages. The rotation keys on `start`, not on the `--fey-split-offset` inline style: a `:` or `;`
   inside a quoted attribute selector is mangled by the slide scoper (`lib/engine/css.js`), which
   dropped the rest of the sheet when this was first built.
 - **A new color word, `accent`** (`card-tag: accent`, `card-tag-accent`): `--accent` with

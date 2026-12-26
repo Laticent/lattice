@@ -142,7 +142,7 @@ describe('generated slides: a pill in a detail bullet is still a pill', () => {
         if (!/chart-frame/.test(base)) continue;
         if (!injected) continue;
         assert.match(html, /chart-frame/, `the chart stopped drawing: ${info}`);
-        assert.ok((html.match(/lat-pill/g) || []).length >= injected, `a detail pill was lost: ${info}`);
+        assert.ok((html.match(/fey-pill/g) || []).length >= injected, `a detail pill was lost: ${info}`);
         assert.doesNotMatch(html, /<code>\{[+-]?\d+\}<\/code>/, `raw braces: ${info}`);
         if (!FIELDS[chart]) assert.deepEqual(values(html).filter((v) => /^[+-]/.test(v) && !values(base).includes(v)), [], `a delta became data: ${info}`);
       }
@@ -157,7 +157,7 @@ describe('generated slides: the browser draws the record as it draws the old for
   const path = require('node:path');
   const { JSDOM } = require('jsdom');
   const MarkdownIt = require('markdown-it');
-  const runtime = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'), 'utf8');
+  const runtime = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js'), 'utf8');
   const md = new MarkdownIt({ html: true });
   const boot = async (sections) => {
     const dom = new JSDOM(`<!DOCTYPE html><html><body>${sections}</body></html>`, { url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true });
@@ -177,7 +177,7 @@ describe('generated slides: the browser draws the record as it draws the old for
       slides.forEach((s, i) => {
         if (/chart-body/.test(was[i])) drawn++;
         assert.equal(now[i], was[i], `${chart} seed ${i + 1}\n--- old ---\n${s.old}\n--- record ---\n${s.rec}`);
-        assert.doesNotMatch(now[i], /data-lat-record/);
+        assert.doesNotMatch(now[i], /data-fey-record/);
       });
       assert.ok(drawn >= N * 0.6, `${chart}: only ${drawn} of ${N} old-form slides drew in the browser`);
     });

@@ -7,7 +7,7 @@
  *
  *   1. WHAT FACE is each diagram label actually in?  `getComputedStyle().fontFamily`
  *      on every `text` / `tspan` / label element inside every drawn figure
- *      (`[data-lattice-figure]`, the host's marker on the bake's wrapper).
+ *      (`[data-feybon-figure]`, the host's marker on the bake's wrapper).
  *   2. WAS IT MEASURED IN THE FACE IT IS PAINTED IN?  Mermaid sizes a label's
  *      `<foreignObject>` from the width it measures, then the deck paints the label
  *      inside it. When both happen in the same face those two widths are EQUAL — 0.00
@@ -101,7 +101,7 @@ async function main() {
       const out = [];
       /** First family of a font stack, unquoted and trimmed — the comparable part. */
       const head = (stack) => String(stack || '').split(',')[0].replace(/["']/g, '').trim();
-      document.querySelectorAll('[data-lattice-figure]').forEach((wrap, di) => {
+      document.querySelectorAll('[data-feybon-figure]').forEach((wrap, di) => {
         const svg = wrap.querySelector('svg');
         if (!svg) return;
         // WHAT THIS SLIDE ASKED FOR. `--font-body` on the label's own <section> is the
@@ -170,7 +170,7 @@ async function main() {
       });
       return out;
     });
-    const diagramCount = await page.evaluate(() => document.querySelectorAll('[data-lattice-figure]').length);
+    const diagramCount = await page.evaluate(() => document.querySelectorAll('[data-feybon-figure]').length);
 
     // A FACE THE SLIDE NEVER ASKED FOR is the failure `drawing: sketch` is supposed to make
     // impossible, and it hid behind the census for a whole review round: C4 and journey
@@ -208,7 +208,7 @@ async function main() {
         console.log(`  NO EXPECTED FACE  ${unknownWant.length} label(s) on a slide whose --font-body `
           + 'does not resolve — the token itself is broken, so nothing can be compared');
       }
-      if (nothingToCheck) console.log('  NOTHING TO CHECK  the page contains no drawn diagrams ([data-lattice-figure])');
+      if (nothingToCheck) console.log('  NOTHING TO CHECK  the page contains no drawn diagrams ([data-feybon-figure])');
       console.log(`diagrams: ${diagramCount}   degraded: ${degraded.length}   labels: ${rows.length}   `
         + `mismeasured: ${clippedRows.length}   foreign-face: ${foreign.length}`);
       for (const [f, n] of [...faces].sort((a, b) => b[1] - a[1])) console.log(`  ${String(n).padStart(4)}  ${f}`);

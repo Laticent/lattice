@@ -9,7 +9,7 @@
  *
  * IDAT. An 8-bit RGB, non-interlaced PNG is a zlib stream of scanlines each led by its filter byte, and a PDF reads exactly
  * that under `/FlateDecode` with `/Predictor 15`. So a PDF writer can carry the PNG's compressed bytes as they are instead of
- * decoding and compressing them again (Lattice's PDF export and printed sheet both do: 51 s of a 50-slide print went to that
+ * decoding and compressing them again (Feybon's PDF export and printed sheet both do: 51 s of a 50-slide print went to that
  * round trip). Any other PNG (alpha, a palette, 16-bit, interlaced) answers null.
  */
 

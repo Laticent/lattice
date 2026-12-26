@@ -2,7 +2,7 @@
 import LibraryTheme from '../../../components/LibraryTheme.astro';
 // Segno — a standalone, framework-free showcase driven by the REAL library (docs/src/lib/segno):
 // the inline notation parsed and bound live against example slot schemas (general ones, then its
-// first user Lattice's), the per-document
+// first user Feybon's), the per-document
 // spelling check, the compiler refusing a grammar it cannot prove linear, and the hostile-input
 // ladder timed in the visitor's own browser. No React, no slide engine — the honest proof the
 // grammar engine is a self-contained, no-DOM library. Reached at /libraries/segno/; its Learn
@@ -199,7 +199,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				<h2 id="try-h">Typed values, in any order</h2>
 				<p class="lede">Pick a kind of rule, then type. The same notation means different things in different places: each place has a schema that says which fields it takes, and every error names what was expected.</p>
 				<div class="slots" id="slots" role="group" aria-label="Slot"></div>
-				<div class="slot-group"><span class="label">Lattice's slots</span><div class="slots" id="slotsLattice" role="group" aria-label="Lattice slot"></div></div>
+				<div class="slot-group"><span class="label">Feybon's slots</span><div class="slots" id="slotsFeybon" role="group" aria-label="Feybon slot"></div></div>
 				<div class="editor"><input id="src" spellcheck="false" autocomplete="off" aria-label="Span text" /></div>
 				<div class="tokens" id="tokens" aria-live="polite"></div>
 				<div class="result">
@@ -252,8 +252,8 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			</section>
 
 			<section class="stage" aria-labelledby="one-h">
-				<h2 id="one-h">First user: Lattice</h2>
-				<p class="lede"><a href="/">Lattice</a> renders slide decks from Markdown, and its inline code spans carry directives. It had grown 27 hand-written grammars for them, with 21 sigils between them; it is moving every one onto this notation. Some of them, beside what each becomes — try any row in the editor above.</p>
+				<h2 id="one-h">First user: Feybon</h2>
+				<p class="lede"><a href="/">Feybon</a> renders slide decks from Markdown, and its inline code spans carry directives. It had grown 27 hand-written grammars for them, with 21 sigils between them; it is moving every one onto this notation. Some of them, beside what each becomes — try any row in the editor above.</p>
 				<div class="scroll"><table id="gallery"><thead><tr><th>Where</th><th>Before</th><th>Segno</th><th></th></tr></thead><tbody></tbody></table></div>
 			</section>
 
@@ -265,7 +265,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 						<thead><tr><th>Parser</th><th>Style</th><th class="num">Bracket list</th><th class="num">Inline span</th><th class="num">Worst hostile case, 32k chars</th></tr></thead>
 						<tbody>
 							<tr class="me"><td>Segno</td><td>LL(1), proven at compile time</td><td data-k="Bracket list" class="num">734 ns</td><td data-k="Inline span" class="num">45 ns</td><td data-k="Hostile, 32k" class="num">7 ms</td></tr>
-							<tr><td>Hand-written (Lattice)</td><td>recursive descent, by hand</td><td data-k="Bracket list" class="num">942 ns</td><td data-k="Inline span" class="num">33 ns</td><td data-k="Hostile, 32k" class="num">7 ms</td></tr>
+							<tr><td>Hand-written (Feybon)</td><td>recursive descent, by hand</td><td data-k="Bracket list" class="num">942 ns</td><td data-k="Inline span" class="num">33 ns</td><td data-k="Hostile, 32k" class="num">7 ms</td></tr>
 							<tr><td>Peggy</td><td>PEG</td><td data-k="Bracket list" class="num">6,577 ns</td><td data-k="Inline span" class="num">882 ns</td><td data-k="Hostile, 32k" class="num bad">7.3 s</td></tr>
 							<tr><td>Chevrotain</td><td>LL(k), tokens</td><td data-k="Bracket list" class="num">4,723 ns</td><td data-k="Inline span" class="num">24,605 ns</td><td data-k="Hostile, 32k" class="num bad">776 ms</td></tr>
 							<tr><td>Parsimmon</td><td>PEG combinators</td><td data-k="Bracket list" class="num">54,267 ns</td><td data-k="Inline span" class="num">1,073 ns</td><td data-k="Hostile, 32k" class="num bad">did not finish</td></tr>
@@ -275,7 +275,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 						</tbody>
 					</table>
 				</div>
-				<p class="note">Measured 2026-09-29, Node 22, on a shared cloud machine: absolute times move with the machine, the ratios carry. Bracket lists: the 64 in Lattice's decks, parsed into parts. Inline spans: all 4,645, 99% of them ordinary code. "Did not finish": a smaller input already took over half a second, so the next was stopped. Lezer's grammar set does not cover bracket lists. Segno's flat best case on nested brackets is its 31-level cap refusing the input, not a parse. Reproduce: <code>npm run parser:bakeoff:versus</code>.</p>
+				<p class="note">Measured 2026-09-29, Node 22, on a shared cloud machine: absolute times move with the machine, the ratios carry. Bracket lists: the 64 in Feybon's decks, parsed into parts. Inline spans: all 4,645, 99% of them ordinary code. "Did not finish": a smaller input already took over half a second, so the next was stopped. Lezer's grammar set does not cover bracket lists. Segno's flat best case on nested brackets is its 31-level cap refusing the input, not a parse. Reproduce: <code>npm run parser:bakeoff:versus</code>.</p>
 			</section>
 
 			<p class="foot">This page runs the real library in your browser. <em>Segno</em> is Italian for sign or mark. <a href="/libraries/segno/learn/">Learn how Segno works, and how to use it →</a></p>
@@ -291,7 +291,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 			// Theme toggle (shared key with the docs site; see lente.astro for why `system` resolves here).
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			const applyTheme = (t) => { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); };
 			const resolveThemePref = (t) => (t === 'light' || t === 'dark' ? t : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 			try { applyTheme(resolveThemePref(localStorage.getItem(THEME_LS))); } catch {}
@@ -302,7 +302,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 				try { localStorage.setItem(THEME_LS, next); } catch {}
 			});
 
-			// ── The slots: general examples first, then the ones Lattice declares (its first user) ──
+			// ── The slots: general examples first, then the ones Feybon declares (its first user) ──
 			const STATES = ['done', 'partial', 'fail', 'unknown', 'todo', 'skip'];
 			const STATUS = ['on-track', 'done', 'live', 'at-risk', 'warn', 'blocked', 'fail', 'pilot', 'decision', 'deferred'];
 			const SLOTS = {
@@ -322,47 +322,47 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 						shortcuts: { '[x]': '{done}', '[ ]': '{todo}', '[/]': '{skip}' } }),
 				},
 				pill: {
-					lattice: true,
+					feybon: true,
 					label: 'Pill', sample: '{BETA, tag, c4}',
 					slot: record({ label: 'a pill', positional: [{ name: 'value', type: text() }], params: {
 						shape: oneOf(['pill', 'chip', 'tag', 'tag-bordered', 'circle', 'chevron-right', 'chevron-left', 'diamond']),
 						color: indexed('c', { max: 12, label: 'a color' }), size: oneOf(['sm', 'md', 'lg']) } }),
 				},
 				state: {
-					lattice: true,
+					feybon: true,
 					label: 'State mark', sample: '[x]',
 					slot: record({ label: 'a state mark', params: { state: oneOf(STATES, { aliases: { done: ['yes', 'pass'], fail: ['no'] } }) },
 						shortcuts: { '[x]': '{done}', '[-]': '{partial}', '[!]': '{fail}', '[?]': '{unknown}', '[ ]': '{todo}', '[/]': '{skip}' } }),
 				},
 				axis: {
-					lattice: true,
+					feybon: true,
 					label: 'Quadrant axes', sample: '[{Effort, 0..10, 5}, {Reach, 0..100}]',
 					slot: list(record({ label: 'an axis', positional: [{ name: 'name', type: text() }], params: { domain: range(number()), target: number() } }), { max: 3, label: 'a quadrant axis line' }),
 				},
 				point: {
-					lattice: true,
+					feybon: true,
 					label: 'Quadrant point', sample: '{$1.2M, 70, size=12}',
 					slot: record({ label: 'a point', positional: [{ name: 'x', type: number() }, { name: 'y', type: number(), required: true }], params: { size: number() } }),
 				},
 				journey: {
-					lattice: true,
+					feybon: true,
 					label: 'Journey task', sample: '{who=Customer, mood=4, volume=120}',
 					slot: record({ label: 'a journey task', params: { who: named(text()), mood: named(number()), volume: named(number()) } }),
 				},
 				gantt: {
-					lattice: true,
+					feybon: true,
 					label: 'Gantt task pill', sample: 'after=Design',
 					slot: record({ label: 'a gantt task pill', params: { span: range(time()), after: named(text()), milestone: flag('milestone'), status: oneOf(STATUS) } }),
 				},
 			};
 			let current = 'rollout';
-			const slotsEl = $('#slots'), slotsLattice = $('#slotsLattice'), src = $('#src');
+			const slotsEl = $('#slots'), slotsFeybon = $('#slotsFeybon'), src = $('#src');
 			const slotChips = [];
 			for (const [key, s] of Object.entries(SLOTS)) {
 				const b = document.createElement('button');
 				b.type = 'button'; b.className = 'chip'; b.textContent = s.label; b.dataset.slot = key;
 				b.addEventListener('click', () => { current = key; src.value = s.sample; render(); });
-				(s.lattice ? slotsLattice : slotsEl).append(b);
+				(s.feybon ? slotsFeybon : slotsEl).append(b);
 				slotChips.push(b);
 			}
 

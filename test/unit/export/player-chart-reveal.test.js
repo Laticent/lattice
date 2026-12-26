@@ -14,13 +14,13 @@ const funnel = `<figure class="funnel-chart"><svg class="funnel-svg" role="img" 
 <polygon data-mark="1" data-label="Signups" data-value="4,800" points="20,20 80,20 70,40 30,40"></polygon></svg></figure>
 <div class="chart-details" hidden><template class="chart-detail" data-mark="1"><li>Most come from the <strong>free trial</strong>.</li><li>Q3</li></template></div>`;
 const page = (slide1) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>D</title></head><body>
-<section data-lattice-slide="1" id="1" class="funnel">${slide1}</section>
-<section data-lattice-slide="2" id="2"><h2>B</h2></section></body></html>`;
+<section data-feybon-slide="1" id="1" class="funnel">${slide1}</section>
+<section data-feybon-slide="2" id="2"><h2>B</h2></section></body></html>`;
 const build = async (slide1) => (await buildPlayerHtml({ docHtml: page(slide1), source: '---\npalette: indaco\n---\n\n# A\n', now: 0 })).html;
 
 test('a deck with a chart detail ships the reveal: its script, its card skin and its mount', async () => {
   const html = await build(funnel);
-  assert.ok(html.includes('__latticeReveal'), 'the reveal bundle');
+  assert.ok(html.includes('__feybonReveal'), 'the reveal bundle');
   assert.ok(html.includes('id="lp-reveal-css"'), 'the card skin');
   assert.ok(html.includes('lpReveal.onSlide()'), 'the slide-change hook');
 });
@@ -29,7 +29,7 @@ test('a deck that only NAMES the tag in prose, or has no chart detail, ships non
   const prose = await build('<p>Write a <code>&lt;template class="chart-detail"&gt;</code> under each mark.</p>');
   const plain = await build('<h1>A</h1>');
   for (const html of [prose, plain]) {
-    assert.equal(html.includes('__latticeReveal'), false);
+    assert.equal(html.includes('__feybonReveal'), false);
     assert.equal(html.includes('lp-reveal-css'), false);
     assert.equal(html.includes('lpReveal'), false);
   }
@@ -73,13 +73,13 @@ async function boot(slide1) {
   d.querySelector('#lp-prev')?.click();
   await clock.settle();
   const key = (k) => d.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
-  const card = () => d.querySelector('.cenno.lattice-chart-card');
+  const card = () => d.querySelector('.cenno.feybon-chart-card');
   /** A card part's text, read through the shadow root it is drawn in. */
   const partText = (name) => {
     const part = card()?.querySelector(`[data-cenno-part=${name}]`);
     const host = part && [...part.querySelectorAll('*')].find((e) => e.shadowRoot);
-    // The copied content sits in `.lat-desc` (beside the deck's <style> where a browser cannot adopt a sheet).
-    return (host ? (host.shadowRoot.querySelector('.lat-desc')?.textContent ?? '') : (part?.textContent ?? '')).trim();
+    // The copied content sits in `.fey-desc` (beside the deck's <style> where a browser cannot adopt a sheet).
+    return (host ? (host.shadowRoot.querySelector('.fey-desc')?.textContent ?? '') : (part?.textContent ?? '')).trim();
   };
   return { w, d, errs, key, card, partText, svg: d.querySelector('.lp-frame.lp-active .funnel-svg'), clock };
 }
@@ -110,8 +110,8 @@ test('author content in the card (description AND meta line) is drawn styleless,
     const host = [...part.querySelectorAll('*')].find((e) => e.shadowRoot);
     assert.ok(host, `${name}: drawn in a shadow root`);
     assert.equal(host.parentElement.style.contain, 'paint', `${name}: paint-contained`);
-    // The author's nodes are what `.lat-desc` holds; the wrappers around them carry only our own styles.
-    const authored = host.shadowRoot.querySelector('.lat-desc');
+    // The author's nodes are what `.fey-desc` holds; the wrappers around them carry only our own styles.
+    const authored = host.shadowRoot.querySelector('.fey-desc');
     assert.ok(authored, `${name}: the content is inside the copied slide scope`);
     assert.equal(authored.querySelector('[style]'), null, `${name}: no author style survives`);
   }

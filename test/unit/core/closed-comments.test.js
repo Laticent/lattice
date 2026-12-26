@@ -68,8 +68,8 @@ describe('closed-comments — the regex answers, in one pass', () => {
 // what would catch a markdown-it that regressed.
 
 describe('unclosed comments stay linear through the whole render (HARD RULE #22)', () => {
-  const latticeEngine = require(path.join(ROOT, 'lib/engine'));
-  const engine = latticeEngine.createEngine();
+  const feybonEngine = require(path.join(ROOT, 'lib/engine'));
+  const engine = feybonEngine.createEngine();
 
   test('each shape renders in work linear in its length', () => {
     // Before, on one machine: ~17 s, ~148 s, ~8 s and ~17 s. Counted, not timed (HARD RULE #32): each search the

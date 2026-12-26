@@ -16,22 +16,22 @@ type Write = { engine: boolean };
 
 /**
  * Count every `srcdoc` write to the live preview's frame, and whether the engine had loaded at the time.
- * Log every swap stamp a patch writes on the live frame's slide (`data-lattice-swap`, single-slide-render.ts
+ * Log every swap stamp a patch writes on the live frame's slide (`data-feybon-swap`, single-slide-render.ts
  * `patchSlideBody`) to the top window. A LOG, not a read of the attribute: the frame's runtime consumes
  * the stamp, and how soon differs by engine, so waiting for the attribute itself is a race (HARD RULE #32).
  */
 async function recordWrites(page: import('@playwright/test').Page) {
 	await page.addInitScript(() => {
-		type Top = Window & { __liveWrites?: { engine: boolean }[]; __swaps?: string[]; LatticePlayground?: unknown };
+		type Top = Window & { __liveWrites?: { engine: boolean }[]; __swaps?: string[]; FeybonPlayground?: unknown };
 		// Log a swap stamp on the live preview's slide root, whichever realm's `setAttribute` the call reaches. The patch
-		// runs in the page and reads `.lattice` out of the frame's document, and Chromium does not promise which realm
+		// runs in the page and reads `.feybon` out of the frame's document, and Chromium does not promise which realm
 		// that element's JS wrapper takes: under load it can take the PAGE's prototype, so a wrap in the frame alone missed
 		// a patch that landed (12 of 20 runs at --workers=4, every one `writePath: 'patch'`; HARD RULE #32). Both realms
 		// are wrapped; one call reaches exactly one of them.
 		const logSwaps = (top: Top | null) => {
 			const set = Element.prototype.setAttribute;
 			Element.prototype.setAttribute = function (this: Element, name: string, value: string) {
-				if (name === 'data-lattice-swap' && this.classList.contains('lattice') && this.ownerDocument.defaultView?.frameElement?.closest('[aria-label="Live deck preview"] iframe.live')) top?.__swaps?.push(String(value));
+				if (name === 'data-feybon-swap' && this.classList.contains('feybon') && this.ownerDocument.defaultView?.frameElement?.closest('[aria-label="Live deck preview"] iframe.live')) top?.__swaps?.push(String(value));
 				return set.call(this, name, value);
 			};
 		};
@@ -55,7 +55,7 @@ async function recordWrites(page: import('@playwright/test').Page) {
 				// The engine flag is read at the write; WHERE the frame is, once the write's task has run. A new preview frame
 				// is written before it enters the page (Firefox gives a srcdoc frame the service worker only then;
 				// docs/src/lib/srcdoc-write.js), and the same task inserts it, so a microtask sees it in the preview's host.
-				const write = { engine: !!w.LatticePlayground };
+				const write = { engine: !!w.FeybonPlayground };
 				queueMicrotask(() => {
 					if (this.classList.contains('live') && this.closest('[aria-label="Live deck preview"]')) w.__liveWrites?.push(write);
 				});
@@ -71,17 +71,17 @@ function previewState(page: import('@playwright/test').Page) {
 		const fr = document.querySelector<HTMLIFrameElement>(sel);
 		// The frame sits in a display-sized slot (single-slide-render.ts `frameSlot`, #3304); the bake's outcome is on
 		// the host above it.
-		const host = fr?.closest('.lat-frame-slot')?.parentElement ?? fr?.parentElement ?? null;
+		const host = fr?.closest('.fey-frame-slot')?.parentElement ?? fr?.parentElement ?? null;
 		const doc = fr?.contentDocument ?? null;
 		const w = window as unknown as { __liveWrites: Write[]; __swaps: string[]; __history0: number };
 		return {
-			bake: host?.getAttribute('data-lattice-bake') ?? null,
+			bake: host?.getAttribute('data-feybon-bake') ?? null,
 			writes: w.__liveWrites,
 			swaps: w.__swaps,
 			marked: !!(fr?.contentWindow as (Window & { __bakeMark?: boolean }) | null)?.__bakeMark,
 			history: history.length,
 			history0: w.__history0,
-			title: doc?.querySelector('.lattice h1')?.textContent ?? '',
+			title: doc?.querySelector('.feybon h1')?.textContent ?? '',
 		};
 	}, LIVE_PREVIEW);
 }
@@ -93,7 +93,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 		// Hold the engine until the renderer has answered the bake, so the order this test asserts (the bake first, then
 		// the live render) is the code's and not the network's (HARD RULE #32).
 		await page.route(ENGINE_GLOB, async (route) => {
-			await page.locator('[data-lattice-bake]').waitFor({ state: 'attached', timeout: 30_000 });
+			await page.locator('[data-feybon-bake]').waitFor({ state: 'attached', timeout: 30_000 });
 			await route.continue();
 		});
 		await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
@@ -126,12 +126,12 @@ test('a returning visitor never fetches the bake', async ({ page }) => {
 	});
 	await page.addInitScript(() => {
 		// The app's own record of a deck being open: what any visit after the first leaves behind.
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'welcome' }));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'welcome' }));
 	});
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await expect(page.locator(LIVE_PREVIEW)).toHaveAttribute('style', /opacity: 1/, { timeout: 45_000 });
 	expect(fetched).toEqual([]);
-	expect(await page.locator(LIVE_PREVIEW).evaluate((fr) => fr.parentElement?.getAttribute('data-lattice-bake') ?? null)).toBeNull();
+	expect(await page.locator(LIVE_PREVIEW).evaluate((fr) => fr.parentElement?.getAttribute('data-feybon-bake') ?? null)).toBeNull();
 });
 
 test('a bake that no longer matches the render is refused, and the first render writes as before', async ({ page }) => {
@@ -145,7 +145,7 @@ test('a bake that no longer matches the render is refused, and the first render 
 	// Hold the engine until the renderer has answered the bake, so the refusal is the one this test
 	// planted and never `written` (an engine that beat the bake) — the order must not depend on the race.
 	await page.route(ENGINE_GLOB, async (route) => {
-		await page.locator('[data-lattice-bake]').waitFor({ state: 'attached', timeout: 30_000 });
+		await page.locator('[data-feybon-bake]').waitFor({ state: 'attached', timeout: 30_000 });
 		await route.continue();
 	});
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });

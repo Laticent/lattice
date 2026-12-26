@@ -5,7 +5,7 @@ summary: >
   separate categories by hue — its 12-slot ramp was 12 near-identical greys. Fix:
   give onyx a non-color channel — a distinct repeating TEXTURE per slot — reusing
   the CVD texture machinery (lib/core/accessibility-textures.js), but with a NEW
-  scheme-aware pattern set (latt-onyx-tex-*) that flips light chips + dark ink ⟷
+  scheme-aware pattern set (fey-onyx-tex-*) that flips light chips + dark ink ⟷
   dark chips + light ink with the deck color-scheme, keeping onyx's pure-inversion
   identity. The luminance ramp stays as a redundant channel (and the surface the
   contrast gate verifies). Tracked follow-up from the 2026-07-15 categorical
@@ -75,7 +75,7 @@ funnel) is not textured here.
 **concrete** hit the same wall from the other side: its light-mode chips are 12
 near-identical greys (`#DFDDDD…`, distinguishable only by the muted edge tint), so a
 fill-only layout collapses and even the mindmap leans entirely on subtle edge
-hues. It gets the SAME scheme-aware treatment — a separate `latt-concrete-tex-*` set
+hues. It gets the SAME scheme-aware treatment — a separate `fey-concrete-tex-*` set
 mirroring concrete's own ramp (near-white chips ⟷ muted-tint dark chips) — but with a
 **bespoke raw-concrete motif vocabulary** instead of the generic geometric set:
 board-form plank lines, shutter diagonals, form-tie holes, fluted ribs, herringbone,

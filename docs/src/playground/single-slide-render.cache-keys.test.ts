@@ -45,7 +45,7 @@ const CONTEXT_B = `<!-- @meta{header=Bravo Board Review} -->\n\n${DECK_B}`;
 /** The engine stand-in: one section per chunk, titled from that chunk's heading. */
 const titleOf = (chunk: string) => (chunk.split('\n').find((l) => l.startsWith('# ')) ?? '').slice(2).trim();
 const htmlFor = (src: string) =>
-	`<article class="lattice">${src
+	`<article class="feybon">${src
 		.split(/\n-{3,}\n/)
 		.map((s, i) => `<section class="form" id="${i + 1}"><div class="cell-stage"><h1>${titleOf(s)}</h1></div></section>`)
 		.join('')}</article>`;
@@ -60,7 +60,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	engine().mockReset();
 	engine().mockImplementation(async (_pg: unknown, src: string) => ({ html: htmlFor(src), css: '' }));
 	clearDeckMemo();
@@ -88,14 +88,14 @@ const shownHtml = (host: HTMLElement) => host.querySelector('iframe')?.getAttrib
 /**
  * jsdom creates the preview iframe but never parses its `srcdoc`, so `contentDocument` stays
  * empty and the patch / restyle fast paths are unreachable — every render takes the full write.
- * This furnishes the frame with what those paths look for (a live `.lattice` and the resident
+ * This furnishes the frame with what those paths look for (a live `.feybon` and the resident
  * theme `<style>`), which is the difference between testing the gate and testing nothing.
  */
 function fakeLiveDocument(host: HTMLElement): Document {
 	const doc = (host.querySelector('iframe') as HTMLIFrameElement).contentDocument as Document;
-	doc.head.innerHTML = '<style id="lattice-theme">/* the resident sheet */</style>';
-	doc.body.innerHTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>resident</h1></div></section></article>';
-	(host as HTMLElement & { __latticePendingLoad?: boolean }).__latticePendingLoad = false;
+	doc.head.innerHTML = '<style id="feybon-theme">/* the resident sheet */</style>';
+	doc.body.innerHTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>resident</h1></div></section></article>';
+	(host as HTMLElement & { __feybonPendingLoad?: boolean }).__feybonPendingLoad = false;
 	return doc;
 }
 
@@ -167,7 +167,7 @@ describe('render caches — a colliding key does not serve another deck', () => 
 		fakeLiveDocument(host);
 		const edited = await draw('.a{color:blue}', 2); // same length, same hash under the stub
 		expect(edited.writePath, 'the colliding signature was trusted — the edit patched the body and left the old <style> resident').not.toBe('patch');
-		const resident = (host.querySelector('iframe') as HTMLIFrameElement).contentDocument?.getElementById('lattice-theme')?.textContent ?? '';
+		const resident = (host.querySelector('iframe') as HTMLIFrameElement).contentDocument?.getElementById('feybon-theme')?.textContent ?? '';
 		expect(resident, 'the new author CSS never reached the frame').toContain('color:blue');
 	});
 

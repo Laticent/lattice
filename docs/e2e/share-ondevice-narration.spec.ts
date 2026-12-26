@@ -106,7 +106,7 @@ test('with only the on-device voice, loaded while the panel is open, the export 
 	const file = test.info().outputPath('narrated.html');
 	await dl.saveAs(file);
 	const html = fs.readFileSync(file, 'utf8');
-	expect(html, 'the file carries audio blocks').toContain('application/lattice+audio');
+	expect(html, 'the file carries audio blocks').toContain('application/feybon+audio');
 	// One clip per sentence the deck speaks (3 sentences across the two slides).
 	expect((html.match(/data:audio\/mpeg;base64,/g) ?? []).length).toBeGreaterThanOrEqual(3);
 	// The on-device voice hands the bake WAV, so every clip needed compressing, and that ran in the narration pack workers,
@@ -127,10 +127,10 @@ test('a switch that is on can still be turned off after the cloud key disconnect
 	await context.route(/openrouter\.ai/, (route) => route.abort());
 	await context.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
 			// The voice model is OpenRouter: the export narrates on the voice selection, and with no
 			// pick a desktop starts on the free on-device voice (2026-11-08-studio-ai-routes-ux.md).
-			localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
+			localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
 		} catch {
 			/* storage unavailable — the test then fails on the enabled check below */
 		}
@@ -145,7 +145,7 @@ test('a switch that is on can still be turned off after the cloud key disconnect
 	await expect(audio).toBeChecked();
 
 	await page.evaluate(() => {
-		localStorage.removeItem('lattice-db-or-key');
+		localStorage.removeItem('feybon-db-or-key');
 		window.dispatchEvent(new Event('db-model-changed'));
 	});
 	await expect(page.getByText(/Your voice model cannot speak right now/).first()).toBeVisible();

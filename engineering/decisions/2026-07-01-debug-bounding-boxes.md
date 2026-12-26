@@ -18,7 +18,7 @@ summary: Promote the Playground-only debug bounding-box overlay into a first-cla
 ## 1. Why this exists
 
 Today you can outline every element in a slide to eyeball layout — but only in the
-**Playground**, only as a **device-local toggle** (`localStorage['lattice-bbox']` +
+**Playground**, only as a **device-local toggle** (`localStorage['feybon-bbox']` +
 a toolbar button), and it draws a fixed **11-hue-by-HTML-tag** rainbow with **no
 labels**. It is invisible to Drawing Board and Studio, it does not travel with the
 deck, and once boxes are on you still have to *guess* what each box is, how big it
@@ -33,8 +33,8 @@ something *useful* — without the label ever touching layout.
 ## 2. What ships today (verified)
 
 - **Mechanism:** `bbox-overlay.js` injects ONE `<style>` into the preview iframe
-  (`applyBbox()`), scoped to `.lattice`. Pure `outline` (zero layout box),
-  `outline-offset:-1px`. Never in `lattice.css`, never exported.
+  (`applyBbox()`), scoped to `.feybon`. Pure `outline` (zero layout box),
+  `outline-offset:-1px`. Never in `feybon.css`, never exported.
 - **Reach:** called from exactly one place — `PlaygroundApp.tsx`. Drawing Board and
   Studio show **no** boxes today. "Make it work in all three" is *net-new wiring*,
   not sharing an existing cross-surface feature.
@@ -156,7 +156,7 @@ sits ABOVE that wrapper regardless, so the toggle was reverted as redundant.)
 **Root cause of the iOS touch failures (post-mortem — three wrong fixes before this).**
 The first touch attempts put a `position:fixed` chip overlay AND a `position:fixed`
 capture div INSIDE the preview iframe. But the preview iframe's document scrolls
-**internally** (the FIT agent sets `.lattice{overflow:clip}` — non-scrolling — so the
+**internally** (the FIT agent sets `.feybon{overflow:clip}` — non-scrolling — so the
 document is the scroller, `deck-preview.js`), and **iOS Safari does not track
 `position:fixed` to an iframe's internal scroll**. After any scroll the fixed layer
 stranded off the boxes and the tap target was uncovered → touch "did nothing." It was
@@ -189,7 +189,7 @@ Unknown facet tokens are a lint **warning** (not an error), listed by
 
 **Export strip (single choke point in the export pipeline):**
 - Strip `data-debug` from every `<section>` before emitting bytes. Because the outline
-  CSS and label overlay live ONLY in the preview builders (never in `lattice.css` /
+  CSS and label overlay live ONLY in the preview builders (never in `feybon.css` /
   engine output), stripping the now-inert attribute makes exports **byte-identical**
   regardless of `debug`. That is what keeps this change off the export sign-off gate.
 - *Rejected alternative:* don't stamp at all; return debug config in render metadata.
@@ -216,7 +216,7 @@ descendants (badges, focus rings, pagination), reorders paint, and risks the
 FIT/measuring layouts (#20). And CSS `content:` cannot read computed size anyway.
 
 **Technique: a JS overlay mirror layer.**
-- The agent appends ONE overlay container as a **sibling of `.lattice`**
+- The agent appends ONE overlay container as a **sibling of `.feybon`**
   (`position:absolute; inset:0; pointer-events:none;` own stacking context). It is
   *outside* the measured content tree, so it adds zero layout box and cannot reflow a
   slide or corrupt FIT (#20).

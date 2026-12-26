@@ -68,7 +68,7 @@ test(`HELD PROFILE: removeProfile outlasts a file held open on ${process.platfor
   const path = require('node:path');
   const { spawn } = require('node:child_process');
   const { removeProfile } = require('../../../lib/core/os-sandbox.js');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-sandbox-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-sandbox-'));
   const file = path.join(dir, 'Default', 'Cache', 'Cache_Data', 'sqldb0');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, 'cache');
@@ -131,7 +131,7 @@ test(`HELD PROFILE: removeProfile outlasts a file held open on ${process.platfor
 //                  windows-2025 and macos-26, run 44445163876: nothing was left either, since Chromium ends its own
 //                  helpers once the main process dies. These arms pin that outcome, whichever mechanism delivers it.)
 // Each arm asserts that the profile folder is gone and that no process names it on its command line. It prints how
-// many processes named the profile before, and the `lattice-code-sandbox-*` listing of the temp folder. The suite's
+// many processes named the profile before, and the `feybon-code-sandbox-*` listing of the temp folder. The suite's
 // `node --test` runs its files in parallel, so a folder in that listing can be another file's browser still running.
 const reapHarness = () => {
   const fs = require('node:fs');
@@ -158,7 +158,7 @@ const reapHarness = () => {
     for (let i = 1; i < reads && left.length; i++) left = processesUsing(name);
     return left;
   };
-  const sandboxFolders = () => fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('lattice-code-sandbox-'));
+  const sandboxFolders = () => fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('feybon-code-sandbox-'));
   return { fs, os, path, processesUsing, processesLeft, sandboxFolders };
 };
 
@@ -173,7 +173,7 @@ const reapAndCheck = (t, scratch, dir, before) => {
   assert.deepEqual(ended, [process.platform === 'win32' ? 'sweep' : 'group'], 'reap did not end the browser the way this platform should');
   // What reap itself ended, before any helper has had time to exit on its own.
   t.diagnostic(`processes naming the profile at the first read after reap: ${processesUsing(path.basename(dir)).length}`);
-  t.diagnostic(`lattice-code-sandbox-* in ${os.tmpdir()} after reap: ${JSON.stringify(sandboxFolders())}`);
+  t.diagnostic(`feybon-code-sandbox-* in ${os.tmpdir()} after reap: ${JSON.stringify(sandboxFolders())}`);
   assert.equal(fs.existsSync(dir), false, `reap left the profile ${dir} behind`);
   assert.deepEqual(processesLeft(path.basename(dir)), [], `a browser process still names the profile after reap (of ${before} before)`);
   assert.equal(fs.existsSync(scratch), false, 'reap left its scratch folder behind');
@@ -187,7 +187,7 @@ const reapAndCheck = (t, scratch, dir, before) => {
 const startWorker = async () => {
   const { fs, os, path, processesUsing } = reapHarness();
   const { spawn } = require('node:child_process');
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-door-'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-door-'));
   const state = path.join(scratch, 'state.json');
   const worker = spawn(process.execPath, [path.join(__dirname, '../../fixtures/code-door-reap-worker.js'), state], { stdio: ['ignore', 'pipe', 'inherit'] });
   const exited = new Promise((resolve) => worker.once('exit', resolve));
@@ -223,7 +223,7 @@ const startWorker = async () => {
 
 test(`REAPED, KILLED WORKER: a worker killed mid-render leaves no browser or profile on ${process.platform}`, { timeout: TIMEOUT }, async (t) => {
   const { os, path, processesUsing, sandboxFolders } = reapHarness();
-  t.diagnostic(`lattice-code-sandbox-* in ${os.tmpdir()} before this test: ${JSON.stringify(sandboxFolders())}`);
+  t.diagnostic(`feybon-code-sandbox-* in ${os.tmpdir()} before this test: ${JSON.stringify(sandboxFolders())}`);
   const w = await startWorker();
   try {
     assert.ok(w.before >= 2, `a browser with helpers should name its profile on 2 or more command lines, and ${w.before} did`);
@@ -271,8 +271,8 @@ test(`REAPED, STALE PID: reap kills no process by a stale pid on ${process.platf
         bystander.stdin.write('ping\n');
       }),
     ]);
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-door-'));
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-sandbox-'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-door-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-sandbox-'));
   try {
     assert.equal(await ping(), 'pong', 'the bystander did not answer before the reap');
     fs.writeFileSync(path.join(scratch, 'state.json'), JSON.stringify([{ pid: bystander.pid, dir }]));
@@ -303,7 +303,7 @@ test(`REAPED, STALE PID: reap kills no process by a stale pid on ${process.platf
 const startSpawner = async () => {
   const { fs, os, path, processesUsing } = reapHarness();
   const { spawn } = require('node:child_process');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-sandbox-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-sandbox-'));
   const name = path.basename(dir);
   const spawner = spawn(process.execPath, [path.join(__dirname, '../../fixtures/code-door-spawner.js'), dir], { stdio: ['ignore', 'pipe', 'inherit'], detached: process.platform !== 'win32' });
   const exited = new Promise((resolve) => spawner.once('exit', resolve));
@@ -360,7 +360,7 @@ test(`CONTROL, SPAWNING: a weak kill leaves the spawner's children behind, on ${
 
 test(`REAPED, SPAWNING: reap ends a browser that starts helpers while it is swept, on ${process.platform}`, { timeout: TIMEOUT }, async (t) => {
   const { fs, os, path } = reapHarness();
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-door-'));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-door-'));
   const s = await startSpawner();
   try {
     assert.ok(s.before >= 2, `the spawner and its children should name the profile on 2 or more command lines, and ${s.before} did`);
@@ -398,7 +398,7 @@ test(`SWEEP ERRORS: a failed query decides sweep or pid by what ran, on ${proces
     return { how, killed, status: result?.status ?? null, stdout: String(result?.stdout || '').trim() };
   };
 
-  const first = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-sandbox-'));
+  const first = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-sandbox-'));
   try {
     const r = attempt(first, (script) => script.replace('Get-CimInstance Win32_Process', 'Get-CimInstance Win32_NoSuchClass'));
     t.diagnostic(`first query fails: status ${r.status}, stdout ${JSON.stringify(r.stdout)}, answer ${r.how}`);
@@ -413,7 +413,7 @@ test(`SWEEP ERRORS: a failed query decides sweep or pid by what ran, on ${proces
   }
 
   if (process.platform !== 'win32') return;
-  const later = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-code-sandbox-'));
+  const later = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-code-sandbox-'));
   const name = path.basename(later);
   // A live process naming the profile, for pass 1 to find and stop. It only waits; a red run's leak is bounded.
   const helper = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 240000)', later], { stdio: 'ignore' });

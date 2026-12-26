@@ -4,7 +4,7 @@
 //! the watcher, a rename that only changes letter case, and a file sent to the OS trash. These two commands are
 //! the "outside" the page cannot be: a file manager writing and reading the folder, and the end of the run.
 //!
-//! Run: see the `desktop build` steps in `.github/workflows/ci.yml` (`LATTICE_SELFTEST_SHOT` names the screenshot).
+//! Run: see the `desktop build` steps in `.github/workflows/ci.yml` (`FEYBON_SELFTEST_SHOT` names the screenshot).
 
 use std::time::Duration;
 
@@ -39,7 +39,7 @@ pub async fn selftest_outside_read(state: tauri::State<'_, VaultState>, path: St
 pub async fn selftest_done(app: tauri::AppHandle, ok: bool, log: String) -> Result<(), String> {
     println!("{log}");
     println!("selftest: {}", if ok { "PASSED" } else { "FAILED" });
-    if let Ok(shot) = std::env::var("LATTICE_SELFTEST_SHOT") {
+    if let Ok(shot) = std::env::var("FEYBON_SELFTEST_SHOT") {
         if let Err(e) = screenshot(&shot) {
             eprintln!("selftest: no screenshot: {e}");
         }

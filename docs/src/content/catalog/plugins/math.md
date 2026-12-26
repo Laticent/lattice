@@ -3,7 +3,7 @@ kind: plugin
 name: Math
 order: 1
 promise: Write TeX in a slide; get a sharp equation in the deck's colors.
-intro: Type `$\pi r^2$` in a sentence, or a `$$…$$` block on its own line, and Lattice typesets it with KaTeX the moment the deck renders. The PDF, the HTML export and the Studio all draw the same equation, in the slide's text color — and "$400M" in a revenue bullet stays plain text.
+intro: Type `$\pi r^2$` in a sentence, or a `$$…$$` block on its own line, and Feybon typesets it with KaTeX the moment the deck renders. The PDF, the HTML export and the Studio all draw the same equation, in the slide's text color — and "$400M" in a revenue bullet stays plain text.
 useWhen: Your slides carry formulas — a model, a proof, a rate — and a screenshot of an equation won't do.
 syntax: '$\pi r^2$  ·  $$ E = mc^2 $$'
 facts:
@@ -89,7 +89,7 @@ A quant presenting a scoring model wants `\hat\beta = (X^\top X)^{-1} X^\top y` 
 
 ## The idea
 
-You write TeX, the notation mathematicians, scientists and engineers already use, and Lattice draws it.
+You write TeX, the notation mathematicians, scientists and engineers already use, and Feybon draws it.
 
 - **Single dollars for inline math.** `$\pi r^2$` sits inside a sentence.
 - **Double dollars for display math.** A `$$ … $$` block gets its own centered line. A ` ```math ` fence means the same thing — it's the spelling GitHub and GitLab use, so math from a README or a notebook pastes in unchanged.
@@ -137,7 +137,7 @@ If you get a formula wrong, you'll see it: KaTeX shows the source in the palette
 
 TeX is the shared language of math, physics, machine learning, statistics and finance. KaTeX, the library this plugin uses, is a fast TeX renderer used across documentation sites and note-taking tools. So the plugin suits anything that explains with formulas: research talks, lectures, model reviews, pricing logic, engineering design reviews.
 
-## How Lattice uses it
+## How Feybon uses it
 
 The `math` slide is designed around this plugin and loads it automatically. The syntax itself works on any slide: `$$…$$` on an ordinary slide typesets exactly as it does on a `math` slide. HTML exports carry the KaTeX stylesheet and fonts inside the file, so a copy opened on another machine still typesets — and a deck with no math carries none of it.
 

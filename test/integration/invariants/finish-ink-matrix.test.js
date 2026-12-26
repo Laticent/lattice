@@ -6,7 +6,7 @@
  * `var(--accent)`, which is invisible on the six split covers that paint `var(--accent)` as
  * their field — and those covers only started carrying a finish when the splitter learned to
  * keep the deck's surface registers (lib/core/surface-registers.js). Measured before the token
- * existed: atrium on an indaco `lat-split-cover` changed 0.06% of the page's pixels, all of them
+ * existed: atrium on an indaco `fey-split-cover` changed 0.06% of the page's pixels, all of them
  * in the spectrum bar. The finish layer was in the DOM and painted nothing a reader could see.
  *
  * The assertion is a contrast floor between the two resolved tokens, on every theme, for every
@@ -28,7 +28,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const FLOOR = 3;
 const MODIFIERS = ['', 'dark', 'light', 'print', 'color-light', 'color-system'];
 const COVERS = [
-  'content lat-split-cover form',
+  'content fey-split-cover form',
   'content decision-split decision-cover form',
   'content compare-code-cover form',
   'content compare-split-cover form',
@@ -58,12 +58,12 @@ function cases() {
 
 // A theme chains to its parent with `@import '<parent>'` (every `-dark` palette, every a11y
 // sheet), and a `<style>` cannot resolve that — inline the chain, parent first, and drop
-// `@import 'lattice'`, which is the bundle this test already inlines once.
+// `@import 'feybon'`, which is the bundle this test already inlines once.
 function themeSheet(name, seen = new Set()) {
   if (seen.has(name)) return '';
   seen.add(name);
   const css = fs.readFileSync(path.join(ROOT, 'palettes', name, `${name}.css`), 'utf8');
-  return css.replace(/@import\s+['"]([\w-]+)['"]\s*;/g, (_, dep) => (dep === 'lattice' ? '' : themeSheet(dep, seen)));
+  return css.replace(/@import\s+['"]([\w-]+)['"]\s*;/g, (_, dep) => (dep === 'feybon' ? '' : themeSheet(dep, seen)));
 }
 
 let browser;
@@ -79,7 +79,7 @@ describe('--field-accent reads against --fin-canvas on every accent-field cover,
   });
 
   test(`every cover's finish ink clears ${FLOOR}:1 against its canvas`, async () => {
-    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+    const bundle = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
     const all = cases();
     const failures = [];
     let measured = 0;
@@ -88,7 +88,7 @@ describe('--field-accent reads against --fin-canvas on every accent-field cover,
     for (const theme of THEMES) {
       const css = themeSheet(theme);
       const html =
-        `<style>${css}\n${bundle}</style><article class="lattice">` +
+        `<style>${css}\n${bundle}</style><article class="feybon">` +
         all.map(({ cls, attrs }, i) =>
           `<section id="s${i}" class="${cls} finish finish-atrium"${attrs}><div class="finish-layer"></div>` +
           `<span id="c${i}" style="background-color:var(--fin-canvas);display:block;width:4px;height:4px"></span>` +

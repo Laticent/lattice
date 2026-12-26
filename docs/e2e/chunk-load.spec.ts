@@ -2,7 +2,7 @@ import { CHROME, expect, expectNotice, gotoStudio, livePreview, noNotice, persis
 
 // #1242 — a tab open across a deploy, or a dropped connection. Superseded build assets are
 // deleted (lattice.style is GitHub Pages, which serves only the current deployment), so a
-// lazy chunk the tab has never loaded resolves to a 404. The generic card said "Lattice
+// lazy chunk the tab has never loaded resolves to a 404. The generic card said "Feybon
 // Studio hit an unexpected error … Try again" — and a retry cannot work for ANY cause,
 // because the module map caches the rejection for the document's lifetime.
 //
@@ -66,7 +66,7 @@ test('an export whose chunk never loads blames the load, not the deck (#1242)', 
 // A tab that outlived a deploy, in the preview: the owner's iPhone report (2026-12-05, a deck of heatmaps, slide 43 of
 // 50). Each deploy replaces `/playground/v/<hash>/`, so a chart kernel this tab has not loaded yet answers 404. Reproduced
 // against lattice.style itself with a Studio booted from the 15:08 UTC deploy of 2026-12-04: "This preview couldn't render
-// — Lattice couldn't load part of the app. Reload to continue." in Chromium and WebKit. The Studio writes the deck on
+// — Feybon couldn't load part of the app. Reload to continue." in Chromium and WebKit. The Studio writes the deck on
 // `pagehide`, so its preview swaps onto the live page by itself (chunk-load.ts `recoverStaleDeploy`).
 //
 // The deploy is staged in two parts, both on the real built app. Its deleted file: the heatmap kernel answers 404 until

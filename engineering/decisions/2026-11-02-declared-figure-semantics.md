@@ -72,7 +72,7 @@ same way on every path (CLI, Studio, player); a hydration pass may amend it only
 
 **The tree is never read back out of markup.** Author HTML can carry any `data-*` attribute through the engine, so a
 tree scraped from the output is forgeable (the adversarial review reproduced it, `2026-11-02-regia-narrator.md` §7
-#1). What the Guide needs on the page is one host-written marker (`data-lattice-semantics`, a host marker the
+#1). What the Guide needs on the page is one host-written marker (`data-feybon-semantics`, a host marker the
 author-markup rule renames), and every query is scoped to the figure root the host marked.
 
 Every capability reads the tree, never the source:
@@ -96,7 +96,7 @@ A kind declares what can be said and revealed; it never knows when. The rest is 
 1. **What is said**: Regia, the narrator library, turns the slide tree and the kinds' speech declarations into beats
    (`{ act, targets, text, anchor, span }`), applying the author's density, register and variants.
 2. **When**: Cadenza times the beats and owns pace.
-3. **The timeline**: the Lattice Timing Track carries every cue, and its existing `actions` layer carries each beat's
+3. **The timeline**: the Feybon Timing Track carries every cue, and its existing `actions` layer carries each beat's
    targets, word-anchored, file or in memory.
 4. **Performing**: Suono speaks, Vetrina points (given the delivery style as host data), the surface reveals; a static
    PDF shows the end state.
@@ -190,7 +190,7 @@ The author controls both **at the deck and at the slide** (owner decision, 2026-
 
 - **Q1:** every capability reads the **emitted semantic tree**.
 - **Q3:** delivery is split by craft, with no scheduler library: **Regia is the narrator** ("our Vetrina for
-  narration"), Cadenza times and owns pace, LTT carries each cue's act and targets, and Suono and Vetrina perform. An
+  narration"), Cadenza times and owns pace, FTT carries each cue's act and targets, and Suono and Vetrina perform. An
   earlier proposal for a delivery scheduler was rejected as tight coupling (`2026-11-02-regia-narrator.md`).
 - **Q4 (superseded the same day):** first "#2997 holds for all of it"; the plugin contract, the charts plugin with per-kind manifests, the semantics
   contract, and every capability moved onto it, in one PR.
@@ -207,4 +207,4 @@ The author controls both **at the deck and at the slide** (owner decision, 2026-
 - Prior notes this builds on: `2026-07-11-manifest-speech-contract.md` (proposed: narration should read manifest
   semantics), `2026-06-16-narrative-step-model.md` (the step is the unit of navigation), `2026-09-24-chart-accessibility-contract.md`,
   `2026-09-27-guide-storyboards.md` (archetypes), `2026-09-27-delivery-styles-and-component-scenes.md`,
-  `2026-09-24-lattice-timing-track.md`, `2026-09-20-narration-audit.md`.
+  `2026-09-24-feybon-timing-track.md`, `2026-09-20-narration-audit.md`.

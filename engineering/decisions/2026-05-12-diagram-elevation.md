@@ -6,7 +6,7 @@ summary: Making inner diagram elements read as cards on a categorical band, with
 # Diagram elevation — inner elements should read as cards on a band
 
 **Date:** 2026-05-12
-**Branch:** `claude/investigate-themecss-lattice-rkKD0`
+**Branch:** `claude/investigate-themecss-feybon-rkKD0`
 **Status:** design — no CSS edits yet, gathering direction before audit
 
 ## Why
@@ -29,7 +29,7 @@ slide have white backgrounds, [but] elements inside the kanban swim
 lane have a grey background. We need to think about consistency."
 
 The colour difference isn't a brand choice — it's an incomplete one.
-The lift that kanban gets (line 6267–6273 of `lattice.css`, overriding
+The lift that kanban gets (line 6267–6273 of `feybon.css`, overriding
 `.items .node .label-container` to `--bg-alt`) was never written for
 timeline, journey, or any other diagram with the same outer→inner
 relationship.
@@ -63,7 +63,7 @@ The wrapper classes (`taskWrapper`, `eventWrapper`) are unique and
 already in the DOM — we can target them from CSS without runtime
 intervention.
 
-The band rule at `lattice.css:6220` (`section .section--1 path { fill:
+The band rule at `feybon.css:6220` (`section .section--1 path { fill:
 var(--diagram-band-1) !important }`) matches all three `<path>` nodes
 because all three sit under elements with class `section--1`. That's
 why everything in a period collapses to one tint.
@@ -95,13 +95,13 @@ to find when the override was first written, not by a stated rule.
 
 In one sentence: *the band coloring stops at one level of nesting.*
 
-### Why this rule is the right one for Lattice
+### Why this rule is the right one for Feybon
 
 - **Matches the brand contract.** The visual style doc says colour
   rides on `--accent` and `--spectrum`; neutrals stay quiet. Two
   band-N fills stacked on top of each other is colour piling on colour.
 - **Preserves readability.** Card-on-band gives text on `--bg-alt`,
-  which is the same surface every other Lattice layout uses for body
+  which is the same surface every other Feybon layout uses for body
   copy — already AA-tested for every paired text token. Text on
   band-N is also AA but only with the paired `--diagram-band-text-N`,
   which the layout has to remember to set per band.
@@ -159,8 +159,8 @@ Sites to bring into compliance (in priority order):
   comment in the override block, not worth pre-emptive work.
 
 - **Cross-renderer parity.** The Mermaid SVG is identical across the
-  emulator path (`lattice-emulator.js`), the marp-cli path
-  (`marp.config.js`), and the VS Code preview (`lattice-runtime.js`)
+  emulator path (`feybon-emulator.js`), the marp-cli path
+  (`marp.config.js`), and the VS Code preview (`feybon-runtime.js`)
   because all three use the same Mermaid build. So this is a pure CSS
   change — no triple-write.
 
@@ -237,7 +237,7 @@ to register against white at projector distance.
 
 ### The revert
 
-- `lattice.css` reverted to the pre-change state for timeline + journey
+- `feybon.css` reverted to the pre-change state for timeline + journey
   (kept the CARD-ON-BAND ELEVATION block as the kanban-only override).
 - `design/theming.md` scope narrowed: card-on-band documented as
   kanban-only, with the "tile-per-element" pattern listed for every

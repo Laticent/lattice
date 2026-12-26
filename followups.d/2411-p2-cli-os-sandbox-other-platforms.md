@@ -24,22 +24,22 @@ in a cloud session with a throwaway account (contract note §9).
 **The tester runs `tools/verify-code-sandbox`** (added after #2435): from a checkout of this
 repository, `./tools/verify-code-sandbox.sh` on Linux or macOS, `tools\verify-code-sandbox.cmd` on
 Windows. It walks them through eight steps (install, refuse, approve, a control, the approved render
-with a network log, the OS layer measured independently of Lattice, and the automated door test),
+with a network log, the OS layer measured independently of Feybon, and the automated door test),
 checks each result itself, asks them to confirm, and writes `code-sandbox-report-<os>-<time>.md`.
 That report is the evidence above; paste it into the PR. The owner has no Mac, so macOS waits on a
 tester who has one; Windows comes later.
 
 **First runner results (2026-09-28, PR #2459, `--non-interactive` on GitHub runners):**
-- macOS (`macos-latest`): steps 1–7 pass. Lattice reports "on by the platform's default, not
+- macOS (`macos-latest`): steps 1–7 pass. Feybon reports "on by the platform's default, not
   measured", and no renderer runs with `--no-sandbox`. The Activity Monitor half needs a person.
 - Ubuntu 24.04 (`ubuntu-latest`, non-root): AppArmor stops Chrome's sandbox from starting for an
-  ordinary user (`kernel.apparmor_restrict_unprivileged_userns`), so Lattice falls back and
+  ordinary user (`kernel.apparmor_restrict_unprivileged_userns`), so Feybon falls back and
   reports OFF. That report is true. The consent text's remedy was "set CHROME_PATH", the wrong
   advice there; it now names an AppArmor profile for the browser or that sysctl (p7, 2026-09-28,
   `os-sandbox.js` `offReason` / `offRemedy`; contract note §9).
 - Windows (`windows-latest`): after the launchers build only `tools/build-css.js` (the full build
   failed on Windows then; `tools/prepare.js` fixed it in p7), all eight steps
-  pass (run 36443137686). Lattice reports "on by the platform's default, not measured"; 3
+  pass (run 36443137686). Feybon reports "on by the platform's default, not measured"; 3
   renderers, none with `--no-sandbox`. Process Explorer's integrity level needs a person.
 - macOS, rerun (runs 36438111974 and 36443137686): all eight steps pass, door test 6 of 6.
 

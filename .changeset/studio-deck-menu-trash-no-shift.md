@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Studio: you can now delete a deck from the deck menu on a phone or tablet. Each deck row shows a trash icon there; one tap

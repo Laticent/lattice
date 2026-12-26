@@ -10,20 +10,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderDeck } from './deck-render.js';
 
-const sections = Array.from({ length: 10 }, (_, i) => `<section data-lattice-slide="${i + 1}"><h1>Slide ${i + 1}</h1></section>`);
+const sections = Array.from({ length: 10 }, (_, i) => `<section data-feybon-slide="${i + 1}"><h1>Slide ${i + 1}</h1></section>`);
 const PITCH = 400;
 
 /** A frame showing the deck scrolled to `slide`, or an about:blank when `slide` is null. */
 function frameAt(slide: number | null, writeId?: number) {
 	const doc = document.implementation.createHTMLDocument('preview');
 	if (slide !== null) {
-		doc.documentElement.setAttribute('data-lattice-write', String(writeId ?? 1));
-		doc.body.innerHTML = `<article class="lattice">${sections.join('')}</article>`;
+		doc.documentElement.setAttribute('data-feybon-write', String(writeId ?? 1));
+		doc.body.innerHTML = `<article class="feybon">${sections.join('')}</article>`;
 	}
 	const win = { scrollY: slide === null ? 0 : slide * PITCH };
-	const lattice = doc.querySelector('.lattice');
+	const feybon = doc.querySelector('.feybon');
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-		const i = lattice ? Array.prototype.indexOf.call(lattice.children, this) : 0;
+		const i = feybon ? Array.prototype.indexOf.call(feybon.children, this) : 0;
 		const top = i * PITCH - win.scrollY;
 		return { top, bottom: top + 360, height: 360, left: 0, right: 640, width: 640, x: 0, y: top } as DOMRect;
 	});

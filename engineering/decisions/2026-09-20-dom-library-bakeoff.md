@@ -73,7 +73,7 @@ Two censuses, both mechanical.
 | Uses of `:has()`, `:is()`, `:where()` in a selector string | **0** |
 | Production callers of `withDom` (the `dom-provider` seam) | **0** |
 
-The 17 scripting sites boot the real `dist/lattice-runtime.js` inside the parsed
+The 17 scripting sites boot the real `dist/feybon-runtime.js` inside the parsed
 document. That is the hardest capability to replace and only jsdom has it. Layout
 metrics (`getBoundingClientRect`, `offsetHeight`, `scrollHeight`) are supplied by the
 tests via prototype patches rather than computed by jsdom, and `getComputedStyle` is
@@ -246,7 +246,7 @@ exact shape this repo's model policy warns about, and it is why a 4.7x win is no
 
 `dom-provider.js` gives the browser branch the native `DOMParser` because it is "fast AND
 correct", and treats that as a property of the browser environment. But the CLI export
-runs a real Chromium too, and **`lattice-emulator.js:5311-5316` builds three jsdom windows
+runs a real Chromium too, and **`feybon-emulator.js:5311-5316` builds three jsdom windows
 while a puppeteer page is open in the same process.** The fastest correct parser in the
 repo may already be running, unused, next to the slowest one. *(That last sentence is the
 false one: measured after this note shipped, the page has exited by then.)*
@@ -349,7 +349,7 @@ Three more, all fixed here:
 | `outerHTML get` asserted `typeof x === 'string'`; `getComputedStyle` asserted any truthy color; the entity probe read `textContent`, which cheerio lacks | the first two passed on `""` and on a wrong color; the third scored cheerio as failing entity decoding, which it does correctly |
 
 **Counts corrected, with the method, because two of them were not reproducible as written:**
-131 `for...of` walks over `querySelectorAll` — `grep -rnE "for \(\s*(const|let) \w+ of [^)]*querySelectorAll" lib/ tools/ lattice-emulator.js`, and the emulator is in scope, which the earlier claim never said. The emulator has **29** `page.evaluate` bodies, not 39. `:scope` appears in **86** distinct quoted selector strings across `lib/` and `tools/`; the earlier "37 distinct" does not reproduce under any scoping tried.
+131 `for...of` walks over `querySelectorAll` — `grep -rnE "for \(\s*(const|let) \w+ of [^)]*querySelectorAll" lib/ tools/ feybon-emulator.js`, and the emulator is in scope, which the earlier claim never said. The emulator has **29** `page.evaluate` bodies, not 39. `:scope` appears in **86** distinct quoted selector strings across `lib/` and `tools/`; the earlier "37 distinct" does not reproduce under any scoping tried.
 
 ## Speed, read with the correctness table beside it
 
@@ -481,7 +481,7 @@ check that matters for the same reason it did the first time.
   load. There may be other reasons to take it; performance is not one.
 - **Swapping the parser anywhere.** Correctness, as above. jsdom stays in
   `lib/core/dom-provider.js`, `lib/core/transform-dsl/apply-to-html.js`,
-  `lib/export/html-player.js`, `lattice-emulator.js` and all 67 test files.
+  `lib/export/html-player.js`, `feybon-emulator.js` and all 67 test files.
 - **`node --test --experimental-test-isolation=none`**, to pay the ~587ms load once
   instead of 65 times. Measured on the 65 jsdom files: **44.3s against 39.8s isolated —
   11% slower.** It trades per-file parallelism across four cores for a single shared

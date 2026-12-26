@@ -49,7 +49,7 @@ owner for sign-off; **math moves after that sign-off, not before.** Mermaid and 
 
 Mermaid's CLI bake, moved 2026-10-19 (the npm-plugin-safety PR): `render-worker.js` now draws in the LOCKED page. It
 runs in the code sandbox's browser (`launchCodeSandbox`, the OS sandbox on where the machine allows it), on a synthetic
-origin the worker answers from Lattice's own files, under a CSP that admits those files and nothing else. Before, it
+origin the worker answers from Feybon's own files, under a CSP that admits those files and nothing else. Before, it
 ran on a `file:` page with `--no-sandbox`. A flowchart image node's `file:` picture is re-addressed onto the origin,
 answered through the same file confiner, and its address is restored in the SVG. Evidence: 32 of 32 gallery and
 fixture diagrams are byte-identical, and so are the PDFs of `examples/mermaid-diagram-surface.md`,
@@ -59,7 +59,7 @@ links (owner decision 15, previews), function-plot, and math.
 
 function-plot in the CLI captures, moved 2026-10-19: every export that captures a page (PDF, PNG, PPTX, `--player`,
 `--read`) loads a copy of the page without the library. The plugin's hydrator is marked `drawnByHost`
-(`hydrateScript`'s `hostDrawn`), so its placeholders wait. `lattice.js` then draws them in the locked page
+(`hydrateScript`'s `hostDrawn`), so its placeholders wait. `feybon.js` then draws them in the locked page
 (`lib/export/locked-figures.js`) by running the plugin's own `hydrate` there, and writes each drawing back
 through the slide sanitizer. Since 2026-10-20 that locked page is a fresh context of the export's own browser,
 started while the capture page loads, and the sanitizer runs in the capture page: no browser of its own. The plain `.html` keeps the library and its

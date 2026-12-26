@@ -98,7 +98,7 @@ tried against a split panel, whose left half is a positioned child that reaches 
 
 | Layer | Result |
 |---|---|
-| inset `box-shadow` on the section | under ALL content — covered by the panel, an image slide's `.lattice-bg`, a finish `.finish-layer` |
+| inset `box-shadow` on the section | under ALL content — covered by the panel, an image slide's `.feybon-bg`, a finish `.finish-layer` |
 | `outline` on the section, inset | painted before positioned descendants — measured, the panel covered it completely (made red to be sure) |
 | **a child element** above content | **visible on every layout** |
 
@@ -164,7 +164,7 @@ fit agent when a caller asks for an edge.
 **The lift** is a negative-spread `box-shadow` on the host box: it paints outside that box,
 which the box's own `overflow` never clips, and the negative spread pulls it in past a rounded
 corner so a square shadow never shows a corner the slide does not have. The Playground, whose
-container holds every slide, keeps a lift `drop-shadow` filter on `.lattice` — and that
+container holds every slide, keeps a lift `drop-shadow` filter on `.feybon` — and that
 container clips (its fit agent clamps the filmstrip), so on WebKit the side shadows there are
 cut. Only the lift is affected; the edge is inside the slide.
 
@@ -182,13 +182,13 @@ out when the real one lands (`engineering/gotchas/fonts.md`).
   decode a face (raised by the inversion pass), which is worse than the shift.
 - **The Studio's gate has a 1.5s backstop** (`PREVIEW_FONT_GATE_MS`), which a slow phone link
   can pass. `preview-font-gate.mjs` now reports faces that land after the backstop as a
-  `lattice:fonts-late` event, and `single-slide-render` answers it by dropping the frame to
+  `feybon:fonts-late` event, and `single-slide-render` answers it by dropping the frame to
   transparent for the relayout and fading it back in over the usual 180ms. A fade, not a jump.
 
 ## Measured
 
 - **PDFs are untouched.** `examples/slide-corners.md` (rounded) and
-  `examples/ltt-timing-track.md` (square) render byte-identical PDFs on this branch and on
+  `examples/ftt-timing-track.md` (square) render byte-identical PDFs on this branch and on
   `origin/main` built from its own source (md5 `990a2b85…` and `0d7e871d…` on both). The
   `.slide-edge` berth is in every document and paints nothing without a host scale. HTML
   artifacts DO change: every `.html` sidecar carries one empty berth per slide, and the player
@@ -233,7 +233,7 @@ out when the real one lands (`engineering/gotchas/fonts.md`).
   `--slide-edge-k`; the no-JS section loses its own radius and border; embedded faces are
   `font-display: fallback`. The frozen-artifact golden is re-blessed.
 - **Playground** (`docs/src/playground/deck-preview.js`): the section loses its 6px and
-  box-shadow; `.lattice` carries the lift filter; the fit agent stamps `--slide-edge-k` when a
+  box-shadow; `.feybon` carries the lift filter; the fit agent stamps `--slide-edge-k` when a
   caller asks for an edge. `lib/core/print-sheet.mjs` turns the filter off for print; its
   `box-shadow:none` reset stays, because it also keeps a `finish:` keyline frame, a tone rail
   and the overflow ring off paper (caught by the independent checker).

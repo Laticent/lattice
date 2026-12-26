@@ -25,7 +25,7 @@ describe('chrome-exec', () => {
   });
 
   test('the cache scan finds chrome-win64 on Windows, and each platform only its own build', () => {
-    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chrome-exec-'));
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chrome-exec-'));
     try {
       const put = (...p) => {
         const f = path.join(home, '.cache', 'puppeteer', 'chrome', ...p);

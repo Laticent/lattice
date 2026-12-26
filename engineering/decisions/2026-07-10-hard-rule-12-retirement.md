@@ -24,7 +24,7 @@ per two `engineering/gotchas.md` entries (`e0fe9b1d`, `5a98bc66`):
 > application."
 
 Both entries carried the same escape hatch, never exercised: **"Removable
-when: Verified across all Marp / Electron versions Lattice supports."**
+when: Verified across all Marp / Electron versions Feybon supports."**
 
 ## What was actually verified this time
 
@@ -32,7 +32,7 @@ when: Verified across all Marp / Electron versions Lattice supports."**
    page exercising both patterns (`p:not(:has(+ h2))` and `p:is(:has(+ h1),
    :has(+ h2)) > code`), rendered it with Puppeteer against
    `linux-131.0.6778.204` — the exact Chrome for Testing build
-   `lattice-emulator.js`/CLI/docs-playground already use — and read back
+   `feybon-emulator.js`/CLI/docs-playground already use — and read back
    computed styles. **5/5 cases matched CSS spec behavior exactly**, no
    deviation.
 2. **Searched for the underlying Chromium bug.** No matching crbug /

@@ -6,7 +6,7 @@ import { FeedbackSheet } from './FeedbackSheet';
 
 // "Attach the error log" (#4243; owner: "Attachable, with review"): off by default, read only when ticked, shown in
 // full before anything leaves, and in the GitHub link only then. The docs site passes no log and gets no box.
-const LOG = 'Lattice Studio error log, copied 2026-12-15T03:00:00.000Z\n1 session, 1 error.\n×1 TypeError: boom';
+const LOG = 'Feybon Studio error log, copied 2026-12-15T03:00:00.000Z\n1 session, 1 error.\n×1 TypeError: boom';
 
 function setup(errorLog?: () => Promise<string>) {
 	const user = userEvent.setup();
@@ -79,7 +79,7 @@ describe('Attach the error log', () => {
 		const { rerender } = render(<FeedbackSheet open onOpenChange={() => {}} prefill={long} />);
 		await user.click(screen.getByRole('link', { name: 'Open on GitHub' }));
 		rerender(<FeedbackSheet open onOpenChange={() => {}} prefill="" />);
-		expect(screen.getByRole('textbox', { name: 'Feedback for the Lattice team' })).toHaveValue(long);
+		expect(screen.getByRole('textbox', { name: 'Feedback for the Feybon team' })).toHaveValue(long);
 	});
 
 	it('fitLog keeps whole lines, newest first, and says where it cut', () => {

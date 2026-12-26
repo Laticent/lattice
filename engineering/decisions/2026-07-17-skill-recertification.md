@@ -149,7 +149,7 @@ were folded into this PR rather than deferred, so the whole categorical story is
   (Token *values* were already correct — only the comment was stale.)
 - **`lib/base/base.tokens.css`** — rewrote the "non-flipping dark text … Brand-triad rank-1
   proposal" comment to the three-layer flipping model; `npm run build` regenerated the
-  comment into `dist/lattice.css` / `dist/lattice-default.css` (comment-only, no token bytes).
+  comment into `dist/feybon.css` / `dist/feybon-default.css` (comment-only, no token bytes).
 - **`palettes/README.md`** — rewrote the categorical model wall-to-wall (the anatomy box, the
   "categorical contrast contract" diagram, the dark-mode section's false "fixed hex because
   the fill stays pale" claim, the recipe step, and the triage entry that gave the now-*wrong*

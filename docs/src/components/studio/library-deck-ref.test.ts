@@ -8,9 +8,9 @@
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { beforeAll, describe, expect, it } from 'vitest';
-import latticeDoc from '../../../../lib/core/lattice-doc.js';
+import feybonDoc from '../../../../lib/core/feybon-doc.js';
 import { embedInPdf, embedInPptx } from './embedded-source';
-import { exportLatticeBlob } from './lattice-file';
+import { exportFeybonBlob } from './feybon-file';
 import { deckReferenceText, pptxReferenceText, readDeckReference, readLibraryReference, routeByBytes } from './library-deck-ref';
 import { MAX_DECK_REF_BYTES } from './reference-doc-store';
 
@@ -40,7 +40,7 @@ const SRC = [
 ].join('\n\n---\n\n');
 
 const file = (b: Blob | Uint8Array | string, name: string, type = '') => new File([b as BlobPart], name, { type });
-const lattice = () => exportLatticeBlob(SRC, 'Halcyon quarterly', [], 7);
+const feybon = () => exportFeybonBlob(SRC, 'Halcyon quarterly', [], 7);
 const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 
 /** Names of the files `claimsSize` made that something read whole. */
@@ -84,15 +84,15 @@ async function plainPdf(): Promise<Uint8Array> {
 }
 
 describe('routeByBytes — a .zip is a deck or a package, and the archive says which', () => {
-	it('sends a .lattice saved as .zip to the decks, and a package zip on to the package import', async () => {
-		const r = await routeByBytes({ zips: [file(await lattice(), 'halcyon.zip'), file(await packageZip(), 'probe-content.zip')], rejected: [] });
+	it('sends a .feybon saved as .zip to the decks, and a package zip on to the package import', async () => {
+		const r = await routeByBytes({ zips: [file(await feybon(), 'halcyon.zip'), file(await packageZip(), 'probe-content.zip')], rejected: [] });
 		expect(r.decks.map((f) => f.name)).toEqual(['halcyon.zip']);
 		expect(r.zips.map((f) => f.name)).toEqual(['probe-content.zip']);
 		expect(r.rejected).toEqual([]);
 	});
 
 	it('finds a deck that lost its extension, and still names a file that is no archive', async () => {
-		const r = await routeByBytes({ zips: [], rejected: [file(await lattice(), 'halcyon'), file(await foreignPptx(), 'talk'), file('just text', 'Makefile')] });
+		const r = await routeByBytes({ zips: [], rejected: [file(await feybon(), 'halcyon'), file(await foreignPptx(), 'talk'), file('just text', 'Makefile')] });
 		expect(r.decks.map((f) => f.name)).toEqual(['halcyon', 'talk']);
 		expect(r.rejected.map((f) => f.name)).toEqual(['Makefile']);
 	});
@@ -141,10 +141,10 @@ describe('deckReferenceText — the words on each slide, then its speaker note',
 });
 
 describe('readDeckReference — a deck file lands as reference text and keeps its file', () => {
-	it('reads a .lattice through the deck importer and keeps the file for "Open as deck"', async () => {
-		const f = file(await lattice(), 'halcyon.lattice');
+	it('reads a .feybon through the deck importer and keeps the file for "Open as deck"', async () => {
+		const f = file(await feybon(), 'halcyon.feybon');
 		const r = await readDeckReference(f);
-		expect(r.doc).toMatchObject({ name: 'halcyon.lattice', kind: 'text' });
+		expect(r.doc).toMatchObject({ name: 'halcyon.feybon', kind: 'text' });
 		expect(r.doc.text).toContain('Speaker notes: Open with the retention number.');
 		expect(r.doc.bytes).toBe(new TextEncoder().encode(r.doc.text as string).length);
 		// A COPY of the bytes, not the picker's own File: that is a handle on a file the device can change or remove.
@@ -154,21 +154,21 @@ describe('readDeckReference — a deck file lands as reference text and keeps it
 	});
 
 	it('refuses a deck over the Library\'s cap before reading it, and names the way to open it', async () => {
-		await expect(readDeckReference(claimsSize('big.lattice', MAX_DECK_REF_BYTES + 1))).rejects.toThrow(/over the 50 MB the Library keeps for one deck\. Open it with Import deck/);
+		await expect(readDeckReference(claimsSize('big.feybon', MAX_DECK_REF_BYTES + 1))).rejects.toThrow(/over the 50 MB the Library keeps for one deck\. Open it with Import deck/);
 	});
 
-	it('reads a webpage Lattice exported, and an .mdx, as decks; names a webpage that holds none', async () => {
-		const html = `<!doctype html><html><head><title>x</title></head><body>${latticeDoc.buildEnvelope({ source: SRC, title: 'Halcyon quarterly' }, { now: 1 })}</body></html>`;
+	it('reads a webpage Feybon exported, and an .mdx, as decks; names a webpage that holds none', async () => {
+		const html = `<!doctype html><html><head><title>x</title></head><body>${feybonDoc.buildEnvelope({ source: SRC, title: 'Halcyon quarterly' }, { now: 1 })}</body></html>`;
 		const page = await readDeckReference(file(html, 'halcyon.html'));
 		expect(page.doc.text).toContain('Speaker notes: Open with the retention number.');
 		expect(page.deck).not.toBeNull();
 		const mdx = await readDeckReference(file('# One\n\n---\n\n# Two', 'talk.mdx'));
 		expect(mdx.doc.text).toBe('Slide 1\n# One\n\nSlide 2\n# Two');
-		await expect(readDeckReference(file('<!doctype html><p>hi</p>', 'page.html'))).rejects.toThrow(/no Lattice deck inside/);
+		await expect(readDeckReference(file('<!doctype html><p>hi</p>', 'page.html'))).rejects.toThrow(/no Feybon deck inside/);
 	});
 
 	it('reads a re-openable PowerPoint as its deck', async () => {
-		const pptx = await embedInPptx(await foreignPptx(), new Uint8Array(await (await lattice()).arrayBuffer()));
+		const pptx = await embedInPptx(await foreignPptx(), new Uint8Array(await (await feybon()).arrayBuffer()));
 		const f = file(pptx, 'halcyon.pptx');
 		const r = await readDeckReference(f);
 		expect(r.doc.text).toContain('Retention held');
@@ -183,7 +183,7 @@ describe('readDeckReference — a deck file lands as reference text and keeps it
 	});
 
 	it('throws the importer\'s own message for a broken deck', async () => {
-		await expect(readDeckReference(file(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 9]), 'broken.lattice'))).rejects.toThrow(/not a valid archive/);
+		await expect(readDeckReference(file(new Uint8Array([0x50, 0x4b, 0x03, 0x04, 9]), 'broken.feybon'))).rejects.toThrow(/not a valid archive/);
 	});
 });
 
@@ -212,8 +212,8 @@ describe('pptxReferenceText', () => {
 });
 
 describe('readLibraryReference — a reference file stays one, and gains "Open as deck" where the importer reads it', () => {
-	it('a .lattice handed straight to it (the chat paperclip sends every file) is read as the deck it is', async () => {
-		const r = await readLibraryReference(file(await lattice(), 'Halcyon.lattice'));
+	it('a .feybon handed straight to it (the chat paperclip sends every file) is read as the deck it is', async () => {
+		const r = await readLibraryReference(file(await feybon(), 'Halcyon.feybon'));
 		expect(r.deck).toBeTruthy();
 		expect(r.doc.text).toContain('Speaker notes: Open with the retention number.');
 		expect(r.doc.text).not.toContain('ninety-four');
@@ -260,7 +260,7 @@ describe('readLibraryReference — a reference file stays one, and gains "Open a
 	});
 
 	it('reads a re-openable PDF as its deck: slide text and notes, and the file kept', async () => {
-		const pdf = await embedInPdf(new Blob([(await plainPdf()) as Uint8Array<ArrayBuffer>]), new Uint8Array(await (await lattice()).arrayBuffer()));
+		const pdf = await embedInPdf(new Blob([(await plainPdf()) as Uint8Array<ArrayBuffer>]), new Uint8Array(await (await feybon()).arrayBuffer()));
 		const f = file(pdf, 'halcyon.pdf', 'application/pdf');
 		const r = await readLibraryReference(f);
 		expect(r.doc.kind).toBe('text');
@@ -270,7 +270,7 @@ describe('readLibraryReference — a reference file stays one, and gains "Open a
 
 	it('checks a PDF\'s size first: over the deck cap it is refused unread', async () => {
 		const pdfHead = new TextEncoder().encode('%PDF-1.7');
-		await expect(readLibraryReference(claimsSize('huge.pdf', MAX_DECK_REF_BYTES + 1, pdfHead))).rejects.toThrow(/50\.0 MB\. The Library keeps a reference PDF up to 5 MB and a Lattice deck up to 50 MB/);
+		await expect(readLibraryReference(claimsSize('huge.pdf', MAX_DECK_REF_BYTES + 1, pdfHead))).rejects.toThrow(/50\.0 MB\. The Library keeps a reference PDF up to 5 MB and a Feybon deck up to 50 MB/);
 	});
 
 	it('keeps the 5 MB reference limit for a PDF that holds no deck', async () => {

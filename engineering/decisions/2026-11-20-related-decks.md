@@ -24,7 +24,7 @@ names what the choice turns on and recommends one shape.
 
 ## The axes
 
-1. **Where the link lives.** In the deck's own source, so it travels with an export, a `.lattice` and a backup;
+1. **Where the link lives.** In the deck's own source, so it travels with an export, a `.feybon` and a backup;
    or in the Studio's storage, so the deck's text stays untouched.
 2. **Who reads it.** A person (a link in the switcher or the Library), the chat (as grounding text), or both.
 3. **What the link points at.** A deck in this browser's deck list, which does not exist on another device, or a
@@ -39,7 +39,7 @@ names what the choice turns on and recommends one shape.
 A front-matter key names the related decks, for example `related: [q3-review]`. The Studio shows them in the
 deck switcher, and Present can offer them at the end.
 
-- **For:** it travels with the deck: an export, a `.lattice` and a workspace backup all keep it.
+- **For:** it travels with the deck: an export, a `.feybon` and a workspace backup all keep it.
 - **Against:** it adds a front-matter key, which the engine, the linter and the docs must all learn. A name that
   points at a deck on another device leads nowhere there.
 - **Cost:** a new key in the front-matter grammar, plus a lint rule for a name that matches no deck.
@@ -50,7 +50,7 @@ The Library card of a deck (a reference file with "Open as deck") gets a "Relate
 stores the pairs.
 
 - **For:** no change to the deck's source or to the engine. It sits next to where decks already land as reference.
-- **Against:** the link lives in one browser. It leaves with neither an export nor a shared `.lattice`, so a
+- **Against:** the link lives in one browser. It leaves with neither an export nor a shared `.feybon`, so a
   collaborator never sees it.
 - **Cost:** a new field on the Library record and its backup row.
 
@@ -67,7 +67,7 @@ to its grounding, the way an attached reference file is added today.
 ## Recommendation
 
 **A and C together: the link lives in the deck, and the chat reads it.** The link has to travel with the deck,
-or a collaborator who opens the `.lattice` loses it, which rules B out as the store. C is what makes the link
+or a collaborator who opens the `.feybon` loses it, which rules B out as the store. C is what makes the link
 worth having, and the Library already produces the text C needs. Start the chat reading only decks that are in
 the Library as reference files, so the text it sends is the capped reference text, never a whole deck source, and
 show the related deck in the chat's cost readout before the call is sent.

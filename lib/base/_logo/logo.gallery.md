@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · custom logo"
+header: "Feybon · custom logo"
 logo: sample:logo-acme-mark.svg
 ---
 
@@ -11,7 +11,7 @@ logo: sample:logo-acme-mark.svg
 
 # Custom Logo
 
-`Lattice · Discreet brand mark in one line of front matter`
+`Feybon · Discreet brand mark in one line of front matter`
 
 A grayscale watermark in the top-right corner — brightness adapts to dark and light canvases without per-author variants.
 
@@ -70,6 +70,6 @@ Build-time only. The directive does not render in the marp-vscode preview pane b
 
 <!-- @meta{layout=closing} -->
 
-`Lattice · custom logo`
+`Feybon · custom logo`
 
 ## One line of front matter. One CSS rule. Every palette.

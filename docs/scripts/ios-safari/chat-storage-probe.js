@@ -4,18 +4,18 @@
  * Tauri app and every iPhone use, the two storage claims of
  * engineering/decisions/2026-11-11-studio-storage-pointer-records.md §11:
  *
- *   1. chats saved by an earlier build in localStorage (`lattice-studio-chat-<deckId>`) move to IndexedDB after a
+ *   1. chats saved by an earlier build in localStorage (`feybon-studio-chat-<deckId>`) move to IndexedDB after a
  *      reload, without the author opening them, and arrive whole: since the Yjs store, as a v2 document per deck in
- *      `lattice-studio-chats-v2` / `chats` (engineering/decisions/2026-11-12-chat-threads-crdt.md §11);
+ *      `feybon-studio-chats-v2` / `chats` (engineering/decisions/2026-11-12-chat-threads-crdt.md §11);
  *   2. the localStorage allowance is what local-quota.ts assumes for WebKit: about 5,242,272 characters of Latin-1
  *      text, and half that once the values hold a non-Latin-1 character. The fill warning's arithmetic rests on it.
  *
- * Two halves, because the migration runs at boot: `latticeChatStorageProbe()` plants the legacy threads in a booted
- * Studio, run.mjs reloads the page for real, and `latticeChatStorageAfterReload(seed)` checks the move, then
+ * Two halves, because the migration runs at boot: `feybonChatStorageProbe()` plants the legacy threads in a booted
+ * Studio, run.mjs reloads the page for real, and `feybonChatStorageAfterReload(seed)` checks the move, then
  * measures the allowance (last, so filling localStorage cannot disturb the move it checks). Each half resolves to
  * `{ ok, error, steps, ua, width }`. Plain browser JS on purpose: WebDriver's execute-script sends source text.
  */
-const CHAT_PREFIX = 'lattice-studio-chat-';
+const CHAT_PREFIX = 'feybon-studio-chat-';
 const NEVER_OPENED = 'ios-probe-never-opened';
 const THREAD = [
 	{ role: 'user', content: 'asked before the upgrade — on iOS' },
@@ -41,7 +41,7 @@ async function chatProbeUntil(test, ms) {
  */
 function chatProbeStored(deckId, want) {
 	return new Promise((resolve) => {
-		const open = indexedDB.open('lattice-studio-chats-v2');
+		const open = indexedDB.open('feybon-studio-chats-v2');
 		open.onerror = () => resolve(null);
 		open.onsuccess = () => {
 			const db = open.result;
@@ -113,7 +113,7 @@ function chatProbeBootState() {
 		visibility: document.visibilityState,
 		focused: document.hasFocus(),
 		unhydrated: document.querySelectorAll('astro-island[ssr]').length,
-		tabDeck: read(() => sessionStorage.getItem('lattice-studio-tab-deck')),
+		tabDeck: read(() => sessionStorage.getItem('feybon-studio-tab-deck')),
 		keys: read(() => Object.keys(localStorage).sort()),
 		marks: performance.getEntriesByType('mark').map((m) => `${m.name}@${Math.round(m.startTime)}`).slice(-30),
 		frames: document.querySelectorAll('iframe').length,
@@ -140,11 +140,11 @@ function chatProbeBootState() {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeChatStorageProbe() {
+async function feybonChatStorageProbe() {
 	const steps = [];
 	const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail });
-	const active = await chatProbeUntil(() => JSON.parse(localStorage.getItem('lattice-studio-active') || 'null')?.deckId, 150000);
-	step('the Studio booted and named its open deck', active, active || `no lattice-studio-active after 150 s; ${chatProbeBootState()}`);
+	const active = await chatProbeUntil(() => JSON.parse(localStorage.getItem('feybon-studio-active') || 'null')?.deckId, 150000);
+	step('the Studio booted and named its open deck', active, active || `no feybon-studio-active after 150 s; ${chatProbeBootState()}`);
 	if (active) {
 		localStorage.setItem(CHAT_PREFIX + active, JSON.stringify(THREAD));
 		localStorage.setItem(CHAT_PREFIX + NEVER_OPENED, JSON.stringify(OTHER));
@@ -155,7 +155,7 @@ async function latticeChatStorageProbe() {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeChatStorageAfterReload(seed) {
+async function feybonChatStorageAfterReload(seed) {
 	const steps = [];
 	const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail });
 	const deckId = seed?.deckId;

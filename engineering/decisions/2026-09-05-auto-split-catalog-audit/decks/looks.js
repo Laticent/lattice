@@ -16,7 +16,7 @@ const THRESH=0.30;
 
 function sections(deck){
   const h=fs.readFileSync(path.join(PDF,deck+'.html'),'utf8');
-  return [...h.matchAll(/<section\b([^>]*data-lattice-slide="[^"]*"[^>]*)>/g)].map((m,i)=>({
+  return [...h.matchAll(/<section\b([^>]*data-feybon-slide="[^"]*"[^>]*)>/g)].map((m,i)=>({
     page:i+1,
     cls:(m[1].match(/data-class="([^"]*)"/)||[])[1]||'',
     role:(m[1].match(/data-split-role="([^"]*)"/)||[])[1]||'',

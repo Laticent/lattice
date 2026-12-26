@@ -44,7 +44,7 @@ const check = (label, ok, detail = '') => {
 /** Open the export panel with narration audio on, under a controlled catalog. */
 async function exportPanel(routeHandler, allOf) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.addInitScript((k) => { try { localStorage.setItem('lattice-db-or-key', k); } catch {} }, KEY);
+  await ctx.addInitScript((k) => { try { localStorage.setItem('feybon-db-or-key', k); } catch {} }, KEY);
   // STRUCTURAL, not behavioral. The comment above promises nothing is billed, and the only
   // thing enforcing that was "the script never clicks the voice-row play button". One added
   // click would have spent our key while the comment said it could not. The speech endpoint is
@@ -85,7 +85,7 @@ check('live-but-empty: does NOT blame the network for a real answer', !/Couldn't
 // At 393px. Settings opens with ⌘, (Ctrl+,) at every width; the ☰ menu's Settings row is the same
 // layout and code path.
 const ctx = await browser.newContext({ viewport: { width: 393, height: 851 } });
-await ctx.addInitScript((k) => { try { localStorage.setItem('lattice-db-or-key', k); } catch {} }, KEY);
+await ctx.addInitScript((k) => { try { localStorage.setItem('feybon-db-or-key', k); } catch {} }, KEY);
 await ctx.route(CATALOG, async (route) => {
   await new Promise((r) => setTimeout(r, 7000)); // answers, but past the export panel's bound
   await route.fulfill({ status: 200, contentType: 'application/json', body: LIVE_BODY });

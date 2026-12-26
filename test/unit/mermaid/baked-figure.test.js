@@ -29,26 +29,26 @@ test('the floor labels a nameless root and leaves a named or titled one alone', 
 
 test('a sankey label goes on one line; no other family is touched', () => {
   const sankey = '<svg><g class="links"></g><text x="1">Wages\n550</text></svg>';
-  assert.equal(finishSankeySvg(sankey), '<svg><g class="links lattice-sankey"></g><text x="1">Wages 550</text></svg>');
+  assert.equal(finishSankeySvg(sankey), '<svg><g class="links feybon-sankey"></g><text x="1">Wages 550</text></svg>');
   const flow = '<svg><text>a\nb</text></svg>';
   assert.equal(finishSankeySvg(flow), flow);
 });
 
 test('the figure-baked wrapper is the CLI shape, index right after the class', () => {
-  assert.equal(bakedFigureOpenTag({ name: 'mermaid' }), '<div class="mermaid-svg" data-lattice-figure="mermaid">');
+  assert.equal(bakedFigureOpenTag({ name: 'mermaid' }), '<div class="mermaid-svg" data-feybon-figure="mermaid">');
   assert.equal(
     bakedFigureOpenTag({ name: 'mermaid', pinned: true, idx: 2 }),
-    '<div class="mermaid-svg" data-mmd-idx="2" data-lattice-figure="mermaid" data-author-theme="1">',
+    '<div class="mermaid-svg" data-mmd-idx="2" data-feybon-figure="mermaid" data-author-theme="1">',
   );
-  assert.equal(stampFigureIndex('<div class="mermaid-svg" data-lattice-figure="mermaid"><svg/></div>', 0), '<div class="mermaid-svg" data-mmd-idx="0" data-lattice-figure="mermaid"><svg/></div>');
+  assert.equal(stampFigureIndex('<div class="mermaid-svg" data-feybon-figure="mermaid"><svg/></div>', 0), '<div class="mermaid-svg" data-mmd-idx="0" data-feybon-figure="mermaid"><svg/></div>');
 });
 
-// The Studio's export bakes a live figure through the plugin's `figure` role (spec/LPM.md §4.9): the CLI's wrapper, pinned when the
+// The Studio's export bakes a live figure through the plugin's `figure` role (spec/FPM.md §4.9): the CLI's wrapper, pinned when the
 // author's own directive pins Mermaid's theme, and the root finished as the CLI's worker finishes it.
 test('figure: the wrapper the CLI writes, and the root finished as the worker finishes it', () => {
   const { figure } = require('../../../lib/plugins/mermaid/mermaid.figure.mjs');
-  assert.equal(figure.openTag({ source: 'flowchart LR\n A --> B', idx: 3 }), '<div class="mermaid-svg" data-mmd-idx="3" data-lattice-figure="mermaid">');
-  assert.equal(figure.openTag({ source: "%%{init: {'theme':'forest'}}%%\nflowchart LR\n A", idx: 0 }), '<div class="mermaid-svg" data-mmd-idx="0" data-lattice-figure="mermaid" data-author-theme="1">');
+  assert.equal(figure.openTag({ source: 'flowchart LR\n A --> B', idx: 3 }), '<div class="mermaid-svg" data-mmd-idx="3" data-feybon-figure="mermaid">');
+  assert.equal(figure.openTag({ source: "%%{init: {'theme':'forest'}}%%\nflowchart LR\n A", idx: 0 }), '<div class="mermaid-svg" data-mmd-idx="0" data-feybon-figure="mermaid" data-author-theme="1">');
   const calls = [];
   const svg = { style: {}, setAttributeNS: (...a) => calls.push(a) };
   figure.finishRoot(svg);

@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · panes"
+header: "Feybon · panes"
 footer: "Panes — two layouts, one slide"
 ---
 

@@ -133,8 +133,8 @@ function render(src, tag, assetDir) {
   const html = path.join(dir, `${tag}.html`);
   fs.writeFileSync(md, src);
   return new Promise((resolve, reject) => {
-    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-    const p = spawn(process.execPath, [path.join(ROOT, 'lattice.js'), md, html, 'indaco', '-q', '--no-split'], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
+    // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+    const p = spawn(process.execPath, [path.join(ROOT, 'feybon.js'), md, html, 'indaco', '-q', '--no-split'], { cwd: ROOT, env: { ...process.env, FEYBON_CSS_TRIM: 'off' }, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (code) => (code === 0 && fs.existsSync(html) ? resolve({ html, dir }) : reject(new Error(`emulator exited ${code} for ${tag}:\n${err.slice(0, 600)}`))));
@@ -163,7 +163,7 @@ function measureInPage(targetSel) {
   // which differs between identical twins — the reference is kept, the id is not.
   const norm = (v) => v.replace(/url\("?#[^")]*"?\)/g, 'url(#)');
   const out = {};
-  for (const sec of document.querySelectorAll('section[data-lattice-slide]')) {
+  for (const sec of document.querySelectorAll('section[data-feybon-slide]')) {
     const parts = [];
     const boxes = [];
     // Boxes relative to the slide: slides stack down the page, so absolute
@@ -187,7 +187,7 @@ function measureInPage(targetSel) {
       for (const ch of el.children) walk(ch, false);
     };
     walk(sec, true);
-    out[sec.getAttribute('data-lattice-slide')] = {
+    out[sec.getAttribute('data-feybon-slide')] = {
       fp: hash(parts.join('|')),
       boxes,
       marks: !!sec.querySelector(targetSel) || sec.hasAttribute('data-scene-spec') || !!sec.querySelector('[data-scene-spec]'),

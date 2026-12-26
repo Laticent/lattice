@@ -10,7 +10,7 @@ import { registerExpand } from './slide-expand-bus';
 // The venue scene's demo (home story, "Find out tonight, not in the room."): ONE five-number slide
 // on a conference screen (lib/core/resolve-venue.js). A bigger room sets bigger type, and the
 // engine never shrinks it back to fit, so the slide that looked fine on a laptop is too full here:
-// whatever does not fit is cut off, and Lattice says so before anyone sees it. Beside it, the
+// whatever does not fit is cut off, and Feybon says so before anyone sees it. Beside it, the
 // author's fix: the same five numbers as two slides, with no warnings.
 //
 // Nothing here is hand-written about the engine. Every slide is the engine's own render, drawn at
@@ -142,7 +142,7 @@ export default function VenueDemo({ data }: { data: VenueDemoData }) {
 				{v.clean && (
 					<p className="m-0 mt-2.5 flex items-center gap-2 text-[14px] text-foreground">
 						<CircleCheck aria-hidden="true" className="size-4 flex-none text-primary" />
-						<span>Lattice’s checks: no warnings.</span>
+						<span>Feybon’s checks: no warnings.</span>
 					</p>
 				)}
 			</div>

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 An export stopped mid-way no longer leaves a stray `.fit-grace-*.html` file beside your deck.

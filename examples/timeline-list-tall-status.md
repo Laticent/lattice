@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: portrait
 pagination: true
-header: "Lattice · timeline-list status on tall decks"
+header: "Feybon · timeline-list status on tall decks"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -40,7 +40,7 @@ const FIXTURES = {
 	// PLAIN journey (no `weighted`): the mood narrator reads `who=` / `mood=`, where the
 	// weighted one reads `+N` volume and gates itself out. Same source shape, different token.
 	narrateJourneyMood: ['journey', '- Discover\n  - Search `{who=prospect, mood=4}`\n  - Referral `{who=prospect, mood=5}`\n- Convert\n  - Pricing page `{who=prospect, mood=3}`'],
-	narrateRadar: ['radar', '- Lattice\n  - Performance `9`\n  - Pricing `7`\n- Rival North\n  - Performance `7`\n  - Pricing `8`'],
+	narrateRadar: ['radar', '- Feybon\n  - Performance `9`\n  - Pricing `7`\n- Rival North\n  - Performance `7`\n  - Pricing `8`'],
 	narrateQuadrant: ['quadrant', '`Effort 0–10`\n\n- Group\n  - Item `5, 85`'],
 	// No `end` marker on the last state ON PURPOSE: with both start AND end explicit the
 	// inference narrator correctly returns null, and the cell would certify nothing.

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · overflow cause highlighting"
+header: "Feybon · overflow cause highlighting"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

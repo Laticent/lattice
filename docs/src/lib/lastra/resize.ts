@@ -1,4 +1,4 @@
-// resize — Lanczos-3, the one downscale Lattice's slide camera trusts for a photograph.
+// resize — Lanczos-3, the one downscale Feybon's slide camera trusts for a photograph.
 //
 // A browser's canvas scales with a bilinear filter, or mipmaps and a cubic at `imageSmoothingQuality = 'high'`, and the
 // camera's first shrink (halving steps, each a 2x2 average, then one bilinear step) kept 35 to 47% of the fine detail a

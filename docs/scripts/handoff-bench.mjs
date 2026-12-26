@@ -341,7 +341,7 @@ function assertDeployShape(dist, allow) {
 	} catch {
 		return `handoff-bench: no ${join(dist, 'studio', 'index.html')} — is the site built?`;
 	}
-	if (html.includes('<!-- lattice:modulepreload -->')) return null;
+	if (html.includes('<!-- feybon:modulepreload -->')) return null;
 	const msg =
 		'handoff-bench: this dist has no modulepreload block, so it was built with `npm run build:e2e`\n' +
 		'  (astro build only) rather than `npm run build` (what docs-preview.yml deploys, which also\n' +

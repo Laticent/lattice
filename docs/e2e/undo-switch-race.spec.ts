@@ -24,9 +24,9 @@ async function seedTwoVaultDecks(page: Page) {
 	await gotoStudio(page);
 	await page.evaluate(
 		({ next, doomed }) => {
-			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([next, doomed].map((d) => ({ id: d.id, title: d.title, builtin: false }))));
-			localStorage.setItem(`lattice-studio-src-${next.id}`, JSON.stringify(next.text));
-			localStorage.setItem(`lattice-studio-src-${doomed.id}`, JSON.stringify(doomed.text));
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([next, doomed].map((d) => ({ id: d.id, title: d.title, builtin: false }))));
+			localStorage.setItem(`feybon-studio-src-${next.id}`, JSON.stringify(next.text));
+			localStorage.setItem(`feybon-studio-src-${doomed.id}`, JSON.stringify(doomed.text));
 		},
 		{ next: NEXT, doomed: DOOMED },
 	);
@@ -36,8 +36,8 @@ async function seedTwoVaultDecks(page: Page) {
 		.poll(
 			() =>
 				page.evaluate((ids) => {
-					const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; vault?: boolean }[];
-					return ids.every((id) => idx.some((e) => e.id === id && e.vault) && localStorage.getItem(`lattice-studio-src-${id}`) === null);
+					const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { id: string; vault?: boolean }[];
+					return ids.every((id) => idx.some((e) => e.id === id && e.vault) && localStorage.getItem(`feybon-studio-src-${id}`) === null);
 				}, [NEXT.id, DOOMED.id]),
 			{ timeout: 60_000 },
 		)
@@ -50,12 +50,12 @@ test.describe('an Undo while the shelf is still reading the next deck @crosswidt
 		await seedTwoVaultDecks(page);
 		// The next visit holds the shelf's read: the open deck shows from its boot cache, the next deck is not read yet.
 		await page.addInitScript(() => {
-			if (sessionStorage.getItem('hold-shelf') === '1') (window as unknown as { __latticeShelfHold?: boolean }).__latticeShelfHold = true;
+			if (sessionStorage.getItem('hold-shelf') === '1') (window as unknown as { __feybonShelfHold?: boolean }).__feybonShelfHold = true;
 		});
 		await page.evaluate(() => sessionStorage.setItem('hold-shelf', '1'));
 		await page.reload();
 		await waitForStudioPaint(page);
-		await expect.poll(() => page.evaluate(() => (window as unknown as { __latticeShelfHeld?: boolean }).__latticeShelfHeld === true), { timeout: 60_000 }).toBe(true);
+		await expect.poll(() => page.evaluate(() => (window as unknown as { __feybonShelfHeld?: boolean }).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
 		await expect.poll(() => deckEditorText(page)).toContain('keep me');
 
 		// Delete the open deck: the Studio waits for the shelf before showing the next one, so the editor empties.
@@ -67,11 +67,11 @@ test.describe('an Undo while the shelf is still reading the next deck @crosswidt
 
 		// Undo, and the shelf's read settles in the same task, before the Undo's switch renders.
 		await page.evaluate((title) => {
-			const w = window as unknown as { __latticeNotices: { message: string; open?: boolean; press?: (l: string) => void }[]; __latticeShelfRelease: () => void };
-			const entry = w.__latticeNotices.findLast((n) => n.message === `Deleted “${title}”.`);
+			const w = window as unknown as { __feybonNotices: { message: string; open?: boolean; press?: (l: string) => void }[]; __feybonShelfRelease: () => void };
+			const entry = w.__feybonNotices.findLast((n) => n.message === `Deleted “${title}”.`);
 			if (!entry?.open) throw new Error('the Undo is no longer on screen');
 			entry.press?.('Undo');
-			w.__latticeShelfRelease();
+			w.__feybonShelfRelease();
 		}, DOOMED.title);
 		await page.evaluate(() => sessionStorage.removeItem('hold-shelf'));
 
@@ -82,7 +82,7 @@ test.describe('an Undo while the shelf is still reading the next deck @crosswidt
 		await type(page, 'Z');
 		// Saved: the boot cache follows the open deck's saves.
 		await expect
-			.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-boot-src') ?? 'null') as { id?: string; text?: string } | null))
+			.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-boot-src') ?? 'null') as { id?: string; text?: string } | null))
 			.toMatchObject({ id: DOOMED.id, text: expect.stringContaining('Z') });
 
 		// What the deck holds, read back on a fresh visit: its own text and the keystroke, none of the next deck's.

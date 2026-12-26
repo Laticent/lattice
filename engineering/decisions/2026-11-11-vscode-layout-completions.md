@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  A small VS Code extension (kit/vscode, shipped in the Marp kit as lattice-layouts.vsix) completes layout names inside
+  A small VS Code extension (kit/vscode, shipped in the Marp kit as feybon-layouts.vsix) completes layout names inside
   `<!-- _class: ` and nowhere else. In a real VS Code 1.146.0 it opened 0 menus in 150 words of prose and opens on the directive.
 ---
 
@@ -16,7 +16,7 @@ from `followups.d/3122-p3-vscode-layout-completion-extension.md` · **Code:** `k
 
 The kit's snippets (`tools/build-snippets.js`) list every layout on **Ctrl+Space**. They cannot pop up on their own
 without also popping up in prose: with Markdown quick suggestions on, PR #3122 measured the menu opening on 21 of 30
-words (prefix `lattice-kpi`), 284 of 400 (`/kpi`) and 108 of 150 (`::kpi`). VS Code skips a prefix's leading symbols and
+words (prefix `feybon-kpi`), 284 of 400 (`/kpi`) and 108 of 150 (`::kpi`). VS Code skips a prefix's leading symbols and
 matches loosely across the name, so no snippet prefix keeps prose quiet. A snippet does not know where the cursor is.
 
 ## What we do
@@ -37,7 +37,7 @@ dependency. Real VS Code installs it with `code --install-extension`.
 
 **Where it lives.** `kit/`, not `lib/`: `lib/` ships in the npm package, and the extension loads `vscode`, which npm
 cannot install (`test/unit/cli/shipped-imports-resolvable.test.js` caught it). The kit carries the `.vsix`
-(`dist/marp-kit/lattice-layouts.vsix`, mirrored to `dist-kits:marp/`). The Export-to-Marp bundle is built in the browser
+(`dist/marp-kit/feybon-layouts.vsix`, mirrored to `dist-kits:marp/`). The Export-to-Marp bundle is built in the browser
 too, so it links to the kit's copy instead of packing one.
 
 **What it does not do.** No marketplace listing: publishing is externally visible, so it is the owner's call. The

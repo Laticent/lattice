@@ -3,7 +3,7 @@ import { expect, gotoStudio, setEditorContent, test, waitForStudioPaint } from '
 // ⌘K FINDS A DECK BY WHAT IS IN IT (S3 of the search-engine plan, #4118; lib/deck-search-host.ts).
 // "trials leak" is a heading inside the built-in Q3 Board Review deck and in no deck's title, so before deck search the
 // palette's title filter showed no deck row for it. The index lives in a worker and is saved in IndexedDB
-// `lattice-deck-search`; search survives a reload, and an edit to the open deck reaches it on the next ⌘K open.
+// `feybon-deck-search`; search survives a reload, and an edit to the open deck reaches it on the next ⌘K open.
 //
 // NO RACE (HARD RULE #32): every wait is on the row or the saved record appearing, never on a clock.
 
@@ -20,7 +20,7 @@ const savedStamps = (page: import('@playwright/test').Page) =>
 	page.evaluate(
 		() =>
 			new Promise<number>((resolve) => {
-				const req = indexedDB.open('lattice-deck-search');
+				const req = indexedDB.open('feybon-deck-search');
 				req.onupgradeneeded = () => req.result.createObjectStore('index');
 				req.onsuccess = () => {
 					const db = req.result;

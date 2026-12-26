@@ -4,7 +4,7 @@
  * Aliases and shortcuts let an author write `[x]`, `{done}` or `{yes}` for the same state. That
  * is a kindness per span and a mess per document, so the host collects every Spelling its spans
  * bound (schema.ts) and asks this module which ones disagree. A "document" is whatever the host
- * groups by — a file, a config, a slide deck (Lattice checks one deck at a time). For each (slot,
+ * groups by — a file, a config, a slide deck (Feybon checks one deck at a time). For each (slot,
  * parameter, value) written more than one way, the spelling used MOST is the house form, and every
  * other occurrence gets a warning with a fix to it. A tie goes to the spelling that appears first,
  * so the answer never depends on anything but the uses passed in.

@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Vault slice 10a, as built. In Lattice Studio Desktop the storage vault is a real folder, ~/Documents/Lattice by default; a deck is Decks/<id>.md. The vault core is reused unchanged over a folder-aware index (saved as JSON in the app's data folder) and blob store, so ids, revisions, the journal and the Trash behave as in the browser. A watcher and a reconcile pass turn edits made outside the app into remote vault changes. Rust confines every path to the folder and writes through a temporary sibling. The first run copies the browser vault in and leaves it as the backup.
+summary: Vault slice 10a, as built. In Feybon Studio Desktop the storage vault is a real folder, ~/Documents/Feybon by default; a deck is Decks/<id>.md. The vault core is reused unchanged over a folder-aware index (saved as JSON in the app's data folder) and blob store, so ids, revisions, the journal and the Trash behave as in the browser. A watcher and a reconcile pass turn edits made outside the app into remote vault changes. Rust confines every path to the folder and writes through a temporary sibling. The first run copies the browser vault in and leaves it as the backup.
 ---
 
 # Vault slice 10a, as built: the desktop folder
@@ -11,7 +11,7 @@ summary: Vault slice 10a, as built. In Lattice Studio Desktop the storage vault 
 ## What shipped
 
 1. **Rust moves bytes, nothing more** (`desktop/src-tauri/src/vault.rs`). `vault_open` picks the folder
-   (`$LATTICE_VAULT_DIR`, else the OS Documents folder, else `~/Documents`, then `Lattice/`). Every other command takes a
+   (`$FEYBON_VAULT_DIR`, else the OS Documents folder, else `~/Documents`, then `Feybon/`). Every other command takes a
    vault path, and `resolve` turns it into a file-system path or refuses it: an absolute path, a `\`, a `:`, a NUL, an
    empty, `.` or `..` segment, and any path through a symbolic link. Writes go to a temporary sibling, are flushed, and
    are renamed over the target. Reads and writes carry raw IPC bodies, never JSON number arrays.
@@ -52,7 +52,7 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
   path the folder's index deleted. A failure shows one notice.
 - **Never over a person's file:** a write, move or restore onto a file the index does not know, and a remove of a file
   edited outside since, are refused (`conflict`); reconcile adopts the person's file first.
-- **Only `.lattice/` files can be erased** (Rust refuses any other); a person's file dropped for good goes to the OS
+- **Only `.feybon/` files can be erased** (Rust refuses any other); a person's file dropped for good goes to the OS
   trash. On macOS the trash goes through NSFileManager, not Finder, and a refused trash never falls back to an unlink.
 - **Files that are only away** (the desk's question, 2026-12-19). An outside delete never touches the disk (its
   remove has no bytes to move), but the open Studio drops a removed deck's checkpoints, chat and comments for good. So
@@ -79,7 +79,7 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
 ## Proof
 
 - **The app under Xvfb** (built from this branch, `npm run build:run`, `HOME` a scratch folder): text typed in the Studio
-  landed in `~/Documents/Lattice/Decks/welcome.md`; the title and subtitle edited in that file with a text editor showed
+  landed in `~/Documents/Feybon/Decks/welcome.md`; the title and subtitle edited in that file with a text editor showed
   in the open Studio within the watcher's settle time; a deck file dropped into `Decks/` appeared in the deck menu; a
   restart kept every edit and rewrote no file (mtimes unchanged).
 - **Existing commands under the new capability:** in the head build, Share → Captions raised the GTK save dialog
@@ -99,7 +99,7 @@ One `checker` reviewed the first build and found 15 defects; each fix carries a 
   legs; the app's own file paths (NSFileManager trash, case-only renames, NFD names) never ran there: UNVERIFIED.
 - **A folder synced by Google Drive for desktop, iCloud, Dropbox or OneDrive** was not tried on a real client; the
   placeholder, grace and away rules are tested against a fake folder and the store only.
-- **The folder picker** is not built: a person can set `LATTICE_VAULT_DIR` until it is.
+- **The folder picker** is not built: a person can set `FEYBON_VAULT_DIR` until it is.
 - **Human-readable deck file names** (§6.1) are a follow-up: `followups.d/3581-p2-desktop-human-deck-file-names.md`.
 - **A remove to the Trash whose index save fails** loses its Trash copy: the file is already stashed, the record rolls
   back to live, and the next reconcile removes it as deleted outside. It follows the crash rule (the folder wins).

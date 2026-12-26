@@ -228,7 +228,7 @@ const tileReport = (page: Page) =>
 			});
 			let painted = false;
 			try {
-				painted = !!fr?.contentDocument?.querySelector('.lattice, section[data-lattice-slide]');
+				painted = !!fr?.contentDocument?.querySelector('.feybon, section[data-feybon-slide]');
 			} catch {
 				painted = false;
 			}

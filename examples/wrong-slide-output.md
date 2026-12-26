@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: story
 pagination: true
-header: "Lattice · slide output"
+header: "Feybon · slide output"
 footer: "Three decks that rendered wrong"
 lenses:
   footer: { label: "Footer view", base: none }

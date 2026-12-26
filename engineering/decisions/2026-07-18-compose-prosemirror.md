@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Compose — a rich, calm editing MODE of the Studio editor pane (the "Quiet Page" design), rebuilt on ProseMirror as ONE continuous document (Option B) after an adversarial trio found the first Lexical version structurally unfit (lossy nested-list round-trip; corruption on selection; N stacked editors couldn't span slides). A DOM-less deck-model core (docs/src/lib/compose) round-trips a deck's markdown losslessly incl. the nested KPI/cards grammar; a quiet left-margin grammar gutter applies Lattice's registers to the caret's block, and a floating bar over a text selection applies inline marks (Bold/Italic/Code). Both modes read/write the same source (HARD RULE #1). Slices 1–3 + hardening + the selection bar + exact registers + math-lock + the real `--spectrum` trim + a mobile polish pass landed and verified on the real Studio. Authoring comments are a hidden node as of 2026-09-15 (a quiet `note` chip), which also closed a corruption: a multi-line comment used to parse as prose + an indented code block and re-serialize its `-->` inside a fence, putting an empty `pre` on the rendered slide.
+summary: Compose — a rich, calm editing MODE of the Studio editor pane (the "Quiet Page" design), rebuilt on ProseMirror as ONE continuous document (Option B) after an adversarial trio found the first Lexical version structurally unfit (lossy nested-list round-trip; corruption on selection; N stacked editors couldn't span slides). A DOM-less deck-model core (docs/src/lib/compose) round-trips a deck's markdown losslessly incl. the nested KPI/cards grammar; a quiet left-margin grammar gutter applies Feybon's registers to the caret's block, and a floating bar over a text selection applies inline marks (Bold/Italic/Code). Both modes read/write the same source (HARD RULE #1). Slices 1–3 + hardening + the selection bar + exact registers + math-lock + the real `--spectrum` trim + a mobile polish pass landed and verified on the real Studio. Authoring comments are a hidden node as of 2026-09-15 (a quiet `note` chip), which also closed a corruption: a multi-line comment used to parse as prose + an indented code block and re-serialize its `-->` inside a fence, putting an empty `pre` on the rendered slide.
 ---
 
 # Compose — the rich-markdown editing mode, on ProseMirror
@@ -42,7 +42,7 @@ Three layers, Cadenza-shaped at the bottom:
 
 - **`lib/compose/deck-source.ts`** — pure deck split/join (front-matter + per-slide
   directives + prose), on the SHARED engine splitters, CRLF-normalized, fence-aware.
-- **`lib/compose/deck-markdown.ts`** — the Lattice-configured ProseMirror markdown
+- **`lib/compose/deck-markdown.ts`** — the Feybon-configured ProseMirror markdown
   serializer (`-` bullets, HARD RULE #5) + slide-prose parse/serialize. The lossless
   round-trip lives here; it is DOM-less and framework-free (spin-off ready).
 - **`lib/compose/deck-doc.ts`** — the ONE-document schema (`doc → slide+`, each slide
@@ -58,7 +58,7 @@ without its fragmentation).
 ## The design — the Quiet Page
 
 The winner of the 5-way design competition (`calm`, 8.6), hardened toward 9.5. A
-serif writing surface whose only chrome is a **quiet grammar gutter**: Lattice's
+serif writing surface whose only chrome is a **quiet grammar gutter**: Feybon's
 registers (H1 / H2 / Eyebrow / Key-insight / Below-note) as a faint left rail, LIT
 for the block the caret is in, click-to-apply (the register transform). The empty
 margin becomes the toolbar; restraint is the statement. Light + dark.
@@ -87,7 +87,7 @@ front-matter) — the same register that colors the rendered deck's `hr` rules a
 rails — so the Compose dividers preview the deck's chosen trim (off = accent hairline,
 restrained = accent ramp, on = the deck's REAL `--spectrum` ribbon). `--spectrum` is now
 emitted onto the generated per-palette token blocks (`tools/build-docs-portal.js` →
-`lattice-tokens.generated.css`), so it's in the Studio's token scope and the `on` trim
+`feybon-tokens.generated.css`), so it's in the Studio's token scope and the `on` trim
 shows the true palette rainbow rather than a fallback ramp. The control icons are lucide,
 matching the filmstrip (ArrowUpToLine/ArrowDownToLine move, Plus/Trash2, chevrons collapse).
 

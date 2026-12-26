@@ -20,7 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../..');
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 
 /** One macrotask turn: every queued promise job and jsdom observer callback runs before it resolves. */
 const turn = () => new Promise((resolve) => setImmediate(resolve));
@@ -96,7 +96,7 @@ function virtualClock(win) {
 /**
  * Inject the runtime bundle into `dom` and wait until it settles.
  * @param {import('jsdom').JSDOM} dom created with `runScripts: 'dangerously'`
- * @param {{ bundle?: string, maxSteps?: number }} [opts] `bundle` is the script text (default: dist/lattice-runtime.js)
+ * @param {{ bundle?: string, maxSteps?: number }} [opts] `bundle` is the script text (default: dist/feybon-runtime.js)
  */
 async function bootRuntime(dom, { bundle, maxSteps } = {}) {
   const clock = virtualClock(dom.window);

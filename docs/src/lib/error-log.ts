@@ -65,7 +65,7 @@ export function formatErrorLog(now: number): string {
 	const errors = sessions.reduce((n, x) => n + x.errors, 0);
 	const ua = records.find((r) => r.ua)?.ua;
 	const lines = [
-		`Lattice Studio error log, copied ${new Date(now).toISOString()}`,
+		`Feybon Studio error log, copied ${new Date(now).toISOString()}`,
 		'Kept on this device only. Read it before you share it.',
 		`${records.length} session${records.length === 1 ? '' : 's'}, ${errors} error${errors === 1 ? '' : 's'}.`,
 		...(ua ? [`Browser: ${ua}`] : []),

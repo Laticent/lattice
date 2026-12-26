@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 A deck with a Mermaid xychart exports to the same webpage file from the Studio's Share menu as from the CLI's `--player`.

@@ -92,7 +92,7 @@ afterEach(() => {
 
 describe('Present — the deck carries its pace (#1399)', () => {
 	it('presents a `pace: deliberate` deck deliberately on a machine set to brisk', async () => {
-		localStorage.setItem('lattice-present-pace', 'brisk'); // the viewer's stored preference
+		localStorage.setItem('feybon-present-pace', 'brisk'); // the viewer's stored preference
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={fm('deliberate')} />);
 		const beat = await measureBeat();
 		// Deliberate is 2200ms, brisk 800ms. Anything under ~1.5s means the stored preference won
@@ -101,7 +101,7 @@ describe('Present — the deck carries its pace (#1399)', () => {
 	}, 30_000);
 
 	it('takes the stored preference when the deck declares none', async () => {
-		localStorage.setItem('lattice-present-pace', 'brisk');
+		localStorage.setItem('feybon-present-pace', 'brisk');
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={fm()} />);
 		const beat = await measureBeat();
 		// The preset is a DEFAULT for an undeclared deck, not a dead setting.
@@ -123,8 +123,8 @@ describe('Present — the deck carries its pace (#1399)', () => {
 	}, 30_000);
 
 	it('still lets the presenter override a declared deck live', async () => {
-		localStorage.setItem('lattice-present-pace', 'brisk');
-		localStorage.setItem('lattice-present-slide-beat', '0'); // the live "no beat" override
+		localStorage.setItem('feybon-present-pace', 'brisk');
+		localStorage.setItem('feybon-present-slide-beat', '0'); // the live "no beat" override
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} frontMatter={fm('deliberate')} />);
 		await press('Play the presentation');
 

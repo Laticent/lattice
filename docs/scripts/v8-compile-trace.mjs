@@ -27,7 +27,7 @@ for (let i = 0; i < RUNS; i++) {
 	const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
 	await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['devtools.timeline', 'v8', 'v8.compile', 'disabled-by-default-v8.compile', 'disabled-by-default-devtools.timeline'] }, transferMode: 'ReportEvents' });
 	await page.goto(URL, { waitUntil: 'commit' });
-	await page.waitForFunction((s) => !!document.querySelector(s)?.contentDocument?.querySelector('.lattice'), FRAME, { timeout: 60000, polling: 50 });
+	await page.waitForFunction((s) => !!document.querySelector(s)?.contentDocument?.querySelector('.feybon'), FRAME, { timeout: 60000, polling: 50 });
 	await cdp.send('Tracing.end');
 	await done;
 	await ctx.close();

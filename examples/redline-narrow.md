@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · redline in a pane"
+header: "Feybon · redline in a pane"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

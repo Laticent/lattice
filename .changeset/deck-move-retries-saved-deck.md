@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Studio: a deck you start typing into in the Studio's first seconds now moves into storage in the same session. Before,

@@ -53,18 +53,18 @@ describe('PaletteControls island', () => {
 		expect(document.documentElement.getAttribute('data-mode')).toBe('light');
 
 		fireEvent.click(modeButton());
-		expect(localStorage.getItem('lattice-docs-mode')).toBe('dark');
+		expect(localStorage.getItem('feybon-docs-mode')).toBe('dark');
 		expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
 		expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
 		expect(modeButton()).toHaveAccessibleName(/dark/i);
 
 		fireEvent.click(modeButton());
-		expect(localStorage.getItem('lattice-docs-mode')).toBe('light');
+		expect(localStorage.getItem('feybon-docs-mode')).toBe('light');
 		expect(document.documentElement.getAttribute('data-mode')).toBe('light');
 		expect(modeButton()).toHaveAccessibleName(/light/i);
 
 		fireEvent.click(modeButton());
-		expect(localStorage.getItem('lattice-docs-mode')).toBe('system');
+		expect(localStorage.getItem('feybon-docs-mode')).toBe('system');
 		// Back to following the OS, which this test pins to light.
 		expect(document.documentElement.getAttribute('data-mode')).toBe('light');
 		expect(modeButton()).toHaveAccessibleName(/system/i);
@@ -72,7 +72,7 @@ describe('PaletteControls island', () => {
 
 	it('restores a stored pin rather than re-deriving it from the OS', () => {
 		stubSystem(true); // OS says dark…
-		localStorage.setItem('lattice-docs-mode', 'light'); // …but the user pinned light
+		localStorage.setItem('feybon-docs-mode', 'light'); // …but the user pinned light
 		render(<PaletteControls palettes={[]} />);
 		expect(document.documentElement.getAttribute('data-mode')).toBe('light');
 		expect(modeButton()).toHaveAccessibleName(/light/i);
@@ -110,7 +110,7 @@ describe('PaletteControls reads the pre-paint seed', () => {
 	// observable in a browser: `site-chrome-first-paint.spec.ts` samples it per frame.
 	it('starts on the pinned stop, seed and storage agreeing as they do on a real page', () => {
 		stubSystem(false); // the OS says light…
-		localStorage.setItem('lattice-docs-mode', 'dark'); // …the visitor pinned dark
+		localStorage.setItem('feybon-docs-mode', 'dark'); // …the visitor pinned dark
 		document.documentElement.setAttribute('data-mode-pref', 'dark');
 		render(<PaletteControls palettes={[]} />);
 		expect(modeButton()).toHaveAccessibleName(/dark/i);

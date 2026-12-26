@@ -124,17 +124,17 @@ Fenced as plain text so nothing in it renders or is read as a rule of this repo 
 approves it.
 
 ````text
-# Lattice — agent orientation
+# Feybon — agent orientation
 
-Lattice is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
+Feybon is a Marp-based slide-deck engine that renders boardroom-quality PDFs from Markdown, the
 engine layer of the **Laticent** org. The Laticent desktop app (Tauri, not built yet) will live **in
 this repository**; it has no repository other than this one.
 
-**We DEVELOP Lattice here; we never CONSUME it.** Measure, test, render and audit only on this repo's
+**We DEVELOP Feybon here; we never CONSUME it.** Measure, test, render and audit only on this repo's
 own install and `npm run build`: never a published package, CDN copy, foreign `dist/` or a stub. If
 install or build fails, **stop and say so first**; report no numbers.
 
-**The visual contract is `lattice.css`.** Layouts are palette-blind: every color is a `var(--token)`;
+**The visual contract is `feybon.css`.** Layouts are palette-blind: every color is a `var(--token)`;
 themes (`palettes/<name>/<name>.css`) supply the tokens.
 
 This file is an **index**. Each line is the operative rule plus a pointer; the full text and the
@@ -244,7 +244,7 @@ Read the section before working near the rule.
 - **#32 — A test passes or fails on the code alone.** Wait for a signal, assert on work done, seed, stub, isolate (`engineering/decisions/2026-11-06-flaky-tests.md`).
 - **#33 — A red or flaky test is fixed at its root by the session that meets it.** Never retried, re-run, waited out, deleted or filed as a follow-up.
 - **#34 — A test proves it can fail, and that it holds under load, before it lands.** Failing arm, repeat green, green under load; `retries: 0`.
-- **#35 — Checkpoint and sign.** Edit the living handoff comment at every checkpoint; sign from `LATTICE_ACTOR`.
+- **#35 — Checkpoint and sign.** Edit the living handoff comment at every checkpoint; sign from `FEYBON_ACTOR`.
 
 ---
 

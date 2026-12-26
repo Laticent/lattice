@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Make fenced code a first-class thing in Compose — today a fence renders through the INLINE-code chip style, so a mermaid block reads as one bordered box per line, its language tag is invisible and unchangeable, there is no way to insert one, and nothing is highlighted. The round-trip is already lossless (prosemirror-markdown parses a fence to `code_block {params}` and emits it byte-exact; `hasLossyConstruct` does not lock a fence slide), so this is entirely a CHROME gap, not the schema surgery the table work was. The design: keep the fence a native ProseMirror textblock (no nested editor — a CodeMirror island inside the one-document model reintroduces the split selection/undo seam Option B was chosen to avoid), give it a mono panel, a language CHIP that is the picker's trigger, a toolbar insert door beside Insert table, and color it with the ENGINE's own highlight.js — the same tokenizer, the same Lattice mermaid/shell grammars, so Compose's colors are the slide's colors. One door covers every fence; the language tag is the only variable, and 142 of the 214 fences we ship are `mermaid`.
+summary: Make fenced code a first-class thing in Compose — today a fence renders through the INLINE-code chip style, so a mermaid block reads as one bordered box per line, its language tag is invisible and unchangeable, there is no way to insert one, and nothing is highlighted. The round-trip is already lossless (prosemirror-markdown parses a fence to `code_block {params}` and emits it byte-exact; `hasLossyConstruct` does not lock a fence slide), so this is entirely a CHROME gap, not the schema surgery the table work was. The design: keep the fence a native ProseMirror textblock (no nested editor — a CodeMirror island inside the one-document model reintroduces the split selection/undo seam Option B was chosen to avoid), give it a mono panel, a language CHIP that is the picker's trigger, a toolbar insert door beside Insert table, and color it with the ENGINE's own highlight.js — the same tokenizer, the same Feybon mermaid/shell grammars, so Compose's colors are the slide's colors. One door covers every fence; the language tag is the only variable, and 142 of the 214 fences we ship are `mermaid`.
 ---
 
 # Compose fenced code — a fence is a fence, and the tag is the only variable (2026-09-21)
@@ -76,7 +76,7 @@ serializer, or a lock to be lifted. Five things are missing, all of them chrome:
    from `baseKeymap`) and nothing else — undiscoverable on a desktop and
    unreachable on the phone the report came from.
 
-## What a Lattice fence is (the inventory to respect)
+## What a Feybon fence is (the inventory to respect)
 
 Census over every shipped deck — `examples/*.md`,
 `test/integration/baseline-decks/*.md`, `lib/layouts/*/*/*.gallery.md` at
@@ -104,7 +104,7 @@ Two facts fall out, and they shape the whole design.
 
 **First: the dominant fence language is not a programming language.** Two
 thirds of the fences we ship are `mermaid`, and `anima` and `functionplot` are
-Lattice's own DSLs (`lib/integrations/markdown-it/plugins.js`). A picker that
+Feybon's own DSLs (`lib/integrations/markdown-it/plugins.js`). A picker that
 offers a flat list of 192 highlight.js grammars answers the wrong question. The
 catalog has to lead with the three engine DSLs, then the languages this deck
 already uses, then everything else behind a search field.
@@ -126,7 +126,7 @@ The pieces that already exist and must be reused rather than reinvented
   156 per-language grammars (median 1.9 KB) plus `index.json`, which maps every
   ALIAS to its canonical grammar. That manifest is the picker's language list,
   already built, already staged, already alias-resolved.
-- **The engine's own highlight.js** — with Lattice's mermaid grammar
+- **The engine's own highlight.js** — with Feybon's mermaid grammar
   (`registerMermaidHljs`) and augmented shell grammar (`registerShellHljs`)
   registered into it, so the CLI, the export and the browser preview all color a
   fence identically.
@@ -142,7 +142,7 @@ The pieces that already exist and must be reused rather than reinvented
 
 | | A1 · plain block, styled | **A2 · ProseMirror block + engine highlight.js** | A3 · CodeMirror 6 node view |
 |---|---|---|---|
-| Highlighting | none | hljs token decorations | Lezer, via `latticeHighlight` |
+| Highlighting | none | hljs token decorations | Lezer, via `feybonHighlight` |
 | Colors match the slide | n/a | **yes, same tokenizer** | no, a second tokenizer |
 | `mermaid` | n/a | the engine's own grammar | a second, hand-written grammar |
 | One document | kept | **kept** | **broken for the fence** |
@@ -169,7 +169,7 @@ layout's own wall is fourteen lines.
 colors.** The fence stays a native textblock, so every guard already written
 (`structuralGuard`, `emitDeck`'s identity baseline, the clipboard bridge) keeps
 working untouched. Highlighting is a decoration plugin reading spans from the
-engine's highlight.js — the same instance, carrying the same Lattice mermaid and
+engine's highlight.js — the same instance, carrying the same Feybon mermaid and
 shell grammars, that the export uses. Fences are short and only the edited block
 re-highlights, so the per-keystroke cost is small; when the engine has not
 loaded yet the fence is plain mono and re-decorates when it arrives.
@@ -212,7 +212,7 @@ B2 alone is the honest minimum: the chip is the part that carries information.
 
 Not a flat 192-row list. Three groups:
 
-1. **Lattice** — `mermaid` (Diagram), `anima` (Motion), `functionplot` (Plot).
+1. **Feybon** — `mermaid` (Diagram), `anima` (Motion), `functionplot` (Plot).
    Named for what they draw, with the tag in the row.
 2. **In this deck** — the tags the open deck already uses, from
    `fenceLanguages(source)` on the existing kernel.
@@ -303,7 +303,7 @@ And the opposite intent is written down, twice:
 
 - `lib/integrations/mermaid/mermaid.hljs.js` exists, in its own words, *"so that when a
   `mermaid` fence either has not yet been runtime-rendered or fails to parse, the
-  source still reads as syntax-colored code"*. Lattice ships a hand-written mermaid
+  source still reads as syntax-colored code"*. Feybon ships a hand-written mermaid
   grammar for precisely this case.
 - The Studio's markdown editor already colors mermaid fences, through a hand-written
   CodeMirror `StreamLanguage` (`EAGER_LANGUAGES`, `playground/editor.js`).
@@ -319,7 +319,7 @@ a fourth engine fence cannot arrive uncolored.
 pin looped over the registry's entries, and `anima` was not one of them. The
 registry now lists `anima` (`body: "json"`, `usedBy: ["scene"]`) — an entry that
 describes what `animaSceneFences` already did and changes no behavior — and the pin
-asserts the registry and the Lattice group are the SAME set before it checks bodies,
+asserts the registry and the Feybon group are the SAME set before it checks bodies,
 so a short registry fails instead of passing with nothing checked.
 
 **The general lesson, because it is the second time in this note:** a narrowly-scoped

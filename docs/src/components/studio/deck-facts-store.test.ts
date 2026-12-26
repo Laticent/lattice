@@ -190,7 +190,7 @@ describe('fails safe', () => {
 		// The deck's text lands but the list entry's best-effort write is refused: the entry still names "# A".
 		const real = Storage.prototype.setItem;
 		vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
-			if (k === 'lattice-studio-list-titles') throw new DOMException('full', 'QuotaExceededError');
+			if (k === 'feybon-studio-list-titles') throw new DOMException('full', 'QuotaExceededError');
 			real.call(this, k, v);
 		});
 		save(ids[0], '<!-- @meta{closing} -->\n# A');
@@ -300,16 +300,16 @@ function indexWithoutMath(src: string) {
 		setBoundaryPluginsOff([]);
 	}
 }
-/** A host whose plugin defaults leave math out (`LatticePlayground.setPluginDefaults`). */
+/** A host whose plugin defaults leave math out (`FeybonPlayground.setPluginDefaults`). */
 const hostWithoutMath = () => {
-	(window as { LatticePlayground?: unknown }).LatticePlayground = { pluginAdmission: () => NO_MATH, pluginDefaultsKey: () => NO_MATH.join(',') };
+	(window as { FeybonPlayground?: unknown }).FeybonPlayground = { pluginAdmission: () => NO_MATH, pluginDefaultsKey: () => NO_MATH.join(',') };
 };
 const layoutsOf = (id: string) => decode(deckFacts(id) as FactsRecord).map((x) => x.component);
 
 describe('the deck\'s plugin admission', () => {
 	afterEach(() => {
 		setBoundaryPluginsOff([]);
-		delete (window as { LatticePlayground?: unknown }).LatticePlayground;
+		delete (window as { FeybonPlayground?: unknown }).FeybonPlayground;
 	});
 
 	it('the record is of the editor\'s own Doc, split under it, not a parse of its own', () => {

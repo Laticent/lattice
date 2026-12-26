@@ -64,7 +64,7 @@ export function useReferenceDoc(onManage?: () => void) {
 		if (capReached()) return null;
 		try {
 			// The Library's own reader (library-deck-ref.ts), so a file attached here is saved exactly as the Library saves
-			// it: a Lattice PDF keeps its deck copy and a Markdown file its "Open as deck", and re-attaching a same-named
+			// it: a Feybon PDF keeps its deck copy and a Markdown file its "Open as deck", and re-attaching a same-named
 			// file (which replaces the record) does not silently drop either.
 			const { readLibraryReference } = await import('./library-deck-ref');
 			const r = await readLibraryReference(file);

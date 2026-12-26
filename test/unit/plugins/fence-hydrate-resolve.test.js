@@ -74,7 +74,7 @@ describe('resolvePlugins — hydrate, payload, styles, tokens', () => {
   test('one payload file per plugin, uniquely named, and never a file the host serves', () => {
     const lib = (from) => ({ from, global: 'X', when: 'used' });
     expectError([withHydrate({}, { top: { payload: { a: lib('npm:x/a.js'), b: lib('npm:y/b.js') } } })], /more than one payload file/);
-    expectError([withHydrate({}, { top: { payload: { a: lib('npm:x/lattice-runtime.js') } } })], /already serves beside itself/);
+    expectError([withHydrate({}, { top: { payload: { a: lib('npm:x/feybon-runtime.js') } } })], /already serves beside itself/);
     const other = fencePlugin('b', { fences: { bfence: { body: 'json' } }, contributes: { hydrate: {} }, top: { payload: { a: lib('npm:z/dist/index.js') } }, exports: { hasHydrate: true, hydrateSource: 'function hydrate() {}' } });
     expectError([withHydrate({}, { top: { payload: { a: lib('npm:x/index.js') } } }), other], /both load a payload file named "index.js"/);
   });
@@ -148,7 +148,7 @@ describe('the host fence table, on the real registry', () => {
     md.renderer.rules.fence = () => 'PREVIOUS';
     installPlugins(md);
     assert.equal(md.render('```js\nx\n```\n'), 'PREVIOUS');
-    assert.match(md.render('```functionplot\n{}\n```\n'), /data-lattice-hydrate="function-plot"/);
+    assert.match(md.render('```functionplot\n{}\n```\n'), /data-feybon-hydrate="function-plot"/);
   });
   test('the table is installed once, whatever the number of fence plugins', () => {
     const md = new MarkdownIt('commonmark');

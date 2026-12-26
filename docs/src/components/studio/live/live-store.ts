@@ -4,11 +4,11 @@ import type { Extension, Transaction } from '@codemirror/state';
 // storage reads the shell needs before deciding whether to load the session code at all. Keep it
 // tiny — everything here ships with the Studio's first paint (docs/route-budget, check-route-budget).
 
-const NAME_KEY = 'lattice-live-name';
+const NAME_KEY = 'feybon-live-name';
 /** sessionStorage: the link's `live=` value, SEALED (secret-box.ts), so a join survives OAuth and a reload. */
-export const JOIN_KEY = 'lattice-live-join';
+export const JOIN_KEY = 'feybon-live-join';
 /** sessionStorage: a hosting session, so a reload resumes it (live-controller.ts writes it). */
-export const HOST_KEY = 'lattice-live-host';
+export const HOST_KEY = 'feybon-live-host';
 
 export type LiveDeps = {
 	source: string;
@@ -102,7 +102,7 @@ const read = (s: Storage, k: string): string | null => {
  * from `@/lib/drive-auth/account-store`: an eager import split that module into a chunk of its own, and its preload
  * hint put the Studio page over its HTML ceiling. `live-name.test.ts` pins these keys and this reading to that module.
  */
-export const DRIVE_KEYS = { flag: 'lattice:drive', account: 'lattice:drive-account' } as const;
+export const DRIVE_KEYS = { flag: 'feybon:drive', account: 'feybon:drive-account' } as const;
 export function driveAccountName(): string {
 	try {
 		if (localStorage.getItem(DRIVE_KEYS.flag) !== 'on') return '';

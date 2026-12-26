@@ -143,12 +143,12 @@ module.exports = Object.freeze({
 });
 `;
   const lines = names.map((n) => `  ${JSON.stringify(n)}: ${JSON.stringify(icons[n])},`);
-  // Each icon's Lattice Icons codepoint (lib/plugins/_icons-source/codepoints.json, kept by `npm run icons:font`):
+  // Each icon's Feybon Icons codepoint (lib/plugins/_icons-source/codepoints.json, kept by `npm run icons:font`):
   // the renderer writes the glyph beside the <svg>. An icon not in the font yet has none and draws as SVG only.
   const cpMap = fs.existsSync(CODEPOINTS) ? JSON.parse(fs.readFileSync(CODEPOINTS, 'utf8')).icons || {} : {};
   const codepoints = Object.fromEntries(names.filter((n) => cpMap[n]).map((n) => [n, cpMap[n]]));
   const data = `${header('The icon DRAWINGS: name → [[tag, geometry], …] on a 24-unit grid. Never required by a kernel; read through lib/core/plugin-data.js.')}
-/*! Tabler Icons — https://tabler.io/icons — stream and gateway are Lattice's own.
+/*! Tabler Icons — https://tabler.io/icons — stream and gateway are Feybon's own.
 ${MIT_NOTICE.split('\n').map((l) => ` *${l ? ` ${l}` : ''}`).join('\n')}
  */
 module.exports = Object.freeze({

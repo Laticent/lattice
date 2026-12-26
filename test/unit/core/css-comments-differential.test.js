@@ -78,7 +78,7 @@ test('a backslash before a newline is not an escape, so it cannot open a comment
 test('the walk masks every shipped sheet exactly as the walk it replaced', async () => {
   const legacy = await import('../../../tools/segno-legacy/css-comments.mjs');
   let checked = 0;
-  for (const rel of ['dist/lattice.css', 'dist/lattice-default.css', 'dist/slides.css']) {
+  for (const rel of ['dist/feybon.css', 'dist/feybon-default.css', 'dist/slides.css']) {
     const file = path.join(ROOT, rel);
     if (!fs.existsSync(file)) continue;
     checked++;

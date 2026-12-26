@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Times the CLI's vector PDF export by phase: before the compose, the compose's own read, fonts and images, capture
-// (the slide camera) and writing, then closing the browser. Each run is a fresh `lattice.js` process, as a user runs it,
+// (the slide camera) and writing, then closing the browser. Each run is a fresh `feybon.js` process, as a user runs it,
 // with tools/lib/pdf-profile-hook.cjs loaded by `node -r`. The hook changes no product code; it wraps what the CLI calls.
 //
 // Why a tool and not a `bench` row: `npm run bench -- --cli` times whole renders, and a whole render says a deck got
@@ -15,7 +15,7 @@
 //   node tools/pdf-profile.mjs lib/layouts/legal/legal.gallery.md --cold 3 --runs 5 -- --size square
 //   node tools/pdf-profile.mjs <deck> --runs 1 --cpu .scratch/compose.cpuprofile --names   # a CPU profile of the page
 //   node tools/pdf-profile.mjs <deck> --json .scratch/pdf-profile.json          # the raw per-run records too
-// Arguments after `--` go to lattice.js. `LATTICE_FIT_GRACE=off` in the environment turns grace off, as for the CLI.
+// Arguments after `--` go to feybon.js. `FEYBON_FIT_GRACE=off` in the environment turns grace off, as for the CLI.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -36,7 +36,7 @@ function parseArgs(argv) {
 		return i < 0 ? dflt : own[i + 1];
 	};
 	const deck = own.find((a, i) => !a.startsWith('--') && !own[i - 1]?.match(/^--(runs|cold|cpu|json)$/));
-	if (!deck) throw new Error('usage: node tools/pdf-profile.mjs <deck> [--runs N] [--cold N] [--cpu FILE] [--names] [--json FILE] [-- lattice args]');
+	if (!deck) throw new Error('usage: node tools/pdf-profile.mjs <deck> [--runs N] [--cold N] [--cpu FILE] [--names] [--json FILE] [-- feybon args]');
 	return {
 		deck,
 		runs: Number(opt('--runs', 5)),
@@ -51,13 +51,13 @@ function parseArgs(argv) {
 /** One export; returns the hook's record. */
 function runOnce(args, tmp, i, env) {
 	const out = path.join(tmp, `run-${i}.json`);
-	const r = spawnSync(process.execPath, ['-r', HOOK, path.join(ROOT, 'lattice.js'), args.deck, path.join(tmp, 'out.pdf'), '-q', ...args.cli], {
+	const r = spawnSync(process.execPath, ['-r', HOOK, path.join(ROOT, 'feybon.js'), args.deck, path.join(tmp, 'out.pdf'), '-q', ...args.cli], {
 		cwd: ROOT,
 		env: { ...process.env, ...env, PDF_PROFILE_OUT: out },
 		stdio: ['ignore', 'ignore', 'pipe'],
 		encoding: 'utf8',
 	});
-	if (r.status !== 0 || !fs.existsSync(out)) throw new Error(`lattice.js exited ${r.status}: ${(r.stderr || '').split('\n').slice(-5).join(' ')}`);
+	if (r.status !== 0 || !fs.existsSync(out)) throw new Error(`feybon.js exited ${r.status}: ${(r.stderr || '').split('\n').slice(-5).join(' ')}`);
 	const rec = JSON.parse(fs.readFileSync(out, 'utf8'));
 	if (!rec.page) throw new Error('no compose was timed: is this export the vector PDF path (not --chrome-pdf, --raster or another format)?');
 	return rec;

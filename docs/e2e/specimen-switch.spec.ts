@@ -15,14 +15,14 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko the Specimen switch
 	const root = page.locator('.specimen').first();
 	await expect(root.locator('.specimen-face.preview')).toBeVisible();
 	// THE PREVIEW'S OWN REVEAL IS NOT THE SWITCH. When the slide first paints, single-slide-render fades the frame's
-	// slot in with a 180 ms script animation (`fadeInSlot`), and again on `lattice:fonts-late` if the faces land after
+	// slot in with a 180 ms script animation (`fadeInSlot`), and again on `feybon:fonts-late` if the faces land after
 	// the gate's backstop. A script animation keeps running under a `display: none` ancestor, so a click inside that
 	// ease counted it as the switch's (gecko under load, twice, switching to source; reproduced on gecko and WebKit by
 	// clicking during the fade). The face shows from the server's HTML, so `toBeVisible` above says nothing about it.
 	// Wait for the signal instead: the frame revealed, its fonts loaded, and nothing running on the stage.
 	//
 	// "Fonts loaded" alone does not mean no re-fade is pending. The gate (lib/core/preview-font-gate.mjs) fires
-	// `lattice:fonts-late` from `fonts.ready.then` OR from a 50 ms `fonts.status` poll, both AFTER the status reads
+	// `feybon:fonts-late` from `fonts.ready.then` OR from a 50 ms `fonts.status` poll, both AFTER the status reads
 	// "loaded": on gecko the state read settled for ~12 ms before the re-fade began (checker probe, #3996). So each read
 	// first awaits the frame's `fonts.ready`, whose `.then` here runs after the gate's, and the state must read settled
 	// twice, at least 100 ms apart: longer than the gate's status poll, shorter than the 180 ms fade, so a re-fade still

@@ -6,7 +6,7 @@
 // (followups.d/3457; Studio e2e nightly run 45159654897). Each is now bounded by `exportStep`, and logs its start and end
 // to `console.info`, which a trace keeps.
 //
-// Here the whole base sheet is never answered: `palettes/` + PREPARED_THEME_FILE, the build-prepared copy of `lattice.css`
+// Here the whole base sheet is never answered: `palettes/` + PREPARED_THEME_FILE, the build-prepared copy of `feybon.css`
 // that theme-fetch.ts reads first. The Studio's own preview draws from the style loader's subset and never needs it;
 // the export asks for the whole sheet, so its "load the theme" step waits on a
 // request that never ends: no `deck-export` request and no capture document follow, the nightly trace's shape. It is a
@@ -34,7 +34,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a Webpage export whose the
 	);
 	const progress: string[] = [];
 	page.on('console', (m) => {
-		if (m.type() === 'info' && m.text().startsWith('lattice export')) progress.push(m.text());
+		if (m.type() === 'info' && m.text().startsWith('feybon export')) progress.push(m.text());
 	});
 	const exporterRequests: string[] = [];
 	page.on('request', (r) => {

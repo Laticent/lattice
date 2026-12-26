@@ -86,7 +86,7 @@ test('the cover keeps the deck footer (a title is an anchor); the lede page does
   const md = `---\npalette: indaco\nsize: square\nfooter: "Confidential"\n---\n\n<!-- @meta{class=title} -->\n\n# The title.\n\n${LEDE_A}\n\n${LEDE_B}\n`;
   const { html } = createEngine().render(md, 'indaco');
   const out = ss.structuralSplit(html, { deckSource: md, width: 1080, height: 1080, capacity: cap, plan: { 1: { atSeam: true } } }).html;
-  const pages = splitSections(out.slice(out.search(/<section\b[^>]*data-lattice-slide=/))).filter((p) => p.type === 'section');
+  const pages = splitSections(out.slice(out.search(/<section\b[^>]*data-feybon-slide=/))).filter((p) => p.type === 'section');
   assert.equal(pages.length, 2, pages.map((p) => p.openTag).join('\n'));
   assert.match(pages[0].inner, /<footer\b[^>]*>[^<]*Confidential/);
   assert.doesNotMatch(pages[1].inner, /Confidential/);

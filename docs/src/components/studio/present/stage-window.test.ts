@@ -10,7 +10,7 @@ const buildStageDoc = (opts: any): string => inlineAgents(buildStageDocTags(opts
 
 describe('stage-window — buildStageDoc', () => {
 	it('wraps the deck HTML into a self-contained, postMessage-driven stage', () => {
-		const doc = buildStageDoc({ html: '<article class="lattice"><section>A</section></article>', width: 1280, height: 720, bg: '#111', css: '.k{color:red}', runtimeUrl: '/runtime.js', a11yDefs: '<svg id="a11y"></svg>' });
+		const doc = buildStageDoc({ html: '<article class="feybon"><section>A</section></article>', width: 1280, height: 720, bg: '#111', css: '.k{color:red}', runtimeUrl: '/runtime.js', a11yDefs: '<svg id="a11y"></svg>' });
 		expect(doc).toContain('<section>A</section>');
 		expect(doc).toContain('.k{color:red}');
 		expect(doc).toContain('/runtime.js');
@@ -35,14 +35,14 @@ describe('stage-window — buildStageDoc', () => {
 		expect(buildStageDoc({ html: '<i>x</i>', width: 1, height: 1, bg: '#000', css: '', runtimeUrl: '/r.js' })).toContain(`'nonce-${nonce}'`);
 	});
 	// The controller writes this document with `document.write`, which stops at a `<script src>`
-	// until the file loads, and `toggle()` asks `isOpen()` (is `#latt-stage` there?) the moment the
+	// until the file loads, and `toggle()` asks `isOpen()` (is `#fey-stage` there?) the moment the
 	// write returns. A file-loaded tag ahead of the marker made every Stage open also raise
 	// "Allow pop-ups…" in Chromium and WebKit (stage-window.spec.ts, the hand-close cell).
-	it('parses #latt-stage before any script it has to fetch, so isOpen() holds the moment it is written', () => {
+	it('parses #fey-stage before any script it has to fetch, so isOpen() holds the moment it is written', () => {
 		const html = '<pre><code class="language-mermaid">flowchart LR</code></pre><div data-sc-model="{}"></div>';
 		for (const standalone of [false, true]) {
 			const doc = buildStageDocTags({ html, width: 100, height: 100, bg: '#000', css: '', runtimeUrl: '/r.js', dagreUrl: '/dagre.js', standalone });
-			const marker = doc.indexOf('id="latt-stage"');
+			const marker = doc.indexOf('id="fey-stage"');
 			expect(marker, 'the marker is written').toBeGreaterThan(0);
 			const fetched = [...doc.matchAll(/<script\b[^>]*\bsrc=/gi)].map((m) => m.index ?? -1);
 			expect(fetched.length, 'the agents, dagre and the runtime are all file-loaded').toBeGreaterThanOrEqual(5);
@@ -63,7 +63,7 @@ describe('stage-window — buildStageDoc', () => {
 		const withDiagram = buildStageDoc({ html: '<pre><code class="language-mermaid">flowchart LR</code></pre>', width: 100, height: 100, bg: '#000', css: '', runtimeUrl: '/r.js' });
 		expect(withDiagram).not.toMatch(/<script[^>]+mermaid/i);
 	});
-	// The Stage is the third builder that can stamp `data-lattice-diagrams`, and it was the
+	// The Stage is the third builder that can stamp `data-feybon-diagrams`, and it was the
 	// one with nothing pinning it. `mermaid.css` withholds an un-tagged Mermaid fence's ink
 	// only under that attribute, so the promise has to follow something that will draw it: a
 	// runtime loaded from a URL (whose plugin host fetches the library beside it) into a stage
@@ -72,11 +72,11 @@ describe('stage-window — buildStageDoc', () => {
 	it('claims diagrams only for a fence it has a runtime URL to draw', () => {
 		const fence = '<pre><code class="language-mermaid">flowchart LR</code></pre>';
 		const base = { width: 100, height: 100, bg: '#000', css: '' } as const;
-		expect(buildStageDoc({ ...base, html: fence, runtimeUrl: '/r.js' })).toMatch(/<html[^>]* data-lattice-diagrams[ >]/);
+		expect(buildStageDoc({ ...base, html: fence, runtimeUrl: '/r.js' })).toMatch(/<html[^>]* data-feybon-diagrams[ >]/);
 		// The runtime alone is not the precondition — a deck with no fence has nothing to draw…
-		expect(buildStageDoc({ ...base, html: '<i>x</i>', runtimeUrl: '/r.js' })).not.toContain('data-lattice-diagrams');
+		expect(buildStageDoc({ ...base, html: '<i>x</i>', runtimeUrl: '/r.js' })).not.toContain('data-feybon-diagrams');
 		// …and a fence with no runtime URL has nothing to draw it.
-		expect(buildStageDoc({ ...base, html: fence, runtimeUrl: '' })).not.toContain('data-lattice-diagrams');
+		expect(buildStageDoc({ ...base, html: fence, runtimeUrl: '' })).not.toContain('data-feybon-diagrams');
 	});
 
 	it('binds the inlined fit kernel to the names its call sites use (the stage-crop guard)', () => {
@@ -86,27 +86,27 @@ describe('stage-window — buildStageDoc', () => {
 		// never scaled (the long-standing stage crop). The `var name = …` binding is what
 		// keeps the names alive — assert both the binding AND the call sites, so a revert to the
 		// bare form fails here instead of silently re-cropping every projected deck.
-		const doc = buildStageDoc({ html: '<article class="lattice"><section>A</section></article>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' });
+		const doc = buildStageDoc({ html: '<article class="feybon"><section>A</section></article>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' });
 		expect(doc).toMatch(/var fitScale\s*=\s*function|var fitScale\s*=\s*\(/);
 		expect(doc).toMatch(/var padInset\s*=\s*function|var padInset\s*=\s*\(/);
 		expect(doc).toContain('padInset(');
 		expect(doc).toContain('fitScale(');
 	});
-	it('drives a private #latt-film filmstrip clipped to the current slide (never the engine sections)', () => {
-		// The stage scales + translates OUR OWN #latt-film wrapper and hides the non-current
+	it('drives a private #fey-film filmstrip clipped to the current slide (never the engine sections)', () => {
+		// The stage scales + translates OUR OWN #fey-film wrapper and hides the non-current
 		// sections, rather than transforming the engine's <section>s (which the engine re-manages).
-		const doc = buildStageDoc({ html: '<article class="lattice"><section>A</section><section>B</section></article>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' });
-		expect(doc).toContain('id="latt-film"');
+		const doc = buildStageDoc({ html: '<article class="feybon"><section>A</section><section>B</section></article>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' });
+		expect(doc).toContain('id="fey-film"');
 		expect(doc).toContain('scale(');
 		expect(doc).toContain('translateY(');
 		expect(doc).toContain('.style.visibility'); // only the current slide paints
 	});
-	it('fits the slide to #latt-view, the box the audience chrome floats over', () => {
-		// The chrome floats over the slide's bottom edge (owner, 2026-12-05), so #latt-view is the
+	it('fits the slide to #fey-view, the box the audience chrome floats over', () => {
+		// The chrome floats over the slide's bottom edge (owner, 2026-12-05), so #fey-view is the
 		// whole window; the fit reads it, and where the chrome sits stays a stylesheet decision.
 		const doc = buildStageDoc({ html: '<i>x</i>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js', standalone: true });
-		expect(doc).toContain('id="latt-view"');
-		expect(doc).toContain('getElementById("latt-view")');
+		expect(doc).toContain('id="fey-view"');
+		expect(doc).toContain('getElementById("fey-view")');
 	});
 });
 
@@ -116,12 +116,12 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 
 	it('adds the two empty audience-chrome hosts and their sheet', () => {
 		const doc = solo();
-		expect(doc).toContain('id="latt-cc"');
-		expect(doc).toContain('id="latt-rail"');
+		expect(doc).toContain('id="fey-cc"');
+		expect(doc).toContain('id="fey-rail"');
 		// EMPTY — the console portals React into them; nothing in this document writes there.
-		expect(doc).toContain('<div id="latt-cc" class="latt-cc-over"></div>');
-		expect(doc).toContain('.latt-cc-band');
-		expect(doc).toContain('.latt-rail-seg');
+		expect(doc).toContain('<div id="fey-cc" class="fey-cc-over"></div>');
+		expect(doc).toContain('.fey-cc-band');
+		expect(doc).toContain('.fey-rail-seg');
 	});
 	it('announces itself to its opener and reports its own close', () => {
 		const doc = solo();
@@ -239,16 +239,16 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		// the transport; this window answers keys, wheel, swipe, `f` and a double-click without
 		// drawing a button for any of them.
 		const doc = solo();
-		expect(doc).not.toContain('latt-ctl');
+		expect(doc).not.toContain('fey-ctl');
 		expect(doc).not.toContain('aria-label="Full screen"');
 		// No double-click toggle: a double-click on an interactive deck is the deck's (owner, 2026-12-18, §16).
 		expect(doc).not.toContain('"dblclick"');
 		// Over the slide, not a row beneath it: the slide fits the whole window.
-		expect(doc).toMatch(/#latt-chrome\{position:absolute;/);
+		expect(doc).toMatch(/#fey-chrome\{position:absolute;/);
 		// Captions as the closed-caption plate Present's immersive layout draws.
-		expect(doc).toContain('id="latt-cc" class="latt-cc-over"');
+		expect(doc).toContain('id="fey-cc" class="fey-cc-over"');
 		// The rail is hidden at rest and shown by the agent for a beat.
-		expect(doc).toMatch(/#latt-rail\{opacity:0;/);
+		expect(doc).toMatch(/#fey-rail\{opacity:0;/);
 		expect(doc).toContain('data-stage-ready');
 	});
 	it('leaves the iframe hosts exactly as they were — every addition is opener-gated', () => {
@@ -256,12 +256,12 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 		// the `f` key are inert there — but the CHROME must not even be emitted, or the
 		// console's own slide card would grow a rail inside itself.
 		const doc = plain();
-		expect(doc).not.toContain('id="latt-cc"');
-		expect(doc).not.toContain('id="latt-rail"');
-		expect(doc).not.toContain('.latt-rail-seg');
+		expect(doc).not.toContain('id="fey-cc"');
+		expect(doc).not.toContain('id="fey-rail"');
+		expect(doc).not.toContain('.fey-rail-seg');
 		// …nor the Stage-only rules: the floating rail's fade and the idle pointer.
-		expect(doc).not.toContain('html.latt-idle,');
-		expect(doc).not.toContain('#latt-rail{opacity:0');
+		expect(doc).not.toContain('html.fey-idle,');
+		expect(doc).not.toContain('#fey-rail{opacity:0');
 		expect(doc).toContain('if(window.opener)'); // the gate itself still ships
 	});
 });
@@ -269,8 +269,8 @@ describe('stage-window — buildStageDoc({ standalone })', () => {
 // A fake second window, as window.open would return.
 //
 // `getElementById` is not decoration. The controller decides whether the Stage is still
-// OURS by looking for a marker every document it writes carries (`#latt-stage` for the
-// deck, `#latt-holding` for the "Preparing the stage…" page) — because a URL cannot answer
+// OURS by looking for a marker every document it writes carries (`#fey-stage` for the
+// deck, `#fey-holding` for the "Preparing the stage…" page) — because a URL cannot answer
 // it: `window.open('')` reports `about:blank` at the instant it opens and the opener's href
 // once written into. A page the window was NAVIGATED to carries neither marker, which is
 // what `navigateSameOrigin` models below.
@@ -282,7 +282,7 @@ function fakeWindow() {
 			open: vi.fn(),
 			write: vi.fn(),
 			close: vi.fn(),
-			getElementById: vi.fn((id: string) => (state.ours && (id === 'latt-stage' || id === 'latt-holding') ? ({} as HTMLElement) : null)),
+			getElementById: vi.fn((id: string) => (state.ours && (id === 'fey-stage' || id === 'fey-holding') ? ({} as HTMLElement) : null)),
 			documentElement: { requestFullscreen: vi.fn(() => Promise.reject(new Error('no activation'))) },
 		},
 		postMessage: vi.fn(),
@@ -373,9 +373,9 @@ describe('stage-window — createStageController', () => {
 	it('does not report a deck as stuck once it was reported unloaded', () => {
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
 		const win = fakeWindow();
-		// Loaded, with #latt-stage present and no agents mark on <html>: the player is missing.
+		// Loaded, with #fey-stage present and no agents mark on <html>: the player is missing.
 		Object.assign(win.document, { readyState: 'complete', documentElement: { ...win.document.documentElement, hasAttribute: () => false } });
-		(win.document.getElementById as unknown as { mockImplementation: (f: (id: string) => unknown) => void }).mockImplementation((id: string) => (id === 'latt-stage' ? { style: {} } : id === 'latt-holding' ? {} : null));
+		(win.document.getElementById as unknown as { mockImplementation: (f: (id: string) => unknown) => void }).mockImplementation((id: string) => (id === 'fey-stage' ? { style: {} } : id === 'fey-holding' ? {} : null));
 		vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
 		const onStuck = vi.fn();
 		const onLost = vi.fn();
@@ -450,7 +450,7 @@ describe('stage-window — createStageController', () => {
 	});
 
 	// The agents file is fetched. One that never ran (a 404 after a deploy, a refused load) left a hidden
-	// #latt-stage and no `ready`: a blank projector and a silent console (found by the inversion lens).
+	// #fey-stage and no `ready`: a blank projector and a silent console (found by the inversion lens).
 	it('shows a deck document that loaded without its agents file, and says so once', () => {
 		for (const ran of [false, true]) {
 			const win = fakeWindow();
@@ -458,7 +458,7 @@ describe('stage-window — createStageController', () => {
 			const marked = { has: ran };
 			Object.assign(win.document, { readyState: 'complete' });
 			Object.assign(win.document.documentElement, { hasAttribute: (k: string) => k === AGENTS_MARK && marked.has });
-			win.document.getElementById = vi.fn((id: string) => (id === 'latt-stage' ? (stage as unknown as HTMLElement) : null));
+			win.document.getElementById = vi.fn((id: string) => (id === 'fey-stage' ? (stage as unknown as HTMLElement) : null));
 			vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
 			const onLost = vi.fn();
 			const ctl = createStageController({ getDoc: () => '<stage/>', getIndex: () => 0, onChange: vi.fn(), onLost, onPlaced: vi.fn() });
@@ -478,7 +478,7 @@ describe('stage-window — createStageController', () => {
 		Object.assign(win.document, { readyState: 'loading' });
 		Object.assign(win, { addEventListener: vi.fn() });
 		Object.assign(win.document.documentElement, { hasAttribute: () => false });
-		win.document.getElementById = vi.fn((id: string) => (id === 'latt-stage' ? (stage as unknown as HTMLElement) : null));
+		win.document.getElementById = vi.fn((id: string) => (id === 'fey-stage' ? (stage as unknown as HTMLElement) : null));
 		vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
 		const onLost = vi.fn();
 		createStageController({ getDoc: () => '<stage/>', getIndex: () => 0, onChange: vi.fn(), onLost, onPlaced: vi.fn() }).toggle();
@@ -499,7 +499,7 @@ describe('stage-window — createStageController', () => {
 		Object.assign(win.document, { readyState: 'loading' });
 		Object.assign(win, { addEventListener: vi.fn() });
 		Object.assign(win.document.documentElement, { hasAttribute: () => false });
-		win.document.getElementById = vi.fn((id: string) => (id === 'latt-stage' ? (stage as unknown as HTMLElement) : null));
+		win.document.getElementById = vi.fn((id: string) => (id === 'fey-stage' ? (stage as unknown as HTMLElement) : null));
 		vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
 		const onLost = vi.fn();
 		const onRecovered = vi.fn();
@@ -532,7 +532,7 @@ describe('stage-window — createStageController', () => {
 			Object.assign(win.document, { readyState: 'loading' });
 			Object.assign(win, { addEventListener: vi.fn() });
 			Object.assign(win.document.documentElement, { hasAttribute: () => false });
-			win.document.getElementById = vi.fn((id: string) => (id === 'latt-stage' ? (stage as unknown as HTMLElement) : null));
+			win.document.getElementById = vi.fn((id: string) => (id === 'fey-stage' ? (stage as unknown as HTMLElement) : null));
 			vi.spyOn(window, 'open').mockReturnValue(win as unknown as Window);
 			const onLost = vi.fn();
 			const ctl = createStageController({ getDoc: () => '<stage/>', getIndex: () => 0, onChange: vi.fn(), onLost, onPlaced: vi.fn() });
@@ -573,7 +573,7 @@ describe('stage-window — createStageController', () => {
 	});
 
 	it('re-announces on a rewrite, so the console re-targets its portals at the NEW hosts', () => {
-		// A rewrite replaces the whole document: the `#latt-cc` / `#latt-rail` nodes the
+		// A rewrite replaces the whole document: the `#fey-cc` / `#fey-rail` nodes the
 		// console was portalling into are detached, and rendering into them would silently
 		// leave the room with no captions and no rail.
 		const win = fakeWindow();
@@ -584,7 +584,7 @@ describe('stage-window — createStageController', () => {
 		postFromStage({ stage: 'ready' }, win);
 		expect(onChange).toHaveBeenCalledTimes(1);
 		ctl.write('<stage-v2/>');
-		// THE CONSOLE LETS GO FIRST. `document.open()` detaches the `#latt-cc` / `#latt-rail`
+		// THE CONSOLE LETS GO FIRST. `document.open()` detaches the `#fey-cc` / `#fey-rail`
 		// nodes being portalled into, so between the rewrite and the new document's `ready`
 		// there is no live host — and without this the caption crawl and the rail rendered
 		// into limbo while the dock still refused to show them, leaving them on NEITHER
@@ -1021,15 +1021,15 @@ describe('stage-window — the document declares its language', () => {
 });
 
 // The runtime settles fonts two ways (lib/runtime/index.js `isPreviewFonts`): a document marked
-// `data-lattice-preview` waits for the faces its laid-out text uses; anything else force-loads every
+// `data-feybon-preview` waits for the faces its laid-out text uses; anything else force-loads every
 // declared face, which re-pends `document.fonts.ready` and holds the Stage's reveal to the font gate's
 // full backstop (lib/core/preview-font-gate.mjs).
 describe('stage-window — the runtime settles only the faces the stage lays out', () => {
 	const base = { html: '<i>x</i>', width: 100, height: 100, bg: '#000', css: '', runtimeUrl: '/r.js' };
 
 	it('marks the document as a preview, embedded and standalone', () => {
-		expect(buildStageDoc(base)).toMatch(/<html[^>]*\sdata-lattice-preview[\s>]/);
-		expect(buildStageDoc({ ...base, standalone: true })).toMatch(/<html[^>]*\sdata-lattice-preview[\s>]/);
+		expect(buildStageDoc(base)).toMatch(/<html[^>]*\sdata-feybon-preview[\s>]/);
+		expect(buildStageDoc({ ...base, standalone: true })).toMatch(/<html[^>]*\sdata-feybon-preview[\s>]/);
 	});
 });
 

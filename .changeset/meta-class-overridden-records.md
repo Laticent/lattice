@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Lint no longer counts an old `<!-- _class: … -->` comment as setting a slide's class: `meta-class-overridden` now names only two `@meta` records that each set the class.

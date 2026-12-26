@@ -414,7 +414,7 @@ the reasoning that the same bytes should give the same ids.
 That is exactly backwards for the case the prefix most needs to cover. **One drawing inserted twice
 is byte-identical by definition**, so a content hash gives both copies the same ids — and a saved
 asset re-read from the Library never comes through the hash at all, because it carries its namespace
-stamped in `data-lattice-motion` (which is what makes reopening it stable). Intake cannot tell two
+stamped in `data-feybon-motion` (which is what makes reopening it stable). Intake cannot tell two
 copies apart, in either direction.
 
 So uniqueness moved to **`reinstance`** (`motion/instance.ts`), called by `slideSkeleton`:

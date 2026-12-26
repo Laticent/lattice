@@ -270,7 +270,7 @@ describe('host slots, after review (red team, inversion, checker; 2026-10-20)', 
 describe('a plugin stylesheet is rebuilt behind the plugin’s root, never wrapped (red team, inversion, checker; 2026-10-20)', () => {
   const { scopePluginCss } = require('../../../lib/packages/code-door-fence.mjs');
   const { pluginCssRefusal } = require('../../../lib/packages/plugin-css.mjs');
-  const ROOT = '[data-lattice-plugin="gantt"]';
+  const ROOT = '[data-feybon-plugin="gantt"]';
   const HOSTILE = {
     'a stray } that ends the wrapper': '.lp-a{color:red}\n}\nsection, h1, p { visibility:hidden !important }\n.x{',
     'the same } hidden in a comment and a string': '.lp-a{content:"}"}\n/* } */ }\nbody{background:red}\n.y{',
@@ -295,17 +295,17 @@ describe('a plugin stylesheet is rebuilt behind the plugin’s root, never wrapp
   test('a sheet the gate admits scopes every selector, in a rule list and inside @media', () => {
     const out = scopePluginCss('gantt', '.a, section > b:not(.c) { color: red }\n@media (min-width: 1px) { table { x: y } }\n/* c } */');
     assert.equal(pluginCssRefusal('.a { color: red }'), null);
-    assert.match(out, new RegExp(`^\\${ROOT.slice(0, -1)}\\] \\.a,\\n\\[data-lattice-plugin="gantt"\\] section > b:not\\(\\.c\\) \\{ color: red \\}`));
-    assert.match(out, /@media \(min-width: 1px\) \{\n\[data-lattice-plugin="gantt"\] table \{ x: y \}\n\}/);
+    assert.match(out, new RegExp(`^\\${ROOT.slice(0, -1)}\\] \\.a,\\n\\[data-feybon-plugin="gantt"\\] section > b:not\\(\\.c\\) \\{ color: red \\}`));
+    assert.match(out, /@media \(min-width: 1px\) \{\n\[data-feybon-plugin="gantt"\] table \{ x: y \}\n\}/);
     assert.doesNotMatch(out, /c \}/);
   });
   test('every rule of the output starts with the root, whatever the input holds', () => {
     const out = scopePluginCss('gantt', '.a{b:c}\nsection{b:c}\nbody , :root{b:c}\n.lp-x::after{content:"a,b{c}"}');
-    for (const line of out.split('\n').filter((l) => /\{$|^\[/.test(l) || l.includes('{'))) assert.match(line, /^\[data-lattice-plugin="gantt"\] /);
+    for (const line of out.split('\n').filter((l) => /\{$|^\[/.test(l) || l.includes('{'))) assert.match(line, /^\[data-feybon-plugin="gantt"\] /);
     assert.match(out, /content:"a,b\{c\}"/);
   });
   test('an empty or blank sheet is nothing, and the plugin name cannot break out of the attribute selector', () => {
     assert.equal(scopePluginCss('gantt', ' \n'), '');
-    assert.match(scopePluginCss('x"]{}a[', '.b{c:d}'), /^\[data-lattice-plugin="xa"\] \.b/);
+    assert.match(scopePluginCss('x"]{}a[', '.b{c:d}'), /^\[data-feybon-plugin="xa"\] \.b/);
   });
 });

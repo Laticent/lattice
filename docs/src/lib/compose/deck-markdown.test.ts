@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSlideProse, roundTripSlideProse } from './deck-markdown';
 
-// The lossless round-trip proof — on REAL Lattice slide prose, the exact grammar
+// The lossless round-trip proof — on REAL Feybon slide prose, the exact grammar
 // Lexical flattened. Each case asserts the round-trip preserves structure (and
 // serializes bullets as `-`). This is the durable version of the spike that
 // settled the ProseMirror decision.
@@ -115,7 +115,7 @@ describe('table round-trip — the reason table slides stop locking', () => {
 		});
 	}
 
-	it('all six LFM state markers survive verbatim in cells (never escaped to \\[x\\])', () => {
+	it('all six FFM state markers survive verbatim in cells (never escaped to \\[x\\])', () => {
 		const out = roundTripSlideProse('| A | B | C |\n| --- | --- | --- |\n| [x] | [-] | [!] |\n| [?] | [ ] | [/] |');
 		for (const marker of ['[x]', '[-]', '[!]', '[?]', '[ ]', '[/]']) expect(out).toContain(`| ${marker}`);
 		expect(out).not.toContain('\\[');

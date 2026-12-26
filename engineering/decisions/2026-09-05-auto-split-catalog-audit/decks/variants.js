@@ -19,7 +19,7 @@ fs.rmSync(TMP,{recursive:true,force:true}); fs.mkdirSync(TMP,{recursive:true});
 
 function pages(deck){
   const h=fs.readFileSync(path.join(PDF,deck+'.html'),'utf8');
-  return [...h.matchAll(/<section\b([^>]*data-lattice-slide="[^"]*"[^>]*)>/g)].map((m,i)=>{
+  return [...h.matchAll(/<section\b([^>]*data-feybon-slide="[^"]*"[^>]*)>/g)].map((m,i)=>{
     const a=m[1];
     const g=(k)=>((a.match(new RegExp(k+'="([^"]*)"'))||[])[1]||'');
     return {page:i+1, cls:g('data-class'), role:g('data-split-role'), run:g('data-split-run')};

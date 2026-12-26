@@ -109,6 +109,6 @@ test('no CommonJS file loads a door: CommonJS reads the one-path module itself',
 		}
 	};
 	for (const dir of ['lib', 'tools', 'test']) walk(path.join(ROOT, dir));
-	read(path.join(ROOT, 'lattice.js'));
+	read(path.join(ROOT, 'feybon.js'));
 	assert.deepEqual(offenders, [], 'a CommonJS load of the ES door puts it on two load paths again, which Node 24 races');
 });

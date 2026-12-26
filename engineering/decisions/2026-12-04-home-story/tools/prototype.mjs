@@ -32,7 +32,7 @@ const oldCss = readFileSync(join(here, 'drift.css'), 'utf8');
 // ── The copy deck (round 4, plan §16.3), in one place so the review reads it here and in the note ──────────
 const COPY = {
 	h1: ['You tell the story.', 'The room gets it.'],
-	lead1: 'Write what you mean, like a memo. Lattice designs each slide as you go.',
+	lead1: 'Write what you mean, like a memo. Feybon designs each slide as you go.',
 	fine: 'Free and open source. Nothing to install. Exports to PowerPoint and PDF. The assistant helps only when you ask.',
 	heroLine: 'Wednesday, 9:00 PM · the board meets at 9:00 AM',
 	// [scene line, caption, frame time in the sketch's 12 s timeline]; the last beat is the room.
@@ -52,12 +52,12 @@ const COPY = {
 	s3: {
 		line: 'Wednesday, 9:40 PM',
 		head: 'Your team’s slides arrive. They already match.',
-		body: 'Set your colors and logo once. Lattice does the rest.',
+		body: 'Set your colors and logo once. Feybon does the rest.',
 	},
 	s4: {
 		line: 'Wednesday, 10:20 PM',
 		head: 'Find out tonight, not in the room.',
-		body: 'It looked fine on your laptop. Lattice checks each slide against the screen they’ll see. Fix it tonight.',
+		body: 'It looked fine on your laptop. Feybon checks each slide against the screen they’ll see. Fix it tonight.',
 	},
 	s5: {
 		line: 'Thursday, 9:02 AM',
@@ -337,7 +337,7 @@ function plainVenue() {
 	const swaps = [
 		[/At conference size 'stats' fits about 4 items of up to 8 words; this slide has 5, so some may be cut off\./, 'Too full for a conference screen: 5 tiles, room for 4.'],
 		[/Cut to 4 items, split the slide, or set\s*/, 'Split it into two slides'],
-		[/On a 16:9 deck, Lattice never splits a slide for you\./, ''],
+		[/On a 16:9 deck, Feybon never splits a slide for you\./, ''],
 	];
 	const nodes = [];
 	while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -467,7 +467,7 @@ for (const [w, h] of [
 ]) {
 	for (const mode of ['light', 'dark']) {
 		const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
-		await ctx.addInitScript((m) => localStorage.setItem('lattice-docs-mode', m), mode);
+		await ctx.addInitScript((m) => localStorage.setItem('feybon-docs-mode', m), mode);
 		const page = await ctx.newPage();
 		if (w === 390 && mode === 'light') {
 			await page.goto(BASE, { waitUntil: 'networkidle' });

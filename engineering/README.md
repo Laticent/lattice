@@ -1,6 +1,6 @@
 # engineering/ — the engineer's knowledge base
 
-How to work on Lattice. The entry point for agents and humans alike is the
+How to work on Feybon. The entry point for agents and humans alike is the
 repo-root `CLAUDE.md` (the index of rules + pointers); the deep references
 live here:
 

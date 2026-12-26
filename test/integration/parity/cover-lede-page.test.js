@@ -7,7 +7,7 @@
  * a three-line lede. The cover ran 120px past the frame. The measured loop saw it and marked the slide `ledePage`,
  * but the table's cover builder ignored the mark, and the fold pass that runs after the loop rebuilt the plan entry
  * without it anyway. Case:
- *   LEDE   the export clips nothing; the run has a `lat-split-lede` page right after its cover, holding the lede;
+ *   LEDE   the export clips nothing; the run has a `fey-split-lede` page right after its cover, holding the lede;
  *          the cover keeps its title and no lede
  *
  * FALSIFIABLE: without `ledeOwnPage` in carouselize, or with the fold rebuilding the entry bare, the export prints
@@ -41,7 +41,7 @@ reshape, and the focus axes. That is why the switches reach it.
 
 | Dimension | Owned engine | Marp |
 | --- | --- | --- |
-| Layout source | lattice.css | marp-core |
+| Layout source | feybon.css | marp-core |
 | Overflow | Fit Spine | none |
 | Themes | 32 | 3 |
 
@@ -56,7 +56,7 @@ before(() => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
@@ -74,6 +74,6 @@ test('LEDE: the cover keeps its title, the lede takes the next page, and the exp
   const [cover, next] = [sections[at], sections[at + 1]];
   assert.match(cover.body, /split-feat-h/);
   assert.doesNotMatch(cover.body, /split-feat-lede/, 'the cover keeps no lede');
-  assert.ok(next && /\blat-split-lede\b/.test(next.cls), `the page after the cover is the lede page: ${next?.cls}`);
+  assert.ok(next && /\bfey-split-lede\b/.test(next.cls), `the page after the cover is the lede page: ${next?.cls}`);
   assert.match(next.body, /rides the rules above/);
 });

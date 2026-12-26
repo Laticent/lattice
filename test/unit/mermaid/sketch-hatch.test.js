@@ -55,7 +55,7 @@ function over(value, belowHex) {
 
 /** Every [palette/mode, hatch-vs-page, label-on-hatch] for a stroke expression. */
 function measure(stroke) {
-  const base = rootVars(fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8'));
+  const base = rootVars(fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8'));
   const rows = [];
   for (const theme of baseThemeNames()) {
     const vars = { ...base, ...rootVars(fs.readFileSync(path.join(ROOT, 'palettes', theme, `${theme}.css`), 'utf8')) };

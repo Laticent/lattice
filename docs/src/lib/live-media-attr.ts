@@ -1,4 +1,4 @@
-// The `data-lattice-live-media` attribute a live-preview builder writes on its frame's <html>.
+// The `data-feybon-live-media` attribute a live-preview builder writes on its frame's <html>.
 //
 // The attribute opts a frame into the Underpainting (lib/core/image-painting.js): a picture still loading
 // shows a painting instead of an empty panel. On a LITE device (html[data-device-tier="lite"], the device
@@ -11,8 +11,8 @@
 // importing device-lite.js split it into a chunk of its own there (the home route's startup-JavaScript ceiling).
 export function liveMediaAttr(doc: { documentElement?: { getAttribute(name: string): string | null } | null } | undefined = globalThis.document): string {
 	try {
-		return doc?.documentElement?.getAttribute('data-device-tier') === 'lite' ? ' data-lattice-live-media="still"' : ' data-lattice-live-media';
+		return doc?.documentElement?.getAttribute('data-device-tier') === 'lite' ? ' data-feybon-live-media="still"' : ' data-feybon-live-media';
 	} catch {
-		return ' data-lattice-live-media';
+		return ' data-feybon-live-media';
 	}
 }

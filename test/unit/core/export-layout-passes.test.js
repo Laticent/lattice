@@ -33,7 +33,7 @@ test('runExportLayoutPasses runs every pass on a document with no slides and wri
 });
 
 test('both hosts take the list, not a hand-picked pass (the failing arm: the Studio ran the equalizer alone)', () => {
-	const cli = fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8');
+	const cli = fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8');
 	const studio = fs.readFileSync(path.join(ROOT, 'docs/src/components/studio/export/deck-export.js'), 'utf8');
 	assert.match(cli, /EXPORT_LAYOUT_PASSES_SRC/);
 	assert.doesNotMatch(cli, /\$\{LIFT_COVER_TEXT_SRC\}|\$\{SETTLE_RUN_PLACEMENT_SRC\}/);

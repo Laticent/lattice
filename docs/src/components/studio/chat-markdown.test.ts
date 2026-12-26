@@ -50,8 +50,8 @@ describe('code segments (never HTML — the Copy button + highlighter own them)'
 		expect(codes(segs)).toHaveLength(1);
 		expect(codes(segs)[0].code).toBe('```chart\npie\n```');
 	});
-	it('drops the four-backtick lattice-edit protocol block (it becomes a diff card)', () => {
-		const segs = renderMessageSegments('Proposed:\n````lattice-edit slide=3\n<!-- @meta{class=cards} -->\n## H\n````\nReview below.');
+	it('drops the four-backtick feybon-edit protocol block (it becomes a diff card)', () => {
+		const segs = renderMessageSegments('Proposed:\n````feybon-edit slide=3\n<!-- @meta{class=cards} -->\n## H\n````\nReview below.');
 		expect(codes(segs)).toHaveLength(0);
 		expect(html(segs)).toContain('Proposed');
 		expect(html(segs)).toContain('Review below');
@@ -73,8 +73,8 @@ describe('streaming clamp (no flicker on incomplete constructs)', () => {
 		// Only the ~~~ opener is open; the inner ``` must not be treated as its close.
 		expect(clampStreaming('~~~md\n```\ninner')).toBe('');
 	});
-	it('holds an unterminated four-backtick lattice-edit block mid-stream', () => {
-		const buf = 'Here:\n````lattice-edit slide=1\n<!-- @meta{layout=title} -->';
+	it('holds an unterminated four-backtick feybon-edit block mid-stream', () => {
+		const buf = 'Here:\n````feybon-edit slide=1\n<!-- @meta{layout=title} -->';
 		expect(clampStreaming(buf)).toBe('Here:');
 		expect(codes(renderMessageSegmentsStreaming(buf))).toHaveLength(0);
 	});

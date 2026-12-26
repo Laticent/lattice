@@ -75,7 +75,7 @@ function bakeSides(source) {
 describe('the voice\'s type equals the slide\'s own --fs-* tokens on every shape, venue and scale-*', { timeout: TIMEOUT }, () => {
   let browser;
   let page;
-  const LATTICE_CSS = fs.existsSync(path.join(ROOT, 'dist', 'lattice.css')) ? fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8') : '';
+  const FEYBON_CSS = fs.existsSync(path.join(ROOT, 'dist', 'feybon.css')) ? fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8') : '';
 
   before(async () => {
     if (!CHROME) return;
@@ -87,8 +87,8 @@ describe('the voice\'s type equals the slide\'s own --fs-* tokens on every shape
     if (browser) await browser.close();
   });
 
-  test('dist/lattice.css is built (npm run build), or nothing here measures', () => {
-    assert.ok(LATTICE_CSS.length > 0, 'run `npm run build` first');
+  test('dist/feybon.css is built (npm run build), or nothing here measures', () => {
+    assert.ok(FEYBON_CSS.length > 0, 'run `npm run build` first');
   });
 
   for (const size of SIZES) {
@@ -101,8 +101,8 @@ describe('the voice\'s type equals the slide\'s own --fs-* tokens on every shape
       for (const [venue, deckClass] of DECK_VENUES.flatMap((v) => DECK_CLASSES.map((c) => [v, c]))) {
         const source = deckFor(size, venue, deckClass);
         const out = engine.render(source, 'indaco', { preview: true });
-        const css = composeCss({ themeCss, baseLatticeCss: LATTICE_CSS, sizeName: out.sizeName });
-        await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body><article class="lattice">${out.html}</article></body></html>`, { waitUntil: 'load' });
+        const css = composeCss({ themeCss, baseFeybonCss: FEYBON_CSS, sizeName: out.sizeName });
+        await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body><article class="feybon">${out.html}</article></body></html>`, { waitUntil: 'load' });
         // typeVoiceOf from its own source, as the export page runs it (lib/plugins/hydrate-script.js).
         const live = await page.evaluate((fnSrc, table, roles) => {
           // biome-ignore lint/security/noGlobalEval: the export page runs this function from its source text.

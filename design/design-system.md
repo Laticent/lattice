@@ -1,13 +1,13 @@
-# The Lattice Design System
+# The Feybon Design System
 
 **Purpose · Layout · Content · Theme — the four decisions, organized as layouts.**
 
-This document is the canonical mental model for Lattice. It is the
+This document is the canonical mental model for Feybon. It is the
 *meta*-organization that sits above the existing references — it tells
 you what kind of thing each layout, modifier, chart engine, or palette
 token *is*, and how they compose.
 
-If you read exactly one Lattice document, read this one. The other
+If you read exactly one Feybon document, read this one. The other
 references (`skill.md`, `theming.md`, `architecture.md`,
 `lib/base/base.docs.md`, per-layout `<name>.docs.md`) become
 specialist references for one layer once you have this model.
@@ -20,7 +20,7 @@ map on one page — see `design/concepts.md`.
 
 ## 1. The problem this solves
 
-Lattice grew organically from a small palette and a handful of card
+Feybon grew organically from a small palette and a handful of card
 layouts into 80 layouts, ~18 modifiers, five native chart engines, one
 external diagram pipeline (Mermaid), three rendering paths, and 14
 palettes. Each addition was internally consistent; collectively they
@@ -47,7 +47,7 @@ supplies one.
 
 ## 2. The four decisions
 
-Every Lattice slide is a stack of four independent decisions:
+Every Feybon slide is a stack of four independent decisions:
 
 ```text
 ┌────────────────────────────────────────────────────────────┐
@@ -77,12 +77,12 @@ The four decisions are **independently replaceable**:
 - Swap the **Content** source (Mermaid → D2) → same shape, different renderer
 - Swap the **Purpose** by re-classing → the slide says something else
 
-The four decisions also correspond to **the four audiences** Lattice serves:
+The four decisions also correspond to **the four audiences** Feybon serves:
 
 | Decision    | Owned by              | Lives in                            |
 |-------------|-----------------------|-------------------------------------|
 | Purpose     | Deck authors          | choosing which layout to use        |
-| Layout      | Layout designers      | `lattice.css` layout blocks         |
+| Layout      | Layout designers      | `feybon.css` layout blocks         |
 | Content     | Engine maintainers    | `lib/*.js` post-processors, Mermaid |
 | Theme       | Theme designers       | `palettes/*.css`, modifier rules    |
 
@@ -222,7 +222,7 @@ layout.)
 
 ## 5. The 4 content kinds
 
-The **content** is what the author authors. Lattice supports exactly
+The **content** is what the author authors. Feybon supports exactly
 four content sources today, and a new chart library, diagram
 language, or data format must plug in as one of these four — this is
 the engine's only plugin point.
@@ -357,7 +357,7 @@ the pattern is universal:
   by category, but the layout is still `<Tooltip>`, not
   `<feedback.overlay.tooltip>`.
 
-Lattice follows the same pattern. The four-decision model organizes
+Feybon follows the same pattern. The four-decision model organizes
 **how we think about the catalog**. It does *not* organize the
 authoring grammar. Authors write:
 
@@ -367,7 +367,7 @@ authoring grammar. Authors write:
 
 The record's first word names the **layout** (the layout; `layout=cards-grid` is the long form). The `class=` words are
 **modifiers** (the variants). A deck in the old `<!-- _class: cards-grid compact dark -->`
-form, where the first word was the layout, migrates with `lattice migrate meta`.
+form, where the first word was the layout, migrates with `feybon migrate meta`.
 
 ### What's new
 
@@ -623,18 +623,18 @@ prints `name — description` per row.
 
 ### For the editor
 
-Generated `.vscode/lattice.code-snippets` (`tools/build-snippets.js`), one completion per layout,
-scoped to Markdown. In a `.md` file, type `lattice-` and press Ctrl+Space (VS Code does not pop
+Generated `.vscode/feybon.code-snippets` (`tools/build-snippets.js`), one completion per layout,
+scoped to Markdown. In a `.md` file, type `feybon-` and press Ctrl+Space (VS Code does not pop
 suggestions up on its own in Markdown, so prose is never interrupted): every layout is listed with
 its one-line description, and picking one inserts its skeleton exactly as the manifest writes it.
-The skeleton's `{…}` are Lattice's pill syntax, not tab stops, and its `$` and `\` are escaped so
+The skeleton's `{…}` are Feybon's pill syntax, not tab stops, and its `$` and `\` are escaped so
 VS Code inserts them as written. The same file ships in the copy-and-go Marp kit and in every
-Export-to-Marp bundle (`.vscode/lattice.code-snippets`). Generated from the manifests; never
+Export-to-Marp bundle (`.vscode/feybon.code-snippets`). Generated from the manifests; never
 hand-edited.
 
 In the Marp kit and an Export-to-Marp bundle, which use Marp's own comment form, layout NAMES
 complete as you type inside `<!-- _class: ` through a small VS Code extension,
-`lattice-layouts.vsix`, which the Marp kit ships and the bundle's README links to. Its completion
+`feybon-layouts.vsix`, which the Marp kit ships and the bundle's README links to. Its completion
 provider answers only inside a class directive, so prose never opens a menu
 (`kit/vscode/`, `engineering/decisions/2026-11-11-vscode-layout-completions.md`).
 
@@ -791,7 +791,7 @@ encoded in the directive name.
 
 Authors write `<!-- @meta{cards-grid} -->`. The engine no longer
 reads the old `<!-- _class: cards-grid -->` comment: it is a lint error, and
-`lattice migrate meta` rewrites a whole deck.
+`feybon migrate meta` rewrites a whole deck.
 
 ### 8.2 Theme designers — Theme ownership
 
@@ -803,7 +803,7 @@ colors. See `design.md` §1.3 and `design/theming.md`.
 1. Pick `purpose.frame` coordinates. Confirm they're sanctioned in
    §4's matrix; if not, design first.
 2. Write `lib/layouts/<bucket>/<name>/<name>.manifest.json` with the manifest fields.
-3. Implement the CSS in `lattice.css`.
+3. Implement the CSS in `feybon.css`.
 4. If `content` is `structure`, add a post-processor in
    `lib/<name>.js` and wire into all three render paths.
 5. Add a 6–10-slide demo deck in `examples/<name>.md` per
@@ -826,8 +826,8 @@ hand-maintained rosters in `design/skills/chart-kind.md` step 9, which the
 manifest does not yet drive.
 
 **Adding a new graph language (content = graph).** Detect the fence
-in the shared kernel and the two render surfaces — `lattice.js`
-and `lattice-runtime.js` (the owned engine, `lib/engine/`, composes the
+in the shared kernel and the two render surfaces — `feybon.js`
+and `feybon-runtime.js` (the owned engine, `lib/engine/`, composes the
 same plugins; `marp.config.js` is retired). Resolve palette tokens. Inject
 into the language's theming API. Invoke the external CLI. Inline the SVG.
 Add DIAGRAM OVERRIDES if needed.
@@ -848,7 +848,7 @@ Each layout is self-contained in a folder under its **bucket**:
 ```text
 lib/layouts/inventory/cards-grid/
   cards-grid.manifest.json   ← schema-validated; declares bucket
-  cards-grid.styles.css      ← extracted from lattice.css
+  cards-grid.styles.css      ← extracted from feybon.css
   cards-grid.transform.js    ← post-processor (only for structure/series)
   cards-grid.docs.md         ← generated from manifest prose fields
   cards-grid.gallery.md      ← generated; the variant catalog source
@@ -981,8 +981,8 @@ stays flat.
 ## 10. CSS architecture — bundling + `@layer`
 
 Per-layout CSS files (`lib/layouts/<name>/styles.css`) are
-concatenated into `lattice.css` at build time. The bundled file is
-committed (like `.vscode/lattice.code-snippets`) so the renderer
+concatenated into `feybon.css` at build time. The bundled file is
+committed (like `.vscode/feybon.code-snippets`) so the renderer
 loads exactly one file with zero fetch dependency.
 
 Cascade order is enforced via **CSS `@layer`** — independent of source
@@ -1021,17 +1021,17 @@ ordering bugs possible.
 6. `lib/_universal.css` — `dark`, `with-period`, `tint-*`, `mark-*`, State, Tone, Chrome
 7. `lib/_diagram-overrides.css` — Mermaid theme overrides
 
-Output: `lattice.css` (committed). Header comment lists source files.
+Output: `feybon.css` (committed). Header comment lists source files.
 
 ### npm scripts
 
 | Script | Purpose |
 |---|---|
-| `npm run css:build` | Regenerate `lattice.css` from sources |
-| `npm run css:check` | Fail if `lattice.css` is stale relative to sources (CI gate) |
+| `npm run css:build` | Regenerate `feybon.css` from sources |
+| `npm run css:check` | Fail if `feybon.css` is stale relative to sources (CI gate) |
 
 `css:check` does **not** run in the pre-push hook, which this section claimed
-until #1783. It is on-demand: the narrow, ~0.5s answer to "is `dist/lattice.css`
+until #1783. It is on-demand: the narrow, ~0.5s answer to "is `dist/feybon.css`
 what `bundle()` computes?" when you want just that one.
 
 What runs in CI is the broader `build:check:all`, in its own **`unit-build-check` job, immediately
@@ -1067,7 +1067,7 @@ and the remedy is a full `npm run build`, not `css:build` alone, which leaves
 
 ### Migration
 
-Layouts are extracted from the monolithic `lattice.css` in batches
+Layouts are extracted from the monolithic `feybon.css` in batches
 of 5, with per-batch validation: rebuild the baseline deck
 (`test/integration/baseline-decks/gallery.md`) plus the 58 per-layout
 galleries, then diff page-by-page (via `pdftoppm` rendering
@@ -1075,7 +1075,7 @@ to PNG) against the pre-batch baseline. Any visual change fails the
 batch.
 
 Until extraction is complete, un-migrated components' CSS remains in
-`lib/_unmigrated.css` (the renamed residual `lattice.css` content),
+`lib/_unmigrated.css` (the renamed residual `feybon.css` content),
 which sits in `@layer components` alongside the migrated files.
 
 ---
@@ -1100,7 +1100,7 @@ which sits in `@layer components` alongside the migrated files.
 |----------|----------------------|------|------|
 | **Short layout names + variant props** (this proposal) | shadcn, Chakra, Mantine, Slidev, Notion blocks | Terse author syntax. Familiar pattern. Discovery via tooling. | Two namespaces (layouts + variants) to learn. |
 | Dotted/categorical names (`inventory.grid.cards`) | none in practice — was tried in commit `0ec93da`, reverted | Self-documenting at the call site. | Verbose. Authors learn ~70 path combinations vs ~35 names. Implementation surfaces (e.g. `evidence.canvas.chart.progress` for what used to be `progress`). |
-| Atomic utility classes | Tailwind | Maximal composability. | Wrong layer — Lattice is at the slide level, not the property level. |
+| Atomic utility classes | Tailwind | Maximal composability. | Wrong layer — Feybon is at the slide level, not the property level. |
 | HTML/JSX components | Spectacle, MDX decks | Slot semantics are explicit. Type-checkable. | Loses the Markdown-first contract. |
 | Visual layout picker | PowerPoint, Keynote | Best discovery. | Requires a GUI; can't ship in a CLI tool. |
 
@@ -1118,7 +1118,7 @@ discovery story that markdown alone can't provide.
 - The 7-family taxonomy + 11 frames + 4 content kinds vocabulary.
 - `lib/layouts/` — 58 manifests + loader + validator + universal-variant tiers. (Original 45 + 5 SPLIT-* + 6 legal-family + journey + post-Phase-5 renames, all promoted to first-class layouts.)
 - `tools/new-slide.js` — the scaffolder.
-- `.vscode/lattice.code-snippets` — generated from manifests.
+- `.vscode/feybon.code-snippets` — generated from manifests.
 - `design/design-system.gallery.md` — the slide-rendered demo of this doc.
 - Test scope rename — `test/unit/layouts/` → `test/unit/components/`, with `tools/affected-tests.js` updated to route changes under `lib/layouts/<name>/` to `test:components`.
 - `cards-side` CSS extraction — split out of `cards-grid/styles.css` into its own `lib/layouts/cards-side/styles.css`. Validated by same-sandbox before/after PDF byte-compare on all five decks using either layout (0–1 byte drift = pixel-identical).

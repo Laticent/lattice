@@ -2,9 +2,9 @@
 // §2.2, §8.1; the slide spine, engineering/decisions/2026-11-28-slide-spine-on-segno.md §1, §2, §4).
 //
 // Lente's core knows a document of UNITS, with GROUPS above them and PARTS inside them, and the lenses cut from them.
-// It does not know Markdown, slides or Lattice: a host plugs in a `DocAdapter` that cuts the text into units and reads
-// each unit's facts. Lattice's adapter is lib/core/lente-host.mjs (section, slide, part, pane); this package's tests
-// hold a second one with no Lattice code (a course: module, lesson, section, exercise).
+// It does not know Markdown, slides or Feybon: a host plugs in a `DocAdapter` that cuts the text into units and reads
+// each unit's facts. Feybon's adapter is lib/core/lente-host.mjs (section, slide, part, pane); this package's tests
+// hold a second one with no Feybon code (a course: module, lesson, section, exercise).
 //
 // TWO TRANSITIONS, ONE WRITER. `doc.type(text, span?)` is typing: the adapter re-reads the region the edit touched and
 // the Doc guesses ids for the units in it. `applyOps(doc, ops, { base })` (./apply.ts) is the exact transition: it
@@ -46,7 +46,7 @@ export interface EditSpan {
 
 /** Where a unit sits in its text, as the adapter cuts it. Offsets are absolute. */
 export interface UnitSpan {
-	/** True when this unit opens a group (Lattice: an effective divider, spine slice 7). The adapter decides, because an
+	/** True when this unit opens a group (Feybon: an effective divider, spine slice 7). The adapter decides, because an
 	 *  opener can depend on other units (a carried class); an edit that changes another unit's answer is a rebuild of
 	 *  that range, which the adapter owns. Absent: false, and the document is one lead group. */
 	readonly opens?: boolean;
@@ -83,14 +83,14 @@ export interface DeckSource<S> {
 	open(text: string): { state: S; units: UnitSpan[] };
 	/** Cut `text`, the old text changed over `span`, reusing what `prev` holds. */
 	update(prev: { state: S; text: string; units: readonly UnitSpan[] }, text: string, span: EditSpan): SourceUpdate<S>;
-	/** True when the same text would cut differently now (Lattice: the host narrowed its parser's rules). */
+	/** True when the same text would cut differently now (Feybon: the host narrowed its parser's rules). */
 	stale?(state: S): boolean;
 	/** The front-matter text the `lenses:` block lives in (between its fences), or '' when there is none. */
 	frontMatter?(state: S, text: string): string;
-	/** Where the first unit may begin: past the settings block (Lattice: the front matter and a BOM). `apply` holds every
+	/** Where the first unit may begin: past the settings block (Feybon: the front matter and a BOM). `apply` holds every
 	 *  byte before it, and reads a body whose cut starts past its own BOM as one carrying settings. Absent: 0. */
 	bodyStart?(state: S): number;
-	/** False when unit `i` renders no page although it is source an edit must keep (Lattice: a leading chunk holding only a
+	/** False when unit `i` renders no page although it is source an edit must keep (Feybon: a leading chunk holding only a
 	 *  link reference definition, which the engine drops). Absent: every unit renders. */
 	renders?(state: S, i: number): boolean;
 }
@@ -121,7 +121,7 @@ export type Lineage = { readonly memo: Map<string, unknown>; readonly edited: re
 export interface DocRules {
 	/** Where a unit's lens tag lives (replaces the module-level carrier for Doc users, §8.1). */
 	tags: LensTagCarrier;
-	/** What earlier units pass into unit `i` (Lattice: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
+	/** What earlier units pass into unit `i` (Feybon: a carried class; the note's `inputs(u)`, §8.1), as text the Doc
 	 *  hashes. Read only when `doc.facts()` asks. Absent: nothing passes in. With `composed`, the text of a slide a lens
 	 *  composes at position `i` (before unit `i`; after the last when `i` is `count`): what passes into it there. */
 	inputs?(i: number, unitText: (j: number) => string, count: number, composed?: string, units?: UnitReader): string;
@@ -132,12 +132,12 @@ export interface DocRules {
 	 *  them. Absent: every unit's facts are `{}`. */
 	facts?(unitText: string, from: { context: string; inputs: string }): Readonly<Record<string, unknown>>;
 	/** What the deck's own settings are to an approval (approval v2, note §4.1): `settings` is the front matter without
-	 *  the lens registry; the host adds what else reaches every slide (Lattice: each `<style>` block). Absent: `settings`. */
+	 *  the lens registry; the host adds what else reaches every slide (Feybon: each `<style>` block). Absent: `settings`. */
 	context?(settings: string, text: string, units?: UnitReader): string;
 	/** After a key inside units (`units.previous()` is not null): true when every unit the key did not edit takes the same
 	 *  `inputs` as in the revision before, so an approval hashes again only the members the key edited. Absent: false. */
 	inputsStable?(units: UnitReader): boolean;
-	/** The deck's own layout, from its front matter (Lattice: `size:` and `split:`), which a lens with no `layout` of its
+	/** The deck's own layout, from its front matter (Feybon: `size:` and `split:`), which a lens with no `layout` of its
 	 *  own resolves to at approval. Absent: none. */
 	layout?(frontMatter: string): { size?: string; split?: string };
 	/** Whether a unit is hidden: it stays in the document, and takes no page (`pages`). Absent: no unit is. */
@@ -147,13 +147,13 @@ export interface DocRules {
 	/** What the outline shows of one unit, from its text alone: its title, whether it is hidden, and each piece's title
 	 *  (§2.1). Read once per unit record, when `doc.outline()` first asks. Absent: every unit untitled, shown, no pieces. */
 	outline?(unitText: string): UnitOutline;
-	/** The source of piece `k` of a unit (Lattice: one pane, its marker record and its body), as a lens composes it
+	/** The source of piece `k` of a unit (Feybon: one pane, its marker record and its body), as a lens composes it
 	 *  (note §3.4) and an approval hashes it. Null when the unit has no piece `k`. Absent: no unit's pieces can be
 	 *  composed. */
 	piece?(unitText: string, k: number): string | null;
 }
 
-/** One unit as the outline reads it (Lattice: the slide's heading or record `title`, `<!-- hide -->`, each pane's). */
+/** One unit as the outline reads it (Feybon: the slide's heading or record `title`, `<!-- hide -->`, each pane's). */
 export interface UnitOutline {
 	readonly title: string | null;
 	readonly hidden: boolean;
@@ -174,14 +174,14 @@ export interface OutlineGroup {
 	readonly units: readonly OutlineUnit[];
 }
 
-/** The document as groups of units (Lattice: sections of slides, §2.1). */
+/** The document as groups of units (Feybon: sections of slides, §2.1). */
 export interface Outline {
 	readonly groups: readonly OutlineGroup[];
 }
 
 /** Everything Lente needs from a host (§8.1). */
 export interface DocAdapter<S = unknown> {
-	/** What the host calls each level (Lattice: section, slide, part, pane). */
+	/** What the host calls each level (Feybon: section, slide, part, pane). */
 	readonly kinds: { readonly group: string; readonly unit: string; readonly part: string; readonly piece: string };
 	readonly source: DeckSource<S>;
 	readonly rules: DocRules;
@@ -232,7 +232,7 @@ export interface Doc<S = unknown> {
 	/** The session nonce every id here carries. */
 	readonly session: string;
 	readonly text: string;
-	/** The adapter's own state for this text (Lattice: separators and the deck model). */
+	/** The adapter's own state for this text (Feybon: separators and the deck model). */
 	readonly state: S;
 	readonly units: readonly DocUnit[];
 	readonly groups: readonly DocGroup[];
@@ -980,7 +980,7 @@ export interface PagesOptions {
 	/** Only this lens's members, in author order (a `single` lens: its first). Absent or `full`: every unit. `author` or
 	 *  `chat` (built in, §3.5): every unit, hidden ones included. */
 	lens?: LensId;
-	/** How many pieces a unit's last part splits into at the size the caller renders (Lattice: a panes slide the engine
+	/** How many pieces a unit's last part splits into at the size the caller renders (Feybon: a panes slide the engine
 	 *  splits on a square, tall, story or mobile deck, or one whose panes do not fit). Absent: 1, every unit whole. The
 	 *  host passes it per call, because its rule may load on demand (the Studio's pane rule lives in the lint core). */
 	pieces?(unitText: string): number;
@@ -989,7 +989,7 @@ export interface PagesOptions {
 /**
  * THE `pages` VIEW (spine §7): the pages the document renders from its source alone. Every part of every unit that
  * renders, pieces split as `o.pieces` says; a hidden unit, and one the source says renders nothing, take none. What only
- * a render knows (Lattice: the measured split and the structural auto-split) is not here: a render's own pages map back
+ * a render knows (Feybon: the measured split and the structural auto-split) is not here: a render's own pages map back
  * through `pageOf`. Its sibling, the `written` view, is `doc.units` itself.
  */
 export function pages<S>(doc: Doc<S>, o: PagesOptions = {}): Page[] {
@@ -1033,7 +1033,7 @@ export type PageRef = { readonly slide: SlideId; readonly part: number; readonly
  * THE RENDER'S OWN ORDER (spine §7, option D): every page a full render makes from the source, in order, HIDDEN ones
  * included, because a render keeps a hidden slide in its document (marked) and numbers its stamps over it. A unit the
  * source says renders nothing is not here. A host maps a render's stamp to its index here, and `pageOf` is that lookup:
- * the spine keeps no render map, so no render can be folded into the wrong revision. What only a render makes (Lattice:
+ * the spine keeps no render map, so no render can be folded into the wrong revision. What only a render makes (Feybon:
  * the measured and structural splits) is the host's suffix on the stamp, never a page here.
  */
 export function rendered<S>(doc: Doc<S>, o: Pick<PagesOptions, 'pieces'> = {}): PageRef[] {

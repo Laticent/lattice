@@ -7,7 +7,7 @@ builds-on: 2026-06-22-the-fit-spine.md, 2026-07-28-capacity-basis.md, 2026-07-29
 # The projection font scale must not clip a slide
 
 **Status:** shipped, then partly RETIRED (Amendment 2026-09-27 (3): STEP and LEVEL are deleted) · **Owner:** Sharmarke · **Code:** ~~`lib/core/scale-fit.js`~~ (deleted),
-`lib/authoring/lint-core.js` (`capacity-scale`), `lattice-emulator.js`, `lib/runtime/index.js`
+`lib/authoring/lint-core.js` (`capacity-scale`), `feybon-emulator.js`, `lib/runtime/index.js`
 
 > **Amended the same day — two sizes, and a switch.** The owner ruled on the follow-up
 > design (`2026-09-25-fit-policy.md`): STEP no longer walks 1.5 → 1.3 → 1.15 → 1. A slide
@@ -15,7 +15,8 @@ builds-on: 2026-06-22-the-fit-spine.md, 2026-07-28-capacity-basis.md, 2026-07-29
 > sizes at most. And STEP is governed by the new `fit:` register: `heal` (default) runs it,
 > `report` switches it off. The numbers below record the ladder as #2378 shipped it; on the
 > repro deck at scale-xl the two-size rule gives 40 slides at 1.3x and 24 at 1x, 0 clipped.
-> The frozen renders in `2026-09-25-font-scale-fit-renders/` are the ladder's.
+> The frozen renders in `2026-09-25-font-scale-fit-renders/` are the ladder's. (Deleted at the rename, 2026-12-25, the
+> owner's call: they are kept in history [at 2ac09abf8](https://github.com/Laticent/lattice/tree/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-09-25-font-scale-fit-renders).)
 >
 > **Amended again 2026-09-26 — one size per deck.** Two sizes still read as a deck that
 > changes size as you click. The owner chose one size: every slide that asked for a scale
@@ -104,7 +105,7 @@ author to apply by hand ("step the scale back down"), and the slide it renders i
 slide a hand-written `_class: scale-l` renders, chrome included. The spine's other rule,
 "never a silent shrink", is met by reporting: the export prints a `↓ SCALE` line naming
 every page and the rung it landed on, and the section carries
-`data-lattice-scale-step="1.3>1.15"`.
+`data-feybon-scale-step="1.3>1.15"`.
 
 **Its five rules** (full text in the kernel's header):
 
@@ -224,8 +225,8 @@ scale, the tool checks the table rather than the manifest's designed-size `hard`
   `overflow-guards` and `matrix-grid-rendering-jank` reports 5/5 pixel-clean. The exported
   `.html` does change bytes on every deck, because its embedded watcher now carries the kernel.
 - **Demo deck:** `examples/font-scale-fit.md` (`class: scale-xl`), rendered as
-  `examples/font-scale-fit.pdf`. The dark and `scale-l` renders are frozen here beside this
-  record, in `2026-09-25-font-scale-fit-renders/` (`scale-xl.dark.pdf`, `scale-l.light.pdf`,
+  `examples/font-scale-fit.pdf`. The dark and `scale-l` renders were frozen beside this
+  record, in `2026-09-25-font-scale-fit-renders/` (deleted at the rename; [kept in history at 2ac09abf8](https://github.com/Laticent/lattice/tree/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-09-25-font-scale-fit-renders)) (`scale-xl.dark.pdf`, `scale-l.light.pdf`,
   `scale-l.dark.pdf`), made by
   swapping the front-matter `class:` line for `scale-xl dark`, `scale-l` or `scale-l dark`.
   At xl, pages 2, 6, 8 step to 1.15x and 4, 5 to 1x; at l, pages 4, 5 step to 1x.
@@ -236,7 +237,7 @@ scale, the tool checks the table rather than the manifest's designed-size `hard`
   step on word density or chart geometry that no count budget sees. The engine still
   handles them, and the SCALE line names them.
 - **The live preview shows no marker on a stepped slide.** The slide fits, so there is no
-  ring; the export line and the `data-lattice-scale-step` attribute are the channels. A
+  ring; the export line and the `data-feybon-scale-step` attribute are the channels. A
   small author-mode tab is a follow-up (`followups.d/2378-p3-scale-step-preview-tab.md`).
 - **When `guards: strict` and a scale are both on**, the embedded watcher can re-run STEP after
   the emulator's TRIM on a resize and land one rung higher than the SCALE line reported.
@@ -288,7 +289,7 @@ on.
 **Why the scale matters at all — and `venue:`.** The owner then asked what drives the
 need. The answer is viewing distance. Slide text is a fixed share of screen height, so its
 angle in the eye depends only on how many screen-heights away the back row sits; at scale 1,
-Lattice's body text is about 51.6 ÷ k arcminutes of x-height, and a mixed audience reads
+Feybon's body text is about 51.6 ÷ k arcminutes of x-height, and a mixed audience reads
 comfortably at about 12′. That made the problem partly an authoring one: authors were
 picking a multiplier when what they know is the room. The owner chose a `venue:` register
 (`laptop` / `huddle` / `conference` / `hall`, one per rung) that sets the scale, lifts the
@@ -308,8 +309,8 @@ editor preview and Present render one slide per document, so LEVEL saw one slide
 `venue: conference` deck still showed 1.3x · 1x · 1.3x as you moved through it (the gap
 `2026-09-25-fit-policy.md` §4 predicted). The owner chose to close it in the same PR. The
 Studio now renders a scaled deck once in a hidden frame, runs a full sweep there
-(`latticeSweep.sweep({ all: true })`: 225–376 ms of STEP for the 70-slide talk, LEVEL under
-3 ms), and writes the shared rung per ask as `data-lattice-scale-cap` on each single-slide
+(`feybonSweep.sweep({ all: true })`: 225–376 ms of STEP for the 70-slide talk, LEVEL under
+3 ms), and writes the shared rung per ask as `data-feybon-scale-cap` on each single-slide
 frame's document element; LEVEL never lands above it (`docs/src/lib/scale-cap.ts`, the
 kernel's rule 7). Decks without a scale never create the frame. Pinned on the real surface by
 `docs/e2e/scale-one-size.spec.ts`: every slide at the shared rung in the editor preview and in
@@ -507,13 +508,13 @@ retirement deletes the code they lived in.
 | Before | After |
 |---|---|
 | `lib/core/scale-fit.js` STEP + LEVEL, injected into the export pass, the exported `.html` watcher and the live runtime | Deleted. Every surface renders the scale the deck asks for. |
-| The export's `↓ SCALE` report; `data-lattice-scale-step` / `-fit` / `-cap` | Gone. The `⚠ OVERFLOW` line names every clipped page. |
+| The export's `↓ SCALE` report; `data-feybon-scale-step` / `-fit` / `-cap` | Gone. The `⚠ OVERFLOW` line names every clipped page. |
 | `docs/src/lib/scale-cap.ts`: a hidden whole-deck frame in the Studio, re-measured behind edits | Deleted. Nothing measures the whole deck. |
 | `capacity-scale`: "every slide renders at a smaller size" | "the deck renders every slide at 1.3x and never shrinks one to fit, so it is clipped". Fix: keep N, split, or the LARGEST smaller venue whose budget holds the slide (never one that still clips). `warning` under `venue:`, `info` for a bare `scale-*` (its budget misjudges committed decks that render whole — P2 follow-up). |
 | — | Studio: **Look → Venue** menu (Default / Laptop / Huddle / Conference / Hall) writes `venue:`. |
 | — | Present: a **venue switch** re-renders this showing at another room size; the deck is not edited. |
 | — | Studio: a **clip notice** under the preview when the shown slide clips at a venue above laptop, with **Split slide** (halves the main list or table; undoable) and **Use <venue>** (the venue lint names; hidden when lint says no venue would fit). |
-| — | `orderedListStart` (markdown-it kernel): an `<ol start="4">` sets `--lat-split-offset: 3`, so a continued list keeps STEP 04 in every counter layout. |
+| — | `orderedListStart` (markdown-it kernel): an `<ol start="4">` sets `--fey-split-offset: 3`, so a continued list keeps STEP 04 in every counter layout. |
 
 `fit:` stays: `report` / `heal` / `trim` still govern SPLIT and TRIM; none of them changes the type
 size. Rules 1–7 of STEP and LEVEL above are history.

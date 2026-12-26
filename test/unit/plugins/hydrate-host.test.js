@@ -40,8 +40,8 @@ function fakeLibrary(win) {
   return calls;
 }
 
-const placeholder = (win) => win.document.querySelector('[data-lattice-hydrate="function-plot"]');
-const state = (el) => el.getAttribute('data-lattice-settle');
+const placeholder = (win) => win.document.querySelector('[data-feybon-hydrate="function-plot"]');
+const state = (el) => el.getAttribute('data-feybon-settle');
 
 /** The two ways a surface installs the host. Each returns `run`. */
 const SURFACES = {
@@ -86,7 +86,7 @@ for (const [surface, install] of Object.entries(SURFACES)) {
       run();
       const el = placeholder(win);
       assert.equal(state(el), 'unavailable');
-      assert.ok(!el.hasAttribute('data-lattice-final'));
+      assert.ok(!el.hasAttribute('data-feybon-final'));
       assert.match(el.textContent, /"label": "x²"/);
       // The library turns up later: the next pass clears the text and draws.
       fakeLibrary(win);
@@ -136,7 +136,7 @@ describe('plugin host — asynchronous hydrate and its budget', () => {
       let drawnAt = null;
       await lateClock.settle({
         onStep: () => {
-          if (closedAt === null && el.hasAttribute('data-lattice-final')) closedAt = lateClock.now();
+          if (closedAt === null && el.hasAttribute('data-feybon-final')) closedAt = lateClock.now();
           if (drawnAt === null && lateClock.now() >= 150) drawnAt = lateClock.now();
         },
       });
@@ -165,7 +165,7 @@ describe('the settle barrier (every CLI capture evaluates it)', () => {
     assert.equal(await closed, 1);
     assert.ok(clock.now() >= 80, `it waited out the budget: the barrier closed at ${clock.now()} ms of page time`);
     const el = placeholder(win);
-    assert.ok(el.hasAttribute('data-lattice-final'));
+    assert.ok(el.hasAttribute('data-feybon-final'));
     assert.match(el.textContent, /"label": "x²"/);
   });
   test('the budget covers the longest hydrate plus the library load', () => {
@@ -191,7 +191,7 @@ describe('the CLI page gets only what a deck uses', () => {
     const win = page(PLOT);
     const calls = fakeLibrary(win);
     const jobs = [];
-    win.__latticeExportDrawHost = {
+    win.__feybonExportDrawHost = {
       kinds: ['function-plot'],
       draw(job, target) {
         jobs.push(job);
@@ -225,7 +225,7 @@ describe('the CLI page gets only what a deck uses', () => {
     win.__host.run();
     await drawnOut(placeholder(win));
     assert.equal(state(placeholder(win)), 'unavailable');
-    assert.ok(placeholder(win).hasAttribute('data-lattice-final'));
+    assert.ok(placeholder(win).hasAttribute('data-feybon-final'));
     assert.equal(placeholder(win).querySelector('svg'), null);
   });
   test('a host-drawn plugin waits the export\'s budget, not its own preview budget; other plugins keep theirs (the red team, D2)', () => {
@@ -238,7 +238,7 @@ describe('the CLI page gets only what a deck uses', () => {
     const win = page(PLOT);
     fakeLibrary(win);
     let answer;
-    win.__latticeExportDrawHost = { kinds: ['function-plot'], draw: () => new Promise((r) => { answer = r; }) };
+    win.__feybonExportDrawHost = { kinds: ['function-plot'], draw: () => new Promise((r) => { answer = r; }) };
     const fp = HYDRATORS.filter((h) => h.name === 'function-plot');
     win.eval(hydrateScript(fp, { hostDrawn: ['function-plot'] }).replace('var host = ', 'var host = window.__host = '));
     win.__host.run();
@@ -282,7 +282,7 @@ describe('every hydrator behaves the same on both surfaces, over its own fixture
     return [...text.matchAll(/^(`{3,4})markdown\n([\s\S]*?)\n\1$/gm)].map((m) => m[2]);
   };
   for (const h of HYDRATORS) {
-    const inputs = inputsOf(h.name).filter((src) => createEngine().render(src).html.includes(`data-lattice-hydrate="${h.name}"`));
+    const inputs = inputsOf(h.name).filter((src) => createEngine().render(src).html.includes(`data-feybon-hydrate="${h.name}"`));
     test(`${h.name}: ${inputs.length} fixture input(s), same states, no free identifiers`, () => {
       assert.ok(inputs.length > 0, `${h.name} has no fixture that renders its placeholder`);
       for (const src of inputs) {
@@ -291,7 +291,7 @@ describe('every hydrator behaves the same on both surfaces, over its own fixture
           const win = page(src);
           if (h.payload) win[h.payload.global] = () => {};
           install(win, [h])();
-          const els = [...win.document.querySelectorAll(`[data-lattice-hydrate="${h.name}"]`)];
+          const els = [...win.document.querySelectorAll(`[data-feybon-hydrate="${h.name}"]`)];
           for (const el of els) assert.doesNotMatch(el.textContent, /is not defined/, `${surface}: ${el.textContent}`);
           states[surface] = els.map(state);
         }
@@ -309,19 +309,19 @@ describe('the host, against markup it did not write', () => {
     // an Export-to-Marp bundle (followups.d/2509-p4-marp-bundle-author-markers.md).
     const win = page(PLOT);
     const forged = win.document.createElement('p');
-    forged.setAttribute('data-lattice-settle', 'pending');
+    forged.setAttribute('data-feybon-settle', 'pending');
     forged.textContent = 'Author text.';
     win.document.body.prepend(forged);
     fakeLibrary(win);
     SURFACES.runtime(win)();
     assert.equal(await win.eval(settleBarrierScript(1000)), 0);
-    assert.equal(win.document.querySelector('p[data-lattice-settle]').textContent, 'Author text.');
+    assert.equal(win.document.querySelector('p[data-feybon-settle]').textContent, 'Author text.');
   });
   test('a placeholder for a plugin this page has no browser half for settles with its source', () => {
     const win = page(PLOT);
-    placeholder(win).setAttribute('data-lattice-hydrate', 'nope');
+    placeholder(win).setAttribute('data-feybon-hydrate', 'nope');
     SURFACES.runtime(win)();
-    assert.equal(win.document.querySelector('[data-lattice-hydrate="nope"]').getAttribute('data-lattice-settle'), 'unavailable');
+    assert.equal(win.document.querySelector('[data-feybon-hydrate="nope"]').getAttribute('data-feybon-settle'), 'unavailable');
   });
   test('an element named like the library is not the library', () => {
     const win = page(PLOT);
@@ -334,7 +334,7 @@ describe('the host, against markup it did not write', () => {
   test('a placeholder another host is drawing is left alone (the --fluid page runs two)', () => {
     const win = page(PLOT);
     const calls = fakeLibrary(win);
-    placeholder(win).setAttribute('data-lattice-settle', 'hydrating');
+    placeholder(win).setAttribute('data-feybon-settle', 'hydrating');
     SURFACES.runtime(win)();
     assert.equal(calls.length, 0);
   });
@@ -351,7 +351,7 @@ describe('the host, against markup it did not write', () => {
 describe('the host and a runtime-drawn figure', () => {
   const DRAWN = [{ name: 'mermaid', payload: { file: 'mermaid.min.js', global: 'mermaid' } }];
   const fence = (settle = 'pending') => new JSDOM(
-    `<!doctype html><body><pre data-lattice-hydrate="mermaid" data-lattice-settle="${settle}"><code class="language-mermaid-source"><span class="hljs-keyword">flowchart</span> LR</code></pre><div class="mermaid"></div></body>`,
+    `<!doctype html><body><pre data-feybon-hydrate="mermaid" data-feybon-settle="${settle}"><code class="language-mermaid-source"><span class="hljs-keyword">flowchart</span> LR</code></pre><div class="mermaid"></div></body>`,
     { runScripts: 'outside-only', pretendToBeVisual: true },
   ).window;
   const pre = (win) => win.document.querySelector('pre');
@@ -379,7 +379,7 @@ describe('the host and a runtime-drawn figure', () => {
   test('an AUTHOR element carrying a runtime-drawn plugin\'s name is not its figure: released, never waited on', () => {
     // Only the fence's own <pre> is the runtime's; a forged <div> survives the sanitizer and, left
     // pending, held every capture for its whole budget (HARD RULE #25 red team).
-    const win = new JSDOM('<!doctype html><body><div data-lattice-hydrate="mermaid" data-lattice-settle="pending">x</div></body>', { runScripts: 'outside-only' }).window;
+    const win = new JSDOM('<!doctype html><body><div data-feybon-hydrate="mermaid" data-feybon-settle="pending">x</div></body>', { runScripts: 'outside-only' }).window;
     installHydrateHost(win, HYDRATORS, { fromBase64, releaseFigure, runtimeDrawn: DRAWN }).run();
     const div = win.document.querySelector('div');
     assert.equal(state(div), 'unavailable');
@@ -395,7 +395,7 @@ describe('the host and a runtime-drawn figure', () => {
 
   test('ensureLibrary: one tag, every waiter called once, then answered from memory', () => {
     const win = parsed(fence());
-    const host = installHydrateHost(win, [], { fromBase64, releaseFigure, runtimeDrawn: DRAWN, baseUrl: 'https://x.test/v/1/lattice-runtime.js' });
+    const host = installHydrateHost(win, [], { fromBase64, releaseFigure, runtimeDrawn: DRAWN, baseUrl: 'https://x.test/v/1/feybon-runtime.js' });
     const got = [];
     const ready = () => typeof win.mermaid?.render === 'function';
     assert.equal(host.ensureLibrary('mermaid', ready, (ok) => got.push(['a', ok])), 'loading');
@@ -411,7 +411,7 @@ describe('the host and a runtime-drawn figure', () => {
 
   test('ensureLibrary: a failed load answers false once per waiter, and "failed" afterwards; no URL is "unavailable"', () => {
     const win = parsed(fence());
-    const host = installHydrateHost(win, [], { fromBase64, releaseFigure, runtimeDrawn: DRAWN, baseUrl: 'https://x.test/lattice-runtime.js' });
+    const host = installHydrateHost(win, [], { fromBase64, releaseFigure, runtimeDrawn: DRAWN, baseUrl: 'https://x.test/feybon-runtime.js' });
     const got = [];
     assert.equal(host.ensureLibrary('mermaid', () => false, (ok) => got.push(ok)), 'loading');
     win.document.querySelector('script[src]').onerror();
@@ -426,7 +426,7 @@ describe('the host and a runtime-drawn figure', () => {
   test('ensureLibrary: mid-parse it declines and takes no waiter, so the next pass asks again', () => {
     const win = fence();
     Object.defineProperty(win.document, 'readyState', { configurable: true, get: () => 'loading' });
-    const host = installHydrateHost(win, [], { fromBase64, releaseFigure, runtimeDrawn: DRAWN, baseUrl: 'https://x.test/lattice-runtime.js' });
+    const host = installHydrateHost(win, [], { fromBase64, releaseFigure, runtimeDrawn: DRAWN, baseUrl: 'https://x.test/feybon-runtime.js' });
     let called = 0;
     assert.equal(host.ensureLibrary('mermaid', () => false, () => { called++; }), 'unavailable');
     assert.equal(win.document.querySelectorAll('script[src]').length, 0);
@@ -438,7 +438,7 @@ describe('the host and a runtime-drawn figure', () => {
 });
 
 describe('plugin host — a page that offers a draw host (the Studio and Playground previews; owner decisions 14 and 15, D1 A)', () => {
-  const withHost = (win, drawHost) => installHydrateHost(win, HYDRATORS, { fromBase64, releaseFigure, baseUrl: 'https://example.test/rt/lattice-runtime.js', drawHost }).run;
+  const withHost = (win, drawHost) => installHydrateHost(win, HYDRATORS, { fromBase64, releaseFigure, baseUrl: 'https://example.test/rt/feybon-runtime.js', drawHost }).run;
   // Every step of a draw-host job is a promise job (the stand-in draws resolve at once), and one macrotask turn runs them
   // all: a signal, not a duration.
   const flush = () => new Promise((r) => setImmediate(r));
@@ -453,7 +453,7 @@ describe('plugin host — a page that offers a draw host (the Studio and Playgro
     assert.equal(jobs[0].index, 0);
     assert.equal(jobs[0].width, 480, 'a placeholder with no layout draws at the default size');
     assert.equal(JSON.parse(jobs[0].configText).yAxis.label, 'x²', 'the decoded config goes out as text');
-    assert.equal(jobs[0].configB64, placeholder(win).getAttribute('data-lattice-config'), 'the packed attribute goes out too: it seeds the drawing\'s ids');
+    assert.equal(jobs[0].configB64, placeholder(win).getAttribute('data-feybon-config'), 'the packed attribute goes out too: it seeds the drawing\'s ids');
     assert.equal(state(placeholder(win)), 'rendered');
     assert.equal(placeholder(win).querySelector('svg').getAttribute('viewBox'), '0 0 480 320');
     assert.equal(win.document.querySelector('script[src]'), null, 'no library <script> reached the page');

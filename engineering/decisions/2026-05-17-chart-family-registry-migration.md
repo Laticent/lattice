@@ -39,7 +39,7 @@ Concretely:
   always returns the input unchanged in the `cls` field.
 - `marp.config.js` — drops the direct `applyChartFamilyToHtml` import
   and call. The registry's `applyAllToHtml` now dispatches it.
-- `lattice-emulator.js` — the inline ~500-line chart-family block at
+- `feybon-emulator.js` — the inline ~500-line chart-family block at
   the former L1687–2188 is **deleted**, along with the duplicate
   `parseTopLevelLis` / `stripTrailingPills` / `extractFirstList` /
   `buildProgressBars` / `buildTimelineSpine` / `buildPieChart` /
@@ -64,7 +64,7 @@ Unit-suite delta: +7 tests (now 480/480 pass).
 
 ## Line-count delta
 
-`lattice-emulator.js`: −502 lines (the inline chart block plus its
+`feybon-emulator.js`: −502 lines (the inline chart block plus its
 helpers).
 
 The bundle picks up the chart-family adapter transitively, which

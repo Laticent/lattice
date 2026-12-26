@@ -2,7 +2,7 @@
  * The Export-to-Marp bundle runs none of the deck's own script — real marp-cli, real Chromium
  * (engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md § 11).
  *
- * The bundle's `marp.config.cjs` used to set `html: true` so the Lattice runtime loaded, and before
+ * The bundle's `marp.config.cjs` used to set `html: true` so the Feybon runtime loaded, and before
  * § 11 that same flag ran a deck's `<script>`, `on…` handlers and `srcdoc` frames in the recipient's
  * marp-cli. Two layers now stand in the way: the producer strips them from the deck (§ 11), and the
  * config's `html` is an allowlist with an engine plugin that passes only the bundle's own trailing
@@ -81,10 +81,10 @@ async function settle(p, beacon = '') {
   await p.waitForFunction(() => document.readyState === 'complete');
   await p.evaluate(async (url) => {
     const style = document.createElement('style');
-    style.textContent = '@keyframes lattice-canary { from { opacity: 1 } to { opacity: 1 } }';
+    style.textContent = '@keyframes feybon-canary { from { opacity: 1 } to { opacity: 1 } }';
     document.head.appendChild(style);
     const el = document.createElement('div');
-    el.style.cssText = `position:fixed;left:0;top:0;width:4px;height:4px;animation:lattice-canary 1ms${url ? `;background:url(${url})` : ''}`;
+    el.style.cssText = `position:fixed;left:0;top:0;width:4px;height:4px;animation:feybon-canary 1ms${url ? `;background:url(${url})` : ''}`;
     const started = new Promise((r) => el.addEventListener('animationstart', r, { once: true }));
     document.body.appendChild(el);
     await started;
@@ -154,18 +154,18 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
     await page.goto(require('node:url').pathToFileURL(path.join(bundle, 'out.html')).href, { waitUntil: 'networkidle0' });
     // Not a hard wait: a surviving `<base>` re-points the runtime's tags and it never loads, which the
     // second test reports by name rather than as a setup timeout.
-    await page.waitForFunction(() => document.documentElement.getAttribute('data-lattice-runtime') === 'loaded', { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-feybon-runtime') === 'loaded', { timeout: 30000 }).catch(() => {});
     await settle(page);
     // The allowlist alone: the UNSTRIPPED deck, plus the trailing block the bundle appended.
     const bundled = fs.readFileSync(path.join(bundle, 'probe.md'), 'utf8');
-    const tail = bundled.slice(bundled.indexOf('<!-- Lattice: ends any HTML block'));
+    const tail = bundled.slice(bundled.indexOf('<!-- Feybon: ends any HTML block'));
     fs.writeFileSync(path.join(bundle, 'raw.md'), `${DECK}\n${tail}`);
     const m2 = marp(['raw.md', '--config-file', 'marp.config.cjs', '--allow-local-files', '-o', 'raw.html'], bundle);
     assert.equal(m2.status, 0, `marp failed:\n${m2.stdout}\n${m2.stderr}`);
     rawHtml = fs.readFileSync(path.join(bundle, 'raw.html'), 'utf8');
     rawPage = await browser.newPage();
     await rawPage.goto(require('node:url').pathToFileURL(path.join(bundle, 'raw.html')).href, { waitUntil: 'networkidle0' });
-    await rawPage.waitForFunction(() => document.documentElement.getAttribute('data-lattice-runtime') === 'loaded', { timeout: 30000 }).catch(() => {});
+    await rawPage.waitForFunction(() => document.documentElement.getAttribute('data-feybon-runtime') === 'loaded', { timeout: 30000 }).catch(() => {});
     await settle(rawPage);
     // The speaker notes, from the real marp-cli.
     const n = marp(['probe.md', '--config-file', 'marp.config.cjs', '--notes', '-o', 'notes.txt'], bundle);
@@ -183,9 +183,9 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
       assert.equal(mt.status, 0, `marp failed:\n${mt.stdout}\n${mt.stderr}`);
       const p = await browser.newPage();
       await p.goto(require('node:url').pathToFileURL(path.join(dir, 'out.html')).href, { waitUntil: 'networkidle0' });
-      await p.waitForFunction(() => document.documentElement.getAttribute('data-lattice-runtime') === 'loaded', { timeout: 30000 }).catch(() => {});
+      await p.waitForFunction(() => document.documentElement.getAttribute('data-feybon-runtime') === 'loaded', { timeout: 30000 }).catch(() => {});
       tails[name] = await p.evaluate(() => ({
-        runtime: document.documentElement.getAttribute('data-lattice-runtime'),
+        runtime: document.documentElement.getAttribute('data-feybon-runtime'),
         svgScripts: [...document.querySelectorAll('script')].filter((x) => x.namespaceURI !== 'http://www.w3.org/1999/xhtml').length,
       }));
       await p.close();
@@ -206,11 +206,11 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
     assert.deepEqual(hits, [], `ran: ${hits.join(', ')}`);
   });
 
-  test('the Lattice runtime still loaded from its own tags, and no <base> re-pointed them', async (t) => {
+  test('the Feybon runtime still loaded from its own tags, and no <base> re-pointed them', async (t) => {
     const why = skipUnlessCI(Boolean(skip), skip);
     if (why) return t.skip(why);
     assert.equal(await page.evaluate(() => document.querySelector('base')), null);
-    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-lattice-runtime')), 'loaded');
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-feybon-runtime')), 'loaded');
   });
 
   test('quoted code still shows as written', (t) => {
@@ -227,11 +227,11 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
     assert.deepEqual(hits, [], `ran: ${hits.join(', ')}`);
     // A frame is on the list (an https: page, § 11 "What it does not do"); its srcdoc is not.
     assert.equal(await rawPage.evaluate(() => document.querySelector('base, iframe[srcdoc], iframe[src], [onerror]')), null);
-    assert.equal(await rawPage.evaluate(() => document.documentElement.getAttribute('data-lattice-runtime')), 'loaded');
+    assert.equal(await rawPage.evaluate(() => document.documentElement.getAttribute('data-feybon-runtime')), 'loaded');
     // The deck's own <script> is not on the list, so Marp shows it as text.
     assert.match(rawHtml, /&lt;script&gt;top\.__hit_script = 1&lt;\/script&gt;/);
     const scripts = await rawPage.evaluate(() => [...document.querySelectorAll('script[src]')].map((e) => e.getAttribute('src')));
-    assert.deepEqual(scripts.filter((s) => !/^(?:mermaid-v11-min|lattice-dagre-min|lattice-runtime-min)\.js$/.test(s)), []);
+    assert.deepEqual(scripts.filter((s) => !/^(?:mermaid-v11-min|feybon-dagre-min|feybon-runtime-min)\.js$/.test(s)), []);
   });
 
   test('a gradient drawing keeps its paint server, and an unclosed <pre> on the last slide keeps the runtime', async (t) => {
@@ -248,14 +248,14 @@ describe('Export-to-Marp runs none of the deck\'s own script — real marp-cli, 
     const why = skipUnlessCI(Boolean(skip), skip);
     if (why) return t.skip(why);
     assert.match(notes, /Say the number slowly\./);
-    assert.doesNotMatch(notes, /Lattice:|markdownlint/);
+    assert.doesNotMatch(notes, /Feybon:|markdownlint/);
   });
 
   test('a deck that ends in an open comment keeps the bundle\'s own comments out of its notes', (t) => {
     const why = skipUnlessCI(Boolean(skip), skip);
     if (why) return t.skip(why);
     assert.match(tailNotes['open-comment'], /left open/, 'the author\'s own text is still there');
-    assert.doesNotMatch(tailNotes['open-comment'], /Lattice:|markdownlint|<\/pre>/);
+    assert.doesNotMatch(tailNotes['open-comment'], /Feybon:|markdownlint|<\/pre>/);
   });
 
   for (const name of Object.keys(TAILS)) {
@@ -290,21 +290,21 @@ describe('Export-to-Marp math runs nothing and loads nothing — real marp-cli, 
 
   // A `header:` / `footer:` directive is rendered as inline Markdown too, math included, so the
   // payload also rides in the front matter and in a comment directive (the red team's find). It is
-  // written twice since the cut: as a record, which Lattice reads and Export to Marp writes back as
+  // written twice since the cut: as a record, which Feybon reads and Export to Marp writes back as
   // Marp's `_header:` (the bundle arms), and as Marp's own comment, which the RAW arm's marp-cli reads
-  // and Lattice blanks (slice E). Each arm sees the payload once.
+  // and Feybon blanks (slice E). Each arm sees the payload once.
   const mathDeck = (port) => String.raw`---
 marp: true
 palette: indaco
 footer: '$a\style{background:url(http://127.0.0.1:${port}/beacon-footer)}{b}$'
 ---
 
-<!-- @meta{header="$x\\style{animation:lattice-math-probe 1ms\"/onanimationstart=\"top.__hit_header=1}{y}$"} -->
-<!-- _header: $x\style{animation:lattice-math-probe 1ms"/onanimationstart="top.__hit_header=1}{y}$ -->
+<!-- @meta{header="$x\\style{animation:feybon-math-probe 1ms\"/onanimationstart=\"top.__hit_header=1}{y}$"} -->
+<!-- _header: $x\style{animation:feybon-math-probe 1ms"/onanimationstart="top.__hit_header=1}{y}$ -->
 
 # Math probe
 
-$x\style{animation:lattice-math-probe 1ms"/onanimationstart="top.__hit_style=1}{y}$ and $a\style{background:url(http://127.0.0.1:${port}/beacon-style)}{b}$
+$x\style{animation:feybon-math-probe 1ms"/onanimationstart="top.__hit_style=1}{y}$ and $a\style{background:url(http://127.0.0.1:${port}/beacon-style)}{b}$
 
 $\cssId{c"/onanimationstart="top.__hit_cssid=1}{c}$ $\unicode{x"/onanimationstart="top.__hit_unicode=1}$ $\href{javascript:top.__hit_href=1}{d}$ $\bbox[background:url(http://127.0.0.1:${port}/beacon-bbox)]{e}$
 
@@ -318,7 +318,7 @@ Prose with $5 and $18M stays prose.
 
 And $E = mc^2$ is math.
 
-<style>@keyframes lattice-math-probe { from { opacity: 1 } to { opacity: 1 } }</style>
+<style>@keyframes feybon-math-probe { from { opacity: 1 } to { opacity: 1 } }</style>
 `;
 
   // The listener's canary requests resolve these instead of counting as hits.
@@ -388,7 +388,7 @@ And $E = mc^2$ is math.
     const why = skipUnlessCI(Boolean(skip), skip);
     if (why) return t.skip(why);
     const { page } = arms.bundle;
-    // A DOM query, not a text match: lattice.css itself names `mjx-container` in a selector.
+    // A DOM query, not a text match: feybon.css itself names `mjx-container` in a selector.
     assert.equal(await page.evaluate(() => document.querySelector('mjx-container')), null);
     // Seven inline equations and one display, typeset or (a command KaTeX refuses) shown as KaTeX's
     // own red error text; every typeset one carries the MathML a screen reader reads.

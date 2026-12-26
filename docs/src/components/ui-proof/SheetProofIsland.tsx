@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 
-declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
-const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 
 /**
  * The /proto/sheet/ and /proto/sheet-page/ island: the proof drawer and dialog in the end-to-end build only. Any page in

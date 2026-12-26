@@ -5,12 +5,12 @@ order: 4
 promise: One deck. Every reader gets the view they need, and you approve each one.
 intro: Write your deck once, and Lente lets each reader open it at the depth they need — the two-slide bottom line for the executive, the full evidence for the auditor. A person approves every shorter view, and if anyone edits a slide afterward, that view locks until it's checked again.
 group: Showing and reading
-inLattice: Powers the Studio's reader views and Present-mode picker.
+inFeybon: Powers the Studio's reader views and Present-mode picker.
 useWhen: Different readers need different views of the same document, and you can't risk anyone seeing a view nobody signed off on.
 mark: /lente-mark.svg
 facts:
   - { k: Package, v: '@laticent/lente' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None }
   - { k: License, v: AGPL-3.0 }
@@ -44,7 +44,7 @@ So you either send everyone all twenty slides, or you copy the file three times 
 
 A **lens** is a named view of the same slides — "Bottom line", "The evidence", "The ask". The document itself is never copied or edited to make one.
 
-- **Each slide says which lenses it belongs to**, in a comment readers never see. In Lattice that is the slide's record, `<!-- @meta{lens=brief story} -->`; the package on its own reads a `<!-- _lens: brief story -->` comment, and a host swaps in its own reader with `setLensTagCarrier`. A lens can start empty and add slides, or start with everything and take some out.
+- **Each slide says which lenses it belongs to**, in a comment readers never see. In Feybon that is the slide's record, `<!-- @meta{lens=brief story} -->`; the package on its own reads a `<!-- _lens: brief story -->` comment, and a host swaps in its own reader with `setLensTagCarrier`. A lens can start empty and add slides, or start with everything and take some out.
 - **Approval is a fingerprint.** When a person approves a lens, Lente records a fingerprint of exactly what that reader will see — a short code computed from the content, which changes if a single character changes.
 - **It refuses rather than over-shares.** Ask for a lens and you get either its slides or a reason you can't have them: not approved yet, changed since approval, empty, or hidden. It *never* falls back to showing the whole document.
 - **It suggests; it never decides.** A separate rule-based helper — no AI, no network — proposes which slides might fit each lens. It writes nothing. A person accepts or rejects.
@@ -59,7 +59,7 @@ Install the package:
 npm install @laticent/lente
 ```
 
-> Lente publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/lente`.
+> Lente publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/lente`.
 
 The whole life of a lens in one example — refused, approved, then locked by an edit:
 
@@ -109,7 +109,7 @@ Lente reads a list of text sections and a small settings block. It has no interf
 - **Site and docs generators** that publish an "overview" and a "deep dive" from one source at build time.
 - **Share links that open at a chosen depth**, such as a link that always opens on the bottom line.
 
-## How Lattice uses it
+## How Feybon uses it
 
 Lente runs inside the **Studio**. Its Lenses panel shows the helper's suggestions, lets the author change which slides belong where, previews each reader's actual deck, and only unlocks Approve after that preview. In **Present** mode, Lente decides which views a viewer may pick. The rendering engine knows the `_lens` tag only so it can strip it from what gets rendered and exported.
 
@@ -117,5 +117,5 @@ Lente runs inside the **Studio**. Its Lenses panel shows the helper's suggestion
 
 - **It catches drift, not forgery.** Anyone who can edit the deck can recompute a fingerprint. The guarantee is that a person approved this view, not cryptographic proof.
 - **It doesn't summarize.** It picks and orders whole slides. It never rewrites, shortens or merges them.
-- **Its suggestions know Lattice's slide types.** Content without those types still works, but gets no suggestions; tag it by hand.
+- **Its suggestions know Feybon's slide types.** Content without those types still works, but gets no suggestions; tag it by hand.
 - **It ships no Approve button.** Lente computes the fingerprint; your app provides the review screen.

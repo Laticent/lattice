@@ -169,7 +169,7 @@ export function createSceneHost({ getFrame, getDeckMotion, services }: SceneHost
   function sigOf(s: Element, deck: DeckMotion): string {
     if (s.matches(SCENE_SEL)) return `scene|${s.getAttribute('data-scene-spec') ?? ''}`;
     const svg = s.querySelector('svg');
-    // A Mermaid SVG carries its own `<style>`, keyed by a per-render id (`#lattice-mmd-7 …`), so
+    // A Mermaid SVG carries its own `<style>`, keyed by a per-render id (`#feybon-mmd-7 …`), so
     // its whole textContent changes on every fresh render of an unchanged diagram. Read only the
     // words it draws — the `<text>` and `<foreignObject>` labels — so an unrelated edit does not
     // replay it. A chart's text is all `<text>` already, so a chart keys exactly as before.
@@ -264,12 +264,12 @@ export function createSceneHost({ getFrame, getDeckMotion, services }: SceneHost
     // motion and holds a diagram (known at the very first rebind — measured in the Playground, that is
     // the only rebind before the first diagram draws), or an undrawn fence sits on a slide that will
     // animate. A fence the runtime has tagged carries the plugin host's markup on its <pre>
-    // (`data-lattice-hydrate`, with the settle state); one it has not reached yet is found by its
+    // (`data-feybon-hydrate`, with the settle state); one it has not reached yet is found by its
     // code block, the fence names read from the plugin registry (lib/plugins/drawn-probe.mjs). A
     // deck with no diagram never loads it.
     if (!flatten && flattenState === 'idle') {
-      const undrawn = `:is(pre, marp-pre)[data-lattice-hydrate]:not([data-lattice-settle="rendered"]), ${DRAWN_FENCE_CODE}`;
-      const hasDiagram = doc.querySelector(`[data-lattice-figure], :is(pre, marp-pre)[data-lattice-hydrate], ${DRAWN_FENCE_CODE}`) != null;
+      const undrawn = `:is(pre, marp-pre)[data-feybon-hydrate]:not([data-feybon-settle="rendered"]), ${DRAWN_FENCE_CODE}`;
+      const hasDiagram = doc.querySelector(`[data-feybon-figure], :is(pre, marp-pre)[data-feybon-hydrate], ${DRAWN_FENCE_CODE}`) != null;
       const early =
         (deck.play === 'on' && hasDiagram) ||
         Array.from(doc.querySelectorAll(undrawn)).some((fence) => {

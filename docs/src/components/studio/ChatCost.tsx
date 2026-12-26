@@ -26,7 +26,7 @@ import type { ChatMessage, ChatUsage } from './studio-store';
 // exactly what HARD RULE #15 forbids.
 //
 // Self-contained on purpose: it reads the spend gauge and the model status itself and
-// re-reads on `lattice-spend-changed`, so a host can drop it into a header without
+// re-reads on `feybon-spend-changed`, so a host can drop it into a header without
 // threading any of that through. On the free on-device tier it renders NOTHING — no
 // money UI at all, rather than a reassuring fake $0.
 //
@@ -51,8 +51,8 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 			setSpend(mastroSpend());
 			setPulse((p) => p + 1);
 		};
-		globalThis.addEventListener?.('lattice-spend-changed', onSpend);
-		return () => globalThis.removeEventListener?.('lattice-spend-changed', onSpend);
+		globalThis.addEventListener?.('feybon-spend-changed', onSpend);
+		return () => globalThis.removeEventListener?.('feybon-spend-changed', onSpend);
 	}, []);
 
 	const cloud = status.generation === 'openrouter';
@@ -61,11 +61,11 @@ export function ChatCost({ source, grounding, docs, primed, explicitCache = true
 	const [agentReady, setAgentReady] = React.useState(0);
 	React.useEffect(() => {
 		const on = () => setAgentReady((n) => n + 1);
-		globalThis.addEventListener?.('lattice-chat-agent-ready', on);
+		globalThis.addEventListener?.('feybon-chat-agent-ready', on);
 		// Re-price once on subscribe too: the module may have landed between the first render
 		// (which started the load) and this effect, and that event would be lost.
 		on();
-		return () => globalThis.removeEventListener?.('lattice-chat-agent-ready', on);
+		return () => globalThis.removeEventListener?.('feybon-chat-agent-ready', on);
 	}, []);
 	// The Library adds its list and three tools to a turn, so a photo added or removed re-prices the readout.
 	const [libraryCount, setLibraryCount] = React.useState(() => assetChoices().length);
@@ -133,8 +133,8 @@ function MetricsMenu({ spend, deckId, last, usd, messages, price, compact }: { s
 	const [tick, setTick] = React.useState(0);
 	React.useEffect(() => {
 		const on = () => setTick((t) => t + 1);
-		globalThis.addEventListener?.('lattice-spend-changed', on);
-		return () => globalThis.removeEventListener?.('lattice-spend-changed', on);
+		globalThis.addEventListener?.('feybon-spend-changed', on);
+		return () => globalThis.removeEventListener?.('feybon-spend-changed', on);
 	}, []);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `tick` and `open` are the re-read triggers.
 	const ledger = React.useMemo(() => readLedger(deckId ?? ''), [deckId, tick, open]);

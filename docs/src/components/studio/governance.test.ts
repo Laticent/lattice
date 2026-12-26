@@ -80,7 +80,7 @@ describe('governance — stats', () => {
 	});
 
 	it('splits Cache Storage names into "downloaded models" (ours excluded) vs "cache" (ours only)', async () => {
-		stubCaches({ 'lattice-v1-pages': [], 'lattice-v1-assets': [], 'webllm/model-cache': [], 'transformers-cache': [] });
+		stubCaches({ 'feybon-v1-pages': [], 'feybon-v1-assets': [], 'webllm/model-cache': [], 'transformers-cache': [] });
 		const stats = await loadGovernanceStats();
 		expect(stats.siteCache.count).toBe(2);
 		expect(stats.models.count).toBe(2);
@@ -91,13 +91,13 @@ describe('governance — stats', () => {
 		localStorage.clear();
 		expect((await loadGovernanceStats()).local.warn).toBe(false);
 		// One deck's text at 81% of the measured allowance (local-quota.ts).
-		localStorage.setItem('lattice-studio-src-big', 'x'.repeat(Math.ceil(5_242_272 * 0.81)));
+		localStorage.setItem('feybon-studio-src-big', 'x'.repeat(Math.ceil(5_242_272 * 0.81)));
 		try {
 			const { local } = await loadGovernanceStats();
 			expect(local.warn).toBe(true);
 			expect(Math.round(local.fraction * 100)).toBe(81);
 		} finally {
-			localStorage.removeItem('lattice-studio-src-big');
+			localStorage.removeItem('feybon-studio-src-big');
 		}
 	});
 
@@ -113,7 +113,7 @@ describe('governance — stats', () => {
 	});
 
 	it('falls back to reading the blob when a cached response has no content-length', async () => {
-		stubCaches({ 'lattice-v1-pages': [{ url: 'https://x/page', size: 4096, noContentLength: true }] });
+		stubCaches({ 'feybon-v1-pages': [{ url: 'https://x/page', size: 4096, noContentLength: true }] });
 		const stats = await loadGovernanceStats();
 		expect(stats.siteCache.bytes).toBe(4096);
 	});
@@ -135,7 +135,7 @@ describe('governance — stats', () => {
 	it('totalBytes sums decks + Library + models + site cache (OpenRouter carries no size)', async () => {
 		stubCaches({
 			'webllm/model-cache': [{ url: 'https://x/shard.bin', size: 10 * 1024 * 1024 }],
-			'lattice-v1-assets': [{ url: 'https://x/app.js', size: 2048 }],
+			'feybon-v1-assets': [{ url: 'https://x/app.js', size: 2048 }],
 		});
 		const stats = await loadGovernanceStats();
 		expect(stats.totalBytes).toBe(stats.decks.bytes + stats.library.bytes + stats.models.bytes + stats.siteCache.bytes);
@@ -153,19 +153,19 @@ describe('governance — clear actions', () => {
 	});
 
 	it('clearDownloadedModels deletes only non-site caches, leaving the PWA cache alone', async () => {
-		const deleted = stubCaches({ 'lattice-v1-pages': [], 'webllm/model-cache': [] });
+		const deleted = stubCaches({ 'feybon-v1-pages': [], 'webllm/model-cache': [] });
 		await clearDownloadedModels();
 		expect(deleted).toEqual(['webllm/model-cache']);
 	});
 
 	it('clearSiteCache deletes only the site caches, leaving a model cache alone', async () => {
-		const deleted = stubCaches({ 'lattice-v1-pages': [], 'lattice-v1-fonts': [], 'webllm/model-cache': [] });
+		const deleted = stubCaches({ 'feybon-v1-pages': [], 'feybon-v1-fonts': [], 'webllm/model-cache': [] });
 		await clearSiteCache();
-		expect(deleted.sort()).toEqual(['lattice-v1-fonts', 'lattice-v1-pages']);
+		expect(deleted.sort()).toEqual(['feybon-v1-fonts', 'feybon-v1-pages']);
 	});
 
 	it('clearEverything clears decks (back to the built-in seed), the Library, and both cache buckets — and reports every category as succeeded', async () => {
-		stubCaches({ 'lattice-v1-pages': [], 'webllm/model-cache': [] });
+		stubCaches({ 'feybon-v1-pages': [], 'webllm/model-cache': [] });
 		createDeck('Will be cleared');
 		const result = await clearEverything();
 		// An emptied index re-seeds from the built-ins on the next read — never zero.
@@ -176,7 +176,7 @@ describe('governance — clear actions', () => {
 	});
 
 	it('clearEverything reports a partial failure honestly — decks stay cleared, and the other categories are attempted independently (allSettled, not fail-fast)', async () => {
-		stubCaches({ 'lattice-v1-pages': [], 'webllm/model-cache': [] });
+		stubCaches({ 'feybon-v1-pages': [], 'webllm/model-cache': [] });
 		createDeck('Will still be cleared even if another category fails');
 		listSpy.mockRejectedValueOnce(new Error('IndexedDB unavailable')); // clearLibraryAssets's listAssets() call throws
 		const result = await clearEverything();
@@ -209,7 +209,7 @@ describe('governance — clear actions', () => {
 			await expect(clearLibraryAssets()).rejects.toThrow('the vault refused');
 			expect(purges).toEqual([{ before: Number.POSITIVE_INFINITY }]);
 
-			stubCaches({ 'lattice-v1-pages': [] });
+			stubCaches({ 'feybon-v1-pages': [] });
 			fail = true;
 			const result = await clearEverything();
 			expect(result.failed).toContain('trash');
@@ -229,7 +229,7 @@ describe('governance — SITE_CACHE_PREFIX stays in sync with sw.js', () => {
 		const swSource = readFileSync(resolve(process.cwd(), 'public/sw.js'), 'utf8');
 		const match = swSource.match(/const VERSION = '([^']+)'/);
 		expect(match).toBeTruthy();
-		expect(SITE_CACHE_PREFIX).toBe(`lattice-${match?.[1]}-`);
+		expect(SITE_CACHE_PREFIX).toBe(`feybon-${match?.[1]}-`);
 	});
 });
 

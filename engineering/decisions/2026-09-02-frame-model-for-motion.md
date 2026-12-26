@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  Motion in Lattice is a FINITE ORDERED SET OF KNOWN FRAMES, not a continuous timeline. That one
+  Motion in Feybon is a FINITE ORDERED SET OF KNOWN FRAMES, not a continuous timeline. That one
   choice turns motion from a timeline problem into a pagination problem — the thing this engine is
   already unusually good at — and it pays four times over: a frame is a deterministic still you can
   golden-test (a continuous tween you cannot, which is exactly why live motion has zero e2e coverage
@@ -88,7 +88,7 @@ the replacement, clear the bar on a real surface, then excise.
 
 Film, not tweening. The frames are enumerable at build time, and that is the whole point.
 
-## 2. Why this fits Lattice specifically
+## 2. Why this fits Feybon specifically
 
 Continuous motion fights a deterministic engine. Frames do not — they turn motion into
 **pagination**, which is the problem this codebase is already built around.
@@ -125,7 +125,7 @@ mode, and the exported `--player`. No existing deck changes by one pixel, and th
 is absolute rather than conditional.
 
 > **CORRECTION — the `--player` half is an INTENTION, not the current state, and for charts it is
-> not close.** Driving a real export contradicted the sentence above. `node dist/lattice-emulator.js
+> not close.** Driving a real export contradicted the sentence above. `node dist/feybon-emulator.js
 > examples/anima-chart.md --player` produces a file carrying **108 `data-anima-role` marks and ZERO
 > hydration**: no `hydrateScene`, no `scene-live`, no `data-scene-spec`, no `data-anima-state`. The
 > cause is structural rather than a bug — `player-core.mjs:2298` gates the injected player JS on
@@ -161,7 +161,7 @@ Verified against source, because the distinction decides how many painters exist
 |---|---|---|
 | **Charts** | **SVG** | **7** chart layouts declare `render: svg` (funnel, gantt, map, piechart, quadrant, radar, word-cloud); **8** files emit `data-anima-role` — those 7 transforms minus word-cloud, plus `state-chart` (hybrid) and the shared `_chart-family/svg-label.js` |
 | **Diagram** | **SVG** | 1 layout (`render: svg`, so 8 with the charts above). Mermaid is contested — its SVG is third-party and DOMPurify strips `<foreignObject>`/`<style>`, i.e. every node label |
-| **Rails** | **DOM** | `lib/forms/tile/progress` emits `<div>` only — zero `<svg>`. Same for `div.lat-split-rail` |
+| **Rails** | **DOM** | `lib/forms/tile/progress` emits `<div>` only — zero `<svg>`. Same for `div.fey-split-rail` |
 | **Masthead** | **DOM** | `lib/forms/cell/masthead/` — its own Cell transform plus CSS |
 | **Header · footer · pagination** | **DOM** | `.cell-footer` is a flex row (`lib/core/footer-dock.js`) |
 | **Deck logo** | **DOM (and not yet SVG at all)** | `<img class="deck-logo">`, emitted at `lib/integrations/markdown-it/plugins.js:604` and mirrored in `lib/runtime/index.js:1623`. An SVG painter cannot reach it until something inlines it |
@@ -421,7 +421,7 @@ visible in an artifact people forward.
 - **The bake-off's `0.000% mean diff` is still a HARNESS result**, and its harness is in gitignored
   `.scratch/`, so §5, §10 and §12's numbers are not re-derivable from the tree.
 - **`morphTo` is unproven.** It no-ops in jsdom and nothing here exercises it on a real surface.
-- **Nothing here measures OUR frame model.** No Lattice code implements it yet; the determinism row
+- **Nothing here measures OUR frame model.** No Feybon code implements it yet; the determinism row
   establishes a precondition about the library, not a property of a model that does not exist.
 - The spec runs on `desktop` Chromium only — no cross-engine or mobile exposure.
 - The frame-count-from-content rule in §5 is specified, not implemented; `speedToDurationMs`'s
@@ -468,7 +468,7 @@ words, and a `nowrap` label could not yield).
    The first draft of this analysis treated `cqi` sizing as an argument *against* SVG; it is an
    argument for it.
 2. **It fixes the two-rail drift.** `lib/core/footer-dock.js` exists because `div.tile-progress` and
-   `div.lat-split-rail` kept diverging. One geometry generator serving both extends that guarantee
+   `div.fey-split-rail` kept diverging. One geometry generator serving both extends that guarantee
    from how they dock to how they draw.
 3. **Motion becomes an interpolation instead of a reflow.** In SVG the pill is a `<rect>` with a
    stable id, so travelling from section 2 to section 3 is one x/width interpolation between two

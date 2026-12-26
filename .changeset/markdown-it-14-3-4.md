@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 "@laticent/segno-languages": patch
 ---
 Decks now parse as markdown-it 14.3.4 reads them, so a table full of short rows can no longer blow a small deck up to millions of cells, nor repeated long reference links up to a huge page.

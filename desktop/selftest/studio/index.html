@@ -14,7 +14,7 @@
 </style>
 </head>
 <body>
-<h1>Lattice Studio Desktop: vault self-test</h1>
+<h1>Feybon Studio Desktop: vault self-test</h1>
 <p id="where"></p>
 <ol id="steps"></ol>
 <p id="verdict">running…</p>
@@ -33,7 +33,7 @@ const step = (name, pass, detail = '') => {
   document.getElementById('steps').append(li);
 };
 const asText = (v) => dec.decode(v instanceof Uint8Array ? v : new Uint8Array(v));
-const withPath = (path) => ({ headers: { 'x-lattice-path': encodeURIComponent(path) } });
+const withPath = (path) => ({ headers: { 'x-feybon-path': encodeURIComponent(path) } });
 const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what}: no answer in ${ms} ms`)), ms))]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');

@@ -77,7 +77,7 @@ test('a picture in a folder with parentheses and an apostrophe loads, and its lo
     const { svg } = JSON.parse(fs.readFileSync(outFile, 'utf8')).results[0];
     const width = Number(/<image[^>]*?\bwidth="([\d.]+)"/.exec(svg)?.[1]);
     assert.ok(width < 40, `the real 1:3 picture drew (width ${width}), not the 16:9 stand-in`);
-    assert.doesNotMatch(svg, /file:|lattice\.invalid/, 'an address reached the SVG');
+    assert.doesNotMatch(svg, /file:|feybon\.invalid/, 'an address reached the SVG');
     assert.doesNotMatch(r.stderr, /refused/);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });

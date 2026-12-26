@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · pills plugin"
+header: "Feybon · pills plugin"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -129,7 +129,7 @@ slide. Layouts place and tint it; none of them paints its own.
 
 # The plugin draws, the layout places
 
-`--lat-pill-edge · -bg · -ink · -case · -tracking · -size · -cap · -scale`
+`--fey-pill-edge · -bg · -ink · -case · -tracking · -size · -cap · -scale`
 
 A pill reads those properties and nothing else. A bare trailing `` `code` ``
 is plain inline code; `lint:deck` says where a pill used to be.

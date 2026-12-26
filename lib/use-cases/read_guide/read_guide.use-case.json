@@ -3,7 +3,7 @@
 	"id": "read_guide",
 	"title": "Read a guide",
 	"describe": {
-		"chat": "Read a Lattice authoring guide. Topics: {{guides|join}}. Long guides return a section list; call again with `section`."
+		"chat": "Read a Feybon authoring guide. Topics: {{guides|join}}. Long guides return a section list; call again with `section`."
 	},
 	"tier": "read",
 	"effects": [

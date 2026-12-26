@@ -90,7 +90,7 @@ describe('projectDeckSpeech through a split panes slide (the REAL engine render)
 			`## ${title}\n\n<!-- @meta{pane=list} -->\n\n- EMEA closed three late deals\n- APAC renewals slipped\n\n<!-- @meta{pane=table} -->\n\n| Region | Q3 |\n|---|---|\n| EMEA | 5.3 |`,
 			'## After the split\n\nThe slide after it.',
 		].join('\n\n---\n\n');
-		html.current = engine.render(source, 'lattice').html;
+		html.current = engine.render(source, 'feybon').html;
 		expect((html.current.match(/<section\b/g) || []).length).toBe(4); // the engine did split
 		const out = await projectDeckSpeech(opts, source);
 		expect(out).toHaveLength(3);
@@ -120,7 +120,7 @@ describe('projectDeckSpeech through heading parts, a hidden slide and a leading 
 			`## ${title}\n\n<!-- @meta{pane=list} -->\n\n- EMEA closed three late deals\n\n<!-- @meta{pane=table} -->\n\n| Region | Q3 |\n|---|---|\n| EMEA | 5.3 |`,
 		].join('\n\n---\n\n');
 		// What `buildDeckRender` hands over: the engine's render with the hidden slide dropped.
-		html.current = withoutHiddenSlides(engine.render(source, 'lattice').html, splitSections).html;
+		html.current = withoutHiddenSlides(engine.render(source, 'feybon').html, splitSections).html;
 		expect((html.current.match(/<section\b/g) || []).length).toBe(5); // Opening, two parts, two panes
 		const out = await projectDeckSpeech(opts, source);
 		expect(out).toHaveLength(4); // the link definition, Opening, the heading-split slide, the panes slide
@@ -148,7 +148,7 @@ describe('projectDeckSpeech on a `glossary: auto` deck (the REAL engine render)'
 			'---\nglossary: auto\nterms:\n  ARR: { expansion: annual recurring revenue, definition: "Revenue that recurs." }\n---\n\n# ARR grew',
 			'## Divider slide\n\nThe second slide.',
 		].join('\n\n---\n\n');
-		html.current = engine.render(appendAutoGlossary(source), 'lattice').html;
+		html.current = engine.render(appendAutoGlossary(source), 'feybon').html;
 		expect((html.current.match(/<section\b/g) || []).length).toBe(3); // the glossary was appended
 		const out = await projectDeckSpeech(opts, source);
 		expect(out).toHaveLength(2);

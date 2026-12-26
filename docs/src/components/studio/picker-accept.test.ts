@@ -2,8 +2,8 @@
 // Unit: neither deck picker filters by file type, on any device (2026-11-20).
 //
 // iOS maps every `accept` entry to a system file type and grays out whatever matches none of
-// them, and it has no type for `.lattice`. The Studio dropped the list only when a device sniff
-// said iOS, and a real iPhone still showed every `.lattice` grayed out in Files. So the rule is
+// them, and it has no type for `.feybon`. The Studio dropped the list only when a device sniff
+// said iOS, and a real iPhone still showed every `.feybon` grayed out in Files. So the rule is
 // now the plain one: "Import deck…" and the Library's Import name no `accept` at all, and the
 // readers sniff the bytes. This reads the two inputs out of their source, so a list (or a sniff
 // that brings one back on some devices) fails here before it reaches a phone. The real DOM, under

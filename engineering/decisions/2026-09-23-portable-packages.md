@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: One package shape for palettes, layouts, finishes and motion — a folder named for the item, a manifest that owns the name, and role-named files — read by one pure spine that the build, the engine, the CLI and the Studio all call. The repo folder, the exported zip and the Studio record hold the same files. Data files are always gated; a package carrying JavaScript needs the user's consent, pinned to the code's hash, and runs contained. Shipped names are reserved. The CLI gains list / add / export / remove over a user-global ~/.lattice.
+summary: One package shape for palettes, layouts, finishes and motion — a folder named for the item, a manifest that owns the name, and role-named files — read by one pure spine that the build, the engine, the CLI and the Studio all call. The repo folder, the exported zip and the Studio record hold the same files. Data files are always gated; a package carrying JavaScript needs the user's consent, pinned to the code's hash, and runs contained. Shipped names are reserved. The CLI gains list / add / export / remove over a user-global ~/.feybon.
 ---
 
 # Portable packages — one shape, one spine, four kinds
@@ -10,7 +10,7 @@ summary: One package shape for palettes, layouts, finishes and motion — a fold
 
 ## 1. The symptom
 
-Lattice ships four kinds of reusable design asset — **palettes, layouts,
+Feybon ships four kinds of reusable design asset — **palettes, layouts,
 finishes and motion** — and the Studio's Fabricate can make all four. Each kind
 has a different shape in each of the three places it can live, and nothing
 converts between them:
@@ -27,10 +27,10 @@ The consequences are concrete, and each was confirmed in source:
 - **Exports lose items.** The Markdown export passes an empty layout list
   (`share-export.ts:772`), so a saved layout's styling disappears. The Marp zip
   fetches a saved palette from the site's shipped palettes, finds nothing, and falls
-  back to `indaco` without a word. The `.lattice` project file embeds no package at
-  all, although `2026-06-16-lattice-export-format.md` §3b specified that it would.
+  back to `indaco` without a word. The `.feybon` project file embeds no package at
+  all, although `2026-06-16-feybon-export-format.md` §3b specified that it would.
 - **The CLI can't use anything made in the Studio.** It reads palettes only from its
-  own install folder (`lattice-emulator.js:938`), and a layout or finish reaches
+  own install folder (`feybon-emulator.js:938`), and a layout or finish reaches
   it only as CSS pasted into the deck. The palette zip's README tells the user to
   "drop `<name>.css` into a deck's `palettes/`"; the CLI has no such lookup.
 - **A saved palette can hijack a shipped one.** `saveStudioTheme` accepts any valid
@@ -62,7 +62,7 @@ The consequences are concrete, and each was confirmed in source:
   `FAMILIES`. It checks shape and coverage, not identity.
 - **The Studio already has one store and one zip format** for all four kinds:
   `asset-store.js` with `kind` = `theme` / `component` / `finish` / `scene`, and
-  `lattice-asset/1` in `asset-bundle.ts`. The *idea* of a shared spine is already
+  `feybon-asset/1` in `asset-bundle.ts`. The *idea* of a shared spine is already
   there; the shape is simply different from the repo's.
 - **The Studio already derives a finish's print face from a recipe**
   (`finish-generate.ts`), and the Library's import already throws away a zip's
@@ -133,7 +133,7 @@ Each surface adds only the input/output it needs:
 |---|---|---|
 | **Build** | fs folder walk | discover every shipped package, gate it, and write **one** `packages.generated.json` |
 | **Engine** (npm API) | none — in memory | `packages.add(pkg)`, `packages.list({type})`, `packages.remove(type, name)` |
-| **CLI** | fs + zip (`jszip` is already a root dependency) | `lattice packages list \| add \| export \| remove` (§6) |
+| **CLI** | fs + zip (`jszip` is already a root dependency) | `feybon packages list \| add \| export \| remove` (§6) |
 | **Studio** | IndexedDB + zip | the Library's existing import / export / edit / delete, moved onto the spine |
 
 `packages.add` dispatches on type: a palette calls `ThemeStore.add(name, css)`; a
@@ -159,7 +159,7 @@ layouts can be shared. That splits every package into two tiers.
 their gate on every import: CSS through the existing theme/component gates and
 then `sanitizeStyleText` (HARD RULE #22), SVG through the slide sanitizer, JSON
 through the kind's schema. A data-only package imports without a prompt. Imports
-get the same size caps `.lattice` already enforces (`lattice-file.ts:18-19`);
+get the same size caps `.feybon` already enforces (`feybon-file.ts:18-19`);
 today `asset-bundle.ts` has none.
 
 **Code files: consent, then containment.** A package holding a `.transform.js`
@@ -268,12 +268,12 @@ A deck names a palette, layout or finish by name. Every export carries the
 
 | Export | Change |
 |---|---|
-| `.lattice` project | gains `packages/<type>/<name>/…`, the same folders. This finally delivers `2026-06-16` §3b |
+| `.feybon` project | gains `packages/<type>/<name>/…`, the same folders. This finally delivers `2026-06-16` §3b |
 | Markdown | embeds used layouts as well as the palette and finish (fixes the `[]`) |
 | Marp zip | bundles a user palette's CSS instead of falling back to `indaco`, and bundles layout CSS |
 | PDF / HTML | unchanged. They already bake in the CSS and the transforms' output |
 
-A **code package** can ride only in a `.lattice` file, because Markdown and a Marp
+A **code package** can ride only in a `.feybon` file, because Markdown and a Marp
 zip can carry CSS but not a transform. Those two exports name the layout they
 couldn't carry and warn, rather than shipping a deck that silently renders it
 without its transform.
@@ -290,20 +290,20 @@ the repo, a manifest, a zip that matches the folder, and a place in `list`.
 ## 6. The CLI
 
 ```
-lattice packages list   [--type theme|layout|finish|motion]   shipped + installed, with a SOURCE column
-lattice packages add    <file.zip | folder> [--replace]          gate, then copy into the store
-lattice packages check  <file.zip | folder>                      gate only; install nothing
-lattice packages export <type>/<name> [-o file.zip]              zip one package (a shipped code package is refused)
-lattice packages remove <type>/<name>                            installed packages only; shipped are read-only
-lattice packages trust  component/<name> [--yes]                 approve an installed code package's code
-lattice packages untrust component/<name>                        withdraw that approval
+feybon packages list   [--type theme|layout|finish|motion]   shipped + installed, with a SOURCE column
+feybon packages add    <file.zip | folder> [--replace]          gate, then copy into the store
+feybon packages check  <file.zip | folder>                      gate only; install nothing
+feybon packages export <type>/<name> [-o file.zip]              zip one package (a shipped code package is refused)
+feybon packages remove <type>/<name>                            installed packages only; shipped are read-only
+feybon packages trust  component/<name> [--yes]                 approve an installed code package's code
+feybon packages untrust component/<name>                        withdraw that approval
 ```
 
 `add --trust` approves a code package's code without a prompt. A render that uses a code package
 the user has not approved at its current SHA-256 fails with its name (contract note §9).
 
-**Where the CLI keeps user packages:** a user-global `~/.lattice/packages/<type>/<name>/`,
-overridable with a `LATTICE_HOME` environment variable (so CI and tests can point
+**Where the CLI keeps user packages:** a user-global `~/.feybon/packages/<type>/<name>/`,
+overridable with a `FEYBON_HOME` environment variable (so CI and tests can point
 it at a fixture) and, for one run, with a `--packages <dir>` flag. The owner chose
 this over a project-local folder (§9 Q3): install once, use in every deck.
 
@@ -311,9 +311,9 @@ this over a project-local folder (§9 Q3): install once, use in every deck.
 machines, and a CI job sees none of a user's packages unless it is given them.
 Two things carry that cost:
 
-- **Exports carry the packages a deck uses** (§4). A `.lattice` file, a Markdown
+- **Exports carry the packages a deck uses** (§4). A `.feybon` file, a Markdown
   export and a Marp zip all render on a machine without the author's
-  `~/.lattice`.
+  `~/.feybon`.
 - **A render that names a package it can't find fails with the name and the
   command that installs it.** It never falls back to another palette, which is
   exactly what the Marp zip does today and exactly what §1 calls a bug.
@@ -322,7 +322,7 @@ A project-local folder can be added later as a second, higher-priority search
 root without changing the package format.
 
 **No `edit` command.** A package is plain text in a folder, so an editor is the
-editing tool. A `lattice packages check` that runs the spine's gates is the one
+editing tool. A `feybon packages check` that runs the spine's gates is the one
 addition worth having.
 
 ## 7. Deliberately not built
@@ -349,9 +349,9 @@ Each phase ships on its own and leaves the tree green.
    layouts are discovered through it, and no file moves yet.
 2. **Finishes become packages** (`lib/finishes/<name>/`), with the generated CSS
    and the pixel-diff described in §3.6.
-3. **The Studio store and zip move onto the spine.** Old `lattice-asset/1` zips
+3. **The Studio store and zip move onto the spine.** Old `feybon-asset/1` zips
    still import through a one-way reader.
-4. **CLI `packages` commands** over `~/.lattice`, and `.lattice` embedding.
+4. **CLI `packages` commands** over `~/.feybon`, and `.feybon` embedding.
 5. **Palettes into folders** (§9 Q2), and a shipped motion library seeded from the
    example decks.
 6. **Code packages** (§3.5): the transform contract v1, consent pinned to a hash,
@@ -365,11 +365,11 @@ Each phase ships on its own and leaves the tree green.
    palette rule to every kind.
 2. **Palettes move into `palettes/<name>/` folders**, like every other kind. Measured
    cost: 67 non-test source files reference a palette path (`grep -rlE "palettes/[${a-z'\"\` ]|'themes'|\"themes\""`
-   over `lib tools docs/src lattice-emulator.js build-css.js`, `.js/.mjs/.ts/.tsx/.astro`,
+   over `lib tools docs/src feybon-emulator.js build-css.js`, `.js/.mjs/.ts/.tsx/.astro`,
    tests excluded; counting tests, JSON, YAML and shell raises it to about 150). The published `./palettes/*.css`
    import path survives through an `exports` remap to `./palettes/*/*.css`.
    Scheduled for phase 5.
-3. **The CLI keeps user packages in a user-global `~/.lattice`**, not a
+3. **The CLI keeps user packages in a user-global `~/.feybon`**, not a
    project-local folder. §6 records the reproducibility cost and what pays it down.
 4. **Portable packages may carry JavaScript behind a trust prompt**, not data-only.
    §3.5 records the design, and the measured limit: Node 22's `--permission` doesn't
@@ -389,7 +389,7 @@ it is the record of what was wrong.
   (`library/reserved-names.ts`, fed by the generated `SHIPPED_THEME_NAMES` and the
   stage catalog's `COMPONENT_NAMES`), and a record saved under a shipped name before
   the guard no longer overrides the shipped item. Asset-zip import has the same size
-  caps as `.lattice` import (`zip-limits.ts`).
+  caps as `.feybon` import (`zip-limits.ts`).
 - **Phase 0, the halo/nimbus print face: done, pending the owner's export sign-off.**
   `base.finish.css` now states THE BOTTOM-LAYER RULE: only the bottom full-bleed
   layer ends on solid `--fin-canvas`, and every full-bleed layer above it ends on
@@ -475,7 +475,7 @@ it is the record of what was wrong.
   to `lib/finishes/finish-generate.js`, a CommonJS leaf the Studio re-exports with types
   (`finish-generate.ts`) and the build requires. `tools/build-packages-index.js` runs it
   over every recipe and rewrites a marked region of `base.finish.css`; the build runs that
-  region step (`--finish-css-only`) before `lattice.css`, and `build:check` fails on a hand
+  region step (`--finish-css-only`) before `feybon.css`, and `build:check` fails on a hand
   edit inside the region. `checkFinishPackages` now also fails on a hand-written preset
   rule outside it, which would win or lose against the generated one by source order. The
   generated rule keeps the shipped one-class selector and the shipped `-opaque` mirrors, so
@@ -519,7 +519,7 @@ it is the record of what was wrong.
   browser bundle `packages-core.generated.js` from `tools/build-packages-core.js`). A
   layout's files take the repo's names (`styles.css`, `gallery.md`, not `.css` and
   `.skeleton.md`), and a finish ships its recipe only, since the CSS regenerates.
-  `lattice-asset/1` zips still import through a one-way reader. Import trusts the
+  `feybon-asset/1` zips still import through a one-way reader. Import trusts the
   manifest, not the file names: a folder saved as `harbor (1)` imports as `harbor`,
   and the toast says what was renamed or left out. A package carrying a
   `transform.js` is refused by name until phase 6. Each Studio record now carries
@@ -539,10 +539,10 @@ it is the record of what was wrong.
   `poster.svg` is optional, because the Studio has always allowed a scene without one. The `@theme` helpers moved out of
   `parse.js` into `lib/palette/directive.js` (re-exported, API unchanged), so the spine's
   browser bundle is 15.7 KB instead of 63 KB.
-- **Phase 4, the CLI's packages: done.** `lattice packages list | add | check | export
-  | remove` (`lib/packages/cli.js`, dispatched from `lattice-emulator.js` before any
+- **Phase 4, the CLI's packages: done.** `feybon packages list | add | check | export
+  | remove` (`lib/packages/cli.js`, dispatched from `feybon-emulator.js` before any
   render argument is parsed) works over `lib/packages/home.js`'s store:
-  `--packages <dir>`, else `$LATTICE_HOME/packages`, else `~/.lattice/packages`.
+  `--packages <dir>`, else `$FEYBON_HOME/packages`, else `~/.feybon/packages`.
   `add` runs the Studio's own gates, not a copy of them: the refusing rules moved into
   the leaf `lib/packages/import-gate.js`, the caps into `limits.js`, and the selector
   rename into `rename.js`, and the Studio's `import-gate.ts`, `zip-limits.ts` and
@@ -556,10 +556,10 @@ it is the record of what was wrong.
   packages.
   An installed layout's CSS is embedded into the deck with the Studio Markdown
   export's bridge (`lib/packages/render.js`), so the engine needs no second path for
-  it; a layout the deck already embeds keeps the deck's copy. `lattice` is reserved
+  it; a layout the deck already embeds keeps the deck's copy. `feybon` is reserved
   as a palette name, as the Studio reserves it. `packages export` of a shipped layout
   works from a repo checkout only, because the npm package leaves galleries out.
-  A `.lattice` project now carries the saved palette, layouts and finishes the deck
+  A `.feybon` project now carries the saved palette, layouts and finishes the deck
   uses as `packages/<type>/<name>/` folders (§4). They come back out through the
   Library's reader, and opening the file routes them through the one import funnel
   (`library/import-parsed.ts`, which the Library's `.zip` import uses too), so a
@@ -569,16 +569,16 @@ it is the record of what was wrong.
   `jszip` moved from `devDependencies` to `dependencies`: the CLI reads and writes zips
   at run time (`packages add <zip>`, `packages export`, and the image-set `.zip` output).
   It used to arrive only through `pptxgenjs`'s dependency on it, which a strict installer
-  such as pnpm does not expose to Lattice.
+  such as pnpm does not expose to Feybon.
 - **The adversarial trio on phases 0–4 (PR #2336).** A red team, a Munger inversion and an
   independent checker ran on what ships, and these findings were fixed before merge:
-  - **Opening a `.lattice` overwrote saved assets.** A carried palette named `brand` replaced
+  - **Opening a `.feybon` overwrote saved assets.** A carried palette named `brand` replaced
     your saved `brand` in place, and every other deck of yours that said `theme: brand`
     changed with it. Opening a file now never writes over anything (`keepMine` in
     `library/import-parsed.ts`): an identical item is skipped, and a different one is saved
     under a free name (`brand-2`) that the opened deck is rewritten to use. A `-custom`
     rename reaches the deck the same way, and so does a workspace restore of a backup made
-    before names were reserved. A `.lattice` no longer brings motion into the Library at
+    before names were reserved. A `.feybon` no longer brings motion into the Library at
     all: a deck carries its motion inline (§5), so nothing needs it.
   - **A layout could take a slide class the engine owns.** A package named `finish`,
     `print` or `dark` restyled every slide the engine stamps with that class. Those names
@@ -587,7 +587,7 @@ it is the record of what was wrong.
     into `lib/packages/reserved-classes.generated.js` and read by the CLI's registry and
     the Studio's save path.
   - **The CLI store was gated only at `add`.** A package unzipped into
-    `~/.lattice/packages` by hand, or a `--packages` folder, rendered ungated. The render
+    `~/.feybon/packages` by hand, or a `--packages` folder, rendered ungated. The render
     and `list` now run the same gate (`lib/packages/gate.js`).
   - **`add` said "added" for a palette no deck could use** (no `@theme` line). `add` now
     reads back strictly what it will install, the way the render reads it.
@@ -682,7 +682,7 @@ it is the record of what was wrong.
     load code the package did not supply, though never code the package wrote. (Closed by an
     allowlist of the vendored builds: item 14 below.)
   - **Both doors, one wording.** The Studio's `refuseImportedComponent` (the Library zip and
-    a `.lattice`, through `import-parsed.ts`) and the CLI's `refusePackage` at `add`, `check`
+    a `.feybon`, through `import-parsed.ts`) and the CLI's `refusePackage` at `add`, `check`
     and `list` refuse with `remote-ref.js`'s `galleryRefusal`. A slide that cannot be checked
     (the engine failed to load or to render) is refused, not waved through. The CLI's render
     path skips the gallery (`forRender`): it embeds a layout's CSS and never its gallery.
@@ -715,11 +715,11 @@ it is the record of what was wrong.
   - **4, the streaming inflate: done.** `lib/packages/zip-read.js` `readEntryCapped` inflates
     an entry through JSZip's `internalStream` and stops at the chunk that takes the running
     total past the cap. The CLI's `add` and the Studio's `readBudget` (asset zips and
-    `.lattice` packages) both read through it. Measured on a 51 KB zip whose 50 MB entry
+    `.feybon` packages) both read through it. Measured on a 51 KB zip whose 50 MB entry
     declares 10 bytes: the capped read stops after 1.06 MB against a 1 MB cap, in 125 ms;
     `entry.async()` inflates all 50 MB before JSZip's own size check throws.
   - **6, the `process.execPath` spawn: declined.** Running `packages` in-process needs the
-    rest of `lattice-emulator.js`'s top-level code not to run, and the only in-file way, a
+    rest of `feybon-emulator.js`'s top-level code not to run, and the only in-file way, a
     top-level `return`, is legal CommonJS that Biome refuses to parse. The clean fix is a thin
     bin entry that dispatches before loading the renderer, and it is worth building together
     with a single-executable build, which does not exist yet. Nothing ships on a runtime other
@@ -736,7 +736,7 @@ it is the record of what was wrong.
     imported, and the backup's shipped-name renames follow only the items that passed. A
     scene the store will not take is skipped and named too, where it used to abort a restore
     whose decks were already in. Finishes need no gate: the store regenerates their CSS from
-    the clamped recipe. The `.lattice` reader now reads its deck and manifest through the
+    the clamped recipe. The `.feybon` reader now reads its deck and manifest through the
     same running `readBudget` as its packages; before, an entry that understated its size
     was inflated in full before JSZip's own size check threw. The e2e
     `workspace-restore-gate.spec.ts` restores a hostile backup through the real Workspace
@@ -752,7 +752,7 @@ it is the record of what was wrong.
     launches Chromium with the shipped arguments, moves only the proxy onto a live loopback
     listener, and asserts 0 requests; its control drops the rule and sees the host names.
     Deleting the rule from `OFFLINE_CHROMIUM_ARGS` fails the arm.
-  - **14, relative scripts: closed.** A gallery `<script>` may load only Lattice's vendored
+  - **14, relative scripts: closed.** A gallery `<script>` may load only Feybon's vendored
     builds (`remote-ref.js` `VENDORED_SCRIPTS`: the names `marp-bundle.js`
     `RUNTIME_SCRIPT_SRCS` emits plus the unminified runtime, behind `./`, `../` and an
     optional `dist/`, and Mermaid's published `node_modules/mermaid/dist/mermaid.min.js`).
@@ -804,7 +804,7 @@ it is the record of what was wrong.
     crash. `lib/packages/json-guard.js` `parseJsonCapped` counts every object, array and comma
     outside a string first, in one pass, and refuses past `MAX_JSON_VALUES`, one million. It is
     a CommonJS leaf so every door shares it: each JSON file a workspace restore reads, a
-    `.lattice` manifest, every package manifest, and a package's `essentials.json`,
+    `.feybon` manifest, every package manifest, and a package's `essentials.json`,
     `recipe.json` and scene spec, in the Studio (`package-zip.ts`, `asset-bundle.ts`, which
     also reach a backup's nested `library.zip`) and in the CLI's package reader (`read.js`,
     `gate.js`). The first cut counted only objects and arrays, which let a scalar array
@@ -893,11 +893,11 @@ it is the record of what was wrong.
     `./palettes/*`. Node ranks pattern keys by specificity, not by their order in the file (the
     checker reordered them in a packed consumer and every subpath resolved the same), so the order
     is only for reading; the followup's "the more specific pattern has to come first" was wrong. Measured from a packed tarball on Node
-    22.22: `@laticent/lattice/palettes/indaco.css` resolves to `palettes/indaco/indaco.css`, the
+    22.22: `@laticent/feybon/palettes/indaco.css` resolves to `palettes/indaco/indaco.css`, the
     manifest likewise, and `palettes/theme.schema.json` and `palettes/README.md` through `./palettes/*`.
-    A pattern holds one `*`, so the folder path `@laticent/lattice/palettes/indaco/indaco.css` does
+    A pattern holds one `*`, so the folder path `@laticent/feybon/palettes/indaco/indaco.css` does
     NOT resolve through `exports`; the flat name is the published one. A consumer that read
-    `node_modules/@laticent/lattice/palettes/<name>.css` off disk must read the folder path now, and
+    `node_modules/@laticent/feybon/palettes/<name>.css` off disk must read the folder path now, and
     so must a CDN's raw file URL (unpkg, jsDelivr), which ignores `exports`.
   - **A parked `palettes/_name/` folder is skipped** by the gates and the builds, as every package
     walk skips `_` folders. A flat `palettes/_wip.css` used to be read by the palette gates; a deck
@@ -924,7 +924,7 @@ it is the record of what was wrong.
   - **The palette schema takes `type` and `format`** (trio follow-up 7, done; ticked 2026-12-11).
     `palettes/theme.schema.json` declares
     `"type": "theme"` and `"format": 1`, optional as in the layout schema, and all 33 shipped
-    manifests carry both (`new:theme` writes them). A palette the Studio or `lattice packages export`
+    manifests carry both (`new:theme` writes them). A palette the Studio or `feybon packages export`
     writes is now a valid `palettes/` manifest as written; `packages-spine.test.js` round-trips
     `indaco` and `indaco-dark` through `writePackage` and validates the result. The two fields are
     one-value `enum`s, not `const`s: `manifest-schema-equivalence.test.js` holds the schema to the
@@ -943,30 +943,30 @@ it is the record of what was wrong.
     `tools/manifest-schemas.js`), its scene, a poster and, for an `svg` scene, the drawing. The
     kind still lets an IMPORTED scene omit its poster, as the Studio always has; a SHIPPED one
     must carry it, and `packages-spine.test.js` says so.
-  - **What lists and inserts them.** `lattice packages list --type motion` lists them from
+  - **What lists and inserts them.** `feybon packages list --type motion` lists them from
     `packages.generated.json` with no CLI change. `tools/build-packages-index.js` writes
     `lib/motion/scenes.generated.js`, which the Studio's Library loads on demand (the Studio
     route's eager budget has under a kilobyte of headroom) and lists on its Motion tab under
-    "Shipped with Lattice". Insert goes through the same `slideSkeleton` as a saved scene, so a
+    "Shipped with Feybon". Insert goes through the same `slideSkeleton` as a saved scene, so a
     shipped scene lands as a copy with fresh ids; a `built` scene has no line art, so its poster
     is the drawing. Every drawing passes `parseScene` and `sanitizeSceneAssets` on the way in,
     and `shipped-scenes.test.ts` asserts the sanitizer changes none of them. The shipped cards
     are insert-only: no select, Share or Delete, and they never count toward the Library's
     total, so an empty shelf still reads as empty on the All tab.
 - **A palette a bundler can import: done (2026-10-07).** Found while proving the folder move
-  resolves through Vite (#2568): `import '@laticent/lattice/palettes/cuoio.css'` fails in Vite 8.2.2
-  with `[postcss] ENOENT: no such file or directory, open 'lattice'`, on the folder layout and the
-  old flat one alike, because the palette's first rule is Marp's `@import 'lattice'`. The fix
+  resolves through Vite (#2568): `import '@laticent/feybon/palettes/cuoio.css'` fails in Vite 8.2.2
+  with `[postcss] ENOENT: no such file or directory, open 'feybon'`, on the folder layout and the
+  old flat one alike, because the palette's first rule is Marp's `@import 'feybon'`. The fix
   publishes a second form rather than changing the palette file, which Marp still reads by name.
   - **What ships.** `tools/build-default-bundle.js`, which already flattens engine + cuoio into
-    `dist/lattice-default.css`, also writes `dist/palettes/<name>.css` for all 33 palettes: the
-    palette with its comments stripped, `@import 'lattice'` dropped and a palette import (`@import
+    `dist/feybon-default.css`, also writes `dist/palettes/<name>.css` for all 33 palettes: the
+    palette with its comments stripped, `@import 'feybon'` dropped and a palette import (`@import
     'cuoio'` in `cuoio-dark`, the three-deep `a11y-achromatopsia` → `a11y-base` → `onyx`) replaced
     by that palette's resolved body. `package.json` `exports` maps `./palette/*.css` to it. A web
-    app imports `@laticent/lattice/css` and then one palette, which is the composition the
+    app imports `@laticent/feybon/css` and then one palette, which is the composition the
     default bundle's own banner already told consumers to use. The 33 files add 320 KB, unpacked, to
     the package; a flattened engine per palette would have added about 85 MB, unpacked.
-  - **Why not a recipe.** A Vite alias for `lattice` makes the plain import build, but every
+  - **Why not a recipe.** A Vite alias for `feybon` makes the plain import build, but every
     consumer would write it, and each dark variant would need an alias for its base too. A
     published form needs no configuration.
   - **Measured.** From a packed tarball in a scratch Vite 8.2.2 project: the plain palette import
@@ -992,15 +992,15 @@ it is the record of what was wrong.
       in `indaco` and 5 of 51 in `cuoio-dark`, all of them `split-compare` slides: a palette's `light-dark()` tokens resolve once on `:root`, so a `dark` slide
       inherits the light values the renderer re-resolves per slide (Marpit's `:root` →
       `section` pack, `packTheme`). Type and spacing drift too. The same holds for
-      `lattice-default.css` and the README's browser embed, which predate this PR.
-    - `render()` from `@laticent/lattice/engine`, with `lattice` and the palette chain
+      `feybon-default.css` and the README's browser embed, which predate this PR.
+    - `render()` from `@laticent/feybon/engine`, with `feybon` and the palette chain
       registered by `addThemes`, its `css` and `html` put in a page: **51 of 51 match, 0 px
       over fuzz, in both palettes**, once a dark palette's page sets `color-scheme: dark`
       (without it the browser canvas is white and shows through the slide's top rule, 2,560 px
       per affected slide). The recipe was run from a consumer's side, every file resolved
       through the package `exports`.
     - webpack 5.111.1 (`css-loader`, `mini-css-extract-plugin`) behaves as Vite does: the palette
-      import fails with `Can't resolve 'lattice'`, and the palette imports build with the
+      import fails with `Can't resolve 'feybon'`, and the palette imports build with the
       tokens and the 37 `@font-face` rules of the engine CSS imported beside them; the palette files carry
       none.
     So the docs changed, not the files: the palette is published for tokens (a bundler, an
@@ -1009,7 +1009,7 @@ it is the record of what was wrong.
     the slide, as `packTheme` does) would close the gap without the engine, but it is a new
     published surface and a design question, so it is not built here.
   - **The README's browser embed** linked the Marp theme file BEFORE the engine, so the palette's
-    `@import 'lattice'` 404'd and the engine's own `:root` tokens (26 of them, the
+    `@import 'feybon'` 404'd and the engine's own `:root` tokens (26 of them, the
     `--diagram-*` family among them) overrode the palette's on source order. It now links the
     engine, then `dist/palettes/<name>.css`.
 - **The packed palette form, prototyped and measured (2026-10-07, p11).** The follow-up
@@ -1018,7 +1018,7 @@ it is the record of what was wrong.
   slide path. The prototype was built so the choice rests on numbers, and it is **not published**:
   nothing in `package.json` `exports` or `dist/` changed.
   - **The candidate.** Two files, both built from functions `lib/engine/css.js` already exports.
-    `slides.css` is `scaffold()` + `packTheme(dist/lattice.css)` + the 16:9 geometry stamp, run
+    `slides.css` is `scaffold()` + `packTheme(dist/feybon.css)` + the 16:9 geometry stamp, run
     through `hoistImports`: the sheet `composeCss` writes for a 16:9 deck without panes, minus the
     palette (1.15 MB, the base's comments stripped). Each
     `palette/<name>.slides.css` is `packTheme(dist/palettes/<name>.css)`, the palette's tokens
@@ -1038,7 +1038,7 @@ it is the record of what was wrong.
     Every match is 0 px over the fuzz. The `story` row stops at slide 7 because the CLI splits
     that deck into 12 slides and `render()` does not, so later slides compare different content.
   - **What the two failures are.** A panes slide loses its layout styling: the list cards and
-    the table's styling (header labels, row rules, row tint) are gone, because `composeCss` adds a `lat-pane` twin for each rule
+    the table's styling (header labels, row rules, row tint) are gone, because `composeCss` adds a `fey-pane` twin for each rule
     that reaches a pane's body (`widenForPanes`, decided per deck), and a published sheet cannot
     know the deck. A `story` slide keeps the 16:9 box, because the scaffold writes one size. Both
     are fixed by construction, so a published form would be documented as "16:9, no panes", with
@@ -1047,8 +1047,8 @@ it is the record of what was wrong.
     above), two `exports` entries, a unit test beside `test/unit/tools/palette-bundle.test.js`,
     1.5 MB unpacked in the package, and a public contract that must keep matching the CLI.
   - **Whose slides it serves.** The packed pair styles markup; it does not make any. The only
-    source of `<article class="lattice">` markup is `render()`. The CLI renders through the same
-    engine but writes flat `<section data-lattice-slide>` HTML with its own stylesheet. So the
+    source of `<article class="feybon">` markup is `render()`. The CLI renders through the same
+    engine but writes flat `<section data-feybon-slide>` HTML with its own stylesheet. So the
     packed pair's only real input is `render()`'s markup, and `render()` already returns a
     stylesheet that matches 51 of 51. So (a) helps a consumer that renders once
     (at build time or on a server) and then changes palette in the browser without rendering again,
@@ -1061,7 +1061,7 @@ it is the record of what was wrong.
     each palette. The 4 misses were the `accent` slides, whose solid top bar came out as the
     spectrum gradient: Vite's default CSS minifier, lightningcss 1.32.0, rewrites
     `border-image: none` to an empty `border-image:`, which the browser drops. Today's published
-    `@laticent/lattice/css` export minifies the same way through Vite. Two declarations in the
+    `@laticent/feybon/css` export minifies the same way through Vite. Two declarations in the
     engine had the shorthand (`accent` in `lib/shared/shared.styles.css`, `tone-edge` in
     `lib/base/base.variants.css`). Both now reset the longhand, `border-image-source: none`, which
     draws the same and survives the minifier. Afterwards the bundled pair matched **51 of 51** in
@@ -1071,7 +1071,7 @@ it is the record of what was wrong.
     `test/unit/css/border-image-none-shorthand.test.js` keeps the shorthand out of `lib/` and
     `palettes/`, and `engineering/gotchas/css.md` has the symptom.
   - **Status.** Decided 2026-10-13 (p13): **(a), published.** The owner's reason is the product goal,
-    not a named consumer: Lattice should be universal and hassle free, so an embedder gets live palette
+    not a named consumer: Feybon should be universal and hassle free, so an embedder gets live palette
     swap without running the engine. The recommendation had been (b) unless a consumer needed the swap.
 
 - **The packed palette form, published (2026-10-13, p13).** `tools/build-default-bundle.js` now writes

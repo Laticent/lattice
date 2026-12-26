@@ -1,11 +1,11 @@
 ---
 name: studio
-description: "Use when working in Lattice Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do."
+description: "Use when working in Feybon Studio or answering how to: its panels, keyboard verbs, where decks are stored, and what the Studio chat can and cannot do."
 kind: operate
 studio: true
 ---
 
-# Skill — Use Lattice Studio
+# Skill — Use Feybon Studio
 
 Each slide opens with its record, `@meta{NAME}`, written inside an HTML comment.
 
@@ -110,8 +110,8 @@ when they would do something):
   "Keyboard shortcuts", "Watch demo — the Studio drives itself", "Send feedback"
 
 **Share** ("Share…") exports formats including PDF, PowerPoint, a webpage,
-print, an image set, a `.lattice` project and a Marp bundle. PDF and PowerPoint have a
-"Re-openable in Lattice" switch that carries the deck inside the file, so
+print, an image set, a `.feybon` project and a Marp bundle. PDF and PowerPoint have a
+"Re-openable in Feybon" switch that carries the deck inside the file, so
 "Import deck…" can open it again.
 
 ---
@@ -178,7 +178,7 @@ wheel or a swipe, and `f` or a double-click for full screen.
    what you type is plain text. A word typed straight after the box gets a space
    before it; punctuation does not.
 2. **Open a file**: "Import deck…" or drop the file on the Studio. It opens
-   `.md`, `.lattice`, and a webpage, PDF or PowerPoint that Lattice exported
+   `.md`, `.feybon`, and a webpage, PDF or PowerPoint that Feybon exported
    re-openable. A deck imported into the Library instead lands on its Files
    tab as reference material for the chat, with "Open as deck" on its card.
    See the `import` skill.
@@ -207,7 +207,7 @@ wheel or a swipe, and `f` or a double-click for full screen.
    `/`, or press Esc to close the menu and send the text as typed.
 5. **Change the look**: the Deck panel, or ask the chat. See the `restyle-deck` skill.
 6. **Present**: ⌘K → "Present".
-7. **Hand it on**: "Share…", pick a format; turn on "Re-openable in Lattice" if
+7. **Hand it on**: "Share…", pick a format; turn on "Re-openable in Feybon" if
    the recipient should edit it.
 8. **Back up**: Setup → "Backup & restore".
 
@@ -219,21 +219,21 @@ wheel or a swipe, and `f` or a double-click for full screen.
 The keys are defined in `docs/src/components/studio/studio-store.ts`.
 <!-- /repo-only -->
 **Where decks are stored.** In this browser, under keys starting
-`lattice-studio-`:
+`feybon-studio-`:
 
 | Key | Holds |
 |---|---|
-| `lattice-studio-deck-index` | Which decks exist, their titles and order |
-| `lattice-studio-src-<deckId>` | Each deck's edited source |
-| `lattice-studio-active` | The deck and slide you last viewed |
-| `lattice-studio-settings` | Studio settings |
+| `feybon-studio-deck-index` | Which decks exist, their titles and order |
+| `feybon-studio-src-<deckId>` | Each deck's edited source |
+| `feybon-studio-active` | The deck and slide you last viewed |
+| `feybon-studio-settings` | Studio settings |
 
 Undo history, checkpoints and chat threads live in the browser's IndexedDB,
 and so do Library items. Deck text stays in localStorage, which holds about
 5.2 M characters (half that in Safari for non-Latin-1 text); Setup → "Data"
 warns once it is 80% full, because a full one stops deck edits saving. Nothing is on a server. Clearing site data, a private window,
 or a browser that evicts storage loses them. "Backup & restore" downloads
-`lattice-workspace.zip`: the Studio's store, a readable `decks/<slug>.md` for
+`feybon-workspace.zip`: the Studio's store, a readable `decks/<slug>.md` for
 every deck, the Library, and reference docs. It leaves out the OpenRouter key.
 
 <!-- repo-only -->
@@ -260,7 +260,7 @@ allows is each manifest's `tier`.
 | `set_palette` / `set_finish` | Stage a palette or finish change, from the Studio's own list only |
 | `chart_from_data` | Stages a new bar, line, pie or stacked-bar slide from numbers; refuses a value that is not one number |
 | `render_slide` | Looks at one slide of the draft, drawn the way export draws it; offered only to a model that takes pictures, at most 3 per turn |
-| `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Lattice team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
+| `suggest_feedback` | Tells the person to type `/feedback` when they want to write to the Feybon team. It opens nothing and sends nothing; `/feedback` opens the feedback popup, which they review and post on GitHub themselves |
 
 When the Library holds photos or videos, it also gets `list_assets`,
 `view_asset` and `caption_asset`. It can draw a diagram, math, a plot or one
@@ -323,7 +323,7 @@ We recommend Denver, where a third of the waitlist lives.
 - "How do I move slide 4 earlier?" → "Tab to slide 4 in the strip and press
   ⇧⌘← (Ctrl+Shift+Left), or go to slide 4 and use ⌘K → 'Move slide left'."
 - "Can you export this to PowerPoint?" (to the chat) → "I can't export, but
-  Share… → PowerPoint does. Turn on 'Re-openable in Lattice' if they should edit it."
+  Share… → PowerPoint does. Turn on 'Re-openable in Feybon' if they should edit it."
 - "Where are my decks saved?" → "In this browser only. Setup → 'Backup &
   restore' downloads all of them as one zip."
 - "Make slide 3 tighter" (to the chat) → one diff card that touches slide 3

@@ -1,8 +1,8 @@
 /**
- * Unit: lattice-engine (the native Marpit re-implementation, P1).
+ * Unit: feybon-engine (the native Marpit re-implementation, P1).
  *
  * Contract tests — the engine reproduces Marpit's token/attribute contract
- * the Lattice plugins bind to (slide splitting, directive application,
+ * the Feybon plugins bind to (slide splitting, directive application,
  * `![bg]` consumption, math) and composes the real plugins + transformer
  * registry. twemoji is the one intentional divergence from marp-core's
  * historical behavior (emoji render via font, not <img class="emoji">) per
@@ -24,9 +24,9 @@ const { composeCss, parseSizes, scaffold, orientationFor, orientationCss } = req
 const ROOT = path.join(__dirname, '..', '..', '..');
 
 // Stub themes keyed by @theme name — enough for the structural HTML contract
-// (real palettes @import 'lattice'; the page/bundler resolves that, not the
+// (real palettes @import 'feybon'; the page/bundler resolves that, not the
 // engine). One per palette so the `palette:` directive resolves in both engines.
-const THEME_NAMES = ['lattice', ...themeEntries(path.join(ROOT, 'palettes'))
+const THEME_NAMES = ['feybon', ...themeEntries(path.join(ROOT, 'palettes'))
   .filter((f) => f.endsWith('.css'))
   .map((f) => f.replace(/\.css$/, ''))];
 const THEME_CSS = THEME_NAMES.map((n) => `/* @theme ${n} */\nsection{}`);
@@ -49,7 +49,7 @@ function profile(html) {
     secs.push({
       cls: ((attrs.match(/(?<![\w-])class="([^"]*)"/) || [])[1] || '').split(/\s+/).filter(Boolean).sort().join(' '),
       style: style.replace(/&quot;/g, '"').split(/;(?![^(]*\))/).map((s) => s.trim()).filter(Boolean).sort().join(';'),
-      pills: (body.match(/class="lat-pill"/g) || []).length,
+      pills: (body.match(/class="fey-pill"/g) || []).length,
       states: (body.match(/class="state\b/g) || []).length,
       strongs: (body.match(/<strong>/g) || []).length,
       tables: (body.match(/<table>/g) || []).length,
@@ -61,16 +61,16 @@ function profile(html) {
   return secs;
 }
 
-describe('lattice-engine: contract', () => {
-  test('splits slides on `---` into <section>s wrapped in article.lattice', () => {
-    const { html } = makeEngine().render('# A\n\n---\n\n# B\n\n---\n\n# C\n', 'lattice');
+describe('feybon-engine: contract', () => {
+  test('splits slides on `---` into <section>s wrapped in article.feybon', () => {
+    const { html } = makeEngine().render('# A\n\n---\n\n# B\n\n---\n\n# C\n', 'feybon');
     assert.equal((html.match(/<section\b/g) || []).length, 3);
-    assert.match(html, /<article class="lattice">/);
+    assert.match(html, /<article class="feybon">/);
   });
 
   test('applies `_class:` to the section and `class:` deck-wide (deckClassPropagate)', () => {
     const md = '---\nclass: compact\n---\n\n# A\n\n---\n\n<!-- @meta{layout=title} -->\n\n# B\n';
-    const secs = profile(makeEngine().render(md, 'lattice').html);
+    const secs = profile(makeEngine().render(md, 'feybon').html);
     // `form` is the CHROME-HOSTING Frame's CSS hook, so the `title` bookend — a
     // SOVEREIGN Frame, one Cell and no chrome Cells — does not carry it. That both
     // slides compose as Form is stated on `data-form` / `data-frame`, asserted in
@@ -88,29 +88,29 @@ describe('lattice-engine: contract', () => {
     // `dark` (a `dark light` conflict) — deckClassPropagate drops the deck token when the slide pins its own.
     // Mirror case: a `color-mode: light` deck with a `dark` slide.
     const toks = (s) => new Set(s.cls.split(/\s+/).filter(Boolean));
-    const darkDeck = profile(makeEngine().render('---\ncolor-mode: dark\n---\n\n# A\n\n---\n\n<!-- @meta{class=light} -->\n\n# B\n', 'lattice').html);
+    const darkDeck = profile(makeEngine().render('---\ncolor-mode: dark\n---\n\n# A\n\n---\n\n<!-- @meta{class=light} -->\n\n# B\n', 'feybon').html);
     assert.ok(toks(darkDeck[0]).has('dark'));
     assert.ok(toks(darkDeck[1]).has('light') && !toks(darkDeck[1]).has('dark')); // per-slide wins, no "dark light"
-    const lightDeck = profile(makeEngine().render('---\ncolor-mode: light\n---\n\n# A\n\n---\n\n<!-- @meta{class=dark} -->\n\n# B\n', 'lattice').html);
+    const lightDeck = profile(makeEngine().render('---\ncolor-mode: light\n---\n\n# A\n\n---\n\n<!-- @meta{class=dark} -->\n\n# B\n', 'feybon').html);
     assert.ok(toks(lightDeck[0]).has('color-light'));
     assert.ok(toks(lightDeck[1]).has('dark') && !toks(lightDeck[1]).has('color-light')); // per-slide wins, no "light dark"
   });
 
   test('pagination is on by default, a class opts a slide out, and a paginate comment is ignored', () => {
     const md = '# A\n\n---\n\n<!-- @meta{layout=content, class=no-pagination} -->\n\n# B\n\n---\n\n<!-- @meta{paginate=false} -->\n\n# C\n';
-    const { html } = makeEngine().render(md, 'lattice');
+    const { html } = makeEngine().render(md, 'feybon');
     const secs = html.match(/<section[^>]*>/g);
-    assert.match(secs[0], /data-lattice-pagination="1"/);
-    assert.doesNotMatch(secs[1], /data-lattice-pagination=/);
+    assert.match(secs[0], /data-feybon-pagination="1"/);
+    assert.doesNotMatch(secs[1], /data-feybon-pagination=/);
     assert.doesNotMatch(secs[1], /--paginate:/);
-    assert.match(secs[2], /data-lattice-pagination="3"/, 'the retired `_paginate: false` comment must not hide the number');
-    const off = makeEngine().render(`---\npagination: false\n---\n\n${md}`, 'lattice').html.match(/<section[^>]*>/g);
-    assert.ok(off.every((s) => !/data-lattice-pagination=/.test(s)), 'front matter `pagination: false` numbers nothing');
+    assert.match(secs[2], /data-feybon-pagination="3"/, 'the retired `_paginate: false` comment must not hide the number');
+    const off = makeEngine().render(`---\npagination: false\n---\n\n${md}`, 'feybon').html.match(/<section[^>]*>/g);
+    assert.ok(off.every((s) => !/data-feybon-pagination=/.test(s)), 'front matter `pagination: false` numbers nothing');
   });
 
   // NB: plain render() is the EXPORT path — it strips data-debug (preview-only). The
   // previewers render with `{ preview: true }` to keep the flag; these tests do too.
-  const previewRender = (eng, md) => eng.render(md, 'lattice', { preview: true }).html;
+  const previewRender = (eng, md) => eng.render(md, 'feybon', { preview: true }).html;
 
   test('debug: front matter stamps data-debug on every section; no --debug prop', () => {
     const md = '---\ndebug: on\n---\n\n# A\n\n---\n\n# B\n';
@@ -138,8 +138,8 @@ describe('lattice-engine: contract', () => {
 
   test('debug: EXPORT render (no preview flag) strips data-debug → bytes identical to no-debug', () => {
     const eng = makeEngine();
-    const withDebug = eng.render('---\ndebug: on\n---\n\n# A\n\n---\n\n<!-- @meta{debug=size} -->\n\n# B\n', 'lattice').html;
-    const without = eng.render('# A\n\n---\n\n# B\n', 'lattice').html;
+    const withDebug = eng.render('---\ndebug: on\n---\n\n# A\n\n---\n\n<!-- @meta{debug=size} -->\n\n# B\n', 'feybon').html;
+    const without = eng.render('# A\n\n---\n\n# B\n', 'feybon').html;
     assert.doesNotMatch(withDebug, /data-debug/); // preview-only flag never exported
     assert.equal(withDebug, without); // section tags byte-identical
   });
@@ -149,7 +149,7 @@ describe('lattice-engine: contract', () => {
   // export — so internal lens membership can't leak into shared HTML.
   test('lens: `_lens` tag is stripped from the export and is not a section attribute', () => {
     const eng = makeEngine();
-    const html = eng.render('<!-- @meta{layout=kpi} -->\n<!-- @meta{lens=brief ask} -->\n\n# Revenue\n', 'lattice').html;
+    const html = eng.render('<!-- @meta{layout=kpi} -->\n<!-- @meta{lens=brief ask} -->\n\n# Revenue\n', 'feybon').html;
     assert.doesNotMatch(html, /_lens/); // the tag never reaches the output
     assert.doesNotMatch(html, /data-lens/); // NOT applied — no section attribute
     assert.match(html, /Revenue/); // the slide itself renders normally
@@ -157,32 +157,32 @@ describe('lattice-engine: contract', () => {
 
   test('lens: a deck WITH `_lens` tags exports byte-identical to the same deck without them', () => {
     const eng = makeEngine();
-    const tagged = eng.render('<!-- @meta{layout=kpi} -->\n<!-- @meta{lens=brief} -->\n\n# A\n\n---\n\n<!-- @meta{lens="-evidence"} -->\n\n# B\n', 'lattice').html;
-    const plain = eng.render('<!-- @meta{layout=kpi} -->\n\n# A\n\n---\n\n# B\n', 'lattice').html;
+    const tagged = eng.render('<!-- @meta{layout=kpi} -->\n<!-- @meta{lens=brief} -->\n\n# A\n\n---\n\n<!-- @meta{lens="-evidence"} -->\n\n# B\n', 'feybon').html;
+    const plain = eng.render('<!-- @meta{layout=kpi} -->\n\n# A\n\n---\n\n# B\n', 'feybon').html;
     assert.equal(tagged, plain); // zero-delta: the only difference in source is the stripped tag
   });
 
   test('lens: the degenerate BARE `<!-- @meta{lens} -->` strips too (flag directive), never leaks', () => {
-    const html = makeEngine().render('<!-- @meta{lens} -->\n\n# A\n', 'lattice').html;
+    const html = makeEngine().render('<!-- @meta{lens} -->\n\n# A\n', 'feybon').html;
     assert.doesNotMatch(html, /_lens/);
   });
 
   test('composes the real plugins: verdict-grid check → a pill holding the check', () => {
     const md = '<!-- @meta{layout=verdict-grid} -->\n\n# V\n\n- Tier\n  - [x] included\n';
-    const { html } = makeEngine().render(md, 'lattice');
-    assert.match(html, /<span class="lat-pill" data-shape="pill"><span class="lat-pill-lead"><span class="state pass state-full lat-state"[^>]*><\/span><\/span>included<\/span>/);
+    const { html } = makeEngine().render(md, 'feybon');
+    assert.match(html, /<span class="fey-pill" data-shape="pill"><span class="fey-pill-lead"><span class="state pass state-full fey-state"[^>]*><\/span><\/span>included<\/span>/);
   });
 
   test('does NOT double-wrap an already-bold slot label (clean inline tokens)', () => {
     const md = '<!-- @meta{layout=actors} -->\n\n## H\n\n- **Speed**\n  - body\n';
-    const { html } = makeEngine().render(md, 'lattice');
+    const { html } = makeEngine().render(md, 'feybon');
     assert.match(html, /<strong>Speed<\/strong>/);
     assert.doesNotMatch(html, /<strong><strong>/);
   });
 
   test('a Marp `![bg]` is an ordinary picture since the engine break (2026-11-13), never the section background', () => {
     for (const md of ['# A\n\n![bg](pic.svg)\n', '# A\n\n![bg fit](pic.svg)\n']) {
-      const html = makeEngine().render(md, 'lattice').html;
+      const html = makeEngine().render(md, 'feybon').html;
       assert.match(html, /<img src="pic\.svg" alt="bg[^"]*"/);
       assert.doesNotMatch(html, /background-image:url/);
     }
@@ -191,16 +191,16 @@ describe('lattice-engine: contract', () => {
   test('rebases relative inline <img> srcs against opts.baseUrl (preview), no-op without it (export)', () => {
     const md = '# A\n\n![Acme](acme.svg) ![Remote](https://x/y.png)\n';
     // Preview path (a baseUrl is supplied) — the logo-wall repro: relative → absolute.
-    const preview = makeEngine().render(md, 'lattice', { baseUrl: 'https://o/v/h/samples/' }).html;
+    const preview = makeEngine().render(md, 'feybon', { baseUrl: 'https://o/v/h/samples/' }).html;
     assert.match(preview, /<img src="https:\/\/o\/v\/h\/samples\/acme\.svg"/);
     assert.match(preview, /src="https:\/\/x\/y\.png"/); // remote untouched
     // Export/CLI path (no baseUrl) — src stays verbatim so exported bytes are stable.
-    const exported = makeEngine().render(md, 'lattice').html;
+    const exported = makeEngine().render(md, 'feybon').html;
     assert.match(exported, /<img src="acme\.svg"/);
   });
 
   test('renders inline and display math via KaTeX', () => {
-    const { html } = makeEngine().render('Inline $a^2$ here.\n\n$$\\int x\\,dx$$\n', 'lattice');
+    const { html } = makeEngine().render('Inline $a^2$ here.\n\n$$\\int x\\,dx$$\n', 'feybon');
     assert.match(html, /class="katex"/);
   });
 
@@ -218,8 +218,8 @@ describe('lattice-engine: contract', () => {
 
   test('cssFor is memoized per (theme, size) and re-registration invalidates it', () => {
     const eng = createEngine();
-    eng.addThemes(['/* @theme lattice\n * @size hd 1280px 720px */\nsection { color: #111; }']);
-    eng.addThemes(["/* @theme cuoio */\n@import 'lattice';\n:root { --accent: #840; }"]);
+    eng.addThemes(['/* @theme feybon\n * @size hd 1280px 720px */\nsection { color: #111; }']);
+    eng.addThemes(["/* @theme cuoio */\n@import 'feybon';\n:root { --accent: #840; }"]);
     const themes = engineThemes(eng);
     const a = themes.cssFor('cuoio');
     const b = themes.cssFor('cuoio');
@@ -231,32 +231,32 @@ describe('lattice-engine: contract', () => {
     assert.equal(themes.cssFor('cuoio'), a); // cold recompose == cached
     // Re-registering ANY theme drops the memo, so a changed base can't serve stale CSS.
     themes.cssFor('cuoio'); // repopulate
-    eng.addThemes(["/* @theme cuoio */\n@import 'lattice';\n:root { --accent: #840; }"]);
+    eng.addThemes(["/* @theme cuoio */\n@import 'feybon';\n:root { --accent: #840; }"]);
     assert.equal(themes._cssCache.size, 0); // add() cleared it
     assert.equal(themes.cssFor('cuoio'), a); // still correct after invalidation
   });
 });
 
-describe('lattice-engine: css emission (P1.1)', () => {
-  const BASE = '/* @theme lattice\n * @size hd 1280px 720px\n * @size 4K 3840px 2160px */\nsection { color: #111; }';
-  const PALETTE = "/* @theme cuoio */\n@import 'lattice';\n:root { --accent: #840; }";
+describe('feybon-engine: css emission (P1.1)', () => {
+  const BASE = '/* @theme feybon\n * @size hd 1280px 720px\n * @size 4K 3840px 2160px */\nsection { color: #111; }';
+  const PALETTE = "/* @theme cuoio */\n@import 'feybon';\n:root { --accent: #840; }";
 
   test('scaffold emits the load-bearing rules with @size geometry', () => {
     const s = scaffold({ width: '1280px', height: '720px' });
     assert.match(s, /width:\s*1280px/);
     assert.match(s, /height:\s*720px/);
     assert.match(s, /container-type:\s*size/);
-    assert.match(s, /content:\s*attr\(data-lattice-pagination\)/);
+    assert.match(s, /content:\s*attr\(data-feybon-pagination\)/);
     assert.match(s, /@page\s*\{[^}]*size:\s*1280px 720px/);
     assert.match(s, /@media print/);
   });
 
-  test('scaffold scopes the slide box to article.lattice > section (geometry specificity)', () => {
+  test('scaffold scopes the slide box to article.feybon > section (geometry specificity)', () => {
     const s = scaffold({ width: '1280px', height: '720px' });
-    // Bare `section` (0,0,1) would lose @size to a preview frame's `.lattice >
-    // section { width }` (0,1,1); the scaffold's `article.lattice > section` (0,1,2)
+    // Bare `section` (0,0,1) would lose @size to a preview frame's `.feybon >
+    // section { width }` (0,1,1); the scaffold's `article.feybon > section` (0,1,2)
     // wins, so the slide keeps its @size instead of collapsing to the frame's.
-    assert.match(s, /article\.lattice > section\s*\{[^}]*container-type:\s*size/);
+    assert.match(s, /article\.feybon > section\s*\{[^}]*container-type:\s*size/);
     assert.doesNotMatch(s, /^section\s*\{/m); // no UNscoped section box at a line start
   });
 
@@ -269,23 +269,23 @@ describe('lattice-engine: css emission (P1.1)', () => {
     assert.doesNotMatch(s, /padding:\s*inherit/); // the rule that forced !important
   });
 
-  test('composeCss resolves @import ‘lattice’ against the registered base', () => {
-    const out = composeCss({ themeCss: PALETTE, baseLatticeCss: BASE });
-    assert.doesNotMatch(out, /@import\s+['"]lattice['"]/); // resolved, not left dangling
+  test('composeCss resolves @import ‘feybon’ against the registered base', () => {
+    const out = composeCss({ themeCss: PALETTE, baseFeybonCss: BASE });
+    assert.doesNotMatch(out, /@import\s+['"]feybon['"]/); // resolved, not left dangling
     assert.match(out, /--accent:\s*#840/); // palette tokens present
     assert.match(out, /color:\s*#111/); // base rules inlined
   });
 
   // Regression: a CSS minifier drops the space after `@import`, so the
   // playground/Drawing Board (which fetch the MINIFIED dist palettes) ship the
-  // base import as `@import"lattice"`. THEME_IMPORT_RE required `\s+`, so the
+  // base import as `@import"feybon"`. THEME_IMPORT_RE required `\s+`, so the
   // base never inlined — every palette collapsed to scaffold-only CSS and slides
   // rendered unstyled everywhere the browser engine runs. See THEME_IMPORT_RE in
   // lib/engine/css.js.
-  test('composeCss resolves the MINIFIED base import (@import"lattice", no space)', () => {
-    const MIN_PALETTE = `/* @theme cuoio */@import"lattice";:root{--accent:#840}`;
-    const out = composeCss({ themeCss: MIN_PALETTE, baseLatticeCss: BASE });
-    assert.doesNotMatch(out, /@import\s*['"]lattice['"]/); // resolved, not left dangling
+  test('composeCss resolves the MINIFIED base import (@import"feybon", no space)', () => {
+    const MIN_PALETTE = `/* @theme cuoio */@import"feybon";:root{--accent:#840}`;
+    const out = composeCss({ themeCss: MIN_PALETTE, baseFeybonCss: BASE });
+    assert.doesNotMatch(out, /@import\s*['"]feybon['"]/); // resolved, not left dangling
     assert.match(out, /--accent:\s*#840/); // palette tokens present
     assert.match(out, /color:\s*#111/); // base rules inlined — the load-bearing assertion
   });
@@ -294,7 +294,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
     // parseSizes reads the Marp-facing ARTIFACT here (dist carries the stamped
     // directives); the RESOLUTION below goes through the engine's registry.
     assert.equal(parseSizes(BASE).get('4K').width, '3840px');
-    const out = composeCss({ themeCss: PALETTE, baseLatticeCss: BASE, sizeName: '4K' });
+    const out = composeCss({ themeCss: PALETTE, baseFeybonCss: BASE, sizeName: '4K' });
     assert.match(out, /width:\s*3840px/);
     assert.match(out, /size:\s*3840px 2160px/);
   });
@@ -330,7 +330,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
   });
 
   // ── Social / mobile portrait + square @sizes ──────────────────────────────
-  const SOCIAL = '/* @theme lattice\n * @size hd 1280px 720px\n * @size story 1080px 1920px\n * @size square 1080px 1080px\n * @size 9:16 1080px 1920px */\nsection { color: #111; }';
+  const SOCIAL = '/* @theme feybon\n * @size hd 1280px 720px\n * @size story 1080px 1920px\n * @size square 1080px 1080px\n * @size 9:16 1080px 1920px */\nsection { color: #111; }';
 
   // parseSizes is the reader for the Marp-facing artifacts, not the render path —
   // the registry is (lib/core/sizes.js). It still has to handle every shape the
@@ -366,17 +366,17 @@ describe('lattice-engine: css emission (P1.1)', () => {
   });
 
   test('composeCss bakes portrait geometry into @page and appends the orientation block', () => {
-    const out = composeCss({ themeCss: PALETTE, baseLatticeCss: SOCIAL, sizeName: 'story' });
+    const out = composeCss({ themeCss: PALETTE, baseFeybonCss: SOCIAL, sizeName: 'story' });
     assert.match(out, /@page\s*\{[^}]*size:\s*1080px 1920px/);
     assert.match(out, /width:\s*1080px/);
     assert.match(out, /section\s*\{\s*--canvas-scale:\s*2\.19;\s*--stat-emphasis:\s*1\.45;\s*justify-content:\s*center;\s*--safe-top:\s*230px;\s*--safe-bottom:\s*384px;\s*\}/);
     // A landscape deck gets NO orientation block (the scaling never fires).
-    assert.doesNotMatch(composeCss({ themeCss: PALETTE, baseLatticeCss: SOCIAL, sizeName: 'hd' }), /--canvas-scale/);
+    assert.doesNotMatch(composeCss({ themeCss: PALETTE, baseFeybonCss: SOCIAL, sizeName: 'hd' }), /--canvas-scale/);
   });
 
   test('render() stamps data-orientation on sections for portrait, not landscape', () => {
     const eng = createEngine();
-    eng.addThemes([SOCIAL, PALETTE]); // SOCIAL is `@theme lattice` carrying the story @size
+    eng.addThemes([SOCIAL, PALETTE]); // SOCIAL is `@theme feybon` carrying the story @size
     const portrait = eng.render('---\nsize: story\n---\n# A\n', 'cuoio');
     assert.match(portrait.html, /<section[^>]*data-orientation="portrait"/);
     // Landscape stays unstamped → byte-identical DOM.
@@ -421,14 +421,14 @@ describe('lattice-engine: css emission (P1.1)', () => {
   // must resolve theme-to-theme imports recursively. Without it the wrapper's
   // import hoisted as a dead `@import '<base>';` and the sheet collapsed to
   // scaffold-only (~2 KB, no tokens) → unstyled near-black slides. Sweeps the
-  // REAL themes + dist/lattice.css so a new palette can't reintroduce it. See
+  // REAL themes + dist/feybon.css so a new palette can't reintroduce it. See
   // lib/engine/themes.js resolveThemeImports.
   test('every real *-dark theme resolves its base import to a full sheet', () => {
     const eng = createEngine();
     const themeDir = path.join(ROOT, 'palettes');
     const files = themeEntries(themeDir).filter((f) => f.endsWith('.css'));
     for (const f of files) eng.addThemes([fs.readFileSync(themePath(themeDir, f), 'utf8')]);
-    eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8')]);
+    eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8')]);
     const darks = files.map((f) => f.replace(/\.css$/, '')).filter((n) => n.endsWith('-dark'));
     assert.ok(darks.length >= 10, `expected the dark-wrapper set, got ${darks.length}`);
     for (const name of darks) {
@@ -443,7 +443,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
 
   // Regression (marp purge, #363): the playground / Drawing Board fetch the
   // MINIFIED dist palettes (dist/palettes-min/<name>-min.css), whose base import has no
-  // space (`@import"lattice"`). When THEME_IMPORT_RE required `\s+`, every palette
+  // space (`@import"feybon"`). When THEME_IMPORT_RE required `\s+`, every palette
   // collapsed to scaffold-only CSS (~7 KB) and slides rendered unstyled in every
   // browser surface. Sweep the real minified bytes so this can't regress.
   test('every minified dist palette inlines the base (the playground fetch path)', () => {
@@ -451,7 +451,7 @@ describe('lattice-engine: css emission (P1.1)', () => {
     const distThemeDir = path.join(ROOT, 'dist', 'palettes-min');
     const mins = fs.readdirSync(distThemeDir).filter((f) => f.endsWith('-min.css'));
     assert.ok(mins.length >= 20, `expected the full minified palette set, got ${mins.length}`);
-    eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'lattice-min.css'), 'utf8')]);
+    eng.addThemes([fs.readFileSync(path.join(ROOT, 'dist', 'feybon-min.css'), 'utf8')]);
     for (const f of mins) eng.addThemes([fs.readFileSync(path.join(distThemeDir, f), 'utf8')]);
     for (const f of mins) {
       const name = f.replace(/-min\.css$/, '');
@@ -467,50 +467,50 @@ describe('lattice-engine: css emission (P1.1)', () => {
   // the viewport — fine on desktop Chromium, collapsed on mobile WebKit. See the
   // rootToSection note in lib/engine/css.js.
   test('relocates :root token blocks onto :where(section):not([\\20 root]) — mobile-cqi fix, preserving (0,1,0) specificity', () => {
-    const ROOTY = "/* @theme cuoio */\n@import 'lattice';\n:root { --sp-md: 1.875cqi; }\n:root, section { --fs-body: 2cqi; }";
-    const out = composeCss({ themeCss: ROOTY, baseLatticeCss: BASE });
+    const ROOTY = "/* @theme cuoio */\n@import 'feybon';\n:root { --sp-md: 1.875cqi; }\n:root, section { --fs-body: 2cqi; }";
+    const out = composeCss({ themeCss: ROOTY, baseFeybonCss: BASE });
     // the cqi token is owned by a section selector, not bare :root …
     assert.match(out, /:where\(section\)[^{]*\{[^}]*--sp-md:\s*1\.875cqi/);
     assert.doesNotMatch(out, /(^|[\s,}]):root\s*\{[^}]*--sp-md/m); // no bare :root carrying it
     // … AND it carries Marpit's `:not([\20 root])` specificity guard, so the real
-    // tokens (0,1,0) still beat lattice.css's `:where(:root)` fallbacks (0,0,0).
+    // tokens (0,1,0) still beat feybon.css's `:where(:root)` fallbacks (0,0,0).
     // Bare `:where(section)` (0,0,0) was the cascade slip behind the mobile bug.
     assert.match(out, /:where\(section\):not\(\[\\20 root\]\)\s*\{[^}]*--sp-md:\s*1\.875cqi/);
   });
 
   test('packs theme selectors under the slide container (Marpit prepend), keeping body live-but-scoped', () => {
     const THEME =
-      "/* @theme cuoio */\n@import 'lattice';\nsection.foo { color: red; }\n.bar { color: blue; }\nbody { counter-reset: n; }";
-    const out = composeCss({ themeCss: THEME, baseLatticeCss: BASE });
-    // a section-leading selector → article.lattice > section.foo (the slide), not a descendant
-    assert.match(out, /article\.lattice > section\.foo\s*\{[^}]*color:\s*red/);
+      "/* @theme cuoio */\n@import 'feybon';\nsection.foo { color: red; }\n.bar { color: blue; }\nbody { counter-reset: n; }";
+    const out = composeCss({ themeCss: THEME, baseFeybonCss: BASE });
+    // a section-leading selector → article.feybon > section.foo (the slide), not a descendant
+    assert.match(out, /article\.feybon > section\.foo\s*\{[^}]*color:\s*red/);
     // a bare class → descendant of the slide (still matches in-slide content)
-    assert.match(out, /article\.lattice > section \.bar\s*\{[^}]*color:\s*blue/);
-    // `body` becomes the dead `article.lattice > section body` so counters fall back to
+    assert.match(out, /article\.feybon > section \.bar\s*\{[^}]*color:\s*blue/);
+    // `body` becomes the dead `article.feybon > section body` so counters fall back to
     // the implicit root reset — matching marp (the "dropped counters" fix).
-    assert.match(out, /article\.lattice > section body\s*\{[^}]*counter-reset:\s*n/);
+    assert.match(out, /article\.feybon > section body\s*\{[^}]*counter-reset:\s*n/);
   });
 
   test('comments out non-pagination ::after content (Marpit pagination plugin)', () => {
     const THEME =
-      "/* @theme cuoio */\n@import 'lattice';\n" +
+      "/* @theme cuoio */\n@import 'feybon';\n" +
       "section.num::after { content: counter(c); color: red; }\n" +
-      "section.page::after { content: attr(data-lattice-pagination); }\n" +
+      "section.page::after { content: attr(data-feybon-pagination); }\n" +
       "section.tag::before { content: 'DRAFT'; }";
-    const out = composeCss({ themeCss: THEME, baseLatticeCss: BASE });
+    const out = composeCss({ themeCss: THEME, baseFeybonCss: BASE });
     assert.match(out, /\/\* content: counter\(c\); \*\//); // masked: commented, not deleted
     const live = out.replace(/\/\*[\s\S]*?\*\//g, ''); // strip comments → only live decls remain
     assert.doesNotMatch(live, /content:\s*counter\(c\)/); // no live numbered ::after content
     assert.match(out, /color:\s*red/); // sibling decls survive
-    assert.match(out, /content:\s*attr\(data-lattice-pagination\)/); // the page number is kept
+    assert.match(out, /content:\s*attr\(data-feybon-pagination\)/); // the page number is kept
     assert.match(out, /content:\s*'DRAFT'/); // ::before content is untouched (not a pagination target)
   });
 
   test('inlines the base exactly once (a prose @import in a comment is ignored)', () => {
-    // The palette mentions `@import 'lattice'` inside a comment; only the real
+    // The palette mentions `@import 'feybon'` inside a comment; only the real
     // rule should inline the base — otherwise the sheet doubles in size.
-    const PROSE = "/* @theme cuoio — pulls the base via @import 'lattice'; */\n@import 'lattice';\nsection { --x: 1; }";
-    const out = composeCss({ themeCss: PROSE, baseLatticeCss: BASE });
+    const PROSE = "/* @theme cuoio — pulls the base via @import 'feybon'; */\n@import 'feybon';\nsection { --x: 1; }";
+    const out = composeCss({ themeCss: PROSE, baseFeybonCss: BASE });
     assert.equal((out.match(/color:\s*#111/g) || []).length, 1); // base body inlined once
   });
 });
@@ -518,15 +518,15 @@ describe('lattice-engine: css emission (P1.1)', () => {
 // The owned CSS emitter's mobile-WebKit regressions (collapsed cqi, dropped
 // counters) are INVISIBLE to the headless-Chromium pixel gates — they live in the
 // CSS cascade, not the rendered frame. So we gate the emitter at the RULE level:
-// pack the REAL dist/lattice.css through the engine and assert the three
+// pack the REAL dist/feybon.css through the engine and assert the three
 // load-bearing pack behaviors directly. Rule-level ⇒ browser-independent ⇒
 // catches the bug class the pixel harness cannot. (These were cross-checked
 // against marp-core's packer during the migration; the engine is now canonical,
 // so the assertions stand on their own.)
-describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
-  const LATTICE = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8');
+describe('feybon-engine: CSS-pack (load-bearing rules)', () => {
+  const FEYBON = fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8');
   const PALETTE = fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8');
-  const enginePack = composeCss({ themeCss: PALETTE, baseLatticeCss: LATTICE });
+  const enginePack = composeCss({ themeCss: PALETTE, baseFeybonCss: FEYBON });
   const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
   // The selector block that declares the first match of `re` (e.g. a token).
   const declaringSelector = (css, re) => {
@@ -551,18 +551,18 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   // The mechanism that replaced it is `lib/core/section-index.js`.
   test('no section counter survives — the value is an attribute', () => {
     const packed = strip(enginePack);
-    assert.ok(!/counter-(?:reset|increment)\s*:\s*[^;}]*lat-divider/.test(packed),
-      'a lat-divider counter is back; it cannot count across Marpit slide containers');
-    assert.ok(!/counter\(\s*lat-divider/.test(packed),
+    assert.ok(!/counter-(?:reset|increment)\s*:\s*[^;}]*fey-divider/.test(packed),
+      'a fey-divider counter is back; it cannot count across Marpit slide containers');
+    assert.ok(!/counter\(\s*fey-divider/.test(packed),
       'the stamp reads a counter again rather than the stamped attribute');
   });
 
   // The SLIDE'S OWN `::after` is the engine's pagination marker, so the pack comments
-  // out every `content` on it that isn't `attr(data-lattice-pagination)` — that is what
+  // out every `content` on it that isn't `attr(data-feybon-pagination)` — that is what
   // stops a theme clobbering the page number, and it is the behavior this arm pins.
   //
-  // It used to be pinned as `no live content: counter(lat-…) anywhere in the packed
-  // output`, which read like the same claim and was not. `counter(lat-divider)` is the
+  // It used to be pinned as `no live content: counter(fey-…) anywhere in the packed
+  // output`, which read like the same claim and was not. `counter(fey-divider)` is the
   // `numbered` bookend stamp; asserting it never survives the pack CERTIFIED a bug —
   // the modifier rendered in the unpacked emulator/CLI PDF and rendered nothing in the
   // packed stylesheet the docs Playground, the Studio and lib/runtime load. A test
@@ -574,11 +574,11 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
       const [, selectorList, block] = rule;
       if (!/content\s*:/.test(block)) continue;
       for (const one of selectorList.split(',').map((x) => x.trim().replace(/\s+/g, ' '))) {
-        // `article.lattice > section<compound>::after` and nothing further — a descendant
+        // `article.feybon > section<compound>::after` and nothing further — a descendant
         // (`… h2::after`) is a different pseudo and the mask deliberately leaves it alone.
-        if (!/^(?:article\.lattice > )?section[^\s>+~]*::?after$/.test(one)) continue;
+        if (!/^(?:article\.feybon > )?section[^\s>+~]*::?after$/.test(one)) continue;
         for (const d of block.matchAll(/content\s*:\s*([^;}]+)/g)) {
-          if (!/attr\(\s*data-lattice-pagination/.test(d[1])) offenders.push(`${one} { content: ${d[1].trim()} }`);
+          if (!/attr\(\s*data-feybon-pagination/.test(d[1])) offenders.push(`${one} { content: ${d[1].trim()} }`);
         }
       }
     }
@@ -588,10 +588,10 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   // The other half of the same contract: the `numbered` stamp must SURVIVE the pack,
   // and it does so by riding the heading's pseudo rather than the slide's own.
   test('the numbered divider stamp survives the pack on the heading pseudo', () => {
-    const re = /content:\s*attr\(data-lat-section\)/;
+    const re = /content:\s*attr\(data-fey-section\)/;
     assert.match(strip(enginePack), re, 'the section stamp was stripped from the packed stylesheet');
     const sel = declaringSelector(enginePack, re);
-    assert.match(sel, /:is\(h1, h2\)\[data-lat-section\]::after$/, 'the stamp is not on the heading pseudo');
+    assert.match(sel, /:is\(h1, h2\)\[data-fey-section\]::after$/, 'the stamp is not on the heading pseudo');
     // Qualified on the attribute, and the attribute sits on the HEADING rather than the
     // section: `attr()` resolves against the pseudo's ORIGINATING element, so a stamp on
     // the section resolves to the empty string and the mark silently does not draw. And
@@ -606,8 +606,8 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
   // added, so this asserts the whole set.
   test('exactly one section counter exists', () => {
     // BOTH declaration forms, because the first cut of this matched NEITHER: its pattern
-    // had no `:` between the property and its value, so `counter-reset: lat-divider` and
-    // `counter-increment: lat-closing` both fell through and the only hit came from the
+    // had no `:` between the property and its value, so `counter-reset: fey-divider` and
+    // `counter-increment: fey-closing` both fell through and the only hit came from the
     // `content: counter(...)` function — i.e. it was exactly the "regex for the surviving
     // token" the comment above says it is not. A sibling counter re-added on the
     // SLIDE-OWN `::after` (the bug this PR fixes) would have been invisible to it twice
@@ -616,22 +616,22 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
     const packed = strip(enginePack);
     const tokens = new Set();
     for (const m of packed.matchAll(/counter-(?:reset|increment)\s*:\s*([^;}]+)/g)) {
-      for (const t of m[1].match(/lat-[\w-]+/g) || []) tokens.add(t);
+      for (const t of m[1].match(/fey-[\w-]+/g) || []) tokens.add(t);
     }
-    for (const m of packed.matchAll(/counters?\(\s*(lat-[\w-]+)/g)) tokens.add(m[1]);
+    for (const m of packed.matchAll(/counters?\(\s*(fey-[\w-]+)/g)) tokens.add(m[1]);
     // NOT `assert.ok(tokens.size)` any more: the bookend counters are retired outright, so
     // an empty bookend set is now the CORRECT answer and the old liveness guard would fail
     // on success. The pattern's liveness is proved by the unrelated split counter instead,
     // which is a real declaration this regex must still be able to see.
-    assert.ok([...tokens].some((t) => t.startsWith('lat-split')),
+    assert.ok([...tokens].some((t) => t.startsWith('fey-split')),
       'no counter found at all — the pattern stopped matching');
-    // SCOPED to the bookend family, not to every `lat-*` counter in the engine: the split
-    // machinery runs its own `lat-split-offset`, and asserting a repo-wide count of one
+    // SCOPED to the bookend family, not to every `fey-*` counter in the engine: the split
+    // machinery runs its own `fey-split-offset`, and asserting a repo-wide count of one
     // would fail on an unrelated feature. Caught by mutation-testing this very assertion.
-    assert.deepEqual([...tokens].filter((t) => /^lat-(divider|closing)/.test(t)).sort(), []);
+    assert.deepEqual([...tokens].filter((t) => /^fey-(divider|closing)/.test(t)).sort(), []);
     // And the two retired siblings are gone from the packed output entirely — not merely
     // absent from a counter declaration, which a `content:` reference could still smuggle.
-    for (const retired of ['lat-divider-light', 'lat-closing', 'lat-divider']) {
+    for (const retired of ['fey-divider-light', 'fey-closing', 'fey-divider']) {
       assert.ok(!packed.includes(retired), `${retired} was retired but still appears in the packed stylesheet`);
     }
   });
@@ -641,7 +641,7 @@ describe('lattice-engine: CSS-pack (load-bearing rules)', () => {
 // engineering/decisions/2026-07-01-finish-restraint-controls.md (#669).
 describe('finish layer', () => {
   test('injects .finish-layer as a direct child of a finish section', () => {
-    const { html } = makeEngine().render('---\nfinish: atrium\n---\n\n# A\n', 'lattice');
+    const { html } = makeEngine().render('---\nfinish: atrium\n---\n\n# A\n', 'feybon');
     assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/);
   });
 
@@ -650,7 +650,7 @@ describe('finish layer', () => {
     // applyImageStructure, else wrapImageText folds .finish-layer into .image-text and
     // `section.finish > .finish-layer` stops matching → the finish drops in export.
     const md = '---\nfinish: atrium\n---\n\n<!-- @meta{layout=image} -->\n\n![alt](pic.png)\n\n## Caption text here\n';
-    const { html } = makeEngine().render(md, 'lattice');
+    const { html } = makeEngine().render(md, 'feybon');
     const bd = html.indexOf('class="finish-layer"');
     const it = html.indexOf('class="image-text"');
     assert.ok(bd > -1, 'a .finish-layer wrapper is injected on the image+finish slide');
@@ -661,7 +661,7 @@ describe('finish layer', () => {
     // Retired: a top-level `backdrop:` map (strength / clearance) no longer stamps an
     // inline var or a `finish-clear` class. Restraint is a baked finish layer now
     // (--fin-*), tuned by the deck through the Studio `finish-override:` map.
-    const html = makeEngine().render('---\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n# A\n', 'lattice').html;
+    const html = makeEngine().render('---\nfinish: atrium\nbackdrop:\n  strength: 0.4\n  clearance: on\n---\n\n# A\n', 'feybon').html;
     assert.match(html, /<div class="finish-layer" aria-hidden/, 'the wrapper is injected without an inline style');
     assert.doesNotMatch(html, /--finish-strength/, 'no deck-level strength var is stamped');
     assert.doesNotMatch(html, /\bfinish-clear\b/, 'no deck-level clearance class is stamped');
@@ -670,14 +670,14 @@ describe('finish layer', () => {
   test('a PER-SLIDE finish class renders on its own — implies `finish` + injects .finish-layer (no deck-wide finish:)', () => {
     // The reported gap: `<!-- @meta{layout=title, class=finish-atrium} -->` with NO deck-wide
     // `finish:` must activate the finish layer on that slide by itself.
-    const { html } = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice');
+    const { html } = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'feybon');
     assert.match(html, /class="[^"]*\bfinish-atrium\b[^"]*"/, 'the variant class is present');
     assert.match(html, /class="[^"]*\bfinish\b[^"]*"/, 'the bare `finish` compositor class is implied');
     assert.match(html, /<section\b[^>]*\bfinish\b[^>]*>\s*<div class="finish-layer"/, 'a .finish-layer wrapper is injected');
   });
 
   test('applyFinishLayerToHtml is idempotent — re-processing rendered HTML (the emulator) does not double-inject', () => {
-    const once = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'lattice').html;
+    const once = makeEngine().render('<!-- @meta{layout=title, class=finish-atrium} -->\n\n# A\n', 'feybon').html;
     const twice = applyFinishLayerToHtml(once, '');
     const count = (s) => (s.match(/class="finish-layer"/g) || []).length;
     assert.equal(count(twice), count(once), 'no second .finish-layer on re-processing');

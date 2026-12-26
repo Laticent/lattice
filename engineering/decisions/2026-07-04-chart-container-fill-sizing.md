@@ -112,7 +112,7 @@ box it is given, reshaping the container (portrait, a squarer zone) "just works.
 
 ## 5. Verification
 
-Real renders (`lattice-emulator.js`): pie, radar, map, default quadrant, cohort
+Real renders (`feybon-emulator.js`): pie, radar, map, default quadrant, cohort
 quadrant, each across **roomy + tight-chrome (2-line title/subtitle + caption +
 footer + page number) + PDF export + non-form + portrait (legend-below) +
 alt-theme**. Every chart fills its box; none clips; the PDF (the surface that

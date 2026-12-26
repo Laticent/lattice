@@ -17,7 +17,7 @@ menu."
 
 ## What a phone shows today (measured 2026-10-06, built Studio, 390×844)
 
-The **header** is full: Lattice home (36px), workspace launcher (24px), deck name (182px), light/dark
+The **header** is full: Feybon home (36px), workspace launcher (24px), deck name (182px), light/dark
 (32px), workspace settings (32px), ☰ menu (32px). Every one is 32px tall, under the 44px touch target.
 
 The **pane bar** is full: eight 48px buttons across the 390px width (Source, Compose, Preview, Coach,
@@ -87,7 +87,7 @@ label if 48px needs it.
 ### 3. A 44px floor for every phone control (Room, honestly spent)
 
 Header buttons go from 32px to 44px hit areas, by padding. The workspace launcher (24px) merges into
-the Lattice mark's tap target. Slide chips grow to 44px tall. This uses the same trick as Vetrina's
+the Feybon mark's tap target. Slide chips grow to 44px tall. This uses the same trick as Vetrina's
 Exit (an invisible hit area around a drawn shape), so nothing visible grows.
 
 ### 4. Lessons solidified on a phone (Parity)

@@ -25,9 +25,9 @@ test('keyGroups is lossless and keeps a block scalar (blank line included) with 
   assert.match(groups.find((g) => g.key === 'color-mode').text, /^# the deck look\n/, 'a comment rides with the key after it');
 });
 
-test('splitFrontMatter keeps Marp\'s keys on top and moves every Lattice key — class included — to the block', () => {
+test('splitFrontMatter keeps Marp\'s keys on top and moves every Feybon key — class included — to the block', () => {
   const { top, settings } = splitFrontMatter(FM);
-  // `palette:` is Lattice's key: the split moves it like any other. withBundleFrontMatter hands the split Marp's
+  // `palette:` is Feybon's key: the split moves it like any other. withBundleFrontMatter hands the split Marp's
   // spelling, `theme:`, which stays on top (below).
   assert.equal(top, 'marp: true\nheader: "H"');
   assert.match(settings, /^palette: indaco$/m);
@@ -89,34 +89,34 @@ test('foldSettingsBlock gives back one front matter and keeps every later line o
 
 test('withBundleFrontMatter writes the block, adds marp: true, and drops a local logo the bundle lacks', () => {
   const out = withBundleFrontMatter('---\npalette: indaco\nlogo: brand/m.svg\nclass: dark\n---\n# A\n', { localAssets: false });
-  assert.equal(out, '---\nmarp: true\ntheme: indaco\n---\n<script type="application/lattice-settings">\nclass: dark\n</script>\n# A\n');
+  assert.equal(out, '---\nmarp: true\ntheme: indaco\n---\n<script type="application/feybon-settings">\nclass: dark\n</script>\n# A\n');
   assert.equal(withBundleFrontMatter('# A\n'), '---\nmarp: true\n---\n# A\n', 'no front matter → one that says marp: true');
   assert.match(withBundleFrontMatter('---\nmarp: false\n---\n'), /^---\nmarp: false\n---/, 'an explicit marp: is the author\'s');
 });
 
 test('readSettingsBlock reads raw YAML or the engine\'s JSON form from the FIRST slide only', () => {
   const doc = new JSDOM(`<section>${settingsBlock('class: a\nmeta: x')}</section>`
-    + '<section><script type="application/lattice-settings">"class: b \\u003c c"</script></section>').window.document;
+    + '<section><script type="application/feybon-settings">"class: b \\u003c c"</script></section>').window.document;
   assert.equal(readSettingsBlock(doc), 'class: a\nmeta: x');
   // A block an author wrote on a later slide is not the deck's: never read (the red team's finding),
   // and removed like the rest, since it is inert either way.
   assert.equal(doc.querySelectorAll('script').length, 0);
-  const later = new JSDOM('<section><p>one</p></section><section><script type="application/lattice-settings">class: silent</script></section>').window.document;
+  const later = new JSDOM('<section><p>one</p></section><section><script type="application/feybon-settings">class: silent</script></section>').window.document;
   assert.equal(readSettingsBlock(later), null);
-  const json = new JSDOM('<script type="application/lattice-settings">"class: b \\u003c c"</script>').window.document;
+  const json = new JSDOM('<script type="application/feybon-settings">"class: b \\u003c c"</script>').window.document;
   assert.equal(readSettingsBlock(json), 'class: b < c');
   assert.equal(readSettingsBlock(new JSDOM('<p>x</p>').window.document), null);
 });
 
 test('every Marp-native key in the directive registry stays on top (pinned against meta.manifest.json)', async () => {
   const { META_FIELDS } = await import('../../../lib/plugins/meta.generated.mjs');
-  // The registry's keys that are LATTICE's, not Marp's, plus `class`, which moves on purpose. `pagination` and `palette`
+  // The registry's keys that are FEYBON's, not Marp's, plus `class`, which moves on purpose. `pagination` and `palette`
   // never reach the split: the Marp bridge writes them as Marp's `paginate:` (lib/core/marp-bundle-scope.js) and
   // `theme:` (withBundleFrontMatter) first.
-  const lattice = new Set(['hide', 'logo', 'focus', 'focusStyle', 'focusSteps', 'build', 'debug', 'lens', 'track', 'class', 'pagination', 'palette']);
+  const feybon = new Set(['hide', 'logo', 'focus', 'focusStyle', 'focusSteps', 'build', 'debug', 'lens', 'track', 'class', 'pagination', 'palette']);
   assert.ok(MARP_FRONT_MATTER_KEYS.has('theme'), 'Marp\'s own theme: stays on top');
   for (const key of Object.keys(META_FIELDS)) {
-    if (lattice.has(key)) continue;
+    if (feybon.has(key)) continue;
     assert.ok(MARP_FRONT_MATTER_KEYS.has(key), `${key} is a Marp directive in meta.manifest.json but would move into the settings block`);
   }
   assert.ok(!MARP_FRONT_MATTER_KEYS.has('class'));
@@ -144,7 +144,7 @@ test('a long run of tabs or spaces cannot make the fold, the writer or the reade
   const n = 2000;
   const tabs = `${'\t'.repeat(n)}x`;
   const spaces = `${' '.repeat(n)}x`;
-  const fold = `---\na: 1\n---\n<script type="application/lattice-settings">\n${tabs}\n</script>\n`;
+  const fold = `---\na: 1\n---\n<script type="application/feybon-settings">\n${tabs}\n</script>\n`;
   const bundle = `---\nmeta: ${spaces}\n---\n`;
   const node = { textContent: `\n${spaces}${' '.repeat(n)}`, closest: () => null, remove() {} };
   const doc = { querySelector: () => null, querySelectorAll: () => [node] };
@@ -153,7 +153,7 @@ test('a long run of tabs or spaces cannot make the fold, the writer or the reade
   assert.match(out[1], /x\n<\/script>/);
   // The same reads through a real parsed document, and a fold of many short lines, give the same answers.
   const short = `${' '.repeat(60000)}x`;
-  assert.equal(readSettingsBlock(new JSDOM(`<script type="application/lattice-settings">${short}</script>`).window.document), short);
+  assert.equal(readSettingsBlock(new JSDOM(`<script type="application/feybon-settings">${short}</script>`).window.document), short);
   const lines = `---\na: 1\n---\n${' \t\r\n'.repeat(30000)}`;
   assert.equal(foldSettingsBlock(lines), lines);
 });
@@ -162,20 +162,20 @@ test('the fold reads the same open tag the writer writes (it keeps its own copy 
   const { foldSettingsBlock: fold } = require('../../../lib/core/settings-block-fold');
   const deck = `---\npalette: indaco\n---\n${settingsBlock('class: no-progress')}\n# A\n`;
   assert.match(fold(deck), /^class: no-progress$/m);
-  assert.doesNotMatch(fold(deck), /lattice-settings/);
+  assert.doesNotMatch(fold(deck), /feybon-settings/);
 });
 
 test('one grammar: a malformed block is the author\'s text in BOTH folds, and never swallows a slide (red team)', () => {
   const { foldSettingsBlock: fold } = require('../../../lib/core/settings-block-fold');
   const { foldSettingsBlockCompact } = require('../../../lib/export/bundle-front-matter');
   const { createEngine } = require('../../../lib/engine');
-  const midLine = ['---', 'marp: true', '---', '<script type="application/lattice-settings">', 'class: lead</script>', '',
+  const midLine = ['---', 'marp: true', '---', '<script type="application/feybon-settings">', 'class: lead</script>', '',
     '# Slide one', '---', '# Slide two', '```html', '<script>', '</script>', '```', '---', '# Slide three', ''].join('\n');
   const heads = [...createEngine().render(midLine).html.matchAll(/<h1[^>]*>([^<]*)/g)].map((m) => m[1]);
   assert.deepEqual(heads, ['Slide one', 'Slide two', 'Slide three'], 'no slide is folded into the front matter');
   for (const shape of [midLine,
     midLine.replace('class: lead</script>', 'class: lead\n  </script>'),
-    midLine.replace('<script type="application/lattice-settings">', '<script type="application/lattice-settings"> class: x')]) {
+    midLine.replace('<script type="application/feybon-settings">', '<script type="application/feybon-settings"> class: x')]) {
     assert.equal(fold(shape), shape, 'the line fold leaves it');
     assert.equal(foldSettingsBlockCompact(shape), shape, 'the compact fold agrees');
   }
@@ -189,7 +189,7 @@ test('the block in slide 1 is read when Marp layers that slide (an ![bg] puts a 
   assert.equal(readSettingsBlock(doc), 'class: no-pagination');
 });
 
-test('a bundle deck keeps its palette wherever Lattice reads it back: the CLI and a re-export', () => {
+test('a bundle deck keeps its palette wherever Feybon reads it back: the CLI and a re-export', () => {
   // The bundle carries the deck's `palette:` as Marp's `theme:` on top. A reader that read the raw source looked for
   // `palette:`, found none and fell back to the default (the R4 checker's repro: a re-export shipped cuoio, and the CLI
   // passed cuoio to the engine, which beats the deck). Each reader now reads the deck folded, as the engine does.
@@ -205,7 +205,7 @@ test('a bundle deck keeps its palette wherever Lattice reads it back: the CLI an
     assert.equal(resolvePalette({ md: src, env: {} }).name, 'indaco', `${name}: the CLI's resolver`);
     assert.equal(readTheme(src), 'indaco', `${name}: the re-export`);
   }
-  // Failing arm: a plain deck that writes Marp's key is not a bundle, so Lattice reads no palette from it.
+  // Failing arm: a plain deck that writes Marp's key is not a bundle, so Feybon reads no palette from it.
   assert.equal(readFrontMatterTheme('---\ntheme: indaco\n---\n# A\n'), null);
 });
 
@@ -222,7 +222,7 @@ test('a deck with palette: and a leftover theme: exports one Marp theme and fold
 // THE TWO THEMES (engineering/decisions/2026-12-16-vocabulary-rename.md §3.2). Marp's `theme:` on top carries the deck's
 // palette; the deck's own `theme:`, its whole look, rides in the settings block where Marp does not see it, and each folds
 // back to its own key.
-const blockOf = (bundle) => bundle.slice(bundle.indexOf('<script type="application/lattice-settings">'), bundle.indexOf('</script>'));
+const blockOf = (bundle) => bundle.slice(bundle.indexOf('<script type="application/feybon-settings">'), bundle.indexOf('</script>'));
 test('a deck with palette: and theme: exports the palette as Marp\'s theme: and the look in the block', () => {
   const { foldSettingsBlockCompact } = require('../../../lib/export/bundle-front-matter');
   const deck = '---\nmarp: true\npalette: indaco\ntheme: editorial\nheading-rule: none\n---\n\n# Hi\n';
@@ -279,9 +279,9 @@ test('a palette named like a theme stays the palette through export and fold: th
 test('a finish with a name, a strength and a mask travels in the settings block and folds back unchanged', () => {
   const src = '---\npalette: indaco\nfinish: atrium 40 clear\n---\n\n# A\n\nBody\n';
   const bundle = withBundleFrontMatter(src);
-  // The key is Lattice's: it rides in the block, whole, never on Marp's top.
+  // The key is Feybon's: it rides in the block, whole, never on Marp's top.
   assert.ok(!/^finish:/m.test(readFrontMatterBlock(bundle)), 'not on top');
-  assert.match(bundle, /<script type="application\/lattice-settings">[^<]*^finish: atrium 40 clear$/m);
+  assert.match(bundle, /<script type="application\/feybon-settings">[^<]*^finish: atrium 40 clear$/m);
   const fm = readFrontMatterBlock(foldSettingsBlock(bundle));
   assert.match(fm, /^finish: atrium 40 clear$/m);
   // And the CLI renders the folded deck with all three words, as it renders the source.

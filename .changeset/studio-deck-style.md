@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Studio now applies a deck's front-matter `style:`, as the CLI's exports do. The preview, Present, the Stage window,

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · one align: key"
+header: "Feybon · one align: key"
 align: bottom
 ---
 

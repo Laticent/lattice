@@ -32,7 +32,7 @@ finish, use the `palette` or `finish` skill.
 - **Deck first, slide second.** A per-slide modifier is an exception you can
   name ("this one slide is a bright break in a dark deck"), not a habit.
 - **Every value is real.** A typo'd register value silently renders the
-  default; `lattice lint` catches it, so lint after every change.
+  default; `feybon lint` catches it, so lint after every change.
 - **It still fits.** A larger `venue:` or `scale-*` makes text bigger, never
   smaller, so a full slide can clip. Render and look.
 
@@ -80,14 +80,14 @@ for that slide.
 <!-- repo-only -->
   Every key is a row of `lib/core/deck-settings.js`.
 <!-- /repo-only -->
-  `lattice lint` warns on a key that is not there
+  `feybon lint` warns on a key that is not there
   (`unknown-key`) and on a value outside a register's list (`unknown-finish`,
   `unknown-drawing`, `unknown-theme`, `unknown-color-mode`, `unknown-palette`, …).
-- **Palettes**: `lattice packages list --type palette`. The lint message for `unknown-palette` lists
+- **Palettes**: `feybon packages list --type palette`. The lint message for `unknown-palette` lists
   every valid name.
-- **Register reference**: `lattice layouts docs registers` — every register,
+- **Register reference**: `feybon layouts docs registers` — every register,
   its values and default.
-- **Per-slide modifiers**: `lattice layouts docs base` § Common modifiers (`dark`,
+- **Per-slide modifiers**: `feybon layouts docs base` § Common modifiers (`dark`,
   `light`, `mirror`, `silent`, `scale-l` / `scale-xl` / `scale-2xl`,
   `no-pagination`, tone tokens, `tint-*` / `mark-*`) and § Switches (`no-X` /
   `with-X`).
@@ -97,7 +97,7 @@ for that slide.
   slide in the deck's palette and color mode. "Slide settings" (rail,
   "Slide") holds one slide's look. The chat can set a key with
   `set_front_matter` after reading it with `read_front_matter`.
-- **Commands**: `lattice lint <file>`; `npx @laticent/lattice deck.md deck.pdf`.
+- **Commands**: `feybon lint <file>`; `npx @laticent/feybon deck.md deck.pdf`.
 
 ---
 
@@ -115,7 +115,7 @@ for that slide.
    - Overall feel → `theme:`, then override single registers if one is wrong.
    - Atmosphere → `finish:`. Leave it at `none` unless the deck earns it; see
      the `finish` skill for what each one is for.
-   - Room size → `venue:`. Each layout's docs (`lattice layouts docs <name>`)
+   - Room size → `venue:`. Each layout's docs (`feybon layouts docs <name>`)
      say how many items it holds per venue.
 
 3. **Then the exceptions.** Only for a slide that must differ: `light` / `dark`,
@@ -124,12 +124,12 @@ for that slide.
 
 4. **Swap a layout only when the content's shape calls for it.** Count the
    items, match the shape (parallel set, sequence, two options, one number) to a
-   layout in `lattice layouts`, and read that layout's docs with
-   `lattice layouts docs <name>` (HARD RULE #6). Then re-pour the same words
+   layout in `feybon layouts`, and read that layout's docs with
+   `feybon layouts docs <name>` (HARD RULE #6). Then re-pour the same words
    into the new skeleton — no word added, none dropped. If it does not fit, that is a split
    (the `edit-deck` skill), not a restyle.
 
-5. **Lint**: `lattice lint <file>`. Every register typo shows up here.
+5. **Lint**: `feybon lint <file>`. Every register typo shows up here.
 
 6. **Render in both color modes if you touched color**, and look at the dark
    bookends, a dense slide and any chart.
@@ -270,7 +270,7 @@ We recommend a monthly cap before renewals open in March.
 - `finish: atriumm` — warned as `unknown-finish`, renders no finish. Fix the
   spelling; the warning lists the valid names.
 - `theme: gaia` carried over from another tool: the old key is renamed (`key-renamed`), and
-  `lint --fix` writes `palette: gaia`. Then `unknown-palette` says gaia is not a Lattice palette, and
+  `lint --fix` writes `palette: gaia`. Then `unknown-palette` says gaia is not a Feybon palette, and
   the deck renders in cuoio. Pick a name the message lists.
 - `drawing: dark` — `drawing:` is the hand (`clean`, `sketch`, `sketch-headings`),
   not the canvas. Fix: `color-mode: dark`.
@@ -291,9 +291,9 @@ We recommend a monthly cap before renewals open in March.
       exceptions.
 - [ ] No register is set twice (once by a theme, once by hand) unless the
       override is the point.
-- [ ] Any layout swap: the new layout's docs (`lattice layouts docs <name>`)
+- [ ] Any layout swap: the new layout's docs (`feybon layouts docs <name>`)
       read, item count within its `capacity`, every word kept.
-- [ ] `lattice lint <file>`: no errors or warnings.
+- [ ] `feybon lint <file>`: no errors or warnings.
 - [ ] Rendered and looked at; in both color modes if color changed.
 
 ---
@@ -310,7 +310,7 @@ We recommend a monthly cap before renewals open in March.
 4. **Setting color in the deck-wide `class:`.** `class: dark` does nothing; the
    deck's color is `color-mode:`. A slide's own `@meta{class=dark}` still works.
 5. **Treating a layout swap as free.** A different layout has different
-   slots. Read its docs (`lattice layouts docs <name>`) and re-pour the words into its skeleton.
+   slots. Read its docs (`feybon layouts docs <name>`) and re-pour the words into its skeleton.
 6. **Adding a finish to fix a weak slide.** A finish never rescues a slide
    that has no claim. Fix the content with the `edit-deck` skill first.
 7. **Raising the type size to fill space.** `scale-*` and `venue:` exist for
@@ -322,16 +322,16 @@ We recommend a monthly cap before renewals open in March.
 
 ## Canonical sources
 
-- `lattice layouts docs registers` — every front-matter register: `theme:`,
+- `feybon layouts docs registers` — every front-matter register: `theme:`,
   `drawing:`, `finish:`, `fit:`, `split:`, `heading-rule:`, `eyebrow:`, `headline-align:`,
   `card-lift:`, `venue:`, `slide-corners:` and the rest.
-- `lattice layouts docs base` § Common modifiers and § Switches — per-slide modifiers.
+- `feybon layouts docs base` § Common modifiers and § Switches — per-slide modifiers.
 <!-- repo-only -->
 - `design/theming.md` — palettes and the four ways to a dark canvas.
 - `lib/core/deck-settings.js` — the list of front-matter keys the linter knows.
 - `engineering/decisions/2026-09-26-deck-presets-and-settings-tiers.md` — why
   themes work the way they do.
 <!-- /repo-only -->
-- `lattice layouts` — choosing the layout to swap in.
+- `feybon layouts` — choosing the layout to swap in.
 - The `finish` and `palette` skills — creating a new finish
   or palette.

@@ -1,8 +1,8 @@
 {
   "name": "deck, with audio and lead trim",
   "why": "A cue with a clip plays for its measured speech, measured minus lead, and its words are re-timed to it (cursor.align), shifting every later cue. A clip with no measurement plays on the estimate. A cue without a clip beside one with a clip still gets the floor.",
-  "ltt": {
-    "format": "ltt",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "source": {
       "kind": "deck",

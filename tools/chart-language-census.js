@@ -156,11 +156,11 @@ async function main() {
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'chart-census-'));
   const html = path.join(tmp, 'deck.html');
-  const emulator = path.join(REPO, 'dist/lattice.js');
+  const emulator = path.join(REPO, 'dist/feybon.js');
   const emuArgs = [emulator, args.deck, html];
   if (args.theme) emuArgs.push(args.theme);
-  // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
-  execFileSync(process.execPath, emuArgs, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+  // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+  execFileSync(process.execPath, emuArgs, { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
 
   const puppeteer = require('puppeteer');
   let browser;
@@ -338,7 +338,7 @@ async function main() {
                 try { box = a.getBBox(); } catch { continue; }
                 if (!(box.width > 0 && box.height > 0)) continue;
                 let hit = false;
-                // Sample a 7x7 lattice inside A's box; a point counts only if it
+                // Sample a 7x7 grid inside A's box; a point counts only if it
                 // is inside BOTH fills, which is true overlap rather than
                 // bounding-box proximity.
                 for (let px = 1; px < 8 && !hit; px++) {

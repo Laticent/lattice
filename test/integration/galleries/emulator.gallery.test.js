@@ -1,5 +1,5 @@
 /**
- * Integration: rebuild gallery.md through the lattice emulator and
+ * Integration: rebuild gallery.md through the feybon emulator and
  * assert the produced PDF matches the expected page count.
  *
  * Slow (~15s on cache miss; instant on hit). Lives under

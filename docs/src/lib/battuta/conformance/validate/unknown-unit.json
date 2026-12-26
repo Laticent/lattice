@@ -1,8 +1,8 @@
 {
   "name": "a unit the reader does not know is refused",
-  "why": "spec/LTT-1.0.md §The file: a file names its unit as \"ms\", \"us\" or \"ns\". A reader that guessed at any other would read every time at the wrong scale, so it refuses the file.",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §The file: a file names its unit as \"ms\", \"us\" or \"ns\". A reader that guessed at any other would read every time at the wrong scale, so it refuses the file.",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "unit": "s",
     "source": {

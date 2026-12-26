@@ -96,7 +96,7 @@ function againstModel(m: DeckModel, tree: Tree): string[] {
 	const ranges = [...m.leaves, ...m.fences, ...m.html, ...m.plugins, ...m.containers];
 	for (const r of ranges) {
 		const type = r.type.replace(/_open$/, '');
-		const re = BLOCK_NAME[type] ?? (m.plugins.includes(r) ? /^LatticeBlock$/ : null);
+		const re = BLOCK_NAME[type] ?? (m.plugins.includes(r) ? /^FeybonBlock$/ : null);
 		if (!re) continue;
 		const ok = [...starts].some(([name, at]) => re.test(name) && at.some((p) => p >= base && lineOf(p - base) === r.fromLine));
 		if (!ok) misses.push(`${r.type} on line ${r.fromLine}`);
@@ -283,7 +283,7 @@ describe('in CodeMirror', () => {
 	it('reads math, strikethrough and tables as the engine does, where Lezer Markdown read them its own way', () => {
 		const doc = 'Area $a*b*c$ and ~~gone~~.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
 		const ours = names(doc);
-		expect(ours).toContain('LatticeInline 5 12');
+		expect(ours).toContain('FeybonInline 5 12');
 		expect(ours).toContain('Strikethrough 17 25');
 		expect(ours.some((n) => n.startsWith('Table '))).toBe(true);
 		expect(ours.filter((n) => n.startsWith('TableCell ')).length).toBe(4);

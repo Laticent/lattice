@@ -8,8 +8,8 @@
  * Boardroom-quality math layouts for mathematicians, quants, ML researchers,
  * physicists, statisticians, and economists.
  *
- * RENDERER-AGNOSTIC. Lattice prefers KaTeX (server-side via the `katex` npm
- * package in lattice.js, native via `math: 'katex'` in the engine) —
+ * RENDERER-AGNOSTIC. Feybon prefers KaTeX (server-side via the `katex` npm
+ * package in feybon.js, native via `math: 'katex'` in the engine) —
  * it is smaller and faster, and it is the default everywhere we control the
  * render. But the typesetter is the deck's choice, not ours, and on surfaces we
  * do NOT control it is not KaTeX: marp-core defaults to MathJax, so every deck
@@ -61,7 +61,7 @@
  *   · the `:not(header):not(footer)` carve-out inside that rule, which existed because
  *     giving an absolutely-positioned grid item an explicit row makes the grid AREA its
  *     containing block, and the running header's `top: var(--frame-inset-y)` then
- *     resolved against row 3 and dropped "LATTICE · MATH" down beside the body. The
+ *     resolved against row 3 and dropped "FEYBON · MATH" down beside the body. The
  *     running chrome is a Cell now and never was a grid item.
  *
  * What is left below is what is genuinely SHARED: type, color and the KaTeX/MathJax
@@ -455,7 +455,7 @@ section.math.form.derivation tbody tr:last-child td:last-child {
  * derivation's OWN box (a container query on its content area: a narrow pane or a phone), each
  * step becomes one block, the expression first and the justification under it, so the
  * expressions keep the full width and stay left-aligned under each other. A table the slide fit
- * check held keeps its two columns (`lat-reflow-held`, lib/core/table-reflow-fit.js): on a slide
+ * check held keeps its two columns (`fey-reflow-held`, lib/core/table-reflow-fit.js): on a slide
  * the stacked form stands only where it fits, and so does one on a `no-table-reflow` slide. The container is scoped to derivation slides, so a
  * raw `cqi` in another math variant keeps measuring the slide.
  * 20em, the engine's card threshold, and not more: a full-width slide on the mobile canvas is
@@ -464,14 +464,14 @@ section.math.form.derivation tbody tr:last-child td:last-child {
  * See engineering/decisions/2026-11-03-responsive-tables.md. */
 section.math.form.derivation > .cell-stage { container-type: inline-size; }
 @container (width < 20em) {
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held),
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody,
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody > tr,
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody > tr > td { display: block; }
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody > tr { padding: var(--sp-xs) 0; }
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody > tr > td { padding: 0 var(--sp-sm); }
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody > tr > td:first-child { width: auto; }
-  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.lat-reflow-held) > tbody > tr > td:last-child {
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held),
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody,
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody > tr,
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody > tr > td { display: block; }
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody > tr { padding: var(--sp-xs) 0; }
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody > tr > td { padding: 0 var(--sp-sm); }
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody > tr > td:first-child { width: auto; }
+  section.math.form.derivation:not(.no-table-reflow) > .cell-stage > table:not(.fey-reflow-held) > tbody > tr > td:last-child {
     border-inline-start: none; padding-top: var(--sp-2xs);
   }
 }
@@ -550,7 +550,7 @@ section.math.form.theorem blockquote {
   font-style: normal;
   color: var(--text-body);
 }
-/* Suppress the default "KEY INSIGHT" eyebrow that lattice.css emits on every
+/* Suppress the default "KEY INSIGHT" eyebrow that feybon.css emits on every
  * blockquote outside .quote — the card's heading label (Definition.,
  * Theorem., Proof.) carries the type, and a second label clutters the card. */
 section.math.form.theorem blockquote::before { content: none; }
@@ -822,13 +822,13 @@ section.math.form.canvas > .cell-stage > p:not(:has(:is(.katex-display, mjx-cont
   padding: var(--sp-sm) 0 0 0;
 }
 section.math.form.canvas > .cell-stage > p:has(img),
-section.math.form.canvas > .cell-stage > :is(svg, figure, [data-lattice-hydrate]) {
+section.math.form.canvas > .cell-stage > :is(svg, figure, [data-feybon-hydrate]) {
   grid-area: plot;
   align-self: center;
   justify-self: center;
 }
 /* THE STAGE SIZES WHATEVER FIGURE IT HOLDS, through the plugin host's own marker —
- * `[data-lattice-hydrate]`, which every browser-drawn plugin placeholder carries
+ * `[data-feybon-hydrate]`, which every browser-drawn plugin placeholder carries
  * (lib/plugins/host.js) — so this component names no plugin (plugin-system §6). A plot is the
  * one such figure today; the gutter reasoning below is about figures that draw their axis
  * labels outside their own box, which is what a plot does.
@@ -849,7 +849,7 @@ section.math.form.canvas > .cell-stage > :is(svg, figure, [data-lattice-hydrate]
  * into a box taller than the stage: on a broken config the dashed error surface ran past the
  * frame and the export flagged the slide as clipped. Text keeps its placement in the `plot`
  * area (the rule above) and its own height. */
-section.math.form.canvas > .cell-stage > [data-lattice-hydrate]:is([data-lattice-settle="pending"], [data-lattice-settle="hydrating"], [data-lattice-settle="rendered"]) {
+section.math.form.canvas > .cell-stage > [data-feybon-hydrate]:is([data-feybon-settle="pending"], [data-feybon-settle="hydrating"], [data-feybon-settle="rendered"]) {
   /* AXIS LABELS DRAW OUTSIDE THE PLOT AREA, so the plot asks for less than the whole cell.
    * function-plot anchors its y-tick text at `text-anchor: end`, so the digits extend LEFT
    * of the axis and out of the `<svg>`'s own box; the x-axis's last tick does the same on
@@ -961,7 +961,7 @@ section.math.form.matrix > .cell-stage > :is(ul, ol) > li {
   text-indent: -5em;
   color: var(--text-body);
 }
-section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .lat-label {
+section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .fey-label {
   display: inline-block;
   min-width: 4em;
   font-family: var(--font-mono);
@@ -975,7 +975,7 @@ section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .lat-label {
 }
 /* THE VALUE IS THE ROW'S NESTED LINE. A legend row is `- shape` with its value nested under it
  * (`  - $n \times (p+1)$`): the lift (a host-scoped `math matrix` lift, lib/core/slot-label-lift.js)
- * wraps the lead in `.lat-label`, the label column above, and the nested list runs inline beside
+ * wraps the lead in `.fey-label`, the label column above, and the nested list runs inline beside
  * it, so the hanging indent still holds a wrapped value in the value column. It was
  * `- **shape** — value` until bold stopped carrying structure (R4, W3). */
 section.math.form.matrix > .cell-stage > :is(ul, ol) > li > :is(ul, ol) {
@@ -999,12 +999,12 @@ section.math.form.matrix > .cell-stage > :is(ul, ol) > li > :is(ul, ol) > li::be
  * `--fs-body`/`--fs-meta` ratio is not even constant across families (1.37 at square,
  * 1.43 at hd, 1.56 at tall), so no single multiplier would have fixed it either. The box
  * keeps its `--fs-meta` reservation; only what is drawn inside it takes `--fs-body`. */
-section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .lat-label:has(:is(.katex, mjx-container)) {
+section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .fey-label:has(:is(.katex, mjx-container)) {
   text-transform: none;
   letter-spacing: normal;
   color: var(--text-heading);
 }
-section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .lat-label :is(.katex, mjx-container) {
+section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .fey-label :is(.katex, mjx-container) {
   font-size: var(--fs-body);
 }
 
@@ -1131,7 +1131,7 @@ section.math.form.matrix.decompose > .cell-stage > :is(ul, ol) {
  * 2.1em on two lines (owner, 2026-11-06: "we should split. sizing down diminishes readability").
  * The 1.55em step that stood here was the one named exception to "only a venue changes a type
  * size"; it is gone. */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   /* The legend's 5em hanging label column ("USE", tracked mono) left its gloss twelve
      characters a line at portrait@laptop ("— solve Ax = b by / forward then back /
      substitution"). The indent goes: the label runs in at the start of the line and the gloss
@@ -1141,8 +1141,8 @@ section.math.form.matrix.decompose > .cell-stage > :is(ul, ol) {
 /* TIGHT, under ~35 characters a line: a run-in label that is a formula (a decompose legend's
    matrix) takes most of the first line, and the gloss after it set eleven characters a line at
    story@hall. The label takes its own line above the gloss. */
-@container lattice (width < 17em) {
-  section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .lat-label { display: block; padding-inline-end: 0; }
+@container feybon (width < 17em) {
+  section.math.form.matrix > .cell-stage > :is(ul, ol) > li > .fey-label { display: block; padding-inline-end: 0; }
 }
 
 /* ── math.stats ──
@@ -1292,7 +1292,7 @@ section.math.math.form.canvas:where([data-family="tall"], [data-family="strip"])
  * probe read the overhang as overflow — with `overCells: []`, i.e. no cell was over, which
  * is the tell that the spill was the section's and not the body's. Sized from the same
  * measurement as the horizontal gutter above. */
-section.math.math.form.canvas:where([data-family="tall"], [data-family="strip"]) > .cell-stage > [data-lattice-hydrate]:is([data-lattice-settle="pending"], [data-lattice-settle="hydrating"], [data-lattice-settle="rendered"]) {
+section.math.math.form.canvas:where([data-family="tall"], [data-family="strip"]) > .cell-stage > [data-feybon-hydrate]:is([data-feybon-settle="pending"], [data-feybon-settle="hydrating"], [data-feybon-settle="rendered"]) {
   width: 58%;
 }
 
@@ -1318,16 +1318,16 @@ section.math.math.form.canvas:where([data-family="tall"], [data-family="strip"])
  *
  * Scoped to the four equation+legend variants: `derivation`, `theorem`, `compare`, `canvas` and
  * `stats` either have no second column or are not split at all. */
-section.math.form.lat-split-native:where(:not(.derivation):not(.theorem):not(.compare):not(.canvas):not(.stats)) > .cell-stage {
+section.math.form.fey-split-native:where(:not(.derivation):not(.theorem):not(.compare):not(.canvas):not(.stats)) > .cell-stage {
   grid-template-columns: minmax(0, 1fr);
 }
-section.math.form.lat-split-native:where(:not(.derivation):not(.theorem):not(.compare):not(.canvas):not(.stats)) > .cell-stage > p:has(> :is(.katex-display, mjx-container[display="true"])) {
+section.math.form.fey-split-native:where(:not(.derivation):not(.theorem):not(.compare):not(.canvas):not(.stats)) > .cell-stage > p:has(> :is(.katex-display, mjx-container[display="true"])) {
   grid-column: 1 / -1;
   /* The rule that separated the two columns has nothing left to separate. */
   padding-right: 0;
   border-right: 0;
 }
-section.math.form.lat-split-native:where(:not(.derivation):not(.theorem):not(.compare):not(.canvas):not(.stats)) > .cell-stage > :is(ul, ol) {
+section.math.form.fey-split-native:where(:not(.derivation):not(.theorem):not(.compare):not(.canvas):not(.stats)) > .cell-stage > :is(ul, ol) {
   grid-column: 1 / -1;
   align-self: start;
   min-width: 0;

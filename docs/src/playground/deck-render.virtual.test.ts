@@ -16,19 +16,19 @@ import { LV_ATTR, placeholderOf, virtualHtml, visibleRange, windowRange, withInd
 const N = 40;
 const PITCH = 400;
 const TOP = 20;
-const slide = (i: number) => `<section class="form${i === 7 ? ' sketch' : ''}" data-lattice-slide="${i + 1}" id="s${i}"><h1>Slide ${i}</h1></section>`;
+const slide = (i: number) => `<section class="form${i === 7 ? ' sketch' : ''}" data-feybon-slide="${i + 1}" id="s${i}"><h1>Slide ${i}</h1></section>`;
 const sections = Array.from({ length: N }, (_, i) => slide(i));
 
 /** A frame whose slides sit at a fixed pitch. jsdom lays nothing out, so each slide's rect is
  *  computed from its position among the filmstrip's children and the window's scroll. */
 function virtualFrame(mounted: (i: number) => boolean) {
 	const doc = document.implementation.createHTMLDocument('preview');
-	doc.body.innerHTML = `<article class="lattice" data-lv="">${sections.map((s, i) => (mounted(i) ? withIndex(s, i) : placeholderOf(s))).join('')}</article>`;
+	doc.body.innerHTML = `<article class="feybon" data-lv="">${sections.map((s, i) => (mounted(i) ? withIndex(s, i) : placeholderOf(s))).join('')}</article>`;
 	const win = {
 		scrollY: 0,
 		innerWidth: 800,
 		innerHeight: 900,
-		__latticeFit: vi.fn(),
+		__feybonFit: vi.fn(),
 		performance: { now: () => 0 },
 		requestAnimationFrame: (fn: () => void) => {
 			fn();
@@ -41,9 +41,9 @@ function virtualFrame(mounted: (i: number) => boolean) {
 		clearTimeout: () => {},
 		addEventListener: vi.fn(),
 	} as Record<string, unknown> & { scrollY: number };
-	const lattice = doc.querySelector('.lattice') as HTMLElement;
+	const feybon = doc.querySelector('.feybon') as HTMLElement;
 	const rectOf = (el: Element) => {
-		const i = Array.prototype.indexOf.call(lattice.children, el);
+		const i = Array.prototype.indexOf.call(feybon.children, el);
 		const top = TOP + i * PITCH - win.scrollY;
 		return { top, bottom: top + 360, height: 360, left: 0, right: 640, width: 640, x: 0, y: top } as DOMRect;
 	};
@@ -51,22 +51,22 @@ function virtualFrame(mounted: (i: number) => boolean) {
 		return rectOf(this);
 	});
 	const frame = { contentDocument: doc, contentWindow: win } as unknown as HTMLIFrameElement;
-	return { frame, doc, win, lattice, restore: () => spy.mockRestore() };
+	return { frame, doc, win, feybon, restore: () => spy.mockRestore() };
 }
 
-const realIndices = (lattice: Element) =>
-	Array.from(lattice.children)
+const realIndices = (feybon: Element) =>
+	Array.from(feybon.children)
 		.map((el, i) => (el.tagName === 'SECTION' ? i : -1))
 		.filter((i) => i >= 0);
 
 describe('placeholders keep a slide identity and nothing else', () => {
 	it('carries the slide number and the anchor id, and no content', () => {
-		expect(placeholderOf(slide(7))).toBe(`<div ${LV_ATTR}="" data-lattice-slide="8" id="s7"></div>`);
+		expect(placeholderOf(slide(7))).toBe(`<div ${LV_ATTR}="" data-feybon-slide="8" id="s7"></div>`);
 		expect(placeholderOf(slide(3))).not.toContain('Slide');
 	});
 
 	it('drops an attribute value outside its strict shape', () => {
-		const ph = placeholderOf('<section data-lattice-slide="1&quot;x" id="a b"><p>x</p></section>');
+		const ph = placeholderOf('<section data-feybon-slide="1&quot;x" id="a b"><p>x</p></section>');
 		expect(ph).toBe(`<div ${LV_ATTR}=""></div>`);
 	});
 
@@ -88,19 +88,19 @@ describe('placeholders keep a slide identity and nothing else', () => {
 
 describe('syncVirtual moves the window with the scroll', () => {
 	it('mounts three ahead of the view, stamps reflow, and keeps the slide count', () => {
-		const { frame, win, lattice, restore } = virtualFrame((i) => i < 3);
+		const { frame, win, feybon, restore } = virtualFrame((i) => i < 3);
 		win.scrollY = TOP + 20 * PITCH;
 		expect(syncVirtual(frame, { lastSections: sections })).toBe(true);
-		expect(lattice.children.length).toBe(N);
-		expect(realIndices(lattice)).toEqual([17, 18, 19, 20, 21, 22, 23, 24, 25]);
-		expect(lattice.getAttribute('data-lattice-swap')).toBe('reflow');
-		expect(lattice.children[20].getAttribute('data-lv-i')).toBe('20');
+		expect(feybon.children.length).toBe(N);
+		expect(realIndices(feybon)).toEqual([17, 18, 19, 20, 21, 22, 23, 24, 25]);
+		expect(feybon.getAttribute('data-feybon-swap')).toBe('reflow');
+		expect(feybon.children[20].getAttribute('data-lv-i')).toBe('20');
 		restore();
 	});
 
 	it('a mount inherits the fit of the placeholder it replaces, so no whole fit pass runs', () => {
-		const { frame, win, lattice, restore } = virtualFrame((i) => i < 3);
-		for (const el of Array.from(lattice.children) as (HTMLElement & { __lfT?: string; __lfM?: string })[]) {
+		const { frame, win, feybon, restore } = virtualFrame((i) => i < 3);
+		for (const el of Array.from(feybon.children) as (HTMLElement & { __lfT?: string; __lfM?: string })[]) {
 			el.style.transform = 'scale(0.5)';
 			el.style.marginBottom = '-352px';
 			el.__lfT = 'scale(0.5)';
@@ -108,10 +108,10 @@ describe('syncVirtual moves the window with the scroll', () => {
 		}
 		win.scrollY = TOP + 20 * PITCH;
 		syncVirtual(frame, { lastSections: sections });
-		const mounted = lattice.children[20] as HTMLElement & { __lfT?: string };
+		const mounted = feybon.children[20] as HTMLElement & { __lfT?: string };
 		expect(mounted.style.transform).toBe('scale(0.5)');
 		expect(mounted.__lfT).toBe('scale(0.5)');
-		expect(win.__latticeFit).not.toHaveBeenCalled();
+		expect(win.__feybonFit).not.toHaveBeenCalled();
 		restore();
 	});
 
@@ -127,10 +127,10 @@ describe('syncVirtual moves the window with the scroll', () => {
 	});
 
 	it('a refit with no resize (the splitter drag) drops the cache', () => {
-		const { frame, win, doc, lattice, restore } = virtualFrame((i) => i < 3);
+		const { frame, win, doc, feybon, restore } = virtualFrame((i) => i < 3);
 		win.scrollY = TOP + 20 * PITCH;
 		syncVirtual(frame, { lastSections: sections });
-		(lattice.children[0] as HTMLElement).style.transform = 'scale(0.7)';
+		(feybon.children[0] as HTMLElement).style.transform = 'scale(0.7)';
 		const query = vi.spyOn(doc, 'querySelector');
 		win.scrollY = TOP + 21 * PITCH;
 		syncVirtual(frame, { lastSections: sections });
@@ -139,13 +139,13 @@ describe('syncVirtual moves the window with the scroll', () => {
 	});
 
 	it('unmounts lazily behind the view, and a new section list drops the cache', () => {
-		const { frame, win, lattice, restore } = virtualFrame((i) => i < 3);
+		const { frame, win, feybon, restore } = virtualFrame((i) => i < 3);
 		win.scrollY = TOP + 20 * PITCH;
 		syncVirtual(frame, { lastSections: sections });
 		win.scrollY = TOP + 23 * PITCH;
 		expect(syncVirtual(frame, { lastSections: sections })).toBe(true);
 		// View 23..25: mounts 20..28; the run 17..25 keeps 18..25 (within five behind).
-		expect(realIndices(lattice)).toEqual([18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
+		expect(realIndices(feybon)).toEqual([18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]);
 		// A render replaced the list: the next frame re-reads the DOM rather than trusting the cache.
 		const query = vi.spyOn(frame.contentDocument as Document, 'querySelector');
 		syncVirtual(frame, { lastSections: sections.slice() });
@@ -154,9 +154,9 @@ describe('syncVirtual moves the window with the scroll', () => {
 	});
 
 	it('mountAround mounts the target and keeps the run the scroll will pass through', () => {
-		const { frame, lattice, restore } = virtualFrame((i) => i < 3);
+		const { frame, feybon, restore } = virtualFrame((i) => i < 3);
 		expect(mountAround(frame, { lastSections: sections }, 30)).toBe(true);
-		const real = realIndices(lattice);
+		const real = realIndices(feybon);
 		expect(real).toContain(30);
 		expect(real).toContain(0);
 		restore();
@@ -165,19 +165,19 @@ describe('syncVirtual moves the window with the scroll', () => {
 
 describe('a landing stays mounted while the scroll to it travels', () => {
 	it('a sync near the start of a smooth scroll does not unmount the slides mountAround just mounted', () => {
-		const { frame, win, lattice, restore } = virtualFrame((i) => i < 3);
+		const { frame, win, feybon, restore } = virtualFrame((i) => i < 3);
 		mountAround(frame, { lastSections: sections }, 30);
 		// The smooth scroll's first frame: the view is still at the top.
 		win.scrollY = TOP + PITCH / 2;
 		syncVirtual(frame, { lastSections: sections });
-		expect(realIndices(lattice)).toContain(30);
+		expect(realIndices(feybon)).toContain(30);
 		restore();
 	});
 });
 
 describe('attachVirtual seeks through a fling', () => {
 	it('mounts nothing while the scroll crosses the viewport faster than the seek line', () => {
-		const { frame, win, lattice, restore } = virtualFrame((i) => i < 3);
+		const { frame, win, feybon, restore } = virtualFrame((i) => i < 3);
 		let t = 0;
 		win.performance = { now: () => t };
 		const timers: (() => void)[] = [];
@@ -193,16 +193,16 @@ describe('attachVirtual seeks through a fling', () => {
 		};
 		attachVirtual(frame, () => ({ lastSections: sections }), () => {});
 		flush();
-		const before = realIndices(lattice);
+		const before = realIndices(feybon);
 		// A 4000px jump in 16ms: far past one viewport per 150ms.
 		t = 16;
 		win.scrollY = TOP + 10 * PITCH;
 		listeners.scroll();
 		flush();
-		expect(realIndices(lattice)).toEqual(before);
+		expect(realIndices(feybon)).toEqual(before);
 		// The fling comes to rest: the rest timer mounts where it landed.
 		for (const fn of timers.splice(0)) fn();
-		expect(realIndices(lattice)).toContain(10);
+		expect(realIndices(feybon)).toContain(10);
 		restore();
 	});
 });

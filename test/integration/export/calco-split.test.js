@@ -6,7 +6,7 @@
  * A slide is photographed as its own paint (the shared background) and its content over
  * transparency (the foreground). The fixture holds what the engine's slides hold: a fill, a
  * gradient `border-image` rule across the top, a header, a heading with an eyebrow above and
- * a subtitle below, a page number in `.lat-pagination`, and a footer. A second slide blends an
+ * a subtitle below, a page number in `.fey-pagination`, and a footer. A second slide blends an
  * element with what is behind it, which a transparent foreground cannot reproduce, so it must
  * fall back to its own opaque picture.
  *
@@ -25,7 +25,7 @@ const FIXTURE = `<!doctype html><html><head><style>
   section.dark { background: #003d66; color: #ffffff; }
   header { position: absolute; left: 30px; top: 24px; font-size: 14px; }
   footer { position: absolute; left: 30px; bottom: 20px; font-size: 14px; }
-  .lat-pagination { position: absolute; right: 30px; bottom: 20px; font-size: 14px; }
+  .fey-pagination { position: absolute; right: 30px; bottom: 20px; font-size: 14px; }
   h2 { position: absolute; left: 64px; top: 120px; margin: 0; font-size: 40px; line-height: 48px; }
   p.eyebrow { position: absolute; left: 64px; top: 90px; margin: 0; font-size: 14px; }
   p.sub { position: absolute; left: 64px; top: 180px; margin: 0; font-size: 20px; }
@@ -33,7 +33,7 @@ const FIXTURE = `<!doctype html><html><head><style>
   .card { position: absolute; left: 64px; top: 300px; width: 400px; height: 200px; background: #f0f4f8; }
   .blend { position: absolute; left: 0; top: 300px; width: 1280px; height: 200px; background: #888888; mix-blend-mode: difference; }
 </style></head><body>
-<section id="a" data-lattice-slide="1">
+<section id="a" data-feybon-slide="1">
   <div class="finish-layer"></div>
   <header>Deck · Part</header>
   <p class="eyebrow"><code>Context</code></p>
@@ -41,9 +41,9 @@ const FIXTURE = `<!doctype html><html><head><style>
   <p class="sub"><code>A subtitle line</code></p>
   <div class="card"></div>
   <footer>Confidential</footer>
-  <span class="lat-pagination">1</span>
+  <span class="fey-pagination">1</span>
 </section>
-<section id="b" class="dark" data-lattice-slide="2">
+<section id="b" class="dark" data-feybon-slide="2">
   <h2>Blended</h2>
   <div class="blend"></div>
 </section>
@@ -111,7 +111,7 @@ describe('calco roles and background split in Chromium', () => {
       const mk = (id, bg) => {
         const s = document.createElement('section');
         s.id = id;
-        s.setAttribute('data-lattice-slide', 'x');
+        s.setAttribute('data-feybon-slide', 'x');
         s.innerHTML = '<div class="finish-layer"><i></i></div>';
         s.querySelector('i').style.cssText = `position:absolute;inset:0;background:${bg}`;
         document.body.appendChild(s);
@@ -128,16 +128,16 @@ describe('calco roles and background split in Chromium', () => {
   });
 
   test('captureSlides shares one background across slides that draw the same thing, and falls back where a blend cannot be split', async () => {
-    const handles = await page.$$('section[data-lattice-slide]');
+    const handles = await page.$$('section[data-feybon-slide]');
     // Two copies of slide A, so a match is possible.
     await page.evaluate(() => {
       const a = document.getElementById('a');
       const copy = a.cloneNode(true);
       copy.id = 'a2';
-      copy.querySelector('.lat-pagination').textContent = '3';
+      copy.querySelector('.fey-pagination').textContent = '3';
       document.body.insertBefore(copy, document.getElementById('b'));
     });
-    const all = await page.$$('section[data-lattice-slide]');
+    const all = await page.$$('section[data-feybon-slide]');
     assert.equal(all.length, 3);
     const { slides, backgrounds } = await captureSlides(all, { type: 'png' }, true);
     assert.equal(slides[0].background, slides[1].background, 'two slides, one background');
@@ -156,7 +156,7 @@ describe('calco roles and background split in Chromium', () => {
       document.querySelector('#b .blend')?.remove();
       for (const el of document.querySelectorAll('.finish-layer')) el.remove();
     });
-    const all = await page.$$('section[data-lattice-slide]');
+    const all = await page.$$('section[data-feybon-slide]');
     const { slides, backgrounds } = await captureSlides(all, { type: 'png' }, true);
     for (const s of slides) assert.notEqual(s.background, undefined);
     assert.ok(backgrounds.every((b) => b.color && !b.image), 'flat color, no image');

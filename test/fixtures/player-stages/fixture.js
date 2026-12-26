@@ -102,11 +102,11 @@ function face(family, weight, file) {
 /** The deck stylesheet: a few rules the slides use, then enough unused ones to cross the floor. */
 function deckSheet() {
 	const used = [
-		'section[data-lattice-slide]{font-family:Outfit,sans-serif;color:var(--text-body,#222);background:var(--bg,#fff);padding:48px}',
-		'section[data-lattice-slide] h1{font-size:48px;font-weight:700;letter-spacing:-.01em}',
-		'section[data-lattice-slide] h2{font-size:32px;font-weight:500}',
+		'section[data-feybon-slide]{font-family:Outfit,sans-serif;color:var(--text-body,#222);background:var(--bg,#fff);padding:48px}',
+		'section[data-feybon-slide] h1{font-size:48px;font-weight:700;letter-spacing:-.01em}',
+		'section[data-feybon-slide] h2{font-size:32px;font-weight:500}',
 		'section.photo{background-size:cover;background-position:center}',
-		'section[data-lattice-slide] p{line-height:1.5}',
+		'section[data-feybon-slide] p{line-height:1.5}',
 	];
 	const unused = [];
 	for (let i = 0; unused.join('').length < 60000; i++) {
@@ -128,10 +128,10 @@ function playerStagesFixture() {
 		face('Unused Display', 400, 'playfair-400.woff2'),
 	].join('');
 	const slide = (n, cls, inner, pic) =>
-		`<section data-lattice-slide="${n}" id="${n}" class="${cls}"${pic ? ` style="background-image:url('${pic}')"` : ''}>${inner}</section>`;
+		`<section data-feybon-slide="${n}" id="${n}" class="${cls}"${pic ? ` style="background-image:url('${pic}')"` : ''}>${inner}</section>`;
 	const docHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Stages</title>
-<style id="lattice-embedded-fonts">${fonts}</style>
+<style id="feybon-embedded-fonts">${fonts}</style>
 <style>${deckSheet()}</style>
 </head><body>
 ${slide(1, 'title', '<h1>Every stage</h1><p>A fixture that fires the whole pipeline.</p>')}

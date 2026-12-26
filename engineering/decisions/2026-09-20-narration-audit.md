@@ -37,7 +37,7 @@ running the shipped CLI.
 ## How this was measured
 
 One deck holding all 70 components' own canonical `sample` slides, rendered through
-`node dist/lattice-emulator.js <deck>.md --captions`, then each per-slide `.vtt`
+`node dist/feybon-emulator.js <deck>.md --captions`, then each per-slide `.vtt`
 stripped of cue timings and compared against the source slide's character count. The
 ratio is crude on purpose — it is not a quality score, it is a *coverage* signal, and
 it separates the two populations cleanly with nothing in between.
@@ -263,9 +263,9 @@ against the real shipped `voice-model.js` under Node:
 
 1. **The rung flips mid-deck and takes the language with it.** `pickRung()` runs inside
    `synthOne` — once per sentence. While the ~80 MB on-device Kokoro model downloads,
-   sentences speak through the cloud rung with `lattice-studio-voice-or`; when it becomes
+   sentences speak through the cloud rung with `feybon-studio-voice-or`; when it becomes
    ready, every later sentence speaks through the on-device rung with
-   `lattice-studio-voice-kokoro` — a *different* preference key, freely a different
+   `feybon-studio-voice-kokoro` — a *different* preference key, freely a different
    language. Measured: sentences 1–2 `af_heart` (US English), sentences 3–4 `if_sara`
    (Italian), no user action. A key expiring, an OAuth rewrite, or a second Studio tab
    changing the pref does the same thing, since `localStorage` is origin-shared.
@@ -482,7 +482,7 @@ it was not derived from. The table stays a dated measurement, not a live count: 
 number above is the spoken STRING, the emitted `.vtt` bytes, or a value computed inside
 Cadenza. The fixes were then driven on the REAL Studio: built, served locally, opened in
 real Chromium, synthesizing through the bring-your-own-key path the Playground uses
-(`lattice-db-or-key`; the repo's own `OPEN_ROUTER_KEY` never entered `docs/**`, a file or
+(`feybon-db-or-key`; the repo's own `OPEN_ROUTER_KEY` never entered `docs/**`, a file or
 a test — HARD RULE #24).
 
 **One correction, because it changes what the evidence is worth.** A first pass reported

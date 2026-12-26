@@ -2,7 +2,7 @@
 status: in-progress
 summary: >
   Squadra replaces lib/authoring/lint-core.js outright, in one PR. Every deck rule becomes a Squadra rule that visits
-  lattice-deck's tree and reports a span; every consumer reads Squadra findings; one fix path; rule examples verified
+  feybon-deck's tree and reports a span; every consumer reads Squadra findings; one fix path; rule examples verified
   at build time so the browser ships only the runner. No adapter, no legacy record, no second linter on main at any
   point. The owner chose this over the rule-by-rule strangler of 2026-10-28 on 2026-11-13 (pre-GA: no old structure
   to keep), and chose to build the deck pipeline's front-matter island inside the rewrite.
@@ -18,7 +18,7 @@ its `design.md` §15.3–§15.5 (rule-by-rule migration, the bridge, the legacy-
 ## 1. The answer
 
 `lib/authoring/lint-core.js` (10,812 lines on `main` at `a80ba80f`) is deleted. Its rules move to the Squadra `deck`
-ruleset under `lib/authoring/rules/<family>/`, each a small code rule that visits `lattice-deck`'s tree, reports a
+ruleset under `lib/authoring/rules/<family>/`, each a small code rule that visits `feybon-deck`'s tree, reports a
 span and carries fixtures it must pass. The Studio, the Playground, Coach, `lint:deck`, the CLI and the conformance
 kinds read Squadra findings directly. "Fix all" and the quick fix are Squadra's fix driver with the `edits` engine.
 The rewrite lands as one PR, built family by family as commits on one branch, and merges once: `main` never runs two
@@ -39,7 +39,7 @@ keep two linters agreeing is the list of reasons:
 6. Module-level "last answer" memos, one of which went stale on a plugin switch (caught by the maker-checker review).
 7. Two front-matter readers that disagree (`frontMatterBlockOf` vs lint-core's `fmChunks`); the new layer had to pick one.
 
-Lattice is pre-GA, so nothing outside the repo depends on lint-core's record. The cost of a seam buys nothing.
+Feybon is pre-GA, so nothing outside the repo depends on lint-core's record. The cost of a seam buys nothing.
 
 ## 3. The target architecture
 
@@ -48,14 +48,14 @@ Lattice is pre-GA, so nothing outside the repo depends on lint-core's record. Th
         │  (a function the host hands in; Squadra depends on nothing)
 @laticent/squadra           core: lint, fix driver, edits engine; ./markdown the reference language; ./runtime the
         │                   browser entry (no compiler); the compiler and fixtures runner stay build-side
-lib/authoring/squadra/      lattice-deck (the language), the vocab bridge (manifests → ruleset vocab), the Lattice
+lib/authoring/squadra/      feybon-deck (the language), the vocab bridge (manifests → ruleset vocab), the Feybon
         │                   entry: lintDeck(source, opts) and fixDeck(source, opts)
 lib/authoring/rules/        the deck ruleset, one folder per family, one file per rule with its fixtures beside it
         │
 consumers                   Studio editor + Coach + Fix all, Playground, lint:deck, CLI, conformance, score tools
 ```
 
-### 3.1 `lattice-deck`'s tree
+### 3.1 `feybon-deck`'s tree
 
 Every rule reads nodes; no rule re-parses text. Kinds:
 
@@ -86,7 +86,7 @@ Consumers read Squadra's `Finding`: `rule`, `severity`, `span`, `start`/`end` po
 
 ### 3.3 One fix path
 
-`fixDeck` is Squadra's `fix()` with the `edits` engine. `applyFix`, `fixReplacement`, `lattice-line`, the bridge and
+`fixDeck` is Squadra's `fix()` with the `edits` engine. `applyFix`, `fixReplacement`, `feybon-line`, the bridge and
 the 500-pass cap go. A rule that rewrote a line now emits `edits` on the span it reported.
 
 ### 3.4 Verification at build time
@@ -103,7 +103,7 @@ the parse: the text and the plugin-rules generation. No module-level "last answe
 
 ### 3.6 The bundle
 
-The Studio's lint core becomes the runtime entry, `lattice-deck`, the rules and their vocab, and loses all of
+The Studio's lint core becomes the runtime entry, `feybon-deck`, the rules and their vocab, and loses all of
 lint-core. It is measured on the built site with `check-route-budget.mjs` at the end of the rewrite, against today's
 `lintCoreGz`. The expectation (not a promise) is at or under today's size; a raise, if one is needed, goes to the owner
 with the number.
@@ -154,15 +154,15 @@ switch and lint-core goes, land together. Step 3 is safe alone because it change
 (§11).
 
 1. This decision doc.
-2. Foundation: the `./runtime` entry and build-time stamps; `lattice-deck`'s full tree from the islands on `main`
-   (directives, notes, containers); the Lattice entry (`lintDeck`, `fixDeck`); the reference diff tool, on lint-core itself.
-3. The front-matter island, and `fm-key` in `lattice-deck`.
+2. Foundation: the `./runtime` entry and build-time stamps; `feybon-deck`'s full tree from the islands on `main`
+   (directives, notes, containers); the Feybon entry (`lintDeck`, `fixDeck`); the reference diff tool, on lint-core itself.
+3. The front-matter island, and `fm-key` in `feybon-deck`.
 4. Rule families, one commit each, each with its reference diff at 0 or explained: front-matter registers; directives
    and notes; class tokens and layouts; cards and lists; inline spans (pills, sparks, legends, callouts); charts;
    capacity and fit; panes; glyphs; plugins (their `lint` role moves to Squadra rules); the rest.
 5. Consumers: the Studio (editor, Coach, Fix all, thin-card fix, photo verdict, architect), the Playground, `lint:deck`
    and the CLI, conformance kinds, the score tools.
-6. Run the reference diff a last time, then delete lint-core, the bridge, `lattice-line`, the legacy fix path, the diff tool and its reference tree; measure the bundle;
+6. Run the reference diff a last time, then delete lint-core, the bridge, `feybon-line`, the legacy fix path, the diff tool and its reference tree; measure the bundle;
    render the export sign-off decks; the adversarial trio; the merge ask.
 
 Estimated 6–10 sessions (an estimate from #3194's pace: one session built a language, an adapter, a diff and two rules).
@@ -204,7 +204,7 @@ the runtime checks; and the full STAMP (function source and fixtures too), which
 inside a rule's function keeps its digest and changes its stamp, so `build:check` goes red until the build re-verifies
 it. `tools/build-squadra-stamps.js` is the step; it runs in `npm run build` after the stage catalog.
 
-**`lattice-deck`'s tree** (`lib/authoring/squadra/lattice-deck.js`) is the engine's deck model
+**`feybon-deck`'s tree** (`lib/authoring/squadra/feybon-deck.js`) is the engine's deck model
 (`lib/core/deck-model.mjs`, front matter split as the engine splits it) read through the reference language, plus the
 directive island. Containers are real nodes: the Segno deck model gained `containers` (lists, items, quotes, tables
 and rows, held to markdown-it's `token.map` in `deck.test.ts`), and the reference language nests every block in its
@@ -220,7 +220,7 @@ front matter (`deck.family`, `deck.size`, `deck.plugins`, `deck.mode`, `deck.set
 Spans are line-granular: a block runs from its first line's start to its last line's end, so a paragraph in an item
 takes in the `- `. A rule that needs finer spans reads the S2/S3 islands.
 
-**The Lattice entry** (`lib/authoring/squadra/index.js`): `lintDeck(source, opts)` returns Squadra findings and
+**The Feybon entry** (`lib/authoring/squadra/index.js`): `lintDeck(source, opts)` returns Squadra findings and
 `fixDeck(source, opts)` returns the fix driver's result, both on the `deck` ruleset (`lib/authoring/rules/index.js`,
 empty until step 4) loaded through the runtime. The vocab bridge (`lib/authoring/squadra/vocab.js`) carries lint's
 string-list vocabularies as sorted arrays; the structured ones (capacity, pane specs, exclusive axes) cross with the
@@ -240,12 +240,12 @@ With no rule migrated it reports every lint-core rule as not yet migrated and pa
 tool (a fix difference no rule owned passed; per-rule explanations switched a rule off; line numbers mismatched on
 repeated lines; a fix-only difference could not be explained), a folded comment whose note greyed out the paragraph
 after it, and a key part found inside another field's value. All are fixed and pinned in
-test/unit/authoring/squadra-lattice-deck.test.js, with a CRLF span start that could split a line end
+test/unit/authoring/squadra-feybon-deck.test.js, with a CRLF span start that could split a line end
 (markdown.test.ts) and a RegExp field both hashes missed.
 
 **The diff can fail (2026-11-13, the card grader's raise).** The grader set the card at `medium` because the diff had
 never compared a real finding. So a temporary `deck/paginate-comment-retired`, a faithful copy of lint-core's rule on
-`lattice-deck`'s tree, ran against a 3,003-input subset of the recorded corpus (every input naming `paginate`, plus
+`feybon-deck`'s tree, ran against a 3,003-input subset of the recorded corpus (every input naming `paginate`, plus
 every 25th other one), with 2,832 mutated decks and the 520 tracked decks (on the branch before its rebase onto main;
 the fix arm below, after it, saw 2,862 and 519, because main changed lint-core and a tracked deck). Faithful: 36 of 36 findings matched on line
 text, PASS, exit 0. One message changed: 36 only in lint-core and 36 only in Squadra, FAIL, exit 1. The rule was then
@@ -354,7 +354,7 @@ Built on `claude/squadra-lint-front-matter-ktsbt9`, cut from `main` at `72bd2d9`
 - **Its keys** (`frontMatterKeys`). Each line is read once into its indent, name, raw value and the spans of the name
   and value; a block scalar (`style: |`) records where its body ends, and the body's lines are never keys (YAML's
   rule). A name is `[\w$][\w$.-]*`, wider than any reader asked for, so no reader loses a key. The list is frozen.
-  The key each nests under and the body's span are `lattice-deck`'s to work out: this module ships in every docs page
+  The key each nests under and the body's span are `feybon-deck`'s to work out: this module ships in every docs page
   that reads a register, so it carries only what those readers use.
 - **Two import-free modules, joined.** Where the block ends lives in `lib/core/front-matter-fence.mjs`
   (`frontMatterFence`, `frontMatterMatch`, `FRONT_MATTER_FENCE`); the key reader in `lib/core/front-matter-keys.mjs`
@@ -377,7 +377,7 @@ Each reader then selects from the one list, and that selection is all that diffe
 | the engine's directives (`parseFrontMatter`, lib/engine/directives.js) | column 0, a name of `[A-Za-z_]\w*`, every line in order, so the last wins |
 | `topLevelFrontMatterValue` (lib/core/front-matter-key.js) | the last column-0 line for the name |
 | `frontMatterValue` (every register resolver reads through it) | the last column-0 line, else the first at any indent |
-| `lattice-deck` | every key, as an `fm-key` node |
+| `feybon-deck` | every key, as an `fm-key` node |
 
 **Not the register grammar.** §5 (and the Squadra design, `2026-10-26-squadra-lint-library/design.md` row "Front
 matter", and the Segno pipeline's S3) said the front matter would be read through "the register grammar", a parser
@@ -430,7 +430,7 @@ bound is in the driver's header and counted by `keyWork`.
 - **The splitter:** `frontMatterBlockOf` in lib/core/slide-boundaries.mjs (and with it `chunkBoundaryLines`, `meta-scan`).
 - **The deck model:** `deckModel` passes the fence to the Segno package; on S0 text it is the package's default.
 - **The plugin admission:** lib/core/deck-plugins.mjs, which now also splits its lines as the island does.
-- **`lattice-deck`:** the `front-matter` node gains an `fm-key` child per key line (attrs `name`, `value` as
+- **`feybon-deck`:** the `front-matter` node gains an `fm-key` child per key line (attrs `name`, `value` as
   `frontMatterScalar` cleans it, `raw`, `indent`, `top`, `blockScalar`, `parent`, `parentIndex`; parts `name`, `value`
   and, on a block scalar, `body`, all in source offsets through a BOM and CRLF). Two facts join: `deck.settings`, the
   top-level keys (Map name → `fm-key`, the last line winning), and `deck.registers`, what each register resolves to as
@@ -484,7 +484,7 @@ shim (docs/src/plugins/vite-cjs-lib-dev.mjs) refused 13 register resolvers once 
 island; it now hoists a sibling's own `.mjs` require too (pinned in its vitest).
 
 A second independent checker then read the commits the trio had not seen (the render-path conversion, and the trim
-that moved key nesting and block-scalar body spans into `lattice-deck`). Its seeded runs found no reader outside the
+that moved key nesting and block-scalar body spans into `feybon-deck`). Its seeded runs found no reader outside the
 edges above: 200,000 inputs against each old fence (the sites that required a line end after the closer differed only
 where the block now ends at a closer with none), and 200,000 mixed line-end inputs through `fence()`'s offset mapping,
 none split a `\r\n`. It found three small things, fixed here: the plugin writer chose a lone-`\r` line end for an LF
@@ -552,11 +552,11 @@ duo, mono, off", the default first) and the did-you-mean takes the FIRST name at
 `squadra/rule-refused` (`unknown-vocab`), as §10 said it would; the unit test that linted with none passes the
 vocabulary, and pins the refusal.
 
-**`lattice-deck` reads a bundle deck's settings block as front matter.** The first full diff found one finding only
-lint-core had: `finish: atriumm` written in a `<script type="application/lattice-settings">` block under the front
+**`feybon-deck` reads a bundle deck's settings block as front matter.** The first full diff found one finding only
+lint-core had: `finish: atriumm` written in a `<script type="application/feybon-settings">` block under the front
 matter. The engine folds that block into the front matter before it reads anything (lib/engine/index.js,
 `foldSettingsBlock`), and so does lint-core; step 3's island read only the `---` block, so every fm-key rule was blind
-to it. `lattice-deck` now reads the folded front matter, as the engine does. The fold keeps every line on its number, so
+to it. `feybon-deck` now reads the folded front matter, as the engine does. The fold keeps every line on its number, so
 each key maps back to its own line and column in the author's text (`settingsFold`), and `locate` puts a finding in the
 block on slide 0. A block key that repeats a front-matter key wins, as the fold makes it: the front matter's line is not
 read. Pinned on LF and CRLF in test/unit/authoring/squadra-front-matter-registers.test.js; with the fold switched off
@@ -585,7 +585,7 @@ kind of difference, in Fix all only: on a `key :` line lint-core reports the typ
 (its scan normalizes the blank away), which is not a line of the source, so its fix does nothing; the port fixes it.
 94 sources, every fixable row. `explained.json` names them with one entry per rule that matches the source text
 (`^<key>[ \t]+:`) and requires lint-core's fix to have left the source unchanged (`lintCoreNoop`), a field the diff
-tool gained for this (pinned in squadra-lattice-deck.test.js), instead of 94 recording indexes.
+tool gained for this (pinned in squadra-feybon-deck.test.js), instead of 94 recording indexes.
 
 The final run (`squadra:reference-diff -- --fix`, lint-core at `5c4be2fee`): 94,442 sources (60,898 test inputs, 33,017
 mutated decks, 527 tracked decks); 23 rules, 26 to 49 findings each, every one matched except the explained `hallo`;

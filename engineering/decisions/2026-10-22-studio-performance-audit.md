@@ -53,7 +53,7 @@ That is why the first taps and keystrokes feel stuck.
 
 1. **0-0.15 s:** the HTML arrives.
 2. **0.2-1.1 s:** about 100 JavaScript module requests for the Studio island arrive. The preview runtime
-   (`lattice-runtime.js`, 1.25 MB) is prefetched from the HTML and lands by 1.6 s.
+   (`feybon-runtime.js`, 1.25 MB) is prefetched from the HTML and lands by 1.6 s.
 3. **1.1-4.1 s:** the main thread compiles and runs the island: React, the 7,864-line `StudioShell.tsx` and
    its ~160 static imports, and CodeMirror. **No engine or palette request starts in this window.**
 4. **4.15 s:** the preview mounts and asks for the engine (`esm/engine.js` and its chunks) and the palette CSS.
@@ -122,7 +122,7 @@ warm-up makes false in practice.
 **A false positive loads KaTeX.** `single-slide-render.ts:1464` loads the math fonts when
 `sourceHasMath(markdown)` is true, and in deck context `markdown` is the whole deck. The welcome deck mentions
 `` `$math$` `` inside inline code, and `sourceHasMath` (`lib/plugins/math/math.syntax.mjs:159-203`) does not
-skip code spans. So a deck with no math fetches 21 font files and re-registers `lattice.css`.
+skip code spans. So a deck with no math fetches 21 font files and re-registers `feybon.css`.
 
 ### After the first slide
 
@@ -173,7 +173,7 @@ limit measured another way) or **estimated**.
    2.2-2.5 s of main-thread work in the 3 s after the slide on the phone profile. *Estimated effect:* the
    first keystrokes stop competing with 1.6 MB of reading-view code. Small and contained.
 3. **Fix the KaTeX false positive.** Make `sourceHasMath` skip code spans, or test the visible slide instead
-   of the whole deck. *Measured:* 21 font files and a `lattice.css` re-registration on a math-free deck. A
+   of the whole deck. *Measured:* 21 font files and a `feybon.css` re-registration on a math-free deck. A
    one-function fix.
 4. **Lint after the first slide.** The lint core (256 KB) loads and runs before the slide (~0.3 s of CPU on
    the phone profile). Gate the first lint pass on the first render. *Measured cost removed from the path:*
@@ -186,13 +186,13 @@ limit measured another way) or **estimated**.
    the editor subscribe to directly, so a keystroke does not re-render the whole shell. This is where the
    Fuoco focus hub could carry state (the follow-up on PR #2860). *Estimated:* most of
    the ~99 ms per prose keystroke on desktop.
-7. **On-demand palette CSS in the Studio.** The Playground already splits `lattice.css` into 187 modules and
+7. **On-demand palette CSS in the Studio.** The Playground already splits `feybon.css` into 187 modules and
    loads the ones a deck uses (`2026-10-18-on-demand-styles.md`); the Studio still loads all ~560 KB.
    *Estimated:* part of the 0.42 s palette cost.
 8. **Fewer, larger chunks, done properly.** Group `lucide-react` into one chunk and leave the shared modules
    alone. *Measured:* no first-slide gain on this profile; it helps high-latency connections only. Lowest
    priority.
-9. **Split the preview runtime.** `lattice-runtime.js` is 1.25 MB; its flowchart, state-chart and graph code is
+9. **Split the preview runtime.** `feybon-runtime.js` is 1.25 MB; its flowchart, state-chart and graph code is
    chart-only (`lib/runtime/index.js:51-58`). *Estimated:* part of the 1.1 s between frame creation and the
    first slide.
 

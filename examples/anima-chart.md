@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Anima"
+header: "Feybon · Anima"
 motion: on
 ---
 

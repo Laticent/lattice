@@ -5,7 +5,7 @@ summary: lib/ was one 13-part import loop and the docs site a 5-part one; both a
 
 # Codebase structure: layered parts and a plugin boundary (2026-10-11)
 
-**The answer.** Lattice looked like many parts but behaved as two lumps. Eleven `lib/` folders,
+**The answer.** Feybon looked like many parts but behaved as two lumps. Eleven `lib/` folders,
 plus two plugins, could each reach every other through imports. The docs site's shared library,
 UI kit, playground, layouts and Studio did the same. A loop like that has no bottom: nothing in
 it can be built, tested, versioned or moved on its own, which is why `lib/` could not be released
@@ -82,7 +82,7 @@ other part.
 | 4 | `lib/plugins` (host) and each `lib/plugins/<name>`, `lib/transformers` | adapters and plugins |
 | 5 | `lib/engine` | assembles the render pipeline |
 | 6 | `lib/authoring`, `cli`, `concepts`, `diagnostics`, `export`, `playground`, `runtime` | what uses the engine |
-| 7 | `lattice.js` | the command line |
+| 7 | `feybon.js` | the command line |
 | 9–16 | site: bundles, `docs/src/lib` and styles, `ui`, `playground`, layouts, Studio, Craft lab, pages | the docs site, on top of the engine |
 | 20 | `tools/` | build and gate scripts, which may import anything |
 
@@ -130,7 +130,7 @@ anima.
 
 **The kit is in-tree scaffolding, not yet phase G's public API.** The plugin-system contract
 (`2026-09-27-plugin-system.md` §4.6) says a plugin reaches the engine only through `ctx`, and
-`spec/LPM.md` does not mention the kit. The kit records exactly what plugins import today, so that
+`spec/FPM.md` does not mention the kit. The kit records exactly what plugins import today, so that
 lib/core can change behind it, but three parts of it are not fit to publish. `plugin-data.js` holds
 module-level state: two copies would silently disagree. `payload-path.js` assumes the repo's
 folder layout. And `charts.js` re-exports `_chart-family` internals, which serves only the in-tree
@@ -157,8 +157,8 @@ engine, each now go through a mechanism that already existed, or one small gener
 | `transformers/chart-family.js` → the chart-family dispatch | a new generated `lib/plugins/dispatch.generated.js` |
 | `export/marp-bundle-math.js` → `math.render.js` | the plugin registry, which hands back the same renderer objects |
 | five docs files → `math.syntax.mjs` `sourceHasMath` | math's `detect` from the generated grammar: the same function |
-| `lattice.js` → Mermaid's `motion-roles.js` | the bake publishes `state.motionTagger`; the player capture runs every published tagger |
-| `mermaid.bake.js` → `engine/index.js` | a generic `paneOrientations` bake service, which `lattice.js` supplies |
+| `feybon.js` → Mermaid's `motion-roles.js` | the bake publishes `state.motionTagger`; the player capture runs every published tagger |
+| `mermaid.bake.js` → `engine/index.js` | a generic `paneOrientations` bake service, which `feybon.js` supplies |
 
 ### 5.1 After rebasing on main (#2631 to #2995)
 
@@ -211,7 +211,7 @@ grammar tables. The kit gained one small module per concern (`services`, `video`
 
 ## 7. What the gate does and does not see
 
-- It reads `lib/`, `lattice.js`, `docs/src` and `tools/` through dependency-cruiser, with the docs
+- It reads `lib/`, `feybon.js`, `docs/src` and `tools/` through dependency-cruiser, with the docs
   site's `@/` alias and the libraries' `@laticent/source` condition resolved
   (`tools/structure.tsconfig.json`). It reads the imports in every `.astro` file's front matter
   itself, since dependency-cruiser does not.

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PHOTO_FORMATS } from './media-import';
 import { DEFAULT_PHOTO_FORMAT, loadPhotoFormat } from './PhotoFormatDialog';
 
-const KEY = 'lattice-photo-format';
+const KEY = 'feybon-photo-format';
 
 afterEach(() => localStorage.clear());
 

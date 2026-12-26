@@ -53,14 +53,14 @@ defined.
 Agenda and topic already meet the content rules. The glossary does not: it inserts slides the source does not contain.
 So four modules trim them back out with `withoutAutoGlossary` (`narration-bake.ts`, `narration-projection.ts`,
 `share-export.ts`, `single-slide-render.ts`), and two more count them in with `autoGlossarySections`
-(`docs/src/lib/playground-engine.ts`, `lattice.js`). Before that trim, 8 of the Q3 fixture's 17 slides were narrated with
-different words in the Studio and in `lattice video`.
+(`docs/src/lib/playground-engine.ts`, `feybon.js`). Before that trim, 8 of the Q3 fixture's 17 slides were narrated with
+different words in the Studio and in `feybon video`.
 
 ### Dynamic marks
 
 | Mark | The fact it shows | Where it is counted |
 |---|---|---|
-| **page number** | this slide's place among the shown slides | `lib/engine/slides.js` (stamps `data-lattice-pagination`); a split's extra pages renumbered `4.2` by `lib/core/auto-split.js` `repaginate` |
+| **page number** | this slide's place among the shown slides | `lib/engine/slides.js` (stamps `data-feybon-pagination`); a split's extra pages renumbered `4.2` by `lib/core/auto-split.js` `repaginate` |
 | **section rail** | which section this slide is in, of how many | `lib/forms/tile/progress/progress.transform.js` (counts dividers; HTML and DOM arms) |
 | **divider `2 / 4` marker** | this divider's section, of how many | the same file, the same divider count |
 | **`divider numbered` numeral** | this divider's section number | `lib/core/section-index.js`, its own divider count (HTML and DOM arms) |
@@ -73,7 +73,7 @@ separate counts, five of them written twice (once per render path). Nothing in t
 risk. The question this revision answers is whether they actually disagree.
 
 The red team named more counts that read deck position and are not in the table: the split's k-of-N rail, the
-`data-lattice-slide` stamps, the tile watermark glyph and the Studio's `pageOrigin`. The agreement test below covers the
+`data-feybon-slide` stamps, the tile watermark glyph and the Studio's `pageOrigin`. The agreement test below covers the
 first two; the others follow when the test is extended.
 
 ## The measurement: do the marks agree today?
@@ -144,7 +144,7 @@ Expected results, confirmed: a reordered agenda list gets no page references (th
 
 **Not measured.** Only the HTML-string render path ran; the live-DOM arms, which the note calls the second copy of each
 count, ran on the small fixtures only. No deck exercised a split run (`4.2` pages, the split's k-of-N rail), so
-`auto-split.js` `repaginate` is unmeasured. `data-lattice-pagination-total` and the agenda's automatic `progress-k` were
+`auto-split.js` `repaginate` is unmeasured. `data-feybon-pagination-total` and the agenda's automatic `progress-k` were
 checked by hand on one fixture each.
 
 ## What this changes: a test first, and the counter question is now concrete
@@ -169,7 +169,7 @@ to make "they agree" a checked fact instead of a lucky one.
 measured at last). It holds every committed deck and fixture to the source on both arms: the string arm is the engine
 render plus `structuralSplit`, as the CLI composes them; the DOM arm strips every mark the string arm drew and lets each
 mark's own `applyToDom` draw it again. Each mark has a presence rule, and fifteen mutations (a stamp deleted or shifted,
-a marker, numeral, rail, eyebrow, agenda reference, proof color, split rail or `data-lattice-slide` stamp broken) each
+a marker, numeral, rail, eyebrow, agenda reference, proof color, split rail or `data-feybon-slide` stamp broken) each
 must produce a finding. Two deliberate limits: slide boundaries come from `slideClassSpans` (the source-side slide
 reader held equal to the engine by `slide-class-span-parity.test.js`; it counts no page or section), and a deck with
 pane markers is not held to the authored-slide count, since whether a pane splits is a measured fit. The `#`-headed
@@ -211,7 +211,7 @@ them. So a `_build` slide shows whole everywhere, Present included. The model is
 is the same walker `_focusSteps` needs.
 
 **`_focusSteps` breaks rules 1 and 4.** The highlight itself is already CSS: `lib/transformers/focus.js` tags the target
-`.lat-focus` and its siblings `.lat-recede`, and `lib/base/base.focus.css` draws the treatment. But the step is applied
+`.fey-focus` and its siblings `.fey-recede`, and `lib/base/base.focus.css` draws the treatment. But the step is applied
 by copying the slide in the Markdown parser (`focusSteps` in `lib/integrations/markdown-it/plugins.js`, chosen in
 `2026-06-16-focus-highlighting.md` §4 so pagination and the PowerPoint export "need no special casing"). Every surface
 then gets N slides: a 3-slide source with one three-step table renders 5 sections in the HTML and 5 PDF pages. The
@@ -219,7 +219,7 @@ cost landed on every reader of slide position instead: the #1387 off-by-one, the
 render cache, the slice check and the Export-to-Marp note, and now four section counts that see one divider as three.
 
 **So `_focusSteps` is redesigned on `_build`'s model:** one slide carrying its steps, walked live by moving
-`.lat-focus`, one frame in still formats, and page-per-step only as an export option. Both need the same step walker
+`.fey-focus`, one frame in still formats, and page-per-step only as an export option. Both need the same step walker
 in Present and the same page-per-step export, so the two are built together with #380, not twice. One committed deck uses it
 (`examples/focus.md`, once). The PDF change is an export-bytes change, so its before and after renders go to the owner
 for sign-off. Its design: `2026-11-09-steps-as-a-behavior.md`.
@@ -264,7 +264,7 @@ dropped, its main consumer is gone. It stays a proposal until the docs or the sk
 
 1. **The agreement test** (one PR): the scratch measurement turned into an integration test over the committed decks and
    the thirteen fixtures, on both render paths, with the proof color's hidden-slide rule as its sanctioned exception, a
-   presence rule for every mark, and the count sites the red team added (the split rail, the `data-lattice-slide`
+   presence rule for every mark, and the count sites the red team added (the split rail, the `data-feybon-slide`
    stamps). Built in PR #3101 (`test/integration/invariants/mark-agreement.test.js`).
 2. **`_focusSteps` as a behavior** (a design note, then a PR): one slide, steps walked live, one frame in still formats,
    page-per-step as an export option; before and after PDFs to the owner. Built in PR #3101 (`2026-11-09-steps-as-a-behavior.md`).

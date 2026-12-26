@@ -1,11 +1,11 @@
 ---
 status: in-progress
-summary: Vetrina gets delivery presets (restrained, expressive, somber) that decide how MUCH a narrated deck gestures, a salience budget that decides WHICH moments on a slide earn a gesture, a second gesture family that changes the content itself (recolor a bullet, swap its marker, spotlight a table row, column or cell, emphasize a chart series or bar), word-by-word read-along on the slide text driven by the LTT, and a path into the exported HTML player so a deck sent to a board member or a prospect plays the same way it does in the Studio. Nearly all the addressing already exists (`_focus` axes, chart data attributes, the Guide resolver); the work is a shared kernel, a small gesture extension, one front-matter register and the player wiring. The owner settled the five forks on 2026-09-25: three tone presets, model suggestions at authoring time on the user's key, the player embeds the kernel opt-in, decks reuse the LTT actions layer, and foundations (steps 1–4) ship first.
+summary: Vetrina gets delivery presets (restrained, expressive, somber) that decide how MUCH a narrated deck gestures, a salience budget that decides WHICH moments on a slide earn a gesture, a second gesture family that changes the content itself (recolor a bullet, swap its marker, spotlight a table row, column or cell, emphasize a chart series or bar), word-by-word read-along on the slide text driven by the FTT, and a path into the exported HTML player so a deck sent to a board member or a prospect plays the same way it does in the Studio. Nearly all the addressing already exists (`_focus` axes, chart data attributes, the Guide resolver); the work is a shared kernel, a small gesture extension, one front-matter register and the player wiring. The owner settled the five forks on 2026-09-25: three tone presets, model suggestions at authoring time on the user's key, the player embeds the kernel opt-in, decks reuse the FTT actions layer, and foundations (steps 1–4) ship first.
 companion:
   - ./2026-07-05-vetrina-walkthrough-library.md
   - ./2026-08-05-guide-gesture-vocabulary.md
   - ./2026-06-16-focus-highlighting.md
-  - ./2026-09-24-lattice-timing-track.md
+  - ./2026-09-24-feybon-timing-track.md
 ---
 
 # Vetrina delivery presets, content gestures and read-along
@@ -23,7 +23,7 @@ companion:
 > sweep resolves 13,744 of 14,279 before and after, with no deck's count changed.
 >
 > The owner settled the forks on 2026-09-25 (§9): three tone presets, model suggestions at
-> authoring time, the player embeds the kernel opt-in, decks reuse the LTT `actions` layer, and
+> authoring time, the player embeds the kernel opt-in, decks reuse the FTT `actions` layer, and
 > the first slice is foundations — reordered after steps 1–2 to ship 4 with 5, and 3 with 8.
 
 ## 1. The ask, and what it means in this repo
@@ -35,7 +35,7 @@ The owner's brief (2026-09-25), restated as requirements:
 2. **Gestures that change the content**: highlight one bullet by changing its
    color or its marker shape, or by ringing it.
 3. **Word read-along on the slide itself**, the way the Studio already does on
-   captions, now that the LTT (Lattice Timing Track) gives every word a time.
+   captions, now that the FTT (Feybon Timing Track) gives every word a time.
 4. **Judgment about what matters.** Not every sentence earns a gesture. A slide
    may have several important moments and a lot that is not.
 5. **Chart and SVG targets**: one bar, one wedge, one line or series.
@@ -43,7 +43,7 @@ The owner's brief (2026-09-25), restated as requirements:
 7. **Venues**: boardroom, an HTML file sent to a board member, a lightning talk,
    a lunch-and-learn, a live sales room, and a file sent to a sales prospect.
 8. **A demo page that shows every capability**, plus a docs section that teaches
-   it, at the standard of the Lattice docs site.
+   it, at the standard of the Feybon docs site.
 9. **Polished and jank-free.**
 
 "Vetrina" covers two consumers today, and the brief is about the second:
@@ -62,13 +62,13 @@ is true, and it is more true than the brief assumes:
 
 | Need | What exists | Where |
 |---|---|---|
-| Name a table row, column or cell; a list item; code lines | `<!-- _focus: row 4 \| col 5 \| cell 4,5 \| item 3 \| line 8-9 -->` resolves an ordinal target and tags it `.lat-focus` | `lib/transformers/focus.js`, `lib/base/base.docs.md` §Focus |
+| Name a table row, column or cell; a list item; code lines | `<!-- _focus: row 4 \| col 5 \| cell 4,5 \| item 3 \| line 8-9 -->` resolves an ordinal target and tags it `.fey-focus` | `lib/transformers/focus.js`, `lib/base/base.docs.md` §Focus |
 | Theme-safe highlight looks | `_focusStyle: spotlight \| blur \| ring \| list-fill \| highlight`, palette-blind, survives PDF and PPTX | `lib/base/base.focus.css` (`--focus-ring`, `--focus-fill`, `--focus-dim`) |
 | Step a slide through its units | `_build` stamps `data-build-step`; **nothing sets `data-build-at` yet**, so no player drives it | `lib/transformers/build.js` |
 | Chart marks | bar `rect.bar[data-mark][data-label][data-value]`, line `path.line-path[data-series]` + `circle.line-dot`, pie `path.wedge[data-mark]` | `bar.transform.js:574`, `line.transform.js:817,864`, `piechart.transform.js:139` |
-| Word timings | LTT: one segment per slide, a Cadenza track with per-word `startMs`/`endMs` | `engineering/ltt.md`, `lib/core/ltt-deck.mjs` |
-| Word-anchored actions | LTT `actions` layer `{cue, word, match, verb, target?}`, validated against the word; defined, **not built** | `docs/src/lib/ltt/types.ts:166`, followup `2339-p4` |
-| Which gesture fits a target | shape rule: wash, bracket, tap, ring, underline; escalates to `strength: 'notable'` on `.lat-focus` | `present-guide.ts` `chooseGesture` (:1327), decision `2026-08-05` §4 |
+| Word timings | FTT: one segment per slide, a Cadenza track with per-word `startMs`/`endMs` | `engineering/ftt.md`, `lib/core/ftt-deck.mjs` |
+| Word-anchored actions | FTT `actions` layer `{cue, word, match, verb, target?}`, validated against the word; defined, **not built** | `docs/src/lib/ftt/types.ts:166`, followup `2339-p4` |
+| Which gesture fits a target | shape rule: wash, bracket, tap, ring, underline; escalates to `strength: 'notable'` on `.fey-focus` | `present-guide.ts` `chooseGesture` (:1327), decision `2026-08-05` §4 |
 | Find the narrated element | text match against the live slide, plus chart and manifest-handle resolvers | `present-guide.ts` `findCueTarget` (:124) |
 | Motion tiers, pace, hand | `motion: full \| legible \| still`, `speed`, `hand 0–2`, `pointer` | `docs/src/lib/vetrina/theme.ts` |
 
@@ -102,7 +102,7 @@ what lets a preset be a small, readable bundle instead of a pile of flags.
 | **A. Salience** | Which moments on this slide matter? | the author first, then the engine's structural signals, then (optionally) a model at authoring time — §4 |
 | **B. Budget** | How many of those moments get a gesture? | the preset — §6 |
 | **C. Vocabulary** | What does a gesture look like? | the target's shape, then the preset's allowed families — §5 |
-| **D. Timing** | When does it fire? | a word in the narration (LTT), never a timer — §7 |
+| **D. Timing** | When does it fire? | a word in the narration (FTT), never a timer — §7 |
 | **E. Surface** | Where does it play? | the Studio and the exported player share one kernel — §7 |
 
 A preset only sets **B** and filters **C** (plus pace, motion and caption
@@ -158,8 +158,8 @@ Three rules keep the family honest:
 - **The shape rule still picks.** A table cell still gets a ring; `mark` is what
   the ring becomes when the preset forbids ink. Content gestures do not compete
   with the shape rule, they replace ink under presets that want no cursor.
-- **State, not paint.** A content gesture toggles the existing `.lat-focus` /
-  `.lat-recede` classes plus one attribute. Every color comes from focus tokens
+- **State, not paint.** A content gesture toggles the existing `.fey-focus` /
+  `.fey-recede` classes plus one attribute. Every color comes from focus tokens
   (HARD RULE #3), every shape from a mask token (HARD RULE #29), so each palette's
   look is automatic and nothing new is typed into CSS.
 - **Always reversible.** The class leaves when the narration leaves the target.
@@ -174,7 +174,7 @@ Mermaid node, which is the one SVG target we do not control and must verify firs
 ### 5.1 Read-along on the slide
 
 The Guide already measures sentence and word rectangles (`textGeometry`,
-`present-guide.ts:837-912`). Read-along reuses them: as each LTT word starts, its
+`present-guide.ts:837-912`). Read-along reuses them: as each FTT word starts, its
 range on the slide gets the same `.lp-said` treatment the caption uses, as a CSS
 Highlight (`::highlight()`) so the slide DOM is never rewritten. That matters
 twice: DOMPurify'd slide markup stays untouched (HARD RULE #22), and a word that
@@ -328,7 +328,7 @@ The owner settled four forks:
 | Read-along | On the slide only with the captions OFF; the caption already reads along. |
 | The walk | The line holds focus (other series recede); within it, the point being read holds while its other points recede. |
 
-Built as `focusUnit` / `focusContent` (`present-guide.ts`) and the `.lat-guide-*` rules in
+Built as `focusUnit` / `focusContent` (`present-guide.ts`) and the `.fey-guide-*` rules in
 `lib/base/base.focus.css`. Presets differ only in depth and tempo: restrained 0.45 / 200 ms (the
 hover's own values), expressive 0.30 / 160 ms, somber 0.62 / 600 ms with the aside hold and the
 still caption. A walked line's other points recede FURTHER than the rest (0.30 / 0.20 / 0.50): the
@@ -411,11 +411,11 @@ its first mark sentence, and the table focuses the SMB row.
 ```
 
 Each cue is a `_focus` target and a word from the slide's narration. The deck
-producer (`lib/core/ltt-deck.mjs`) resolves the word against the slide's LTT track
+producer (`lib/core/ftt-deck.mjs`) resolves the word against the slide's FTT track
 and writes an `actions` entry `{cue, word, match, verb, target}`. That layer
 already exists in the spec, already stores `match` so a narration edit that moves
-the word is caught by `validateLtt`, and already belongs to Vetrina. What changes:
-it is written for **decks**, not only for recorded tours. Under the LTT spec's G4
+the word is caught by `validateFtt`, and already belongs to Vetrina. What changes:
+it is written for **decks**, not only for recorded tours. Under the FTT spec's G4
 rule a change to what a layer means needs the spec owner's sign-off (Fork 4).
 
 A cue with no anchor word fires when the narration reaches the block, as the
@@ -447,7 +447,7 @@ RULE #17) unless it needs the one before it.
 2. **Addressing.** Chart axes in `_focus` (`bar`, `wedge`, `series`, `point`),
    plus lint. Every later step names targets through this.
 3. **The shared kernel.** Move the resolver and `chooseGesture` to
-   `@laticent/vetrina/deck`, with the Studio as its first caller (G2 in the LTT
+   `@laticent/vetrina/deck`, with the Studio as its first caller (G2 in the FTT
    note: no kernel ships without a production caller).
 4. **Content gestures** `mark`, `spotlight`, `trace`, `lift`, each with its
    `SANCTIONED_GESTURES` entry and meaning.
@@ -470,7 +470,7 @@ with step 8, and step 4 ships with step 5. The reasons measured at the time:
 the resolver imports Cadenza, the generated guide handles and the playground
 frame bridge, so a kernel extracted with one caller would draw its boundary
 against the Studio alone and be redrawn when the player arrives; and content
-gestures have no production switch until the presets exist (G2 in the LTT
+gestures have no production switch until the presets exist (G2 in the FTT
 note: no kernel ships without a production caller).
 
 ## 9. Forks for the owner
@@ -488,9 +488,9 @@ spec owner's G4 sign-off for writing `actions` from the deck producer.
    call from a sent file).
 3. **The exported player.** (a) Embed the kernel when a deck sets `delivery:`
    (recommended; today's exports unchanged); (b) always embed; (c) Studio only.
-4. **The deck `actions` layer.** (a) Reuse the LTT `actions` layer for decks
+4. **The deck `actions` layer.** (a) Reuse the FTT `actions` layer for decks
    (recommended; needs the spec owner's G4 sign-off); (b) keep cues in the
-   manifest and out of the LTT.
+   manifest and out of the FTT.
 5. **First slice.** (a) Steps 1–4 in one PR (recommended: jank, addressing,
    kernel, content gestures, all without an owner decision); (b) the presets
    first, on today's Guide, to feel the difference sooner.

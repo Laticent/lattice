@@ -12,7 +12,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a 400 from the key 
 	await page.addInitScript(() => {
 		try {
 			if (!sessionStorage.getItem('e2e-seeded')) {
-				localStorage.setItem('lattice-db-or-verifier', 'pkce-verifier');
+				localStorage.setItem('feybon-db-or-verifier', 'pkce-verifier');
 				sessionStorage.setItem('e2e-seeded', '1');
 			}
 		} catch {
@@ -32,7 +32,7 @@ test('@smoke @crosswidth @webkit-phone @webkit-tablet @gecko a 400 from the key 
 	await page.goto('/studio/?code=dead-code', { waitUntil: 'domcontentloaded' });
 	const failed = await expectNotice(page, /OpenRouter did not connect \(error 400\)/, { timeout: 30_000 });
 	expect(failed.actions).toEqual(['Try again']);
-	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-db-or-verifier'))).toBeNull();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-db-or-verifier'))).toBeNull();
 	await expect.poll(() => page.evaluate(() => location.search)).not.toContain('code=');
-	expect(await page.evaluate(() => localStorage.getItem('lattice-db-or-key'))).toBeNull();
+	expect(await page.evaluate(() => localStorage.getItem('feybon-db-or-key'))).toBeNull();
 });

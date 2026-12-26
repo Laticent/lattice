@@ -1,6 +1,6 @@
 // The platform seam: the one place the Studio asks its HOST for something only the
 // operating system can do. Today the host is either a browser tab (the website and
-// the installed PWA) or the Lattice Studio desktop app (Tauri, `desktop/`, arriving in slice S2 of #4024).
+// the installed PWA) or the Feybon Studio desktop app (Tauri, `desktop/`, arriving in slice S2 of #4024).
 //
 // THE RULE THIS FILE ENFORCES (the Studio desktop line, issue #4024; the reference build is #2354):
 // everything drawn inside the window is the Studio's own UI on every host; a seam
@@ -30,7 +30,7 @@
 
 import { isDesktop, tauri } from './host.js';
 
-/** True inside the Lattice Studio desktop app. Prefer adding a seam here over branching on this. */
+/** True inside the Feybon Studio desktop app. Prefer adding a seam here over branching on this. */
 export { isDesktop };
 
 /** @typedef {import('./host.js').TauriInternals} TauriInternals */
@@ -72,7 +72,7 @@ let desktopQueue = null;
 async function saveDesktop(host, filename, data) {
 	try {
 		const bytes = new Uint8Array(await data.arrayBuffer());
-		const saved = await host.invoke('save_file', bytes, { headers: { 'x-lattice-filename': encodeURIComponent(filename) } });
+		const saved = await host.invoke('save_file', bytes, { headers: { 'x-feybon-filename': encodeURIComponent(filename) } });
 		return saved ? 'saved' : 'cancelled';
 	} catch (err) {
 		console.error('[platform] save_file failed', err);
@@ -98,7 +98,7 @@ export async function openPdf(filename, data) {
 	if (!host) return 'failed';
 	try {
 		const bytes = new Uint8Array(await data.arrayBuffer());
-		await host.invoke('open_pdf', bytes, { headers: { 'x-lattice-filename': encodeURIComponent(filename) } });
+		await host.invoke('open_pdf', bytes, { headers: { 'x-feybon-filename': encodeURIComponent(filename) } });
 		return 'opened';
 	} catch (err) {
 		console.error('[platform] open_pdf failed', err);
@@ -144,7 +144,7 @@ export async function installUpdate() {
 }
 
 /**
- * The desktop vault's commands (`desktop/src-tauri/src/vault.rs`): the real `Lattice/` folder on disk behind the
+ * The desktop vault's commands (`desktop/src-tauri/src/vault.rs`): the real `Feybon/` folder on disk behind the
  * vault interface (`lib/vault/desktop.ts`, vault slice 10a). Null in a browser, where the vault is OPFS.
  *
  * Bytes travel as raw IPC bodies both ways, never JSON number arrays (the `saveFile` rule); a path that rides with a
@@ -160,7 +160,7 @@ export function vaultHost() {
 		const v = await p;
 		return v instanceof Uint8Array ? v : new Uint8Array(/** @type {ArrayBuffer} */ (v));
 	};
-	const withPath = (/** @type {string} */ path) => ({ headers: /** @type {Record<string, string>} */ ({ 'x-lattice-path': encodeURIComponent(path) }) });
+	const withPath = (/** @type {string} */ path) => ({ headers: /** @type {Record<string, string>} */ ({ 'x-feybon-path': encodeURIComponent(path) }) });
 	const enc = new TextEncoder();
 	return {
 		open: () => /** @type {Promise<{ root: string }>} */ (call('vault_open')),
@@ -168,7 +168,7 @@ export function vaultHost() {
 		read: (path) => bytes(call('vault_read', { path })),
 		write: (path, data, mustBeNew) => {
 			const options = withPath(path);
-			if (mustBeNew) options.headers['x-lattice-new'] = '1';
+			if (mustBeNew) options.headers['x-feybon-new'] = '1';
 			return /** @type {Promise<import('./vault/desktop').FileStat>} */ (call('vault_write', data, options));
 		},
 		move: (from, to) => /** @type {Promise<import('./vault/desktop').FileStat>} */ (call('vault_move', { from, to })),

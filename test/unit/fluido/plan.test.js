@@ -1,4 +1,4 @@
-// @laticent/fluido's public contract, through its built CommonJS entry (the one Lattice's lib/
+// @laticent/fluido's public contract, through its built CommonJS entry (the one Feybon's lib/
 // requires). What the split EMITS for real decks is pinned by test/oracle/split-pages.json
 // (`npm run split:golden:check`); this file pins the decision order the kernels delegate to.
 const { test } = require('node:test');

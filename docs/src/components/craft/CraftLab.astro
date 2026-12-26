@@ -22,14 +22,14 @@ const base = import.meta.env.BASE_URL;
 const pg = assetBase();
 const options = {
 	themeBase: joinBase(base, pg + 'palettes/'),
-	runtimeUrl: joinBase(base, pg + 'lattice-runtime.js'),
+	runtimeUrl: joinBase(base, pg + 'feybon-runtime.js'),
 	engineUrl: joinBase(base, engineAsset()),
 	// Self-hosted Mermaid + KaTeX, the same copies the Playground and the Studio use.
 	// The CDN fallback these used to sit in front of is gone: omit either and the
 	// diagram or the math simply does not render, rather than the one diagram lab on
 	// the track (palettes/categorical) going behind a third-party request that a
 	// firewall or an offline reader can refuse.
-	dagreUrl: joinBase(base, pg + 'lattice-dagre.js'),
+	dagreUrl: joinBase(base, pg + 'feybon-dagre.js'),
 };
 ---
 

@@ -61,20 +61,20 @@ describe('workspace-backup — zip anatomy', () => {
 		// Simulate the shell's flush listener: the newest source only lands in
 		// localStorage when the flush event fires.
 		const listener = () => saveSource('deck-aaa', '# Quarterly plan\n\nFlushed at pack time.');
-		window.addEventListener('lattice:flush-deck', listener);
+		window.addEventListener('feybon:flush-deck', listener);
 		try {
 			const blob = await packWorkspace(T0);
 			const { default: JSZip } = await import('jszip');
 			const zip = await JSZip.loadAsync(blob);
 			expect(await zip.file('decks/quarterly-plan.md')!.async('string')).toContain('Flushed at pack time');
 		} finally {
-			window.removeEventListener('lattice:flush-deck', listener);
+			window.removeEventListener('feybon:flush-deck', listener);
 		}
 	});
 
 	it('never packs the OpenRouter key, even if present', async () => {
 		await seedWorkspace();
-		localStorage.setItem('lattice-db-or-key', 'sk-secret-123');
+		localStorage.setItem('feybon-db-or-key', 'sk-secret-123');
 		const blob = await packWorkspace(T0);
 		const { default: JSZip } = await import('jszip');
 		const zip = await JSZip.loadAsync(blob);
@@ -286,7 +286,7 @@ describe('backup bookkeeping — last-backup + earned nudge', () => {
 	});
 
 	it('zip name is stable', () => {
-		expect(WORKSPACE_ZIP_NAME).toBe('lattice-workspace.zip');
+		expect(WORKSPACE_ZIP_NAME).toBe('feybon-workspace.zip');
 	});
 });
 

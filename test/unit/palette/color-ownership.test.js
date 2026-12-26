@@ -1,7 +1,7 @@
 /**
  * Unit: every shipped palette curates every color the engine gives a default for.
  *
- * Lattice owns the VOCABULARY of color (base.tokens.css, chart-family.styles.css) and each theme curates the VALUES.
+ * Feybon owns the VOCABULARY of color (base.tokens.css, chart-family.styles.css) and each theme curates the VALUES.
  * An engine literal is a fallback for a palette nobody has curated yet (a Studio draft, an author's own theme). A
  * shipped palette that leans on one is wearing the engine's brand, not its own, and nothing visible says so: the
  * status trio, the chart solids and the solid ink all used to fall back this way on some palettes.

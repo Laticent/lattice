@@ -14,7 +14,7 @@ bullet is an assertion about that render:
 Signups `~{12 14 17, bar, c3, lg}` this quarter.
 ```
 
-- renders `<span class="lat-spark" data-type="bar" data-size="lg" role="img"`
+- renders `<span class="fey-spark" data-type="bar" data-size="lg" role="img"`
 - renders `aria-label="Trend, 3 points, from 12 to 17, low 12, high 17"`
 - renders `data-c="c3"`
 - omits `<code>~{12`
@@ -58,7 +58,7 @@ Revenue `~{3 5 4, c13}` and `~{1,200 1,450}`.
 
 - renders `<code>~{3 5 4, c13}</code>`
 - renders `<code>~{1,200 1,450}</code>`
-- omits `class="lat-spark"`
+- omits `class="fey-spark"`
 - detect true
 
 ## a backslash keeps the literal
@@ -67,8 +67,8 @@ Revenue `~{3 5 4, c13}` and `~{1,200 1,450}`.
 Write `\~{1,200}` to show the notation.
 ```
 
-- renders `<code data-lat-escaped="">~{1,200}</code>`
-- omits `class="lat-spark"`
+- renders `<code data-fey-escaped="">~{1,200}</code>`
+- omits `class="fey-spark"`
 - detect true
 
 ## a deck with no spark does not use the plugin
@@ -77,7 +77,7 @@ Write `\~{1,200}` to show the notation.
 Plain `code` and a `{LIVE}` pill.
 ```
 
-- omits `class="lat-spark"`
+- omits `class="fey-spark"`
 - detect false
 
 ## hostile: an attribute breakout in a color word stays code

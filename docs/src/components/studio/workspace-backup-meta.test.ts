@@ -14,9 +14,9 @@ describe('the restore report carried across the reload', () => {
 
 	it('reads nothing when none was stashed, or when the stash is not a report', () => {
 		expect(takeRestoreReport()).toBeNull();
-		sessionStorage.setItem('lattice-studio-restore-report', '{not json');
+		sessionStorage.setItem('feybon-studio-restore-report', '{not json');
 		expect(takeRestoreReport()).toBeNull();
-		sessionStorage.setItem('lattice-studio-restore-report', JSON.stringify({ done: 5 }));
+		sessionStorage.setItem('feybon-studio-restore-report', JSON.stringify({ done: 5 }));
 		expect(takeRestoreReport()).toBeNull();
 	});
 });

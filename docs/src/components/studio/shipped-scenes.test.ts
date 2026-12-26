@@ -52,7 +52,7 @@ describe('the shipped motion library (lib/motion/)', () => {
 		const ids = [...md.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
 		for (const el of fence.elements) expect(ids).toContain(el.pathRef);
 		// The shipped namespace is not reused, so two inserts never share an id.
-		const shippedNs = /data-lattice-motion="([^"]+)"/.exec(s.art ?? '')?.[1];
+		const shippedNs = /data-feybon-motion="([^"]+)"/.exec(s.art ?? '')?.[1];
 		expect(shippedNs).toBeTruthy();
 		expect(md).not.toContain(`id="${shippedNs}-`);
 	});

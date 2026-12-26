@@ -54,7 +54,7 @@ runs is starting Chrome.
 
 ### A. One engine, run on a server
 
-The Studio sends the deck (Markdown, palette, and the images it uses) to a Lattice export
+The Studio sends the deck (Markdown, palette, and the images it uses) to a Feybon export
 service. The service runs the CLI export and returns the PDF.
 
 - **One spine, literally.** Every export button runs the same code, so the Studio's PDF is
@@ -141,7 +141,7 @@ committed.
 **Gaps the prototype found, each with its answer:**
 
 - **The two cameras differ.** The CLI photo came from a Chrome screenshot of the screen face.
-  The Studio photo came from `html-to-image` with the `.lattice-exporting` face, because
+  The Studio photo came from `html-to-image` with the `.feybon-exporting` face, because
   `html-to-image` misdraws the screen face's washes (§4.8 of the backdrop note). For one
   spine, both should use the same camera and face. Answer: both use `html-to-image` with the
   export face, and the CLI's own screenshot becomes the test oracle.
@@ -268,7 +268,7 @@ Order of work, all in one PR (#2404):
     default.
   - **Earlier in the same pass, a regression of my own:** reading the CLI's page under print
     media brought back the hard spotlight arc, the defect this work began from. The CLI uses the
-    Studio's `.lattice-exporting` face, pinned by an integration test with a control.
+    Studio's `.feybon-exporting` face, pinned by an integration test with a control.
   - **The independent checker** found four blocking defects, all fixed with a test:
     - Mermaid draws edges with `stroke-dasharray: 0`, which went into the PDF as a zero dash
       that poppler draws as nothing: every flowchart lost its edges. Dash arrays are now
@@ -290,7 +290,7 @@ Order of work, all in one PR (#2404):
     page came out 906 x 510 pt with the photo overhanging it. The Studio's `withSlide` now clears
     the fit transform while the slide is read.
   - The Studio's capture reset every section's `box-shadow` to strip a preview shadow that moved
-    to `.lattice` long ago. It erased the deck's own tone rail and finish frame from every
+    to `.feybon` long ago. It erased the deck's own tone rail and finish frame from every
     Studio image export, the photo lanes and PPTX included, while the CLI kept them. The reset
     is gone.
 - **Big screens: borders are vectors (the owner's pick, over a 2x photo).** At 4K a 1x photo
@@ -401,7 +401,7 @@ Order of work, all in one PR (#2404):
     not a gradient image), and no deck has asked for it yet.
   - A later sibling's outer `box-shadow` over a border is not hit-testable, so a border can
     draw over it.
-  - The 1x background photo is soft at deep zoom or in print; `LATTICE_PDF_PHOTO_SCALE=2`
+  - The 1x background photo is soft at deep zoom or in print; `FEYBON_PDF_PHOTO_SCALE=2`
     trades size for it.
   - Pseudo-element text, emoji and system-font characters stay in the (2x) photo.
   - The photo is Chrome's own raster, so the PDF is byte-reproducible on one machine but not

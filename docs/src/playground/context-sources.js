@@ -1,6 +1,6 @@
 // The slide-context completion sources BOTH editors run: the Studio's deck editor
 // (docs/src/components/studio/Editor.tsx, through editor-complete.ts `studioCompletionSources`)
-// and the Playground's (complete.js `latticeAutocomplete`). One list, so a source added for
+// and the Playground's (complete.js `feybonAutocomplete`). One list, so a source added for
 // one editor reaches the other; docs/src/components/studio/editor-complete.test.ts asks both assemblies the same
 // questions and pins that they answer alike.
 // (engineering/decisions/2026-11-13-studio-autocomplete-audit.md, slice 1.)
@@ -76,7 +76,7 @@ export const DIRECTIVE_OPTIONS = [
 ];
 const FOCUS_STYLE_OPTIONS = FOCUS_STYLE_VALUES.map((v) => ({ label: v, type: 'constant', detail: 'focus style' }));
 
-// Keyword options inside a plugin's fence: each plugin's editor grammar (its `editor.mjs`, spec/LPM.md §4.11) brings
+// Keyword options inside a plugin's fence: each plugin's editor grammar (its `editor.mjs`, spec/FPM.md §4.11) brings
 // its declaration openers and flow/block keywords. CodeMirror prefix-filters against the typed word, so a node id that
 // matches no keyword shows nothing — low noise.
 const FENCE_KEYWORDS = new Map(
@@ -226,7 +226,7 @@ function directiveValueSource(registers) {
 // next word completes (`opensMenu`) open that menu at once: a layout's names, a record's fields, a fence's languages.
 const INSERTS = [
 	// A slide's settings are a `@meta` record (the one spelling, owner 2026-11-22). The empty record opens the layout
-	// names first (a layout is its bare word, LFM §2.3), then the fields. The old `<!-- _class: -->` and the bare
+	// names first (a layout is its bare word, FFM §2.3), then the fields. The old `<!-- _class: -->` and the bare
 	// `<!-- {} -->` are not offered.
 	{ label: '<!-- @meta{} -->', detail: 'layout and settings for this slide', text: '<!-- @meta{} -->', at: 11, opensMenu: true },
 	{ label: '<!-- @note{} -->', detail: 'speaker notes', text: '<!-- @note{} -->', at: 11 },

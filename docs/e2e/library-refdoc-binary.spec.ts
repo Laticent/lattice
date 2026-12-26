@@ -12,7 +12,7 @@ const rawRefDocs = (page: Page) =>
 	page.evaluate(
 		() =>
 			new Promise<{ name: string; blobSize: number | null; blobType: string | null; hasDataUrl: boolean; bytes: number }[]>((resolve, reject) => {
-				const r = indexedDB.open('lattice-workbench');
+				const r = indexedDB.open('feybon-workbench');
 				r.onerror = () => reject(r.error);
 				r.onsuccess = () => {
 					const q = r.result.transaction('assets').objectStore('assets').index('kind').getAll('refdoc');
@@ -49,7 +49,7 @@ test('a PDF added in the Library is stored as a Blob of its own size, and an old
 	await page.evaluate(
 		(n) =>
 			new Promise<void>((resolve, reject) => {
-				const r = indexedDB.open('lattice-workbench');
+				const r = indexedDB.open('feybon-workbench');
 				r.onsuccess = () => {
 					const t = r.result.transaction('assets', 'readwrite');
 					const b64 = btoa(`%PDF-1.4\n${'x'.repeat(n - 9)}`);

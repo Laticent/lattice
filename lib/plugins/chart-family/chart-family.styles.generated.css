@@ -1663,9 +1663,9 @@ section.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadm
 figure.chart-finish-tone :where(:is(.roadmap thead th:not(:first-child), .roadmap td:first-child, .roadmap .horizon-card)) {
   --finish-phase-fill: var(--finish-one);
 }
-section.chart-finish-tone :where(:is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)),
-figure.chart-finish-tone :where(:is(.roadmap .horizon-head > .lat-pill, .roadmap thead th:not(:first-child) > .lat-pill)) {
-  --lat-pill-ink: color(from var(--finish-one) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1))) !important;
+section.chart-finish-tone :where(:is(.roadmap .horizon-head > .fey-pill, .roadmap thead th:not(:first-child) > .fey-pill)),
+figure.chart-finish-tone :where(:is(.roadmap .horizon-head > .fey-pill, .roadmap thead th:not(:first-child) > .fey-pill)) {
+  --fey-pill-ink: color(from var(--finish-one) xyz-d65 calc(0.95047 * clamp(0, (0.1791 - y) * 1000000, 1)) clamp(0, (0.1791 - y) * 1000000, 1) calc(1.08883 * clamp(0, (0.1791 - y) * 1000000, 1))) !important;
 }
 }
 section.chart-finish-tone:not(:has(:is(.hub-spoke-node, .hub-spoke-leaf)[data-hue])) :where(.hub-spoke-hub),

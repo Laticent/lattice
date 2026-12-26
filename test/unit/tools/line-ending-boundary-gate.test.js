@@ -36,7 +36,7 @@ const {
 	SANCTIONED_EOL_NON_BOUNDARIES,
 } = require('../../../tools/check-ownership.js');
 
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-eol-gate-'));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-eol-gate-'));
 fs.mkdirSync(path.join(TMP, 'lib', 'core'), { recursive: true });
 const PROBE_REL = 'lib/core/probe.js';
 const PROBE_ABS = path.join(TMP, PROBE_REL);
@@ -287,7 +287,7 @@ describe('the shipped tree', () => {
 		for (const f of [
 			'.gitattributes',
 			'lib/engine/index.js',
-			'lattice.js',
+			'feybon.js',
 			'lib/cli/lint-deck.js',
 			'lib/core/resolve-palette.js',
 			'docs/src/lib/normalize-source-text.ts',

@@ -12,7 +12,7 @@ now is [`../fluid.md`](../fluid.md).
 
 ## 1. The answer first
 
-Lattice paginates content in five places, and each one does it a little differently. The
+Feybon paginates content in five places, and each one does it a little differently. The
 fluid viewer, which sizes slides to the reader's screen, never meets any of them. This note
 replaces all of that with one library, **Fluid** (`@laticent/fluido`). It works like this:
 
@@ -36,8 +36,8 @@ replaces all of that with one library, **Fluid** (`@laticent/fluido`). It works 
    export) rescues from budgets only, so the same deck gives the same file on any machine.
    Only a live surface rescues from measured heights.
 6. **A Mosaico-style package.** It has a pure, DOM-free core (numbers and seams in, a page
-   plan out), a DOM adapter that measures and applies the plan, and a Lattice connector.
-   Other domains can reuse the core, such as the docs site, the player and a non-Lattice
+   plan out), a DOM adapter that measures and applies the plan, and a Feybon connector.
+   Other domains can reuse the core, such as the docs site, the player and a non-Feybon
    producer.
 
 What it buys: a 16:9 deck opened on a phone paginates, which it does not do today. A panes
@@ -52,7 +52,7 @@ The audit read source, not docs, and the docs were often wrong (§2.4).
 
 | # | Path | Where it runs | Input | What decides a break |
 |---|---|---|---|---|
-| 1 | `splitDoc`, `lib/core/auto-split.js:508`, plus 14 strategies in `lib/core/carousel.js:1739` | CLI in Node (`lattice.js:3780`), Playground (`lib/playground/index.js:225`), Studio (`docs/src/lib/single-slide-render.ts:1803`), player export (`share-export.ts:459`) | rendered document HTML string + a capacity map baked from manifests | structure, one element per page (`splitTargetOf` returns 1) |
+| 1 | `splitDoc`, `lib/core/auto-split.js:508`, plus 14 strategies in `lib/core/carousel.js:1739` | CLI in Node (`feybon.js:3780`), Playground (`lib/playground/index.js:225`), Studio (`docs/src/lib/single-slide-render.ts:1803`), player export (`share-export.ts:459`) | rendered document HTML string + a capacity map baked from manifests | structure, one element per page (`splitTargetOf` returns 1) |
 | 2 | the per-strategy `perPage` in `carousel.js`: code at 12 lines; a fallback of 4 for cards (`:418`) that no shipped manifest reaches, since all 15 others set `perPage: 1` | inside #1 | the same | manifest numbers that override #1's rule |
 | 3 | `installPaneSplit`, `lib/core/panes.js:560` | markdown-it tokens, before slides form | tokens | authored size is not `wide` |
 | 4 | `arrangePanes`, `lib/core/pane-spec.js:276`, path 3's helper at `wide` (`panes.js:590`) and the linter's (`lint-core.js:2819`) | markdown-it, `wide` only | tokens + `pane-catalog.generated.js` | fits precomputed at build time |
@@ -70,7 +70,7 @@ browser surface calls `structuralSplit` (`lib/core/structural-split.js:157`).
 ### 2.2 Fluid and split never see the same box
 
 - Split gates on the **authored** size before render: `splitApplies`
-  (`structural-split.js:102`) and `AUTOSPLIT_APPLIES` (`lattice.js:2152`).
+  (`structural-split.js:102`) and `AUTOSPLIT_APPLIES` (`feybon.js:2152`).
 - The fluid viewer (`lib/base/base.fluid-view.css`, `initFluidView` at
   `lib/runtime/index.js:3375`) re-derives the family from the **viewport** after export and
   re-stamps `data-family`. It never paginates. Its own CSS says over-dense content "overflows
@@ -79,8 +79,8 @@ browser surface calls `structuralSplit` (`lib/core/structural-split.js:157`).
 - The result: a 16:9 deck opened fluid on a phone is re-stamped `strip` (390×844) and never
   split. A portrait deck opened fluid on a desktop is `wide` and stays split. A panes deck
   keeps both panes side by side on a phone, because `patchSectionGeometry` walks only
-  `section` elements and a `<lat-pane>` is not one (`runtime/index.js:2410`).
-- **Rendered, 2026-10-27.** `node lattice.js examples/panes.md out.html --fluid`, opened in
+  `section` elements and a `<fey-pane>` is not one (`runtime/index.js:2410`).
+- **Rendered, 2026-10-27.** `node feybon.js examples/panes.md out.html --fluid`, opened in
   Chromium at 390×844 (Playwright). All 8 sections read `data-family="strip"`. Six of the
   seven panes slides keep their panes side by side, at 92–214 px wide each, and the seventh
   was authored stacked. On slide 5 the table's `MARGIN` column clips and the slide shows
@@ -113,14 +113,14 @@ browser surface calls `structuralSplit` (`lib/core/structural-split.js:157`).
   is built". Option B's input, `resplitDoc`, no longer exists, and `backlog.d/506.md` was
   rewritten away from it on 2026-09-24.
 - The comments in `overflow-probe.js:12-23` say autosplit "divides by measured ratio".
-- The `--no-split` help (`lattice.js:196`) says "an overflowing slide".
+- The `--no-split` help (`feybon.js:196`) says "an overflowing slide".
 - `carousel.js:1274` says a code run carries `capacity.hard` lines. The code reads
   `split.perPage`.
 - `runtime/index.js:3404-3407` says "fluid in portrait, fixed in landscape". The code fills
   every screen.
 - `structural-split.js:74` says `splitTargetOf` "falls back to sweet → soft → hard". It returns 1.
 - `2026-09-06-component-owned-split-kernels.md` and `backlog.d/506.md` cite
-  `lattice-emulator.js`, which does not exist.
+  `feybon-emulator.js`, which does not exist.
 
 ### 2.5 Open defects this design must close
 
@@ -219,7 +219,7 @@ and bless it (HARD RULE #19).
                          pure core, no DOM / fs / deps (gated like checkMosaicoBoundary)
   plan(flow, canvas, policy) → Plan
   lib/adaptive/families.js moves in WHOLE (familyFor, orientationFor, canvasScaleFor, …), so
-                         the family boundaries keep one home; Lattice imports it back (#1)
+                         the family boundaries keep one home; Feybon imports it back (#1)
 
 @laticent/fluido/dom      host adapter, inlinable as source like PROBE_SRC
   read(root, canvas)  → Flow     batched read of seams + heights, in the measuring container
@@ -228,7 +228,7 @@ and bless it (HARD RULE #19).
   unapply(root)                  moves them home again, so a re-plan starts from the original
   watch(root, opts)              canvas observer + buckets + hysteresis + anchors (§4.4, §4.5)
 
-lib/core/fluid-lattice.js  the Lattice connector (not published)
+lib/core/fluid-feybon.js  the Feybon connector (not published)
   seam vocabulary for the 79 layouts (37 enrolled today), the page builders, the size
   gate policy, the ring hand-off to overflow-probe.js
 ```
@@ -491,7 +491,7 @@ changed the note.
 
 ### P0 (2026-10-27)
 
-- **One CLI assembly.** `lattice.js` calls `structuralSplit` with one Chromium navigation instead of
+- **One CLI assembly.** `feybon.js` calls `structuralSplit` with one Chromium navigation instead of
   composing `splitDoc` and `railRun` with a navigation after each. HTML output is byte-identical on
   seven decks, six of which split.
 - **The parity golden.** `tools/split-pages-golden.js` (`npm run split:golden:check`) hashes every
@@ -501,7 +501,7 @@ changed the note.
 - **The dead splitter.** `lib/core/split-slides.js` and its test are deleted, along with every
   reference to it.
 - **Stale claims.** Eight of the nine in §2.4 are fixed. The ninth, the body of issue #506, is
-  shared state; the owner approved the edit on 2026-10-27, and it now names `lattice.js` and points
+  shared state; the owner approved the edit on 2026-10-27, and it now names `feybon.js` and points
   at P2 and P4. The 07-29 note keeps `status: shipped`, because its
   directive retirement still stands; its summary now opens by saying the fit trigger was reversed.
 - **Reserved attributes.** `lib/core/reserved-attrs.mjs` renames every `data-split-` and
@@ -513,14 +513,14 @@ changed the note.
   per-token parser is sound, and the blunt rename is. All eight shapes are unit arms, and the
   checker's Chromium and DOMPurify repros come back clean. The engine installs it beside
   `guardHtmlInline`, and the parity golden is unchanged. The same cross-token quote could also
-  forge the engine's own `data-lattice-slide`, which predates Fluid. Since 2026-11-06 the rename
-  covers that one name too (`data-x-lattice-slide`), with the cross-token repro as a unit arm;
-  every other `data-lattice-` name stays, because authors paste `data-lattice-motion` into raw
+  forge the engine's own `data-feybon-slide`, which predates Fluid. Since 2026-11-06 the rename
+  covers that one name too (`data-x-feybon-slide`), with the cross-token repro as a unit arm;
+  every other `data-feybon-` name stays, because authors paste `data-feybon-motion` into raw
   HTML (`examples/motion-asset.md`).
 - **One paginator, scoped honestly.** `checkPaginationOwners` in `tools/check-ownership.js` counts
   every write of a split page's role or run: templates, concatenations, literals, `setAttribute`,
   markdown-it `attrSet` and `dataset` writes, across `lib/`, `docs/src/` (including `.astro`) and
-  `lattice.js`. Today the writers are `split-envelope.js` (2) and `auto-split.js` (1), each in
+  `feybon.js`. Today the writers are `split-envelope.js` (2) and `auto-split.js` (1), each in
   `SANCTIONED_PAGINATORS` with its reason, and a file planted in `lib/core/` fails the rule. It
   cannot see a path that paginates without stamping role or run, so the pane split and
   `splitSlideInHalf` stay tracked by name in §8's deletion table, not by this rule.
@@ -578,7 +578,7 @@ changed the note.
   is bundled into the runtime that every exported HTML carries, so re-pointing it at a package
   changes exported bytes, which is export territory. Fluido takes the family as an input instead,
   and the classifier moves at P4, which already stops for export sign-off.
-- **The trap P1 hit.** Lattice requires Fluido's built `dist/`, which is not committed. The first
+- **The trap P1 hit.** Feybon requires Fluido's built `dist/`, which is not committed. The first
   golden run after an edit to `plan.ts` reported 468 drifts across the galleries, because `dist/` was stale; a rebuild put
   every page back. `engineering/fluid.md` now says to rebuild.
 - **The Libraries page.** `/libraries/fluido/` drives the real core: pick a box and some content
@@ -650,7 +650,7 @@ The visual design of continuation pages.
 
 **Readability is the input, and fit is measured under it (2026-10-28).** Fitting is not the goal by
 itself: the deck has to read at the room it is shown in (a conference room, a hall) and on a phone.
-Lattice already fixes that before any fit question: `venue:` sets the type size for the back row
+Feybon already fixes that before any fit question: `venue:` sets the type size for the back row
 (1.3x at `conference`, 1.5x at `hall`; `engineering/typography.md` §7), portrait and square carry
 their own larger hierarchy, and the engine never shrinks text to fit. So the fit check runs on the
 slide at its venue's size, and "fits" can only mean "fits at a readable size". The spike re-ran at

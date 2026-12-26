@@ -60,12 +60,12 @@ before(() => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
   pages = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section')
-    .map((p) => (p.openTag.match(/data-lattice-slide="(\d+)/) || [])[1]);
+    .map((p) => (p.openTag.match(/data-feybon-slide="(\d+)/) || [])[1]);
 });
 after(() => {
   if (dir) fs.rmSync(dir, { recursive: true, force: true });

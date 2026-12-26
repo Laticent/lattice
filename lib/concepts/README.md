@@ -1,6 +1,6 @@
 # lib/concepts — the design-vocabulary ontology
 
-A hand-authored graph of Lattice's concepts (axes, Frame/Cell/Tile nouns,
+A hand-authored graph of Feybon's concepts (axes, Frame/Cell/Tile nouns,
 the Layout join, and the relationships between them), validated against
 the live catalogs so it can never claim something the engine doesn't ship.
 

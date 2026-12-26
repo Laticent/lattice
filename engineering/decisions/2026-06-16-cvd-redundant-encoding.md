@@ -16,7 +16,7 @@ companion:
 > is exactly what shipped and is unchanged. What changed is *activation*: the
 > `a11y-*` palettes are now plain, **mode-invariant, first-class themes** (`theme:
 > a11y-deuteranopia`), not an `accessibility:` axis that overrode the theme. So the
-> `data-a11y` scoping, the `accessibility:` / `LATTICE_ACCESSIBILITY` activation, and
+> `data-a11y` scoping, the `accessibility:` / `FEYBON_ACCESSIBILITY` activation, and
 > `resolve-accessibility.js` described in the body are **removed** — the texture
 > `<defs>` simply emit on every render and each a11y theme references them via the
 > shared `palettes/a11y-base.css`. See the parent ADR's top-of-file update note.
@@ -73,7 +73,7 @@ four** types — the three dichromacies (colour + texture) and achromatopsia
 ## Mechanism
 
 **The accessible palettes are fully self-contained — nothing accessibility-specific
-ships in the formal `lattice.css`, and no existing palette is touched.** Each
+ships in the formal `feybon.css`, and no existing palette is touched.** Each
 `a11y-*` palette `@import`s `indaco` for the neutral base, overrides the status
 tokens, and **inlines its own glyph + texture CSS** (the rules are identical
 across the four, but inlined rather than shared via a partial — a `palettes/`
@@ -85,10 +85,10 @@ attribute** (the texture/glyph selectors are `section .section-N` etc., gated
 only by the palette being active). The resolver
 (`lib/core/resolve-accessibility.js`) just selects the `a11y-<type>` palette
 name; selecting it any way (the `accessibility:` key, the
-`LATTICE_ACCESSIBILITY` env, or `theme: a11y-*` directly) activates the encoding.
+`FEYBON_ACCESSIBILITY` env, or `theme: a11y-*` directly) activates the encoding.
 
 **Note (superseded — `data-a11y` was removed; see top banner).** An earlier cut
-stamped `data-a11y="<type>"` + `lattice-docs-a11y` and read it via a client
+stamped `data-a11y="<type>"` + `feybon-docs-a11y` and read it via a client
 resolver (`resolve-a11y-client.js`) to pick the palette. **That whole mechanism
 is gone.** The `a11y-*` palettes are now ordinary picker palettes selected via the
 deck's `theme:` (mirrored to `data-palette` like every palette); there is no
@@ -107,7 +107,7 @@ Each `a11y-*` palette inlines, applied to the active deck:
   (mirroring `mermaid.css`'s DIAGRAM OVERRIDES) **plus the Mermaid pie's
   `.pieCircle` slices** (which carry the `--cat-N` ramp but live outside the
   `.section-N` class set, so they need their own `:nth-of-type` mapping) to
-  `url(#latt-a11y-tex-N)`. Each pattern paints `var(--cat-N-fill)` then overlays
+  `url(#fey-a11y-tex-N)`. Each pattern paints `var(--cat-N-fill)` then overlays
   a distinct geometry in `--cat-on-fill`, so colour stays a redundant channel and
   labels stay legible.
 - **Native chart fills** — `section.piechart .wedge` / `.funnel .funnel-band`
@@ -156,7 +156,7 @@ adequate-contrast geometry), not only at screen zoom.
    workspace toggle / `data-a11y` / `accessibility:`-key writer was removed; the
    `a11y-*` palettes are picker palettes. What DID ship from this step: the client
    injects the texture `<defs>` into the preview/Present/Practice iframes on
-   every render. **Runtime parity remains open**: `dist/lattice-runtime.js` (the
+   every render. **Runtime parity remains open**: `dist/feybon-runtime.js` (the
    published-HTML / vscode-preview sibling) does not yet inject the defs, so a11y
    textures
    render in the docs preview + emulator PDF but not in a standalone exported

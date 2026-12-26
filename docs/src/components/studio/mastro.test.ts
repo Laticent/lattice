@@ -904,8 +904,8 @@ describe('theme + component AI — a failed model call names its cause', () => {
 // Studio treated exactly like "nothing to resume" — Connect appeared to do nothing, and the
 // dead PKCE verifier stayed behind to make every later load look like a pending sign-in.
 describe('resumePendingAuth — a failed OAuth return says so', () => {
-	const VERIFIER = 'lattice-db-or-verifier';
-	const KEY = 'lattice-db-or-key';
+	const VERIFIER = 'feybon-db-or-verifier';
+	const KEY = 'feybon-db-or-key';
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		localStorage.removeItem(VERIFIER);
@@ -1000,8 +1000,8 @@ describe('generateFinish — a real JSON reply survives the adapter', () => {
 // Workspace → AI → API key: a PASTED OpenRouter key is checked with /api/v1/key before it is stored,
 // so a typo or a revoked key is refused at the door instead of on the first paid request.
 describe('saveOpenRouterKey — a pasted key is checked before it is stored', () => {
-	const KEY = 'lattice-db-or-key';
-	const REJECTED = 'lattice-db-or-key-invalid';
+	const KEY = 'feybon-db-or-key';
+	const REJECTED = 'feybon-db-or-key-invalid';
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		localStorage.removeItem(KEY);
@@ -1051,7 +1051,7 @@ describe('saveOpenRouterKey — a pasted key is checked before it is stored', ()
 	const GIFT_KEY = `sk-or-v1-${'0123456789abcdef'.repeat(4)}`;
 	it('a whole gift link is read by the shared codec, checked, and stored as its key', async () => {
 		const { encodeGiftLink } = await import('../../../../lib/core/gift-link.mjs');
-		const link = await encodeGiftLink(GIFT_KEY, 'https://example.test/lattice');
+		const link = await encodeGiftLink(GIFT_KEY, 'https://example.test/feybon');
 		const fetchSpy = answering(200);
 		vi.stubGlobal('fetch', fetchSpy);
 		const out = await saveOpenRouterKey(`${link.slice(0, 40)}\n${link.slice(40)}`);
@@ -1076,13 +1076,13 @@ describe('saveOpenRouterKey — a pasted key is checked before it is stored', ()
 	});
 });
 
-// The desktop app (Lattice Studio, Tauri) signs in through its own window (lib/sign-in.js →
+// The desktop app (Feybon Studio, Tauri) signs in through its own window (lib/sign-in.js →
 // the `sign_in` command), so the Studio page never navigates: connectOpenRouter finishes the
 // exchange itself and reports on AUTH_RESULT_EVENT. The window is stubbed; the exchange is real.
 describe('connectOpenRouter — in the desktop app', () => {
-	const VERIFIER = 'lattice-db-or-verifier';
-	const KEY = 'lattice-db-or-key';
-	const CALLBACK = 'http://localhost:3000/lattice-studio/oauth';
+	const VERIFIER = 'feybon-db-or-verifier';
+	const KEY = 'feybon-db-or-key';
+	const CALLBACK = 'http://localhost:3000/feybon-studio/oauth';
 	type W = Window & { __TAURI_INTERNALS__?: unknown };
 	const invoke = vi.fn();
 	const results: { status: string; retry?: string }[] = [];

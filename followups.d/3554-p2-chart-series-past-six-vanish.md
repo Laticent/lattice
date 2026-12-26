@@ -28,7 +28,7 @@ done when — the owner's chosen fix is built (2026-11-27, in the command center
             is the lint rule alone (warn: "series G and H are not drawn; past six series a chart shows only six"),
             which can land on its own; step 2 builds the fold and changes the message to name the folded series.
 evidence  — Repro deck (indaco, one slide): a `bar` slide with two groups (`Q1`, `Q2`), each with eight nested series
-            `A` … `H` with numeric pills. Rendered with `dist/lattice.js` to HTML: the slide draws 12 bars (A–F twice) and
+            `A` … `H` with numeric pills. Rendered with `dist/feybon.js` to HTML: the slide draws 12 bars (A–F twice) and
             a key of six; G and H appear nowhere. `npm run lint:deck` on it reports the file clean. (Spec desk scratch:
             `.scratch/tok/series8.md`, not committed.)
 verify    — the repro deck before and after: an "Other" bar holding G and H (summed per group) plus a lint warning that

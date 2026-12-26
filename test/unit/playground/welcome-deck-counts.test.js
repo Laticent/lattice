@@ -46,7 +46,7 @@ function familyOf(name) {
 
 describe('studio welcome deck — stated counts', () => {
 	test('the layout count matches the live manifest catalog', () => {
-		// The "Why Lattice" table's Layout row reads `| Layout | … | <n> layouts, charts included |`.
+		// The "Why Feybon" table's Layout row reads `| Layout | … | <n> layouts, charts included |`.
 		const hit = source.match(/\| (\d+) layouts, charts included \|/);
 		assert.ok(hit, 'could not find the "<n> layouts, charts included" cell in decks.ts — did the slide change shape?');
 
@@ -63,7 +63,7 @@ describe('studio welcome deck — stated counts', () => {
 	});
 
 	test('the "chart kinds" stat matches the live chart family', () => {
-		// The "Why Lattice" table's Charts row reads `| Charts | … | <n> kinds, drawn from your numbers |`.
+		// The "Why Feybon" table's Charts row reads `| Charts | … | <n> kinds, drawn from your numbers |`.
 		const hit = source.match(/\| (\d+) kinds, drawn from your numbers \|/);
 		assert.ok(hit, 'could not find the "<n> kinds, drawn from your numbers" cell in decks.ts — did the slide change shape?');
 

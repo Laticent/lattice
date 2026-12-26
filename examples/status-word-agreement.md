@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · status word agreement"
+header: "Feybon · status word agreement"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -62,7 +62,7 @@ machine reports `over:false` (it scaled, it didn't spill).
 
 ## Portrait
 
-The `@container lattice (aspect-ratio <= 0.9)` rule keeps its `space-evenly` fill (the
+The `@container feybon (aspect-ratio <= 0.9)` rule keeps its `space-evenly` fill (the
 node column distributes down the tall slide) and now targets `.state-chart-scale`
 (`height:100%`) so the fill has a definite box. There the natural column already ≈ the
 viewport, so the landscape letterbox scale is a no-op (`k ≈ 1`): portrait fills by

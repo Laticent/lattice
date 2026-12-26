@@ -130,7 +130,7 @@ Nothing in that story asked you a question. Nothing in it was lost.
 
 ## 8. What Undo has to promise for any of this to hold
 
-A philosophy built on Undo is only as good as the Undo underneath it. In Lattice that's **Filo**, the undo history behind every document; its
+A philosophy built on Undo is only as good as the Undo underneath it. In Feybon that's **Filo**, the undo history behind every document; its
 edit sessions, which make a cancel one step, are being built now.
 Any tool that wants to work this way needs the same five promises from its own:
 
@@ -172,7 +172,7 @@ Apple Human Interface Guidelines: [Undo and redo](https://developer.apple.com/de
 Material Design 3: [Snackbars](https://m3.material.io/components/snackbar/guidelines).
 Nielsen Norman Group: [Confirmation dialogs](https://www.nngroup.com/articles/confirmation-dialog/).
 
-**In Lattice.** [Lattice Studio](/studio/) is adopting Pentimento. The
-binding rules for anyone building a Lattice surface live in
+**In Feybon.** [Feybon Studio](/studio/) is adopting Pentimento. The
+binding rules for anyone building a Feybon surface live in
 [`design/editorial.md`](https://github.com/Laticent/lattice/blob/main/design/editorial.md).
-The convictions behind the rest of Lattice are on [Principles](/principles/).
+The convictions behind the rest of Feybon are on [Principles](/principles/).

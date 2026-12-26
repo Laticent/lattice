@@ -15,7 +15,7 @@ why now   — found while capturing Firefox consoles for #4194; it breaks the lo
 where     — `npm run preview:e2e` (http://localhost:4321/studio/), Firefox, a second visit on the same profile (the page
             is service-worker controlled, so `writeSrcdoc` detaches and re-inserts the preview frame).
 done when — a controlled return visit to the local build in Firefox logs no "Content-Security-Policy: The page's
-            settings blocked a script (script-src-elem)" line for `lattice-runtime.js` or `lattice-frame-agents.js`.
+            settings blocked a script (script-src-elem)" line for `feybon-runtime.js` or `feybon-frame-agents.js`.
 evidence  — measured in Firefox 159 (Playwright) and Firefox 162 (Marionette console listener):
             - The violated directive is the PARENT page's `script-src 'self' https://lattice.style … 'sha256-…'`,
               inherited by the `srcdoc` frame, not the frame's own nonce policy.

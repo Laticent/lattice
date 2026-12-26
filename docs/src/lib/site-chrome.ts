@@ -9,11 +9,11 @@
  *
  * The contract (unchanged, so deck iframes + un-migrated code keep theming):
  *   • `data-palette` / `data-mode` on <html> drive the generated palette tokens
- *     (lattice-tokens.generated.css) and the deck `srcdoc` iframes, which read
+ *     (feybon-tokens.generated.css) and the deck `srcdoc` iframes, which read
  *     those attributes off the host (single-slide-render.ts).
  *   • `data-theme` is kept in lockstep with `data-mode` for Starlight's own CSS
  *     + code-block themes.
- *   • localStorage keys `lattice-docs-palette` / `lattice-docs-mode` (+
+ *   • localStorage keys `feybon-docs-palette` / `feybon-docs-mode` (+
  *     `starlight-theme`) persist the choice across MPA navigations.
  *
  * The pre-paint scripts (ThemeProvider.astro on docs, the per-page inline
@@ -21,8 +21,8 @@
  * avoid FOUC — this module is the runtime controller, never the first paint.
  */
 
-export const PALETTE_KEY = 'lattice-docs-palette';
-export const MODE_KEY = 'lattice-docs-mode';
+export const PALETTE_KEY = 'feybon-docs-palette';
+export const MODE_KEY = 'feybon-docs-mode';
 export const STARLIGHT_THEME_KEY = 'starlight-theme';
 export const DEFAULT_PALETTE = 'cuoio';
 
@@ -101,7 +101,7 @@ export function getPalette(): string {
  * radix already believes is selected fires no `onValueChange` — so the visitor could not get
  * back to it at all.
  */
-export const CHROME_CHANGE_EVENT = 'lattice-chrome-change';
+export const CHROME_CHANGE_EVENT = 'feybon-chrome-change';
 
 function announceChromeChange(): void {
 	try {

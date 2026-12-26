@@ -109,11 +109,11 @@ function renderTree(root) {
 function buildTree(dir, label) {
   const steps = fs.readdirSync(path.join(dir, 'tools')).filter((f) => /^build-[a-z][a-z-]*-lib\.js$/.test(f)).sort();
   if (fs.existsSync(path.join(dir, 'tools/build-segno-grammar.js'))) steps.unshift('build-segno-grammar.js');
-  // The CSS bundle, then the default bundles built from it (lattice-default*.css, slides.css), so every stylesheet
+  // The CSS bundle, then the default bundles built from it (feybon-default*.css, slides.css), so every stylesheet
   // compared below is fresh in both trees.
   steps.push('build-css.js');
   if (fs.existsSync(path.join(dir, 'tools/build-default-bundle.js'))) steps.push('build-default-bundle.js');
-  // The VS Code-shaped stylesheets (dist/lattice-vscode*.css) are built from the bundle too. Left out, the ref tree kept
+  // The VS Code-shaped stylesheets (dist/feybon-vscode*.css) are built from the bundle too. Left out, the ref tree kept
   // whatever its checkout had (none) while this tree kept `npm run build`'s, so `--strict` failed on main against itself.
   if (fs.existsSync(path.join(dir, 'tools/build-marp-vscode-css.js'))) steps.push('build-marp-vscode-css.js');
   for (const step of steps) {

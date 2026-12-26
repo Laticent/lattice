@@ -1,16 +1,16 @@
 ---
 status: proposed
-summary: A bridge is a transpiler from Lattice to another engine (Marp first). Flattening a layered stylesheet for Marp is exact on 277 decks, which lifts @layer's Marp veto, but activating @layer stays a separate call. Plugins shrink to what an author writes and how it draws; two hosts (Node, browser) own the rest; authors pick from export presets.
+summary: A bridge is a transpiler from Feybon to another engine (Marp first). Flattening a layered stylesheet for Marp is exact on 277 decks, which lifts @layer's Marp veto, but activating @layer stays a separate call. Plugins shrink to what an author writes and how it draws; two hosts (Node, browser) own the rest; authors pick from export presets.
 ---
 
 # Bridges, and two plugin hosts (2026-10-15)
 
 ## 1. The answer
 
-**A bridge is a transpiler from Lattice to another slide engine.** The Marp export is the first
-one. Today it copies Lattice's stylesheet into the Marp bundle unchanged, and that copy is why
+**A bridge is a transpiler from Feybon to another slide engine.** The Marp export is the first
+one. Today it copies Feybon's stylesheet into the Marp bundle unchanged, and that copy is why
 HARD RULE #26 vetoes `@layer`: Marp's own base styles are unlayered, and an unlayered rule beats
-every layered one. A bridge that **compiles** the stylesheet instead removes that veto. Lattice
+every layered one. A bridge that **compiles** the stylesheet instead removes that veto. Feybon
 could write layered CSS, and the Marp bridge would flatten it into the plain CSS Marp expects.
 
 **Measured, through a real marp-cli:** the flattened stylesheet gives the same computed style
@@ -19,9 +19,9 @@ example decks plus the gallery baseline (§3.1). Without
 flattening, the veto reproduces on every deck.
 
 **Removing the veto does not mean `@layer` should be turned on.** That is a separate decision
-(D2) with real costs. Layering changes Lattice's own rendering on at least 125 elements of the
+(D2) with real costs. Layering changes Feybon's own rendering on at least 125 elements of the
 gallery deck alone (§3.1). And **an author's own CSS loses**: a deck's `style:` front matter and
-`<style>` blocks, which win today, lose to the flattened Lattice rules, at export and after it
+`<style>` blocks, which win today, lose to the flattened Feybon rules, at export and after it
 (§4.4). The benefit is a real specificity tax whose decisive part, the cross-file share, is
 measured in §3.7 (2026-10-17): on the gallery and 22 example decks, layers would retire none of the needed bumps. This note recommends
 adopting the bridge model now, and deciding activation on the arguments that survive that
@@ -45,10 +45,10 @@ The owner decisions are in §9. Nothing here is built yet.
 
 | Word | Means | Examples |
 |---|---|---|
-| **Engine** | A program that turns a deck's source into slides | Lattice; Marp; later Slidev, Quarto |
-| **Host** | A place where *Lattice's plugin code runs* | Node (CLI, build); a browser page (Studio, Playground, desktop app, export capture, the exported HTML player, which runs anima's code) |
+| **Engine** | A program that turns a deck's source into slides | Feybon; Marp; later Slidev, Quarto |
+| **Host** | A place where *Feybon's plugin code runs* | Node (CLI, build); a browser page (Studio, Playground, desktop app, export capture, the exported HTML player, which runs anima's code) |
 | **Format** | A finished artifact in which no plugin code runs, and which nobody edits back into a deck | PDF, PPTX, ODP, PNG, video. Exported HTML is a format **unless** it carries the player, which makes it a browser host packed in a file |
-| **Bridge** | Lattice code that translates a deck into *another engine's source*, which the user keeps editing and that engine renders | Export to Marp (`lib/core/marp-bundle.js`, `tools/export-marp.js`) |
+| **Bridge** | Feybon code that translates a deck into *another engine's source*, which the user keeps editing and that engine renders | Export to Marp (`lib/core/marp-bundle.js`, `tools/export-marp.js`) |
 | **Target environment** | Where a bridged deck is opened. One engine can have several, with different abilities | marp-cli; the Marp for VS Code preview |
 
 A format is the end of the line. A bridge's output is not: it is source, and someone else's
@@ -65,21 +65,21 @@ VS Code run were scratch runs and are not committed; the VS Code behavior is als
 
 ### 3.1 Flattening `@layer` for Marp
 
-**Question.** If Lattice's stylesheet were fully layered, can a bridge turn it into CSS that
+**Question.** If Feybon's stylesheet were fully layered, can a bridge turn it into CSS that
 Marp renders exactly as the layered sheet means?
 
 **Method** (`layer-census.cjs`):
 
-1. Build `dist/lattice.css`, then export each deck with `tools/export-marp.js`.
+1. Build `dist/feybon.css`, then export each deck with `tools/export-marp.js`.
 2. For the deck's palette, make three stylesheets, each the full engine CSS plus the palette as
    one Marp theme:
-   - **L**, layered: each `/* === source === */` section of `dist/lattice.css` wrapped in one of
+   - **L**, layered: each `/* === source === */` section of `dist/feybon.css` wrapped in one of
      the seven reserved layers, assigned in bundle order and never moving backward, plus a
      `theme` layer for the palette. `@font-face` and `@property` are hoisted out.
    - **C**, bridged: L run through `@csstools/postcss-cascade-layers` 6.0.2, which removes the
      layers and raises selector specificity to keep their order.
    - **A**, the reference: L, with Marp's own CSS moved into a `marp-base` layer below
-     everything. This writes out by hand what "Marp's base sits under Lattice" means.
+     everything. This writes out by hand what "Marp's base sits under Feybon" means.
 3. Render each through `@marp-team/marp-cli` 4.2.3 (`--html=false`: CSS only, no runtime).
 4. In Playwright's Chromium (build 1194), read `getComputedStyle` for every element of every slide, plus its
    `::before` and `::after`, and compare.
@@ -98,9 +98,9 @@ this first; the committed script reproduces its numbers exactly.
 | Comparison | What it tests | Result |
 |---|---|---|
 | **A vs C**, every deck rendered | Does flattening reproduce the layered meaning inside Marp? | **0 differing elements** across **277 decks** (276 example decks and the gallery baseline), **40,783 elements, 14 palettes** (4 of them dark), on `main` at `6e7c738`. The 277th example, `data-viz-gallery.md`, has no front matter, so Marp renders it in its own default palette; it is excluded |
-| A vs L, every deck rendered | The veto: layered Lattice next to unlayered Marp base | elements differ on **all 277** decks. On the gallery, 121 of 2,016: Marp's pagination `::after` wins position and padding |
+| A vs L, every deck rendered | The veto: layered Feybon next to unlayered Marp base | elements differ on **all 277** decks. On the gallery, 121 of 2,016: Marp's pagination `::after` wins position and padding |
 | A vs C, gallery, real allowlist, runtime loaded | The same, on the DOM an author actually sees | **0 of 5,699**, screen and print media (`runtime-census-results/`); also 0 with `mustard-dark` in the red team's run |
-| D vs A, gallery, CSS only | What layering changes in Lattice's own meaning, Marp aside | 20 of 2,016 |
+| D vs A, gallery, CSS only | What layering changes in Feybon's own meaning, Marp aside | 20 of 2,016 |
 | D vs C, gallery, real allowlist, runtime loaded | The same, on the real DOM | **125 of 5,699** (`runtime-census-results/`, `main` at `6e7c738`; 119 before #2710 added the code plugin's CSS) |
 
 **Reading the results.**
@@ -110,8 +110,8 @@ this first; the committed script reproduces its numbers exactly.
   agreed on `!important` across layers, inline `!important`, `@keyframes` in reverse layer
   order, nested layers, `@layer` inside `@media`, `:where()` and `:has()`. The veto in
   `2026-06-18-layer-activation-scope.md` (R-PATH) is real, and the bridge removes it **for the
-  CSS Lattice ships**. Author CSS is outside that, and breaks (§4.4).
-- **Layering changes Lattice's own rendering, and not on a few elements.** On the gallery, 125
+  CSS Feybon ships**. Author CSS is outside that, and breaks (§4.4).
+- **Layering changes Feybon's own rendering, and not on a few elements.** On the gallery, 125
   elements change with the runtime loaded, mostly because a rule in an earlier file had higher
   specificity than a rule in a later file and layers ignore specificity. Examples: inline
   `code` on the title slide switches from JetBrains Mono at 43.4px to Outfit at 81.2px; a title
@@ -143,8 +143,8 @@ opening an export of `examples/diagram-narration.md` (seven Mermaid fences):
 | Marker | Default level (Strict) | After *Markdown: Change Preview Security Settings → Disable* |
 |---|---|---|
 | Content Security Policy | `script-src 'nonce-…'`; our three tags carry no nonce | none |
-| Console | `Refused to load the script …` for `mermaid-v11-min.js`, `lattice-dagre-min.js`, `lattice-runtime-min.js` | clean |
-| `<html data-lattice-runtime>` | absent | `loaded` |
+| Console | `Refused to load the script …` for `mermaid-v11-min.js`, `feybon-dagre-min.js`, `feybon-runtime-min.js` | clean |
+| `<html data-feybon-runtime>` | absent | `loaded` |
 | Mermaid fences | raw source text on every slide, under a "Some content has been disabled" banner | marked rendered, but each SVG is 0 px wide (blank) **in this headless harness only**; see below |
 
 New since the gotcha entry:
@@ -167,7 +167,7 @@ The bundle's own README still says it cannot confirm whether the scripts run
 
 **The blank Mermaid is a harness result, not a confirmed product defect.** It reproduces in a
 headless code-server here (twice in September, once on 2026-10-15). In the owner's real VS Code,
-with the same bundle (the three script tags, `lattice.css` and the palette registered as
+with the same bundle (the three script tags, `feybon.css` and the palette registered as
 `markdown.marp.themes`, `palette: indaco`) at *Disable*, Mermaid draws. A 0 px width is what
 Mermaid produces when it measures text in a frame that is not being painted, which a headless
 webview can be; the gotcha entry also records that the diagrams drew when
@@ -178,23 +178,23 @@ own habit is to choose *Disable*, and in the owner's VS Code that renders Mermai
 
 ### 3.3 Why the CLI export page runs without the runtime
 
-1. **The overflow watcher** repaints the authoring badge during print (`lattice.js:3100-3110`).
+1. **The overflow watcher** repaints the authoring badge during print (`feybon.js:3100-3110`).
 2. **A clean exported file:** the runtime is treated as a no-op on export output, because
-   Mermaid is pre-drawn and the styles are embedded (`lattice.js:3105-3106`, `3112-3114`).
-3. **A `<script src>` does not resolve** in a shared HTML file (`lattice.js:3112-3113`).
+   Mermaid is pre-drawn and the styles are embedded (`feybon.js:3105-3106`, `3112-3114`).
+3. **A `<script src>` does not resolve** in a shared HTML file (`feybon.js:3112-3113`).
 4. **Same bytes with or without `--fluid`:** PDF, PPTX and PNG are rendered from the cleaned
-   page, and the fluid viewer is written only after rasterizing (`lattice.js:3114-3117`).
+   page, and the fluid viewer is written only after rasterizing (`feybon.js:3114-3117`).
 5. **Speed:** stripping the tag replaced request interception, which pushed the 53-component
-   suite into CI timeouts (`lattice.js:3107-3109`).
+   suite into CI timeouts (`feybon.js:3107-3109`).
 6. **The player's policy** pins exactly one script by hash (`lib/export/player-core.mjs:3333-3335`).
 
 Mermaid's Node bake also draws in a browser (Puppeteer in a child process,
 `lib/plugins/mermaid/shared/render-worker.js`). What needs Node is the orchestration around it:
 
 - drawing **before** the engine lays out the deck, so auto-split and overflow measurement see
-  the real diagram size (`bakeDeck`, `lattice.js:1830-1831`);
+  the real diagram size (`bakeDeck`, `feybon.js:1830-1831`);
 - re-drawing a figure in another color scheme for the image-set export (the re-bake hook,
-  `lib/plugins/host-bake.js:18-31`, `lattice.js:1835`), with a kept/failed report;
+  `lib/plugins/host-bake.js:18-31`, `feybon.js:1835`), with a kept/failed report;
 - per-figure context: each fence is re-oriented to its pane and drawn for its own slide's
   band, hand, texture and print mode (`lib/plugins/mermaid/mermaid.bake.js:441-530`).
 
@@ -259,7 +259,7 @@ is the number that decides whether activation pays (D2).
 
 Two benefits are forward-looking and not measured: plugin and palette CSS from zips (phase E) could
 sit in a layer that cannot outrank engine chrome whatever its specificity, and an author's own
-deck CSS would win by being unlayered rather than by specificity. That also overrides Lattice where its own rule wins today (§3.7(b): 29 of 115 gallery h2s).
+deck CSS would win by being unlayered rather than by specificity. That also overrides Feybon where its own rule wins today (§3.7(b): 29 of 115 gallery h2s).
 
 ### 3.7 The three D2 measurements (2026-10-17)
 
@@ -299,23 +299,23 @@ compares them with today.
 
 | Design | What it does | Result on the three decks with a `<style>` |
 |---|---|---|
-| C (the bridge as built) | flatten Lattice only | `finish-override`, `finish-register`: same as today. **`finish-showcase`: newly loses 271 of 1,649 pairs** |
-| 1 | author CSS stays unlayered (the Lattice host) | same as today on all three |
-| 2 | lower early layers with `:where()` | same as today on all three, but cannot be exact in general: it drops within-layer specificity, and it moved 0, 4 and 1 elements of Lattice's own meaning |
+| C (the bridge as built) | flatten Feybon only | `finish-override`, `finish-register`: same as today. **`finish-showcase`: newly loses 271 of 1,649 pairs** |
+| 1 | author CSS stays unlayered (the Feybon host) | same as today on all three |
+| 2 | lower early layers with `:where()` | same as today on all three, but cannot be exact in general: it drops within-layer specificity, and it moved 0, 4 and 1 elements of Feybon's own meaning |
 | 3/4 | raise existing author CSS above the top rank at export (3), and document the raised form for CSS written after export (4) | design 3 same as today on all three; **design 4 was not rendered separately** (the script reuses design 3's render), so CSS written after export is unmeasured |
 
 By construction: designs 3 and 4 make author CSS beat every engine rule wherever it matches, which can
 newly win where the engine wins today; design 1 makes an author's `!important` lose to every layered
-`!important`. **Recommendation:** in Lattice's own render, design 1. At the Marp bridge, design 3 plus a
+`!important`. **Recommendation:** in Feybon's own render, design 1. At the Marp bridge, design 3 plus a
 documented form for CSS written after export (design 4). **The gallery fixture** (a `style:` rule coloring every `h2` rgb(1,2,3) and a `<style scoped>` rule rgb(4,5,6)), run on 2026-10-17 after the script fixes, shows what the three-deck runs could not. Pair counts are over every tenth element (570 of 5,699) and leave out the `--style` property that carries the author's CSS text on every element; the h2 colors are over every h2.
 
 | Design | h2s the author's rule colors | Pairs (sample): author wins | Reading |
 |---|---|---|---|
-| Today (D) | 85 of 115 (rgb(1,2,3)) plus the 1 scoped (rgb(4,5,6)) | 384 | the author loses on the other 29 h2 (115 − 86), where Lattice's own, more specific rules win today |
+| Today (D) | 85 of 115 (rgb(1,2,3)) plus the 1 scoped (rgb(4,5,6)) | 384 | the author loses on the other 29 h2 (115 − 86), where Feybon's own, more specific rules win today |
 | Bridge as built (C) | **0** | 0 | the author's rule loses everywhere; **all 384** pairs newly lost |
 | Author unlayered (1), lowered (2), raised (3/4) | all 115 (design 1 reads the scoped h2 as rgb(1,2,3); see below) | 496 | the 384 pairs stay and **112 newly win** |
 
-Designs 2 and 3 never lose a pair on this fixture. On the sampled pairs design 1 matches them; over every h2 it differs on the one scoped h2 (below). On the gallery, design 2 also moves 74 elements of Lattice's own meaning (`C2vsC_noAuthor`). All three also make an author's blanket rule win where Lattice's own rule wins today: that is the layered meaning ("author CSS beats every layer"), not today's. An author who wrote `h2 { color }` and saw some slides ignore it will see them obey after activation. The 112 are sampled pairs on elements the author's rule now reaches, mainly those h2s; the h2 count is the cleaner figure. **No design preserves today's meaning for a blanket rule**; designs 1, 2 and 3 give the layered meaning, and C gives neither. **Residual risks:** design 1's reference build shows the one scoped h2 as rgb(1,2,3) where today and designs 2 and 3 show rgb(4,5,6); that is likely a reference-build artifact (the spliced scoped rule carries the E render's random Marpit scope key, which the L render's DOM lacks; reasoned from Marpit's `style/assign.js`, not re-run) and is unverified. The 3 example decks that carry a `<style>` do not use blanket rules, which is why they matched exactly.
+Designs 2 and 3 never lose a pair on this fixture. On the sampled pairs design 1 matches them; over every h2 it differs on the one scoped h2 (below). On the gallery, design 2 also moves 74 elements of Feybon's own meaning (`C2vsC_noAuthor`). All three also make an author's blanket rule win where Feybon's own rule wins today: that is the layered meaning ("author CSS beats every layer"), not today's. An author who wrote `h2 { color }` and saw some slides ignore it will see them obey after activation. The 112 are sampled pairs on elements the author's rule now reaches, mainly those h2s; the h2 count is the cleaner figure. **No design preserves today's meaning for a blanket rule**; designs 1, 2 and 3 give the layered meaning, and C gives neither. **Residual risks:** design 1's reference build shows the one scoped h2 as rgb(1,2,3) where today and designs 2 and 3 show rgb(4,5,6); that is likely a reference-build artifact (the spliced scoped rule carries the E render's random Marpit scope key, which the L render's DOM lacks; reasoned from Marpit's `style/assign.js`, not re-run) and is unverified. The 3 example decks that carry a `<style>` do not use blanket rules, which is why they matched exactly.
 
 **(c) How many elements does layering change, across the examples, runtime loaded?** The census renders
 each deck through the bundle's own `marp.config.cjs` (real allowlist, runtime loaded and settled,
@@ -352,19 +352,19 @@ is not investigated here. `author-css-designs.cjs` changed after its first resul
 **What the three numbers say, in plain words, with a recommendation.** Adopting `@layer` would not pay
 for itself through the specificity tax (a): on the gallery and 22 decks, none of the 19 needed bumps is against an earlier layer, the only kind layers retire (148 of the 204 bumped rules matched nothing there, so this is a lower bound on what the tree holds). It would cost real migration work (c):
 about 3.3% of elements across the examples change, concentrated in a short list of rule pairs that
-all follow one pattern. The author-CSS problem (b) has an answer at each host, but not one that preserves today's behavior for blanket rules: the layered meaning lets an author's rule win where Lattice's specific rule wins today. If the owner's
+all follow one pattern. The author-CSS problem (b) has an answer at each host, but not one that preserves today's behavior for blanket rules: the layered meaning lets an author's rule win where Feybon's specific rule wins today. If the owner's
 case for `@layer` is the zip-plugin and author-wins arguments rather than the tax, the work is bounded
 and listable. **I recommend deciding D2 on those two arguments, not on the tax**, and starting with
 the `base.modifiers.css` pairs, which take the largest share of the flips (44% of flipped elements).
 
 ## 4. The bridge model
 
-### 4.1 Lattice's source is free; the bridge compiles down
+### 4.1 Feybon's source is free; the bridge compiles down
 
-Lattice's own source (its CSS, its syntax, its runtime) can target the modern platform. A bridge
+Feybon's own source (its CSS, its syntax, its runtime) can target the modern platform. A bridge
 compiles that source down to what its target accepts, the way Babel compiles modern JavaScript
 for old browsers. A constraint that exists only because of one target lives in that target's
-bridge, not in Lattice's source.
+bridge, not in Feybon's source.
 
 `@layer` is the first case, and the only one measured. Others may exist, for example authoring
 syntax shaped by Marp's directive comments, or what the `marp-fidelity` ledger records; each
@@ -414,7 +414,7 @@ of plugins × choices × environments does not ship untested cells.
   comment early, and the rest of the source (`B --> C[<img src="x" />]`) rendered as slide text.
   Marp also turned the comment into a speaker note, which `--pptx` carries into the file. The
   bundle already has a safe carrier, its inert JSON blocks (`<script
-  type="application/lattice-front-matter">`, with `<` escaped), or the source can be a sidecar
+  type="application/feybon-front-matter">`, with `<` escaped), or the source can be a sidecar
   file next to the image.
 - **Drift.** If the author edits the source in VS Code, the picture is stale until the next
   export. The frozen block carries a hash of its source; the next export, the import, and
@@ -441,15 +441,15 @@ the gallery with the runtime loaded.
 
 **What it leaves open:**
 
-- **The author's own CSS loses, at export and after it.** Flattening raises Lattice selectors by
+- **The author's own CSS loses, at export and after it.** Flattening raises Feybon selectors by
   an ID-level step per layer rank (`section:not(#\#):not(#\#) h1`). An author's CSS has no such
   step. The red team measured it on the gallery: today, a `style:` front-matter rule colors `h2`
-  `rgb(1,2,3)` and a `<style scoped>` block colors it `rgb(4,5,6)`; bridged, both lose to Lattice
+  `rgb(1,2,3)` and a `<style scoped>` block colors it `rgb(4,5,6)`; bridged, both lose to Feybon
   (`rgb(240,229,200)` and `rgb(42,26,6)`). Three example decks carry a `<style>`
   (`finish-override.md`, `finish-showcase.md`, `finish-register.md`), and the owner's own
   workflow, "export, then edit in VS Code", adds more after export.
   - **The reference does not settle it.** Under the layered meaning, unlayered author CSS beats
-    every layer; today, specificity decides; bridged, Lattice wins. Three different answers, so
+    every layer; today, specificity decides; bridged, Feybon wins. Three different answers, so
     the census's "0 differences" says nothing about CSS outside what the bridge flattens.
   - **The bridge can rewrite what exists at export** (front matter and `<style>` blocks, raised
     above the top rank, with Marp's per-slide scoping of `<style scoped>` handled), but that is
@@ -462,18 +462,18 @@ the gallery with the runtime loaded.
   way (cascade.md, "A fourth surprise").
 - **Size**: +29.9% on the palette stylesheet Marp ships, +5.3% gzipped (§3.1).
 - **A dependency we then own.** Marp fidelity would rest on the flattener keeping up with every
-  CSS feature Lattice adopts. Pin its version, and keep the census as a test over a fixture deck
+  CSS feature Feybon adopts. Pin its version, and keep the census as a test over a fixture deck
   so a bump that changes output fails the build.
 - **A new HARD RULE #22 sink.** The flattener parses palette and plugin CSS and serializes it
   again, which is the "CSS re-wrap" shape. postcss kept a hostile `<\/style` escaped in the red
   team's test, but a later minify step could turn it back into a live terminator, and
   `checkCssTreeRewrapSinks` only detects css-tree (`tools/check-ownership.js:7794`). The
   flattening step calls `sanitizeStyleText` on its output and is registered with the gate.
-- **Lattice's own migration**: the elements whose meaning layering changes (§3.1) are fixed
+- **Feybon's own migration**: the elements whose meaning layering changes (§3.1) are fixed
   before activation, not by the bridge.
 
 **What changes in the rules, if D1 and D2 pass.** HARD RULE #26's core, *never half-layered*,
-still holds for every stylesheet a browser loads from Lattice. Its veto, R-PATH, would no longer
+still holds for every stylesheet a browser loads from Feybon. Its veto, R-PATH, would no longer
 apply, because the Marp consumer would receive flattened CSS. Activation stays one coordinated,
 gated pass.
 
@@ -537,7 +537,7 @@ and its name. What differs per figure travels on the figure.
 | `contributes.styles`, `data`, and `bake` / `hydrate` / `highlight` | derive from the **file listing** | `resolve.js` | a role file's presence is the declaration |
 | `contributes.services`, `inline` kinds, `codeRenderer` | **keep declared** | `build-plugin-registry.js:125-172` `require`s the module to learn them; `resolve.js` checks module against manifest | deriving these would mean running plugin code to learn what it contributes, and would delete the two-sided check that a consent dialog reads. They stay declared |
 | `render.surfaces` | remove | `marp-fidelity.js:313` (`moot` vs `unmirrored`) | ~~the bridge preset~~ (D1 removed presets) the Marp bridge's declaration and default row (`2026-10-17-bridge-spec-and-plugin-format.md` §4.3); "no static form" moves to §5.1's facts |
-| `render.figureClasses` | ~~derive, or keep~~ **keep** (settled in `2026-10-17-bridge-spec-and-plugin-format.md` §9, pending B3) | the `drawnFigureClasses` ratchet, `check-ownership.js:7911,8070`, which bans these classes as selectors outside `lib/plugins` so callers use the host's `[data-lattice-figure]` marker | the ratchet still needs the names it bans. Derive them from the plugin's stylesheet and drawing code if that proves reliable; otherwise this one field stays |
+| `render.figureClasses` | ~~derive, or keep~~ **keep** (settled in `2026-10-17-bridge-spec-and-plugin-format.md` §9, pending B3) | the `drawnFigureClasses` ratchet, `check-ownership.js:7911,8070`, which bans these classes as selectors outside `lib/plugins` so callers use the host's `[data-feybon-figure]` marker | the ratchet still needs the names it bans. Derive them from the plugin's stylesheet and drawing code if that proves reliable; otherwise this one field stays |
 | `render.exec`, `render.parity` | remove | the host | a host decision from §5.1's facts |
 | `hydrate.budgetMs` | remove | `build-plugin-registry.js:478` → `host-browser.mjs:209` | a host default |
 | `vendor` license entries | derive from `payload` | | |
@@ -577,9 +577,9 @@ PPTX, ODP, PDF and the rest are formats made after the hosts finish. Marp is a b
 |---|---|
 | Flattening diverges with the runtime's DOM, or in the VS Code preview | The census with the runtime loaded and the real allowlist, across every example deck, in marp-cli and in the real VS Code preview at Disable; the reference defined explicitly for `!important` (§3.1) |
 | A flattener bump changes output | The census over a fixture deck as a unit test, with the flattener pinned |
-| Layering changes Lattice's own render | Every element the census lists as changed is moved or re-scoped, proven with `tools/pixel-check.js` against in-sandbox baselines (cascade.md's protocol) |
+| Layering changes Feybon's own render | Every element the census lists as changed is moved or re-scoped, proven with `tools/pixel-check.js` against in-sandbox baselines (cascade.md's protocol) |
 | Frozen output breaks the bundle or leaks markup | The P1 spike: frozen Mermaid in marp-cli and VS Code, labels visible, source not in the speaker notes, through #22's sanitizer |
-| Export bytes change | Export sign-off per the QUALITY BAR, dark and light, sent before merge, for **P1** (the bundle changes), **P2+P3** (drawing moves; byte proofs for Mermaid, the chart family, function-plot and anima, not Mermaid alone) and **P4** (the bundle's `lattice.css` changes) |
+| Export bytes change | Export sign-off per the QUALITY BAR, dark and light, sent before merge, for **P1** (the bundle changes), **P2+P3** (drawing moves; byte proofs for Mermaid, the chart family, function-plot and anima, not Mermaid alone) and **P4** (the bundle's `feybon.css` changes) |
 | Author CSS silently loses | The census extended to decks with `style:` front matter and `<style>` / `<style scoped>` blocks, and to CSS added after export; author rules must win where they win today |
 | The simpler plugin contract loses a capability | Port Mermaid first; its PDF stays byte-identical in light and dark, and the image-set re-bake still reports kept and failed |
 | Zip plugins inherit the old shape | Phase E ships after §5.3 |
@@ -612,22 +612,22 @@ items in §4.4.
 | # | Decision | Recommendation |
 |---|---|---|
 | D1 | Adopt the bridge model: the Marp export is a transpiler with environment presets | ~~**yes**. Worth having without `@layer`~~ **Decided 2026-10-16 by the owner: no presets.** One bundle carries everything both VS Code and marp-cli need; Marp users are assumed able to use both. What it owes instead is a README that walks a technical newcomer through both routes, every step verified on the real tools, and a folder that opens as a VS Code project (#2745). |
-| D2 | Activate `@layer` behind a flattening bridge | **Decided 2026-10-16 by the owner: yes, adopt it, but validate its value first.** The validation is the three measurements below; activation waits on their numbers. Original recommendation: **not yet**. It needs three things first: (a) the cross-file share of the specificity tax, measured, so the benefit is a number; (b) an answer for author CSS that keeps it winning where it wins today, at export and after it (§4.4); (c) the examples-wide count of elements layering changes, with the runtime loaded (at least 125 on the gallery alone). **Measured 2026-10-17, §3.7:** (a) on the gallery and 22 decks, layers retire none of the 19 needed bumps; (b) design 1 for Lattice, design 3 plus 4 for the Marp bridge, and no design preserves today's behavior for blanket author rules (the layered meaning: 29 of 115 gallery h2s flip to the author's color); (c) 3,923 of 117,299 elements (3.3%) across 282 decks |
+| D2 | Activate `@layer` behind a flattening bridge | **Decided 2026-10-16 by the owner: yes, adopt it, but validate its value first.** The validation is the three measurements below; activation waits on their numbers. Original recommendation: **not yet**. It needs three things first: (a) the cross-file share of the specificity tax, measured, so the benefit is a number; (b) an answer for author CSS that keeps it winning where it wins today, at export and after it (§4.4); (c) the examples-wide count of elements layering changes, with the runtime loaded (at least 125 on the gallery alone). **Measured 2026-10-17, §3.7:** (a) on the gallery and 22 decks, layers retire none of the 19 needed bumps; (b) design 1 for Feybon, design 3 plus 4 for the Marp bridge, and no design preserves today's behavior for blanket author rules (the layered meaning: 29 of 115 gallery h2s flip to the author's color); (c) 3,923 of 117,299 elements (3.3%) across 282 decks |
 | D3 | VS Code presets for drawn plugins | **Decided 2026-10-16 by the owner: scripts allowed.** With no presets (D1), the bundle ships the live runtime and the README walks the reader to VS Code's *Disable* level; there is no frozen or as-is VS Code variant. Original recommendation: **Two presets.** *VS Code, scripts allowed* (the owner's workflow, at *Disable*): **live**, which works today in the owner's VS Code. *VS Code, default*: **as is** for now, then **frozen** (a sidecar image with its source in an inert JSON block) once P1's spike shows the labels survive and nothing lands in the speaker notes |
 | D4 | Simplify the plugin contract (§5) before phase E's zip format ships | **Decided 2026-10-16 by the owner: yes, simplify first.** Original recommendation: **yes**, with the host's export mode (§5.2) defined first. Changing the schema costs far more once user plugins exist |
 | D5 | ~~Merge the code-plugin branch first, or adopt §5.3 first~~ | **Settled**: the code plugin merged (#2710) with `codeRenderer: true`. P2+P3 migrate it with the rest |
-| D6 | Third-party bridges (a package kind), or first-party only | **Decided 2026-10-17 by the owner: first-party only for now, built as if contributors will write their own.** Every bridge is written in this repo today, but each one is held to a public contract from the start: transpilation becomes an official spec with a conformance harness that any bridge, ours or a contributor's, must pass. Calco sits inside that picture as the second bridge kind. The Marp bridge works on the SOURCE (Lattice Markdown in, Marp Markdown plus CSS and runtime out); Calco works on the RENDERED slide (it reads the laid-out page in a browser and writes .pptx/.odp). The spec names both entry points, and one harness checks both against the same decks. The spec itself is the next design note: `2026-10-17-bridge-spec-and-plugin-format.md`. |
+| D6 | Third-party bridges (a package kind), or first-party only | **Decided 2026-10-17 by the owner: first-party only for now, built as if contributors will write their own.** Every bridge is written in this repo today, but each one is held to a public contract from the start: transpilation becomes an official spec with a conformance harness that any bridge, ours or a contributor's, must pass. Calco sits inside that picture as the second bridge kind. The Marp bridge works on the SOURCE (Feybon Markdown in, Marp Markdown plus CSS and runtime out); Calco works on the RENDERED slide (it reads the laid-out page in a browser and writes .pptx/.odp). The spec names both entry points, and one harness checks both against the same decks. The spec itself is the next design note: `2026-10-17-bridge-spec-and-plugin-format.md`. |
 
 **Editable PowerPoint from the Marp bundle (measured 2026-10-17, owner asked for the measurement
 first).** marp-cli 4.5.1's `--pptx --pptx-editable` (experimental; it converts through LibreOffice)
 was run on the `examples/a11y.md` bundle and compared, slide by slide, with the bundle's own PDF. It
-produces a .pptx with real text boxes in 12 s, and it is not usable for a Lattice deck: the palette's
+produces a .pptx with real text boxes in 12 s, and it is not usable for a Feybon deck: the palette's
 fonts fall back to a sans, every drawn chart and diagram turns into a filled blob (the pie a dotted
 rectangle, the radar a black disc), inline code becomes black bars that hide the text around it, and
 some text is lost outright (slide 2's XML reads "A pale e can't x" for "A palette can't fix"). The
 garbled text is read from the .pptx XML; the visual comparison was rendered through LibreOffice and
 is not verified in PowerPoint itself. **So the README does not offer it.** Editable PowerPoint and
-ODP stay where they already work: Lattice's own Share export, built on Calco.
+ODP stay where they already work: Feybon's own Share export, built on Calco.
 
 **The smallest alternative**, for comparison: do P0, and hard-wire a frozen default for VS Code
 inside `marp-bundle.js`. It fixes what hurts today (raw diagram source in the VS Code preview)
@@ -637,8 +637,8 @@ hard-coded per plugin, and the `@layer` question exactly where they are.
 ## 10. Non-goals
 
 - **Import fidelity.** Best effort, later (§4.5).
-- **Running Lattice plugin code inside Marp's engine.** Live means our runtime in the target's
-  page, never Lattice plugins as markdown-it plugins in someone else's parser.
+- **Running Feybon plugin code inside Marp's engine.** Live means our runtime in the target's
+  page, never Feybon plugins as markdown-it plugins in someone else's parser.
 - **A second bridge now.** Slidev and Quarto (`2026-06-14-competitive-analysis.md` §5) inform the
   shape; Marp is the only one built.
 - **Changing how authors write decks.**

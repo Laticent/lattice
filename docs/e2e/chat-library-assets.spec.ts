@@ -31,8 +31,8 @@ function sse(frames: unknown[]): string {
 async function mockModel(page: Page, vision: boolean, rounds: Round[]): Promise<Body[]> {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the spec fails loudly on the missing control */
 		}
@@ -109,7 +109,7 @@ const imageParts = (b: Body) => b.messages.flatMap((m) => (Array.isArray(m.conte
 async function storedCaption(page: Page, name: string): Promise<string | null> {
 	return page.evaluate(async (n) => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});
@@ -255,7 +255,7 @@ test('the cost readout rises by a few tenths of a cent when the Library gains ph
 	await page.addInitScript((id) => {
 		try {
 			const models = [{ id, name: 'Mock model', promptPerM: 3, completionPerM: 15, contextLength: 200000, maxOutput: 8192, vision: true }];
-			localStorage.setItem('lattice-db-or-catalog', JSON.stringify({ fetchedAt: Date.now(), models }));
+			localStorage.setItem('feybon-db-or-catalog', JSON.stringify({ fetchedAt: Date.now(), models }));
 		} catch {}
 	}, MODEL);
 	await gotoStudio(page);

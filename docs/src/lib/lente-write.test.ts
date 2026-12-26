@@ -1,8 +1,8 @@
 /**
- * Unit: `applyDeck` (docs/src/lib/lente-write.mjs), Lente's `applyOps` through the Lattice writer, in Node as the CLI loads
+ * Unit: `applyDeck` (docs/src/lib/lente-write.mjs), Lente's `applyOps` through the Feybon writer, in Node as the CLI loads
  * it (engineering/decisions/2026-11-28-slide-spine-on-segno.md §5, §6, §10; the state machine note, slice 2).
  *
- * The generic planner on a host with no Lattice code is held by docs/src/lib/lente/apply.test.ts; the Studio's ops over
+ * The generic planner on a host with no Feybon code is held by docs/src/lib/lente/apply.test.ts; the Studio's ops over
  * this writer by docs/src/components/studio/deck-ops.test.ts. This file holds the writer on the spine's fixture decks
  * F6, F9 and F10, and the properties the spine names: an op then its inverse is the identity, and a refused changeset
  * leaves the text as it was.

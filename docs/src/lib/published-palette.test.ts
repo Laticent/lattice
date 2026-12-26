@@ -2,13 +2,13 @@
 //
 // THE RECIPE A VITE USER FOLLOWS, run through Vite itself (followups.d/2568-p3-theme-css-plain-import-in-vite.md).
 //
-//     import '@laticent/lattice/css';
-//     import '@laticent/lattice/palettes/<name>.css';
+//     import '@laticent/feybon/css';
+//     import '@laticent/feybon/palettes/<name>.css';
 //
-// The published theme file cannot be imported this way: its first rule is Marp's `@import 'lattice'`,
+// The published theme file cannot be imported this way: its first rule is Marp's `@import 'feybon'`,
 // which Vite's CSS pipeline reads as a file path. So the package publishes each palette's tokens with
 // the imports resolved (tools/build-default-bundle.js writes dist/palettes/), and this test builds the
-// recipe through the package's real `exports` map (packages/lattice/package.json), from a scratch
+// recipe through the package's real `exports` map (packages/feybon/package.json), from a scratch
 // node_modules package that links the repo's dist/ and palettes/.
 //
 // It lives in the docs suite because this is the one suite with Vite installed, and the CI job that
@@ -27,11 +27,11 @@ let dir = '';
 beforeAll(() => {
 	if (!fs.existsSync(path.join(REPO, 'dist/palettes/cuoio.css'))) throw new Error('dist/palettes/ is missing: run `npm run build` at the repo root first');
 	dir = fs.mkdtempSync(path.join(os.tmpdir(), 'palette-vite-'));
-	// The package: the engine's published manifest (packages/lattice/package.json, whose `exports`
+	// The package: the engine's published manifest (packages/feybon/package.json, whose `exports`
 	// map is what a consumer resolves through) beside links to the repo's dist/ and palettes/.
-	const pkg = path.join(dir, 'node_modules/@laticent/lattice');
+	const pkg = path.join(dir, 'node_modules/@laticent/feybon');
 	fs.mkdirSync(pkg, { recursive: true });
-	fs.copyFileSync(path.join(REPO, 'packages/lattice/package.json'), path.join(pkg, 'package.json'));
+	fs.copyFileSync(path.join(REPO, 'packages/feybon/package.json'), path.join(pkg, 'package.json'));
 	for (const d of ['dist', 'palettes']) fs.symlinkSync(path.join(REPO, d), path.join(pkg, d), 'junction');
 	fs.writeFileSync(path.join(dir, 'package.json'), '{"type":"module"}');
 });
@@ -63,7 +63,7 @@ function firstToken(theme: string): string {
 
 describe('a published palette imports cleanly in Vite', () => {
 	it('THE FAILING ARM: a path the export map does not list does not resolve (the retired palette/ path)', async () => {
-		await expect(buildCss('plain', ['@laticent/lattice/palette/cuoio.css'])).rejects.toThrow(/palette\/cuoio\.css/);
+		await expect(buildCss('plain', ['@laticent/feybon/palette/cuoio.css'])).rejects.toThrow(/palette\/cuoio\.css/);
 	});
 
 	it.each([
@@ -72,7 +72,7 @@ describe('a published palette imports cleanly in Vite', () => {
 		['cuoio-dark', 'cuoio', 'a dark variant, whose tokens come from the base it imports'],
 		['a11y-achromatopsia', 'a11y-achromatopsia', 'the deepest chain: a11y-achromatopsia -> a11y-base -> onyx'],
 	])('engine + palettes/%s builds, and carries the engine and %s’s tokens (%s)', async (theme, source) => {
-		const css = await buildCss(theme, ['@laticent/lattice/css', `@laticent/lattice/palettes/${theme}.css`]);
+		const css = await buildCss(theme, ['@laticent/feybon/css', `@laticent/feybon/palettes/${theme}.css`]);
 		expect(css.replace(/\s/g, '').toLowerCase()).toContain(firstToken(source));
 		// The engine came with it: a layout rule and its self-hosted fonts.
 		expect(css).toMatch(/section\.title/);
@@ -81,16 +81,16 @@ describe('a published palette imports cleanly in Vite', () => {
 	}, 60_000);
 
 	it('a dark variant pins the dark canvas after its base declares the light one', async () => {
-		const css = (await buildCss('dark-pin', ['@laticent/lattice/css', '@laticent/lattice/palettes/cuoio-dark.css'])).replace(/\s/g, '');
+		const css = (await buildCss('dark-pin', ['@laticent/feybon/css', '@laticent/feybon/palettes/cuoio-dark.css'])).replace(/\s/g, '');
 		const light = css.lastIndexOf('color-scheme:light');
 		const dark = css.lastIndexOf('color-scheme:dark');
 		expect(dark).toBeGreaterThan(light);
 	}, 60_000);
 
 	it('the packed slide pair builds: scoped to the slide, with the fonts and no import left', async () => {
-		const css = await buildCss('packed', ['@laticent/lattice/slides.css', '@laticent/lattice/palettes/cuoio-dark.slides.css']);
+		const css = await buildCss('packed', ['@laticent/feybon/slides.css', '@laticent/feybon/palettes/cuoio-dark.slides.css']);
 		// Scoped to a slide, not :root, so a second palette can sit beside it on one page.
-		expect(css).toMatch(/article\.lattice/);
+		expect(css).toMatch(/article\.feybon/);
 		expect(css.replace(/\s/g, '').toLowerCase()).toContain(firstToken('cuoio'));
 		expect(css).toMatch(/@font-face/);
 		expect(css).not.toMatch(/@import/);
@@ -101,7 +101,7 @@ describe('a published palette imports cleanly in Vite', () => {
 	it('a light packed palette keeps its light-dark() colors through the minifier', async () => {
 		// lightningcss lowers light-dark() to a toggle that color-scheme must set on the slide. When it did not, a
 		// token read `#f2f5fa#002847` and the slide drew white cards (19 of 51 slides matched the CLI in indaco).
-		const css = await buildCss('packed-light', ['@laticent/lattice/slides.css', '@laticent/lattice/palettes/indaco.slides.css']);
-		expect(css).toMatch(/article\.lattice>:where\(section\):not\(\[[^\]]*root\]\)\{[^}]*--lightningcss-light:initial[^}]*color-scheme:light[^}]*--brand-canvas/);
+		const css = await buildCss('packed-light', ['@laticent/feybon/slides.css', '@laticent/feybon/palettes/indaco.slides.css']);
+		expect(css).toMatch(/article\.feybon>:where\(section\):not\(\[[^\]]*root\]\)\{[^}]*--lightningcss-light:initial[^}]*color-scheme:light[^}]*--brand-canvas/);
 	}, 60_000);
 });

@@ -2,7 +2,7 @@
 //! engineering/decisions/2026-11-22-local-first-drive-storage.md §6.1, §6.2).
 //!
 //! THE FOLDER IS THE TRUTH. A deck is a real `.md` file under the vault folder
-//! (`~/Documents/Lattice/` by default), and a file a person edits in their file manager
+//! (`~/Documents/Feybon/` by default), and a file a person edits in their file manager
 //! is a vault write. The page (`docs/src/lib/vault/desktop.ts`) keeps every vault rule:
 //! ids, revisions, the journal, the Trash. This file only moves bytes, and refuses any
 //! path that would leave the folder.
@@ -30,15 +30,15 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::Manager;
 
 /// The header `desktop.ts` puts the vault path in when the body is raw bytes.
-const PATH_HEADER: &str = "x-lattice-path";
+const PATH_HEADER: &str = "x-feybon-path";
 /// Present on a write that must not replace a file (one the page does not know).
-const NEW_HEADER: &str = "x-lattice-new";
+const NEW_HEADER: &str = "x-feybon-new";
 /// Every temporary file starts with this, so the listing and the watcher skip it.
-pub const TMP_PREFIX: &str = ".~lattice-tmp-";
+pub const TMP_PREFIX: &str = ".~feybon-tmp-";
 /// The folder under the person's Documents folder.
-const FOLDER_NAME: &str = "Lattice";
+const FOLDER_NAME: &str = "Feybon";
 /// Overrides the folder (tests, and a person who keeps it elsewhere until the picker ships).
-const ROOT_ENV: &str = "LATTICE_VAULT_DIR";
+const ROOT_ENV: &str = "FEYBON_VAULT_DIR";
 /// How long the watcher waits for a burst of events to settle before it answers.
 const WATCH_SETTLE: Duration = Duration::from_millis(150);
 
@@ -104,9 +104,9 @@ pub fn resolve_file(root: &Path, rel: &str) -> Result<PathBuf, String> {
 }
 
 /// Files the Studio keeps for itself (a deck's doc files, its stamp, backups) live under
-/// `.lattice/`. Only those may be erased; a person's own file always goes to the OS trash.
+/// `.feybon/`. Only those may be erased; a person's own file always goes to the OS trash.
 pub fn is_internal(rel: &str) -> bool {
-    rel.starts_with(".lattice/")
+    rel.starts_with(".feybon/")
 }
 
 // ---------------------------------------------------------------------------------------
@@ -351,8 +351,8 @@ pub struct Opened {
     root: String,
 }
 
-/// Choose the folder, open it and start its watcher. The default, `~/Documents/Lattice`, is
-/// created on first use. A folder named by `$LATTICE_VAULT_DIR` must exist already: creating
+/// Choose the folder, open it and start its watcher. The default, `~/Documents/Feybon`, is
+/// created on first use. A folder named by `$FEYBON_VAULT_DIR` must exist already: creating
 /// an empty one where a drive is not mounted would hide every deck.
 #[tauri::command]
 pub async fn vault_open(app: tauri::AppHandle, state: tauri::State<'_, VaultState>) -> Result<Opened, String> {
@@ -384,7 +384,7 @@ pub async fn vault_open(app: tauri::AppHandle, state: tauri::State<'_, VaultStat
     if slot.as_ref().map(|o| &o.root) != Some(&root) {
         // Watching from the open, before the page's first listing, so no edit falls between them.
         let changed = Changed::default();
-        let watcher = start_watch(root.clone(), changed.clone()).map_err(|e| eprintln!("lattice: {e}; outside edits arrive at the next open")).ok();
+        let watcher = start_watch(root.clone(), changed.clone()).map_err(|e| eprintln!("feybon: {e}; outside edits arrive at the next open")).ok();
         *slot = Some(OpenVault { key: folder_key(&root), root: root.clone(), changed, _watcher: watcher });
     }
     Ok(Opened { root: root.to_string_lossy().into_owned() })
@@ -402,7 +402,7 @@ pub async fn vault_read(state: tauri::State<'_, VaultState>, path: String) -> Re
     fs::read(&abs).map(Response::new).map_err(|e| format!("vault: could not read {path}: {e}"))
 }
 
-/// Write the raw body to the path in the header, atomically. With `x-lattice-new: 1` the
+/// Write the raw body to the path in the header, atomically. With `x-feybon-new: 1` the
 /// path must hold no file yet (a file the page does not know is a person's, never
 /// overwritten): refused as `exists`. Returns what is on disk now.
 #[tauri::command]
@@ -435,7 +435,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 }
 
 /// Erase a file the Studio keeps for its own bookkeeping (a deck's pending edits, rewritten
-/// every few seconds), which must not fill the OS trash. Only under `.lattice/`: a person's
+/// every few seconds), which must not fill the OS trash. Only under `.feybon/`: a person's
 /// file goes to the OS trash (`vault_trash`). A missing file is not an error.
 #[tauri::command]
 pub async fn vault_delete(state: tauri::State<'_, VaultState>, path: String) -> Result<(), String> {
@@ -652,7 +652,7 @@ mod tests {
     impl Dir {
         fn new(tag: &str) -> Dir {
             let n = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
-            let p = std::env::temp_dir().join(format!("lattice-vault-test-{}-{tag}-{n}", std::process::id()));
+            let p = std::env::temp_dir().join(format!("feybon-vault-test-{}-{tag}-{n}", std::process::id()));
             let _ = fs::remove_dir_all(&p);
             fs::create_dir_all(&p).unwrap();
             Dir(fs::canonicalize(&p).unwrap())
@@ -669,7 +669,7 @@ mod tests {
         let d = Dir::new("ok");
         assert_eq!(resolve(&d.0, "Decks/Q3 review.md").unwrap(), d.0.join("Decks").join("Q3 review.md"));
         assert_eq!(resolve(&d.0, "").unwrap(), d.0);
-        assert_eq!(resolve(&d.0, ".lattice/decks/a/head.json").unwrap(), d.0.join(".lattice/decks/a/head.json"));
+        assert_eq!(resolve(&d.0, ".feybon/decks/a/head.json").unwrap(), d.0.join(".feybon/decks/a/head.json"));
     }
 
     #[test]
@@ -724,10 +724,10 @@ mod tests {
         let d = Dir::new("list");
         write_atomic(&d.0.join("Decks/b.md"), b"b").unwrap();
         write_atomic(&d.0.join("Decks/a.md"), b"aa").unwrap();
-        write_atomic(&d.0.join(".lattice/decks/x/head.json"), b"{}").unwrap();
+        write_atomic(&d.0.join(".feybon/decks/x/head.json"), b"{}").unwrap();
         fs::write(d.0.join("Decks").join(format!("{TMP_PREFIX}1-1-c.md")), b"half").unwrap();
         let got: Vec<_> = list(&d.0, "").unwrap().into_iter().map(|f| (f.path, f.bytes)).collect();
-        assert_eq!(got, vec![(".lattice/decks/x/head.json".into(), 2), ("Decks/a.md".into(), 2), ("Decks/b.md".into(), 1)]);
+        assert_eq!(got, vec![(".feybon/decks/x/head.json".into(), 2), ("Decks/a.md".into(), 2), ("Decks/b.md".into(), 1)]);
         assert_eq!(list(&d.0, "Decks").unwrap().len(), 2);
         assert!(list(&d.0, "Nothing").unwrap().is_empty());
     }
@@ -743,7 +743,7 @@ mod tests {
 
     #[test]
     fn the_watcher_names_vault_paths_and_skips_temporary_files() {
-        let root = Path::new("/home/a/Documents/Lattice");
+        let root = Path::new("/home/a/Documents/Feybon");
         assert_eq!(relative_vault_path(root, &root.join("Decks/a.md")).as_deref(), Some("Decks/a.md"));
         assert_eq!(relative_vault_path(root, root), None);
         assert_eq!(relative_vault_path(root, Path::new("/etc/passwd")), None);
@@ -772,13 +772,13 @@ mod tests {
     fn only_the_studio_s_own_files_can_be_erased() {
         let d = Dir::new("erase");
         write_atomic(&d.0.join("Decks/a.md"), b"a person's deck").unwrap();
-        write_atomic(&d.0.join(".lattice/decks/a/pending/x.yjsu"), b"p").unwrap();
+        write_atomic(&d.0.join(".feybon/decks/a/pending/x.yjsu"), b"p").unwrap();
         assert!(delete_internal(&d.0, "Decks/a.md").is_err(), "a person's file is never erased");
         assert!(d.0.join("Decks/a.md").exists());
-        delete_internal(&d.0, ".lattice/decks/a/pending/x.yjsu").unwrap();
-        assert!(!d.0.join(".lattice/decks/a/pending/x.yjsu").exists());
-        delete_internal(&d.0, ".lattice/decks/a/pending/x.yjsu").unwrap(); // already gone: fine
-        assert!(delete_internal(&d.0, ".latticex/a").is_err());
+        delete_internal(&d.0, ".feybon/decks/a/pending/x.yjsu").unwrap();
+        assert!(!d.0.join(".feybon/decks/a/pending/x.yjsu").exists());
+        delete_internal(&d.0, ".feybon/decks/a/pending/x.yjsu").unwrap(); // already gone: fine
+        assert!(delete_internal(&d.0, ".feybonx/a").is_err());
     }
 
     #[test]
@@ -806,7 +806,7 @@ mod tests {
 
     #[test]
     fn each_folder_has_its_own_index_file() {
-        assert_eq!(folder_key(Path::new("/a/Lattice")), folder_key(Path::new("/a/Lattice")));
-        assert_ne!(folder_key(Path::new("/a/Lattice")), folder_key(Path::new("/b/Lattice")));
+        assert_eq!(folder_key(Path::new("/a/Feybon")), folder_key(Path::new("/a/Feybon")));
+        assert_ne!(folder_key(Path::new("/a/Feybon")), folder_key(Path::new("/b/Feybon")));
     }
 }

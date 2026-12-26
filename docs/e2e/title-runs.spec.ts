@@ -97,14 +97,14 @@ for (const [w, h] of WIDTHS) {
 			await loadDeck(page, mode);
 			await page.setViewportSize({ width: w, height: h });
 			const dialog = await enterPresent(page);
-			const title = dialog.locator('.latt-rail-title');
+			const title = dialog.locator('.fey-rail-title');
 			// Jump into Section 01 from the rail itself; its segment's label is the section's plain name.
 			const seg = dialog.getByRole('button', { name: 'Go to slide 3 — Why costs grew faster', exact: true });
 			await expect(seg).toBeAttached({ timeout: 30_000 });
 			await seg.click();
 			await expect(mark(title, 'em', 'costs')).toBeVisible();
 			await expect(title).toHaveText('Why costs grew faster');
-			const jumps = await dialog.locator('.latt-rail-track button[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+			const jumps = await dialog.locator('.fey-rail-track button[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
 			for (const l of jumps) expect(l).toMatch(PLAIN);
 			expect(jumps).toContain('Go to slide 7 — H2O and E = mc2');
 			// Section 02 draws its subscript and superscript.
@@ -121,7 +121,7 @@ for (const [w, h] of WIDTHS) {
 		});
 
 		// THE STAGE WINDOW, the room's surface: its rail is only the hairline progress track; the section title is hidden
-		// by design (smoke.js, `#latt-chrome .latt-rail-title{display:none}`), so no title, styled or not, reaches the room.
+		// by design (smoke.js, `#fey-chrome .fey-rail-title{display:none}`), so no title, styled or not, reaches the room.
 		// Driven in the real popup (HARD RULE #23): the title stays hidden on a styled section, and the jump labels are
 		// plain. The Stage is offered at md and up, so this runs at the desktop width only.
 		if (w === 1440) {
@@ -137,10 +137,10 @@ for (const [w, h] of WIDTHS) {
 				await stage.getByRole('button', { name: 'Go to slide 3 — Why costs grew faster', exact: true }).click();
 				await stage.mouse.move(600, 400);
 				await stage.mouse.move(610, 410);
-				const title = stage.locator('.latt-rail-title');
+				const title = stage.locator('.fey-rail-title');
 				await expect(mark(title, 'em', 'costs')).toHaveCount(1);
 				expect(await title.evaluate((el) => getComputedStyle(el).display)).toBe('none');
-				const jumps = await stage.locator('.latt-rail-track button[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+				const jumps = await stage.locator('.fey-rail-track button[aria-label]').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
 				expect(jumps).toContain('Go to slide 7 — H2O and E = mc2');
 				for (const l of jumps) expect(l).toMatch(PLAIN);
 				await stage.screenshot({ path: new URL(`stage-rail-${w}-${mode}.png`, SHOTS).pathname });

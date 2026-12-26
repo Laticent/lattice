@@ -5,12 +5,12 @@ order: 10
 promise: Every box keeps its shape, and every gutter comes out exact.
 intro: Give Mosaico a list of boxes of any shape and a container, and it returns one rectangle per box. Every box keeps its own shape, the gutters come out exact, and the same input always gives the same layout. It is plain math with no DOM, so it fits anything that draws rectangles.
 group: Drawing and parsing
-inLattice: Lays out every collage, and sizes the marks on every logo wall.
+inFeybon: Lays out every collage, and sizes the marks on every logo wall.
 mark: /mosaico-mark.svg
 useWhen: You need to fit boxes of different shapes into one container, without cropping them, stretching them or letting the wide ones dominate.
 facts:
   - { k: Package, v: '@laticent/mosaico' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, Node and workers' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -98,7 +98,7 @@ stretches it to close the margin: Mosaico resizes the boxes, not the gutters.
 - Print layouts, canvas and SVG composition, PowerPoint shapes: the rectangles are plain numbers,
   and the CSS grid output is only one adapter.
 
-## How Lattice uses it
+## How Feybon uses it
 
 Every `collage` slide packs its photos with `tree`. The move into Mosaico made the search about six
 times faster (six photos: 58 ms down to 9 ms) without changing one byte of any layout, which a

@@ -1,5 +1,5 @@
 // The Studio scene library — a thin wrapper over the SHARED Workbench asset store
-// (asset-store.js, IndexedDB `lattice-workbench`), the same shelf the theme +
+// (asset-store.js, IndexedDB `feybon-workbench`), the same shelf the theme +
 // component + finish libraries use. REUSE, DON'T REINVENT (HARD RULE #15): a MOTION
 // scene you make + save in the Foundry's Motion faculty lands beside your saved palettes,
 // components, and finishes, survives a reload, and reloads for re-editing / placing
@@ -53,7 +53,7 @@ export type StudioScene = {
 	pkg?: PackageCarry;
 	/** When the record was last saved: the Library's sort key. */
 	addedAt?: number;
-	/** `'imported'` when the record arrived from a package (.zip / .lattice), absent when it was
+	/** `'imported'` when the record arrived from a package (.zip / .feybon), absent when it was
 	 *  made here. Absent also on a record saved before this field existed, so the Library only
 	 *  ever claims "Imported", never "made here". */
 	origin?: 'imported';

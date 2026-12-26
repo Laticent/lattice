@@ -70,8 +70,8 @@ for (const width of [1440, 390]) {
 			const host = [...document.querySelectorAll('[data-slot="popover-content"] div')].find((d) => d.shadowRoot);
 			const root = host?.shadowRoot;
 			if (!root) return null;
-			const pill = root.querySelector('.lat-pill') as HTMLElement | null;
-			const path = root.querySelector('.lat-spark path');
+			const pill = root.querySelector('.fey-pill') as HTMLElement | null;
+			const path = root.querySelector('.fey-spark path');
 			const ps = pill ? getComputedStyle(pill) : null;
 			return {
 				text: root.textContent?.replace(/\s+/g, ' ').trim() ?? '',

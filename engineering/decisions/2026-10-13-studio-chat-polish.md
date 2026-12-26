@@ -21,7 +21,7 @@ From a screen recording and five screenshots of the chat on a phone:
 > happening. the first time you get the moving three dots, but subsequent chats seem to simply have a
 > caret that does nothing. [...] there is no support for markdown table rendering and sometimes
 > ordered lists render as having the same number (1). we can't upload device native files like
-> photos, videos, etc. we don't support rendering of lattice slides. we don't support rendering of
+> photos, videos, etc. we don't support rendering of feybon slides. we don't support rendering of
 > plugins we support (ie mermaid, math, function plot, etc). [...] our plugins should work outside
 > the deck [...] we don't support the ability to change the selected model (we need to clean up cost
 > disclosure and model selection being a drop down next to cost information).
@@ -54,7 +54,7 @@ price of a question and of an edit, the session against its cap, and the same mo
 (`ModelPicker` split into `useModelCatalog` and `ModelList`, one picker). The catalog loads when the
 dropdown first opens.
 
-**Figures.** A reply's `mermaid`, `math`, `functionplot` and `lattice` fences are drawn in the bubble
+**Figures.** A reply's `mermaid`, `math`, `functionplot` and `feybon` fences are drawn in the bubble
 by a pool of frames the chat owns, in the open deck's palette, with a Source toggle. The strategy and its
 numbers are in `2026-10-12-chat-figures-bakeoff.md`. `PreviewPool` gained a `baseSlots` floor (default
 unchanged).

@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Guide now encloses a KPI stat, an agenda stop and a divider's eyebrow as one unit, because the component says what a unit is instead of the Guide guessing from distances.

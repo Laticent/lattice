@@ -6,17 +6,17 @@ import { drawTyped, resetTypedDrawForTests, typedReady, typedRule } from './type
 const RULE = typedRule('inline');
 const LIBS = STUDIO_ASSETS.filter((a) => a.plugin === RULE?.plugin && a.library).map((a) => a.library as string);
 const ready = () => {
-	window.__latticeLibraryReady = Object.fromEntries(LIBS.map((l) => [l, true]));
+	window.__feybonLibraryReady = Object.fromEntries(LIBS.map((l) => [l, true]));
 };
 
 afterEach(() => {
-	window.LatticePlayground = undefined;
-	window.__latticeLibraryReady = undefined;
+	window.FeybonPlayground = undefined;
+	window.__feybonLibraryReady = undefined;
 	resetTypedDrawForTests();
 });
 
 const engineWith = (renderTyped: (token: string, content: string) => string | null) => {
-	window.LatticePlayground = { render: () => ({ html: '', css: '' }), addThemes: () => {}, hasTheme: () => true, renderTyped } as unknown as typeof window.LatticePlayground;
+	window.FeybonPlayground = { render: () => ({ html: '', css: '' }), addThemes: () => {}, hasTheme: () => true, renderTyped } as unknown as typeof window.FeybonPlayground;
 };
 
 describe('drawing a typed span', () => {
@@ -37,7 +37,7 @@ describe('drawing a typed span', () => {
 		const seen: string[] = [];
 		engineWith((token, content) => {
 			seen.push(token, content);
-			return `<span data-lattice-inline="p"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>${content}</mi></math><script>alert(1)</script><img src=x onerror="alert(2)"></span>`;
+			return `<span data-feybon-inline="p"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>${content}</mi></math><script>alert(1)</script><img src=x onerror="alert(2)"></span>`;
 		});
 		ready();
 		const frag = drawTyped('inline', 'x');

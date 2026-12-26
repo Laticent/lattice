@@ -17,7 +17,7 @@ import { expect, gotoStudio, openInspector, test } from './studio-fixture';
 // with `buttons: 1` (the real library pointer path, in the real browser).
 //
 // Storage hygiene follows the suite convention (studio-fixture.ts): every test
-// gets a fresh browser context, so react-resizable-panels' `lattice-docs-split-*`
+// gets a fresh browser context, so react-resizable-panels' `feybon-docs-split-*`
 // localStorage starts empty. Tests that need state carried across a reload / new
 // tab do it explicitly with page.reload() / context.newPage().
 

@@ -1,14 +1,14 @@
 /**
  * Unit: an exported Marp bundle's deck-wide settings reach EVERY slide, live, in the hosts that run
- * none of Lattice's build code (engineering/decisions/2026-11-03-marp-bundle-live-front-matter.md).
+ * none of Feybon's build code (engineering/decisions/2026-11-03-marp-bundle-live-front-matter.md).
  *
  * The defect: a bundle carried its front matter twice — the top, which Marp reads, and a baked copy
  * the runtime read. Editing the top gave the export's answer, and `class:` came out half-applied
- * because Marp lets a slide's `_class` drop it. The bundle now keeps Lattice's keys in ONE settings
+ * because Marp lets a slide's `_class` drop it. The bundle now keeps Feybon's keys in ONE settings
  * block under the front matter, which every host renders from the open buffer; the runtime reads it,
  * re-reads it when a host re-renders, and (in VS Code's preview) also follows the top as saved.
  *
- * Drives the BUILT runtime (dist/lattice-runtime.js) in jsdom, as host-swap-layout.test.js does.
+ * Drives the BUILT runtime (dist/feybon-runtime.js) in jsdom, as host-swap-layout.test.js does.
  */
 
 const { test } = require('node:test');
@@ -20,7 +20,7 @@ const { closeQuietly } = require('../../helpers/jsdom-close');
 const { virtualClock } = require('../../helpers/runtime-boot');
 const { skipUnlessCI } = require('../../helpers/chrome');
 
-const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js');
 const skip = skipUnlessCI(!fs.existsSync(RUNTIME), 'dist/ not built');
 
 // A deck the way Marp renders a bundle: the settings block lands inside slide 1, and a slide's own
@@ -37,7 +37,7 @@ const slides = (settings) => [
 // Every settings block also says `progress-track: on`: seven slides in two sections is below the
 // rail's default floor (progress.transform.js `railWanted`), and these tests are about how a deck's
 // settings reach the slides, not about the floor. Deck-level, as an author writes it.
-const block = (yaml) => `<script type="application/lattice-settings">\nprogress-track: on\n${yaml}\n</script>`;
+const block = (yaml) => `<script type="application/feybon-settings">\nprogress-track: on\n${yaml}\n</script>`;
 
 // The window's timers are a virtual clock (test/helpers/runtime-boot.js), so no sleep decides whether a pass has run
 // (HARD RULE #32). A Marp render boots until the runtime's queue runs dry (`settle`). The VS Code preview never runs dry:
@@ -63,8 +63,8 @@ const rails = (w) => [...w.document.querySelectorAll('section')]
   .map((s) => `${s.querySelector('h1').textContent}:${s.querySelector('.tile-progress') ? 'rail' : '-'}`);
 
 test('a deck class in the settings block reaches every slide, and with-progress overrides it', { skip }, async () => {
-  const w = await boot(`<article class="lattice">${slides(block('class: no-progress'))}</article>`);
-  assert.equal(w.document.querySelectorAll('script[type="application/lattice-settings"]').length, 0, 'the block is read and removed');
+  const w = await boot(`<article class="feybon">${slides(block('class: no-progress'))}</article>`);
+  assert.equal(w.document.querySelectorAll('script[type="application/feybon-settings"]').length, 0, 'the block is read and removed');
   assert.deepEqual(rails(w), ['Plain:-', 'Own class:-', 'Opted back in:rail', 'Later:-']);
   // The deck's no-progress reaches every slide; the one that says with-progress keeps only that (the
   // settle drops the switch's losing token, so a stylesheet keyed on .no-progress sees the winner).
@@ -76,10 +76,10 @@ test('a deck class in the settings block reaches every slide, and with-progress 
 });
 
 test('a host that re-renders with a CHANGED settings block is followed (Marp for VS Code, on every edit)', { skip }, async () => {
-  const w = await boot(`<article class="lattice">${slides(block('class: no-progress'))}</article>`);
+  const w = await boot(`<article class="feybon">${slides(block('class: no-progress'))}</article>`);
   assert.deepEqual(rails(w), ['Plain:-', 'Own class:-', 'Opted back in:rail', 'Later:-']);
   // The author deletes the line; the host writes the whole deck again.
-  w.document.querySelector('.lattice').innerHTML = slides(block('split: rule'));
+  w.document.querySelector('.feybon').innerHTML = slides(block('split: rule'));
   await w.clock.settle();
   assert.deepEqual(rails(w), ['Plain:rail', 'Own class:rail', 'Opted back in:rail', 'Later:rail']);
   closeQuietly(w);
@@ -91,7 +91,7 @@ test('VS Code preview: a class typed at the TOP lands once saved, and leaves aga
   // The two things VS Code's Markdown preview writes that the runtime keys on.
   const head = '<base href="https://file+.vscode-resource.vscode-cdn.net/ws/deck.md">'
     + '<meta id="vscode-markdown-preview-data" data-settings="{}">';
-  const w = await boot(`<article class="lattice">${slides(block('split: rule'))}</article>`, { head, fetchImpl });
+  const w = await boot(`<article class="feybon">${slides(block('split: rule'))}</article>`, { head, fetchImpl });
   await w.clock.advance(200);
   assert.deepEqual(rails(w), ['Plain:-', 'Own class:-', 'Opted back in:rail', 'Later:-'],
     'the saved top class reaches the slides Marp\'s `_class` rule would have skipped');
@@ -113,7 +113,7 @@ test('VS Code preview: a token the slide wrote itself survives the deck dropping
   const fetchImpl = async () => ({ ok: true, text: async () => saved });
   const head = '<base href="https://file+.vscode-resource.vscode-cdn.net/ws/deck.md">'
     + '<meta id="vscode-markdown-preview-data" data-settings="{}">';
-  const w = await boot(`<article class="lattice">${slides(block('split: rule'))}</article>`, { head, fetchImpl });
+  const w = await boot(`<article class="feybon">${slides(block('split: rule'))}</article>`, { head, fetchImpl });
   await w.clock.advance(300);
   const plain = w.document.querySelectorAll('section')[2];
   assert.ok(plain.classList.contains('no-progress'), 'the deck stamped it');
@@ -204,7 +204,7 @@ test('in the VS Code preview the deck\'s paginate: comes from the SAVED file, so
   // Marp for VS Code hides the top front matter; the runtime fetches the saved deck (the preview's base URL)
   // and must keep its `paginate:` as the synchronous answer `syncMarpPagination` reads. Without that, a slide
   // whose switch was removed after export kept the export's baked "off" (found by re-driving real VS Code).
-  const saved = '---\nmarp: true\npaginate: true\n---\n<script type="application/lattice-settings">\nclass: lead\n</script>\n\n# T\n';
+  const saved = '---\nmarp: true\npaginate: true\n---\n<script type="application/feybon-settings">\nclass: lead\n</script>\n\n# T\n';
   const svg = (inner) => `<svg data-marpit-svg="" viewBox="0 0 1280 720"><foreignObject width="1280" height="720">${inner}</foreignObject></svg>`;
   // The preview's marker as VS Code writes it: a <meta> in <head> (measured, VS Code 1.145.2), the only form the runtime reads.
   const head = '<meta id="vscode-markdown-preview-data" data-settings="{}">';

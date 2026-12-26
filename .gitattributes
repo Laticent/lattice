@@ -1,8 +1,8 @@
 # LINE ENDINGS ARE LF, EVERYWHERE, AND THIS FILE IS WHAT MAKES THAT TRUE.
 #
-# Lattice's house convention is LF: LF in the repo, LF in the editor, LF out of every
+# Feybon's house convention is LF: LF in the repo, LF in the editor, LF out of every
 # export. Windows understands LF everywhere that matters (Notepad was the last holdout and
-# was fixed in Windows 10 1809, October 2018), and Lattice's own artifacts are indifferent
+# was fixed in Windows 10 1809, October 2018), and Feybon's own artifacts are indifferent
 # to it — PDF is binary, PPTX is zipped XML whose parsers normalize line endings per spec,
 # HTML is browser-rendered. The one artifact where line endings are observable is the raw
 # `.md` a user downloads or shares, and that should be LF like everything else.
@@ -51,7 +51,7 @@
 *.pptx  binary
 *.docx  binary
 *.xlsx  binary
-*.lattice binary
+*.feybon binary
 *.wasm  binary
 *.gz    binary
 *.mp3   binary

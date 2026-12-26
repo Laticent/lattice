@@ -109,7 +109,7 @@ The slide carries `claim-hero` (drops the masthead and footer bands) so the card
 7. **Regenerate:** `node tools/build-layout-docs.js`.
 8. **Gate it:** `node --test test/unit/tools/anti-pattern-pages.test.js` and
    `npm run lint`. Then `npm run build:check`.
-9. **Look at it.** Render the gallery (`node lattice.js <name>.gallery.md out.pdf cuoio`),
+9. **Look at it.** Render the gallery (`node feybon.js <name>.gallery.md out.pdf cuoio`),
    read the `OVERFLOW` line, and open the slides (`npm run look -- <deck>`). A slide
    that fits but sits against the frame edge is not done.
 
@@ -118,7 +118,7 @@ The slide carries `claim-hero` (drops the masthead and footer bands) so the card
 Build a deck of the same card at 18 / 26 / 34 / 42 words, one slide per count, and render it:
 
 ```bash
-node lattice.js sweep.md sweep.pdf cuoio 2>&1 | grep -E "CLIPPED|INSIDE THE FIT"
+node feybon.js sweep.md sweep.pdf cuoio 2>&1 | grep -E "CLIPPED|INSIDE THE FIT"
 ```
 
 Two lines matter. `CLIPPED … pages N` is a failure. `INSIDE THE FIT TOLERANCE` lists slides

@@ -15,7 +15,7 @@ import { describe, it } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import { approvalHashV2, docLensEligibility, lensKeep, lensMembers, materialize, openDoc, pages } from '@laticent/lente';
-import { carryRecords, cutDeck, latticeCutAdapter } from '../../../lib/core/lente-cut.mjs';
+import { carryRecords, cutDeck, feybonCutAdapter } from '../../../lib/core/lente-cut.mjs';
 import { readRecord } from '../../../lib/core/meta-door.mjs';
 import { frontMatterBlockOf, splitSlideChunks } from '../../../lib/core/slide-boundaries.mjs';
 
@@ -37,7 +37,7 @@ function deck(n) {
 function approveAll(text) {
   let t = text;
   for (const id of ['brief', 'all', 'one']) {
-    const doc = openDoc(latticeCutAdapter, t);
+    const doc = openDoc(feybonCutAdapter, t);
     const old = doc.registry.lenses.find((l) => l.id === id)?.approved;
     if (old) t = t.replace(`approved: ${JSON.stringify(old)}`, `approved: ${JSON.stringify(approvalHashV2(doc, id))}`).replace(`approved: ${old}`, `approved: ${JSON.stringify(approvalHashV2(doc, id))}`);
   }
@@ -80,7 +80,7 @@ describe('lente speed: a remembered or derived read is the read a fresh Doc give
   ]) {
     it(`${n} slides, 160 seeded edits typed through one Doc line, every lens compared with a fresh Doc after each`, () => {
       const rnd = rng(seed);
-      let doc = openDoc(latticeCutAdapter, deck(n));
+      let doc = openDoc(feybonCutAdapter, deck(n));
       let eligibleSeen = 0;
       const undo = [];
       for (let k = 0; k < 160; k++) {
@@ -113,7 +113,7 @@ describe('lente speed: a remembered or derived read is the read a fresh Doc give
           }
           doc = doc.type(next, span).doc;
         }
-        const fresh = openDoc(latticeCutAdapter, doc.text);
+        const fresh = openDoc(feybonCutAdapter, doc.text);
         for (const id of ['brief', 'all', 'one']) {
           const warm = reading(doc, id);
           assert.equal(warm, reading(fresh, id), `edit ${k}, lens ${id}`);
@@ -121,7 +121,7 @@ describe('lente speed: a remembered or derived read is the read a fresh Doc give
         }
         // Approve again now and then, so the next keys meet eligible lenses too.
         if (k % 20 === 19) {
-          doc = openDoc(latticeCutAdapter, approveAll(doc.text));
+          doc = openDoc(feybonCutAdapter, approveAll(doc.text));
           undo.length = 0;
         }
       }
@@ -134,7 +134,7 @@ describe('lente speed: no approved deck changes state', () => {
   it('a fixed deck hashes to the bytes the code gave before the speed work (2026-12-21, main at 4afa8067)', () => {
     const slides = Array.from({ length: 30 }, (_, i) => (i % 3 === 0 ? '<!-- @meta{lens=brief} -->\n' : '') + chunks[i % chunks.length]);
     const text = `${front.replace(/^(\uFEFF?---\r?\n)/, '$1lenses:\n  brief: { label: Brief, base: none }\n')}${slides.join('\n\n---\n\n')}\n<style>section { letter-spacing: 0 }</style>\n\n[ref]: https://example.com\n`;
-    const doc = openDoc(latticeCutAdapter, text);
+    const doc = openDoc(feybonCutAdapter, text);
     assert.equal(approvalHashV2(doc, 'brief'), PINNED_BRIEF);
     assert.equal(approvalHashV2(doc, 'full'), PINNED_FULL);
   });
@@ -162,7 +162,7 @@ describe('lente speed: the `carry` precondition is exact', () => {
   it('a lens tag in any case leaves the cut (the checker on #4429: `LENS=` was kept)', () => {
     for (const key of ['lens', 'LENS', 'Lens']) {
       const text = `---\nlenses:\n  brief: { label: Brief, base: none }\n---\n\n<!-- @meta{${key}=brief} -->\n\n# One\n\n---\n\n# Two\n`;
-      const doc = openDoc(latticeCutAdapter, text);
+      const doc = openDoc(feybonCutAdapter, text);
       assert.deepEqual(lensMembers(doc, 'brief'), [0], key);
       assert.doesNotMatch(cutDeck(doc, [0]), /brief/i, key);
     }
@@ -179,7 +179,7 @@ describe('lente speed: reading the lens on every key keeps no old revision alive
   };
   it('120 keys on a 300-slide deck, each followed by every lens read, leave under 8 MB more reachable', () => {
     // Each revision's text is about 0.3 MB; a memo that kept a view of it would leave about 36 MB.
-    let doc = openDoc(latticeCutAdapter, deck(300));
+    let doc = openDoc(feybonCutAdapter, deck(300));
     for (const id of ['brief', 'all', 'one']) docLensEligibility(doc, id);
     const base = live();
     // A key at the end of a slide whose last line closes a fence, a table or an HTML block would merge slides: not those.
@@ -205,5 +205,7 @@ describe('lente speed: reading the lens on every key keeps no old revision alive
 
 // Re-pinned 2026-12-22 (#4403, the vocabulary rename): the gallery deck these hash says `palette: mustard` where it
 // used the retired key. Main's code (62a965d3) on the same renamed deck gives these same two hashes, so no code moved.
-const PINNED_BRIEF = 'sha256v2:84f8fb61ddadc3871e3f43a0c331d6a41497ef2df232f79ac81b76379f2fe860';
-const PINNED_FULL = 'sha256v2:b3998b9cf9f6a1b64106952265a4d2dcbc3dd1b10c86f3a4c5ac24f9e17b67ec';
+// Re-pinned 2026-12-25 (#4223, the product rename): the gallery deck now names the product Feybon. The pre-rename code
+// (3895f381) on the renamed deck gives these same two hashes, so again no code moved.
+const PINNED_BRIEF = 'sha256v2:bf2b81db41f5399f119285e74832bfc7b228984a572e3b2de441ac51dd6a2f6f';
+const PINNED_FULL = 'sha256v2:f229ed4e62b46472d635297bda650dae14f3eeaaaf69399f025d3b134d1fb515';

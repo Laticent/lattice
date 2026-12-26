@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "Code on the viewer's page is reserved for a host's own plugins",
   "section": "8",
   "manifest": {

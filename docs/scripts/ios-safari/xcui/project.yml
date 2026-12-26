@@ -1,9 +1,9 @@
 # A real iOS press for the link-tap probe (LT_HID=xcui, run.mjs `hidHold`): XCTest's own touch synthesis drives
 # Safari, so iOS's long-press recognizer runs as it does under a finger. WebDriver touches never reach it.
 # Generated on the macOS runner with XcodeGen; nothing here ships.
-name: LatticePress
+name: FeybonPress
 options:
-  bundleIdPrefix: dev.lattice.press
+  bundleIdPrefix: dev.feybon.press
   deploymentTarget:
     iOS: "17.0"
 targets:

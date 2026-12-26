@@ -47,7 +47,7 @@ describe('cadenzaNarrator — a timeline without a voice', () => {
 		expect(publish?.endMs).toBeGreaterThan(publish?.startMs ?? 0);
 	});
 
-	it('the plan is Cadenza’s own track — the LTT core, not a second timing model', () => {
+	it('the plan is Cadenza’s own track — the FTT core, not a second timing model', () => {
 		const text = 'Revenue grew to $4.2M. We beat plan by eight points.';
 		expect(cadenzaNarrator().plan?.(text)).toEqual(buildTrack(text, { pace: 'moderate' }));
 	});
@@ -395,7 +395,7 @@ describe('voicedNarrator — the re-anchor onto the MEASURED clip', () => {
 	}
 });
 
-// THE DRIFT FIX (2026-09-24-lattice-timing-track.md §8 step 1). The deck producer passes
+// THE DRIFT FIX (2026-09-24-feybon-timing-track.md §8 step 1). The deck producer passes
 // `terms`, `lang` and `emphasis` to `buildTrack`; both narrators used to pass `pace`
 // alone, so one sentence timed differently in a tour than on the deck it came from. One sentence,
 // every input that changes timing, three producers, one answer.

@@ -39,7 +39,7 @@ type Props = {
 	 * faulty slide recovers the surface automatically — no reload needed.
 	 */
 	resetKeys?: readonly unknown[];
-	/** Short human label for the default fallback's copy ("The preview", "Lattice Studio"). */
+	/** Short human label for the default fallback's copy ("The preview", "Feybon Studio"). */
 	label?: string;
 	/** Side-effect on catch (telemetry / console). The default already logs. */
 	onError?: (error: Error, info: React.ErrorInfo) => void;

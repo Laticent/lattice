@@ -2,12 +2,12 @@
 status: in-progress
 summary: >
   An agent that arrives at lattice.style could find nine overlapping descriptions of how to write a
-  deck, and the one built for agents (the dist-kits agent kit) taught Lattice as Marp: `marp: true`,
-  `palette: cuoio`, three runtime `<script>` tags, and the sentence "A Lattice deck is a Marp deck first."
-  That happened because the kit promised no install, Lattice was not on npm, and marp-cli was the only
+  deck, and the one built for agents (the dist-kits agent kit) taught Feybon as Marp: `marp: true`,
+  `palette: cuoio`, three runtime `<script>` tags, and the sentence "A Feybon deck is a Marp deck first."
+  That happened because the kit promised no install, Feybon was not on npm, and marp-cli was the only
   renderer left. This note replaces the nine with one generated agent pack served from lattice.style
-  (`/llms.txt` → `/agents/start.md` → one file per layout → craft guides), mirrored to dist-kits. Lattice
-  is the renderer (`npx @laticent/lattice`, written as if published, on the owner's instruction); Marp is
+  (`/llms.txt` → `/agents/start.md` → one file per layout → craft guides), mirrored to dist-kits. Feybon
+  is the renderer (`npx @laticent/feybon`, written as if published, on the owner's instruction); Marp is
   one export page. Build gates hold the links, the size budgets and the Marp wording, and a nightly eval
   has a model write decks from `start.md` alone.
 companion:
@@ -17,7 +17,7 @@ companion:
   - ./2026-08-02-marp-reference-register.md
 ---
 
-# One agent pack, and Lattice as its renderer (2026-11-17)
+# One agent pack, and Feybon as its renderer (2026-11-17)
 
 The owner asked an agent to use lattice.style after #3277 shipped and say whether it helped. It did:
 a deck written from the site alone rendered on the first try with zero lint errors. It also found that
@@ -49,14 +49,14 @@ an agent wants is on `raw.githubusercontent.com`, which nothing links.
 Three causes, in order of weight.
 
 1. **No renderer without a clone.** The kit promises "no clone, no install".
-   `2026-08-30-agent-kit-and-dist-kits.md` measured `registry.npmjs.org/@laticent%2Flattice` as
+   `2026-08-30-agent-kit-and-dist-kits.md` measured `registry.npmjs.org/@laticent%2Ffeybon` as
    "Not found". The only renderer left was marp-cli plus the Marp kit, so `tools/build-agent-kit.mjs`
    built every deck shape around it. `2026-09-05-agent-kit-by-destination.md` §3 then moved the kit
-   from `palette: indaco` to `palette: cuoio` because the Marp kit registers only `lattice`, `cuoio` and
+   from `palette: indaco` to `palette: cuoio` because the Marp kit registers only `feybon`, `cuoio` and
    `cuoio-dark`. Each step was locally correct; together they made Marp the default identity.
 2. **The Marp audit sorts by file.** `tools/marp-inventory.mjs` puts a whole file in one class.
    `build-agent-kit.mjs` legitimately documents export-to-Marp, so all 54 of its mentions land in
-   `export`, which reads as approved, including the sentence that a Lattice deck is a Marp deck. The
+   `export`, which reads as approved, including the sentence that a Feybon deck is a Marp deck. The
    kit itself exists only as generated output on an orphan branch, which the audit never scans.
 3. **No gate.** The register (`2026-08-02-marp-reference-register.md`) was a one-time audit; its tool
    is not in CI and today reports 549 untriaged files. About 237 example decks still carry
@@ -68,7 +68,7 @@ Three causes, in order of weight.
 | Question | Answer |
 |---|---|
 | One generated pack served on lattice.style, with dist-kits becoming a copy of it? | **Yes** |
-| Publish `@laticent/lattice` to npm? | **"Act like it is released, anticipating the future."** The pack documents `npx @laticent/lattice` as the render route. The publish itself is a release and stays the owner's (CLAUDE.md row 5) |
+| Publish `@laticent/feybon` to npm? | **"Act like it is released, anticipating the future."** The pack documents `npx @laticent/feybon` as the render route. The publish itself is a release and stays the owner's (CLAUDE.md row 5) |
 | How to prove the pack makes excellent decks? | **A nightly CI eval** |
 | Keep `marp: true` in our decks for the VS Code preview? | **Revisit the 2026-07-10 decision** |
 
@@ -84,30 +84,30 @@ on the branch alike. The folders keep the kit's names rather than new ones (`lay
 
 | Layer | URL | Holds | Budget |
 |---|---|---|---|
-| Router | `/llms.txt` | What Lattice is, then the pack first, the docs copies second, the 700 KB reference last | 4 KB (existing gate) |
+| Router | `/llms.txt` | What Feybon is, then the pack first, the docs copies second, the 700 KB reference last | 4 KB (existing gate) |
 | Start | `/agents/start.md` | The file shape with a whole three-slide deck, the short deck canon, the rules, the 19 common layouts one line each, one modifier from each of three groups, the notes, check and render, and links on (§4.9) | **1,500 tokens** (owner, 2026-11-27) on Claude's count: gated at 990 o200k; 983 today (Claude 1,457). Was 48,000 characters |
 | All layouts | `/agents/layouts.md` | What `start.md` held until 2026-11-27, less the full canon: the rules in detail, the parts any slide can carry, the registers, every layout in one line (job, capacity, words per item, variants), the modifiers, the plugins' inline notation, skeletons for the 19 most-used layouts and 2 charts | none; read on demand (10,700 o200k tokens) |
 | Plugins | `/agents/plugins/<name>.md` | The 16 plugin docs: pills, icons, sparks, checks, avatars, image, video, callout, legend, code, math, mermaid, function-plot, anima, meta, chart-family | read when a slide uses one |
-| Small model | `/agents/paste/lattice-instructions-solo.md` | 19 layouts, self-contained, for a 4,096-token local context | 10,000 characters (existing) |
+| Small model | `/agents/paste/feybon-instructions-solo.md` | 19 layouts, self-contained, for a 4,096-token local context | 10,000 characters (existing) |
 | Layouts | `/agents/components/<name>.md` | Capacity, slots, variant rule, common mistakes, skeleton | read only for layouts the deck uses |
 | Craft | `/agents/skills/<skill>.md` | `design/skills/`: edit, restyle, chart from data, speaker notes, fix findings, and the rest | on demand |
-| Export | `/agents/render/lattice-export-to-marp.md` | The one page that describes marp-cli | — |
+| Export | `/agents/render/feybon-export-to-marp.md` | The one page that describes marp-cli | — |
 
 `start.md` and `layouts.md` write nothing twice. Each section is a file or a value the kit already
 builds (`DECK_CANON_SHORT`, the rules, the modifiers) or a field of `layouts.json` (purpose,
 capacity, skeleton), so neither can disagree with the rest of the pack. The full `DECK_CANON` is
 `authoring/deck-canon.md`, which `start.md` links.
 
-### 4.2 Lattice is the renderer
+### 4.2 Feybon is the renderer
 
-- Front matter is Lattice's: `palette: indaco` and `paginate: true`. No `marp: true`.
-- Render: `npx @laticent/lattice deck.md deck.pdf`, or open the file in the Studio at
+- Front matter is Feybon's: `palette: indaco` and `paginate: true`. No `marp: true`.
+- Render: `npx @laticent/feybon deck.md deck.pdf`, or open the file in the Studio at
   lattice.style/studio for a destination that cannot run a command (a Claude Project, a GPT, a Gem).
 - Check: the bundled `review/check.mjs`, which is code, not a model.
-- Marp: only `/agents/render/lattice-export-to-marp.md`, which describes Export to Marp from the Studio or
+- Marp: only `/agents/render/feybon-export-to-marp.md`, which describes Export to Marp from the Studio or
   `npm run export:marp`. The runtime `<script>` tags, `html: true` and the Marp kit live there.
 
-`npx @laticent/lattice` fails until the package is published. That gap is the owner's stated choice,
+`npx @laticent/feybon` fails until the package is published. That gap is the owner's stated choice,
 not an oversight. The owner plans the release for Sunday 2026-11-22; the audit that day, of every
 place that assumes or denies the package is published, is `followups.d/3305-p1-npm-publish-audit.md`.
 
@@ -124,7 +124,7 @@ In the kit build (`assertPack` in `tools/build-agent-kit.mjs`), so `npm run buil
 1. Every relative link in every kit `.md` names a file the kit carries.
 2. `start.md` holds its budget: `START_TOKEN_MAX`, 990 o200k tokens since 2026-11-27 (§4.9).
    It was `START_MAX`, 48,000 characters.
-3. Marp framing appears only in `render/lattice-export-to-marp.md` (and `skills/import.md`, whose
+3. Marp framing appears only in `render/feybon-export-to-marp.md` (and `skills/import.md`, whose
    job is importing Marp decks): no `marp: true` line, no "a Marp deck", no `--theme-set`, no
    marp-cli, no `@marp-team/` package. This is the sentence-level check the register's file-level
    classifier could not make.
@@ -209,13 +209,13 @@ written without (983 o200k tokens, measured):
 
 | Section | Source | o200k tokens |
 |---|---|---|
-| Title, version, the link to all layouts | `packages/lattice/package.json` `version` | 32 |
+| Title, version, the link to all layouts | `packages/feybon/package.json` `version` | 32 |
 | The file: a whole title, list and closing deck, and how a record names a layout | `DECK_SETTINGS` (`theme`, `pagination`, `color-mode`), each layout's `skeleton`, `silent` on the bookends as the canon says | 158 |
 | What a good deck is | `DECK_CANON_SHORT`, less its RIGHT LAYOUT bullet (§4 is that bullet, as a list) and its CARD-style bullet (§3's nest rule says it, naming the layouts) | 191 |
 | Rules | `essentials(SOLO_LAYOUTS)`, less what the canon and §1 already say and the unclosed-comment rule the linter reports, with the nest and bodied-row rules as one line; where content goes on each listed layout with no heading slot (from the slot contracts) and the `NUMBER_SLOT_LAYOUTS` row, from their skeletons; the notes, from `NOTE_NAMES` | 232 |
 | The 19 common layouts | `SOLO_LAYOUTS` + `SOLO_INTENT`, the solo text's own list | 235 |
 | Modifiers | a record with a modifier, the first token of three `UNIVERSAL_GROUPS` (mood, tone, insight), and the link | 63 |
-| Check, render, read more | the checker, `npx @laticent/lattice`, the render page, the full canon | 70 |
+| Check, render, read more | the checker, `npx @laticent/feybon`, the render page, the full canon | 70 |
 
 What `start.md` no longer says, and where each now lives:
 
@@ -323,7 +323,7 @@ error. Where the number-row example already shows `kpi` and `stats` with a body,
 bodied clause names only `split-panel`. A test pins both sets to lint's and the list contract's.
 
 **The engine version is stamped** into `start.md`, `layouts.md` and `/llms.txt`, read from
-`packages/lattice/package.json`. `publish-kits.yml` now republishes on a change to that file, so a
+`packages/feybon/package.json`. `publish-kits.yml` now republishes on a change to that file, so a
 release republishes the pack with its new number.
 
 ### 4.10 Paired, capped and two-turn (2026-11-27)

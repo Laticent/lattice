@@ -92,10 +92,10 @@ elif [ "$PROBE" = player-charts ]; then
   # hostile deck and a 4K deck. The export renders through Puppeteer's Chrome, which npm ci installed. A plain server is all they need.
   page="$RUNNER_TEMP/player-charts-page"
   mkdir -p "$page"
-  node lattice.js examples/chart-detail-reveal.md "$page/chart-detail-reveal.html" --player -q
-  node lattice.js docs/scripts/ios-safari/player-charts-hostile.md "$page/hostile.html" --player -q
+  node feybon.js examples/chart-detail-reveal.md "$page/chart-detail-reveal.html" --player -q
+  node feybon.js docs/scripts/ios-safari/player-charts-hostile.md "$page/hostile.html" --player -q
   # A 4K deck (#3304): its player must lay the slides out on HD on an iPhone or a portrait iPad, never at 3840.
-  node lattice.js docs/scripts/ios-safari/player-4k.md "$page/deck-4k.html" --player -q
+  node feybon.js docs/scripts/ios-safari/player-4k.md "$page/deck-4k.html" --player -q
   (cd "$page" && python3 -m http.server $PORT > "$OUT/preview.log" 2>&1) &
   server=$!
   ready="http://localhost:$PORT/chart-detail-reveal.html"
@@ -126,7 +126,7 @@ curl -sf "$ready" >/dev/null
 # The page must come from THIS job's server. A server left running by an earlier job on the same runner (the warm
 # harness runs many) answers the readiness check too, while ours died with "Port $PORT is already in use"; it then
 # serves a docs/dist that a later build rewrites under the open page (harness run 45965226985: jobs 2-5 all served by
-# job 1's server, and job 4's iPhone page showed "Lattice couldn't load part of the app"). Exit 3: infrastructure.
+# job 1's server, and job 4's iPhone page showed "Feybon couldn't load part of the app"). Exit 3: infrastructure.
 if ! kill -0 "$server" 2>/dev/null; then
   echo "the site server for this job exited before the probes ran (another process holds port $PORT?); see $OUT/preview.log" >&2
   exit 3
@@ -232,7 +232,7 @@ for family in $families; do
   # A missing device type is a runner-image or script fault, not a simulator that would not connect: a finding, never re-run.
   if [ -z "$device_type" ]; then echo "no $family device type for $runtime" >&2; status=1; probe_failed=1; continue; fi
   xcrun simctl shutdown all || true
-  udid=$(xcrun simctl create "lattice-$family" "$device_type" "$runtime")
+  udid=$(xcrun simctl create "feybon-$family" "$device_type" "$runtime")
   echo "$family: $device_type ($udid)"
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b

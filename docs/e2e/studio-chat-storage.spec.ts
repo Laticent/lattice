@@ -18,7 +18,7 @@ const storedDoc = (page: Page, deckId: string) =>
 	page.evaluate(
 		(id) =>
 			new Promise<boolean>((resolve) => {
-				const open = indexedDB.open('lattice-studio-chats-v2');
+				const open = indexedDB.open('feybon-studio-chats-v2');
 				open.onerror = () => resolve(false);
 				open.onsuccess = () => {
 					const db = open.result;
@@ -38,17 +38,17 @@ async function freshTab(page: Page): Promise<Page> {
 	return c;
 }
 
-const activeDeck = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('lattice-studio-active') || 'null') as { deckId?: string } | null)?.deckId ?? null);
+const activeDeck = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('feybon-studio-active') || 'null') as { deckId?: string } | null)?.deckId ?? null);
 // The chat's model choice shares the prefix and stays in localStorage: it is a preference, not a thread.
-const legacyKeys = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lattice-studio-chat-') && k !== 'lattice-studio-chat-selection'));
+const legacyKeys = (page: Page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-chat-') && k !== 'feybon-studio-chat-selection'));
 
 for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storage${tag}`, () => {
 	/** Mock the model: each request answers "reply number N" (N counts requests in this context), unless `hold` says
 	 *  to wait for a release first. */
 	async function mockModel(ctx: BrowserContext, hold: (body: string) => Promise<void> | void = () => {}): Promise<void> {
 		await ctx.addInitScript(() => {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
 		});
 		let n = 0;
 		await ctx.route('https://openrouter.ai/**', async (route) => {
@@ -200,13 +200,13 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		});
 		await send(b, 'from tab b');
 		await sees(b, 'reply number 2');
-		await expect.poll(() => b.evaluate((id) => localStorage.getItem(`lattice-studio-chatdoc-${id}`), deckId)).not.toBeNull();
+		await expect.poll(() => b.evaluate((id) => localStorage.getItem(`feybon-studio-chatdoc-${id}`), deckId)).not.toBeNull();
 		await send(a, 'second from tab a');
 		await sees(a, 'reply number 3');
 		// A fresh tab merges the fallback key in: every turn of both tabs is there, and the key is gone.
 		const c = await freshTab(a);
 		for (const text of ['first from tab a', 'from tab b', 'second from tab a', 'reply number 2', 'reply number 3']) await sees(c, text);
-		await expect.poll(() => c.evaluate((id) => localStorage.getItem(`lattice-studio-chatdoc-${id}`), deckId)).toBeNull();
+		await expect.poll(() => c.evaluate((id) => localStorage.getItem(`feybon-studio-chatdoc-${id}`), deckId)).toBeNull();
 	});
 
 	test('an edit applied while a reply streams stays applied, and edits the deck once', async ({ context, page }) => {
@@ -221,7 +221,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 			([id, mark]) => {
 				const body = `# ${mark}`;
 				localStorage.setItem(
-					`lattice-studio-chat-${id}`,
+					`feybon-studio-chat-${id}`,
 					JSON.stringify([
 						{ role: 'user', content: 'add a slide' },
 						{ role: 'assistant', content: 'Here is a new slide.', proposed: [{ label: 'New slide', slide: 1, action: 'insert', raw: { action: 'insert', slide: 1, body }, before: '', after: body, diff: [{ type: 'add', text: body }] }] },
@@ -246,7 +246,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		await sees(fresh, 'reply number 1');
 		await expect(fresh.getByRole('button', { name: 'Apply' })).toHaveCount(0);
 		// The deck was edited once.
-		await expect.poll(() => page.evaluate(([id, mark]) => (localStorage.getItem(`lattice-studio-src-${id}`) || '').split(mark).length - 1, [deckId, MARK])).toBe(1);
+		await expect.poll(() => page.evaluate(([id, mark]) => (localStorage.getItem(`feybon-studio-src-${id}`) || '').split(mark).length - 1, [deckId, MARK])).toBe(1);
 	});
 
 	test('a chat saved by an older build moves out of localStorage and still shows', async ({ page }) => {
@@ -255,8 +255,8 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		expect(deckId).toBeTruthy();
 		// What the previous build left: this deck's thread and one of a deck never opened here.
 		await page.evaluate((id) => {
-			localStorage.setItem(`lattice-studio-chat-${id}`, JSON.stringify([{ role: 'user', content: 'asked before the upgrade' }, { role: 'assistant', content: 'answered before the upgrade' }]));
-			localStorage.setItem('lattice-studio-chat-never-opened', JSON.stringify([{ role: 'user', content: 'another deck' }]));
+			localStorage.setItem(`feybon-studio-chat-${id}`, JSON.stringify([{ role: 'user', content: 'asked before the upgrade' }, { role: 'assistant', content: 'answered before the upgrade' }]));
+			localStorage.setItem('feybon-studio-chat-never-opened', JSON.stringify([{ role: 'user', content: 'another deck' }]));
 		}, deckId as string);
 		await page.reload();
 		await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)
@@ -286,7 +286,7 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 				const k = localStorage.key(i) as string;
 				used += k.length + (localStorage.getItem(k) ?? '').length;
 			}
-			localStorage.setItem('lattice-e2e-filler', 'x'.repeat(Math.ceil(5_242_272 * 0.85) - used));
+			localStorage.setItem('feybon-e2e-filler', 'x'.repeat(Math.ceil(5_242_272 * 0.85) - used));
 		});
 		await openData();
 		const warning = page.getByTestId('local-quota-warning');
@@ -297,9 +297,9 @@ for (const tag of ['', ' @gecko', ' @webkit-tablet']) test.describe(`chat storag
 		await page.keyboard.press('Escape');
 		// A deck still stored the old way (the move has not taken it in yet): now a full localStorage matters.
 		await page.evaluate(() => {
-			const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]');
-			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([...idx, { id: 'e2e-legacy', title: 'Legacy', builtin: false }]));
-			localStorage.setItem('lattice-studio-src-e2e-legacy', JSON.stringify('# Legacy\n'));
+			const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || '[]');
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([...idx, { id: 'e2e-legacy', title: 'Legacy', builtin: false }]));
+			localStorage.setItem('feybon-studio-src-e2e-legacy', JSON.stringify('# Legacy\n'));
 		});
 		await openData();
 		await expect(warning).toBeVisible();

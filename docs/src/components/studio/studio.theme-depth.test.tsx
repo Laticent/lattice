@@ -60,7 +60,7 @@ beforeEach(() => {
 	themeStore.length = 0;
 	// Foundry is an advanced surface, hidden from the launcher for a fresh
 	// newcomer. Seed onboarded:true so these depth tests can open it.
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 });
 afterEach(() => {
 	document.documentElement.removeAttribute('data-palette');
@@ -70,7 +70,7 @@ afterEach(() => {
 
 function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	return (async () => {
-		await user.click(screen.getByRole('button', { name: 'Lattice — workspace launcher' }));
+		await user.click(screen.getByRole('button', { name: 'Feybon — workspace launcher' }));
 		await user.click(await screen.findByText('Foundry'));
 		// Foundry is code-split (React.lazy) out of the initial Studio island, so
 		// its subtree arrives a tick after the click via Suspense — wait for the
@@ -483,8 +483,8 @@ describe('Studio — Foundry Theme Studio depth', () => {
 	// resolution with no session (`ownPreview`, `resolvePreview(null, …)`), so they follow the site too.
 	it('a deck with theme: and no palette: follows the site palette, as a deck with neither does', async () => {
 		const overrideFor = async (src: string) => {
-			localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'probe', title: 'Probe', builtin: false }]));
-			localStorage.setItem('lattice-studio-src-probe', JSON.stringify(src));
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'probe', title: 'Probe', builtin: false }]));
+			localStorage.setItem('feybon-studio-src-probe', JSON.stringify(src));
 			const view = render(<StudioShell options={options} />);
 			const preview = await waitFor(() => {
 				const el = document.querySelector('[data-label="Live deck preview"]') as HTMLElement | null;

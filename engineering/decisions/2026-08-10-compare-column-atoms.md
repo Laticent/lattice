@@ -163,7 +163,7 @@ the fixed one.
 
 Both of these produced confident, wrong measurements here before being caught.
 
-**The docs site does not read `dist/lattice.css`.** It serves a content-hashed
+**The docs site does not read `dist/feybon.css`.** It serves a content-hashed
 copy under `docs/public/playground/v/<hash>/`, staged by
 `docs/scripts/sync-playground-assets.mjs`. A root `npm run build` updates `dist/`
 and leaves that copy alone, so a docs-site run can keep serving the *previous*

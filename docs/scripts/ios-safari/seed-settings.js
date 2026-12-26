@@ -4,7 +4,7 @@
 // A stored `editMode` wins, as in the fixture. Plain browser JS: Playwright passes it to addInitScript,
 // run.mjs runs it through WebDriver on the Studio's origin before loading /studio/.
 try {
-	const k = 'lattice-studio-settings';
+	const k = 'feybon-studio-settings';
 	const cur = JSON.parse(localStorage.getItem(k) || '{}');
 	localStorage.setItem(k, JSON.stringify({ editMode: 'source', ...cur, posture: 'craft' }));
 } catch {
@@ -16,7 +16,7 @@ try {
 // never paints: the box is there, with no frame, no sample and no gate, which is `followups.d/3368-p1`'s stall (reproduced
 // on Playwright WebKit at iPhone size, 2026-12-12). The probes share one Safari session, so this is shared state (F7).
 try {
-	localStorage.removeItem('lattice-studio-phone-pane');
+	localStorage.removeItem('feybon-studio-phone-pane');
 } catch {
 	/* as above */
 }

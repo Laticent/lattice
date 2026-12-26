@@ -3,7 +3,7 @@ import { expect, gotoStudio, persistedSource, setEditorContent, test } from './s
 // A lint card's two buttons (editor-diagnostics.js `findingsToDiagnostics`): "Quick fix" fixes the one finding, and
 // "Fix all N in this deck" fixes every finding of that rule as ONE undoable edit (lint-core `fixAllDetailed` with
 // `only`). The deck is the owner's case (2026-12-07): old `<!-- say: … -->` comments, `note-key-retired`, which had a
-// fix only in `lattice migrate notes`. A plain comment the author keeps must survive both buttons.
+// fix only in `feybon migrate notes`. A plain comment the author keeps must survive both buttons.
 
 const LONG = 'This is the pattern side of my taste: the shapes I keep coming back to, slide after slide, year after year';
 const DECK = [
@@ -61,7 +61,7 @@ test('@crosswidth @webkit-phone a lint card fixes one old say: comment, or all o
 	await errorOn(page, 'say: Second line.').hover();
 	const card = page.locator('.cm-tooltip-lint');
 	// The message's backticked span draws as code, not as raw backticks (editor-diagnostics.js `messageNode`).
-	await expect(card.locator('.cm-diagnosticText')).toHaveText('say: was removed, so Lattice ignores this comment.');
+	await expect(card.locator('.cm-diagnosticText')).toHaveText('say: was removed, so Feybon ignores this comment.');
 	await expect(card.locator('.cm-diagnosticText code')).toHaveText('say:');
 	await expect(card.getByRole('button', { name: 'Quick fix' })).toBeVisible();
 	await expect(card.getByRole('button', { name: 'Fix all 3 in this deck' })).toBeVisible();

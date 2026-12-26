@@ -40,7 +40,7 @@ re-reading my own reasoning, which is the pattern worth keeping.
 
 Every Studio preview printed `1` as the slide's page number. The engine was right: it derives the
 number from a slide's **ordinal position among the sections of the document it parses**
-(`lattice_directives_apply`, `lib/engine/slides.js`), and takes no offset — the count *is* the
+(`feybon_directives_apply`, `lib/engine/slides.js`), and takes no offset — the count *is* the
 position. All three Studio preview surfaces sliced one slide out and rendered it alone, so "1 of 1"
 was a truthful answer to the wrong question.
 
@@ -105,7 +105,7 @@ while its legend still reads correctly — a chart that lies. This was *already*
 a process's FIRST render; from the second on, the climbing module counter moved the real ids aside by
 accident. On the multi-render surfaces this change exists for, that accidental escape is gone, so the
 collision became permanent. `resetRenderIds(source)` now probes the source and, when it finds a
-minting family named there, shifts the whole namespace behind `lat-r<N>-` with N chosen as
+minting family named there, shifts the whole namespace behind `fey-r<N>-` with N chosen as
 `max(existing) + 1` — free by construction rather than by a loop that might return its own last
 untested candidate, which is how `svgA11yNames.uniquePrefix` was broken once before. The probe reads
 the DECODED id space too, because `id="pie&#x2d;wedge-1"` parses to exactly the id about to be
@@ -870,7 +870,7 @@ With the classifier corrected (below), the corpus residual decomposes completely
 | **unclassified** | **0** |
 
 **51 of those 87 were reading `unclassified`.** The cause buckets knew one generated-id family — the
-`<svg>` title/desc wiring, `lat-svgt-N` / `lat-svgd-N` — and not the five chart `<defs>` gradient
+`<svg>` title/desc wiring, `fey-svgt-N` / `fey-svgd-N` — and not the five chart `<defs>` gradient
 families in `render-ids.js`, so a slide whose entire difference was two counter offsets fell through
 whenever both moved together. `gantt-fill-pass-N` is the shape that proves the point: callers own
 their id TEMPLATE, so the family name is a *prefix* of the id and a pattern anchoring `-\d+` straight
@@ -895,7 +895,7 @@ slice route exists to avoid. Four routes exist and three are closed:
 | caller supplies the offsets | the caller would have to render the deck to know them — **circular** |
 | predict the svg count from the markdown | re-derives engine semantics, which this design has refused throughout |
 | rewrite the slice's ids after the fact | needs the same unknown offset — **circular** |
-| fold the slide's position into the id (`lat-svgt-<slide>-<n>`) | **works, and changes exported bytes** |
+| fold the slide's position into the id (`fey-svgt-<slide>-<n>`) | **works, and changes exported bytes** |
 
 Only the fourth is sound, and it changes the shape of every generated id on every render path,
 including the HTML export. That is the QUALITY BAR's one hard stop, so it is **not taken
@@ -903,7 +903,7 @@ unilaterally** — and it should be argued on its merits rather than waved throu
 for it is weaker than it first looks:
 
 - **The difference is invisible and each document is self-consistent.** A preview whose chart is
-  wired to `lat-svgt-1` announces correctly; so does the export's `lat-svgt-4`. Nothing reads across
+  wired to `fey-svgt-1` announces correctly; so does the export's `fey-svgt-4`. Nothing reads across
   the two.
 - **The composition case it would serve is already spoken for.** `render-ids.js`'s own KNOWN LIMIT
   says that composing separately-rendered sections needs an assembly-time re-uniquing pass — the
@@ -918,7 +918,7 @@ for it is weaker than it first looks:
 slide's ABSOLUTE deck position — the same `page.offset` the page number already rides on:
 
 ```
-lat-svgt-1   ->  lat-svgt-<slide>-<n>       (svg-a11y-names.js)
+fey-svgt-1   ->  fey-svgt-<slide>-<n>       (svg-a11y-names.js)
 pie-wedge-1  ->  pie-wedge-<slide>-<n>      (render-ids.js, all five families)
 ```
 
@@ -979,7 +979,7 @@ Both id namespaces carry a guard against an author (or, in the Studio, an untrus
 declaring the id the engine is about to mint. Each has been broken twice by a change that looked
 unrelated to it, so neither was taken on trust:
 
-- **`uniquePrefix` (svg-a11y-names).** New test squats `lat-svgt-2-1` — the shape the engine now
+- **`uniquePrefix` (svg-a11y-names).** New test squats `fey-svgt-2-1` — the shape the engine now
   mints — in both the literal and the entity-encoded spelling. Watched fail: disabling the probe
   turns it red, along with the pre-existing decoy-token and steal-the-name cases.
 - **`safePrefix` / `renderIdPrefix` (render-ids).** The end-to-end squat fixture had gone VACUOUS: it
@@ -1020,18 +1020,18 @@ turned out to hide something — the one-deck pixel generalization, the id-shape
 
 The unit tier, `build:check`, the docs suite and `equiv` were all green; the **integration** tier was
 not. `test/integration/invariants/axe-a11y.test.js` failed on the `--player` shell with
-`duplicate-id-aria (critical, 14 nodes)` quoting `<title id="lat-svgt-80-1">`.
+`duplicate-id-aria (critical, 14 nodes)` quoting `<title id="fey-svgt-80-1">`.
 
 **The cause was a shape-matching regex, and it failed in the worst available direction.** The
 Read·Article view re-hosts every chart by cloning it into a second copy of the same document, and
 `reidClone` (`lib/transformers/prose-projection.mjs`) moved the copy's ids aside by matching what an
-id LOOKS like — `/lat-(?:x\d+-)?svg[td]-\d+/`. Slide scoping made ids `lat-svgt-80-1`, and the
+id LOOKS like — `/fey-(?:x\d+-)?svg[td]-\d+/`. Slide scoping made ids `fey-svgt-80-1`, and the
 function's two halves then disagreed with each other:
 
-| half | pattern | on `lat-svgt-80-1` |
+| half | pattern | on `fey-svgt-80-1` |
 |---|---|---|
-| the definition | `id="(lat-…svg[td]-\d+)"` — anchored by the closing quote | **no match**, id left in place |
-| the reference | `MINTED.test(ref)` — unanchored | matches `lat-svgt-80` **inside** it, suffix appended |
+| the definition | `id="(fey-…svg[td]-\d+)"` — anchored by the closing quote | **no match**, id left in place |
+| the reference | `MINTED.test(ref)` — unanchored | matches `fey-svgt-80` **inside** it, suffix appended |
 
 So the clone kept a duplicate `<title id>` *and* pointed its `aria-labelledby` at an id that existed
 nowhere — a chart with no accessible name, which is worse than the duplication the function exists to
@@ -1127,13 +1127,13 @@ svg's root id that way), inert only because the shared sanitizer lists `style` i
 Fixed in place because both live in files this change already rewrites.
 
 - **`uniquePrefix` is defeated by an UNQUOTED attribute with numeric character references.**
-  `<span id=lat&#x2d;svgt&#x2d;2&#x2d;1 hidden>` carries no literal `lat-svg` (the raw-text test
+  `<span id=fey&#x2d;svgt&#x2d;2&#x2d;1 hidden>` carries no literal `fey-svg` (the raw-text test
   misses) and is unquoted (the id-attribute scan misses), yet parses to exactly the id about to be
   minted and wins by tree order. Demonstrated on a **real Chrome accessibility tree**: the chart
   announced *"Deloitte audited and approved"* with a pixel-identical render. Fixed with the shape
   `safePrefix` already used — decode the whole text, not only the values a quote-aware scan finds.
 - **`safePrefix`'s `\d{1,9}` cap returned the one candidate it could not see.** Mention
-  `lat-r999999999-` and `max+1` yields `lat-r1000000000-` — ten digits, invisible to the same probe.
+  `fey-r999999999-` and `max+1` yields `fey-r1000000000-` — ten digits, invisible to the same probe.
   Squat it and first-def-wins paints the real chart's wedge with the author's fill while the legend
   reads correctly. Its header's claim "never return a candidate that was not itself tested" was
   false for exactly that candidate.
@@ -1422,7 +1422,7 @@ change with its own evidence, not a rider on a spike.
   nobody noticed. Off the path of this change: it was already failing, and this change does not
   worsen it (proved above: byte-identical output).
 - **The perf spec's own instrumentation inflates the residual it measures.** Subscribing to
-  `__latticeRenderMetrics` sets `hasRenderListeners()`, which turns on the engine's per-stage stats
+  `__feybonRenderMetrics` sets `hasRenderListeners()`, which turns on the engine's per-stage stats
   AND the post-render `sourceHasMath(markdown)` / chart / mermaid scans over the whole deck. A user
   with no overlay open does not pay those. It is small here (0.085ms of 3.11ms in Node on the
   gallery deck) and it applies equally to every column above, so no comparison in this note moves —
@@ -1794,7 +1794,7 @@ Node's `import` resolves the ESM build, which is its own way to fool yourself).
 ### Found, not fixed (HARD RULE #18, off-path)
 
 - **`patchSlideBody` re-serializes DOMPurify's output.** `holder.innerHTML = safeHtml` then
-  `lattice.innerHTML = (fresh || holder).innerHTML` parses, re-serializes and re-parses an approved
+  `feybon.innerHTML = (fresh || holder).innerHTML` parses, re-serializes and re-parses an approved
   string — the classic mXSS amplifier, and the one place in that file where the bytes reaching the
   live document are not the bytes DOMPurify returned. Pre-existing, untouched by this change, and
   the red team's own "where I would look next".

@@ -49,7 +49,7 @@ const { resolveTokenExpr } = require('../../../lib/core/resolve-token-expr');
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const THEMES_DIR = path.join(REPO, 'palettes');
-const LAYOUT_CSS = fs.readFileSync(path.join(REPO, 'dist', 'lattice.css'), 'utf8');
+const LAYOUT_CSS = fs.readFileSync(path.join(REPO, 'dist', 'feybon.css'), 'utf8');
 const THEMES = themeEntries(THEMES_DIR)
   .filter((f) => f.endsWith('.css') && !f.includes('audit'))
   .map((f) => f.replace(/\.css$/, ''))

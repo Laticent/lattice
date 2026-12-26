@@ -37,7 +37,7 @@ describe('a moved --html / --fluid export still draws its plots', () => {
   let browser;
   let dir;
   test.before(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-moved-export-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-moved-export-'));
     fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
     const puppeteer = require('puppeteer');
     browser = await puppeteer.launch({ headless: 'new', executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -51,14 +51,14 @@ describe('a moved --html / --fluid export still draws its plots', () => {
     const label = flags.length ? flags.join(' ') : 'plain --html';
     test(`${label}: every plot draws with nothing outside the page's own directory reachable`, { timeout: TIMEOUT }, async () => {
       const out = path.join(dir, `out${flags.join('')}.html`);
-      const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), out, ...flags, '--quiet'], {
+      const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'deck.md'), out, ...flags, '--quiet'], {
         cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT,
       });
       assert.equal(r.status, 0, `export failed:\n${r.stderr}`);
       const html = fs.readFileSync(out, 'utf8');
       assert.doesNotMatch(html, /<script[^>]*\ssrc="file:/, 'the page links no script by a file:// path');
 
-      const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-moved-to-'));
+      const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-moved-to-'));
       try {
         const target = path.join(moved, 'shared.html');
         fs.copyFileSync(out, target);
@@ -76,11 +76,11 @@ describe('a moved --html / --fluid export still draws its plots', () => {
         });
         await page.goto(pathToFileURL(target).href, { waitUntil: 'load', timeout: 60000 });
         await page.waitForFunction(
-          () => !document.querySelector('[data-lattice-hydrate][data-lattice-settle="pending"], [data-lattice-hydrate][data-lattice-settle="hydrating"]'),
+          () => !document.querySelector('[data-feybon-hydrate][data-feybon-settle="pending"], [data-feybon-hydrate][data-feybon-settle="hydrating"]'),
           { timeout: 20000 },
         );
-        const plots = await page.evaluate(() => [...document.querySelectorAll('[data-lattice-hydrate="function-plot"]')].map((el) => ({
-          state: el.getAttribute('data-lattice-settle'),
+        const plots = await page.evaluate(() => [...document.querySelectorAll('[data-feybon-hydrate="function-plot"]')].map((el) => ({
+          state: el.getAttribute('data-feybon-settle'),
           svg: Boolean(el.querySelector('svg')),
         })));
         await page.close();
@@ -101,7 +101,7 @@ describe('a moved --html / --fluid / --read export still sets its math in KaTeX'
   let browser;
   let dir;
   test.before(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-moved-math-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-moved-math-'));
     fs.writeFileSync(path.join(dir, 'math.md'), MATH_DECK);
     const puppeteer = require('puppeteer');
     browser = await puppeteer.launch({ headless: 'new', executablePath: process.env.CHROME_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -115,14 +115,14 @@ describe('a moved --html / --fluid / --read export still sets its math in KaTeX'
     const label = flags.length ? flags.join(' ') : 'plain --html';
     test(`${label}: every KaTeX face loads with nothing outside the page's own directory reachable`, { timeout: TIMEOUT }, async () => {
       const out = path.join(dir, `math${flags.join('')}.html`);
-      const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'math.md'), out, ...flags, '--quiet'], {
+      const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'math.md'), out, ...flags, '--quiet'], {
         cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT,
       });
       assert.equal(r.status, 0, `export failed:\n${r.stderr}`);
       const html = fs.readFileSync(out, 'utf8');
       assert.doesNotMatch(html, /<link[^>]*\shref="file:[^"]*katex/, 'the page links no KaTeX stylesheet by a file:// path');
 
-      const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-moved-math-to-'));
+      const moved = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-moved-math-to-'));
       try {
         const target = path.join(moved, 'shared.html');
         fs.copyFileSync(out, target);
@@ -158,10 +158,10 @@ describe('a moved --html / --fluid / --read export still sets its math in KaTeX'
   test('a deck without math carries no KaTeX stylesheet at all', { timeout: TIMEOUT }, () => {
     fs.writeFileSync(path.join(dir, 'plain.md'), '---\npalette: indaco\n---\n\n# No math here\n');
     const out = path.join(dir, 'plain.html');
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'plain.md'), out, '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'plain.md'), out, '--quiet'], { cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT });
     assert.equal(r.status, 0, r.stderr);
     const html = fs.readFileSync(out, 'utf8');
     // (The engine sheet's KaTeX LAYOUT rules name the families, so the test is for a FACE.)
-    assert.doesNotMatch(html, /katex\.min\.css|id="lattice-katex"|@font-face\s*\{[^}]*KaTeX_/);
+    assert.doesNotMatch(html, /katex\.min\.css|id="feybon-katex"|@font-face\s*\{[^}]*KaTeX_/);
   });
 });

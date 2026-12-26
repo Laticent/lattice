@@ -1,5 +1,5 @@
 // The Studio theme library — a thin wrapper over the SHARED Workbench asset
-// store (asset-store.js, IndexedDB `lattice-workbench`) and the canonical
+// store (asset-store.js, IndexedDB `feybon-workbench`) and the canonical
 // `themeAsset` record shape (theme-core). REUSE, DON'T REINVENT (HARD RULE #15):
 // a theme you derive + save in the Studio's Foundry lands in the SAME library
 // the Workbench's Theme Studio saves into, so the two surfaces share one shelf
@@ -46,7 +46,7 @@ export type StudioTheme = {
 	pkg?: PackageCarry;
 	/** When the record was last saved: the Library's sort key. */
 	addedAt?: number;
-	/** `'imported'` when the record arrived from a package (.zip / .lattice), absent when it was
+	/** `'imported'` when the record arrived from a package (.zip / .feybon), absent when it was
 	 *  made here. Absent also on a record saved before this field existed, so the Library only
 	 *  ever claims "Imported", never "made here". */
 	origin?: 'imported';

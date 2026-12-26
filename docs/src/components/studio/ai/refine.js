@@ -23,7 +23,7 @@ export const REFINE_ACTIONS = [
 export function buildRefinePrompt(action, text) {
   const act = REFINE_ACTIONS.find((a) => a.id === action) || REFINE_ACTIONS[0];
   const system =
-    'You are an editor for a Lattice slide deck. You rewrite the author’s selected ' +
+    'You are an editor for a Feybon slide deck. You rewrite the author’s selected ' +
     'text and return ONLY the rewritten text — no preamble, no quotes, no code fences, ' +
     'no explanation. Preserve the markdown structure (lists, bold, headings). Never ' +
     'invent facts or numbers. ' + act.instruction;

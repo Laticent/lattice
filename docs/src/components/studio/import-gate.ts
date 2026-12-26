@@ -29,7 +29,7 @@
 // So the refusal applies where the threat model actually says it should: a file from
 // someone else, where the AUTHOR and the VICTIM can be different people. Your own
 // hand-edit is your own risk, and the live findings in Foundry already tell you what
-// is wrong with it. The Library `.zip`, a `.lattice`'s packages and a workspace backup
+// is wrong with it. The Library `.zip`, a `.feybon`'s packages and a workspace backup
 // are all files, so all three run these gates, and all three run them PER ITEM: a
 // refused item is skipped and named, and the rest of the file still comes in. That is
 // what keeps a false positive in your own backup from costing you the backup
@@ -47,7 +47,7 @@
 import importGate from '../../../../lib/packages/import-gate.js';
 
 // The refusing rules live in lib/packages/import-gate.js, shared with the CLI's
-// `lattice packages add`, so the two imports refuse exactly the same packages.
+// `feybon packages add`, so the two imports refuse exactly the same packages.
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 const { firstRefusal: sharedFirstRefusal } = importGate;
 

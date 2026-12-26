@@ -354,7 +354,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
       {
         why: 'an anchor measurable on some slides but not all',
         args: ['--anchor', 'h2::after', '--style',
-          'section[data-lattice-slide]:not([data-lattice-slide="1"]) h2::after { position: static !important; }'],
+          'section[data-feybon-slide]:not([data-feybon-slide="1"]) h2::after { position: static !important; }'],
       },
       // `existsSync` is true for a DIRECTORY and the read then threw EISDIR at module scope,
       // outside `main()`'s catch — so Node exited **1**, which is this tool's "a collision was
@@ -504,7 +504,7 @@ describe('check-jank measures what it claims to measure', { skip: skipWithoutChr
     const sels = r.candidates.map((c) => c.sel);
     // The feature check draws its mark on `::after` (lib/plugins/checks/checks.styles.css); it was
     // a `.badge` until the check moved into its own plugin.
-    assert.ok(sels.some((s) => /\.lat-state.*::after$/.test(s)),
+    assert.ok(sels.some((s) => /\.fey-state.*::after$/.test(s)),
       `discovery missed the marks below the card title: ${JSON.stringify(sels)}`);
     // And `pricing`'s corner tag is an absolutely positioned ELEMENT, not a pseudo — invisible
     // to a walk that enumerates pseudos only, for the same reason it was invisible to the ink.

@@ -466,7 +466,7 @@ createStage({ root, onExit, theme: resolveTheme({ caption: 'none' }) });
 
 No dock, no narration, no Exit — just the cursor and its cues. Use it only when the HOST owns
 the chrome and the escape, and nothing awaits user input: a stage driven as a pure pointer layer
-over an app that already has its own controls. Lattice's Guide rung is the case it exists for —
+over an app that already has its own controls. Feybon's Guide rung is the case it exists for —
 a cursor pointing at the sentence a narrator is currently speaking, inside a presentation overlay
 that already has Pause and Exit. A second Exit button and a "click anywhere to take over" hint
 there would be chrome competing with chrome.
@@ -702,9 +702,9 @@ gets its full reading budget — a hung TTS must not hang the tour.
 
 Implement `Narrator` yourself for anything else — `speak(text, { signal, onWord })` returning a
 handle whose `done` resolves at the end of the line, plus an optional `plan(text)` that reports
-the line's word timeline ahead of speaking it, as the LTT core's `CaptionTrack` (one cue per
+the line's word timeline ahead of speaking it, as the FTT core's `CaptionTrack` (one cue per
 sentence, times in ms from the start of the line). `findCueWord(plan, word)` answers with the
-`{cue, word, match}` an LTT action records, plus the word's times.
+`{cue, word, match}` an FTT action records, plus the word's times.
 
 ### The voice leans toward the target — `setPan`
 
@@ -747,7 +747,7 @@ The same caveat applies to `onWord`: the `startMs`/`endMs` on a `NarratedWord` a
 times. The highlight itself runs on the re-anchored clock and stays in sync; the numbers handed
 to a host's callback are the pre-align ones.
 
-## Recording a run — a seekable LTT (LTT step 4)
+## Recording a run — a seekable FTT (FTT step 4)
 
 A tour is not seekable until it runs: how long an `until` hold or an awaited `act` takes is known
 only then. Pass a recorder and the storyboard writes the run down:
@@ -756,7 +756,7 @@ only then. Pass a recorder and the storyboard writes the run down:
 import { createTourRecorder, run } from '@laticent/vetrina';
 
 const record = createTourRecorder({ id: 'publish-demo', inputs: { engine, pace: 'moderate' }, digest });
-run({ root, actions, play: storyboard('', steps), narrate, record, onStop: async () => save(await record.ltt(steps)) });
+run({ root, actions, play: storyboard('', steps), narrate, record, onStop: async () => save(await record.ftt(steps)) });
 ```
 
 What it writes (`recorder.ts`):
@@ -766,23 +766,23 @@ What it writes (`recorder.ts`):
 - `after` and `waited` on every stretch that follows a wait (an `until`, or an `act` that
   returned a promise);
 - an **action** for every word cue that resolved, `{cue, word, match, verb, target}`, so
-  `validateLtt` fails when the narration later moves under it;
+  `validateFtt` fails when the narration later moves under it;
 - `inputs.viewport`, `inputs.motion` and `inputs.stagePace`, the three things the cursor's lead
   depends on.
 
-`staleStretches(ltt, steps, inputs, digest)` re-hashes the storyboard and your inputs as they stand now and asks
+`staleStretches(ftt, steps, inputs, digest)` re-hashes the storyboard and your inputs as they stand now and asks
 `isStale` which recorded stretches it no longer matches. A recording is measured data, so a stale
 stretch is flagged and kept, never rebuilt from text: re-record it. Emphasis spans are hashed with
 each line's text (pass the narrator's `emphasis` function), because a span changes timing.
 
 **A real host:** the `/vetrina` page records its "Point at a thing" beat with its Record control
-and replays the committed recording (`docs/src/lib/vetrina-exemplars/deictic.ltt.json`) with
+and replays the committed recording (`docs/src/lib/vetrina-exemplars/deictic.ftt.json`) with
 Replay, or on load at `/vetrina?replay`. The beat's steps live in
 `docs/src/lib/vetrina-exemplars/page-scenes.ts`, so `page-scenes.test.ts` checks the recording
 against the storyboard the page runs: an edited line reads as a stale stretch there, and the fix is
 to re-record, not to regenerate.
 
-`replayNarrator(ltt, narrator)` plays a recording back: every line is planned from the LTT, so a
+`replayNarrator(ftt, narrator)` plays a recording back: every line is planned from the FTT, so a
 word cue lands where it was recorded. The cursor's lead is still asked of the live stage, so on a
 different screen the hand recomputes its trip and still arrives on the word. Time before the
 first spoken line is not recorded: the file's timeline starts at the first word.
@@ -909,4 +909,4 @@ CSS-first theming, root-scoping, and interleave + take-over — live in
 ## License
 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

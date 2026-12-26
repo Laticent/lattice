@@ -16,8 +16,8 @@
 //   D   today: unlayered engine CSS, author CSS as Marp places it (after the theme).
 //   C   the bridge as measured in §4.4: engine flattened by @csstools/postcss-cascade-layers
 //       (raised ranks), author CSS untouched.
-//   A1  design 1, the layered meaning: Marp's own CSS in the lowest layer, Lattice layered,
-//       author CSS UNLAYERED. This is what Lattice's own host gives once it activates layers
+//   A1  design 1, the layered meaning: Marp's own CSS in the lowest layer, Feybon layered,
+//       author CSS UNLAYERED. This is what Feybon's own host gives once it activates layers
 //       (an unlayered rule beats every layered one at normal importance; at !important the
 //       order inverts and every layer beats it). It is built the way layer-census.cjs builds A,
 //       with sentinel rules marking where the theme and the author CSS sit in Marp's output.

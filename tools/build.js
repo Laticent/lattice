@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The Lattice build orchestrator — one entry point that produces every
+ * The Feybon build orchestrator — one entry point that produces every
  * canonical generated artifact, in dependency order, behind a single
  * collision gate.
  *
@@ -15,12 +15,12 @@
  * Steps (in order):
  *   0. ownership guard        tools/check-ownership.js   (gate — no output)
  *   0b. font-embedding parity  tools/check-fonts.js       (preflight gate)
- *   1. lattice.css            tools/build-css.js
- *   2. lattice-default.css    tools/build-default-bundle.js  (engine + default palette)
+ *   1. feybon.css            tools/build-css.js
+ *   2. feybon-default.css    tools/build-default-bundle.js  (engine + default palette)
  *   2b. axis-DOM catalog      tools/build-axis-dom-catalog.js (lib/runtime/, before step 3)
  *   2c. chart dispatch registry tools/build-chart-registry.js (lib/plugins/chart-family/kinds/, before step 3)
- *   3. lattice-runtime.js     tools/build-runtime.js
- *   4. lattice.js    tools/build-cli.js    (bundled CLI bin)
+ *   3. feybon-runtime.js     tools/build-runtime.js
+ *   4. feybon.js    tools/build-cli.js    (bundled CLI bin)
  *   5. VS Code snippets       tools/build-snippets.js
  *   6. per-layout docs      tools/build-layout-docs.js
  *   7. canonical doc portal    tools/build-docs-portal.js (layouts.md/.json)
@@ -41,7 +41,7 @@
  *  13. capability index        tools/build-capabilities.js (dist/engineering/capabilities.md)
  *  13a. code map              tools/build-codemap.js (dist/engineering/codemap.md)
  *  13b. third-party licenses  tools/build-third-party-licenses.js (dist/THIRD-PARTY-LICENSES.txt)
- *  13c. VS Code stylesheet    tools/build-marp-vscode-css.js (dist/lattice-vscode{,-bundle}-min.css + the engine stubs; packed by marp-core)
+ *  13c. VS Code stylesheet    tools/build-marp-vscode-css.js (dist/feybon-vscode{,-bundle}-min.css + the engine stubs; packed by marp-core)
  *  14. marp kit               tools/build-marp-kit.js (dist/marp-kit; needs dist/ fresh)
  *  15. dist README            tools/build-dist-readme.js (indexes dist/; runs last)
  *
@@ -90,6 +90,9 @@ const PREFLIGHT = [
   // dependency-cruiser, so it lives here rather than in the ownership guard. `checkOnly`: it runs
   // in build:check (pre-push and CI) and not in a plain build, which generates nothing it gates.
   { label: 'structure (part loops, layers, plugin boundary)', script: 'check-structure.js', checkOnly: true },
+  // The brand gate (#4223): the desktop app keeps its own name, never the company's (blocking), and no old product name outside
+  // the rename's allowlist (blocking since the rename's S7). Reads only, so checkOnly.
+  { label: 'brand gate (desktop name, old product name)', script: 'rename-feybon-gate.mjs', checkOnly: true },
 ];
 
 const STEPS = [
@@ -137,14 +140,14 @@ const STEPS = [
   // bridge.js), and the playground, authoring-core and CLI bundles inline it.
   { label: 'Squadra library dist (ESM + .d.ts)', script: 'build-squadra-lib.js', uncommitted: true },
   // The shipped finish rules, written into base.finish.css from their recipes
-  // (portable-packages §3.6). BEFORE lattice.css bundles that file, or a recipe edit would
+  // (portable-packages §3.6). BEFORE feybon.css bundles that file, or a recipe edit would
   // reach the bundle one build late. The full package index runs later, after the catalogs
   // its reserved-class list reads.
   { label: 'finish presets (lib/base/base.finish.css)', script: 'build-packages-index.js', args: ['--finish-css-only'] },
   // The venue type rules, written into base.modifiers.css from lib/typography/venue-type.js, the table the design voice
-  // also reads (#3829). BEFORE lattice.css bundles that file, for the same reason as the finish presets.
+  // also reads (#3829). BEFORE feybon.css bundles that file, for the same reason as the finish presets.
   { label: 'venue type rules (lib/base/base.modifiers.css)', script: 'build-venue-type.js' },
-  // The plugin registry, BEFORE lattice.css: build-css reads its `styles.generated.js` for the
+  // The plugin registry, BEFORE feybon.css: build-css reads its `styles.generated.js` for the
   // plugin slot, so running it after bundled a new plugin's stylesheet one build late — a freshly
   // scaffolded plugin's first `npm run build` shipped without its CSS (HARD RULE #25 checker). It is
   // also ahead of the bundles: lib/engine requires the registry, and the boundary parser imports
@@ -163,12 +166,12 @@ const STEPS = [
   // requires the table. engineering/decisions/2026-10-15-code-plugin.md § 4.3.
   { label: 'code languages (lib/plugins/code)', script: 'build-code-languages.js' },
   { label: 'plugin registry (lib/plugins)', script: 'build-plugin-registry.js' },
-  // The marks rules, generated from the chart manifests. BEFORE lattice.css bundles
+  // The marks rules, generated from the chart manifests. BEFORE feybon.css bundles
   // them, for the same one-build-late reason as the finish presets above.
   { label: 'chart finish rules (lib/plugins/chart-family/shared)', script: 'build-chart-finish-css.js' },
-  { label: 'lattice.css', script: 'build-css.js', uncommitted: true },
-  { label: 'lattice-default.css', script: 'build-default-bundle.js', uncommitted: true },
-  // Must run BEFORE lattice-runtime.js / lattice.js — those bundles
+  { label: 'feybon.css', script: 'build-css.js', uncommitted: true },
+  { label: 'feybon-default.css', script: 'build-default-bundle.js', uncommitted: true },
+  // Must run BEFORE feybon-runtime.js / feybon.js — those bundles
   // `require()` these generated catalogs directly (esbuild inlines them at
   // bundle time). The stage catalog is the single source of the stage-cell
   // classification the masthead kernel reads (stage-cell classification, step A).
@@ -189,7 +192,7 @@ const STEPS = [
   // file is a docs-site build error rather than a degraded feature.
   { label: 'guide handles (docs studio)', script: 'build-guide-handles.js' },
   // The skill index: design/skills/*.md front matter → index.json (the Studio chat's read_guide
-  // topics), the README table and .claude/skills/lattice-*. Committed: the Studio imports
+  // topics), the README table and .claude/skills/feybon-*. Committed: the Studio imports
   // index.json as a module, and Claude Code discovers .claude/skills from the checkout.
   { label: 'skill index (design/skills)', script: 'skill-index.js' },
   // The design kit: design/kit/src → committed design/kit/skills (the Studio chat reads them) and
@@ -212,16 +215,16 @@ const STEPS = [
   { label: 'projection catalog (lib/core)', script: 'build-projection-catalog.js' },
   // Ahead of the bundles: the state-chart transform requires the generated
   // dagre IIFE at BUNDLE time, so a stale or missing file would be baked into
-  // lattice-runtime.js and lattice.js rather than caught later.
+  // feybon-runtime.js and feybon.js rather than caught later.
   { label: 'dagre bundle (state-chart layout)', script: 'build-dagre-bundle.js', uncommitted: true },
   // The callout placer as source, for the export's serialized flowchart and state-chart passes. Ahead of the
-  // bundles because lattice.js requires it at BUNDLE time, like the dagre string above.
+  // bundles because feybon.js requires it at BUNDLE time, like the dagre string above.
   { label: 'callout placer bundle (flowchart, state-chart export)', script: 'build-callout-browser.js', uncommitted: true },
   // Ahead of the bundles for the same reason as dagre, and it used to sit 18 steps
   // LATER, next to build-player-core.js — its first-discovered consumer. player-core
-  // is not its only one: lattice.js's graph reaches
+  // is not its only one: feybon.js's graph reaches
   // lib/export/anima-player-bundle.generated.mjs too, so esbuild inlined it into
-  // dist/lattice.js at step 8 and this step then rewrote it at step 26.
+  // dist/feybon.js at step 8 and this step then rewrote it at step 26.
   // Measured on a real `npm run build`: the emulator was written 2.6s BEFORE the file
   // it contains. One build could not converge when an anima source changed — and
   // nothing caught it, because dist/ is gitignored and `build:check
@@ -242,7 +245,7 @@ const STEPS = [
   // Ahead of the emulator bundle for the same reason as the two above: the emulator
   // dynamic-imports lib/export/speech-projection-bundle.generated.mjs (the caption
   // projection it evaluates inside its own Chromium page), so esbuild inlines it at
-  // bundle time and a stale file would be baked into dist/lattice.js.
+  // bundle time and a stale file would be baked into dist/feybon.js.
   { label: 'speech-projection bundle (engine export)', script: 'build-speech-projection-bundle.js', uncommitted: true },
   // Trama, the graph-chart library (2026-09-27-trama-graph-chart-library.md). FOREGROUND and
   // ahead of the runtime and the emulator, which both bundle `@laticent/trama` from this
@@ -251,12 +254,12 @@ const STEPS = [
   // Calco, the office-export library (2026-10-06-calco-office-export-library.md). FOREGROUND
   // and ahead of the emulator, which bundles `@laticent/calco` from this dist/.
   { label: 'Calco library dist (ESM + .d.ts)', script: 'build-calco-lib.js', uncommitted: true },
-  { label: 'lattice-runtime.js', script: 'build-runtime.js', uncommitted: true },
-  { label: 'lattice.js', script: 'build-cli.js', uncommitted: true },
+  { label: 'feybon-runtime.js', script: 'build-runtime.js', uncommitted: true },
+  { label: 'feybon.js', script: 'build-cli.js', uncommitted: true },
   // The shared PDF writer the CLI injects into its own Chrome (the Studio imports the same
   // modules through Vite). dist/ only: ~1.8 MB is too large to commit. See
   // engineering/decisions/2026-09-27-studio-export-one-engine.md.
-  { label: 'PDF writer bundle (dist/lattice-pdf-compose-min.js)', script: 'build-pdf-compose.js', uncommitted: true },
+  { label: 'PDF writer bundle (dist/feybon-pdf-compose-min.js)', script: 'build-pdf-compose.js', uncommitted: true },
   // The Studio's built-in decks' page counts, measured by the CLI's PDF render above and committed with each deck's
   // fingerprint (owner, 2026-12-22, event bad7dac7). A plain build renders only a deck whose fingerprint is missing;
   // --check compares fingerprints and needs no browser.
@@ -274,7 +277,7 @@ const STEPS = [
   { label: 'requirements and Trust pages (docs site)', script: 'build-requirements.js' },
   { label: 'playground bundle (docs site)', script: 'build-playground.js', uncommitted: true },
   { label: 'katex-provider bundle (docs site)', script: 'build-katex-provider.js', uncommitted: true },
-  // Each plugin's data as its own on-demand script (lattice-plugin-<name>.js), split out of the
+  // Each plugin's data as its own on-demand script (feybon-plugin-<name>.js), split out of the
   // playground bundle the way KaTeX is: a deck that uses no icon never fetches the drawings.
   { label: 'plugin data bundles (docs site)', script: 'build-plugin-data-bundles.js', uncommitted: true },
   // Per-language highlight.js grammars for on-demand preview loading. After the
@@ -294,14 +297,14 @@ const STEPS = [
   { label: 'a11y-textures bundle (docs site)', script: 'build-a11y-textures.js', uncommitted: true },
   { label: 'player-core bundle (docs site)', script: 'build-player-core.js', uncommitted: true },
   { label: 'player-prune bundle (docs site)', script: 'build-player-prune.js', uncommitted: true },
-  // The LTT format package (2026-09-24-lattice-timing-track.md §6). Ordered before Cadenza,
+  // The FTT format package (2026-09-24-feybon-timing-track.md §6). Ordered before Cadenza,
   // which depends on it — though Cadenza's build inlines it from SOURCE (build-cadenza-lib.js),
   // so the two run in parallel with no join between them. What reads this dist/ is root CJS
   // (`require('@laticent/battuta')` from lib/core/), the emulator bundle, which inlines it, and an
   // npm publish.
-  // Guardrail G1: the LTT JSON Schema is GENERATED from docs/src/lib/battuta/types.ts and
+  // Guardrail G1: the FTT JSON Schema is GENERATED from docs/src/lib/battuta/types.ts and
   // committed, so build:check fails when a type changes without it. Reads source only.
-  { label: 'LTT JSON Schema (docs/src/lib/battuta/ltt.schema.json)', script: 'build-ltt-schema.js' },
+  { label: 'FTT JSON Schema (docs/src/lib/battuta/ftt.schema.json)', script: 'build-ftt-schema.js' },
   { label: 'Battuta library dist (ESM + .d.ts)', script: 'build-battuta-lib.js', uncommitted: true },
   // Cadenza's dist/ must exist on disk BEFORE read-along-core bundles it in.
   { label: 'Cadenza library dist (ESM + .d.ts)', script: 'build-cadenza-lib.js', uncommitted: true },
@@ -375,19 +378,19 @@ const STEPS = [
   { label: 'contracts index (dist/engineering/contracts.md)', script: 'build-contracts.js', uncommitted: true, validates: true },
   // Last — it indexes the finished dist/ folder, so every other artifact
   // must already be (re)written before it runs.
-  // The copy-and-go Marp kit. Runs LATE: it copies dist/lattice-min.css,
-  // dist/palettes-min/, dist/lattice-runtime-min.js and dist/fonts/, so every one of
+  // The copy-and-go Marp kit. Runs LATE: it copies dist/feybon-min.css,
+  // dist/palettes-min/, dist/feybon-runtime-min.js and dist/fonts/, so every one of
   // those must already be fresh. Before dist README, which indexes dist/.
   // The verbatim MIT + OFL texts every Marp shipper copies (#1354). Reads assets/licenses/
   // only; it sits here because the kit below copies it.
   { label: 'third-party licenses (dist/THIRD-PARTY-LICENSES.txt)', script: 'build-third-party-licenses.js', uncommitted: true },
   // The engine stylesheet as a Marp bundle ships it, and the fonts it asks for, worked out once here instead of on every
-  // export (lib/export/marp-bundle.js `MARP_SHEET`). Reads dist/lattice-min.css, so after it.
-  { label: 'Marp-prepared stylesheet (dist/lattice-marp-min.css)', script: 'build-marp-sheet.js', uncommitted: true },
-  // The Lattice stylesheet as Marp for VS Code shapes it (packed by marp-core, a devDependency of this step only), linked by a
-  // Marp deck so the VS Code preview stops re-processing 1.1 MB of theme on every keystroke. Reads dist/lattice-min.css and
+  // export (lib/export/marp-bundle.js `MARP_SHEET`). Reads dist/feybon-min.css, so after it.
+  { label: 'Marp-prepared stylesheet (dist/feybon-marp-min.css)', script: 'build-marp-sheet.js', uncommitted: true },
+  // The Feybon stylesheet as Marp for VS Code shapes it (packed by marp-core, a devDependency of this step only), linked by a
+  // Marp deck so the VS Code preview stops re-processing 1.1 MB of theme on every keystroke. Reads dist/feybon-min.css and
   // dist/palettes-min/, so after them; before the kit and the bundle, which ship it.
-  { label: 'VS Code-shaped stylesheet (dist/lattice-vscode-min.css)', script: 'build-marp-vscode-css.js', uncommitted: true },
+  { label: 'VS Code-shaped stylesheet (dist/feybon-vscode-min.css)', script: 'build-marp-vscode-css.js', uncommitted: true },
   { label: 'marp kit (dist/marp-kit)', script: 'build-marp-kit.js', uncommitted: true },
   // Reads the docs-portal / forms / concepts output, so it must follow them.
   { label: 'agent kit (dist/agent-kit)', script: 'build-agent-kit.mjs', uncommitted: true },
@@ -515,7 +518,7 @@ async function main(argv) {
   const scope = excludeUncommitted
     ? `${steps.length} committed artifacts and source validators (${STEPS.length - steps.length} built-not-committed skipped)`
     : `${steps.length} artifacts`;
-  process.stdout.write(`Lattice ${mode}: ${scope} behind the ownership gate.\n\n`);
+  process.stdout.write(`Feybon ${mode}: ${scope} behind the ownership gate.\n\n`);
 
   // SELF-BOOTSTRAP. The ownership guard below reads dist/ CSS to know which tokens
   // are declared, and a generated docs bundle for the HARD RULE #22 style-sink
@@ -548,7 +551,7 @@ async function main(argv) {
   // them the guard dies on a require. Every entry lib/ requires is listed, not just the
   // barrel: a tree built before an entry existed has index.mjs and lacks the new one.
   const GUARD_INPUTS = [
-    'dist/lattice.css',
+    'dist/feybon.css',
     // The four export player bundles (built, not committed since 2026-12-14). A pull or checkout that untracks
     // them deletes them from a tree whose dist/ is already built, and the guard's mark-identity census lists two
     // of them, so without these entries the guard fails before any step could rebuild them.

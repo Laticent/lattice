@@ -1,7 +1,7 @@
 /**
  * The verdict for the GALLERY REOPEN probe (gallery-memory-probe.js, PROBE=gallery-memory, #3441): shared by run.mjs, which
  * drives Mobile Safari in the iOS Simulator, and probe.selftest.mjs, which drives Playwright's WebKit. One arm is one page
- * at one pinned device tier: the cycles gallery-memory-probe.js's `latticeGalleryCycle` returned, plus the memory the runner
+ * at one pinned device tier: the cycles gallery-memory-probe.js's `feybonGalleryCycle` returned, plus the memory the runner
  * read on the Mac after each close (null where it cannot read any: the self-test, and `SIM_UDID=mac`).
  *
  * Every check counts WORK, never time (HARD RULE #32), and they are MR-3's relations

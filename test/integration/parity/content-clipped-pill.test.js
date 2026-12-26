@@ -47,7 +47,7 @@ function renderAt(markdown, key, level) {
   const pdf = path.join(OUT, `${key}.pdf`);
   fs.writeFileSync(md, markdown);
   // `--keep-html`: this test inspects the laid-out sidecar, which is deleted on success by default (P1).
-  const args = [path.join(ROOT, 'lattice.js'), md, pdf, '-q', '--keep-html'];
+  const args = [path.join(ROOT, 'feybon.js'), md, pdf, '-q', '--keep-html'];
   if (level) args.push(`--overflow-marker=${level}`);
   execFileSync(process.execPath, args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 240000 });
   const html = pdf.replace(/\.pdf$/, '.html');
@@ -128,7 +128,7 @@ describe('the reader SEES the content-clipped pill (real export, computed style)
       return {
         over: s.classList.contains('overflow'),
         clipMarked: s.classList.contains('clip-marked'),
-        marker: s.getAttribute('data-lattice-overflow-marker'),
+        marker: s.getAttribute('data-feybon-overflow-marker'),
         text: tab ? tab.textContent : null,
         // The whole point: COMPUTED display, not class presence. The broken build
         // stamped every class correctly and rendered nothing.

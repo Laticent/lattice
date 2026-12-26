@@ -6,7 +6,7 @@
  * its width at height `h` as the line `p·h + q` (q carries the gutters), so a tile that spans
  * several grid tracks keeps its exact shape (BRIC: C. Brian Atkins, ACM Multimedia 2008).
  *
- * This is the collage packer that lived in Lattice's lib/core/collage-pack.js, moved here and
+ * This is the collage packer that lived in Feybon's lib/core/collage-pack.js, moved here and
  * made faster without changing one byte of what it returns
  * (engineering/decisions/2026-10-16-mosaico-layout-library.md §3, §8 slice 1):
  *

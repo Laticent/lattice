@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · icons on hub-spoke"
+header: "Feybon · icons on hub-spoke"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # A hub and its spokes can say what each one is.
 
-`Lattice · icons on hub-spoke`
+`Feybon · icons on hub-spoke`
 
 Hub-spoke takes the icons plugin's drawings: `\{icon=…}` puts one in a disc beside the name, and `\{icon=…, icon-only}` lets it stand in for the name.
 
@@ -38,7 +38,7 @@ Hub-spoke takes the icons plugin's drawings: `\{icon=…}` puts one in a disc be
 
 ## Six partners cover three capabilities, two apiece.
 
-- Lattice platform `{icon=apps}`
+- Feybon platform `{icon=apps}`
   - Northwind Data `{icon=database}` `Data`
   - Quarry Analytics `{icon=chart}` `Data`
   - Halcyon Pay `{icon=credit-card}` `Payments`

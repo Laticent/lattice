@@ -59,7 +59,7 @@ describe('announceFixAllByEvent', () => {
 		const target = new EventTarget();
 		vi.stubGlobal('window', target);
 		const seen: unknown[] = [];
-		target.addEventListener('lattice:notify-action', (e) => seen.push((e as CustomEvent).detail));
+		target.addEventListener('feybon:notify-action', (e) => seen.push((e as CustomEvent).detail));
 		announceFixAllByEvent({ applied: 0, skipped: [{ rule: 'r', slide: 4, reason: 'cycle' }] });
 		announceFixAllByEvent({ applied: 0, skipped: [] });
 		vi.unstubAllGlobals();

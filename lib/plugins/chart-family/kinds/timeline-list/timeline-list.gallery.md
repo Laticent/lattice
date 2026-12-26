@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · timeline-list"
+header: "Feybon · timeline-list"
 ---
 
 <!-- @meta{title, class=silent} -->

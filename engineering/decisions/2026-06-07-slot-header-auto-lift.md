@@ -8,7 +8,7 @@ summary: Makes slotLabelLift auto-generate slot headers so card-style layouts no
 **Date:** 2026-06-07
 **Status:** implemented (PR #72)
 **Scope:** `lib/core/slot-label-lift.js`, `lib/integrations/markdown-it/plugins.js`,
-`lib/runtime/index.js`, `lattice-emulator.js`, `lib/layouts/index.js`,
+`lib/runtime/index.js`, `feybon-emulator.js`, `lib/layouts/index.js`,
 `lib/authoring/lint.js`, plus the `timeline` / `list-criteria` / `actors` /
 `split-brief` / `split-metric` / `split-statement` manifests.
 
@@ -23,7 +23,7 @@ unhierarchied gray text (no error, just a broken boardroom slide).
 
 ## Findings
 
-Lattice has **two** ways to make "the first line of a list item is a bold
+Feybon has **two** ways to make "the first line of a list item is a bold
 header," and they are not interchangeable:
 
 - **CSS li-weight** (cards-grid family) — the `<li>` is `font-weight:700`,

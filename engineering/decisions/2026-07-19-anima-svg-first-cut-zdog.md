@@ -22,11 +22,11 @@ summary: >
   remove; the lit-3-D ceiling is DEFERRED and re-openable, not disproven). Security moves to the
   center: every SVG (generated, pasted, templated) passes a hardened untrusted-SVG sanitize
   profile before the frame (HARD RULE #22). ARCHITECTURE (design dialogue, §0.75): Anima is an
-  animation LAYER over Lattice's own vector output (charts, diagrams, sketch, slides), power tracking
+  animation LAYER over Feybon's own vector output (charts, diagrams, sketch, slides), power tracking
   source structure — our own charts are the most powerful AND least model-dependent on-ramp, so the
-  proof gate leads by animating a real Lattice chart, not an AI-generated one. TWO surfaces: Fabricate
-  → Motion = animated-asset factory (create/refine an SVG, bake in animation, share as a Lattice asset
-  that travels WITHIN Lattice via the Stage-6 spec+player; portable Lottie/video export is LATER);
+  proof gate leads by animating a real Feybon chart, not an AI-generated one. TWO surfaces: Fabricate
+  → Motion = animated-asset factory (create/refine an SVG, bake in animation, share as a Feybon asset
+  that travels WITHIN Feybon via the Stage-6 spec+player; portable Lottie/video export is LATER);
   slide/deck-level SETTINGS = animate existing charts/diagrams/sketch in place (bounded policies, deck
   default / slide override, needs renderer role-metadata). The motion STYLE is our closed role-set,
   NOT Vivus (a draw-on primitive only) and NOT a free keyframe editor. Design only; nothing cut or
@@ -132,8 +132,8 @@ A design dialogue after the floor test reframed the product model. **This sectio
 architectural frame; where it and the older §4 "single Fabricate faculty" wording differ, this
 governs** — the §4.4/§4.4a *engine* detail still stands, as the shared substrate under every on-ramp.
 
-**The reframe: Anima is not a drawing generator — it is an animation layer over Lattice's own vector
-output.** Charts, diagrams (mermaid), sketch strokes, whole slides — Lattice already renders them as
+**The reframe: Anima is not a drawing generator — it is an animation layer over Feybon's own vector
+output.** Charts, diagrams (mermaid), sketch strokes, whole slides — Feybon already renders them as
 SVG/DOM. The engine's job is to *choreograph vector we already have*, not to invent pictures. This is
 the moat: no other deck tool can animate its own rendered charts, because none has a clean vector IR +
 a timeline. **Power tracks source structure** — the more we own the source's semantics, the more
@@ -150,15 +150,15 @@ meaningful (and automatic) the animation, and the *less* it depends on a model:
 
 Note the inversion the floor test surfaced: the **most powerful** on-ramp (our own charts) is the
 **least model-dependent** — no generation, so no floor-model risk. This de-risks the pivot and
-**reorders the proof gate** (§5.2): lead by *animating a real Lattice chart at the bar*, not by
+**reorders the proof gate** (§5.2): lead by *animating a real Feybon chart at the bar*, not by
 AI-generating one.
 
 **Two surfaces, two jobs** (the architecture the dialogue settled):
 
 1. **Fabricate → Motion = the animated-asset factory.** Where you *create a new standalone animated
    thing*: **Describe** (prompt → SVG, model-floor caveat) or **Bring** (supply + refine your own
-   SVG), then choreograph it, then **save it as a Lattice asset with the animation baked in**. The
-   asset **travels within the Lattice ecosystem** — the Stage-6 `data-scene-spec` + player already
+   SVG), then choreograph it, then **save it as a Feybon asset with the animation baked in**. The
+   asset **travels within the Feybon ecosystem** — the Stage-6 `data-scene-spec` + player already
    carries a scene through decks / preview / HTML export; this faculty is its authoring front door.
    *(Export to portable third-party formats — Lottie / video — is explicitly LATER, §8.)*
 2. **Slide- and deck-level animation settings = animate content already IN the deck.** Existing
@@ -196,8 +196,8 @@ faculty built to author 3-D primitive trees. We are demoting that path in favor 
 boardroom most often speaks — and accepting a **greenfield SVG-motion build** to get there.
 
 **And a bigger frame (§0.75):** Anima is best understood not as a drawing generator but as an
-**animation layer over Lattice's own vector output**, delivered through **two surfaces** — the
-Fabricate → Motion *animated-asset factory* (create/refine an SVG and bake in animation as a Lattice
+**animation layer over Feybon's own vector output**, delivered through **two surfaces** — the
+Fabricate → Motion *animated-asset factory* (create/refine an SVG and bake in animation as a Feybon
 asset) and *slide/deck-level settings* that animate existing charts, diagrams, and sketch in place.
 Read §0.75 as the governing product architecture; §2–§4 below detail the drawn-diagram register and
 the engine that serves all of it.
@@ -323,7 +323,7 @@ before the excision (§5).
 ### 4.5 The modes persist (shell kept; internals rebuilt)
 **Director** (describe → auto-choreographed) and **Rig** (bring/pick → hand-choreograph) keep the
 same **two-mode shell** and the "one spec, many projections" thesis (2026-07-18 §2.1). Mode memory
-(`lattice-motion-mode`) and the header chrome **carry over**. But the *contents* of both modes are
+(`feybon-motion-mode`) and the header chrome **carry over**. But the *contents* of both modes are
 **rebuilt, not reused**: the Rig's primitive-tree + verb-chip inspector is **replaced** by the
 drawing-parts + motion-role surface, and Director's zdog-JSON generator + `SCENE_SYSTEM` prompt are
 **replaced** by an SVG generator + a new SVG canon. Only the mode switch and persistence survive
@@ -351,7 +351,7 @@ bar.**
    gate + a decline/re-roll affordance** in Director. Each slice is its own branch/PR (HARD RULE
    #17), self-reviewed at the gates; the sanitize/AI-SVG slice gets the trio (#25).
 2. **PROOF GATE (go/no-go).** Verify on the **real Studio** (HARD RULE #23), artifact from that
-   surface, not a harness. **Lead with the least model-dependent on-ramp** (§0.75): a **real Lattice
+   surface, not a harness. **Lead with the least model-dependent on-ramp** (§0.75): a **real Feybon
    chart animated at the 10/10 bar** — our own vector, role-tagged, choreographed into a meaningful
    build with **no generation and no model-floor risk**. That proves the moat (our-vector-in →
    meaningful-animation-out). *Then* the model-gated leg: one **AI-*generated*** labeled boardroom
@@ -465,7 +465,7 @@ on evidence — not up front on faith.
   channels land (see §6, UNVERIFIED).
 - **Naming / spec shape** — with one engine, `source:'svg'` and the built/svg tagged union lose their
   reason to exist; decide the simplified spec shape during the excision pass.
-- **Export-to-anywhere (DEFERRED, §0.75).** Animated assets travel *within Lattice* now (the Stage-6
+- **Export-to-anywhere (DEFERRED, §0.75).** Animated assets travel *within Feybon* now (the Stage-6
   spec + player). Portable third-party export — Lottie (vector, needs its player) or video/APNG
   (universal, raster) — is a later lift with a real portability-vs-control tension; not in this scope.
 

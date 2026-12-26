@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Tilde fences"
+header: "Feybon · Tilde fences"
 meta: "Tilde fences · a ~~~mermaid block draws its diagram on both paths"
 spectrum: duo
 ---
@@ -98,4 +98,4 @@ Three spaces of indent is still a fence, so a diagram under a bullet draws. Four
 - No deck's bytes moved
   - Measured across every tracked file: three docs changed, each already substituting its own example.
 
-<!-- @meta{footer="Rendered with `node lattice.js examples/mermaid-tilde-fences.md`"} -->
+<!-- @meta{footer="Rendered with `node feybon.js examples/mermaid-tilde-fences.md`"} -->

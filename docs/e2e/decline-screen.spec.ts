@@ -18,7 +18,7 @@ const tier = (page: Page) => page.evaluate(() => document.documentElement.getAtt
 
 /** The runtime has decided once the CPU probe has saved its score. */
 async function runtimeRan(page: Page): Promise<void> {
-	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-device-cpu')), { timeout: 150_000, message: 'the tier runtime never ran' }).not.toBeNull();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-device-cpu')), { timeout: 150_000, message: 'the tier runtime never ran' }).not.toBeNull();
 }
 
 test.describe.configure({ timeout: 240_000 });
@@ -27,7 +27,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a pinned decline covers th
 	await page.goto('/studio/?tier=unsupported', { waitUntil: 'domcontentloaded' });
 	const screen = page.locator(SCREEN);
 	await expect(screen).toBeVisible();
-	await expect(screen.getByRole('heading', { name: "Lattice can't run well in this browser." })).toBeFocused();
+	await expect(screen.getByRole('heading', { name: "Feybon can't run well in this browser." })).toBeFocused();
 	await expect(screen).toContainText('?tier=unsupported');
 	// The app beneath is out of reach while the screen is up.
 	await expect(page.locator('body > [inert]').first()).toBeAttached();
@@ -66,7 +66,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko a browser without CSS :has
 	await expect(page.locator('[data-testid="old-browser"] .lob-reqs li', { hasText: 'CSS :has()' })).toContainText('Missing');
 	// The tier still records the decline, so the next visit knows from its first paint. Saved once the CPU probe has
 	// answered: until then the tier is interim and nothing is written (device-tier.ts).
-	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-device-tier')), { timeout: 150_000 }).toBe('unsupported');
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-device-tier')), { timeout: 150_000 }).toBe('unsupported');
 	await expect(page.locator(SCREEN)).toHaveCount(0);
 });
 
@@ -105,7 +105,7 @@ test('@crosswidth @gecko the Performance mode setting switches the tier at once 
 	await group.getByRole('button', { name: 'Lite' }).click();
 	await expect.poll(() => tier(page)).toBe('lite');
 	await expect(group.getByRole('button', { name: 'Lite', pressed: true })).toBeVisible();
-	expect(await page.evaluate(() => [localStorage.getItem('lattice-device-tier-override'), localStorage.getItem('lattice-device-tier')])).toEqual(['lite', 'lite']);
+	expect(await page.evaluate(() => [localStorage.getItem('feybon-device-tier-override'), localStorage.getItem('feybon-device-tier')])).toEqual(['lite', 'lite']);
 	await group.getByRole('button', { name: 'Full' }).click();
 	await expect.poll(() => tier(page)).toBe('full');
 });

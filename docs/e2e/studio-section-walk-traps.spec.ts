@@ -8,7 +8,7 @@ import { expect, gotoStudio, livePreview, persistedSource, railButtons, test } f
 // quotes a section tag, a `>` inside a quoted attribute, and an apostrophe in an UNQUOTED
 // attribute value. That PR drove /playground. This drives /studio, the one reachable surface
 // it did not exercise, through the real markdown editor — the Studio keeps its own deck
-// store and never reads the Playground's `lattice-docs-pg-source` handoff key.
+// store and never reads the Playground's `feybon-docs-pg-source` handoff key.
 //
 // The last two traps are the Studio preview's own walk (lib/diagnostics/slice-equivalence-core.mjs).
 // It kept a local mask over comments and closed rawtext, so a section tag inside a quoted

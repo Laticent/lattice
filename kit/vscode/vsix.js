@@ -1,5 +1,5 @@
 /**
- * Package the Lattice layouts extension (`extension.js`) as a `.vsix`, the file VS Code installs
+ * Package the Feybon layouts extension (`extension.js`) as a `.vsix`, the file VS Code installs
  * with "Extensions: Install from VSIX…" or `code --install-extension`.
  *
  * A `.vsix` is a zip holding `extension.vsixmanifest`, `[Content_Types].xml` and the extension
@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 
-const ID = 'lattice-layouts';
+const ID = 'feybon-layouts';
 const PUBLISHER = 'laticent';
 const VERSION = '0.1.0';
 const ENGINE = '^1.75.0';
@@ -32,8 +32,8 @@ function layoutsOf(manifests) {
 function packageJson() {
   return {
     name: ID,
-    displayName: 'Lattice layouts',
-    description: 'Completes Lattice layout names inside <!-- _class: --> and nowhere else, so prose never opens a menu.',
+    displayName: 'Feybon layouts',
+    description: 'Completes Feybon layout names inside <!-- _class: --> and nowhere else, so prose never opens a menu.',
     publisher: PUBLISHER,
     version: VERSION,
     license: 'AGPL-3.0-only',
@@ -46,15 +46,15 @@ function packageJson() {
 }
 
 function readme(count) {
-  return `# Lattice layouts
+  return `# Feybon layouts
 
-Completes the ${count} Lattice layout names where a layout name goes, and nowhere else.
+Completes the ${count} Feybon layout names where a layout name goes, and nowhere else.
 
 Type \`<!-- _class: \` on a slide and the menu opens with every layout and its one-line summary.
 It opens again after a space, for a second class (\`<!-- _class: kpi \`). Typing ordinary prose
 opens nothing, whatever your \`editor.quickSuggestions\` setting.
 
-Built from the layout manifests by \`kit/vscode/vsix.js\` in the Lattice repository.
+Built from the layout manifests by \`kit/vscode/vsix.js\` in the Feybon repository.
 `;
 }
 
@@ -64,7 +64,7 @@ function vsixManifest(count) {
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
     <Identity Language="en-US" Id="${ID}" Version="${VERSION}" Publisher="${PUBLISHER}" />
-    <DisplayName>Lattice layouts</DisplayName>
+    <DisplayName>Feybon layouts</DisplayName>
     <Description xml:space="preserve">${esc(packageJson().description)} ${count} layouts.</Description>
     <Categories>Other</Categories>
     <Properties>

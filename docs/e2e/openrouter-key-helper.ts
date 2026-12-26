@@ -13,12 +13,12 @@ import type { Page } from '@playwright/test';
  */
 export function storedOpenRouterKey(page: Page): Promise<string | null> {
 	return page.evaluate(async () => {
-		const raw = localStorage.getItem('lattice-db-or-key');
+		const raw = localStorage.getItem('feybon-db-or-key');
 		if (!raw) return null;
 		if (!raw.startsWith('v1:')) return raw;
 		const [iv, ct] = raw.slice(3).split(':');
 		const key = await new Promise<CryptoKey | undefined>((resolve, reject) => {
-			const open = indexedDB.open('lattice-secrets', 1);
+			const open = indexedDB.open('feybon-secrets', 1);
 			open.onerror = () => reject(open.error);
 			open.onsuccess = () => {
 				const req = open.result.transaction('keys').objectStore('keys').get('openrouter-at-rest');
@@ -38,5 +38,5 @@ export function storedOpenRouterKey(page: Page): Promise<string | null> {
 
 /** The raw stored value: the sealed envelope, or null. */
 export function storedOpenRouterRaw(page: Page): Promise<string | null> {
-	return page.evaluate(() => localStorage.getItem('lattice-db-or-key'));
+	return page.evaluate(() => localStorage.getItem('feybon-db-or-key'));
 }

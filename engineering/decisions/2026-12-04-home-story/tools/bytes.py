@@ -1,6 +1,6 @@
 
 import re
-s = open('/workspace/lattice/docs/dist/index.html', encoding='utf8').read()
+s = open('/workspace/feybon/docs/dist/index.html', encoding='utf8').read()
 main = re.search(r'<main>(.*)</main>', s, re.S).group(1)
 secs = re.split(r'(?=<section)', main)[1:]
 names = ['hero','rooms','brand','say-more','studio','quality','next-steps']

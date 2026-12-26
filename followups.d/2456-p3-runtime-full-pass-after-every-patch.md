@@ -11,7 +11,7 @@ priority: P3
 # The runtime re-runs its whole-deck pass after every section patch
 
 why now   — After #2456 it is the largest remaining per-keystroke cost in the Playground
-            (`lattice-runtime.js` ~280ms self time over a 31-key burst at 4x throttle).
+            (`feybon-runtime.js` ~280ms self time over a 31-key burst at 4x throttle).
 where     — `lib/runtime/index.js` `runAllContentTransforms`, driven by its MutationObserver.
             Shared kernel (HARD RULE #1), so maker-checker at least.
 done when — a patch that replaces one section runs the transforms for that section only,

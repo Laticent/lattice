@@ -1,7 +1,7 @@
 /**
  * The runtime loads function-plot.js on demand, and says so honestly when it cannot.
  *
- * The docs-site hosts load only `lattice-runtime.js`, and until 2026-09-24 not one of them
+ * The docs-site hosts load only `feybon-runtime.js`, and until 2026-09-24 not one of them
  * drew a ```functionplot fence. The plugin host (lib/plugins/host-browser.mjs, in the runtime) loads the
  * library from beside the runtime's own `<script src>`. These arms drive the BUILT runtime in
  * Chromium, loaded by `src` the way the Studio frame loads it, in a page that carries a
@@ -23,7 +23,7 @@ const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
 const { toBase64 } = require('../../../lib/core/base64-utf8');
 
 const chrome = resolveChrome();
-const RUNTIME = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME = path.join(ROOT, 'dist', 'feybon-runtime.js');
 // The function-plot plugin's own copy (lib/core/payload-path.js), the file every host stages.
 const FUNCTION_PLOT = require('../../../lib/core/payload-path.js').payloadPath('function-plot');
 const CONFIG = JSON.stringify({ data: [{ fn: 'x^2' }], yAxis: { label: 'x²' } });
@@ -36,21 +36,21 @@ before(async () => {
 after(async () => { await browser?.close(); });
 
 async function probe({ sibling, config = CONFIG }) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-fp-load-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-fp-load-'));
   try {
-    fs.copyFileSync(RUNTIME, path.join(dir, 'lattice-runtime.js'));
+    fs.copyFileSync(RUNTIME, path.join(dir, 'feybon-runtime.js'));
     if (sibling) fs.copyFileSync(FUNCTION_PLOT, path.join(dir, 'function-plot.js'));
     fs.writeFileSync(path.join(dir, 'index.html'),
       '<!doctype html><html><head><meta charset="utf-8"></head><body>' +
       // The engine's placeholder markup (lib/plugins/host.js `hydrateAttrs`).
-      `<section data-lattice-slide="1"><div class="functionplot" data-lattice-hydrate="function-plot" data-lattice-config="${toBase64(config)}" data-lattice-settle="pending" style="width:480px;height:320px"></div></section>` +
-      '<script src="lattice-runtime.js"></script></body></html>');
+      `<section data-feybon-slide="1"><div class="functionplot" data-feybon-hydrate="function-plot" data-feybon-config="${toBase64(config)}" data-feybon-settle="pending" style="width:480px;height:320px"></div></section>` +
+      '<script src="feybon-runtime.js"></script></body></html>');
     const page = await browser.newPage();
     try {
       await page.goto(`file://${path.join(dir, 'index.html')}`, { waitUntil: 'load' });
       await page.waitForFunction(() => {
         const d = document.querySelector('.functionplot');
-        return d.dataset.latticeSettle !== 'pending';
+        return d.dataset.feybonSettle !== 'pending';
       }, { timeout: 15000 });
       // Count mutations to the PLOT over a second of idle: a settled plot makes none. Scoped to
       // the placeholder, because the runtime's other passes may touch the rest of the page.
@@ -64,7 +64,7 @@ async function probe({ sibling, config = CONFIG }) {
         const d = document.querySelector('.functionplot');
         const svg = d.querySelector('svg.function-plot');
         return {
-          settle: d.dataset.latticeSettle || '', final: d.hasAttribute('data-lattice-final'),
+          settle: d.dataset.feybonSettle || '', final: d.hasAttribute('data-feybon-final'),
           viewBox: svg ? svg.getAttribute('viewBox') : null,
           labels: [...d.querySelectorAll('text.axis-label')].map((t) => t.textContent),
           text: svg ? '' : d.textContent,

@@ -173,7 +173,7 @@ export interface InlineKernels {
 	pill: {
 		read(text: string): PillFields | null;
 		edit(text: string, edit: PillEdit): string | null;
-		/** The same DOM the slide gets (`span.lat-pill[data-shape][data-c]`), or null when it cannot be drawn here. */
+		/** The same DOM the slide gets (`span.fey-pill[data-shape][data-c]`), or null when it cannot be drawn here. */
 		element(doc: Document, text: string): HTMLElement | null;
 		readonly SHAPES: readonly string[];
 		readonly COLORS: readonly string[];
@@ -1017,16 +1017,16 @@ export interface ObjectViewDeps {
 
 /**
  * An object's drawing inside the ancestry the engine's rules expect. The engine writes every pill, spark,
- * avatar and icon rule under `article.lattice > section …`, so the drawing needs that ancestry to be styled.
+ * avatar and icon rule under `article.feybon > section …`, so the drawing needs that ancestry to be styled.
  * The two wrappers are `display: contents`: they add no box, and the engine's own rules for `article` and
  * `section` are not in the pill sheet, so they add no look. The caller puts the result inside a `.cs-pill-scope`.
  */
 export function inSlideScope(drawn: HTMLElement): HTMLElement {
 	const article = document.createElement('article');
-	article.className = 'lattice';
+	article.className = 'feybon';
 	article.style.display = 'contents';
 	const section = document.createElement('section');
-	// `icon-svg`, the engine's own switch (icons.styles.css, "One switch"): an icon draws its <svg>, not its Lattice Icons
+	// `icon-svg`, the engine's own switch (icons.styles.css, "One switch"): an icon draws its <svg>, not its Feybon Icons
 	// glyph. The Studio page does not load that font, so the glyph's private-use character fell back to a text face and every
 	// icon in Compose read as a stray letter ("ā" for database) while the preview drew it right (Compose sweep, 2026-12-07).
 	// An export on a machine without the font takes the same switch (lib/fonts/icon-fallback.js).
@@ -1082,12 +1082,12 @@ export function fitStage(box: HTMLElement, width: number, scale: number, dx = 0)
 
 /** The figure's layout size on its stage (unscaled), or null before it is laid out. */
 export function figureSize(box: HTMLElement): { w: number; h: number } | null {
-	const fig = box.querySelector('.lat-media') as HTMLElement | null;
+	const fig = box.querySelector('.fey-media') as HTMLElement | null;
 	return fig && fig.offsetWidth > 0 ? { w: fig.offsetWidth, h: fig.offsetHeight } : null;
 }
 
 /** Is `el` a media figure, which is drawn on a stage (`mediaStage`)? */
-export const isMediaFigure = (el: Element): boolean => el.classList.contains('lat-media');
+export const isMediaFigure = (el: Element): boolean => el.classList.contains('fey-media');
 
 /** The zoom that draws a slide as wide as `width`. */
 export const slideScale = (width: number): number => width / SLIDE_W;

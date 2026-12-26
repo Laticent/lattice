@@ -1,5 +1,5 @@
 // THE IMAGE PANEL IS THE ENGINE'S OWN ANSWER (followups.d/2739-p10, p13). On an `image` slide the engine draws the
-// slide's one lone picture, `![A](a.jpg)`, as the layout's `.lattice-bg` panel, reading the slide's class as the engine
+// slide's one lone picture, `![A](a.jpg)`, as the layout's `.feybon-bg` panel, reading the slide's class as the engine
 // resolved it (lib/core/placed-picture.mjs). The cases are the ones #2776's four checker rounds found a source line walk
 // getting wrong, first written for Marp's `![bg]` (which the engine no longer reads, 2026-11-13) and kept for the
 // shortcut, whose placement turns on the same question: which slide is the picture on? Each asserts the premise (what the
@@ -11,7 +11,7 @@ const { readClassAttr } = require('@laticent/ordito');
 
 const lastSection = (html) => (String(html).match(/<section\b[^>]*>/g) || []).pop() || '';
 const engineSaysImage = (md) => /\bimage\b/.test(readClassAttr(lastSection(render(md.replace(/!\[A\]\([^)]*\)/g, 'MARK'), {}).html)));
-const panelDrawn = (md) => /class="lattice-bg /.test(render(md, {}).html);
+const panelDrawn = (md) => /class="feybon-bg /.test(render(md, {}).html);
 
 const cases = {
   'a `---` directly under a text line is a setext underline, not a slide break': ['<!-- @meta{layout=image} -->\n\nTitle\n---\n\n![A](a.jpg)\n', true],
@@ -63,7 +63,7 @@ for (const [name, [md, expected]] of Object.entries(cases)) {
   });
 }
 
-const panels = (html) => [...String(html).matchAll(/<section\b[^>]*>/g)].map((m) => (/\bclass="[^"]*\bimage\b/.test(m[0]) ? 'image' : 'plain')).join(',') + (/class="lattice-bg /.test(String(html)) ? ' panel' : ' none');
+const panels = (html) => [...String(html).matchAll(/<section\b[^>]*>/g)].map((m) => (/\bclass="[^"]*\bimage\b/.test(m[0]) ? 'image' : 'plain')).join(',') + (/class="feybon-bg /.test(String(html)) ? ' panel' : ' none');
 
 test('a body that opens with its own `---` block is a slide, not front matter', () => {
   assert.equal(panels(render('---\ntitle: x\n---\n---\n<!-- @meta{layout=image} -->\n\n![A](x.jpg)\n\n---\n\nnext\n', {}).html), 'image,plain panel');
@@ -82,8 +82,8 @@ test('a picture inside a raw HTML block, a comment or a fence is text, as markdo
 });
 
 test('the panel resolves against the render\'s base, and an address the allowlist refuses never becomes a panel', () => {
-  assert.match(render('<!-- @meta{layout=image} -->\n\n![A](pics/a.jpg)\n', undefined, { baseUrl: 'file:///d/' }).html, /class="lattice-bg[^>]*file:\/\/\/d\/pics\/a\.jpg/);
-  assert.doesNotMatch(render('<!-- @meta{layout=image} -->\n\n![A](javascript:alert(1))\n', {}).html, /lattice-bg/);
+  assert.match(render('<!-- @meta{layout=image} -->\n\n![A](pics/a.jpg)\n', undefined, { baseUrl: 'file:///d/' }).html, /class="feybon-bg[^>]*file:\/\/\/d\/pics\/a\.jpg/);
+  assert.doesNotMatch(render('<!-- @meta{layout=image} -->\n\n![A](javascript:alert(1))\n', {}).html, /feybon-bg/);
 });
 
 // THE ENGINE BREAK (2026-11-13; engineering/decisions/2026-10-16-media-plugins.md §9). Marp's `![bg …]` keywords are not
@@ -92,7 +92,7 @@ test('the panel resolves against the render\'s base, and an address the allowlis
 test('a Marp `![bg]` is an ordinary picture: never a panel, never a section background', () => {
   for (const md of ['<!-- @meta{layout=image} -->\n\n# T\n\n![bg left](a.jpg)\n', '# T\n\n![bg](a.jpg)\n', '<!-- @meta{layout=content, class=bleed} -->\n\n# T\n\n![bg right:40%](a.jpg)\n']) {
     const html = render(md, {}).html;
-    assert.doesNotMatch(html, /class="lattice-bg /, md);
+    assert.doesNotMatch(html, /class="feybon-bg /, md);
     assert.doesNotMatch(html, /background-image:url/, md);
     assert.match(html, /<img src="a\.jpg" alt="bg[^"]*"/, md);
   }
@@ -100,7 +100,7 @@ test('a Marp `![bg]` is an ordinary picture: never a panel, never a section back
 
 test('a Marp `![bg]` keeps a lone picture beside it out of the panel, so an unswept deck does not promote its logo', () => {
   const html = render('<!-- @meta{layout=image} -->\n\n# T\n\n![bg right](photo.jpg)\n\n![Logo](logo.png)\n', {}).html;
-  assert.doesNotMatch(html, /class="lattice-bg /);
+  assert.doesNotMatch(html, /class="feybon-bg /);
 });
 
 // A panes slide on a deck that cannot lay panes side by side (9:16) is split into one page per pane, and the image pane's page

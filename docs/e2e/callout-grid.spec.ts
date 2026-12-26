@@ -14,7 +14,7 @@ import { expect, gotoStudio, livePreview, openSettings, readStorage, setEditorCo
 
 test.describe.configure({ timeout: 120_000 });
 
-const EVIDENCE = process.env.LATTICE_EVIDENCE_DIR || '';
+const EVIDENCE = process.env.FEYBON_EVIDENCE_DIR || '';
 
 const DECK =
 	'---\npalette: indaco\n---\n\n<!-- @meta{image, class=gallery} -->\n\n## The shore\n\n![A figure on a green shore](sample:photo-square.jpg)\n\n`@callout{[{Facilities, for=B2}, {First aid, for=G7}]}`\n';
@@ -23,7 +23,7 @@ const DECK =
 async function previewSettled(page: import('@playwright/test').Page) {
 	await page.waitForFunction(() =>
 		[...document.querySelectorAll('[aria-label="Live deck preview"], [aria-label="Live deck preview"] *')].every((el) => {
-			const sc = (el as HTMLElement & { __latticeScreenCanvas?: { pending?: boolean } }).__latticeScreenCanvas;
+			const sc = (el as HTMLElement & { __feybonScreenCanvas?: { pending?: boolean } }).__feybonScreenCanvas;
 			return !sc?.pending;
 		}),
 	);
@@ -67,7 +67,7 @@ test('the callout grid switch lays A1–H8 over the picture, agrees with for=, p
 	await flipGrid(page);
 	const grid = frame.locator('.picture-callouts-grid svg');
 	await expect(grid).toHaveCount(1, { timeout: 20_000 });
-	await expect.poll(() => readStorage(page, 'lattice-studio-settings')).toContain('"calloutGrid":true');
+	await expect.poll(() => readStorage(page, 'feybon-studio-settings')).toContain('"calloutGrid":true');
 	const names = await grid.locator('text').allTextContents();
 	expect(names.filter((n) => /^[A-H]$/.test(n))).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
 	expect(names.filter((n) => /^[1-8]$/.test(n)).sort()).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
@@ -86,7 +86,7 @@ test('the callout grid switch lays A1–H8 over the picture, agrees with for=, p
 	expect(Math.abs(cell.cx - (cell.xs[0] + cell.xs[1]) / 2)).toBeLessThan(1.5);
 	expect(Math.abs(cell.cy - (cell.ys[0] + cell.ys[1]) / 2)).toBeLessThan(1.5);
 
-	// Evidence for review (LATTICE_EVIDENCE_DIR): the Studio with the grid on at desktop, tablet and phone widths, and the
+	// Evidence for review (FEYBON_EVIDENCE_DIR): the Studio with the grid on at desktop, tablet and phone widths, and the
 	// switch where it lives. Nothing is asserted here that the lines above did not.
 	if (EVIDENCE) {
 		for (const [width, height] of [[1440, 900], [820, 1180], [390, 844]]) {
@@ -112,7 +112,7 @@ test('the callout grid switch lays A1–H8 over the picture, agrees with for=, p
 		const records: MutationRecord[] = [];
 		const mo = new MutationObserver((rs) => records.push(...rs));
 		mo.observe(document.body, { subtree: true, childList: true });
-		await (window as Window & { __latticeCalloutGrid?: (on: boolean) => Promise<unknown> }).__latticeCalloutGrid?.(true);
+		await (window as Window & { __feybonCalloutGrid?: (on: boolean) => Promise<unknown> }).__feybonCalloutGrid?.(true);
 		records.push(...mo.takeRecords());
 		mo.disconnect();
 		return records.filter((r) => [...r.addedNodes, ...r.removedNodes].some((x) => /picture-callouts-(art|grid)/.test((x as Element).className || ''))).length;
@@ -121,5 +121,5 @@ test('the callout grid switch lays A1–H8 over the picture, agrees with for=, p
 
 	await flipGrid(page);
 	await expect(frame.locator('.picture-callouts-grid')).toHaveCount(0, { timeout: 20_000 });
-	await expect.poll(() => readStorage(page, 'lattice-studio-settings')).toContain('"calloutGrid":false');
+	await expect.poll(() => readStorage(page, 'feybon-studio-settings')).toContain('"calloutGrid":false');
 });

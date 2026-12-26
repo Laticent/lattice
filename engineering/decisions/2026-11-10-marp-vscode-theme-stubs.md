@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  Marp for VS Code re-packs every registered palette on every keystroke, and packing Lattice's 1.1 MB engine stylesheet was most
+  Marp for VS Code re-packs every registered palette on every keystroke, and packing Feybon's 1.1 MB engine stylesheet was most
   of the preview's typing delay. The kit and the Export-to-Marp bundle now register directive-only STUBS with VS Code
   (lib/export/marp-vscode-stub.js) and the deck links a stylesheet the build pre-packs with marp-core, using the options the
   preview renders with (tools/build-marp-vscode-css.js). Measured in a real VS Code, a keystroke reaches the preview in ~0.3 s
@@ -22,7 +22,7 @@ in `lib/export/marp-bundle.js`, `tools/build-marp-kit.js` · **Held by:**
 
 On every keystroke Marp for VS Code renders the whole deck again with marp-core, and marp-core re-packs every registered palette
 on every render: it parses the palette, resolves its `@import`s, and scopes every rule to the preview's container. For Marp's own
-palettes that is cheap. For `lattice-min.css` (1.1 MB) it costs 700–1,200 ms per render, and the 1.5 MB of scoped CSS it emits is
+palettes that is cheap. For `feybon-min.css` (1.1 MB) it costs 700–1,200 ms per render, and the 1.5 MB of scoped CSS it emits is
 then shipped to the preview again. That was most of the delay a person saw between a keystroke and the preview changing
 (engineering/gotchas/vscode.md, "Typing is slow in the VS Code preview").
 
@@ -71,8 +71,8 @@ Two moves put every winner back:
    `url(fonts/…)` names a folder that is not there. With the 52 faces in the stub, the preview's first render also beat the palette
    registration, and VS Code went on showing that unthemed render (its themed re-render waited, hidden, in the webview's pending
    frame). With them out, the first render is themed. So the faces stay in the link, beside the fonts they name. The cost is one
-   case: a deck that redefines one of Lattice's OWN families (Outfit, Playfair Display, JetBrains Mono …) with its own
-   `@font-face` gets Lattice's face in the VS Code preview, where marp-cli shows the deck's. A face under its own family name is
+   case: a deck that redefines one of Feybon's OWN families (Outfit, Playfair Display, JetBrains Mono …) with its own
+   `@font-face` gets Feybon's face in the VS Code preview, where marp-cli shows the deck's. A face under its own family name is
    unaffected.
 
    Today the stub is 21 KB, and Marp packs it in about 24 ms per render, against about 650 ms for the full palette. A palette rule that ties a pinned rule or one of Marp's earlier ones, or a palette at-rule settled by
@@ -86,8 +86,8 @@ order statement is left in the link.
 
 | Hand-off | Stylesheet | Stubs | Link |
 |---|---|---|---|
-| Copy-and-go kit | `lattice-vscode-min.css` (dist/lattice-vscode-min.css) | `.vscode/themes/`: the engine's is dist/lattice-vscode-stub.css, a palette's is cut by `stubOf` | in `Sample-Deck.md` |
-| Export-to-Marp bundle (CLI and Studio) | `lattice-vscode.css` (dist/lattice-vscode-bundle-min.css: the palettes pass through `marpScopableCss(withoutEmojiFont(…))` first, as the bundle's own copies do) | `.vscode/themes/`: the engine's is dist/lattice-vscode-bundle-stub.css (a static asset), a palette's is cut by `vscodeThemeStubs` | in the trailer (`RUNTIME_SCRIPTS`), let through by the bundle config's exact-name allowlist |
+| Copy-and-go kit | `feybon-vscode-min.css` (dist/feybon-vscode-min.css) | `.vscode/themes/`: the engine's is dist/feybon-vscode-stub.css, a palette's is cut by `stubOf` | in `Sample-Deck.md` |
+| Export-to-Marp bundle (CLI and Studio) | `feybon-vscode.css` (dist/feybon-vscode-bundle-min.css: the palettes pass through `marpScopableCss(withoutEmojiFont(…))` first, as the bundle's own copies do) | `.vscode/themes/`: the engine's is dist/feybon-vscode-bundle-stub.css (a static asset), a palette's is cut by `vscodeThemeStubs` | in the trailer (`RUNTIME_SCRIPTS`), let through by the bundle config's exact-name allowlist |
 
 **A Studio library palette keeps the full palettes.** The pre-packed stylesheet is built from the SHIPPED palettes. A bundle that
 carries a saved palette registers the full files with VS Code and its trailer has no link (`withRuntimeScriptsReport({ vscodeLink:
@@ -193,7 +193,7 @@ whenever the font came late.
   READMEs name that symptom and the fix, and the runtime's console warning says which it is (no link, or a link to a missing file).
 - The preview still packs the engine's 21 KB stub on every render: about 24 ms, against about 650 to 780 ms for the full palette
   (marp-core in Node, this machine).
-- An author `@font-face` that redefines one of Lattice's own families loses in the VS Code preview only (see above).
+- An author `@font-face` that redefines one of Feybon's own families loses in the VS Code preview only (see above).
 - A build step (`build-marp-vscode-css.js`, about 18 s for both hand-offs) and five devDependencies: marp-core 4.4.0, and the four
   bundled pairs as aliases. The aliases take 7.7 MB of node_modules: about 0.8 MB each for 4.0.1, 4.1.0 and 4.3.0, and 5.4 MB
   for `marp-core-4.4.0`, which carries its own KaTeX 0.17 because the root pins KaTeX 0.16. Dependabot ignores all four.

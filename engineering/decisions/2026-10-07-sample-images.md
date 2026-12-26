@@ -50,7 +50,7 @@ supplies `samplesUrl`:
 
 | Host | `samplesUrl` |
 |---|---|
-| CLI (`lattice-emulator.js`) | `file://<package>/lib/samples/` |
+| CLI (`feybon-emulator.js`) | `file://<package>/lib/samples/` |
 | Playground, Studio, layout pages | the staged `samples/` copy (`docs/src/lib/samples-base.ts`) |
 | Studio exports (`share-export.ts`) | the same staged copy, which `inlineUrlMedia` embeds as same-origin pictures |
 
@@ -115,7 +115,7 @@ a `sample:` file that is not in `lib/samples/`. It also fails when a layout's `s
   `logo:` rather than bake a broken path (`withoutLocalAssetRefs`). A sample that fails to
   fetch keeps its `sample:` reference. Neither producer rewrites a raw-HTML `<img src>` or an
   inline-style `url()`.
-- **An editor preview that does not run Lattice's engine**, such as Marp for VS Code, cannot
+- **An editor preview that does not run Feybon's engine**, such as Marp for VS Code, cannot
   resolve `sample:`. The snippets now insert it anyway, because before this change they named
   files that did not exist either.
 - **The old staged names still resolve on the website.** `samples/ada.svg`,

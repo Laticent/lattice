@@ -167,7 +167,7 @@ test.describe('Markdown on the Compose clipboard', () => {
 		expect(plain).toContain('# Kickoff');
 		expect(plain).toMatch(/\n---\n/);
 		expect(plain).toContain('Gross **margin**');
-		expect(html).toContain('data-lattice-origin');
+		expect(html).toContain('data-feybon-origin');
 	});
 
 	test('a deck file dropped on Compose opens as a new deck and leaves the open one alone', async ({ page }) => {
@@ -188,7 +188,7 @@ test.describe('Markdown on the Compose clipboard', () => {
 		const decks = () =>
 			page.evaluate(() =>
 				Object.keys(localStorage)
-					.filter((k) => k.startsWith('lattice-studio-src-'))
+					.filter((k) => k.startsWith('feybon-studio-src-'))
 					.map((k) => localStorage.getItem(k) ?? ''),
 			);
 		await expect.poll(async () => (await decks()).some((d) => d.includes('Quarterly plan'))).toBe(true);

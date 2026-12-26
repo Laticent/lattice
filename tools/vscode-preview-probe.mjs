@@ -20,7 +20,7 @@
  * Usage:
  *   node tools/vscode-preview-probe.mjs --deck <file.md> [--host desktop|code-server]
  *        [--probe <module.mjs>] [--edits 3] [--level disable|strict]
- *        [--runtime <lattice-runtime-min.js>] [--kit dist/marp-kit] [--out <dir>]
+ *        [--runtime <feybon-runtime-min.js>] [--kit dist/marp-kit] [--out <dir>]
  *
  * Example (the #2734 run; `npm run marp-kit:build` first):
  *   node tools/vscode-preview-probe.mjs --host desktop \
@@ -37,13 +37,13 @@
  * SVGs to wait for before the first probe. With no `--probe`, each step records only the
  * runtime state: settle states, SVG count, how many SVGs the host stripped, and a screenshot.
  *
- * Downloads, once, into $LATTICE_VSCODE_HOME (default ~/lattice-vscode), and pinned so a
+ * Downloads, once, into $FEYBON_VSCODE_HOME (default ~/feybon-vscode), and pinned so a
  * rerun measures the same thing: VS Code desktop 1.142.0 (~350MB), code-server 4.141.0
  * (~120MB), marp-vscode 3.6.1 from Open VSX (it is not on npm). The workspace is built there
  * too, which constrains where that directory can be, and each rule was measured:
  *   - not under the session scratch path: from there VS Code refuses its own workbench.html;
  *   - no dot-directory anywhere in the path (so not ~/.cache): marp-vscode then never
- *     registers the workspace's themes, and the preview silently renders without Lattice;
+ *     registers the workspace's themes, and the preview silently renders without Feybon;
  *   - no symlink in the path, which broke the same way.
  * The tool refuses a path that breaks the last two rather than produce a hollow run.
  *
@@ -66,12 +66,12 @@ const PINS = {
 /**
  * The tags a kit deck ends with, read off the kit's own Sample-Deck.md so they cannot drift from it. Since the theme
  * stubs (engineering/decisions/2026-11-10-marp-vscode-theme-stubs.md) the palette's rules live in the linked
- * `lattice-vscode-min.css`, not in the registered theme, so a deck without that `<link>` previews unthemed: every
+ * `feybon-vscode-min.css`, not in the registered theme, so a deck without that `<link>` previews unthemed: every
  * token empty, every Mermaid fill gray. The script tags alone were appended here until 2026-12-07.
  */
 export function kitTags(sampleDeck) {
 	const tags = sampleDeck.split('\n').filter((l) => /^<(?:link rel="stylesheet"|script src=)/.test(l.trim()));
-	if (!tags.some((t) => t.includes('<link')) || !tags.some((t) => t.includes('lattice-runtime'))) {
+	if (!tags.some((t) => t.includes('<link')) || !tags.some((t) => t.includes('feybon-runtime'))) {
 		throw new Error('the kit Sample-Deck.md no longer ends with the stylesheet link and the runtime script');
 	}
 	return tags.join('\n');
@@ -120,13 +120,13 @@ function freePort() {
 
 /** A fresh workspace: the kit, the deck as Probe-Deck.md, optionally another runtime. */
 function buildWorkspace(opts, dir) {
-	if (!fs.existsSync(path.join(opts.kit, 'lattice-runtime-min.js'))) throw new Error(`no kit at ${opts.kit}; run \`npm run marp-kit:build\``);
+	if (!fs.existsSync(path.join(opts.kit, 'feybon-runtime-min.js'))) throw new Error(`no kit at ${opts.kit}; run \`npm run marp-kit:build\``);
 	fs.rmSync(dir, { recursive: true, force: true });
 	fs.cpSync(opts.kit, dir, { recursive: true });
 	let deck = fs.readFileSync(opts.deck, 'utf8');
-	if (!deck.includes('lattice-runtime')) deck = `${deck.trimEnd()}\n\n${kitTags(fs.readFileSync(path.join(opts.kit, 'Sample-Deck.md'), 'utf8'))}\n`;
+	if (!deck.includes('feybon-runtime')) deck = `${deck.trimEnd()}\n\n${kitTags(fs.readFileSync(path.join(opts.kit, 'Sample-Deck.md'), 'utf8'))}\n`;
 	fs.writeFileSync(path.join(dir, 'Probe-Deck.md'), deck);
-	if (opts.runtime) fs.copyFileSync(opts.runtime, path.join(dir, 'lattice-runtime-min.js'));
+	if (opts.runtime) fs.copyFileSync(opts.runtime, path.join(dir, 'feybon-runtime-min.js'));
 	return path.join(dir, 'Probe-Deck.md');
 }
 
@@ -173,22 +173,22 @@ async function previewFrame(page, timeout = 90_000) {
 // caller's `.catch` never sees (it ended runs on a frame VS Code re-created; coda-parity probe, 2026-11-28).
 const runtimeState = async (frame) =>
 	frame.evaluate(() => ({
-		runtime: document.documentElement.getAttribute('data-lattice-runtime'),
-		settle: [...document.querySelectorAll('pre[data-lattice-settle]')].map((p) => p.getAttribute('data-lattice-settle')),
-		svgs: document.querySelectorAll('[data-lattice-figure] > svg').length,
-		strips: window.__latticeProbeStrips || 0,
+		runtime: document.documentElement.getAttribute('data-feybon-runtime'),
+		settle: [...document.querySelectorAll('pre[data-feybon-settle]')].map((p) => p.getAttribute('data-feybon-settle')),
+		svgs: document.querySelectorAll('[data-feybon-figure] > svg').length,
+		strips: window.__feybonProbeStrips || 0,
 		themed: !!getComputedStyle(document.querySelector('section') || document.body).getPropertyValue('--accent').trim(),
 	}));
 
-/** Count SVGs the host removes from a drawn figure (`[data-lattice-figure]`), across every later update. */
+/** Count SVGs the host removes from a drawn figure (`[data-feybon-figure]`), across every later update. */
 const watchStrips = (frame) =>
 	frame.evaluate(() => {
-		if (window.__latticeProbeObs) return;
-		window.__latticeProbeStrips = 0;
-		window.__latticeProbeObs = new MutationObserver((recs) => {
-			for (const r of recs) for (const n of r.removedNodes) if (n.nodeName === 'svg' && r.target.hasAttribute?.('data-lattice-figure')) window.__latticeProbeStrips++;
+		if (window.__feybonProbeObs) return;
+		window.__feybonProbeStrips = 0;
+		window.__feybonProbeObs = new MutationObserver((recs) => {
+			for (const r of recs) for (const n of r.removedNodes) if (n.nodeName === 'svg' && r.target.hasAttribute?.('data-feybon-figure')) window.__feybonProbeStrips++;
 		});
-		window.__latticeProbeObs.observe(document.body, { subtree: true, childList: true });
+		window.__feybonProbeObs.observe(document.body, { subtree: true, childList: true });
 	});
 
 async function waitSettled(page, diagrams) {
@@ -223,7 +223,7 @@ async function step(ctx, label) {
 	// drew all three diagrams and the click probe passed, with zero fences settled.)
 	if (state.settle.filter((x) => x === 'rendered').length < ctx.diagrams) {
 		result.pass = false;
-		result.hollow = `only ${state.settle.length} fence(s) settled by the Lattice runtime; expected ${ctx.diagrams}`;
+		result.hollow = `only ${state.settle.length} fence(s) settled by the Feybon runtime; expected ${ctx.diagrams}`;
 	}
 	// The same guard for the palette: a slide whose `--accent` is empty previewed without its theme, so nothing a probe
 	// saw on it is what a reader sees (measured 2026-12-07: every run since the theme stubs, the click probe passing).
@@ -255,7 +255,7 @@ async function runDesktop(opts, ctx, home, workspace, deckPath) {
 	const child = spawn(
 		'xvfb-run',
 		['-a', '--server-args=-screen 0 1600x1000x24', path.join(vscode, 'code'), '--no-sandbox', '--disable-gpu', '--disable-workspace-trust', `--user-data-dir=${userDataDir}`, `--extensions-dir=${extDir}`, `--extensionDevelopmentPath=${path.join(ROOT, 'tools', 'vscode-harness', 'launcher')}`, `--remote-debugging-port=${port}`, '--new-window', workspace],
-		{ detached: true, stdio: 'ignore', env: { ...process.env, LATTICE_PROBE_DECK: deckPath, LATTICE_PROBE_TRIGGER: trigger, LATTICE_PROBE_LOG: path.join(ctx.out, 'launcher.log') } },
+		{ detached: true, stdio: 'ignore', env: { ...process.env, FEYBON_PROBE_DECK: deckPath, FEYBON_PROBE_TRIGGER: trigger, FEYBON_PROBE_LOG: path.join(ctx.out, 'launcher.log') } },
 	);
 	try {
 		const puppeteer = (await import('puppeteer')).default;
@@ -373,10 +373,10 @@ async function runCodeServer(opts, ctx, home, workspace) {
 
 async function main() {
 	const opts = parseArgs(process.argv.slice(2));
-	const home = path.resolve(process.env.LATTICE_VSCODE_HOME || path.join(os.homedir(), 'lattice-vscode'));
-	if (home.split(path.sep).some((part) => part.startsWith('.'))) throw new Error(`${home} has a dot-directory in it; marp-vscode would not load the workspace themes. Set LATTICE_VSCODE_HOME elsewhere.`);
+	const home = path.resolve(process.env.FEYBON_VSCODE_HOME || path.join(os.homedir(), 'feybon-vscode'));
+	if (home.split(path.sep).some((part) => part.startsWith('.'))) throw new Error(`${home} has a dot-directory in it; marp-vscode would not load the workspace themes. Set FEYBON_VSCODE_HOME elsewhere.`);
 	fs.mkdirSync(home, { recursive: true });
-	if (fs.realpathSync(home) !== home) throw new Error(`${home} resolves through a symlink; marp-vscode would not load the workspace themes. Set LATTICE_VSCODE_HOME to a real path.`);
+	if (fs.realpathSync(home) !== home) throw new Error(`${home} resolves through a symlink; marp-vscode would not load the workspace themes. Set FEYBON_VSCODE_HOME to a real path.`);
 	fs.mkdirSync(opts.out, { recursive: true });
 	const workspace = path.join(home, 'ws');
 	const deckPath = buildWorkspace(opts, workspace);

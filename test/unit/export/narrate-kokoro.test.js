@@ -1,4 +1,4 @@
-// The CLI's voice (lib/export/narrate-kokoro.mjs) and `lattice video`'s deck input
+// The CLI's voice (lib/export/narrate-kokoro.mjs) and `feybon video`'s deck input
 // (lib/export/video-cli.mjs). The voice itself is Kokoro, an optional ~80 MB install, so these run
 // on a FAKE voice: what they pin is everything this module decides around it — one synthesis per
 // distinct sentence, the Studio bake's clip steps (wavBlob → compressClip, the clip id, leadMs),
@@ -52,7 +52,7 @@ test('voiceDeck speaks each distinct sentence once and ships clips the way the S
 		// The encoder's delay (46 ms at 24 kHz) plus the voice's own ~190 ms before its first sample.
 		assert.ok(c.leadMs > 200 && c.leadMs < 300, `leadMs ${c.leadMs}`);
 	}
-	assert.deepEqual(slides[0].emphasis, emphasis[0], 'the emphasis the track was built with rides to the LTT');
+	assert.deepEqual(slides[0].emphasis, emphasis[0], 'the emphasis the track was built with rides to the FTT');
 	assert.equal('emphasis' in slides[2], false);
 	// The binding rides to the player the same way (storyboards step 5): the Guide plays it.
 	assert.deepEqual(slides[0].refs, refs[0]);
@@ -75,7 +75,7 @@ test('without kokoro-js, loading the voice says how to install it', async (t) =>
 	await assert.rejects(loadKokoro(), (e) => e.message.includes(INSTALL_HINT));
 });
 
-test('lattice video refuses what it cannot do, before any work', () => {
+test('feybon video refuses what it cannot do, before any work', () => {
 	const cli = path.join(ROOT, 'lib/export/video-cli.mjs');
 	const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 	for (const [args, says] of [

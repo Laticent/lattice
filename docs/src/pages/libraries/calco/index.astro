@@ -3,7 +3,7 @@ import LibraryTheme from '../../../components/LibraryTheme.astro';
 // Calco — a standalone, framework-free showcase driven by the REAL library
 // (docs/src/lib/calco, the `@laticent/calco` workspace). The slides on this page are plain
 // hand-written HTML and CSS: no slide engine renders them, which is the honest proof that
-// Calco reads any laid-out page, not only Lattice's. readSlide() reads the slide you pick and
+// Calco reads any laid-out page, not only Feybon's. readSlide() reads the slide you pick and
 // the page outlines every paragraph it found; "Lift the text" runs the same hide the export
 // uses; the two downloads write a real .odp (fonts embedded) and .pptx in the browser, with
 // JSZip passed in, exactly as the README says. Reached at /libraries/calco/;
@@ -228,7 +228,7 @@ const faces = previewFontFaceCss();
 				<div><b>Not yet opened in PowerPoint</b>The .pptx carries its fonts and opens right in LibreOffice. PowerPoint itself has not been tested yet.</div>
 			</div>
 
-			<p class="foot">This page runs the real library in your browser, on plain HTML slides, not ones Lattice made. <a href="/libraries/calco/learn/">Learn how Calco works, and how to use it →</a></p>
+			<p class="foot">This page runs the real library in your browser, on plain HTML slides, not ones Feybon made. <a href="/libraries/calco/learn/">Learn how Calco works, and how to use it →</a></p>
 		</div>
 
 		<script>
@@ -242,7 +242,7 @@ const faces = previewFontFaceCss();
 			const showBtn = $('#showBtn'), liftBtn = $('#liftBtn');
 
 			// ── Theme (the key the docs site uses; `system` follows the OS) ──
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			const osDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 			const applyTheme = (t: string | null) => { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); };
 			try { const t = localStorage.getItem(THEME_LS); applyTheme(t === 'light' || t === 'dark' ? t : osDark() ? 'dark' : 'light'); } catch { /* storage blocked */ }

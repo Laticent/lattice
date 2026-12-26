@@ -58,7 +58,7 @@ Until the P7 rename lands, "auto-split" and `split-*` in the code mean **Fluid's
 | panes split per pane at non-`wide` sizes | `lib/core/panes.js` `installPaneSplit` |
 | the size gate and the slide stamp (the light half every render runs) | `lib/engine/split-gate.js` `splitApplies`, `stampSlideNumbers` (re-exported by `structural-split.js`) |
 
-Callers: the CLI (`lattice.js`), the Playground (`lib/playground/index.js` `splitForPreview`), the
+Callers: the CLI (`feybon.js`), the Playground (`lib/playground/index.js` `splitForPreview`), the
 Studio (`docs/src/playground/single-slide-render.ts`) and the Studio's player export
 (`docs/src/components/studio/share-export.ts`). All of them go through `structuralSplit`.
 
@@ -84,7 +84,7 @@ holds both the boot closure and that contract.
 Re-bless the parity golden (`npm run split:golden`) only in a change that means to move pages, and
 say in the PR why each moved page is right.
 
-**After editing Fluido's TypeScript, rebuild it** (`npm run fluido-lib:build`). Lattice requires the
+**After editing Fluido's TypeScript, rebuild it** (`npm run fluido-lib:build`). Feybon requires the
 built `dist/`, which is not committed, so a stale one silently runs the old decision: P1's own first
 golden run reported 468 drifts across the galleries for exactly that reason, and a rebuild put every page back.
 

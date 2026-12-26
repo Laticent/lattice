@@ -43,7 +43,7 @@ letters, `x^2` typed as text, and a heading that reads "The formula".
 
 Math is two separate things that share a dollar sign:
 
-1. **The `math` plugin** (`lattice layouts docs plugin/math`) adds `$…$` (inline) and `$$…$$` (display)
+1. **The `math` plugin** (`feybon layouts docs plugin/math`) adds `$…$` (inline) and `$$…$$` (display)
    to **every** slide. KaTeX draws both at parse time, the same call on every surface,
    so the CLI's PDF, the HTML player, the Studio and the Playground agree. In Node,
    KaTeX runs inside a sandbox (QuickJS compiled to WebAssembly) with no file system
@@ -51,7 +51,7 @@ Math is two separate things that share a dollar sign:
 <!-- repo-only -->
    The sandbox is `lib/plugins/host-katex-wall.js`.
 <!-- /repo-only -->
-2. **The `math` slide class** (`lattice layouts docs math`) is a layout built around
+2. **The `math` slide class** (`feybon layouts docs math`) is a layout built around
    that plugin. Its variants arrange an equation with what each audience expects next
    to it: a legend, the steps, a theorem card, a plot, an estimate with its interval.
 
@@ -90,8 +90,8 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
 
 ## Where it lives
 
-- **Layout:** `lattice layouts docs math` — slots, variant rule, mistakes.
-- **Plugin:** `lattice layouts docs plugin/math` — syntax, failure behavior, styling.
+- **Layout:** `feybon layouts docs math` — slots, variant rule, mistakes.
+- **Plugin:** `feybon layouts docs plugin/math` — syntax, failure behavior, styling.
 <!-- repo-only -->
 - **Plugin source:** the grammar is `lib/plugins/math/math.syntax.mjs`; KaTeX is vendored in
   `lib/plugins/math/vendor/`.
@@ -99,8 +99,8 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
   `examples/math-bare-equation.md`, `examples/math-split-structure.md`,
   `examples/math-form-frame.md`.
 <!-- /repo-only -->
-- **Commands:** `lattice layouts skeleton math`; `lattice lint deck.md`;
-  `npx @laticent/lattice deck.md deck.pdf`.
+- **Commands:** `feybon layouts skeleton math`; `feybon lint deck.md`;
+  `npx @laticent/feybon deck.md deck.pdf`.
 
 ---
 
@@ -111,7 +111,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
    `big-number` or a `math stats` slide, not a derivation). Keep the full form for an
    audience that will check it.
 2. **Write the heading** as the claim the equation supports.
-3. **Pick the variant** from the table above. Read `lattice layouts docs math`.
+3. **Pick the variant** from the table above. Read `feybon layouts docs math`.
 <!-- repo-only -->
    Grep a live example (HARD RULE #6).
 <!-- /repo-only -->
@@ -124,7 +124,7 @@ can use is KaTeX's (<https://katex.org/docs/supported.html>).
    exactly as the equation shows it, then an em dash and a plain definition.
 6. **Count against the venue.** The `math` layout holds about 7 legend lines at
    `laptop`, 6 at `huddle`, 3 at `conference` and 2 at `hall`. Past that,
-   `lattice lint` warns `capacity-scale` and the slide clips.
+   `feybon lint` warns `capacity-scale` and the slide clips.
 7. **Lint, render, look.** A TeX error renders the source in the palette's warning color
    on a tinted box. Find it by looking at every math slide.
 
@@ -221,7 +221,7 @@ an equation by hand: `\color{red}` sets a fixed color that ignores the palette.
 - [ ] No ASCII math, no `\(…\)` or `\[…\]`, no `\color`.
 - [ ] Prose `$` amounts stay text (no space after an opening `$` in real math).
 - [ ] Legend length fits the deck's `venue:`; no `capacity-scale` warning.
-- [ ] `lattice lint deck.md` reports no errors or warnings.
+- [ ] `feybon lint deck.md` reports no errors or warnings.
 - [ ] Rendered and every math slide looked at: no TeX error boxes (TeX source in
       the warning color on a tinted box).
 
@@ -246,9 +246,9 @@ an equation by hand: `\color{red}` sets a fixed color that ignores the palette.
 
 ## Canonical sources
 
-- `lattice layouts docs math` — the `math` layout: slots, every variant,
+- `feybon layouts docs math` — the `math` layout: slots, every variant,
   the split behavior on non-16:9 decks.
-- `lattice layouts docs plugin/math` — the `$` syntax, KaTeX, failure behavior, styling.
+- `feybon layouts docs plugin/math` — the `$` syntax, KaTeX, failure behavior, styling.
 - The `deck` skill — where a math slide sits in the deck's arc.
 <!-- repo-only -->
 - `engineering/typography.md` §7 — KaTeX math rides the global font scale.

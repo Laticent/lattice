@@ -39,8 +39,8 @@ const { targetPaths, isEnriched } = require('./build-layout-docs');
 const { stalenessAgainstInputs } = require('./lib/render-inputs');
 
 const ROOT = path.join(__dirname, '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
-const THEME = path.join(ROOT, 'dist', 'lattice.css');
+const EMULATOR = path.join(ROOT, 'feybon.js');
+const THEME = path.join(ROOT, 'dist', 'feybon.css');
 
 const { classLineWith, isClassLine } = require('../lib/core/meta-class-line.mjs');
 const { classEntries } = require('../lib/core/class-entries.mjs');

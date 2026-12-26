@@ -19,10 +19,10 @@ import { expect, test } from './studio-fixture';
 // browser rather than exported), and HARD RULE #23 says a PDF render is not evidence about a page. So this reads
 // COMPUTED styles on the real page: a screenshot cannot say which declaration won.
 //
-// Seeding `lattice-docs-pg-source` is the suite's own idiom for putting a deck in front of the Playground
+// Seeding `feybon-docs-pg-source` is the suite's own idiom for putting a deck in front of the Playground
 // (badge-transform-escape.spec.ts, mermaid-post-sanitize.spec.ts).
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 const deck = (theme: string, mode: string) => `---
 marp: true
@@ -66,9 +66,9 @@ for (const { theme, mode } of CASES) {
 		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 
 		const preview = page.frameLocator('#preview');
-		await expect(preview.locator('section.kpi .lat-pill')).toHaveCount(2, { timeout: 30_000 });
+		await expect(preview.locator('section.kpi .fey-pill')).toHaveCount(2, { timeout: 30_000 });
 
-		const pills = await preview.locator('section.kpi .lat-pill').evaluateAll((els) =>
+		const pills = await preview.locator('section.kpi .fey-pill').evaluateAll((els) =>
 			els.map((el) => {
 				const s = getComputedStyle(el);
 				const mark = getComputedStyle(el, '::before');

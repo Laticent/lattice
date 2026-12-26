@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · redline"
+header: "Feybon · redline"
 ---
 
 <!-- @meta{title, class=silent} -->

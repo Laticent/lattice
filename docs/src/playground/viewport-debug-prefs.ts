@@ -16,7 +16,7 @@
 // iframe's on-screen rect — the numbers that expose fit/offset/URL-bar bugs on a real phone.
 //
 // Default is OFF — a diagnostics aid, opt-in only.
-const KEY = 'lattice-viewport-debug';
+const KEY = 'feybon-viewport-debug';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

@@ -64,7 +64,7 @@ export function SlideComments({ deckId, slide }: { deckId: string; slide: number
 			</div>
 
 			{comments.length === 0 && (
-				<p className="px-0.5 py-2 text-[12px] leading-relaxed text-muted-foreground">No comments on this slide yet. Comments are review notes — they travel in the Lattice file, never on the slide or in a shared PDF unless you opt in at export.</p>
+				<p className="px-0.5 py-2 text-[12px] leading-relaxed text-muted-foreground">No comments on this slide yet. Comments are review notes — they travel in the Feybon file, never on the slide or in a shared PDF unless you opt in at export.</p>
 			)}
 
 			{open.map((c) => (

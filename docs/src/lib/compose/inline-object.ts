@@ -48,12 +48,12 @@ export const inlineObjectSpec: NodeSpec = {
 	attrs: { src: {} },
 	// Plain-text copy and `textContent` see the notation, as they did when it was a code span.
 	leafText: (node) => node.attrs.src as string,
-	toDOM: (node) => ['code', { 'data-inline-object': node.attrs.src as string, 'data-lattice-origin': CLIP_ORIGIN, spellcheck: 'false' }, node.attrs.src as string],
+	toDOM: (node) => ['code', { 'data-inline-object': node.attrs.src as string, 'data-feybon-origin': CLIP_ORIGIN, spellcheck: 'false' }, node.attrs.src as string],
 	parseDOM: [
 		{
 			tag: 'code[data-inline-object]',
 			priority: 60, // ahead of the code mark's own `code` rule
-			getAttrs: (dom) => readSource((dom as HTMLElement).getAttribute('data-inline-object'), (dom as HTMLElement).getAttribute('data-lattice-origin')),
+			getAttrs: (dom) => readSource((dom as HTMLElement).getAttribute('data-inline-object'), (dom as HTMLElement).getAttribute('data-feybon-origin')),
 		},
 	],
 };

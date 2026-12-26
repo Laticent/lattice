@@ -10,7 +10,7 @@ import { expect, gotoStudio, openChatAtWidth, test, waitForStudioPaint } from '.
 
 // A fake credential, named FAKE so no reader (or scanner) mistakes it for a secret.
 const OR_FAKE = fakeKey('sk-or-v1-', 'e2e-key-store-fault-0c0c');
-const SLOT = 'lattice-db-or-key';
+const SLOT = 'feybon-db-or-key';
 const MODELS = [{ id: 'test/model', name: 'Test Model', context_length: 200000, pricing: { prompt: '0.000003', completion: '0.000015' }, architecture: { input_modalities: ['text'], output_modalities: ['text'] }, top_provider: { max_completion_tokens: 8000 } }];
 
 async function setUp(page: Page) {
@@ -18,8 +18,8 @@ async function setUp(page: Page) {
 		([slot, fake]) => {
 			if (!sessionStorage.getItem('fault-seeded')) {
 				localStorage.setItem(slot, fake); // plaintext from before encryption: the store seals it in place
-				localStorage.setItem('lattice-studio-chat-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'test/model' }));
-				localStorage.setItem('lattice-db-dedup', 'off');
+				localStorage.setItem('feybon-studio-chat-selection', JSON.stringify({ v: 1, last: {}, source: 'cloud', provider: 'openrouter', model: 'test/model' }));
+				localStorage.setItem('feybon-db-dedup', 'off');
 				sessionStorage.setItem('fault-seeded', '1');
 			}
 			// The fault, armed per load from sessionStorage: 'get' = the read answers nothing while the entry
@@ -48,7 +48,7 @@ async function setUp(page: Page) {
 	});
 	const log: string[] = [];
 	page.on('console', (m) => {
-		if (m.text().startsWith('[lattice-key]')) log.push(m.text());
+		if (m.text().startsWith('[feybon-key]')) log.push(m.text());
 	});
 	await gotoStudio(page);
 	// The store seals the plaintext key in place (and creates the sealing key in IndexedDB).

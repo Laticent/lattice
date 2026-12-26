@@ -3,7 +3,7 @@
 // explanation (MetricDetail). Three groups:
 //   • WEB VITALS (page-load, one-shot): LCP / CLS / INP / FCP / TTFB.
 //   • RUNTIME (live while shown): FPS, MEM (Chrome heap), CPU≈ (Long Tasks proxy).
-//   • RENDER (live per render): the Lattice edit→preview pipeline, fed by
+//   • RENDER (live per render): the Feybon edit→preview pipeline, fed by
 //     render-metrics.ts which single-slide-render.ts records into.
 //
 // All measured by the visitor's OWN browser (real-device numbers). On/off is the

@@ -1,5 +1,5 @@
 # Trial publish: publish the engine and its libraries to a throwaway local registry, install
-# @laticent/lattice into an empty folder from it, and render a deck with the install
+# @laticent/feybon into an empty folder from it, and render a deck with the install
 # (tools/trial-publish.js has the steps and why). Every other job runs the engine from the
 # repository, where every package is linked; this is the one that sees what a user installs.
 #

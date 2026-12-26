@@ -22,11 +22,11 @@ test('the committed layouts reach into no media figure', () => {
 
 test('a host that hides the title fails; a property set on the figure passes', () => {
   const bad = [];
-  checkMediaReachIns(bad, [], tree('section.x .lat-media-title { display: none; }'));
+  checkMediaReachIns(bad, [], tree('section.x .fey-media-title { display: none; }'));
   assert.equal(bad.length, 1);
   assert.match(bad[0], /reaches into a media figure/);
   const good = [];
-  checkMediaReachIns(good, [], tree('section.x .video-embed { --lat-media-w: 40cqi; } /* .lat-media-title in a comment */'));
+  checkMediaReachIns(good, [], tree('section.x .video-embed { --fey-media-w: 40cqi; } /* .fey-media-title in a comment */'));
   assert.deepEqual(good, []);
 });
 

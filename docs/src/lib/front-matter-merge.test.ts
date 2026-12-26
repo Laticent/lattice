@@ -71,7 +71,7 @@ describe('mergeFrontMatterBlocks: a block value is compared exactly, and nothing
 		expect(mergeFrontMatterBlocks('---\npalette: indaco\n# keep me\n---\n\n', '---\npalette: cuoio\n---').block).toBe('---\npalette: cuoio\n# keep me\n---\n\n');
 	});
 
-	it('keeps a key line Lattice does not know as an entry of its own', () => {
+	it('keeps a key line Feybon does not know as an entry of its own', () => {
 		expect(mergeFrontMatterBlocks('---\npalette: indaco\nx.y: 1\n$schema: ./s.json\n---\n\n', '---\npalette: cuoio\n---').block).toBe('---\npalette: cuoio\nx.y: 1\n$schema: ./s.json\n---\n\n');
 	});
 });

@@ -12,7 +12,7 @@
  * packaging reason as tools/build-anima-player.js — a browser bundle the Node side
  * only ever hands across CDP.
  *
- * WHY IT EXISTS AT ALL. `lattice.js`'s `projectDeckSpeechFromHtml` used to
+ * WHY IT EXISTS AT ALL. `feybon.js`'s `projectDeckSpeechFromHtml` used to
  * build THREE jsdom windows — one to host DOMPurify, one to parse the whole rendered
  * document, and one more per slide to re-parse each sanitized section — while a
  * puppeteer page sat open in the same process. Measured on `examples/read-along-captions.md`
@@ -59,14 +59,14 @@ import DOMPurify from 'dompurify';
 import { createSlideSanitizer } from '../core/sanitize-slide-html.mjs';
 import { projectDeckToScript } from '../transformers/prose-projection.mjs';
 
-window.__latticeSpeechProjection = {
+window.__feybonSpeechProjection = {
   projectDeckSpeech(docHtml) {
     const sanitize = createSlideSanitizer(DOMPurify, window);
     const parse = (h) => new DOMParser().parseFromString(h, 'text/html');
-    const raw = [...parse(docHtml).querySelectorAll('section[data-lattice-slide]')];
+    const raw = [...parse(docHtml).querySelectorAll('section[data-feybon-slide]')];
     // Sanitize each section in isolation, then project the clean nodes.
     const clean = raw
-      .map((s) => parse(sanitize(s.outerHTML)).querySelector('section[data-lattice-slide]'))
+      .map((s) => parse(sanitize(s.outerHTML)).querySelector('section[data-feybon-slide]'))
       .filter(Boolean);
     return projectDeckToScript(clean);
   },

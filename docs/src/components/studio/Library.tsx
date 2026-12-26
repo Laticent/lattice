@@ -53,7 +53,7 @@ const MediaDetailDialog = React.lazy(() => import('./MediaDetailDialog').then((m
 
 // The unified Library — one shelf for every saved theme + component + finish + the
 // user's reference docs (#651), with a consistent apply/insert · share · manage flow
-// (#54/#56) and zip import/export on the lattice-asset contract (#55). The two deck
+// (#54/#56) and zip import/export on the feybon-asset contract (#55). The two deck
 // actions (apply a theme, insert a component) delegate to the shell; storage ops
 // (delete, import) run here, then `onChanged` refreshes the shell's topbar/insert lists.
 
@@ -80,7 +80,7 @@ function fmtDate(ts: number): string {
 }
 
 // The one Import picker names NO `accept`, on every device. iOS maps each `accept` entry to a system file type and
-// grays out whatever matches none, and it has no type for `.lattice`, so any list kept a deck out of reach on an
+// grays out whatever matches none, and it has no type for `.feybon`, so any list kept a deck out of reach on an
 // iPhone (2026-11-20). A device sniff to drop the list only there did not hold on the owner's phone, so there is no
 // sniff and no list: the bytes decide where a file goes (`classifyDropped`, then library-deck-ref.ts `routeByBytes`),
 // and a file nothing takes is named in the toast. With no `accept`, an iPhone's own sheet still offers Photo Library,
@@ -93,11 +93,11 @@ const REF_DOC_EXTS = new Set(
 
 const extOf = (name: string) => (/\.[a-z0-9]+$/i.exec(name)?.[0] ?? '').toLowerCase();
 
-/** Extensions the deck reader takes and the reference reader does not: the project file, a PowerPoint, a Lattice
+/** Extensions the deck reader takes and the reference reader does not: the project file, a PowerPoint, a Feybon
  *  webpage and MDX. Each goes through the deck reader (deck-import.ts), which names a file that is no deck (a webpage
- *  Lattice did not export). A `.zip` may be a deck or a package, so its bytes decide (library-deck-ref.ts
+ *  Feybon did not export). A `.zip` may be a deck or a package, so its bytes decide (library-deck-ref.ts
  *  `routeByBytes`); a `.md` or `.pdf` stays a reference file that may also open as a deck. */
-const DECK_EXTS = new Set(['.lattice', '.pptx', '.html', '.htm', '.mdx']);
+const DECK_EXTS = new Set(['.feybon', '.pptx', '.html', '.htm', '.mdx']);
 
 /**
  * Split a dropped set into the Library's ingests, plus what none takes.
@@ -153,7 +153,7 @@ export function landingFilter(c: { zips: File[]; decks?: File[]; docs: File[]; i
 export function rejectedMessage(names: string[]): string {
 	const shown = names.slice(0, 3).join(', ');
 	const rest = names.length > 3 ? ` and ${names.length - 3} more` : '';
-	return `Can't add ${shown}${rest} — drop a deck (.lattice, .pptx), a .zip, an image, a video, or ${REF_DOC_ACCEPT}.`;
+	return `Can't add ${shown}${rest} — drop a deck (.feybon, .pptx), a .zip, an image, a video, or ${REF_DOC_ACCEPT}.`;
 }
 
 /**
@@ -316,7 +316,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	const [finishes, setFinishes] = React.useState<StudioFinish[]>([]);
 	const [docs, setDocs] = React.useState<RefDocRecord[]>([]);
 	const [backupOpen, setBackupOpen] = React.useState(false);
-	// Read once per mount: the flag is a tester's switch (localStorage `lattice:drive` = `on`), not a setting.
+	// Read once per mount: the flag is a tester's switch (localStorage `feybon:drive` = `on`), not a setting.
 	const [driveOn] = React.useState(driveFlagOn);
 	// Mounted from the first open on (as `dialogWanted` below), so closing it animates out instead of unmounting.
 	const [backupWanted, setBackupWanted] = React.useState(false);
@@ -593,10 +593,10 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 
 	// Reference docs (#651) — download rebuilds the original bytes from the record;
 	// delete removes it from the shared library. No bulk-export/share (docs aren't
-	// lattice assets), so refdoc cards carry no selection checkbox.
+	// feybon assets), so refdoc cards carry no selection checkbox.
 	function downloadDoc(d: RefDocRecord) {
 		try {
-			// A deck downloads as the file it was: its reference text under `deck.lattice` would be neither.
+			// A deck downloads as the file it was: its reference text under `deck.feybon` would be neither.
 			if (d.deck) { download(d.deck, d.name); return; }
 			const pdfBytes = refDocBlob(d);
 			if (d.docKind === 'pdf' && !pdfBytes) { notify('Could not download that doc.', { tone: 'error' }); return; } // don't ship a 0-byte .pdf
@@ -693,7 +693,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					taken.add(rec.name);
 					n++;
 				} catch (e) {
-					console.warn('lattice: could not add a video', file.name, e);
+					console.warn('feybon: could not add a video', file.name, e);
 					const msg = String((e as Error)?.message ?? '');
 					failed.push(e instanceof MediaImportError || msg.startsWith(MEDIA_REFUSAL_PREFIX) ? msg : `${file.name}: could not be added.`);
 				}
@@ -919,8 +919,8 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		setBusy(`Packing ${n} assets…`);
 		try {
 			const withPdf = await Promise.all(selThemes.map(async (theme) => ({ theme, showcase: await renderThemeShowcase(options, theme).catch(() => null) })));
-			download(await packBundle(withPdf, selComps, selFinishes, selScenes), 'lattice-assets.zip');
-			sharedNotice(`Exported ${n} assets as lattice-assets.zip.`);
+			download(await packBundle(withPdf, selComps, selFinishes, selScenes), 'feybon-assets.zip');
+			sharedNotice(`Exported ${n} assets as feybon-assets.zip.`);
 			setSel(new Set());
 		} catch {
 			notify('Could not build the bundle.', { tone: 'error' });
@@ -952,7 +952,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		try {
 			for (const f of Array.from(files)) {
 				// ONE import funnel for every source of packages — this zip, and the packages a
-				// `.lattice` project carries (library/import-parsed.ts): the same CSS gates, the
+				// `.feybon` project carries (library/import-parsed.ts): the same CSS gates, the
 				// same reserved-name renames, the same refusals.
 				const { importParsedBundle } = await import('./library/import-parsed');
 				const t = await importParsedBundle(await unpackBundle(f, { plugins: true }));
@@ -1006,7 +1006,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 		}
 	}
 	// ── Drop a file on the Library ──────────────────────────────────────────────
-	// The Library already had two ingests behind two buttons — a `.zip` of lattice
+	// The Library already had two ingests behind two buttons — a `.zip` of feybon
 	// assets and a reference file — and no way to drop either (#1655). Drop routes to
 	// the SAME two functions rather than growing a third ingest: `unpackBundle` already
 	// normalizes a layout skeleton's line endings on the way in
@@ -1163,7 +1163,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					{/* Deleted photos and decks wait 7 days in the vault's Trash; this opens them in the version-history sheet. */}
 					<DeletedButton onOpen={onOpenDeleted} />
 					{/* ONE import, the same on every tab. The kind of file decides where it goes; the person only
-					    chooses files. No `accept` (a list grays out a `.lattice` on iOS; see `classifyDropped`) and no
+					    chooses files. No `accept` (a list grays out a `.feybon` on iOS; see `classifyDropped`) and no
 					    `capture` (a `capture` skips the choice and opens the camera). */}
 					<Tip label="Import files, photos, decks or a package (.zip)"><Button variant="outline" size="sm" className="shrink-0 gap-1.5" onClick={() => importRef.current?.click()} aria-label="Import files"><Upload className="size-3.5" /><span className={cn('hidden', docked ? '@[20rem]:inline' : 'sm:inline')}>Import</span></Button></Tip>
 					<input
@@ -1331,7 +1331,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 	);
 
 	const renderDoc = (d: RefDocRecord) => (
-			// Reference doc — manage-only card (no select/share; docs aren't lattice assets).
+			// Reference doc — manage-only card (no select/share; docs aren't feybon assets).
 			<div key={`refdoc:${d.id}`} className={cn('relative overflow-hidden rounded-xl border bg-card', isFresh(d.addedAt) ? 'border-[var(--accent)]' : 'border-border')}>
 				<div className="grid h-[88px] w-full place-content-center bg-[var(--accent-soft)]"><span className="grid size-11 place-items-center rounded-xl border border-border bg-card font-mono text-[11px] font-bold text-[var(--accent)]">{d.deck ? 'DECK' : d.docKind === 'pdf' ? 'PDF' : (/\.([a-z0-9]+)$/i.exec(d.name)?.[1] || 'txt').slice(0, 4).toUpperCase()}</span></div>
 				<div className="p-2.5">
@@ -1460,7 +1460,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 						{decksTab && vDecks.length === 0 && (
 							<div className="grid place-items-center py-10">
 								<PanelEmpty icon={<Presentation />} title={q ? 'No decks match' : 'No decks kept yet'}>
-									{q ? 'Try a different search.' : <>A deck kept here opens again later: a .lattice, a PowerPoint, a Lattice PDF or a Markdown deck. <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>Import one</button> or drop it on this panel.</>}
+									{q ? 'Try a different search.' : <>A deck kept here opens again later: a .feybon, a PowerPoint, a Feybon PDF or a Markdown deck. <button type="button" className="font-semibold text-[var(--accent)]" onClick={() => importRef.current?.click()}>Import one</button> or drop it on this panel.</>}
 								</PanelEmpty>
 							</div>
 						)}
@@ -1482,10 +1482,10 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 							{rows.map((r) => r.node)}
 						</div>
 						{vShipped.length > 0 && (
-							// SHIPPED WITH LATTICE — the motion packages in lib/motion/ (portable-packages §5).
+							// SHIPPED WITH FEYBON — the motion packages in lib/motion/ (portable-packages §5).
 							// Insert-only: a shipped package is read-only, so it has no select box, no Share
-							// (`lattice packages export` is its exporter) and no Delete.
-							<PanelSection label="Shipped with Lattice" className={cn(vScenes.length > 0 && 'pt-5')}>
+							// (`feybon packages export` is its exporter) and no Delete.
+							<PanelSection label="Shipped with Feybon" className={cn(vScenes.length > 0 && 'pt-5')}>
 								<div className={cardGrid}>
 									{vShipped.map((m) => {
 										const drawing = shippedDrawing(m);
@@ -1559,7 +1559,7 @@ export function Library({ open, onOpenChange, docked, onCollapse, options, activ
 					<div className="flex flex-col items-center gap-2 text-center">
 						<Upload className="size-7 text-[var(--accent)]" />
 						<div className="text-[13px] font-bold text-[var(--text-heading)]">Drop to add</div>
-						<div className="font-mono text-[10.5px] text-muted-foreground">a lattice-asset .zip, a photo or video, or {REF_DOC_ACCEPT}</div>
+						<div className="font-mono text-[10.5px] text-muted-foreground">a feybon-asset .zip, a photo or video, or {REF_DOC_ACCEPT}</div>
 					</div>
 				</div>
 			)}

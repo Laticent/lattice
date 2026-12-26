@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Local-first storage with Google Drive sync, decided by the owner on 2026-11-22. The Studio's data moves into one local "vault" shaped like a folder (OPFS plus an IndexedDB index in the browser, the real file system in the desktop app), and a sync engine mirrors that folder to a Lattice/ folder in the user's Drive. Development and testing sign in with Google Identity Services' browser token model; a stateless Worker broker is required before sync is offered to the public. Scope is drive.file. A deck is a readable Markdown file plus per-device Yjs update files, so two devices never conflict; Filo stays the one undo history and owns versions. There is no migration machinery: the Studio moves local data into the vault once, behind one automatic backup, and connecting Drive runs a first sync. The Library is extended with the layout of design-competition Track 4, which the owner picked and the adversarial trio hardened.
+summary: Local-first storage with Google Drive sync, decided by the owner on 2026-11-22. The Studio's data moves into one local "vault" shaped like a folder (OPFS plus an IndexedDB index in the browser, the real file system in the desktop app), and a sync engine mirrors that folder to a Feybon/ folder in the user's Drive. Development and testing sign in with Google Identity Services' browser token model; a stateless Worker broker is required before sync is offered to the public. Scope is drive.file. A deck is a readable Markdown file plus per-device Yjs update files, so two devices never conflict; Filo stays the one undo history and owns versions. There is no migration machinery: the Studio moves local data into the vault once, behind one automatic backup, and connecting Drive runs a first sync. The Library is extended with the layout of design-competition Track 4, which the owner picked and the adversarial trio hardened.
 ---
 
 # Local-first storage, synced to Google Drive
@@ -13,7 +13,7 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
 > "I finally got google drive client id and secret. This means we need to support long term persistence in durable
 > storage beyond the browser and we can act or previous proposal and decision. what this means of course is we need to
 > design how storage of library assets and decks will work. My thinking is we are local first with syncing to google
-> drive using a folder called Lattice under a users drive. My hope is our library becomes the front door for storage for
+> drive using a folder called Feybon under a users drive. My hope is our library becomes the front door for storage for
 > all assets. we still need to be local first and of course for the desktop app local isn't the browser but the file
 > system. We need authentication us and we need to perhaps redesign the library. we also have things like ydoc storage
 > format and being more efficient when it comes to storage of files and not store everything in index db (i think this
@@ -26,10 +26,10 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
 1. **Local first, through one interface.** Every kind of user data goes through one storage interface, the **vault**.
    It is shaped like a folder: paths, file bytes, and a small record of metadata per path. The browser backs it with
    OPFS (the Origin Private File System, a private folder each site gets) for bytes and IndexedDB for the index. The
-   desktop app backs it with a real `Lattice/` folder on disk. Studio code calls the vault and never asks which host it
+   desktop app backs it with a real `Feybon/` folder on disk. Studio code calls the vault and never asks which host it
    is on (HARD RULE #1's spirit, and the platform-seam rule from #2354).
 2. **Sync is a folder mirror.** Because the vault is a folder on every host, sync is one engine: mirror the local tree
-   to `Lattice/` in the user's Drive, and back. Nothing in the editor waits on the network. Sync pauses when offline
+   to `Feybon/` in the user's Drive, and back. Nothing in the editor waits on the network. Sync pauses when offline
    and catches up later.
 3. **Decks are Markdown plus Yjs.** In Drive a deck is a `.md` file that anyone can open, and the CLI renders it
    as-is. Beside it, each device writes its own small Yjs update files, and every device merges all of them, so two
@@ -42,7 +42,7 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
    from Drive, Review. Opening the Library and editor clicks never renew. Local saves never wait on this. A stateless
    broker on a Cloudflare Worker, behind the same `getAccessToken()` seam, is a **later decision, due before public
    launch, and not built now** (§4.4; rulings 9 and 11 as amended on 2026-12-11).
-5. **Scope: `drive.file`.** Lattice sees only the files it created or the user opened with it. Google classes this
+5. **Scope: `drive.file`.** Feybon sees only the files it created or the user opened with it. Google classes this
    scope as non-sensitive, so it needs brand verification only, not the restricted-scope security audit.
 6. **The Library becomes the front door.** It gains Decks, Fonts and Audio sections, a sync badge on every item, an
    account chip with sync status, and a per-slide review for outside edits.
@@ -55,16 +55,16 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
 
 | Data | Store | Owner |
 |---|---|---|
-| Deck list | localStorage `lattice-studio-deck-index` | `S/studio-store.ts:21` |
-| Deck text | localStorage `lattice-studio-src-<id>`, one JSON string per deck | `S/studio-store.ts:25` |
-| Versions | IndexedDB `lattice-studio-versions/checkpoints`, a full copy of the deck per version, 25 per deck | `S/checkpoint-store.ts:50` |
-| Undo history (Filo) | IndexedDB `lattice-filo` | `S/studio-filo-persist.ts:51` |
-| Chats | IndexedDB `lattice-studio-chats/chats`, one record per deck | `S/chat-store.ts:55` |
-| Photos, videos, palettes, layouts, finishes, motion scenes, reference PDFs, plugins | IndexedDB `lattice-workbench/assets`, **each record holds its Blob** | `S/library/asset-db.js:23`, `S/media-store.ts`, `S/library/asset-store.js` |
+| Deck list | localStorage `feybon-studio-deck-index` | `S/studio-store.ts:21` |
+| Deck text | localStorage `feybon-studio-src-<id>`, one JSON string per deck | `S/studio-store.ts:25` |
+| Versions | IndexedDB `feybon-studio-versions/checkpoints`, a full copy of the deck per version, 25 per deck | `S/checkpoint-store.ts:50` |
+| Undo history (Filo) | IndexedDB `feybon-filo` | `S/studio-filo-persist.ts:51` |
+| Chats | IndexedDB `feybon-studio-chats/chats`, one record per deck | `S/chat-store.ts:55` |
+| Photos, videos, palettes, layouts, finishes, motion scenes, reference PDFs, plugins | IndexedDB `feybon-workbench/assets`, **each record holds its Blob** | `S/library/asset-db.js:23`, `S/media-store.ts`, `S/library/asset-store.js` |
 | Fonts | No user font files. Only a per-deck embedding choice in localStorage | `S/FontsControl.tsx:35` |
-| Narration audio | IndexedDB `lattice-narration`, an LRU cache | `docs/src/playground/narration-store.js:24` |
+| Narration audio | IndexedDB `feybon-narration`, an LRU cache | `docs/src/playground/narration-store.js:24` |
 | Settings and preferences | localStorage, about 30 keys | `S/studio-store.ts:1320-1388` |
-| AI keys | localStorage, AES-GCM sealed; the wrapping key is non-extractable in IndexedDB `lattice-secrets` | `docs/src/lib/openrouter-key.js:40` |
+| AI keys | localStorage, AES-GCM sealed; the wrapping key is non-extractable in IndexedDB `feybon-secrets` | `docs/src/lib/openrouter-key.js:40` |
 | Live session (Tavola) | sessionStorage: one `Y.Text('source')`, base64 of the state | `S/live/live-controller.ts:991`, `:1436` |
 
 **OPFS is not used anywhere.** Cache Storage serves only the service worker and model caches.
@@ -89,7 +89,7 @@ free functions.
      obtained by calling `requestAccessToken()` from a user-driven event", and that automatic refresh was removed.
   It also wires Drive into the retired drawing-board store. Route B's goal survives. Its mechanism does not, for
   background sync.
-- **`2026-07-02-workspace-backup.md`.** The zip (`lattice-workspace/1`: `workspace.json`, `decks/*.md`, `library.zip`,
+- **`2026-07-02-workspace-backup.md`.** The zip (`feybon-workspace/1`: `workspace.json`, `decks/*.md`, `library.zip`,
   `refdocs.json`, `media/`) stays the user's offline escape hatch. It is also the safety net for the migration
   (§8). Its rule that **restore merges and never overwrites** becomes the sync engine's rule too.
 - **`2026-11-11-studio-storage-pointer-records.md`.** Measured at 4x CPU throttle in Chromium: 40 decks plus 25
@@ -108,8 +108,8 @@ free functions.
 - **`2026-06-14-yjs-collaboration-exploration.md`, `2026-10-21-follow-over-tavola.md`.** Tavola is the live layer
   (peers over WebRTC, found through Nostr relays). It is session state, not storage. Sync does not use it, and it does
   not need sync.
-- **`2026-06-16-lattice-export-format.md` and #3183.** `.lattice` is a zip of `deck.md`, `manifest.json` and optional
-  `packages/` and `media/` (`lib/core/reopenable.js:49`, read by `lib/packages/lattice-read.mjs:61`). It is the right
+- **`2026-06-16-feybon-export-format.md` and #3183.** `.feybon` is a zip of `deck.md`, `manifest.json` and optional
+  `packages/` and `media/` (`lib/core/reopenable.js:49`, read by `lib/packages/feybon-read.mjs:61`). It is the right
   format to **share** a deck as one file. It is the wrong format to **sync**, because one edited character rewrites the
   whole zip and Drive cannot show what is inside it.
 - **`2026-05-10-tauri-exploration.md` and PR #2354.** #2354 (open, 5 weeks quiet, no merge base with `main`) built a
@@ -155,10 +155,10 @@ About 54 user-facing strings say "in this browser" or "on this device". §9 sets
 | Axis | The question |
 |---|---|
 | A. Auth | How does a static site get Drive tokens that renew without a click? |
-| B. Scope | How much of the user's Drive can Lattice see? |
+| B. Scope | How much of the user's Drive can Feybon see? |
 | C. Local store | Where do bytes live on each host, behind what interface? |
 | D. Deck format in Drive | What does a deck look like as a Drive file? |
-| E. Sync model | How does Lattice notice changes, settle conflicts, queue offline work and recover? |
+| E. Sync model | How does Feybon notice changes, settle conflicts, queue offline work and recover? |
 | F. Library | How does one surface show every asset with its sync state, at three widths? |
 | G. Migration | How does today's data move without loss? |
 | H. Trust | What do the copy and the threat model owe? |
@@ -274,19 +274,19 @@ a broker would replace, so no caller changes either way.
 
 | Scope | Sees | Google review | Fit |
 |---|---|---|---|
-| **`drive.file`** (recommended) | Files Lattice created, plus files the user opens with Lattice (the Google Picker) | Non-sensitive: brand verification only | Right. An app-created `Lattice/` folder and everything Lattice writes into it are visible |
-| `drive.appdata` | A hidden per-app folder the user cannot browse | Non-sensitive | Wrong. The owner wants a visible `Lattice/` folder |
+| **`drive.file`** (recommended) | Files Feybon created, plus files the user opens with Feybon (the Google Picker) | Non-sensitive: brand verification only | Right. An app-created `Feybon/` folder and everything Feybon writes into it are visible |
+| `drive.appdata` | A hidden per-app folder the user cannot browse | Non-sensitive | Wrong. The owner wants a visible `Feybon/` folder |
 | `drive` | The whole Drive | **Restricted**: a yearly third-party security assessment | Too much access and too much cost for what it buys |
 
-**The one gap with `drive.file`:** a file the user drops into `Lattice/` through drive.google.com is not visible to
-Lattice, because Lattice did not create it and the user did not open it with Lattice. The remedy is a Library action,
+**The one gap with `drive.file`:** a file the user drops into `Feybon/` through drive.google.com is not visible to
+Feybon, because Feybon did not create it and the user did not open it with Feybon. The remedy is a Library action,
 "Add from Drive…", which opens the Google Picker. Picking a file or folder grants access, and the next sync adopts it.
 The Library says so in one line. A user who uses Drive for desktop to put files on disk works with the desktop app's
 local folder, so the desktop app does not have this gap.
 
 **Name and photo come from the same scope (ruling 14).** Drive's `about.get` returns the user's `displayName`,
 `photoLink` and `permissionId` under `drive.file`, so the account chip needs no `openid` or `profile` scope and no
-second consent line. The same call returns `emailAddress`, which Lattice keeps only as the GIS `login_hint` for the
+second consent line. The same call returns `emailAddress`, which Feybon keeps only as the GIS `login_hint` for the
 next sign-in (ruling 14, amended 2026-12-11): it is never shown and never exported. The photo is fetched once, without the token, from
 Google's photo host, and kept as a small copy in the browser (§9.1). If a real sign-in shows the name or photo
 missing, adding `openid profile` is the owner's call, asked first.
@@ -296,14 +296,14 @@ missing, adding `openid profile` is the owner's call, asked first.
 ### 6.1 One folder layout, on every host
 
 ```
-Lattice/
+Feybon/
   Decks/
     Quarterly review.md                 a deck: plain Markdown, front matter as authored
     Quarterly review.assets/            files this deck alone uses (scope = the deck)
   Library/
     Images/  Videos/  Audio/  Fonts/  Documents/
     Themes/  Components/  Finishes/  Motion/
-  .lattice/                             Lattice's own records; safe to ignore
+  .feybon/                              Feybon's own records; safe to ignore
     index/<device-id>.json              stable ids ↔ paths, titles, kinds, content hashes; one file per device
     chats/<deck-id>.yjs                 a deck's chat, its Yjs state (slice 8, built)
     decks/<deck-id>/                    base-<sha256>.yjs, updates/, and the state-vector sidecar (§6.4)
@@ -311,14 +311,14 @@ Lattice/
 ```
 
 - **Stable ids, human names.** A file's name is what a person reads, and a rename moves the file. Identity lives in
-  the per-device index files and in Drive's `appProperties` (`latticeId`, `sha256`), so a rename on one device is not a delete plus
+  the per-device index files and in Drive's `appProperties` (`feybonId`, `sha256`), so a rename on one device is not a delete plus
   an add on the other.
 - **Plugins stay local in v1.** Plugin code runs on the device, and today it never leaves the browser
   (`S/plugin-library.ts`). Syncing code from Drive to another device is a trust decision of its own, so v1 does not
   make it.
 - **Filo owns undo and versions.** Filo's undo history and autosave versions stay local. Named versions (Filo marks)
   sync. Drive also keeps its own revision history of every file.
-- **Desktop:** the same tree lives at `~/Documents/Lattice/` (a user can choose another folder). If the user already
+- **Desktop:** the same tree lives at `~/Documents/Feybon/` (a user can choose another folder). If the user already
   runs Google Drive for desktop, they can point it at that folder, and the app's own sync can stay off.
 
 ### 6.2 The vault: one interface, three backings
@@ -337,8 +337,8 @@ interface Vault {
 
 | Host | Bytes | Index and sync state |
 |---|---|---|
-| Browser | OPFS files. Writes go through a worker that uses `createSyncAccessHandle`, which is the path WebKit supports | IndexedDB `lattice-vault`: one small record per path, plus the sync journal |
-| Desktop | The real `Lattice/` folder, through Tauri commands, added to `platform.js` as a capability | A JSON index in the app's data folder |
+| Browser | OPFS files. Writes go through a worker that uses `createSyncAccessHandle`, which is the path WebKit supports | IndexedDB `feybon-vault`: one small record per path, plus the sync journal |
+| Desktop | The real `Feybon/` folder, through Tauri commands, added to `platform.js` as a capability | A JSON index in the app's data folder |
 | Tests | Memory | Memory |
 
 - **Settings that must be read before the first paint stay in localStorage** (the deck-index cache, palette, mode). The
@@ -366,7 +366,7 @@ interface Vault {
 **Change detection.** Polling Drive's `changes.list` from a saved `startPageToken`: on focus, after a local write
 (debounced), and every 60 s while the tab is visible. `changes.watch` (push) needs a public webhook to receive
 notifications, which a static site does not have, so it is out. Under `drive.file`, the changes feed lists only files
-Lattice can see, which is what we want. A local change marks its path dirty in the journal.
+Feybon can see, which is what we want. A local change marks its path dirty in the journal.
 
 **The journal and the offline queue.** Every local write appends `{path, id, op, baseRevision, sha256}` to an
 IndexedDB journal. A worker drains the journal when online and a token is available. A failed call retries with
@@ -378,8 +378,8 @@ queue is empty, the token is valid, and the engine has polled since the tab last
 
 - **A startup scan** compares each local sha256 with the last-synced sha256. That catches a write that never reached
   the journal.
-- **The `Lattice/` root** is chosen deterministically (the oldest folder the app created), and its id is stored.
-- **"Lattice/ folder missing or in trash"** is a sync state of its own.
+- **The `Feybon/` root** is chosen deterministically (the oldest folder the app created), and its id is stored.
+- **"Feybon/ folder missing or in trash"** is a sync state of its own.
 - **A deck edited offline after another device deleted it** comes back, or the Library asks.
 
 **Account.** Renewal passes the expected account (`login_hint` / `hint`). Before any upload or download, the engine
@@ -387,7 +387,7 @@ compares the `permissionId` from `about.get` on every new token with the stored 
 the ask-before-upload prompt.
 
 **Quotas and cost.** Storage is the user's: every file counts against their own Drive plan, and a full Drive is the
-`storageQuotaExceeded` state above. API calls are Lattice's: Google counts them against the Cloud project that owns
+`storageQuotaExceeded` state above. API calls are Feybon's: Google counts them against the Cloud project that owns
 the client ID, summed over every user. Google's usage-limits page (read 2026-11-22) says the following. The page has
 no last-updated date, and it is not self-consistent: its daily per-project row reads "1 TB" in one table and
 400,000,000 quota units in the next, so both are listed here as it gives them.
@@ -446,7 +446,7 @@ alerts on quota use before a limit is near (`followups.d/3432-p2-drive-quota-ale
 | Kind | Rule |
 |---|---|
 | Assets (images, fonts, audio, PDFs) | Never conflict. A file never changes after it is written; an edit writes a new file and repoints the id. Same hash means the same file, so the upload is skipped (deduplication for free) |
-| Decks | **Yjs.** Each device writes only its own update files, and every device merges all of them, so a sync conflict cannot happen (§6.4). The **three-way merge** applies only to an outside edit of `deck.md`: Lattice diffs it against the last copy it wrote and applies the difference as a Yjs edit. Nothing is ever overwritten, the backup's rule |
+| Decks | **Yjs.** Each device writes only its own update files, and every device merges all of them, so a sync conflict cannot happen (§6.4). The **three-way merge** applies only to an outside edit of `deck.md`: Feybon diffs it against the last copy it wrote and applies the difference as a Yjs edit. Nothing is ever overwritten, the backup's rule |
 | Chats | Yjs: apply the remote update to the local doc, write the result. Merges by design |
 | Settings | Last writer wins per key, with a timestamp per key |
 | Deletes | A tombstone in the device's index file. Drive moves the file to the trash, so it stays recoverable for 30 days |
@@ -462,22 +462,22 @@ work.
 
 ### 6.4 Deck format in Drive (axis D)
 
-| | Markdown `.md` | Yjs `.yjs` | `.lattice` zip | **Markdown plus Yjs update files (chosen)** |
+| | Markdown `.md` | Yjs `.yjs` | `.feybon` zip | **Markdown plus Yjs update files (chosen)** |
 |---|---|---|---|---|
 | Readable in Drive | Yes | No | No (a zip) | Yes |
 | The CLI renders it as-is | Yes | No | Yes | Yes |
 | Merge | Three-way text merge; overlap makes a conflicted copy | Automatic, never conflicts | Whole-file: always a conflicted copy | Automatic: each device writes only its own files |
 | Size per edit | The deck (tens of KB) | Grows with history; needs compaction | The whole zip, assets included | A few hundred bytes, plus a periodic compaction |
 | Exports | Unchanged | Needs a conversion step | Unchanged | Unchanged |
-| Two sources of truth | No | No | No | **Yes**: an edit made outside Lattice must be diffed back into the Yjs doc |
+| Two sources of truth | No | No | No | **Yes**: an edit made outside Feybon must be diffed back into the Yjs doc |
 
 **The owner chose both.** The layout:
 
 ```
-Lattice/
+Feybon/
   Decks/
     Quarterly review.md                       the latest readable copy; the CLI renders it
-  .lattice/decks/<deck-id>/
+  .feybon/decks/<deck-id>/
     base.yjs                                  the compacted doc
     updates/<device-id>-<seq>.yjsu            one device's edits, one small file each
 ```
@@ -507,7 +507,7 @@ Lattice/
 - **Merging is lossless only** (`Y.mergeUpdates`); nothing trims history. An update made against an older base still
   applies raw while every base comes from `mergeUpdates` (measured in spike #3443).
 - **A rebuilt base is detected, not assumed.** After every `applyUpdate`, the engine checks `store.pendingStructs` and
-  `pendingDs`. An update made against a base with new history (for example, `.lattice/` rebuilt from `deck.md`) sits
+  `pendingDs`. An update made against a base with new history (for example, `.feybon/` rebuilt from `deck.md`) sits
   pending without an error and without changing the text. When anything is left pending, the engine falls back to
   the three-way text merge, which recovered every edit in the spike.
 - **At most one update file per journal drain**, and no more than one a minute. (Amended 2026-12-14, S6c: one per tab
@@ -516,13 +516,13 @@ Lattice/
 - **`seq` is assigned under a Web Lock**, so two tabs never write the same `<device-id>-<seq>`. A backup never includes
   the device id.
 - **`index.json` becomes per-device files** (§6.1).
-- **If `.lattice/` is deleted in Drive**, the engine re-uploads it, and the delete never spreads to the decks.
+- **If `.feybon/` is deleted in Drive**, the engine re-uploads it, and the delete never spreads to the decks.
 
-**Outside edits.** When `deck.md` has a Drive revision Lattice did not write, the engine adopts it as a Yjs edit:
+**Outside edits.** When `deck.md` has a Drive revision Feybon did not write, the engine adopts it as a Yjs edit:
 
 - **The stamp.** `appProperties` holds the sha256 of the normalized text plus the sha256 of the state vector, not the
   vector itself: Drive limits each property to about 124 bytes. The full vector lives in a sidecar file under
-  `.lattice/decks/<id>/`.
+  `.feybon/decks/<id>/`.
 - **Normalized text.** Text is normalized (LF line endings, no BOM, per `2026-08-04-line-endings-lf-boundaries.md`)
   before hashing and diffing.
 - **Idempotent adoption.** The diff is applied as a synthetic Yjs client whose id is derived from the Drive revision
@@ -539,7 +539,7 @@ Lattice/
 - **The review's safety version.** The "Drive edit" version saved before a review is pinned (it never falls out of
   the 25-version cap) and written into the vault, so it syncs.
 
-`.lattice` stays the format for **sharing one deck as one file**.
+`.feybon` stays the format for **sharing one deck as one file**.
 
 ## 7. The Library as the front door (axis F)
 
@@ -556,7 +556,7 @@ shown to the owner on 2026-11-22 (owner-only evidence). The adversarial trio the
 - **One card column** in the dock and below 640 px.
 - **Per-item badges** drawn with the `--mark-*` masks (HARD RULE #29, no typed glyphs), shown only when an item is not
   synced, so a calm Library looks calm.
-- **A per-slide review** for outside edits: typed rows, Lattice's side as the default, "Apply N choices", and Undo
+- **A per-slide review** for outside edits: typed rows, Feybon's side as the default, "Apply N choices", and Undo
   through Filo.
 - **"Add from Drive…"**, the Picker (§5).
 - **Backup and Restore in a Dialog.** They stay the escape hatch.
@@ -571,7 +571,7 @@ yet." So there is no copy-verify-keep machinery.
 
 1. **One move, one backup.** On upgrade, the Studio writes one automatic workspace backup zip (the same zip Download
    backup makes), then moves local data into the vault once. The backup is the only safety net; Restore puts it back.
-2. **Connecting Drive runs an ordinary first sync.** If `Lattice/` already exists because another device connected
+2. **Connecting Drive runs an ordinary first sync.** If `Feybon/` already exists because another device connected
    first, the sync merges as it would on any other day.
 
 The pre-paint deck list (localStorage) is rebuilt from the vault after the move, so the first paint does not slow down.
@@ -592,16 +592,16 @@ does not double, so the ruling above stands. Later slices that move data owe the
 ### 9.1 Copy
 
 The promise changes from "nothing leaves this device" to **"your files live on your devices and, if you connect it,
-in your own Google Drive. Lattice has no server that stores them."** Every string in §2.5 is rewritten in the slice
+in your own Google Drive. Feybon has no server that stores them."** Every string in §2.5 is rewritten in the slice
 that ships Drive, not after it (HARD RULE #18: shipping sync while the copy says "sends nothing anywhere" would be a
-false claim we created). When the broker (§4.2) ships, the copy names it honestly: "a small Lattice service
+false claim we created). When the broker (§4.2) ships, the copy names it honestly: "a small Feybon service
 renews your Google sign-in; it never sees your files." Slice 5 adds a privacy-policy page, which Google's consent screen requires anyway.
 
 **What the browser keeps about the account (slice 5, ruling 14).** The display name, a copy of the photo of at most
-64 KB, the `permissionId`, the email as the login hint and `usedAt`, in localStorage under `lattice:drive-account` (the
-photo apart, under `lattice:drive-photo`, so a full storage that refuses it keeps the account), until Disconnect
+64 KB, the `permissionId`, the email as the login hint and `usedAt`, in localStorage under `feybon:drive-account` (the
+photo apart, under `feybon:drive-photo`, so a full storage that refuses it keeps the account), until Disconnect
 deletes them or 7 days pass unused (§4.4). Never the token, and no backup carries them. The Connect dialog says this before Google's window opens, and
-the Privacy page's "Google Drive: what Lattice keeps" section says it in full. The name is a default the person can
+the Privacy page's "Google Drive: what Feybon keeps" section says it in full. The name is a default the person can
 change: the Live "Your name" field uses it only when the person never typed a name of their own, and the account's
 own name is never saved as a typed one, so Disconnect leaves no copy. **Not yet met:** "wherever the Studio names
 the author" beyond Live. Slide comments are written as "You", and exported files name no author but the deck's
@@ -653,7 +653,7 @@ Google. Publishing the Google app "In production" is a gate before slice 9 or sl
 | 4 | **The Library, local, with the Track 4 layout** (§7). Includes icon-only pills and the mask tokens added to the Studio sheet; shipping seven labeled pills first would wrap at 320 px. Takes over `3356-p1` after #3356 merges | e2e on three projects; `tools/screenshot.js` at 1440, 820 and 390 |
 | 5 | **Auth.** GIS token client, the `getAccessToken()` seam, Connect and Disconnect in the Library, the privacy page. **Gated on both §9.2 requirements** | The adversarial trio; e2e against a stubbed GIS; a real sign-in on a test Google account, otherwise UNVERIFIED (HARD RULE #23) |
 | 6 | **Sync v1, plus the review and every failure state, behind a flag.** Push and pull; changes polling; journal; retries; per-device update files and compaction; outside-edit adoption; the per-slide review; the copy rewrite (§9.1); the quota guardrails (§6.3, Quotas and cost). The hold and its way out ship together | A fake Drive server covering the API calls the engine uses, driven by e2e on three projects, with two browser contexts as two devices, offline and back; a seeded property test of the merge; the quota units an hour of editing spends; real Drive on a test account, otherwise UNVERIFIED |
-| 8 | **Chats and roaming settings sync**, after #3147. **Built** (2026-12-22): mergeable files in the engine, a chat as `.lattice/chats/<id>.yjs`, the roaming settings as `.lattice/settings.json` with an allowlist (`docs/src/lib/drive-sync/README.md` §Chats and settings) | Two-context e2e; Yjs merge test |
+| 8 | **Chats and roaming settings sync**, after #3147. **Built** (2026-12-22): mergeable files in the engine, a chat as `.feybon/chats/<id>.yjs`, the roaming settings as `.feybon/settings.json` with an allowlist (`docs/src/lib/drive-sync/README.md` §Chats and settings) | Two-context e2e; Yjs merge test |
 | 9 | **Broker.** The stateless Worker (§4.2); a later decision before sync goes public, not built now (§4.4) | The adversarial trio; e2e against a stubbed Google token endpoint; a real renewal on a test account, otherwise UNVERIFIED |
 | 10 | **Desktop:** the file-system vault plus loopback PKCE and the keychain. Waits on #2354 landing (5 weeks quiet, no merge base) | The desktop app under Xvfb: a deck edited on disk shows in the app, and the reverse |
 

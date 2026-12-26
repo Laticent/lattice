@@ -94,7 +94,7 @@ and the CLI names the plugin.
   the host registers under ```` ```mermaid ````, so an undrawn or failed fence reads as colored source.
 - **`styles`** — `mermaid.styles.css` is the plugin's stylesheet: the wrapper chrome, the settle
   states the anti-flash rules read, and the per-diagram overrides. Bundled in the plugin slot of
-  `dist/lattice.css`; every `var(--…)` it reads is listed in the manifest's `tokens`.
+  `dist/feybon.css`; every `var(--…)` it reads is listed in the manifest's `tokens`.
 - **The bake's context** — only the generic services in `BAKE_SERVICES` (`lib/plugins/host-bake.js`).
   The bake assembles Mermaid's theme variables itself (`themeFor`, with `ctx.paletteReader`) and publishes the generic re-bake hook, `ctx.state.rebake`, which the
   image-set export's cross-scheme look reads.

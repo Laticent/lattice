@@ -10,7 +10,7 @@
  *   1. A GOLDEN that fires every packer stage — glyph subsetting, the font prune, the identical-file
  *      font merge, the picture hoist, the CSS prune and its computed-style gate — on the fixture in
  *      test/fixtures/player-stages. The SHA was blessed on the code BEFORE the orchestration moved
- *      (2026-10-16, a8a5707+c0231d5), with the CLI's own prune extracted verbatim from lattice.js,
+ *      (2026-10-16, a8a5707+c0231d5), with the CLI's own prune extracted verbatim from feybon.js,
  *      so the move is proven byte-neutral. The frozen-artifact golden in
  *      test/unit/export/html-player.test.js reaches none of these stages.
  *   2. The SAME bytes from the Studio host: the Studio's real modules (player-caps-browser.ts,
@@ -63,7 +63,7 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // with the old stacks as fallbacks — CSS only, +863 bytes (102,311 -> 103,174). Both hosts give the new SHA.
 // Rebased on the step cursor above: the same +863 bytes of CSS on its 107,176, so 108,039. Both hosts agree.
 // Re-blessed 2026-11-11 (the slide-metadata record, step 2, rebased on both above): the notes-hide rule also hides the
-// reader-note channel, `aside.lattice-notes,aside.lattice-reader{display:none!important}` (the rule as it read then; 108,039 -> +21 bytes = 108,060). Both hosts agree.
+// reader-note channel, `aside.feybon-notes,aside.feybon-reader{display:none!important}` (the rule as it read then; 108,039 -> +21 bytes = 108,060). Both hosts agree.
 // Re-blessed 2026-11-17 (#3259): the present stage measures a swipe from the press to the LAST pointermove, not to
 // the pointerup's own point, which Mobile Safari reported as (0, 0) on every touch (iOS 26.5 simulator, platform suite
 // run 44013499171), so a tap could turn the slide. Script only: one pointermove listener and two variables
@@ -73,7 +73,7 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // restamped with the deck's dark class. Script only, `||el.classList.contains('cover-light')`
 // (108,543 -> +38 bytes = 108,581); the fixture has no cover-light slide, so its rendering is unchanged. Both hosts agree.
 // Re-blessed 2026-11-20 (four notes, engineering/decisions/2026-11-20-four-notes.md): the reader note became the
-// handout, so the notes-hide rule reads `aside.lattice-notes,aside.lattice-handout{…}`, and the Read article gains its
+// handout, so the notes-hide rule reads `aside.feybon-notes,aside.feybon-handout{…}`, and the Read article gains its
 // `.lp-handout` rule set, where each slide's handout now prints. CSS only (+223 bytes). Both
 // hosts give the new SHA.
 // Re-blessed 2026-11-20 (#3304, the screen canvas): the player's JS-path frame and slide rules read the canvas from
@@ -85,7 +85,7 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // Merged again 2026-11-21 with the four notes (main): 108,804 + 2,184 (#3304) = 110,988 bytes, measured on the merged
 // tree. Both hosts produce it.
 // Re-blessed 2026-11-30 (#3670, the symbols fallback): the player chrome's and Read article's font stacks name
-// 'Lattice Symbols', 'Lattice Symbols Mono' and 'Noto Color Emoji' before the system fonts (110,988 -> +675 = 111,663
+// 'Feybon Symbols', 'Feybon Symbols Mono' and 'Noto Color Emoji' before the system fonts (110,988 -> +675 = 111,663
 // bytes; CSS text only). Measured on #3670 merged with main 9615a0e3. Both hosts produce it.
 // Re-blessed 2026-12-02 (#3756, the value-word renames): the inlined engine CSS names the new classes (`full-bleed`,
 // `lead`, `thick`, …), 111,663 -> +6 = 111,669 bytes; selector text only, no declaration changed. Both hosts produce it.
@@ -120,8 +120,13 @@ const { playerStagesFixture } = require(path.join(ROOT, 'test', 'fixtures', 'pla
 // characters, player-fonts.js: the script brings one character main's page never had, `$`, one glyph in each). The first run of this test on #4352 caught the hosts apart (CLI
 // 129,457, Studio 129,241): the bundle reprinted `linkHrefKind`, so tools/build-player-core.js now carries such a rule
 // as the text Node returns, as it already did for the inlined kernels. Both hosts, the same bytes.
-const GOLDEN_SHA = 'b32f6ef2146f524e5a047dd4885fe8f6e25306fb640150093d53e66845093796';
-const GOLDEN_BYTES = 129457;
+// Re-blessed 2026-12-25 (#4223, the Feybon rename): 129,457 -> 129,392 (-65), both hosts, diffed against main's output.
+// Every change is the product's name: the slide, pagination, notes and trimmed data attributes, the symbol fonts'
+// family names, the embedded-fonts and document ids, the lens events, the document's MIME type, the link helpers'
+// prefix, and the embedded source's format and engine fields (-4 in base64). Each new name is one byte shorter. The
+// subset fonts are byte-identical, the script-src hash moves with the script's text, and no packer stage changed.
+const GOLDEN_SHA = '0e8e5934ae2b84daf3fd01a490d4c3a7149a86089626e971db48719c8deceb0d';
+const GOLDEN_BYTES = 129392;
 
 const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex');
 
@@ -137,7 +142,7 @@ after(async () => {
 	await browser?.close();
 });
 
-/** The CLI host's page capability, as lattice.js builds it, on the shared browser. */
+/** The CLI host's page capability, as feybon.js builds it, on the shared browser. */
 const cliPage = async (html) => {
 	const page = await browser.newPage();
 	await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: 60000 });

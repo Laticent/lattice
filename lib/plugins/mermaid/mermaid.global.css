@@ -7,9 +7,9 @@
  *
  * The Mermaid plugin's document-level styles (contributes.globalStyles; lib/plugins/global-styles.js).
  * On `:root`, on purpose: the PDF path reads Mermaid's colors offline from the `:root` blocks of
- * the bundle and the palette (`parsePaletteVars` in lattice.js), so a block on any other selector
+ * the bundle and the palette (`parsePaletteVars` in feybon.js), so a block on any other selector
  * is invisible to it, and the two paths would disagree. The build puts this sheet first in
- * dist/lattice.css, ahead of every theme.
+ * dist/feybon.css, ahead of every theme.
  * A dark slide still flips, because the core roles are `light-dark()` pairs that resolve
  * where they are used; print re-points the aliases themselves (base.modifiers.css, and
  * `--print-mermaid-*` for the PDF path's print band).

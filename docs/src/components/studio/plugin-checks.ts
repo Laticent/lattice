@@ -1,4 +1,4 @@
-// Real diagnostics on a deck's plugin fences, from each plugin's own library (spec/LPM.md §4.8, `contributes.check`).
+// Real diagnostics on a deck's plugin fences, from each plugin's own library (spec/FPM.md §4.8, `contributes.check`).
 //
 // WHY THIS EXISTS. Mastro was asked "are these diagrams correct?" and had no way to find out: no shell, no renderer,
 // no parser. So it guessed, then described the guess as a test result ("I've tested all 14 diagrams with mmdc and

@@ -72,7 +72,7 @@ function masked(bytes: Uint8Array): string {
 async function exportIn(page: P, tier: 'full' | 'lite', lane: 'default' | 'photo'): Promise<Uint8Array> {
 	if (lane === 'photo') {
 		await page.addInitScript(() => {
-			const k = 'lattice-studio-settings';
+			const k = 'feybon-studio-settings';
 			const cur = JSON.parse(localStorage.getItem(k) || '{}');
 			localStorage.setItem(k, JSON.stringify({ ...cur, pdfWriter: 'photo' }));
 		});

@@ -10,7 +10,7 @@ mkdirSync(OUT, { recursive: true });
 const proxy = process.env.HTTPS_PROXY;
 const executablePath = existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined;
 const launch = () => chromium.launch({ ...(executablePath ? { executablePath } : {}), args: [...(proxy ? [`--proxy-server=${proxy}`, '--proxy-bypass-list=127.0.0.1;localhost'] : []), '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
-const seed = () => localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
+const seed = () => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
 const t0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${m}`);
 const DECK = '---\npalette: indaco\n---\n\n' + ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'].map((t) => `# ${t}\n\nBody of ${t}.`).join('\n\n---\n\n') + '\n';
 
@@ -50,7 +50,7 @@ const where = (pg) => pg.evaluate(() => {
   const cur = document.querySelector('nav[aria-label="Slide navigator"] button[aria-current="true"]')?.getAttribute('aria-label') ?? '';
   const frames = [...document.querySelectorAll('iframe')];
   let heading = '';
-  for (const f of frames) { try { const h = f.contentDocument?.querySelector('.lattice h1'); if (h && f.getBoundingClientRect().width > 200) { heading = h.textContent; break; } } catch {} }
+  for (const f of frames) { try { const h = f.contentDocument?.querySelector('.feybon h1'); if (h && f.getBoundingClientRect().width > 200) { heading = h.textContent; break; } } catch {} }
   return { counter, cur, heading };
 });
 const goGuestTo = async (n) => {

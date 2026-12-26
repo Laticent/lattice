@@ -37,7 +37,7 @@ export function startShelf(s: ShelfShell): () => void {
 					acceptDeckText(id, text);
 				}
 			})
-			.catch((e) => console.warn('lattice: the deck shelf could not read the storage vault', e));
+			.catch((e) => console.warn('feybon: the deck shelf could not read the storage vault', e));
 	};
 	const ric = (globalThis as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
 	if (typeof ric === 'function') ric(start, { timeout: 2000 });

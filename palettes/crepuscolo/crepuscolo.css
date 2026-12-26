@@ -1,6 +1,6 @@
 /* @theme crepuscolo
  *
- * Lattice · Crepuscolo palette — cool dusk violet
+ * Feybon · Crepuscolo palette — cool dusk violet
  * ────────────────────────────────────────────────────────────────────────
  * Editorial, creative, brand. Twilight purples on cool off-white in light
  * mode; deep plum with bright violet accent in dark. Sibling palette to
@@ -35,7 +35,7 @@
  *     author override wins the cascade — Marp `style:` directive, the
  *     `<!-- _class: dark -->` per-slide modifier, or the crepuscolo-dark
  *     variant theme.
- *   • Semantic signals (--pass/--fail/--warn) come from lattice.css as
+ *   • Semantic signals (--pass/--fail/--warn) come from feybon.css as
  *     light-dark() pairs (universal status palette). The legacy "kept
  *     dark in both modes" rule existed when the checklist state glyph
  *     was a white-stroke SVG inside the disc — that SVG is gone in the
@@ -43,7 +43,7 @@
  *     mode now gets brighter signal variants for AA contrast.
  */
 
-@import 'lattice';
+@import 'feybon';
 
 /* Zero-specificity light default — author overrides via `style:` directive
  * or the crepuscolo-dark wrapper always win because plain :root is (0,0,1)
@@ -83,7 +83,7 @@
 
   /* ── Semantic signals — derived backgrounds only ───────────────────
    * --pass/--warn/--fail are defined as light-dark() pairs in
-   * lattice.css :root (universal status palette). This theme inherits
+   * feybon.css :root (universal status palette). This theme inherits
    * the defaults. The -bg soft tints stay theme-local so each palette
    * can pick its own alpha. */
   /* Self-curated semantic trio — warm green/amber/red, AA>=4.5 on
@@ -156,7 +156,7 @@
 }
 
 /* Code panel — uses the tokenised --code-bg (defaults to var(--bg-inverse)
- * in lattice.css). Spectrum hairline anchors the bottom edge. */
+ * in feybon.css). Spectrum hairline anchors the bottom edge. */
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────── */
 :root {

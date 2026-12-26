@@ -82,11 +82,11 @@ export default function ReadAloudOverlay({ live, events, source }: { live: ReadA
 	// clamp / portal / header + ×.
 	return (
 		<DiagnosticPanel
-			posKey="lattice-readaloud-overlay-pos"
+			posKey="feybon-readaloud-overlay-pos"
 			label="read-aloud · live"
 			onClose={() => setReadAloudOverlayEnabled(false)}
 			closeLabel="Hide read-aloud overlay"
-			id="lattice-readaloud-overlay"
+			id="feybon-readaloud-overlay"
 			corner="top-left"
 			panelClassName="flex max-h-[82vh] w-[264px] max-w-[86vw] flex-col"
 		>

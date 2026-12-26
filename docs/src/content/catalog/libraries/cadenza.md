@@ -5,12 +5,12 @@ order: 2
 promise: Words that light up as they're spoken.
 intro: Give Cadenza a paragraph and it estimates when each word will be spoken, in milliseconds, then corrects each sentence when the real audio starts. Highlight words in time with a voice, or export a caption file any video player reads. No recording is needed to start.
 group: Sound and timing
-inLattice: Times every narrated slide, in the Studio and the export.
+inFeybon: Times every narrated slide, in the Studio and the export.
 useWhen: You want karaoke-style captions, a read-along highlight or a .vtt file from text, with numbers like "$4.2M" timed the way people say them.
 mark: /cadenza-mark.svg
 facts:
   - { k: Package, v: '@laticent/cadenza' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: One — '@laticent/battuta' }
   - { k: License, v: Apache-2.0 }
@@ -18,8 +18,8 @@ reference:
   - label: The README
     href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/cadenza/README.md
     note: Every option, the two word forms, calibration and the full API.
-  - label: The LTT 1.0 spec
-    href: /spec/ltt/
+  - label: The FTT 1.0 spec
+    href: /spec/ftt/
     note: The open timing format Cadenza's tracks are stored in.
   - label: Why we built it
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-07-cadenza-caption-timeline.md
@@ -60,7 +60,7 @@ Install the package:
 npm install @laticent/cadenza
 ```
 
-> Cadenza publishes to npm with Lattice 1.0, together with `@laticent/battuta`, the one package it depends on. Until then it lives in the Lattice repository at `docs/src/lib/cadenza`.
+> Cadenza publishes to npm with Feybon 1.0, together with `@laticent/battuta`, the one package it depends on. Until then it lives in the Feybon repository at `docs/src/lib/cadenza`.
 
 Three steps — time the text, follow a clock, export captions:
 
@@ -100,7 +100,7 @@ When a real recording plays, call `reader.align(cueIndex, onsetMs, durationMs)` 
 
 ### The file format underneath
 
-Cadenza's tracks are stored in **LTT**, the Lattice Timing Track, an open JSON format. For each narrated slide it records the words, when each is spoken, the pauses and which audio clip says it. Because the timing is written down once, a web player, a video renderer and a caption exporter all agree on what is happening at 0:42. LTT is published as a [1.0 spec](/spec/ltt/), with `@laticent/battuta` as its reference implementation.
+Cadenza's tracks are stored in **FTT**, the Feybon Timing Track, an open JSON format. For each narrated slide it records the words, when each is spoken, the pauses and which audio clip says it. Because the timing is written down once, a web player, a video renderer and a caption exporter all agree on what is happening at 0:42. FTT is published as a [1.0 spec](/spec/ftt/), with `@laticent/battuta` as its reference implementation.
 
 ## Where else it fits
 
@@ -112,9 +112,9 @@ Anywhere text needs timing, with or without audio:
 - **Script timing**: how long will this passage take to say at a relaxed pace? `buildTrack(…).duration` answers.
 - **Accessible silent read-along**: a highlight that moves at reading pace, with no audio at all.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Cadenza times every narrated slide. The command-line export builds each slide's track and writes `.vtt` caption files beside the video. In the Studio, Lattice's editor in the browser, read-aloud moves the word highlight with Cadenza's reader while Suono plays the voice. The deck linter uses its normalizer to warn about text a voice can't say, and chart narration uses it to read numbers aloud. Lattice's HTML export embeds these tracks in its LTT file.
+Cadenza times every narrated slide. The command-line export builds each slide's track and writes `.vtt` caption files beside the video. In the Studio, Feybon's editor in the browser, read-aloud moves the word highlight with Cadenza's reader while Suono plays the voice. The deck linter uses its normalizer to warn about text a voice can't say, and chart narration uses it to read numbers aloud. Feybon's HTML export embeds these tracks in its FTT file.
 
 ## What it doesn't do
 

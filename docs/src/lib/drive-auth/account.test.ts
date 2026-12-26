@@ -234,7 +234,7 @@ describe('the Drive account store', () => {
 		await a.keepMine();
 		expect(a.get().phase).toBe('paused');
 		expect(s.core.status().valid).toBe(false);
-		// Forgotten, not revoked: a revoke would end that account's Lattice sign-in on its other devices.
+		// Forgotten, not revoked: a revoke would end that account's Feybon sign-in on its other devices.
 		expect(await s.live(s.issued.at(-1) ?? '')).toBe(true);
 
 		await a.renew();

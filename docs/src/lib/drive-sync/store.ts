@@ -2,7 +2,7 @@
  * Where the sync engine keeps its own state: the Drive id of each synced path, the changes feed's page token, and
  * the paths still to push. One record per Google account, so a switch of account starts clean.
  *
- * Browser: IndexedDB `lattice-sync`. Tests: memory. Never a vault file: the engine's state must not sync itself,
+ * Browser: IndexedDB `feybon-sync`. Tests: memory. Never a vault file: the engine's state must not sync itself,
  * and every vault write lands in the journal the engine drains.
  */
 
@@ -35,7 +35,7 @@ export type SyncState = {
 	folders: Record<string, string>;
 	/** Drive-only head files (`heads/<device>.json`): path → id. */
 	heads: Record<string, string>;
-	/** Drive-only deck tombstones (`.lattice/deleted/<id>.json`): deck id → file id. */
+	/** Drive-only deck tombstones (`.feybon/deleted/<id>.json`): deck id → file id. */
 	tombs: Record<string, string>;
 	/** The tombstones this device uploaded: deck id → file id. Its own come back through the changes feed and are skipped. */
 	ownTombs?: Record<string, string>;
@@ -71,7 +71,7 @@ export function memoryStore(): SyncStore {
 	};
 }
 
-export const SYNC_DB = 'lattice-sync';
+export const SYNC_DB = 'feybon-sync';
 
 export function idbStore(idb: IDBFactory = indexedDB): SyncStore {
 	let dbP: Promise<IDBDatabase> | null = null;

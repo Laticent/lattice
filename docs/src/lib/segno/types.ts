@@ -17,7 +17,7 @@
  * The number and time readers are for numbers and dates as PEOPLE write them, not as a
  * programming language does: four sign spellings, the accounting parenthesis `($1.2M)`, European
  * separators `1.234,5`, a magnitude letter `k` `M` `B`, a unit, and quarters and months as well as
- * dates. The rules were settled in Lattice's chart readers after real slides broke them, and a
+ * dates. The rules were settled in Feybon's chart readers after real slides broke them, and a
  * parity test in this folder holds the two identical.
  */
 
@@ -127,7 +127,7 @@ export function flag(word: string, options: { aliases?: readonly string[] } = {}
 /**
  * An indexed slot: a prefix and a number, `c1`…`c12` or `s1`…`s5`, as a palette names its colors or
  * a scale its steps. The ceiling is the SLOT's, so `c9` where 8 are allowed is an error that names
- * the limit. Case-insensitive; no leading zero (`c04` is not `c4`). Lattice's color slots are
+ * the limit. Case-insensitive; no leading zero (`c04` is not `c4`). Feybon's color slots are
  * `indexed('c', { max: 12, label: 'a color' })`.
  */
 /** The largest `max` an indexed slot takes. */

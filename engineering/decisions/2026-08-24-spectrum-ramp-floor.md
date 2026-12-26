@@ -101,7 +101,7 @@ stops reaching the deck.
 ramp now inside coverage).
 
 **Verified on the surface, not the harness** (HARD RULE #23): every contrast figure
-here comes from a real deck rendered through `lattice-emulator.js` into headless
+here comes from a real deck rendered through `feybon-emulator.js` into headless
 Chromium and scored with the shipping tool, on the tree that ships. The demo deck
 `examples/spectrum-ramp-floor.md` is the artifact — 6 runs below AA on `main`, 0
 here.

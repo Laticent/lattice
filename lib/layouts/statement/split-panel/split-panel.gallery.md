@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · split-panel"
+header: "Feybon · split-panel"
 ---
 
 <!-- @meta{title, class=silent} -->

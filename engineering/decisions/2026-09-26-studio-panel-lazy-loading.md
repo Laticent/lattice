@@ -427,7 +427,7 @@ and only the 6KB voice model when Present opens.
   were never downloaded unless opened. Warming them (Compose, Present, the reading view) is ~320KB of new bytes per deploy (~400KB
   when the deck has math), so Save-Data skips them.
 - *Fabricate.* Fabricate's JS alone is as large as Present and the reading view together, and
-  most Studio visitors never open it. The first open sets `lattice-studio-fabricate-used`, and
+  most Studio visitors never open it. The first open sets `feybon-studio-fabricate-used`, and
   from then on the warm-up fetches it. That covers the case that matters: a deploy renames
   every chunk, so a returning author who goes offline after a deploy still has Fabricate.
 - *Not warmed: the voice model* (`read-aloud.ts`). Neural read-aloud also needs its model
@@ -491,8 +491,8 @@ offline session: another deck opened, a diagram typed, or Fabricate's Diagram sp
 the built-in decks has a diagram, so a new visitor never needs the bundle.
 
 **The rule.** The warm-up fetches the bundle, without running it, for a browser that has shown a
-diagram (`lattice-studio-diagrams-used`, set by the diagram check whenever the deck on screen has
-one) or opened Fabricate (`lattice-studio-fabricate-used`, since its gallery carries the Diagram
+diagram (`feybon-studio-diagrams-used`, set by the diagram check whenever the deck on screen has
+one) or opened Fabricate (`feybon-studio-fabricate-used`, since its gallery carries the Diagram
 specimen), and never under Save-Data. It queues after KaTeX and before Fabricate.
 
 **The bytes.** 856KB gz is more than Compose, Present and the reading view together (~320KB), so

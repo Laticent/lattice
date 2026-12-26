@@ -26,7 +26,7 @@ export const MAX_VIDEO_SECONDS = 15;
 export const MIN_VIDEO_SECONDS = 1.5;
 /** A clip larger than this is refused before it is read. It travels inline as base64 (a third larger), so 15 MB of
  *  video is a 20 MB request body, and the cap is there to keep a request in a size a provider will take (a limit
- *  some video-capable providers document for inline data; not checked against every model Lattice offers).
+ *  some video-capable providers document for inline data; not checked against every model Feybon offers).
  *  It is NOT "what a 15-second clip weighs": a real iPhone clip measured 16.4 MB for 9 seconds (1080x1920), about
  *  1.8 MB a second, so a phone clip hits this cap at roughly 8 seconds, well before the seconds cap. One sample, on
  *  one phone; the number to move is this one, and only after a real model has accepted a larger body. */

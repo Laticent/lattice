@@ -17,6 +17,6 @@ why now   — `followDeckAdmission` runs inside the debounced linter (docs/src/c
             in a browser.
 where     — Editor.tsx (`followDeckAdmission`), docs/src/lib/deck-language/deck-language.ts.
 done when — a change in the admitted plugins asks the language for a re-parse, and a test opens a deck that
-            turns math off and finds no `LatticeInline` node.
+            turns math off and finds no `FeybonInline` node.
 evidence  — that test, with its failing arm.
 verify    — `cd docs && npx vitest run src/lib/deck-language`.

@@ -19,7 +19,7 @@ describe('the generated fence-door data', () => {
     assert.equal(fs.readFileSync(path.join(__dirname, '../../../lib/packages/fence-door.generated.json'), 'utf8'), renderFenceDoor());
   });
 
-  test('carries no rebuilt-slide list: the door draws on every slide (spec/LPM.md §10)', () => {
+  test('carries no rebuilt-slide list: the door draws on every slide (spec/FPM.md §10)', () => {
     assert.equal('rebuilt' in DATA, false);
   });
 
@@ -85,12 +85,12 @@ describe('planFencePlugins: which plugins a door runs', () => {
     assert.deepEqual([...shared.kinds], []);
     assert.deepEqual([...shared.fences], [['aa', 'a-plug']]);
     assert.ok(shared.notes.some((n) => /a-plug and b-plug both declare the inline kind `@tag\{…\}`/.test(n)), shared.notes.join('\n'));
-    // A kind Lattice draws (it gained it after the plugin was installed): only that kind is left out; the rest runs.
+    // A kind Feybon draws (it gained it after the plugin was installed): only that kind is left out; the rest runs.
     const taken = planFencePlugins([{ name: 'my-icons', fence: 'iconfence', kinds: ['icon', 'glyph'] }], kindHost);
     assert.deepEqual(taken.run.map((p) => p.name), ['my-icons']);
     assert.deepEqual([...taken.kinds], [['glyph', 'my-icons']]);
     assert.deepEqual([...taken.fences], [['iconfence', 'my-icons']]);
-    assert.ok(taken.notes.some((n) => /my-icons's inline kind `@icon\{…\}` is one Lattice now draws itself/.test(n)), taken.notes.join('\n'));
+    assert.ok(taken.notes.some((n) => /my-icons's inline kind `@icon\{…\}` is one Feybon now draws itself/.test(n)), taken.notes.join('\n'));
   });
 
   test('two plugins on one fence name run for neither, and one line names both', async () => {
@@ -172,7 +172,7 @@ describe('fencePlaceholder: what stands where a plugin the deck did not list wou
   test('names the plugin, carries none of the author’s text, and escapes the name', async () => {
     const { fencePlaceholder } = await load();
     const html = fencePlaceholder('gantt-plugin');
-    assert.match(html, /^<div data-lattice-plugin-off="gantt-plugin" data-placement="figure" role="note">/);
+    assert.match(html, /^<div data-feybon-plugin-off="gantt-plugin" data-placement="figure" role="note">/);
     assert.match(html, /<strong>gantt-plugin<\/strong>/);
     assert.match(html, /not in this deck's plugins:(?:\u00a0|&nbsp;)list/);
     const hostile = fencePlaceholder('x"><script>alert(1)</script>');

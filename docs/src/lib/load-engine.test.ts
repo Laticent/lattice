@@ -5,7 +5,7 @@ import { __setEngineImportForTests, ensureEngine } from './load-engine';
 afterEach(() => {
 	document.head.innerHTML = '';
 	vi.useRealTimers();
-	window.LatticePlayground = undefined;
+	window.FeybonPlayground = undefined;
 	__setEngineImportForTests(null);
 });
 
@@ -14,10 +14,10 @@ describe('ensureEngine', () => {
 		// The twin of the plugin-library loader's leak (PR #3070): a poll left running after the reject read `window` for ~10 s and,
 		// timing out, deleted a later retry's loader. Count the timers instead of waiting on one.
 		vi.useFakeTimers();
-		const url = 'https://example.test/playground/v/leak/lattice-playground.js';
+		const url = 'https://example.test/playground/v/leak/feybon-playground.js';
 		const p = ensureEngine(url);
 		const before = vi.getTimerCount();
-		const injected = document.querySelector<HTMLScriptElement>('script[data-lattice-engine]');
+		const injected = document.querySelector<HTMLScriptElement>('script[data-feybon-engine]');
 		expect(injected?.src).toBe(url);
 		injected?.dispatchEvent(new Event('error'));
 		await expect(p).rejects.toThrow(/failed to load/);
@@ -28,11 +28,11 @@ describe('ensureEngine', () => {
 		// The load listener resolved the promise but left the poll running until its next tick, which read `window`
 		// after a test environment had gone (the same leak the plugin-library loader had on its load path).
 		vi.useFakeTimers();
-		const url = 'https://example.test/playground/v/loaded/lattice-playground.js';
+		const url = 'https://example.test/playground/v/loaded/feybon-playground.js';
 		const p = ensureEngine(url);
 		const before = vi.getTimerCount();
-		const injected = document.querySelector<HTMLScriptElement>('script[data-lattice-engine]');
-		window.LatticePlayground = {} as typeof window.LatticePlayground;
+		const injected = document.querySelector<HTMLScriptElement>('script[data-feybon-engine]');
+		window.FeybonPlayground = {} as typeof window.FeybonPlayground;
 		injected?.dispatchEvent(new Event('load'));
 		await expect(p).resolves.toBeUndefined();
 		expect(vi.getTimerCount()).toBe(before - 1);
@@ -47,7 +47,7 @@ describe('ensureEngine', () => {
 		__setEngineImportForTests((src) => {
 			asked.push(src);
 			if (!ok) return Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
-			(window as unknown as { LatticePlayground: object }).LatticePlayground = {};
+			(window as unknown as { FeybonPlayground: object }).FeybonPlayground = {};
 			return Promise.resolve();
 		});
 		await expect(ensureEngine(url)).rejects.toThrow(/Failed to fetch/);

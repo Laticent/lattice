@@ -32,7 +32,7 @@ most chart sentences.
   name and description, plus text outside `aria-hidden` subtrees — and every `data-label` a mark
   carries checked against it. No real screen reader was driven: that surface is **UNVERIFIED**
   (HARD RULE #23). What is verified is the tree those readers consume.
-- **Cadenza:** the real CLI, `lattice-emulator.js <gallery>.md --captions`, and the per-slide
+- **Cadenza:** the real CLI, `feybon-emulator.js <gallery>.md --captions`, and the per-slide
   `.vtt` it wrote.
 - **Guide:** `tools/sweep-guide-gestures.mjs`, which bundles the shipping `present-guide.ts`,
   renders each deck in Chromium, and asks it to place every real caption cue. This change adds

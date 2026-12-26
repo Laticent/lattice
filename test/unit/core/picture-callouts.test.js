@@ -9,7 +9,7 @@ const { applyPictureCallouts, readPictureCallouts, placeWords } = require('../..
 const { sanitizeModel, axisFraction } = require('../../../lib/transformers/picture-callouts-place.js');
 const { wrapImageText } = require('../../../lib/core/bg-image.js');
 
-const PANEL = `<div class="lattice-bg lattice-bg-full" data-lattice-media="image" role="img" aria-label="Studio" style="background-image:url('studio.png')"></div>`;
+const PANEL = `<div class="feybon-bg feybon-bg-full" data-feybon-media="image" role="img" aria-label="Studio" style="background-image:url('studio.png')"></div>`;
 const slide = (callout, prose = '<h2>Three controls run the whole Studio.</h2>') =>
   `<section class="image">${prose}${PANEL}<p><code>${callout}</code></p></section>`;
 const modelOf = (html) => JSON.parse(html.match(/data-cartiglio="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
@@ -52,7 +52,7 @@ test('the paragraph leaves the slide, and the list sits right after the panel', 
 });
 
 test('a raw panel quoted in a blockquote is the quote’s content: no callout attaches to it', () => {
-  const quoted = `<section class="image"><h2>Notes</h2><blockquote><div class="lattice-bg lattice-bg-full" style="background-image:url('x.png')"></div></blockquote><p><code>@callout{{Here, for=C3}}</code></p></section>`;
+  const quoted = `<section class="image"><h2>Notes</h2><blockquote><div class="feybon-bg feybon-bg-full" style="background-image:url('x.png')"></div></blockquote><p><code>@callout{{Here, for=C3}}</code></p></section>`;
   assert.equal(applyPictureCallouts(quoted), quoted);
   // The same slide with its own panel at section level does attach, after that panel and not inside the quote.
   const own = quoted.replace('<h2>Notes</h2>', `<h2>Notes</h2>${PANEL}`);

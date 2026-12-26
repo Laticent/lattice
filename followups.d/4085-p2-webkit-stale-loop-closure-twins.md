@@ -12,8 +12,8 @@ deferred: off-path — five other export and storage paths, none on this red tes
 # Five more loops where WebKit could bind a closure to an earlier pass
 
 ```text
-  P2 · [no ticket] take the closure out of five async loops that await, as #4085 did for deckLtt
-       why now   — #4085 found WebKit, under load, running a closure from deckLtt's per-slide loop
+  P2 · [no ticket] take the closure out of five async loops that await, as #4085 did for deckFtt
+       why now   — #4085 found WebKit, under load, running a closure from deckFtt's per-slide loop
                    against the FIRST pass after the loop awaited: slide 1 collected the clips of
                    slides 14 to 30 (dumped in-page; never reproduced outside the Studio). The
                    independent checker found the same shape — an async function, a loop that

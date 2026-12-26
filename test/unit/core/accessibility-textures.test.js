@@ -19,7 +19,7 @@ test('texturePatternDefs() output is byte-identical to the committed golden', ()
     'texture defs drifted from the golden — re-bless only with an intentional, justified change');
 });
 
-// The a11y LITERAL sets (latt-a11y-tex-*, latt-a11y-chart-tex-*) are the regression
+// The a11y LITERAL sets (fey-a11y-tex-*, fey-a11y-chart-tex-*) are the regression
 // guard for the all-black-pie-on-Safari saga: they MUST paint with LITERAL hex and
 // zero resolution dependency — no `var(--token)` (unresolved on older WebKit and/or
 // out of reach from the page-level defs after the :root→:where(section) relocation)
@@ -33,8 +33,8 @@ test('a11y literal sets paint with literal hex — no var(), no <style> (iOS reg
   const a11y = defs.slice(0, defs.indexOf('<style>'));
   assert.doesNotMatch(a11y, /var\(/, 'a11y sets must not reference any CSS custom property');
   assert.doesNotMatch(a11y, /<style/, 'a11y sets must not depend on a <style> block');
-  assert.match(a11y, /<pattern id="latt-a11y-chart-tex-1"[^>]*>\s*<rect width="8" height="8" fill="#2e2e2e"/);
-  assert.match(a11y, /<pattern id="latt-a11y-tex-1"[^>]*>\s*<rect width="8" height="8" fill="#e8e8e8"/);
+  assert.match(a11y, /<pattern id="fey-a11y-chart-tex-1"[^>]*>\s*<rect width="8" height="8" fill="#2e2e2e"/);
+  assert.match(a11y, /<pattern id="fey-a11y-tex-1"[^>]*>\s*<rect width="8" height="8" fill="#e8e8e8"/);
 });
 
 // The onyx set flips rect fill + overlay ink with the deck color-scheme via
@@ -43,12 +43,12 @@ test('a11y literal sets paint with literal hex — no var(), no <style> (iOS reg
 // no custom-property-resolution dependency.
 test('onyx scheme-aware set flips fill + ink via light-dark() in a <style>', () => {
   const defs = texturePatternDefs();
-  assert.equal((defs.match(/id="latt-onyx-tex-\d+"/g) || []).length, 12);
+  assert.equal((defs.match(/id="fey-onyx-tex-\d+"/g) || []).length, 12);
   // slot 1 rect flips light #e8e8e8 ↔ dark #2e2e2e (mirrors onyx's --cat-1-pale ramp).
-  assert.match(defs, /\.latt-onyx-tex-r1\{fill:light-dark\(#e8e8e8,#2e2e2e\)\}/);
+  assert.match(defs, /\.fey-onyx-tex-r1\{fill:light-dark\(#e8e8e8,#2e2e2e\)\}/);
   // slot 1 ink flips a subtle mid-gray #8a8a8a (on the light chip, so black text stays
   // dominant) ↔ light #f5f5f5 (on the dark chip).
-  assert.match(defs, /\.latt-onyx-tex-i1\{[^}]*light-dark\(#8a8a8a,#f5f5f5\)/);
+  assert.match(defs, /\.fey-onyx-tex-i1\{[^}]*light-dark\(#8a8a8a,#f5f5f5\)/);
   assert.doesNotMatch(defs, /var\(/, 'the whole defs block must avoid var() (light-dark is a function, not a token)');
 });
 
@@ -59,28 +59,28 @@ test('onyx scheme-aware set flips fill + ink via light-dark() in a <style>', () 
 test('scheme-aware patterns carry a literal light-mode fallback presentation attribute', () => {
   const defs = texturePatternDefs();
   // onyx slot-1 rect: class for the flip AND fill="#e8e8e8" fallback attribute.
-  assert.match(defs, /<rect class="latt-onyx-tex-r1" fill="#e8e8e8" width="8" height="8"\/>/);
+  assert.match(defs, /<rect class="fey-onyx-tex-r1" fill="#e8e8e8" width="8" height="8"\/>/);
   // concrete slot-1 rect: fallback to its near-white light chip.
-  assert.match(defs, /<rect class="latt-concrete-tex-r1" fill="#DFDDDD" width="8" height="8"\/>/);
+  assert.match(defs, /<rect class="fey-concrete-tex-r1" fill="#DFDDDD" width="8" height="8"\/>/);
 });
 
 // concrete gets a SEPARATE scheme-aware set with BESPOKE raw-concrete motifs and its
 // own ramp (near-white chips ⟷ muted-tint dark chips).
 test('concrete scheme-aware set flips its own ramp with bespoke motifs', () => {
   const defs = texturePatternDefs();
-  assert.equal((defs.match(/id="latt-concrete-tex-\d+"/g) || []).length, 12);
+  assert.equal((defs.match(/id="fey-concrete-tex-\d+"/g) || []).length, 12);
   // slot 1 rect flips concrete's #DFDDDD (light) ↔ #6A4E4E (dark), mirroring its ramp.
-  assert.match(defs, /\.latt-concrete-tex-r1\{fill:light-dark\(#DFDDDD,#6A4E4E\)\}/);
+  assert.match(defs, /\.fey-concrete-tex-r1\{fill:light-dark\(#DFDDDD,#6A4E4E\)\}/);
   // slot 1 motif is board-form plank lines (two horizontals) — bespoke, NOT the onyx/a11y diagonal.
-  assert.match(defs, /<pattern id="latt-concrete-tex-1"[^>]*>[\s\S]*?<path d="M0 2\.5 H8 M0 5\.5 H8"\/>/);
+  assert.match(defs, /<pattern id="fey-concrete-tex-1"[^>]*>[\s\S]*?<path d="M0 2\.5 H8 M0 5\.5 H8"\/>/);
 });
 
 test('texturePatternDefs emits all pattern families (12 a11y cat + 8 a11y chart + 12 onyx + 12 concrete)', () => {
   const defs = texturePatternDefs();
-  assert.equal((defs.match(/id="latt-a11y-tex-\d+"/g) || []).length, 12);
-  assert.equal((defs.match(/id="latt-a11y-chart-tex-\d+"/g) || []).length, 8);
-  assert.equal((defs.match(/id="latt-onyx-tex-\d+"/g) || []).length, 12);
-  assert.equal((defs.match(/id="latt-concrete-tex-\d+"/g) || []).length, 12);
+  assert.equal((defs.match(/id="fey-a11y-tex-\d+"/g) || []).length, 12);
+  assert.equal((defs.match(/id="fey-a11y-chart-tex-\d+"/g) || []).length, 8);
+  assert.equal((defs.match(/id="fey-onyx-tex-\d+"/g) || []).length, 12);
+  assert.equal((defs.match(/id="fey-concrete-tex-\d+"/g) || []).length, 12);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -103,33 +103,33 @@ const THEMES_DIR = path.join(__dirname, '..', '..', '..', 'palettes');
 const PRINT_TEXTURES = path.join(__dirname, '..', '..', '..', 'lib', 'base', 'base.print-textures.css');
 
 const patternIds = (svg) => (svg.match(/<pattern id="([^"]+)"/g) || []).map((m) => m.slice(13, -1));
-const setsAttr = (svg) => svg.match(/data-latt-tex-sets="([^"]*)"/)[1];
+const setsAttr = (svg) => svg.match(/data-fey-tex-sets="([^"]*)"/)[1];
 
 test('a narrowed emission carries only the requested sets, in the canonical order', () => {
   // Deliberately out of order — emission order is the module's, not the caller's,
   // because the golden byte-lock above pins it.
-  const defs = texturePatternDefs(['latt-onyx-tex-light', 'latt-a11y-tex']);
-  assert.equal(setsAttr(defs), 'latt-a11y-tex latt-onyx-tex-light');
+  const defs = texturePatternDefs(['fey-onyx-tex-light', 'fey-a11y-tex']);
+  assert.equal(setsAttr(defs), 'fey-a11y-tex fey-onyx-tex-light');
   assert.equal(patternIds(defs).length, 24);
-  assert.match(defs, /id="latt-a11y-tex-1"/);
-  assert.match(defs, /id="latt-onyx-tex-light-1"/);
-  assert.doesNotMatch(defs, /id="latt-concrete-tex/);
-  // `latt-onyx-tex-light` must NOT drag in the scheme-aware `latt-onyx-tex`.
-  assert.doesNotMatch(defs, /id="latt-onyx-tex-\d/);
+  assert.match(defs, /id="fey-a11y-tex-1"/);
+  assert.match(defs, /id="fey-onyx-tex-light-1"/);
+  assert.doesNotMatch(defs, /id="fey-concrete-tex/);
+  // `fey-onyx-tex-light` must NOT drag in the scheme-aware `fey-onyx-tex`.
+  assert.doesNotMatch(defs, /id="fey-onyx-tex-\d/);
 });
 
 test('an omitted / non-array `only` still emits everything — the safe fallback', () => {
-  for (const arg of [undefined, null, 'latt-a11y-tex']) {
+  for (const arg of [undefined, null, 'fey-a11y-tex']) {
     assert.equal(patternIds(texturePatternDefs(arg)).length, 120,
       'a caller that cannot read the document must get every set, not none');
   }
 });
 
 test('an empty request still emits the marker element', () => {
-  // `.latt-a11y-defs` is how both call sites find their own previous injection;
+  // `.fey-a11y-defs` is how both call sites find their own previous injection;
   // dropping the wrapper would make a re-render inject a second one.
   const defs = texturePatternDefs([]);
-  assert.match(defs, /class="latt-a11y-defs"/);
+  assert.match(defs, /class="fey-a11y-defs"/);
   assert.equal(setsAttr(defs), '');
   assert.equal(patternIds(defs).length, 0);
 });
@@ -139,19 +139,19 @@ test('the reference scan reads all three spellings a url() can take', () => {
   // cssRules[i].cssText — sees quotes the author never wrote. A matcher that only
   // knew the bare form would emit nothing on the runtime path.
   for (const css of [
-    '--cat-1-texture: url(#latt-concrete-tex-1);',
-    '--cat-1-texture: url("#latt-concrete-tex-1");',
-    "--cat-1-texture: url('#latt-concrete-tex-1');",
-    '--cat-1-texture: url( "#latt-concrete-tex-1" );',
+    '--cat-1-texture: url(#fey-concrete-tex-1);',
+    '--cat-1-texture: url("#fey-concrete-tex-1");',
+    "--cat-1-texture: url('#fey-concrete-tex-1');",
+    '--cat-1-texture: url( "#fey-concrete-tex-1" );',
   ]) {
-    assert.deepEqual(texturePrefixesReferencedIn(css), ['latt-concrete-tex'], css);
+    assert.deepEqual(texturePrefixesReferencedIn(css), ['fey-concrete-tex'], css);
   }
 });
 
 test('the reference scan does not confuse a set with its longer-named sibling', () => {
-  assert.deepEqual(texturePrefixesReferencedIn('url(#latt-onyx-tex-light-1)'), ['latt-onyx-tex-light']);
-  assert.deepEqual(texturePrefixesReferencedIn('url(#latt-onyx-tex-1)'), ['latt-onyx-tex']);
-  assert.deepEqual(texturePrefixesReferencedIn('url(#latt-onyx-tex-nope)'), [],
+  assert.deepEqual(texturePrefixesReferencedIn('url(#fey-onyx-tex-light-1)'), ['fey-onyx-tex-light']);
+  assert.deepEqual(texturePrefixesReferencedIn('url(#fey-onyx-tex-1)'), ['fey-onyx-tex']);
+  assert.deepEqual(texturePrefixesReferencedIn('url(#fey-onyx-tex-nope)'), [],
     'an id with no slot number is not a pattern reference');
   assert.deepEqual(texturePrefixesReferencedIn(''), []);
   assert.deepEqual(texturePrefixesReferencedIn(undefined), []);
@@ -162,14 +162,14 @@ test('texturePrefixesReferencedIn errs toward finding too much: a reference afte
   // `referencedTextureSets`), so the text is not one stylesheet. A miss is the bad side: a `url(#…)` with no pattern
   // paints BLACK. A CSS tokenizer read of the glued text would drop every reference after an unclosed comment or string,
   // which is why this scan stays a plain match (the Segno pipeline doc's §P5 census, "Reviewed and kept as it is").
-  assert.deepEqual(texturePrefixesReferencedIn('p{} /* an unclosed note url(#latt-a11y-tex-1)'), ['latt-a11y-tex']);
-  assert.deepEqual(texturePrefixesReferencedIn('p{content:"open url(#latt-onyx-tex-2)'), ['latt-onyx-tex']);
-  assert.deepEqual(texturePrefixesReferencedIn('x{}/*url(#latt-a11y-tex-3)*/'), ['latt-a11y-tex']);
+  assert.deepEqual(texturePrefixesReferencedIn('p{} /* an unclosed note url(#fey-a11y-tex-1)'), ['fey-a11y-tex']);
+  assert.deepEqual(texturePrefixesReferencedIn('p{content:"open url(#fey-onyx-tex-2)'), ['fey-onyx-tex']);
+  assert.deepEqual(texturePrefixesReferencedIn('x{}/*url(#fey-a11y-tex-3)*/'), ['fey-a11y-tex']);
 });
 
 // ── ACCEPTANCE #3: both emission sites derive the SAME answer ────────────────
 //
-// lattice.js scans the assembled deck stylesheet (theme chain files on
+// feybon.js scans the assembled deck stylesheet (theme chain files on
 // disk + the layout sheet); lib/runtime/index.js scans the live document through
 // CSSOM. Different routes to the same question, and the issue's stated risk is
 // that they diverge. Two pins:
@@ -186,19 +186,22 @@ test('neither emission site re-implements the reference matcher', () => {
   // the only surviving mention of a texture id in each site is a CSS ATTRIBUTE
   // SELECTOR — never a regex, a slot number, or an id built by hand.
   const root = path.join(__dirname, '..', '..', '..');
-  for (const site of ['lattice.js', 'lib/runtime/index.js']) {
+  for (const site of ['feybon.js', 'lib/runtime/index.js']) {
     const src = fs.readFileSync(path.join(root, site), 'utf8');
     assert.match(src, /texturePrefixesReferencedIn/,
       `${site} must ask the kernel which sets to emit`);
     const code = src
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split('\n').map((l) => l.replace(/^\s*\/\/.*$/, '')).join('\n');
-    const all = (code.match(/#latt-/g) || []).length;
-    const inSelector = (code.match(/\[(?:fill|stroke|style)\*="#latt-"\]/g) || []).length;
+    // Both short prefixes became `fey-` in the rename (#4223); the one id of the other prefix in these sites is
+    // `#fey-read`, the reading view's article. Every other `#fey-` is a texture id.
+    const sets = TEXTURE_SET_PREFIXES.join('|');
+    const all = (code.match(/#fey-(?!read\b)/g) || []).length;
+    const inSelector = (code.match(/\[(?:fill|stroke|style)\*="#fey-"\]/g) || []).length;
     assert.equal(all, inSelector,
       `${site} mentions a texture id ${all - inSelector} time(s) outside a CSS attribute `
       + 'selector — the matching rules live in the kernel only');
-    assert.doesNotMatch(code, /latt-a11y-tex-\\d|latt-[a-z-]*-\$\{|'latt-a11y-tex'/,
+    assert.doesNotMatch(code, new RegExp(`(?:${sets})-\\\\d|(?:${sets})-\\$\\{|fey-[a-z0-9-]*tex[a-z0-9-]*-\\$\\{|'(?:${sets})'`),
       `${site} appears to build or match a texture id itself`);
   }
 });
@@ -235,7 +238,7 @@ test('every palette emits a superset of the pattern ids it references', () => {
   for (const name of shippedPalettes) {
     const css = `${chainCss(name)}\n${printCss}`;
     const emitted = new Set(patternIds(texturePatternDefs(texturePrefixesReferencedIn(css))));
-    for (const [, id] of css.matchAll(/url\(\s*["']?#(latt-[a-z0-9-]*-\d+)/g)) {
+    for (const [, id] of css.matchAll(/url\(\s*["']?#(fey-[a-z0-9-]*-\d+)/g)) {
       assert.ok(emitted.has(id),
         `${name}: references #${id} but the narrowed <defs> does not emit it`);
     }
@@ -247,7 +250,7 @@ test('`section.print` keeps its set on a palette that carries no texture of its 
   // ship in the layout sheet — so a hue-carried palette must still emit them.
   const printCss = fs.readFileSync(PRINT_TEXTURES, 'utf8');
   const wanted = texturePrefixesReferencedIn(`${chainCss('indaco')}\n${printCss}`);
-  assert.deepEqual(wanted, ['latt-a11y-tex', 'latt-a11y-chart-tex']);
+  assert.deepEqual(wanted, ['fey-a11y-tex', 'fey-a11y-chart-tex']);
   // …and nothing else: indaco declares no texture channel.
   assert.deepEqual(texturePrefixesReferencedIn(chainCss('indaco')), []);
 });
@@ -272,7 +275,7 @@ test('the sentinel is a set every document really does reference', () => {
     'base.print-textures.css no longer references the sentinel set — the runtime\'s '
     + '"can I see the stylesheet?" check would start reading real decks as unreadable');
   // And it must be in the shipped bundle, not only in the source file.
-  const bundled = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'lattice.css'), 'utf8');
+  const bundled = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'feybon.css'), 'utf8');
   assert.ok(texturePrefixesReferencedIn(bundled).includes(TEXTURE_SENTINEL_PREFIX),
-    'dist/lattice.css does not reference the sentinel set');
+    'dist/feybon.css does not reference the sentinel set');
 });

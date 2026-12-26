@@ -14,19 +14,19 @@
  * Each step says what it checks, shows the command, runs it, checks the result by itself, and asks
  * the tester to confirm before going on. At the end it writes a report file (Markdown) to send back.
  *
- * WHAT IT PROVES. A code package is someone else's JavaScript that Lattice runs on a slide. Lattice
+ * WHAT IT PROVES. A code package is someone else's JavaScript that Feybon runs on a slide. Feybon
  * contains it twice: a browser with no network, and under that, the operating system's sandbox for
- * the browser's renderer. Lattice tells the user which OS layer it got ("on", "OFF", or "on by the
+ * the browser's renderer. Feybon tells the user which OS layer it got ("on", "OFF", or "on by the
  * platform's default, not measured"). This tool checks, on a real machine, that
  *   1. the approval prompt names that layer;
  *   2. a render refuses a package nobody approved;
  *   3. an approved package draws, from the slide's facts, and reaches no server even when it tries;
- *   4. the layer Lattice REPORTS matches what the operating system actually APPLIED, measured
+ *   4. the layer Feybon REPORTS matches what the operating system actually APPLIED, measured
  *      independently: Linux reads each renderer's seccomp mode; macOS and Windows read the renderer
  *      command lines and ask the tester to look at the sandbox column in the system's process viewer.
  *
  * Self-contained: it builds its own test package, deck and loopback log server in a temporary
- * folder, uses a temporary LATTICE_HOME (your real packages and approvals are never touched), and
+ * folder, uses a temporary FEYBON_HOME (your real packages and approvals are never touched), and
  * removes everything at the end. It needs only this repository with its dependencies installed.
  */
 
@@ -41,7 +41,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CLI = path.join(ROOT, 'lattice.js');
+const CLI = path.join(ROOT, 'feybon.js');
 const PKG = 'sandboxprobe';
 const MIN_NODE = [22, 12];
 
@@ -141,7 +141,7 @@ function capture(cmd, args) {
 }
 
 /** How the step shows a command: the way a user types it. */
-const shown = (args) => `lattice ${args.slice(1).map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`;
+const shown = (args) => `feybon ${args.slice(1).map((a) => (/\s/.test(a) ? `"${a}"` : a)).join(' ')}`;
 
 // ── The report ─────────────────────────────────────────────────────────────────────────────────
 
@@ -237,7 +237,7 @@ function startLogServer() {
 
 const settle = (ms = 1500) => new Promise((r) => setTimeout(r, ms));
 
-// ── Measuring the OS layer, independently of Lattice ───────────────────────────────────────────
+// ── Measuring the OS layer, independently of Feybon ───────────────────────────────────────────
 
 /** Every process as { pid, ppid, cmd }. */
 async function processes() {
@@ -298,7 +298,7 @@ const TOTAL = 8;
 
 async function main() {
   console.log();
-  console.log(bold('Lattice — code-package sandbox check'));
+  console.log(bold('Feybon — code-package sandbox check'));
   console.log(`  This guides you through ${TOTAL} steps. Each one shows a command, runs it, checks the result, and`);
   console.log('  asks you to confirm what you saw. It takes about 5 minutes. Nothing on your machine is changed:');
   console.log('  everything happens in a temporary folder that is removed at the end.');
@@ -306,10 +306,10 @@ async function main() {
   console.log();
   const tester = await ask('  Your name (for the report; Enter to skip): ', `non-interactive run on ${PLATFORM}`);
 
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-sandbox-check-'));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-sandbox-check-'));
   const home = path.join(work, 'home');
   fs.mkdirSync(home);
-  const env = { LATTICE_HOME: home };
+  const env = { FEYBON_HOME: home };
   const log = await startLogServer();
   const started = new Date();
   head.push(
@@ -339,7 +339,7 @@ async function main() {
 
   try {
     // 1 ─ The machine
-    header(1, TOTAL, 'Check this machine', ['What it checks: Node.js is new enough, the repository has its dependencies, and a browser', 'Lattice can use is installed (Chromium 131 or newer).']);
+    header(1, TOTAL, 'Check this machine', ['What it checks: Node.js is new enough, the repository has its dependencies, and a browser', 'Feybon can use is installed (Chromium 131 or newer).']);
     const [maj, min] = process.versions.node.split('.').map(Number);
     const nodeOk = maj > MIN_NODE[0] || (maj === MIN_NODE[0] && min >= MIN_NODE[1]);
     console.log(`  Node.js ${process.version} ${nodeOk ? green('ok') : red(`(need ${MIN_NODE.join('.')} or newer)`)}`);
@@ -347,8 +347,8 @@ async function main() {
     let browserVersion = '';
     let depsOk = true;
     let browserError = '';
-    const built = fs.existsSync(path.join(ROOT, 'dist', 'lattice.css'));
-    if (!built) console.log(red('  The repository is not built (dist/lattice.css is missing). Fix: node tools/build-css.js'));
+    const built = fs.existsSync(path.join(ROOT, 'dist', 'feybon.css'));
+    if (!built) console.log(red('  The repository is not built (dist/feybon.css is missing). Fix: node tools/build-css.js'));
     try {
       const puppeteer = require('puppeteer');
       const { detectChromeExecutable } = require(path.join(ROOT, 'lib/core/chrome-exec.js'));
@@ -395,7 +395,7 @@ async function main() {
       : !layerLine ? { pass: false, why: 'the prompt did not name the OS sandbox layer' }
       : !/not approved/.test(add.out) ? { pass: false, why: 'it did not say the package is not approved (did you type n?)' }
       : { pass: true, why: 'the prompt shows the code, its SHA-256 and the OS layer; the package is installed, not approved' };
-    console.log(`\n  The OS layer Lattice reported: ${bold(layerLine || '(none)')}`);
+    console.log(`\n  The OS layer Feybon reported: ${bold(layerLine || '(none)')}`);
     const r2 = await conclude(r2auto, 'Was the prompt clear, and did it say which OS sandbox this machine gives the code?');
     record(2, 'Install a test package and read the approval prompt', { command: shown(addArgs), exit: add.code, ...r2, 'reported layer': layerLine, output: add.out });
     if (!(await gate())) return;
@@ -405,7 +405,7 @@ async function main() {
     fs.writeFileSync(deck, PROBE_DECK);
     const out1 = path.join(work, 'refused.html');
     const refuseArgs = [CLI, deck, out1];
-    header(3, TOTAL, 'Render a deck that uses the package, before approving it', ['What it checks: Lattice refuses to render with code nobody approved, names the package, and', 'writes no file.', '', `Command:  ${cyan(shown(refuseArgs))}`]);
+    header(3, TOTAL, 'Render a deck that uses the package, before approving it', ['What it checks: Feybon refuses to render with code nobody approved, names the package, and', 'writes no file.', '', `Command:  ${cyan(shown(refuseArgs))}`]);
     log.hits.length = 0;
     const refused = await run(refuseArgs, { env });
     await settle();
@@ -420,7 +420,7 @@ async function main() {
     if (!(await gate())) return;
 
     // 4 ─ Approve
-    // Non-interactive: the approval is given by flag, as `lattice packages trust --yes` would.
+    // Non-interactive: the approval is given by flag, as `feybon packages trust --yes` would.
     const trustArgs = [CLI, 'packages', 'trust', `component/${PKG}`, ...(AUTO ? ['--yes'] : [])];
     header(4, TOTAL, 'Approve the package', ['What it checks: approving shows the same prompt and records the approval.', '', `${bold('When it asks "Run this code…? [y/N]", type y and press Enter.')}`, '', `Command:  ${cyan(shown(trustArgs))}`]);
     const trust = await run(trustArgs, { env, interactive: true });
@@ -478,8 +478,8 @@ async function main() {
 
     // 7 ─ Does the reported layer match what the OS applied?
     header(7, TOTAL, 'Measure the OS sandbox directly', [
-      'What it checks: Lattice starts its sandbox browser the way a render does, and this tool measures,',
-      `without asking Lattice, whether the ${PLATFORM} sandbox is really on for the browser's renderer.`,
+      'What it checks: Feybon starts its sandbox browser the way a render does, and this tool measures,',
+      `without asking Feybon, whether the ${PLATFORM} sandbox is really on for the browser's renderer.`,
       ...(process.platform === 'darwin' ? ['', 'You will also be asked to look at Activity Monitor.'] : process.platform === 'win32' ? ['', 'You can also look at Process Explorer, if you have it (optional).'] : []),
     ]);
     const measured = await measureLayer();
@@ -527,7 +527,7 @@ async function measureLayer() {
     return { auto: { pass: false, why: `the sandbox browser did not start: ${e.message.split('\n')[0]}` }, reported: '', detail: '' };
   }
   const reported = s.layer.summary;
-  console.log(`  Lattice reports: ${bold(reported)}`);
+  console.log(`  Feybon reports: ${bold(reported)}`);
   // A page, so a renderer process exists while we look.
   const page = await s.browser.newPage();
   await page.goto('data:text/html,<p>sandbox probe</p>').catch(() => {});
@@ -562,14 +562,14 @@ async function measureLayer() {
         auto =
           !st.length ? { pass: false, why: 'no renderer process was found to measure' }
           : !counted ? { pass: false, why: 'the browser process already runs under a seccomp filter (a container\'s or a service manager\'s) and this kernel does not report Seccomp_filters, so the sandbox cannot be measured' }
-          : stacked === expected ? { pass: true, why: `the browser process already runs under a seccomp filter (a container's or a service manager's); Lattice reports "${s.layer.os}", and the renderers carry ${stacked ? 'more' : 'no more'} filters than the browser process (${st.map((x) => x.filters).join(',')} vs ${base.filters}; Chromium's sandbox adds its own)` }
-          : { pass: false, why: `MISMATCH: Lattice reports "${s.layer.os}" but the renderers carry ${st.map((x) => x.filters).join(',')} seccomp filters against the browser process's ${base.filters}` };
+          : stacked === expected ? { pass: true, why: `the browser process already runs under a seccomp filter (a container's or a service manager's); Feybon reports "${s.layer.os}", and the renderers carry ${stacked ? 'more' : 'no more'} filters than the browser process (${st.map((x) => x.filters).join(',')} vs ${base.filters}; Chromium's sandbox adds its own)` }
+          : { pass: false, why: `MISMATCH: Feybon reports "${s.layer.os}" but the renderers carry ${st.map((x) => x.filters).join(',')} seccomp filters against the browser process's ${base.filters}` };
       } else {
         const on = st.length > 0 && st.every((x) => x.seccomp === '2');
         auto =
           !st.length ? { pass: false, why: 'no renderer process was found to measure' }
-          : on === expected ? { pass: true, why: `Lattice reports "${s.layer.os}" and the renderers read Seccomp ${st.map((x) => x.seccomp).join(',')} (2 = filtered)` }
-          : { pass: false, why: `MISMATCH: Lattice reports "${s.layer.os}" but the renderers read Seccomp ${st.map((x) => x.seccomp).join(',')}` };
+          : on === expected ? { pass: true, why: `Feybon reports "${s.layer.os}" and the renderers read Seccomp ${st.map((x) => x.seccomp).join(',')} (2 = filtered)` }
+          : { pass: false, why: `MISMATCH: Feybon reports "${s.layer.os}" but the renderers read Seccomp ${st.map((x) => x.seccomp).join(',')}` };
       }
     } else {
       detail = `${renderers.length} renderer(s); --no-sandbox on the browser or a renderer: ${noSandboxFlag ? 'YES' : 'no'}`;
@@ -577,8 +577,8 @@ async function measureLayer() {
       const expectedOn = s.layer.os !== 'off';
       auto =
         !renderers.length ? { pass: false, why: 'no renderer process was found to measure' }
-        : expectedOn === !noSandboxFlag ? { pass: true, why: `Lattice reports "${s.layer.os}", and the browser ${noSandboxFlag ? 'was' : 'was not'} started with --no-sandbox` }
-        : { pass: false, why: `MISMATCH: Lattice reports "${s.layer.os}" but --no-sandbox is ${noSandboxFlag ? 'present' : 'absent'}` };
+        : expectedOn === !noSandboxFlag ? { pass: true, why: `Feybon reports "${s.layer.os}", and the browser ${noSandboxFlag ? 'was' : 'was not'} started with --no-sandbox` }
+        : { pass: false, why: `MISMATCH: Feybon reports "${s.layer.os}" but --no-sandbox is ${noSandboxFlag ? 'present' : 'absent'}` };
       console.log();
       if (process.platform === 'darwin') {
         console.log(`  ${bold('Please look now, while the browser is running:')}`);

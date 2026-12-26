@@ -21,7 +21,7 @@
 // blocked/absent/full IndexedDB degrades to the in-memory cache we already had, never
 // to a thrown error on the playback path.
 
-const DB_NAME = 'lattice-narration';
+const DB_NAME = 'feybon-narration';
 const DB_VERSION = 1;
 const CLIPS = 'clips';
 const META = 'meta';

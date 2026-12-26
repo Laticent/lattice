@@ -3,7 +3,7 @@ marp: true
 size: 16:9
 palette: indaco
 pagination: true
-header: "Lattice · compare-prose axis"
+header: "Feybon · compare-prose axis"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

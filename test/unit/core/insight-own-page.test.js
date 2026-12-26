@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { insightOwnPage } = require('../../../lib/core/carousel');
 
-const OPEN = '<section data-lattice-slide="1" id="1" class="line form" data-class="line">';
+const OPEN = '<section data-feybon-slide="1" id="1" class="line form" data-class="line">';
 const FIG = '<svg viewBox="0 0 100 50"><text x="1" y="9">Jan</text></svg>';
 const inner = (coda) => `<header class="cell-masthead"><h2>Churn fell.</h2></header><div class="cell-stage">${FIG}</div>${coda}<div class="cell-footer"><span>1</span></div>`;
 const CODA = '<div class="cell-coda" data-dock="column"><blockquote><p>The drop starts in week one.</p></blockquote></div>';
@@ -30,8 +30,8 @@ test('no beats, no run', () => {
 // beats off the page, and a fold that put them back was refused as a one-part run: the slide went back whole, unverified.
 test('a one-page code run keeps its note on a closing page, fold or no fold', () => {
   const { carouselize } = require('../../../lib/core/carousel');
-  const open = '<section data-lattice-slide="1" id="1" class="code form" data-class="code">';
-  const body = '<div class="cell-stage"><pre class="lat-code"><code>a = 1\nb = 2\nc = 3\n</code></pre></div><div class="cell-coda" data-dock="column"><blockquote><p>The note under the code.</p></blockquote></div><div class="cell-footer"><span>1</span></div>';
+  const open = '<section data-feybon-slide="1" id="1" class="code form" data-class="code">';
+  const body = '<div class="cell-stage"><pre class="fey-code"><code>a = 1\nb = 2\nc = 3\n</code></pre></div><div class="cell-coda" data-dock="column"><blockquote><p>The note under the code.</p></blockquote></div><div class="cell-footer"><span>1</span></div>';
   for (const fold of [false, true]) {
     const run = carouselize(open, body, { strategy: 'code-cards', plan: [3], ...(fold ? { foldCoda: true } : {}) }, {}, 'code');
     assert.deepEqual(run.map((p) => (p.match(/data-split-role="([a-z]+)"/) || [])[1]), ['body', 'closing'], `foldCoda ${fold}`);

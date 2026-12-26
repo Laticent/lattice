@@ -12,7 +12,7 @@ deferred: off-path — the CLI PDF export pipeline, which this PR does not touch
 
 why now   — Found while reviewing `examples/checks.md` slide 4 (obligation-matrix `pills`) for PR #2972. At a
             normal zoom the rule above a zebra-tinted row reads as a step where the label column ends.
-where     — The CLI's PDF output (`node dist/lattice.js deck.md out.pdf`). At 300 dpi the rule under an untinted
+where     — The CLI's PDF output (`node dist/feybon.js deck.md out.pdf`). At 300 dpi the rule under an untinted
             cell is a 5-pixel anti-aliased band (225/189/152/165/202), and under a tinted cell a crisp 3-pixel
             line (141). obligation-matrix's zebra (`tbody tr:nth-child(odd) td:not(:first-child)`) tints every cell
             but the first, so one rule mixes the two.

@@ -2,7 +2,7 @@
  * Unit tests for the chart-family transformer's applyToDom (DOM-walk path).
  *
  * applyToDom delegates to engine.transformChartSection — same kernel
- * lattice.js (via lib/engine) uses. These tests cover three
+ * feybon.js (via lib/engine) uses. These tests cover three
  * of the seven layouts (progress, piechart, radar) with the simplest
  * input that exercises each one's branch. The HTML-string kernel is
  * covered separately in registry.test.js and the integration suite.
@@ -599,7 +599,7 @@ describe('the DOM walk visits sections in document order, like the HTML path', (
 
   test('the HTML path agrees — same sections, same sequence', () => {
     const sections = MIXED.trim().split('\n').map((s, i) =>
-      s.trim().replace('<section', `<section id="${i + 1}" data-lattice-slide="${i + 1}"`)).join('');
+      s.trim().replace('<section', `<section id="${i + 1}" data-feybon-slide="${i + 1}"`)).join('');
     const out = engine.applyToRenderedHtml(sections);
     const ids = (out.match(/id="(chart-spine-[\d-]+)"/g) || []).map((m) => m.slice(4, -1));
     // The HTML path scopes each id to its slide ordinal, so compare the SEQUENCE

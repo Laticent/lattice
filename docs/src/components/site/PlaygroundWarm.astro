@@ -62,7 +62,7 @@ const rules = {
 			/* storage blocked: treat as a newcomer, which is what the Playground will do */
 		}
 		// The sheets the app registers for this palette and mode (theme-fetch.ts `ensure`).
-		const themes = [`${urls.themeBase}lattice.css`, `${urls.themeBase}${palette}.css`, ...(mode === 'dark' && darkPalettes.includes(palette) ? [`${urls.themeBase}${palette}-dark.css`] : [])];
+		const themes = [`${urls.themeBase}feybon.css`, `${urls.themeBase}${palette}.css`, ...(mode === 'dark' && darkPalettes.includes(palette) ? [`${urls.themeBase}${palette}-dark.css`] : [])];
 		warmPlayground({ bake: newcomer ? `${urls.bakeBase}${mode}/` : '', themes }, { allowEager: true, palette, bakePalette });
 	}
 </script>

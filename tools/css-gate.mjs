@@ -63,7 +63,7 @@ if (!decks.length && !PLAYER) decks = [...fs.readdirSync(path.join(ROOT, 'exampl
 // The base tree: a worktree at BASE, sharing node_modules, with its own dist/.
 const baseSha = git('rev-parse', BASE);
 const BASE_DIR = path.join(ROOT, '.scratch', 'css-gate', baseSha.slice(0, 12));
-if (!fs.existsSync(path.join(BASE_DIR, 'dist', 'lattice-min.css'))) {
+if (!fs.existsSync(path.join(BASE_DIR, 'dist', 'feybon-min.css'))) {
   if (!fs.existsSync(BASE_DIR)) git('worktree', 'add', '--detach', BASE_DIR, baseSha);
   for (const nm of ['node_modules', 'docs/node_modules']) {
     const to = path.join(BASE_DIR, nm);
@@ -106,7 +106,7 @@ const diffs = [];
 let failed = 0;
 
 function exportWith(tree, job, out) {
-  execFileSync(process.execPath, [path.join(tree, 'lattice.js'), path.join(ROOT, job.deck), out, ...job.args], {
+  execFileSync(process.execPath, [path.join(tree, 'feybon.js'), path.join(ROOT, job.deck), out, ...job.args], {
     cwd: tree,
     stdio: 'ignore',
     timeout: 300_000,

@@ -2,7 +2,7 @@
 palette: indaco
 drawing: sketch
 pagination: true
-header: "Lattice · panes"
+header: "Feybon · panes"
 footer: "Panes under a sketch finish"
 ---
 

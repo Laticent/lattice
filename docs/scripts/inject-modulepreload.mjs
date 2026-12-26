@@ -77,7 +77,7 @@ const ENTRIES = [
 	{ page: 'playground/index.html', sourceSuffix: 'src/components/playground/PlaygroundIsland.tsx' },
 ];
 
-const MARKER = '<!-- lattice:modulepreload -->';
+const MARKER = '<!-- feybon:modulepreload -->';
 
 function loadGraph() {
 	if (!fs.existsSync(GRAPH_PATH)) {

@@ -99,7 +99,7 @@ The built-in engine table keeps the name **Speech Symbol Commons** and the `symb
    `normalize.ts`/`lexicon.ts` consolidation, the `lexicon` option, the `lexicon:`
    front-matter parse (`resolve-captions.mjs`) threaded through every producer — the live Present
    reader + warm-ahead (`PresentOverlay`/`read-aloud.ts`), the Studio export (`share-export.ts`),
-   and the CLI (`lattice-emulator.js`), all via `buildReadAlong`. Tests at every layer.
+   and the CLI (`feybon-emulator.js`), all via `buildReadAlong`. Tests at every layer.
 2. **Deck-drawer Lexicon UI (built).** A "Lexicon" group in the deck-scope Inspector
    (`LexiconEditor`) edits `lexicon:` — add/edit/remove a word-or-glyph → spoken row — and writes it
    back via a new nested-block front-matter serializer (`setFrontMatterBlock`, since `setFrontMatter`

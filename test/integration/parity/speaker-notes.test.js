@@ -1,6 +1,6 @@
 /**
  * Integration: speaker notes — the emulator embeds a slide's note comment as a
- * per-page PDF text annotation and a hidden `aside.lattice-notes` in the HTML
+ * per-page PDF text annotation and a hidden `aside.feybon-notes` in the HTML
  * sidecar. notes-core decides *what* is a note (covered by its unit + marp-core
  * parity test); this pins the emulator WIRING that the unit suite can't reach:
  * index alignment with the rendered slides, the hidden-by-default annotation
@@ -70,10 +70,10 @@ describe('speaker notes (emulator)', () => {
 
     const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
     // The `$`-carrying aside must not have injected a stray, unbalanced <section.
-    const slideSections = (html.match(/<section\b[^>]*\bdata-lattice-slide=/g) || []).length;
+    const slideSections = (html.match(/<section\b[^>]*\bdata-feybon-slide=/g) || []).length;
     assert.equal(slideSections, 4, 'four slide sections in the sidecar');
     const { splitSections } = require('@laticent/ordito');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     const walked = splitSections(html.slice(at)).filter((p) => p.type === 'section');
     assert.equal(walked.length, 4, 'the section walker agrees — no unbalanced <section leaked in');
   });
@@ -81,7 +81,7 @@ describe('speaker notes (emulator)', () => {
   test('HTML sidecar: hidden aside per noted slide; raw note comment stripped', { timeout: 60000 }, () => {
     const pdf = render();
     const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
-    const asides = [...html.matchAll(/<aside class="lattice-notes" hidden data-slide="(\d+)">([\s\S]*?)<\/aside>/g)]
+    const asides = [...html.matchAll(/<aside class="feybon-notes" hidden data-slide="(\d+)">([\s\S]*?)<\/aside>/g)]
       .map((m) => ({ slide: m[1], text: m[2] }));
     assert.equal(asides.length, 3, 'three slides have notes');
     assert.deepEqual(asides.map((a) => a.slide), ['1', '3', '4']);

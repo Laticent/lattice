@@ -1,6 +1,6 @@
 /* @theme a11y-deuteranopia
  *
- * Lattice · Accessibility — Deuteranopia (red-green, the common case)
+ * Feybon · Accessibility — Deuteranopia (red-green, the common case)
  * ────────────────────────────────────────────────────────────────────────
  * A first-class palette, in both light and dark: pick `palette: a11y-deuteranopia` like
  * any theme. All the shared machinery — fixed grayscale categorical ramp,
@@ -133,12 +133,12 @@
    * WHERE THESE ACTUALLY PAINT, measured on each path rather than assumed. It differs by
    * path, and the difference is the whole caveat:
    *
-   *   lattice.js (the PDF / HTML-player EXPORT) used to concatenate
+   *   feybon.js (the PDF / HTML-player EXPORT) used to concatenate
    *     `paletteCSS + layoutCSS`, so the base loaded AFTER the theme and
    *     lib/base/base.tokens.css's own --syntax-* WON. Measured on a rendered PDF of this
    *     palette at the time: the `function` keyword sampled #C792EA, the BASE's
    *     --syntax-keyword, byte-exact. #1527 flipped it and this palette's own value paints.
-   *   lib/engine/css.js `composeCss` inlines the base at the theme's `@import 'lattice'`
+   *   lib/engine/css.js `composeCss` inlines the base at the theme's `@import 'feybon'`
    *     position — base FIRST, theme last — so the theme wins. Verified by composing it:
    *     --syntax-keyword resolves #c792ea → #E05060 → #E39B00, last wins.
    *   The live slide preview (Studio + docs site) loads the theme last too, measured on

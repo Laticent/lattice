@@ -9,7 +9,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn(async () => ({ html: '<div class="lattice"><section><h1>Hi</h1></section></div>', css: '.x{}', width: 1280, height: 720 })) }));
+vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn(async () => ({ html: '<div class="feybon"><section><h1>Hi</h1></section></div>', css: '.x{}', width: 1280, height: 720 })) }));
 vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
 	createThemeFetcher: () => ({ ensure: async () => {}, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
@@ -22,7 +22,7 @@ import { type BakedWrite, bakeSourceKey, clearDeckMemo, clearSliceCache, createS
 const opts = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js', scaleImages: true, liveLayout: true };
 const DECK = '# One\n\n---\n\n# Two';
 
-type Host = HTMLElement & { __latticeFrameSig?: string; __latticeRestyleSig?: string; __latticePendingLoad?: boolean; __latticeDocLoad?: Promise<void> };
+type Host = HTMLElement & { __feybonFrameSig?: string; __feybonRestyleSig?: string; __feybonPendingLoad?: boolean; __feybonDocLoad?: Promise<void> };
 
 // jsdom fires its own `load` on a frame inserted with `srcdoc` set, without loading the document. The live frame is
 // inserted that way now (writeSrcdoc writes a new frame, then appends it, so Firefox serves it from the worker), so these
@@ -39,7 +39,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	document.documentElement.setAttribute('data-palette', 'cuoio');
 	document.documentElement.setAttribute('data-mode', 'light');
 	clearDeckMemo();
@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	document.removeEventListener('load', stopFrameLoad, true);
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 	document.body.innerHTML = '';
 });
 
@@ -65,7 +65,7 @@ async function makeBake(): Promise<NewcomerBake> {
 	try {
 		const out = await r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 2, slideMarkdown: '# One', deckId: 'd' });
 		expect(out.writePath).toBe('write');
-		const h = host as Host & { __latticeFrameCss?: NewcomerBake['host']['frameCss']; __latticeShownSlide?: NewcomerBake['host']['shownSlide'] };
+		const h = host as Host & { __feybonFrameCss?: NewcomerBake['host']['frameCss']; __feybonShownSlide?: NewcomerBake['host']['shownSlide'] };
 		if (!write) throw new Error('no write captured');
 		return {
 			v: 1,
@@ -75,7 +75,7 @@ async function makeBake(): Promise<NewcomerBake> {
 			flags: 'LI',
 			runtimeUrl: opts.runtimeUrl,
 			write,
-			host: { frameSig: h.__latticeFrameSig as string, restyleSig: h.__latticeRestyleSig as string, frameCss: h.__latticeFrameCss as NewcomerBake['host']['frameCss'], shownSlide: h.__latticeShownSlide as NewcomerBake['host']['shownSlide'] },
+			host: { frameSig: h.__feybonFrameSig as string, restyleSig: h.__feybonRestyleSig as string, frameCss: h.__feybonFrameCss as NewcomerBake['host']['frameCss'], shownSlide: h.__feybonShownSlide as NewcomerBake['host']['shownSlide'] },
 		};
 	} finally {
 		r.dispose();
@@ -90,16 +90,16 @@ describe('adoptBake', () => {
 		try {
 			const host = mountHost();
 			expect(r.adoptBake(host, bake, { markdown: DECK, slideIndex: 0 })).toBe(true);
-			expect(host.getAttribute('data-lattice-bake')).toBe('adopted');
+			expect(host.getAttribute('data-feybon-bake')).toBe('adopted');
 			const fr = host.querySelector<HTMLIFrameElement>('iframe.live');
 			expect(fr).not.toBeNull();
 			const doc = fr?.srcdoc ?? '';
 			expect(doc).toContain('<h1>Hi</h1>');
 			expect(doc).toContain(`nonce="${PAGE_SCRIPT_NONCE}"`);
-			expect(host.__latticeFrameSig).toBe(bake.host.frameSig);
-			expect(host.__latticeRestyleSig).toBe(bake.host.restyleSig);
-			expect(host.__latticePendingLoad).toBe(true);
-			expect(host.__latticeDocLoad).toBeInstanceOf(Promise);
+			expect(host.__feybonFrameSig).toBe(bake.host.frameSig);
+			expect(host.__feybonRestyleSig).toBe(bake.host.restyleSig);
+			expect(host.__feybonPendingLoad).toBe(true);
+			expect(host.__feybonDocLoad).toBeInstanceOf(Promise);
 		} finally {
 			r.dispose();
 		}
@@ -118,7 +118,7 @@ describe('adoptBake', () => {
 		try {
 			const host = mountHost();
 			expect(r.adoptBake(host, bake, { markdown: DECK, slideIndex: 0 })).toBe(false);
-			expect(host.getAttribute('data-lattice-bake')).toBe(`refused:${why}`);
+			expect(host.getAttribute('data-feybon-bake')).toBe(`refused:${why}`);
 			expect(host.querySelector('iframe.live')).toBeNull();
 		} finally {
 			r.dispose();
@@ -132,7 +132,7 @@ describe('adoptBake', () => {
 		try {
 			const host = mountHost();
 			expect(r.adoptBake(host, bake, { markdown: DECK, slideIndex: 0 })).toBe(false);
-			expect(host.getAttribute('data-lattice-bake')).toBe('refused:theme');
+			expect(host.getAttribute('data-feybon-bake')).toBe('refused:theme');
 		} finally {
 			r.dispose();
 		}
@@ -145,7 +145,7 @@ describe('adoptBake', () => {
 			const host = mountHost();
 			await r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 2, slideMarkdown: '# One', deckId: 'd' });
 			expect(r.adoptBake(host, bake, { markdown: DECK, slideIndex: 0 })).toBe(false);
-			expect(host.getAttribute('data-lattice-bake')).toBe('refused:written');
+			expect(host.getAttribute('data-feybon-bake')).toBe('refused:written');
 		} finally {
 			r.dispose();
 		}
@@ -171,12 +171,12 @@ describe('adoptBake', () => {
 			expect(fr.srcdoc).toBe(first);
 			// The adopted document loads (the browser's onload, or the reveal poll's paint detection).
 			fr.onload?.(new Event('load'));
-			const bakeLoad = host.__latticeDocLoad;
+			const bakeLoad = host.__feybonDocLoad;
 			const out = await render;
 			// The bake's wait is released. jsdom loads nothing, so the render's own full write now holds the frame's
 			// pending load, for the next render to wait on (single-slide-render.ts, the document-load wait).
-			expect(host.__latticeDocLoad).not.toBe(bakeLoad);
-			// jsdom never parses the srcdoc, so there is no `.lattice` to patch and the render writes; in a
+			expect(host.__feybonDocLoad).not.toBe(bakeLoad);
+			// jsdom never parses the srcdoc, so there is no `.feybon` to patch and the render writes; in a
 			// browser it patches (e2e/studio-newcomer-bake.spec.ts).
 			expect(out.ok).toBe(true);
 			expect(out.writePath).toBe('write');
@@ -252,19 +252,19 @@ describe('a full write still loading', () => {
 			});
 			await vi.advanceTimersByTimeAsync(1000);
 			// C starts later and needs another box, so it writes at once: a newer document, still loading.
-			const rs = host.__latticeRestyleSig;
-			host.__latticeRestyleSig = 'another box';
+			const rs = host.__feybonRestyleSig;
+			host.__feybonRestyleSig = 'another box';
 			await r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, SLIDE);
 			const cWrite = fr.srcdoc;
-			const cLoad = host.__latticeDocLoad;
+			const cLoad = host.__feybonDocLoad;
 			// Put back the box B asked for, so C's document is one B can patch.
-			host.__latticeRestyleSig = rs;
+			host.__feybonRestyleSig = rs;
 			await vi.advanceTimersByTimeAsync(10);
 			// C owns the frame now, so B stands down without writing and without releasing C's waiters.
 			expect(bSettled).toBe(true);
 			expect((await b).ok).toBe(false);
 			expect(fr.srcdoc).toBe(cWrite);
-			expect(host.__latticeDocLoad).toBe(cLoad);
+			expect(host.__feybonDocLoad).toBe(cLoad);
 			// D, newer than C, finds C's document loading: it waits on it rather than writing behind it.
 			let dSettled = false;
 			const d = r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, SLIDE).then((o) => {
@@ -347,10 +347,10 @@ describe('a full write still loading', () => {
 		vi.useFakeTimers();
 		const r = createSingleSlideRenderer(opts);
 		try {
-			const host = mountHost() as Host & { __latticeRevealPoll?: ReturnType<typeof setInterval> };
+			const host = mountHost() as Host & { __feybonRevealPoll?: ReturnType<typeof setInterval> };
 			await r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, SLIDE);
 			// Stop the poll without letting it release anyone, so only the render's own timer can.
-			clearInterval(host.__latticeRevealPoll);
+			clearInterval(host.__feybonRevealPoll);
 			let settled = false;
 			const second = r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, SLIDE).then((o) => {
 				settled = true;
@@ -373,7 +373,7 @@ describe('a full write still loading', () => {
 		try {
 			const host = mountHost();
 			await r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, SLIDE);
-			host.__latticeRestyleSig = 'another box';
+			host.__feybonRestyleSig = 'another box';
 			let settled = false;
 			const second = r.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, SLIDE).then((o) => {
 				settled = true;

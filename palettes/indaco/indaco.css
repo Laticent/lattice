@@ -1,8 +1,8 @@
 /* @theme indaco
  *
-/* Lattice · Indaco palette
+/* Feybon · Indaco palette
  * ────────────────────────────────────────────────────────────────────────
- * The default Lattice palette — cool indigo. Pale-cool surfaces with
+ * The default Feybon palette — cool indigo. Pale-cool surfaces with
  * saturated brand navy borders and dark slate ink. Saturated red is
  * reserved for alarm states (gantt critical, error fills) — every other
  * surface in this palette stays pale so the deck reads as ink-on-paper.
@@ -36,7 +36,7 @@
  *
  * Layout consumption
  * ──────────────────
- * lattice.css references every variable below by name. When you
+ * feybon.css references every variable below by name. When you
  * author a new palette, define every variable in this file — layouts
  * that rely on a missing variable will fall back to the cascade root
  * (typically resulting in unstyled black-on-white rendering, which
@@ -45,13 +45,13 @@
  * Diagram overrides
  * ─────────────────
  * Palette-blind per-diagram Mermaid overrides live at the bottom of
- * lattice.css, imported transitively via `@import 'lattice';`. Authoring
+ * feybon.css, imported transitively via `@import 'feybon';`. Authoring
  * a new palette is purely a token-declaration job — no per-palette CSS
  * rules are needed. See engineering/decisions/2026-05-12-diagram-tokens.md for the
  * architecture.
  */
 
-@import 'lattice';
+@import 'feybon';
 
 /* Zero-specificity light default — see the long comment in the next
  * :root block. Author overrides via `style: ":root{color-scheme:dark}"`
@@ -69,13 +69,13 @@
    *   style: ":root{color-scheme:light dark}"  // follow OS / viewer pref
    *
    * Per-slide override is unaffected: `<!-- _class: dark -->` flips just
-   * that section via lattice.css's section.dark rule.
+   * that section via feybon.css's section.dark rule.
    *
    * The default `color-scheme: light` lives in a sibling :where(:root)
    * rule below so its specificity is zero — any author override (via
    * style: directive or the indaco-dark variant theme) wins the cascade. */
 
-  /* ── Lattice brand axis (single source of truth for brand color) ── */
+  /* ── Feybon brand axis (single source of truth for brand color) ── */
   --brand-canvas:  #003D66;  /* dark canvas, bg-dark                  */
   --brand-accent:   #006FA8;  /* accent, text-label — 5.47:1 bg AA     */
   --brand-bright:       #009BE4;  /* decorative spectrum only              */
@@ -117,7 +117,7 @@
   --on-accent:   light-dark(#FFFFFF, var(--bg-inverse));
 
   /* ── Semantic signals ─────────────────────────────────────────────────
-   * --warn and --fail come from lattice.css :root (universal status
+   * --warn and --fail come from feybon.css :root (universal status
    * palette, light-dark() pairs tuned for AA contrast on both canvas
    * modes). --pass is overridden to indaco's brand-forest-green so the
    * "done / shipped" tone stays in the brand family; dark mode lifts
@@ -190,7 +190,7 @@
   --warn-bg: color-mix(in srgb, var(--warn) 10%, transparent);
 
   /* Tag (status badge) defaults to --chart-2 (warm vermilion) via
-   * lattice.css; indaco doesn't need to override. */
+   * feybon.css; indaco doesn't need to override. */
 
   /* ── Dark-panel ramp ──────────────────────────────────────────────── */
   --code-text:     #CBD9E8;     /* code text on dark — 7.87:1 on bg-dark  */
@@ -221,7 +221,7 @@
 }
 
 /* ── highlight.js syntax tokens ────────────────────────────────────────
- * Night Owl palette (Sarah Drasner / Carl Baxter) adapted for Lattice.
+ * Night Owl palette (Sarah Drasner / Carl Baxter) adapted for Feybon.
  * Background is kept as our brand dark (#001D33 + spectrum) rather than
  * Night Owl's #011627. All token colors are verbatim Night Owl values. */
 :root {

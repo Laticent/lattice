@@ -47,7 +47,7 @@ test('splitSlides pairs a `~~~` fence too', () => {
 });
 
 test('frontMatterOf returns the block verbatim, or empty', () => {
-  assert.equal(core.frontMatterOf('---\npalette: lattice\n---\n# Hi'), '---\npalette: lattice\n---\n');
+  assert.equal(core.frontMatterOf('---\npalette: feybon\n---\n# Hi'), '---\npalette: feybon\n---\n');
   assert.equal(core.frontMatterOf('# Hi'), '');
 });
 
@@ -458,8 +458,8 @@ test('supplyablePosition composes the three fields, or hands over nothing', () =
 });
 
 // ── normalizeSection ─────────────────────────────────────────────────────────
-const PAGED_A = '<section id="3" data-lattice-pagination="3"><span class="lat-pagination">3</span></section>';
-const PAGED_B = '<section id="7" data-lattice-pagination="9"><span class="lat-pagination">9</span></section>';
+const PAGED_A = '<section id="3" data-feybon-pagination="3"><span class="fey-pagination">3</span></section>';
+const PAGED_B = '<section id="7" data-feybon-pagination="9"><span class="fey-pagination">9</span></section>';
 
 test('normalizeSection hides nothing by default', () => {
   assert.notEqual(core.normalizeSection(PAGED_A), core.normalizeSection(PAGED_B));
@@ -528,8 +528,8 @@ test('sectionsOf returns each section in order, and [] for none', () => {
 
 test('classifyDivergence names a positional class in both shapes the engine stamps', () => {
   // After a space (the slide carries its layout's class), and the whole `class` of a slide that earns only these.
-  assert.equal(core.classifyDivergence('<section class="content"><p>x</p></section>', '<section class="content lattice-pos-n0p4"><p>x</p></section>'), 'positional class (rule on another slide)');
-  assert.equal(core.classifyDivergence('<section><p>x</p></section>', '<section class="lattice-pos-n0p4 lattice-pos-l0p1"><p>x</p></section>'), 'positional class (rule on another slide)');
+  assert.equal(core.classifyDivergence('<section class="content"><p>x</p></section>', '<section class="content feybon-pos-n0p4"><p>x</p></section>'), 'positional class (rule on another slide)');
+  assert.equal(core.classifyDivergence('<section><p>x</p></section>', '<section class="feybon-pos-n0p4 feybon-pos-l0p1"><p>x</p></section>'), 'positional class (rule on another slide)');
 });
 
 test('classifyDivergence names a watermark-glyph difference', () => {
@@ -570,15 +570,15 @@ test('firstDivergence reports a pure truncation', () => {
 // mid-attribute. Each case pins that a real, recognizable difference comes back NAMED.
 
 test('diffSections names a missing section attribute', () => {
-  const got = '<section class="lattice"><p>x</p></section>';
-  const want = '<section class="lattice" data-header="Q3 Board Review"><p>x</p></section>';
+  const got = '<section class="feybon"><p>x</p></section>';
+  const want = '<section class="feybon" data-header="Q3 Board Review"><p>x</p></section>';
   const d = core.diffSections(got, want);
   assert.deepEqual(d, [{ kind: 'attribute', name: 'data-header', got: undefined, want: 'Q3 Board Review' }]);
 });
 
 test('diffSections names a changed attribute with both values', () => {
-  const d = core.diffSections('<section data-lattice-pagination="1"></section>', '<section data-lattice-pagination="4"></section>');
-  assert.deepEqual(d, [{ kind: 'attribute', name: 'data-lattice-pagination', got: '1', want: '4' }]);
+  const d = core.diffSections('<section data-feybon-pagination="1"></section>', '<section data-feybon-pagination="4"></section>');
+  assert.deepEqual(d, [{ kind: 'attribute', name: 'data-feybon-pagination', got: '1', want: '4' }]);
 });
 
 test('diffSections compares class TOKENS, not the whole string', () => {
@@ -616,7 +616,7 @@ test('diffSections falls back to a raw window only when nothing named explains i
 });
 
 test('diffSections returns nothing for identical sections', () => {
-  const s = '<section class="lattice" data-x="1"><p>same</p></section>';
+  const s = '<section class="feybon" data-x="1"><p>same</p></section>';
   assert.deepEqual(core.diffSections(s, s), []);
 });
 
@@ -727,22 +727,22 @@ test('classifyDivergence names a cat-N hue difference on its own', () => {
 
 test('classifyDivergence names a generated-id difference on its own', () => {
   assert.equal(
-    core.classifyDivergence('<section><svg aria-labelledby="lat-svgt-1"></svg></section>', '<section><svg aria-labelledby="lat-svgt-2"></svg></section>'),
+    core.classifyDivergence('<section><svg aria-labelledby="fey-svgt-1"></svg></section>', '<section><svg aria-labelledby="fey-svgt-2"></svg></section>'),
     'generated ids (unscoped counter)',
   );
 });
 
 test('a visible hue difference is NOT hidden behind an invisible id difference', () => {
   // The regression that matters: when both move, the bucket must not read as the benign one.
-  const got = '<section class="cat-1"><svg aria-labelledby="lat-svgt-1"></svg></section>';
-  const want = '<section class="cat-3"><svg aria-labelledby="lat-svgt-2"></svg></section>';
+  const got = '<section class="cat-1"><svg aria-labelledby="fey-svgt-1"></svg></section>';
+  const want = '<section class="cat-3"><svg aria-labelledby="fey-svgt-2"></svg></section>';
   assert.equal(core.classifyDivergence(got, want), 'cat-N + generated ids');
   assert.match(core.classifyDivergence(got, want), /cat-N/);
 });
 
 test('classifyDivergence names the chart `<defs>` id family too, not just the a11y one', () => {
   // 51 corpus slides read `unclassified` while their ENTIRE difference was a counter offset,
-  // because the bucket knew only `lat-svgt`/`lat-svgd` and not the five chart `<defs>` families.
+  // because the bucket knew only `fey-svgt`/`fey-svgd` and not the five chart `<defs>` families.
   // `gantt-fill-pass-N` is the shape that proves the point: the family name is a PREFIX of the id,
   // so a pattern anchoring `-\d+` straight to it matches nothing.
   for (const [a, b] of [
@@ -775,7 +775,7 @@ test('the generated-id family list matches render-ids.js — the duplicate canno
   };
   const mint = families(fs.readFileSync(path.join(root, 'lib/core/render-ids.js'), 'utf8'), 'const FAMILIES');
   const known = families(fs.readFileSync(path.join(root, 'lib/diagnostics/slice-equivalence-core.mjs'), 'utf8'), 'const GENERATED_ID');
-  assert.deepEqual([...mint].sort(), [...known].filter((f) => f !== 'lat-svg[td]').sort());
+  assert.deepEqual([...mint].sort(), [...known].filter((f) => f !== 'fey-svg[td]').sort());
 });
 
 test('classifyDivergence names a missing progress rail rather than shrugging', () => {
@@ -920,8 +920,8 @@ test('synthesizePrelude ignores a directive shown inside a fenced code block', (
 });
 
 test('a page-number difference is an attribute row, not a "the words differ" row', () => {
-  const got = '<section data-lattice-pagination="1"><p>Same words</p><span class="lat-pagination">1</span></section>';
-  const want = '<section data-lattice-pagination="3"><p>Same words</p><span class="lat-pagination">3</span></section>';
+  const got = '<section data-feybon-pagination="1"><p>Same words</p><span class="fey-pagination">1</span></section>';
+  const want = '<section data-feybon-pagination="3"><p>Same words</p><span class="fey-pagination">3</span></section>';
   const kinds = core.diffSections(got, want).map((d) => d.kind);
   assert.ok(kinds.includes('attribute'), 'the pagination attribute must be named');
   assert.ok(!kinds.includes('text'), 'the words are identical — reporting "text" tells the author these are different slides');
@@ -952,7 +952,7 @@ test('positionIsTrustworthy refuses a panes deck in every marker spelling, and a
     record: ['<!-- @meta{pane="list"} -->', '<!-- @meta{pane="table no-title"} -->'],
     meta: ['<!-- @meta{pane="list"} -->', '<!-- @meta{pane="table"} -->'],
     mixed: ['<!-- @meta{footer=x, pane="list"} -->', '<!-- @meta{pane="table", footer=y} -->'],
-    internal: ['<!-- lat-meta: {"carry":false,"d":{"pane":"list"}} -->', '<!-- lat-meta: {"carry":false,"d":{"pane":"table"}} -->'],
+    internal: ['<!-- fey-meta: {"carry":false,"d":{"pane":"list"}} -->', '<!-- fey-meta: {"carry":false,"d":{"pane":"table"}} -->'],
     'old and new together': ['<!-- @meta{pane=list} -->', '<!-- @meta{pane="table"} -->'],
   };
   for (const [name, [a, b]] of Object.entries(spellings)) {

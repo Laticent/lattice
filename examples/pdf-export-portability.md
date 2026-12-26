@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · PDF export portability"
+header: "Feybon · PDF export portability"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · one list contract"
+header: "Feybon · one list contract"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

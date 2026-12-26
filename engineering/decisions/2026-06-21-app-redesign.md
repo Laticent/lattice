@@ -55,7 +55,7 @@ internal migration."
 **Carry-over constraints from the shadcn migration (still binding):**
 
 - **No engine touch.** No PR under this effort edits `lib/`, `palettes/`, or
-  `dist/`. The slide engine and `lattice.css` are untouched; this is *chrome and
+  `dist/`. The slide engine and `feybon.css` are untouched; this is *chrome and
   app IA only*.
 - **Docs-site changes get NO `CHANGELOG.md` entry** — the changelog drives the
   published *engine* package; the website is pure-internal (HARD RULE 10 scopes
@@ -208,7 +208,7 @@ identity, chrome, and the deck under the cursor.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ L Lattice ▾   Deck ▾   …   ⌘K · 🎨 · ▶Present · Share · ▤ ▥ · ⚙ · acct │  ← ONE ~54px bar (v3, §17)
+│ L Feybon ▾    Deck ▾   …   ⌘K · 🎨 · ▶Present · Share · ▤ ▥ · ⚙ · acct │  ← ONE ~54px bar (v3, §17)
 ├──────────────────────────────────────────────────────────────────┬─────┤
 │  Architect │  Edit (+Insert ✶Reshape)  │   Preview (16:9, big)    │ Deck│
 │  (toggle)  │                           │                          │ ▕rail│  ← Inspector collapsed (PM-4/VR-4)
@@ -274,7 +274,7 @@ click-minimizer: power users never touch a toolbar.
 ## 2.4 Mockups (high-fidelity — real tokens, real type)
 
 High-fidelity mockups render the model with the **actual** indaco palette tokens
-(from `lattice-tokens.generated.css`) and the real type stack (Outfit · Playfair
+(from `feybon-tokens.generated.css`) and the real type stack (Outfit · Playfair
 Display wordmark · JetBrains Mono) + lucide-style icons — faithful, not
 approximated. They come in **two shell options** for the intent switch (fork
 PM-5): **v1 — activity rail** ([`mockups/v1-rail/`](./2026-06-21-app-redesign/mockups/v1-rail/))
@@ -604,7 +604,7 @@ or composes existing primitives.
 
 | # | Risk | Mitigation |
 |---|---|---|
-| RD1 | **The three surfaces have three *different* orchestration buses — the shell must bridge all three, not one.** Drawing Board → `window.__db*` (`__dbChrome`/`__dbExport`/`__dbEditor`/`__dbStore`/`__dbConfig`/`__dbModel`/`__dbSetPane`/… ~12 globals, over an `is:inline` controller on the 1251-line page + 15 `drawing-board-*.js` modules); Playground → `window.LatticePlayground` + `window.LatticeDeckPreview` (a *different* convention); Workbench → no page-level global of this family (the React `WorkbenchApp` boots the vanilla studios directly). | Win 1 *slots each existing surface into the shell as `{children}`* and the shell's AppBar + tabs drive each surface through a thin **per-surface adapter** that maps shell intents → that surface's native bus. The buses, controllers, and modules are untouched; only the chrome around them changes. This is the real cost of Win 1 — it is **not** "chrome-only," it is "one shell + three adapters." Strangler-fig, never a rewrite. |
+| RD1 | **The three surfaces have three *different* orchestration buses — the shell must bridge all three, not one.** Drawing Board → `window.__db*` (`__dbChrome`/`__dbExport`/`__dbEditor`/`__dbStore`/`__dbConfig`/`__dbModel`/`__dbSetPane`/… ~12 globals, over an `is:inline` controller on the 1251-line page + 15 `drawing-board-*.js` modules); Playground → `window.FeybonPlayground` + `window.FeybonDeckPreview` (a *different* convention); Workbench → no page-level global of this family (the React `WorkbenchApp` boots the vanilla studios directly). | Win 1 *slots each existing surface into the shell as `{children}`* and the shell's AppBar + tabs drive each surface through a thin **per-surface adapter** that maps shell intents → that surface's native bus. The buses, controllers, and modules are untouched; only the chrome around them changes. This is the real cost of Win 1 — it is **not** "chrome-only," it is "one shell + three adapters." Strangler-fig, never a rewrite. |
 | RD2 | **Inspector palette vs right-chrome palette confusion** (one writes deck `theme:`, one restyles the app). | Make the two objects legible by label + placement (§4.1); keep the existing dual-bus behavior; never silently merge them. |
 | RD3 | **Route collapse leaves stale *internal* references** (not public bookmarks — pre-GA, nothing has shipped) — `nav.mjs`, the landing CTAs, docs, tests, tours still point at `/playground/` etc. | Win 8 updates **every internal reference in the same PR** (a `grep` gate proves none remain); old paths get a dev-time redirect only as a convenience, not a forever-contract (PM-9). |
 | RD9 | **Route collapse silently breaks the OpenRouter OAuth callback.** Auth is PKCE: `beginOpenRouterAuth` uses `location.origin + location.pathname` as the callback, and the `?code=` return is handled on load by the Drawing Board page. A redirect that drops the query or moves auth off a stable path breaks cloud-connect (OpenRouter also validates the registered callback). | Win 3 (Workspace Settings) **pins the OAuth callback to one stable Studio path** and the Win 8 redirects **preserve `?code=`** (and any PKCE state) end-to-end; an integration check completes a real connect after the route change. The PKCE primitives live in `architect-model.js`; the UI wiring moves with Settings. |
@@ -705,7 +705,7 @@ win re-gates.**
 
 - **Win 0 — The de-risking spike (buy evidence, not a shell).** Prove the
   *hardest* assumption cheaply: wrap the **simplest** surface (Playground, the
-  `LatticePlayground` bus) in a throwaway `StudioShell` + adapter, behind a
+  `FeybonPlayground` bus) in a throwaway `StudioShell` + adapter, behind a
   **written kill-criterion** (e.g. "the adapter drives render + palette + export
   without forking the bus, in < N days; preview stays legible at 1280px"). Also
   spike PM-7 (can Kokoro/OpenRouter emit timing marks?) on paper. **Exit:** either
@@ -717,7 +717,7 @@ win re-gates.**
   default** Inspector skeleton [PM-4]) rendered by the three existing routes,
   replacing the per-surface toolbars with the slotted command bar. **Not
   chrome-only:** the AppBar drives each surface through a thin per-surface adapter
-  mapping shell intents → that surface's native bus (`__db*` / `LatticePlayground`
+  mapping shell intents → that surface's native bus (`__db*` / `FeybonPlayground`
   / the Workbench boot) — see RD1. Surfaces stay **independently loadable** so one
   fault can't blank the others (PM-10). `nav.mjs` "Tools" disclosure → single "Open
   Studio" entry; pre-GA we may **rename freely**, updating every internal reference
@@ -869,7 +869,7 @@ per device (**1 = poor · 3 = acceptable · 5 = excellent**); device columns rea
 |---|---|---|---|:---:|:---:|:---:|
 | 1 | Intent switch pattern | Left vertical rail (66px, icon+label) | Horizontal top tabs + underline | 4 / 5 | 3 / 5 | — / — |
 | 2 | Header structure | One bar (rail + single AppBar) | Two rows (global topbar + deck-context bar) | 4 / 5 | 4 / 4 | 4 / 4 |
-| 3 | Brand & account identity | Small “L” tile on rail | Playfair “Lattice” wordmark + avatar | 3 / 5 | 3 / 5 | 3 / 4 |
+| 3 | Brand & account identity | Small “L” tile on rail | Playfair “Feybon” wordmark + avatar | 3 / 5 | 3 / 5 | 3 / 4 |
 | 4 | Mobile intent nav | Hamburger → slide-in drawer | Thumb-reach bottom intent bar | — / — | 3 / 4 | 3 / 5 |
 | 5 | Horizontal space economy | Permanent 66px rail tax | 0px — work area to the edge | 4 / 5 | 3 / 5 | — / — |
 | 6 | Scalability to a 4th/5th intent | Rail holds 6+ comfortably | Tabs/bottom-bar crowd past ~5 | 5 / 3 | 4 / 3 | 5 / 3 |

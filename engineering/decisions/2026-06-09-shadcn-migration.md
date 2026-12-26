@@ -67,7 +67,7 @@ palette-blind ramp.
 **Foundation validated (Phase 0 spike, 2026-06-14):** the install matrix
 resolves with **zero peer warnings** — Astro 6.3.7 (Vite 7.3.3) · `@astrojs/react`
 5 · React 19.2 · `tailwindcss`/`@tailwindcss/vite` 4.3.1 · shadcn CLI 4.11. The
-token bridge is a **one-way CSS shim** (`shadcn token → var(--lattice-token)`),
+token bridge is a **one-way CSS shim** (`shadcn token → var(--feybon-token)`),
 dark variant keyed to `[data-mode="dark"]` (not `.dark`), no second palette system.
 
 **Revised phase order (supersedes §7):** 0 Foundation → 1 Shared chrome
@@ -88,7 +88,7 @@ production build (67 pages, Pagefind intact).
 **Load-bearing caveat for every later phase (checker P3):** Tailwind's
 `theme`/`utilities` are imported into `@layer`, so they are *layered*; the
 ~7k lines of bespoke site CSS are deliberately *unlayered* to beat Starlight
-(`lattice.css`). Unlayered CSS beats layered regardless of specificity — so a
+(`feybon.css`). Unlayered CSS beats layered regardless of specificity — so a
 shadcn island's Tailwind utility class will **silently lose** to any leftover
 unlayered global rule (`a`, `button`, `.lx-*`, …) that still targets it. The
 migration's "delete the migrated surface's bespoke CSS in the SAME PR" rule
@@ -119,7 +119,7 @@ wrap-don't-reinvent boundary; its variant/open-in-playground handoff attributes
 are preserved exactly.
 
 **Phase 3 in progress (2026-06-14): the Playground.** Wrap, don't reinvent —
-the render loop calls the unchanged `window.LatticePlayground.render` +
+the render loop calls the unchanged `window.FeybonPlayground.render` +
 `deck-preview.js renderDeck`; `editor.js` (CodeMirror), `deck-config.js`, and
 the engine bundle are wrapped, not rewritten.
 
@@ -130,7 +130,7 @@ controller over the `window.__db*` bus). Per "a working partial beats a broken
 whole", this increment migrates the highest-value, lowest-risk chrome while
 keeping the proven vanilla orchestration intact (the wrap-don't-reinvent
 boundary):
-- **On-demand engine load** — the `lattice-playground.js` bundle no longer ships
+- **On-demand engine load** — the `feybon-playground.js` bundle no longer ships
   as an eager `<script defer src>`; it loads via `load-engine.ts ensureEngine()`
   on idle after the chrome paints (matching the Playground/Workbench perf phase).
   `engineUrl` added to the `db-data` payload.
@@ -174,7 +174,7 @@ defensible next increment if pursued as a follow-up.
   published *engine* npm package; the docs site doesn't ship in it (HARD RULE
   10, pure-internal). Each phase's maker tends to add one — revert it.
 - **The engine emulator bundle inlines the ROOT `package.json`.** Adding a root
-  npm script makes `dist/lattice-emulator.js` stale → forces a `dist/` rebuild,
+  npm script makes `dist/feybon-emulator.js` stale → forces a `dist/` rebuild,
   which this effort forbids. Keep new website tooling out of root `scripts`
   (run gates via the unit suite). `docs/package.json` is separate — safe.
 - **Keep the branch rebased onto `main`** (HARD RULE 16). Rebase can *silently*
@@ -210,10 +210,10 @@ Two things make a component framework worth the migration cost now:
 
 **Honest framing (the contract for the whole effort):** shadcn + Tailwind
 become the spine for the *website's UI scaffolding and app surfaces*,
-retiring bespoke CSS and hand-rolled interactive widgets. **Lattice's own
+retiring bespoke CSS and hand-rolled interactive widgets. **Feybon's own
 layout catalog (the 12 buckets) and the slide-engine visual contract
-(`lattice.css` + the palette tokens in `palettes/*.css`) are untouched.**
-shadcn governs the *chrome and the authoring apps*; the Lattice catalog
+(`feybon.css` + the palette tokens in `palettes/*.css`) are untouched.**
+shadcn governs the *chrome and the authoring apps*; the Feybon catalog
 governs the *slide layouts being showcased*. The token bridge (§4.2) is
 the one seam where the two systems meet — it reads `palettes/` and writes
 shadcn tokens; it never edits `palettes/`.
@@ -242,7 +242,7 @@ we did not have to design*, plus a stack every AI tool already understands
   continue to work everywhere (12 are light/dark pairs; **carbone is
   dark-only** — its light and dark token blocks are identical, and the
   bridge must treat it as single-mode, not fabricate a light variant).
-- The engine (`@laticent/lattice`) is unchanged in behavior, build,
+- The engine (`@laticent/feybon`) is unchanged in behavior, build,
   publish, and exports. It simply also becomes the workspace root.
 
 ## 3. Decisions locked (the forks we already resolved)
@@ -261,8 +261,8 @@ we did not have to design*, plus a stack every AI tool already understands
 ### 4.1 Workspace layout (minimal-move)
 
 ```
-lattice/
-├── package.json          # @laticent/lattice (engine) + "workspaces": ["docs","packages/*","apps/*"]
+feybon/
+├── package.json          # @laticent/feybon (engine) + "workspaces": ["docs","packages/*","apps/*"]
 ├── lib/ palettes/ tools/ dist/   # ENGINE — unchanged paths (publish + CI filters stay valid)
 ├── docs/                 # Astro site — stays at this path; becomes a workspace member
 ├── packages/
@@ -273,7 +273,7 @@ lattice/
 ```
 
 Rules:
-- Root **remains** the published `@laticent/lattice`. `packages/*` and
+- Root **remains** the published `@laticent/feybon`. `packages/*` and
   `apps/*` are `"private": true`, never published. **Verify** in Phase 0
   that `npm publish` from the workspace root still tarballs only the
   engine `files` allowlist and does not try to resolve `packages/*`
@@ -291,12 +291,12 @@ Rules:
 ### 4.2 The token bridge (the linchpin — rewritten after checker B3/B4)
 
 Single source of truth today: `palettes/<name>.css` → `tools/build-docs-portal.js paletteCss()`
-→ `tools/build-landing-tokens.js` → committed `docs/src/styles/lattice-tokens.generated.css`,
+→ `tools/build-landing-tokens.js` → committed `docs/src/styles/feybon-tokens.generated.css`,
 emitting **10** tokens per `html[data-palette][data-mode]` block (`--bg`,
 `--bg-alt`, `--border`, `--text-heading`, `--text-body`, `--text-muted`,
 `--accent`, `--accent-soft`, `--on-accent`, `--bg-dark`). Runtime: topbar
 writes `data-palette`/`data-mode` on `<html>` + localStorage
-(`lattice-docs-palette`/`lattice-docs-mode`), with a FOUC pre-paint script
+(`feybon-docs-palette`/`feybon-docs-mode`), with a FOUC pre-paint script
 and a `pageshow` re-sync.
 
 We **extend the same generator** (it already imports `listBasePalettes()`
@@ -428,7 +428,7 @@ surface's bespoke CSS in the same PR + produces the evidence bundle. The
      zero-JS except named islands.
   6. **Engine untouched** — `npm run build:check`, `check:ownership`, unit
      suite, integration parity tier green; `lib/authoring` imports and the
-     `window.LatticePlayground` global still load; **no PR under this
+     `window.FeybonPlayground` global still load; **no PR under this
      effort touches `lib/`, `palettes/`, or `dist/`** (T8).
   7. **Naming isolation** — no `packages/ui` export shadows an engine
      layout name.

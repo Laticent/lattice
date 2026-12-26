@@ -2,7 +2,7 @@
  * Unit: `checkHandRolledPills` in tools/check-ownership.js — no hand-rolled pill
  * (engineering/decisions/2026-10-17-pills-plugin.md §4.4). The pills plugin owns the pill's
  * rendering and styling, so a stylesheet outside `lib/plugins/pills/` that reads a `--pill-*`
- * or `--lat-pill-*` token is painting a pill of its own. Every read is counted per file against
+ * or `--fey-pill-*` token is painting a pill of its own. Every read is counted per file against
  * SANCTIONED_PILL_READS, which only shrinks.
  *
  * Pinned both ways, as the reading-role gate is: a read above its sanction fails (a new
@@ -27,7 +27,7 @@ test('a stylesheet with no sanction that reads a pill token fails, naming the fi
   assert.equal(rest.length, 0);
   assert.match(e, /x\.styles\.css reads a `--pill-\*` token 1 time\(s\), none sanctioned/);
   assert.match(e, /SANCTIONED_PILL_READS/);
-  assert.match(e, /--lat-pill-edge/);
+  assert.match(e, /--fey-pill-edge/);
 });
 
 test('one read past its sanction fails', () => {
@@ -41,6 +41,6 @@ test('a sanction with fewer reads than it allows is stale', () => {
 });
 
 test('both token families count, comments do not', () => {
-  const css = '/* var(--pill-bg) */ a{color:var(--pill-fg);border-color:var( --lat-pill-edge)} b{--pill-x:1}';
+  const css = '/* var(--pill-bg) */ a{color:var(--pill-fg);border-color:var( --fey-pill-edge)} b{--pill-x:1}';
   assert.equal(own.pillReadsIn(css), 2);
 });

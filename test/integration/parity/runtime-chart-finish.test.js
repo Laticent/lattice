@@ -5,7 +5,7 @@
  * markdown-it path stamps the deck's finish, or the default, on every slide
  * (plugins.js `chart_finish_stamp`). lib/runtime/index.js is the same contract for surfaces the
  * engine never runs on (export-to-Marp, the marp-vscode webview), and HARD RULE #1 says the two
- * agree. This runs the ACTUAL bundled dist/lattice-runtime.js in jsdom, as
+ * agree. This runs the ACTUAL bundled dist/feybon-runtime.js in jsdom, as
  * runtime-frontmatter-refire.test.js does, because the bootstrap IIFE is not requireable.
  *
  * What is pinned:
@@ -29,7 +29,7 @@ const { JSDOM } = require('jsdom');
 const { frontMatterBlock } = require('../../../lib/core/deck-front-matter');
 const { virtualClock } = require('../../helpers/runtime-boot');
 
-const RUNTIME_SRC = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'lattice-runtime.js'), 'utf8');
+const RUNTIME_SRC = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dist', 'feybon-runtime.js'), 'utf8');
 
 const deckSource = (extra) => ['---', 'palette: indaco', ...extra, '---', '', '## Title', '', 'Body.', ''].join('\n');
 const section = (cls = '') => `<section${cls ? ` class="${cls}"` : ''}><h2>Title</h2><p>Body.</p></section>`;
@@ -78,7 +78,7 @@ describe('runtime chart finish — every section wears one', () => {
 
   test('a baked deck that names no finish wears the default on every section', async () => {
     const baked = frontMatterBlock(deckSource([]));
-    const { window, document } = await boot({ body: `${section('bar')}${section('columns lat-pane-host')}${baked}` });
+    const { window, document } = await boot({ body: `${section('bar')}${section('columns fey-pane-host')}${baked}` });
     for (const s of document.querySelectorAll('section')) assert.deepEqual(finishes(s), ['chart-finish-pigment']);
     for (const s of document.querySelectorAll('section')) assert.ok(s.classList.contains('color-intensity-muted'), 'and the default intensity');
     closeQuietly(window);

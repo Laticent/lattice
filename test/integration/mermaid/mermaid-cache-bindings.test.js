@@ -26,7 +26,7 @@ const { withRuntimeDeckPage } = require('../../helpers/mermaid-runtime-page.js')
 
 const CHROME = resolveChrome();
 const TIMEOUT = 180000;
-const URL = 'https://example.com/lattice';
+const URL = 'https://example.com/feybon';
 const TIP = 'Opens the API reference';
 
 const DECK = [
@@ -63,7 +63,7 @@ function hoverAndRead(page) {
  * holds only once every fence has been handed its SVG and its bindings.
  */
 const drawn = (page, n) => page.waitForFunction(
-  (k) => document.querySelectorAll('pre[data-lattice-settle="rendered"]').length === k
+  (k) => document.querySelectorAll('pre[data-feybon-settle="rendered"]').length === k
     && document.querySelectorAll('.mermaid > svg').length === k,
   { timeout: 30000 },
   n,
@@ -82,7 +82,7 @@ describe('a cached Mermaid hand-back keeps its click bindings', { skip: skipWith
 
       // The Studio's swap: the same engine HTML written over the deck again. The fence is new
       // and unmarked; the replay settles it from the cache in the mutation microtask.
-      await page.evaluate(() => { document.querySelector('article.lattice').innerHTML = window.__deckHtml; });
+      await page.evaluate(() => { document.querySelector('article.feybon').innerHTML = window.__deckHtml; });
       await drawn(page, 1);
       assertBound(await hoverAndRead(page), 'after a cache replay');
 
@@ -150,7 +150,7 @@ describe('two linked gantts: every hand-back binds each chart\'s own link', { sk
     test(`${v.name}: fresh, edit one, keep typing, partial strips`, { timeout: TIMEOUT }, async () => {
       await withRuntimeDeckPage(ganttDeck(v), 2, async (page) => {
         await page.evaluate(() => { window.__opens = []; window.open = (u) => { window.__opens.push(u); }; });
-        const swap = (html) => page.evaluate((h) => { document.querySelector('article.lattice').innerHTML = h; }, html);
+        const swap = (html) => page.evaluate((h) => { document.querySelector('article.feybon').innerHTML = h; }, html);
         assertOwnLinks(await clickTasks(page), false, 'fresh render');
 
         await swap(await page.evaluate(() => window.__deckHtml)); // both from the cache

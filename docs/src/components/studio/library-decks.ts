@@ -1,7 +1,7 @@
 // Which kept reference files the Library lists under Decks (followups.d/3356-p1).
 //
-// A deck is a file "Open as deck" opens AND the import kept as a deck: one with its file kept (`deck`, a .lattice,
-// a .pptx, a Lattice PDF, a long Markdown deck), or a Markdown file stored byte for byte whose text has slides. A
+// A deck is a file "Open as deck" opens AND the import kept as a deck: one with its file kept (`deck`, a .feybon,
+// a .pptx, a Feybon PDF, a long Markdown deck), or a Markdown file stored byte for byte whose text has slides. A
 // Markdown file with no slides is notes and stays under Files (the owner's call on #3356). The slide test is the
 // import's own (`hasSlides` in library-deck-ref.ts), so the two can never disagree.
 import type { RefDocRecord } from './reference-doc-store';
@@ -33,7 +33,7 @@ export async function deckIdsOf(docs: DeckFields[], load: () => Promise<{ hasSli
 
 /**
  * Where an import lands once its files are read. The first landing is a guess from the extension (`landingFilter`):
- * a `.pptx` goes to Decks, a `.md` to Files. Reading decides: a PowerPoint not made in Lattice is kept as reference
+ * a `.pptx` goes to Decks, a `.md` to Files. Reading decides: a PowerPoint not made in Feybon is kept as reference
  * text, not a deck, and a Markdown file with slides is a deck. So the landing follows what was SAVED, either way:
  * all decks opens Decks, no decks opens Files, a mix opens All. A landing the person already moved away from (any
  * section but Decks or Files) is left alone, and so is one where nothing was saved (the toast says why).

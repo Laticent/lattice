@@ -79,7 +79,7 @@ describe('split finish pane (real render)', () => {
   after(async () => { if (browser) await browser.close(); });
 
   const read = (n, paneSel, zoneSel) => page.evaluate(({ n, paneSel, zoneSel }) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
     const pane = sec.querySelector(`:scope > ${paneSel}`);
     const zone = sec.querySelector(`:scope > ${zoneSel}`);
     const box = (r) => ({ l: r.left, r: r.right, t: r.top, b: r.bottom });
@@ -136,7 +136,7 @@ describe('split finish pane (real render)', () => {
       // luminance next to the rail before the fix, 1.00 after).
       const n = SLIDES.length + i + 1;
       const strip = await page.evaluate(({ n, paneSel, zoneSel }) => {
-        const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+        const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
         const p = sec.querySelector(`:scope > ${paneSel}`).getBoundingClientRect();
         const z = sec.querySelector(`:scope > ${zoneSel}`).getBoundingClientRect();
         const x = z.left >= p.right - 1 ? p.right + 2 : p.left - 14;
@@ -167,7 +167,7 @@ describe('split finish pane (real render)', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'split-clear-pdf-'));
     const md = path.join(dir, 'clear.md');
     fs.writeFileSync(md, `---\nmarp: true\npalette: carbone\nfinish: halo\n---\n\n<!-- @meta{layout=split-panel, class=finish-clear} -->\n\n${BODY}\n\n---\n\n<!-- @meta{layout=split-compare, class=finish-clear} -->\n\n${COMPARE}\n`);
-    const out = execFileSync(process.execPath, [path.join(__dirname, '../../../lattice.js'), md, path.join(dir, 'clear.pdf')], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: resolveChrome() || '' } });
+    const out = execFileSync(process.execPath, [path.join(__dirname, '../../../feybon.js'), md, path.join(dir, 'clear.pdf')], { encoding: 'utf8', env: { ...process.env, CHROME_PATH: resolveChrome() || '' } });
     const covered = out.split('\n').filter((l) => /slide \d+:.*\b\d+ covered\b/.test(l));
     assert.deepEqual(covered, [], `words were pushed into the photo as covered:\n${covered.join('\n')}`);
   }, { timeout: 300000 });

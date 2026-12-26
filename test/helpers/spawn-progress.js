@@ -432,7 +432,7 @@ if (require.main === module) {
 }
 
 /**
- * The watch for a child that runs Chromium (lattice.js exports), sized from test/integration/export/export-formats.test.js
+ * The watch for a child that runs Chromium (feybon.js exports), sized from test/integration/export/export-formats.test.js
  * (85 exports, 2026-11-28):
  *   - stall floor: 200 ms of tree CPU per 10 s, about three times what a waiting Chromium uses (70 ms) and a third of
  *     the least a working export got under 64 CPU burners on 4 cores (590 ms);

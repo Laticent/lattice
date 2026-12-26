@@ -172,5 +172,5 @@ plus follow-ups for the already-merged slice 1.
 
 **Strategic (whole program):** the trio's strongest point is that the dominant felt cost — the ~2.7s iframe
 CSS-reparse on first render, repeated on refresh — is untouched by both JS slices and still parked. If the
-program continues, a **build-time `out.css` prune via native CSSOM** (never touching `dist/lattice.css`, per
+program continues, a **build-time `out.css` prune via native CSSOM** (never touching `dist/feybon.css`, per
 the slice-1 trio's own escape hatch) is the honest next work-reduction, above the remaining minor JS levers.

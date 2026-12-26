@@ -1,5 +1,5 @@
 'use strict';
-// The pre-1.0 image modes `full`, `contain` and `museum` (owner, 2026-12-04: Lattice 1.0 reads 1.0 forms only). The
+// The pre-1.0 image modes `full`, `contain` and `museum` (owner, 2026-12-04: Feybon 1.0 reads 1.0 forms only). The
 // engine reads none of them; on an `image` slide lint reports each as an `unknown-class` error whose fix writes the
 // composition it became. Failing arm: drop the three words from lint-core's RENAMED_VARIANTS `image` row and the
 // findings lose their fix, so the first test fails.

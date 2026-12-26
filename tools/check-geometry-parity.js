@@ -55,7 +55,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const WORK = path.join(ROOT, '.scratch', 'geometry-parity');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const { PROBE_SRC, CLIP_CELL_SELECTOR, IGNORED_CLIP_SELECTOR } = require('../lib/core/overflow-probe');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
@@ -94,7 +94,7 @@ function renderDeck(deck) {
 // Runs IN the page. Returns one row per slide: the numbers that must not move.
 const MEASURE = (probeSrc, clipSel, TOL, scale, ignoreSel) => {
   const probe = new Function('return (' + probeSrc + ')')();
-  const secs = [...document.querySelectorAll('article.lattice > section, section[data-lattice-slide]')];
+  const secs = [...document.querySelectorAll('article.feybon > section, section[data-feybon-slide]')];
   for (const s of secs) {
     s.style.transformOrigin = scale ? 'top left' : '';
     s.style.transform = scale ? 'scale(' + scale + ')' : '';
@@ -158,7 +158,7 @@ async function main() {
       const page = await browser.newPage();
       await page.setViewport({ width: su.w, height: su.h, deviceScaleFactor: 1 });
       // `load` + an explicit font force-load, which is exactly what the render does
-      // (lattice.js, the three `page.goto` calls and the `page.evaluate` that
+      // (feybon.js, the three `page.goto` calls and the `page.evaluate` that
       // follows each). This tool's whole job is to check the geometry the RENDER
       // measures, so it has to observe the page at the same moment the render does —
       // `networkidle0` here would have been checking a different instant than the one
@@ -235,7 +235,7 @@ async function main() {
   if (!failures.length && slidesChecked === 0) {
     console.error('✗ geometry parity measured ZERO slides — the selectors found no sections.\n' +
       '  That is a broken check, not a pass. Verify the export still emits\n' +
-      '  `article.lattice > section` / `section[data-lattice-slide]`.');
+      '  `article.feybon > section` / `section[data-feybon-slide]`.');
     process.exit(1);
   }
   if (!failures.length) {

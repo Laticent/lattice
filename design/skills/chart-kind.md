@@ -24,7 +24,7 @@ whose kernel emits SVG through the shared `.chart-frame` dispatcher.
 
 > Read the **`dataviz` skill first** for the medium-agnostic method (form
 > heuristic, color formula, mark specs). This skill is how that method is realized
-> in Lattice: its "swap the placeholder palette" step becomes the palette's
+> in Feybon: its "swap the placeholder palette" step becomes the palette's
 > `--cat-N` override hooks; its "runnable validator" becomes
 > `test/unit/palette/chart-contrast.test.js`.
 
@@ -65,7 +65,7 @@ three distinguishing traits:
    `data-ramp` step (1–9); **the kernel emits no color** — palette lives in CSS.
 3. **It runs through the three-renderer dispatcher** (engine, CLI, VS Code
    runtime) — write-once, render-everywhere (HARD RULE #1). On a Marp render the
-   chart is drawn by `lattice-runtime-min.js` with the same kernel, so in the VS
+   chart is drawn by `feybon-runtime-min.js` with the same kernel, so in the VS
    Code preview it appears only at security level *Disable*.
 4. **A trailing paragraph is the chart's caption.** It reaches the chart through
    the coda (`coda: { caption: true }`): the kernel takes it as the slide's
@@ -447,5 +447,5 @@ re-parents the chart SVG outside its `section`. Consumes tokens, cycles by hue:
 - `design/design-system.md` §5 (the four substances), §8.4 (the series plugin
   point).
 - `test/unit/palette/chart-contrast.test.js` — the runnable contrast validator.
-- The `dataviz` skill — the medium-agnostic method this realizes in Lattice.
+- The `dataviz` skill — the medium-agnostic method this realizes in Feybon.
 - `lib/plugins/chart-family/kinds/funnel/` — the reference kernel.

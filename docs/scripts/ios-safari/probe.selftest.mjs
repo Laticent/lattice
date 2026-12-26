@@ -26,7 +26,7 @@
  *   PROBE=playground-scroll [ENGINE=chromium] [TRIALS=10] node scripts/ios-safari/probe.selftest.mjs   # the preview keeps a scroll across a window move
  *   HOLD=<regex> [ONLY=panes-probe.js] [SHAPES=iPad-Safari-width] node scripts/ios-safari/probe.selftest.mjs   # never answer matching requests: a stall report's failing arm
  *   PROBE=reload-tap node scripts/ios-safari/probe.selftest.mjs   # engine-retry's Reload press: a long hold reads as a long press, a tap as a click
- *   PROBE=boot-report node scripts/ios-safari/probe.selftest.mjs   # latticeBootReport names a held Studio island as unhydrated
+ *   PROBE=boot-report node scripts/ios-safari/probe.selftest.mjs   # feybonBootReport names a held Studio island as unhydrated
  */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -35,19 +35,19 @@ import { fileURLToPath } from 'node:url';
 import { devices, webkit } from '@playwright/test';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-// The shared editor helper (show-editor.js, `latticeShowDeckEditor`, #2911), sent ahead of every Studio probe as run.mjs sends it.
+// The shared editor helper (show-editor.js, `feybonShowDeckEditor`, #2911), sent ahead of every Studio probe as run.mjs sends it.
 const SHOW_EDITOR = fs.readFileSync(path.join(here, 'show-editor.js'), 'utf8');
 const withEditorHelper = (source) => `${SHOW_EDITOR}\n${source}`;
 // The Studio suite's page-side probes, as run.mjs runs them in Mobile Safari: each on a fresh page.
 const PROBES = [
-	{ file: 'studio-probe.js', fn: 'latticeStudioProbe' },
-	{ file: 'photo-probe.js', fn: 'latticePhotoProbe' },
-	{ file: 'panes-probe.js', fn: 'latticePanesProbe' },
-	{ file: 'sheet-focus-probe.js', fn: 'latticeSheetFocusProbe' },
-	{ file: 'library-probe.js', fn: 'latticeLibraryProbe' },
+	{ file: 'studio-probe.js', fn: 'feybonStudioProbe' },
+	{ file: 'photo-probe.js', fn: 'feybonPhotoProbe' },
+	{ file: 'panes-probe.js', fn: 'feybonPanesProbe' },
+	{ file: 'sheet-focus-probe.js', fn: 'feybonSheetFocusProbe' },
+	{ file: 'library-probe.js', fn: 'feybonLibraryProbe' },
 	// A first visit: nothing stored, so the Studio opens in Compose (run.mjs passes `seed: false` for it too).
 	// It asks its runner for a real tap at the stop that focuses the editor (#3291): `tapRunner` below answers.
-	{ file: 'compose-probe.js', fn: 'latticeComposeProbe', fresh: true, taps: true },
+	{ file: 'compose-probe.js', fn: 'feybonComposeProbe', fresh: true, taps: true },
 ].map((p) => ({ ...p, source: withEditorHelper(fs.readFileSync(path.join(here, p.file), 'utf8')) }));
 const BASE = process.env.STUDIO_URL || 'http://localhost:4321';
 const SEED = fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8');
@@ -90,7 +90,7 @@ if (process.env.PROBE === 'font-cache') {
 			await inject(page, SEED);
 			await page.goto(`${origins[arm]}/studio/`, { waitUntil: 'domcontentloaded' });
 			await inject(page, FONT);
-			report(label, `font-cache-probe.js ${arm}`, await page.evaluate(([a, s]) => globalThis.latticeFontCacheProbe(a, s), [arm, since]));
+			report(label, `font-cache-probe.js ${arm}`, await page.evaluate(([a, s]) => globalThis.feybonFontCacheProbe(a, s), [arm, since]));
 			await page.close();
 		}
 		await context.close();
@@ -110,7 +110,7 @@ if (process.env.PROBE === 'import-quality') {
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		const ins = inputs();
 		// Evaluated, not a script tag: the Studio's strict policy refuses an injected <script> (#4042).
-		const result = await page.evaluate(`${IQ}\nlatticeImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))}, ${JSON.stringify({ name: big.name, b64: big.b64 })})`);
+		const result = await page.evaluate(`${IQ}\nfeybonImportQualityProbe(${JSON.stringify(ins.map(({ name, b64 }) => ({ name, b64 })))}, ${JSON.stringify({ name: big.name, b64: big.b64 })})`);
 		report(label, 'import-quality-probe.js', judge(result, ins, big));
 		await context.close();
 	}
@@ -130,15 +130,15 @@ if (process.env.PROBE === 'media-vault') {
 			await inject(page, MV);
 		};
 		await load(false);
-		const first = await page.evaluate(() => globalThis.latticeMediaVaultProbe());
+		const first = await page.evaluate(() => globalThis.feybonMediaVaultProbe());
 		report(label, 'media-vault-probe.js', first);
 		if (first.ok) {
 			await load(true);
-			const second = await page.evaluate((seed) => globalThis.latticeMediaVaultAfterMove(seed), first.seed);
+			const second = await page.evaluate((seed) => globalThis.feybonMediaVaultAfterMove(seed), first.seed);
 			report(label, 'media-vault-probe.js after the move', second);
 			if (second.ok) {
 				await load(true);
-				report(label, 'media-vault-probe.js after the move-back', await page.evaluate((seed) => globalThis.latticeMediaVaultAfterMoveBack(seed), first.seed));
+				report(label, 'media-vault-probe.js after the move-back', await page.evaluate((seed) => globalThis.feybonMediaVaultAfterMoveBack(seed), first.seed));
 			}
 		}
 		await context.close();
@@ -156,22 +156,22 @@ if (process.env.PROBE === 'narrated-export') {
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		await inject(page, NE);
-		const first = await page.evaluate(() => globalThis.latticeNarratedExportSeed());
+		const first = await page.evaluate(() => globalThis.feybonNarratedExportSeed());
 		report(label, 'narrated-export seed', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			await inject(page, NE);
-			const setup = await page.evaluate(() => globalThis.latticeNarratedExportSetup());
+			const setup = await page.evaluate(() => globalThis.feybonNarratedExportSetup());
 			report(label, 'narrated-export setup', setup);
 			if (setup.ok) for (let n = 1; n <= 3; n++) {
-				const started = await page.evaluate((k) => globalThis.latticeNarratedExportRound(k), n);
+				const started = await page.evaluate((k) => globalThis.feybonNarratedExportRound(k), n);
 				report(label, `narrated-export round ${n}`, started);
 				if (!started.ok) break;
-				const done = await page.evaluate(() => globalThis.latticeNarratedExportAwait());
+				const done = await page.evaluate(() => globalThis.feybonNarratedExportAwait());
 				report(label, `narrated-export round ${n} file`, done);
 				if (!done.ok) break;
 			}
-			report(label, 'narrated-export finish', await page.evaluate(() => globalThis.latticeNarratedExportFinish()));
+			report(label, 'narrated-export finish', await page.evaluate(() => globalThis.feybonNarratedExportFinish()));
 		}
 		await context.close();
 	}
@@ -187,12 +187,12 @@ if (process.env.PROBE === 'chat-storage') {
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		await inject(page, CHAT);
-		const first = await page.evaluate(() => globalThis.latticeChatStorageProbe());
+		const first = await page.evaluate(() => globalThis.feybonChatStorageProbe());
 		report(label, 'chat-storage-probe.js', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			await inject(page, CHAT);
-			report(label, 'chat-storage-probe.js after reload', await page.evaluate((seed) => globalThis.latticeChatStorageAfterReload(seed), first.seed));
+			report(label, 'chat-storage-probe.js after reload', await page.evaluate((seed) => globalThis.feybonChatStorageAfterReload(seed), first.seed));
 		}
 		await context.close();
 	}
@@ -210,7 +210,7 @@ if (process.env.PROBE === 'player-charts') {
 	const players = {};
 	for (const [key, deck] of Object.entries(PLAYER_CHARTS_DECKS)) {
 		players[key] = path.join(dir, `${key}.html`);
-		execFileSync(process.execPath, [path.join(root, 'lattice.js'), path.join(root, deck), players[key], '--player', '-q'], { cwd: root, stdio: 'inherit' });
+		execFileSync(process.execPath, [path.join(root, 'feybon.js'), path.join(root, deck), players[key], '--player', '-q'], { cwd: root, stdio: 'inherit' });
 	}
 	for (const shape of [{ label: 'iPad-sized', options: { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true } }, shapes.at(-1)]) {
 		const context = await browser.newContext(shape.options);
@@ -278,7 +278,7 @@ if (process.env.PROBE === 'reload-tap') {
 }
 
 if (process.env.PROBE === 'boot-report') {
-	// studio-probe.js's first-wait message (and engine-retry's trace) carries show-editor.js's `latticeBootReport`. The
+	// studio-probe.js's first-wait message (and engine-retry's trace) carries show-editor.js's `feybonBootReport`. The
 	// failing arm holds the Studio island's chunk, the request it never answers being the signal (#32), and the boot line
 	// must name that island as unhydrated. The control loads the Studio whole: no island left unhydrated.
 	const SHOW = fs.readFileSync(path.join(here, 'show-editor.js'), 'utf8');
@@ -290,8 +290,8 @@ if (process.env.PROBE === 'boot-report') {
 		if (hold) await page.route('**/_astro/StudioIsland.*.js', () => seen());
 		await page.goto(`${BASE}/studio/`, { waitUntil: hold ? 'domcontentloaded' : 'load' });
 		if (hold) await arrived;
-		else await page.waitForFunction(() => !!window.__latticeRenderMetrics, null, { timeout: 120000 });
-		const report = await page.evaluate(`(() => {\n${SHOW}\nreturn latticeBootReport();\n})()`);
+		else await page.waitForFunction(() => !!window.__feybonRenderMetrics, null, { timeout: 120000 });
+		const report = await page.evaluate(`(() => {\n${SHOW}\nreturn feybonBootReport();\n})()`);
 		console.log(`${hold ? 'island held' : 'control'}: ${report}`);
 		const named = /unhydrated: [^)]*StudioIsland/.test(report);
 		if (hold !== named) failed++;
@@ -319,7 +319,7 @@ if (process.env.PROBE === 'codec-support') {
 		const page = await b.newPage();
 		await page.route('https://codec.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>codec</title>' }));
 		await page.goto('https://codec.test/');
-		const r = await page.evaluate(`${probe}\nlatticeCodecProbe(${JSON.stringify(files)})`);
+		const r = await page.evaluate(`${probe}\nfeybonCodecProbe(${JSON.stringify(files)})`);
 		for (const [k, v] of Object.entries(r.roundTrip)) console.log(`  ${name} round trip ${k}: ${v.ok ? `${v.kbps} kbps, ${v.extraMs} ms longer` : `NO (${v.error})`}${v.ogg ? `; our Ogg ${v.ogg.ok ? `${v.ogg.extraMs} ms longer, pre-skip ${v.ogg.preSkip}${v.ogg.preSkipReported ? ' reported' : ' default'}` : `NO (${v.ogg.error})`}` : ''}`);
 		const steps = codecChecks(r);
 		report(name, 'codec-probe.js', { ok: steps.every((s) => s.pass), error: steps.filter((s) => !s.pass).map((s) => s.name).join('; '), width: '-', steps });
@@ -343,21 +343,21 @@ if (process.env.PROBE === 'present-narration') {
 		const call = (expr) => page.evaluate(`${NARRATION}\n${expr}`);
 		try {
 			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-			await call(`latticeNarrationReceive(${JSON.stringify(b64)}, 0, 1)`);
-			Object.assign(out, await call(`latticeNarrationImport(${JSON.stringify(NARRATION_TITLE)})`));
-			await call(`latticeNarrationVoice(${JSON.stringify(process.env.NARRATION_VOICE || 'openrouter-gemini')})`);
-			const played = await call(`latticeNarrationReady(${voice})`);
+			await call(`feybonNarrationReceive(${JSON.stringify(b64)}, 0, 1)`);
+			Object.assign(out, await call(`feybonNarrationImport(${JSON.stringify(NARRATION_TITLE)})`));
+			await call(`feybonNarrationVoice(${JSON.stringify(process.env.NARRATION_VOICE || 'openrouter-gemini')})`);
+			const played = await call(`feybonNarrationReady(${voice})`);
 			out.total = played.total;
 			// The tap a presenter makes, as run.mjs makes it with a WebDriver touch.
 			await page.touchscreen.tap(played.x, played.y);
-			await call('latticeNarrationStarted()');
+			await call('feybonNarrationStarted()');
 			const t0 = Date.now();
 			while (Date.now() - t0 < seconds * 1000) {
 				// A sampling interval, as run.mjs reads every 30 s: what is read is work done (slide, clips, bytes), never time.
 				await new Promise((r) => setTimeout(r, 10_000)); // flaky-ok: a sampling interval, the samples are judged on work done
 				// Walk the deck as run.mjs does on the simulator (Next every 10 s), so both read the same work.
-				await call('latticeNarrationNext()');
-				const s = await call('latticeNarrationSample()');
+				await call('feybonNarrationNext()');
+				const s = await call('feybonNarrationSample()');
 				out.samples.push({ t: Math.round((Date.now() - t0) / 1000), ...s });
 				console.log(`  ${out.arm} +${out.samples.at(-1).t}s: slide ${s.slide}, audio ${s.audio}, ${s.speech} spoken (${s.pcm} as PCM), ${s.liveMB} MB audio held of ${s.decodedMB} MB decoded at ${s.sampleRate} Hz`);
 				// As run.mjs: the judged arm ends on WORK, once Present stands on the target slide (HARD RULE #32).
@@ -365,7 +365,7 @@ if (process.env.PROBE === 'present-narration') {
 			}
 			out.playedS = Math.round((Date.now() - t0) / 1000);
 			out.alive = out.samples.at(-1)?.mark === played.mark;
-			out.pressure = await call('latticeNarrationPressure()');
+			out.pressure = await call('feybonNarrationPressure()');
 			console.log(`  ${out.arm} after collection pressure: ${out.pressure.beforeMB} -> ${out.pressure.afterMB} MB of decoded audio uncollected (${out.pressure.clips} clips, ${out.pressure.decodedMB} MB decoded in all)`);
 		} catch (e) {
 			out.error = String(e.message || e).split('\n')[0].slice(0, 300);
@@ -403,7 +403,7 @@ if (process.env.PROBE === 'playground-scroll') {
 				// where it started. Installed on the frame's prototype BEFORE psPrepare, so psPrepare's own hook wraps it and
 				// counts the drop. Green only where `applyWindow` writes the scroll back.
 				if (process.env.ARM === 'drop') {
-					await page.waitForFunction(() => document.getElementById('preview')?.contentDocument?.querySelector('.lattice'), null, { timeout: 150000 });
+					await page.waitForFunction(() => document.getElementById('preview')?.contentDocument?.querySelector('.feybon'), null, { timeout: 150000 });
 					await page.evaluate(() => {
 						const win = document.getElementById('preview').contentWindow;
 						const native = win.Node.prototype.replaceChild;
@@ -458,23 +458,23 @@ if (process.env.PROBE === 'present-keepalive') {
 	let error = '';
 	try {
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-		await call('latticeKeepaliveArmErrors()');
-		const at = await call('latticeKeepalivePresentAt()');
+		await call('feybonKeepaliveArmErrors()');
+		const at = await call('feybonKeepalivePresentAt()');
 		await page.touchscreen.tap(at.x, at.y);
-		r.open = await call('latticeKeepaliveOpen()');
-		r.immersive = await call('latticeKeepaliveImmersive()');
+		r.open = await call('feybonKeepaliveOpen()');
+		r.immersive = await call('feybonKeepaliveImmersive()');
 		await page.touchscreen.tap(r.immersive.x, r.immersive.y);
-		r.shown = await call('latticeKeepaliveShown()');
-		r.wakeAfterTap = await call('latticeKeepaliveWake()');
-		r.play = await call('latticeKeepalivePlay()');
-		r.next = await call('latticeKeepaliveNext()');
-		r.close = await call('latticeKeepaliveClose()');
-		r.voiceOn = await call('latticeKeepaliveVoiceOn()');
+		r.shown = await call('feybonKeepaliveShown()');
+		r.wakeAfterTap = await call('feybonKeepaliveWake()');
+		r.play = await call('feybonKeepalivePlay()');
+		r.next = await call('feybonKeepaliveNext()');
+		r.close = await call('feybonKeepaliveClose()');
+		r.voiceOn = await call('feybonKeepaliveVoiceOn()');
 	} catch (e) {
 		error = String(e.message || e).split('\n')[0].slice(0, 300);
 	}
 	// Playwright's WebKit has no Screen Wake Lock, so that one check is reported and not judged here (the Mac judges it).
-	const steps = (await page.evaluate(`${KEEP}\nlatticeKeepaliveChecks(${JSON.stringify(r)}, { realSafari: false })`)).map((s) => (s.name.startsWith('Present holds') && !r.open?.hasApi ? { ...s, pass: true, detail: `${s.detail} (no Wake Lock API in Playwright WebKit: not judged here)` } : s));
+	const steps = (await page.evaluate(`${KEEP}\nfeybonKeepaliveChecks(${JSON.stringify(r)}, { realSafari: false })`)).map((s) => (s.name.startsWith('Present holds') && !r.open?.hasApi ? { ...s, pass: true, detail: `${s.detail} (no Wake Lock API in Playwright WebKit: not judged here)` } : s));
 	if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
 	report('iPhone-sized', 'present-keepalive-probe.js', { ok: steps.every((s) => s.pass), error: steps.filter((s) => !s.pass).map((s) => s.name).join('; '), width: r.open?.width, steps });
 	await context.close();
@@ -496,14 +496,14 @@ if (process.env.PROBE === 'present-fill-stage') {
 		let error = '';
 		try {
 			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-			await call(page, 'latticeFillPresentAt()');
+			await call(page, 'feybonFillPresentAt()');
 			await page.getByRole('button', { name: 'Present', exact: true }).click();
-			r.present = await call(page, 'latticeFillPresentOpen(30000)');
+			r.present = await call(page, 'feybonFillPresentOpen(30000)');
 			const popup = context.waitForEvent('page');
 			await page.getByRole('dialog', { name: 'Present' }).getByRole('button', { name: 'Stage', exact: true }).click();
 			const stage = await popup;
 			r.windows = context.pages().length;
-			r.stage = await call(stage, 'latticeFillStageReady(90000)');
+			r.stage = await call(stage, 'feybonFillStageReady(90000)');
 			if (arm === 'refused') {
 				await stage.evaluate(() => {
 					const root = document.documentElement;
@@ -516,15 +516,15 @@ if (process.env.PROBE === 'present-fill-stage') {
 			}
 			// The Stage says how it fills (§16): Playwright's WebKit cannot hand a click across windows, so its pill shows on
 			// its own and the console has no Fill Stage, as on iPad Safari. A console button (Chromium) is pressed instead.
-			await call(stage, 'latticeFillStageWatch()');
-			r.mode = await call(stage, 'latticeFillStagePill(15000)');
+			await call(stage, 'feybonFillStageWatch()');
+			r.mode = await call(stage, 'feybonFillStagePill(15000)');
 			await page.bringToFront();
-			r.button = await call(page, 'latticeFillButtonNow()');
+			r.button = await call(page, 'feybonFillButtonNow()');
 			if (r.button.present) {
 				await page.getByRole('button', { name: 'Fill Stage' }).click();
 				await page.waitForTimeout(3500); // the console's 2.5 s answer window, as run.mjs waits
-				r.notice = await call(page, 'latticeFillNotice()');
-				r.afterPress = await call(stage, 'latticeFillStageState(3000)');
+				r.notice = await call(page, 'feybonFillNotice()');
+				r.afterPress = await call(stage, 'feybonFillStageState(3000)');
 			} else r.afterPress = r.mode;
 			const taps = [];
 			if (!r.afterPress.full && r.afterPress.hint) {
@@ -533,18 +533,18 @@ if (process.env.PROBE === 'present-fill-stage') {
 				});
 				await stage.bringToFront();
 				await stage.mouse.click(40, 40);
-				const st = await call(stage, 'latticeFillStageState(5000)');
+				const st = await call(stage, 'feybonFillStageState(5000)');
 				taps.push(st.full ? 'a click filled it' : 'a click did not');
-				r.stageTapLog = await call(stage, 'latticeFillStageLog()');
+				r.stageTapLog = await call(stage, 'feybonFillStageLog()');
 			}
 			r.taps = taps.join(', then ');
-			r.end = await call(stage, 'latticeFillStageState(2000)');
-			if (r.end.full && !r.button.present) r.exit = await call(stage, 'latticeFillStageExit(5000)');
-			r.buttonAfter = await call(page, 'latticeFillButtonNow()');
+			r.end = await call(stage, 'feybonFillStageState(2000)');
+			if (r.end.full && !r.button.present) r.exit = await call(stage, 'feybonFillStageExit(5000)');
+			r.buttonAfter = await call(page, 'feybonFillButtonNow()');
 		} catch (e) {
 			error = String(e.message || e).split('\n')[0].slice(0, 300);
 		}
-		const steps = await page.evaluate(`${FILL}\nlatticeFillChecks(${JSON.stringify(r)})`);
+		const steps = await page.evaluate(`${FILL}\nfeybonFillChecks(${JSON.stringify(r)})`);
 		if (error) steps.push({ name: 'the probe ran to the end', pass: false, detail: error });
 		steps.push({ name: 'the Stage took the pill path (no click delegation in WebKit)', pass: !r.button?.present && !r.afterPress?.full && !!r.afterPress?.hint, detail: JSON.stringify(r.afterPress) });
 		// The Stage watcher (run.mjs's evidence on the iPad) must see the tap, the request and its answer, or its silence there means nothing.
@@ -582,23 +582,23 @@ if (process.env.PROBE === 'present-landscape') {
 		try {
 			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 			const n = Math.ceil(b64.length / PIECE);
-			for (let i = 0; i < n; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${n})`);
-			const imported = await call(`latticePresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`);
+			for (let i = 0; i < n; i++) await call(`feybonPresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${n})`);
+			const imported = await call(`feybonPresentImport(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)}, ${deck.slides})`);
 			Object.assign(out, { importMs: imported.importMs, width: imported.width });
 			await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
-			await call(`latticePresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`);
-			const opened = await call('latticePresentOpen()');
+			await call(`feybonPresentReady(${JSON.stringify(PRESENT_TITLE_LANDSCAPE)})`);
+			const opened = await call('feybonPresentOpen()');
 			Object.assign(out, { openMs: opened.openMs, slides: opened.total, heading: opened.heading, box: opened.box });
 			// NO_TURN=1 leaves the page upright: the failing arm for "the simulator is turned to landscape".
-			await call('latticePresentWatchTurn()');
+			await call('feybonPresentWatchTurn()');
 			if (!process.env.NO_TURN) await page.setViewportSize(shape.turned);
-			out.geo = await call('latticePresentGeometry()');
+			out.geo = await call('feybonPresentGeometry()');
 			out.box = out.geo.box;
 			if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${shape.label}-open.png`) });
-			if (shape.captions) out.captions = await call('latticePresentCaptions()');
+			if (shape.captions) out.captions = await call('feybonPresentCaptions()');
 			if (process.env.SHOTS && shape.captions) await page.screenshot({ path: path.join(process.env.SHOTS, `${shape.label}-captions.png`) });
-			const stepped = await call('latticePresentStep(6)');
-			Object.assign(out, { stepsMs: stepped.steps.map((x) => x.ms), photos: stepped.steps.every((x) => x.photo), alive: (await call('latticePresentAlive()')).mark === opened.mark });
+			const stepped = await call('feybonPresentStep(6)');
+			Object.assign(out, { stepsMs: stepped.steps.map((x) => x.ms), photos: stepped.steps.every((x) => x.photo), alive: (await call('feybonPresentAlive()')).mark === opened.mark });
 		} catch (e) {
 			out.error = String(e.message || e).split('\n')[0].slice(0, 300);
 		}
@@ -634,15 +634,15 @@ if (process.env.PROBE === 'present-memory') {
 		try {
 			await page.goto(`${base}/studio/`, { waitUntil: 'domcontentloaded' });
 			const n = Math.ceil(b64.length / PIECE);
-			for (let i = 0; i < n; i++) await call(`latticePresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${n})`);
-			const imported = await call(`latticePresentImport(${JSON.stringify(title)}, ${deck.slides})`);
+			for (let i = 0; i < n; i++) await call(`feybonPresentReceive(${JSON.stringify(b64.slice(i * PIECE, (i + 1) * PIECE))}, ${i}, ${n})`);
+			const imported = await call(`feybonPresentImport(${JSON.stringify(title)}, ${deck.slides})`);
 			Object.assign(out, { importMs: imported.importMs, width: imported.width });
 			await page.goto(`${base}/studio/`, { waitUntil: 'domcontentloaded' });
-			await call(`latticePresentReady(${JSON.stringify(title)})`);
-			const opened = await call('latticePresentOpen()');
+			await call(`feybonPresentReady(${JSON.stringify(title)})`);
+			const opened = await call('feybonPresentOpen()');
 			Object.assign(out, { openMs: opened.openMs, slides: opened.total, heading: opened.heading, box: opened.box });
-			const stepped = await call('latticePresentStep(6)');
-			Object.assign(out, { stepsMs: stepped.steps.map((s) => s.ms), photos: stepped.steps.every((s) => s.photo), alive: (await call('latticePresentAlive()')).mark === opened.mark });
+			const stepped = await call('feybonPresentStep(6)');
+			Object.assign(out, { stepsMs: stepped.steps.map((s) => s.ms), photos: stepped.steps.every((s) => s.photo), alive: (await call('feybonPresentAlive()')).mark === opened.mark });
 		} catch (e) {
 			out.error = String(e.message || e).split('\n')[0].slice(0, 300);
 		}
@@ -674,14 +674,14 @@ if (process.env.PROBE === 'icon-grid') {
 	const steps = [];
 	let error;
 	for (const where of ['source', 'preview']) {
-		const open = await page.evaluate(`${GRID}\nlatticeIconGridOpen(${JSON.stringify(where)})`);
+		const open = await page.evaluate(`${GRID}\nfeybonIconGridOpen(${JSON.stringify(where)})`);
 		steps.push(...open.steps);
 		if (!open.ok) {
 			error = `${where}: ${open.error}`;
 			break;
 		}
 		await page.touchscreen.tap(open.x, open.y);
-		const check = await page.evaluate(`${GRID}\nlatticeIconGridCheck(${JSON.stringify(where)}, ${JSON.stringify(open.name)}, ${Number(open.before) || 0})`);
+		const check = await page.evaluate(`${GRID}\nfeybonIconGridCheck(${JSON.stringify(where)}, ${JSON.stringify(open.name)}, ${Number(open.before) || 0})`);
 		steps.push(...check.steps);
 		if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `icon-grid-${where}.png`) });
 		if (!check.ok) {
@@ -706,18 +706,18 @@ if (process.env.PROBE === 'empty-deck') {
 		const step = (name, pass, detail = '') => steps.push({ name, pass: !!pass, detail: String(detail) });
 		let error;
 		try {
-			const prep = await page.evaluate(() => globalThis.latticeEmptyDeckPrep());
+			const prep = await page.evaluate(() => globalThis.feybonEmptyDeckPrep());
 			step('the start grid shows on the emptied deck, with a still point on its background', prep.hit, `${prep.x},${prep.y} under ${prep.under}, still ${prep.still} frames`);
 			step('the editor does not have the focus before the tap', !prep.focusedBefore);
 			if (prep.hit) {
 				await page.touchscreen.tap(prep.x, prep.y);
-				const seen = await page.evaluate(() => globalThis.latticeEmptyDeckRead());
+				const seen = await page.evaluate(() => globalThis.feybonEmptyDeckRead());
 				step('a tap on the canvas gives the editor the focus', seen.focused, `active: ${seen.active}`);
 				step('a caret, not a range, sits in the empty line', seen.inLine && seen.caret, `in ${seen.where}`);
 				step('the start grid stays until something is typed', seen.shown);
 				if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `empty-deck-${label}.png`) });
 			}
-			step('the saved deck is back in Source', await page.evaluate((t) => globalThis.latticeEmptyDeckRestore(t), prep.saved), `${prep.saved.length} characters`);
+			step('the saved deck is back in Source', await page.evaluate((t) => globalThis.feybonEmptyDeckRestore(t), prep.saved), `${prep.saved.length} characters`);
 		} catch (e) {
 			error = String(e.message || e);
 		}
@@ -748,15 +748,15 @@ if (process.env.PROBE === 'gallery-memory') {
 				await page.addInitScript(SEED);
 				await page.goto(`${base}/studio/?tier=${tier}`, { waitUntil: 'domcontentloaded' });
 				await inject(page, GALLERY);
-				const installed = await page.evaluate(() => globalThis.latticeGalleryInstall());
+				const installed = await page.evaluate(() => globalThis.feybonGalleryInstall());
 				const arm = { tier, cycles: [], memoryMB: [] };
 				for (let i = 0; i < CYCLES; i++) {
-					const c = await page.evaluate((n) => globalThis.latticeGalleryCycle(n), i);
+					const c = await page.evaluate((n) => globalThis.feybonGalleryCycle(n), i);
 					arm.cycles.push(c);
 					if (!c.ok) break;
 				}
 				arm.shows = [];
-				for (let i = 0; i < 3 && arm.cycles.every((c) => c.ok); i++) arm.shows.push(await page.evaluate((n) => globalThis.latticeGalleryShows(n), i));
+				for (let i = 0; i < 3 && arm.cycles.every((c) => c.ok); i++) arm.shows.push(await page.evaluate((n) => globalThis.feybonGalleryShows(n), i));
 				const steps = galleryChecks(arm);
 				const ok = steps.every((s) => s.pass);
 				console.log(`${label} ${gallerySummary(`${name} (${tier})`, arm)}`);
@@ -783,7 +783,7 @@ if (process.env.PROBE === 'menu-open') {
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'commit' });
 		// Evaluated, not added as a script tag: the page's CSP refuses an inline <script>, and a tag waits for the DOM.
-		const r = await page.evaluate(`(async () => { ${MENU}\n return latticeMenuOpenProbe(); })()`);
+		const r = await page.evaluate(`(async () => { ${MENU}\n return feybonMenuOpenProbe(); })()`);
 		report(label, 'menu-open-probe.js', r);
 		console.log(r.timeline.map((t) => `    ${t}`).join('\n'));
 		await context.close();
@@ -801,7 +801,7 @@ if (process.env.PROBE === 'logo-wall') {
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		await inject(page, WALL);
-		report(label, 'logo-wall-probe.js', await page.evaluate(() => globalThis.latticeLogoWallProbe()));
+		report(label, 'logo-wall-probe.js', await page.evaluate(() => globalThis.feybonLogoWallProbe()));
 		await context.close();
 	}
 	await browser.close();
@@ -814,7 +814,7 @@ if (process.env.PROBE === 'journeys') {
 	const context = await browser.newContext(devices['iPhone 15 Pro']);
 	// An init script, not a script tag: it also loads under a page CSP (STUDIO_URL=https://lattice.style), and it is
 	// back after the reload without being added again.
-	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { latticeJourneysProbe, latticeJourneysPdf, latticeJourneysFullStorage, latticeJourneysSecondTab, latticeJourneysSeen, latticeJourneysAfterReload });`);
+	await context.addInitScript(`${JOURNEYS}\nObject.assign(globalThis, { feybonJourneysProbe, feybonJourneysPdf, feybonJourneysFullStorage, feybonJourneysSecondTab, feybonJourneysSeen, feybonJourneysAfterReload });`);
 	const open = async () => {
 		const page = await context.newPage();
 		await page.addInitScript(SEED);
@@ -824,24 +824,24 @@ if (process.env.PROBE === 'journeys') {
 	const page = await open();
 	// The stages, in run.mjs's order: decks and imports, PDF, two tabs (tab B closed only after tab A shows its sentence),
 	// full storage, then the reload.
-	const opened = await page.evaluate(() => globalThis.latticeJourneysProbe());
+	const opened = await page.evaluate(() => globalThis.feybonJourneysProbe());
 	report('iPhone-sized', 'journeys-probe.js', opened);
-	const pdf = opened.ok ? await page.evaluate(() => globalThis.latticeJourneysPdf()) : { ok: false, steps: [] };
+	const pdf = opened.ok ? await page.evaluate(() => globalThis.feybonJourneysPdf()) : { ok: false, steps: [] };
 	if (opened.ok) report('iPhone-sized', 'journeys-probe.js PDF', pdf);
 	// A red PDF stage does not stop the rest, as in run.mjs.
 	if (opened.ok) {
 		const tab = await open();
-		const second = await tab.evaluate((a) => globalThis.latticeJourneysSecondTab(a), opened.deck);
+		const second = await tab.evaluate((a) => globalThis.feybonJourneysSecondTab(a), opened.deck);
 		report('iPhone-sized', 'journeys-probe.js second tab', second);
-		if (second.ok && second.said) report('iPhone-sized', 'journeys-probe.js first tab sees it', await page.evaluate((said) => globalThis.latticeJourneysSeen(said), second.said));
+		if (second.ok && second.said) report('iPhone-sized', 'journeys-probe.js first tab sees it', await page.evaluate((said) => globalThis.feybonJourneysSeen(said), second.said));
 		await tab.close();
-		report('iPhone-sized', 'journeys-probe.js full storage', await page.evaluate((r) => globalThis.latticeJourneysFullStorage(r), opened));
+		report('iPhone-sized', 'journeys-probe.js full storage', await page.evaluate((r) => globalThis.feybonJourneysFullStorage(r), opened));
 		// FAIL_ARM=lost-text: the reload half looks for a sentence nobody typed, as it would if the store had dropped it.
 		// It must fail at "J2 the sentence typed before the reload survived" (HARD RULE #34's failing arm).
 		const run = { ...opened, second: second.said };
 		if (process.env.FAIL_ARM === 'lost-text') run.deck = { ...run.deck, said: `${run.deck.said} (never typed)` };
 		await page.reload({ waitUntil: 'domcontentloaded' });
-		report('iPhone-sized', 'journeys-probe.js after reload', await page.evaluate((r) => globalThis.latticeJourneysAfterReload(r), run));
+		report('iPhone-sized', 'journeys-probe.js after reload', await page.evaluate((r) => globalThis.feybonJourneysAfterReload(r), run));
 	}
 	await context.close();
 	await browser.close();
@@ -855,12 +855,12 @@ if (process.env.PROBE === 'undo') {
 		await page.addInitScript(SEED);
 		await page.goto(`${BASE}/studio/`, { waitUntil: 'domcontentloaded' });
 		await inject(page, UNDO);
-		const first = await page.evaluate(() => globalThis.latticeUndoProbe());
+		const first = await page.evaluate(() => globalThis.feybonUndoProbe());
 		report(label, 'undo-probe.js', first);
 		if (first.ok) {
 			await page.reload({ waitUntil: 'domcontentloaded' });
 			await inject(page, UNDO);
-			report(label, 'undo-probe.js after reload', await page.evaluate(([b, a]) => globalThis.latticeUndoAfterReload(b, a), [first.before, first.after]));
+			report(label, 'undo-probe.js after reload', await page.evaluate(([b, a]) => globalThis.feybonUndoAfterReload(b, a), [first.before, first.after]));
 		}
 		await context.close();
 	}
@@ -869,13 +869,13 @@ if (process.env.PROBE === 'undo') {
 }
 /**
  * Run a probe that asks for real taps, as run.mjs `composeProbePage` does over WebDriver: start it, and answer each
- * `__latticeTapRequest` with a touchscreen tap (a page with touch) or a mouse click, judged as run.mjs judges it: a caret,
+ * `__feybonTapRequest` with a touchscreen tap (a page with touch) or a mouse click, judged as run.mjs judges it: a caret,
  * in the block under the tap point, with the editor focused. Playwright's taps have no hold to stretch, so there is no
  * long-press guard here.
  */
 async function tapRunner(page, fn, touch) {
 	await page.evaluate((name) => {
-		window.__latticeTapBridge = true;
+		window.__feybonTapBridge = true;
 		window.__composeResult = null;
 		globalThis[name]().then(
 			(r) => {
@@ -887,11 +887,11 @@ async function tapRunner(page, fn, touch) {
 		);
 	}, fn);
 	for (;;) {
-		const handle = await page.waitForFunction(() => window.__composeResult || (window.__latticeTapRequest && !window.__latticeTapRequest.taken && window.__latticeTapRequest), null, { timeout: 360_000 });
+		const handle = await page.waitForFunction(() => window.__composeResult || (window.__feybonTapRequest && !window.__feybonTapRequest.taken && window.__feybonTapRequest), null, { timeout: 360_000 });
 		const next = await handle.jsonValue();
 		if (next && 'ok' in next && 'steps' in next) return next;
 		await page.evaluate(() => {
-			window.__latticeTapRequest.taken = true;
+			window.__feybonTapRequest.taken = true;
 		});
 		if (touch) await page.touchscreen.tap(next.x, next.y);
 		else await page.mouse.click(next.x, next.y);
@@ -910,7 +910,7 @@ async function tapRunner(page, fn, touch) {
 				() => false,
 			);
 		const verdict = { ok: seen, detail: `${touch ? 'touchscreen tap' : 'mouse click'} at ${next.x},${next.y}${seen ? '' : '; no caret in the block, or the editor not focused'}` };
-		await page.evaluate((v) => window.__latticeTapDone(v), verdict);
+		await page.evaluate((v) => window.__feybonTapDone(v), verdict);
 	}
 }
 // HOLD=<regex> answers no request whose URL matches, for the whole run: the failing arm for a probe's stall report

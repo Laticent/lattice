@@ -53,7 +53,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			// 1. BLOCKED.
 			await expect(notice).toHaveAttribute('data-state', 'blocked', { timeout: 30_000 });
 			await expect(notice).toContainText(`from 127.0.0.1:${port}.`);
-			const placeholder = preview.locator(`img[data-lattice-web-src="${origin}/team.png"]`);
+			const placeholder = preview.locator(`img[data-feybon-web-src="${origin}/team.png"]`);
 			await expect(placeholder).toHaveCount(1, { timeout: 30_000 });
 			await expect(preview.locator(`img[src^="${origin}"]`)).toHaveCount(0);
 			// The frame's img-src may name the page's OWN origin (a srcdoc frame's 'self' is not the site's origin in Firefox,
@@ -138,7 +138,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 			await expect(page.getByLabel('Deck source')).toContainText('![loose](asset:loose)');
 			const stored = await page.evaluate(async () => {
 				const db: IDBDatabase = await new Promise((res, rej) => {
-					const r = indexedDB.open('lattice-workbench');
+					const r = indexedDB.open('feybon-workbench');
 					r.onsuccess = () => res(r.result);
 					r.onerror = () => rej(r.error);
 				});
@@ -148,7 +148,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 				});
 				const out: Record<string, { mime: string; bytes: number[] }> = {};
 				for (const row of rows) {
-					const blob = await (window as unknown as { __latticeRowBlob: (row: unknown) => Promise<Blob> }).__latticeRowBlob(row);
+					const blob = await (window as unknown as { __feybonRowBlob: (row: unknown) => Promise<Blob> }).__feybonRowBlob(row);
 					out[row.name] = { mime: row.mime, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
 				}
 				return out;

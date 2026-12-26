@@ -107,7 +107,7 @@ describe('loader gate: keys and hashes describe the same elements', () => {
 
   it('a Mermaid id number is not style: the same drawing under another id offset hashes the same', async () => {
     // The Playground draws a diagram once or twice depending on timing, so its ids run 1-4 on one load, 5-8 on another.
-    const at = (n, fill = `url(#lattice-mmd-${n}-grad)`) => `<section><svg id="lattice-mmd-${n}"><path style="fill:${fill}"></path></svg></section>`;
+    const at = (n, fill = `url(#feybon-mmd-${n}-grad)`) => `<section><svg id="feybon-mmd-${n}"><path style="fill:${fill}"></path></svg></section>`;
     assert.deepEqual(await hashesOf(at(1)), await hashesOf(at(5)));
     assert.notDeepEqual(await hashesOf(at(1)), await hashesOf(at(1, 'red')), 'a real style change still reads');
   });

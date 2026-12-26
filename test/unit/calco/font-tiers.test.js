@@ -1,6 +1,6 @@
 /**
  * Unit: what Calco asks a host for, and what it does with the answer (docs/src/lib/calco/fonts.ts). Calco lists the faces a deck draws with and the
- * characters in each; the host decides what goes in the file (Lattice's tiers live in lib/core/font-policy.js). These tests use a fake host.
+ * characters in each; the host decides what goes in the file (Feybon's tiers live in lib/core/font-policy.js). These tests use a fake host.
  */
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');

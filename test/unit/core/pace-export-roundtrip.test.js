@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { JSDOM } = require('jsdom');
-const { buildEnvelope, parseEnvelope } = require('../../../lib/core/lattice-doc');
+const { buildEnvelope, parseEnvelope } = require('../../../lib/core/feybon-doc');
 const { frontMatterBlock, readBakedFrontMatter } = require('../../../lib/core/deck-front-matter');
 let frontMatterPace;
 test.before(async () => {
@@ -17,7 +17,7 @@ test.before(async () => {
 
 const SOURCE = ['---', 'palette: cuoio', 'pace: deliberate', 'lang: en-GB', '---', '', '# Q4 Board Update', '', 'Growth held.'].join('\n');
 
-test('the declared pace survives the .lattice envelope round-trip, byte-exact', () => {
+test('the declared pace survives the .feybon envelope round-trip, byte-exact', () => {
 	const html = buildEnvelope({ source: SOURCE, title: 'Q4 Board Update' });
 	const back = parseEnvelope(html);
 	assert.equal(back.source, SOURCE, 'the envelope carries the source verbatim');
@@ -26,7 +26,7 @@ test('the declared pace survives the .lattice envelope round-trip, byte-exact', 
 
 test('the declared pace survives the baked front-matter data block', () => {
 	// The other carrier: the export bakes the YAML into the document as an
-	// `application/lattice-front-matter` block, which is what a re-opened artifact reads.
+	// `application/feybon-front-matter` block, which is what a re-opened artifact reads.
 	const baked = frontMatterBlock(SOURCE);
 	// `readBakedFrontMatter` reads a real Document (it walks the block element), so give it one.
 	const back = readBakedFrontMatter(new JSDOM(`<section>${baked}</section>`).window.document);

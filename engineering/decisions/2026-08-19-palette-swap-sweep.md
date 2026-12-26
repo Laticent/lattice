@@ -10,7 +10,7 @@ summary: >
   (1) Injecting `dist/themes/*.min.css` was fiction for 18 of 32 — they are override layers
   joined by `@import`, which does not load inside an injected `<style>`, so each landed on
   whichever palette went before it. (2) APPENDING the corrected stylesheet to `<head>`
-  inverted the shipped cascade — the export puts the palette FIRST and `lattice.css` after —
+  inverted the shipped cascade — the export puts the palette FIRST and `feybon.css` after —
   so 30 of 126 tokens resolved from the wrong side and the sweep both invented findings
   (`atelier` 19 vs 16) and MISSED real ones (`onyx` 3 vs 5). The palette region is now
   replaced IN PLACE. (3) Identifying Mermaid's baked paint by INVARIANCE ("a channel that
@@ -44,7 +44,7 @@ recorded ceiling and not a fix here).
 
 ## 1. The gap, and why it survived
 
-Lattice's contrast gates stratify by layer, and only the rendered tier can catch a defect
+Feybon's contrast gates stratify by layer, and only the rendered tier can catch a defect
 where the tokens are right and the cascade is wrong. That tier ran on `gallery.md` at
 `indaco`, the same gallery at `indaco-dark`, and prose at `indaco`. Thirty of the thirty-two
 shipped palettes had never been measured on any deck, ever.
@@ -94,7 +94,7 @@ than every analytic gate scores (HARD RULE #15).
 ### 2b. Appending inverted the cascade
 
 With the right CSS, the sweep still appended it to `<head>`. The export shell emits ONE
-stylesheet in which the palette comes **first** and `dist/lattice.css` **after** — so
+stylesheet in which the palette comes **first** and `dist/feybon.css` **after** — so
 appending put the palette last, the reverse of what ships, and **30 of 126 tokens resolved
 from the wrong side.**
 
@@ -106,7 +106,7 @@ It was wrong in both directions, which is what makes it worse than no gate:
 | `atelier` | 16 | **19** — three `journey` runs that do not exist |
 
 **Fix:** replace the palette region IN PLACE — overwrite the span between `/* @theme ` and
-`/* dist/lattice.css` and leave everything around it. The swapped palette then occupies the
+`/* dist/feybon.css` and leave everything around it. The swapped palette then occupies the
 exact byte range, and therefore the exact cascade position, the shipped one did. This is a
 textual assumption about the shell, so it fails LOUDLY: exactly one stylesheet must carry both
 markers, in order, or the sweep stops.
@@ -180,7 +180,7 @@ because `--text-secondary` on both canvases is already held to 4.5 for all 32 pa
 `SVG_NON_RENDERING` in `check-slide-contrast.js` listed `desc`, `title`, `metadata` — and not
 `style`. Chrome does not report `display:none` for an SVG-scoped `<style>`, so its CSS source
 text was walked as a visible run and scored: a Mermaid diagram's own stylesheet appeared as a
-1.17:1 offender reading `#lattice-mmd-1{font-family:'Outfit'…`. It never fired on `indaco`,
+1.17:1 offender reading `#feybon-mmd-1{font-family:'Outfit'…`. It never fired on `indaco`,
 which is the only palette the sibling gate measures. Fixed in place, on-path.
 
 ## 6. What is left, and why it is a ceiling rather than a fix

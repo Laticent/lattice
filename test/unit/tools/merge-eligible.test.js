@@ -85,7 +85,7 @@ test("the owner's clean, non-visual VERY HIGH PR whose card names its head may m
 
 test("a stranger's PR, a fork, or a card from another account or edited after posting: no", () => {
   assert.match(why({ author: 'someone-else' }), /not the owner's account/);
-  assert.match(why({ headRepo: 'someone/lattice' }), /not Laticent\/lattice/);
+  assert.match(why({ headRepo: 'someone/feybon' }), /not Laticent\/lattice/);
   assert.match(why({ comments: [comment(CARD('VERY HIGH'), { author: 'someone-else' })] }), /card was posted by someone-else/);
   assert.match(why({ comments: [comment(CARD('VERY HIGH'), { updatedAt: '2026-11-22T01:00:00Z' })] }), /edited after it was posted/);
 });
@@ -133,7 +133,7 @@ test('every path, old name and new, must be under an allowed root and outside ev
     'engineering/owner-profile.md',
     '.claude/agents/checker.md',
     'CLAUDE.md',
-    'lattice.js',
+    'feybon.js',
     'docs/package.json',
     'docs/src/components/studio/Studio.tsx',
     'palettes/indaco/indaco.css',
@@ -204,7 +204,7 @@ test('a .changeset file may merge without the owner, unless it bumps a package m
   assert.notEqual(pathReason('.changeset/README.md'), '', 'the contract file waits for the owner');
   assert.notEqual(pathReason('.changeset/config.json'), '', 'the release config waits for the owner');
   assert.notEqual(pathReason('.changeset/sub/x.md'), '');
-  const cs = (bump) => `---\n"@laticent/lattice": ${bump}\n---\n\nA fix.\n`;
+  const cs = (bump) => `---\n"@laticent/feybon": ${bump}\n---\n\nA fix.\n`;
   assert.equal(isBreakingRecord('.changeset/a.md', cs('patch')), false);
   assert.equal(isBreakingRecord('.changeset/a.md', cs('minor')), false);
   assert.equal(isBreakingRecord('.changeset/a.md', cs('major')), true);
@@ -223,20 +223,20 @@ test("the main guards are the workflows that test main itself, not the merge que
 test('the major-bump check agrees with @changesets/parse on the forms it accepts, and fails closed', () => {
   const parse = require('@changesets/parse').default;
   const samples = [
-    '\uFEFF---\n"@laticent/lattice": major\n---\n\nA BOM first.\n',
-    '\n---\n"@laticent/lattice": major\n---\n\nA blank line first.\n',
-    '---\n"@laticent/lattice": major # yes\n---\n\nA YAML comment.\n',
-    '---\r\n"@laticent/lattice": major\r\n---\r\n\r\nCRLF.\r\n',
-    '---\n"@laticent/lattice": minor\n"@laticent/battuta": major\n---\n\nTwo packages.\n',
-    '---\n"@laticent/lattice": patch # not major\n---\n\nA comment that says major.\n',
-    '---\n"@laticent/lattice": minor\n---\n\nA minor.\n',
+    '\uFEFF---\n"@laticent/feybon": major\n---\n\nA BOM first.\n',
+    '\n---\n"@laticent/feybon": major\n---\n\nA blank line first.\n',
+    '---\n"@laticent/feybon": major # yes\n---\n\nA YAML comment.\n',
+    '---\r\n"@laticent/feybon": major\r\n---\r\n\r\nCRLF.\r\n',
+    '---\n"@laticent/feybon": minor\n"@laticent/battuta": major\n---\n\nTwo packages.\n',
+    '---\n"@laticent/feybon": patch # not major\n---\n\nA comment that says major.\n',
+    '---\n"@laticent/feybon": minor\n---\n\nA minor.\n',
     '---\n---\n\nNo bump.\n',
   ];
   for (const text of samples) {
     const real = parse(text).releases.some((r) => r.type === 'major');
     assert.equal(isBreakingRecord('.changeset/a.md', text), real, JSON.stringify(text));
   }
-  assert.equal(isBreakingRecord('.changeset/a.md', '"@laticent/lattice": major\nno front matter'), true, 'unreadable + major: fail closed');
+  assert.equal(isBreakingRecord('.changeset/a.md', '"@laticent/feybon": major\nno front matter'), true, 'unreadable + major: fail closed');
 });
 
 // ── A head the merge queue already ejected (owner, 2026-11-29, #3656) ───────────────────────────────
@@ -411,7 +411,7 @@ describe('a small size-limit raise', () => {
   test('a named PR that is closed or already merged: no', () => {
     assert.match(no({ feature: { ...raise().feature, state: 'closed' } }), /#3636 is closed/);
     assert.match(no({ feature: { ...raise().feature, state: 'closed', merged: true } }), /#3636 is merged/);
-    assert.match(no({ feature: { ...raise().feature, headRepo: 'someone/lattice' } }), /not Laticent\/lattice/);
+    assert.match(no({ feature: { ...raise().feature, headRepo: 'someone/feybon' } }), /not Laticent\/lattice/);
   });
 
   test('a declaration only in the raise PR itself never counts: its route-budget.d file refuses the PR', () => {

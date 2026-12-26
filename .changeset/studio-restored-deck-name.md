@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Studio: the deck switcher could keep an older name for a deck until the page reloaded, such as its title as it was

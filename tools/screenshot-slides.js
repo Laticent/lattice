@@ -4,14 +4,14 @@ const { resolveSelector } = require(path.join(__dirname, '..', 'lib', 'core', 'm
 
 // ── Help / version (handled before positional parsing) ─────────────────────
 function showHelp() {
-  console.log(`screenshot-slides — Capture PNG screenshots of Lattice slide HTML
+  console.log(`screenshot-slides — Capture PNG screenshots of Feybon slide HTML
 
 USAGE
   node tools/screenshot-slides.js [html-path] [out-dir] [selector] [scale]
   node tools/screenshot-slides.js --html PATH [--out DIR] [--selector EXPR] [--scale N]
 
 ARGUMENTS / FLAGS
-  html-path,  --html PATH       Pre-rendered Lattice HTML
+  html-path,  --html PATH       Pre-rendered Feybon HTML
                                   (default: .scratch/peek/deck.html)
   out-dir,    --out DIR         Output directory for PNGs
                                   (default: .scratch/peek)
@@ -51,7 +51,7 @@ if (process.argv.includes('--help') || process.argv.includes('-h')) {
   process.exit(0);
 }
 if (process.argv.includes('--version') || process.argv.includes('-v')) {
-  const pkg = require(path.join(__dirname, '..', 'packages', 'lattice', 'package.json'));
+  const pkg = require(path.join(__dirname, '..', 'packages', 'feybon', 'package.json'));
   console.log(`screenshot-slides ${pkg.version}`);
   process.exit(0);
 }
@@ -118,7 +118,7 @@ const QUIET = flags.quiet;
 
 if (!fs.existsSync(htmlFile)) {
   console.error(`error: HTML not found: ${htmlFile}`);
-  console.error('       Render a deck first (e.g. `node lattice.js deck.md out.pdf`)');
+  console.error('       Render a deck first (e.g. `node feybon.js deck.md out.pdf`)');
   console.error('       or pass an explicit path: --html <file>');
   process.exit(1);
 }
@@ -131,7 +131,7 @@ function loadPuppeteer() {
       .execSync('npm root -g', { stdio: ['pipe','pipe','ignore'] }).toString().trim();
     if (globalRoot) tryPaths.push(path.join(globalRoot, '@mermaid-js', 'mermaid-cli', 'node_modules', 'puppeteer'));
   } catch(_) {}
-  tryPaths.push(path.join(__dirname, '..', 'Workspace', 'Lattice', 'node_modules', '.pnpm', 'puppeteer@21.11.0', 'node_modules', 'puppeteer'));
+  tryPaths.push(path.join(__dirname, '..', 'Workspace', 'Feybon', 'node_modules', '.pnpm', 'puppeteer@21.11.0', 'node_modules', 'puppeteer'));
   for (const p of tryPaths) {
     try { return require(p); } catch(_) {}
   }
@@ -164,7 +164,7 @@ function loadPuppeteer() {
   const sections = await page.$$('section');
   if (sections.length === 0) {
     console.error(`error: no <section> elements in ${htmlFile}`);
-    console.error('       Is this a Lattice-rendered HTML? Section per slide is expected.');
+    console.error('       Is this a Feybon-rendered HTML? Section per slide is expected.');
     await browser.close();
     process.exit(1);
   }

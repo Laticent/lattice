@@ -44,10 +44,10 @@ describe('withCaptureFixups — the ribbon is left to the camera', () => {
 		const s = ribbonSection();
 		let screen = false;
 		let exportFace = false;
-		await withCaptureFixups(s, async () => { screen = s.classList.contains('lattice-exporting'); return null; }, undefined, undefined, 'screen');
-		await withCaptureFixups(s, async () => { exportFace = s.classList.contains('lattice-exporting'); return null; });
+		await withCaptureFixups(s, async () => { screen = s.classList.contains('feybon-exporting'); return null; }, undefined, undefined, 'screen');
+		await withCaptureFixups(s, async () => { exportFace = s.classList.contains('feybon-exporting'); return null; });
 		expect(screen).toBe(false);
 		expect(exportFace).toBe(true);
-		expect(s.classList.contains('lattice-exporting')).toBe(false);
+		expect(s.classList.contains('feybon-exporting')).toBe(false);
 	});
 });

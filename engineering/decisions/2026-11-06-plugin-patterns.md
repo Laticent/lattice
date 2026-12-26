@@ -63,7 +63,7 @@ tap (`docs/src/playground/video-overlay.js:92`).
 
 So both deferred plugins already return a string, and three of the four export paths already let the engine find the
 figure. Mermaid's export is the exception, for history rather than need: the bake predates the plugin contract (it was
-`lattice.js`'s `preprocessMermaid`, moved unchanged in phase D of `2026-09-27-plugin-system.md`).
+`feybon.js`'s `preprocessMermaid`, moved unchanged in phase D of `2026-09-27-plugin-system.md`).
 
 ## 3. Immediate and deferred figures
 
@@ -221,7 +221,7 @@ bakes a computed color into its drawing needs a palette signature in the memory 
 3. the answer is sanitized in the capture page (`SANITIZER`, the slide sanitizer, as before) and written by the host's
    one sanctioned sink (`drawInto`, HARD RULE #22). The old `WRITE` sink and its read loop are gone;
 4. which plugins this covers comes from the manifests (`hostDrawnKinds`: a `draw` section with an inlined library), not a
-   name in `lattice.js`. When the HOST fails (its locked page cannot open, or breaks while drawing) the figures export
+   name in `feybon.js`. When the HOST fails (its locked page cannot open, or breaks while drawing) the figures export
    showing their source with one warning, as before; when the PLUGIN fails (a bad config) its error text shows, as
    before. The host's `drawInto` now writes only a string, so a draw host settles a released figure itself by answering
    `null`. (The first cut released only on a failed open; a page that broke mid-draw baked `functionplot error: Protocol
@@ -237,7 +237,7 @@ placeholder's size, so a different box is a miss and the figure is drawn again
 figures of a kind queue on ONE locked page, and each carried the plugin's 4 s PREVIEW budget from the moment the page
 hydrated, so a slow plot, or a fast one queued behind it, exported as source where the pre-D2 export (drawing in Node,
 bounded by the 90 s render watchdog) drew it, sometimes with no warning. Fixed: a host-drawn figure's budget is the
-watchdog's again (`hostDrawnBudgetMs`, lib/plugins/hydrate-script.js; `HOST_DRAW_SETTLE_MS`, lattice.js), the settle
+watchdog's again (`hostDrawnBudgetMs`, lib/plugins/hydrate-script.js; `HOST_DRAW_SETTLE_MS`, feybon.js), the settle
 barrier closes one that never draws and says so, and a drawing that answers after the barrier writes nothing. Also
 fixed: the preview frame's 8M-character limit applied to the export (a 300k-sample plot baked an error; the CLI's limit
 is now `CLI_MAX_DRAW_CHARS`), the pixel ratio the capture page passes is clamped and the draw memo bounded, and the
@@ -251,7 +251,7 @@ work (a `<pre>`, `<script>`, `<style>` or `<textarea>` block runs to its closing
 comment or another fence; all three fixed, with tests. A figure's own timer now sits past the whole watchdog, so the
 barrier's counted warning always comes first. The known cost: a figure whose locked page never answers holds the
 barrier for the watchdog less 10 s (80 s by default), per barrier pass, where a preview budget would have closed it in
-4 s; that is the price of drawing the slow figures `main` drew, and `LATTICE_RENDER_WATCHDOG_MS` sets it.
+4 s; that is the price of drawing the slow figures `main` drew, and `FEYBON_RENDER_WATCHDOG_MS` sets it.
 
 **Evidence: byte-identical exports.** Three function-plot decks (`examples/plugin-sandbox-tour.md`,
 `math-form-frame.md`, `plugin-system-phase-b.md`) exported to PDF, PNG and `--player` HTML before and after: 32 files,
@@ -307,30 +307,30 @@ palettes each diagram for its slide's band: that is a redesign of the export's d
 ## 10. Retiring `bake`: what it supplies, and the slices left (2026-11-06, branch `claude/plugin-patterns-d2-ghtybq`)
 
 **The trace.** Every CLI output reads ONE variable the bake produced. `bakeDeck` returns `preGlossaryMd`
-(lattice.js `const { source: preGlossaryMd … } = bakeDeck(…)`); `rawMd = appendAutoGlossary(preGlossaryMd)`; the engine
+(feybon.js `const { source: preGlossaryMd … } = bakeDeck(…)`); `rawMd = appendAutoGlossary(preGlossaryMd)`; the engine
 renders `rawMd` into `htmlDoc`, which becomes `cleanDocHtml`, is written to `outHtml` and is loaded as the capture page.
 
 | Output | Reads | Leans on, from the bake | Runtime on its page? |
 |---|---|---|---|
-| PDF, PNG raster, PPTX/ODP | the capture page | the spliced SVG: its slide's band (light, dark, or print under `--print`), sankey collapse, `labelDiagramSvg`'s name, unique `lattice-mmd-N` ids | no (the runtime script is stripped; the page gets the host's hydrate script and the draw host) |
+| PDF, PNG raster, PPTX/ODP | the capture page | the spliced SVG: its slide's band (light, dark, or print under `--print`), sankey collapse, `labelDiagramSvg`'s name, unique `feybon-mmd-N` ids | no (the runtime script is stripped; the page gets the host's hydrate script and the draw host) |
 | image set | the capture page | the same; `--image-mode print` turns the print band on | no |
 | image set, cross-scheme look | `REBAKES` (`ctx.state.rebake`) and `.mermaid-svg[data-mmd-idx]` | the index the bake stamps, `bakedBand(idx)`, `render(idx, { band, palette })` re-drawing one figure from the definitions the bake kept | no (a scratch page) |
 | image set, standalone SVGs | `REBAKES`' `figure` + `indexAttr` | `.mermaid-svg > svg` and its index | no |
 | `--html` | `outHtml` | the baked SVG IS the shipped bytes, written before any page loads | no |
-| `--player`, `--read` | the flattened capture page | `[data-lattice-figure] > svg` (the bake's open tag), `state.motionTagger` run on each copy | no |
+| `--player`, `--read` | the flattened capture page | `[data-feybon-figure] > svg` (the bake's open tag), `state.motionTagger` run on each copy | no |
 | `--fluid` | `toFluidViewer(cleanDocHtml)` | the baked SVG in the shipped bytes | **yes**, the runtime is inlined |
 | Marp bundle | nothing: it ships Mermaid and the runtime, and draws at view time | none | yes, at view time |
 | narration, `.vtt`, speech, glossary | the chart narrator reads a fence-intact source on purpose; `acronymSpokenMap`, `lexiconMap` and the glossary read `rawMd`, which holds the baked SVG's text | — | — |
 
 Two facts the follow-up note had wrong, corrected here: **there is no light/dark SVG pair** (`.mmd-light`/`.mmd-dark`
-survived only in two stale comments in lattice.js, rewritten here; each fence is drawn ONCE, in its own slide's band, and no output recolors a diagram at
+survived only in two stale comments in feybon.js, rewritten here; each fence is drawn ONCE, in its own slide's band, and no output recolors a diagram at
 view time), and the "extract standalone svgs" step belongs to the image set, not to PPTX.
 
 **What a post-render draw has to supply** (each already exists in the PREVIEW's pass, `mermaid.hydrate.js`, which
 requires the same `shared/` modules the bake does): the slide's band, look and hand face read from the live section;
 portrait and per-pane reorientation; id isolation, sankey collapse and the figure's name; the overlong-label refusal and
 the per-diagram fallback; the motion roles; and a finish before every capture (the settle barrier). What the pass does
-NOT supply, and the slices must: the bake's figure markup (`.mermaid-svg`, `data-lattice-figure`, `data-mmd-idx`), which
+NOT supply, and the slices must: the bake's figure markup (`.mermaid-svg`, `data-feybon-figure`, `data-mmd-idx`), which
 the player, the image-set look and `tools/check-diagram-labels.js` read; a re-draw of one figure in another band from
 Node (the image-set look); and `--html`'s bytes, which today exist before any page draws.
 
@@ -346,8 +346,8 @@ Node (the image-set look); and `--html`'s bytes, which today exist before any pa
    (draw-host.ts `esmDocument`, sandboxed, with font folders) is **UNVERIFIED**: no test builds that document. No export bytes move: `hostDrawnKinds` still excludes a
    module-loaded kind, so Mermaid still draws through its bake.
 2. **A capture-page driver for Mermaid's pass.** A bundle of the pass and its draw shim (`mermaid.draw-shim.mjs`)
-   driven by a small boot/run loop, with `window.__latticeExportDrawHost` standing where the preview's
-   `parent.__latticeDrawHost` stands; the export host finishes a Mermaid answer with `mermaid.draw-host.mjs` `finish` and
+   driven by a small boot/run loop, with `window.__feybonExportDrawHost` standing where the preview's
+   `parent.__feybonDrawHost` stands; the export host finishes a Mermaid answer with `mermaid.draw-host.mjs` `finish` and
    the diagram sanitizer (`draw.output: "svg-diagram"`), not the slide sanitizer it uses for function-plot today. The
    readers of the bake's markup move onto the pass's (`.mermaid` beside the source `<pre>`), or the pass stamps the
    same marker; `check-diagram-labels.js` moves with them.

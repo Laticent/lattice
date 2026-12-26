@@ -13,9 +13,9 @@ source: https://github.com/Laticent/lattice/pull/4038
 
 ```text
   P3 · [no ticket] pick the Studio's emoji slices from the CLI's text, and scan local layout CSS for glyphs
-       why now   — #4038 made both hosts pick Lattice Symbols slices from one text. The independent
+       why now   — #4038 made both hosts pick Feybon Symbols slices from one text. The independent
                    review found two neighbors it did not touch (read from the code, NOT reproduced):
-                     - emoji: the CLI's emoji text (lattice.js deckText) includes the deck's style:
+                     - emoji: the CLI's emoji text (feybon.js deckText) includes the deck's style:
                        CSS; the Studio's is still the slides and the title. A style: rule drawing
                        an emoji (h1::before{content:"🎉"}) ships the emoji slice from the CLI only,
                        so the two players differ. Same kind of gap as #4038, for emoji.

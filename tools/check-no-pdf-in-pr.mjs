@@ -15,8 +15,8 @@
 // (the owner's call, 2026-12-22, #4403, when the vocabulary rename moved 137 goldens).
 // branch is `chore/golden-bless` IN THIS REPOSITORY (a fork can name a branch anything).
 // So are the families the bless never writes, which a person still commits by hand: the
-// rows of PDF_OWNERSHIP (tools/check-ownership.js) flagged `prCommitted` — decision-record
-// evidence, the Marp kit sample, the chart-theme gallery.
+// rows of PDF_OWNERSHIP (tools/check-ownership.js) flagged `prCommitted` — the Marp kit sample
+// and the chart-theme gallery.
 //
 // It runs on pull_request only. Auto-merge needs the PR's own run green, so a PR pushed
 // after this check landed cannot enter the queue with a PDF. A PR whose last run is OLDER

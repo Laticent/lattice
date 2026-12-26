@@ -8,8 +8,8 @@ import { toolbarClass } from '@/components/ui/toolbar';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { ACTIVITY_RAIL_CLOSED, ActivityRail, BAR_RULE, BarIcon, ComposeSkeleton, DECK_META_SLOT, EDIT_FIT, EDIT_MODES, EditModeToggle, EditorSkeleton, HOME_HREF, PostureDial, SlideNavigator } from './chrome-parts';
+import { FeybonMark } from './FeybonMark';
 import { ChatIcon, PreviewIcon } from './icons';
-import { LatticeMark } from './LatticeMark';
 import { LENSES } from './lens-picker';
 
 /**
@@ -28,7 +28,7 @@ import { LENSES } from './lens-picker';
  * `size-[18px]`, `min-w-[42px]`). So there was never a reason to copy geometry or glyphs by
  * hand — and copied data is data that can silently drift. Everything here comes from the
  * SAME source the app renders from: `Button` and `Separator` (the shadcn primitives),
- * `LatticeMark`, the `icons.ts` semantic registry, and `BarIcon` / `PostureDial` (extracted
+ * `FeybonMark`, the `icons.ts` semantic registry, and `BarIcon` / `PostureDial` (extracted
  * to `chrome-parts.tsx` for exactly this reason). There is no px constant in this file.
  *
  * TWO RULES THIS MUST KEEP.
@@ -150,7 +150,7 @@ function StopDial() {
  *
  * The asymmetry is why "not drawn" is the safe default: omitting a control costs a hole in the
  * shell, while drawing one the app deletes shifts every sibling after it. The header's old tours
- * button was the worked example: gated on a persisted preference (`lattice-tour-enabled`), it was
+ * button was the worked example: gated on a persisted preference (`feybon-tour-enabled`), it was
  * drawn unconditionally, and anyone who had turned tours off got a phantom control plus a 44px
  * slide of the controls after it at hand-off. (It moved into the ☰ menu on 2026-12-12.)
  *
@@ -193,12 +193,12 @@ export function StudioChromeSkeleton({ deckTitle }: { deckTitle: string }) {
 				<div className="flex shrink-0 items-center gap-0.5">
 					{/* The app's `BRAND_BOX` minus its hover/focus states, which a pre-paint shell can
 					    never be in — the BOX is what the parity matrix compares. */}
-					<a href={HOME_HREF} aria-label="Lattice — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:px-1.5">
-						<LatticeMark mode="light" className="size-7 ssr-mark-light" /><LatticeMark mode="dark" className="size-7 ssr-mark-dark" />
+					<a href={HOME_HREF} aria-label="Feybon — home" className="flex h-8 shrink-0 items-center rounded-md px-1 sm:px-1.5">
+						<FeybonMark mode="light" className="size-7 ssr-mark-light" /><FeybonMark mode="dark" className="size-7 ssr-mark-dark" />
 					</a>
-					<button type="button" aria-label="Lattice — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:px-1.5">
+					<button type="button" aria-label="Feybon — workspace launcher" className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1 sm:gap-2 sm:px-1.5">
 						{/* The wordmark rides the launcher only at !compact. */}
-						<span className="hidden font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)] min-[1100px]:inline" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Lattice</span>
+						<span className="hidden font-display text-[19px] font-extrabold tracking-tight text-[var(--text-heading)] min-[1100px]:inline" style={{ fontFamily: "'Playfair Display', 'Playfair Fallback', Georgia, serif" }}>Feybon</span>
 						<ChevronDown className="size-4 text-muted-foreground" />
 					</button>
 				</div>

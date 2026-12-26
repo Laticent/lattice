@@ -99,8 +99,8 @@ const DEFAULT_OR_MODEL = MODELS.defaults.chat.openrouter; // lib/models.config.j
 // A catalog fetch that has not answered in this long is abandoned, so the next call can try again.
 const CATALOG_FETCH_TIMEOUT_MS = 15000;
 // The author's OpenRouter key is read and written ONLY through lib/openrouter-key.js.
-const OR_VERIFIER_LS = 'lattice-db-or-verifier'; // transient PKCE verifier (deleted after exchange)
-const OR_CATALOG_LS = 'lattice-db-or-catalog'; // {fetchedAt, models} — TTL-cached /models catalog
+const OR_VERIFIER_LS = 'feybon-db-or-verifier'; // transient PKCE verifier (deleted after exchange)
+const OR_CATALOG_LS = 'feybon-db-or-catalog'; // {fetchedAt, models} — TTL-cached /models catalog
 const CATALOG_TTL_MS = 24 * 60 * 60 * 1000; // refetch the catalog at most once a day
 const EMBED_MODEL = 'Xenova/bge-small-en-v1.5';
 // Backstop for a warm embed worker that dies silently (no `onerror`) — resolve the
@@ -559,7 +559,7 @@ function openRouterBackend(defaultModel = DEFAULT_OR_MODEL, defaultMaxTokens = 0
       const key = readOpenRouterKey();
       if (!key) throw new Error('OpenRouter not connected');
       // usage:{include:true} guarantees the authoritative per-request `usage.cost`
-      // (USD) rides back in the response — the source of the per-Lattice spend tally.
+      // (USD) rides back in the response — the source of the per-Feybon spend tally.
       // Cache the static system prefix (the big authoring canon) so a fan-out of
       // calls re-reads it at ~0.1x instead of re-paying full input each time — unless
       // the author opted OUT in settings. The opt-out is a real user choice (a cache
@@ -607,7 +607,7 @@ function openRouterBackend(defaultModel = DEFAULT_OR_MODEL, defaultMaxTokens = 0
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + key,
         'HTTP-Referer': referer(), // OpenRouter app-ranking headers (optional, polite)
-        'X-Title': 'Lattice Studio',
+        'X-Title': 'Feybon Studio',
       };
       const send = (modelId) => fetch(OPENROUTER_CHAT_URL, { method: 'POST', headers, body: JSON.stringify({ ...body, model: modelId }), signal });
       // A retired model is healed one level up, within its family and on this route only

@@ -241,7 +241,7 @@ test('the port is of the markdown-it it is tested against', () => {
 	const why = 'diff its rules against docs/src/lib/segno-languages/block.ts and inline.ts, port the change, then update this pin';
 	assert.equal(require('markdown-it/package.json').version, PIN, `the root markdown-it moved: ${why}`);
 	// Each lock may hold more than one copy: a workspace that asks for a newer range than another gets its own, nested
-	// under it (packages/lattice did, at 14.3.4 beside the root's 14.3.3). Every copy is pinned, not only the hoisted one.
+	// under it (packages/feybon did, at 14.3.4 beside the root's 14.3.3). Every copy is pinned, not only the hoisted one.
 	for (const lock of ['package-lock.json', 'docs/package-lock.json']) {
 		const { packages } = JSON.parse(fs.readFileSync(path.join(ROOT, lock), 'utf8'));
 		const copies = Object.entries(packages).filter(([k]) => k === 'node_modules/markdown-it' || k.endsWith('/node_modules/markdown-it'));
@@ -249,8 +249,8 @@ test('the port is of the markdown-it it is tested against', () => {
 		for (const [at, entry] of copies) assert.equal(entry.version, PIN, `${lock}: ${at} moved: ${why}`);
 	}
 	// The engine package resolves the copy it ships against, whichever that is.
-	const lattice = require.resolve('markdown-it/package.json', { paths: [path.join(ROOT, 'packages', 'lattice')] });
-	assert.equal(JSON.parse(fs.readFileSync(lattice, 'utf8')).version, PIN, `packages/lattice's markdown-it moved: ${why}`);
+	const feybon = require.resolve('markdown-it/package.json', { paths: [path.join(ROOT, 'packages', 'feybon')] });
+	assert.equal(JSON.parse(fs.readFileSync(feybon, 'utf8')).version, PIN, `packages/feybon's markdown-it moved: ${why}`);
 });
 
 test('every plugin block rule keeps the promise its triggers make', () => {

@@ -5,7 +5,7 @@
  *
  * The installable-app icons can't be the adaptive SVG (manifest icons and
  * apple-touch-icon want fixed-color raster PNGs), so this bakes the LIGHT
- * variant of design/logo/lattice-mark.svg onto the brand cream halo
+ * variant of design/logo/feybon-mark.svg onto the brand cream halo
  * (#FAF7F2, the same surface the mark's halos are cut from) at each size:
  *
  *   icon-192.png            192² · purpose "any"    · mark at 92%
@@ -43,7 +43,7 @@ const puppeteer = require('puppeteer');
 const { resolveChrome } = require('./lib/resolve-chrome');
 
 const ROOT = path.join(__dirname, '..');
-const MARK = path.join(ROOT, 'design', 'logo', 'lattice-mark.svg');
+const MARK = path.join(ROOT, 'design', 'logo', 'feybon-mark.svg');
 const OUT_DIR = path.join(ROOT, 'docs', 'public', 'icons');
 const CREAM = '#FAF7F2';
 const FAVICON = path.join(ROOT, 'docs', 'public', 'favicon.ico');

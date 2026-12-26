@@ -1,7 +1,7 @@
 
 import { createRequire } from 'node:module';
 
-const require = createRequire('/workspace/lattice/docs/package.json');
+const require = createRequire('/workspace/feybon/docs/package.json');
 const { chromium } = require('playwright');
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
 for (const [name, vp, path] of [['m390-docs', [390, 844], '/getting-started/'], ['m390-comp', [390, 844], '/components/comparison/verdict-grid/'], ['m390-cat', [390, 844], '/libraries/suono/learn/'], ['t820-docs', [820, 1180], '/getting-started/']]) {

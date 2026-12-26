@@ -22,7 +22,7 @@ responded. Tracked as #694.
 ## The live-key injection path (documented per the acceptance contract)
 
 The in-app connect flow is OAuth (PKCE) — not automatable headlessly. But the
-whole connection contract is one localStorage key: `lattice-db-or-key` holds
+whole connection contract is one localStorage key: `feybon-db-or-key` holds
 the raw API key, and the backend's `ready()` is literally "has a key"
 (`docs/src/playground/architect-model.js`). So the harness
 (`docs/e2e/openrouter-live.ts`):
@@ -31,8 +31,8 @@ the raw API key, and the backend's `ready()` is literally "has a key"
    echoed — the spec turns `trace` + `video` OFF so no artifact records the
    init script or request headers);
 2. seeds it via `page.addInitScript` **before the island hydrates**, alongside
-   the Studio's own budget keys (`lattice-db-budget-cap` = $2,
-   `lattice-db-budget-mode` = `stop`) as the runaway guard;
+   the Studio's own budget keys (`feybon-db-budget-cap` = $2,
+   `feybon-db-budget-mode` = `stop`) as the runaway guard;
 3. relays the page's `https://openrouter.ai/**` traffic through a Node-side
    `APIRequestContext` via `page.route`. In the cloud sandbox, outbound HTTPS
    rides an agent proxy whose CONNECTs Chromium cannot complete, while Node
@@ -43,7 +43,7 @@ the raw API key, and the backend's `ready()` is literally "has a key"
 key does not error — the model ladder silently floors and `runArchitect`
 returns *advice*/no-op by design. "No error toast" therefore proves nothing.
 Every AI oracle asserts the **source diff + checkpoint**, and the rewrite-lead
-test additionally requires the live **spend tally** (`lattice-db-spend-session-tok`)
+test additionally requires the live **spend tally** (`feybon-db-spend-session-tok`)
 to move — usage only the real API records.
 
 **Local-run footgun (documented deliberately):** the gate is key *presence*

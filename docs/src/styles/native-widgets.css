@@ -1,11 +1,11 @@
 /* native-widgets.css — own the browser's built-in widgets so they read on-brand
  * and track the palette instead of the OS default. Shared partial: imported by
- * BOTH style roots (landing.css → standalone pages, lattice.css → Starlight
- * docs) right after lattice-tokens.generated.css, so it covers every surface
+ * BOTH style roots (landing.css → standalone pages, feybon.css → Starlight
+ * docs) right after feybon-tokens.generated.css, so it covers every surface
  * and can't drift between the two skins.
  *
  * PAIRS WITH the `color-scheme` declaration emitted per palette/mode in
- * lattice-tokens.generated.css (tools/build-docs-portal.js). That is the
+ * feybon-tokens.generated.css (tools/build-docs-portal.js). That is the
  * keystone: it tells the browser to paint native widgets — scrollbars, form
  * controls, spellcheck squiggles, autofill — in the light or dark native style
  * matching the site's mode. The rules here layer the on-brand tint on top:
@@ -19,7 +19,7 @@
  * `::-webkit-scrollbar`: styling it on macOS swaps the auto-hiding overlay
  * scrollbar for an always-visible legacy one — a downgrade that color-scheme
  * already avoids. The thumb mix mirrors the code-block scrollbars
- * (Expressive Code, lattice.css) so the whole site reads as one system.
+ * (Expressive Code, feybon.css) so the whole site reads as one system.
  *
  * This file owns ONLY the global/UA layer — surfaces no component can mount on:
  * the document scrollbar, `color-scheme`, text selection, the caret, the focus
@@ -48,7 +48,7 @@
  * `*` has zero specificity, so an UNLAYERED scroller rule that states its own width (`none` for a
  * hidden strip) keeps it. A LAYERED one loses: this file is unlayered, and unlayered beats layered at
  * any specificity (engineering/cascade.md). That caught Starlight, whose table-of-contents column says
- * `scrollbar-width: none` inside `@layer starlight.core`; lattice.css restates it unlayered. A Tailwind
+ * `scrollbar-width: none` inside `@layer starlight.core`; feybon.css restates it unlayered. A Tailwind
  * `[scrollbar-width:none]` utility would lose the same way, so state such a width unlayered.
  * A preview frame is its own document and gets its thin bar from `docStyleText` (deck-preview.js). */
 * {

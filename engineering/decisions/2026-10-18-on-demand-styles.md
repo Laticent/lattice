@@ -6,7 +6,7 @@ summary: >
   in every deck. The E0 baseline and the E1 split for the on-demand style loader of the 2026-10-17 on-demand-styles brief,
   plus the owner's rulings on the §5 forks and a measured test of the scanner theory. Baseline: a deck
   carries 2.1 to 2.5 MB of style whatever it uses, 40 to 48% of it fonts, while one slide matches about
-  40 KB of rules and a 14-slide deck about 57 KB. E1 cuts dist/lattice.css into 183 ordered modules that
+  40 KB of rules and a 14-slide deck about 57 KB. E1 cuts dist/feybon.css into 183 ordered modules that
   join back byte for byte (gate: test/unit/cli/css-modules.test.js), but cutting the big base files only
   at their existing run boundaries cuts a typical deck's unminified fetch by about 26%, not 90%; minified,
   the picture is better (see E2) and the regrouping left is §7. The scanner reads the rendered HTML (0 missed files, under 8 ms
@@ -27,7 +27,7 @@ measured, what the owner ruled, and what E1 changed. It does not repeat the brie
 | 3. Delivery | **One manifest, two modes.** A build-time per-deck bundle (CLI, PDF, PPTX, player export) and runtime content-hashed chunks (docs site, Studio, Playground). Fonts by URL at runtime, `data:` only for standalone exports and poster capture. |
 | 8. Scope this round | **E0 baseline, this note, and E1, then stop for review.** |
 
-Defaults kept unless the owner says otherwise: modules concatenate in `lattice.css` order, no `@layer`
+Defaults kept unless the owner says otherwise: modules concatenate in `feybon.css` order, no `@layer`
 (HARD RULE #26), chunks install once and never on a hot path, and `--_sec-1cqi` plus the section size
 stay build-time constants.
 
@@ -38,7 +38,7 @@ any deck on Chromium and Playwright's Linux WebKit. Not iOS (HARD RULE #23). Siz
 medians of 3 runs and vary about 2x run to run on WebKit.
 
 Decks: `test/integration/baseline-decks/gallery.md` (120 slides, `size: 4K`) and `examples/focus.md`
-(14 slides). `dist/lattice.css` is 2,662,086 bytes.
+(14 slides). `dist/feybon.css` is 2,662,086 bytes.
 
 | Fact | gallery, Chromium | gallery, WebKit | focus, both |
 |---|---|---|---|
@@ -66,7 +66,7 @@ the loader: a slide uses far less than the brief assumed.
 
 `tools/css-modules.js` and `tools/build-css.js` now cut the bundle into 183 ordered modules and write
 `dist/styles/manifest.json` plus one file per module. Joined with `"\n"` (no separator inside a source cut
-into runs), the modules are `dist/lattice.css` byte for byte. `test/unit/cli/css-modules.test.js` proves
+into runs), the modules are `dist/feybon.css` byte for byte. `test/unit/cli/css-modules.test.js` proves
 it, proves each module parses, and proves a built `dist/styles/` matches the build; `css:check`
 also fails on a stale `dist/styles/`.
 
@@ -84,7 +84,7 @@ also fails on a stale `dist/styles/`.
 
 Same cut, each module minified with the existing `minifyCss` rules (the Marp `@theme` / `@size` directive
 comments are kept; the banner and directives ride on the first file). Concatenated with nothing between the
-files they are `lattice-min.css` byte for byte, because esbuild minifies each piece to the same bytes it gives
+files they are `feybon-min.css` byte for byte, because esbuild minifies each piece to the same bytes it gives
 the whole bundle (checked on the real bundle; the build throws and a unit test fails if that ever stops
 being true). Same ids, file names and order as `dist/styles/`, so one manifest index addresses both. Five
 modules minify to nothing and stay as empty files so the indexes line up. Cost: 0.98 MB raw, 0.14 MB
@@ -108,7 +108,7 @@ base is not small yet, and the work that moves the number is in the base, not in
 The gallery is the worst case and barely moves, as expected.
 
 This is the answer to "how well do contiguous cuts do?" Where the source already groups rules by feature
-the cut is clean (`divider`, `form`, `lat-pill`, `deck-logo` come out as modules). Where it interleaves
+the cut is clean (`divider`, `form`, `fey-pill`, `deck-logo` come out as modules). Where it interleaves
 (`title`, `rest`, `cell-footer` each appear 3 or 4 times in `base.modifiers`), a module is a mix and loads
 for any of its members. E2 must say whether regrouping by feature is safe.
 
@@ -136,7 +136,7 @@ see classes that script adds later, so a later-appearing unit must load its modu
 ## 5. What the maker-checker pass found, and what changed
 
 One independent checker read the diff, ran the mutation tests and re-derived the join. The core contract held
-(joined modules equal `bundle()`, and `bundle()` equals the pre-refactor output and `dist/lattice.css`).
+(joined modules equal `bundle()`, and `bundle()` equals the pre-refactor output and `dist/feybon.css`).
 Findings folded into this branch:
 
 - **`bytes` counted characters, not bytes.** 181 of 183 modules hold a non-ASCII character, so the manifest
@@ -152,7 +152,7 @@ Findings folded into this branch:
 
 Known limits, recorded rather than fixed (each belongs to a later step):
 
-- **Module files keep `lattice.css`'s stylesheet-relative font URLs** (`url('fonts/playfair-400.woff2')`). Byte
+- **Module files keep `feybon.css`'s stylesheet-relative font URLs** (`url('fonts/playfair-400.woff2')`). Byte
   identity forces this. A module loaded from `dist/styles/` would look for `dist/styles/fonts/`. The loader
   (E3) and the per-deck bundler (E5) must resolve them against `dist/` (the manifest `note` says so). Runtime
   chunks served from a CDN will rewrite them to hashed font URLs, which is the §5.5 font decision.
@@ -170,7 +170,7 @@ Known limits, recorded rather than fixed (each belongs to a later step):
 ## 6. Checks and decisions still open
 
 - **Maker-checker** (HARD RULE #25): done, one checker (§5). The adversarial trio is for the loader's final shape (E3), not this structure-only step.
-- **Export sign-off.** E1 changes no export byte: `dist/lattice.css` and every other existing artifact are
+- **Export sign-off.** E1 changes no export byte: `dist/feybon.css` and every other existing artifact are
   byte-identical (`css:check`). E5 will; that is where the owner inspects dark and light renders.
 - **Package size.** `dist/styles/` adds about 2.7 MB raw on disk (0.8 MB gzipped) to a tarball that already ships `dist/`
   (`package.json` `files`; about 0.8 MB gzipped, measured on the tarball-equivalent `tar czf`; the minified twin adds
@@ -205,7 +205,7 @@ today (for example `component:flowchart` needs `tail:chart-family.styles`). 13 m
 | Index size | tokens only 334 KB raw, 29 KB gzipped; with selectors 1,052 KB raw, 71 KB gzipped |
 | Scan cost in the page | token filter about 1.5 ms; verified scan median 6 ms, p95 10 ms, max 17 ms (gallery: 12,501 elements) |
 | Bytes loaded per deck, minified (`dist/styles-min/`), of 933 KB | p10 149 KB, **median 195 KB (21%)**, p90 255 KB, max 628 KB (gallery) |
-| The same, gzipped | median about 31 KB, against 117 KB for all of `lattice-min.css` |
+| The same, gzipped | median about 31 KB, against 117 KB for all of `feybon-min.css` |
 | Bytes loaded per deck, unminified, of 2,600 KB | token scan median 824 KB, verified scan median 659 KB; selector truth median 608 KB |
 | Rules that actually match, per deck | median 42 KB |
 | WebKit sample (29 decks, final code) | 0 false negatives; computed-style gate 29 of 29 identical; verified scan median 642 KB unminified, 9 ms in the page; Markdown hints miss modules in all 29 |
@@ -225,15 +225,15 @@ The Chromium run was interrupted twice by sandbox restarts and finished in chunk
 WebKit run in eight chunks. A harness bug found on the way: the baseline render went through the default
 pipeline while the subset went through `-c <file>`, and `claim.md`, `adaptive-image.md` and
 `chart-hue-collapse*.md` differed with no module missing. The first fix rendered the baseline through a `-c` copy
-of `dist/lattice.css` too. **That hid the cause instead of removing it, and the second fix does** (2026-10-19,
+of `dist/feybon.css` too. **That hid the cause instead of removing it, and the second fix does** (2026-10-19,
 followup P8): the engine masks a slide-own `::after { content }` (`isPaginationTarget`, `lib/engine/css.js`)
 by reading the selector's SPELLING. On the minified text the default render ships, `:is(.chart-frame,.big-number)`
 has no space and the mask fires. On the source spelling, `:is(.chart-frame, .big-number)` has one, the regex
 for "a slide's own pseudo" reads it as a descendant, and `content: none` stays live. So `-c <any unminified
-file>` was never the default path, and `-c <copy of dist/lattice-min.css>` is: its render is byte-identical to the
+file>` was never the default path, and `-c <copy of dist/feybon-min.css>` is: its render is byte-identical to the
 default one (pinned by `test/unit/tools/style-subset-default-path.test.js`). The audit now renders the baseline
 with no `-c` at all and feeds each subset as the **minified** modules (`dist/styles-min/`), which the harness
-checks join back into `dist/lattice-min.css` before it starts. All three decks are identical, in Chromium, on the
+checks join back into `dist/feybon-min.css` before it starts. All three decks are identical, in Chromium, on the
 real default path. The spelling-sensitive mask is a defect of its own, off this path, logged as a followup.
 iOS Safari is still UNVERIFIED.
 
@@ -254,8 +254,8 @@ iOS Safari is still UNVERIFIED.
 
 **What the gate caught that the selector check did not.** On the first full run, 8 pane decks
 (`examples/panes*.md`, `chart-lead-*.md`) rendered differently with the scanned modules, with zero selector
-misses. The engine rewrites a pane deck's stylesheet (lib/core/pane-css.js adds `section lat-pane.x` twins),
-so the raw `section.list > .cell-stage > ul` cannot be asked about a document whose list is a `<lat-pane>`.
+misses. The engine rewrites a pane deck's stylesheet (lib/core/pane-css.js adds `section fey-pane.x` twins),
+so the raw `section.list > .cell-stage > ul` cannot be asked about a document whose list is a `<fey-pane>`.
 The fix is the adapter's: for a deck with panes the audit asks no selectors and trusts the token filter
 (`neededModules(index, tokens)` with no `doc`). The independent checker confirmed no other `composeCss` /
 `packSelector` rewrite loosens a selector the other way. That is why the gate stays in the harness: a scanner
@@ -271,8 +271,8 @@ property of the code; the checker built 13 counterexamples. Each is now fixed an
   sits in `@scope`, starts with a combinator or carries `:scope` is never asked (its alternative is kept).
   The state list is broader than the export prune's on purpose.
 - A scan is a snapshot, so script-added state was a false negative (`section[data-guide]` stamped at Play,
-  `:root[data-lattice-view]`, `[data-copied]`, `.anima-live`). The caller now names **runtime tokens**; the
-  Lattice list comes from the export prune's own keep-lists (`lib/export/player-prune.js`, now also exporting
+  `:root[data-feybon-view]`, `[data-copied]`, `.anima-live`). The caller now names **runtime tokens**; the
+  Feybon list comes from the export prune's own keep-lists (`lib/export/player-prune.js`, now also exporting
   `GUIDE_PRUNE_SAFELIST`). Cost: `component:scene` (21 KB), `base:focus` (16 KB) and `tail:base.fluid-view`
   (7 KB) load for every deck, which moved the verified median from 599 KB to 659 KB unminified.
 - Escaped names (`.a\:b`), namespaces (`[*|lang]`) and case (quirks mode) are normalized; two modules defining
@@ -341,8 +341,8 @@ not a committed benchmark; re-derive them with the method below before acting on
 - **Minify everything minifiable.** For each file in the pack list: JS and CSS through `esbuild` `minify`
   (legal comments dropped, which a real build must not do; the AGPL headers stay), JSON compacted, then
   gzip level 9, summed per file. Today's files sum to 25.5 MB gzipped on this method (the real tarball
-  gzips as one stream and is 24.1 MB); minified they sum to 12.9 MB. The gain sits in `dist/lattice.js`
-  (21.3 MB to 3.2 MB raw, 6.3 MB to 1.1 MB gzipped) and `dist/lattice-runtime.js` (9.6 MB to 1.2 MB raw,
+  gzips as one stream and is 24.1 MB); minified they sum to 12.9 MB. The gain sits in `dist/feybon.js`
+  (21.3 MB to 3.2 MB raw, 6.3 MB to 1.1 MB gzipped) and `dist/feybon-runtime.js` (9.6 MB to 1.2 MB raw,
   2.8 MB to 0.4 MB gzipped). The minified CLI was not run, so its correctness is untested.
 - **Exact duplicates.** Files over 20 KB with identical bytes: the KaTeX woff2 set stored in `dist/fonts`,
   `lib/plugins/math/vendor/katex/fonts` and `lib/plugins/mermaid/vendor/mermaid-cli/assets`; and
@@ -357,14 +357,14 @@ not a committed benchmark; re-derive them with the method below before acting on
 ## 11. E3: the Playground loader (2026-10-19)
 
 **Status: built, gated, opt-in.** `/playground/?styles=modules` loads only the style modules a deck uses.
-Without the parameter the Playground registers the whole `lattice.css`, as it always did. The default stays
+Without the parameter the Playground registers the whole `feybon.css`, as it always did. The default stays
 whole on the evidence below; flipping it is one line (`loaderOn` in `docs/src/lib/playground-engine.ts`).
 
 **How it works.** `docs/src/lib/style-loader.ts` fetches `styles/needs.json` (the index) and a **floor**
 (the 13 always-needed modules plus the ones at least 95% of the example decks need,
 `tools/style-needs-common.json`; 70% when this was written, raised on 2026-11-06, see below), starting in parallel with the engine bundle. The bridge
 (`playground-engine.ts renderInto`) renders, scans the rendered HTML (`lib/core/style-needs-scan.mjs`, one
-copy shared with the audit), fetches the modules still missing, re-registers the `lattice` base, and takes the
+copy shared with the audit), fetches the modules still missing, re-registers the `feybon` base, and takes the
 new sheet from `render().restyle()`: a non-enumerable method the engine adds (`lib/engine/index.js`), so the
 slides are not rendered twice (the second render cost 200 to 500 ms on a heavy deck, the recompose 30 to 70). The
 hook was built in October, removed for want of room under `getting-started`'s `engineJsGz` ceiling, and restored on
@@ -385,7 +385,7 @@ the floor is under the cap. Five modules leave the floor (`component:title` 94%,
 `tail:masthead-bay`, `tail:masthead-lede` and `tail:base.accent-finish` at 92% of 342 decks), so most
 decks fetch those five after the first render instead of at start.
 
-**The shared slot.** The engine has ONE `lattice` slot and every consumer on the page renders against whatever
+**The shared slot.** The engine has ONE `feybon` slot and every consumer on the page renders against whatever
 is in it. `theme-fetch.ts` therefore tracks `baseMode` (`none | subset | full`) and a `baseVersion`: a consumer
 with no loader always gets the whole sheet; a whole sheet is never replaced by a subset; and a render hands
 `growBase` the version it began under, which answers true when the base moved while it waited (the independent
@@ -423,9 +423,9 @@ machine. The gate pauses every animation through the Web Animations API and comp
 before it reads, yet an in-flight fade can still land a frame apart.
 Real bugs the gate found along the way, each now pinned by a test that fails without the fix: the progress rail and
 other markup the runtime writes from HTML strings (`dark-canvas-ownership.md`: 9 diffs), function-plot's
-browser-built classes (`plugin-system-phase-b.md`: 149 diffs), and a font face only a `lattice.css` module
+browser-built classes (`plugin-system-phase-b.md`: 149 diffs), and a font face only a `feybon.css` module
 defines that a palette names (`accent-on-accent.md`). A rebuilt-from-stale harness also showed up as 3 static
-diffs (the browser's engine bundle was older than `main`'s `.lat-pill`); `npm run build` before `build:e2e` fixes it.
+diffs (the browser's engine bundle was older than `main`'s `.fey-pill`); `npm run build` before `build:e2e` fixes it.
 
 **Timing and bytes, `docs/scripts/style-loader-bench.mjs`, median of 3, first slide styled** (the local server
 is HTTP/1.1, so the 68 requests queue six at a time):
@@ -552,7 +552,7 @@ and waiting:
 
 | when | what |
 |---|---|
-| 0 to 260 ms | the page's own scripts: Astro islands, the editor, the 1.18 MB `lattice-runtime.js` (411 KB gzipped, the largest single download, bigger than the engine at 309 KB gz and the whole sheet at 116 KB gz) |
+| 0 to 260 ms | the page's own scripts: Astro islands, the editor, the 1.18 MB `feybon-runtime.js` (411 KB gzipped, the largest single download, bigger than the engine at 309 KB gz and the whole sheet at 116 KB gz) |
 | 470 to 780 ms | two long tasks (119 and 83 ms): hydration and editor setup |
 | 635 ms | the engine bundle is first REQUESTED: `PlaygroundApp.tsx` starts it from `requestIdleCallback`, so it waits for the page's own work to go idle |
 | 850 to 1030 ms | the first `engine.render`, 178 to 191 ms cold: markdown parse 52, **stylesheet composition 112**, transforms 15, assemble 11 |
@@ -581,7 +581,7 @@ every docs build for a 1 to 4% gain); the evaluator and the opt-in hook stay so 
 1. *The runtime-token list was hand-kept and wrong.* The runtime toggles `.overflow` on a slide that
    overflows, and the rule that draws the author's red outline lives in an on-demand module; with the loader
    the outline was gone. The gate could not see it: it compares a static page with no runtime. The list is now
-   **derived from the source** that writes the tokens (`tools/style-needs-lattice.js derivedRuntimeTokens`),
+   **derived from the source** that writes the tokens (`tools/style-needs-feybon.js derivedRuntimeTokens`),
    kept only where a module keys on the name, and a unit test pins `.overflow`. A token built at run time from
    a variable stays invisible to it, so the live-frame comparison is still owed (below).
 2. *Default-on was not supported* (inversion): first visitors take the newcomer bake, which carries the whole
@@ -611,18 +611,18 @@ followup.
 
 Slice 1 of `2026-12-01-studio-styles-per-deck.md` (§3.4, §6). Three modules sat on every deck's floor without being
 used: the chart finishes (`section.chart-finish-*` rules that declare only `--finish-*`, and every section is stamped),
-table reflow (`.cell-stage:has(> table.lat-reflow-…)` keyed as `section .cell-stage`) and KaTeX (a bare
+table reflow (`.cell-stage:has(> table.fey-reflow-…)` keyed as `section .cell-stage`) and KaTeX (a bare
 `body{counter-reset}`). Moves 1 and 3 of §7 are done in the index instead of the CSS:
 
 - **A rule whose every declaration is a custom property counts only when read** (`cond` in the index): its selector's
   tokens are met AND a needed module references one of its properties (parsed `var()` and custom-property values, not
   a substring, so a comment is not a read), or the document's own CSS does (`style` attributes, `<style>` blocks, any
-  attribute holding `--`, the composed sheet the loader passes), or script does (`runtimeReadProps` in `tools/style-needs-lattice.js`).
+  attribute holding `--`, the composed sheet the loader passes), or script does (`runtimeReadProps` in `tools/style-needs-feybon.js`).
   `neededModules` iterates to a fixed point. `:root` blocks included: journey is no longer unconditional.
 - **`:has()` arguments are alternatives**, like `:is()`, unless they hold a state pseudo-class; `:is()` arms that differ
   only in attribute values collapse to one, and past the 32-alternative cap the earlier alternatives collapse to the
   tokens they share before an `:is()` is dropped.
-- **KaTeX's `body` rule** sits just ahead of the katex module, in a module of its own, under a contract (the owner's ruling, 2026-12-01: an extension may not put a rule in `lattice.css` without one). `contributes.globalStyles` declares a plugin's document-level rules in `<name>.global.css`; `tools/build-css.js` bundles every declared sheet as `extensions-global`, FIRST in the bundle (right after the `@theme` comment), so any core rule wins a tie (a partial `@layer` is vetoed, HARD RULE #26); a global sheet holds bare `html`/`body`/`:root` rules setting counters and the plugin's own `--<name>-*` properties only, never `!important`; an imported plugin may not carry one (`lib/core/code-shape.mjs`); a vendored copy is dropped only on an exact restatement, and an undeclared one fails the build (`lib/plugins/global-styles.js`). The rule moved, so `lattice.css`'s bytes changed; `examples/math-form-frame.md` renders pixel-identical to `main` on all 18 pages, light and dark.
+- **KaTeX's `body` rule** sits just ahead of the katex module, in a module of its own, under a contract (the owner's ruling, 2026-12-01: an extension may not put a rule in `feybon.css` without one). `contributes.globalStyles` declares a plugin's document-level rules in `<name>.global.css`; `tools/build-css.js` bundles every declared sheet as `extensions-global`, FIRST in the bundle (right after the `@theme` comment), so any core rule wins a tie (a partial `@layer` is vetoed, HARD RULE #26); a global sheet holds bare `html`/`body`/`:root` rules setting counters and the plugin's own `--<name>-*` properties only, never `!important`; an imported plugin may not carry one (`lib/core/code-shape.mjs`); a vendored copy is dropped only on an exact restatement, and an undeclared one fails the build (`lib/plugins/global-styles.js`). The rule moved, so `feybon.css`'s bytes changed; `examples/math-form-frame.md` renders pixel-identical to `main` on all 18 pages, light and dark.
 
 Measured over the 410 example decks (token index, minified bytes): the floor regenerated on `main` would be 64 modules,
 472 KB; after, 56 modules, 205 KB (committed list on `main`: 59 modules, 287 KB, at `aa3d965`; the contract below adds the 56th, `extensions-global`, 40 bytes). Three of the 55 are new and small: the light and dark color-mode modules (about 1.9 KB), which every deck can need now that bleed ink's runtime classes count (below). In the served index's own terms (`floor` ids

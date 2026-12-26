@@ -311,8 +311,8 @@ test('the relative paths the hosts request are the ones sync-playground-assets s
 	// exported deck the recipient opens from `file://`).
 	assert.match(
 		staging,
-		/'lattice-dagre\.js'/,
-		"sync-playground-assets.mjs must stage 'lattice-dagre.js' — the hosts request exactly that path, and with the engine no longer inlined in the runtime bundle nothing else supplies it",
+		/'feybon-dagre\.js'/,
+		"sync-playground-assets.mjs must stage 'feybon-dagre.js' — the hosts request exactly that path, and with the engine no longer inlined in the runtime bundle nothing else supplies it",
 	);
 
 	// And the hosts must ask for those exact paths. Any host that builds one of these
@@ -368,7 +368,7 @@ test('the relative paths the hosts request are the ones sync-playground-assets s
 		// that DRAWS — as the numbered column. A host that stops passing this ships a
 		// plausible-looking wrong layout.
 		assert.ok(
-			text.includes('lattice-dagre.js'),
+			text.includes('feybon-dagre.js'),
 			`${rel} must pass the vendored dagre URL — omitting it silently returns every BRANCHING state chart to the chain grid`,
 		);
 	}

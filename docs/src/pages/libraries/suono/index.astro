@@ -213,9 +213,9 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			function setDiag(msg, isErr) { diagEl.textContent = msg || ''; diagEl.classList.toggle('err', !!isErr); }
 
 			// ── Theme toggle (light/dark), mirroring the cadenza reference page ───────────
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			function applyTheme(t) { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); }
-			// `lattice-docs-mode` holds the user's PREFERENCE, which since #1285 has a third
+			// `feybon-docs-mode` holds the user's PREFERENCE, which since #1285 has a third
 			// value: `system` follows the OS. Resolve it here rather than testing for
 			// light/dark only — that test treats a stored `system` as "nothing stored" and
 			// drops the page to its CSS default, so a visitor following the OS in dark lands
@@ -479,7 +479,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			});
 
 			// ── Cloud voice — detect the shared OpenRouter key; use it or offer Connect ──────
-			const OR_VOICE_LS = 'lattice-suono-voice'; // this page's Kokoro pick, never the stored selection
+			const OR_VOICE_LS = 'feybon-suono-voice'; // this page's Kokoro pick, never the stored selection
 			const keyDot = $('#keyDot'), keyDotLabel = $('#keyDotLabel'), cloudHint = $('#cloudHint'), cloudControls = $('#cloudControls'), usageEl = $('#usage');
 			const readKey = readOpenRouterKey;
 			try { selVoice = localStorage.getItem(OR_VOICE_LS) || 'af_heart'; } catch {}

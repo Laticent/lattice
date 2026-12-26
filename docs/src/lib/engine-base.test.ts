@@ -8,23 +8,23 @@ import { pluginLibraryUrl } from './ensure-plugin-libraries';
 
 afterEach(() => {
 	resetEngineBase();
-	for (const s of document.querySelectorAll('script[data-lattice-engine]')) s.remove();
+	for (const s of document.querySelectorAll('script[data-feybon-engine]')) s.remove();
 });
 
 describe('engineBaseFor', () => {
 	it('reads the asset directory off the ESM engine and the single-file engine alike', () => {
 		expect(engineBaseFor(`/playground/v/abc123def456/${ENGINE_ENTRY}`)).toBe('/playground/v/abc123def456/');
-		expect(engineBaseFor('/playground/v/abc123def456/lattice-playground.js')).toBe('/playground/v/abc123def456/');
+		expect(engineBaseFor('/playground/v/abc123def456/feybon-playground.js')).toBe('/playground/v/abc123def456/');
 		expect(engineBaseFor(`/playground/v/abc123def456/${ENGINE_ENTRY}?v=2`)).toBe('/playground/v/abc123def456/');
 	});
 
 	it('refuses an address that is not the engine', () => {
-		expect(engineBaseFor('/playground/v/abc/lattice-runtime.js')).toBeNull();
+		expect(engineBaseFor('/playground/v/abc/feybon-runtime.js')).toBeNull();
 		expect(engineBaseFor('/playground/v/abc/esm/engine.js.map')).toBeNull();
 	});
 
 	it('is what the plugin-library and grammar loaders derive from', () => {
-		expect(pluginLibraryUrl('katex', engineBaseFor(`/pg/v/1/${ENGINE_ENTRY}`))).toBe('/pg/v/1/lattice-katex.js');
+		expect(pluginLibraryUrl('katex', engineBaseFor(`/pg/v/1/${ENGINE_ENTRY}`))).toBe('/pg/v/1/feybon-katex.js');
 		expect(hljsBaseFor(`/pg/v/1/${ENGINE_ENTRY}`)).toBe('/pg/v/1/hljs/');
 	});
 });
@@ -38,8 +38,8 @@ describe('engineBase', () => {
 
 	it('falls back to a classic engine tag', () => {
 		const s = document.createElement('script');
-		s.setAttribute('data-lattice-engine', '');
-		s.setAttribute('src', '/playground/v/0123456789ab/lattice-playground.js');
+		s.setAttribute('data-feybon-engine', '');
+		s.setAttribute('src', '/playground/v/0123456789ab/feybon-playground.js');
 		document.head.appendChild(s);
 		expect(engineBase()).toBe('/playground/v/0123456789ab/');
 	});

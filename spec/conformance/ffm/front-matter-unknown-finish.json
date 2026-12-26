@@ -1,0 +1,6 @@
+{
+  "title": "A finish: value that is not a finish draws no finish; sketch is a drawing, not a finish",
+  "spec": "FFM-1.0",
+  "section": "4.2",
+  "L1": { "deck": { "finish": "none", "drawing": "clean" } }
+}

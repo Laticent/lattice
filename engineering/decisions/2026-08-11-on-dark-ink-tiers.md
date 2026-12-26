@@ -237,7 +237,7 @@ in both render paths immediately, no generated values, no second branch.
 ## The cascade inversion: real, diagnosed, and NOT fixed here
 
 Verifying the solver surfaced a separate defect worth recording, since it is why the
-solver could not be seen at all. `lattice-emulator.js` composed
+solver could not be seen at all. `feybon-emulator.js` composed
 `paletteCSS + layoutCSS`, so `base.tokens.css`'s universal defaults overrode every
 value a palette curated — in the path that builds every committed PDF. The engine's
 own `composeCss` inlines the base at the palette's `@import` site (correct), and the

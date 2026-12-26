@@ -1,7 +1,7 @@
 /**
  * Every package the published tarball loads must be one an install provides.
  *
- * `npm i @laticent/lattice` installs `dependencies` and `optionalDependencies`, nothing
+ * `npm i @laticent/feybon` installs `dependencies` and `optionalDependencies`, nothing
  * else. A bare `require('x')` in shipped code that names a devDependency, or a workspace
  * library the root never declared, works in this repo (where everything is installed or
  * symlinked) and breaks for every consumer. That is exactly how the installed CLI shipped
@@ -10,7 +10,7 @@
  *
  * The scan reads the files `package.json` `files` ships that can load code: `lib/` (minus
  * plugin `vendor/` copies, which are pre-built browser bundles with no bare imports of
- * their own), the root `lattice.js`, and the top-level `dist/*.js` bundles.
+ * their own), the root `feybon.js`, and the top-level `dist/*.js` bundles.
  * A package an install does NOT provide is admitted only through SANCTIONED_UNINSTALLED,
  * with its reason; an entry nothing still loads fails too, so the list cannot rot.
  */
@@ -23,7 +23,7 @@ const { builtinModules } = require('node:module');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 // The engine's published manifest (the root is a private workspace root).
-const PKG  = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), 'utf8'));
+const PKG  = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'feybon', 'package.json'), 'utf8'));
 
 // Loaded by shipped code, deliberately NOT installed with the package. Each loader
 // must survive the absence; the reason says how.
@@ -31,7 +31,7 @@ const SANCTIONED_UNINSTALLED = Object.freeze({
   '@breezystack/lamejs': 'opt-in MP3 encoder: lib/core/narration-encode.mjs catches the failed import and reports the encoder unavailable',
   'kokoro-js': 'opt-in on-device voice: lib/export/narrate-kokoro.mjs turns the missing module into an install hint',
   esbuild: 'build-time only: lib/packages/code-bundle.js freezes code packages for tools/, never on a consumer render',
-  'iconv-lite': "not a load: the text of an error message (\"require('iconv-lite')…\") inside the bundled dist/lattice-pdf-compose-min.js",
+  'iconv-lite': "not a load: the text of an error message (\"require('iconv-lite')…\") inside the bundled dist/feybon-pdf-compose-min.js",
 });
 
 // A specifier that could name a package: lower-case scope/name, no spaces. Prose inside a
@@ -54,7 +54,7 @@ function packageOf(spec) {
 }
 
 function shippedCodeFiles() {
-  const out = [path.join(ROOT, 'lattice.js')];
+  const out = [path.join(ROOT, 'feybon.js')];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name);
@@ -106,7 +106,7 @@ test('every package shipped code loads is installed with it, or sanctioned with 
   assert.deepEqual(
     unsanctioned.map((n) => `${n} ← ${missing[n].slice(0, 3).join(', ')}`),
     [],
-    'shipped code loads packages `npm i @laticent/lattice` does not install. Add each to ' +
+    'shipped code loads packages `npm i @laticent/feybon` does not install. Add each to ' +
     '`dependencies` (or bundle it), or, if the loader survives its absence, sanction it in ' +
     'SANCTIONED_UNINSTALLED with the reason.',
   );

@@ -1,7 +1,7 @@
 /* ── Inline icons — `^{database, c3, lg}` and a pill's `icon=` ──────────────────────────────
  * Drawn by lib/plugins/icons/icons.kernel.js into
- * `<span class="lat-icon" data-icon=… data-size=…><svg class="lat-icon-svg">…</svg></span>`,
- * and inside a pill as `<svg class="lat-pill-icon">` before the label.
+ * `<span class="fey-icon" data-icon=… data-size=…><svg class="fey-icon-svg">…</svg></span>`,
+ * and inside a pill as `<svg class="fey-pill-icon">` before the label.
  * Design: engineering/decisions/2026-09-29-inline-icons.md (§ 6 the axes, § 7 rendering).
  *
  * AN ICON IS A SPARK'S SIBLING. Its tile is a spark's tile height (1.25x a pill, in the pill's
@@ -22,7 +22,7 @@
  * sets it, so a theme or a finish can thin every icon at once. The frame is a ::before inside the
  * span, as a spark's is: the outer padding is the gap to the neighbors (no margin, HARD RULE #20).
  * Every color is a token (#3); no glyph is typed (#29) — the drawing is ours. */
-section .lat-icon {
+section .fey-icon {
   --icon-scale:1;
   --icon-u:calc(min(0.85em, max(var(--fs-meta), 0.5em)) * var(--icon-scale));
   --icon-tile-h:calc(1.25 * (1.6 * var(--icon-u) + 2px));
@@ -47,9 +47,9 @@ section .lat-icon {
   isolation:isolate;
   color:var(--icon-line);
 }
-section .lat-icon[data-size='sm'] { --icon-scale:0.85; --icon-bare:0.9em; }
-section .lat-icon[data-size='lg'] { --icon-scale:1.6; --icon-bare:1.6em; }
-section .lat-icon::before {
+section .fey-icon[data-size='sm'] { --icon-scale:0.85; --icon-bare:0.9em; }
+section .fey-icon[data-size='lg'] { --icon-scale:1.6; --icon-bare:1.6em; }
+section .fey-icon::before {
   content:'';
   position:absolute;
   inset:0 var(--icon-pad-out);
@@ -59,7 +59,7 @@ section .lat-icon::before {
   border-radius:0;
   background:var(--icon-tile);
 }
-section .lat-icon > .lat-icon-svg {
+section .fey-icon > .fey-icon-svg {
   position:relative;
   z-index:1;
   display:block;
@@ -69,7 +69,7 @@ section .lat-icon > .lat-icon-svg {
   padding:var(--icon-inset);
   overflow:visible;
 }
-:is(section .lat-icon-svg, section .lat-pill-icon) {
+:is(section .fey-icon-svg, section .fey-pill-icon) {
   fill:none;
   stroke:currentColor;
   stroke-width:var(--icon-stroke);
@@ -77,17 +77,17 @@ section .lat-icon > .lat-icon-svg {
   stroke-linejoin:round;
 }
 
-/* THE GLYPH. Each icon carries its <svg> and its Lattice Icons glyph; `icon: font` (the default) shows the glyph,
+/* THE GLYPH. Each icon carries its <svg> and its Feybon Icons glyph; `icon: font` (the default) shows the glyph,
  * `icon: svg` the <svg>, and an export under `font-embedding: system-emoji` puts `icon-svg` on every slide (lib/fonts/icon-fallback.js), since
  * no machine has our icons (engineering/decisions/2026-11-01-icon-font.md). The glyph takes the drawing's box: the
  * font's em IS the 24-unit grid, its top at the ascender, so a line-height-1 line of that font fills the box. Color is
  * the box's own (`color:var(--icon-line)`), as the <svg>'s stroke is; the line weight is the face (`--icon-weight`:
  * 300, 400, 500 for strokes 1.5, 2, 2.25). */
 /* The character is drawn from the attribute, so it is never document text (icons.inline.js `glyphHtml`). */
-:is(section .lat-icon-glyph > [data-glyph], section .lat-pill-glyph > [data-glyph])::before { content:attr(data-glyph); }
+:is(section .fey-icon-glyph > [data-glyph], section .fey-pill-glyph > [data-glyph])::before { content:attr(data-glyph); }
 /* The face goes on the character's span: in a pill the outer box is sized in the label's `cap`, as the <svg>'s is. */
-:is(section .lat-icon-glyph > span, section .lat-pill-glyph > span) {
-  font-family:'Lattice Icons';
+:is(section .fey-icon-glyph > span, section .fey-pill-glyph > span) {
+  font-family:'Feybon Icons';
   font-style:normal;
   font-weight:var(--icon-weight);
   font-synthesis:none;
@@ -99,9 +99,9 @@ section .lat-icon > .lat-icon-svg {
   white-space:nowrap;
   color:inherit;
 }
-section .lat-icon > .lat-icon-glyph {
+section .fey-icon > .fey-icon-glyph {
   /* The box's own line is in the icon face too, so the character sits on the font's baseline, not the slide face's. */
-  font-family:'Lattice Icons';
+  font-family:'Feybon Icons';
   position:absolute;
   inset:var(--icon-inset) calc(var(--icon-pad-out) + var(--icon-inset));
   z-index:1;
@@ -111,7 +111,7 @@ section .lat-icon > .lat-icon-glyph {
 }
 /* In a pill the <svg> covers a box the drawing's width (1.15em) and the capitals' height, centered on the capitals;
  * the glyph's line, 1.15em tall, is centered on that same box. */
-section .lat-pill > .lat-pill-glyph {
+section .fey-pill > .fey-pill-glyph {
   /* The pill's line weight, on the glyph's own box: set on the sibling <svg> alone, the glyph took the label's weight. */
   --icon-weight:500;
   position:relative;
@@ -122,56 +122,56 @@ section .lat-pill > .lat-pill-glyph {
   padding-right:0.35em;
   vertical-align:baseline;
 }
-section .lat-pill > .lat-pill-glyph > span {
+section .fey-pill > .fey-pill-glyph > span {
   position:absolute;
   left:0;
   top:calc(50% - 0.5em);
   font-size:1.15em;
   line-height:1;
 }
-section .lat-pill[role='img'] > .lat-pill-glyph { padding-right:0; }
+section .fey-pill[role='img'] > .fey-pill-glyph { padding-right:0; }
 /* One switch: an icon inside any `icon-svg` section draws its <svg>, every other icon its glyph. (`section:not(.icon-svg) X`
  * would match through a nested section too, and an icon with both rules against it drew nothing.) */
-:is(section .lat-icon > .lat-icon-svg, section .lat-pill > .lat-pill-icon):not(section.icon-svg *) { display:none; }
-:is(section.icon-svg .lat-icon-glyph, section.icon-svg .lat-pill-glyph) { display:none; }
+:is(section .fey-icon > .fey-icon-svg, section .fey-pill > .fey-pill-icon):not(section.icon-svg *) { display:none; }
+:is(section.icon-svg .fey-icon-glyph, section.icon-svg .fey-pill-glyph) { display:none; }
 
 /* `bare` — no tile: ink lines, as tall as the text's capitals and a little more (1.15em at md). */
-:is(section.icon-bare .lat-icon:not([data-frame='framed'], [data-corners]), section .lat-icon[data-icon][data-frame='bare']) {
+:is(section.icon-bare .fey-icon:not([data-frame='framed'], [data-corners]), section .fey-icon[data-icon][data-frame='bare']) {
   --icon-tile-h:var(--icon-bare, 1.15em);
   --icon-inset:0px;
   --icon-line:var(--icon-ink);
 }
-:is(section.icon-bare .lat-icon:not([data-frame='framed'], [data-corners]), section .lat-icon[data-icon][data-frame='bare'])::before { content:none; }
+:is(section.icon-bare .fey-icon:not([data-frame='framed'], [data-corners]), section .fey-icon[data-icon][data-frame='bare'])::before { content:none; }
 /* `etch` — the hue is the LINE: a clear tile, the edge and a thinner line in the ink. */
-:is(section.icon-etch .lat-icon:not([data-look]), section .lat-icon[data-icon][data-look='etch']) {
+:is(section.icon-etch .fey-icon:not([data-look]), section .fey-icon[data-icon][data-look='etch']) {
   --icon-tile:transparent;
   --icon-line:var(--icon-ink);
   --icon-stroke:1.5;
   --icon-weight:300;
 }
 /* `tone` — one hue by VALUE: a pale tint tile, a mid-value edge, the line in the ink. */
-:is(section.icon-tone .lat-icon:not([data-look]), section .lat-icon[data-icon][data-look='tone']) {
+:is(section.icon-tone .fey-icon:not([data-look]), section .fey-icon[data-icon][data-look='tone']) {
   --icon-tile:color-mix(in srgb, var(--icon-hue) 16%, transparent);
   --icon-edge:color-mix(in srgb, var(--icon-hue) 55%, transparent);
   --icon-line:var(--icon-ink);
 }
 /* `rounded` — the theme's small radius, still clearly not a pill's capsule. */
-:is(section.icon-rounded .lat-icon:not([data-corners='square']), section .lat-icon[data-icon][data-corners='rounded'])::before { border-radius:var(--radius-sm); }
+:is(section.icon-rounded .fey-icon:not([data-corners='square']), section .fey-icon[data-icon][data-corners='rounded'])::before { border-radius:var(--radius-sm); }
 
 /* A color slot: its category's solid, text ink and pale tier, one hue for all twelve slots (token
  * system T4/T5, #3562) — the spark's recipe. */
-section .lat-icon[data-c='c1']   { --icon-hue:var(--cat-1); --icon-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge))); --icon-pale:var(--cat-1-pale); }
-section .lat-icon[data-c='c2']   { --icon-hue:var(--cat-2); --icon-ink:var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge))); --icon-pale:var(--cat-2-pale); }
-section .lat-icon[data-c='c3']   { --icon-hue:var(--cat-3); --icon-ink:var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge))); --icon-pale:var(--cat-3-pale); }
-section .lat-icon[data-c='c4']   { --icon-hue:var(--cat-4); --icon-ink:var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge))); --icon-pale:var(--cat-4-pale); }
-section .lat-icon[data-c='c5']   { --icon-hue:var(--cat-5); --icon-ink:var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge))); --icon-pale:var(--cat-5-pale); }
-section .lat-icon[data-c='c6']   { --icon-hue:var(--cat-6); --icon-ink:var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge))); --icon-pale:var(--cat-6-pale); }
-section .lat-icon[data-c='c7']   { --icon-hue:var(--cat-7); --icon-ink:var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge))); --icon-pale:var(--cat-7-pale); }
-section .lat-icon[data-c='c8']   { --icon-hue:var(--cat-8); --icon-ink:var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge))); --icon-pale:var(--cat-8-pale); }
-section .lat-icon[data-c='c9']   { --icon-hue:var(--cat-9-edge); --icon-ink:var(--cat-9-edge); --icon-pale:var(--cat-9-pale); }
-section .lat-icon[data-c='c10'] { --icon-hue:var(--cat-10-edge); --icon-ink:var(--cat-10-edge); --icon-pale:var(--cat-10-pale); }
-section .lat-icon[data-c='c11'] { --icon-hue:var(--cat-11-edge); --icon-ink:var(--cat-11-edge); --icon-pale:var(--cat-11-pale); }
-section .lat-icon[data-c='c12'] { --icon-hue:var(--cat-12-edge); --icon-ink:var(--cat-12-edge); --icon-pale:var(--cat-12-pale); }
+section .fey-icon[data-c='c1']   { --icon-hue:var(--cat-1); --icon-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge))); --icon-pale:var(--cat-1-pale); }
+section .fey-icon[data-c='c2']   { --icon-hue:var(--cat-2); --icon-ink:var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge))); --icon-pale:var(--cat-2-pale); }
+section .fey-icon[data-c='c3']   { --icon-hue:var(--cat-3); --icon-ink:var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge))); --icon-pale:var(--cat-3-pale); }
+section .fey-icon[data-c='c4']   { --icon-hue:var(--cat-4); --icon-ink:var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge))); --icon-pale:var(--cat-4-pale); }
+section .fey-icon[data-c='c5']   { --icon-hue:var(--cat-5); --icon-ink:var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge))); --icon-pale:var(--cat-5-pale); }
+section .fey-icon[data-c='c6']   { --icon-hue:var(--cat-6); --icon-ink:var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge))); --icon-pale:var(--cat-6-pale); }
+section .fey-icon[data-c='c7']   { --icon-hue:var(--cat-7); --icon-ink:var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge))); --icon-pale:var(--cat-7-pale); }
+section .fey-icon[data-c='c8']   { --icon-hue:var(--cat-8); --icon-ink:var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge))); --icon-pale:var(--cat-8-pale); }
+section .fey-icon[data-c='c9']   { --icon-hue:var(--cat-9-edge); --icon-ink:var(--cat-9-edge); --icon-pale:var(--cat-9-pale); }
+section .fey-icon[data-c='c10'] { --icon-hue:var(--cat-10-edge); --icon-ink:var(--cat-10-edge); --icon-pale:var(--cat-10-pale); }
+section .fey-icon[data-c='c11'] { --icon-hue:var(--cat-11-edge); --icon-ink:var(--cat-11-edge); --icon-pale:var(--cat-11-pale); }
+section .fey-icon[data-c='c12'] { --icon-hue:var(--cat-12-edge); --icon-ink:var(--cat-12-edge); --icon-pale:var(--cat-12-pale); }
 
 /* Inside a pill the icon leads the label, in the pill's own ink, drawn 1.15em square. The
  * pill decides the frame (§ 6): an icon there is always bare.
@@ -188,7 +188,7 @@ section .lat-icon[data-c='c12'] { --icon-hue:var(--cat-12-edge); --icon-ink:var(
  * it. Painting outside a box does not lay anything out, so the line, the pill's height and the
  * label do not move. (Not a `scale()` transform: the ratio is `1.15em / 1cap`, and the export's
  * Chrome 131 cannot divide one length by another.) */
-section .lat-pill > .lat-pill-icon {
+section .fey-pill > .fey-pill-icon {
   display:inline-block;
   box-sizing:content-box;
   width:1.15em;
@@ -201,7 +201,7 @@ section .lat-pill > .lat-pill-icon {
 }
 /* An icon-only pill (`{icon=database}`, which names itself with role="img") has no label to
  * space from. Not `:last-child`: the label is a text node, which that selector never sees. */
-section .lat-pill[role='img'] > .lat-pill-icon { padding-right:0; }
+section .fey-pill[role='img'] > .fey-pill-icon { padding-right:0; }
 /* (The icon-only pill's `text-indent:0` lives with the pill: lib/plugins/pills/pills.styles.css.) */
 
 /* ── On a sketch slide — the tile, drawn by hand ────────────────────────────
@@ -211,7 +211,7 @@ section .lat-pill[role='img'] > .lat-pill-icon { padding-right:0; }
  * icon has no tile to ink. Header and footer icons stay clean, as sparks do (lib/core/rough-ink-dom.js;
  * the spark's twin of these two rules is in lib/plugins/sparks/sparks.styles.css). The ink frame is
  * square, so an `icon-rounded` tile shows its rounded fill inside square ink, as a rounded spark does. */
-section:is(.sketch, .sketch-headings) .lat-icon {
+section:is(.sketch, .sketch-headings) .fey-icon {
   --rough-ink-stroke: var(--icon-edge);
   --rough-ink-width: 1.6;
 }
@@ -220,16 +220,16 @@ section:is(.sketch, .sketch-headings) .lat-icon {
  * clear tile, where the spark's 0.9 already reads. Written as plain compounds, never a nested
  * `:not(:is(…))`: the Playground's first-paint snapshot (docs/src/playground/snapshot-cache.js)
  * keeps any rule it cannot test against the captured slide, and it sits close to its size cap. */
-section:is(.sketch, .sketch-headings) .lat-icon[data-look='etch'],
-section:is(.sketch, .sketch-headings) .lat-icon[data-look='tone'],
-section:is(.sketch, .sketch-headings).icon-etch .lat-icon:not([data-look]),
-section:is(.sketch, .sketch-headings).icon-tone .lat-icon:not([data-look]) { --rough-ink-width: 0.9; }
+section:is(.sketch, .sketch-headings) .fey-icon[data-look='etch'],
+section:is(.sketch, .sketch-headings) .fey-icon[data-look='tone'],
+section:is(.sketch, .sketch-headings).icon-etch .fey-icon:not([data-look]),
+section:is(.sketch, .sketch-headings).icon-tone .fey-icon:not([data-look]) { --rough-ink-width: 0.9; }
 /* The handover: once the slide has ink, the crisp edge goes, except in the header and footer,
  * which are not inked. */
-section:is(.sketch, .sketch-headings):has(> svg[data-lattice-rough-ink]) .lat-icon::before { border-color: transparent; }
-section:is(.sketch, .sketch-headings):has(> svg[data-lattice-rough-ink]) :is(header, footer) .lat-icon::before { border-color: var(--icon-edge); }
+section:is(.sketch, .sketch-headings):has(> svg[data-feybon-rough-ink]) .fey-icon::before { border-color: transparent; }
+section:is(.sketch, .sketch-headings):has(> svg[data-feybon-rough-ink]) :is(header, footer) .fey-icon::before { border-color: var(--icon-edge); }
 
 /* An icon and the word after it never part at a line end: the icon labels that word (lib/core/icon-bind.js). */
-section .lat-icon-bind {
+section .fey-icon-bind {
   white-space:nowrap;
 }

@@ -322,7 +322,7 @@ describe('chart-family.styles.generated.css', () => {
     const picked = css.split('\n}').filter((b) => /(?:^|\s)(?:color|fill|--tower-ink|--state-node-ink|--state-index-ink):\s*(?:light-dark\()?color\(from/.test(b));
     // Tone's text-bearing marks also pick their ink from their own body (one ladder, any shade): the finish's text-level colors.
     // The risk key's number is one too: its disc is a wash or a tamed solid, which the shipped ink was not solved for (1 to 3.4:1 measured).
-    for (const b of picked) assert.match(b, /heatmap-value|hub-spoke-icon|lat-pill|finish-mark-text|risk-key-number/, b.slice(0, 160));
+    for (const b of picked) assert.match(b, /heatmap-value|hub-spoke-icon|fey-pill|finish-mark-text|risk-key-number/, b.slice(0, 160));
   });
 
   /** Every rule that paints a ramp mark (`data-encodes="ramp"` or a heatmap value), and what it paints that is not a theme step. */
@@ -822,7 +822,7 @@ describe('chart-family.styles.generated.css', () => {
     const open = css.lastIndexOf('@supports', at);
     assert.ok(open >= 0 && !css.slice(open, at).includes('\n}\n}'), 'the re-point sits inside @supports');
     const block = css.slice(open, css.indexOf('\n}\n}', at));
-    assert.match(block, /:where\(:is\(\.roadmap \.horizon-head > \.lat-pill[^{]*\{\s*--lat-pill-ink: color\(from var\(--finish-one\)/);
+    assert.match(block, /:where\(:is\(\.roadmap \.horizon-head > \.fey-pill[^{]*\{\s*--fey-pill-ink: color\(from var\(--finish-one\)/);
   });
 
   // The body a finish gives the status mark selected by `sel` (its first paint declaration). The rule is shared, so

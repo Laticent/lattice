@@ -19,13 +19,13 @@ page numbers, and ships a master palette, and whether that makes the editable fi
 - **Headers** went on a layout only when two slides shared the header on the same background, so a slide on a one-off
   background kept its own copy, and Slide Master edits missed it.
 - **The page number never left the slides.** The layout number was refused for any letter-spacing or opacity, and
-  Lattice's own number has both (`spc="86"`, opacity 0.9). Every slide kept a text box with a `slidenum` field, so the
+  Feybon's own number has both (`spc="86"`, opacity 0.9). Every slide kept a text box with a `slidenum` field, so the
   number updated when slides were reordered but a new slide had none.
 
 ## 2. What was built
 
 - **Palette** (`theme.ts`, `readTheme`). Fonts: the face most title characters are drawn in (major) and most body
-  characters (minor). Colors: the host's palette when it passes one, else read off the slides. Lattice passes
+  characters (minor). Colors: the host's palette when it passes one, else read off the slides. Feybon passes
   `OFFICE_PALETTE` (`lib/core/office-export-policy.js`): `dk1` text-body, `lt1` bg, `dk2` text-heading, `lt2` bg-alt,
   `accent1` accent, `accent2–6` cat-1–5-mark (the chart series colors), resolved on every slide under its color scheme
   (`resolvePalette`), most-common value per slot. Without a palette `readTheme` fills the slots by the same roles (body
@@ -51,7 +51,7 @@ page numbers, and ships a master palette, and whether that makes the editable fi
 - **Every layout carries the whole look of its slides** (`masters.ts`; owner, 2026-11-19: "dark slides can have more
   content than title and subtitles. They can have header, footer, pagination, meta, eyebrow", for every anchor slide:
   title, divider, topic, closing). Slides share a layout when they sit on the same background, are the same look
-  (`Slide.look`, Lattice's `data-frame`) and draw each chrome role in the same place and style, whatever its text says.
+  (`Slide.look`, Feybon's `data-frame`) and draw each chrome role in the same place and style, whatever its text says.
   Within a layout, chrome with the same text on every slide is drawn once on the layout, a layout of one slide included;
   chrome whose text varies stays on each slide and the layout offers a placeholder in its look (`Layout.vary`), so
   per-section headers do not make a layout per slide. This replaced "hoist only what two slides share", which left a

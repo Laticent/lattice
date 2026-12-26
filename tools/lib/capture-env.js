@@ -1,5 +1,5 @@
 /**
- * How Lattice runs the design kit's capture script (design/kit/src/review-screen/scripts/capture.mjs):
+ * How Feybon runs the design kit's capture script (design/kit/src/review-screen/scripts/capture.mjs):
  * its path, and an environment in which it finds Playwright.
  *
  * The repo has ONE Playwright, the docs workspace's pinned copy (engineering/development.md: "no second

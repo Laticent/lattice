@@ -30,7 +30,7 @@ These are all good values. What they cost is **speed and durability**.
 
 **Content lives in 2–3 places per feature.** A layout change touches:
 
-1. The engine (`lattice.css`, sometimes JS transforms).
+1. The engine (`feybon.css`, sometimes JS transforms).
 2. The per-feature deck (`examples/<slug>.md` + `.pdf`).
 3. *Later*, a graduation commit that folds the layout into one or
    more long-running decks, updating `expected-page-counts.json` if
@@ -78,7 +78,7 @@ registers (one straightforward, one satirical). Two decks to keep
 current as the engine evolves. Cost: 2×. Value vs one: marginal.
 
 **Per-feature decks accumulate engine-change debt.** If
-`lattice.css` renames a class or a transform signature changes,
+`feybon.css` renames a class or a transform signature changes,
 every old `examples/*.md` from a previous quarter might need
 touch-up — but they're not in the test suite, so the breakage isn't
 caught until someone opens the file.
@@ -115,7 +115,7 @@ stuck ungraduated.
 
 **Proposal.** Add a CI check on PR merge that:
 
-- Detects when `lattice.css` or `lib/*.js` changed since the last
+- Detects when `feybon.css` or `lib/*.js` changed since the last
   graduation commit on any of the six long-running decks.
 - Files an issue ("graduate `<feature>` into the long-running decks")
   on the merging org's tracker, *or* posts a comment on the merged
@@ -149,7 +149,7 @@ overhead for DOM transforms) or the **raw-URL discipline**
 
 - Three-renderer parity: a unit test that imports each transform
   module and asserts that the same set of layout names is registered
-  in `lattice-emulator.js`, `lib/`, and `lattice-runtime.js`.
+  in `feybon-emulator.js`, `lib/`, and `feybon-runtime.js`.
 - Raw-URL: a `git push --feature-deck` wrapper that prints the URL
   to stdout after push; agent / user copies into reply.
 

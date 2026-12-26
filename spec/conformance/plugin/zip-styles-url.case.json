@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A sandboxed plugin's sheet names no address",
   "section": "6.1",
   "manifest": {

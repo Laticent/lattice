@@ -14,7 +14,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const { frontMatterName, frontMatterValue } = require(path.join(ROOT, 'lib/core/front-matter-key.js'));
 const {
   DECK_THEMES, THEME_NAMES, THEME_KEYS, THEME_DEFAULTS, themeEffective, readFrontMatterDeckTheme,
@@ -38,7 +38,7 @@ const VOCAB = {
 };
 
 const deck = (fm) => ['---', 'palette: indaco', ...fm, '---', '', '# Cover', '', '---', '', '## Second', '', 'Body.'].join('\n');
-const render = (fm) => latticeEngine.createEngine().render(deck(fm)).html;
+const render = (fm) => feybonEngine.createEngine().render(deck(fm)).html;
 const sectionClasses = (html) => [...new JSDOM(html).window.document.querySelectorAll('section')]
   .map((s) => new Set((s.getAttribute('class') || '').split(/\s+/).filter(Boolean)));
 

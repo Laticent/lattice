@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · stacked verdicts"
+header: "Feybon · stacked verdicts"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

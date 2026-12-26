@@ -141,7 +141,7 @@ for (const [chart, c] of Object.entries(CASES)) {
       assert.notEqual(norm(render(deck(chart, c.bare))), norm(was));
     });
     test('no claim stamp survives', () => {
-      assert.doesNotMatch(render(deck(chart, c.rec)), /data-lat-record/);
+      assert.doesNotMatch(render(deck(chart, c.rec)), /data-fey-record/);
     });
   });
 
@@ -212,7 +212,7 @@ describe('runtime: the browser draws a record\'s extra fields as the engine does
       assert.match(was, /chart-body|-figure|progress-bars/, `${chart}: the control is drawn`);
       const rec = await boot(chart, c.rec);
       assert.equal(rec, was);
-      assert.doesNotMatch(rec, /data-lat-record/);
+      assert.doesNotMatch(rec, /data-fey-record/);
     });
   }
 });
@@ -261,15 +261,15 @@ describe('review round (2026-10-23): shapes the native readers must leave as the
   });
   test('matrix-grid: a claimed cell the decoder left is read through the schema and shows the marker it spells', () => {
     const kernel = require('../../../lib/plugins/chart-family/kinds/matrix-grid/matrix-grid.transform.js');
-    const table = '<table><thead><tr><th></th><th>A</th></tr></thead><tbody><tr><td>r</td><td> <code data-lat-record="">{done}</code> </td><td><code>x</code> <code data-lat-record="">{done}</code></td></tr></tbody></table>';
+    const table = '<table><thead><tr><th></th><th>A</th></tr></thead><tbody><tr><td>r</td><td> <code data-fey-record="">{done}</code> </td><td><code>x</code> <code data-fey-record="">{done}</code></td></tr></tbody></table>';
     const out = kernel.buildMatrixGridSection(`<h2>T</h2>${table}`, { cls: 'matrix-grid' }).html;
     assert.match(out, /<td> \[x\] <\/td>/);
-    assert.doesNotMatch(out, /data-lat-record/);
+    assert.doesNotMatch(out, /data-fey-record/);
   });
 });
 
 describe('scatter and quadrant: a record followed by a no-break space entity is not the row\'s trailing span (checker, 2026-10-23)', () => {
-  const stamped = (r, tail) => `<code data-lat-record="">${r}</code>${tail}`;
+  const stamped = (r, tail) => `<code data-fey-record="">${r}</code>${tail}`;
   test('scatter drops the point, as the old reader did', () => {
     const { parseScatter } = require('../../../lib/plugins/chart-family/kinds/scatter/scatter.transform.js');
     const ul = (tail) => `<li>Atlas ${stamped('{4.2, 62}', tail)}</li><li>B ${stamped('{2.1, 38}', '')}</li><li>C ${stamped('{3, 51}', '')}</li>`;

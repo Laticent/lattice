@@ -40,7 +40,7 @@ import type { SingleSlideOptions } from '@/playground/single-slide-render';
 // The frozen shared transport kernel (HARD RULE #1) — the SAME swipe geometry the
 // vanilla export player uses, so a swipe means the same thing in both surfaces.
 import { frontMatterMatch } from '../../../../lib/core/front-matter-fence.mjs';
-import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { keyAction, PRESENT_KEYMAP, stepMove } from '../../../../lib/core/present-transport.mjs';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { type PresentLens, presentationPairs } from '../../lib/deck-lint';
@@ -445,7 +445,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// it, the way `--lens` cuts a deck; each waits for the rewrite to load, and a set that moved nothing stays as written.
 	const placesReady = useLensPlaces(lensDoc.text);
 	const presentedDeck = React.useCallback(
-		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc, latticeCutAdapter),
+		(fm: string) => withPresentedPlaces(fm + set.join(SLIDE_SEP), projection.status === 'ok' ? projection.pairs.map((p) => p.index + 1) : [], lensDoc, feybonCutAdapter),
 		[set, projection, lensDoc],
 	);
 	// Reader-side picker catalog: a registry deck offers ONLY reader-eligible lenses (approved,
@@ -974,7 +974,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 				setStageHost(() => {
 					if (!win) return null;
 					try {
-						return { win, cc: win.document.getElementById('latt-cc'), rail: win.document.getElementById('latt-rail') };
+						return { win, cc: win.document.getElementById('fey-cc'), rail: win.document.getElementById('fey-rail') };
 					} catch {
 						return null; // not ours any more — the controller's poll will confirm it
 					}
@@ -1149,7 +1149,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	//
 	// The chrome's palette is baked into the Stage document when it is BUILT, which is the
 	// mechanism that works — an inline property on the popup's `<html>` is SHADOWED by the
-	// baked rule on `#latt-chrome` itself (measured), so the painter that used to sit here
+	// baked rule on `#fey-chrome` itself (measured), so the painter that used to sit here
 	// was writing where nothing could read it. Baking is only CURRENT, though, if the
 	// document gets rebuilt: and the rebuild keys on `paletteOverride`, which is the deck's
 	// own theme name and does not move when the SITE palette changes underneath it. So the
@@ -2823,7 +2823,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		return () => window.removeEventListener('resize', measure);
 	}, [open, immersive, revealed]);
 	if (!open) return null;
-	// The caption band owns its space while captions are on (`data-reserved`, stage-chrome.js `.latt-cc-band`), playing
+	// The caption band owns its space while captions are on (`data-reserved`, stage-chrome.js `.fey-cc-band`), playing
 	// or paused, so Play and Pause never resize the slide: `showCaption` only fades the crawl in and out. Turning CC on or
 	// off adds or removes the band in one step, one resize. It used to reserve space only while crawling, so every Play
 	// shrank the slide and every Pause grew it back, rescaling the slide frame each time. On an iPhone, with Guide on,
@@ -2928,8 +2928,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// reader announcement is suppressed. While captions are on the band holds its full height, and is
 	// transparent when there is nothing to show, so a caption fading in never moves the slide.
 	const captionBand = (
-		<div className="latt-cc-band" data-reserved={captionsOn && !rehearse ? '1' : '0'} data-shown={showCaption ? '1' : '0'}>
-			{showCaption && <PresentCaption track={reader.track} active={reader.active} announce={muted} carry={!immersive || !!stageHost} className={delivery.caption === 'still' ? 'latt-cc--still' : undefined} />}
+		<div className="fey-cc-band" data-reserved={captionsOn && !rehearse ? '1' : '0'} data-shown={showCaption ? '1' : '0'}>
+			{showCaption && <PresentCaption track={reader.track} active={reader.active} announce={muted} carry={!immersive || !!stageHost} className={delivery.caption === 'still' ? 'fey-cc--still' : undefined} />}
 		</div>
 	);
 	const railBar = <PresentRail sections={sections} current={clamped} frac={rehearse ? 0 : reader.progress} prefetchFront={rehearse ? 0 : prefetchFront} ready={rehearse ? undefined : readyFractions} onJump={setIdx} />;
@@ -3193,11 +3193,11 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 							<DeckPreview focused options={options} webOrigins={webOrigins} sample={presentSample ?? ''} slideIndex={clamped} slideCount={set.length} paneCounts={paneCounts} pageIndex={paneCounts ? page : undefined} slideMarkdown={presentSlideAlone} step={shownStep} onSteps={onSteps} drawn={presentDrawn} paletteOverride={paletteOverride} extraTheme={extraTheme} modeOverride={modeOverride} extraCss={extraCss} active={open} coalesce chromeless className="size-full" aria-label="Presented slide" loader onRender={() => chartDetailRef.current?.onSlide(0)} />
 							{/* Pinned chart-detail reveal for the delivery slide (the frame here is one section, so
 							    onSlide(0)). Enabled only while presenting; the popover portals to <body>. */}
-							{/* IMMERSIVE CAPTIONS ride ON the slide, as subtitles, sized by the slide (`.latt-cc-over`); docked
+							{/* IMMERSIVE CAPTIONS ride ON the slide, as subtitles, sized by the slide (`.fey-cc-over`); docked
 							    below it they would float mid-slide once the dock floats. Lifted clear of the controls while
 							    they show. */}
 							{immersive && !dockLetsGo && (
-								<div className="latt-cc-over" data-present-cc-over style={ccLift ? { transform: `translateY(-${ccLift}px)` } : undefined}>
+								<div className="fey-cc-over" data-present-cc-over style={ccLift ? { transform: `translateY(-${ccLift}px)` } : undefined}>
 									{captionBand}
 								</div>
 							)}

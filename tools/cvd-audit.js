@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Color-vision-deficiency (CVD) collapse audit for Lattice themes.
+ * Color-vision-deficiency (CVD) collapse audit for Feybon themes.
  *
  * For every theme, simulate each condition — the three dichromacies (protanopia /
  * deuteranopia / tritanopia) and ACHROMATOPSIA, the total monochromacy — on the
@@ -180,7 +180,7 @@ function floorOverrides(type) {
 // is Marp's copy of the same edge. See
 // engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md.
 //
-// `lattice` (the engine base) is not a theme edge and is absent from the graph — which
+// `feybon` (the engine base) is not a theme edge and is absent from the graph — which
 // is what this audit wants: it measures the color tokens, which live in themes.
 
 function paletteChainCss(theme) {
@@ -316,7 +316,7 @@ let totalCollapsed = 0;
 const uncovered = []; // requested themes that yielded no measurable tokens
 
 console.log('');
-console.log('  Lattice · Color-Vision-Deficiency Audit (Machado 2009)');
+console.log('  Feybon · Color-Vision-Deficiency Audit (Machado 2009)');
 console.log('  ══════════════════════════════════════════════════════════════');
 // The floor is per-condition now, so the banner cannot state one number. It prints
 // each condition with the floor it is actually measured against — a report that

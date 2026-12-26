@@ -26,8 +26,8 @@ describe('the sandbox shell', () => {
 		// A page with a content policy, which a srcdoc would inherit: only there does the frame go through the shell.
 		const win = Object.assign(new EventTarget(), { document: { querySelector: () => ({}) } }) as unknown as Window;
 		const say = (source: unknown, data: unknown) => win.dispatchEvent(Object.assign(new Event('message'), { source, data }));
-		loadSandboxed(frame, '<!doctype html><p>doc</p>', '/v/1/lattice-sandbox.html', win);
-		expect(frame.src).toBe('/v/1/lattice-sandbox.html');
+		loadSandboxed(frame, '<!doctype html><p>doc</p>', '/v/1/feybon-sandbox.html', win);
+		expect(frame.src).toBe('/v/1/feybon-sandbox.html');
 		say({}, { t: SHELL_READY }); // another window
 		say(contentWindow, { t: 'ready' }); // not the hello
 		expect(posted).toEqual([]);

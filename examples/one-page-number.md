@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · one page number"
+header: "Feybon · one page number"
 footer: "The mark in the bottom-right corner is the same element on every slide of this deck"
 ---
 
@@ -79,9 +79,9 @@ No selector over a section's children can reach a pseudo. So a rule could name t
 ## Before and after, in one sentence each.
 
 - Before
-  - `span.lat-pagination` on two frames, `section::after` on nine. Nothing told an author which.
+  - `span.fey-pagination` on two frames, `section::after` on nine. Nothing told an author which.
 - After
-  - `span.lat-pagination` on all eleven, same berth, one styling surface, one box model.
+  - `span.fey-pagination` on all eleven, same berth, one styling surface, one box model.
 
 ---
 
@@ -91,7 +91,7 @@ No selector over a section's children can reach a pseudo. So a rule could name t
 
 - The retirement rule asks whether the element is present, not what kind of frame this is.
 - A render that mints none matches neither arm, keeps the pseudo, and still shows a number.
-- Export-to-Marp is that path: Marp draws its own pseudo and runs no Lattice Tile.
+- Export-to-Marp is that path: Marp draws its own pseudo and runs no Feybon Tile.
 - The rule this replaced could not be fail-safe — a footer cell is emitted by a transform too.
 
 ---

@@ -20,7 +20,7 @@ export const TOUR_VOICE_DIR = 'tour';
 export const TOUR_LINES = {
 	/** Said by the start card's Test button, panned left, then right. */
 	test: 'This is how the tour will sound. Left, and now right.',
-	hello: 'Welcome to Lattice. I’ll show you around. It takes about two minutes, and you can take over at any moment.',
+	hello: 'Welcome to Feybon. I’ll show you around. It takes about two minutes, and you can take over at any moment.',
 	/** The write beat in Compose, the default since 2026-11-10 (2026-11-10-compose-first.md). */
 	writeCompose: 'This is where you write, the way you would in any document. Type a hash and a space to make a heading. Each line across the page starts a new slide.',
 	/** The write beat for a visitor who chose Source: the Markdown wording the tour opened with before. */
@@ -39,7 +39,7 @@ export const TOUR_LINES = {
 	search: 'Press command K, or click here, to search everything. Every command, every slide, every lesson.',
 	present: 'When you’re ready, Present plays the deck full screen.',
 	share: 'Everything you can send someone lives under Share, including a PDF.',
-	close: 'That is the whole shape of it. You write, Lattice designs, and you present. Would you like to go further?',
+	close: 'That is the whole shape of it. You write, Feybon designs, and you present. Would you like to go further?',
 } as const;
 
 /** The Playground's tour: same voice, its own folder, so a line added to one never stales the other. */
@@ -47,7 +47,7 @@ export const TOUR_LINES = {
 export const PLAYGROUND_VOICE_DIR = 'playground-tour';
 
 export const PLAYGROUND_LINES = {
-	hello: 'Welcome to the Playground. Every Lattice component lives here, one deck at a time, with a live editor one tap away.',
+	hello: 'Welcome to the Playground. Every Feybon component lives here, one deck at a time, with a live editor one tap away.',
 	mode: 'This switch flips between Explore, which draws the deck, and Edit, which opens its Markdown. Same deck, two views.',
 	pick: 'Pick any component here. Search by name, and its whole deck loads: the title, every variant, and a stress test.',
 	walk: 'Step through with the arrow keys. When a deck ends, it flows into the next component, so the catalog reads as one long story.',
@@ -115,7 +115,7 @@ export const SHARE_LINES = {
 	print: 'Print deck lets you pick paper and color, preview, then print or save.',
 	web: 'Webpage is a single self-contained file. It opens in any browser, even offline.',
 	captions: 'Captions makes a read-along file from your slide text, with no audio needed.',
-	source: 'Below that is the source: the Markdown itself, a Lattice project file, and a Marp bundle.',
+	source: 'Below that is the source: the Markdown itself, a Feybon project file, and a Marp bundle.',
 	close: 'That is everything you need. Now go make something. Or let me teach you by doing, in the lessons.',
 } as const;
 

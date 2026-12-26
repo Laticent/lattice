@@ -1,5 +1,5 @@
 /**
- * S1, the block pass, for CommonMark as Lattice configures markdown-it (`commonmark` preset, `html: true`,
+ * S1, the block pass, for CommonMark as Feybon configures markdown-it (`commonmark` preset, `html: true`,
  * `table` enabled, plugin block rules installed before `fence`). It writes a flat tape of block records
  * instead of markdown-it's `Token` objects, and it computes no `content` strings, which is where its speed
  * comes from: the rules themselves are markdown-it 14.3.4's, line for line, so the structure matches it by
@@ -196,7 +196,7 @@ export interface TokenHandle {
 
 export type BlockRuleFn = (state: BlockState, startLine: number, endLine: number, silent: boolean) => boolean;
 
-/** A block rule a host adds (Lattice's plugins: `code_record`, `math_block`). */
+/** A block rule a host adds (Feybon's plugins: `code_record`, `math_block`). */
 export interface ExtraBlockRule {
 	name: string;
 	rule: BlockRuleFn;
@@ -222,9 +222,9 @@ export interface ExtraBlockRule {
 }
 
 export interface BlockParserOptions {
-	/** markdown-it's `html` option: HTML blocks are recognized. Lattice: true. */
+	/** markdown-it's `html` option: HTML blocks are recognized. Feybon: true. */
 	html?: boolean;
-	/** The GFM table rule, which Lattice enables. */
+	/** The GFM table rule, which Feybon enables. */
 	table?: boolean;
 	/** Extra block rules, in installation order. */
 	rules?: readonly ExtraBlockRule[];

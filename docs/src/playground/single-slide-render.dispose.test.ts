@@ -35,14 +35,14 @@ beforeEach(() => {
 		disconnect = disconnectSpy;
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	clearDeckMemo();
 	clearSliceCache(); // module-level and shared — dispose() no longer wipes it, so tests must // module-level whole-deck memo — drop it so each case really hits the engine mock
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: '<section></section>', css: '' }));
 });
 afterEach(() => {
-	(window as unknown as { LatticePlayground?: unknown }).LatticePlayground = undefined;
+	(window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground = undefined;
 	document.body.innerHTML = '';
 });
 

@@ -1,7 +1,7 @@
 ---
 marp: true
 pagination: true
-header: "Lattice · one default palette (#1895)"
+header: "Feybon · one default palette (#1895)"
 ---
 
 <!-- @meta{layout=title} -->

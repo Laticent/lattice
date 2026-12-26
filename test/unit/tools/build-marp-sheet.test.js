@@ -20,7 +20,7 @@ const SOURCE = [
   'section{font-family:Inter}',
 ].join('\n');
 
-/** A checkout with `source` as dist/lattice-min.css and the pair `files` beside it. */
+/** A checkout with `source` as dist/feybon-min.css and the pair `files` beside it. */
 function checkout(source, files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'marp-sheet-'));
   fs.mkdirSync(path.join(root, 'dist'));
@@ -82,7 +82,7 @@ test('no pair, or a broken one, reads the sheet live', () => {
   assert.deepEqual(marpSheet(checkout(SOURCE, { css: 'x', json: '{' })), prepareMarpSheet(SOURCE));
 });
 
-test('MARP_SHEET reads the sheet the bundle ships as lattice.css', () => {
+test('MARP_SHEET reads the sheet the bundle ships as feybon.css', () => {
   const { STATIC_ASSETS } = require('../../../lib/export/marp-bundle.js');
-  assert.equal(STATIC_ASSETS.find((a) => a.to === 'lattice.css').from, MARP_SHEET.from);
+  assert.equal(STATIC_ASSETS.find((a) => a.to === 'feybon.css').from, MARP_SHEET.from);
 });

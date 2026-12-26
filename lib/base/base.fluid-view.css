@@ -1,14 +1,14 @@
 /* Fluid-box viewer mode — opt-in responsive *viewing* of a fixed deck.
  *
- * INERT BY DEFAULT. Every rule is gated on `:root[data-lattice-view="fluid"]`,
- * a marker that ONLY the fluid viewer sets (lattice `--fluid` flags the
+ * INERT BY DEFAULT. Every rule is gated on `:root[data-feybon-view="fluid"]`,
+ * a marker that ONLY the fluid viewer sets (feybon `--fluid` flags the
  * page capable; the runtime's fluid controller sets the attribute). No normal
  * deck, gallery, or export render ever sets it, so this block never matches and
  * cannot regress an existing render. Design + decisions:
  * engineering/decisions/2026-06-21-fluid-box-viewer-design.md.
  *
  * Mechanism: unpin the section from the authored fixed px box — the emulator
- * emits `section[data-lattice-slide]{width/height:<px> !important}` — to a
+ * emits `section[data-feybon-slide]{width/height:<px> !important}` — to a
  * viewport-filling, vertical scroll-snap box. That box change is the WHOLE
  * trigger: the runtime then re-derives orientation from the measured box (now
  * portrait on a phone) and every `@container` reflow + the portrait type scale
@@ -17,8 +17,8 @@
  *
  * Cascade: per engineering/cascade.md the entire bundle is UNLAYERED, so the
  * `@layer` declaration is inert and specificity alone decides. These selectors
- * (`:root[…] section[data-lattice-slide]`, 0,3,1) outrank the emulator's inline
- * `section[data-lattice-slide]` (0,1,1) and carry `!important` to match its
+ * (`:root[…] section[data-feybon-slide]`, 0,3,1) outrank the emulator's inline
+ * `section[data-feybon-slide]` (0,1,1) and carry `!important` to match its
  * importance — exactly the resolution the throwaway prototype confirmed on a
  * real render. Do NOT wrap this file in `@layer` (the documented trap). */
 
@@ -34,7 +34,7 @@
  * bg, which the frame does NOT match — the per-slide bg-bleed is the logged
  * refinement, §9). On any screen at or below the cap aspect the slide is full
  * width and the frame is zero-width, so this is inert for phones/laptops/projectors. */
-:root[data-lattice-view="fluid"] body {
+:root[data-feybon-view="fluid"] body {
   --fill-max-aspect: 1.9; /* SINGLE SOURCE for the cap: the fill box never exceeds this wide; past it, a symmetric frame appears (P2 cap; supersedes P1's ultrawide exclusion) */
   margin: 0 !important;
   height: 100dvh;
@@ -50,7 +50,7 @@
 
 /* Each slide fills the viewport and is a snap stop. `dvh`/`svh` ride the mobile
  * browser's disappearing URL bar so a slide neither clips nor jumps as it hides. */
-:root[data-lattice-view="fluid"] section[data-lattice-slide] {
+:root[data-feybon-view="fluid"] section[data-feybon-slide] {
   /* Fill the viewport width, but never wider than the cap aspect (P2, Gap 2):
    * on an ultrawide screen the slide caps at `100dvh × --fill-max-aspect` and the
    * body's flex centering frames it symmetrically instead of a dead band. `min()`
@@ -76,7 +76,7 @@
  * from growing to fill the over-tall box, so a light slide stays compact and
  * centered. Visual/media blocks that are MEANT to fill — images and the diagram /
  * chart bodies that set their own flex:1 (mermaid, chart-body, a plugin figure —
- * `[data-lattice-hydrate]`, the plugin host's marker, so no plugin is named here) —
+ * `[data-feybon-hydrate]`, the plugin host's marker, so no plugin is named here) —
  * are exempted so they still fill the fluid box rather than collapsing.
  *
  * NB (P1 landscape fill): the decision doc §7 flagged scoping this to portrait,
@@ -86,17 +86,17 @@
  * cqi/flex-basis independently — so a sparse landscape slide stays cleanly
  * centered instead of spreading airily, exactly as intended. Kept unscoped;
  * deviation from §7 recorded, not silent (HARD #18). */
-:root[data-lattice-view="fluid"] section[data-lattice-slide]
+:root[data-feybon-view="fluid"] section[data-feybon-slide]
   > :not(:is(header, footer, figure, img, picture, svg, canvas, video,
-             [data-lattice-figure], .chart-body, [data-lattice-hydrate])) {
+             [data-feybon-figure], .chart-body, [data-feybon-hydrate])) {
   flex-grow: 0 !important;
 }
 
-/* A PANES host's stage is exempt too (lib/forms/cell/pane/pane.css). Each `<lat-pane>` is a
+/* A PANES host's stage is exempt too (lib/forms/cell/pane/pane.css). Each `<fey-pane>` is a
  * SIZE container, so its content lends it no height: a pane is exactly as tall as the box it is
  * given. Held to its content height, the host stage gave the panes nothing, both collapsed to 0,
  * and an overflowing panes slide showed only its masthead. */
-:root[data-lattice-view="fluid"] section.lat-pane-host[data-lattice-slide] > .cell-stage {
+:root[data-feybon-view="fluid"] section.fey-pane-host[data-feybon-slide] > .cell-stage {
   flex-grow: 1 !important;
 }
 
@@ -118,24 +118,24 @@
  * the pane.css rule it replaces: (0,6,1) over the `side` flex row, and (0,10,1) over the headed `side`
  * grid's (0,6,1), which this turns back into a flex column so each head sits above its own pane. */
 @media (max-width: 40em) {
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes {
     --pane-gap: var(--sp-xl); /* the `stack` gutter (pane.css) */
     --pane-stack-gap: var(--pane-gap);
     flex-direction: column;
     row-gap: var(--pane-stack-gap);
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes[data-panes]:has(> .lat-pane-cell[data-head]) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes[data-panes]:has(> .fey-pane-cell[data-head]) {
     display: flex;
     row-gap: var(--pane-stack-gap); /* the headed grid zeroes it; in a column it is the gutter */
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes[data-panes]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes[data-panes]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell {
     display: flex;
     gap: var(--pane-head-gap);
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes[data-panes]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell > .lat-pane-head:not([data-hidden]) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes[data-panes]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell > .fey-pane-head:not([data-hidden]) {
     display: flex;
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes[data-panes]:has(> .lat-pane-cell[data-head]) > .lat-pane-cell > .lat-pane-head > h3 + p {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes[data-panes]:has(> .fey-pane-cell[data-head]) > .fey-pane-cell > .fey-pane-head > h3 + p {
     padding-block-start: 0;
   }
   /* HEIGHT FOLLOWS CONTENT, then the ratio. The authored ratio was written for WIDTH; split over a
@@ -147,18 +147,18 @@
    * unit resolves against the slide instead. A body that only fills (a chart sized by its container)
    * has no content height and takes the spare. Two panes that overflow together shrink in proportion
    * and clip at their own edge, as on a slide, and the fit check holds a table that does not fit. */
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes > :is(lat-pane, .lat-pane-cell) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes > :is(fey-pane, .fey-pane-cell) {
     flex-basis: auto;
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes > lat-pane,
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes > .lat-pane-cell > lat-pane {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes > fey-pane,
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes > .fey-pane-cell > fey-pane {
     container-type: inline-size;
   }
   /* A PICTURE FILLS, it does not size its pane: a stacked pane is as tall as its content, and a
    * photo's content height is its natural aspect at full width (418px of a 621px stage), which left the
    * other pane 32px short. A body that is only pictures (one photo, or a collage's run of them) starts
    * at no height and takes the spare, and the images keep their pane.css fit inside the box that leaves. */
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] lat-pane > .cell-stage > :is(img, picture, figure, p[data-pane-figure], p:has(> :is(img, picture):first-child + br + :is(img, picture)):not(:has(> :not(img, picture, br)))) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] fey-pane > .cell-stage > :is(img, picture, figure, p[data-pane-figure], p:has(> :is(img, picture):first-child + br + :is(img, picture)):not(:has(> :not(img, picture, br)))) {
     flex: 1 1 0;
     min-height: 0;
   }
@@ -174,8 +174,8 @@
    * `embed`), or a run split by `<br>` (a collage). `:has()` cannot nest, so the collage is named by
    * its images. A paragraph of text with an image in it is not a filler: it would not fill, and its
    * neighbor would take none of the shortfall. */
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes:has(> lat-pane > .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-lattice-figure], .chart-body, [data-lattice-hydrate]), > lat-pane > .cell-stage > p[data-pane-figure], > lat-pane > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture), > .lat-pane-cell > lat-pane > .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-lattice-figure], .chart-body, [data-lattice-hydrate]), > .lat-pane-cell > lat-pane > .cell-stage > p[data-pane-figure], > .lat-pane-cell > lat-pane > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture))
-    > :is(lat-pane, .lat-pane-cell):not(:has(> .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-lattice-figure], .chart-body, [data-lattice-hydrate]), > .cell-stage > p[data-pane-figure], > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture), > lat-pane > .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-lattice-figure], .chart-body, [data-lattice-hydrate]), > lat-pane > .cell-stage > p[data-pane-figure], > lat-pane > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture))) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes:has(> fey-pane > .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-feybon-figure], .chart-body, [data-feybon-hydrate]), > fey-pane > .cell-stage > p[data-pane-figure], > fey-pane > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture), > .fey-pane-cell > fey-pane > .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-feybon-figure], .chart-body, [data-feybon-hydrate]), > .fey-pane-cell > fey-pane > .cell-stage > p[data-pane-figure], > .fey-pane-cell > fey-pane > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture))
+    > :is(fey-pane, .fey-pane-cell):not(:has(> .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-feybon-figure], .chart-body, [data-feybon-hydrate]), > .cell-stage > p[data-pane-figure], > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture), > fey-pane > .cell-stage > :is(figure, img, picture, svg, canvas, video, [data-feybon-figure], .chart-body, [data-feybon-hydrate]), > fey-pane > .cell-stage > p[data-pane-figure], > fey-pane > .cell-stage > p > :is(img, picture):first-child + br + :is(img, picture))) {
     flex-grow: 0;
     flex-shrink: 0;
   }
@@ -183,18 +183,18 @@
    * (`<br>` between), each at its natural height: at the stacked pane's full width three photos came
    * to 1155px in a 571px pane and the slide clipped. Stacked, they share the paragraph's height and
    * each is cropped to its share, as a photo in a pane is. */
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] lat-pane > .cell-stage > p:has(> :is(img, picture) ~ :is(img, picture)):not(:has(> :not(img, picture, br))) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] fey-pane > .cell-stage > p:has(> :is(img, picture) ~ :is(img, picture)):not(:has(> :not(img, picture, br))) {
     display: flex;
     flex-direction: column;
     gap: var(--sp-xs);
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] lat-pane > .cell-stage > p:has(> :is(img, picture) ~ :is(img, picture)):not(:has(> :not(img, picture, br))) > :is(img, picture) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] fey-pane > .cell-stage > p:has(> :is(img, picture) ~ :is(img, picture)):not(:has(> :not(img, picture, br))) > :is(img, picture) {
     flex: 1 1 0;
     min-height: 0;
     width: 100%;
     object-fit: cover;
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] lat-pane > .cell-stage > p:has(> :is(img, picture) ~ :is(img, picture)):not(:has(> :not(img, picture, br))) > br {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] fey-pane > .cell-stage > p:has(> :is(img, picture) ~ :is(img, picture)):not(:has(> :not(img, picture, br))) > br {
     display: none;
   }
   /* A STACKED PROGRESS PANE'S LABEL TAKES THE PANE'S MEASURE. pane.css sizes a side pane's label column
@@ -202,19 +202,19 @@
    * A phone's slide is 360px, so the same rule gave a stacked pane a 67px column, set every label one
    * word per line and clipped the last row. Stacked, the pane is the slide's width, so the label takes
    * up to the cap (40% of the pane) and no more than it needs. */
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes lat-pane[data-pane="progress"]:not([data-family]) .progress-bars {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes fey-pane[data-pane="progress"]:not([data-family]) .progress-bars {
     grid-template-columns: fit-content(40cqi) 1fr minmax(min(calc(7.5 * var(--_sec-1cqi, 1cqi)), 16cqi), max-content);
   }
   /* THE SPINE turns with the panes and sits BETWEEN them. pane.css places it from the ratio, which no
    * longer says where the first pane ends, so here it is a flex item: `order` puts it after the first
    * pane, and the gutter halves on either side of it. The `stack` rule's horizontal fade. */
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes:not([data-rule="none"]) {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes:not([data-rule="none"]) {
     --pane-stack-gap: calc(var(--pane-gap) / 2);
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes > :last-child {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes > :last-child {
     order: 2;
   }
-  :root[data-lattice-view="fluid"] section.lat-pane-host[data-orientation] > .cell-stage > .lat-panes:not([data-rule="none"])::before {
+  :root[data-feybon-view="fluid"] section.fey-pane-host[data-orientation] > .cell-stage > .fey-panes:not([data-rule="none"])::before {
     position: static;
     order: 1;
     flex: none;
@@ -231,13 +231,13 @@
 
 /* The fixed-page background canvas is sized to the px box; hide it so each
  * section's own themed background fills the fluid box edge to edge. */
-:root[data-lattice-view="fluid"] .lattice-bg { display: none !important; }
+:root[data-feybon-view="fluid"] .feybon-bg { display: none !important; }
 
 /* The opt-in toggle the runtime injects on a fluid-capable page (lib/runtime/
  * index.js → initFluidView). Ungated: it shows in both fixed and fluid states so
  * the reader can switch back. It only exists on a fluid viewer, so the id never
  * matches elsewhere. Palette-blind via tokens (HARD #3 — no hex). */
-#lattice-fluid-toggle {
+#feybon-fluid-toggle {
   position: fixed;
   top: max(0.5rem, env(safe-area-inset-top));
   right: max(0.5rem, env(safe-area-inset-right));
@@ -252,17 +252,17 @@
   opacity: 0.82;
   cursor: pointer;
 }
-#lattice-fluid-toggle:hover,
-#lattice-fluid-toggle:focus-visible { opacity: 1; }
+#feybon-fluid-toggle:hover,
+#feybon-fluid-toggle:focus-visible { opacity: 1; }
 
 /* NO FLASH OF THE EXPORTED CHART. On a phone the runtime redraws a chart for its box
  * (lib/runtime/chart-redraw.js), but the runtime is inlined at the END of the body, so the
  * browser painted the exported 16:9 drawing first and swapped it 200-400ms later (measured on
  * the line, tower, quadrant and pie galleries at 390 x 844). The --fluid export's head script
- * (lattice.js `toFluidViewer`) marks a box that is not landscape `data-lattice-charts-pending`;
+ * (feybon.js `toFluidViewer`) marks a box that is not landscape `data-feybon-charts-pending`;
  * the runtime clears it right after its first redraw pass, in the same task, so the first chart
  * a reader sees is the one drawn for the box. Without script the mark is never set; a runtime
  * that never boots clears it after 3s (the head script's backstop). */
-:root[data-lattice-charts-pending] .chart-frame .chart-body {
+:root[data-feybon-charts-pending] .chart-frame .chart-body {
   visibility: hidden;
 }

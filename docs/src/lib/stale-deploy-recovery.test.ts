@@ -8,7 +8,7 @@ function fakeWindow(
 	opts: { href?: string; hydrated?: boolean; freshHtml?: string; online?: boolean; lastSwap?: number; noStorage?: boolean; redirected?: boolean } = {},
 ) {
 	const store = new Map<string, string>();
-	if (opts.lastSwap) store.set(`lattice:stale-deploy-swap:/studio/${STALE_CHUNK}`, String(opts.lastSwap));
+	if (opts.lastSwap) store.set(`feybon:stale-deploy-swap:/studio/${STALE_CHUNK}`, String(opts.lastSwap));
 	let observe: ((records: unknown[]) => void) | null = null;
 	class FakeObserver {
 		constructor(cb: (records: unknown[]) => void) {
@@ -56,7 +56,7 @@ function fakeWindow(
 	// macrotask turn drains it, and nothing it would do is left pending. A swap is awaited on its own signal (`swapped`).
 	const settle = () => new Promise((r) => setTimeout(r, 0)); // flaky-ok: a 0 ms turn, not a duration: it drains a promise-only chain with no exposed end, for absence checks
 	const swapped = () => vi.waitFor(() => expect(win.location.replace).toHaveBeenCalled(), { timeout: 10_000, interval: 1 });
-	const lazy = (markers?: unknown) => (win as unknown as { __latticeStaleDeploy: (m?: unknown) => Promise<boolean> }).__latticeStaleDeploy(markers);
+	const lazy = (markers?: unknown) => (win as unknown as { __feybonStaleDeploy: (m?: unknown) => Promise<boolean> }).__feybonStaleDeploy(markers);
 	return { win, fetch, store, fail, settle, swapped, lazy };
 }
 
@@ -73,7 +73,7 @@ describe('installStaleDeployRecovery', () => {
 		expect(f.fetch.mock.calls[1]).toEqual(['/studio/', expect.objectContaining({ cache: 'reload' })]);
 		expect(f.win.location.replace).toHaveBeenCalledOnce();
 		expect(f.win.location.replace.mock.calls[0][0]).toMatch(/^\/studio\/\?__fresh=\d+$/);
-		expect(f.store.get(`lattice:stale-deploy-swap:/studio/${STALE_CHUNK}`)).toBeTruthy();
+		expect(f.store.get(`feybon:stale-deploy-swap:/studio/${STALE_CHUNK}`)).toBeTruthy();
 	});
 
 	it('does not swap when the live page still names the missing chunk (broken deploy, not a stale page)', async () => {
@@ -98,7 +98,7 @@ describe('installStaleDeployRecovery', () => {
 		installStaleDeployRecovery(f.win as unknown as Window, { island: 'StudioIsland' });
 		f.fail('SCRIPT', 'src', 'https://cdn.example.com/_astro/x.js');
 		f.fail('LINK', 'href', '/_astro/outfit-300.abc.woff2');
-		f.fail('LINK', 'href', '/playground/v/0123456789ab/lattice-playground.js');
+		f.fail('LINK', 'href', '/playground/v/0123456789ab/feybon-playground.js');
 		f.fail('IMG', 'src', STALE_CHUNK);
 		await f.settle();
 		expect(f.fetch).not.toHaveBeenCalled();
@@ -128,7 +128,7 @@ describe('installStaleDeployRecovery', () => {
 
 	it('keys the guard by page and chunk, so a Playground swap never blocks the Studio', async () => {
 		const f = fakeWindow({ freshHtml: FRESH_PAGE });
-		f.store.set('lattice:stale-deploy-swap:/playground//_astro/PlaygroundIsland.OLD.js', String(Date.now()));
+		f.store.set('feybon:stale-deploy-swap:/playground//_astro/PlaygroundIsland.OLD.js', String(Date.now()));
 		installStaleDeployRecovery(f.win as unknown as Window, { island: 'StudioIsland' });
 		f.fail('LINK', 'href', STALE_CHUNK);
 		await f.swapped();
@@ -159,7 +159,7 @@ describe('installStaleDeployRecovery', () => {
 });
 
 // AFTER HYDRATION: a lazy load (a chart kernel, a panel) failed in a tab that is already up.
-describe('__latticeStaleDeploy (the post-hydration hook)', () => {
+describe('__feybonStaleDeploy (the post-hydration hook)', () => {
 	const ENGINE = '/playground/v/0123456789ab/';
 	const LIVE_SAME = `<link rel="modulepreload" href="${STALE_CHUNK}"><script>var base="${ENGINE}"</script>`;
 
@@ -202,7 +202,7 @@ describe('__latticeStaleDeploy (the post-hydration hook)', () => {
 		expect(empty.win.location.replace).not.toHaveBeenCalled();
 
 		const recent = fakeWindow({ hydrated: true, freshHtml: FRESH_PAGE });
-		recent.store.set('lattice:stale-deploy-swap:/studio/#lazy', String(Date.now() - 5000));
+		recent.store.set('feybon:stale-deploy-swap:/studio/#lazy', String(Date.now() - 5000));
 		installStaleDeployRecovery(recent.win as unknown as Window, { island: 'StudioIsland' });
 		await expect(recent.lazy([ENGINE])).resolves.toBe(false);
 		expect(recent.fetch).not.toHaveBeenCalled();
@@ -254,7 +254,7 @@ describe('__latticeStaleDeploy (the post-hydration hook)', () => {
 		let release!: () => void;
 		const f = fakeWindow({ hydrated: true, freshHtml: FRESH_PAGE });
 		installStaleDeployRecovery(f.win as unknown as Window, { island: 'StudioIsland' });
-		const swapping = (f.win as unknown as { __latticeStaleDeploy: (m: string[], b: () => Promise<void>) => Promise<boolean> }).__latticeStaleDeploy(
+		const swapping = (f.win as unknown as { __feybonStaleDeploy: (m: string[], b: () => Promise<void>) => Promise<boolean> }).__feybonStaleDeploy(
 			[ENGINE],
 			() => new Promise<void>((r) => (release = r)),
 		);
@@ -266,7 +266,7 @@ describe('__latticeStaleDeploy (the post-hydration hook)', () => {
 
 		const g = fakeWindow({ hydrated: true, freshHtml: FRESH_PAGE });
 		installStaleDeployRecovery(g.win as unknown as Window, { island: 'StudioIsland' });
-		const refused = (g.win as unknown as { __latticeStaleDeploy: (m: string[], b: () => Promise<void>) => Promise<boolean> }).__latticeStaleDeploy(
+		const refused = (g.win as unknown as { __feybonStaleDeploy: (m: string[], b: () => Promise<void>) => Promise<boolean> }).__feybonStaleDeploy(
 			[ENGINE],
 			() => Promise.reject(new Error('the vault did not settle')),
 		);

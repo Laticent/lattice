@@ -57,7 +57,7 @@ There is no store and no event bus for "where am I". `StudioShell.tsx` is the hu
   revealing either editor. A Live "follow" jump moves your caret and takes focus.
 - **No source positions in the preview.** No rendered element carries a source offset or
   line. Sparks carry their source *text* (`data-src`), pills carry nothing. The only
-  identities are `data-lattice-slide`, chart `data-mark`/`data-label`, and spark
+  identities are `data-feybon-slide`, chart `data-mark`/`data-label`, and spark
   `data-src`.
 
 ## 3. Why it keeps breaking: six failure classes
@@ -418,9 +418,9 @@ internal `lastSlideRef`; Present seeds from a chunk index and does not follow; L
 and the persisted boot slide are chunk indices, not ids; the Playground keeps its own scanner (removed in `2026-10-21-playground-focus-sync.md`);
 preview element addresses (5.5) are not built.
 
-## 12. A generic core, and Lattice as one adapter
+## 12. A generic core, and Feybon as one adapter
 
-The owner asked for a library that is not Lattice-specific, so the hub was split from the deck
+The owner asked for a library that is not Feybon-specific, so the hub was split from the deck
 before the first merge rather than after.
 
 **The seam.** The core (`docs/src/lib/fuoco`, published as `@laticent/fuoco`) knows a document
@@ -437,7 +437,7 @@ CARRYING is not shared yet: `carryIds` serves `createTextOutliner` and any custo
 the deck outliner keeps the region matching it shipped with in §11, because it matches only
 inside the re-parsed region. Moving it onto `carryIds` is logged as a follow-up.
 
-**The Lattice adapter** moved to `docs/src/lib/deck-outline`: `deckOutliner` is the
+**The Feybon adapter** moved to `docs/src/lib/deck-outline`: `deckOutliner` is the
 incremental slide index of §11, now an `Outliner`, with `deckEditableOffset` beside it. Its
 tests are unchanged apart from the names.
 
@@ -446,7 +446,7 @@ over the whole text on each change, which is linear and fine into the hundreds o
 `byPattern`, `byHeadings` (ATX, fenced code skipped, a fence closes on a run of the same
 character at least as long as its opener, with nothing after it) and `byBlankLines` cover the
 common shapes. A
-document too large to rescan writes its own outliner, as Lattice did.
+document too large to rescan writes its own outliner, as Feybon did.
 
 **The boundary is gated.** `checkFuocoBoundary` in `tools/check-ownership.js` fails a core file
 that imports outside the folder, a file other than `react.ts` that imports React, or any

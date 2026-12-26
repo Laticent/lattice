@@ -22,7 +22,7 @@ const fence = (body) => `\`\`\`gantt\n${body}\n\`\`\`\n`;
 /**
  * Slide 1 draws; slide 2 is another language; slide 3 is a `closing qr` slide, which the shipped `qr-general` pass rebuilds
  * from its bullet into a code, and the plugin draws there too, writing an attacker's address as text; slide 4 holds a raw
- * nested section, and draws. No pass reads a plugin's output as an address (spec/LPM.md §10), so the door no longer
+ * nested section, and draws. No pass reads a plugin's output as an address (spec/FPM.md §10), so the door no longer
  * shadows a slide: the code stays the author's link, and the attacker's address stays text inside the plugin's root.
  */
 export const DECK = [
@@ -37,18 +37,18 @@ export const DECK = [
 export const DECK_UNLISTED = DECK.replace('plugins: [gantt-plugin]\n', '');
 
 const bodyOf = (html, text) => html.includes(text);
-const root = (html) => /<div data-lattice-plugin="gantt-plugin">[\s\S]*?<\/div>/.exec(html)?.[0] ?? '';
-const roots = (html) => [...html.matchAll(/<div data-lattice-plugin="gantt-plugin">[\s\S]*?<\/div>/g)].map((m) => m[0]);
+const root = (html) => /<div data-feybon-plugin="gantt-plugin">[\s\S]*?<\/div>/.exec(html)?.[0] ?? '';
+const roots = (html) => [...html.matchAll(/<div data-feybon-plugin="gantt-plugin">[\s\S]*?<\/div>/g)].map((m) => m[0]);
 
 /** [label, predicate over the finished deck HTML] for a render where the plugin is listed AND approved. */
 export const CHECKS = [
-  ['the first fence is drawn in the plugin’s root', (h) => /<div data-lattice-plugin="gantt-plugin">/.test(h)],
+  ['the first fence is drawn in the plugin’s root', (h) => /<div data-feybon-plugin="gantt-plugin">/.test(h)],
   ['it was handed the fence’s text as written', (h) => bodyOf(root(h), '<li>Design 1 &lt; 2</li><li>Build 3</li>')],
   ['its own class and an id in its namespace stay', (h) => /<ul class="lp-gantt-plugin-rows" id="lp-gantt-plugin-[0-9a-f]{8}-0">/.test(root(h))],
   ['a foreign class, an engine class and an inline handler go', (h) => root(h) !== '' && !/foreign-class|cell-stage|onclick/.test(root(h)) && !/foreign-class|onclick/.test(h)],
   ['a script, a remote image and a link go', (h) => !/<script|evil\.example|alert\(/i.test(h)],
   ['a media element with no source left to show is dropped (an empty <img> fails the Studio’s PDF writer)', (h) => root(h) !== '' && !/<img|<video|<audio|<image/i.test(root(h))],
   ['a fence of another language is still code', (h) => /language-js/.test(h)],
-  ['every fence is drawn, on the slide a shipped pass rebuilds and the one with a raw <section> too', (h) => (h.match(/data-lattice-plugin="gantt-plugin"/g) || []).length === 3 && !/language-gantt/.test(h) && h.includes('<li>nested, drawn</li>')],
+  ['every fence is drawn, on the slide a shipped pass rebuilds and the one with a raw <section> too', (h) => (h.match(/data-feybon-plugin="gantt-plugin"/g) || []).length === 3 && !/language-gantt/.test(h) && h.includes('<li>nested, drawn</li>')],
   ['the qr slide has one code, the author’s, and the attacker’s address is only text in the plugin’s root', (h) => (h.match(/class="qr-figure"/g) || []).length === 1 && (h.match(/attacker\.test/g) || []).length === 1 && roots(h).some((r) => r.includes('<li>https://attacker.test/q</li>'))],
 ];

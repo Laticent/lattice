@@ -1,10 +1,10 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Ltt, timeline, validateLtt } from '@/lib/battuta';
+import { type Ftt, timeline, validateFtt } from '@/lib/battuta';
 import { buildTrack } from '@/lib/cadenza';
 import { createTourRecorder, findCueWord, type Narrator, type RunContext, recordedLine, replayNarrator, type Stage, type Step, staleStretches, storyboard } from '@/lib/vetrina';
 
-// LTT step 4: a storyboard run, recorded as a seekable LTT, then checked against its source.
+// FTT step 4: a storyboard run, recorded as a seekable FTT, then checked against its source.
 // The plans are Cadenza's real tracks; the stage is a fake that records what the beat did, and
 // the narrator speaks instantly, so the run's rhythm is the storyboard's own waits and settles.
 //
@@ -102,50 +102,50 @@ function tour(said = 'Then it shows the result.'): Step<Record<string, never>>[]
 	];
 }
 
-async function record(steps = tour()): Promise<Ltt> {
+async function record(steps = tour()): Promise<Ftt> {
 	const n = narrator();
 	const rec = createTourRecorder({ id: 'publish-demo', inputs: INPUTS, digest, viewport: { w: 1440, h: 900 } });
 	await drive(storyboard('', steps)(context(n, rec).ctx));
-	return rec.ltt(steps);
+	return rec.ftt(steps);
 }
 
-describe('the tour recorder — one run, written down as a seekable LTT', () => {
-	it('writes a file validateLtt accepts, seekable, with the screen it was recorded on', async () => {
-		const ltt = await record();
-		expect(validateLtt(ltt)).toEqual([]);
-		expect(ltt.seekable).toBe(true);
-		expect(ltt.source).toEqual({ kind: 'tour', id: 'publish-demo' });
-		expect(ltt.inputs).toMatchObject({ viewport: { w: 1440, h: 900 }, motion: 'full', stagePace: 1 });
+describe('the tour recorder — one run, written down as a seekable FTT', () => {
+	it('writes a file validateFtt accepts, seekable, with the screen it was recorded on', async () => {
+		const ftt = await record();
+		expect(validateFtt(ftt)).toEqual([]);
+		expect(ftt.seekable).toBe(true);
+		expect(ftt.source).toEqual({ kind: 'tour', id: 'publish-demo' });
+		expect(ftt.inputs).toMatchObject({ viewport: { w: 1440, h: 900 }, motion: 'full', stagePace: 1 });
 	});
 
 	it('starts a new stretch after each wait, and records how long the wait took', async () => {
-		const ltt = await record();
-		const s = ltt.segments.map((g) => (g.kind === 'stretch' ? { beats: g.at.beats, after: g.after, cues: g.track.cues.length } : null));
+		const ftt = await record();
+		const s = ftt.segments.map((g) => (g.kind === 'stretch' ? { beats: g.at.beats, after: g.after, cues: g.track.cues.length } : null));
 		expect(s).toEqual([
 			{ beats: [0, 2], after: undefined, cues: 2 },
 			{ beats: [3, 4], after: 'act', cues: 1 },
 			{ beats: [5, 5], after: 'until', cues: 1 },
 		]);
-		const [, act, until] = ltt.segments as Extract<Ltt['segments'][number], { kind: 'stretch' }>[];
+		const [, act, until] = ftt.segments as Extract<Ftt['segments'][number], { kind: 'stretch' }>[];
 		// On the fake clock the waits are exact: the act takes 60 ms, and the until's app turns ready at
 		// 40 ms, which holdUntil's 80 ms poll sees on its first tick.
 		expect(act.waited).toBe(60);
 		expect(until.waited).toBe(80);
-		expect(timeline(ltt).duration).toBeGreaterThan(0);
+		expect(timeline(ftt).duration).toBeGreaterThan(0);
 	});
 
 	it('records the word cue as an action with the word the author named', async () => {
-		const ltt = await record();
-		const first = ltt.segments[0] as Extract<Ltt['segments'][number], { kind: 'stretch' }>;
+		const ftt = await record();
+		const first = ftt.segments[0] as Extract<Ftt['segments'][number], { kind: 'stretch' }>;
 		expect(first.actions).toEqual([{ cue: 1, word: 2, match: 'publish', verb: 'click', target: '#publish', arrive: 'on-word' }]);
 		expect(first.track.cues[1].words[2].display).toBe('Publish');
 	});
 
-	it('an action whose word moved fails validateLtt, as §4.7 promises', async () => {
-		const ltt = await record();
-		const first = ltt.segments[0] as Extract<Ltt['segments'][number], { kind: 'stretch' }>;
+	it('an action whose word moved fails validateFtt, as §4.7 promises', async () => {
+		const ftt = await record();
+		const first = ftt.segments[0] as Extract<Ftt['segments'][number], { kind: 'stretch' }>;
 		first.actions = [{ ...(first.actions?.[0] as NonNullable<typeof first.actions>[number]), word: 3 }];
-		expect(validateLtt(ltt).join('\n')).toMatch(/narration moved under the action/);
+		expect(validateFtt(ftt).join('\n')).toMatch(/narration moved under the action/);
 	});
 
 	it('changes nothing when no recorder is wired', async () => {
@@ -158,40 +158,40 @@ describe('the tour recorder — one run, written down as a seekable LTT', () => 
 
 describe('staleStretches — the recorder is isStale’s first caller (G3)', () => {
 	it('a fresh recording is not stale against its own storyboard', async () => {
-		const ltt = await record();
-		expect(await staleStretches(ltt, tour(), INPUTS, digest)).toEqual([]);
+		const ftt = await record();
+		expect(await staleStretches(ftt, tour(), INPUTS, digest)).toEqual([]);
 	});
 
 	it('an edited line flags its stretch, and the recorded wait is kept', async () => {
-		const ltt = await record();
-		const before = JSON.stringify(ltt);
-		const stale = await staleStretches(ltt, tour('Then it shows the new result.'), INPUTS, digest);
+		const ftt = await record();
+		const before = JSON.stringify(ftt);
+		const stale = await staleStretches(ftt, tour('Then it shows the new result.'), INPUTS, digest);
 		expect(stale).toEqual([{ id: 's1', reason: 'changed', keep: true }]);
 		// Flagged, never rebuilt: the measured wait and the recorded rhythm are all still there.
-		expect(JSON.stringify(ltt)).toBe(before);
-		expect((ltt.segments[1] as { waited?: number }).waited).toBe(60);
+		expect(JSON.stringify(ftt)).toBe(before);
+		expect((ftt.segments[1] as { waited?: number }).waited).toBe(60);
 	});
 
 	it('emphasis is part of the hash: re-weighting a line flags its stretch', async () => {
-		const ltt = await record();
-		const stale = await staleStretches(ltt, tour(), INPUTS, digest, (t) => (t === 'Done.' ? [{ start: 0, end: 4, weight: 1.6 }] : undefined));
+		const ftt = await record();
+		const stale = await staleStretches(ftt, tour(), INPUTS, digest, (t) => (t === 'Done.' ? [{ start: 0, end: 4, weight: 1.6 }] : undefined));
 		expect(stale.map((s) => s.id)).toEqual(['s2']);
 	});
 
 	it('a new engine or pace flags every stretch: the host passes its CURRENT inputs', async () => {
-		const ltt = await record();
-		const stale = await staleStretches(ltt, tour(), { ...INPUTS, pace: 'fast' }, digest);
+		const ftt = await record();
+		const stale = await staleStretches(ftt, tour(), { ...INPUTS, pace: 'fast' }, digest);
 		expect(stale.map((s) => s.id)).toEqual(['s0', 's1', 's2']);
 	});
 
 	it('every recorded stretch is measured, so isStale alone already says keep it', async () => {
-		const ltt = await record();
-		expect(ltt.segments.every((g) => g.kind === 'stretch' && g.basis === 'measured')).toBe(true);
+		const ftt = await record();
+		expect(ftt.segments.every((g) => g.kind === 'stretch' && g.basis === 'measured')).toBe(true);
 	});
 
 	it('a storyboard that lost the recorded beats reports them gone', async () => {
-		const ltt = await record();
-		const stale = await staleStretches(ltt, tour().slice(0, 4), INPUTS, digest);
+		const ftt = await record();
+		const stale = await staleStretches(ftt, tour().slice(0, 4), INPUTS, digest);
 		expect(stale).toEqual([
 			{ id: 's1', reason: 'gone', keep: true },
 			{ id: 's2', reason: 'gone', keep: true },
@@ -200,7 +200,7 @@ describe('staleStretches — the recorder is isStale’s first caller (G3)', () 
 });
 
 describe('an aborted run records nothing', () => {
-	it('ltt() refuses a run that did not reach its last beat', async () => {
+	it('ftt() refuses a run that did not reach its last beat', async () => {
 		const n = narrator();
 		const rec = createTourRecorder({ id: 'x', inputs: INPUTS, digest, viewport: { w: 1440, h: 900 } });
 		const controller = new AbortController();
@@ -208,7 +208,7 @@ describe('an aborted run records nothing', () => {
 		const run = storyboard('', tour())({ ...ctx, signal: controller.signal });
 		setTimeout(() => controller.abort(), 5);
 		await drive(run.catch(() => {}));
-		await expect(rec.ltt(tour())).rejects.toThrow(/did not finish/);
+		await expect(rec.ftt(tour())).rejects.toThrow(/did not finish/);
 	});
 });
 
@@ -223,31 +223,31 @@ describe('replay — the recording, played back as the plan', () => {
 		const slow = { ...n, speak: (text: string, o: Parameters<Narrator['speak']>[1]) => (text === 'Click Save.' && n.spoke.length === 0 ? (n.spoke.push(text), { done: takes(80), cancel() {} }) : n.speak(text, o)) };
 		const rec = createTourRecorder({ id: 'x', inputs: INPUTS, digest, viewport: { w: 1440, h: 900 } });
 		await drive(storyboard('', steps)(context(slow as Narrator, rec).ctx));
-		const ltt = await rec.ltt(steps);
-		const first = recordedLine(ltt, 'Click Save.', 0)?.duration ?? 0;
-		const second = recordedLine(ltt, 'Click Save.', 1)?.duration ?? 0;
+		const ftt = await rec.ftt(steps);
+		const first = recordedLine(ftt, 'Click Save.', 0)?.duration ?? 0;
+		const second = recordedLine(ftt, 'Click Save.', 1)?.duration ?? 0;
 		expect(first).toBe(80); // the slow first saying
 		expect(second).toBe(fast('Click Save.').duration); // the instant narrator's plan
 		// And the replay narrator walks them in order.
-		const replay = replayNarrator(ltt, narrator());
+		const replay = replayNarrator(ftt, narrator());
 		expect(replay.plan?.('Click Save.')?.duration).toBe(first);
 		replay.speak('Click Save.', { signal: new AbortController().signal });
 		expect(replay.plan?.('Click Save.')?.duration).toBe(second);
 	});
 
 	it('recordedLine hands back the line exactly as recorded, re-based to 0', async () => {
-		const ltt = await record();
-		const line = recordedLine(ltt, 'Now click Publish to send it.');
+		const ftt = await record();
+		const line = recordedLine(ftt, 'Now click Publish to send it.');
 		const plan = fast('Now click Publish to send it.');
 		// The words keep their places; the whole line is re-timed to how long it really took.
 		expect(line?.cues[0].words.map((w) => w.display)).toEqual(plan.cues[0].words.map((w) => w.display));
 		expect(line?.duration).toBe(plan.duration);
-		expect(recordedLine(ltt, 'A line nobody said.')).toBeNull();
+		expect(recordedLine(ftt, 'A line nobody said.')).toBeNull();
 	});
 
 	it('a replayed word cue lands on its word whatever the lead — the lead is asked of the live stage', async () => {
-		const ltt = await record();
-		const word = findCueWord(recordedLine(ltt, 'Now click Publish to send it.'), 'Publish');
+		const ftt = await record();
+		const word = findCueWord(recordedLine(ftt, 'Now click Publish to send it.'), 'Publish');
 		expect(word).not.toBeNull();
 		// Three leads stand for three screens: a near target, the recorded one, a far one. Whichever
 		// side is behind waits, so the hand ARRIVES (point + lead) as the line reaches the word.
@@ -259,7 +259,7 @@ describe('replay — the recording, played back as the plan', () => {
 				startedAt.push(Date.now());
 				return speak(text, o);
 			};
-			const run = context(replayNarrator(ltt, inner), createTourRecorder({ id: 'x', inputs: INPUTS, digest }), lead);
+			const run = context(replayNarrator(ftt, inner), createTourRecorder({ id: 'x', inputs: INPUTS, digest }), lead);
 			const t0 = Date.now();
 			await drive(storyboard('', tour())(run.ctx));
 			const pointAt = t0 + (run.trace.find((t) => t.what === 'point')?.at ?? 0);

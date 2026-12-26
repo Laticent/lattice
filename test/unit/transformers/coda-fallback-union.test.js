@@ -9,7 +9,7 @@
  * a hand-authored `.below-note` that the Form transform folds into `.cell-stage` is
  * a real shape, and keying on the cell dropped the register for it.) Tier 2 is the
  * fallback for a Marp deck that
- * loads `lattice.css` WITHOUT the runtime: no coda cell, no Form structure, and
+ * loads `feybon.css` WITHOUT the runtime: no coda cell, no Form structure, and
  * the layout's claim visible only in its class name. That tier has to enumerate,
  * and an enumeration is exactly what rotted before.
  *
@@ -138,19 +138,19 @@ describe('coda CSS-only fallback union', () => {
   test('tier 1 names no component', () => {
     // Scoped to the register's OWN selector head (`section .below-note`, descendant
     // combinator), not to every line mentioning a note: the split envelope legitimately
-    // carries `section.form.lat-split-native … > .cell-coda …` rules, and those are a
+    // carries `section.form.fey-split-native … > .cell-coda …` rules, and those are a
     // different feature keyed on a split marker, not on a layout.
     // INVERTED on purpose. Filtering for lines that CONTAIN `section .below-note` can
     // only inspect rules already written the right way — a reintroduced
     // `section.stats .below-note > p:has(> em:only-child)` does not contain that
     // substring, so the old form of this assertion never looked at it. Select every
     // annotation rule by its SHAPE, then require that none of them names a layout.
-    // `lat-split-*` rules legitimately name `section.form` and carry an `em:only-child`
+    // `fey-split-*` rules legitimately name `section.form` and carry an `em:only-child`
     // guard: they are the split envelope's compact-size feature, keyed on a split
     // MARKER, not on a layout, and they are not the annotation register.
     const annotationRules = css.split('\n').filter((l) =>
       l.includes('.below-note') && (l.includes('is-annotation') || l.includes('em:only-child'))
-      && !l.trimStart().startsWith('*') && !l.includes('lat-split'));
+      && !l.trimStart().startsWith('*') && !l.includes('fey-split'));
     assert.ok(annotationRules.length >= 3,
       `tier 1 is incomplete — expected the hairline, type and spark rules, found ${annotationRules.length}`);
     for (const line of annotationRules) {

@@ -340,7 +340,7 @@ function play(poster) {
 }
 
 /**
- * Can this host play a provider's embedded player? Not in the Lattice Studio desktop app: it is
+ * Can this host play a provider's embedded player? Not in the Feybon Studio desktop app: it is
  * served from `tauri://localhost`, so YouTube's player gets no web Referer and refuses to play
  * (error 153), and Vimeo's player opens frames of its own that the app's navigation lock sends to
  * the browser as stray tabs. There `play` declines, and the caller opens the video's page in a
@@ -359,7 +359,7 @@ export function playsEmbeddedVideo() {
 function ownPoster(el) {
 	const a = el?.closest?.('a.video-poster[href]');
 	if (!a) return null;
-	return a.closest('figure.video-embed[data-lattice-media="video"]') && !a.closest('[data-lattice-plugin]') ? a : null;
+	return a.closest('figure.video-embed[data-feybon-media="video"]') && !a.closest('[data-feybon-plugin]') ? a : null;
 }
 
 /**

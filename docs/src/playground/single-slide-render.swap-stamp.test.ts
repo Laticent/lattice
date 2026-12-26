@@ -1,7 +1,7 @@
 /**
  * DOES THE HOST PRODUCE THE RIGHT STAMP? — the question nothing asked.
  *
- * `data-lattice-swap` is what licenses the runtime to hold a rendered diagram on screen
+ * `data-feybon-swap` is what licenses the runtime to hold a rendered diagram on screen
  * while an edited fence re-renders. The runtime's own 24 arms all FEED it a stamp; before
  * this file, deleting the host-side answer entirely (an unconditional `'in-place'` here and
  * in `patchSections`) left 9134 root tests, 3889 docs tests and `check:ownership` green.
@@ -34,7 +34,7 @@ const DECK = deckOf(slide('alpha', 1), slide('bravo', 2), slide('charlie', 3));
 
 const titleOf = (chunk: string) => (chunk.split('\n').find((l) => l.startsWith('# ')) ?? '').slice(2).trim();
 const htmlFor = (src: string) =>
-	`<article class="lattice">${src
+	`<article class="feybon">${src
 		.split(/\n-{3,}\n/)
 		.map((s, i) => `<section class="form" id="${i + 1}"><div class="cell-stage"><h1>${titleOf(s)}</h1></div></section>`)
 		.join('')}</article>`;
@@ -46,7 +46,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	engine().mockReset();
 	engine().mockImplementation(async (_pg: unknown, src: string) => ({ html: htmlFor(src), css: '' }));
 	clearDeckMemo();
@@ -64,9 +64,9 @@ function mountHost() {
 /** jsdom never parses the iframe's srcdoc, so furnish what the patch path looks for. */
 function fakeLiveDocument(host: HTMLElement): Document {
 	const doc = (host.querySelector('iframe') as HTMLIFrameElement).contentDocument as Document;
-	doc.head.innerHTML = '<style id="lattice-theme">/* the resident sheet */</style>';
-	doc.body.innerHTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>resident</h1></div></section></article>';
-	(host as HTMLElement & { __latticePendingLoad?: boolean }).__latticePendingLoad = false;
+	doc.head.innerHTML = '<style id="feybon-theme">/* the resident sheet */</style>';
+	doc.body.innerHTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>resident</h1></div></section></article>';
+	(host as HTMLElement & { __feybonPendingLoad?: boolean }).__feybonPendingLoad = false;
 	return doc;
 }
 
@@ -83,7 +83,7 @@ async function show(r: ReturnType<typeof createSingleSlideRenderer>, host: HTMLE
 /** The attribute as the runtime's observer would read it, off the live frame. */
 const stamp = (host: HTMLElement) => {
 	const doc = (host.querySelector('iframe') as HTMLIFrameElement).contentDocument as Document;
-	return doc.querySelector('.lattice')?.getAttribute('data-lattice-swap') ?? null;
+	return doc.querySelector('.feybon')?.getAttribute('data-feybon-swap') ?? null;
 };
 
 describe('patchSlideBody stamps the swap kind the runtime acts on', () => {

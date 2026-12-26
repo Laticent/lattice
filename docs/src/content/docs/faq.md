@@ -1,6 +1,6 @@
 ---
 title: Questions and answers
-description: Short answers about Lattice — how it compares with other slide tools, working in plain text, what the AI can and can't do, where your decks are kept, what you can export, and the licenses.
+description: Short answers about Feybon — how it compares with other slide tools, working in plain text, what the AI can and can't do, where your decks are kept, what you can export, and the licenses.
 ---
 
 Short answers to what people ask most, in three groups. Each one links to the page with the full
@@ -8,16 +8,16 @@ story.
 
 ## Authoring and workflow
 
-### How is Lattice different from PowerPoint, Google Slides, Marp or Slidev?
+### How is Feybon different from PowerPoint, Google Slides, Marp or Slidev?
 
 PowerPoint and Google Slides give every author a blank canvas of boxes to move, so a team's decks
 drift off-brand and lining things up by hand is slow. In the Studio you write the words and choose
 a layout for each slide. The engine sets the type, the spacing and the contrast.
 
-Marp and Slidev are Markdown tools for developers. Lattice doesn't ask your teammates to write
-Markdown or maintain CSS, yet every deck is still a plain-text file underneath. Lattice adds named
+Marp and Slidev are Markdown tools for developers. Feybon doesn't ask your teammates to write
+Markdown or maintain CSS, yet every deck is still a plain-text file underneath. Feybon adds named
 layouts, checks that know each layout's rules, reader views for different audiences, and
-PowerPoint export. The [comparison](/comparison/#vs-marp) says where Lattice wins and where it
+PowerPoint export. The [comparison](/comparison/#vs-marp) says where Feybon wins and where it
 loses.
 
 ### Do I need to know Markdown?
@@ -53,7 +53,7 @@ one. See the [privacy page](/privacy/) for how a live session connects.
 
 ### Can I bring in a PowerPoint or a PDF?
 
-Lattice opens Markdown, and the PDFs and PowerPoints it exported with **Re-openable in Lattice**
+Feybon opens Markdown, and the PDFs and PowerPoints it exported with **Re-openable in Feybon**
 on. It doesn't convert someone else's PowerPoint or PDF. Paste the text into a new deck instead,
 and ask Chat to shape it into slides.
 
@@ -77,7 +77,7 @@ switch it off and nothing else in the Studio changes.
 ### Will the AI make up numbers or break my brand?
 
 Not the design. Chat changes a deck only through a short list of tools: it edits slide text,
-picks from the layouts Lattice ships, and can switch the deck to another of Lattice's palettes.
+picks from the layouts Feybon ships, and can switch the deck to another of Feybon's palettes.
 The engine then lays out every slide by fixed rules, so no model sets the type, the spacing or a
 color.
 
@@ -126,11 +126,11 @@ until you choose **Import them**. The [privacy page](/privacy/) covers live sess
 ### What can I export?
 
 From **Share…** in the Studio: a PDF, a PowerPoint, a LibreOffice (ODP) file, a single web page that works offline, a
-print, a set of images, a `.lattice` project, or a Marp bundle. For a PDF or a PowerPoint, turn
-on **Re-openable in Lattice** and the file carries the deck inside it, so Lattice can open it
+print, a set of images, a `.feybon` project, or a Marp bundle. For a PDF or a PowerPoint, turn
+on **Re-openable in Feybon** and the file carries the deck inside it, so Feybon can open it
 again and you can keep editing.
 
-### Can someone edit the PowerPoint without Lattice?
+### Can someone edit the PowerPoint without Feybon?
 
 Yes, if you turn on **Editable text** when you export. Each paragraph then becomes a text box
 anyone can edit in PowerPoint, with the deck's fonts built in; charts and diagrams stay pictures.
@@ -148,15 +148,15 @@ under which license.
 
 ### Does the AGPL apply to the decks I make?
 
-No. The AGPL doesn't cover your words, images or data, and using Lattice to write and export
+No. The AGPL doesn't cover your words, images or data, and using Feybon to write and export
 decks puts no obligation on them. A PDF, PowerPoint or ODP export carries no engine code. An HTML
 export does carry engine code, and the
-[Lattice Output Exception](https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS) lets
+[Feybon Output Exception](https://github.com/Laticent/lattice/blob/main/LICENSE-EXCEPTIONS) lets
 you share it on any terms you choose. A Marp bundle carries engine code too: the exception covers
 a deck that Marp renders from it, but not the bundle itself, which stays under the AGPL.
 
 The AGPL's conditions apply to the engine itself: if you redistribute it, serve it to browsers in
 your own web app, or run a modified version as a network service, you must make the engine
-source available under the same license. To build Lattice into a closed-source product on
+source available under the same license. To build Feybon into a closed-source product on
 different terms, ask Laticent about a commercial license; the
 [license section of the README](https://github.com/Laticent/lattice#license) says how.

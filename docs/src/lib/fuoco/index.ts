@@ -3,7 +3,7 @@
 //
 // The core imports nothing outside this folder. A host plugs in its own document model as an
 // OUTLINER: ./text-outline.ts covers plain text and Markdown; a host with its own parser writes its own,
-// as Lattice does for slides. The React adapter is `fuoco/react`.
+// as Feybon does for slides. The React adapter is `fuoco/react`.
 
 export type { PanelLayout, ScrollMap } from './align.js';
 export { anchorsOf, centeredAt, createScrollMap, maxScroll, sectionAt } from './align.js';

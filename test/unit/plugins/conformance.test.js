@@ -101,7 +101,7 @@ function fenceClaims(plugin) {
  *   - a bare CommonMark instance with only this plugin's grammar, which sees what the plugin's
  *     rules do on their own; and
  *   - the ENGINE's own parser (`engineTokens(createEngine(), src)`, the memoized markdown-it `render` uses,
- *     with `html: true`, every other plugin and every LATTICE_PLUGINS rule), which sees what a
+ *     with `html: true`, every other plugin and every FEYBON_PLUGINS rule), which sees what a
  *     render sees.
  *
  * Neither alone is enough, and both directions were measured. The engine's parse can HIDE a token
@@ -144,7 +144,7 @@ function requireGrammarHost() {
 const usesPlugin = (plugin, src) => requireGrammarHost().usesPlugin(plugin, src);
 
 /**
- * THE HOSTILE GROUP (spec/LPM.md §3.5): every case whose heading starts `hostile:` is held to the host's inert-output
+ * THE HOSTILE GROUP (spec/FPM.md §3.5): every case whose heading starts `hostile:` is held to the host's inert-output
  * checks, with no bullet needed, on top of its own. The resolver refuses an inline plugin with no such case, so every
  * plugin an author types into prose proves these on its own hostile inputs:
  *   - no `<script` element, in any case;
@@ -247,7 +247,7 @@ describe('plugin conformance — every in-tree plugin, from its own fixtures', (
         for (const name of fenceClaims(plugin)) {
           const { html } = disabledEngine.render(`\`\`\`${name}\n{}\n\`\`\`\n`);
           assert.match(html, /<pre[^>]*><code/, `a \`\`\`${name} fence did not fall back to a code block with ${plugin.name} disabled`);
-          assert.ok(!html.includes(`data-lattice-hydrate="${plugin.name}"`), `${plugin.name}'s placeholder rendered although it is disabled`);
+          assert.ok(!html.includes(`data-feybon-hydrate="${plugin.name}"`), `${plugin.name}'s placeholder rendered although it is disabled`);
         }
       });
 

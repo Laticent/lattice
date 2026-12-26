@@ -56,7 +56,7 @@ Three concrete failure modes (visual probe in `.scratch/inline-code-probe.md`):
 Contrast was audited for the wrong pair: palettes document `--accent`-on-`--bg`,
 but the chip rides `--bg-alt` (darker), costing every palette 0.4–0.8 of ratio.
 **mustard** fell to **3.89:1 — below the WCAG AA 4.5:1 floor** — violating
-Lattice's "AA throughout" promise. There was no token seam to retune the chip
+Feybon's "AA throughout" promise. There was no token seam to retune the chip
 (`--code-bg`/`--code-text` are reserved for the *fenced block* panel).
 
 ## Decision
@@ -120,9 +120,9 @@ code to a pill whenever the row had a nested list, because the `+` combinator
 skips the intervening text node (confirmed in rendered HTML). CSS cannot
 distinguish "code immediately before a nested list" from "code, text, nested
 list," so the fix lives in the transform layer: **`lib/transformers/pill-tag.js`**
-adds `class="lat-pill"` to a `<code>` whose close tag is immediately followed by
+adds `class="fey-pill"` to a `<code>` whose close tag is immediately followed by
 only whitespace then a nested `<ul>/<ol>`, and the CSS arm became
-`code:where(:last-child, .lat-pill)`. The kernel runs in all three paths via the
+`code:where(:last-child, .fey-pill)`. The kernel runs in all three paths via the
 shared registry (`applyToHtml` for marp-cli, `applyToSection` for the emulator,
 `applyToDom` for the runtime). The `:last-child` arm is unchanged (it was always
 precise). Tagging is generous — it does not check the parent is an `<li>` —

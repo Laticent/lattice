@@ -31,15 +31,15 @@ test('createSlideSanitizer strips script vectors (real sanitization in Node)', (
 
 test('createSlideSanitizer strips the legacy script-in-style vector but keeps url()', () => {
 	assert.doesNotMatch(sani('<div style="width:expression(alert(1))">x</div>'), /expression/i);
-	assert.match(sani('<div class="lattice-bg" style="background-image:url(\'/a.svg\')"></div>'), /url\(/);
+	assert.match(sani('<div class="feybon-bg" style="background-image:url(\'/a.svg\')"></div>'), /url\(/);
 	assert.match(sani('<span class="logo-mark" style="--logo-mask:url(\'/l.svg\')"></span>'), /--logo-mask:url\(/);
 });
 
 test('createSlideSanitizer preserves legitimate engine output (chart SVG, MathML, tables, del/ins)', () => {
-	assert.match(sani('<svg class="lattice-chart"><rect width="4" height="4"/></svg>'), /<svg/);
+	assert.match(sani('<svg class="feybon-chart"><rect width="4" height="4"/></svg>'), /<svg/);
 	assert.match(sani('<table><thead><tr><th>a</th></tr></thead></table>'), /<table>/);
 	assert.equal(sani('<del>old</del><ins>new</ins><sup>1</sup><sub>2</sub>'), '<del>old</del><ins>new</ins><sup>1</sup><sub>2</sub>');
-	assert.match(sani('<section class="lattice-slide"><h2>T</h2></section>'), /<h2>T<\/h2>/);
+	assert.match(sani('<section class="feybon-slide"><h2>T</h2></section>'), /<h2>T<\/h2>/);
 });
 
 test('createSlideSanitizer returns falsy input unchanged (no throw on empty)', () => {
@@ -178,21 +178,21 @@ test('sanitize is a pure function of its input — the same html sanitizes ident
 });
 
 test('ADD_TAGS keeps the pane Cell element and still filters its attributes', () => {
-	const out = sani('<div class="lat-panes"><lat-pane class="list form" data-pane="list" onclick="alert(1)"><ul><li>a</li></ul></lat-pane></div>');
-	assert.match(out, /<lat-pane class="list form" data-pane="list"><ul>/);
+	const out = sani('<div class="fey-panes"><fey-pane class="list form" data-pane="list" onclick="alert(1)"><ul><li>a</li></ul></fey-pane></div>');
+	assert.match(out, /<fey-pane class="list form" data-pane="list"><ul>/);
 	assert.doesNotMatch(out, /onclick/);
 });
 
 test('filterAttr drops, rewrites or keeps each attribute in the same pass, and only when a caller passes it', async () => {
 	const DOMPurify = (await import('dompurify')).default;
 	const { JSDOM } = await import('jsdom');
-	const filterAttr = (_tag, name, value) => (name === 'src' && value.startsWith('https:') ? false : name === 'class' ? value.replace(/\blattice-notes\b/, '').trim() : true);
+	const filterAttr = (_tag, name, value) => (name === 'src' && value.startsWith('https:') ? false : name === 'class' ? value.replace(/\bfeybon-notes\b/, '').trim() : true);
 	const door = mod.createSlideSanitizer(DOMPurify, new JSDOM('').window, { filterAttr });
-	const html = '<div><img src="https://e.test/i" alt="a"><img src="local.png"><aside class="lattice-notes x">n</aside></div>';
+	const html = '<div><img src="https://e.test/i" alt="a"><img src="local.png"><aside class="feybon-notes x">n</aside></div>';
 	assert.equal(door(html), '<div><img alt="a"><img src="local.png"><aside class="x">n</aside></div>');
 	// Without the option the ordinary sanitizer keeps an author's remote image and every class.
 	assert.match(sani(html), /src="https:\/\/e\.test\/i"/);
-	assert.match(sani(html), /class="lattice-notes x"/);
+	assert.match(sani(html), /class="feybon-notes x"/);
 	// An attribute the allowlist already removed never reaches the filter to be kept.
 	assert.doesNotMatch(mod.createSlideSanitizer(DOMPurify, new JSDOM('').window, { filterAttr: () => true })('<img src=x onerror=alert(1)>'), /onerror/);
 });

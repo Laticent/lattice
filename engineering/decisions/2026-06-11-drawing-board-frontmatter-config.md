@@ -26,8 +26,8 @@ It didn't — Drawing Board decks carried **no YAML front matter at all**.
   every edit, reloaded on refresh. Anything in the source survives a reload
   for free.
 - **Theme/palette is separate UI state**, not deck content: the top-bar
-  palette `<select>` + light/dark toggle write `lattice-docs-palette` /
-  `lattice-docs-mode` to localStorage, and `withTheme()`
+  palette `<select>` + light/dark toggle write `feybon-docs-palette` /
+  `feybon-docs-mode` to localStorage, and `withTheme()`
   (`lib/playground/index.js`) injects the chosen palette as a `theme:`
   directive at render time, **overriding** any source `theme:`.
 - So `size` / `paginate` / `header` / `footer` were unsettable, and an

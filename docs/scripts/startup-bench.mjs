@@ -35,7 +35,7 @@
 //   SUMMARY=base.jsonl,head.jsonl npm run perf:startup                              # re-summarize saved records, no browser
 //   JSON=1 ... prints the summary as one JSON line.
 // Older form, for a route without the Studio's preview host: URL=.../playground/ FRAME='iframe' npm run perf:startup
-// (first slide = the frame holds a `.lattice` document; visible = its inline opacity is 1).
+// (first slide = the frame holds a `.feybon` document; visible = its inline opacity is 1).
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -102,10 +102,10 @@ function seedScript(md) {
 	return `(() => { try {
 		if (window.top !== window || localStorage.getItem('bench-seeded')) return;
 		localStorage.setItem('bench-seeded', '1');
-		localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'bench40', title: 'Section 1: Results at a glance', builtin: false }]));
-		localStorage.setItem('lattice-studio-welcome-migrated', '1');
-		localStorage.setItem('lattice-studio-src-bench40', JSON.stringify(${JSON.stringify(md)}));
-		localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: 'bench40', slideIndex: 9 }));
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'bench40', title: 'Section 1: Results at a glance', builtin: false }]));
+		localStorage.setItem('feybon-studio-welcome-migrated', '1');
+		localStorage.setItem('feybon-studio-src-bench40', JSON.stringify(${JSON.stringify(md)}));
+		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'bench40', slideIndex: 9 }));
 	} catch {} })();`;
 }
 
@@ -116,7 +116,7 @@ const spkiFor = (url) => {
 	const port = /^https:\/\/localhost:(\d+)\//.exec(url)?.[1];
 	if (!port) return '';
 	try {
-		return fs.readFileSync(path.join(os.tmpdir(), `lattice-h2-spki-${port}`), 'utf8').trim();
+		return fs.readFileSync(path.join(os.tmpdir(), `feybon-h2-spki-${port}`), 'utf8').trim();
 	} catch {
 		return '';
 	}
@@ -149,10 +149,10 @@ export function stat(xs, q) {
 async function measureLoad(page, net, nav) {
 	net.reset();
 	await nav();
-	await page.waitForFunction(() => window.__latticeStartup?.done, null, { polling: 250, timeout: GIVE_UP + 15_000 });
+	await page.waitForFunction(() => window.__feybonStartup?.done, null, { polling: 250, timeout: GIVE_UP + 15_000 });
 	const s = await page.evaluate(() => {
-		const st = window.__latticeStartup;
-		const bake = document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-lattice-bake') ?? null;
+		const st = window.__feybonStartup;
+		const bake = document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-feybon-bake') ?? null;
 		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: st.swAtStart };
 	});
 	const end = s.marks.workspace ?? s.marks.clear ?? null;
@@ -227,7 +227,7 @@ async function measureInput(page, deck) {
 				const t0 = performance.now();
 				const tick = () => {
 					const now = performance.now();
-					const r = window.__latticePreviewReady(c);
+					const r = window.__feybonPreviewReady(c);
 					if (r.clear) {
 						if (first && first[1] === r.rect) return resolve({ downAt, clearAt: first[0] });
 						first = [now, r.rect];
@@ -435,7 +435,7 @@ async function legacy() {
 		const t0 = Date.now();
 		await page.goto(URL, { waitUntil: 'commit' });
 		const deadline = t0 + GIVE_UP;
-		const first = (await poll(page, deadline, (sel) => !!document.querySelector(sel)?.contentDocument?.querySelector('.lattice'), FRAME)) ? Date.now() - t0 : null;
+		const first = (await poll(page, deadline, (sel) => !!document.querySelector(sel)?.contentDocument?.querySelector('.feybon'), FRAME)) ? Date.now() - t0 : null;
 		const visible = first != null && (await poll(page, deadline, (sel) => { const f = document.querySelector(sel); return !!f && (f.style.opacity === '' || f.style.opacity === '1'); }, FRAME)) ? Date.now() - t0 : null;
 		runs.push({ firstSlide: first, visible });
 		await ctx.close();

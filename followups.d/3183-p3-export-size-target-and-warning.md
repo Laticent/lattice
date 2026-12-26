@@ -4,7 +4,7 @@ priority: P3
 recorded: 2026-11-13
 area: website
 severity: medium
-swimlane: engineering/decisions/2026-07-07-html-lattice-player.md
+swimlane: engineering/decisions/2026-07-07-html-feybon-player.md
 deferred: blocked — the owner wants to discuss the target before it is built (2026-11-13); the nightly gate stays nightly by the owner's 2026-11-03 ruling
 source: https://github.com/Laticent/lattice/pull/3183
 ---

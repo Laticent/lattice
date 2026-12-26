@@ -8,10 +8,11 @@
 //
 // NOTHING HERE IS INVENTED: the name the site already uses and the homepage's own canonical
 // URL. No search action: the site has no search URL a crawler could fill in.
+import { BRAND } from '../../../../lib/core/brand.mjs';
 import { canonicalUrl } from '../../lib/discovery.mjs';
 
 const url = canonicalUrl(Astro.site, '/');
-const record = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Lattice', ...(url ? { url } : {}) };
+const record = { '@context': 'https://schema.org', '@type': 'WebSite', name: BRAND.product, ...(url ? { url } : {}) };
 // The same structural `<` escape as ArticleSchema.astro: a value can never close the element.
 const json = JSON.stringify(record).replace(/</g, '\\u003c');
 ---

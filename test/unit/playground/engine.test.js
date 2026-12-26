@@ -23,16 +23,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+const feybonCss = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 const cuoioCss = fs.readFileSync(path.join(ROOT, 'palettes', 'cuoio', 'cuoio.css'), 'utf8');
 
 // lib/playground/index.js is an ESM module; dynamic import() loads it from CJS.
-// In Node `typeof window === 'undefined'`, so the window.LatticePlayground
+// In Node `typeof window === 'undefined'`, so the window.FeybonPlayground
 // assignment is skipped and the default export is the engine API.
 async function loadEngine() {
   const mod = await import('../../../lib/playground/index.js');
   const pg = mod.default;
-  pg.addThemes([latticeCss, cuoioCss]);
+  pg.addThemes([feybonCss, cuoioCss]);
   return pg;
 }
 
@@ -57,7 +57,7 @@ describe('playground engine', () => {
     // verdictGridBadges composes each marker item into a pill holding the check — `[!]` is
     // the red cross, and `[ ]` is the open ring here as in every layout.
     for (const [sem, shape] of [['pass', 'state-full'], ['warn', 'state-half'], ['fail', 'state-empty'], ['unknown', 'state-unknown'], ['todo', 'state-todo']]) {
-      assert.match(html, new RegExp(`<span class="lat-pill-lead"><span class="state ${sem} ${shape} lat-state"`), `${sem} check in a pill`);
+      assert.match(html, new RegExp(`<span class="fey-pill-lead"><span class="state ${sem} ${shape} fey-state"`), `${sem} check in a pill`);
     }
     assert.doesNotMatch(html, /class="badge/, 'no hand-built badge');
   });

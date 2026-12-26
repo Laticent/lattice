@@ -50,9 +50,9 @@ const SEP = '\n\n---\n\n';
 
 // Every property here runs on a FIXED seed (HARD RULE #32): the same 100 inputs on every run, so a red run is
 // the code, not the draw. fast-check prints the seed and the counterexample on a failure; to explore other
-// inputs locally, set LATTICE_FC_SEED. An unseeded run drew "___" once in CI (PR #3157) and failed on an
+// inputs locally, set FEYBON_FC_SEED. An unseeded run drew "___" once in CI (PR #3157) and failed on an
 // invariant the splitter does not promise; that input is now a fixed case below.
-const FC = { seed: Number(process.env.LATTICE_FC_SEED ?? 20_261_112) };
+const FC = { seed: Number(process.env.FEYBON_FC_SEED ?? 20_261_112) };
 
 describe('splitSlides (fuzz)', () => {
 	// An EMPTY chunk is a slide (a trailing or doubled separator renders a blank one), so the property does not
@@ -189,7 +189,7 @@ describe('slideClass (fuzz)', () => {
 		expect(slideClass(two('<!-- @meta{pane="list"} -->', '<!-- @meta{pane="table no-title"} -->'))).toBe('panes');
 		expect(slideClass(two('<!-- @meta{pane="list"} -->', '<!-- @meta{pane="table"} -->'))).toBe('panes');
 		expect(slideClass(two('<!-- @meta{footer=x, pane="list"} -->', '<!-- @meta{pane="table", footer=y} -->'))).toBe('panes');
-		expect(slideClass(two('<!-- lat-meta: {"carry":false,"d":{"pane":"list"}} -->', '<!-- lat-meta: {"carry":false,"d":{"pane":"table"}} -->'))).toBe('panes');
+		expect(slideClass(two('<!-- fey-meta: {"carry":false,"d":{"pane":"list"}} -->', '<!-- fey-meta: {"carry":false,"d":{"pane":"table"}} -->'))).toBe('panes');
 		expect(slideClass(two('<!-- @meta{pane=list} -->', '<!-- @meta{pane="table"} -->'))).toBe('panes');
 		expect(slideClass('## Title\n\n<!-- @meta{pane="list"} -->\n\n- a\n')).toBe('content');
 		expect(slideClass(two('<!-- @meta{footer=x} -->', '<!-- @meta{footer=y} -->'))).toBe('content');
@@ -202,7 +202,7 @@ describe('slideClass (fuzz)', () => {
 
 describe('slideTitle (reader-facing navigator label)', () => {
 	it("returns the slide's first heading, past directives, stripped of inline syntax", () => {
-		expect(slideTitle('<!-- @meta{layout=title} -->\n\n# Welcome to Lattice')).toBe('Welcome to Lattice');
+		expect(slideTitle('<!-- @meta{layout=title} -->\n\n# Welcome to Feybon')).toBe('Welcome to Feybon');
 		expect(slideTitle('<!-- @meta{layout=big-number} -->\n\n## What’s in the box')).toBe('What’s in the box');
 		// Inline emphasis / code / links are stripped to plain text.
 		expect(slideTitle('# The **bold** `truth` and a [link](https://x.io)')).toBe('The bold truth and a link');
@@ -490,7 +490,7 @@ describe('usedLayouts / slideClass agree with the engine about what a directive 
 		['one character after the close', '<!-- @meta{layout=title} -->.\n\n# Hi\n'],
 		['words after the close', '<!-- @meta{layout=title} --> trailing\n\n# Hi\n'],
 		['prose before the open', 'text <!-- @meta{layout=title} -->\n\n# Hi\n'],
-		// A deck that documents Lattice quotes a directive. Engine: `content form`.
+		// A deck that documents Feybon quotes a directive. Engine: `content form`.
 		['a directive quoted inside a fence', '```md\n<!-- @meta{layout=kpi} -->\n```\n\n# Hi\n'],
 		['a directive inside a tilde fence', '~~~\n<!-- @meta{layout=kpi} -->\n~~~\n\n# Hi\n'],
 		// A TAB indent is an indented code block to markdown-it, so this is not a directive.

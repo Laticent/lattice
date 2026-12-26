@@ -1,6 +1,6 @@
 # Theming
 
-How to author a new palette for Lattice. Covers the CSS variable contract
+How to author a new palette for Feybon. Covers the CSS variable contract
 and the categorical-token taxonomy.
 
 > **Who owns what?** This file is the *how*. For the boundary — what the engine
@@ -23,13 +23,13 @@ declaration against it. Field reference: `palettes/theme.schema.json`. The rest 
 this section is the CSS.
 
 Every palette extends
-the lattice engine via `@import 'lattice'` at the top of the file, then
+the Feybon engine via `@import 'feybon'` at the top of the file, then
 contains:
 
 1. A `@theme <name>` directive (registration; e.g. `@theme indaco`), and — for a
    dark/derived variant — an `@import '<parent>'`. Both are **Marp's copy**: Marp
    has no manifest, so it learns identity and the parent edge from the stylesheet.
-   Lattice DISCOVERS neither from the CSS — identity and the chain come from
+   Feybon DISCOVERS neither from the CSS — identity and the chain come from
    `palettes/<name>/<name>.manifest.json` (`name`, `extends`), resolved by
    `lib/palette/chain.mjs`, and `check:ownership` fails if the CSS and the manifest
    disagree. The `@import` is still what splices the parent into the composed
@@ -38,15 +38,15 @@ contains:
    filename and this directive are projections of `manifest.json`'s `name`, and
    `check:ownership` fails if the three disagree. The directive stays in the CSS
    (rather than being stamped into `dist/` like `@size`) because the file is
-   published as-is (`@laticent/lattice/palettes/<name>.palette.css`, and in the Marp
+   published as-is (`@laticent/feybon/palettes/<name>.palette.css`, and in the Marp
    kit and the Export-to-Marp bundle), and the engine and Marp both read it. A palette does **not** declare
    `@size` — the page box belongs to the engine's registry
    (`lib/core/sizes.js`), and the build stamps those directives into `dist/`.
    See `engineering/decisions/2026-08-16-size-registry-ownership.md` and
    `2026-08-16-theme-identity-ownership.md`.
-2. An `@import 'lattice'` line (pulls in layouts, structural tokens, and
+2. An `@import 'feybon'` line (pulls in layouts, structural tokens, and
    the universal semantic palette + diagram overrides).
-3. A `:root` block defining color tokens used by `lattice.css` (surfaces,
+3. A `:root` block defining color tokens used by `feybon.css` (surfaces,
    ink, accents, semantic signals).
 4. The ramps (`--seq-1..9`, `--div-1..9` with their `--on-` inks, and `--seq-text-1..4`), built by
    `node tools/curate-chart-solids.js --ramps`, never typed (spec/PALETTE-1.0.md §4.1).
@@ -56,7 +56,7 @@ contains:
    plus optional overrides of the universal semantic palette).
 
 Palettes are token-only. The per-diagram CSS overrides (`section .section-N
-rect { fill: var(--cat-3-pale) }` and the rest) live in `lattice.css`'s
+rect { fill: var(--cat-3-pale) }` and the rest) live in `feybon.css`'s
 **DIAGRAM OVERRIDES** section at the bottom of the file — palette-blind,
 loaded by every render path, applied to the inline SVG via the host page
 cascade. Authoring a new palette is purely a token-declaration job; no
@@ -184,7 +184,7 @@ at every use site based on the computed `color-scheme` of the element:
 - At section scope, `section.dark { color-scheme: dark }` overrides
   inheritance for that one element and its descendants.
 - Inside Mermaid SVGs, `light-dark()` doesn't propagate cleanly because
-  Mermaid renders the SVG in an isolated context. The lattice emulator's
+  Mermaid renders the SVG in an isolated context. The Feybon emulator's
   palette parser collapses `light-dark()` to the side that matches the
   palette's declared color-scheme before passing colors to Mermaid's
   themeVariables, so dark variants render dark diagrams and light decks
@@ -209,9 +209,9 @@ roles apart under the condition they are named for (`checkSyntaxSeparation`).
 
 ### Categorical tokens (`--c-*`)
 
-Role-named, palette-blind tokens consumed by `lattice.css`'s DIAGRAM
-OVERRIDES section and by the renderer bridges (`lattice-runtime.js`,
-`lattice.js`). Slide layouts also consume them directly for
+Role-named, palette-blind tokens consumed by `feybon.css`'s DIAGRAM
+OVERRIDES section and by the renderer bridges (`feybon-runtime.js`,
+`feybon.js`). Slide layouts also consume them directly for
 nth-child cycles (decision list, roadmap horizons, actor pills, kpi
 trajectory).
 
@@ -327,7 +327,7 @@ and re-hue it (the `new:theme` scaffold does this for you).
   `var(--cat-N-text, var(--cat-N-edge))` — at every consumer. That spelling is the
   contract, not a decoration: `lib/base/base.tokens.css` declares **no** `:root`
   default for this tier. The original reason was an ordering hazard — the emulator's
-  export bundle concatenated the palette *before* the base (`lattice.js`,
+  export bundle concatenated the palette *before* the base (`feybon.js`,
   `paletteCSS + layoutCSS`), so a base default won on equal specificity and silently
   reverted every curated ink to its mark on the PDF path; measured in Chromium, the
   curated `#006D70` became the mark `#008386`. **#1527 flipped that concat**, so the
@@ -354,7 +354,7 @@ and re-hue it (the `new:theme` scaffold does this for you).
 
 **Texture adoption (optional).** A monochrome (onyx) or CVD-safe palette that
 can't separate categories by hue declares 12 `--cat-N-texture:
-url(#latt-<set>-N)` tokens, and every categorical diagram fills with a
+url(#fey-<set>-N)` tokens, and every categorical diagram fills with a
 repeating pattern instead of flat color. Undeclared = flat color,
 byte-identical. See `engineering/textures.md`.
 
@@ -550,7 +550,7 @@ spectrum gradient) are WCAG-exempt.
 
 Mermaid exposes a `themeVariables` API for theming most diagram types,
 but several diagrams hardcode their internal palettes or expose no
-configuration at all. `lattice.css`'s DIAGRAM OVERRIDES section ships
+configuration at all. `feybon.css`'s DIAGRAM OVERRIDES section ships
 per-diagram CSS overrides for the gaps. The rules are palette-blind
 (they consume `var(--c-*)`), so a new palette gets them automatically
 by defining the token contract — no per-palette CSS rules are needed.
@@ -673,7 +673,7 @@ Then, in order of impact:
 8. **Semantic signals** (`--pass`, `--fail`, `--warn`). Usually the same
    green/red/amber across palettes; override if your brand specifies.
 
-You don't write per-diagram CSS overrides. They live in `lattice.css`'s
+You don't write per-diagram CSS overrides. They live in `feybon.css`'s
 DIAGRAM OVERRIDES section and read your core roles through the plugin's `--mermaid-*` aliases, so your
 new color values flow through unchanged.
 
@@ -681,8 +681,8 @@ When the values look right:
 
 ```sh
 # Build the regression gallery decks with your palette and inspect each PDF.
-npx lattice test/integration/baseline-decks/gallery.md /tmp/<name>.pdf        -p <name>
-npx lattice examples/gallery-jargon.md                 /tmp/<name>-jargon.pdf -p <name>
+npx @laticent/feybon test/integration/baseline-decks/gallery.md /tmp/<name>.pdf        -p <name>
+npx @laticent/feybon examples/gallery-jargon.md                 /tmp/<name>-jargon.pdf -p <name>
 ```
 
 Then register the palette in `.vscode/settings.json` under
@@ -702,7 +702,7 @@ If you prefer not to run the scaffolder:
    the `@theme` directive and `@import` target to match.
 5. Register both palettes in `.vscode/settings.json` under
    `markdown.marp.themes` so the Marp VS Code extension picks them up.
-6. Build a deck: `npx lattice deck.md out.pdf -p <name>`.
+6. Build a deck: `npx @laticent/feybon deck.md out.pdf -p <name>`.
 7. Re-render `examples/mermaid-gallery.md` with your palette to verify
    every diagram type renders correctly.
 8. Run `node --test test/unit/*.test.js` — the contrast assertions will
@@ -745,10 +745,10 @@ each slide. The likely failure modes are:
 1. `--cat-N-edge` slot too saturated → mindmap text becomes unreadable.
 2. Strokes too pale → flowchart/sequence/class boxes don't read against
    the canvas.
-3. A `--c-*` token your palette didn't define — `lattice.css`'s DIAGRAM
+3. A `--c-*` token your palette didn't define — `feybon.css`'s DIAGRAM
    OVERRIDES rules will fall through to Mermaid's defaults. Run
    `test/unit/palette.test.js` to catch missing tokens.
 4. Build-time "Palette missing CSS variable" warning — the emulator's
    `parsePaletteVars` must read `layoutCSS + paletteCSS` so universal
-   semantic defaults from lattice.css are visible. This is the
+   semantic defaults from feybon.css are visible. This is the
    engine's responsibility; report as a bug if it ever surfaces.

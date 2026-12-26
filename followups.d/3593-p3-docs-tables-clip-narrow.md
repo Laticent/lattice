@@ -5,7 +5,7 @@ recorded: 2026-11-28
 area: website
 severity: low
 deferred: off-path — 13 other docs pages, and the fix is a design call: one shared wrap rule breaks code mid-word in tables that fit today
-swimlane: docs/src/styles/lattice.css
+swimlane: docs/src/styles/feybon.css
 source: https://github.com/Laticent/lattice/pull/3593
 ---
 
@@ -19,7 +19,7 @@ source: https://github.com/Laticent/lattice/pull/3593
                      - 390px: 13 more pages, 28 tables. Each scrolls inside its own box with
                        13 to 382px hidden, and nothing shows that it scrolls. The page itself
                        never scrolls sideways. The worst are /spec/diagnostics/ (12 tables),
-                       /guides/status/marks-in-layouts/ (7 columns) and /spec/ltt/.
+                       /guides/status/marks-in-layouts/ (7 columns) and /spec/ftt/.
                      - 820px: 7 tables clip, because the sidebar narrows the column.
                    Tried and rejected: `.sl-markdown-content :is(td,th) code { overflow-wrap:
                    anywhere }` fixes 24 of 30 at 390px, but it changes min-content sizing. Code

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · gantt lane packing"
+header: "Feybon · gantt lane packing"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

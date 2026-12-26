@@ -66,13 +66,13 @@ function liftFenceState(document) {
 /** A slide carrying one `<pre>` per state, each with the sibling `.mermaid` box wrapFences adds. */
 function deck(states) {
   const body = states.map((s, i) =>
-    `<pre${s ? ` data-lattice-hydrate="mermaid" data-lattice-settle="${s}"` : ''} id="p${i}"><code class="language-mermaid-source">flowchart LR</code></pre>`
+    `<pre${s ? ` data-feybon-hydrate="mermaid" data-feybon-settle="${s}"` : ''} id="p${i}"><code class="language-mermaid-source">flowchart LR</code></pre>`
     + '<div class="mermaid" aria-hidden="true"></div>').join('');
   const { window } = new JSDOM(`<!doctype html><html><body><section>${body}</section></body></html>`);
   return window.document;
 }
 
-const stateOf = (doc) => [...doc.querySelectorAll('pre')].map((p) => p.getAttribute('data-lattice-settle'));
+const stateOf = (doc) => [...doc.querySelectorAll('pre')].map((p) => p.getAttribute('data-feybon-settle'));
 
 describe('giving up on Mermaid hands the fence back to its author', () => {
   test('releases every pending fence, and reports how many', () => {
@@ -123,7 +123,7 @@ describe('giving up on Mermaid hands the fence back to its author', () => {
     // intermittently.
     const doc = deck(['unavailable', 'unavailable']);
     const pres = [...doc.querySelectorAll('pre')];
-    pres[0].setAttribute('data-lattice-final', '');
+    pres[0].setAttribute('data-feybon-final', '');
     const { reclaimReleasedFences } = liftFenceState(doc);
     reclaimReleasedFences(() => true);
     assert.deepEqual(stateOf(doc), ['unavailable', 'pending'],
@@ -181,8 +181,8 @@ describe('giving up on Mermaid hands the fence back to its author', () => {
     const [reclaimedPre, alreadyPending] = [...doc.querySelectorAll('pre')];
     reclaimReleasedFences(() => true);
     // The walk stamps everything it dispatches `hydrating`, then throws.
-    reclaimedPre.dataset.latticeSettle = 'hydrating';
-    alreadyPending.dataset.latticeSettle = 'hydrating';
+    reclaimedPre.dataset.feybonSettle = 'hydrating';
+    alreadyPending.dataset.feybonSettle = 'hydrating';
     resetFenceAfterFailure(reclaimedPre);
     resetFenceAfterFailure(alreadyPending);
     assert.deepEqual(stateOf(doc), ['unavailable', 'pending'],
@@ -198,7 +198,7 @@ describe('giving up on Mermaid hands the fence back to its author', () => {
     const pre = doc.querySelector('pre');
     reclaimReleasedFences(() => true);
     markRendered(pre);
-    pre.dataset.latticeSettle = 'hydrating';
+    pre.dataset.feybonSettle = 'hydrating';
     resetFenceAfterFailure(pre);
     assert.deepEqual(stateOf(doc), ['pending'], 'a drawn fence retries rather than reverting');
   });
@@ -232,11 +232,11 @@ describe('giving up on Mermaid hands the fence back to its author', () => {
 
   test('both selectors cover marp-pre, which is what the VS Code preview emits', () => {
     const { window } = new JSDOM('<!doctype html><html><body>'
-      + '<marp-pre data-lattice-hydrate="mermaid" data-lattice-settle="pending"><code class="language-mermaid-source">x</code></marp-pre><div class="mermaid"></div>'
+      + '<marp-pre data-feybon-hydrate="mermaid" data-feybon-settle="pending"><code class="language-mermaid-source">x</code></marp-pre><div class="mermaid"></div>'
       + '</body></html>');
     const doc = window.document;
     const { releaseUnrenderableFences } = liftFenceState(doc);
     assert.equal(releaseUnrenderableFences(), 1, 'a marp-pre fence is a fence');
-    assert.equal(doc.querySelector('marp-pre').getAttribute('data-lattice-settle'), 'unavailable');
+    assert.equal(doc.querySelector('marp-pre').getAttribute('data-feybon-settle'), 'unavailable');
   });
 });

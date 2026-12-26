@@ -18,16 +18,16 @@ const ROOT = path.resolve(__dirname, '../../..');
 const SCOPES = [{ dir: '', title: 'Top' }, { dir: 'lib/', title: 'lib' }];
 const parts = [
   { part: 'lib/core', layer: 1, match: 'lib/core/', about: 'Kernels.' },
-  { part: 'lattice.js', layer: 7, match: (f) => f === 'lattice.js', where: 'lattice.js', about: 'The command.' },
+  { part: 'feybon.js', layer: 7, match: (f) => f === 'feybon.js', where: 'feybon.js', about: 'The command.' },
 ];
 const folders = { 'lib/': 'The engine.', 'lib/shared/': 'Shared CSS.' };
-const files = ['lattice.js', 'lib/core/a.js', 'lib/core/b.js', 'lib/shared/x.css'];
+const files = ['feybon.js', 'lib/core/a.js', 'lib/core/b.js', 'lib/shared/x.css'];
 
 test('a complete fixture has no problems and renders every row', () => {
   const rows = collect({ parts, folders });
   assert.deepEqual(problems(rows, files, { scopes: SCOPES, folders }), []);
   const md = render(rows, files);
-  for (const p of ['`lib/core/`', '`lattice.js`', '`lib/shared/`']) assert.ok(md.includes(p), p);
+  for (const p of ['`lib/core/`', '`feybon.js`', '`lib/shared/`']) assert.ok(md.includes(p), p);
   assert.ok(!md.includes('TODO'));
 });
 

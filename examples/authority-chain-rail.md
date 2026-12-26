@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · authority-chain rail and trail"
+header: "Feybon · authority-chain rail and trail"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

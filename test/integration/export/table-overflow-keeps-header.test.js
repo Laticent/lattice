@@ -23,7 +23,7 @@ const { pathToFileURL } = require('node:url');
 
 describe('export: an overflowing table keeps its header, on a slide and in a pane', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 	const rows = (n) => Array.from({ length: n }, (_, i) => `| Region ${i + 1} | ${(i + 1) * 3} |`).join('\n');
 	const items = Array.from({ length: 16 }, (_, i) => `- Point ${i + 1} on the regional pipeline`).join('\n');
@@ -37,7 +37,7 @@ describe('export: an overflowing table keeps its header, on a slide and in a pan
 	let dir;
 	let browser;
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-pane-top-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-pane-top-'));
 		fs.writeFileSync(path.join(dir, 'over.md'), DECK);
 		const puppeteer = require('puppeteer');
 		browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -53,13 +53,13 @@ describe('export: an overflowing table keeps its header, on a slide and in a pan
 		const page = await browser.newPage();
 		await page.setViewport({ width: 1280, height: 720 });
 		await page.goto(pathToFileURL(out).href, { waitUntil: 'load' });
-		const got = await page.evaluate(() => [...document.querySelectorAll('section[data-lattice-slide]')].map((s) => {
+		const got = await page.evaluate(() => [...document.querySelectorAll('section[data-feybon-slide]')].map((s) => {
 			const box0 = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; };
-			if (!s.querySelector('lat-pane')) {
+			if (!s.querySelector('fey-pane')) {
 				const st = s.querySelector(':scope > .cell-stage');
 				return { slide: { stage: box0(st), first: box0(st.querySelector('thead')), overflows: st.scrollHeight > st.clientHeight + 1 } };
 			}
-			const pane = (name) => s.querySelector(`lat-pane[data-pane="${name}"] > .cell-stage`);
+			const pane = (name) => s.querySelector(`fey-pane[data-pane="${name}"] > .cell-stage`);
 			const box = (el) => { const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; };
 			const table = pane('table');
 			const list = pane('list');

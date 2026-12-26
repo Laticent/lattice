@@ -50,7 +50,7 @@ test('three confirmations inside one dwell leave a single pill', async ({ page }
 	await expect(pills(page).first()).toContainText('New deck created');
 });
 
-/** A real Lattice asset zip whose themes both reach off the device, so the import
+/** A real Feybon asset zip whose themes both reach off the device, so the import
  *  gate refuses each one and the Library has a multi-line outcome to report. */
 async function refusedBundle(): Promise<Buffer> {
 	const { default: JSZip } = await import('jszip');
@@ -60,7 +60,7 @@ async function refusedBundle(): Promise<Buffer> {
 		zip.file(`${name}.css`, `.x{background:url(https://example.invalid/${name}.png)}`);
 		return { kind: 'theme', name, label: name, css: `${name}.css` };
 	});
-	zip.file('manifest.json', JSON.stringify({ format: 'lattice-asset/1', kind: 'bundle', items }));
+	zip.file('manifest.json', JSON.stringify({ format: 'feybon-asset/1', kind: 'bundle', items }));
 	return zip.generateAsync({ type: 'nodebuffer' }) as Promise<Buffer>;
 }
 

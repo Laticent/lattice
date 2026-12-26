@@ -29,9 +29,9 @@ async function toSource(page: Page): Promise<void> {
 /** The active deck's stored text, read from the store's own keys. */
 function stored(page: Page): Promise<{ deckId: string; src: string; boot: string | null; tabBoot: string | null }> {
 	return page.evaluate(() => {
-		const active = JSON.parse(localStorage.getItem('lattice-studio-active') || '{}');
-		const raw = localStorage.getItem(`lattice-studio-src-${active.deckId}`);
-		return { deckId: active.deckId, src: raw ? JSON.parse(raw) : '', boot: localStorage.getItem('lattice-studio-boot-src'), tabBoot: sessionStorage.getItem('lattice-studio-tab-boot-src') };
+		const active = JSON.parse(localStorage.getItem('feybon-studio-active') || '{}');
+		const raw = localStorage.getItem(`feybon-studio-src-${active.deckId}`);
+		return { deckId: active.deckId, src: raw ? JSON.parse(raw) : '', boot: localStorage.getItem('feybon-studio-boot-src'), tabBoot: sessionStorage.getItem('feybon-studio-tab-boot-src') };
 	});
 }
 
@@ -73,7 +73,7 @@ test('a keystroke between a restore and its reload does not write over the resto
 		await settingsSection(fresh, 'Storage and backup');
 		const reloaded = fresh.waitForEvent('domcontentloaded', { timeout: 90_000 });
 		await fresh.getByLabel('Restore a workspace backup').setInputFiles(backupPath);
-		await fresh.waitForFunction(() => (window as unknown as { __latticeNotices?: { message: string }[] }).__latticeNotices?.some((n) => n.message.startsWith('Workspace restored')), null, { timeout: 60_000 });
+		await fresh.waitForFunction(() => (window as unknown as { __feybonNotices?: { message: string }[] }).__feybonNotices?.some((n) => n.message.startsWith('Workspace restored')), null, { timeout: 60_000 });
 		expect((await stored(fresh)).src, 'the restore wrote the backup deck in place').toBe(RESTORED);
 
 		// Close Settings and type into the editor that still holds the welcome deck. Then run its save now, not on its 400 ms
@@ -83,7 +83,7 @@ test('a keystroke between a restore and its reload does not write over the resto
 		await toSource(fresh);
 		await typeInEditor(fresh, TYPED);
 		await expect.poll(async () => (await editorText(fresh, 'Deck source')) ?? '', { message: 'the keystroke reached the editor' }).toContain(TYPED);
-		await fresh.evaluate(() => window.dispatchEvent(new CustomEvent('lattice:flush-deck')));
+		await fresh.evaluate(() => window.dispatchEvent(new CustomEvent('feybon:flush-deck')));
 		const before = await stored(fresh);
 		expect(before.src, 'nothing wrote over the restored deck before the reload').toBe(RESTORED);
 

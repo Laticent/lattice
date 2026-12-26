@@ -29,7 +29,7 @@ const { labelFloorPx } = require('../../../lib/transformers/chart-text-venue');
 const { ownClassOf } = require('../../helpers/slide-class');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
+const CLI = path.join(ROOT, 'feybon.js');
 const KINDS = path.join(ROOT, 'lib/plugins/chart-family/kinds');
 const VENUES = ['laptop', 'huddle', 'conference', 'hall'];
 const COVERED = ['bar', 'funnel', 'heatmap'];
@@ -43,7 +43,7 @@ function gallerySlide(kind) {
 }
 
 describe('chart text follows the venue', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chart-venue-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chart-venue-'));
   const runs = {};
   let browser;
   before(async () => {

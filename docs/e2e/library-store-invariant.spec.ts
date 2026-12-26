@@ -49,7 +49,7 @@ test('@smoke a stale collision guard cannot write two records under one name', a
 	// The shelf is untouched: two records, two names, no duplicate.
 	const names = await page.evaluate(async () => {
 		const db: IDBDatabase = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-workbench');
+			const r = indexedDB.open('feybon-workbench');
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => rej(r.error);
 		});

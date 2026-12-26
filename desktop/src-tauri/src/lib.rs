@@ -1,10 +1,10 @@
-//! Lattice Studio desktop: the Studio from the docs site in a native window.
+//! Feybon Studio desktop: the Studio from the docs site in a native window.
 //!
 //! This crate is deliberately thin. The Studio is the same static build the website
 //! ships (`docs/dist`), so everything inside the window is the Studio's own UI. Rust
 //! owns only the jobs a web page cannot do, one command per seam. The JavaScript
 //! half of every seam lives in `docs/src/lib/platform.js`; keep the two in step.
-//! Why the split is drawn here: engineering/decisions/2026-09-24-lattice-studio-desktop.md.
+//! Why the split is drawn here: engineering/decisions/2026-09-24-feybon-studio-desktop.md.
 
 #[cfg(feature = "selftest")]
 mod selftest;
@@ -23,7 +23,7 @@ use tauri_plugin_opener::OpenerExt;
 
 /// The header `platform.js` puts the suggested file name in. A raw IPC body carries
 /// only bytes, so the name rides alongside, URI-encoded (a header value is ASCII).
-const FILENAME_HEADER: &str = "x-lattice-filename";
+const FILENAME_HEADER: &str = "x-feybon-filename";
 
 /// Save bytes the Studio produced (a PDF, a PPTX, a deck's Markdown, a backup zip)
 /// to a file the user picks in the OS save dialog.
@@ -112,7 +112,7 @@ fn pdf_file_name(name: &str) -> String {
 
 /// Where a person downloads a release by hand: the deb and rpm installs, which Tauri's
 /// updater cannot replace, get this page instead of a self-update.
-const RELEASE_PAGE: &str = "https://github.com/Laticent/lattice/releases/tag/lattice-studio-desktop-v";
+const RELEASE_PAGE: &str = "https://github.com/Laticent/lattice/releases/tag/feybon-studio-desktop-v";
 
 /// A newer release, as the Studio's update prompt shows it.
 #[derive(serde::Serialize)]
@@ -178,7 +178,7 @@ fn extension_of(name: &str) -> Option<String> {
     (!ext.is_empty() && ext.len() <= 8 && ext.chars().all(|c| c.is_ascii_alphanumeric())).then(|| ext.to_ascii_lowercase())
 }
 
-// THE STUDIO IS THE WHOLE APP (engineering/decisions/2026-09-24-lattice-studio-desktop.md,
+// THE STUDIO IS THE WHOLE APP (engineering/decisions/2026-09-24-feybon-studio-desktop.md,
 // "The owner's direction"). The user should never meet the browser engine underneath: no
 // engine find bar, no Back to a page that is not the Studio, no browser menus. So the
 // main window only ever shows the app's own pages, everything outside opens in the default
@@ -266,7 +266,7 @@ async fn sign_in(app: tauri::AppHandle, url: String, callback: String) -> Result
         let on_nav_app = app.clone();
         let popup_app = app.clone();
         let window = WebviewWindowBuilder::new(&app, SIGN_IN_LABEL, WebviewUrl::External(start))
-            .title("Sign in - Lattice Studio")
+            .title("Sign in - Feybon Studio")
             .inner_size(520.0, 720.0)
             .center()
             .on_navigation(move |nav| {
@@ -474,7 +474,7 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("Lattice Studio failed to start");
+        .expect("Feybon Studio failed to start");
 }
 
 /// The share of the screen's work area (the screen less the dock or taskbar) the first
@@ -694,7 +694,7 @@ mod tests {
     #[test]
     fn a_deck_s_phone_and_email_links_go_to_the_system() {
         let ok = |u: &str| is_external_web(&Url::parse(u).unwrap());
-        assert!(ok("https://example.com/lattice"));
+        assert!(ok("https://example.com/feybon"));
         assert!(ok("mailto:team@example.com"));
         assert!(ok("tel:+15550100"));
         assert!(!ok("javascript:alert(1)"));
@@ -714,7 +714,7 @@ mod tests {
 
     #[test]
     fn a_newer_call_takes_the_answer_and_the_older_one_ends() {
-        let cb = Url::parse("http://localhost:3000/lattice-studio/oauth").unwrap();
+        let cb = Url::parse("http://localhost:3000/feybon-studio/oauth").unwrap();
         let (old_tx, mut old_rx) = tokio::sync::oneshot::channel();
         *PENDING.lock().unwrap() = Some(Pending { tx: old_tx, callback: cb.clone(), window: 1 });
         let (new_tx, mut new_rx) = tokio::sync::oneshot::channel();
@@ -725,8 +725,8 @@ mod tests {
         // The old window's `Destroyed` arrives late: it must not answer the call window 2 serves.
         answer(1, None);
         assert!(new_rx.try_recv().is_err(), "window 1 answered window 2's caller");
-        answer(2, Some("http://localhost:3000/lattice-studio/oauth?code=abc".into()));
-        assert_eq!(new_rx.try_recv().unwrap().as_deref(), Some("http://localhost:3000/lattice-studio/oauth?code=abc"));
+        answer(2, Some("http://localhost:3000/feybon-studio/oauth?code=abc".into()));
+        assert_eq!(new_rx.try_recv().unwrap().as_deref(), Some("http://localhost:3000/feybon-studio/oauth?code=abc"));
         // Answered once: a later close finds no one waiting.
         answer(2, None);
         assert_eq!(pending_callback(), None);
@@ -734,11 +734,11 @@ mod tests {
 
     #[test]
     fn the_sign_in_window_stops_only_at_its_own_callback() {
-        let cb = Url::parse("http://localhost:3000/lattice-studio/oauth").unwrap();
+        let cb = Url::parse("http://localhost:3000/feybon-studio/oauth").unwrap();
         assert!(is_loopback_callback(&cb));
         assert!(!is_loopback_callback(&Url::parse("https://evil.example/cb").unwrap()));
-        assert!(is_callback(&Url::parse("http://localhost:3000/lattice-studio/oauth?code=abc").unwrap(), &cb));
-        assert!(!is_callback(&Url::parse("http://localhost:3001/lattice-studio/oauth?code=abc").unwrap(), &cb));
+        assert!(is_callback(&Url::parse("http://localhost:3000/feybon-studio/oauth?code=abc").unwrap(), &cb));
+        assert!(!is_callback(&Url::parse("http://localhost:3001/feybon-studio/oauth?code=abc").unwrap(), &cb));
         assert!(!is_callback(&Url::parse("http://localhost:3000/other?code=abc").unwrap(), &cb));
     }
 
@@ -758,7 +758,7 @@ mod tests {
     #[test]
     fn the_filter_comes_from_a_plain_extension_only() {
         assert_eq!(extension_of("deck.PDF").as_deref(), Some("pdf"));
-        assert_eq!(extension_of("lattice-assets.zip").as_deref(), Some("zip"));
+        assert_eq!(extension_of("feybon-assets.zip").as_deref(), Some("zip"));
         assert_eq!(extension_of("no-extension"), None);
         assert_eq!(extension_of("weird.tar gz"), None);
     }

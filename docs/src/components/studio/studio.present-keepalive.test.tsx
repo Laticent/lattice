@@ -45,7 +45,7 @@ const delivering = () => !!screen.queryByRole('button', { name: 'Pause' });
 
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-present-pace', 'brisk');
+	localStorage.setItem('feybon-present-pace', 'brisk');
 	vi.useFakeTimers();
 });
 afterEach(() => {
@@ -94,7 +94,7 @@ describe('Present — continuous play survives navigation', () => {
 
 describe('Present — the silent-slide hold answers the transport (checker F1, F2)', () => {
 	it('reads Pause through the whole hold, and Pause stops the deck there', async () => {
-		localStorage.setItem('lattice-present-pace', 'natural'); // an arrival beat shorter than the hold, the case that broke
+		localStorage.setItem('feybon-present-pace', 'natural'); // an arrival beat shorter than the hold, the case that broke
 		const slides = [silent, spoken('Two', 'The second slide speaks.'), spoken('Three', 'The third slide speaks.')];
 		render(<PresentOverlay open onClose={() => {}} options={options} slides={slides} startIndex={1} />);
 		await press('Play the presentation');

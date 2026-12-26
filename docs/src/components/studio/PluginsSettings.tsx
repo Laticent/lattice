@@ -90,7 +90,7 @@ export function PluginsSettings({ source, onWrite, installed = [], stamp = '', o
 			))}
 			{embedded.length > 0 && (
 				<p data-plugins-embedded="" className="border-t border-border pt-2.5 text-[11px] leading-snug text-muted-foreground">
-					Always on: {embedded.map((g) => g.title).join(', ')}. Part of how Lattice reads and draws every slide, so there is nothing to list.
+					Always on: {embedded.map((g) => g.title).join(', ')}. Part of how Feybon reads and draws every slide, so there is nothing to list.
 				</p>
 			)}
 		</div>

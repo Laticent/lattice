@@ -15,10 +15,10 @@ sketch of the harness (§6), so the numbers are real.
 
 **A bridge is a function with a public contract, in three parts.**
 
-1. **Two entry points.** A bridge starts from the deck's *source* (the Marp bridge: Lattice Markdown in,
+1. **Two entry points.** A bridge starts from the deck's *source* (the Marp bridge: Feybon Markdown in,
    Marp Markdown, CSS and a runtime out) or from a *rendered slide* (Calco: a laid-out page read in a
    browser, a picture of it, and a `.pptx` or `.odp` out). §3.
-2. **A declaration.** Every bridge ships a data file saying, for each Lattice feature, what the
+2. **A declaration.** Every bridge ships a data file saying, for each Feybon feature, what the
    recipient gets. It is today's `lib/core/marp-fidelity.js` ledger, generalized so Calco can write
    one. §4.
 3. **A conformance harness.** One harness reads the declaration and checks it against the example
@@ -53,17 +53,17 @@ row is checked:
 The ledger is honest about its method, and it attests with output for the largest group only. The
 34 tests across both files take 18 seconds.
 
-**Calco.** `lib/export/office-export.js` is the Lattice host for `@laticent/calco`
+**Calco.** `lib/export/office-export.js` is the Feybon host for `@laticent/calco`
 (`docs/src/lib/calco/`). Three steps run per slide in a browser page: `readSlide` measures every visible
 word with the style the browser drew it in and hides that text; the **host photographs** the slide;
 `restoreSlide` puts the text back. Then `writePptx` or `writeOdp` put the picture and the text frames in
 one file. Boxes and rules also become native shapes. SVG, MathML, charts and diagrams stay in the
 picture (`2026-10-06-calco-office-export-library.md` §2, `2026-10-07-calco-native-shapes.md` §7).
-Calco never reads Markdown or Lattice's CSS. **Two hosts call it with two different cameras:** the CLI
+Calco never reads Markdown or Feybon's CSS. **Two hosts call it with two different cameras:** the CLI
 photographs with Chromium (`office-export.js:59-75`), and the Studio uses html-to-image
 (`docs/src/components/studio/export/deck-export.js`), which copies computed styles onto a clone and has
 its own list of fixes. Calco's checks today are unit tests of the writers and one reader fixture.
-Nothing compares a whole Lattice deck with the file Calco wrote.
+Nothing compares a whole Feybon deck with the file Calco wrote.
 
 **The plugin manifest.** Nine in-tree plugins. `measure-manifests.mjs` applies the bridges note's §5.3
 changes and gets **908 → 424 lines (−53%)** (`main` at `1828726`; the bridges note quoted 797 → 370 on
@@ -77,7 +77,7 @@ eight plugins).
 | **Input** | the deck's Markdown, the palette, the plugin set | a laid-out page, one `section` per slide |
 | **Output** | *source* in another engine, which a person edits and that engine renders again | a *file* (pptx, odp) whose text frames an office suite edits |
 | **What it can see** | what the author wrote: directives, fences, comments | what the browser drew: positions, fonts, colors, wrapped lines |
-| **What it loses** | what only Lattice's engine does (panes, focus steps) | what is not text or a plain box (charts, equations, motion) |
+| **What it loses** | what only Feybon's engine does (panes, focus steps) | what is not text or a plain box (charts, equations, motion) |
 | **Runs where** | Node | a read step inside the page, a picture the host takes, and a Node writer |
 
 Both routes stay, because a deck owner picks by what they need to edit afterward: the source route
@@ -197,7 +197,7 @@ measured declaration.
 
 `render.surfaces` has five keys (`engine`, `preview`, `pdf`, `player`, `marp`). Only `marp` is read by a
 bridge, at `lib/core/marp-fidelity.js:313` (`pluginPackageRows` builds a Marp row from each manifest).
-The other four describe Lattice's own surfaces, which the host decides. With a declaration, the plugin
+The other four describe Feybon's own surfaces, which the host decides. With a declaration, the plugin
 stops naming `marp`.
 
 **A plugin must not need a hand-written row in every bridge.** Each bridge computes a **default row**
@@ -224,7 +224,7 @@ bridge's T1, which the layout harness reads.
 |---|---|---|---|
 | **T1 Declaration** | schema valid; the host's census matches the rows both ways; every `via` exists; every `unmirrored` row has `note` and `observable`; a plugin with no row gets the default | milliseconds | every PR |
 | **T2 Claim probes** | each row's probe goes through the reference and the bridge, comparing a *projection* of what the row claims, with a floor (the reference produced at least N of it) | 34 tests in 18 s for Marp today (both ledger test files) | every PR |
-| **T3 Decks** | each example deck goes through the bridge and its target, and text, pixel and page-count checks compare each slide with Lattice's own render | about 17 s per deck for both bridges (§6); 283 decks ≈ 80 minutes serial | nightly, and on a changed bridge |
+| **T3 Decks** | each example deck goes through the bridge and its target, and text, pixel and page-count checks compare each slide with Feybon's own render | about 17 s per deck for both bridges (§6); 283 decks ≈ 80 minutes serial | nightly, and on a changed bridge |
 | **T4 Safety** | output passes the HARD RULE #22 sinks; bundled scripts are pinned by hash and nothing else executes; for a file output, an OOXML scan finds no external link target and no macro part; two runs give identical bytes | not measured | every PR (first three), nightly (determinism) |
 
 ### 5.1 What each coverage value promises
@@ -278,7 +278,7 @@ PR still owes it whenever output bytes change.
 ## 6. The sketch, measured
 
 `engineering/decisions/2026-10-15-bridges-and-two-hosts/bridge-harness-sketch.mjs` runs the T3 checks for
-both entry points over any decks, on the CLI host. Lattice's PDF is the reference; the Marp bundle goes
+both entry points over any decks, on the CLI host. Feybon's PDF is the reference; the Marp bundle goes
 through marp-cli 4.5.1; the Calco `.pptx` is read for its text and then rendered by LibreOffice. Output
 is `bridge-harness-sketch-results.json`. Six decks, one run, `main` at `1828726`, 104 seconds of wall
 clock. Page counts matched on every deck. Scores are medians and worst slides:
@@ -292,8 +292,8 @@ clock. Page counts matched on every deck. Scores are medians and worst slides:
 | `chart-lead-blocks` | 7 | 0.97 / 0.98 | 0.055 / 0.170 | 0.86 | 0.097 / 0.113 |
 | `accent-finishes` | 12 | 0.97 / 0.98 | 0.058 / 0.078 | 0.96 | 0.101 / 0.145 |
 
-*Recall* is the share of Lattice's words the bridge kept; *precision* is the share of the bridge's words
-that Lattice also has. Pixel is RMSE between 30-dpi pages (0 identical, 1 opposite).
+*Recall* is the share of Feybon's words the bridge kept; *precision* is the share of the bridge's words
+that Feybon also has. Pixel is RMSE between 30-dpi pages (0 identical, 1 opposite).
 
 What the numbers show:
 
@@ -374,7 +374,7 @@ settles what that note left open.
 | Payload | the library, its source and hash | `payload`, `vendor` |
 
 Plus `name`, `title`, `description`, `requires`, `optional`, `icon`, and one version field
-(`"lattice": 1`) in place of `type`, `format`, `api` and `$schema`.
+(`"feybon": 1`) in place of `type`, `format`, `api` and `$schema`.
 
 **What the build derives** (the bridges note's verdicts, with two changes):
 
@@ -384,7 +384,7 @@ Plus `name`, `title`, `description`, `requires`, `optional`, `icon`, and one ver
 - **Changed:** `render.figureClasses` is *kept*. The `drawnFigureClasses` ratchet needs the exact names
   it bans outside `lib/plugins`; deriving them makes the gate depend on a parser that guesses. Two names
   for Mermaid cost two lines, and a wrong derivation costs a silent hole in a gate.
-- **Changed:** `render.surfaces` goes away with no replacement in the plugin. The four Lattice surfaces
+- **Changed:** `render.surfaces` goes away with no replacement in the plugin. The four Feybon surfaces
   are host decisions. `marp` moves to the Marp bridge's declaration, and the default row (§4.3) covers a
   plugin with none.
 - `services`, `inline` kinds and `codeRenderer` stay declared, because reading them means loading the
@@ -406,14 +406,14 @@ exists.
 ## 10. Export mode: the host's precondition
 
 The bridges note (§3.3, §5.2) made a named export mode P2's first question. The definition, from the
-six reasons the CLI export page runs without the runtime (`lattice.js:3112-3129`; reason 6, the player's
+six reasons the CLI export page runs without the runtime (`feybon.js:3112-3129`; reason 6, the player's
 pinned script, is `lib/export/player-core.mjs`):
 
 **Export mode is the browser host loaded with `mode: 'export'`.** In that mode:
 
 1. The overflow watcher is off, so print never gets the authoring badge (reason 1).
 2. The host draws every figure to completion before layout and before capture, waits on the settle
-   barrier (`data-lattice-settle`, bounded) and marks each result `[data-lattice-figure]` (reason 5: no
+   barrier (`data-feybon-settle`, bounded) and marks each result `[data-feybon-figure]` (reason 5: no
    request interception, no per-plugin selector). **A hard budget ends the wait,** and the timeout path
    emits the plugin's `degradesTo` fallback, so a hung plugin cannot hang an export and the bytes of a
    timeout are defined.
@@ -422,9 +422,9 @@ pinned script, is `lib/export/player-core.mjs`):
 4. PDF, PNG and PPTX are captured from the post-draw page, and the `--fluid` viewer is written after
    rasterizing, so bytes are unchanged with and without it (reason 4).
 
-**One guard is missing.** Step 2's `[data-lattice-figure]` marker also drives the harness's text
-exemption. A reviewer found that author HTML carrying `data-lattice-figure` reaches the output unchanged
-(`data-lattice-settle` is already renamed to `data-author-lattice-settle`, the marker is not). S4 must
+**One guard is missing.** Step 2's `[data-feybon-figure]` marker also drives the harness's text
+exemption. A reviewer found that author HTML carrying `data-feybon-figure` reaches the output unchanged
+(`data-feybon-settle` is already renamed to `data-author-feybon-settle`, the marker is not). S4 must
 confirm it and add the marker to the author-namespace guard before anything keys on it.
 
 This section is a design, not a measurement. It claims the runtime in export mode can replace the page's
@@ -519,7 +519,7 @@ fact-checker, on the first draft. What changed:
   Dropping `render.surfaces.marp` would have forced a hand row per plugin per bridge (§4.3 default row).
   Baselines churn on target bumps (§5.3). The conformance harness already planned an Exporter kind
   (§7). Layout-affecting plugins need a probe (§4.3). The smaller alternative is §8.
-- **Fact-checker.** 3 refuted, all fixed: `marp-fidelity.js:313`, `lattice.js:3112-3129`, the "0.05"
+- **Fact-checker.** 3 refuted, all fixed: `marp-fidelity.js:313`, `feybon.js:3112-3129`, the "0.05"
   claim. The 92 s wall clock was unverified in the draft; the re-run measured 104 s for six decks.
 
 ## References

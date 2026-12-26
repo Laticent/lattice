@@ -13,25 +13,25 @@ import { ensureEngine } from './load-engine';
 import { injectPrefetch } from './prefetch-engine';
 
 const REFUSED = [
-	'javascript:alert(1)//lattice-playground.js',
+	'javascript:alert(1)//feybon-playground.js',
 	'JavaScript:alert(1)',
 	'data:text/javascript,alert(1)',
 	'blob:https://example.test/abc',
 	// Same origin as the test page (http://localhost:3000), so only the scheme check refuses it.
 	'blob:http://localhost:3000/abc',
 	// Same scheme as the test page, another origin, so only the origin check refuses it.
-	'http://evil.test/playground/v/x/lattice-playground.js',
-	'/playground/v/x/"><img src=x onerror=alert(1)>/lattice-playground.js',
-	"/playground/v/x'/lattice-playground.js",
-	'/playground/v/x /lattice-playground.js',
-	'/playground/v/x\\/lattice-playground.js',
+	'http://evil.test/playground/v/x/feybon-playground.js',
+	'/playground/v/x/"><img src=x onerror=alert(1)>/feybon-playground.js',
+	"/playground/v/x'/feybon-playground.js",
+	'/playground/v/x /feybon-playground.js',
+	'/playground/v/x\\/feybon-playground.js',
 	'',
 ];
 
 afterEach(() => {
 	document.head.innerHTML = '';
-	window.LatticePlayground = undefined;
-	window.__latticeLibraryReady = undefined;
+	window.FeybonPlayground = undefined;
+	window.__feybonLibraryReady = undefined;
 	resetEngineBase();
 	__resetHljsLoaderCaches();
 	vi.unstubAllGlobals();
@@ -47,12 +47,12 @@ describe('the loaders inject nothing for a refused URL', () => {
 
 	it('a refused engine URL that gets recorded still loads nothing', async () => {
 		// recordEngineUrl only notes the asset directory; the loaders that read it guard at their own sink.
-		recordEngineUrl('javascript:alert(1)//lattice-playground.js');
+		recordEngineUrl('javascript:alert(1)//feybon-playground.js');
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => new Response(JSON.stringify({ languages: { dockerfile: { file: 'dockerfile.js' } }, aliases: {} }), { status: 200 })),
 		);
-		window.LatticePlayground = {
+		window.FeybonPlayground = {
 			render: (() => ({ html: '', css: '' })) as never,
 			addThemes: () => {},
 			hasTheme: () => true,
@@ -75,7 +75,7 @@ describe('the loaders inject nothing for a refused URL', () => {
 			'fetch',
 			vi.fn(async () => new Response(JSON.stringify({ languages: { dockerfile: { file: 'dockerfile.js' } }, aliases: {} }), { status: 200 })),
 		);
-		window.LatticePlayground = {
+		window.FeybonPlayground = {
 			render: (() => ({ html: '', css: '' })) as never,
 			addThemes: () => {},
 			hasTheme: () => true,
@@ -95,34 +95,34 @@ describe('the loaders inject nothing for a refused URL', () => {
 // caller's raw string missed a tag injected from a relative URL: a second <script> on retry and a
 // redundant prefetch link. These ran red before `scriptTagFor` compared resolved URLs.
 describe('dedup compares resolved URLs', () => {
-	const REL = '/playground/v/dedup/lattice-playground.js';
+	const REL = '/playground/v/dedup/feybon-playground.js';
 
 	it('ensureEngine retried after a failed load from a relative URL adds no second <script>', async () => {
 		const first = ensureEngine(REL);
-		const tag = document.querySelector<HTMLScriptElement>('script[data-lattice-engine]');
+		const tag = document.querySelector<HTMLScriptElement>('script[data-feybon-engine]');
 		expect(tag?.src).toBe(new URL(REL, window.location.href).href);
 		tag?.dispatchEvent(new Event('error'));
 		await expect(first).rejects.toThrow(/failed to load/);
 		const retry = ensureEngine(REL);
-		expect(document.querySelectorAll('script[data-lattice-engine]').length).toBe(1);
-		window.LatticePlayground = {} as typeof window.LatticePlayground;
+		expect(document.querySelectorAll('script[data-feybon-engine]').length).toBe(1);
+		window.FeybonPlayground = {} as typeof window.FeybonPlayground;
 		await expect(retry).resolves.toBeUndefined();
 	});
 
 	it('ensurePluginLibrary retried from a relative URL adds no second <script>', async () => {
-		const url = '/playground/v/dedup/lattice-lib.js';
+		const url = '/playground/v/dedup/feybon-lib.js';
 		const first = ensurePluginLibrary('lib', url);
-		document.querySelector('script[data-lattice-plugin-library]')?.dispatchEvent(new Event('error'));
+		document.querySelector('script[data-feybon-plugin-library]')?.dispatchEvent(new Event('error'));
 		await expect(first).rejects.toThrow(/failed to load/);
 		const retry = ensurePluginLibrary('lib', url);
-		expect(document.querySelectorAll('script[data-lattice-plugin-library]').length).toBe(1);
-		window.__latticeLibraryReady = { lib: true };
+		expect(document.querySelectorAll('script[data-feybon-plugin-library]').length).toBe(1);
+		window.__feybonLibraryReady = { lib: true };
 		await expect(retry).resolves.toBeUndefined();
 	});
 
 	it('injectPrefetch skips a URL whose <script> is already in, however the URL is spelled', () => {
 		const s = document.createElement('script');
-		s.setAttribute('data-lattice-engine', '');
+		s.setAttribute('data-feybon-engine', '');
 		s.src = new URL(REL, window.location.href).href;
 		document.head.appendChild(s);
 		injectPrefetch(REL);
@@ -134,32 +134,32 @@ describe('dedup compares resolved URLs', () => {
 // `${engineBase()}fmt/browser.mjs` and import()s it. ensureEngine used to record the URL BEFORE its
 // barrier, so a refused `data:` URL overwrote a good base and the formatter executed it.
 describe('a refused engine URL never reaches the recorded base or the formatter', () => {
-	const PWN = 'data:text/javascript,globalThis.__latticePwned=1;export const formatMarkdown=1//';
+	const PWN = 'data:text/javascript,globalThis.__feybonPwned=1;export const formatMarkdown=1//';
 	afterEach(() => {
-		delete (globalThis as { __latticePwned?: number }).__latticePwned;
+		delete (globalThis as { __feybonPwned?: number }).__feybonPwned;
 		__resetCodeFormatCache();
 	});
 
 	it('ensureEngine records only a URL that passed its barrier', async () => {
-		window.LatticePlayground = {} as typeof window.LatticePlayground;
-		await ensureEngine('/playground/v/good/lattice-playground.js');
+		window.FeybonPlayground = {} as typeof window.FeybonPlayground;
+		await ensureEngine('/playground/v/good/feybon-playground.js');
 		const good = engineBase();
 		expect(good).toBe(new URL('/playground/v/good/', window.location.href).href);
-		await expect(ensureEngine(`${PWN}lattice-playground.js`)).rejects.toThrow(/refused/);
+		await expect(ensureEngine(`${PWN}feybon-playground.js`)).rejects.toThrow(/refused/);
 		expect(engineBase()).toBe(good);
 	});
 
 	it('an already-loaded engine still rejects a refused URL', async () => {
-		window.LatticePlayground = {} as typeof window.LatticePlayground;
-		await expect(ensureEngine('javascript:alert(1)//lattice-playground.js')).rejects.toThrow(/refused/);
+		window.FeybonPlayground = {} as typeof window.FeybonPlayground;
+		await expect(ensureEngine('javascript:alert(1)//feybon-playground.js')).rejects.toThrow(/refused/);
 	});
 
 	it('formatCode never imports from a refused base, recorded or passed in', async () => {
-		window.LatticePlayground = {} as typeof window.LatticePlayground;
-		await ensureEngine(`${PWN}lattice-playground.js`).catch(() => {});
+		window.FeybonPlayground = {} as typeof window.FeybonPlayground;
+		await ensureEngine(`${PWN}feybon-playground.js`).catch(() => {});
 		const fromRecorded = await formatCode('```js\nx\n```\n', { all: true });
 		const fromArg = await formatCode('```js\nx\n```\n', { all: true, base: PWN });
-		expect((globalThis as { __latticePwned?: number }).__latticePwned).toBeUndefined();
+		expect((globalThis as { __feybonPwned?: number }).__feybonPwned).toBeUndefined();
 		expect(fromRecorded.failed).toBeTruthy();
 		expect(fromArg.failed).toBeTruthy();
 	});

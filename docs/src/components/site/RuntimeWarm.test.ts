@@ -27,7 +27,7 @@ const read = (p: string) => readFileSync(join(src, p), 'utf8');
 // `options.runtimeUrl` compose the served runtime URL — a hash-versioned base
 // (assetBase) + the fixed filename. If either side stops matching this, the
 // prefetch and the iframe request diverge and the warm is dead.
-const RUNTIME_FILE = "'lattice-runtime.js'";
+const RUNTIME_FILE = "'feybon-runtime.js'";
 
 describe('RuntimeWarm.astro', () => {
 	const warm = read('components/site/RuntimeWarm.astro');
@@ -89,7 +89,7 @@ describe('live-preview surfaces warm the runtime', () => {
 	it('pages/playground.astro prefetches the runtime unless the newcomer bake loads it', () => {
 		const s = read('pages/playground.astro');
 		expect(s).toContain(RUNTIME_FILE);
-		expect(s).toMatch(/runtime: url\(pg \+ 'lattice-runtime\.js'\)/);
+		expect(s).toMatch(/runtime: url\(pg \+ 'feybon-runtime\.js'\)/);
 		expect(s).toMatch(/if \(!\(window\.__pgBoot && window\.__pgBoot\.bake\)\) \{[\s\S]*?rw\.rel = 'prefetch';[\s\S]*?rw\.href = bake\.runtime;/);
 	});
 

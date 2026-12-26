@@ -10,7 +10,7 @@
 // the overlay mount / unmount live when the switch flips.
 //
 // Default is OFF — a diagnostics aid, opt-in only.
-const KEY = 'lattice-readaloud-overlay';
+const KEY = 'feybon-readaloud-overlay';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

@@ -5,12 +5,12 @@ size: 16:9
 pagination: true
 color-mode: dark
 class: no-note
-header: "Lattice · the deck-wide class register"
+header: "Feybon · the deck-wide class register"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Fix deck`
+`Feybon · Fix deck`
 
 # Which class actually reaches the slide?
 

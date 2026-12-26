@@ -2,16 +2,16 @@
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Reader views"
+header: "Feybon · Reader views"
 lenses:
-  recap: { label: Recap, base: none, compose: [{ title: "Revenue grew; month-6 retention is the risk.", panes: ["Q3 revenue grew in both lines, and the margin held. › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }], approved: "sha256v2:b5a8a7682465e1e68b8e4a7b2009504ee8cae276d565d6be59083bfabd3fa19f" }
+  recap: { label: Recap, base: none, compose: [{ title: "Revenue grew; month-6 retention is the risk.", panes: ["Q3 revenue grew in both lines, and the margin held. › Revenue by line", "Churn by cohort › Retention by month"], at: { after: "Results" } }], approved: "sha256v2:9124600cee1846589c39f91e7406105ba16334714445fffb347fd1d4f646a313" }
 ---
 
 <!-- @meta{layout=title, lens=recap} -->
 
 # A recap view can make a slide the deck does not have.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 Two panes from two slides, side by side, for readers who were not in the room.
 

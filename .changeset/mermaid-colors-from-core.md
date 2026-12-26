@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": major
+"@laticent/feybon": major
 ---
 
 Mermaid diagrams now draw from the theme's core colors, and a theme declares no Mermaid color.

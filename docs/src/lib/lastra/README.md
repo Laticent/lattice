@@ -4,7 +4,7 @@
 whether a re-encode is worth it.** Bytes in, bytes out, the same in Node, a browser and a worker. No DOM, no Node
 APIs, no dependencies.
 
-Lattice grew a header reader in each export path, and they disagreed on real files: a second EXIF block, an EXIF
+Feybon grew a header reader in each export path, and they disagreed on real files: a second EXIF block, an EXIF
 block after the frame header, junk bytes between JPEG segments, an orientation of 9. Lastra is the one place those
 answers live now, and each disagreement is a test row settled by what Chromium, WebKit and Firefox actually paint
 (`read.test.ts`).
@@ -63,4 +63,4 @@ Tests: `cd docs && npx vitest run src/lib/lastra`. The standalone typecheck (no 
 Apache-2.0. The full text ships as `LICENSE` in the package, and the copyright notice as `NOTICE`. The JPEG
 decoder in `decode/` and the JPEG encoder (`jpeg.ts`) are based in part on libjpeg-turbo and the work of the
 Independent JPEG Group; their terms ship as `decode/LICENSE.libjpeg-turbo.md` and `decode/README.ijg.txt`.
-Which part of Lattice is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).
+Which part of Feybon is under which license: [`LICENSING.md`](https://github.com/Laticent/lattice/blob/main/LICENSING.md).

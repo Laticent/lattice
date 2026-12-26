@@ -24,7 +24,7 @@ const { changesetProblems } = require('../../../tools/changesets.js');
 const { fragmentProblems } = require('../../../tools/changelog.js');
 
 const short = (name) => name.replace('@laticent/', '');
-const dirOf = (name) => (name === ENGINE ? 'packages/lattice' : `libs/${short(name)}`);
+const dirOf = (name) => (name === ENGINE ? 'packages/feybon' : `libs/${short(name)}`);
 
 /**
  * A workspace shaped like this repository: all thirteen publish-set packages and the six held
@@ -54,8 +54,8 @@ function fixture(t, { engineVersion = '1.0.0', privateLibs = [] } = {}) {
   write('.changeset/README.md', '# fixture\n');
   write('changelog.d/README.md', '# fixture\n');
   write('changelog/pre-release-archive.md', '# Pre-1.0.0 development log\n');
-  write('release-notes/1.0.0.md', '# Lattice 1.0.0\n\n- Curated highlight.\n');
-  write('packages/lattice/CHANGELOG.md', '# @laticent/lattice\n\nIntro paragraph.\n');
+  write('release-notes/1.0.0.md', '# Feybon 1.0.0\n\n- Curated highlight.\n');
+  write('packages/feybon/CHANGELOG.md', '# @laticent/feybon\n\nIntro paragraph.\n');
   git('config', 'user.email', 'fixture@example.invalid');
   git('config', 'user.name', 'fixture');
   git('add', '-A');
@@ -84,7 +84,7 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
     assert.equal(f.version('@laticent/battuta'), '0.1.0', 'a fragment names only the engine');
     assert.deepEqual(fs.readdirSync(path.join(f.dir, 'changelog.d')), ['README.md'], 'consumed fragments are deleted');
     assert.deepEqual(fs.readdirSync(path.join(f.dir, '.changeset')).sort(), ['README.md', 'config.json'], 'consumed changesets are deleted');
-    const log = f.read('packages/lattice/CHANGELOG.md');
+    const log = f.read('packages/feybon/CHANGELOG.md');
     assert.match(log, /^## 1\.1\.0$/m);
     assert.match(log, /^- \*\*Fixed: the roadmap lane no longer clips its last milestone\.\*\* The lane measured its width before the fit spine had run\./m,
       'the wrapped first bullet is one line in the changelog');
@@ -100,7 +100,7 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
     const out = release.versionPrepare(f.dir, { dry: false, date: '2026-12-01', engine: { version: '1.0.0' }, lock: false });
     assert.equal(f.version(ENGINE), '2.0.0');
     // A major is a promise to every user: release.yml turns auto-merge off when `majors` is non-empty.
-    assert.deepEqual(out.majors, ['@laticent/lattice 1.0.0 → 2.0.0']);
+    assert.deepEqual(out.majors, ['@laticent/feybon 1.0.0 → 2.0.0']);
   });
 
   test('a release with no major crossing auto-merges (majors is empty)', (t) => {
@@ -113,14 +113,14 @@ describe('constraint 1: a changelog.d fragment releases with no change to the PR
   test('fragments and changesets release together; a library bump patches its dependents', (t) => {
     const f = fixture(t);
     f.write('changelog.d/3502-x.fixed.md', '- A fix.\n');
-    f.write('.changeset/ltt-schema.md', '---\n"@laticent/battuta": minor\n---\n\nLTT files can now declare a schema version.\n');
+    f.write('.changeset/ftt-schema.md', '---\n"@laticent/battuta": minor\n---\n\nFTT files can now declare a schema version.\n');
     assert.deepEqual(changesetProblems(path.join(f.dir, '.changeset')), []);
     release.versionPrepare(f.dir, { dry: false, date: '2026-12-01', engine: { version: '1.0.0' }, lock: false });
     assert.equal(f.version('@laticent/battuta'), '0.2.0');
     assert.equal(f.version('@laticent/cadenza'), '0.1.1', 'cadenza depends on battuta ^0.1.0, which 0.2.0 leaves');
     assert.equal(f.version(ENGINE), '1.0.1', 'the fragment (patch) plus the dependency update');
     assert.equal(f.version('@laticent/vetrina'), '0.1.0', 'an ignored library never moves');
-    assert.match(f.read('libs/battuta/CHANGELOG.md'), /^- LTT files can now declare a schema version\.$/m);
+    assert.match(f.read('libs/battuta/CHANGELOG.md'), /^- FTT files can now declare a schema version\.$/m);
   });
 
   test('nothing pending is refused, not released empty', (t) => {
@@ -139,7 +139,7 @@ describe('constraint 2: the first release bumps nothing', () => {
   test('the bootstrap keeps 1.0.0 and 0.1.0, archives what is pending, and starts every changelog', (t) => {
     const f = fixture(t);
     f.write('changelog.d/3503-late.fixed.md', '- A fix that landed after the cutover.\n');
-    f.write('.changeset/late.md', '---\n"@laticent/lattice": major\n---\n\nA changeset that landed before 1.0.0.\n');
+    f.write('.changeset/late.md', '---\n"@laticent/feybon": major\n---\n\nA changeset that landed before 1.0.0.\n');
     release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-27' });
 
     assert.equal(f.version(ENGINE), '1.0.0', 'the engine ships at 1.0.0 (the old tool computed 2.0.0)');
@@ -147,10 +147,10 @@ describe('constraint 2: the first release bumps nothing', () => {
     const archive = f.read('changelog/pre-release-archive.md');
     assert.match(archive, /^## Folded into 1\.0\.0 at release \(2026-11-27\)$/m);
     assert.match(archive, /A fix that landed after the cutover\./);
-    assert.match(archive, /A changeset that landed before 1\.0\.0\. \(@laticent\/lattice major\)/);
+    assert.match(archive, /A changeset that landed before 1\.0\.0\. \(@laticent\/feybon major\)/);
     assert.deepEqual(fs.readdirSync(path.join(f.dir, 'changelog.d')), ['README.md']);
     assert.deepEqual(fs.readdirSync(path.join(f.dir, '.changeset')).sort(), ['README.md', 'config.json']);
-    assert.match(f.read('packages/lattice/CHANGELOG.md'), /Intro paragraph\.\n\n## 1\.0\.0\n\n- First release on npm\. .*release-notes\/1\.0\.0\.md/);
+    assert.match(f.read('packages/feybon/CHANGELOG.md'), /Intro paragraph\.\n\n## 1\.0\.0\n\n- First release on npm\. .*release-notes\/1\.0\.0\.md/);
     assert.match(f.read('libs/battuta/CHANGELOG.md'), /^# @laticent\/battuta\n\n## 0\.1\.0\n\n- First release on npm\.\n$/);
     assert.ok(!fs.existsSync(path.join(f.dir, 'libs/vetrina/CHANGELOG.md')), 'an ignored library gets no changelog');
   });
@@ -171,9 +171,9 @@ describe('constraint 2: the first release bumps nothing', () => {
     assert.throws(() => release.releaseMode(f.dir, { registry: () => false }), /never finished/);
   });
 
-  test('a 1.0.0 already tagged @laticent/lattice@1.0.0 is not a bootstrap, even if npm says otherwise', (t) => {
+  test('a 1.0.0 already tagged @laticent/feybon@1.0.0 is not a bootstrap, even if npm says otherwise', (t) => {
     const f = fixture(t);
-    f.git('tag', '@laticent/lattice@1.0.0');
+    f.git('tag', '@laticent/feybon@1.0.0');
     assert.throws(() => release.releaseMode(f.dir, { registry: () => false }), /never finished/);
   });
 });
@@ -263,7 +263,7 @@ describe('constraint 3: the publish phase', () => {
     release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-27' });
     const plan = release.publishPlan(f.dir, { registry: () => false });
     const notes = release.releaseNotes(f.dir, '1.0.0', plan);
-    assert.match(notes, /^# Lattice 1\.0\.0\n\n- Curated highlight\.\n\n## Packages in this release\n\n- `@laticent\/lattice` 1\.0\.0: First release on npm\./);
+    assert.match(notes, /^# Feybon 1\.0\.0\n\n- Curated highlight\.\n\n## Packages in this release\n\n- `@laticent\/feybon` 1\.0\.0: First release on npm\./);
     assert.match(notes, /^- `@laticent\/battuta` 0\.1\.0: First release on npm\.$/m);
     assert.equal(notes.match(/^- `@laticent\//gm).length, PUBLISH_SET.length);
   });
@@ -311,8 +311,8 @@ describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner
     assert.equal(out.name, `v${RC}`);
     assert.equal(f.version(ENGINE), RC);
     assert.equal(f.version('@laticent/battuta'), '0.1.0');
-    assert.match(f.read('packages/lattice/CHANGELOG.md'), /^## 1\.0\.0-rc\.1\n\n- Release candidate for 1\.0\.0, on npm under the `next` tag: `npm install @laticent\/lattice@next`\./m);
-    assert.match(f.read('libs/battuta/CHANGELOG.md'), /^## 0\.1\.0\n\n- First release on npm, under the `next` tag with @laticent\/lattice 1\.0\.0-rc\.1\.$/m);
+    assert.match(f.read('packages/feybon/CHANGELOG.md'), /^## 1\.0\.0-rc\.1\n\n- Release candidate for 1\.0\.0, on npm under the `next` tag: `npm install @laticent\/feybon@next`\./m);
+    assert.match(f.read('libs/battuta/CHANGELOG.md'), /^## 0\.1\.0\n\n- First release on npm, under the `next` tag with @laticent\/feybon 1\.0\.0-rc\.1\.$/m);
   });
 
   test('the publish runs `changeset publish --tag next`, and reports a pre-release to the workflow', (t) => {
@@ -324,7 +324,7 @@ describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner
     assert.ok(r.tags.includes(`v${RC}`) && r.tags.includes(`${ENGINE}@${RC}`), 'the candidate gets its own tags, not v1.0.0');
     const notes = fs.readFileSync(r.notesFile, 'utf8');
     assert.match(notes, /^> \*\*Release candidate\.\*\* `1\.0\.0-rc\.1` is on npm under the `next` tag/);
-    assert.match(notes, /# Lattice 1\.0\.0\n\n- Curated highlight\./, 'it borrows the curated 1.0.0 notes');
+    assert.match(notes, /# Feybon 1\.0\.0\n\n- Curated highlight\./, 'it borrows the curated 1.0.0 notes');
   });
 
   test('a recovery run at the candidate\'s commit, with only a library left, still publishes to `next`', (t) => {
@@ -485,8 +485,8 @@ describe('the publish set', () => {
     const f = fixture(t);
     f.write('.changeset/bad.md', '---\n"@laticent/vetrina": minor\n---\n\nVetrina tours can loop.\n');
     f.write('.changeset/bullet.md', '---\n"@laticent/battuta": patch\n---\n\n- A bullet first line.\n');
-    f.write('.changeset/unquoted.md', '---\n@laticent/lattice: minor\n---\n\nUnquoted scope.\n');
-    f.write('.changeset/zero-major.md', '---\n"@laticent/battuta": major\n---\n\nLTT drops the packed encoding.\n');
+    f.write('.changeset/unquoted.md', '---\n@laticent/feybon: minor\n---\n\nUnquoted scope.\n');
+    f.write('.changeset/zero-major.md', '---\n"@laticent/battuta": major\n---\n\nFTT drops the packed encoding.\n');
     const problems = changesetProblems(path.join(f.dir, '.changeset')).join('\n');
     assert.match(problems, /zero-major\.md: `major` for @laticent\/battuta \(0\.1\.0\) would release it as 1\.0\.0/);
     assert.match(problems, /bad\.md: names @laticent\/vetrina, which does not publish/);

@@ -503,8 +503,8 @@ test.describe('Present in a live session', () => {
 			await ctx.addInitScript(
 				([k, sel]) => {
 					if (sessionStorage.getItem('room-voice-seeded')) return;
-					localStorage.setItem('lattice-db-or-key', k);
-					localStorage.setItem('lattice-studio-voice-selection', sel);
+					localStorage.setItem('feybon-db-or-key', k);
+					localStorage.setItem('feybon-studio-voice-selection', sel);
 					sessionStorage.setItem('room-voice-seeded', '1');
 				},
 				[OR_KEY, OR_VOICE] as const,
@@ -566,10 +566,10 @@ test.describe('Present in a live session', () => {
 // to the controller pending until the next render's, as React keeps a commit's effects until its next commit, so the feed
 // pending when the bind lands always reaches the controller after it.
 const holdFeed = () => {
-	(window as unknown as { __latticeLiveFeedHold?: boolean }).__latticeLiveFeedHold = true;
+	(window as unknown as { __feybonLiveFeedHold?: boolean }).__feybonLiveFeedHold = true;
 };
-const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedHeld?: number }).__latticeLiveFeedHeld ?? 0);
-const releaseFeed = (page: Page) => page.evaluate(() => (window as unknown as { __latticeLiveFeedRelease: () => void }).__latticeLiveFeedRelease());
+const heldRenders = (page: Page) => page.evaluate(() => (window as unknown as { __feybonLiveFeedHeld?: number }).__feybonLiveFeedHeld ?? 0);
+const releaseFeed = (page: Page) => page.evaluate(() => (window as unknown as { __feybonLiveFeedRelease: () => void }).__feybonLiveFeedRelease());
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a render from before a guest's bind, reaching the session after it ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
@@ -735,8 +735,8 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a Live follow wal
 		const stage = await popup;
 		// `data-stage-ready` is the signal the Stage's own script, and so its key handler, has run: it is the script's last
 		// act (lib/core/frame-agents.mjs, the stage-fit agent; stage-window.spec.ts `openStage`). The Stage has no counter
-		// any more (#3849: the slide alone, edge to edge), so `#latt-count` no longer exists to read.
-		await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+		// any more (#3849: the slide alone, edge to edge), so `#fey-count` no longer exists to read.
+		await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 		await expect(stage.locator('html')).toHaveAttribute('data-stage-ready', '');
 		// Three keys in one task on the Stage: each reaches the console as its own message, all before it renders again.
 		await burst(stage, ['ArrowRight', 'ArrowRight', 'ArrowRight']);

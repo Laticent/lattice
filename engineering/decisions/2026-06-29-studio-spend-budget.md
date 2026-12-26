@@ -37,7 +37,7 @@ enforcer.
 **Four labeled layers** in the Spend tab, each with one home (kills the redundancy +
 layer-confusion the red-team flagged):
 1. **Wallet** — the `/credits` balance as the hero (`architectCredits()`).
-2. **This key · Lattice Studio** — the per-key limit/remaining if set, else a "Set a
+2. **This key · Feybon Studio** — the per-key limit/remaining if set, else a "Set a
    hard cap →" deep-link.
 3. **This session** — the live `usage.cost` tally + tokens.
 4. **Your cap** — the client self-limit + a gauge that tracks the **binding**
@@ -52,7 +52,7 @@ layer-confusion the red-team flagged):
   worst-case cost from a runaway reply (the on-device tiers already cap separately).
 - **Cheap default model** — the Studio's `defaultModel` is `anthropic/claude-3.5-haiku`,
   the first-connect *fallback* via the new `createArchitectModel({ defaultModel })`. Note:
-  the model *id* lives in one shared `lattice-db-or-model` key, so an explicit pick on any
+  the model *id* lives in one shared `feybon-db-or-model` key, so an explicit pick on any
   surface is inherited by all — only the fallback differs (the Drawing Board's own fallback
   default is unchanged). The `defaultMaxTokens` ceiling, by contrast, is a true per-instance
   closure value — genuinely Studio-only, so the Drawing Board's long rewrites aren't capped.

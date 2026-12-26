@@ -117,7 +117,7 @@ function readTopics(html) {
 }
 
 const asSlides = (deckHtml) =>
-  deckHtml.replace(/<section class="([^"]*)"/g, (_m, c) => `<section data-lattice-slide class="${c}"`);
+  deckHtml.replace(/<section class="([^"]*)"/g, (_m, c) => `<section data-feybon-slide class="${c}"`);
 
 const bothAgree = (deck) => {
   const stringArm = readTopics(tt.applyToHtml(asSlides(deck)));
@@ -166,8 +166,8 @@ test('the engine RECOGNIZES ITS OWN OUTPUT — the track is never the last eleme
   // that cannot fail, so the shape below is the one the engine really emits.
   const emitted = '<h2>Beta</h2><p>x</p>'
     + '<ul class="tile-track" aria-hidden="true"><li class="on">Beta</li><li>z</li></ul>'
-    + '<span class="lat-pagination">3</span>'
-    + '<div class="marker-rail" data-lattice-berth aria-hidden="true"></div>';
+    + '<span class="fey-pagination">3</span>'
+    + '<div class="marker-rail" data-feybon-berth aria-hidden="true"></div>';
   const deck = S('divider', '<h2>S</h2>') + topic('Alpha') + S('topic', emitted) + topic('Gamma');
   const once = tt.applyToHtml(deck);
   assert.equal((once.match(/<ul class="tile-track"/g) || []).length, 3,
@@ -538,7 +538,7 @@ test('and both arms read every one of those shapes the same way', () => {
 // rail counts (every divider) and named by that divider's heading. The author's eyebrow always wins.
 test('topic-track: a topic with no eyebrow names its section; an authored eyebrow is kept', () => {
   const { JSDOM } = require('jsdom');
-  const sec = (c, i) => `<section class="${c}" data-lattice-slide="x">${i}</section>`;
+  const sec = (c, i) => `<section class="${c}" data-feybon-slide="x">${i}</section>`;
   const html = sec('divider', '<h2>Market</h2>') + sec('content', '<h2>x</h2>')
     + sec('divider light', '<h2>Unit economics</h2>')
     + sec('topic', '<h2>Cost to win</h2><p>Claim</p>')
@@ -562,7 +562,7 @@ test('topic-track: a topic with no eyebrow names its section; an authored eyebro
   assert.doesNotMatch(tt.applyToHtml(html.replaceAll('class="topic', 'class="progress-track-off topic')), /data-derived/);
   assert.doesNotMatch(tt.applyToHtml(html.replaceAll('class="topic', 'class="no-progress topic')), /data-derived/);
   // A virtual filmstrip (the Playground) keeps the engine's eyebrow and never recounts its window.
-  const v = new JSDOM(`<body><div class="lattice" data-lv>${html}</div></body>`).window.document;
+  const v = new JSDOM(`<body><div class="feybon" data-lv>${html}</div></body>`).window.document;
   tt.applyToDom(v);
   assert.equal(v.querySelector('p[data-derived]'), null);
 });

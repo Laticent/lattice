@@ -37,7 +37,7 @@ test('with-header on the slide wins, and a content slide is untouched', () => {
 
 test('the engine renders the header on a divider and hides it on a title, with the footer on both', () => {
   const md = '---\nheader: Deck\nfooter: Confidential\n---\n\n<!-- @meta{layout=title} -->\n\n# T\n\n---\n\n<!-- @meta{layout=divider, class=numbered} -->\n\n## D\n';
-  const html = createEngine().render(md, 'lattice').html;
+  const html = createEngine().render(md, 'feybon').html;
   const sections = html.split(/<section\b/).slice(1);
   assert.match(sections[0], /^[^>]*class="[^"]*\bno-header\b/);
   assert.doesNotMatch(sections[1], /^[^>]*class="[^"]*\bno-header\b/);

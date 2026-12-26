@@ -65,7 +65,7 @@ const probeValue = (n) => (n === 'bg' || n === 'on-mark' || n === 'on-cat' ? '#F
     : n === 'on-cat-pale' || /^on-(seq|div)-\d$/.test(n) || /^seq-text-\d$/.test(n) || /^(pass|warn|fail|info|mute)$/.test(n) ? '#000000' : '#808080');
 function fullTheme(extra = '', overrides = {}) {
   const decls = requiredTokenList().map(n => `  --${n}: ${overrides[n] ?? probeValue(n)};`).join('\n');
-  return `/* @theme probe */\n@import 'lattice';\n\n:root {\n${decls}\n}\n${extra}`;
+  return `/* @theme probe */\n@import 'feybon';\n\n:root {\n${decls}\n}\n${extra}`;
 }
 
 describe('theme gate — the shipped corpus', () => {
@@ -99,7 +99,7 @@ describe('theme gate — the shipped corpus', () => {
     assert.equal(composing.length, 19, '14 *-dark wrappers + a11y-base + its 4 variants');
     assert.ok(composing.includes('ardesia-dark.css'));
     assert.ok(composing.includes('a11y-deuteranopia.css'));
-    assert.ok(!composing.includes('ardesia.css'), "importing only 'lattice' is not composition — the base supplies no palette tokens");
+    assert.ok(!composing.includes('ardesia.css'), "importing only 'feybon' is not composition — the base supplies no palette tokens");
   });
 
   test('a composing theme is never indicted for the tokens it INHERITS', () => {
@@ -124,7 +124,7 @@ describe('theme gate — the generated template', () => {
   test("serializeTheme's own output passes on the FAIL-CLOSED default registry", () => {
     // No `knownThemes` argument at all. The design note's blocking rung tripped on
     // the template itself (`findCssExfil` bans `@import` outright, and the template
-    // opens with `@import 'lattice'`), which is the defect this allowlist exists to
+    // opens with `@import 'feybon'`), which is the defect this allowlist exists to
     // fix — so the template passing with nothing passed in is the acceptance case.
     for (const s of STARTERS) {
       const css = serializeTheme(deriveTheme(s.essentials), { name: s.name, label: s.label });
@@ -154,7 +154,7 @@ describe('theme gate — the generated template', () => {
 });
 
 describe('theme gate — the @import allowlist, reject case by reject case', () => {
-  const gate = (imp, opts) => gateThemeCss(fullTheme().replace("@import 'lattice';", imp), opts);
+  const gate = (imp, opts) => gateThemeCss(fullTheme().replace("@import 'feybon';", imp), opts);
   // Asserts on the theme-import rung specifically: a `url()` target also trips
   // `css-url-remote` (the layout gate's own remote-fetch scan, which this gate
   // keeps), and a target that leaves the CSS unparseable — an unterminated string —
@@ -187,7 +187,7 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
     // resolves it as a relative URL. This is the case a naive "drop the @import
     // rule for themes" relaxation would have admitted.
     rejects("@import 'not-a-registered-theme';", 'unknown name');
-    rejects("@import 'ardesia';", 'known to the catalog but not to THIS registry', { knownThemes: ['lattice'] });
+    rejects("@import 'ardesia';", 'known to the catalog but not to THIS registry', { knownThemes: ['feybon'] });
   });
 
   test('a qualifier tail — it stops the import resolving against the registry', () => {
@@ -228,7 +228,7 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
     // `resolveThemeImports` leaves a cycle-broken import in place and `hoistImports`
     // lifts it, so a perfectly registered name reaches position 0 as a live fetch.
     // The sheet's own identity comes from its `@theme` directive, as ThemeStore reads it.
-    const css = fullTheme().replace("@import 'lattice';", "@import 'probe';\n@import 'lattice';");
+    const css = fullTheme().replace("@import 'feybon';", "@import 'probe';\n@import 'feybon';");
     const r = gateThemeCss(css, { knownThemes: [...REGISTRY, 'probe'] });
     const imp = r.findings.filter((f) => f.rule === 'theme-import');
     assert.equal(imp.length, 1);
@@ -237,13 +237,13 @@ describe('theme gate — the @import allowlist, reject case by reject case', () 
   });
 
   test('`knownThemes` accepts a PREDICATE, so a host can answer more than set membership', () => {
-    const css = fullTheme().replace("@import 'lattice';", "@import 'ardesia';");
+    const css = fullTheme().replace("@import 'feybon';", "@import 'ardesia';");
     assert.equal(gateThemeCss(css, { knownThemes: () => true }).blocked, false);
     assert.equal(gateThemeCss(css, { knownThemes: () => false }).blocked, true);
   });
 
   test('ALLOWED: a bare quoted import of a registered theme name', () => {
-    for (const imp of ["@import 'lattice';", '@import "ardesia";', "@import 'a11y-base';", '@import"ardesia";']) {
+    for (const imp of ["@import 'feybon';", '@import "ardesia";', "@import 'a11y-base';", '@import"ardesia";']) {
       const r = gate(imp, { knownThemes: REGISTRY });
       assert.deepEqual(rules(r), [], `${imp} must be allowed`);
       assert.equal(r.blocked, false);
@@ -332,7 +332,7 @@ describe('theme gate — the pinned constants', () => {
     let selfContained = 0;
     for (const f of THEME_FILES) {
       const view = themeRecordView(parseTheme(readTheme(f)));
-      const composes = view.atRules.some(a => a.name === 'import' && !/^(['"])lattice\1$/.test(a.prelude.replace(/;$/, '').trim()));
+      const composes = view.atRules.some(a => a.name === 'import' && !/^(['"])feybon\1$/.test(a.prelude.replace(/;$/, '').trim()));
       if (composes) continue;
       selfContained++;
       for (const t of view.tokens) undeclared.delete(t.name);
@@ -374,13 +374,13 @@ describe('theme gate — the pinned constants', () => {
     const engineRe = THEME_NAME_IMPORT_RE;
 
     const statements = [
-      "@import 'lattice';", '@import "ardesia";', '@import"ardesia";', "@import\t'ardesia' ;",
+      "@import 'feybon';", '@import "ardesia";', '@import"ardesia";', "@import\t'ardesia' ;",
       "@import '\\61 rdesia';", "@IMPORT 'ardesia';", '@import url(https://e/x.css);',
       "@import 'ardesia' screen;", '@import ardesia;', "@import './a.css';", "@import 'probe';",
     ];
     let allowed = 0;
     for (const stmt of statements) {
-      const css = fullTheme().replace("@import 'lattice';", stmt);
+      const css = fullTheme().replace("@import 'feybon';", stmt);
       const r = gateThemeCss(css, { knownThemes: [...REGISTRY, 'probe'] });
       const imp = findCssImports(css)[0];
       if (r.findings.some((f) => f.rule === 'theme-import')) continue;

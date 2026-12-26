@@ -38,7 +38,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 	let dir;
 	let browser;
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chart-redraw-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chart-redraw-'));
 		const puppeteer = require('puppeteer');
 		browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 	});
@@ -47,7 +47,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 	test('a phone redraws each bar chart; the desktop gets the exported drawing back', { timeout: TIMEOUT }, async () => {
 		fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
 		const out = path.join(dir, 'deck.html');
-		const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'deck.md'), out, '--quiet', '--fluid'], {
+		const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'deck.md'), out, '--quiet', '--fluid'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
 		});
 		assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -75,7 +75,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 		const desk = await charts();
 		assert.equal(desk.length, 4, 'every chart drew');
 		// First paint on the desktop is the export's own drawing: nothing redrew (no redraw-minted ids).
-		assert.equal(await page.evaluate(() => document.querySelectorAll('[id^="lat-svgr-"]').length), 0, 'no chart redrew on the desktop');
+		assert.equal(await page.evaluate(() => document.querySelectorAll('[id^="fey-svgr-"]').length), 0, 'no chart redrew on the desktop');
 		const swaps = () => page.evaluate(() => window.__swaps || 0);
 		await page.evaluate(() => {
 			window.__swaps = 0;
@@ -122,12 +122,12 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 		].join('\n---\n\n');
 		fs.writeFileSync(path.join(dir, 'kinds.md'), deck);
 		const out = path.join(dir, 'kinds.html');
-		const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'kinds.md'), out, '--quiet', '--fluid'], {
+		const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'kinds.md'), out, '--quiet', '--fluid'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
 		});
 		assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
 		const page = await browser.newPage();
-		const state = () => page.evaluate(() => [...document.querySelectorAll('section.chart-frame, lat-pane.chart-frame')].map((s) => {
+		const state = () => page.evaluate(() => [...document.querySelectorAll('section.chart-frame, fey-pane.chart-frame')].map((s) => {
 			const b = s.querySelector('.chart-body');
 			const svg = b.querySelector('svg');
 			const px = [...b.querySelectorAll('svg text')].map((t) => t.getBoundingClientRect().height).filter((h) => h > 0);
@@ -150,7 +150,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 
 		await page.setViewport({ width: 390, height: 844 });
 		await page.waitForFunction((vbs) => {
-			const s = [...document.querySelectorAll('section.chart-frame, lat-pane.chart-frame')];
+			const s = [...document.querySelectorAll('section.chart-frame, fey-pane.chart-frame')];
 			const vb = (i) => s[i].querySelector('.chart-body svg').getAttribute('viewBox');
 			return vb(0) !== vbs[0] && vb(1) !== vbs[1] && vb(3) !== vbs[3] && s[2].classList.contains('horizons');
 		}, { timeout: 30000 }, desk.map((c) => c.viewBox));
@@ -167,7 +167,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 		}
 
 		await page.setViewport({ width: 1280, height: 720 });
-		await page.waitForFunction(() => !document.querySelectorAll('section.chart-frame, lat-pane.chart-frame')[2].classList.contains('horizons'), { timeout: 30000 });
+		await page.waitForFunction(() => !document.querySelectorAll('section.chart-frame, fey-pane.chart-frame')[2].classList.contains('horizons'), { timeout: 30000 });
 		const back = await state();
 		for (const [i, c] of back.entries()) {
 			assert.equal(c.html, desk[i].html, `chart ${i}: the exported drawing, byte for byte`);
@@ -184,7 +184,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 		// Its own export: a line chart, which redraws on a phone.
 		fs.writeFileSync(path.join(dir, 'flash.md'), '---\npalette: indaco\n---\n\n## Services caught enterprise.\n\n<!-- @meta{layout=line} -->\n\n- Q1\n  - Enterprise `4.1`\n  - Services `1.2`\n- Q2\n  - Enterprise `4.4`\n  - Services `1.6`\n- Q3\n  - Enterprise `4.2`\n  - Services `2.3`\n');
 		const out = path.join(dir, 'flash.html');
-		const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, 'flash.md'), out, '--quiet', '--fluid'], {
+		const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, 'flash.md'), out, '--quiet', '--fluid'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
 		});
 		assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
@@ -200,7 +200,7 @@ describe('export: the --fluid viewer redraws a bar chart for its box', () => {
 			requestAnimationFrame(tick);
 		});
 		await page.goto(pathToFileURL(out).href, { waitUntil: 'load' });
-		await page.waitForFunction(() => window.__frames.length > 30 && !document.documentElement.hasAttribute('data-lattice-charts-pending'));
+		await page.waitForFunction(() => window.__frames.length > 30 && !document.documentElement.hasAttribute('data-feybon-charts-pending'));
 		const frames = await page.evaluate(() => window.__frames);
 		const final = frames[frames.length - 1][1];
 		assert.deepEqual(frames.filter(([shown, vb]) => shown && vb !== final), [], 'no painted frame showed the exported drawing');

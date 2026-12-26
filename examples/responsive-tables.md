@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · responsive tables"
+header: "Feybon · responsive tables"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

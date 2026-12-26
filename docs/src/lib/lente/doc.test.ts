@@ -1,6 +1,6 @@
-// The Doc on a host that is not Lattice (engineering/decisions/2026-12-11-lente-deck-state-machine.md §8.2): a COURSE.
+// The Doc on a host that is not Feybon (engineering/decisions/2026-12-11-lente-deck-state-machine.md §8.2): a COURSE.
 // A module is a group, a lesson a unit, a lesson's `##` sections its parts, an exercise a piece. Nothing here imports
-// Lattice: the adapter below is the whole host, which is the proof that the core is general. Lattice's own adapter is
+// Feybon: the adapter below is the whole host, which is the proof that the core is general. Feybon's own adapter is
 // held by docs/src/lib/deck-outline/deck-outline.test.ts and test/unit/lente-host.test.js.
 
 import fc from 'fast-check';
@@ -60,7 +60,7 @@ describe('openDoc on a course', () => {
 	const text = lessons('MODULE: Basics\n# Intro\n## Why\n## How', '# Setup\nlens: brief', 'MODULE: Advanced\n# Deep');
 	const doc = openDoc(course(), text);
 
-	it('cuts lessons, sections and modules with no Lattice code', () => {
+	it('cuts lessons, sections and modules with no Feybon code', () => {
 		expect(doc.units).toHaveLength(3);
 		expect(doc.units[0].parts).toHaveLength(3);
 		expect(doc.groups.map((g) => [g.opener, g.first, g.last])).toEqual([
@@ -87,7 +87,7 @@ describe('openDoc on a course', () => {
 		]);
 	});
 
-	it('outlines modules, lessons, sections and exercises through the adapter, with no Lattice code', () => {
+	it('outlines modules, lessons, sections and exercises through the adapter, with no Feybon code', () => {
 		const withOutline: DocAdapter<null> = {
 			...course(),
 			rules: {

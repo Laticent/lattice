@@ -68,7 +68,7 @@ describe('the CLI writes the ink before its page renders (lib/export/bleed-ink-s
     readPhoto: (url) => (url.startsWith('file:') ? { bytes: Buffer.from('x'), mime: 'image/jpeg', width: 1600, height: 900 } : null),
     samplePixels: async () => solid(rgb),
   });
-  const panel = (url) => `<div class="lattice-bg lattice-bg-full" data-lattice-media="image" style="background-image:url('${url}')"></div>`;
+  const panel = (url) => `<div class="feybon-bg feybon-bg-full" data-feybon-media="image" style="background-image:url('${url}')"></div>`;
 
   test('a bleed slide over a dark photo gets the dark mode class and a data-bleed-ink stamp', async () => {
     const html = `<section data-class="content bleed" class="content bleed form"><h2>T</h2><div class="cell-stage">${panel('file:///d/p.jpg')}</div></section>`;
@@ -116,8 +116,8 @@ describe('Export-to-Marp writes the ink into the slide\'s own class (lib/export/
     assert.deepEqual(bleedInkSlides(carried), [], 'a carried dark is as much the author\'s choice as a spot one');
   });
 
-  // A bundle's Lattice keys live in its settings block, directly under the front matter (lib/export/marp-bundle.js).
-  const bundle = (settings, body) => ['---', 'marp: true', '---', '<script type="application/lattice-settings">', ...settings, '</script>', '', ...body].join('\n');
+  // A bundle's Feybon keys live in its settings block, directly under the front matter (lib/export/marp-bundle.js).
+  const bundle = (settings, body) => ['---', 'marp: true', '---', '<script type="application/feybon-settings">', ...settings, '</script>', '', ...body].join('\n');
 
   test('a deck-wide bleed in the settings block is seen, and a new spot class goes BELOW the block so it still folds', () => {
     const { foldSettingsBlock } = require('../../../lib/core/settings-block-fold.js');

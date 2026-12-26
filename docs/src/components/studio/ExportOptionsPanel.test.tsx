@@ -42,7 +42,7 @@ describe('ExportOptionsPanel', () => {
 	it('re-openable is OFF by default, and opting in is remembered for THIS deck only', () => {
 		const onExport = vi.fn();
 		const first = render(<ExportOptionsPanel deckId={DECK} onBack={() => {}} onExport={onExport} />);
-		const sw = screen.getByRole('switch', { name: /re-openable in lattice/i });
+		const sw = screen.getByRole('switch', { name: /re-openable in feybon/i });
 		// Off by default: the source carries speaker notes and hidden slides.
 		expect(sw).toHaveAttribute('aria-checked', 'false');
 		fireEvent.click(sw);
@@ -51,11 +51,11 @@ describe('ExportOptionsPanel', () => {
 		first.unmount();
 		// The same deck opens the step with the switch on…
 		const again = render(<ExportOptionsPanel deckId={DECK} onBack={() => {}} onExport={onExport} />);
-		expect(screen.getByRole('switch', { name: /re-openable in lattice/i })).toHaveAttribute('aria-checked', 'true');
+		expect(screen.getByRole('switch', { name: /re-openable in feybon/i })).toHaveAttribute('aria-checked', 'true');
 		again.unmount();
 		// …and another deck does not inherit it.
 		render(<ExportOptionsPanel deckId="another-deck" onBack={() => {}} onExport={onExport} />);
-		expect(screen.getByRole('switch', { name: /re-openable in lattice/i })).toHaveAttribute('aria-checked', 'false');
+		expect(screen.getByRole('switch', { name: /re-openable in feybon/i })).toHaveAttribute('aria-checked', 'false');
 	});
 
 	it('PowerPoint says to send the PDF to an iPhone; ODP, which iPhone Preview does not open, does not', () => {
@@ -72,7 +72,7 @@ describe('ExportOptionsPanel', () => {
 		const onExport = vi.fn();
 		render(<ExportOptionsPanel format="pptx" deckId={DECK} onBack={() => {}} onExport={onExport} />);
 		expect(screen.queryByRole('switch', { name: /sticky notes/i })).toBeNull();
-		fireEvent.click(screen.getByRole('switch', { name: /re-openable in lattice/i }));
+		fireEvent.click(screen.getByRole('switch', { name: /re-openable in feybon/i }));
 		fireEvent.click(screen.getByRole('button', { name: /download powerpoint/i }));
 		expect(onExport).toHaveBeenCalledWith({ commentsInPdf: false, commentScope: 'all', embedSource: true, editable: false , stripNotes: false, steps: false, handoutNotes: false });
 	});
@@ -117,10 +117,10 @@ describe('ExportOptionsPanel', () => {
 	it('stripping notes rides into the export and turns re-openable off, since that copy carries the notes', () => {
 		const onExport = vi.fn();
 		render(<ExportOptionsPanel format="pptx" deckId={DECK} onBack={() => {}} onExport={onExport} />);
-		fireEvent.click(screen.getByRole('switch', { name: /re-openable in lattice/i }));
+		fireEvent.click(screen.getByRole('switch', { name: /re-openable in feybon/i }));
 		fireEvent.click(screen.getByRole('switch', { name: /editable text/i }));
 		fireEvent.click(screen.getByRole('switch', { name: /strip speaker notes/i }));
-		const reopen = screen.getByRole('switch', { name: /re-openable in lattice/i });
+		const reopen = screen.getByRole('switch', { name: /re-openable in feybon/i });
 		expect(reopen).toHaveAttribute('aria-checked', 'false');
 		expect(reopen).toBeDisabled();
 		fireEvent.click(screen.getByRole('button', { name: /download powerpoint/i }));
@@ -169,7 +169,7 @@ describe('ExportOptionsPanel', () => {
 		// The switches a handout ignores say so: off and disabled while it is on.
 		expect(screen.getByRole('switch', { name: /add comments as sticky notes/i })).toHaveAttribute('aria-checked', 'false');
 		expect(screen.getByRole('switch', { name: /add comments as sticky notes/i })).toBeDisabled();
-		expect(screen.getByRole('switch', { name: /re-openable in lattice/i })).toBeDisabled();
+		expect(screen.getByRole('switch', { name: /re-openable in feybon/i })).toBeDisabled();
 		// Off: the plain slide-per-page PDF, with what rides along.
 		fireEvent.click(toggle);
 		fireEvent.click(screen.getByRole('switch', { name: /add comments as sticky notes/i }));

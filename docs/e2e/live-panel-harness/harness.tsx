@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { LivePanel } from '@/components/studio/live/LivePanel';
 import { IDLE_VIEW, type LiveActions, type LivePerson, type LiveView } from '@/components/studio/live/live-model';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import '@/styles/lattice-tokens.generated.css';
+import '@/styles/feybon-tokens.generated.css';
 import './harness.css';
 
 type Call = [string, ...unknown[]];

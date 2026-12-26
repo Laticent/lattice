@@ -3,12 +3,12 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · State chart"
+header: "Feybon · State chart"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # Native state machines in plain markdown.
 
@@ -154,6 +154,6 @@ Mermaid's `stateDiagram-v2` works, but theming it cleanly requires a CSS overrid
 
 <!-- @meta{layout=divider} -->
 
-`Lattice · State chart`
+`Feybon · State chart`
 
 ## The list is the reading order.

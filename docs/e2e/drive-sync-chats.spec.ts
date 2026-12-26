@@ -41,7 +41,7 @@ test.describe('Deck chats and roaming settings reach another open Studio, with n
 		await expect(turn(a, 'A reply 1')).toBeVisible({ timeout: 30_000 });
 		await expect(turn(b, 'Question from device A')).toBeVisible(LIVE);
 		await expect(turn(b, 'A reply 1')).toBeVisible(LIVE);
-		expect(drive.files().some((f) => f.path === `Lattice/.lattice/chats/${ID}.yjs` && !f.trashed)).toBe(true);
+		expect(drive.files().some((f) => f.path === `Feybon/.feybon/chats/${ID}.yjs` && !f.trashed)).toBe(true);
 
 		// 2. B answers in the same chat; A's open chat shows it, after its own turns (nothing lost, nothing twice).
 		await send(b, 'Follow-up from device B');
@@ -60,7 +60,7 @@ test.describe('Deck chats and roaming settings reach another open Studio, with n
 		await grid.click();
 		await expect(grid).toBeChecked();
 		await expect(livePreview(b).locator('html')).toHaveAttribute('data-callout-grid', /.*/, LIVE);
-		expect(await b.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-settings') ?? '{}').calloutGrid)).toBe(true);
+		expect(await b.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').calloutGrid)).toBe(true);
 
 		expect(loads, 'B never reloaded').toBe(0);
 	});

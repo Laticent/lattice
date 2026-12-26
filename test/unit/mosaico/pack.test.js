@@ -1,4 +1,4 @@
-// @laticent/mosaico's public contract, through its built CommonJS entry (the one Lattice's lib/
+// @laticent/mosaico's public contract, through its built CommonJS entry (the one Feybon's lib/
 // requires). The collage's own behavior, and the byte-identical pin against the old packer, live
 // in test/unit/components/collage-pack.test.js and collage-golden.test.js.
 const { test } = require('node:test');

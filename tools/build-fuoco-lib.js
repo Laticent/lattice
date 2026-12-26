@@ -5,7 +5,7 @@
  *   docs/src/lib/fuoco/*.ts  →  dist/index.mjs + dist/react.mjs + dist/*.d.ts
  * Vetrina's recipe (tools/build-vetrina-lib.js): two entrypoints, the framework-free core (`.`)
  * and the React adapter (`./react`), with react a peer dependency kept external. Fuoco has no
- * dependencies of its own; Lattice's deck outliner lives outside the package
+ * dependencies of its own; Feybon's deck outliner lives outside the package
  * (docs/src/lib/deck-outline) and is not part of this build.
  * Flags:
  *   --check    Rebuild into a temp dir and diff against dist/. Exits 1 on drift.

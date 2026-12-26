@@ -1,7 +1,7 @@
 /**
  * docs/src/lib/deck-slots.mjs
  *
- * THE SLOT EDITOR under Lattice's Lente writer (./lente-write.mjs) and the Studio's one eager editor write
+ * THE SLOT EDITOR under Feybon's Lente writer (./lente-write.mjs) and the Studio's one eager editor write
  * (components/studio/deck-ops.ts `replaceSlide`). Its own module so the Studio's startup JavaScript, which needs only
  * `deckEdit`, never pulls in Lente's planner: a bundler places a module shared by an eager and a lazy importer in a chunk
  * the eager one loads, with every export either of them uses.

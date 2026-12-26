@@ -71,7 +71,7 @@ re-opened by whoever reads this next.
 Vetrina is a general-purpose library. This adds **three things**, fixes **three library
 defects the adversarial trio found**, and changes no existing behavior that a tour can see.
 Every addition is host-agnostic: nothing here knows what a slide, a deck, an iframe or a
-Lattice token is.
+Feybon token is.
 
 **The precise byte-identity claim, since it was overstated once.** With no options passed,
 `circle`'s ring box, corner radius, border weight, orbit radius and opacity keyframes are
@@ -184,7 +184,7 @@ traffic through paths that were tour-only.
 
 Motivated variety, never a die roll. **The shape of the thing being named picks the
 gesture** — the same way a hand does. The classifier is host-side (`present-guide.ts`)
-because it reasons about prose, line heights and slide width, which is Lattice's
+because it reasons about prose, line heights and slide width, which is Feybon's
 knowledge, not the library's.
 
 | target | gesture | why |
@@ -224,13 +224,13 @@ produces, and they were set from that distribution rather than the other way rou
 
 ### 4.1 Escalation composes with `_focus:` — it does not invent a second "important"
 
-Lattice already has an authored call-this-out grammar. `<!-- _focus: row 4 -->` tags the
-named element `.lat-focus` on the render path Present uses, so when a slide declares
+Feybon already has an authored call-this-out grammar. `<!-- _focus: row 4 -->` tags the
+named element `.fey-focus` on the render path Present uses, so when a slide declares
 focus, **the deck has already said what matters** and Guide has no business forming a
 second opinion. (`mark-*` / `tint-*` are slide-level *atmosphere* — deliberately not the
 signal.)
 
-So "notable" means exactly one thing: **the resolved target participates in `.lat-focus`**
+So "notable" means exactly one thing: **the resolved target participates in `.fey-focus`**
 — it is the focused element, contains one, or sits inside one. Two effects:
 
 - **Aim.** If the block *contains* a focused element smaller than itself, Guide names the
@@ -256,7 +256,7 @@ still hand, which is what a presenter does.
 
 **How much this buys, measured: about one move in six** (§7 — 4,105 gestures against 4,912
 resolved cues). The paragraph picture is real and is the minority case, because the dominant
-Lattice slide is bullets, cells and headings, where each cue genuinely *is* its own block. The
+Feybon slide is bullets, cells and headings, where each cue genuinely *is* its own block. The
 first draft of this section implied the reduction was most of the motion; it is not, and the
 Munger-inversion lens was right to measure it rather than accept the framing.
 
@@ -432,7 +432,7 @@ vocabulary        per CUE        per GESTURE
 - **THE CADENCE BUYS LESS THAN §5.1 IMPLIES, AND THE HONEST NUMBER IS 16%.** 4,105 gestures
   against 4,912 resolved cues: the block cadence suppresses about one move in six, not most of
   them. §5.1's picture — a five-sentence paragraph reduced to one gesture — is real and is the
-  minority case, because the dominant Lattice slide is bullets, cells and headings, where each
+  minority case, because the dominant Feybon slide is bullets, cells and headings, where each
   cue genuinely *is* its own block. The premise of §1's diagnosis holds for prose decks and
   much less for the rest, and nothing here should be read as claiming otherwise.
 - **And each surviving move is heavier than what it replaced.** A `point()` was a half-second

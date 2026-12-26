@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 color-mode: dark
 pagination: true
-header: "Lattice · dark player tokens"
+header: "Feybon · dark player tokens"
 terms:
   "4.6:1": 4.6 to 1
   "6.5:1": 6.5 to 1

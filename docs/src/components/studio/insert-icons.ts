@@ -1,4 +1,4 @@
-// The Insert menu's icons, by the name a plugin's manifest gives (`insert.icon`, spec/LPM.md §3.3, 0.14-draft).
+// The Insert menu's icons, by the name a plugin's manifest gives (`insert.icon`, spec/FPM.md §3.3, 0.14-draft).
 //
 // A plugin names a shape from the Studio's drawn icon set (lucide), never a typed glyph (HARD RULE #29); this table is the
 // one place that name becomes a component. It is keyed by ICON name, not by plugin, so a new plugin that picks a shape

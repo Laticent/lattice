@@ -8,8 +8,8 @@ summary: >
   verbatim, with the harness inlined in the note so the numbers are re-derivable — two earlier
   drafts published wrong counts by measuring each palette FILE standalone, which misses that a
   -dark variant and a11y-base inherit their parent's losses whole. The root cause is sharper than "the concat is in the wrong order": every palette
-  declares `@import 'lattice';` at its top, which in CSS means the imported sheet's rules come
-  FIRST and the importing palette wins — and lattice-emulator.js's OWN Mermaid token reader
+  declares `@import 'feybon';` at its top, which in CSS means the imported sheet's rules come
+  FIRST and the importing palette wins — and feybon-emulator.js's OWN Mermaid token reader
   already models it that way at :852, citing that exact @import rationale in its comment,
   while the injected CSS at :691 does the opposite — as does a third site, :1548's
   engine.addThemes, which also puts the layout first. So two of the three places that order
@@ -30,7 +30,7 @@ path, and nothing tracked it until now.
 
 ## 1. The mechanism, and the part the issue did not name
 
-`lattice-emulator.js:691` builds the export bundle as:
+`feybon-emulator.js:691` builds the export bundle as:
 
 ```js
 const css = paletteCSS + '\n' + layoutCSS;   // theme FIRST, base LAST
@@ -45,12 +45,12 @@ that: **the order contradicts what the palettes themselves declare.** Every one 
 top-level palettes opens with
 
 ```css
-@import 'lattice';
+@import 'feybon';
 ```
 
 and in CSS an `@import`ed sheet's rules come *before* the importing sheet's own — that is the
 whole point of the at-rule, and it is why a palette can override the base at all.
-`loadPaletteWithImports` explicitly skips that import (`if (name === 'lattice') continue;`)
+`loadPaletteWithImports` explicitly skips that import (`if (name === 'feybon') continue;`)
 and the emulator re-appends the base **after** the palette, inverting the relationship the
 palette wrote down.
 
@@ -59,14 +59,14 @@ palette wrote down.
 ```js
 // Parse the combined cascade (layoutCSS first, then paletteCSS) …
 // Theme declarations parsed last override defaults — matches the real browser cascade
-// where `@import 'lattice'` at the top of every theme loads lattice.css first.
+// where `@import 'feybon'` at the top of every theme loads feybon.css first.
 const PALETTE_VARS = parsePaletteVars(layoutCSS + '\n' + paletteCSS);
 ```
 
 The Mermaid token reader puts the palette **last** and cites the `@import` rationale in as
 many words.
 
-**There is a third site, and it agrees with the reader.** `lattice-emulator.js:1548` —
+**There is a third site, and it agrees with the reader.** `feybon-emulator.js:1548` —
 `engine.addThemes([layout CSS, palette])` — hands `lib/engine` the layout first and the
 palette second. It feeds the engine rather than the injected `${css}`, so it does not change
 what the export paints; it means **two of the three places that order these two stylesheets
@@ -80,7 +80,7 @@ reasoning attached is not the one used to render.
 
 **Method, stated so the numbers are re-derivable** — earlier drafts of this section published
 two different wrong counts, so the harness is inline below rather than described. It mirrors
-`loadPaletteWithImports` (`lattice-emulator.js:666`), which inlines every non-`lattice`
+`loadPaletteWithImports` (`feybon-emulator.js:666`), which inlines every non-`feybon`
 `@import` into ONE `paletteCSS` string, then compares real Chromium `getComputedStyle` on a
 `section` under the export order (`paletteCSS + layoutCSS`) against the declared order
 (`layoutCSS + paletteCSS`). A token whose computed value differs between the two is dead today.
@@ -126,12 +126,12 @@ and the CSS that frames it are painted from the same token name and different va
 ```js
 import fs from 'node:fs'; import path from 'node:path'; import puppeteer from 'puppeteer-core';
 const R = process.cwd(), T = path.join(R, 'themes');
-const layoutCSS = fs.readFileSync(path.join(R, 'dist/lattice.css'), 'utf8');
-function loadWithImports(file, seen = new Set()) {          // mirrors lattice-emulator.js:666
+const layoutCSS = fs.readFileSync(path.join(R, 'dist/feybon.css'), 'utf8');
+function loadWithImports(file, seen = new Set()) {          // mirrors feybon-emulator.js:666
   if (seen.has(file)) return ''; seen.add(file);
   const c = fs.readFileSync(file, 'utf8'); let imported = '';
   for (const m of c.matchAll(/@import\s+["']?([A-Za-z0-9_-]+)["']?\s*;/g)) {
-    if (m[1] === 'lattice') continue;
+    if (m[1] === 'feybon') continue;
     const p = path.join(path.dirname(file), `${m[1]}.css`);
     if (fs.existsSync(p)) imported += loadWithImports(p, seen) + '\n';
   }
@@ -227,7 +227,7 @@ dark-mode status greys) makes an accessibility deck unreadable.**
 - **PPTX and HTML export paths.** Only the PDF/PNG path was exercised. Both consume the same
   bundle, so the same inversion should apply, but it was not measured. **UNVERIFIED.**
 - **~~The Studio / docs-site preview paths were not measured.~~ MEASURED — they are already
-  correct.** `lib/engine`'s `composeCss` inlines the base at the palette's own `@import 'lattice'`
+  correct.** `lib/engine`'s `composeCss` inlines the base at the palette's own `@import 'feybon'`
   position, so the palette wins: 932 of 932 disputed tokens resolve in the preview exactly as the
   flip would, and none as the export does. **Preview and export disagree today, on all 32 palettes**,
   and the flip makes them agree rather than swapping which one is wrong.

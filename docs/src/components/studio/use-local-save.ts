@@ -86,7 +86,7 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 	// Has THIS deck's source actually changed since it was loaded?
 	//
 	// WITHOUT IT THE FLUSH WRITES A DECK NOBODY EDITED — measured: open the Studio at Read,
-	// touch nothing, leave, and `lattice-studio-src-welcome` exists. That is not harmless.
+	// touch nothing, leave, and `feybon-studio-src-welcome` exists. That is not harmless.
 	// `studio-store.ts`'s `loadSource(id) ?? canonicalSource(deck)` then PINS a built-in deck
 	// to the copy shipped on the day you first visited, so a later release's improved sample
 	// never reaches you; and `shouldNudgeBackup` counts "decks carrying edits" as

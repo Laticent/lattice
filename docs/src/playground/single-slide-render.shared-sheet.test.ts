@@ -26,7 +26,7 @@ import { renderMarkdown } from '../lib/render-engine';
 import { __resetLiveRenderersForTest, __swapSharedSheetForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
-const HTML = '<article class="lattice"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
+const HTML = '<article class="feybon"><section class="form" id="1"><div class="cell-stage"><h1>One</h1></div></section></article>';
 
 /** Object URLs jsdom does not provide. Counted, so a test can assert how many DISTINCT sheets
  *  were minted — which is the actual claim: N frames, one blob. */
@@ -40,7 +40,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	clearDeckMemo();
 	clearSliceCache();
@@ -90,7 +90,7 @@ async function tileDoc(css: string, extraCss?: string): Promise<string> {
  * first sheet was already cached by the test above it.
  */
 let sheetN = 0;
-const uniqueSheet = () => `.lattice{--s${++sheetN}:1}`.padEnd(4000, ' ');
+const uniqueSheet = () => `.feybon{--s${++sheetN}:1}`.padEnd(4000, ' ');
 
 describe('the engine sheet is shared across frames, not inlined per frame (#1538)', () => {
 	it('mints ONE object url for many frames rendering the same sheet', async () => {
@@ -99,7 +99,7 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 
 		// THE CLAIM, and the reason the whole change exists: four frames, one sheet.
 		expect(minted.length, `four identical tiles minted ${minted.length} sheets`).toBe(1);
-		for (const d of docs) expect(d).toContain(`<link id="lattice-sheet" rel="stylesheet" href="${minted[0]}">`);
+		for (const d of docs) expect(d).toContain(`<link id="feybon-sheet" rel="stylesheet" href="${minted[0]}">`);
 		// And the bytes are NOT also inlined — otherwise the frames pay for the sheet twice and
 		// the measurement this was chosen on would be meaningless.
 		for (const d of docs) expect(d, 'the sheet is linked AND inlined').not.toContain(sheet.trim());
@@ -117,21 +117,21 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 	});
 
 	it('keeps the cascade order: frame box, then the engine sheet, then the author CSS', async () => {
-		// LOAD-BEARING, not cosmetic. `singleSlideFrame` emits `.lattice>section{width;height}`
+		// LOAD-BEARING, not cosmetic. `singleSlideFrame` emits `.feybon>section{width;height}`
 		// and frame-css.js states it "must AGREE with the engine scaffold's
-		// `article.lattice > section`" — the two collide, and the engine's copy wins today only
+		// `article.feybon > section`" — the two collide, and the engine's copy wins today only
 		// by coming later. Splitting the sheet out is exactly the kind of change that silently
 		// reverses that, so the order is pinned rather than assumed.
 		const doc = await tileDoc(uniqueSheet(), '.mine{color:red}');
-		const frame = doc.indexOf('<style id="lattice-frame">');
-		const sheet = doc.indexOf('<link id="lattice-sheet"');
-		const author = doc.indexOf('<style id="lattice-theme">');
+		const frame = doc.indexOf('<style id="feybon-frame">');
+		const sheet = doc.indexOf('<link id="feybon-sheet"');
+		const author = doc.indexOf('<style id="feybon-theme">');
 		expect(frame, 'no frame style element').toBeGreaterThan(-1);
 		expect(sheet, 'no shared sheet link').toBeGreaterThan(-1);
 		expect(author, 'no author style element').toBeGreaterThan(-1);
 		expect(frame).toBeLessThan(sheet);
 		expect(sheet).toBeLessThan(author);
-		// The frame box stays in <head>: it hides `.lattice` until the reveal. The sheet and the author's
+		// The frame box stays in <head>: it hides `.feybon` until the reveal. The sheet and the author's
 		// CSS open <body>, ahead of the font gate and the slide, so <head> holds nothing the parser waits
 		// on (Firefox forced layout on every write when it did, #4194; the builder's comment has the numbers).
 		const headEnd = doc.indexOf('</head>');
@@ -153,7 +153,7 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 
 	it("puts the author's CSS in the resident <style>, where the restyle path looks for it", async () => {
 		const doc = await tileDoc(uniqueSheet(), '.mine{color:red}');
-		const start = doc.indexOf('<style id="lattice-theme">');
+		const start = doc.indexOf('<style id="feybon-theme">');
 		const author = doc.slice(start, doc.indexOf('</style>', start));
 		expect(author).toContain('.mine{color:red}');
 	});
@@ -166,10 +166,10 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 		const css = uniqueSheet();
 		const doc = await tileDoc(css, '.mine{color:red}');
 		expect(doc, 'the fallback dropped the sheet instead of inlining it').toContain(css.trim());
-		expect(doc).not.toContain('<link id="lattice-sheet"');
-		const frame = doc.indexOf('<style id="lattice-frame">');
-		const sheet = doc.indexOf('<style id="lattice-sheet">');
-		const author = doc.indexOf('<style id="lattice-theme">');
+		expect(doc).not.toContain('<link id="feybon-sheet"');
+		const frame = doc.indexOf('<style id="feybon-frame">');
+		const sheet = doc.indexOf('<style id="feybon-sheet">');
+		const author = doc.indexOf('<style id="feybon-theme">');
 		expect(frame).toBeLessThan(sheet);
 		expect(sheet).toBeLessThan(author);
 	});
@@ -201,7 +201,7 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 describe('swapSharedSheet settles when the new sheet is ready', () => {
 	const frameDoc = (href: string) => {
 		const doc = document.implementation.createHTMLDocument('f');
-		doc.head.innerHTML = `<link id="lattice-sheet" rel="stylesheet" href="${href}">`;
+		doc.head.innerHTML = `<link id="feybon-sheet" rel="stylesheet" href="${href}">`;
 		return doc;
 	};
 
@@ -217,7 +217,7 @@ describe('swapSharedSheet settles when the new sheet is ready', () => {
 		await Promise.resolve();
 		expect(settled, 'settled before the new sheet loaded').toBe(false);
 		expect(doc.querySelectorAll('link[rel=stylesheet]').length, 'old and new overlap while loading').toBe(2);
-		doc.getElementById('lattice-sheet')!.dispatchEvent(new Event('load'));
+		doc.getElementById('feybon-sheet')!.dispatchEvent(new Event('load'));
 		await done;
 		expect(settled, 'did not settle after the load').toBe(true);
 		const links = [...doc.querySelectorAll('link[rel=stylesheet]')];
@@ -235,7 +235,7 @@ describe('swapSharedSheet settles when the new sheet is ready', () => {
 		void (second as Promise<void>).then(() => { settled = true; });
 		await Promise.resolve();
 		expect(settled, 'the second render did not wait for the load').toBe(false);
-		doc.getElementById('lattice-sheet')!.dispatchEvent(new Event('load'));
+		doc.getElementById('feybon-sheet')!.dispatchEvent(new Event('load'));
 		await Promise.all([first, second]);
 		expect(settled).toBe(true);
 		// Loaded: nothing left to wait for.
@@ -245,7 +245,7 @@ describe('swapSharedSheet settles when the new sheet is ready', () => {
 	it('settles on an error too, so a failed fetch cannot hold the render forever', async () => {
 		const doc = frameDoc('blob:a');
 		const done = __swapSharedSheetForTest(doc, 'blob:c') as Promise<void>;
-		doc.getElementById('lattice-sheet')!.dispatchEvent(new Event('error'));
+		doc.getElementById('feybon-sheet')!.dispatchEvent(new Event('error'));
 		await done;
 		expect([...doc.querySelectorAll('link[rel=stylesheet]')].map((l) => l.getAttribute('href'))).toEqual(['blob:c']);
 	});
@@ -280,9 +280,9 @@ describe('two overlapping restyle renders on one frame', () => {
 		doc.open();
 		doc.write(frame.getAttribute('srcdoc') ?? '');
 		doc.close();
-		expect(doc.getElementById('lattice-sheet'), 'the frame did not come up with a linked sheet').toBeTruthy();
+		expect(doc.getElementById('feybon-sheet'), 'the frame did not come up with a linked sheet').toBeTruthy();
 		frame.dispatchEvent(new Event('load'));
-		await vi.waitFor(() => expect((host as unknown as { __latticePendingLoad?: boolean }).__latticePendingLoad).toBe(false));
+		await vi.waitFor(() => expect((host as unknown as { __feybonPendingLoad?: boolean }).__feybonPendingLoad).toBe(false));
 
 		// Render 1 (older) is slow in the engine; render 2 (newer) is fast and swaps first.
 		const sheetOld = uniqueSheet();
@@ -297,14 +297,14 @@ describe('two overlapping restyle renders on one frame', () => {
 		const older = r.renderInto(host, 'race 1', false, undefined, undefined, 'dark');
 		const newer = r.renderInto(host, 'race 2', false, undefined, undefined, 'dark');
 		await vi.waitFor(() => expect(doc.querySelectorAll('link[rel=stylesheet]').length, 'the newer render did not start its swap').toBe(2));
-		const newLink = doc.getElementById('lattice-sheet') as HTMLLinkElement;
+		const newLink = doc.getElementById('feybon-sheet') as HTMLLinkElement;
 		const newHref = newLink.getAttribute('href');
 
 		// The older render now reaches the swap. It must stand down: no third sheet, the newer link untouched.
 		releaseOld();
 		await older;
 		expect(doc.querySelectorAll('link[rel=stylesheet]').length, 'the older render swapped under the newer one').toBe(2);
-		expect(doc.getElementById('lattice-sheet')).toBe(newLink);
+		expect(doc.getElementById('feybon-sheet')).toBe(newLink);
 
 		// The newer sheet loads: the newer render completes on it, and it is the only sheet left.
 		newLink.dispatchEvent(new Event('load'));

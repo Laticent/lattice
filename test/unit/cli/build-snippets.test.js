@@ -3,11 +3,11 @@
  *
  * Covers:
  *   1. buildSnippets returns one entry per manifest with the expected shape
- *   2. prefix is `lattice-<name>` so authors can type `lattice-` and see
+ *   2. prefix is `feybon-<name>` so authors can type `feybon-` and see
  *      every layout as autocomplete suggestions
  *   3. body is the skeleton split on newlines, trailing newline stripped
  *   4. serialize round-trips through JSON.parse to the same object
- *   5. The committed `.vscode/lattice.code-snippets` matches what
+ *   5. The committed `.vscode/feybon.code-snippets` matches what
  *      buildSnippets would emit right now — i.e. the file is not stale
  *      relative to the current manifests (the CI gate)
  */
@@ -26,12 +26,12 @@ describe('build-snippets', () => {
       assert.equal(Object.keys(snippets).length, manifests.length);
     });
 
-    test('keys are "lattice: <name>" and prefixes are "lattice-<name>"', () => {
+    test('keys are "feybon: <name>" and prefixes are "feybon-<name>"', () => {
       const snippets = buildSnippets();
       for (const [key, snippet] of Object.entries(snippets)) {
-        assert.match(key, /^lattice: [a-z][a-z0-9-]*$/);
-        const name = key.replace(/^lattice: /, '');
-        assert.equal(snippet.prefix, `lattice-${name}`);
+        assert.match(key, /^feybon: [a-z][a-z0-9-]*$/);
+        const name = key.replace(/^feybon: /, '');
+        assert.equal(snippet.prefix, `feybon-${name}`);
       }
     });
 
@@ -45,7 +45,7 @@ describe('build-snippets', () => {
         skeleton: 'line1\nline2\nline3\n',
       };
       const snippets = buildSnippets([m]);
-      const body = snippets['lattice: demo'].body;
+      const body = snippets['feybon: demo'].body;
       assert.deepEqual(body, ['line1', 'line2', 'line3']);
     });
 
@@ -58,7 +58,7 @@ describe('build-snippets', () => {
         description: 'demo',
         skeleton: '<!-- _class: demo -->\n\n## Heading.\n\n- One\n- Two\n',
       };
-      const body = buildSnippets([m])['lattice: demo'].body;
+      const body = buildSnippets([m])['feybon: demo'].body;
       assert.deepEqual(body, [
         '<!-- _class: demo -->',
         '',
@@ -76,7 +76,7 @@ describe('build-snippets', () => {
       const manifests = require('../../../lib/layouts').loadAll();
       const snippets = buildSnippets(manifests);
       for (const m of manifests) {
-        const { body, scope } = snippets[`lattice: ${m.name}`];
+        const { body, scope } = snippets[`feybon: ${m.name}`];
         assert.equal(scope, 'markdown', `${m.name}: scoped to Markdown`);
         for (const line of body) {
           // A `$` is bare when an even number of backslashes stands before it.
@@ -111,13 +111,13 @@ describe('build-snippets', () => {
 
     test('output starts with the "Do not edit by hand" header', () => {
       const text = serialize(buildSnippets());
-      assert.match(text, /^\/\/ Lattice slide-layout snippets/);
+      assert.match(text, /^\/\/ Feybon slide-layout snippets/);
       assert.match(text, /Do not edit by hand/);
     });
   });
 
   describe('committed file freshness', () => {
-    test('.vscode/lattice.code-snippets matches the current manifests', () => {
+    test('.vscode/feybon.code-snippets matches the current manifests', () => {
       assert.ok(fs.existsSync(OUT_FILE), `expected ${OUT_FILE} to exist`);
       const current = fs.readFileSync(OUT_FILE, 'utf8');
       const fresh = serialize(buildSnippets());

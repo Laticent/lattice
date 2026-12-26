@@ -121,7 +121,7 @@ passes review, and the two it gets backwards fail silently. So the fact is decla
 ## Why generated, and why ESM
 
 **Generated** for the same reason as the chart registry: this file is bundled by esbuild into
-`dist/lattice-emulator.js` and the docs-site bundles, which cannot `fs`-load 69 manifests at
+`dist/feybon-emulator.js` and the docs-site bundles, which cannot `fs`-load 69 manifests at
 run time.
 
 **ESM** because the five consumers straddle both module systems and three trees — ESM:
@@ -152,7 +152,7 @@ of this line said "byte-identical" and contradicted the sentence eighty lines ab
 that the four copies sat in *three different orders*. Five of the eight were `Set`
 literals, where order is not a fact at all. The other three were **arrays**, and their
 order changes from insertion order to alphabetical. That is not cosmetic in principle:
-`lattice-emulator.js` and `deck-export.js` both derive a section's `chartType` with
+`feybon-emulator.js` and `deck-export.js` both derive a section's `chartType` with
 `.find(c => sec.classList.contains(c))`, so the first matching name wins. It is
 harmless in fact — a section carries one layout class, and the one pair where a reader
 would suspect otherwise (`bar` / `stacked-bar`) is exact class matching, not substring,

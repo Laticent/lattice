@@ -2,7 +2,7 @@
 //
 // Served as /old-browser.js by src/pages/old-browser.js.ts, which puts `var LOB = {...}` in front of this file: the floor
 // table and update steps (browser-floor.ts), the slide images and the supported list. The inline check in every
-// page's <head> (old-browser-check.es5.js) loads it only when a required feature is missing, with the missing names in `window.__latticeOldBrowser`.
+// page's <head> (old-browser-check.es5.js) loads it only when a required feature is missing, with the missing names in `window.__feybonOldBrowser`.
 //
 // ES5 ON PURPOSE: `var`, `function`, no arrows, template strings, optional chaining, trailing commas or modules. It runs
 // in exactly the browsers that can't parse our bundled JavaScript; old-browser-notice.test.ts parses it as ES5.
@@ -14,11 +14,11 @@
 
 // biome-ignore lint/complexity/useArrowFunction: ES5 on purpose: this file runs in browsers too old for the modern form.
 (function () {
-	var missing = window.__latticeOldBrowser;
+	var missing = window.__feybonOldBrowser;
 	// biome-ignore lint/complexity/useOptionalChain: ES5 on purpose.
 	if (!missing || !missing.length || typeof LOB === 'undefined') return;
-	var ID = 'lattice-old-browser';
-	var KEY = 'lattice-old-browser-continue';
+	var ID = 'feybon-old-browser';
+	var KEY = 'feybon-old-browser-continue';
 
 	function find(id) {
 		var i;
@@ -191,7 +191,7 @@
 		return e;
 	}
 
-	/** One label and value of the "You have / Lattice needs" list. */
+	/** One label and value of the "You have / Feybon needs" list. */
 	function pair(label, value) {
 		var c = el('div');
 		c.appendChild(el('dt', '', label));
@@ -208,12 +208,12 @@
 	}
 
 	/**
-	 * Every capability Lattice needs, in plain words first and the technical name second, each marked in words: "Missing"
+	 * Every capability Feybon needs, in plain words first and the technical name second, each marked in words: "Missing"
 	 * or "Supported" (no check or cross glyphs, #29). The same list style as the supported browsers.
 	 */
 	function requirementsList() {
 		var wrap = el('div');
-		wrap.appendChild(el('p', 'lob-reqs-lead', 'Lattice needs everything on this list. This browser lacks the items marked Missing. If this is a work computer, show this list to your IT team.'));
+		wrap.appendChild(el('p', 'lob-reqs-lead', 'Feybon needs everything on this list. This browser lacks the items marked Missing. If this is a work computer, show this list to your IT team.'));
 		var ul = el('ul', 'lob-supported lob-reqs');
 		var j;
 		var k;
@@ -319,7 +319,7 @@
 		mark.src = LOB.mark;
 		mark.alt = '';
 		bar.appendChild(mark);
-		bar.appendChild(el('span', '', 'Lattice'));
+		bar.appendChild(el('span', '', 'Feybon'));
 		screen.appendChild(bar);
 		var stage = el('div', 'lob-stage');
 		// An article: the notice is one self-contained piece, so its header and footer belong to it, not to the page (inside a
@@ -330,11 +330,11 @@
 		var head = el('header', 'lob-head');
 		var eyebrow = el('p', 'lob-eyebrow', 'Browser update needed');
 		head.appendChild(eyebrow);
-		var title = el('h1', '', 'Lattice needs a newer browser.');
+		var title = el('h1', '', 'Feybon needs a newer browser.');
 		title.id = ID + '-title';
 		title.tabIndex = -1;
 		head.appendChild(title);
-		var lead = el('p', 'lob-lead', 'Lattice turns a few lines of plain text into slides like this one. Your browser is too old to run Lattice. Updating it is free.');
+		var lead = el('p', 'lob-lead', 'Feybon turns a few lines of plain text into slides like this one. Your browser is too old to run Feybon. Updating it is free.');
 		lead.id = ID + '-lead';
 		head.appendChild(lead);
 		card.appendChild(head);
@@ -363,7 +363,7 @@
 		if (said) {
 			spec = el('dl', 'lob-spec');
 			spec.appendChild(pair('You have', said.have));
-			spec.appendChild(pair('Lattice needs', said.need));
+			spec.appendChild(pair('Feybon needs', said.need));
 			body.appendChild(spec);
 			if (said.note) body.appendChild(el('p', 'lob-note', said.note));
 			if (said.steps.length) {
@@ -375,7 +375,7 @@
 		} else {
 			// A browser we can't name: the advice points to the supported list, which sits collapsed in the footer like the
 			// technical details, one click away and never on another page.
-			body.appendChild(el('p', 'lob-note', "We couldn't tell which browser this is. Lattice works in current versions of Chrome, Edge, Firefox and Safari. On your own device, install or update one of them; Supported browsers below lists the versions."));
+			body.appendChild(el('p', 'lob-note', "We couldn't tell which browser this is. Feybon works in current versions of Chrome, Edge, Firefox and Safari. On your own device, install or update one of them; Supported browsers below lists the versions."));
 		}
 		var actions;
 		if (said ? !!said.link : false) {
@@ -513,7 +513,7 @@
 		// The <head> check hid the page before its first paint (old-browser-check.es5.js); the solid veil covers it from now on.
 		// Its own rule hides the page from now on, so the hider keeps only its literal <html> background, until Continue
 		// anyway: legacy Edge otherwise painted <html> in the accent, and a refresh flashed the window mustard.
-		var pageHider = document.getElementById('lattice-old-browser-veil');
+		var pageHider = document.getElementById('feybon-old-browser-veil');
 		if (pageHider) pageHider.textContent = pageHider.textContent.replace('body{visibility:hidden}', '');
 		// A notice that arrived after the head check gave up on it (8 s, old-browser-check.es5.js) takes the page back: the
 		// mark returns from "failed", so the Studio's gate takes its own screen down rather than stacking one on this.

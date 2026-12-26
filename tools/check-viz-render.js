@@ -7,7 +7,7 @@
  * UNSCOPED emulator/PDF path (each `section` IS the page, tokens land directly).
  * The docs-site hosts a human actually taps — playground / Studio / Player —
  * render WITHOUT Marp's `<foreignObject>`, so the engine re-scopes every selector
- * under `article.lattice > section` via `packTheme` (lib/engine/css.js) and composes
+ * under `article.feybon > section` via `packTheme` (lib/engine/css.js) and composes
  * with `composeCss`. #956 was a bug in THAT scoper: a chart rule led by
  * `:is(section.map, figure.chart-frame)` was mis-scoped as a slide descendant,
  * so a layout-local token it defined (`--map-base`, quadrant's `--cell-*`,
@@ -131,7 +131,7 @@ async function collectBlacks() {
   const puppeteer = require('puppeteer');
   const engine = require('../lib/engine');
   const { composeCss } = require('../lib/engine/css.js');
-  const baseLatticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+  const baseFeybonCss = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 
   // Every page here is one inline document that fetches nothing, so `load` is the signal it is ready (HARD RULE #32).
   // `networkidle0` was a 500 ms quiet period, and on Chromium 153 a second setContent on the same page never reported
@@ -147,25 +147,25 @@ async function collectBlacks() {
         const out = engine.render(src, theme, { preview: true });
         // THE PRODUCTION SURFACE: the scoped stylesheet a browser host loads,
         // not the unscoped emulator/PDF CSS.
-        const css = composeCss({ themeCss, baseLatticeCss, sizeName: out.sizeName });
+        const css = composeCss({ themeCss, baseFeybonCss, sizeName: out.sizeName });
         for (const scheme of SCHEMES) {
           const page = await browser.newPage();
           await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
           const doc =
             `<!doctype html><html><head><style>:root{color-scheme:${scheme}}` +
-            `${css}\n.lattice>section{width:1280px;height:720px}</style></head>` +
-            `<body><article class="lattice" data-scheme="${scheme}">${out.html}</article></body></html>`;
+            `${css}\n.feybon>section{width:1280px;height:720px}</style></head>` +
+            `<body><article class="feybon" data-scheme="${scheme}">${out.html}</article></body></html>`;
           await page.setContent(doc, { waitUntil: 'load' });
           const found = await page.evaluate((TRANSPARENT_ARR, PAINTABLE_ARR, scheme) => {
             const transparent = new Set(TRANSPARENT_ARR);
             const paintable = new Set(PAINTABLE_ARR);
             const black = (v) => v === 'rgb(0, 0, 0)' || v === '#000000' || v === 'black';
             const out = [];
-            for (const el of document.querySelectorAll('.lattice svg *')) {
+            for (const el of document.querySelectorAll('.feybon svg *')) {
               const tag = el.tagName.toLowerCase();
               const section = el.closest('section');
               const component = section
-                ? [...section.classList].find((c) => c !== 'lattice') || section.className || '?'
+                ? [...section.classList].find((c) => c !== 'feybon') || section.className || '?'
                 : '?';
               // The element's own most-specific class (or tag), PREFIXED with the
               // tag — so two different elements sharing a first class can't alias
@@ -353,7 +353,7 @@ function paintsIn(rootSelector, PAINTABLE_ARR, STAMP_ATTR) {
       paints.color = cs.color;
     }
     const section = el.closest('section');
-    const component = section ? [...section.classList].find((c) => c !== 'lattice') || '?' : '';
+    const component = section ? [...section.classList].find((c) => c !== 'feybon') || '?' : '';
     const own = el.getAttribute('class');
     out[el.getAttribute(STAMP_ATTR)] = { component, selector: own ? `${tag}.${own.split(/\s+/)[0]}` : tag, drawn, paints };
   }
@@ -437,7 +437,7 @@ async function collectCopies({ flatPack = true, themes = THEMES, schemes = SCHEM
   const { collectBaseSelectors, scopeReHostedCss } = require('../lib/export/player-prune.js');
   const REHOSTED = new Set(['svg', 'flow', 'spatial']);
   const bakeSrc = fs.readFileSync(path.join(ROOT, 'lib', 'plugins', 'chart-family', 'shared', 'standalone-svg.js'), 'utf8');
-  const baseLatticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+  const baseFeybonCss = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
   const lpCss = playerCss();
 
   const browser = await puppeteer.launch({ executablePath: chrome, args: ['--no-sandbox'] });
@@ -459,9 +459,9 @@ async function collectCopies({ flatPack = true, themes = THEMES, schemes = SCHEM
         for (const el of dom.window.document.querySelectorAll('section *')) el.setAttribute(STAMP, String(++n));
         const slidesHtml = dom.window.document.body.innerHTML;
         const { articleHtml } = projectDeckToProse([...dom.window.document.querySelectorAll('section')]);
-        const scoped = composeCss({ themeCss, baseLatticeCss, sizeName: out.sizeName });
+        const scoped = composeCss({ themeCss, baseFeybonCss, sizeName: out.sizeName });
         // The same unwrap every flat host runs (lib/export/unwrap-flat-sheet.mjs).
-        const flat = unwrapFlatSheet(composeCss({ themeCss, baseLatticeCss, sizeName: out.sizeName, flat: flatPack }));
+        const flat = unwrapFlatSheet(composeCss({ themeCss, baseFeybonCss, sizeName: out.sizeName, flat: flatPack }));
         // The schemes run side by side in one browser: each is independent, and the pass
         // is page-load bound, so this is most of its wall-clock cost.
         await Promise.all(schemes.map(async (scheme) => {
@@ -518,20 +518,20 @@ async function collectCopies({ flatPack = true, themes = THEMES, schemes = SCHEM
           const live = await browser.newPage();
           await live.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
           await live.setContent(
-            `<!doctype html><html><head><style>:root{color-scheme:${scheme}}${scoped}\n.lattice>section{width:1280px;height:720px}</style></head>` +
-              `<body><article class="lattice">${slidesHtml}</article></body></html>`,
+            `<!doctype html><html><head><style>:root{color-scheme:${scheme}}${scoped}\n.feybon>section{width:1280px;height:720px}</style></head>` +
+              `<body><article class="feybon">${slidesHtml}</article></body></html>`,
             { waitUntil: 'load' },
           );
           await live.addScriptTag({ content: `(function(){var module={exports:{}};${bakeSrc}\nwindow.__vrBake=module.exports;})();` });
-          const bakeRef = await live.evaluate(paintsIn, '.lattice', [...PAINTABLE_TAGS], STAMP);
+          const bakeRef = await live.evaluate(paintsIn, '.feybon', [...PAINTABLE_TAGS], STAMP);
           const { baked, attempted, threw } = await live.evaluate((freeze) => {
             const out = [];
             const attempted = new Set();
             const threw = [];
-            for (const svg of document.querySelectorAll('.lattice section svg')) {
+            for (const svg of document.querySelectorAll('.feybon section svg')) {
               if (svg.querySelector('style') || svg.parentElement.closest('svg')) continue; // self-styled, or nested
               const sec = svg.closest('section');
-              const component = sec ? [...sec.classList].find((c) => c !== 'lattice') || '?' : '?';
+              const component = sec ? [...sec.classList].find((c) => c !== 'feybon') || '?' : '?';
               // Only an SVG with a shape in it owes a baked copy. A state-chart's static
               // SVG is an empty edge layer (`<title>`, `<desc>`) the runtime draws into
               // later, so there is nothing of it to bake or to compare.

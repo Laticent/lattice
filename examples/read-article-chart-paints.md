@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Read · Article charts"
+header: "Feybon · Read · Article charts"
 player: true
 ---
 
@@ -134,7 +134,7 @@ From 24 pilot retros, **unprompted**.
 
 <!-- @meta{layout=title, class=silent} -->
 
-`Lattice · one style-delivery spine`
+`Feybon · one style-delivery spine`
 
 # Same chart, slide or article.
 

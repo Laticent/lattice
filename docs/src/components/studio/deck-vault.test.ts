@@ -19,7 +19,7 @@ import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor
 
 const mem = installMemoryStorage();
 
-const INDEX = 'lattice-studio-deck-index';
+const INDEX = 'feybon-studio-deck-index';
 /** A fresh channel name per test, so two tests' tabs never hear each other. */
 let channels = 0;
 const deckA = '---\npalette: cuoio\n---\n# Alpha\n\n- one\n- two\n';
@@ -112,9 +112,9 @@ describe('the move', () => {
 		expect(mem.has(SRC_PREFIX + 'deck-a')).toBe(false);
 		// (the index also gains the built-in welcome deck, migrateWelcome, which has no text of its own)
 		expect(JSON.parse(mem.get(INDEX) as string).filter((e: { id: string; vault?: true }) => e.id.startsWith('deck-') && e.vault).length).toBe(2);
-		const files = (await vault.list('.lattice/decks/deck-a', { recursive: true })).map((e) => e.path);
+		const files = (await vault.list('.feybon/decks/deck-a', { recursive: true })).map((e) => e.path);
 		expect(files.some((p) => /base-[0-9a-f]{64}\.yjs$/.test(p)), files.join(' ')).toBe(true);
-		expect(files).toContain('.lattice/decks/deck-a/head.json');
+		expect(files).toContain('.feybon/decks/deck-a/head.json');
 		expect(loadSource('deck-a')).toBe(deckA);
 		// A second run finds nothing to move and writes nothing.
 		const before = (await vault.list('', { recursive: true })).length;
@@ -258,6 +258,194 @@ describe('a read that was out while the person typed does not roll the editor ba
 			deckSpy.mockRestore();
 			await a.close?.();
 			await b.close?.();
+		}
+	});
+});
+
+describe('another tab\'s saves read out of order: the newest read lands (typed-text-invariant:216)', () => {
+	// Two tabs: two handles on one store, joined by a BroadcastChannel, so tab B's writes reach tab A as `remote` changes.
+	// Each of tab A's reads of deck `n` is a step the test holds and lets go of, so it picks the order the reads finish in.
+	type Step = { hold: boolean; fail?: boolean; started: Promise<void>; release: () => void; returned?: Promise<string | null> };
+	const cut = '# Made in tab B\n\n-';
+	const whole = `${cut} the whole line\n`;
+	async function twoTabs(name: string, plan: { hold: boolean; fail?: boolean }[]) {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const ch = `${name}-${Math.trunc(performance.timeOrigin)}`;
+		const a = await openVault({ ...shared, channel: new BroadcastChannel(ch) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(ch) });
+		const tabB = new DeckVault({ vault: b, slot: 1 });
+		pinStudioVault(a as never);
+		reload();
+		await decksReady();
+		const steps: Step[] = plan.map((p) => {
+			let release!: () => void;
+			let start!: () => void;
+			const held = new Promise<void>((r) => {
+				release = r;
+			});
+			const started = new Promise<void>((r) => {
+				start = r;
+			});
+			return Object.assign({ ...p, started, release }, { held, start });
+		}) as (Step & { held: Promise<void>; start: () => void })[];
+		let calls = 0;
+		const readDeck = DeckVault.prototype.readDeck;
+		const spy = vi.spyOn(DeckVault.prototype, 'readDeck').mockImplementation(function (this: DeckVault, id: string) {
+			const step = this === tabB || id !== 'n' ? undefined : (steps[calls++] as (typeof steps)[number] & { held: Promise<void>; start: () => void } | undefined);
+			const p = (async () => {
+				const out = await readDeck.call(this, id);
+				if (!step) return out;
+				step.start();
+				if (step.hold) await step.held;
+				// A read that failed: the shelf's callers read a throw as "nothing found".
+				if (step.fail) throw new Error('injected read failure');
+				return out;
+			})();
+			// The promise the shelf's handler is chained on: awaiting it runs after that handler, which registered first.
+			if (step) step.returned = p.catch(() => null);
+			return p;
+		});
+		/** The deck index both tabs share lists `n` as a vault deck, as tab B's first save marks it before it writes. */
+		const listN = () => {
+			const index = JSON.parse((mem.get(INDEX) as string) ?? '[]');
+			mem.set(INDEX, JSON.stringify([...index, { id: 'n', title: 'Made in tab B', builtin: false, vault: true }]));
+		};
+		const done = async () => {
+			spy.mockRestore();
+			await a.close?.();
+			await b.close?.();
+		};
+		/** Tab B saves the deck twice, and tab A's watch has started a read of each: the opening most tests here share. */
+		const twoSavesHeard = async () => {
+			listN();
+			await tabB.save('n', '', cut);
+			await steps[0].started; // the watch reads the first save
+			await tabB.save('n', cut, whole);
+			await steps[1].started; // and the last, from the same shelf
+		};
+		return { tabB, steps, listN, twoSavesHeard, done };
+	}
+
+	it('two saves heard before the first read lands: this tab ends on the last save', async () => {
+		// Tab A's watch hears two of tab B's quick saves before its read of the first lands, so both reads start from
+		// the same shelf. The first lands first. Its text once made the last read fail the shelf check, and the tab kept a
+		// copy cut off mid-typing (studio-smoke run 51852033083: "# Made in tab A", a blank line and "-").
+		const t = await twoTabs('deck-vault-two-reads', [{ hold: true }, { hold: true }]);
+		try {
+			await t.twoSavesHeard();
+			t.steps[0].release();
+			await t.steps[0].returned; // the first read has returned and its handler has run
+			t.steps[1].release();
+			await deckVaultSettled();
+			await vi.waitFor(() => expect(loadSource('n')).toBe(whole));
+		} finally {
+			await t.done();
+		}
+	});
+
+	it("the list's read of a lost deck, overtaken by the watch's read of a later save: this tab ends on the later save", async () => {
+		// Tab A's shelf has lost the deck (the drop studio-deleted:361 names), so its list reads it again
+		// (`readLostDecks`) while tab B is still typing; tab B's last save reaches tab A's watch, which reads again. The
+		// list's read lands first with the cut-off text.
+		const t = await twoTabs('deck-vault-lost-read', [{ hold: false }, { hold: true }, { hold: true }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch's read of the first save lands
+			await t.steps[0].returned;
+			shelfInternals.shelf.delete('n');
+			shelfInternals.noteShelfDrop('n', 'this test');
+			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+			loadDeckList(); // listed, not on this shelf: the list reads it
+			await t.steps[1].started;
+			await t.tabB.save('n', cut, whole);
+			await t.steps[2].started; // the watch reads the last save
+			t.steps[1].release();
+			await t.steps[1].returned;
+			t.steps[2].release();
+			await deckVaultSettled();
+			await vi.waitFor(() => expect(loadSource('n')).toBe(whole));
+			warn.mockRestore();
+		} finally {
+			await t.done();
+		}
+	});
+
+	it('a newer read that fails, with two older reads still out: the newer of the two lands, not the first back', async () => {
+		// Three reads of one deck: the watch's of two quick saves, and the list's, which fails. The list's read gives up its
+		// place to the newest read still out, not to every older one: the first back must not land before it.
+		const t = await twoTabs('deck-vault-three-reads', [{ hold: true }, { hold: true }, { hold: false, fail: true }]);
+		try {
+			await t.twoSavesHeard();
+			loadDeckList(); // not on this shelf: the list reads it, and that read fails
+			await t.steps[2].started;
+			await t.steps[2].returned;
+			await deckVaultSettled();
+			t.steps[0].release();
+			await t.steps[0].returned; // the first read back
+			t.steps[1].release();
+			await t.steps[1].returned;
+			expect(loadSource('n')).toBe(whole);
+		} finally {
+			await t.done();
+		}
+	});
+
+	it('a newer read that fails after the older one returned: the deck is read again, not left unread', async () => {
+		// The order the code review named: the older read returns first and is dropped for the newer one, which then fails.
+		// The tab reads the deck again rather than keep no text for it until the next change.
+		const t = await twoTabs('deck-vault-read-again', [{ hold: true }, { hold: true, fail: true }, { hold: false }]);
+		try {
+			await t.twoSavesHeard();
+			t.steps[0].release();
+			await t.steps[0].returned; // the older read returned: dropped, a newer read is out
+			t.steps[1].release();
+			await t.steps[2].started; // the failure starts the read again
+			await t.steps[2].returned;
+			expect(loadSource('n')).toBe(whole);
+		} finally {
+			await t.done();
+		}
+	});
+
+	it("a save typed on an older copy keeps the other tab's later lines: a stale copy never deletes words", async () => {
+		// The worst case of the stale copy this fixes: tab A holds tab B's deck cut off mid-typing, and the person types
+		// there. The save merges three ways from the text tab A's editor holds, so tab B's last line stays in the vault.
+		const t = await twoTabs('deck-vault-stale-save', []);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.tabB.save('n', cut, whole);
+			shelfInternals.shelf.set('n', { text: cut, base: cut }); // the copy tab A kept before this fix
+			const typed = `${cut}\n- typed on the older copy\n`;
+			expect(saveSource('n', typed)).toBe(true);
+			await deckVaultSettled();
+			const stored = await t.tabB.readDeck('n');
+			expect(stored).toContain('the whole line');
+			expect(stored).toContain('typed on the older copy');
+			await vi.waitFor(() => expect(loadSource('n')).toBe(stored));
+		} finally {
+			await t.done();
+		}
+	});
+
+	it("a newer read that fails gives the older read its place: the deck is not left unread", async () => {
+		// The watch's read of tab B's save is out when the list's read of the same deck starts and fails. The older read
+		// is then the newest text this tab can get, so it lands; dropping both left the deck with no text on the shelf.
+		const t = await twoTabs('deck-vault-failed-read', [{ hold: true }, { hold: false, fail: true }]);
+		try {
+			t.listN();
+			await t.tabB.save('n', '', cut);
+			await t.steps[0].started; // the watch's read holds the saved text
+			loadDeckList(); // not on this shelf: the list reads it, and that read fails
+			await t.steps[1].started;
+			await t.steps[1].returned;
+			await deckVaultSettled(); // the list's read has been handled
+			t.steps[0].release();
+			await t.steps[0].returned;
+			expect(loadSource('n')).toBe(cut);
+		} finally {
+			await t.done();
 		}
 	});
 });
@@ -448,7 +636,7 @@ describe('the backup (storage desk D1)', () => {
 		expect(await moveDecksIntoVault({ pack: pack('today') })).toMatchObject({ backup: 'rewritten', moved: 2 });
 		expect(await text(BACKUP_PATH)).toBe('zip:today');
 		expect(await exists(`${BACKUP_PATH}.tmp`)).toBe(false);
-		expect((await vault.list('.lattice/backups')).length).toBe(1); // still ONE backup
+		expect((await vault.list('.feybon/backups')).length).toBe(1); // still ONE backup
 		expect(mem.get(DECK_BACKUP_KEY)).toBe('1');
 	});
 	it('keeps the old zip and moves nothing when the rewrite fails', async () => {
@@ -478,7 +666,7 @@ describe('the backup (storage desk D1)', () => {
 		mem.set(BACKED_UP_KEY, '1');
 		seedLegacy();
 		const realList = vault.list.bind(vault);
-		vault.list = (async (p: string, o?: never) => (p === '.lattice/backups' ? Promise.reject(new Error('io')) : realList(p, o))) as never;
+		vault.list = (async (p: string, o?: never) => (p === '.feybon/backups' ? Promise.reject(new Error('io')) : realList(p, o))) as never;
 		const r = await moveDecksIntoVault({ pack: pack('today') });
 		vault.list = realList;
 		expect(r.stopped).toBe('backup-failed');
@@ -521,9 +709,9 @@ describe('the backup (storage desk D1)', () => {
 					},
 				});
 				await started;
-				expect(mem.get('lattice-deck-move-attempt')).toBe('1'); // counted while it runs, so a crash still counts
+				expect(mem.get('feybon-deck-move-attempt')).toBe('1'); // counted while it runs, so a crash still counts
 				page.dispatchEvent(new Event('pagehide')); // the person reloads
-				expect(mem.has('lattice-deck-move-attempt')).toBe(false);
+				expect(mem.has('feybon-deck-move-attempt')).toBe(false);
 				cut(new Error('the page went away')); // stands in for the page's end: frees the lock for the next visit
 				await move;
 				reload();
@@ -548,9 +736,9 @@ describe('the backup (storage desk D1)', () => {
 				throw new Error('out of memory');
 			};
 			expect((await moveDecksIntoVault({ pack: fail })).stopped).toBe('backup-failed');
-			expect(mem.get('lattice-deck-move-attempt')).toBe('1');
+			expect(mem.get('feybon-deck-move-attempt')).toBe('1');
 			page.dispatchEvent(new Event('pagehide'));
-			expect(mem.get('lattice-deck-move-attempt')).toBe('1');
+			expect(mem.get('feybon-deck-move-attempt')).toBe('1');
 		} finally {
 			delete g.addEventListener;
 			delete g.removeEventListener;
@@ -623,9 +811,9 @@ describe('a listed vault deck this shelf lost, named from an older record (studi
 		// [length, title] record from an older copy ("Bet", one character short), which the length check then has nothing
 		// to test against.
 		shelfInternals.shelf.delete('deck-b');
-		const titles = JSON.parse((mem.get('lattice-studio-list-titles') as string) ?? '{}');
+		const titles = JSON.parse((mem.get('feybon-studio-list-titles') as string) ?? '{}');
 		titles['deck-b'] = [JSON.stringify(deckB).length - 1, 'Bet'];
-		mem.set('lattice-studio-list-titles', JSON.stringify(titles));
+		mem.set('feybon-studio-list-titles', JSON.stringify(titles));
 		shelfInternals.noteShelfDrop('deck-b', 'this test');
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const name = () => loadDeckList().find((d) => d.id === 'deck-b')?.title;
@@ -657,7 +845,7 @@ describe('a listed vault deck this shelf lost, named from an older record (studi
 });
 
 describe('the page count stored with a vault deck (#4482 review)', () => {
-	const entry = (id: string) => JSON.parse((mem.get('lattice-studio-list-titles') as string) ?? '{}')[id];
+	const entry = (id: string) => JSON.parse((mem.get('feybon-studio-list-titles') as string) ?? '{}')[id];
 	it('a count the open deck\'s save stored survives a reload and the boot\'s read of the vault', async () => {
 		seedLegacy();
 		await moveDecksIntoVault({ pack: pack('x') });
@@ -939,11 +1127,11 @@ describe('the boot cache after a cut-off save', () => {
 		vault.write = realWrite;
 		// The copy names its tab's lock, and that tab still holds it: a second tab opening now must not save it too.
 		const kept = JSON.parse(mem.get(UNSAVED_LS) as string);
-		kept['deck-a'].by = 'lattice-tab-alive';
+		kept['deck-a'].by = 'feybon-tab-alive';
 		mem.set(UNSAVED_LS, JSON.stringify(kept));
 		const nav = globalThis.navigator as unknown as { locks?: unknown };
 		const had = nav.locks;
-		Object.defineProperty(globalThis.navigator, 'locks', { value: { query: async () => ({ held: [{ name: 'lattice-tab-alive' }] }) }, configurable: true });
+		Object.defineProperty(globalThis.navigator, 'locks', { value: { query: async () => ({ held: [{ name: 'feybon-tab-alive' }] }) }, configurable: true });
 		try {
 			reload();
 			await decksReady();
@@ -985,7 +1173,7 @@ describe('the boot cache after a cut-off save', () => {
 		reload(); // the first tab is gone; the second, on deck A, rewrote the boot cache first
 		mem.set(UNSAVED_LS, kept);
 		mem.set(BOOT_SRC_LS, cacheA);
-		mem.set('lattice-studio-active-deck', JSON.stringify({ deckId: 'deck-a', slideIndex: 1 }));
+		mem.set('feybon-studio-active-deck', JSON.stringify({ deckId: 'deck-a', slideIndex: 1 }));
 		await decksReady();
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- typed, then switched\n`);
@@ -1233,18 +1421,18 @@ describe('history that sync can merge (the inversion review)', () => {
 		const there = new DeckVault({ vault: other, slot: 0 });
 		await here.moveIn('welcome', '# Hi\n- one\n');
 		await there.moveIn('welcome', '# Hi\n- one\n');
-		const baseOf = async (v: VaultHandle) => (await v.list('.lattice/decks/welcome')).find((e) => e.path.includes('/base-'));
+		const baseOf = async (v: VaultHandle) => (await v.list('.feybon/decks/welcome')).find((e) => e.path.includes('/base-'));
 		const [b1, b2] = [await baseOf(vault), await baseOf(other)];
 		expect(b1?.path).toBe(b2?.path);
 		expect(b1?.sha256).toBe(b2?.sha256);
 		// A new deck's first save gets a content-keyed base too.
 		await here.save('n', '', '# N\n');
-		expect((await vault.list('.lattice/decks/n')).some((e) => e.path.includes('/base-'))).toBe(true);
+		expect((await vault.list('.feybon/decks/n')).some((e) => e.path.includes('/base-'))).toBe(true);
 	});
 	it('a move over a deck that already has update files but no base does not double its text', async () => {
 		const a = new DeckVault({ vault, slot: 0 });
 		await a.save('d', '', '# N\n\n- vault text\n');
-		for (const e of await vault.list('.lattice/decks/d')) if (e.path.includes('/base-')) await vault.remove(e.path); // a deck from before bases
+		for (const e of await vault.list('.feybon/decks/d')) if (e.path.includes('/base-')) await vault.remove(e.path); // a deck from before bases
 		await a.save('d', '# N\n\n- vault text\n', '# N\n\n- vault text\n- more\n');
 		const back = await new DeckVault({ vault, slot: 1 }).moveIn('d', '# N\n\n- vault text\n- old tab\n');
 		expect(back).toBe('# N\n\n- vault text\n- old tab\n');
@@ -1283,7 +1471,7 @@ describe('history that sync can merge (the inversion review)', () => {
 		await expect(two.save('d', '# D\n\n- one\n- two\n', '# D\n\n- one\n- two\n- three\n')).rejects.toThrow('the tab closed');
 		left = Number.POSITIVE_INFINITY;
 		// A third tab opens the deck: deck.md and its stamp disagree, and the stamp must still know deck.md, or deck.md reads
-		// as an edit made outside Lattice and its last line is adopted a second time.
+		// as an edit made outside Feybon and its last line is adopted a second time.
 		const three = new DeckVault({ vault, slot: 2 });
 		expect(await three.fullText('d')).toBe('# D\n\n- one\n- two\n- three\n');
 		await three.save('d', '# D\n\n- one\n- two\n- three\n', '# D\n\n- one\n- two\n- three\n- four\n');
@@ -1354,7 +1542,7 @@ describe('a delete before the shelf has read the vault (the checker\'s C3)', () 
 describe('Undo of a delete that another device deleted meanwhile (#4203 review, P2)', () => {
 	/** The deck's history: its doc files, by path and bytes. head.json is left out: a save after the Undo rewrites it. */
 	const historyOf = async (id: string) =>
-		(await vault.list(`.lattice/decks/${id}`, { recursive: true })).filter((e) => !e.path.endsWith('/head.json')).map((e) => `${e.path} ${e.sha256}`);
+		(await vault.list(`.feybon/decks/${id}`, { recursive: true })).filter((e) => !e.path.endsWith('/head.json')).map((e) => `${e.path} ${e.sha256}`);
 	async function staged() {
 		seedLegacy();
 		await moveDecksIntoVault({ pack: pack('x') });
@@ -1380,7 +1568,7 @@ describe('Undo of a delete that another device deleted meanwhile (#4203 review, 
 		await deckVaultSettled();
 		const dv = (await shelfEngine()) as DeckVault;
 		await dv.promoteAll(); // the edit becomes an update file, as a save does after 4 s
-		expect((await vault.list('.lattice/decks/deck-a', { recursive: true })).some((e) => e.path.includes('/updates/'))).toBe(true);
+		expect((await vault.list('.feybon/decks/deck-a', { recursive: true })).some((e) => e.path.includes('/updates/'))).toBe(true);
 		stageDeckDelete('deck-a');
 		await dv.syncHooks().remove('deck-a');
 		const realRestore = vault.restore.bind(vault);
@@ -1509,7 +1697,7 @@ describe('saving', () => {
 		expect(merged).toBe('from B\none\ntwo\nthree\nfrom A');
 		expect(await text(deckPath('d'))).toBe(merged);
 		// Each tab writes only its own pending file.
-		const pending = (await vault.list('.lattice/decks/d/pending')).map((e) => e.path);
+		const pending = (await vault.list('.feybon/decks/d/pending')).map((e) => e.path);
 		expect(pending.length).toBe(2);
 	});
 	it('an update file a minute at most; the pending file carries the edits in between, and a new tab in the slot adopts it', async () => {
@@ -1518,19 +1706,19 @@ describe('saving', () => {
 		await a.save('d', '', 'x');
 		t = 30_000;
 		await a.save('d', 'x', 'x\ny');
-		expect(await vault.list('.lattice/decks/d/updates').catch(() => [])).toEqual([]);
+		expect(await vault.list('.feybon/decks/d/updates').catch(() => [])).toEqual([]);
 		t = 61_000;
 		await a.save('d', 'x\ny', 'x\ny\nz');
-		expect((await vault.list('.lattice/decks/d/updates')).length).toBe(1);
+		expect((await vault.list('.feybon/decks/d/updates')).length).toBe(1);
 		await a.save('d', 'x\ny\nz', 'x\ny\nz\nw'); // only in the pending file now
 		// The tab closes; the next tab to take slot 3 turns its pending file into an update file and reads it all.
 		const next = new DeckVault({ vault, slot: 3, now: () => t });
 		const { merged } = await next.save('d', 'x\ny\nz\nw', 'x\ny\nz\nw');
 		expect(merged).toBe('x\ny\nz\nw');
-		expect((await vault.list('.lattice/decks/d/updates')).length).toBe(2);
-		expect((await vault.list('.lattice/decks/d/pending').catch(() => [])).length).toBe(0);
+		expect((await vault.list('.feybon/decks/d/updates')).length).toBe(2);
+		expect((await vault.list('.feybon/decks/d/pending').catch(() => [])).length).toBe(0);
 	});
-	it('a deck.md edited outside Lattice is adopted on open, not lost and not doubled', async () => {
+	it('a deck.md edited outside Feybon is adopted on open, not lost and not doubled', async () => {
 		const a = new DeckVault({ vault, slot: 0 });
 		await a.save('d', '', 'a\nb\nc');
 		await vault.write(deckPath('d'), 'a\nB\nc'); // a hand edit, say
@@ -1742,7 +1930,7 @@ describe('the move-back (DECK_DIRECTION = local)', () => {
 		expect(r).toEqual({ movedBack: 2, left: 0 });
 		expect(JSON.parse(mem.get(SRC_PREFIX + 'deck-a') as string)).toBe(deckA);
 		expect(await vault.list('Decks')).toEqual([]);
-		expect(await vault.list('.lattice/decks', { recursive: true })).toEqual([]);
+		expect(await vault.list('.feybon/decks', { recursive: true })).toEqual([]);
 		expect(JSON.parse(mem.get(INDEX) as string).some((e: { vault?: true }) => e.vault)).toBe(false);
 		reload();
 		expect(loadSource('deck-b')).toBe(deckB);
@@ -1822,13 +2010,13 @@ describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A
 		await decksReady();
 		stageDeckDelete('welcome');
 		purgeDeckDelete('welcome');
-		expect(mem.has('lattice-studio-keeping')).toBe(true);
+		expect(mem.has('feybon-studio-keeping')).toBe(true);
 		await deckVaultSettled();
-		expect(mem.has('lattice-studio-keeping'), 'cleared once the remove landed').toBe(false);
+		expect(mem.has('feybon-studio-keeping'), 'cleared once the remove landed').toBe(false);
 		// Another tab reads the vault in that moment: the file is live and the mark is set. It lists nothing.
 		await vault.write(deckPath('getting-started'), deckSource(DECKS.find((d) => d.id === 'getting-started') as (typeof DECKS)[number]));
 		stageDeckDelete('getting-started');
-		mem.set('lattice-studio-keeping', JSON.stringify({ 'getting-started': Date.now() }));
+		mem.set('feybon-studio-keeping', JSON.stringify({ 'getting-started': Date.now() }));
 		reload();
 		await decksReady();
 		expect(entryOf('getting-started')).toBeUndefined();

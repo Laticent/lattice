@@ -59,7 +59,7 @@ test('@gecko with no WebGL there is no GPU rank, and neither the library nor a t
 	});
 	await page.goto('/studio/?system&tier=full', { waitUntil: 'domcontentloaded' });
 	// The runtime has run once the CPU probe has saved its score; the GPU rank starts at the same moment.
-	await expect.poll(() => page.evaluate(() => localStorage.getItem('lattice-device-cpu')), { timeout: 150_000 }).not.toBeNull();
+	await expect.poll(() => page.evaluate(() => localStorage.getItem('feybon-device-cpu')), { timeout: 150_000 }).not.toBeNull();
 	await expect(page.locator('[data-testid="system-overlay"] dt').filter({ hasText: /^Graphics$/ })).toBeVisible();
 	const rank = page.locator('[data-testid="system-overlay"] dt').filter({ hasText: /^GPU rank$/ }).locator('xpath=following-sibling::dd[1]');
 	await expect(rank).toHaveText('Not ranked: no WebGL');

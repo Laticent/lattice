@@ -290,7 +290,7 @@ cause, per the issue:
   calibrated by MEASUREMENT: `cqi` resolves against the nearest size container's
   CONTENT box, and it must be measured on the surface whose BYTES ship — the
   emulator document Chrome prints the PDF from, **at the viewport it prints at**
-  (1280×720; `lattice-emulator.js` sets it immediately before `page.pdf`). There
+  (1280×720; `feybon-emulator.js` sets it immediately before `page.pdf`). There
   `.chart-body` is 921.8px, so the old 188px is **20.399cqi**. The issue's own
   estimate of ~14.7cqi assumed a slide-relative basis and would have shrunk every
   mini by a quarter.

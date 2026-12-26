@@ -27,7 +27,7 @@ never gimmicky, different in character per room, and lean enough to run on a pho
 |---|---|---|---|
 | L1 | **Guessing the target from the words breaks.** Every text matcher added a new failure. | The checker found a table-row matcher landing on a chart's hidden screen-reader table. | Keep #2415's binding: the narrator names the unit it reads (`narrateChartScript`), and extend binding beyond charts (§7). |
 | L2 | **A delivery that is only numbers is not a character.** Budget 2 left most of a chart dark. | Owner: "not seeing anything in line and funnel". | A delivery is a storyboard: which expression each act gets (§6). No budgets. |
-| L3 | **Two vocabularies drift.** The live Guide invented `.lat-guide-dim`; the engine already had `_focus` with row/col/cell/item/line/mark/series and spotlight/ring/fill/blur/pop. | `lib/transformers/focus.js`, `lib/base/base.focus.css` | One vocabulary. The Guide drives the same axes and looks an author writes (§4, §5). |
+| L3 | **Two vocabularies drift.** The live Guide invented `.fey-guide-dim`; the engine already had `_focus` with row/col/cell/item/line/mark/series and spotlight/ring/fill/blur/pop. | `lib/transformers/focus.js`, `lib/base/base.focus.css` | One vocabulary. The Guide drives the same axes and looks an author writes (§4, §5). |
 | L4 | **Opacity alone reads as nothing on a phone.** | Filmstrip: somber at 0.62 was invisible at iPhone size. | Focus is color plus recede, not recede alone (§4). |
 | L5 | **Accent on an accent-colored mark changes nothing.** | 2026-09-25 note §6.1: indaco's first series IS the accent. | Content-aware ink: a chart mark focuses by weight and heading ink, a text run by the accent (§4). |
 | L6 | **SVG paint does not animate between tokens.** | 2026-09-25 note §6.1: a `color-mix()` paint interpolated to pure yellow. | Paint switches in one step; opacity and ink carry the motion. |
@@ -118,7 +118,7 @@ What the audit found that a name would have hidden:
   the build it is a `pre`; its nodes are not addressable until Mermaid output is stamped (task
   "gaps", §12).
 - **Eight more layouts override a unit**: big-number (`number`), quote (`quote`), redline
-  (`change`: its insertions and deletions), image (`figure` is the `.lattice-bg`), math (`figure`
+  (`change`: its insertions and deletions), image (`figure` is the `.feybon-bg`), math (`figure`
   is the formula), diagram, compare-code and compare-prose (`side`). The 22 charts and flows that
   #2415 gave a `scene` keep their named units (`stage`, `point`, `lane`...) as overrides.
 
@@ -243,7 +243,7 @@ Every manifest has a `gesture` block. Lean by default: most name their archetype
   list's first item) instead of `salience()`'s pick: the key is what §6 names and the goldens can
   pin. Expressive keeps its underline under words (`ctx.text`) and taps only marks, since the
   underline is what reads as a hand on text. The CLI export carries them too (step 5,
-  2026-09-29): `lattice-emulator.js` takes the chart narrator's refs from `narrateChartScript` and
+  2026-09-29): `feybon-emulator.js` takes the chart narrator's refs from `narrateChartScript` and
   the projection's from its browser pass, keeps each by the same identity rule
   (`refsForResolved` in `lib/core/read-along-build.js`), and `voiceDeck` ships them beside each
   slide's emphasis. The exported player does not yet run Present's lead

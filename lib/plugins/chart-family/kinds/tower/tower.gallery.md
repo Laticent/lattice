@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · tower"
+header: "Feybon · tower"
 ---
 
 <!-- @meta{title, class=silent} -->

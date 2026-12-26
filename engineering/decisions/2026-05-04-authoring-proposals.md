@@ -3,7 +3,7 @@ status: proposed
 summary: Forward-looking authoring RFC covering the layout model, modifier catalogue, new layout proposals, and rollout plan
 ---
 
-# Lattice — Authoring Enhancement Proposals
+# Feybon — Authoring Enhancement Proposals
 
 > **Not canonical.** This is a design-speculation document, written ahead of implementation. The authoring shapes shown here are exploratory — actual shipped behaviour may differ. For ground truth, use:
 >
@@ -25,7 +25,7 @@ summary: Forward-looking authoring RFC covering the layout model, modifier catal
 
 > A design document, not a spec. Every proposal here is reversible: it adds capability without changing what already works. Existing decks render identically until an author opts into a new modifier or layout.
 
-This document is a tour of where Lattice could go next as an authoring system. It is organised into three parts and a closing plan:
+This document is a tour of where Feybon could go next as an authoring system. It is organised into three parts and a closing plan:
 
 1. **The layout model** — the shared idea that turns layouts and modifiers into a system rather than a pile of CSS classes.
 2. **Modifier catalogue** — proposed modifiers for every existing layout, plus a small set of cross-cutting ones that apply almost everywhere.
@@ -36,12 +36,12 @@ This document is a tour of where Lattice could go next as an authoring system. I
 
 ## Part 1 — The layout model
 
-### What a Lattice layout already is
+### What a Feybon layout already is
 
-A Lattice layout, today, is three things at once:
+A Feybon layout, today, is three things at once:
 
 1. **A markdown contract.** The author writes a fixed shape — `## heading`, then `ol > li > strong + p`, etc. Each layout has a single canonical shape (see [templates.md §Layout Inventory](../references/templates.md)).
-2. **A DOM transformation.** For structured layouts, `lattice-emulator.js` rewrites the contract into purpose-built HTML (`.cards-grid-inner > .card`, `.stats-row > .stat-item`). For unstructured layouts, the markdown emits its own HTML directly.
+2. **A DOM transformation.** For structured layouts, `feybon-emulator.js` rewrites the contract into purpose-built HTML (`.cards-grid-inner > .card`, `.stats-row > .stat-item`). For unstructured layouts, the markdown emits its own HTML directly.
 3. **A visual contract.** CSS targets the resulting DOM and produces the rendered slide.
 
 Read together, that is a **layout**: an authorial intent (`compare two paths`), a stable input shape (`two top-level list items, each with title + body`), and a stable output (`two cards, optional connector, optional below-note`). The author writes intent; the renderer guarantees the output.
@@ -74,7 +74,7 @@ A modifier is _not_ a layout. The boundary: if the markdown contract changes, it
 
 ### The layout contract, made explicit
 
-Every Lattice layout should publish four things:
+Every Feybon layout should publish four things:
 
 ```text
 Layout: list-steps
@@ -84,7 +84,7 @@ Layout: list-steps
   Modifiers: phase | stage | rank | milestone | vertical | compact | …
 ```
 
-That block is what a `design/skill.md` entry, a snippet, and a linter rule all read from. Today it lives implicitly in CSS comments and prose. Making it explicit (Part 4 below) is what turns Lattice from "a palette with conventions" into "a slide layout library."
+That block is what a `design/skill.md` entry, a snippet, and a linter rule all read from. Today it lives implicitly in CSS comments and prose. Making it explicit (Part 4 below) is what turns Feybon from "a palette with conventions" into "a slide layout library."
 
 ---
 
@@ -610,11 +610,11 @@ This file becomes the source for:
 
 ### 4.2 Snippets
 
-A snippet pack keyed off the manifest. `lattice-cards-grid` expands to a complete slide. `lattice-list-steps-phase` expands to a `list-steps` slide pre-stamped with `phase`. Authors stop typing comment directives by hand. (This is the single biggest authoring-friction win.)
+A snippet pack keyed off the manifest. `feybon-cards-grid` expands to a complete slide. `feybon-list-steps-phase` expands to a `list-steps` slide pre-stamped with `phase`. Authors stop typing comment directives by hand. (This is the single biggest authoring-friction win.)
 
-### 4.3 The lattice linter
+### 4.3 The feybon linter
 
-A small CLI (`node lattice-lint <file.md>`) that reads the manifest and validates:
+A small CLI (`node feybon-lint <file.md>`) that reads the manifest and validates:
 
 - Every `_class` directive references a known layout.
 - Every modifier on a class is declared compatible with that layout.
@@ -648,7 +648,7 @@ If I had to pick the order to ship this, it is roughly:
 5. **`mirror` everywhere.** Renames `image left` and extends to `featured`, `cards-side`, `split-panel`. — **Shipped.** `image mirror`, `split-panel mirror` confirmed in galleries; the global `mirror` cross-cutting alias was not adopted (each layout exposes `mirror` independently).
 6. **`numbered` on bookend layouts.** CSS-counter scoped per class; trivial implementation. — **Shipped.** `divider numbered` and `subtopic numbered` confirmed in galleries.
 7. **The layout manifest + snippets.** Tooling. — **Open.** No `layouts.json`, no snippet pack.
-8. **The linter.** Tooling. — **Open.** No `lattice-lint` CLI.
+8. **The linter.** Tooling. — **Open.** No `feybon-lint` CLI.
 9. **First wave of new layouts: `matrix-2x2`, `decision`, `before-after`, `principles`.** The four with clearest authoring demand from real decks. — **Shipped (4/4).** All four landed; see §3.1/§3.2/§3.5/§3.6 above.
 10. **Second wave: `roadmap`, `kpi`, `agenda`, `actors`, `tldr`.** Higher complexity, narrower fit. — **Shipped (5/5).** All five landed; `roadmap` and `kpi` got dedicated redesign notes for their modifier sets.
 11. **Third wave: `glossary`, `legend`, `checklist`, `manifesto`, `footnote`.** Niche but cheap. — **Partially shipped (2/5).** `glossary` and `checklist` landed (Templates 27 + 28); `legend`, `manifesto`, `footnote` remain Open per §3.11/§3.13/§3.14.
@@ -656,7 +656,7 @@ If I had to pick the order to ship this, it is roughly:
 
 ### 4.7 What I am deliberately not proposing
 
-- **Per-slide custom CSS.** Lattice's whole point is that authoring lives in markdown. The moment authors reach for a `<style>` block, the system has failed.
+- **Per-slide custom CSS.** Feybon's whole point is that authoring lives in markdown. The moment authors reach for a `<style>` block, the system has failed.
 - **JavaScript-driven layouts.** The post-processor stays a build-time transformation. Runtime JS is reserved for things that genuinely need it (Mermaid).
 - **Theming knobs as modifiers.** `dark` is an emphasis tier, not a palette choice. Multi-palette support stays at the palette layer (`palettes/<name>.css`); modifiers do not pretend to be palettes.
 - **Modifier inheritance / cascading rules.** A modifier either applies to a layout or it does not. No silent cascading. If a modifier should work on a parent class of layouts, declare it on each one explicitly. The manifest enforces this.
@@ -703,7 +703,7 @@ Legend: ● = primary use, ○ = legitimate but secondary, ✕ = deliberately un
 
 ## Closing thought
 
-Lattice today is a careful set of layouts. The proposal here is to make it a careful set of **layouts**: each layout publishes its intent, its markdown contract, and its modifiers; the renderer guarantees the visual contract; the tooling (snippets, linter, gallery) makes the system discoverable. Authors stop choosing between cosmetic flags and stop pasting comment directives from memory. They write what they mean — `<!-- _class: list-steps phase -->` — and the system does the rest.
+Feybon today is a careful set of layouts. The proposal here is to make it a careful set of **layouts**: each layout publishes its intent, its markdown contract, and its modifiers; the renderer guarantees the visual contract; the tooling (snippets, linter, gallery) makes the system discoverable. Authors stop choosing between cosmetic flags and stop pasting comment directives from memory. They write what they mean — `<!-- _class: list-steps phase -->` — and the system does the rest.
 
 Everything in this document is reversible. Nothing changes the rendering of an existing deck. The work compounds: each modifier added gets one slide of validation in the gallery; each new layout shipped earns its keep on the next deck written; each tool (manifest → snippets → linter) makes the next addition cheaper than the last.
 

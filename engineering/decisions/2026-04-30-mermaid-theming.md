@@ -12,7 +12,7 @@ summary: Marp :root variable scoping root cause, Mermaid theming contract, and C
 
 ## Root Cause: Marp CSS Variable Scoping
 
-**Problem**: Mermaid diagrams rendered with the default yellow palette instead of the active Lattice palette colors.
+**Problem**: Mermaid diagrams rendered with the default yellow palette instead of the active Feybon palette colors.
 
 **Root Cause**: Marp transforms `:root { --var: val }` declarations into:
 ```css
@@ -20,7 +20,7 @@ div#\:\$p > svg > foreignObject > :where(section):not([root]) { --var: val }
 ```
 CSS custom properties are therefore scoped to **`<section>` elements**, not `document.documentElement`. The original `buildMermaidThemeVars()` called `getComputedStyle(document.documentElement)`, which always returned empty strings for all Marp-defined palette tokens.
 
-**Fix** (`lattice-runtime.js`):
+**Fix** (`feybon-runtime.js`):
 ```js
 // Before (broken):
 const s = getComputedStyle(document.documentElement);
@@ -38,7 +38,7 @@ const s = getComputedStyle(scopeEl);
 
 Two mechanisms work together:
 
-### 1. `themeVariables` (primary — `lattice-runtime.js`)
+### 1. `themeVariables` (primary — `feybon-runtime.js`)
 `buildMermaidThemeVars()` reads 45 CSS custom properties from the active `<section>` element and maps them to Mermaid's `themeVariables` object. This covers:
 - Canvas background, primary/secondary/tertiary fills
 - All text colors (`textColor`, `titleColor`, `labelTextColor`, etc.)
@@ -77,7 +77,7 @@ The `/* ===== MERMAID THEME CSS ===== */` section in each palette file overrides
 ```
 This caused inconsistent rendering because:
 1. The CDN may be unavailable in restricted environments (corporate networks, VS Code webview CSP)
-2. Network latency means the script loads after `lattice-runtime.js` fires its first retry, wasting retry budget
+2. Network latency means the script loads after `feybon-runtime.js` fires its first retry, wasting retry budget
 3. VS Code's Markdown preview webview may block external scripts
 
 **Fix (interim)**: Changed to the local `node_modules` UMD bundle:
@@ -146,7 +146,7 @@ test before committing the swap.
 
 | File | Change |
 |------|--------|
-| `lattice-runtime.js` | `buildMermaidThemeVars()` reads from `section` element; sentinel guard added |
+| `feybon-runtime.js` | `buildMermaidThemeVars()` reads from `section` element; sentinel guard added |
 | `palettes/indaco.css` | Section-N expanded to 0..5, path/circle shapes, text overrides |
 | `palettes/cuoio.css` | Section-N expanded to 0..5, path/circle shapes, text overrides (parity with indaco) |
 | `examples/gallery.md` | CDN → local mermaid |
@@ -167,11 +167,11 @@ The `.vscode/settings.json` correctly registers both themes:
 ```json
 "markdown.marp.themes": ["palettes/cuoio.css", "palettes/indaco.css"]
 ```
-`lattice.css` is not listed separately because both palettes import it via `@import 'lattice'`.
+`feybon.css` is not listed separately because both palettes import it via `@import 'feybon'`.
 
 ---
 
-## Retry Architecture (`lattice-runtime.js`)
+## Retry Architecture (`feybon-runtime.js`)
 
 | Mechanism | Purpose |
 |-----------|---------|

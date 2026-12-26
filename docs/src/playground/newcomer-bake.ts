@@ -25,7 +25,7 @@ export function adoptBake(frame: HTMLIFrameElement, src: string): PreviewState |
 		const st = seed.state;
 		if (seed.v !== 1 || seed.srcHash !== fingerprint(src) || !st?.writeId || !Array.isArray(st.lastSections)) return null;
 		// The document is the one the seed describes, not one written over it since.
-		if (doc.documentElement.getAttribute('data-lattice-write') !== String(st.writeId)) return null;
+		if (doc.documentElement.getAttribute('data-feybon-write') !== String(st.writeId)) return null;
 		return st;
 	} catch {
 		return null;

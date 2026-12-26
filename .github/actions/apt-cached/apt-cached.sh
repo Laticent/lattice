@@ -36,7 +36,7 @@ bash "$here/apt-setup.sh"
 # install, and every download is computed against that copy. Without it, a cache entry depended on what ran earlier in
 # the job: a WebKit download after a Chromium install skipped the fonts both browsers need, and every later job that
 # restored that entry had to fetch them from the mirror (found by review on #3139).
-pristine=${RUNNER_TEMP:-/tmp}/lattice-dpkg-status.pristine
+pristine=${RUNNER_TEMP:-/tmp}/feybon-dpkg-status.pristine
 [ -f "$pristine" ] || cp /var/lib/dpkg/status "$pristine"
 
 # A run that fails leaves no folder behind, so a job that tolerates the failure (continue-on-error) cannot save a half

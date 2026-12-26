@@ -50,7 +50,7 @@ try {
 	if (themeBase) {
 		const root = document.documentElement;
 		if (root.dataset.palette === 'cuoio') void preparePreviewCss(themeBase);
-		else void createThemeFetcher(themeBase).fetch('lattice').catch(() => {});
+		else void createThemeFetcher(themeBase).fetch('feybon').catch(() => {});
 	}
 } catch {
 	// Malformed boot data: the shell loads the engine at mount, as before.

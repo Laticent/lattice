@@ -13,7 +13,7 @@ function engine() {
   const e = createEngine();
   const dir = path.join(ROOT, 'palettes');
   e.addThemes([
-    { name: 'lattice', css: fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8') },
+    { name: 'feybon', css: fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8') },
     ...themeEntries(dir).filter((f) => f.endsWith('.css'))
       .map((f) => ({ name: f.replace(/\.css$/, ''), css: fs.readFileSync(themePath(dir, f), 'utf8') })),
   ]);
@@ -22,7 +22,7 @@ function engine() {
 const render = (md, opts) => engine().render(md, undefined, opts).html;
 const count = (html, re) => (html.match(re) || []).length;
 const sections = (html) => count(html, /<section\b/g);
-const cells = (html) => [...html.matchAll(/<lat-pane class="([^"]*)" data-pane="([^"]*)"/g)].map((m) => [m[1], m[2]]);
+const cells = (html) => [...html.matchAll(/<fey-pane class="([^"]*)" data-pane="([^"]*)"/g)].map((m) => [m[1], m[2]]);
 const hostClass = (html) => (html.match(/<section[^>]*\sclass="([^"]*)"/) || [])[1];
 
 const PANES = [
@@ -32,7 +32,7 @@ const PANES = [
 const DECK = ['`Eyebrow`', '', '## Title', '', '<!-- @meta{panes=40/60} -->', PANES, '',
   '> The key insight.', '', '— A below-note.', ''].join('\n');
 
-test('a slide with two panes is ONE section with one title and two lat-pane cells', () => {
+test('a slide with two panes is ONE section with one title and two fey-pane cells', () => {
   const html = render(DECK);
   assert.equal(sections(html), 1, 'a pane is never a slide');
   assert.equal(count(html, /<h2>/g), 1, 'the host owns the only title');
@@ -45,18 +45,18 @@ test('the trailing Key Insight and below-note belong to the slide, not to pane 2
   const coda = html.slice(html.indexOf('class="cell-coda"'));
   assert.match(coda, /The key insight/);
   assert.match(coda, /A below-note/);
-  assert.doesNotMatch(html.slice(html.indexOf('<lat-pane'), html.lastIndexOf('</lat-pane>')), /key insight|below-note/);
+  assert.doesNotMatch(html.slice(html.indexOf('<fey-pane'), html.lastIndexOf('</fey-pane>')), /key insight|below-note/);
 });
 
 test('the host never gains `content` or keeps a layout class, and keeps its own classes', () => {
-  assert.equal(hostClass(render(DECK)), 'lat-pane-host chart-finish-pigment color-intensity-muted form'); // the HOST carries the finish; a pane cell below never does
+  assert.equal(hostClass(render(DECK)), 'fey-pane-host chart-finish-pigment color-intensity-muted form'); // the HOST carries the finish; a pane cell below never does
   // A spot directive placed AFTER the panes still applies to the slide.
   const late = hostClass(render(`## T\n\n${PANES}\n\n<!-- @meta{class=invert} -->\n`));
   assert.match(late, /\binvert\b/);
-  assert.match(late, /\blat-pane-host\b/);
+  assert.match(late, /\bfey-pane-host\b/);
   assert.doesNotMatch(late, /\bcontent\b/);
   // An inherited class survives too.
-  assert.match(hostClass(render(`<!-- @meta{class=invert, carry} -->\n\n## T\n\n${PANES}\n`)), /\binvert\b.*\blat-pane-host\b|\blat-pane-host\b.*\binvert\b/);
+  assert.match(hostClass(render(`<!-- @meta{class=invert, carry} -->\n\n## T\n\n${PANES}\n`)), /\binvert\b.*\bfey-pane-host\b|\bfey-pane-host\b.*\binvert\b/);
 });
 
 test('slides after a panes slide survive whatever sits directly above the `---`', () => {
@@ -84,7 +84,7 @@ test('a heading written after the first marker is still the slide title', () => 
 
 test('markers quoted inside a longer code fence are not panes', () => {
   const html = render('## T\n\n````md\n```\n<!-- @meta{pane=list} -->\n<!-- @meta{pane=list} -->\n````\n');
-  assert.equal(count(html, /<lat-pane/g), 0);
+  assert.equal(count(html, /<fey-pane/g), 0);
   assert.match(html, /&lt;!-- @meta\{pane=list\} --&gt;/);
 });
 
@@ -97,7 +97,7 @@ test('a comment holding `<div>` does not swallow the pane', () => {
 test('a quote pane keeps its attribution, because quote claims the trailing paragraph', () => {
   const html = render('## T\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=quote} -->\n\n> Ship less, think more.\n\n— Jane Doe, CTO\n');
   const pane = html.slice(html.indexOf('data-pane="quote"'));
-  assert.match(pane.slice(0, pane.indexOf('</lat-pane>')), /Jane Doe/);
+  assert.match(pane.slice(0, pane.indexOf('</fey-pane>')), /Jane Doe/);
 });
 
 test('a spot directive right under the last pane still applies to the slide', () => {
@@ -106,9 +106,9 @@ test('a spot directive right under the last pane still applies to the slide', ()
 });
 
 test('author HTML shaped like a placeholder is never filled', () => {
-  const forged = '<div class="lat-panes" data-panes="side" data-pane-slot="0" style="--x:1"></div>';
+  const forged = '<div class="fey-panes" data-panes="side" data-pane-slot="0" style="--x:1"></div>';
   const html = render(`## A\n\n${PANES}\n\n---\n\n## B\n\n${forged}\n`);
-  assert.equal(count(html, /<lat-pane /g), 2);
+  assert.equal(count(html, /<fey-pane /g), 2);
 });
 
 test('a chart pane is built by its kernel and keeps its layout classes', () => {
@@ -167,13 +167,13 @@ test('widenForPanes twins each arm that reaches a pane, and nothing else', () =>
     + '.z section, section p { e: f }\n';
   assert.equal(
     widenForPanes(css),
-    '/* c */ section.list > .cell-stage > ul, section lat-pane.list > .cell-stage > ul{ a: b }\n'
+    '/* c */ section.list > .cell-stage > ul, section fey-pane.list > .cell-stage > ul{ a: b }\n'
     // A leading `:is()` is split only to find its arms: the authored selector stays as written.
-    + ':is(section.bar, figure.chart-frame) .x, section lat-pane.bar .x{ c: d }\n'
+    + ':is(section.bar, figure.chart-frame) .x, section fey-pane.bar .x{ c: d }\n'
     // Slide-level, and a class inside `:not()` is an exclusion, not a layout.
     + 'section.dark { e: f }\n'
-    + 'section:where(:not(.glossary)) > table, section:where(:not(.glossary)) > :where(.cell-stage) > table td, section lat-pane:where(:not(.glossary)) > :where(.cell-stage) > table td{ g: h }\n'
-    + '@media print { section.table > .cell-stage > table, section lat-pane.table > .cell-stage > table{ i: j } }\n'
+    + 'section:where(:not(.glossary)) > table, section:where(:not(.glossary)) > :where(.cell-stage) > table td, section fey-pane:where(:not(.glossary)) > :where(.cell-stage) > table td{ g: h }\n'
+    + '@media print { section.table > .cell-stage > table, section fey-pane.table > .cell-stage > table{ i: j } }\n'
     + '@keyframes k { from { x: 1 } to { x: 2 } }\n'
     + '.z section, section p { e: f }\n',
   );
@@ -182,27 +182,27 @@ test('widenForPanes twins each arm that reaches a pane, and nothing else', () =>
 test('a comment between two arms hides neither from the widening (base.sketch.css has one)', () => {
   assert.equal(
     widenForPanes('section.sketch.cards-stack > ul > li,\n/* mid */\nsection.sketch.quote blockquote { a: b }'),
-    '/* mid */section.sketch.cards-stack > ul > li, section lat-pane.sketch.cards-stack > ul > li,\n\nsection.sketch.quote blockquote, section lat-pane.sketch.quote blockquote{ a: b }',
+    '/* mid */section.sketch.cards-stack > ul > li, section fey-pane.sketch.cards-stack > ul > li,\n\nsection.sketch.quote blockquote, section fey-pane.sketch.quote blockquote{ a: b }',
   );
 });
 
 test('a quoted string is text to the widening: no brace, comment or semicolon inside it counts', () => {
   assert.equal(
     widenForPanes('section.quote::after { content: "/*;{" } section.list[data-x="a{b"] > p { i: j }'),
-    'section.quote::after, section lat-pane.quote::after{ content: "/*;{" } section.list[data-x="a{b"] > p, section lat-pane.list[data-x="a{b"] > p{ i: j }',
+    'section.quote::after, section fey-pane.quote::after{ content: "/*;{" } section.list[data-x="a{b"] > p, section fey-pane.list[data-x="a{b"] > p{ i: j }',
   );
 });
 
 test('a `;` in a quoted value, a bad string and an unquoted url() leave the rules after them widened', () => {
   // A `;` inside an attribute value is not the end of a hoisted statement.
   assert.equal(widenForPanes('section.list[data-x="a;b"] > p { i: j }'),
-    'section.list[data-x="a;b"] > p, section lat-pane.list[data-x="a;b"] > p{ i: j }');
+    'section.list[data-x="a;b"] > p, section fey-pane.list[data-x="a;b"] > p{ i: j }');
   // An unterminated string ends at the newline, as a browser ends it — not at the end of the sheet.
-  assert.match(widenForPanes('section.quote::after { content: "oops\n} section.list > p { a: b }'), /section lat-pane\.list > p\{/);
+  assert.match(widenForPanes('section.quote::after { content: "oops\n} section.list > p { a: b }'), /section fey-pane\.list > p\{/);
   // An apostrophe inside an unquoted url() is not a quote.
-  assert.match(widenForPanes("section.bar { background: url(data:x;utf8,<svg fill='red'/>) } section.list > p { a: b }"), /section lat-pane\.list > p\{/);
+  assert.match(widenForPanes("section.bar { background: url(data:x;utf8,<svg fill='red'/>) } section.list > p { a: b }"), /section fey-pane\.list > p\{/);
   // A hoisted `@import` whose URL holds a `;` passes through whole.
-  assert.equal(widenForPanes('@import "a;b"; section.list > p { a: b }'), '@import "a;b"; section.list > p, section lat-pane.list > p{ a: b }');
+  assert.equal(widenForPanes('@import "a;b"; section.list > p { a: b }'), '@import "a;b"; section.list > p, section fey-pane.list > p{ a: b }');
 });
 
 test('a layout class written on a panes slide does not run that layout on the slide', () => {
@@ -210,21 +210,21 @@ test('a layout class written on a panes slide does not run that layout on the sl
   // class. Run before the carve, `_class: glossary` put a letter-range pill on the TITLE and
   // turned a list pane into a glossary table.
   const html = render('<!-- @meta{layout=glossary} -->\n\n## Terms\n\n<!-- @meta{pane=list} -->\n\n- Alpha\n  - one\n- Beta\n  - two\n\n<!-- @meta{pane=content} -->\n\nx\n');
-  const host = html.slice(html.indexOf('<section'), html.indexOf('<div class="lat-panes"'));
+  const host = html.slice(html.indexOf('<section'), html.indexOf('<div class="fey-panes"'));
   assert.doesNotMatch(host, /data-glossary-range/);
   assert.doesNotMatch(host, /data-class="glossary"|--class:"glossary"/);
-  assert.match(html, /<lat-pane class="list form"[^>]*>[\s\S]*?<ul>/);
+  assert.match(html, /<fey-pane class="list form"[^>]*>[\s\S]*?<ul>/);
 });
 
 test('a pane rule beats a slide rule reaching into the pane through the host (a math pane)', () => {
   // `section:not(.math) :is(.katex…)` matches a pane's equations through the HOST section.
   // The twin carries one more type selector, so the math pane's own rule wins the tie.
   const out = widenForPanes('section.math .katex { a: b }');
-  assert.equal(out, 'section.math .katex, section lat-pane.math .katex{ a: b }');
+  assert.equal(out, 'section.math .katex, section fey-pane.math .katex{ a: b }');
 });
 
 test('widening a deck\'s sheet never changes what a NORMAL slide matches (every shipped sheet)', () => {
-  // The invariant the whole design rests on: strip the `section lat-pane` twins back out and every
+  // The invariant the whole design rests on: strip the `section fey-pane` twins back out and every
   // rule is the rule it was — same arms, same order, same block. Run over the real bundle and
   // every theme, because a kernel bug hides in their comments (a `;` inside a comment once
   // split a prelude and broke the rule defining --sketch-ink on every slide of a panes deck).
@@ -241,13 +241,13 @@ test('widening a deck\'s sheet never changes what a NORMAL slide matches (every 
       enter(r) {
         if (r.prelude.type !== 'SelectorList') return;
         let sels = flat(r.prelude.children.toArray().map((x) => csstree.generate(x)).join(','));
-        if (dropTwins) sels = sels.filter((x) => !(/^section lat-pane(?![\w-])/.test(x) && sels.includes(`section${x.slice(16)}`)));
+        if (dropTwins) sels = sels.filter((x) => !(/^section fey-pane(?![\w-])/.test(x) && sels.includes(`section${x.slice(16)}`)));
         out.push(`${sels.join('|')}{${csstree.generate(r.block)}}`);
       },
     });
     return out;
   };
-  const sheets = ['dist/lattice.css', ...themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => path.relative(ROOT, themePath(path.join(ROOT, 'palettes'), f)))];
+  const sheets = ['dist/feybon.css', ...themeEntries(path.join(ROOT, 'palettes')).filter((f) => f.endsWith('.css')).map((f) => path.relative(ROOT, themePath(path.join(ROOT, 'palettes'), f)))];
   for (const f of sheets) {
     const raw = fs.readFileSync(path.join(ROOT, f), 'utf8');
     assert.deepEqual(rules(widenForPanes(raw), true), rules(raw, false), f);
@@ -255,41 +255,41 @@ test('widening a deck\'s sheet never changes what a NORMAL slide matches (every 
 });
 
 test('the shipped stylesheet carries no pane arms, so Export-to-Marp reads it as before', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'dist/lattice.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(css, /lat-pane\.[a-z]/);
-  assert.doesNotMatch(css, /:is\(section,\s*lat-pane\)/);
+  const css = fs.readFileSync(path.join(ROOT, 'dist/feybon.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /fey-pane\.[a-z]/);
+  assert.doesNotMatch(css, /:is\(section,\s*fey-pane\)/);
 });
 
 test('a deck WITHOUT panes composes the plain sheet; a deck with panes gets the twins', () => {
   const e = engine();
   const plain = e.render('## T\n\n- a\n').css;
-  assert.doesNotMatch(plain, /lat-pane\.[a-z]/);
+  assert.doesNotMatch(plain, /fey-pane\.[a-z]/);
   const withPanes = e.render(DECK).css;
-  assert.match(withPanes, /lat-pane\.list\b/);
+  assert.match(withPanes, /fey-pane\.list\b/);
   // The base stage defaults reach a pane's body — every table's rules …
-  assert.match(withPanes, /section lat-pane:where\([^{}]*\)\s*>\s*:where\(\.cell-stage\)\s*>\s*table td/);
+  assert.match(withPanes, /section fey-pane:where\([^{}]*\)\s*>\s*:where\(\.cell-stage\)\s*>\s*table td/);
   // … and the plain deck's sheet is unchanged by a panes deck rendered through the same engine.
   assert.equal(e.render('## T\n\n- a\n').css, plain);
 });
 
 test('the pane twins are scoped to the layouts the deck puts in a pane', () => {
   const css = engine().render(DECK).css;
-  assert.match(css, /section lat-pane\.list\b/);
+  assert.match(css, /section fey-pane\.list\b/);
   // A layout no pane of this deck holds gets no twin at all.
-  assert.doesNotMatch(css, /section lat-pane\.kpi\b/);
-  assert.doesNotMatch(css, /section lat-pane\.piechart\b/);
+  assert.doesNotMatch(css, /section fey-pane\.kpi\b/);
+  assert.doesNotMatch(css, /section fey-pane\.piechart\b/);
 });
 
 test('a scoped widening twins only arms whose root classes a pane of this deck carries', () => {
   const css = 'section.kpi > .cell-stage > ul { a: b } section.list > ul { c: d } '
-    + 'section.lat-pane-host > .cell-stage > p { e: f } section.print > .cell-stage > p { g: h } '
+    + 'section.fey-pane-host > .cell-stage > p { e: f } section.print > .cell-stage > p { g: h } '
     + 'section:where(.list, .kpi) > .cell-stage > ol { i: j } section > .cell-stage > table { k: l }';
   assert.equal(widenForPanes(css, ['form', 'list']),
-    'section.kpi > .cell-stage > ul { a: b } section.list > ul, section lat-pane.list > ul{ c: d } '
-    + 'section.lat-pane-host > .cell-stage > p { e: f } section.print > .cell-stage > p { g: h } '
+    'section.kpi > .cell-stage > ul { a: b } section.list > ul, section fey-pane.list > ul{ c: d } '
+    + 'section.fey-pane-host > .cell-stage > p { e: f } section.print > .cell-stage > p { g: h } '
     // An alternative inside :where() is not required of the element; one match is enough.
-    + 'section:where(.list, .kpi) > .cell-stage > ol, section lat-pane:where(.list, .kpi) > .cell-stage > ol{ i: j } '
-    + 'section > .cell-stage > table, section lat-pane > .cell-stage > table{ k: l }');
+    + 'section:where(.list, .kpi) > .cell-stage > ol, section fey-pane:where(.list, .kpi) > .cell-stage > ol{ i: j } '
+    + 'section > .cell-stage > table, section fey-pane > .cell-stage > table{ k: l }');
 });
 
 test('an engine keeps a bounded number of pane-scoped sheets', () => {
@@ -302,28 +302,28 @@ test('an engine keeps a bounded number of pane-scoped sheets', () => {
 
 test('theme rules keyed to a layout reach a pane (the a11y texture channel)', () => {
   const css = engine().render(`---\npalette: a11y-deuteranopia\n---\n\n## T\n\n<!-- @meta{pane=piechart} -->\n\n- A \`60%\`\n- B \`40%\`\n\n<!-- @meta{pane=list} -->\n\n- x\n`).css;
-  assert.match(css, /lat-pane\.piechart[^{]*wedge/);
+  assert.match(css, /fey-pane\.piechart[^{]*wedge/);
 });
 
 test('a table in a pane renders with the same table classes as a table slide', () => {
   const html = render('## T\n\n<!-- @meta{pane=list} -->\n\n- a\n\n<!-- @meta{pane=table} -->\n\n| A | B |\n|---|---|\n| 1 | 2 |\n');
   const pane = html.slice(html.indexOf('data-pane="table"'));
   // The row-label verdict leads; the reflow stamp (lib/core/table-shape.js) may follow it.
-  assert.match(pane, /<div class="cell-stage">\s*<table class="lat-row-label(-off)?(?: lat-reflow-[a-z]+)?"/);
+  assert.match(pane, /<div class="cell-stage">\s*<table class="fey-row-label(-off)?(?: fey-reflow-[a-z]+)?"/);
 });
 
 test('the spine between panes is on by default and `no-spine` turns it off', () => {
-  assert.match(render(DECK), /<div class="lat-panes" data-panes="side" style=/);
+  assert.match(render(DECK), /<div class="fey-panes" data-panes="side" style=/);
   const off = render(`## T\n\n<!-- @meta{panes=40/60 no-spine} -->\n${PANES}\n`);
-  assert.match(off, /<div class="lat-panes" data-panes="side" data-rule="none" style=/);
-  assert.equal(count(off, /<lat-pane /g), 2);
+  assert.match(off, /<div class="fey-panes" data-panes="side" data-rule="none" style=/);
+  assert.equal(count(off, /<fey-pane /g), 2);
 });
 
 test('the gutter is proportional and never lets the spine hug a pane', () => {
   // Measured on the demo at 1280: 64px side by side (32 either side of the spine, where the
   // first cut left 16), 48px stacked. Both are --sp-* steps, so they scale with the slide.
   const css = fs.readFileSync(path.join(ROOT, 'lib/forms/cell/pane/pane.css'), 'utf8');
-  assert.match(css, /section\.lat-pane-host \{\s*--pane-gap: var\(--sp-2xl\);/);
+  assert.match(css, /section\.fey-pane-host \{\s*--pane-gap: var\(--sp-2xl\);/);
   assert.match(css, /\[data-panes="stack"\] \{\s*--pane-gap: var\(--sp-xl\);/);
   assert.match(css, /gap: var\(--pane-gap\);/);
 });
@@ -413,7 +413,7 @@ test('a keyed chart with labels in its diagram is scored by the smaller text, ca
 test('`cards:` reaches a pane — deck-wide and per slide — as it reaches a slide', () => {
   const e = engine();
   const cards = '- Alpha\n  - One line.\n- Beta\n  - One line.';
-  const paneOf = (md) => (md.match(/<lat-pane class="cards-grid[^"]*"[^>]*>/) || [''])[0];
+  const paneOf = (md) => (md.match(/<fey-pane class="cards-grid[^"]*"[^>]*>/) || [''])[0];
   const slideOf = (md) => (md.match(/<section[^>]*class="cards-grid[^"]*"[^>]*>/) || [''])[0];
   for (const v of ['top', 'middle', 'bottom', 'fill', 'spread']) {
     const deck = e.render(`---\nalign: ${v}\n---\n\n## T\n\n<!-- @meta{pane=cards-grid} -->\n\n${cards}\n\n<!-- @meta{pane=content} -->\n\nx\n`).html;
@@ -426,7 +426,7 @@ test('`cards:` reaches a pane — deck-wide and per slide — as it reaches a sl
   const pane = e.render(`## T\n\n<!-- @meta{pane=cards-grid} -->\n\n${cards}\n\n<!-- @meta{pane=content} -->\n\nx\n`).html;
   assert.equal(paneOf(pane).match(/data-align="(\w+)"/)[1], slideOf(slide).match(/data-align="(\w+)"/)[1]);
   // The tokens a pane needs are in the sheet, keyed on the pane.
-  assert.match(e.render(`## T\n\n<!-- @meta{pane=cards-grid} -->\n\n${cards}\n\n<!-- @meta{pane=content} -->\n\nx\n`).css, /lat-pane\[data-align="top"\]\s*\{\s*--align-v:\s*flex-start/);
+  assert.match(e.render(`## T\n\n<!-- @meta{pane=cards-grid} -->\n\n${cards}\n\n<!-- @meta{pane=content} -->\n\nx\n`).css, /fey-pane\[data-align="top"\]\s*\{\s*--align-v:\s*flex-start/);
 });
 
 test('a pane\'s chart canvas has the shape Chromium lays the pane out at', () => {
@@ -471,7 +471,7 @@ test('on a square, portrait, story or mobile deck a panes slide splits into one 
     const s = sections(html);
     assert.equal(s.length, 2, `${size}: ${s.length} slides`);
     assert.ok(s[0].includes('bar') && s[1].includes('list'), `${size}: ${JSON.stringify(s)}`);
-    assert.doesNotMatch(html, /lat-pane/, `${size}: a pane survived the split`);
+    assert.doesNotMatch(html, /fey-pane/, `${size}: a pane survived the split`);
     // Both pages carry the masthead; the coda closes the last page only; the speaker note
     // stays with the first page; the markers and the layout comment are gone.
     assert.equal((html.match(/The title\./g) || []).length, 2);
@@ -487,7 +487,7 @@ test('on a square, portrait, story or mobile deck a panes slide splits into one 
   for (const size of ['hd', 'standard', '4K']) {
     const { html } = e.render(deck(size));
     assert.equal(sections(html).length, 1, size);
-    assert.match(html, /<lat-pane class="bar/, size);
+    assert.match(html, /<fey-pane class="bar/, size);
   }
 });
 
@@ -561,7 +561,7 @@ const paneCss = require('../../../lib/core/pane-css.js');
 const { scanWork } = require('../../helpers/work-count');
 
 test('paneLayouts reads each real pane\'s layout (its first class), not a quoted one', () => {
-  const html = '<lat-pane class="my-card form"></lat-pane><lat-pane class="list form"></lat-pane><!-- <lat-pane class="ghost form"> -->';
+  const html = '<fey-pane class="my-card form"></fey-pane><fey-pane class="list form"></fey-pane><!-- <fey-pane class="ghost form"> -->';
   assert.deepEqual(paneCss.paneLayouts(html), ['list', 'my-card']);
   assert.deepEqual(paneCss.paneLayouts('<section>no panes</section>'), []);
 });
@@ -570,17 +570,17 @@ test('a package layout\'s rule is twinned for its pane; a modifier every pane ca
   const classes = ['form', 'my-card'];
   const css = 'section.my-card li { color: red } section.form { padding: 0 } section.other li { a: b }';
   const wide = widenForPanes(css, classes, ['my-card']);
-  assert.match(wide, /section\.my-card li, section lat-pane\.my-card li\{/);
+  assert.match(wide, /section\.my-card li, section fey-pane\.my-card li\{/);
   assert.match(wide, /section\.form \{ padding: 0 \}/); // never twinned: `form` is no pane's layout
-  assert.doesNotMatch(wide, /lat-pane\.other/);
+  assert.doesNotMatch(wide, /fey-pane\.other/);
   // Without the pane's layout the package rule is left alone — the bug this closes.
   assert.equal(widenForPanes('section.my-card li { a: b }', classes), 'section.my-card li { a: b }');
 });
 
 test('widenStyleBlocks widens a document\'s <style> blocks and re-sanitizes what it writes (#22)', () => {
-  const doc = '<section><style>section.my-card li { a: b }</style><lat-pane class="my-card form"></lat-pane></section>';
+  const doc = '<section><style>section.my-card li { a: b }</style><fey-pane class="my-card form"></fey-pane></section>';
   const out = paneCss.widenStyleBlocks(doc, ['form', 'my-card'], ['my-card']);
-  assert.match(out, /<style>section\.my-card li, section lat-pane\.my-card li\{ a: b \}<\/style>/);
+  assert.match(out, /<style>section\.my-card li, section fey-pane\.my-card li\{ a: b \}<\/style>/);
   // A block that needs no twin is left byte for byte, and a document with no pane is untouched.
   assert.equal(paneCss.widenStyleBlocks('<style>p{}</style>', ['form'], []), '<style>p{}</style>');
   const plain = '<section><style>section.my-card li{}</style></section>';
@@ -594,12 +594,12 @@ test('an installed package layout\'s CSS, embedded in the deck, reaches a pane o
     [{ name: 'my-card', css: 'section.my-card li { letter-spacing: 1px; }' }],
   );
   const html = render(deck);
-  assert.match(html, /<lat-pane class="my-card/);
-  assert.match(html, /section\.my-card li, section lat-pane\.my-card li\{/);
+  assert.match(html, /<fey-pane class="my-card/);
+  assert.match(html, /section\.my-card li, section fey-pane\.my-card li\{/);
 });
 
 test('widenStyleBlocks reads only real style elements: a comment or a raw-text element is text', () => {
-  const lp = '<lat-pane class="bar form"></lat-pane>';
+  const lp = '<fey-pane class="bar form"></fey-pane>';
   // What a comment hides stays hidden: nothing inside it is copied into live markup.
   const hidden = `<!-- <style>section.bar <img src=x onerror=1> --> {color:red}</style> -->${lp}`;
   assert.equal(paneCss.widenStyleBlocks(hidden, ['bar', 'form'], []), hidden);
@@ -607,11 +607,11 @@ test('widenStyleBlocks reads only real style elements: a comment or a raw-text e
   assert.equal(paneCss.widenStyleBlocks(raw, ['bar', 'form'], []), raw);
   // A real block after a comment that merely mentions `<style>` is still widened.
   assert.match(paneCss.widenStyleBlocks(`<!-- a <style> -->x<style>section.bar li{a:b}</style>${lp}`, ['bar', 'form'], []),
-    /<style>section\.bar li, section lat-pane\.bar li\{a:b\}<\/style>/);
+    /<style>section\.bar li, section fey-pane\.bar li\{a:b\}<\/style>/);
 });
 
 test('widenStyleBlocks is linear: 20k unclosed <style openers do not rescan the document', () => {
-  const doc = `<lat-pane class="bar form"></lat-pane>${'a <style>'.repeat(20000)}`;
+  const doc = `<fey-pane class="bar form"></fey-pane>${'a <style>'.repeat(20000)}`;
   // Counted, not timed (HARD RULE #32). The walk searches each character about twice. A walk that goes on after an
   // unclosed `<style>` searches to the end once per opener: 20,000 times per character here.
   const { result, scanned } = scanWork(() => paneCss.widenStyleBlocks(doc, ['bar'], []));
@@ -620,32 +620,32 @@ test('widenStyleBlocks is linear: 20k unclosed <style openers do not rescan the 
 });
 
 test('a modifier written as a pane\'s layout is not a layout (its slide rules stay off the pane)', () => {
-  assert.deepEqual(paneCss.paneLayouts('<lat-pane class="print form"></lat-pane><lat-pane class="finish-halo form"></lat-pane><lat-pane class="my-card form"></lat-pane>'), ['my-card']);
+  assert.deepEqual(paneCss.paneLayouts('<fey-pane class="print form"></fey-pane><fey-pane class="finish-halo form"></fey-pane><fey-pane class="my-card form"></fey-pane>'), ['my-card']);
 });
 
 test('widenStyleBlocks slices the document it scans: a length-changing lower-case before a <style> costs nothing', () => {
   // `'İ'.toLowerCase()` is two code units; offsets from a lower-cased copy shifted every slice.
-  const doc = '<p>İİİİ</p><style>section.list > .cell-stage > ul { a: b }</style><lat-pane class="list form"></lat-pane>';
-  assert.match(paneCss.widenStyleBlocks(doc, ['form', 'list'], ['list']), /<p>İİİİ<\/p><style>section\.list > \.cell-stage > ul, section lat-pane\.list > \.cell-stage > ul\{ a: b \}<\/style>/);
+  const doc = '<p>İİİİ</p><style>section.list > .cell-stage > ul { a: b }</style><fey-pane class="list form"></fey-pane>';
+  assert.match(paneCss.widenStyleBlocks(doc, ['form', 'list'], ['list']), /<p>İİİİ<\/p><style>section\.list > \.cell-stage > ul, section fey-pane\.list > \.cell-stage > ul\{ a: b \}<\/style>/);
 });
 
 test('a pane carries no footer Cell or page number of its own — the host slide owns them (#2826 regression)', () => {
   const html = render(`---\npagination: true\n---\n\n${DECK}`);
-  const paneHtml = [...html.matchAll(/<lat-pane\b[\s\S]*?<\/lat-pane>/g)].map((m) => m[0]);
+  const paneHtml = [...html.matchAll(/<fey-pane\b[\s\S]*?<\/fey-pane>/g)].map((m) => m[0]);
   assert.ok(paneHtml.length >= 2, 'the deck renders its panes');
   for (const p of paneHtml) {
-    assert.doesNotMatch(p, /cell-footer|lat-pagination/, 'a pane minted its own page number');
+    assert.doesNotMatch(p, /cell-footer|fey-pagination/, 'a pane minted its own page number');
   }
-  assert.equal(count(html, /class="lat-pagination"/g), 1, 'one page number: the host slide\'s');
+  assert.equal(count(html, /class="fey-pagination"/g), 1, 'one page number: the host slide\'s');
 });
 
 test('dropFooter cuts the engine\'s footer Cell, not a `cell-footer` an author wrote in a comment', () => {
   const md = `---\npagination: true\n---\n\n## T\n\n<!-- @meta{panes=50/50} -->\n\n<!-- @meta{pane=list} -->\n\n- one <!-- <div class="cell-footer"> -->\n- two\n- three\n\n<!-- @meta{pane=table} -->\n\n| A | B |\n|---|---|\n| 1 | 2 |\n`;
   const html = render(md);
-  const list = html.match(/<lat-pane class="list form"[\s\S]*?<\/lat-pane>/)[0];
+  const list = html.match(/<fey-pane class="list form"[\s\S]*?<\/fey-pane>/)[0];
   assert.match(list, /<li>two<\/li>/);
   assert.match(list, /<li>three<\/li>/);
-  assert.doesNotMatch(list, /lat-pagination/);
+  assert.doesNotMatch(list, /fey-pagination/);
 });
 
 test('the pane spine is a switch: a deck-wide no-spine reaches every pane slide, and with-spine beats it', () => {

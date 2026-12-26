@@ -97,7 +97,7 @@ composition drift is what moves bytes/token. A checker was asked to break it and
 gate docblock's own example — fill the whole headroom with a fenced block of CSS custom-property
 declarations and the file runs ~7% more tokens than the gate reports, with the band green. (The
 first telling of this said "a CSS fence" and quoted 17,342 tokens. A later checker could not
-reproduce that figure: `dist/lattice.css` verbatim in a fence gives only 1.2% over. It takes
+reproduce that figure: `dist/feybon.css` verbatim in a fence gives only 1.2% over. It takes
 DENSE `--token: #hex;` declarations to reach ~7%. The conclusion survives, the artifact was not
 recoverable, and "CSS fence" was doing more work than a reader would guess.) Across
 every tracked `.md` over 4k, non-letter share and bytes/token correlate at **r = −0.30**; of the

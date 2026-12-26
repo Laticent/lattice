@@ -205,7 +205,7 @@ function renderFinishCss(found = discover(), current = fs.readFileSync(FINISH_CS
  * lib/finishes/<name>/<name>.recipe.json through lib/finishes/builtin-finish-css.js. DO NOT EDIT:
  * change the recipe (or the generator) and rebuild; \`--check\` fails on a hand edit.
  * Each rule writes the RICH screen value into every \`--fin-*\` slot and an \`--fin-*-opaque\`
- * mirror that THE OPAQUE FLIP below swaps in for print and \`.lattice-exporting\`. Every slot
+ * mirror that THE OPAQUE FLIP below swaps in for print and \`.feybon-exporting\`. Every slot
  * family is declared (an unused one is \`none\`), so a built-in finish never inherits a sibling's layer.
  * ── */
 
@@ -232,7 +232,7 @@ function writeExportFlip(current) {
 }
 
 // What the plugin-fence door needs that the Studio cannot derive at runtime without the whole
-// registry: the fence names the shipped plugins own, and the inline kinds Lattice draws. The CLI door reads both LIVE
+// registry: the fence names the shipped plugins own, and the inline kinds Feybon draws. The CLI door reads both LIVE
 // (lib/plugins/host.js); the Studio's door reads this file; test/unit/cli/fence-door-data.test.js
 // pins the two to each other, so neither can drift (HARD RULE #1).
 const FENCE_DOOR_OUT = path.join(ROOT, 'lib', 'packages', 'fence-door.generated.json');
@@ -255,7 +255,7 @@ function renderFenceDoor() {
     languages.add(lang);
     for (const alias of hljs.getLanguage(lang)?.aliases || []) languages.add(alias);
   }
-  // The inline kinds Lattice draws itself (the host's rows and the shipped plugins'): a zip plugin's kind of the same
+  // The inline kinds Feybon draws itself (the host's rows and the shipped plugins'): a zip plugin's kind of the same
   // name would be called by `@kind{…}` spans the host already draws (2026-10-14-plugin-inline-door.md §6).
   // The host's rows and the plugin rows by name; the `@` row's own name (`named`) is the dispatcher's, not a kind.
   const { FIRST_PARTY, KINDS, NAMED_ONLY_KINDS } = require('../lib/core/inline-code-directives.js');
@@ -301,7 +301,7 @@ const OUTPUTS = [
 function main(argv) {
   const found = discover();
   // `--finish-css-only`: the early build step. The finish rules must be in base.finish.css
-  // BEFORE lattice.css bundles it, but the rest of the index reads catalogs that later build
+  // BEFORE feybon.css bundles it, but the rest of the index reads catalogs that later build
   // steps write (the deck linter's vocabulary requires the stage catalog), so the full run
   // stays where it was and this one writes only the finish region.
   const outputs = argv.includes('--finish-css-only') ? OUTPUTS.filter(([file]) => file === FINISH_CSS_OUT) : OUTPUTS;

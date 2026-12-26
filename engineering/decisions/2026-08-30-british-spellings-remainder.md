@@ -49,7 +49,7 @@ the tree it happened to run on first.
 
 **Tracked files only, and that restriction is load-bearing.** A first version measured the base
 in a `git worktree` and the head in the working tree — so the head column counted
-`docs/public/playground/lattice-playground.js`, a gitignored build artifact the worktree never
+`docs/public/playground/feybon-playground.js`, a gitignored build artifact the worktree never
 had. Two columns, two file sets. Anyone re-deriving on a clean checkout or in CI would have got
 different numbers and found one fewer row in the table below. `listRepoTextFiles` documents this
 hazard at length for `playground/v` and `playground/hljs`; `docs/public/playground/*.js` is not
@@ -82,7 +82,7 @@ prose, which is why 59 edits move the living column by 54. One cluster carries m
 `modelling` across the contrast oracles (`tools/composed-contrast.js`,
 `check-player-contrast.js`, `check-slide-contrast.js`), their tests, two changelog fragments
 and four exemplar decks. The rest are `catalogued`/`cataloguing` in `design/concepts.md`,
-`design/forms.md`, `spec/LFM-1.0.md` and three tools; `signalled` in `lib/core/relationship.js`
+`design/forms.md`, `spec/FFM-1.0.md` and three tools; `signalled` in `lib/core/relationship.js`
 and `docs/src/pages/suono.astro`; `minimisation` in the state-chart tests; `behaviourally` in
 a docs script; and `organisations` in two decks. The exemplar decks are US-set — a wildfire
 policy briefing already writes "30-meter" — so nothing there was in-voice British.
@@ -119,7 +119,7 @@ That is the whole 30. Nothing in it is a backlog.
 on both sides. `changelog.d/578-progress-center-rename.changed.md` carries `progress-centre`
 twice — it records the rename *from* that name, so the old spelling is the entry's subject —
 and it falls in the changelog-fragment bucket this measurement treats as writing about spelling.
-`docs/public/playground/lattice-playground.js` carries `organisation` twice as the built bundle
+`docs/public/playground/feybon-playground.js` carries `organisation` twice as the built bundle
 of the synonym key below it, and is gitignored. Named here so nobody re-finds them and files
 them as a miss.
 

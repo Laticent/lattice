@@ -42,7 +42,7 @@ And the edge had **three distinct regexes** re-deriving it (a fourth consumer,
 | Where | Regex |
 |---|---|
 | `lib/engine/themes.js:41` | `/@import\s*(['"])([A-Za-z0-9_-]+)\1\s*;?/g` |
-| `lattice-emulator.js:703` | `/@import\s+["']?([A-Za-z0-9_-]+)["']?\s*;/g` |
+| `feybon-emulator.js:703` | `/@import\s+["']?([A-Za-z0-9_-]+)["']?\s*;/g` |
 | `docs/src/lib/theme-fetch.ts:37` | `/@import\s*['"]([A-Za-z0-9_-]+)['"]/g` |
 
 **They already disagree**, measured:
@@ -75,7 +75,7 @@ is worth a follow-up; this note does not.
 **FOLLOW-UP LANDED (2026-08-17): the five `tools/` flatteners are converted.** All five now
 call `themeChain(name, THEME_EDGES)` — `require()`d from CJS, which Node ≥22.12 (the engines
 floor, and both CI matrix legs) supports — and `build-docs-portal.js` also asks the manifest,
-rather than a `@import 'lattice'` probe, which palettes are selectable. The replacement was
+rather than a `@import 'feybon'` probe, which palettes are selectable. The replacement was
 proved byte-for-byte identical to each old flattener across all 32 palettes by extracting the
 OLD functions out of `git show <base>:<tool>` rather than copying them, with reversed-order and
 leaf-only negative controls firing 18/18; the durable half of that evidence is a base-branch
@@ -105,7 +105,7 @@ count was low and two of them are not palette tests.
 ## 2. The latent defect this hides
 
 The emulator does not use the engine's palette resolution at all. It flattens imports itself
-(`loadPaletteWithImports`, `lattice-emulator.js:696`), builds `paletteCSS + layoutCSS` by
+(`loadPaletteWithImports`, `feybon-emulator.js:696`), builds `paletteCSS + layoutCSS` by
 hand (`:728`), and takes only `rendered.html` from the engine — `rendered.css` is discarded.
 
 So the engine's composed CSS is **wrong on the CLI path today** and survives only because
@@ -131,7 +131,7 @@ graph?"**
 - **`@theme` and `@import` stay in the CSS**, gated against the manifest so they cannot lie.
 
 **What this note must NOT claim — and an earlier draft did.** It said the CSS directives are
-"Marp's copy, which Lattice never reads." That is false, and the measurement is one line:
+"Marp's copy, which Feybon never reads." That is false, and the measurement is one line:
 
 ```
 chain registered, CSS intact           : 767,712 bytes
@@ -179,7 +179,7 @@ source file is itself a published export.
 
 | Path | Before | After |
 |---|---|---|
-| `lattice-emulator.js` | `loadPaletteWithImports` + own regex | `themeChain` → read each file |
+| `feybon-emulator.js` | `loadPaletteWithImports` + own regex | `themeChain` → read each file |
 | `docs/src/lib/theme-fetch.ts` | `themeImportNames(css)` + recursive walk | `themeChain` from `THEME_EDGES` → fetch each |
 | `docs/…/export/deck-export.js` | `themeImportNames(css)` to pick bundle files | `themeChain` → bundle the whole chain |
 | `lib/engine/themes.js` | `resolveThemeImports` over registered CSS | unchanged *(see §5)* |
@@ -250,13 +250,13 @@ shape vs new chain shape, over the same corpus:
 The 2376 is the positive control: exactly the set §2's fix targets, and nothing else moved.
 
 - **Byte-for-byte flattener equivalence**, re-derived by extracting the deleted function out
-  of `git show 81e09e4:lattice-emulator.js` rather than trusting the copy in the test: 32/32
+  of `git show 81e09e4:feybon-emulator.js` rather than trusting the copy in the test: 32/32
   identical, with two negative controls firing.
 - **Real artifacts** (HARD RULE #23): `indaco-dark` at hd and `a11y-deuteranopia` at
   `size: story` (the deepest chain) rendered through the real CLI and Chrome — **both PDFs
   and both HTML files byte-identical** to the base commit, dates/ID normalized.
 - **The §2 defect**: `render().css` for `indaco-dark` is **2,323 bytes** leaf-only and
-  **767,712** chain-registered, measured on a `# x` deck against `dist/lattice.css`. (Figures
+  **767,712** chain-registered, measured on a `# x` deck against `dist/feybon.css`. (Figures
   move with the deck — an earlier draft quoted them without their conditions.)
 - **Suites:** root 6167 pass / 0 fail; integration 720 pass / 0 fail / 7 skipped (run ALONE —
   it races the unit tier on `lib/layouts/`); docs 3074 pass, typecheck clean, build 88
@@ -314,7 +314,7 @@ the live enforcement — including the docstring of the module this whole note i
   | `@size` stamp, `size: story` | `MediaBox [0 0 810 1440]` = 1080×1920 px |
   | dark vs light palette applied | distinct canvas fills — dark `.0824 .0667 .051`, light `.9804 .9686 .949` (the `re f` operator painting the page; an earlier draft quoted the light deck's heading TEXT colour here by mistake) |
 
-  Both geometries match Lattice's own engine exactly, so the `@size` block stamped by #1665
+  Both geometries match Feybon's own engine exactly, so the `@size` block stamped by #1665
   is read correctly by real Marp, and the minified-import question that motivated the
   whitespace concern is answered: Marp handles it.
 
@@ -329,7 +329,7 @@ the live enforcement — including the docstring of the module this whole note i
 Replacing the emulator's layout-CSS read with a plain `readFileOrDie` dropped theme-name
 `@import` inlining for a **caller-supplied** `--css` sheet — a documented CLI form. Measured:
 an imported sheet's tokens vanished from the render. The justification in the code ("the
-layout sheet never carries a theme-name import") was true of the default `dist/lattice.css`
+layout sheet never carries a theme-name import") was true of the default `dist/feybon.css`
 and false of the input the flag exists to accept. Fixed with `flattenCssImports` in
 `lib/palette/chain.mjs` — one named helper, `\s*` so it handles the minified form, for the one
 input that has no manifest and never will.

@@ -21,11 +21,11 @@ import { expect, expectNotice, gotoStudio, openSettings, pressNotice, settingsSe
 // it on `desktop` (whose grepInvert drops a webkit-only title) and adds the 390px `mobile`
 // project, where the Workspace sheet opens its sections from a menu instead of pills.
 
-const BEACON = 'beacon.lattice-e2e.invalid';
+const BEACON = 'beacon.feybon-e2e.invalid';
 
 async function hostileBackup(): Promise<Buffer> {
 	const lib = new JSZip();
-	const theme = (name: string, extra: string) => `/* @theme ${name} */\n@import 'lattice';\n:root { --accent: #2f6feb; }\n${extra}`;
+	const theme = (name: string, extra: string) => `/* @theme ${name} */\n@import 'feybon';\n:root { --accent: #2f6feb; }\n${extra}`;
 	lib.file('probe-clean-theme/probe-clean-theme.manifest.json', JSON.stringify({ name: 'probe-clean-theme', type: 'palette', format: 1, label: 'Probe clean theme' }));
 	lib.file('probe-clean-theme/probe-clean-theme.css', theme('probe-clean-theme', ''));
 	lib.file('probe-beacon-theme/probe-beacon-theme.manifest.json', JSON.stringify({ name: 'probe-beacon-theme', type: 'palette', format: 1, label: 'Probe beacon theme' }));
@@ -38,7 +38,7 @@ async function hostileBackup(): Promise<Buffer> {
 	lib.file('probe-beacon/probe-beacon.gallery.md', `<!-- @meta{class=probe-beacon} -->\n\n## Hi\n\n![x](https://${BEACON}/gallery.png)\n`);
 
 	const zip = new JSZip();
-	zip.file('manifest.json', JSON.stringify({ format: 'lattice-workspace/1', exportedAt: new Date(0).toISOString(), counts: { decks: 1, themes: 2, components: 2, finishes: 0 } }));
+	zip.file('manifest.json', JSON.stringify({ format: 'feybon-workspace/1', exportedAt: new Date(0).toISOString(), counts: { decks: 1, themes: 2, components: 2, finishes: 0 } }));
 	zip.file(
 		'workspace.json',
 		JSON.stringify({
@@ -87,11 +87,11 @@ test('a hostile workspace backup restores everything else and names what it refu
 	// own timeout is the deadline: the restore itself takes most of it on a slow runner.
 	const reloaded = page.waitForEvent('load', { timeout: 0 });
 	reloaded.catch(() => {}); // An earlier failure closes the page; that rejection is not this test's.
-	await page.getByLabel('Restore a workspace backup').setInputFiles({ name: 'lattice-workspace.zip', mimeType: 'application/zip', buffer: await hostileBackup() });
+	await page.getByLabel('Restore a workspace backup').setInputFiles({ name: 'feybon-workspace.zip', mimeType: 'application/zip', buffer: await hostileBackup() });
 
 	// The reload starts a new notice log, so read this one in the page, every frame, before it lands.
 	const restoredHandle = await page.waitForFunction(
-		() => (window as unknown as { __latticeNotices?: Notice[] }).__latticeNotices?.find((n) => n.message.startsWith('Workspace restored')),
+		() => (window as unknown as { __feybonNotices?: Notice[] }).__feybonNotices?.find((n) => n.message.startsWith('Workspace restored')),
 		undefined,
 		{ timeout: 30_000 },
 	);
@@ -110,7 +110,7 @@ test('a hostile workspace backup restores everything else and names what it refu
 	expect(after.description).toContain('Probe beacon theme');
 	await pressNotice(page, 'Some items were not restored', 'Close');
 	const shelf = await page.evaluate(async () => {
-		const open = indexedDB.open('lattice-workbench');
+		const open = indexedDB.open('feybon-workbench');
 		const db: IDBDatabase = await new Promise((res, rej) => {
 			open.onsuccess = () => res(open.result);
 			open.onerror = () => rej(open.error);
@@ -131,7 +131,7 @@ test('a hostile workspace backup restores everything else and names what it refu
 	expect(shelf.some((n) => n.includes('probe-beacon'))).toBe(false);
 	expect(hits).toEqual([]);
 
-	const evidence = process.env.LATTICE_EVIDENCE_DIR;
+	const evidence = process.env.FEYBON_EVIDENCE_DIR;
 	if (evidence) {
 		fs.writeFileSync(`${evidence}/workspace-restore.network.json`, JSON.stringify({ beacon: BEACON, control, requests: hits, notice: restoredText, shelf }, null, 2));
 	}

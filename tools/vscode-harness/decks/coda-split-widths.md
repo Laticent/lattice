@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Split widths"
+header: "Feybon · Split widths"
 ---
 
 <!-- One slot follows the beats: a note OR a source line (an annotation is a below-note, lib/base/base.docs.md).

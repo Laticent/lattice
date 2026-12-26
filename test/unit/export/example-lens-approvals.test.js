@@ -30,11 +30,11 @@ function approvedLenses() {
 
 test('every approved lens in examples/ is still current', async () => {
   const { materialize, openDoc } = await import('@laticent/lente');
-  const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
+  const { feybonCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
   const found = approvedLenses();
   assert.ok(found.length >= 3, `expected the lens demo decks, found ${found.length}`);
   const refused = found
-    .map(({ file, id, text }) => ({ file, id, r: materialize(openDoc(latticeCutAdapter, text), id) }))
+    .map(({ file, id, text }) => ({ file, id, r: materialize(openDoc(feybonCutAdapter, text), id) }))
     .filter(({ r }) => !r.ok)
     .map(({ file, id, r }) => `${file} lens "${id}": ${r.reason}`);
   assert.deepEqual(refused, []);
@@ -42,11 +42,11 @@ test('every approved lens in examples/ is still current', async () => {
 
 test('failing arm: a front-matter key rewritten after approval refuses as drifted', async () => {
   const { materialize, openDoc } = await import('@laticent/lente');
-  const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
+  const { feybonCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
   const found = approvedLenses().find((l) => /^palette:/m.test(l.text));
   assert.ok(found, 'the failing arm needs an approved example deck that sets palette:');
   const { file, id, text } = found;
-  const r = materialize(openDoc(latticeCutAdapter, text.replace(/^palette:/m, 'theme:')), id);
+  const r = materialize(openDoc(feybonCutAdapter, text.replace(/^palette:/m, 'theme:')), id);
   assert.equal(r.ok, false, file);
   assert.equal(r.reason, 'drifted');
 });

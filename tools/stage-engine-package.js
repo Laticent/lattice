@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
- * Stage the engine's publish folder: put the files `@laticent/lattice` ships into
- * `packages/lattice/`, so `npm pack` / `npm publish` there build the same tarball the
+ * Stage the engine's publish folder: put the files `@laticent/feybon` ships into
+ * `packages/feybon/`, so `npm pack` / `npm publish` there build the same tarball the
  * repository root used to.
  *
  * Why the folder exists: Changesets only versions workspace packages, and the engine lived at
  * the repository root, which no workspace tool lists (engineering/decisions/2026-10-07-first-npm-release.md
- * §8, option A). So `packages/lattice/package.json` holds the engine's published fields, and the
+ * §8, option A). So `packages/feybon/package.json` holds the engine's published fields, and the
  * source stays where it is. This script is that folder's `prepack`; its `postpack` runs it again
  * with `--clean`.
  *
- * What it copies: every positive entry of `packages/lattice/package.json` `files` (`lattice.js`,
+ * What it copies: every positive entry of `packages/feybon/package.json` `files` (`feybon.js`,
  * `lib/`, `dist/`, `palettes/`, the shipped docs, README, the licenses), from the
  * repository root. The negated entries (`!**\/*.pdf`, `!dist/agent-kit/`, ...) are left to npm,
  * which applies them at pack time exactly as it did at the root, so the file set cannot drift
@@ -24,13 +24,13 @@
  *   node tools/stage-engine-package.js           stage (replaces any earlier staging)
  *   node tools/stage-engine-package.js --clean   remove the staged entries; package.json stays
  *
- * The staged entries are gitignored (`/packages/lattice/*` in .gitignore, package.json kept).
+ * The staged entries are gitignored (`/packages/feybon/*` in .gitignore, package.json kept).
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const PKG_DIR = path.join(ROOT, 'packages', 'lattice');
+const PKG_DIR = path.join(ROOT, 'packages', 'feybon');
 const MANIFEST = path.join(PKG_DIR, 'package.json');
 /**
  * `files` entries the publish folder owns and commits itself, so they are neither staged from the
@@ -71,7 +71,7 @@ function place(from, to) {
 
 /**
  * A deck skill ships as its `cli` view: the repo-only blocks a contributor needs are stripped, so an
- * npm user meets only steps the `lattice` CLI can do (lib/authoring/skill-surface.js;
+ * npm user meets only steps the `feybon` CLI can do (lib/authoring/skill-surface.js;
  * engineering/decisions/2026-12-05-portable-skills.md). Every other file is linked as is.
  */
 const SKILL_FILE = /^design\/skills\/(?!README\.md$)[^/]+\.md$/;
@@ -106,7 +106,7 @@ function clean(entries, dest = PKG_DIR) {
 /**
  * Stage the shipped entries into `dest` (default: the publish folder). A caller that wants a
  * private copy (a test that runs beside others walking the tree) passes its own folder, with
- * `packages/lattice/package.json` copied in.
+ * `packages/feybon/package.json` copied in.
  */
 function stage(entries, dest = PKG_DIR) {
   clean(entries, dest);

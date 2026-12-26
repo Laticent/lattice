@@ -134,7 +134,7 @@ export async function sampleBehindCard(slideNumber: number, heading: string | nu
 		const section = sections[slideNumber - 1] ?? sections[0];
 		if (!section || section.getAttribute('data-img-composition') !== 'full-bleed') return null;
 		if (!sameSlide(heading, section.querySelector('h1, h2')?.textContent ?? null)) return null;
-		const panel = section.querySelector<HTMLElement>('.lattice-bg');
+		const panel = section.querySelector<HTMLElement>('.feybon-bg');
 		const card = section.querySelector<HTMLElement>('.image-text');
 		const url = cssUrls(panel?.style.backgroundImage ?? '')[0]?.value;
 		if (!panel || !card || !url) return null;

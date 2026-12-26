@@ -22,7 +22,7 @@
 // scripts/check-route-budget.test.mjs.
 //
 // URLs are ROOT-based ('/…'): the site serves at base '/' in every environment
-// (the /lattice project-page base was retired 2026-06-28 — see astro.config.mjs).
+// (the old project-page base was retired 2026-06-28 — see astro.config.mjs).
 module.exports = {
 	ci: {
 		collect: {

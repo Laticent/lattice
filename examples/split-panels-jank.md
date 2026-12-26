@@ -3,7 +3,7 @@ marp: true
 palette: carbone
 finish: strata
 pagination: true
-header: "Lattice · split panels · a header long enough to reach the seam"
+header: "Feybon · split panels · a header long enough to reach the seam"
 footer: "Confidential · Laticent · a footer long enough to cross the panel seam"
 ---
 
@@ -19,7 +19,7 @@ The running chrome stays on its field, and the finish covers both sides.
 
 <!-- @meta{layout=split-compare} -->
 
-`Why Lattice`
+`Why Feybon`
 
 ## Drag-the-box tools vs. a deck that is already designed.
 
@@ -29,7 +29,7 @@ Both put pixels on a slide. Only one keeps its taste when the content changes.
   - You place every box, line, and color by hand
   - Restyling means re-touching slides one by one
   - Consistency depends on whoever edited last
-- Lattice
+- Feybon
   - You write the content; the engine composes the slide
   - One palette restyles the whole deck, every slide at once
   - The design system holds the line on every slide

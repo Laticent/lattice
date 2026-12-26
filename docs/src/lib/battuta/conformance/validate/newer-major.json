@@ -1,8 +1,8 @@
 {
   "name": "a newer major version is refused",
-  "why": "spec/LTT-1.0.md §Versions and spec/EXTENDING-1.0.md §6: a 1.x reader MUST refuse a file whose major version it does not know, rather than read it wrong.",
-  "ltt": {
-    "format": "ltt",
+  "why": "spec/FTT-1.0.md §Versions and spec/EXTENDING-1.0.md §6: a 1.x reader MUST refuse a file whose major version it does not know, rather than read it wrong.",
+  "ftt": {
+    "format": "ftt",
     "version": "2.0",
     "source": {
       "kind": "deck",

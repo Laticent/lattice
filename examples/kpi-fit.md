@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · kpi fit"
+header: "Feybon · kpi fit"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

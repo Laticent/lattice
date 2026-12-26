@@ -81,9 +81,9 @@ async function auditOne(palette, mode, typography) {
   return JSON.parse(stdout);
 }
 
-const distBuilt = fs.existsSync(path.join(ROOT, 'dist', 'lattice.js'));
+const distBuilt = fs.existsSync(path.join(ROOT, 'dist', 'feybon.js'));
 
-test('every palette × every typography set keeps the type study\'s rules, light and dark', { skip: skipUnlessCI(!distBuilt, 'needs `npm run build` (dist/lattice.js)') }, async () => {
+test('every palette × every typography set keeps the type study\'s rules, light and dark', { skip: skipUnlessCI(!distBuilt, 'needs `npm run build` (dist/feybon.js)') }, async () => {
   const jobs = [];
   for (const palette of PALETTES) for (const mode of MODES) for (const set of TYPOGRAPHY_NAMES) jobs.push({ palette, mode, set });
   assert.ok(PALETTES.length >= 14, `expected the 14 palettes, found ${PALETTES.length}: ${PALETTES.join(', ')}`);
@@ -111,7 +111,7 @@ test('every palette × every typography set keeps the type study\'s rules, light
 // THE ARM THAT PROVES THE GATE CAN FAIL. Put the eyebrow back in the chrome's voice (mono
 // capitals at chrome size and ink, today's look before the sets) and the same check must report
 // the zero-axis pair the study found, or the green above means nothing.
-test('the gate fails when the eyebrow speaks in the chrome voice', { skip: skipUnlessCI(!distBuilt, 'needs `npm run build` (dist/lattice.js)') }, async () => {
+test('the gate fails when the eyebrow speaks in the chrome voice', { skip: skipUnlessCI(!distBuilt, 'needs `npm run build` (dist/feybon.js)') }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'type-voice-arm-'));
   const css = path.join(dir, 'mono-eyebrow.css');
   fs.writeFileSync(css, 'section p:has(> code:only-child):has(+ h2) > code { font-family: var(--font-mono) !important; font-style: normal !important; text-transform: uppercase !important; font-size: var(--chrome-fs) !important; font-weight: 500 !important; color: var(--text-muted) !important; letter-spacing: 0.08em !important; }\n');

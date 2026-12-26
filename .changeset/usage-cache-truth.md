@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Studio chat's cost figures now say "unknown" when a provider sends no cache report instead of 0%, and a reply stopped mid-round is charged and listed as an estimate instead of nothing.

@@ -26,7 +26,7 @@
 //
 // MAP=1 IS THE CASE THAT MATTERS FOR THE MAP. A first visit never opens the slide map, so it
 // mounts one preview frame and blocks for ~200 ms. The reader who opened the map once gets it back
-// on every load (`lattice-studio-map` in localStorage, StudioShell.tsx), and that is the load the
+// on every load (`feybon-studio-map` in localStorage, StudioShell.tsx), and that is the load the
 // November 2026 report measured: nine frames, nearly 3 s of blocking. MAP=1 seeds that one key
 // from `/robots.txt` on the same origin, so the HTTP cache stays as cold as a first visit, and runs
 // Lighthouse with its storage reset off so the key survives into the measured load.
@@ -53,7 +53,7 @@ const MAP = process.env.MAP === '1' || RETURN;
 // most readers' laptops, and a slowdown makes a per-frame cost stand out from run-to-run noise.
 const CPU = Number(process.env.CPU || 1);
 const CONFIG = CPU === 1 ? desktopConfig : { ...desktopConfig, settings: { ...desktopConfig.settings, throttling: { ...desktopConfig.settings.throttling, cpuSlowdownMultiplier: CPU } } };
-const SEED = { 'lattice-studio-map': '1' };
+const SEED = { 'feybon-studio-map': '1' };
 
 const median = (xs) => {
 	const s = [...xs].sort((a, b) => a - b);

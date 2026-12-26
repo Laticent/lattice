@@ -19,6 +19,6 @@ swimlane: engineering/decisions/2026-10-26-playground-anti-pattern-slide.md
        where     — tools/build-component-docs.js, the `footer` built from `vd.summary` / `stress.summary`.
        done when — a footer prints whole or is cut at a sentence on purpose, for every layout;
                    the waterfall gallery reports no CONTENT CLIPPED.
-       evidence  — `node dist/lattice.js <gallery>.md out.pdf` on waterfall before and after.
+       evidence  — `node dist/feybon.js <gallery>.md out.pdf` on waterfall before and after.
        verify    — render every gallery and compare the CONTENT CLIPPED count with main.
 ```

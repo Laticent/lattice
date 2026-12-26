@@ -32,7 +32,7 @@
  *                          chip color = mood. Two dimensions at once.
  *
  * Sibling implementations: lib/journey.js (build path + marp-cli engine
- * wrapper), lattice-runtime.js (marp-vscode preview mirror). All three
+ * wrapper), feybon-runtime.js (marp-vscode preview mirror). All three
  * must agree (parity contract).
  * ──────────────────────────────────────────────────────────────────── */
 
@@ -197,7 +197,7 @@ section.journey .journey-actor {
 /* Actor identity is encoded twice (WCAG 1.4.1): the dot's color AND a
  * one-or-two-letter uppercase initial centered inside it. The label is
  * the shortest unique prefix of the actor name (see assignActorLabels in
- * lib/journey.js — mirrored in lattice-runtime.js).
+ * lib/journey.js — mirrored in feybon-runtime.js).
  *
  * Two-letter labels (collision fallback) shrink the font so both fit. */
 section.journey .journey-actor-dot {
@@ -382,7 +382,7 @@ section.journey .journey-mood-legend {
 /* A narrow slide (under about 70 characters a line, #2988's text-room threshold): the actor chips part by the small
  * step. At their 11pt-and-up roles four actors measure 831px on a square page, and the 2xl step (89px) wrapped them
  * onto two rows, which pushed the mood scale under the page's edge (journey.gallery.md's stress test at square). */
-@container lattice (width < 34em) {
+@container feybon (width < 34em) {
   section.journey .journey-legend {
     column-gap: var(--sp-sm);
   }
@@ -943,7 +943,7 @@ section.journey .journey-vstage[data-section="5"] { --section-accent: var(--cat-
  *
  * On a split page the band and its rows are ONE block: the rows stop growing, so the stage's own
  * free space collects as a single balanced pair of margins around a coherent object instead of
- * two holes inside it. Scoped to `.lat-split-native` — the unsplit render, where the tiling is
+ * two holes inside it. Scoped to `.fey-split-native` — the unsplit render, where the tiling is
  * correct, is untouched.
  *
  * THAT WAS ONLY HALF OF IT, and the second half is the one the eye actually reads. Stopping the
@@ -967,9 +967,9 @@ section.journey .journey-vstage[data-section="5"] { --section-accent: var(--cat-
  * zero. Caught on the render, not in review. Content-sizing the vstage is also what makes the
  * `justify-content: center` this block used to carry unnecessary — with no free space inside the
  * stage there is nothing left to center, so the declaration went with it. */
-section.journey.lat-split-native .journey-vstage,
-section.journey.lat-split-native .journey-vrows,
-section.journey.lat-split-native .journey-vstack {
+section.journey.fey-split-native .journey-vstage,
+section.journey.fey-split-native .journey-vrows,
+section.journey.fey-split-native .journey-vstack {
   flex: 0 0 auto;
 }
 /* `[data-orient="vertical"]` is here to WIN, not to narrow. Without it this selector is
@@ -978,7 +978,7 @@ section.journey.lat-split-native .journey-vstack {
    A tie decided by source order breaks silently the moment either block moves. The board is
    vertical on every page this rule can match, so the attribute costs nothing and makes the
    override a real one at (0,4,1). */
-section.journey.lat-split-native .journey-board[data-orient="vertical"] {
+section.journey.fey-split-native .journey-board[data-orient="vertical"] {
   justify-content: center;
 }
 
@@ -1102,7 +1102,7 @@ section.journey .journey-vmood .journey-face {
 
 /* ── The board's own text alternative — visually hidden, never hidden from AT.
  * Same shape as matrix-grid's `.cell-sr-label`, and deliberately NOT the shell-level
- * `.lattice-description`: that class is styled sr-only by the player and export shells,
+ * `.feybon-description`: that class is styled sr-only by the player and export shells,
  * not by the engine CSS, so borrowing it here would print the sentence onto the slide in
  * the Studio preview and in every raster. `clip-path` rather than `display:none` or
  * `hidden`, because both of those also take it out of the accessibility tree, which is the
@@ -1176,24 +1176,24 @@ section.journey .journey-board:has(.journey-callouts) .journey-mood-legend {
 }
 
 /* ── A PHONE: the whole vertical board on one screen (the --fluid viewer, a screen at most 40em wide) ──
- * A portrait deck SPLITS a journey a stage per page (`lat-split-native` above); the fluid viewer shows
+ * A portrait deck SPLITS a journey a stage per page (`fey-split-native` above); the fluid viewer shows
  * one slide per screen and redraws the board vertical for a phone (lib/runtime/chart-redraw.js), so every
  * stage shares one 844px screen. There each stage shared the height in proportion to its tasks while each
  * row held a 7cqi minimum, so a twelve-task board overflowed its stages and the rows rode up over the
  * stage bands (the owner: "the journey is simply broken"). Here the board is content-sized like a split
  * page, with compact rows: no minimum, tighter gaps. Only the fluid viewer on a phone reaches it. */
 @media (max-width: 40em) {
-  section.journey:where(:root[data-lattice-view="fluid"] *) .journey-board[data-orient="vertical"] {
+  section.journey:where(:root[data-feybon-view="fluid"] *) .journey-board[data-orient="vertical"] {
     justify-content: center;
   }
-  section.journey:where(:root[data-lattice-view="fluid"] *) :is(.journey-vstack, .journey-vstage, .journey-vrows) {
+  section.journey:where(:root[data-feybon-view="fluid"] *) :is(.journey-vstack, .journey-vstage, .journey-vrows) {
     flex: 0 0 auto;
   }
-  section.journey:where(:root[data-lattice-view="fluid"] *) .journey-vstack { gap: var(--sp-sm); }
-  section.journey:where(:root[data-lattice-view="fluid"] *) .journey-vstage { gap: var(--sp-2xs); }
-  section.journey:where(:root[data-lattice-view="fluid"] *) .journey-vrows { gap: var(--sp-2xs); }
-  section.journey:where(:root[data-lattice-view="fluid"] *) .journey-vstage-name { padding: var(--sp-2xs) var(--sp-sm); }
-  section.journey:where(:root[data-lattice-view="fluid"] *) .journey-vtask {
+  section.journey:where(:root[data-feybon-view="fluid"] *) .journey-vstack { gap: var(--sp-sm); }
+  section.journey:where(:root[data-feybon-view="fluid"] *) .journey-vstage { gap: var(--sp-2xs); }
+  section.journey:where(:root[data-feybon-view="fluid"] *) .journey-vrows { gap: var(--sp-2xs); }
+  section.journey:where(:root[data-feybon-view="fluid"] *) .journey-vstage-name { padding: var(--sp-2xs) var(--sp-sm); }
+  section.journey:where(:root[data-feybon-view="fluid"] *) .journey-vtask {
     min-height: 0;
     padding: var(--sp-2xs) var(--sp-sm);
   }

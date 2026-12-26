@@ -3,7 +3,7 @@ marp: true
 palette: carta
 pagination: true
 class: sketch
-header: "Lattice · sketch finish"
+header: "Feybon · sketch finish"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -12,7 +12,7 @@ header: "Lattice · sketch finish"
 
 # A boardroom deck, drawn by hand.
 
-The `sketch` finish swaps Lattice into a hand-drawn skin — felt-tip headings, a legible hand-sans for body, and boxes that read as sketched. It is palette-blind, so any palette colors it; here it rides the `carta` paper-and-ink palette.
+The `sketch` finish swaps Feybon into a hand-drawn skin — felt-tip headings, a legible hand-sans for body, and boxes that read as sketched. It is palette-blind, so any palette colors it; here it rides the `carta` paper-and-ink palette.
 
 ---
 
@@ -207,7 +207,7 @@ _Every rule here is a seeded rough.js stroke, drawn over the measured box. Cards
 ## Each row is a sketched card.
 
 - Owns the visual contract `{Design Lead}`
-  - Holds `lattice.css` and signs off every token change before it ships.
+  - Holds `feybon.css` and signs off every token change before it ships.
 - Keeps both renderers honest `{Engine Owner}`
   - Guards parity so the owned engine and the browser runtime never drift apart.
 - Carries the editorial voice `{Narrative Lead}`

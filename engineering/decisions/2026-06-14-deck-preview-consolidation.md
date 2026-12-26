@@ -7,7 +7,7 @@ summary: Consolidating the docs-site deck-preview render bridges behind shared m
 
 **Status:** Tier 1 landed (`#327` follow-up, c91f4c2c); Tier 2 (drawing-board
 controller extraction) done — see PR2 below. Follows the shadcn migration (PRs #319–#325).
-**Why:** the docs site renders Lattice decks into live previews from ~7 bridges
+**Why:** the docs site renders Feybon decks into live previews from ~7 bridges
 with two real duplication classes. The migration left these copy-pasted; this
 consolidates them behind shared modules so a render fix lands once, not eight
 times. *No broken windows* — done surgically, behaviour-preserving, verified.
@@ -18,7 +18,7 @@ times. *No broken windows* — done surgically, behaviour-preserving, verified.
 
 | Bridge | File | Role |
 |---|---|---|
-| engine loader | `src/lib/load-engine.ts` | shared on-demand `window.LatticePlayground` injector (already shared — keep) |
+| engine loader | `src/lib/load-engine.ts` | shared on-demand `window.FeybonPlayground` injector (already shared — keep) |
 | filmstrip controller | `src/playground/deck-preview.js` | **superset** multi-slide renderer (patch/rewrite, FIT/SYNC agents, content-visibility). Used by playground, drawing-board, both workbench studios — already shared (keep) |
 | playground bridge | `src/lib/playground-engine.ts` | React bridge → deck-preview |
 | landing bridge | `src/lib/landing-engine.ts` | single-slide srcdoc renderer for landing islands |
@@ -84,7 +84,7 @@ leave it; it is not the duplication.
    wiring + a PG/DP polling guard), so the deferred-module move preserves the prior
    is:inline behaviour. Palette fetch/cache delegates to the shared `theme-fetch.ts`;
    the DB-specific universal token-flip wrapper (`variantize`, suffixed
-   `lattice-u`/`<pal>-u` registration) stays in the controller.
+   `feybon-u`/`<pal>-u` registration) stays in the controller.
 5. ~~Point practice + focus at the shared `buildSrcdoc`.~~ **Deferred — kept
    standalone (deliberate).** `buildSrcdoc` stacks *all* sections and scales to
    *width only* (`fitAgent` does `sc = w/SW`); practice's `frameDoc` and focus's

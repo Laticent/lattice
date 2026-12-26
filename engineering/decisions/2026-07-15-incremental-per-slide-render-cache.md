@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Make the live Playground filmstrip's per-keystroke render cost sub-linear in deck size. A per-stage trace (instrumented on the real render path, 6x CPU) corrected the initial premise: the markdown TRANSFORM is NOT the bottleneck (~26ms on 50 slides, flat, under the 50ms heavy backstop) and the __latticeFit reflow is minor (~8ms). The two real costs are the transform (~26ms) and the whole-deck DOMPurify SANITIZE (~28ms), both whole-deck and growing with slide count; together they push a big-deck render past the frame scheduler's 50ms heavy backstop into the 120ms-coalesce regime. STEP 1 (SHIPPED): incremental sanitize — sanitize only changed sections, reuse cached output for the rest (byte-identical, locked by deck-preview.sanitize-cache.test.ts). Measured 50-slide/6x keystroke->paint 236ms -> 161ms (-32%), scaling with deck size; small docs-layer change. STEP 2 (DEFERRED): an incremental TRANSFORM cache in the engine kernel would cut the remaining ~26ms but is a large blast-radius change (property test + adversarial trio) — not justified by the residual at current deck sizes; revisit for 100+ slide decks / slower devices. Scoped fit DROPPED (fit is ~8ms). Pagination decision (single-owner engine, NO dual engine+CSS reconciliation) retained from the adversarial trio below. Targets the Playground filmstrip only — the Studio is already single-slide/incremental.
+summary: Make the live Playground filmstrip's per-keystroke render cost sub-linear in deck size. A per-stage trace (instrumented on the real render path, 6x CPU) corrected the initial premise: the markdown TRANSFORM is NOT the bottleneck (~26ms on 50 slides, flat, under the 50ms heavy backstop) and the __feybonFit reflow is minor (~8ms). The two real costs are the transform (~26ms) and the whole-deck DOMPurify SANITIZE (~28ms), both whole-deck and growing with slide count; together they push a big-deck render past the frame scheduler's 50ms heavy backstop into the 120ms-coalesce regime. STEP 1 (SHIPPED): incremental sanitize — sanitize only changed sections, reuse cached output for the rest (byte-identical, locked by deck-preview.sanitize-cache.test.ts). Measured 50-slide/6x keystroke->paint 236ms -> 161ms (-32%), scaling with deck size; small docs-layer change. STEP 2 (DEFERRED): an incremental TRANSFORM cache in the engine kernel would cut the remaining ~26ms but is a large blast-radius change (property test + adversarial trio) — not justified by the residual at current deck sizes; revisit for 100+ slide decks / slower devices. Scoped fit DROPPED (fit is ~8ms). Pagination decision (single-owner engine, NO dual engine+CSS reconciliation) retained from the adversarial trio below. Targets the Playground filmstrip only — the Studio is already single-slide/incremental.
 ---
 
 # Incremental per-slide render cache (live preview) — design
@@ -23,13 +23,13 @@ instrumented on the **real** render path at 6× CPU, gives the truth:
 |---|---|
 | transform (`PG.render`, whole deck) | **26** |
 | **sanitize (DOMPurify, whole deck)** | **28** |
-| fit (`__latticeFit`) | 8 |
+| fit (`__feybonFit`) | 8 |
 | section split + DOM patch | ~1 |
 | **render sum** | **63** |
 
 Findings: the transform is ~26 ms and **flat** across deck sizes (13 ms at 10
 slides → 26 ms at 50) — it never crosses the scheduler's 50 ms "heavy" backstop
-by itself. `__latticeFit` is minor (8 ms) — **scoped fit is a non-issue.** The
+by itself. `__feybonFit` is minor (8 ms) — **scoped fit is a non-issue.** The
 two real costs are the **transform** and the **whole-deck DOMPurify sanitize**,
 roughly equal, *both* whole-deck, *both* growing with slide count. Their sum
 (63 ms) crosses the 50 ms backstop → the render is classified heavy → coalesced
@@ -70,7 +70,7 @@ Re-transform only the edited slide(s), reuse cached HTML for the rest.
 Three parallel source audits established the correctness map:
 
 - **Auto-split never runs live** — it is export-only (`auto-split.js`, called
-  only from `lattice-emulator.js`). So `1 source-slide → 1 rendered-section`
+  only from `feybon-emulator.js`). So `1 source-slide → 1 rendered-section`
   holds in the preview; the measured density-resplit that would break the
   mapping is not a preview concern.
 - **Boundaries are already solved by the kernel's own source-of-truth:**
@@ -79,8 +79,8 @@ Three parallel source audits established the correctness map:
   `bakeSplits`, so it handles every thematic-break form, the setext `Foo\n---`
   → H2 trap, fenced code, AND `split: headings` mode (h1/h2 separators). We
   REUSE this; we do not write a new segmenter (HARD RULE #1).
-- **Pagination is baked per-section** (`data-lattice-pagination` number +
-  `data-lattice-pagination-total`, `slides.js:189,197`) — but `auto-split.js`
+- **Pagination is baked per-section** (`data-feybon-pagination` number +
+  `data-feybon-pagination-total`, `slides.js:189,197`) — but `auto-split.js`
   already re-derives both with a cheap regex re-stamp on assembled HTML. So
   pagination is fixed up on assembly, never by re-rendering.
 - **The genuinely cross-slide couplings are all cheap to detect from raw
@@ -129,7 +129,7 @@ periodically diffs incremental-vs-whole and falls back on mismatch.
 ## Scoped fit (the other 25%)
 
 After a patch that changed only section K, re-fit only section K instead of all
-N (`__latticeFit` in `deck-preview.js`'s injected agent). A text edit changes
+N (`__feybonFit` in `deck-preview.js`'s injected agent). A text edit changes
 only the edited section's height. Proposed as the immediate follow-up so each
 change is independently reviewable/verifiable (HARD RULE #17).
 
@@ -184,7 +184,7 @@ independent checker) **unanimously rejected** dual ownership:
   likeliest cache bug (stale body at unchanged position → numbers agree, render
   wrong).
 - A CSS counter would also **double-render** on masthead slides, which lift the
-  number into a real `<span class="lat-pagination">` (`masthead-lift.js:104`).
+  number into a real `<span class="fey-pagination">` (`masthead-lift.js:104`).
 
 **Resolution (candidate B — no engine/CSS/export change):** pagination stays
 **single-owner in the engine**, re-stamped after auto-split (existing, test-locked

@@ -4,7 +4,7 @@ priority: P2
 recorded: 2026-11-28
 area: engine
 severity: medium
-deferred: off-path — #3599 changes no render input (lib/, palettes/, examples/, assets/ and lattice.css are identical to its merge base 893ade75); the goldens are the nightly bless's to settle
+deferred: off-path — #3599 changes no render input (lib/, palettes/, examples/, assets/ and feybon.css are identical to its merge base 893ade75); the goldens are the nightly bless's to settle
 swimlane: engineering/decisions/2026-11-16-blessing-invariants-attribution.md
 source: https://github.com/Laticent/lattice/pull/3599
 ---

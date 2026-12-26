@@ -22,5 +22,5 @@ done when — the owner picks a treatment for code wider than its page on a phon
             guidance), or decides the author should restructure such a block
 evidence  — the 2026-11-17 portrait sweep (.scratch/xdiff-p.log): system-design-foundations.md :: 173,225;
             the same two slides on the 11-13 sweep
-verify    — `node lattice.js examples/system-design-foundations.md out.pdf --size portrait` prints no
+verify    — `node feybon.js examples/system-design-foundations.md out.pdf --size portrait` prints no
             OVERFLOW for pages 173 and 225

@@ -3,12 +3,12 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · State chart — stress test"
+header: "Feybon · State chart — stress test"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Stress test`
+`Feybon · Stress test`
 
 # State chart vs. content we've never seen.
 

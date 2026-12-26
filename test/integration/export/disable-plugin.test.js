@@ -3,7 +3,7 @@
  *
  * Before plugin-system phase D's last consumers moved, the CLI handed `bakeDeck` no `disabled`
  * at all, so a plugin the engine had switched off still baked its figures into the deck — the
- * export carried a drawing the run had asked to leave out. `lattice.js` now builds one
+ * export carried a drawing the run had asked to leave out. `feybon.js` now builds one
  * `PLUGINS_DISABLED` list and hands it to both (`lib/plugins/host-bake.js`, `createEngine`).
  *
  * ASSERTED ON THE REAL CLI (HARD RULE #23): the wiring is what a unit test cannot see — dropping
@@ -20,12 +20,12 @@ const { spawnSync } = require('node:child_process');
 
 describe('--disable-plugin', () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const TIMEOUT = 180000;
   const DECK = '# Flow\n\n```mermaid\ngraph LR; A-->B\n```\n\nThe area is $\\pi r^2$.\n';
 
   function render(...extra) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-disable-plugin-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-disable-plugin-'));
     const md = path.join(dir, 'deck.md');
     fs.writeFileSync(md, DECK);
     const out = path.join(dir, 'deck.html');
@@ -40,7 +40,7 @@ describe('--disable-plugin', () => {
     const { r, html } = render();
     assert.equal(r.status, 0, r.stderr);
     assert.equal(count(html, 'class="mermaid-svg'), 1, 'the bake drew one diagram');
-    assert.ok(count(html, 'data-lattice-figure="mermaid"') >= 1, 'carrying the host figure marker');
+    assert.ok(count(html, 'data-feybon-figure="mermaid"') >= 1, 'carrying the host figure marker');
     assert.equal(count(html, 'class="katex"'), 1);
   });
 

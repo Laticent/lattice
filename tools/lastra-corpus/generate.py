@@ -82,7 +82,7 @@ def photo(w, h, seed):
     for _ in range(max(1, (w * h) // 40000)):
         d.line([tuple(int(t) for t in rng.integers(0, max(w, h), 2)), tuple(int(t) for t in rng.integers(0, max(w, h), 2))], fill=(250, 250, 250), width=1)
     font = ImageFont.load_default_imagefont()
-    words = ['Lattice', 'lastra', 'Q3 revenue 12.4%', 'AaBbGg 0123456789', 'boardroom']
+    words = ['Feybon', 'lastra', 'Q3 revenue 12.4%', 'AaBbGg 0123456789', 'boardroom']
     for i in range(max(1, (w * h) // 15000)):
         d.text((int(rng.integers(0, max(w - 40, 1))), int(rng.integers(0, max(h - 10, 1)))), words[i % len(words)], fill=(0, 0, 0) if i % 2 else (255, 255, 255), font=font)
     return im

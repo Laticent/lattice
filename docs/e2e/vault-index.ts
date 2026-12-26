@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-/** One record of the storage vault's index (`lattice-vault`, store `entries`, keyed by path). */
+/** One record of the storage vault's index (`feybon-vault`, store `entries`, keyed by path). */
 export type VaultRecord = { path: string; sha256?: string; deleted?: boolean; purgeAt?: number };
 
 /**
@@ -12,7 +12,7 @@ export type VaultRecord = { path: string; sha256?: string; deleted?: boolean; pu
 export function vaultRecords(page: Page): Promise<VaultRecord[]> {
 	return page.evaluate(async () => {
 		const db: IDBDatabase | null = await new Promise((res, rej) => {
-			const r = indexedDB.open('lattice-vault');
+			const r = indexedDB.open('feybon-vault');
 			r.onupgradeneeded = () => r.transaction?.abort();
 			r.onsuccess = () => res(r.result);
 			r.onerror = () => (r.error?.name === 'AbortError' ? res(null) : rej(r.error));

@@ -67,10 +67,10 @@ describe('createStyleLoader', () => {
 		expect(await s.ensureFor('<section class="card"></section>')).toBe('same');
 	});
 
-	it('loads what the slides need, in lattice.css order, and pulls named definitions through `requires`', async () => {
+	it('loads what the slides need, in feybon.css order, and pulls named definitions through `requires`', async () => {
 		const s = createStyleLoader('/styles/', { wholeAbove: 1 });
 		await s.ready();
-		expect(await s.ensureFor('<article class="lattice"><section class="card">x</section></article>')).toBe('grew');
+		expect(await s.ensureFor('<article class="feybon"><section class="card">x</section></article>')).toBe('grew');
 		// card needs fx (it mentions `fx`), and the chart module stays out: no `.chart`.
 		expect(fetched).toContain('1-card.css');
 		expect(fetched).toContain('3-fx.css');
@@ -131,7 +131,7 @@ describe('createStyleLoader', () => {
 		expect(fetched).toContain('3-fx.css');
 	});
 
-	it('loads the module that defines a name the composed sheet mentions (a palette naming a font only lattice.css declares)', async () => {
+	it('loads the module that defines a name the composed sheet mentions (a palette naming a font only feybon.css declares)', async () => {
 		const s = createStyleLoader('/styles/', { wholeAbove: 1 });
 		await s.ready();
 		expect(await s.ensureFor('<section></section>', ':root{--font-body:fx}')).toBe('grew');
@@ -183,7 +183,7 @@ describe('createStyleLoader', () => {
 	});
 
 	describe('fetch modes: how many requests a session makes', () => {
-		const mark = (i: number, css: string) => `/*@lat-module ${i}*/\n${css}`;
+		const mark = (i: number, css: string) => `/*@fey-module ${i}*/\n${css}`;
 		const withFiles = { ...NEEDS, floor: [1], floorFile: 'floor.css', bundleBase: 'bundle?m=' };
 		const stub = () =>
 			vi.stubGlobal('fetch', (url: string) => {
@@ -265,7 +265,7 @@ describe('createStyleLoader', () => {
 			s.hint('<!-- @meta{class=card} -->\n# hi');
 			await s.ready();
 			expect(s.css()).toContain('.card');
-			expect(await s.ensureFor('<article class="lattice"><section class="card">x</section></article>')).toBe('same');
+			expect(await s.ensureFor('<article class="feybon"><section class="card">x</section></article>')).toBe('same');
 		});
 
 		it('a miss falls back to the scan: the module is fetched after the first render, as without a guess', async () => {

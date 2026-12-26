@@ -1,7 +1,7 @@
 /**
  * Unit: the export-to-Marp boundary for the slide-only directives (lib/core/marp-slide-only.js).
  *
- * Lattice scopes a plain `<!-- header: H -->` to its own slide (audit §11r); Marp carries it onto every later slide.
+ * Feybon scopes a plain `<!-- header: H -->` to its own slide (audit §11r); Marp carries it onto every later slide.
  * The bundle therefore writes it as `_header:`, which both read the same way.
  */
 const { test } = require('node:test');

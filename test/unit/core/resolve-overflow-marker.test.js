@@ -3,7 +3,7 @@
  * and the drawing policy it selects (lib/runtime/fluid-view-policy.js).
  *
  * The setting exists because two shipped policies disagreed and BOTH were right on
- * their own surface: lattice.js strips every marker before printing a PDF
+ * their own surface: feybon.js strips every marker before printing a PDF
  * and warns the author on stderr; the browser runtime draws the marker so a reader
  * never gets a silent clip. An Export-to-Marp bundle renders through the runtime
  * inside marp-cli's browser, so it inherited the AUTHORING default by accident and
@@ -137,7 +137,7 @@ describe('overflowMarkerPolicy — what each level actually draws', () => {
 /**
  * `off` has work to do — it is not "skip the watcher".
  *
- * lattice.js stamps `.overflow` into exported HTML at BUILD time, and a
+ * feybon.js stamps `.overflow` into exported HTML at BUILD time, and a
  * re-render can hand the watcher a document an earlier, louder pass already
  * marked. Returning early without sweeping would leave exactly the chrome `off`
  * was asked to remove, which is the failure a reader would actually see.
@@ -176,14 +176,14 @@ describe('sweepOverflowMarkers — what `off` clears', () => {
   ];
 
   const marked = () => new JSDOM(`<article>
-    <section class="content ${SECTION_CLASSES.join(' ')}" data-lattice-slide>
+    <section class="content ${SECTION_CLASSES.join(' ')}" data-feybon-slide>
       <h2>A</h2>
       <div class="cell-stage fit-culprit" data-fit-label="Fix Me"></div>
       <div class="overflow-tab">Overflows</div>
       <div class="illegible-tab">Text too small · 3pt</div>
       <div class="fixme-tab" title="Likely cause — 90 words, over budget">Fix Me</div>
     </section>
-    <section class="content" data-lattice-slide><h2>B</h2></section>
+    <section class="content" data-feybon-slide><h2>B</h2></section>
   </article>`).window.document;
 
   test('the fixture actually carries every class the watcher stamps', () => {
@@ -217,7 +217,7 @@ describe('sweepOverflowMarkers — what `off` clears', () => {
   test('leaves the slide content alone — it removes chrome, not content', () => {
     const doc = marked();
     sweepOverflowMarkers(doc);
-    assert.equal(doc.querySelectorAll('section[data-lattice-slide]').length, 2);
+    assert.equal(doc.querySelectorAll('section[data-feybon-slide]').length, 2);
     assert.equal(doc.querySelector('section').querySelector('h2').textContent, 'A');
     assert.ok(doc.querySelector('section').classList.contains('content'), 'unrelated classes survive');
   });
@@ -233,7 +233,7 @@ describe('sweepOverflowMarkers — what `off` clears', () => {
   });
 });
 
-// The strip both hosts run on a baked export document. It lived inline in lattice.js, and the
+// The strip both hosts run on a baked export document. It lived inline in feybon.js, and the
 // Studio's Webpage export ran none, so every Studio player shipped the type-floor tab and the
 // author level (decisions/2026-10-16-player-as-library-audit.md §11.8). Pinned per level here;
 // the Studio's use of it is pinned in docs/e2e/webpage-export.spec.ts.

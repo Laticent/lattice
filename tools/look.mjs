@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * look — Lattice's one front door to visual QA: give it a deck, a PDF or a URL, get PNGs to open.
+ * look — Feybon's one front door to visual QA: give it a deck, a PDF or a URL, get PNGs to open.
  *
  *   npm run look -- examples/a11y.md                 every slide, light and dark, as PDF pages
  *   npm run look -- out/deck.pdf --pages 1-3         pages of a PDF you already have
  *   npm run look -- http://127.0.0.1:4321/studio/    1440/820/390 × light/dark
- *   npm run look -- http://127.0.0.1:4321/ --zoom 1,2 --storage lattice-docs-palette=onyx
+ *   npm run look -- http://127.0.0.1:4321/ --zoom 1,2 --storage feybon-docs-palette=onyx
  *
  * It is a thin layer over the design kit's capture script, design/kit/src/review-screen/scripts/
- * capture.mjs: the same tool anyone outside Lattice gets with the `review-screen` skill, so what we run
- * and what we publish cannot drift. What look adds is the Lattice part:
+ * capture.mjs: the same tool anyone outside Feybon gets with the `review-screen` skill, so what we run
+ * and what we publish cannot drift. What look adds is the Feybon part:
  *
- *   - A deck (.md) is rendered with this repo's own engine (dist/lattice.js, #1: never a published
+ *   - A deck (.md) is rendered with this repo's own engine (dist/feybon.js, #1: never a published
  *     copy) to a PDF per color mode, then each PDF's pages are captured. Dark renders a copy of the
  *     deck with `color-mode: dark` appended to its front matter (the last column-0 key wins), written
  *     beside the deck so relative image paths still resolve, and removed afterwards.
@@ -38,7 +38,7 @@ const { CAPTURE, captureEnv, captureHint } = createRequire(import.meta.url)('./l
 
 export { CAPTURE };
 
-const ENGINE = path.join(ROOT, 'dist/lattice.js');
+const ENGINE = path.join(ROOT, 'dist/feybon.js');
 
 /** What the target is: a deck to render, a PDF to rasterize, or a page to screenshot. */
 export function kindOf(target) {
@@ -78,7 +78,7 @@ function captureArgs(command, target, out, rest) {
 
 function lookDeck(deck, out, rest) {
   if (!fs.existsSync(ENGINE)) {
-    console.error('look: dist/lattice.js is missing. Run `npm run build` first.');
+    console.error('look: dist/feybon.js is missing. Run `npm run build` first.');
     return 2;
   }
   const [modesArg, passOn] = takeFlag(rest, '--modes');

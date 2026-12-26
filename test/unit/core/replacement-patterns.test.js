@@ -70,7 +70,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
 
   test('a page of a split slide: its data-split-label', async () => {
     const { carouselize } = require('../../../lib/core/carousel.js');
-    const tag = '<section data-lattice-slide="1" id="s1" class="math theorem form">';
+    const tag = '<section data-feybon-slide="1" id="s1" class="math theorem form">';
     const card = (title) => `<blockquote><p><strong>${title}.</strong> A statement long enough to be a card.</p></blockquote>`;
     await readsAsWritten((t) => {
       const inner = '<div class="cell-masthead"><div class="masthead-lede"><h2>The heading</h2></div></div>'
@@ -81,11 +81,11 @@ describe('author text is used as written, never as a replacement pattern', () =>
     }, { at: 'the split pages' });
   });
 
-  test('a refused web image: its data-lattice-web-src', async () => {
+  test('a refused web image: its data-feybon-web-src', async () => {
     const { blockWebImages } = require('../../../lib/core/remote-ref.js');
     // The address is the author's text here, so no spaces in it.
     await readsAsWritten((t) => blockWebImages(`<img src="https://a.example/x.png?q=${asHtml(t)}" alt="x">`).html,
-      { at: 'data-lattice-web-src', text: PATTERNS.join('') });
+      { at: 'data-feybon-web-src', text: PATTERNS.join('') });
   });
 
   // An author's `_class:` tokens reach the section's class attribute through four more sites
@@ -109,7 +109,7 @@ describe('author text is used as written, never as a replacement pattern', () =>
     const card = (title) => `<blockquote><p><strong>${title}.</strong> A statement long enough to be a card.</p></blockquote>`;
     const inner = '<div class="cell-masthead"><div class="masthead-lede"><h2>The heading</h2></div></div>'
       + `<div class="cell-stage">${card('Definition')}${card('Theorem')}${card('Lemma')}</div><div class="cell-footer"><footer>math</footer></div>`;
-    await readsAsWritten((t) => carouselize(`<section data-lattice-slide="1" id="s1" class="math theorem form ${asHtml(t)}">`, inner, { strategy: 'math-structures' }, 2, 'math').join('\n'),
+    await readsAsWritten((t) => carouselize(`<section data-feybon-slide="1" id="s1" class="math theorem form ${asHtml(t)}">`, inner, { strategy: 'math-structures' }, 2, 'math').join('\n'),
       { at: 'the split pages', text: TOKEN });
   });
 

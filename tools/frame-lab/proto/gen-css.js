@@ -37,11 +37,11 @@ const narrowRule = {
   ${sel} > table.rt-wide > tbody > tr { display: flex; flex-direction: column; gap: .3em; padding: var(--sp-sm) var(--sp-md); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-alt) !important; }
   ${sel} > table.rt-wide > tbody > tr > td { display: block; padding: 0 !important; border: 0 !important; text-align: left !important; background: none !important; }
   ${sel} > table.rt-wide > tbody > tr > td:first-child { font-weight: 600; color: var(--text-heading); }
-  ${sel} > table.rt-wide > tbody > tr > td:not(:first-child)::before { content: attr(data-lat-col) ": "; color: var(--text-secondary); }`,
+  ${sel} > table.rt-wide > tbody > tr > td:not(:first-child)::before { content: attr(data-fey-col) ": "; color: var(--text-secondary); }`,
   // Prose: card with labeled paragraphs.
   prose: (sel) => narrowRule.card(sel) + `
   ${sel} > table.rt-wide > tbody { grid-template-columns: 1fr; }
-  ${sel} > table.rt-wide > tbody > tr > td:not(:first-child)::before { content: attr(data-lat-col); display: block; font-size: .72em; letter-spacing: .06em; text-transform: uppercase; }`,
+  ${sel} > table.rt-wide > tbody > tr > td:not(:first-child)::before { content: attr(data-fey-col); display: block; font-size: .72em; letter-spacing: .06em; text-transform: uppercase; }`,
   // Two-line row: lead cell, name, value on line 1; the rest small beneath the name.
   ranked: (sel) => `
   ${sel} > table.rt-wide, ${sel} > table.rt-wide > tbody { display: block; }
@@ -67,7 +67,7 @@ const narrowRule = {
   ${sel} > table.rt-wide > tbody > tr > td:nth-child(1) { font-size: .75em; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
   ${sel} > table.rt-wide > tbody > tr > td:nth-child(2) { font-weight: 600; color: var(--text-heading); }
   ${sel} > table.rt-wide > tbody > tr > td:nth-child(n+3) { font-size: .85em; color: var(--text-secondary); }
-  ${sel} > table.rt-wide > tbody > tr > td:nth-child(n+3)::before { content: attr(data-lat-col) ": "; }`,
+  ${sel} > table.rt-wide > tbody > tr > td:nth-child(n+3)::before { content: attr(data-fey-col) ": "; }`,
   // Key-value: label above value.
   keyvalue: (sel) => `
   ${sel} > table.rt-wide, ${sel} > table.rt-wide > tbody, ${sel} > table.rt-wide > tbody > tr { display: block; }

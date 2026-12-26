@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · closing index split"
+header: "Feybon · closing index split"
 size: square
 ---
 

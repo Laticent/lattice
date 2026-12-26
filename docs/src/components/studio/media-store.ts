@@ -33,7 +33,7 @@ export const LIBRARY_SCOPE: MediaScope = 'library';
 /** The photos changed somewhere else: they arrived from another device through Drive sync (media-sync.ts), a window event
  *  in the tab that syncs and a BroadcastChannel of the same name for the others, or another tab of this browser saved,
  *  edited or deleted one (`tellMediaChanged`, the channel only). The shelf and the deck's photo map read the rows again. */
-export const MEDIA_SYNCED_EVENT = 'lattice:media-synced';
+export const MEDIA_SYNCED_EVENT = 'feybon:media-synced';
 /** This tab, on the media channel: a tab's own writes are already on its screen, so it does not re-read them. */
 const MEDIA_TAB = Math.random().toString(36).slice(2);
 /** Writes this close together go out as one message: an import or a restore saves photo after photo, and every message
@@ -138,7 +138,7 @@ export type MediaRecord = {
 export type MediaRow = Omit<MediaRecord, 'blob'> & { blob?: Blob; data?: ArrayBuffer };
 
 /** The most old names one photo keeps. A rename that would pass it is refused: dropping one would turn the decks
- *  that still write it into placeholders without a word. Shared with the `.lattice` reader (lib/packages/limits.js). */
+ *  that still write it into placeholders without a word. Shared with the `.feybon` reader (lib/packages/limits.js). */
 export const MAX_ALIASES: number = limits.MAX_PHOTO_ALIASES;
 
 /** Every name a deck may write for this record: its own and its aliases. */
@@ -189,7 +189,7 @@ export const isIsoVideo = (mime: string): boolean => mime === 'video/mp4' || mim
 
 /** The most a stored poster may be, in characters: a 160 px JPEG is a few KB. */
 export const MAX_POSTER_CHARS = 120_000;
-/** Is this a poster Lattice may put in an `<img src>`: a plain JPEG data URL of a sane size, and nothing else (no
+/** Is this a poster Feybon may put in an `<img src>`: a plain JPEG data URL of a sane size, and nothing else (no
  *  `https:` address that would fetch from a stranger's server, no SVG, no `javascript:`)? A poster in a backup or a
  *  saved chat thread is text from a file, so this is asked at every place it is read. */
 export function isPosterDataUrl(v: unknown): v is string {
@@ -247,7 +247,7 @@ async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord
 				entryId = twin?.id ?? (await vault.write(path, input.blob)).id;
 			} catch (err) {
 				if (isQuota(err)) throw roomless();
-				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
+				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Feybon in a normal window.`);
 			}
 			try {
 				return await putMedia(input, id, addedAt, { vault: path, vaultId: entryId });
@@ -256,7 +256,7 @@ async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord
 				if (!twin) await removeVaultFile(path, { trash: false }).catch(() => {});
 				if (isRefusal(err)) throw err;
 				if (isQuota(err)) throw roomless();
-				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Lattice in a normal window.`);
+				throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. Try again, or open Feybon in a normal window.`);
 			}
 		});
 	}
@@ -278,7 +278,7 @@ async function storeMedia(input: NewMedia, addedAt: number): Promise<MediaRecord
 		} catch (second) {
 			if (isRefusal(second)) throw second;
 			if (isQuota(second)) throw roomless();
-			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. A private window often cannot; open Lattice in a normal window and try again.`);
+			throw new Error(`${MEDIA_REFUSAL_PREFIX} this browser would not store that file. A private window often cannot; open Feybon in a normal window and try again.`);
 		}
 	}
 }
@@ -566,7 +566,7 @@ export function decksUsing(name: string, sources: string[]): number {
 
 // ONE WARNING FOR A STORAGE STEP THAT FAILS QUIETLY: a photo read, the photo records, the backup. Each of these paths
 // keeps going on purpose (an empty shelf, a photo marked unreadable, a move that tries again next start), so the
-// warning is the only trace of why a backup left a photo out (#3581). Every warning starts with `lattice: <where>:`, so
+// warning is the only trace of why a backup left a photo out (#3581). Every warning starts with `feybon: <where>:`, so
 // a console filter or a test finds it by path; the same warning is said once per tab, since the shelf lists its photos
 // often and one damaged file must not flood the console. Here, not in a module of its own: every caller already loads
 // this one, and a new shared chunk would add its name to the Studio's eager preload list (check:route-budget).
@@ -592,9 +592,9 @@ export function causeOf(err: unknown): string {
 	}
 }
 
-/** Warn `lattice: <where>: <what> (<cause>)`, once per tab for the same text. */
+/** Warn `feybon: <where>: <what> (<cause>)`, once per tab for the same text. */
 export function warnStorage(where: string, what: string, err?: unknown): void {
-	const text = `lattice: ${where}: ${what}${err === undefined ? '' : ` (${causeOf(err)})`}`;
+	const text = `feybon: ${where}: ${what}${err === undefined ? '' : ` (${causeOf(err)})`}`;
 	if (said.has(text)) return;
 	said.add(text);
 	console.warn(text);

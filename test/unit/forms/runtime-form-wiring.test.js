@@ -2,7 +2,7 @@
  * Runtime Form wiring — the end-to-end guard for the regression that shipped once
  * (engineering/decisions/2026-07-08-runtime-form-default.md): a raw-Marp deck
  * rendered through the browser runtime composed Form-blind because nothing stamped
- * `section.form` (masthead-lift) or `section[data-lattice-slide]` (the Tiles).
+ * `section.form` (masthead-lift) or `section[data-feybon-slide]` (the Tiles).
  *
  * The runtime's `runAllContentTransforms` runs, in order:
  *   applyFormDefaultToDom → registry.applyAllToDom (incl. masthead-lift) →
@@ -22,7 +22,7 @@ const mastheadAdapter = require('../../../lib/transformers/masthead-lift');
 const progressTile = require('../../../lib/forms/tile/progress/progress.transform');
 const watermarkTile = require('../../../lib/forms/tile/watermark/watermark.transform');
 
-// Raw-Marp DOM: `_class` -> section class, NO `form`, NO data-lattice-slide.
+// Raw-Marp DOM: `_class` -> section class, NO `form`, NO data-feybon-slide.
 const RAW_BASE = `
   <section class="title silent"><h1>Deck</h1></section>
   <section class="divider"><p><code>Section 01</code></p><h2>The Lift</h2></section>
@@ -70,7 +70,7 @@ describe('runtime Form wiring — raw Marp deck composes as Form', () => {
     // watermark glyph on the single `watermark` form slide.
     assert.equal(doc.querySelectorAll('.tile-watermark').length, 1);
     // every top-level slide marked so slide-scoped passes can see it.
-    assert.equal(doc.querySelectorAll('section[data-lattice-slide]').length, 6);
+    assert.equal(doc.querySelectorAll('section[data-feybon-slide]').length, 6);
   });
 
   test('a deck-wide `no-form` no longer opts the deck out — Form is not optional', () => {

@@ -40,7 +40,7 @@ const silent = argv.includes('--silent') || check;
 //
 // Without this, a folder-shaped artifact enumerates every member — `marp-kit/`
 // alone is 48 files, 37 of them fonts — and each one lands in the table as its
-// own row. Listing a font binary beside `lattice.css` as if a reader chooses
+// own row. Listing a font binary beside `feybon.css` as if a reader chooses
 // between them is noise, and it is worse than noise when the row reads
 // "TODO: describe this artifact": one feature nearly doubled this file's TODO
 // count while adding a single deliverable.
@@ -49,15 +49,15 @@ const GROUPS = [
     prefix: 'styles-min/',
     purpose:
       'The minified twin of `styles/`: the same ids, file names and order, each module minified. '
-      + 'Concatenated with nothing between them the files are `lattice-min.css` byte for byte.',
-    consume: 'Read `manifest.json`, then fetch the module files you need in order. Module files keep `lattice-min.css`\'s `fonts/` URLs, so resolve them against `dist/`.',
+      + 'Concatenated with nothing between them the files are `feybon-min.css` byte for byte.',
+    consume: 'Read `manifest.json`, then fetch the module files you need in order. Module files keep `feybon-min.css`\'s `fonts/` URLs, so resolve them against `dist/`.',
   },
   {
     prefix: 'styles/',
     purpose:
-      '`lattice.css` cut into ordered style modules plus `manifest.json` (id, file, UTF-8 bytes, SHA-256, source). '
-      + 'Joined in manifest order they are `lattice.css` byte for byte. The groundwork for loading only the CSS a deck uses.',
-    consume: 'Read `manifest.json`, then fetch the module files you need in order. Module files keep `lattice.css`\'s `fonts/` URLs, so resolve them against `dist/`.',
+      '`feybon.css` cut into ordered style modules plus `manifest.json` (id, file, UTF-8 bytes, SHA-256, source). '
+      + 'Joined in manifest order they are `feybon.css` byte for byte. The groundwork for loading only the CSS a deck uses.',
+    consume: 'Read `manifest.json`, then fetch the module files you need in order. Module files keep `feybon.css`\'s `fonts/` URLs, so resolve them against `dist/`.',
   },
   {
     prefix: 'marp-kit/',
@@ -72,9 +72,9 @@ const GROUPS = [
     purpose:
       'Two files per shipped palette. `<name>.css` is its tokens with every `@import` resolved (a dark '
       + 'variant carries its base), for a bundler or your own UI, since a bundler cannot resolve the Marp '
-      + 'theme file\'s `@import \'lattice\'`; it is not a slide renderer. `<name>.slides.css` is the same '
+      + 'theme file\'s `@import \'feybon\'`; it is not a slide renderer. `<name>.slides.css` is the same '
       + 'tokens scoped to each slide, the second half of the packed slide form (with `slides.css`).',
-    consume: '`import \'@laticent/lattice/palettes/<name>.css\';` · `import \'@laticent/lattice/palettes/<name>.slides.css\';`',
+    consume: '`import \'@laticent/feybon/palettes/<name>.css\';` · `import \'@laticent/feybon/palettes/<name>.slides.css\';`',
   },
   {
     prefix: 'engineering/',
@@ -102,7 +102,7 @@ const GROUPS = [
   {
     prefix: 'design-kit/',
     purpose:
-      'The Laticent design kit: Lattice\'s design system as Claude Code skills. A medium-neutral core '
+      'The Laticent design kit: Feybon\'s design system as Claude Code skills. A medium-neutral core '
       + '(taste, tokens, type, color, space, voice), review loops, and a web adapter (rem + clamp() type, '
       + 'a starter `tokens.css`) (engineering/decisions/2026-12-02-design-kit.md).',
     consume: 'Copy `dist/design-kit/skills/*` into `~/.claude/skills/`; see its own `README.md`. Not in the npm package: take it from a repo build or Laticent/skills (`plugins/design/`).',
@@ -113,52 +113,52 @@ const GROUPS = [
 // a short note on how the file is used.
 const DESCRIPTIONS = {
   'slides.css': {
-    purpose: 'The packed slide form, engine half: the engine scaffold and CSS scoped to `article.lattice > section`, plus the 16:9 slide box. Pair it with one `palette/<name>.slides.css` around the markup `render()` returns. 16:9 only, no panes.',
-    consume: '`@laticent/lattice/slides.css`',
+    purpose: 'The packed slide form, engine half: the engine scaffold and CSS scoped to `article.feybon > section`, plus the 16:9 slide box. Pair it with one `palette/<name>.slides.css` around the markup `render()` returns. 16:9 only, no panes.',
+    consume: '`@laticent/feybon/slides.css`',
   },
-  'lattice.css': {
+  'feybon.css': {
     purpose: 'Engine bundle — the palette-blind layout system (layouts + modifiers, no color tokens).',
-    consume: '`@laticent/lattice/css`',
+    consume: '`@laticent/feybon/css`',
   },
-  'lattice-min.css': {
-    purpose: 'Minified `lattice.css` — same engine, comments/whitespace stripped (Marp `@theme`/`@size` directives preserved). Production / CDN drop-in.',
-    consume: '`@laticent/lattice/css/min`',
+  'feybon-min.css': {
+    purpose: 'Minified `feybon.css` — same engine, comments/whitespace stripped (Marp `@theme`/`@size` directives preserved). Production / CDN drop-in.',
+    consume: '`@laticent/feybon/css/min`',
   },
-  'lattice-default.css': {
+  'feybon-default.css': {
     purpose: 'Zero-config drop-in: the engine flattened together with the default palette (cuoio), `@import` resolved at build time. Browser-droppable.',
-    consume: '`@laticent/lattice/default`',
+    consume: '`@laticent/feybon/default`',
   },
-  'lattice-default-min.css': {
-    purpose: 'Minified `lattice-default.css` — the zero-config themed drop-in, compressed. The leanest single-file `<link>` for browser use.',
-    consume: '`@laticent/lattice/default/min`',
+  'feybon-default-min.css': {
+    purpose: 'Minified `feybon-default.css` — the zero-config themed drop-in, compressed. The leanest single-file `<link>` for browser use.',
+    consume: '`@laticent/feybon/default/min`',
   },
-  'lattice-runtime.js': {
+  'feybon-runtime.js': {
     purpose: 'Browser runtime transforms (chart-family, structure post-processing) — powers the web export, the marp-vscode preview, and (bundled) the Export-to-Marp zip\'s full-fidelity HTML route. esbuild IIFE.',
-    consume: '`@laticent/lattice/runtime`',
+    consume: '`@laticent/feybon/runtime`',
   },
-  'lattice-runtime-min.js': {
-    purpose: 'Minified `lattice-runtime.js` — no inline source map. Production / CDN runtime drop-in.',
-    consume: '`@laticent/lattice/runtime/min`',
+  'feybon-runtime-min.js': {
+    purpose: 'Minified `feybon-runtime.js` — no inline source map. Production / CDN runtime drop-in.',
+    consume: '`@laticent/feybon/runtime/min`',
   },
   'THIRD-PARTY-LICENSES.txt': {
-    purpose: 'The verbatim MIT and SIL OFL 1.1 texts for the third-party files Lattice redistributes: Mermaid, the KaTeX and text font faces, dagre-d3-es, Lodash and Tabler Icons. Generated from `assets/licenses/` by `tools/build-third-party-licenses.js`; the Export-to-Marp bundle and the Marp kit both carry it.',
+    purpose: 'The verbatim MIT and SIL OFL 1.1 texts for the third-party files Feybon redistributes: Mermaid, the KaTeX and text font faces, dagre-d3-es, Lodash and Tabler Icons. Generated from `assets/licenses/` by `tools/build-third-party-licenses.js`; the Export-to-Marp bundle and the Marp kit both carry it.',
     consume: 'Ship it beside any of those files you redistribute.',
   },
-  'lattice-dagre-min.js': {
-    purpose: 'The dagre graph-layout engine (`dagre-d3-es`, MIT), tree-shaken to `layout` + `Graph`, as a standalone IIFE that installs `globalThis.__latticeDagre`. Load it with a `<script src>` BEFORE `lattice-runtime-min.js` on any page whose deck has a state chart — the runtime\'s layout pass reads that global synchronously on its first draw. Absent, a state chart that BRANCHES falls back to the reading-order grid a chain uses, drawing each branch as a skip (a different layout, not a blank one; the runtime says so on the console). Split out of the runtime bundle so a reader with no state chart does not fetch 25.9 KiB gzipped of layout engine.',
-    consume: '`<script src="lattice-dagre-min.js">`, beside the runtime',
+  'feybon-dagre-min.js': {
+    purpose: 'The dagre graph-layout engine (`dagre-d3-es`, MIT), tree-shaken to `layout` + `Graph`, as a standalone IIFE that installs `globalThis.__feybonDagre`. Load it with a `<script src>` BEFORE `feybon-runtime-min.js` on any page whose deck has a state chart — the runtime\'s layout pass reads that global synchronously on its first draw. Absent, a state chart that BRANCHES falls back to the reading-order grid a chain uses, drawing each branch as a skip (a different layout, not a blank one; the runtime says so on the console). Split out of the runtime bundle so a reader with no state chart does not fetch 25.9 KiB gzipped of layout engine.',
+    consume: '`<script src="feybon-dagre-min.js">`, beside the runtime',
   },
-  'lattice.js': {
-    purpose: 'Lattice\'s own engine, bundled as a CLI — renders PDF, PPTX, and PNG directly (no Marp involved); the local engine graph inlined, node_modules deps left external. This is the package `bin`; it is not an import path (the root import `@laticent/lattice` is the engine, `lib/engine/index.js`).',
-    consume: '`lattice` bin',
+  'feybon.js': {
+    purpose: 'Feybon\'s own engine, bundled as a CLI — renders PDF, PPTX, and PNG directly (no Marp involved); the local engine graph inlined, node_modules deps left external. This is the package `bin`; it is not an import path (the root import `@laticent/feybon` is the engine, `lib/engine/index.js`).',
+    consume: '`feybon` bin',
   },
-  'lattice-min.js': {
-    purpose: 'Minified `lattice.js` — the same CLI bundle compressed, shebang + executable bit preserved. Leaner install footprint; the bin stays the unminified file. Not exported: run it directly.',
-    consume: '`node dist/lattice-min.js`',
+  'feybon-min.js': {
+    purpose: 'Minified `feybon.js` — the same CLI bundle compressed, shebang + executable bit preserved. Leaner install footprint; the bin stays the unminified file. Not exported: run it directly.',
+    consume: '`node dist/feybon-min.js`',
   },
   'docs/layouts.json': {
     purpose: 'Machine-readable layout catalog (axes, tags, slots, skeletons, when/anti/related) — the JSON an agent or tool loads to pick a layout. A new field keeps `schemaVersion`; removing or renaming a field, or changing what one means, bumps it (design/design-system.md §7).',
-    consume: 'load as JSON / `@laticent/lattice/layouts.json`',
+    consume: 'load as JSON / `@laticent/feybon/layouts.json`',
   },
   'docs/layouts.pick.md': {
     purpose:
@@ -208,9 +208,9 @@ function render() {
   return `<!-- Auto-generated by tools/build-dist-readme.js — DO NOT EDIT.
      Regenerate: npm run dist-readme:build (part of npm run build). -->
 
-# \`dist/\` — Lattice distribution artifacts
+# \`dist/\` — Feybon distribution artifacts
 
-This folder holds the **generated** build outputs that Lattice ships. They are
+This folder holds the **generated** build outputs that Feybon ships. They are
 produced by \`npm run build\` (~16s, no browser), each behind the ownership gate.
 **Do not hand-edit anything in this folder** — including this README; edit the
 generators in \`tools/\` instead.

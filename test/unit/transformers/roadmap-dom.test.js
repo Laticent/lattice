@@ -4,10 +4,10 @@
  *
  * roadmap is a chart-frame member: the chart-family transformer's applyToDom
  * dispatches to roadmap.transformRoadmapSection (the same HTML-string kernel
- * lattice.js (via lib/engine) uses) — tagging the table's cells and,
+ * feybon.js (via lib/engine) uses) — tagging the table's cells and,
  * under the `horizons` variant, transposing the table into phase cards — then
  * wraps the figure in .roadmap-figure inside the chart-frame skeleton. These
- * tests run in jsdom (the lattice-runtime.js path) and assert the framed DOM.
+ * tests run in jsdom (the feybon-runtime.js path) and assert the framed DOM.
  * Each fixture carries an <h2> because the chart-frame wrap keys off it.
  */
 
@@ -123,7 +123,7 @@ describe('roadmap.applyToDom — Horizons (table → three-card grid)', () => {
     const doc = makeDoc(`
       <section class="roadmap horizons"><h2>Plan</h2>
         <table>
-          <thead><tr><th>WS</th><th>Now <span class="lat-pill" data-shape="pill">Q3</span></th></tr></thead>
+          <thead><tr><th>WS</th><th>Now <span class="fey-pill" data-shape="pill">Q3</span></th></tr></thead>
           <tbody><tr><td>API</td><td>cell</td></tr></tbody>
         </table>
       </section>
@@ -131,7 +131,7 @@ describe('roadmap.applyToDom — Horizons (table → three-card grid)', () => {
     chartFamily.applyToDom(doc);
     const card = doc.querySelector('.horizon-card');
     assert.equal(card.querySelector('.horizon-title').textContent.trim(), 'Now');
-    assert.equal(card.querySelector('.horizon-head > .lat-pill').textContent, 'Q3');
+    assert.equal(card.querySelector('.horizon-head > .fey-pill').textContent, 'Q3');
   });
 
   test('renders em-dash and "-" placeholder cells with .row-empty', () => {

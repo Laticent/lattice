@@ -14,7 +14,7 @@
 // Two fence markers are supported: ``` and ~~~ . A block opened with one marker closes
 // only on a line of the SAME marker, at least as long, carrying no info-string — the
 // CommonMark rule, so ``` can appear literally inside a ~~~ block and vice-versa.
-// `lattice-edit` protocol blocks (mastro-edits.js) are DROPPED from the rendered
+// `feybon-edit` protocol blocks (mastro-edits.js) are DROPPED from the rendered
 // stream whatever marker wraps them — they surface as reviewable diff cards, never as
 // visible code. (This scanner had the fence semantics right all along; the EDIT parser
 // next door did not, which is what let a ```mermaid payload close its own wrapper. The
@@ -241,7 +241,7 @@ function renderBlocks(lines: string[], depth: number): string {
 }
 
 // Split a reply into ordered prose/code segments. Edit-protocol blocks
-// (`lattice-edit …`) are dropped — they become diff cards, never visible code.
+// (`feybon-edit …`) are dropped — they become diff cards, never visible code.
 export function renderMessageSegments(md: string): ChatSegment[] {
 	const lines = normalizeEol(String(md || '')).split('\n');
 	const segs: ChatSegment[] = [];
@@ -264,7 +264,7 @@ export function renderMessageSegments(md: string): ChatSegment[] {
 			}
 			i++; // consume the closing fence (if present)
 			// Drop the edit protocol — it is rendered as a reviewable diff, not code.
-			if (!/^lattice-edit\b/.test(open.info)) segs.push({ type: 'code', lang, code: body.join('\n') });
+			if (!/^feybon-edit\b/.test(open.info)) segs.push({ type: 'code', lang, code: body.join('\n') });
 			continue;
 		}
 		prose.push(lines[i]);
@@ -287,7 +287,7 @@ export function clampStreaming(md: string): string {
 	// 1. An unclosed fence: scan tracking the open marker; if one is still open at the
 	//    end, hold everything from its opener onward (marker-aware — a ~~~ block is only
 	//    closed by ~~~, so a ``` line inside it does not prematurely balance it). This
-	//    also holds a `lattice-edit` block (tilde- or backtick-wrapped) until it closes.
+	//    also holds a `feybon-edit` block (tilde- or backtick-wrapped) until it closes.
 	let openAt = -1;
 	let open: { marker: string; len: number } | null = null;
 	for (let i = 0; i < lines.length; i++) {

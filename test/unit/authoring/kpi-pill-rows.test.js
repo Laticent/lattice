@@ -18,7 +18,7 @@ function pillHooks(css) {
   const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const hooks = [];
   for (const [, sel, body] of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const color = /--lat-pill-bg:\s*var\(--state-(pass|warn)-hue\)/.exec(body)?.[1];
+    const color = /--fey-pill-bg:\s*var\(--state-(pass|warn)-hue\)/.exec(body)?.[1];
     if (!color) continue;
     for (const s of sel.split(',').map((x) => x.trim())) {
       const base = BASE_EXCLUDES.exec(s);

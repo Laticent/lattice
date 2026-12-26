@@ -1634,7 +1634,7 @@ export function useSelectedVoiceLabel(): { label: string | null; loading: boolea
  * shell turns into the notice, because importing the notice kernel here would split it into a
  * chunk of its own on two routes (docs/route-budget.json).
  */
-export const VOICE_NOTICE_EVENT = 'lattice:voice-notice';
+export const VOICE_NOTICE_EVENT = 'feybon:voice-notice';
 const voiceProviderName = (p: string) => (p === 'gemini' ? 'Gemini' : 'OpenRouter');
 function voiceNotice(message: string, description?: string) {
 	window.dispatchEvent(new CustomEvent(VOICE_NOTICE_EVENT, { detail: { message, description } }));

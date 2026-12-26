@@ -8,7 +8,7 @@ summary: The owner ruled on 2026-09-27 (video note §6, fork 8) that the Guide g
 > **Asked by** the owner, 2026-09-27, as fork 8 of
 > [`2026-09-25-video-export.md`](2026-09-25-video-export.md) §6: *"the video should gesture as
 > Present does."* Only Present's Studio view carried the Guide, so neither the HTML export nor a
-> capture of it (`lattice video`) could gesture. This note is the record that ruling asked for:
+> capture of it (`feybon video`) could gesture. This note is the record that ruling asked for:
 > where the kernel's boundary sits and what it costs.
 
 ## 1. The answer
@@ -50,9 +50,9 @@ hold are the conductor's, verbatim, with the same comments.
 **What is the player's own.** Only what the DOM around the slide differs in:
 
 - *the shown slide*: `frames[t.index]`'s section, where Present's Stage asks for the unhidden
-  `.lattice > section`;
+  `.feybon > section`;
 - *the frame the rest is clamped inside*: the same section, whose client rect is the painted slide
-  because it carries the fit transform, where the Stage asks for `#latt-fit`;
+  because it carries the fit transform, where the Stage asks for `#fey-fit`;
 - *the switch*: a `#lp-guide` button beside Play, scoped to the bar as `#lp-play` is, so a deck
   element with the same id cannot stand in for it.
 
@@ -77,13 +77,13 @@ hover hand-off stay in Present, because the player has none of them.
 that import to `lib/core/chart-values.js`, the dependency-free module the generated core itself
 inlines, so the function is the same and the bundle is 85 KB instead of 204 KB.
 
-**Sources, not dists.** Vetrina, Cadenza and `@laticent/ltt` resolve to their TypeScript sources in
+**Sources, not dists.** Vetrina, Cadenza and `@laticent/ftt` resolve to their TypeScript sources in
 this build, not to the `dist/` folders the docs site uses. `tools/build.js` builds those dists in
 the background, and this step runs ahead of the emulator, which inlines its output through
 `player-core.mjs`; reading a dist would race the process writing it.
 
 **The CSS prune keeps the focus rules.** The export prunes CSS no static element uses, and the
-Guide's rules (`section[data-guide] .lat-guide-dim`, `base.focus.css`) match nothing until Play.
+Guide's rules (`section[data-guide] .fey-guide-dim`, `base.focus.css`) match nothing until Play.
 `[data-guide]` joins `PLAYER_PRUNE_SAFELIST` beside `.anima-live`, which is there for the same
 reason.
 
@@ -92,12 +92,12 @@ reason.
 - **An export option, on by default** (the owner, 2026-09-28: "guide and subtitles should be
   options the author chooses", on by default). Every narrated export carries the Guide unless the
   author switches it off: the Studio's webpage export has a **Guide** switch beside Captions and
-  Narration audio, and the CLI takes `--no-guide` (`lattice-emulator.js --player`,
-  `lattice video`). `delivery:` no longer turns it on; it picks only the style, and a deck that
+  Narration audio, and the CLI takes `--no-guide` (`feybon-emulator.js --player`,
+  `feybon video`). `delivery:` no longer turns it on; it picks only the style, and a deck that
   names none plays `restrained`, as Present does. This supersedes the first cut, which followed
   fork 3a of 2026-09-25 (`2026-09-25-vetrina-delivery-presets.md` §9: "embed the kernel when a
   deck sets `delivery:`") and shipped the Guide only with that line. The captions are the same
-  kind of option: `lattice video --no-captions` writes no caption track and no `.vtt`.
+  kind of option: `feybon video --no-captions` writes no caption track and no `.vtt`.
 - **On by default, once shipped.** The owner's expectation is that the export and its video gesture; a switch
   a viewer has to find first would make the default export the one without it. Present's own
   toggle defaults off because Present is where an author rehearses; an export is a delivery.
@@ -123,10 +123,10 @@ both are the asides #2371 hides and one frame sentence ("Two serious options are
 headline (slide 1), the kpi hero (slide 4) and the waterfall's `New logos` step (slide 5), each
 with its group receded, and no page error.
 
-**In the video (`lattice video`, the Kokoro-voiced fixture, dark).** Every self-check passes:
+**In the video (`feybon video`, the Kokoro-voiced fixture, dark).** Every self-check passes:
 305.8 s, 1920×1080, 62 captions. Frames read back through FFmpeg 7.0.2 show the focus: the
 `Q3 FY26` headline lit through "…fiscal twenty-six", the `Why not fix it` card lit through "We did
-look hard at the fix". `lattice video deck.md` (the CLI's own Kokoro voice) records the same focus.
+look hard at the fix". `feybon video deck.md` (the CLI's own Kokoro voice) records the same focus.
 
 **What the capture could not see, and now does.** The capture re-shot a frame only when something
 changed inside the slides' container. The Guide's hand lives on a layer on `<body>`, and its
@@ -173,7 +173,7 @@ the same position the Anima bundle is in.
 **The inversion pass**: the capture defect above (it found it first); the `delivery:` condition put
 to the owner as a fork (answered 2026-09-28: an export option, on by default, §4), with `--narrate`
 now saying whether the Guide is on;
-the stale lines in `base.registers.docs.md` and `ltt.md` corrected; one `guideStageTheme()` for
+the stale lines in `base.registers.docs.md` and `ftt.md` corrected; one `guideStageTheme()` for
 Present and the player; and the parity measurement in §5.
 
 **Not verified.** Safari and iOS playback of the export's Guide; PowerPoint and Keynote playback of

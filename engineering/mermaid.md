@@ -20,8 +20,8 @@ flowchart LR
 
 | Path | Who renders | When |
 | --- | --- | --- |
-| PDF / export (`lattice.js`) | the engine's own Mermaid render worker, one batched child process (it replaced a per-diagram `mmdc` shell-out — `lib/plugins/mermaid/shared/render-worker.js`) | build time, pre-rendered to inline SVG |
-| Live preview (`dist/lattice-runtime.js`) | `mermaid.render()` in the browser | on the live DOM, in the Playground / Studio / marp-vscode¹ |
+| PDF / export (`feybon.js`) | the engine's own Mermaid render worker, one batched child process (it replaced a per-diagram `mmdc` shell-out — `lib/plugins/mermaid/shared/render-worker.js`) | build time, pre-rendered to inline SVG |
+| Live preview (`dist/feybon-runtime.js`) | `mermaid.render()` in the browser | on the live DOM, in the Playground / Studio / marp-vscode¹ |
 
 ¹ **marp-vscode only at preview security = Disable.** Its webview carries
 `script-src 'nonce-…'` and the deck's own script tags do not carry that nonce, so at the
@@ -79,7 +79,7 @@ The Studio's webpage export has one extra beat the CLI does not need. `mmdc` has
 already substituted an SVG for the fence by the time the CLI serializes, but the
 browser render is still a raw `<pre><code class="language-mermaid">` — the runtime
 inflates it, and the player ships no runtime. So the Studio mounts the deck in the
-shared capture frame, waits for the plugin host's settle state (`data-lattice-settle`, which the
+shared capture frame, waits for the plugin host's settle state (`data-feybon-settle`, which the
 runtime writes on each fence) to settle, and
 reads the settled sections back out. Skip that and the exported file freezes the
 un-rendered form: raw Mermaid source on the slide, and a wall of it where Read·Article
@@ -138,12 +138,12 @@ inline `style="max-width:<natural>px"`. `auto` reads both.
 The selector is keyed on `aria-roledescription` because every Mermaid family carries it
 (`flowchart-v2`, `sequence`, `stateDiagram`, `pie`, `class`) and our own chart SVGs carry
 none — a chart is token-driven and must keep filling its band. `class` is not usable
-(null on sequence and pie) and neither is the svg id (`lattice-mmd-N` on every path, which
+(null on sequence and pie) and neither is the svg id (`feybon-mmd-N` on every path, which
 also names the svg's internal ids).
 
-The rule lives once per host — `#lp-article` in `lib/export/player-core.mjs`, `#lat-read`
-in `lattice.js`, `.st-read-article` in `docs/src/components/studio/ReadArticle.tsx`
-— and not in `mermaid.css`, because the Studio's pane ships no `lattice.css` at all and a
+The rule lives once per host — `#lp-article` in `lib/export/player-core.mjs`, `#fey-read`
+in `feybon.js`, `.st-read-article` in `docs/src/components/studio/ReadArticle.tsx`
+— and not in `mermaid.css`, because the Studio's pane ships no `feybon.css` at all and a
 kernel rule at (0,1,2) loses to the other two hosts' generic figure rules ((1,1,1) and
 (1,0,2)). `mermaid.css` § THE RE-HOSTED FIGURE carries the long form and the measurements.
 
@@ -171,7 +171,7 @@ The middle term is the column or the 78vh height cap, whichever binds first; the
 the result between the floor and natural size. Past the floor the svg overflows and the
 figure pans, never the page.
 
-- **The floor is 12/14 of natural size.** Lattice's Mermaid labels set at 14px when the floor
+- **The floor is 12/14 of natural size.** Feybon's Mermaid labels set at 14px when the floor
   was chosen (15px since the design voice, §5.3), and 12px is
   the smallest label the owner accepted as legible (2026-09-24). It is a ratio, so a family
   with larger labels keeps its proportions.
@@ -216,7 +216,7 @@ Nothing — in a document that has promised to draw it. The fence is a conduit, 
 thing to read on a slide, so from the moment it enters such a document it paints no ink:
 
 ```css
-[data-lattice-diagrams] :is(pre, marp-pre):not([data-lattice-settle]) > code[class*="language-mermaid"] { visibility:hidden; }
+[data-feybon-diagrams] :is(pre, marp-pre):not([data-feybon-settle]) > code[class*="language-mermaid"] { visibility:hidden; }
 ```
 
 `visibility` on the CODE rather than `display` on the `<pre>`, because the `<pre>` is
@@ -225,7 +225,7 @@ reserved, so nothing on the slide moves when the SVG lands (measured layout shif
 The three settle-state rules beside it take over the moment the runtime tags the
 fence; this one covers the window before that, which nothing did.
 
-**`[data-lattice-diagrams]` is the load-bearing half, and it names the builder's commitment
+**`[data-feybon-diagrams]` is the load-bearing half, and it names the builder's commitment
 to a drawer, not the runtime's boot mark.** Hiding a diagram's source is right only where
 something is going to draw it, so the attribute is written by the BUILDER that loads the
 runtime from a URL into a document holding a drawn fence (the runtime's plugin host then loads
@@ -234,7 +234,7 @@ Mermaid `<script src>` the builder injected) —
 `previewDiagramsAttr()` in `docs/src/playground/deck-preview.js`, called by the two
 preview frames and the Stage window, and by nothing else. A document we did not assemble
 (a hand-rolled Marp page, marp-vscode's own preview) never gets it — measured: no
-`data-lattice-diagrams` on `<html>` in a real marp-vscode preview, at either security
+`data-feybon-diagrams` on `<html>` in a real marp-vscode preview, at either security
 level. **"And therefore keeps showing the source" is a step too far, and driving it is what
 showed that**: this rule is not the only one that can hide a fence, and on that host at
 security = Disable the older settle-state rule hides it anyway (§ 8 of the
@@ -250,7 +250,7 @@ print PREVIEW cells beside it do stamp, correctly: those are watched. Which call
 which is a census, not a convention — `deck-preview.test.js` fails on a `buildSrcdoc` call
 site nobody has classified, because the print document was missed exactly once and three
 documents said otherwise. Driven on the real Share → Webpage export with the bundle 404'd:
-the exported `<html>` carries no `data-lattice-diagrams`. It has to be in the MARKUP, not
+the exported `<html>` carries no `data-feybon-diagrams`. It has to be in the MARKUP, not
 set by script at boot: the window this covers starts at the first paint of a full document
 write.
 
@@ -298,16 +298,16 @@ costs that many times over, but no single label can stall a render for minutes.
 ### When Mermaid never arrives: `unavailable`
 
 A fifth state, and the reason it exists rather than simply removing the attribute. **The
-states are the plugin host's** (`data-lattice-settle`, lib/plugins/host-browser.mjs, since phase
+states are the plugin host's** (`data-feybon-settle`, lib/plugins/host-browser.mjs, since phase
 D's browser half): the runtime writes them on the fence's `<pre>` beside
-`data-lattice-hydrate="mermaid"`, so every capture — the Studio export, the CLI's barrier — waits
+`data-feybon-hydrate="mermaid"`, so every capture — the Studio export, the CLI's barrier — waits
 on a diagram through the one selector it waits on a plot with (`PENDING_FIGURES`). Until then
 they were Mermaid's own `data-mermaid-state`, with `rendering` for today's `hydrating` and
-`data-mermaid-final` for `data-lattice-final`.
+`data-mermaid-final` for `data-feybon-final`.
 
 | state | what it means | what the slide shows |
 |---|---|---|
-| *(untagged)* | the runtime has not reached this fence | nothing, under `[data-lattice-diagrams]` |
+| *(untagged)* | the runtime has not reached this fence | nothing, under `[data-feybon-diagrams]` |
 | `pending` | tagged, waiting for Mermaid or for its turn in the queue | nothing |
 | `hydrating` | handed to `mermaid.render` | nothing |
 | `rendered` | the SVG is in the sibling `.mermaid` box | the diagram |
@@ -327,10 +327,10 @@ anyway.
 The Studio's desktop print path waits `load` + 450ms and never waits on diagrams, so a
 release on the ten-second deadline would be far too late for it:
 
-0. **The plugin host told us.** No Lattice builder writes a Mermaid tag any more: when a
+0. **The plugin host told us.** No Feybon builder writes a Mermaid tag any more: when a
    document holds a fence and no host wrote one, the runtime asks the plugin host for the
    library — the Mermaid plugin's `payload`, `mermaid.min.js`, fetched beside
-   `lattice-runtime.js` (`ensureLibrary`). The runtime inserts that script at `DOMContentLoaded`,
+   `feybon-runtime.js` (`ensureLibrary`). The runtime inserts that script at `DOMContentLoaded`,
    before the window's `load` — which waits for it — so a 404 fails it, and gives up, before `load` fires, which is what the
    print path needs (`test/integration/mermaid/mermaid-unavailable.test.js` reads the state AT
    `load`). A runtime with no `<script src>` (inlined) has nothing to load beside and keeps the
@@ -362,11 +362,11 @@ release on the ten-second deadline would be far too late for it:
    in a backgrounded tab and does not run at all in a document nothing is painting, which
    describes both offscreen export frames. A frame budget that never advances never gives
    up.
-**Giving up does NOT touch `data-lattice-diagrams`**, and the reasoning is worth keeping
+**Giving up does NOT touch `data-feybon-diagrams`**, and the reasoning is worth keeping
 because the opposite shipped for one commit. Dropping it looks right — it is the
 document's promise that something will draw a fence, and the promise has just been
 falsified. But the rule it gates cannot fire in any host that stamps: the preview cascade
-scopes it to `article.lattice > section [data-lattice-diagrams] …`, which wants the
+scopes it to `article.feybon > section [data-feybon-diagrams] …`, which wants the
 attribute *inside* a slide while it lives on `<html>`. So the removal protected nothing,
 and nothing restored it. That scoping is a separate, pre-existing defect
 (`engineering/decisions/2026-09-05-diagram-fence-flash.md`).
@@ -388,13 +388,13 @@ Two wrong versions of that gate shipped before this one, and both are worth know
 because both looked right:
 
 - **Ungated.** The rule matched anywhere the stylesheet did. The Mermaid bake (`mermaid.bake.js`)
-  (`lattice.js`) substituted only ```` ```mermaid ```` at the time, so a
+  (`feybon.js`) substituted only ```` ```mermaid ```` at the time, so a
   `~~~mermaid` fence reached the exported HTML unsubstituted with the runtime stripped —
   and the author's only signal that the CLI never drew their diagram became an empty slot,
   in export bytes. (That substitution gap is closed now — see §5.1 — but the gate stays:
   the CLI can still fail to draw a fence for other reasons, and an empty slot is the wrong
   way to say so.)
-- **Gated on `data-lattice-runtime`.** That is a name `lib/runtime/index.js` has always
+- **Gated on `data-feybon-runtime`.** That is a name `lib/runtime/index.js` has always
   written on `document.documentElement` at boot, so the rule switched itself on in every
   document the runtime booted in — precisely the set it was meant to spare. On a host with
   the runtime and no Mermaid (the markdown-preview stub, a 404, a CSP block) a fence
@@ -426,7 +426,7 @@ into the fence that replaced it. The `<pre>` is left `pending`, so the debounced
 renders the new source over the top: the held SVG is a placeholder with a render already
 queued, never an answer. It refuses five cases, because each would be a wrong diagram
 rather than a slow one. The load-bearing one is THE HOST'S WORD: hold only on a swap the
-host stamped `data-lattice-swap="in-place"` on `.lattice` before writing. Both preview hosts
+host stamped `data-feybon-swap="in-place"` on `.feybon` before writing. Both preview hosts
 replace slide DOM in ONE mutation, so from inside the frame an edit and a navigation to
 another slide are identical — same node count, same fence count, same scope key — and only
 the caller knows which happened. No stamp means no hold, so an untaught host (marp-vscode,
@@ -510,7 +510,7 @@ lays it out, so a wide graph flows down the tall frame instead of shrinking into
 (`lib/plugins/mermaid/shared/reorient.js`). Every other diagram keeps its source.
 
 A fence in a PANE turns for the pane's box, not the slide's. The engine stamps each
-`<lat-pane>` with its own orientation, and both render paths read that stamp-shape:
+`<fey-pane>` with its own orientation, and both render paths read that stamp-shape:
 
 - the CLI bakes fences before the engine renders, so the Mermaid bake (`mermaid.bake.js`) asks the engine
   (`paneOrientations` in `lib/engine/doors.js`, the same carve and box `renderPane` uses). The answer carries
@@ -518,7 +518,7 @@ A fence in a PANE turns for the pane's box, not the slide's. The engine stamps e
   A slide index would not do: `_focusSteps` rendered one slide as several sections (until
   2026-11-09, and `split: headings` still does), and a first cut that joined on slide index turned
   a wide pane's flowchart below one;
-- the browser runtime (`fenceJob`) reads `data-orientation` off the fence's own `<lat-pane>`.
+- the browser runtime (`fenceJob`) reads `data-orientation` off the fence's own `<fey-pane>`.
   The engine's stamp is the answer there too: the runtime re-stamps a SECTION from its
   measured shape (`stampOrientation`), never a pane, so a pane's fence does not follow a
   section re-stamp.
@@ -722,7 +722,7 @@ shows a module outside the policy's directory is never even requested.
 
 **What does not change.** The CLI export, the plain `.html`, the player, `--fluid` and Export-to-Marp have no host page, so
 they load the single-file library as always. The Studio's own exports (PDF, PNG, PPTX and the Webpage bake) draw in-page as well: each
-capture frame sits in a `data-lattice-export="capture"` element (`createCaptureFrame`), and the runtime's draw-host lookup skips a frame
+capture frame sits in a `data-feybon-export="capture"` element (`createCaptureFrame`), and the runtime's draw-host lookup skips a frame
 inside one, so what they bake is the library's own answer and not a sanitized copy of a frame's (a frame's policy allows no images, so a
 node with an `<img>` label would size differently there).
 
@@ -983,7 +983,7 @@ emits — alone, and again alongside the engine's full set — and see which com
 
 ```
 mermaid emits            243 color themeVariables
-Lattice sets             194
+Feybon sets              194
 unused (a lever exists)   52
 of ours, not in a bare base theme   3   (fontFamily, labelColor, labelBackground)
 mermaid IGNORES            0   <- keys with no lever at all
@@ -1003,7 +1003,7 @@ sentinels now; the answer is unchanged, the method now earns it.
 
 *(`node tools/audit-diagram-contrast.mjs --report levers`.)* **Nothing is clobbered in
 either direction.** Mermaid's color maths is a *fallback for unstated keys*, not an
-override of stated ones — so an off-brand color in a Lattice diagram is a token pointed
+override of stated ones — so an off-brand color in a Feybon diagram is a token pointed
 at the wrong tier or a key nobody named, never a knob Mermaid withheld. 34 keys are
 stated for the first time in this pass (36 were tried; `nodeBkg` and `compositeBorder`
 turned out to be inert in mermaid 11.14 and were dropped) (the stateDiagram set, the requirementDiagram
@@ -1024,7 +1024,7 @@ hunting for a palette key that does not exist:
   it crosses (measured 3.32:1 in 2026-08; reverted, `decisions/2026-08-18-mermaid-non-text-contrast-and-levers.md`).
   The shared sankey pass (`shared/baked-figure.js` `finishSankeySvg`, both render paths)
   now moves the labels after the bands, strips the inline multiply, and classes each band
-  `lattice-cat-N`, its SOURCE bar's category. `mermaid.styles.css` § SANKEY paints each band
+  `feybon-cat-N`, its SOURCE bar's category. `mermaid.styles.css` § SANKEY paints each band
   flat in that bar's pale fill at 75%, so a sankey looks like every other diagram: in dark the
   pale tier is the palette's jewel tone, which keeps the flows visible. The pass trims each
   band's width by 2 units (`SANKEY_GAP`) so the canvas shows between neighbors and a bar's
@@ -1156,7 +1156,7 @@ browser render, the preview included, because they change no pixel: the token re
 a palette color as the palette writes it (a literal hex as written, and a `light-dark()` token as
 the hex of the side the probe resolved, which is what the CLI's offline reader returns; Mermaid
 writes a palette color into the drawing as it was handed over, so the probe's `rgb()` spelling made
-the same wedge differ between the files), and the svg id is `lattice-mmd-N` with the
+the same wedge differ between the files), and the svg id is `feybon-mmd-N` with the
 accessible-name floor applied (`shared/baked-figure.js`), as on the CLI. Measured with the Studio's
 export against the CLI's `--player`, both on one Chromium build, across 25 decks: identical files
 apart from the time stamp, the policy hashes and the `host` field
@@ -1320,7 +1320,7 @@ fed from `--cat-1..8-edge`, and was being inked with `--on-cat-pale` — ink cur
 for the *pale* band, used on the saturated one, at 1.2:1 to 3.0:1 in every palette
 and both schemes. `--on-cat-edge` already existed and is already gated ≥4.5:1
 against every `--cat-N-edge`; nothing had ever pointed at it. Note the scope
-honestly: this fixes the **baked** SVG. On a Lattice slide `mermaid.css` repaints
+honestly: this fixes the **baked** SVG. On a Feybon slide `mermaid.css` repaints
 the branch chip with `--cat-N-pale` and its text with `--on-cat-pale` (both
 `!important`), so the slide already showed a matched pair and is unchanged — the
 baked values are what matters wherever our CSS does not ride along.
@@ -1538,7 +1538,7 @@ exception set at all; a hook kept "just in case" is how the next divergence arri
 pre-authorized.
 
 **The acceptance test was a deletion.** #1332 stated it: *"a correct fix should let us
-DELETE the reconciliation devices, not accumulate more."* `data-lattice-slide-bake` —
+DELETE the reconciliation devices, not accumulate more."* `data-feybon-slide-bake` —
 a marker that announced "this render baked per slide" — is gone, along with
 `SLIDE_BAKE_ATTR`/`stampSlideBake` and the qualifier on all nine pinned palette
 selectors. Once both paths resolve per slide there is no granularity left to announce.
@@ -1633,7 +1633,7 @@ here is a reason to bring that forward, not a reason to add a fourth layer.**
 
 **Convention.** The slide's `## heading` is the canonical title. Mermaid's own title (whether set via YAML frontmatter `title:` or in-body `title` directive) is suppressed by CSS so the audience sees one source of truth, not two. Authors keep the `title` directive in source for portability — the diagram still makes sense if extracted — but it does not render on the slide.
 
-**Where the suppression lives.** A single rule in `lattice.css`'s DIAGRAM OVERRIDES section (`section .titleText, section .pieTitleText, …, section [class$="TitleText"] { display: none; }`). Loaded by every render path; reaches the inline SVG via the host page cascade. No per-palette duplication.
+**Where the suppression lives.** A single rule in `feybon.css`'s DIAGRAM OVERRIDES section (`section .titleText, section .pieTitleText, …, section [class$="TitleText"] { display: none; }`). Loaded by every render path; reaches the inline SVG via the host page cascade. No per-palette duplication.
 
 **Class list (verified from rendered output, Mermaid 11.14).**
 
@@ -1662,17 +1662,17 @@ Some types accept both. The rendered CSS class is determined by diagram type, no
 **Diagnostic recipe (when Mermaid adds a new diagram type).**
 
 1. Add a `title` directive to the diagram in `lib/layouts/diagram/diagram/diagram.gallery.md`.
-2. Build to HTML via `node lattice.js lib/layouts/diagram/diagram/diagram.gallery.md ...`.
+2. Build to HTML via `node feybon.js lib/layouts/diagram/diagram/diagram.gallery.md ...`.
 3. Open the HTML in a browser so Mermaid renders the SVG client-side.
 4. Save the post-render DOM (DevTools → Elements → copy outerHTML on the `<svg>`).
 5. Grep for the title text string. Inspect the surrounding `<text>` element's `class` attribute.
 6. If the class follows the `*TitleText` pattern, the existing safety net catches it automatically.
-7. If it uses a bespoke class (like `radarTitle` or `packetTitle`), add it to the suppression rule in `lattice.css`'s DIAGRAM OVERRIDES section.
+7. If it uses a bespoke class (like `radarTitle` or `packetTitle`), add it to the suppression rule in `feybon.css`'s DIAGRAM OVERRIDES section.
 8. If the title renders as a bare `<text>` with no class, document it under the known-gap list above; do not attempt a structural selector.
 
 **Never guess class names.** They are inconsistent across diagram types — some use camelCase suffix `TitleText`, some use bespoke names like `radarTitle`, some have no class at all. Always verify from rendered output.
 
-**Marp-vscode preview parser quirk — RETIRED, and this line stated a dead rule as live fact.** It used to say `:not(:has(...))` and `:is(:has(...), :has(...))` were silently broken in the marp-vscode Chromium build. That was HARD RULE #12, retired 2026-07-10 after an empirical retest against a real current Chromium found both forms behave per spec, with no corroborating bug report anywhere — `engineering/decisions/2026-07-10-hard-rule-12-retirement.md`. This page kept asserting it. The preview's engine, now that it is reachable, is Chromium 148 / Electron 42.10.0 (§ 8 of the fence-flash note); the selectors were not re-tested there, and per the retirement record they need no special handling. (Historical note: when the build path injected CSS via Mermaid's `themeCSS` init parameter, two additional limits applied — no CSS comments, no `>` combinator. That path no longer exists; rules now live in `lattice.css` and reach the SVG via host-page cascade, so both restrictions are gone.)
+**Marp-vscode preview parser quirk — RETIRED, and this line stated a dead rule as live fact.** It used to say `:not(:has(...))` and `:is(:has(...), :has(...))` were silently broken in the marp-vscode Chromium build. That was HARD RULE #12, retired 2026-07-10 after an empirical retest against a real current Chromium found both forms behave per spec, with no corroborating bug report anywhere — `engineering/decisions/2026-07-10-hard-rule-12-retirement.md`. This page kept asserting it. The preview's engine, now that it is reachable, is Chromium 148 / Electron 42.10.0 (§ 8 of the fence-flash note); the selectors were not re-tested there, and per the retirement record they need no special handling. (Historical note: when the build path injected CSS via Mermaid's `themeCSS` init parameter, two additional limits applied — no CSS comments, no `>` combinator. That path no longer exists; rules now live in `feybon.css` and reach the SVG via host-page cascade, so both restrictions are gone.)
 
 ---
 
@@ -1726,7 +1726,7 @@ measured on Mermaid 11.14, a 60-node flowchart bakes to ~228 KB, so the line sit
 | --- | --- | --- |
 | Live (Playground, Studio, Present) | the runtime, right after it writes a drawn SVG (`tagDiagramMotion`, `lib/runtime/index.js`) | the only place a live diagram is born |
 | Studio HTML-player export | inherited — the bake reads the runtime's DOM | `flattenSvgStyles` clones with attributes |
-| CLI HTML-player export | `lattice.js`'s player capture, on the baked copy | the CLI's diagrams come from the render worker, not the runtime |
+| CLI HTML-player export | `feybon.js`'s player capture, on the baked copy | the CLI's diagrams come from the render worker, not the runtime |
 
 `tagMermaidMotion` is closure-free because the CLI serializes it into the capture page with
 `toString()`, exactly as it does `flattenSvgStyles`. In the runtime it must never throw: it runs in
@@ -1735,7 +1735,7 @@ the render queue's success path, where a throw would be caught as a RENDER failu
 **Two things the live host does that a chart never needed.**
 
 1. **It hears the diagram draw.** The runtime draws after the render the host rebinds on, so at
-   rebind time a diagram is still source. The runtime fires `lattice:diagram-drawn` on
+   rebind time a diagram is still source. The runtime fires `feybon:diagram-drawn` on
    `window.frameElement` — the host's `<iframe>` element, which survives a srcdoc rewrite while the
    document does not — and the host rebinds inside that synchronous call, before the browser paints
    the still. A first cut watched the frame DOCUMENT with a MutationObserver; measured in the

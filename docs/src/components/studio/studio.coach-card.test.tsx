@@ -67,8 +67,8 @@ const options = { themeBase: '', runtimeUrl: '', engineUrl: '' };
 
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
+	localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, pageNumbers: true, headerFooter: false, onboarded: true, editMode: 'source' }));
 	// A FRESH gate per test. One module-scoped promise is single-use: the first test to release it
 	// leaves every later one with no in-flight window, so the race they exist to pin never happens
 	// and they pass vacuously. Caught by mutation, not by reading.
@@ -198,7 +198,7 @@ describe('Coach quick-read card — a deck with no _class directives', () => {
 		// built-in deck — which HAS `_class` directives, so the test would pass while exercising
 		// the opposite of what it names. Caught by mutation; reading it never would have.
 		localStorage.setItem(
-			'lattice-studio-src-q3-board',
+			'feybon-studio-src-q3-board',
 			JSON.stringify('# Quarterly update\n\n---\n\n## Progress\n\nWe shipped the thing.\n\n---\n\n## Next steps\n\nDecide on budget.\n'),
 		);
 	});

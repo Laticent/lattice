@@ -41,7 +41,7 @@ describe('spectrum bar: placement holds still, nothing crowds the bar', { skip: 
 		for (const args of [
 			['--components', 'bar,video,big-number,content', '--classes', 'claim-bleed', '--no-dark'],
 			['--components', 'content,kpi,code,compare-code', '--classes', 'accent'],
-			['--components', 'content,image,split-panel,title', '--classes', 'logo-top-left', '--front-matter', 'logo: lattice'],
+			['--components', 'content,image,split-panel,title', '--classes', 'logo-top-left', '--front-matter', 'logo: feybon'],
 		]) {
 			const r = sweep(args);
 			assert.equal(r.status, 0, `${args.join(' ')}\n${r.stdout.split('\n').slice(-40).join('\n')}\n${r.stderr}`);

@@ -14,7 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const LOCK = path.join(os.tmpdir(), 'lattice-npx-fetch.lock');
+const LOCK = path.join(os.tmpdir(), 'feybon-npx-fetch.lock');
 const WAIT_MS = 5 * 60 * 1000;
 const STALE_MS = 10 * 60 * 1000;
 let warmed = false;

@@ -1,12 +1,12 @@
 ---
 status: proposed
-summary: Answers "do we maintain two engines, runtime and emulator?" — no. They are two thin shells over one shared core (lib/engine + the kernels + the registry), each an adapter for a different environment: the emulator is the Node CLI that transforms HTML strings (applyToHtml); the runtime is the browser script that mutates the marp-vscode preview DOM (applyToDom). Every transform lives once and exposes both adapters; the only genuine duplication is a small, test-pinned set of sibling functions forced by "the browser bundle can't require a Node module" (the Mermaid theme-var map, orientation math, overflow, the state-token decoder). The real wart is the NAME: "emulator" meant "emulates the HTML Marp CLI produces because we can't install marp-cli here", but Marp was retired as a render path in P4, so the file no longer emulates anything — it IS the engine's CLI (the published bin is already `lattice`). Two proposed moves, each its own PR (HARD #17): (1) rename lattice-emulator.js → the engine CLI and scrub the "emulates Marp" framing; (2) collapse the duplicated Mermaid var-map into one shared data module both resolvers consume. The behaviour siblings stay (test-pinned, environment-forced).
+summary: Answers "do we maintain two engines, runtime and emulator?" — no. They are two thin shells over one shared core (lib/engine + the kernels + the registry), each an adapter for a different environment: the emulator is the Node CLI that transforms HTML strings (applyToHtml); the runtime is the browser script that mutates the marp-vscode preview DOM (applyToDom). Every transform lives once and exposes both adapters; the only genuine duplication is a small, test-pinned set of sibling functions forced by "the browser bundle can't require a Node module" (the Mermaid theme-var map, orientation math, overflow, the state-token decoder). The real wart is the NAME: "emulator" meant "emulates the HTML Marp CLI produces because we can't install marp-cli here", but Marp was retired as a render path in P4, so the file no longer emulates anything — it IS the engine's CLI (the published bin is already `feybon`). Two proposed moves, each its own PR (HARD #17): (1) rename feybon-emulator.js → the engine CLI and scrub the "emulates Marp" framing; (2) collapse the duplicated Mermaid var-map into one shared data module both resolvers consume. The behaviour siblings stay (test-pinned, environment-forced).
 ---
 
 # Runtime + emulator — one core, two shells (consolidation review)
 
 **Date:** 2026-06-25 · **Status:** Proposed · **Decision owner:** maintainer ·
-**Touches:** `lattice-emulator.js`, `lib/runtime/index.js`, `engineering/architecture.md`
+**Touches:** `feybon-emulator.js`, `lib/runtime/index.js`, `engineering/architecture.md`
 
 ## 0. The question
 
@@ -24,17 +24,17 @@ not the structure.
 
 ## 1. What each one is, today
 
-| | `lattice-emulator.js` → `dist/lattice-emulator.js` (the `bin`) | `lib/runtime/index.js` → `dist/lattice-runtime.js` (the `<script>`) |
+| | `feybon-emulator.js` → `dist/feybon-emulator.js` (the `bin`) | `lib/runtime/index.js` → `dist/feybon-runtime.js` (the `<script>`) |
 |---|---|---|
 | Environment | Node CLI | Browser |
 | Input | markdown source (a string) | live DOM marp-vscode already rendered |
 | Job | parse → render → PDF / PPTX / PNG / HTML | post-process the preview DOM in place |
 | Transform surface it calls | `applyToHtml` (string transforms) | `applyToDom` (mutate live nodes) |
-| Published as | package `bin`/`main` (command: **`lattice`**) | a `<script src>` for the Marp preview + published HTML |
+| Published as | package `bin`/`main` (command: **`feybon`**) | a `<script src>` for the Marp preview + published HTML |
 
 The decisive fact, from `architecture.md` and `2026-06-11-emulator-on-engine-p2.md`:
 **the emulator renders markdown *through `lib/engine`*.** Its old bespoke
-`parseSlide` regex parser (~620 lines) was deleted in P2 — Lattice has **one**
+`parseSlide` regex parser (~620 lines) was deleted in P2 — Feybon has **one**
 markdown implementation, not two. The emulator is the engine's CLI wrapper that
 adds the things only a CLI does: arg/palette resolution, Mermaid pre-render
 (mmdc/Puppeteer), and Puppeteer→PDF/PPTX/PNG plus the HTML sidecar.
@@ -60,18 +60,18 @@ consumes an already-Marp-rendered DOM, where marp-core's OWN native `![bg]`
 handling has already run (our `liftBgImages` markdown pre-pass never executes
 on that path — it's markdown-level, and the runtime never sees markdown).
 `lib/transformers/image-adaptive.js`'s `applyToDom` (the runtime's adaptive-
-composition resolver) looks for `section.querySelector(':scope > .lattice-bg')`
+composition resolver) looks for `section.querySelector(':scope > .feybon-bg')`
 to measure the photo; since that div never exists on the runtime path, every
 image slide in live preview is silently pinned to the "clean" floor
 composition and never upgrades to whatever composition the actual photo
 aspect would produce on export.
 
 **Why this is documented as a known limitation, not fixed:** correctly
-reproducing `.lattice-bg`/`.image-text` on the runtime path requires first
+reproducing `.feybon-bg`/`.image-text` on the runtime path requires first
 reproducing what marp-core's OWN native `![bg]` rendering shape is in a raw
 Marp-CLI-rendered DOM — and this sandbox has neither `marp-core` nor
 `@marp-team/*` installed (not even as a transitive dependency; see
-`lattice-emulator.js`'s own header: *"exists only because Marp CLI cannot be
+`feybon-emulator.js`'s own header: *"exists only because Marp CLI cannot be
 installed in this build environment"*). Shipping a DOM "upgrade" transform
 without the ability to render real Marp output to verify against would be
 guesswork, not a verified fix (HARD RULE #23). This needs a follow-up
@@ -102,14 +102,14 @@ live-DOM surface. It is bounded (four items), gated, and not growing.
 
 ## 4. The actual wart: the name lies
 
-`lattice-emulator.js`'s own header says it *"Emulates the HTML structure that Marp
+`feybon-emulator.js`'s own header says it *"Emulates the HTML structure that Marp
 CLI produces"* and *"exists only because Marp CLI cannot be installed in this build
 environment."* Both statements are now **false**:
 
 - Marp was **retired as a render path in P4** (`2026-06-12-p4-regression-gate-retire-marp.md`;
   `marp-independence.md`: *"Marp is gone as a dependency and as our render path."*).
   The owned engine is the only render path. There is nothing left to emulate.
-- The published command is **already `lattice`** (`package.json` `bin`). Only the
+- The published command is **already `feybon`** (`package.json` `bin`). Only the
   *file* still carries the legacy name.
 
 So the file that the gut flagged — "we are no longer emulating, we are the engine" —
@@ -128,20 +128,20 @@ independently:
 
 ### Move 1 — rename the file, scrub the "emulates Marp" framing *(its own PR)*
 
-`lattice-emulator.js` → the engine CLI (e.g. `lattice-cli.js`), and rewrite the
+`feybon-emulator.js` → the engine CLI (e.g. `feybon-cli.js`), and rewrite the
 file header + `showHelp()` to describe what it is: the engine's command-line
 renderer. Mechanical but broad — the rename touches the source file, the build
-(`tools/build-emulator.js` → its output names `dist/lattice-emulator.js` /
+(`tools/build-emulator.js` → its output names `dist/feybon-emulator.js` /
 `.min.js`), `package.json` `bin`/`main`, the parity tool
 (`tools/emulator-engine-parity.mjs`), tests (`test/integration/galleries/emulator.gallery.test.js`),
-and doc references. The published *command* (`lattice`) does **not** change, so
+and doc references. The published *command* (`feybon`) does **not** change, so
 consumers are unaffected; this is an internal/source rename + an honest header.
 Because it touches the published `bin` surface, it deserves a recorded rationale —
 this doc — before the code.
 
 ### Move 2 — unify the Mermaid var-map duplication *(its own PR)*
 
-The map *shape* (which Mermaid theme key ← which Lattice token) is identical in
+The map *shape* (which Mermaid theme key ← which Feybon token) is identical in
 both files; only the **resolution** differs (offline CSS parse vs `getComputedStyle`).
 Extract the shape into one shared *data* module (e.g. `lib/integrations/mermaid/theme-var-map.js`)
 that both consume: the emulator feeds it through `parsePaletteVars`, the runtime
@@ -168,7 +168,7 @@ gain; revisit only if one of them starts churning.
 - **Move 1's blast radius is "find every reference."** A maker-checker pass
   (HARD: a rename across `bin`/build/tests/docs is high-blast-radius) catches a
   missed reference that a green unit run wouldn't — run the checker on the diff.
-- **The `dist/` artifact names** (`dist/lattice-emulator.js`) are import-by-name in
+- **The `dist/` artifact names** (`dist/feybon-emulator.js`) are import-by-name in
   a few places (the `bin`, the export-to-Marp bundle). If the *dist filename*
   changes, keep a thin compatibility shim or update the bundle generator in the
   same PR; if only the *source* filename changes, the dist name can stay until a
@@ -181,7 +181,7 @@ gain; revisit only if one of them starts churning.
   stays. (`2026-06-11-emulator-on-engine-p2.md` §"Not in scope" — marp-vscode is
   Scope 2, a separate, larger effort.)
 - The behaviour-sibling unification (see §5, "not moved").
-- LPM / manifest-driven `transformSection` (#287) — orthogonal.
+- FPM / manifest-driven `transformSection` (#287) — orthogonal.
 
 ## 8. Tracking
 

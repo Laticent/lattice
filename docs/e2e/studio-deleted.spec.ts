@@ -17,8 +17,8 @@ async function trashPaths(page: Page): Promise<string[]> {
 /** True once a deck that is not one of the starter set is marked as living in the vault, its localStorage copy gone. */
 function newDeckInVault(page: Page): Promise<boolean> {
 	return page.evaluate(() => {
-		const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean; vault?: boolean }[];
-		return idx.some((e) => !e.builtin && e.vault === true && localStorage.getItem(`lattice-studio-src-${e.id}`) === null);
+		const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean; vault?: boolean }[];
+		return idx.some((e) => !e.builtin && e.vault === true && localStorage.getItem(`feybon-studio-src-${e.id}`) === null);
 	});
 }
 
@@ -53,8 +53,8 @@ async function untilNewDeckInVault(page: Page): Promise<void> {
 		const giveUp = new Promise<{ error: string }>((r) => setTimeout(() => r({ error: 'the page did not answer in 5 s' }), 5000));
 		const read = page
 			.evaluate(() => {
-				const idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean }[];
-				const decks = idx.filter((x) => !x.builtin).map((x) => ({ ...x, localCopy: localStorage.getItem(`lattice-studio-src-${x.id}`) !== null }));
+				const idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { id: string; builtin?: boolean }[];
+				const decks = idx.filter((x) => !x.builtin).map((x) => ({ ...x, localCopy: localStorage.getItem(`feybon-studio-src-${x.id}`) !== null }));
 				const keys = Object.keys(localStorage)
 					.filter((k) => /move|vault|direction|backup|unsaved/i.test(k))
 					.map((k) => `${k}=${(localStorage.getItem(k) ?? '').slice(0, 120)}`);
@@ -62,7 +62,7 @@ async function untilNewDeckInVault(page: Page): Promise<void> {
 			})
 			.catch((err) => ({ error: String(err) }));
 		const held = await Promise.race([read, giveUp]);
-		const lines = consoleOf(page).filter((l) => /lattice|deck|vault|error|warn/i.test(l)).slice(-25);
+		const lines = consoleOf(page).filter((l) => /feybon|deck|vault|error|warn/i.test(l)).slice(-25);
 		await test.info().attach('stalled-move.json', { contentType: 'application/json', body: JSON.stringify({ ...held, console: lines }, null, 2) });
 		throw e;
 	}
@@ -120,8 +120,8 @@ async function closeSheet(page: Page) {
  *  writes `local`), so this sets `vault` over it, as new-deck-ready.spec.ts does. */
 async function decksInVault(page: Page) {
 	await page.addInitScript(() => {
-		const was = localStorage.getItem('lattice-deck-storage');
-		if (was === null || was === 'local') localStorage.setItem('lattice-deck-storage', 'vault');
+		const was = localStorage.getItem('feybon-deck-storage');
+		if (was === null || was === 'local') localStorage.setItem('feybon-deck-storage', 'vault');
 	});
 }
 
@@ -148,7 +148,7 @@ function holdVaultLock(p: Page): Promise<void> {
 	return p.evaluate(
 		() =>
 			new Promise<void>((held) => {
-				void navigator.locks.request('lattice-vault', { mode: 'exclusive' }, () => {
+				void navigator.locks.request('feybon-vault', { mode: 'exclusive' }, () => {
 					held();
 					return new Promise<void>((let_go) => {
 						(window as unknown as { letGo: () => void }).letGo = let_go;
@@ -158,7 +158,7 @@ function holdVaultLock(p: Page): Promise<void> {
 	);
 }
 function stagedIds(page: Page): Promise<string[]> {
-	return page.evaluate(() => (JSON.parse(localStorage.getItem('lattice-studio-staged-deletes') ?? '[]') as { entry: { id: string } }[]).map((s) => s.entry.id));
+	return page.evaluate(() => (JSON.parse(localStorage.getItem('feybon-studio-staged-deletes') ?? '[]') as { entry: { id: string } }[]).map((s) => s.entry.id));
 }
 
 /** A new deck in the storage vault, with `title` and one `line`, deleted from the switcher. By default it waits until
@@ -227,7 +227,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 
 		await row.getByRole('button', { name: 'Restore “Locked deck”' }).click();
 		await expect(row.getByRole('button', { name: 'Restore “Locked deck”' })).toHaveText('Restoring…');
-		await expect(row.getByRole('status')).toHaveText('Waiting for another Lattice tab. Open it, or close it, and this finishes.', { timeout: 15_000 });
+		await expect(row.getByRole('status')).toHaveText('Waiting for another Feybon tab. Open it, or close it, and this finishes.', { timeout: 15_000 });
 
 		await other.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
 		await expectNotice(page, 'Restored “Locked deck”');
@@ -245,7 +245,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		await holdVaultLock(page);
 		await row.getByRole('button', { name: 'Restore “Self locked deck”' }).click();
 		await expect(row.getByRole('button', { name: 'Restore “Self locked deck”' })).toHaveText('Restoring…');
-		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'lattice-vault'))).toBe(true);
+		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'feybon-vault'))).toBe(true);
 		// The row's look at the locks (first at 3 s) found this tab's own hold, not another tab's.
 		await expect(row).toHaveAttribute('data-lock-wait', 'none', { timeout: 15_000 });
 		await expect(row.getByRole('status')).toHaveCount(0);
@@ -309,7 +309,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 		}
 		await step('end the Undo windows: both photos reach the Trash', async () => {
 			await page.clock.runFor(UNDO_WINDOW_PAST);
-			await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.lattice/media/')).length), { timeout: 30_000 }).toBe(2);
+			await expect.poll(() => trashPaths(page).then((p) => p.filter((x) => x.startsWith('.feybon/media/')).length), { timeout: 30_000 }).toBe(2);
 		});
 
 		const row = deletedRow(page, 'trash-test-photo');
@@ -343,7 +343,7 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 			await expect(card).toHaveCount(0);
 			await page.clock.runFor(UNDO_WINDOW_PAST);
 			// The record is the last thing a photo's delete moves: the signal the row is listed by name.
-			await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.lattice/media/'))), { timeout: 30_000 }).toBe(true);
+			await expect.poll(() => trashPaths(page).then((p) => p.some((x) => x.startsWith('.feybon/media/'))), { timeout: 30_000 }).toBe(true);
 			await closeLibrary(page);
 		});
 
@@ -447,7 +447,7 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await holdVaultLock(page);
 		await page.clock.runFor(8000); // the window ends: the stage goes, and the move to the Trash waits on the lock
 		await expect.poll(() => stagedIds(page)).toEqual([]);
-		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'lattice-vault'))).toBe(true);
+		await expect.poll(() => page.evaluate(async () => (await navigator.locks.query()).pending?.some((l) => l.name === 'feybon-vault'))).toBe(true);
 		await openDeletedFromSwitcher(page);
 		await expect(page.getByText('Nothing deleted')).toBeVisible(); // read in the gap: neither staged nor in the Trash
 		await page.evaluate(() => (window as unknown as { letGo: () => void }).letGo());
@@ -503,13 +503,13 @@ test.describe('a deck in Deleted at once @crosswidth @webkit-phone @gecko', () =
 		await expect.poll(() => deckEditorText(page)).toContain('Q3');
 		// What tab A had at studio-deleted:361: the deck's text gone from its built shelf, and the record from an older copy.
 		await page.evaluate(() => {
-			const titles = JSON.parse(localStorage.getItem('lattice-studio-list-titles') ?? '{}') as Record<string, [number, string, ...unknown[]]>;
+			const titles = JSON.parse(localStorage.getItem('feybon-studio-list-titles') ?? '{}') as Record<string, [number, string, ...unknown[]]>;
 			const id = Object.keys(titles).find((k) => titles[k][1] === 'Heal deck');
 			if (!id) throw new Error('no record for the new deck');
 			titles[id] = [titles[id][0] - 1, 'Heal dec'];
-			localStorage.setItem('lattice-studio-list-titles', JSON.stringify(titles));
-			(window as unknown as { __latticeDropFromShelf: (id: string) => void }).__latticeDropFromShelf(id);
-			window.dispatchEvent(new CustomEvent('lattice:deck-list', { detail: {} }));
+			localStorage.setItem('feybon-studio-list-titles', JSON.stringify(titles));
+			(window as unknown as { __feybonDropFromShelf: (id: string) => void }).__feybonDropFromShelf(id);
+			window.dispatchEvent(new CustomEvent('feybon:deck-list', { detail: {} }));
 		});
 		await deckSwitcher(page).click();
 		await expect(page.getByRole('menuitem').filter({ hasText: 'Heal deck' }).first()).toBeVisible();

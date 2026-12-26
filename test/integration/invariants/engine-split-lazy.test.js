@@ -104,7 +104,7 @@ describe('the engine loads its splitter on demand', () => {
 			globalThis.window = globalThis;
 			globalThis.self = globalThis;
 			await import(${JSON.stringify(path.join(tmp, 'engine.js'))});
-			const PG = globalThis.LatticePlayground;
+			const PG = globalThis.FeybonPlayground;
 			const warn = console.warn;
 			console.warn = () => {};
 			const w = PG.render(${JSON.stringify(wide)}, 'indaco');
@@ -119,9 +119,9 @@ describe('the engine loads its splitter on demand', () => {
 			console.warn = warn;
 			const count = (h) => (h.match(/<section\\b/g) || []).length;
 			process.stdout.write(JSON.stringify({
-				wide: { applies: wideCut.applies, changed: wideCut.changed, stamped: wideCut.html.includes('data-lattice-slide="1"'), returned: wideReturn === undefined ? 'nothing' : typeof wideReturn },
+				wide: { applies: wideCut.applies, changed: wideCut.changed, stamped: wideCut.html.includes('data-feybon-slide="1"'), returned: wideReturn === undefined ? 'nothing' : typeof wideReturn },
 				loadedReturn: loadedReturn === undefined ? 'nothing' : typeof loadedReturn,
-				early: { pending: early.pending === true, changed: early.changed, sections: count(early.html), stamped: early.html.includes('data-lattice-slide="1"') },
+				early: { pending: early.pending === true, changed: early.changed, sections: count(early.html), stamped: early.html.includes('data-feybon-slide="1"') },
 				late: { pending: late.pending === true, changed: late.changed, sections: count(late.html) },
 			}));
 		`;
@@ -149,7 +149,7 @@ describe('the engine loads its splitter on demand', () => {
 				globalThis.window = globalThis;
 				globalThis.self = globalThis;
 				await import(${JSON.stringify(path.join(broken, 'engine.js'))});
-				const PG = globalThis.LatticePlayground;
+				const PG = globalThis.FeybonPlayground;
 				const warnings = [];
 				console.warn = (m) => warnings.push(String(m));
 				const p = PG.render(${JSON.stringify(deck)}, 'indaco');

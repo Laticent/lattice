@@ -7,7 +7,7 @@
  *               The same plugin as a plain, approved entry is the CONTROL: it reports the layer this
  *               machine gives, and the npm entry must run exactly when that layer is admissible.
  *   BUNDLE (8)  the door admits bytes against the pinned hash and leaves no dependency external.
- *   LOADER      `lattice packages fetch` downloads a real `npm pack` tarball from a local registry,
+ *   LOADER      `feybon packages fetch` downloads a real `npm pack` tarball from a local registry,
  *               approves it where the layer allows, and a real CLI render of a deck that lists it
  *               runs it as `source: 'npm'` (lib/packages/npm-plugin-loader.js). Where the layer does
  *               not allow it, the approval is refused and the render names the plugin, not its output.
@@ -32,8 +32,8 @@ const TIMEOUT = 300000;
 // Half the test's own timeout, so a door that truly hangs still ends on the door's budget message (the worker gets the
 // budget plus a 30 s launch allowance) before node:test's timeout, which would name nothing.
 const DOOR_CLOCK = { budgetMs: TIMEOUT / 2, slideMs: TIMEOUT / 2 };
-const home = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-npm-admission-'));
-process.env.LATTICE_HOME = home;
+const home = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-npm-admission-'));
+process.env.FEYBON_HOME = home;
 const engine = require('../../../lib/engine');
 const { renderWithCodePackages } = require('../../../lib/cli/code-door.js');
 const { pluginDigest, grantTrust } = require('../../../lib/packages/trust.js');
@@ -112,8 +112,8 @@ describe('npm plugin admission through the real door', () => {
     const loader = require('../../../lib/packages/npm-plugin-loader.js');
     // The tarball npm itself packs, so the loader reads what a registry really serves.
     const pkgDir = fs.mkdtempSync(path.join(home, 'pack-'));
-    fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: '@acme/lattice-gantt', version: '1.4.2', files: ['lattice-plugin.js'] }));
-    fs.writeFileSync(path.join(pkgDir, 'lattice-plugin.js'), GOOD);
+    fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: '@acme/feybon-gantt', version: '1.4.2', files: ['feybon-plugin.js'] }));
+    fs.writeFileSync(path.join(pkgDir, 'feybon-plugin.js'), GOOD);
     // Windows ships npm as `npm.cmd`, which only a shell starts; every argument here is a fixed word (the folder is the
     // cwd), so the shell has nothing to split or expand.
     const win = process.platform === 'win32';
@@ -122,17 +122,17 @@ describe('npm plugin admission through the real door', () => {
     const hits = [];
     const server = http.createServer((req, res) => {
       hits.push(req.url);
-      if (req.url === '/@acme/lattice-gantt/-/lattice-gantt-1.4.2.tgz') return res.writeHead(200).end(tgz);
+      if (req.url === '/@acme/feybon-gantt/-/feybon-gantt-1.4.2.tgz') return res.writeHead(200).end(tgz);
       res.writeHead(404).end();
     });
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     const store = fs.mkdtempSync(path.join(home, 'loader-'));
     const proj = path.join(store, 'proj');
     fs.mkdirSync(proj);
-    fs.writeFileSync(path.join(proj, loader.LIST_FILE), JSON.stringify({ registry: `http://127.0.0.1:${server.address().port}`, plugins: [{ name: 'gantt-npm', package: '@acme/lattice-gantt', version: '1.4.2', fence: 'gantt', sha256: sha(GOOD) }] }));
+    fs.writeFileSync(path.join(proj, loader.LIST_FILE), JSON.stringify({ registry: `http://127.0.0.1:${server.address().port}`, plugins: [{ name: 'gantt-npm', package: '@acme/feybon-gantt', version: '1.4.2', fence: 'gantt', sha256: sha(GOOD) }] }));
     fs.writeFileSync(path.join(proj, 'deck.md'), DECK.replace('palette: indaco', 'palette: indaco\nplugins: [gantt-npm]'));
-    const cli = path.join(__dirname, '../../../lattice.js');
-    const env = { ...process.env, LATTICE_HOME: store };
+    const cli = path.join(__dirname, '../../../feybon.js');
+    const env = { ...process.env, FEYBON_HOME: store };
     try {
       const fetched = await new Promise((resolve) => {
         const { spawn } = require('node:child_process');
@@ -142,8 +142,8 @@ describe('npm plugin admission through the real door', () => {
         c.stderr.on('data', (d) => (out += d));
         c.on('close', (code) => resolve({ code, out }));
       });
-      assert.match(fetched.out, /fetched {2}plugin\/gantt-npm {2}@acme\/lattice-gantt@1\.4\.2/, fetched.out);
-      assert.deepEqual(hits, ['/@acme/lattice-gantt/-/lattice-gantt-1.4.2.tgz']);
+      assert.match(fetched.out, /fetched {2}plugin\/gantt-npm {2}@acme\/feybon-gantt@1\.4\.2/, fetched.out);
+      assert.deepEqual(hits, ['/@acme/feybon-gantt/-/feybon-gantt-1.4.2.tgz']);
       const approved = /approved plugin\/gantt-npm/.test(fetched.out);
       const r = spawnSync(process.execPath, [cli, path.join(proj, 'deck.md'), path.join(proj, 'deck.html')], { encoding: 'utf8', timeout: TIMEOUT, env });
       const html = fs.existsSync(path.join(proj, 'deck.html')) ? fs.readFileSync(path.join(proj, 'deck.html'), 'utf8') : '';
@@ -154,7 +154,7 @@ describe('npm plugin admission through the real door', () => {
       fs.writeFileSync(listFile, good.replace('"1.4.2"', '"^1.4.2"'));
       const broken = spawnSync(process.execPath, [cli, path.join(proj, 'deck.md'), path.join(proj, 'broken.html')], { encoding: 'utf8', timeout: TIMEOUT, env });
       fs.writeFileSync(listFile, good);
-      assert.match(broken.stderr, /warning: .*lattice-plugins\.json plugins\[0\].*exact version/, broken.stderr);
+      assert.match(broken.stderr, /warning: .*feybon-plugins\.json plugins\[0\].*exact version/, broken.stderr);
       if (approved) {
         assert.equal(r.status, 0, r.stderr);
         assert.match(html, /drawn A 1/, `the fetched plugin did not draw: ${r.stderr}`);

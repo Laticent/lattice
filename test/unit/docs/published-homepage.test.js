@@ -21,7 +21,7 @@ function pageSource(pathname) {
 
 /** Published manifests: the engine, plus every library under docs/src/lib that is not private. */
 function publishedManifests() {
-  const out = ['packages/lattice/package.json'];
+  const out = ['packages/feybon/package.json'];
   const libs = path.join(ROOT, 'docs/src/lib');
   for (const dir of fs.readdirSync(libs)) {
     const rel = `docs/src/lib/${dir}/package.json`;

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Player scheme fidelity"
+header: "Feybon · Player scheme fidelity"
 ---
 
 <!-- @meta{layout=title, class=silent spectrum} -->

@@ -2,7 +2,7 @@
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · Split envelope"
+header: "Feybon · Split envelope"
 footer: "Split envelope"
 ---
 

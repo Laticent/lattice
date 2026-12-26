@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Lattice has THREE authoring vocabularies, not one, and only the smallest is enumerable. 22 Marpit directives have a registry; ~14 deck registers have 13 kernels among 17 resolve-* files but no registry of their own; 6 body-comment annotations have neither. Nothing gates any of them, so an unregistered key is indistinguishable from a typo in both directions — a misspelled directive silently does nothing, and a real feature silently works with no authority that says it exists. This audits every key against how it is produced, why, what consumes it, and in what context, and proposes one registry with a gate.
+summary: Feybon has THREE authoring vocabularies, not one, and only the smallest is enumerable. 22 Marpit directives have a registry; ~14 deck registers have 13 kernels among 17 resolve-* files but no registry of their own; 6 body-comment annotations have neither. Nothing gates any of them, so an unregistered key is indistinguishable from a typo in both directions — a misspelled directive silently does nothing, and a real feature silently works with no authority that says it exists. This audits every key against how it is produced, why, what consumes it, and in what context, and proposes one registry with a gate.
 ---
 
 # The authoring vocabulary: three registers, one of them homeless
@@ -145,7 +145,7 @@ eyebrow / headline / lift family."* Each has a resolver in `lib/core/`:
 | `palette` / `component` / `token-expr` / `overflow-marker` | (not front-matter registers — resolvers for other precedence chains) | — |
 
 **Why this tier exists at all** (`deck-front-matter.js` header, and it is a good reason): Marp
-strips front matter cleanly, so a previewer rendering the deck without Lattice's plugins cannot see
+strips front matter cleanly, so a previewer rendering the deck without Feybon's plugins cannot see
 these. The runtime used to recover them by `fetch`ing the source `.md` beside the rendered document
 — which **never works on `file://`** (measured: 0 sections carried the deck's color mode when
 double-clicking the exported HTML, the exact surface the export's README tells recipients to use).

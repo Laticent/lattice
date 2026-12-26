@@ -41,7 +41,7 @@ describe('recordOptions: what it offers', () => {
 		// A record holds settings only; the notes are their own comments (engineering/decisions/2026-11-20-four-notes.md).
 		for (const f of ['note', 'say', 'describe', 'reader', 'alt', 'handout']) expect(all).not.toContain(f);
 		expect(labels(recordOptions(recordCompletion('<!-- @meta{layout=cards-grid, '), CATALOG, []))).not.toContain('layout');
-		// The layout is offered as its bare word (LFM §2.3), never as `layout=`, and the layouts come first.
+		// The layout is offered as its bare word (FFM §2.3), never as `layout=`, and the layouts come first.
 		const fields = new Set(RECORD_FIELDS.map((f) => f.name));
 		fields.delete('layout');
 		expect(all).toEqual([...CATALOG.map((c) => c.name), ...fields]);

@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: story
 pagination: true
-header: "Lattice · an image pane on a tall deck"
+header: "Feybon · an image pane on a tall deck"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

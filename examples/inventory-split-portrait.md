@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: portrait
 pagination: true
-header: "Lattice · inventory split pages"
+header: "Feybon · inventory split pages"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

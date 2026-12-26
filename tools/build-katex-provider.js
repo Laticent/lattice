@@ -2,9 +2,9 @@
 /**
  * Build the on-demand KaTeX provider bundle.
  *
- *   lib/plugins/math/shared/katex-provider.js  →  docs/public/playground/lattice-katex.js
+ *   lib/plugins/math/shared/katex-provider.js  →  docs/public/playground/feybon-katex.js
  *
- * The real KaTeX library, split out of lattice-playground.js (see
+ * The real KaTeX library, split out of feybon-playground.js (see
  * tools/build-playground.js's `alias`) so decks without math never pay for
  * it. docs/src/lib/render-engine.ts loads this bundle as a classic <script>
  * only when a source pre-scan finds math syntax — see
@@ -24,14 +24,14 @@ const { execSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const ENTRY = path.join(ROOT, 'lib', 'plugins', 'math', 'shared', 'katex-provider.js');
-const OUT_FILE = path.join(ROOT, 'docs', 'public', 'playground', 'lattice-katex.js');
+const OUT_FILE = path.join(ROOT, 'docs', 'public', 'playground', 'feybon-katex.js');
 
 const argv = process.argv.slice(2);
 const watch = argv.includes('--watch');
 const check = argv.includes('--check');
 const silent = argv.includes('--silent') || check;
 
-// THE HOST HANDS THE BOUNDS IN (spec/LPM.md §3.6): the math plugin's library bounds, the host's ceilings for its output
+// THE HOST HANDS THE BOUNDS IN (spec/FPM.md §3.6): the math plugin's library bounds, the host's ceilings for its output
 // kind lowered to what its manifest asks. The bundle applies them last on every call; it cannot import them itself.
 const MANIFEST = require(path.join(ROOT, 'lib', 'plugins', 'math', 'math.manifest.json'));
 const { libraryLimits } = require(path.join(ROOT, 'lib', 'core', 'output-profiles.js'));
@@ -39,7 +39,7 @@ const BOUNDS = libraryLimits(MANIFEST.render.output, MANIFEST.limits);
 
 const BUILD_OPTIONS = {
   entryPoints: [ENTRY],
-  define: { __LATTICE_LIBRARY_BOUNDS__: JSON.stringify(BOUNDS) },
+  define: { __FEYBON_LIBRARY_BOUNDS__: JSON.stringify(BOUNDS) },
   bundle: true,
   format: 'iife',
   platform: 'browser',
@@ -72,7 +72,7 @@ async function main() {
       try {
         execSync(`diff -q "${OUT_FILE}" "${tmp}"`, { stdio: 'pipe' });
       } catch (_e) {
-        console.error('✗ docs/public/playground/lattice-katex.js is stale relative to lib/plugins/math/shared/katex-provider.js');
+        console.error('✗ docs/public/playground/feybon-katex.js is stale relative to lib/plugins/math/shared/katex-provider.js');
         console.error('  Run: npm run katex-provider:build');
         exitCode = 1;
       }

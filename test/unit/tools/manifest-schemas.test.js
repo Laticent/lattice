@@ -38,7 +38,7 @@ const ROOT = path.resolve(__dirname, '../../..');
 
 /** A temp directory holding one flat manifest, for the per-family bite tests. */
 function fixture(name, manifest) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-manifest-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-manifest-'));
   fs.writeFileSync(path.join(dir, name), JSON.stringify(manifest, null, 2));
   return dir;
 }
@@ -154,7 +154,7 @@ test('BITES: a wrong TYPE names the offending value, not just the rule', () => {
 test('BITES: a typo\'d KEYWORD inside a schema file — the same disease one level up', () => {
   // A schema that silently checks nothing is exactly what this gate exists to
   // abolish, so a misspelled keyword must fail the build rather than pass.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-schema-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-schema-'));
   try {
     const broken = read('lib/forms/schema/tile.schema.json');
     broken.properties.id.patttern = '^x$';
@@ -172,7 +172,7 @@ test('BITES: a typo\'d KEYWORD inside a schema file — the same disease one lev
 });
 
 test('BITES: an unregistered manifest family, and a `$schema` pointing at the wrong one', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-root-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-root-'));
   try {
     // A minimal but REAL root: the small families copied whole, layouts stubbed
     // with one genuine manifest so every family is non-empty.
@@ -344,7 +344,7 @@ test('the sweep skips dot-directories and parked `_` directories', () => {
   // A `.claude/worktrees/` checkout (reserved in .gitignore) made ONE `git worktree
   // add` fail build:check with a bogus error per manifest in it. A parked `_draft/`
   // is skipped by both runtime loaders, so the gate must skip it too.
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-skip-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-skip-'));
   try {
     for (const rel of ['.claude/worktrees/feat/themes', '.scratch-exp', 'lib/forms/frame/_draft']) {
       fs.mkdirSync(path.join(tmp, rel), { recursive: true });
@@ -359,7 +359,7 @@ test('the sweep skips dot-directories and parked `_` directories', () => {
 test('the swept filename set is DERIVED from the registry, not hardcoded', () => {
   // Hardcoding `.manifest.json` / `.cell.json` made a sixth family with a new
   // suffix invisible to the very sweep that exists to catch a sixth family.
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-ext-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-ext-'));
   try {
     fs.mkdirSync(path.join(tmp, 'x'), { recursive: true });
     fs.writeFileSync(path.join(tmp, 'x/a.lens.json'), '{}');
@@ -376,7 +376,7 @@ test('BITES: a `$schema` that is absolute, or missing entirely', () => {
   // `http://json-schema.org/draft-07/schema#` is the likeliest wrong paste — it is
   // what palettes/theme.schema.json itself carried until this change — and an editor
   // following it gets the META-schema, not the theme contract.
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-ref-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-ref-'));
   try {
     fs.cpSync(path.join(ROOT, 'palettes'), path.join(tmp, 'palettes'), { recursive: true });
     for (const [label, mutate, pattern] of [
@@ -400,7 +400,7 @@ test('BITES: a `$schema` that is absolute, or missing entirely', () => {
 test('one typo in a schema reports ONE cause, not one error per shipped manifest', () => {
   // Returning [] on compile failure dropped all 61 layout manifests out of
   // `claimed`, so the coverage arm then told a reviewer to DELETE each of them.
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-compile-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-compile-'));
   try {
     fs.cpSync(path.join(ROOT, 'lib/layouts'), path.join(tmp, 'lib/layouts'), { recursive: true });
     const sp = path.join(tmp, 'lib/layouts/manifest.schema.json');
@@ -457,7 +457,7 @@ test('the sweep skips node_modules and dist at ANY depth, not just the root', ()
   // 4193 directories). Root-anchoring the skip walked all of it — 9x on the sweep,
   // and one dependency shipping a bare `manifest.json` fixture would have failed
   // build:check for everyone with "delete the file" pointing inside node_modules.
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-nested-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-nested-'));
   try {
     for (const rel of ['docs/node_modules/pkg/fixtures', 'docs/dist/assets', 'lib/x/coverage']) {
       fs.mkdirSync(path.join(tmp, rel), { recursive: true });
@@ -475,7 +475,7 @@ test('a nested dot-directory is NOT skipped — loadAll does not skip one either
   // every depth traded that false positive for a FALSE NEGATIVE: `loadAll` skips
   // only `_` bucket children, so `anchor/.hidden/.hidden.manifest.json` would load
   // into the shipped catalog with both arms blind to it.
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-dot-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-dot-'));
   try {
     fs.mkdirSync(path.join(tmp, '.claude/worktrees/feat'), { recursive: true });
     fs.writeFileSync(path.join(tmp, '.claude/worktrees/feat/a.manifest.json'), '{}');
@@ -500,7 +500,7 @@ test('a parked `palettes/_name/` folder is skipped by the schema lister AND by l
   // package walk does: the two must still agree, or the sweep reports a manifest no
   // family covers.
   const { listThemeManifests } = require('../../../tools/check-ownership.js');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-parked-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-parked-'));
   try {
     fs.cpSync(path.join(ROOT, 'palettes'), path.join(tmp, 'palettes'), { recursive: true });
     fs.mkdirSync(path.join(tmp, 'palettes/_parked'));
@@ -516,7 +516,7 @@ test('a parked `palettes/_name/` folder is skipped by the schema lister AND by l
 });
 
 test('a `_`-prefixed DIRECTORY is skipped by lister and sweep alike — both loaders skip it', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-underscore-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-underscore-'));
   try {
     fs.mkdirSync(path.join(tmp, 'lib/forms/frame/_draft'), { recursive: true });
     fs.writeFileSync(path.join(tmp, 'lib/forms/frame/_draft/_draft.manifest.json'), '{}');
@@ -601,7 +601,7 @@ test('the `if` filter can never swallow the LAST error — a failed manifest alw
       return fn;
     },
   };
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-iffall-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-iffall-'));
   try {
     fs.writeFileSync(path.join(dir, 'x.schema.json'), JSON.stringify({ type: 'object' }));
     fs.writeFileSync(path.join(dir, 'probe.manifest.json'), JSON.stringify({ kind: 'banned' }));

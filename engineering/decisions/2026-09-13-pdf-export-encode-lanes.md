@@ -72,7 +72,7 @@ not reach an iPad with a keyboard, or Firefox and Safari on a low-memory machine
    and write its content stream directly — `q W 0 0 H 0 0 cm /Im0 Do Q`.
 4. Assemble the document with pdf-lib: page boxes matched to jsPDF's `px_scaling`
    (px × 4/3), review comments as `Text` annotations, and `/Producer` stamped with
-   Lattice's own provenance rather than the library's.
+   Feybon's own provenance rather than the library's.
 
 The `jpeg` page-format preference now hands the canvas's own DCT bytes to
 `/DCTDecode` with no re-encode either.
@@ -150,8 +150,8 @@ Testing the branch on a real phone, the jargon gallery deck failed with **"PDF f
 unexpected error"**. It is worth recording that this was NOT the new encode, and how
 that was established: blocking the worker script so only the main-thread jsPDF lane
 runs — which is exactly the pipeline on `main` — reproduces it identically, on the
-same deck, with the same three 404s for `lib/base/_logo/lattice-mark-min.svg`. The
-deck's front matter carries `logo: ../lib/base/_logo/lattice-mark-min.svg`, a path
+same deck, with the same three 404s for `lib/base/_logo/feybon-mark-min.svg`. The
+deck's front matter carries `logo: ../lib/base/_logo/feybon-mark-min.svg`, a path
 relative to the deck FILE: correct for the CLI, unresolvable on the web.
 
 html-to-image rejects with the raw load `Event`, which has no `.message`, so every
@@ -188,7 +188,7 @@ author sees what to fix. Two things it deliberately does not do:
 - **Not verified on a real phone.** Every number is from headless desktop engines in
   this sandbox (HARD RULE #23). The memory picture is now no worse than what shipped,
   which is why no device heuristic survives in the code.
-- **Not a change to the CLI.** `lattice-emulator.js` still rasterizes slides strictly
+- **Not a change to the CLI.** `feybon-emulator.js` still rasterizes slides strictly
   serially; measured separately, sharding that across 4 Chromium processes is 2.81x on
   the screenshot stage and 1.56x including the duplicated page load.
 - **Not the whole browser export surface.** PPTX (`pptxgenjs`) and the image-set `.zip`

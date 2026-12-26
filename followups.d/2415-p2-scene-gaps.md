@@ -15,7 +15,7 @@ why now   — engineering/decisions/2026-09-27-delivery-styles-and-component-sce
             (the gate is test/unit/core/scene-binding.test.js). These still reach the Guide only by
             their words (the old text path), so each delivery's style reaches them only partly:
             - flowchart: no narrator at all; its edges carry an index but no data-from / data-to.
-            - diagram (Mermaid): Lattice stamps nothing on Mermaid's SVG; verify Mermaid's own ids
+            - diagram (Mermaid): Feybon stamps nothing on Mermaid's SVG; verify Mermaid's own ids
               survive the render, then stamp data-mark from the parsed source. Seen on #2441's
               storyboard deck (examples/guide-storyboards.md, slide 9): Present says only the
               heading, so no delivery has a walk to play.

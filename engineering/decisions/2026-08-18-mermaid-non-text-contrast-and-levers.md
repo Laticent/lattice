@@ -59,7 +59,7 @@ sentinels come back out.
 
 ```
 mermaid emits            234 color themeVariables
-Lattice sets             159
+Feybon sets             159
 unused (a lever exists)   86
 mermaid IGNORES            0   <- keys with no lever at all
 our own keys overridden    0
@@ -70,7 +70,7 @@ our own keys overridden    0
 
 **Zero keys are clobbered, in either direction.** Every value we send survives, and every
 key we do not send would survive too. Mermaid's color maths is a *fallback for unstated
-keys*, not an override of stated ones. So every off-brand color in a Lattice diagram is
+keys*, not an override of stated ones. So every off-brand color in a Feybon diagram is
 one of two things, and never a third: a token we pointed at the wrong tier, or a key we
 never named.
 
@@ -233,7 +233,7 @@ real version of it.
    `--cat-1-mark: #D4DFE8`), so the bars come out near-white and the line series reads as a
    faint tint rather than as a mark. It clears 3:1 on 59 of 64 contexts, so this is a brand
    complaint rather than an accessibility one — but it is why the chart stops looking like
-   a Lattice chart.
+   a Feybon chart.
 
 ## 5. What the gallery render shows beyond color
 
@@ -411,7 +411,7 @@ than from rendered output.**
 4. **Three rationales were false.** `arrowheadColor` derived to a LIGHT peach, not
    near-black — it was off-palette, never invisible. `personBkg` already derived to the
    same value it now names, so stating it is intent rather than repair. `rowOdd`/`rowEven`
-   lose to `mermaid.css`'s `!important` pins on a Lattice slide and matter only for the
+   lose to `mermaid.css`'s `!important` pins on a Feybon slide and matter only for the
    baked value.
 5. **The lever census was unsound in two ways** and is fixed: its color test excluded CSS
    named colors — so `gridColor` and `todayLineColor`, the two keys §8.3 re-points, were

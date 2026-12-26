@@ -5,12 +5,12 @@ order: 5
 promise: Diagrams that lay themselves out, with lines routed around every box.
 intro: Hand Trama a list of boxes and arrows and it gives back a finished drawing — every box placed, every line routed at right angles so it never cuts through a box or runs along another line. It also checks its own work and counts any flaw it couldn't avoid.
 group: Drawing and parsing
-inLattice: Draws the flowchart, state chart and hub-and-spoke slides.
+inFeybon: Draws the flowchart, state chart and hub-and-spoke slides.
 useWhen: Your app draws boxes joined by arrows — a flowchart, a workflow editor, a state machine — and the lines have to stay clean when someone adds a box or drags one.
 mark: /trama-mark.svg
 facts:
   - { k: Package, v: '@laticent/trama' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: Anywhere JavaScript runs }
   - { k: Dependencies, v: None (bring dagre for branching graphs) }
   - { k: License, v: AGPL-3.0 }
@@ -23,7 +23,7 @@ reference:
     note: The model, the options, the geometry it returns and the ten quality counts.
   - label: A worked adapter
     href: https://github.com/Laticent/lattice/blob/main/lib/plugins/chart-family/kinds/flowchart/flowchart.layout.js
-    note: How Lattice's flowchart reads, measures and paints through Trama.
+    note: How Feybon's flowchart reads, measures and paints through Trama.
   - label: Why we built it
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-27-trama-graph-chart-library.md
     note: The design note, and the ranking every line is routed by.
@@ -58,7 +58,7 @@ Install the package:
 npm install @laticent/trama
 ```
 
-> Trama publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/trama`.
+> Trama publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/trama`.
 
 A three-box chain. It needs no dagre, because a chain lays out on a reading-order grid:
 
@@ -102,13 +102,13 @@ Trama is pure — numbers in, geometry out — so it runs in the browser, in a w
 - **Hub-and-spoke views** — a product and its integrations, a team and its partners — through the radial solver.
 - **Diagrams rendered at build time**, on a server, with no browser involved.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Lattice draws three of its slide types with Trama. The **flowchart** and the **state chart** each supply a small adapter — read the slide, measure the boxes, paint the SVG — and Trama does the layout in between, live in the Studio (Lattice's editor) and the Playground (the try-it page on this site). For a PDF, the export runs Trama inside the page, so the capture never catches a half-drawn chart. The **hub-and-spoke** chart uses the radial solver.
+Feybon draws three of its slide types with Trama. The **flowchart** and the **state chart** each supply a small adapter — read the slide, measure the boxes, paint the SVG — and Trama does the layout in between, live in the Studio (Feybon's editor) and the Playground (the try-it page on this site). For a PDF, the export runs Trama inside the page, so the capture never catches a half-drawn chart. The **hub-and-spoke** chart uses the radial solver.
 
 ## What it doesn't do
 
 - **It doesn't read diagram text or draw pictures.** It starts from measured boxes and returns positions and paths. Parsing "A → B" and styling the final SVG are yours.
 - **Branching graphs need dagre**, passed in. Without it, only chains and graphs with fixed positions lay out.
 - **The browser helper doesn't sanitize.** If you use its optional page pipeline, your adapter must escape anything that comes from users.
-- **The radial solver is tuned to one chart.** Its spacing is calibrated for Lattice's hub-and-spoke slide; a different radial chart may need its own solver.
+- **The radial solver is tuned to one chart.** Its spacing is calibrated for Feybon's hub-and-spoke slide; a different radial chart may need its own solver.

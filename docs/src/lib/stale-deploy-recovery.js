@@ -36,7 +36,7 @@
 // 404 for every file six hours and four deploys later, and a Studio booted from that deploy showed
 // "This preview couldn't render" on its first heatmap, in Chromium and WebKit alike. A failed
 // `import()` stays failed for the page's lifetime, so only a new page recovers. For that case the
-// script leaves one hook on the window, `__latticeStaleDeploy(markers)`, which the app calls when a
+// script leaves one hook on the window, `__feybonStaleDeploy(markers)`, which the app calls when a
 // lazy load fails on a host where a reload loses nothing. It asks the origin for the live page
 // the same way, and swaps only when that page no longer names this page's island bundle or one of
 // the `markers` the caller passes (the engine directory it loaded from). If they are all still
@@ -58,7 +58,7 @@ export const FRESH_PARAM = '__fresh';
  */
 export function installStaleDeployRecovery(win, opts) {
 	const PARAM = '__fresh';
-	const GUARD_PREFIX = 'lattice:stale-deploy-swap:';
+	const GUARD_PREFIX = 'feybon:stale-deploy-swap:';
 	const GUARD_MS = 60000;
 	const doc = win.document;
 	const loc = win.location;
@@ -177,7 +177,7 @@ export function installStaleDeployRecovery(win, opts) {
 	// fetch the whole page each time (measured: 7 probes, 1.6 MB, in 6 keystrokes).
 	let pending = null;
 	let currentAt = 0;
-	win.__latticeStaleDeploy = (markers, beforeSwap) => {
+	win.__feybonStaleDeploy = (markers, beforeSwap) => {
 		if (pending) return pending;
 		if (Date.now() - currentAt < GUARD_MS) return Promise.resolve(false);
 		pending = probe(markers, beforeSwap).then((swapping) => {

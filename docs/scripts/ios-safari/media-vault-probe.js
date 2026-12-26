@@ -5,12 +5,12 @@
  * on #3582, because PROBE=vault checks the vault's own page and not the Studio's move.
  *
  * Three parts, because the move and the move-back each run at boot:
- *   1. `latticeMediaVaultProbe()` plants two photos the way every Studio before slice 2 saved them (the bytes in the
+ *   1. `feybonMediaVaultProbe()` plants two photos the way every Studio before slice 2 saved them (the bytes in the
  *      Workbench row: a Blob, or an ArrayBuffer where the engine refuses one). run.mjs reloads the page for real.
- *   2. `latticeMediaVaultAfterMove(seed)` waits for the move, then checks each photo's vault file: the SHA-256 the probe
+ *   2. `feybonMediaVaultAfterMove(seed)` waits for the move, then checks each photo's vault file: the SHA-256 the probe
  *      recorded, the picture decodes at its size, and the move's one backup exists. It turns this browser's way back on
- *      (`lattice-media-storage: rows`, media-vault.ts). run.mjs reloads again.
- *   3. `latticeMediaVaultAfterMoveBack(seed)` waits for the move-back, then checks each row holds its bytes again with the
+ *      (`feybon-media-storage: rows`, media-vault.ts). run.mjs reloads again.
+ *   3. `feybonMediaVaultAfterMoveBack(seed)` waits for the move-back, then checks each row holds its bytes again with the
  *      same SHA-256, the picture decodes, the vault file is gone, and the device recorded nothing left behind.
  * Each part resolves to `{ ok, error, steps, ua, width }`. Plain browser JS on purpose: WebDriver's execute-script sends
  * source text. Every wait is on a signal (the rows the Studio writes), polled because WebDriver cannot await it.
@@ -37,7 +37,7 @@ function mvGet(db, store, key) {
 }
 
 async function mvRow(id) {
-	const db = await mvOpen('lattice-workbench');
+	const db = await mvOpen('feybon-workbench');
 	try {
 		return await mvGet(db, 'assets', id);
 	} finally {
@@ -73,40 +73,40 @@ async function mvDecodes(blob) {
 	}
 }
 
-/** The bytes the vault holds at `path`, read through its own index: OPFS, or `lattice-vault-blobs` where OPFS is refused. */
+/** The bytes the vault holds at `path`, read through its own index: OPFS, or `feybon-vault-blobs` where OPFS is refused. */
 async function mvVaultFile(path) {
-	const index = await mvOpen('lattice-vault');
+	const index = await mvOpen('feybon-vault');
 	const rec = await mvGet(index, 'entries', path);
 	const backing = await mvGet(index, 'meta', 'blobBacking');
 	index.close();
 	if (!rec || rec.deleted) return { live: false };
 	let blob;
 	if (backing === 'indexeddb') {
-		const blobs = await mvOpen('lattice-vault-blobs');
+		const blobs = await mvOpen('feybon-vault-blobs');
 		const r = await mvGet(blobs, 'blobs', rec.sha256);
 		blobs.close();
 		blob = r?.blob ?? (r?.data ? new Blob([r.data]) : null);
 	} else {
 		const top = await navigator.storage.getDirectory();
-		const shard = await (await (await top.getDirectoryHandle('lattice-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
+		const shard = await (await (await top.getDirectoryHandle('feybon-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(rec.sha256.slice(0, 2));
 		blob = await (await shard.getFileHandle(rec.sha256)).getFile();
 	}
 	return { live: true, backing: backing ?? 'opfs', sha256: rec.sha256, blob };
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-async function latticeMediaVaultProbe() {
+async function feybonMediaVaultProbe() {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
 	const out = { ok: false, error: null, steps, ua: navigator.userAgent, width: innerWidth, seed: null };
 	try {
-		// The Studio opens `lattice-workbench` at boot (the move looks for rows to move). Wait for it, so the probe never
+		// The Studio opens `feybon-workbench` at boot (the move looks for rows to move). Wait for it, so the probe never
 		// creates the database itself at the wrong version.
-		const ready = await mvUntil(async () => (await indexedDB.databases()).some((d) => d.name === 'lattice-workbench' && d.version >= 2), 60000);
-		step('the Studio opened its Library database', ready, ready ? 'lattice-workbench' : 'not within 60 s');
+		const ready = await mvUntil(async () => (await indexedDB.databases()).some((d) => d.name === 'feybon-workbench' && d.version >= 2), 60000);
+		step('the Studio opened its Library database', ready, ready ? 'feybon-workbench' : 'not within 60 s');
 		if (!ready) return out;
 		// A clean start on a simulator that ran this before: no way back on, no once-per-device backup mark, no attempt count.
-		for (const k of ['lattice-media-storage', 'lattice-media-move-backed-up', 'lattice-media-move-attempt', 'lattice-media-move-back-left']) localStorage.removeItem(k);
+		for (const k of ['feybon-media-storage', 'feybon-media-move-backed-up', 'feybon-media-move-attempt', 'feybon-media-move-back-left']) localStorage.removeItem(k);
 		const seed = [];
 		for (const p of MV_PHOTOS) {
 			const c = document.createElement('canvas');
@@ -118,7 +118,7 @@ async function latticeMediaVaultProbe() {
 			const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
 			const bytes = new Uint8Array(await blob.arrayBuffer());
 			const row = { id: p.id, kind: 'image', name: p.name, scope: 'library', mime: 'image/png', bytes: bytes.byteLength, width: p.w, height: p.h, sourceName: `${p.name}.png`, original: true, addedAt: 1 };
-			const db = await mvOpen('lattice-workbench');
+			const db = await mvOpen('feybon-workbench');
 			const put = (value) =>
 				new Promise((res, rej) => {
 					const t = db.transaction('assets', 'readwrite');
@@ -147,7 +147,7 @@ async function latticeMediaVaultProbe() {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-async function latticeMediaVaultAfterMove(seed) {
+async function feybonMediaVaultAfterMove(seed) {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
 	const out = { ok: false, error: null, steps, ua: navigator.userAgent, width: innerWidth };
@@ -167,11 +167,11 @@ async function latticeMediaVaultAfterMove(seed) {
 			const w = file.live ? await mvDecodes(new Blob([bytes], { type: 'image/png' })) : 'no file';
 			step(`${s.id}: the moved photo opens`, w === s.w, `decodes at ${w} px`);
 		}
-		const index = await mvOpen('lattice-vault');
-		const backup = await mvGet(index, 'entries', '.lattice/backups/before-vault.zip');
+		const index = await mvOpen('feybon-vault');
+		const backup = await mvGet(index, 'entries', '.feybon/backups/before-vault.zip');
 		index.close();
 		step('the move wrote its one backup first', backup && !backup.deleted, backup ? `${backup.bytes} B` : 'none');
-		localStorage.setItem('lattice-media-storage', 'rows');
+		localStorage.setItem('feybon-media-storage', 'rows');
 		out.ok = steps.every((s) => s.pass);
 	} catch (e) {
 		out.error = String(e);
@@ -180,7 +180,7 @@ async function latticeMediaVaultAfterMove(seed) {
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-async function latticeMediaVaultAfterMoveBack(seed) {
+async function feybonMediaVaultAfterMoveBack(seed) {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push({ name, pass: !!pass, detail });
 	const out = { ok: false, error: null, steps, ua: navigator.userAgent, width: innerWidth };
@@ -201,7 +201,7 @@ async function latticeMediaVaultAfterMoveBack(seed) {
 		}
 		// `paths` was read before the wait, so it may already be empty when the move-back ran first: read the vault for every
 		// path a seeded photo could have had.
-		const index = await mvOpen('lattice-vault');
+		const index = await mvOpen('feybon-vault');
 		const left = [];
 		for (const s of seed) {
 			for (const p of [...paths, `Library/Images/${s.id}.png`]) {
@@ -212,9 +212,9 @@ async function latticeMediaVaultAfterMoveBack(seed) {
 		}
 		index.close();
 		step('the vault files are removed', left.length === 0, left.length ? left.join(', ') : 'none left');
-		const count = localStorage.getItem('lattice-media-move-back-left');
-		step('the device recorded nothing left behind', count === '0', `lattice-media-move-back-left = ${count}`);
-		localStorage.removeItem('lattice-media-storage');
+		const count = localStorage.getItem('feybon-media-move-back-left');
+		step('the device recorded nothing left behind', count === '0', `feybon-media-move-back-left = ${count}`);
+		localStorage.removeItem('feybon-media-storage');
 		out.ok = steps.every((s) => s.pass);
 	} catch (e) {
 		out.error = String(e);

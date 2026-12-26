@@ -52,7 +52,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** the top of a panel or card is simply gone in the render — the
   eyebrow, most of the `h2`, sometimes both — and every channel says the slide
   is fine. `over` is `false`, `npm run overflow:check` counts it clean, the
-  export carries no "Content clipped" tag, and `lattice.js` prints
+  export carries no "Content clipped" tag, and `feybon.js` prints
   nothing on stderr. Resizing does not change it; it reproduces in the PDF.
 - **Cause:** a flex container that `center`s or end-aligns and then OVERFLOWS
   throws content off the **block-start** edge — and block-start overflow does
@@ -93,13 +93,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   engine's `@page`/Puppeteer viewport; the SVG viewport in the VS Code
   Marp preview). Anything past the bottom of the viewport gets clipped
   at the rasterization step with no warning.
-- **Mitigation:** [lattice.css](../dist/lattice.css) defines
+- **Mitigation:** [feybon.css](../dist/feybon.css) defines
   `section.overflow` as a 4px inset red ring (via `box-shadow`, no
-  layout shift). [lattice-runtime.js](../dist/lattice-runtime.js)
+  layout shift). [feybon-runtime.js](../dist/feybon-runtime.js)
   `startOverflowWatcher()` tags the class on every section whose
   scrollHeight/Width exceeds clientHeight/Width by more than 12px
   (the tolerance filters sub-pixel rounding noise from nested flex/
-  grid). The lattice does the same check in the rendered
+  grid). Feybon's engine does the same check in the rendered
   HTML AND via `page.evaluate()` before `page.pdf()`, so the ring
   is burned into the printed deck.
 - **Triggered by:** Any slide with content past the 720px height (or
@@ -127,16 +127,16 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
     Scroll it back into the band and it is re-measured within one settle window.
 - **What is NOT this:** a ring that never appears at all on a slide you can see,
   or one that never clears after the slide re-enters view. Those are real. Check
-  `window.latticeSweep.sweep()` in the preview frame's console — it returns
+  `window.feybonSweep.sweep()` in the preview frame's console — it returns
   `{ measure, skipped: { offBand, current }, total }`, so it will tell you whether
   the slide was probed, judged already-current, or ruled out of band.
 - **If you are adding a surface that shows slides:** if it can change a slide's
   BOX without a DOM mutation or a window resize (its own zoom control, a pane
-  drag), call `window.latticeSweep.schedule()` — nothing else will know.
+  drag), call `window.feybonSweep.schedule()` — nothing else will know.
 
 ## A false "Overflows" ring appears on the exported `.html` sidecar for a slide that actually fits
 
-- **Symptom:** a deck's exported `.pdf` renders fine and `lattice.js`'s
+- **Symptom:** a deck's exported `.pdf` renders fine and `feybon.js`'s
   own console warning names the right pages — but opening the alongside
   `.html` sidecar in a plain browser shows a red inset ring (and, for the
   live-preview runtime, an "OVERFLOWS" tab) on a slide that isn't actually in
@@ -188,7 +188,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   page off a list the written file belongs on.
 - **Cause:** every other artifact comes from the LIVE DOM. The PDF and the PNGs are
   rasterized from it, the PPTX from those rasters, the `--player` from a capture of
-  it. The plain `.html` is the exception: `lattice.js` writes it from
+  it. The plain `.html` is the exception: `feybon.js` writes it from
   `cleanDocHtml`, a Node-side string, BEFORE the page is ever loaded, and only the
   auto-split and rails passes rewrite it — both of which work on the string, not the
   DOM. TRIM works on the DOM, so it never reaches that file. The `.html` still gets
@@ -227,12 +227,12 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   source of truth for a value the DECK owns. The geometry has one source (the
   `size:` directive → a named `@size`), but each render path pins it onto the
   section differently, and they do **not** agree on who wins. The EXPORT
-  survives only because `lattice.js` emits `section[data-lattice-slide]
+  survives only because `feybon.js` emits `section[data-feybon-slide]
   { width/height: !important }` — *importance*, not specificity, keeps the
   layout declaration out, so the PDF looks correct. In a live DOM preview the
-  percentage resolves against `article.lattice`, whose inline height the preview's
+  percentage resolves against `article.feybon`, whose inline height the preview's
   `fit()` routine sets to the height of the **whole filmstrip**. Measured on the
-  real Playground at 390px: the section became 2517px — exactly `.lattice`'s
+  real Playground at 390px: the section became 2517px — exactly `.feybon`'s
   2517px — against ~667px of actual content.
 - **The percentage did NOT fall back to content height.** It resolved against a
   perfectly definite containing block that simply was not the slide. Do not
@@ -349,7 +349,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
     declaration APPLIES to — for `:root` that is `html`, where the stamp doesn't exist,
     so the fallback is baked in and the token still resolves against the ICB. Declare on
     **`:root, section`** (the `--sp-*` idiom). It can LOOK fixed on the docs site anyway:
-    the engine packs `:root` rules onto `article.lattice > :where(section)`, so the packed
+    the engine packs `:root` rules onto `article.feybon > :where(section)`, so the packed
     copy picks up the stamp while an unpacked document gets nothing. The gate's second arm
     fails this.
   - **A DESCENDANT's bare `cq*` must be left bare.** It already resolves against the
@@ -409,7 +409,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
     and the tab-add used to live inside the `classList.contains('overflow') !== over`
     flip guard, so it never fired. A build-baked slide got a ring but no tab.
   - **(b)** the reader restyle (drop the red ring → calm cue) was gated on
-    `:root[data-lattice-view="fluid"]`, which is only set while FILLING. The
+    `:root[data-feybon-view="fluid"]`, which is only set while FILLING. The
     watcher runs for the whole capable export, so in the fixed state the reader
     gate was inert and the **ungated** author red ring (`base.modifiers.css`) won.
 - **Fix:** (a) track the tab on the measured `over` state **independent of the
@@ -419,13 +419,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   (no committed test exercises the fluid viewer yet — #1138).
 - **Current shape (2026-07-30):** who the marker talks to is the `overflow-marker`
   EXPORT SETTING (`lib/core/resolve-overflow-marker.js` — `author` / `reader` / `off`;
-  chosen by `--overflow-marker`, `LATTICE_OVERFLOW_MARKER`, or the Studio's Share →
+  chosen by `--overflow-marker`, `FEYBON_OVERFLOW_MARKER`, or the Studio's Share →
   Marp bundle step, and carried in the bundle's own generated block —
   `lib/core/export-settings.js`. It is NOT a deck key; `lint:deck` says so if you write one),
   the watcher stamps the resolved level on every slide section, and both treatments
   live in `base.modifiers.css` keyed on
-  `section.overflow[data-lattice-overflow-marker="reader"]`. The rules moved out of
-  `base.fluid-view.css` and out of the `:root[data-lattice-fluid-capable]` gate,
+  `section.overflow[data-feybon-overflow-marker="reader"]`. The rules moved out of
+  `base.fluid-view.css` and out of the `:root[data-feybon-fluid-capable]` gate,
   because the fluid viewer is no longer the only reader surface — an Export-to-Marp
   bundle renders through the same runtime. The fluid viewer resolves to `reader` in
   both its states, so its behavior is unchanged. See `lib/runtime/index.js`
@@ -498,7 +498,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `page.setViewport({ width: slideW, height: slideH })`, so its capture is at **scale 1**.
   `docs/src/components/studio/export/deck-export.js` sizes its capture iframe to the geom
   box (1280) while `buildSrcdoc` puts `padding: 18px` on **both** `html` and `body`, so
-  `.lattice` measures 1208 and the FIT agent scales every section by 1208/1280 =
+  `.feybon` measures 1208 and the FIT agent scales every section by 1208/1280 =
   **0.94375** — about 0.932 with classic scrollbars, which is the desktop default. The
   runtime therefore measures and decides at that scale, and `rasterizeSection` then undoes
   it (`transform: none`) per slide, so whatever line count was decided at 0.94 is baked at
@@ -528,7 +528,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   time and never its verdict. It is the bulk of the jump, not bisected: the sandbox gap is
   about 2.1 s a deck against the nightly's 3.0 s.
 - **Mitigation:** `probe()` in `tools/check-overflow-corpus.js` passes `--chrome-pdf`.
-  `CHROME_PDF` in `lattice.js` (passed to `lib/export/cli-pdf.js`) gates only the writer. Measured on a 4-vCPU sandbox, 504 decks
+  `CHROME_PDF` in `feybon.js` (passed to `lib/export/cli-pdf.js`) gates only the writer. Measured on a 4-vCPU sandbox, 504 decks
   at 2 workers: shared writer 1703 s, Chrome's printer 643 s (908 s on a run that shared the
   CPU with a test suite), `.html` 572 s, and all three
   report the same 62 clipped slides on the same 23 decks (diffed by the `clipped` map in
@@ -536,7 +536,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   cost` line names the writer, so two runs on different writers are never compared.
 - **Don't switch the sweep to `.html`.** It is only 11% faster than `--chrome-pdf`, and a plain
   `.html` export skips the guards trim and the card-tag equalize pass (`TRIM_REACHES_DELIVERABLE`
-  and `TAGS_REACH_DELIVERABLE` in `lattice.js`), so by construction it can report clipping the
+  and `TAGS_REACH_DELIVERABLE` in `feybon.js`), so by construction it can report clipping the
   PDF does not have. It agreed on the corpus today only because no slide needed a trim.
 - **On the runner:** the first scheduled nightly after the fix (run 81, 2026-11-09) swept 507
   decks in 733 s, 1.45 s a deck, against the 1350 s headroom line.

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: 'Lattice · every chart label inside the drawing'
+header: 'Feybon · every chart label inside the drawing'
 ---
 
 <!-- @meta{layout=title} -->
@@ -131,7 +131,7 @@ shares that spine builder instead of a third copy of the same gradient.*
 
 ## The single radar was never the problem.
 
-- Lattice
+- Feybon
   - Adoption `9`
   - Margin `7`
   - NPS `8`

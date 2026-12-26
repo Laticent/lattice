@@ -20,7 +20,7 @@ theirs from `expectedGallerySlideCount(manifest)`):
 
 | Deck | npm script | Slides |
 | --- | --- | --- |
-| `test/integration/baseline-decks/gallery.md` | `npx lattice test/integration/baseline-decks/gallery.md …` | 120 |
+| `test/integration/baseline-decks/gallery.md` | `npx @laticent/feybon test/integration/baseline-decks/gallery.md …` | 120 |
 
 
 A page-count drift on either fails `npm run test:integration`.
@@ -74,7 +74,7 @@ numbers, the measured table, the arm that proves it can fail.*
 Run the emulator directly — no npm script is added per feature:
 
 ```bash
-node lattice.js examples/<feature-slug>.md .scratch/<feature-slug>.pdf
+node feybon.js examples/<feature-slug>.md .scratch/<feature-slug>.pdf
 ```
 
 That render is for your own look, so it goes to `.scratch/`, which git ignores. **Commit the `.md` only, never the PDF:**

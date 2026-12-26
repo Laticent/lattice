@@ -5,7 +5,7 @@
  *   docs/src/lib/lastra/*.ts         →  docs/src/lib/lastra/dist/index.{mjs,d.ts}
  *   docs/src/lib/lastra/decode/*.ts  →  docs/src/lib/lastra/dist/decode.mjs, dist/decode/index.d.ts
  *
- * WHY: Lattice reads it from both module systems. lib/core/image-dimensions.js (CommonJS) reads picture headers with
+ * WHY: Feybon reads it from both module systems. lib/core/image-dimensions.js (CommonJS) reads picture headers with
  * `require('@laticent/lastra')`; the export spine's ES modules (lib/core/image-recode.mjs, canvas-encode.mjs,
  * slide-camera.mjs, pdf-compose/write-pdf.mjs) import it; and the bundles that inline those (the CLI, the PDF writer,
  * the player core) resolve it here (engineering/decisions/2026-11-13-image-library.md §5). The docs site's tests read

@@ -20,7 +20,7 @@ const { JSDOM } = require('jsdom');
 
 describe('export: the reading article keeps each slide\'s Key Insight and below-note', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 	const DECK = [
 		'---\npalette: indaco\n---',
@@ -30,7 +30,7 @@ describe('export: the reading article keeps each slide\'s Key Insight and below-
 	].join('\n\n---\n\n');
 
 	test('each coda block reaches the article once, after its slide\'s body', { timeout: TIMEOUT }, () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-article-coda-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-article-coda-'));
 		fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
 		const out = path.join(dir, 'deck.html');
 		const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), out, '--quiet', '--read'], {

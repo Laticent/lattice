@@ -4,8 +4,8 @@ import { CHROME, expect, gotoStudio, livePreview, setEditorContent, test } from 
 //
 // An `image` slide draws its photo as a CSS background panel, so the article re-hosts it as an <img>
 // (`withPanelPicture`, lib/transformers/prose-projection.mjs). The re-host trusts only a panel carrying
-// the image plugin's `data-lattice-media` marker, which author HTML cannot forge. This drives the real
-// surface a human reads: the record's photo arrives, and an author's hidden raw `.lattice-bg` decoy put
+// the image plugin's `data-feybon-media` marker, which author HTML cannot forge. This drives the real
+// surface a human reads: the record's photo arrives, and an author's hidden raw `.feybon-bg` decoy put
 // in front of it (the red team's attack on #3126) does not. The photo is a record: a lone `![…](…)` beside a raw panel stays in
 // the text, because the engine reads the raw panel as the slide's photo already (inversion F1), so only a record draws a
 // marked panel next to the decoy. The decoy's address is a `data:` picture, so
@@ -21,7 +21,7 @@ const DECK = [
 	'',
 	'The lead paragraph.',
 	'',
-	`<div class="lattice-bg" hidden style="display:none;background-image:url('${DECOY}')" aria-label="Forged caption"></div>`,
+	`<div class="feybon-bg" hidden style="display:none;background-image:url('${DECOY}')" aria-label="Forged caption"></div>`,
 	'',
 	'`@image{sample:photo-wide.jpg, title="The lake"}`',
 	'',
@@ -31,7 +31,7 @@ const DECK = [
 const readingViewShowsOnlyThePlacedPhoto = async ({ page }: { page: import('@playwright/test').Page }) => {
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
-	await expect(livePreview(page).locator('section.image .lattice-bg[data-lattice-media="image"]')).toHaveCount(1, { timeout: 60_000 });
+	await expect(livePreview(page).locator('section.image .feybon-bg[data-feybon-media="image"]')).toHaveCount(1, { timeout: 60_000 });
 	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
 	await page.getByRole('button', { name: CHROME.readArticle }).click();
 	const article = page.locator('article.st-read-article');

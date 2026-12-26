@@ -1,6 +1,6 @@
 // @vitest-environment node
 // The built-in lenses `author` and `chat` (engineering/decisions/2026-12-11-lente-deck-state-machine.md §3.5; the owner's
-// answer 6, 2026-12-11: "A, built in: full, author, chat"), on a host that is not Lattice: a course, as in
+// answer 6, 2026-12-11: "A, built in: full, author, chat"), on a host that is not Feybon: a course, as in
 // ./materialize.test.ts. Both hold every unit, hidden ones included; neither is ever a reader's; a deck cannot define either.
 
 import { describe, expect, it } from 'vitest';

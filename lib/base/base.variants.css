@@ -50,18 +50,18 @@ section.no-footer:not(.with-footer) > footer {
    * (`section.form.no-footer > .cell-footer > footer`). */
   display: none;
 }
-section.silent.silent:not(.with-pagination):where(:not(* > .lat-never))::after,
-section.no-pagination.no-pagination:not(.with-pagination):where(:not(* > .lat-never))::after {
+section.silent.silent:not(.with-pagination):where(:not(* > .fey-never))::after,
+section.no-pagination.no-pagination:not(.with-pagination):where(:not(* > .fey-never))::after {
   /* Suppress the pagination pseudo. The class is DOUBLED (`.silent.silent`)
      purely to reach specificity (0,2,2), which beats the engine pagination
-     pseudo `article.lattice > section::after` (0,1,3) on class-count (2 > 1) — so no
-     !important is needed. Doubling (rather than a `.lattice >` ancestor) keeps it
+     pseudo `article.feybon > section::after` (0,1,3) on class-count (2 > 1) — so no
+     !important is needed. Doubling (rather than a `.feybon >` ancestor) keeps it
      PATH-AGNOSTIC — it depends on no ancestor structure, which differs across the
-     engine and emulator render paths (a `.lattice >` form was caught dropping the
+     engine and emulator render paths (a `.feybon >` form was caught dropping the
      marker in the emulator by pixel-diff: that bundle carries no
-     `article.lattice > section::after` rule). Verified pixel-identical to the prior
+     `article.feybon > section::after` rule). Verified pixel-identical to the prior
      !important form across light + dark.
-     `:where(:not(* > .lat-never))` is always true and adds no specificity. It is there for
+     `:where(:not(* > .fey-never))` is always true and adds no specificity. It is there for
      Marp: marpit's postcss pagination plugin comments out `content` on any selector shaped
      `section…::after` with no space or combinator in it, which left this rule inert in every
      Marp render. The `>` inside it is the escape (a leading `:is(section)` would not do:
@@ -71,12 +71,12 @@ section.no-pagination.no-pagination:not(.with-pagination):where(:not(* > .lat-ne
   content: none;
 }
 /* The migrated Form frame renders the page number as a REAL element
- * (`span.lat-pagination`), not the `::after` pseudo above — so suppressing the
+ * (`span.fey-pagination`), not the `::after` pseudo above — so suppressing the
  * pseudo alone leaves it visible. Hide the element too, so `no-pagination` /
  * `silent` (and `claim-hero no-pagination`) actually drop the page number on every
  * frame. */
-section.silent:not(.with-pagination) .lat-pagination,
-section.no-pagination:not(.with-pagination) .lat-pagination {
+section.silent:not(.with-pagination) .fey-pagination,
+section.no-pagination:not(.with-pagination) .fey-pagination {
   display: none;
 }
 
@@ -338,7 +338,7 @@ section.no-spectrum { border-top: none; --_edge-t: 1; --_bar-t: 0px; }
  * of the canvas -- the hairline's `100% 1px`, the rail's `3.75px 100%` -- and the shorthand
  * used to clear them along with the image. With only `background-image: none` they survive,
  * and they are inert only while nothing else supplies an image. Something else can: a deck
- * carries `<style>`, a theme is a stylesheet, and `dist/marp-kit/lattice.css` ships these
+ * carries `<style>`, a theme is a stylesheet, and `dist/marp-kit/feybon.css` ships these
  * rules to renderers we do not control. Measured, with an author rule setting a full-bleed
  * `background-image` on the section: `divider dark no-spectrum` rendered it as a 3.75px
  * vertical rail and `content dark no-spectrum` as a 1px strip. So these rules clear the
@@ -771,7 +771,7 @@ section.table-fill  { --table-grow: 1; --table-valign: middle; }
  * single-column table, which is why base refuses to make it unasked. The
  * `table` component's transform decides; `with-row-label` / `no-row-label` overrule.
  * See engineering/decisions/2026-09-20-table-component.md. */
-table.lat-row-label { --table-label-weight: 600; --table-label-ink: var(--text-heading); }
+table.fey-row-label { --table-label-weight: 600; --table-label-ink: var(--text-heading); }
 
 /* A table on this slide that NOTHING judged — an author's raw `<table>`.
  *
@@ -780,22 +780,22 @@ table.lat-row-label { --table-label-weight: 600; --table-label-ink: var(--text-h
  * styled `td:first-child` unconditionally in component CSS and so caught raw HTML
  * for free; without this rule the rename silently takes that away, which is a
  * regression rather than a gap. Restores exactly the old behavior, and only where
- * it applies: `lat-raw-tables` is stamped by the token walker on a slide whose
+ * it applies: `fey-raw-tables` is stamped by the token walker on a slide whose
  * markdown actually holds a raw `<table>`, and every pipe table on that slide
  * carries a verdict class, so the `:not()` pair leaves them alone.
  *
  * THE SELECTOR DELIBERATELY NAMES NO COMPONENT. `checkUniversalTableGuard`
  * registers an ownership claim for a table-subject rule only when the selector
- * chains a class that is a component name; `lat-raw-tables` is not one, so this
+ * chains a class that is a component name; `fey-raw-tables` is not one, so this
  * claims nothing and `table` keeps the universal treatment. Writing
- * `section.table.lat-raw-tables` here would trip the gate, and its remedy — adding
+ * `section.table.fey-raw-tables` here would trip the gate, and its remedy — adding
  * `:not(.table)` to every universal guard — would undo the component entirely.
  *
  * Child combinators for the same reason base uses them: a table inside a chart's
  * `<figure>` or a split-panel side frame is not the slide's table.
  * See engineering/decisions/2026-09-20-table-component.md § "The raw-HTML regression". */
-section.lat-raw-tables > table:not(.lat-row-label):not(.lat-row-label-off),
-section.lat-raw-tables > :where(.cell-stage) > table:not(.lat-row-label):not(.lat-row-label-off) {
+section.fey-raw-tables > table:not(.fey-row-label):not(.fey-row-label-off),
+section.fey-raw-tables > :where(.cell-stage) > table:not(.fey-row-label):not(.fey-row-label-off) {
   --table-label-weight: 600;
   --table-label-ink: var(--text-heading);
 }

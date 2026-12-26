@@ -5,7 +5,7 @@
      ../../2026-09-07-chart-design-language.md. Nothing here is
      implemented until a candidate is picked. -->
 
-# READ ORDER — the Lattice chart design language
+# READ ORDER — the Feybon chart design language
 
 **Track 3 · motion-designer perspective**
 
@@ -555,7 +555,7 @@ other MAGNITUDE member. The recommendation is the plain GROW first and the token
 tier-2 follow-on; the observation is good but it is not free.
 
 **Print safety is structural, not a rule to remember.** The host writes inline `opacity` /
-`transform` at mount; the PDF/PPTX path never mounts a host (`lattice-emulator.js` contains
+`transform` at mount; the PDF/PPTX path never mounts a host (`feybon-emulator.js` contains
 zero references to anima). Absent a host, nothing is written, so the exported bytes are
 unchanged. That is the same 0-pixel guarantee `lib/base/base.build.css` states for the
 narrative build, obtained the same way.
@@ -702,7 +702,7 @@ Then the 24 hand-written `nth-of-type` rules collapse to one `[data-cat="N"]` se
 ### The width-parity rule, which is the census's sharpest finding and the one the first draft reproduced
 
 The census's most general rule is that **a redundant channel narrower than the channel it backs
-up is a silent merge.** Verified: `a11y-base.css` references only `latt-a11y-chart-tex-1..6`, its
+up is a silent merge.** Verified: `a11y-base.css` references only `fey-a11y-chart-tex-1..6`, its
 cycles are `6n+k`, and its cartesian swatch rules stop at `data-cat="5"` — against 8 categorical
 tokens and a documented 11-slice pie ceiling. Collapsing to twelve `[data-cat="N"]` rules would
 have been the same 6-wide cycle in a new selector: categories 7 and 8 still wearing 1 and 2.

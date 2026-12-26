@@ -1,4 +1,4 @@
-// CodeMirror autocomplete assembly for the Lattice editor.
+// CodeMirror autocomplete assembly for the Feybon editor.
 //
 // Composes the slide-context-sensitive completion sources into one
 // `autocompletion` extension. Each source returns null outside its own context,
@@ -118,7 +118,7 @@ export function playgroundCompletionSources({ vocab, catalog, themes, finishes, 
 	];
 }
 
-export function latticeAutocomplete(opts = {}) {
+export function feybonAutocomplete(opts = {}) {
 	return [
 		autocompletion({
 			override: playgroundCompletionSources(opts),

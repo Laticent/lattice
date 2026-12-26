@@ -1,15 +1,15 @@
 ---
 status: shipped
-summary: Durable, cited source-of-truth backing the public comparison page — Lattice versus AI deck generators and the field
+summary: Durable, cited source-of-truth backing the public comparison page — Feybon versus AI deck generators and the field
 ---
 
-# Competitive analysis — Lattice vs. the field (2026-06-14)
+# Competitive analysis — Feybon vs. the field (2026-06-14)
 
 Durable source-of-truth for the public comparison page (`docs/src/pages/comparison.astro`).
 Research conducted 2026-06-14 via fan-out web search (18 tools, 4 buckets, plus a
 cross-cutting evidence sweep). Every load-bearing claim on the page traces back to a
 citation here. **Tone contract: honest, fair, opinionated.** We credit each rival's real
-strengths, make Lattice's deterministic/boardroom case with evidence, and concede our own
+strengths, make Feybon's deterministic/boardroom case with evidence, and concede our own
 warts. If a claim isn't sourced or is contested, it is flagged — do not harden it on the page.
 
 > Caveat that colours the whole file: many of the sharpest critiques live on
@@ -55,7 +55,7 @@ claim "users widely demand git-diffable decks".
 
 ---
 
-## 2. What Lattice actually is (grounding — be honest about warts)
+## 2. What Feybon actually is (grounding — be honest about warts)
 
 Sourced from the repo (README.md, CLAUDE.md, AGENTS.md, design/, engineering/,
 CHANGELOG.md, dist/docs/layouts.json, palettes/).
@@ -102,18 +102,18 @@ font-substitution-prone). So:
 - **Genuinely above Marp:** the 53-component/12-bucket system, the token system, the 14
   palettes, palette-blind layouts, boardroom-grade defaults, agent-authorability, and the
   *owned* pinned render engine that closes Marp's reproducibility gap — including a
-  divergence from Marp's render DOM: Lattice renders plain `<section>` HTML
+  divergence from Marp's render DOM: Feybon renders plain `<section>` HTML
   (`inlineSVG:false`), not Marp's default `<svg><foreignObject>` slide wrapper, so
   container queries / CSS counters / `mask` work natively, no Safari `marpit-svg-polyfill`
   is needed, and layout stops breaking browser-to-browser (see `engineering/gotchas.md`).
 - **Concede the Markdown lineage, not the engine:** the Markdown authoring model and the
   Markdown→HTML→headless-Chromium→PDF *idea* came from Marp, and determinism + git-diffability
-  of plain text are inherited Markdown properties true of every code engine. But Lattice dropped
+  of plain text are inherited Markdown properties true of every code engine. But Feybon dropped
   the Marp dependency at v1.0.0 and runs its own engine now; marp-cli is a supported BYO export
-  path out of Lattice, not the foundation under it.
-- Honest line: *"Lattice took Marp's Markdown-to-PDF idea, then replaced the engine with its own
+  path out of Feybon, not the foundation under it.
+- Honest line: *"Feybon took Marp's Markdown-to-PDF idea, then replaced the engine with its own
   and added the entire design-system layer Marp leaves to you — layouts, tokens, palettes,
-  polished defaults — plus agent-authorability. Marp is an export path out of Lattice now, not
+  polished defaults — plus agent-authorability. Marp is an export path out of Feybon now, not
   the engine inside it."*
 
 ---
@@ -211,7 +211,7 @@ output is durable, high-stakes, brand-bound, or fact-bearing.
 Concede honestly: **ubiquity (`.pptx` is the lingua franca), real-time co-editing, WYSIWYG
 immediacy** are real, large moats. The clean distinction: WYSIWYG placement is
 deterministic-*in-the-moment* but **not reproducible, diffable, or enforceable**; the AI
-generation layers are **stochastic**. Lattice offers a third thing: deterministic,
+generation layers are **stochastic**. Feybon offers a third thing: deterministic,
 version-controlled, brand-enforced rendering from text.
 
 ### PowerPoint + Copilot
@@ -248,11 +248,11 @@ version-controlled, brand-enforced rendering from text.
 
 All free/open-source, git-diffable, deterministic *source*. **None ships a curated,
 branded layout + token + palette design system** — they bottom out at "themes + raw
-CSS/SCSS/JS, build your own layouts." That gap is Lattice's genuine differentiator, not a
+CSS/SCSS/JS, build your own layouts." That gap is Feybon's genuine differentiator, not a
 reskin. Shared honest weakness vs. SaaS: learning curve, no real-time co-edit, no WYSIWYG,
 build step, default aesthetics need design work to reach boardroom grade.
 
-- **Marp** — what Lattice is built on. See §2 "Isn't this just Marp?" for the precise
+- **Marp** — what Feybon is built on. See §2 "Isn't this just Marp?" for the precise
   delineation. 3 generic palettes; no components/tokens/slots; Chromium-dependent,
   environment-variant PDF.
 - **reveal.js** — HTML-first (Markdown is a plugin layer); 13 SCSS palettes; **no
@@ -299,12 +299,12 @@ else's cloud); AI features are stochastic.
 
 ---
 
-## 7. The comparison matrix (axes + honest Lattice marks)
+## 7. The comparison matrix (axes + honest Feybon marks)
 
-Columns are the axes that actually matter for high-stakes decks. **Lattice does NOT win
+Columns are the axes that actually matter for high-stakes decks. **Feybon does NOT win
 every row** — that's the point of an honest table.
 
-| Axis | Lattice | AI generators | Office + AI | Code engines | Design/collab |
+| Axis | Feybon | AI generators | Office + AI | Code engines | Design/collab |
 |---|---|---|---|---|---|
 | Deterministic / reproducible output | ✅ pixel-identical | ❌ stochastic | ⚠️ manual det., AI stochastic | ✅ (source) | ❌ |
 | Plain-text, git-diffable source | ✅ | ❌ | ❌ binary/cloud | ✅ | ❌ |
@@ -317,7 +317,7 @@ every row** — that's the point of an honest table.
 | No vendor lock-in (your file, offline, MIT) | ✅ | ❌ | ❌ | ✅ | ❌ |
 | Cost | free/MIT | $$ subscription | $$ subscription | free | $$ subscription |
 
-Legend on page: ✅ strong · ⚠️ partial/conditional · ❌ no. Keep the ❌s on Lattice's row —
+Legend on page: ✅ strong · ⚠️ partial/conditional · ❌ no. Keep the ❌s on Feybon's row —
 they earn the ✅s.
 
 ---
@@ -349,7 +349,7 @@ they earn the ✅s.
 
 ---
 
-## 9. Where Lattice is going (forward-looking — leave the slot)
+## 9. Where Feybon is going (forward-looking — leave the slot)
 
 The page ends on roadmap, not triumphalism. Keep a clearly-marked forward section with room
 to drop in the owner's unannounced "killer feature" later **without a redesign**. Known
@@ -384,7 +384,7 @@ The comparison page cites this doc as its method link, so the figures the page
 carries that post-date the June survey are recorded here with their sources.
 Where this addendum and the June body disagree, the addendum is current.
 
-- **Lattice engine counts:** the June body says 53 layouts / 12 buckets; as of
+- **Feybon engine counts:** the June body says 53 layouts / 12 buckets; as of
   v1.0.0+ the engine ships **56 layouts / 13 buckets** (the `connect` bucket
   landed after the survey; counts verified against `lib/layouts/` and
   `dist/docs/layouts.json`).
@@ -406,7 +406,7 @@ Where this addendum and the June body disagree, the addendum is current.
   stat card is scoped to the mainstream names. Tome's 0% datum is omitted on the
   page to avoid a timeline collision with its 2025 shutdown.
 - **License:** the June body says MIT; the engine relicensed to **AGPL-3.0-only
-  with the Lattice Output Exception** (decks you produce carry no license;
+  with the Feybon Output Exception** (decks you produce carry no license;
   `LICENSE` + `LICENSE-EXCEPTIONS`, `package.json`). The page is correct.
 - **Marp characterization** (restating the correction above): describe, never
   quote — marpit's docs do not contain the sentence an earlier revision quoted.
@@ -420,7 +420,7 @@ disagrees with this addendum, this addendum and the live page win:
   share a link, knock and admit, up to four people edit one source with their own carets,
   synced comments, follow and present-together, and an audio call (no video; `live-audio.ts`
   asks for `video: false`). Browser to browser over WebRTC, peers found through public Nostr
-  relays, no Lattice server. Not ✅: the four-person cap, and networks that block WebRTC.
+  relays, no Feybon server. Not ✅: the four-person cap, and networks that block WebRTC.
 - **WYSIWYG / no learning curve: ❌ → ⚠️ part.** Compose (`docs/src/lib/compose`, one toggle
   in the Studio editor pane) writes the deck with no Markdown. Not ✅: there is still no
   free-form canvas, and some slide kinds are not yet point-and-click

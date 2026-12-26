@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Chat replies that carry a mermaid, math or function-plot fence, or a whole Lattice slide, should draw it in the bubble. Four ways to draw one were built against the same figures and measured in real Chromium: one iframe per figure, a re-pointed pool of iframes, a bake to inline SVG, and a bake to an image. The pool wins on every cost that grows with the transcript (+95 to +159 MB at 40 figures against +325 to +641 MB for one iframe each), and baking loses on time (about 1 s per figure, 25 to 45 s for 40) without saving memory. WebKit, where the pool matters most, is not measured here.
+summary: Chat replies that carry a mermaid, math or function-plot fence, or a whole Feybon slide, should draw it in the bubble. Four ways to draw one were built against the same figures and measured in real Chromium: one iframe per figure, a re-pointed pool of iframes, a bake to inline SVG, and a bake to an image. The pool wins on every cost that grows with the transcript (+95 to +159 MB at 40 figures against +325 to +641 MB for one iframe each), and baking loses on time (about 1 s per figure, 25 to 45 s for 40) without saving memory. WebKit, where the pool matters most, is not measured here.
 companion:
   - ./2026-09-13-gallery-preview-memory.md
   - ./2026-10-05-studio-chat-agent.md
@@ -14,7 +14,7 @@ companion:
 
 ## 1. The ask
 
-> we don't support rendering of lattice slides. we don't support rendering of plugins we support (ie
+> we don't support rendering of feybon slides. we don't support rendering of plugins we support (ie
 > mermaid, math, function plot, etc). for example if i return mermaid diagram in fence code i would
 > hope we leverage mermaid plugin to render the mermaid diagram. our plugins should work outside the
 > deck [...] it seems we use a pool for iframes and they seem heavy so we need to be mindful and do a
@@ -138,7 +138,7 @@ matter, so a plugin the author turned off for the deck stays off in the chat.
 
 - **`ChatFigure`** draws a fence as a tile in the transcript's own `PreviewPool`
   (`docs/src/components/studio/ChatFigure.tsx`, `chat-figures.ts`). Fences that become figures:
-  `mermaid`, `math`, `functionplot` (and its `latticeplot` alias), and `lattice`, whose body is one
+  `mermaid`, `math`, `functionplot` (and its `feybonplot` alias), and `feybon`, whose body is one
   slide's Markdown. `anima` is excluded: a still of an animation is wrong. A figure over 8,000
   characters, or with no render context, stays a code block, and every figure has a **Source** toggle.
 - **The pool takes a floor from its caller.** `PreviewPool` gained `baseSlots` (default

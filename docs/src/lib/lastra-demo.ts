@@ -1,13 +1,13 @@
 // The Lastra demo page's pipeline (src/pages/libraries/lastra/): one picture's bytes through the REAL
 // @laticent/lastra — read the header, strip the metadata, decode, turn upright, resize, encode a JPEG — and
-// Lattice's own verdict on it (lib/core/image-policy.js DEFAULTS, the numbers `images: optimized` means).
+// Feybon's own verdict on it (lib/core/image-policy.js DEFAULTS, the numbers `images: optimized` means).
 // Everything here is plain data in and out, so the page only draws and the test runs it in Node.
 import { acceptRecode, cleanerFor, displaySize, encodeJpeg, type ImageInfo, lanczosResize, orientationAgreed, planRecode, type RecodeThresholds, readImage } from '@laticent/lastra';
 import { applyOrientation, decodeJpeg, decodePng } from '@laticent/lastra/decode';
 import imagePolicyCore from '../../../lib/core/image-policy.js';
 
-/** Lattice's thresholds for `images: optimized`: the numbers its exports hand `planRecode` and `acceptRecode`. */
-export const LATTICE: RecodeThresholds = (({ maxEdge, quality, minBytes, formatShare, sameFormatShare, tightJpegBytesPerPx }) => ({
+/** Feybon's thresholds for `images: optimized`: the numbers its exports hand `planRecode` and `acceptRecode`. */
+export const FEYBON: RecodeThresholds = (({ maxEdge, quality, minBytes, formatShare, sameFormatShare, tightJpegBytesPerPx }) => ({
 	maxEdge,
 	quality,
 	minBytes,
@@ -16,7 +16,7 @@ export const LATTICE: RecodeThresholds = (({ maxEdge, quality, minBytes, formatS
 	tightJpegBytesPerPx,
 }))(imagePolicyCore.DEFAULTS);
 
-/** The long edges the page offers; 2560 is Lattice's. */
+/** The long edges the page offers; 2560 is Feybon's. */
 export const EDGES = [640, 1280, 2560] as const;
 
 export interface Reading {
@@ -42,7 +42,7 @@ export function readPicture(bytes: Uint8Array): Reading {
 }
 
 /**
- * Why Lattice's export keeps a picture exactly as it is, in words, or null when `planRecode` plans a re-encode. The
+ * Why Feybon's export keeps a picture exactly as it is, in words, or null when `planRecode` plans a re-encode. The
  * same tests in the same order as `planRecode` (decide.ts); the test holds the two to the same answer.
  */
 export function keepReason(info: ImageInfo | null, byteLength: number, t: RecodeThresholds): string | null {
@@ -81,7 +81,7 @@ export interface Recoded {
 	width: number;
 	height: number;
 	jpeg: Uint8Array;
-	/** Whether `acceptRecode` keeps it over the original, at Lattice's shares. */
+	/** Whether `acceptRecode` keeps it over the original, at Feybon's shares. */
 	accepted: boolean;
 }
 
@@ -90,12 +90,12 @@ export function recode(pixels: Pixels, info: ImageInfo, originalLength: number, 
 	const { width, height } = fitEdge(pixels.width, pixels.height, maxEdge);
 	const rgba = width === pixels.width && height === pixels.height ? pixels.data : lanczosResize(pixels.data, pixels.width, pixels.height, width, height);
 	const jpeg = encodeJpeg(rgba, width, height, quality);
-	return { width, height, jpeg, accepted: acceptRecode(originalLength, jpeg.length, { formatChange: info.format !== 'jpeg' }, LATTICE) };
+	return { width, height, jpeg, accepted: acceptRecode(originalLength, jpeg.length, { formatChange: info.format !== 'jpeg' }, FEYBON) };
 }
 
-/** What Lattice's export would do with this file, at the page's long edge and quality. */
+/** What Feybon's export would do with this file, at the page's long edge and quality. */
 export function verdict(info: ImageInfo | null, byteLength: number, maxEdge: number, quality: number): { plan: ReturnType<typeof planRecode>; reason: string | null } {
-	const t = { ...LATTICE, maxEdge, quality };
+	const t = { ...FEYBON, maxEdge, quality };
 	return { plan: planRecode(info, byteLength, t), reason: keepReason(info, byteLength, t) };
 }
 

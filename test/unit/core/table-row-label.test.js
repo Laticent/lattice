@@ -382,11 +382,11 @@ test('the CSS fallback is scoped so it cannot reach a judged table', () => {
 
 test('the fallback selector names no layout, so the ownership gate stays quiet', () => {
   // checkUniversalTableGuard registers a claim for a table-subject rule only when
-  // the selector chains a LAYOUT class. Writing `section.table.lat-raw-tables`
+  // the selector chains a LAYOUT class. Writing `section.table.fey-raw-tables`
   // here would trip it, and the gate's remedy — a `:not(.table)` deny entry —
   // would cut this layout back out of the universal treatment it exists to get.
   // COMMENTS STRIPPED FIRST. The rule's own docblock spells out
-  // `section.table.lat-raw-tables` as the thing not to write, so a naive line scan
+  // `section.table.fey-raw-tables` as the thing not to write, so a naive line scan
   // fails on the warning rather than on a selector — which is exactly what happened.
   const css = readFileSync(path.join(ROOT, 'lib/base/base.variants.css'), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '');

@@ -1,5 +1,5 @@
 // The Studio finish library — a thin wrapper over the SHARED Workbench asset store
-// (asset-store.js, IndexedDB `lattice-workbench`), the same shelf the theme +
+// (asset-store.js, IndexedDB `feybon-workbench`), the same shelf the theme +
 // component libraries use. REUSE, DON'T REINVENT (HARD RULE #15): a finish you
 // design + save in the Finish faculty lands beside your saved palettes and
 // components, survives a reload, and becomes pickable in the Inspector Finish menu
@@ -30,7 +30,7 @@ export type StudioFinish = {
 	pkg?: PackageCarry;
 	/** When the record was last saved: the Library's sort key. */
 	addedAt?: number;
-	/** `'imported'` when the record arrived from a package (.zip / .lattice), absent when it was
+	/** `'imported'` when the record arrived from a package (.zip / .feybon), absent when it was
 	 *  made here. Absent also on a record saved before this field existed, so the Library only
 	 *  ever claims "Imported", never "made here". */
 	origin?: 'imported';

@@ -65,7 +65,7 @@ export type RenderSample = {
 	 * (≥1). Set by recordRenderSample from the render bridge, so callers omit it. */
 	coalesced?: number;
 	/** Which render regime produced this sample:
-	 *   'patch' — the resident-document fast path swapped only the `.lattice` body
+	 *   'patch' — the resident-document fast path swapped only the `.feybon` body
 	 *             (nothing outside the slide changed); a true frame-budget op (~2ms).
 	 *   'restyle' — swapped the resident theme `<style>` in place + the body (a theme/
 	 *             mode/palette change with NO srcdoc rewrite, so no new iframe realm — the
@@ -187,11 +187,11 @@ export function hasRenderListeners(): boolean {
 }
 
 // Tooling hook — expose the render-sample bus on the window, mirroring the existing
-// `window.LatticeEngine` / `__lattice*` marker convention. The browser-side FRAME bench
+// `window.FeybonEngine` / `__feybon*` marker convention. The browser-side FRAME bench
 // (`docs/scripts/frame-bench.mjs`) subscribes to capture the RAW per-render frameMs by
 // regime (patch vs write) — the overlay only surfaces the EMA-smoothed value. Registering
 // a subscriber via `.on` also flips the render path into stats mode, exactly as the
 // overlay does. Costs nothing when unused (one property assignment at module load).
 if (typeof window !== 'undefined') {
-	(window as unknown as { __latticeRenderMetrics?: unknown }).__latticeRenderMetrics = { latest: latestRenderSample, on: onRenderSample };
+	(window as unknown as { __feybonRenderMetrics?: unknown }).__feybonRenderMetrics = { latest: latestRenderSample, on: onRenderSample };
 }

@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: cuoio
 pagination: true
-header: "Lattice · Global Font Scale"
+header: "Feybon · Global Font Scale"
 ---
 
 <!-- @meta{layout=title, header="", footer=""} -->

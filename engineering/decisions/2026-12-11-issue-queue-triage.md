@@ -110,7 +110,7 @@ Most are the November–December initiatives, epics and handoffs. Each also need
 | #3528 | K | medium | Lente: the deck state machine — outline, sections, slides, panes, pages and views |
 | #3529 | N | low | Audit and optimize the fit-everywhere work (#2988) after it lands, without weakening fit |
 | #3530 | K | low | Audit and optimize the base and layout CSS without changing how any slide looks |
-| #3531 | O | low | [Initiative] Lattice agent-native authoring and design intelligence |
+| #3531 | O | low | [Initiative] Feybon agent-native authoring and design intelligence |
 | #3533 | O | low | [Epic] Agent-native authoring E1 — Inference economics and performance |
 | #3534 | O | low | [Epic] Agent-native authoring E3 — Capability foundations |
 | #3535 | O | low | [Epic] Agent-native authoring E4 — Semantic document operations |
@@ -118,7 +118,7 @@ Most are the November–December initiatives, epics and handoffs. Each also need
 | #3537 | O | low | [Epic] Agent-native authoring E6 — Art direction and craftsmanship |
 | #3538 | O | low | [Epic] Agent-native authoring E7 — Verification and evaluation |
 | #3539 | O | low | [Epic] Agent-native authoring E8 — Agent interoperability |
-| #3540 | O | medium | [Initiative] Lattice pre-1.0 licensing, declarative document runtime and corporate Desktop |
+| #3540 | O | medium | [Initiative] Feybon pre-1.0 licensing, declarative document runtime and corporate Desktop |
 | #3541 | O | medium | [Epic] Pre-1.0 E1 — Licensing architecture, copyright provenance and alternative distribut |
 | #3542 | O | medium | [Epic] Pre-1.0 E2 — Apache library ecosystem, package cutover and plugin boundaries |
 | #3543 | O | low | [Epic] Pre-1.0 E3 — Declarative Document Runtime: contract reuse and independent realizati |
@@ -129,7 +129,7 @@ Most are the November–December initiatives, epics and handoffs. Each also need
 | #3581 | P | medium | Storage vault: slices 2–10 |
 | #3638 | N | retire | Handoff for Sunday 11-29: merges, renames, home page, rc.1 hold |
 | #3642 | O | low | [Initiative] Official finish library — deterministic, composable and generative surface de |
-| #3643 | O | low | [Initiative] Lattice Portable Publishing and Enterprise Consumption — strategy and evaluat |
+| #3643 | O | low | [Initiative] Feybon Portable Publishing and Enterprise Consumption — strategy and evaluat |
 | #3644 | O | medium | Initiative: Studio preview performance, deterministic lifecycle, and subsecond correct ren |
 | #3654 | B | high | merge gate: enforce disarming armed PRs when the owner stops auto mode or holds a PR |
 | #3656 | J | medium | CI kernel: cut CI time and cost (safe wins, signal-gated builds, then smart tests) |
@@ -139,7 +139,7 @@ Most are the November–December initiatives, epics and handoffs. Each also need
 | #3748 | P | none | Merge brake |
 | #3772 | M | low | docs(typography): make the demo deck demonstrate typography, not describe it |
 | #3781 | O | low | [Initiative] Segno standards-conforming parsers and fast language readers |
-| #3783 | L | medium | Home page story: make the visitor the hero, with Lattice at their side |
+| #3783 | L | medium | Home page story: make the visitor the hero, with Feybon at their side |
 | #3858 | L | medium | studio(import): open a deck from a link, so a chat assistant can hand off in one click |
 | #3876 | E | high | kpi: the layout overflows easily and looks unbalanced, even on the shipped sample decks |
 | #3879 | G | high | Handoff (Picard): raise or verify the PRs merged below VERY HIGH on Dec 5–6, and fix what |
@@ -368,7 +368,7 @@ state, never close by hand).
 | #783 | G | low | low | Explore surface on real iOS: UNVERIFIED (#1956) |
 | #1097 | G | low | low | verify parseFinishReply json contract |
 | #1216 | G | medium | low | three mobile Studio claims owed a real device (#1956) |
-| #1396 | G | low | low | .lattice restore comment misplacement: unreproduced suspicion |
+| #1396 | G | low | low | .feybon restore comment misplacement: unreproduced suspicion |
 | #1398 | G | low | low | narrated Present audio never heard; sibling of #1956, not in it |
 | #1516 | G | low | low | two narration hazards reasoned, not reproduced |
 | #1541 | G | low | low | presenter swipe/wheel on real touch: UNVERIFIED (#1956) |

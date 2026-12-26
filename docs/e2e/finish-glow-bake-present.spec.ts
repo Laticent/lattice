@@ -84,7 +84,7 @@ const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __g
 // Pictures drawn in the test deck's colors (the Studio's starter deck, open before the test types, has its own).
 const storeSize = (page: Page) =>
 	page.evaluate(() => {
-		const store = (window as unknown as { __latticeGlowStore?: { pics: Map<string, unknown> } }).__latticeGlowStore;
+		const store = (window as unknown as { __feybonGlowStore?: { pics: Map<string, unknown> } }).__feybonGlowStore;
 		// A frame showing the test deck (the preview can still show the starter deck for a moment), Present's first:
 		// Firefox computes no styles inside the editor preview it hides.
 		const titles = ['Nimbus, without rings', 'Halo', 'Atrium', 'Loom', 'Gallery'];
@@ -99,14 +99,14 @@ const storeSize = (page: Page) =>
 // slide shown before its picture is decoded keeps the CSS glow, which is correct and not what the warm arm measures).
 const presentDecodedAll = (page: Page) =>
 	page.evaluate(() => {
-		const store = (window as unknown as { __latticeGlowStore?: { pics: Map<string, { glow: string; edge: string }> } }).__latticeGlowStore;
+		const store = (window as unknown as { __feybonGlowStore?: { pics: Map<string, { glow: string; edge: string }> } }).__feybonGlowStore;
 		const frame = document.querySelector('[role="dialog"][aria-label="Present"] iframe.live') as HTMLIFrameElement | null;
-		const win = frame?.contentWindow as (Window & { __latticeGlowLocal?: { decoded: Set<string> } }) | null | undefined;
+		const win = frame?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null | undefined;
 		const bd = frame?.contentDocument?.querySelector('section.finish > .finish-layer');
-		if (!store || !win?.__latticeGlowLocal || !bd) return false;
+		if (!store || !win?.__feybonGlowLocal || !bd) return false;
 		const accent = win.getComputedStyle(bd).getPropertyValue('--fin-bake-accent').trim();
 		const urls = [...store.pics].filter(([k]) => k.includes(`|${accent}|`)).flatMap(([, p]) => [p.glow, p.edge]).filter(Boolean);
-		return urls.length > 0 && urls.every((u) => win.__latticeGlowLocal?.decoded.has(u));
+		return urls.length > 0 && urls.every((u) => win.__feybonGlowLocal?.decoded.has(u));
 	});
 const presentBaked = (page: Page) => presentFrame(page).locator('section.finish > .finish-layer[data-glow-baked]');
 
@@ -168,7 +168,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		// Slide 1 too: Present decodes its picture while its frame is still hidden, so the first slide shows the grain.
 		await expect(presentBaked(page)).toHaveCount(1, { timeout: 20_000 });
 		// The drawing ran in the bake's worker, off the page's main thread.
-		expect(page.workers().some((w) => w.url().endsWith('/lattice-glow-bake.js'))).toBe(true);
+		expect(page.workers().some((w) => w.url().endsWith('/feybon-glow-bake.js'))).toBe(true);
 		await walkAndCheck(page);
 	});
 
@@ -177,7 +177,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await recordDeckDrawn(page);
 		// Its picture is drawn and decoded in the preview: the slide on screen holds its CSS glow until it leaves view.
 		await expect
-			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __latticeGlowLocal?: { decoded: Set<string> } }) | null)?.__latticeGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
+			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null)?.__feybonGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
 			.toBeGreaterThan(0);
 		const layer = livePreview(page).locator('section.finish > .finish-layer');
 		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
@@ -194,7 +194,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		// bake, finishing while slide 1 shows, fills it again. (The preview bakes on its own edits, not on a timer.)
 		await recordDeckDrawn(page);
 		await page.evaluate(() => {
-			delete (window as unknown as { __latticeGlowStore?: unknown }).__latticeGlowStore;
+			delete (window as unknown as { __feybonGlowStore?: unknown }).__feybonGlowStore;
 		});
 		await openPresent(page);
 		// Wait until the pictures exist, with slide 1 on screen the whole time.
@@ -221,7 +221,7 @@ test.describe('finish glow bake: sharp screens keep the CSS glow', () => {
 		await openPresent(page);
 		// Let the preview and Present settle past the bake's idle delay, then nothing may have been drawn or shown.
 		await framesPass(page, 240);
-		expect(await page.evaluate(() => (window as unknown as { __latticeGlowStore?: { pics: Map<string, unknown> } }).__latticeGlowStore?.pics.size ?? 0)).toBe(0);
+		expect(await page.evaluate(() => (window as unknown as { __feybonGlowStore?: { pics: Map<string, unknown> } }).__feybonGlowStore?.pics.size ?? 0)).toBe(0);
 		await expect(presentFrame(page).locator('section.finish > .finish-layer[data-glow-baked]')).toHaveCount(0);
 	});
 });

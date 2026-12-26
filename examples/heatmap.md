@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · heatmap"
+header: "Feybon · heatmap"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

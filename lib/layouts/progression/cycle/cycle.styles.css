@@ -1,7 +1,7 @@
 /* cycle — a closed loop of 3-6 stages that returns to its start.
  *
  * Palette-blind (var(--token) only, HARD RULE #3), margin-free (padding/gap,
- * HARD RULE #20). UNLAYERED — Lattice's `@layer components` is inert
+ * HARD RULE #20). UNLAYERED — Feybon's `@layer components` is inert
  * (engineering/cascade.md), so component CSS is authored unlayered like every
  * shipped component. CSS-only (substance: structure, no transform): the native
  * `ul > li` markdown renders identically on all three paths (HARD RULE #1).
@@ -249,16 +249,16 @@ section.cycle:where([data-family="tall"], [data-family="strip"]) > .cell-stage >
  * (lib/core/relationship.js, §8 rule 12a). So the arc is suppressed on split pages and the
  * chevron between stages goes with it (there is no next stage on the page to point at).
  * The unsplit ring is untouched. */
-section.cycle.lat-split-native > .cell-stage > ul::after,
-section.cycle.lat-split-native > .cell-stage > ul::before {
+section.cycle.fey-split-native > .cell-stage > ul::after,
+section.cycle.fey-split-native > .cell-stage > ul::before {
   content: none;
 }
-section.cycle.lat-split-native > .cell-stage > ul > .cycle-link { display: none; }
-section.cycle.lat-split-native > .cell-stage > ul { padding-bottom: 0; }
+section.cycle.fey-split-native > .cell-stage > ul > .cycle-link { display: none; }
+section.cycle.fey-split-native > .cell-stage > ul { padding-bottom: 0; }
 
 /* A stage ALONE on its page fills the stage cell, so center its content in the now page-tall
  * card — same reasoning as list-steps' rule (the generic lone-member rule sets
  * `align-content`, which answers a wrap-row card; a stage node is a flex column). */
-section.cycle.lat-split-native > .cell-stage > ul > li:only-child {
+section.cycle.fey-split-native > .cell-stage > ul > li:only-child {
   justify-content: center;
 }

@@ -62,7 +62,7 @@ arms, which drift the moment anything else moves.
 
 One probe deck per register, built from **each layout's own manifest `sample`** so every
 layout gets markup its transform actually accepts, plus a key insight and a trailing
-paragraph. Rendered through `lattice-emulator.js` (the real export path), measured in real
+paragraph. Rendered through `feybon-emulator.js` (the real export path), measured in real
 Chromium at 1920×1080: where did each beat land, what did it compute to, did the register's
 three arms fire.
 
@@ -109,7 +109,7 @@ modifier, never on the authored shape.
 **The comment register — 0.** `<!-- annotation: WIP … -->` is documented in `base.docs.md`
 as a top-right corner overlay, mapped in `design/forms.md` to the `overlay` Cell, and its
 Tile manifest said `status: shipped`. Rendered, the text lands in
-`<aside class="lattice-notes" hidden>` — the speaker-notes channel — and nothing paints, on
+`<aside class="feybon-notes" hidden>` — the speaker-notes channel — and nothing paints, on
 any layout. There is no CSS for it and no transform reads it. Three surfaces describing
 chrome that has never existed.
 
@@ -140,7 +140,7 @@ sits; a note left loose in the stage on a layout that CLAIMED the paragraph neve
 because the kernel is what emits the class.
 
 **One name list survives, deliberately.** The CSS-only fallback tier serves a Marp deck that
-loads `lattice.css` without the runtime — a real configuration, since the marp-kit loads the
+loads `feybon.css` without the runtime — a real configuration, since the marp-kit loads the
 runtime through per-deck `<script>` tags rather than its config. There is no coda cell on
 that surface and no Form structure, so the raw trailing `<p>` needs the treatment directly,
 and the layout's claim is visible only in its class name. That tier was covering 15 layouts
@@ -264,7 +264,7 @@ that never happened.
 ## 5. What this change BROKE, and where it was caught
 
 **The split envelope mirrored the annotation enumeration by hand.** `base.modifiers.css`
-carried a "rule 3" — twice, once for `lat-split-native` and once for `lat-split-cards` —
+carried a "rule 3" — twice, once for `fey-split-native` and once for `fey-split-cards` —
 whose 16-arm `:not()` chain existed to size an em-only note *on layouts the annotation did
 not cover*, because such a note otherwise got no sizing and rendered LARGER than an ordinary
 one beside it (43.5px vs 37px, measured when it was written). Its own comment says the chain
@@ -295,12 +295,12 @@ all three registers to ~59/61. It is a breaking change to existing decks and nee
 measured first. Put to the owner as an explicit fork; the truth pass was chosen, and this is
 the truth pass.
 
-**Three of the four `lat-split-cards` note selectors are dead; the fourth is LIVE.** An
+**Three of the four `fey-split-cards` note selectors are dead; the fourth is LIVE.** An
 earlier revision of this section said "both arms address a shape the render no longer
 produces", which the independent checker refuted by counting matches in Chromium on
 `examples/split-envelope.md`: the first three match 0 elements, and
-`> .lat-split-note > .below-note > p:not(:has(> em…))` matches 1 — it reaches the real
-`div.cell-coda.lat-split-note > div.below-note > p` chain and is what holds that note at
+`> .fey-split-note > .below-note > p:not(:has(> em…))` matches 1 — it reaches the real
+`div.cell-coda.fey-split-note > div.below-note > p` chain and is what holds that note at
 `--fs-body-compact` (39.96px against a `--fs-body` of 46.98px). Acting on the old sentence
 would have deleted a working rule, which is the one outcome a "logged, off-path" note must
 never cause. The three dead selectors are pre-existing debt from the §8 sweep that moved the

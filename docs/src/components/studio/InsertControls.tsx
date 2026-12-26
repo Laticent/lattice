@@ -22,7 +22,7 @@ import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { defaultFenceTag, insertFence, isInCode, type SlideFences, slideTakesCode } from '@/lib/compose/code-commands';
-import { deckFenceTags, LATTICE_FENCES } from '@/lib/compose/fence-catalog';
+import { deckFenceTags, FEYBON_FENCES } from '@/lib/compose/fence-catalog';
 import { insertImageBlocker } from '@/lib/compose/image-objects';
 import { aOrAn, type InlineKernels, type InsertKind, insertBlocker, insertObject, installedPluginKinds, isInsertKind, pluginInsertPlan, pluginStarter } from '@/lib/compose/inline-objects';
 import { linkBlocker } from '@/lib/compose/link-commands';
@@ -45,11 +45,11 @@ type Entry = {
 	run: () => void;
 };
 
-const fenceStarter = (tag: string) => LATTICE_FENCES.find((f) => f.tag === tag)?.starter;
+const fenceStarter = (tag: string) => FEYBON_FENCES.find((f) => f.tag === tag)?.starter;
 
 const byOrder = (a: { order: number; label: string }, b: { order: number; label: string }) => a.order - b.order || a.label.localeCompare(b.label);
 
-/** The fences plugins offer in the Insert menu (`insert`, spec/LPM.md §3.3), in their order. */
+/** The fences plugins offer in the Insert menu (`insert`, spec/FPM.md §3.3), in their order. */
 const PLUGIN_FENCE_INSERTS = STUDIO_FENCES.flatMap((f) => (f.insert && f.label ? [{ tag: f.tag, label: f.label, ...f.insert }] : [])).sort(byOrder);
 
 /** The inline kinds plugins offer in the Insert menu, in their order: those Compose can start from a sample of its own. */

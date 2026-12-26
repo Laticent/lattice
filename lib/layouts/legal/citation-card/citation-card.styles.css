@@ -93,9 +93,9 @@ section.citation-card > .cell-stage > :is(ul, ol) > li {
 section.citation-card > .cell-stage > :is(ul, ol) > li::marker { content:''; }
 /* Every other item's lead is plain reading text: the lift labels it too (one mechanism for the
  * layout), so it gives the label's heading weight and ink back to the item. */
-section.citation-card > .cell-stage > :is(ul, ol) > li:not(li:last-child:has(> :is(ul, ol))) > .lat-label { color:inherit; font-weight:inherit; }
+section.citation-card > .cell-stage > :is(ul, ol) > li:not(li:last-child:has(> :is(ul, ol))) > .fey-label { color:inherit; font-weight:inherit; }
 /* THE ACTION CALLOUT ("What we must do.") IS THE LAST ITEM WITH A NESTED BODY. Its lead is the
- * eyebrow (the slot-label lift wraps it in `.lat-label`) and the nested list is what to do. It was
+ * eyebrow (the slot-label lift wraps it in `.fey-label`) and the nested list is what to do. It was
  * the item whose lead was `**bold**` until bold stopped carrying structure (R4, W3 of
  * engineering/decisions/2026-11-19-deterministic-authoring-audit.md); position is the signal now,
  * so it survives an author who bolds nothing, or bolds a plain-reading line. */
@@ -107,7 +107,7 @@ section.citation-card > .cell-stage > :is(ul, ol) > li:last-child:has(> :is(ul, 
   color:var(--text-heading);
   font-weight:500;
 }
-section.citation-card > .cell-stage > :is(ul, ol) > li:last-child:has(> :is(ul, ol)) > .lat-label:first-child {
+section.citation-card > .cell-stage > :is(ul, ol) > li:last-child:has(> :is(ul, ol)) > .fey-label:first-child {
   display:block;
   font-family:var(--font-label);
   font-size:var(--fs-meta);

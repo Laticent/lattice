@@ -19,7 +19,7 @@ const RAW_TEXT = new Set(['style', 'script', 'xmp', 'iframe', 'noembed', 'nofram
 // Inside `<svg>` or `<math>` the tree builder follows rules this scanner does not: no raw text,
 // references and comments inside a `<style>`, a tag from this list leaves the foreign content,
 // and `<foreignObject>` holds HTML. One of these inside foreign content means the scanner's
-// reading may differ from the browser's, so `blockWebImages` asks a spec parser. Lattice's own
+// reading may differ from the browser's, so `blockWebImages` asks a spec parser. Feybon's own
 // SVG (charts, icons, diagrams) holds none of them: across 404 rendered decks, none.
 const FOREIGN_RISK = new Set([
   'style', 'script', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'textarea', 'plaintext', 'template',

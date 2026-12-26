@@ -13,7 +13,7 @@ const fillAutoAgenda = (src) => {
   const compiled = compileSource(src, SOURCE_CTX).source;
   const out = fillKernel(compiled);
   if (out === compiled) return src;
-  return out.replace(/<!-- lat-meta:[^\n]*?-->|<!-- lat-meta:[\s\S]*?-->/g, (c) => {
+  return out.replace(/<!-- fey-meta:[^\n]*?-->|<!-- fey-meta:[\s\S]*?-->/g, (c) => {
     const r = readInternal(c);
     const extra = c.split('\n').length - 1;
     return r && Object.keys(r.d).join() === 'class' ? `<!-- _class: ${r.d.class} -->${'\n'.repeat(extra)}` : c;
@@ -185,7 +185,7 @@ test('a `divider light` counts as a section in the fill, the lint and the number
   assert.deepEqual(plan[0].items, ['One', 'A pause', 'Two']);
   assert.equal(agendaLintPlan(src)[0].sections, 3);
   const { html } = createEngine().render(src, 'indaco');
-  assert.deepEqual([...html.matchAll(/data-lat-section="(\d+)"/g)].map((m) => m[1]), ['01', '02', '03']);
+  assert.deepEqual([...html.matchAll(/data-fey-section="(\d+)"/g)].map((m) => m[1]), ['01', '02', '03']);
 });
 
 // ── The deck `agenda:` register (lib/core/resolve-agenda.js) ─────────────────────────────────────
@@ -261,16 +261,16 @@ test('an item that ends in its own page reference gets no second one, even on an
   assert.match(agenda, /<span class="agenda-title">The quarter in four numbers<\/span><code class="agenda-page">p\.12<\/code>/);
 });
 
-test('the live-DOM arm (the Export-to-Marp runtime) prints the same numbers, once, on Lattice and Marpit numbering', () => {
+test('the live-DOM arm (the Export-to-Marp runtime) prints the same numbers, once, on Feybon and Marpit numbering', () => {
   const src = deck('# Title', slide('agenda', '## A.'), DIVIDERS[0], DIVIDERS[1], DIVIDERS[2]);
   const { html } = createEngine().render(src, 'indaco');
   const want = pagesOf(new JSDOM(`<body>${html}</body>`).window.document);
   assert.deepEqual(want, [['p.3', 'p.5']]);
-  for (const attr of ['data-lattice-pagination', 'data-marpit-pagination']) {
+  for (const attr of ['data-feybon-pagination', 'data-marpit-pagination']) {
     // The engine's numbers taken back out, so the DOM arm has to find them itself.
-    const bare = html.replace(/<code class="agenda-page"[^>]*>[^<]*<\/code>/g, '').replace(/data-lattice-pagination=/g, `${attr}=`);
+    const bare = html.replace(/<code class="agenda-page"[^>]*>[^<]*<\/code>/g, '').replace(/data-feybon-pagination=/g, `${attr}=`);
     const d = new JSDOM(`<body>${bare}</body>`).window.document;
-    for (const s of d.querySelectorAll('section')) s.setAttribute('data-lattice-slide', '');
+    for (const s of d.querySelectorAll('section')) s.setAttribute('data-feybon-slide', '');
     progress.applyToDom(d);
     progress.applyToDom(d); // idempotent
     assert.deepEqual(pagesOf(d), want, attr);
@@ -280,11 +280,11 @@ test('the live-DOM arm (the Export-to-Marp runtime) prints the same numbers, onc
 test('a split run counts once, whether or not its pages carry a number', () => {
   const sec = (cls, extra = '', body = '') => `<section class="${cls}" ${extra}>${body}</section>`;
   const html = [
-    sec('agenda agenda-pages form', 'data-lattice-pagination="1"', '<ol><li>A</li><li>B</li></ol>'),
+    sec('agenda agenda-pages form', 'data-feybon-pagination="1"', '<ol><li>A</li><li>B</li></ol>'),
     sec('list form silent', 'data-split-run="r1"'),
     sec('list form silent', 'data-split-run="r1"'),
     sec('divider', '', '<h2>A</h2>'),
-    sec('list form', 'data-lattice-pagination="4"'),
+    sec('list form', 'data-feybon-pagination="4"'),
     sec('divider', '', '<h2>B</h2>'),
   ].join('');
   const out = new JSDOM(`<body>${progress.applyToHtml(html)}</body>`).window.document;
@@ -299,7 +299,7 @@ test('page numbers attach by NAME: a list reordered or renamed after the fill ge
     const { html } = createEngine().render(src, 'indaco');
     assert.doesNotMatch(html, /class="agenda-page"/);
     const d = new JSDOM(`<body>${html}</body>`).window.document;
-    for (const sec of d.querySelectorAll('section')) sec.setAttribute('data-lattice-slide', '');
+    for (const sec of d.querySelectorAll('section')) sec.setAttribute('data-feybon-slide', '');
     progress.applyToDom(d);
     assert.equal(d.querySelectorAll('code.agenda-page').length, 0, 'the DOM arm agrees');
   }
@@ -317,7 +317,7 @@ test('a section heading that ends in inline code keeps its page, and so does eve
   assert.deepEqual(pagesOf(d), [['p.3', 'p.5']]);
   const bare = html.replace(/<code class="agenda-page"[^>]*>[^<]*<\/code>/g, '');
   const live = new JSDOM(`<body>${bare}</body>`).window.document;
-  for (const s of live.querySelectorAll('section')) s.setAttribute('data-lattice-slide', '');
+  for (const s of live.querySelectorAll('section')) s.setAttribute('data-feybon-slide', '');
   progress.applyToDom(live);
   assert.deepEqual(pagesOf(live), [['p.3', 'p.5']], 'the DOM arm agrees');
 });
@@ -334,7 +334,7 @@ test('a heading that ends in code AND carries its own page reference keeps both,
 
 test('the agenda row: the title is one element with its own code inline, and the LAST code is the right column', () => {
   // examples/finish-showcase.md writes this shape: a code in the title and a tag in the right column.
-  const html = '<section class="agenda" data-lattice-slide><ol><li>Front matter declares <code>finish: atrium</code> <code>once</code></li><li>Plan <code>p.4</code></li><li>Plain words</li></ol></section>';
+  const html = '<section class="agenda" data-feybon-slide><ol><li>Front matter declares <code>finish: atrium</code> <code>once</code></li><li>Plan <code>p.4</code></li><li>Plain words</li></ol></section>';
   const out = progress.applyToHtml(html);
   assert.match(out, /<li><span class="agenda-title">Front matter declares <code>finish: atrium<\/code><\/span><code class="agenda-page">once<\/code><\/li>/);
   assert.match(out, /<li><span class="agenda-title">Plan<\/span><code class="agenda-page">p\.4<\/code><\/li>/);
@@ -351,7 +351,7 @@ test('an author\'s right-column tag never stops a later DOM pass filling the pag
   // The runtime re-runs applyToDom on every pass. The row pass marks the author's `once` as the right column; the
   // page pass's own guard must key on a number IT wrote, or a pass that arrives before the slides are numbered
   // would leave "Plan" without its page for good.
-  const sec = (cls, extra, body) => `<section class="${cls}" data-lattice-slide ${extra}>${body}</section>`;
+  const sec = (cls, extra, body) => `<section class="${cls}" data-feybon-slide ${extra}>${body}</section>`;
   const html = [
     sec('agenda agenda-pages', '', '<ol><li>Intro <code>once</code></li><li>Plan</li></ol>'),
     sec('divider', '', '<h2>Intro</h2>'),
@@ -360,7 +360,7 @@ test('an author\'s right-column tag never stops a later DOM pass filling the pag
   ].join('');
   const d = new JSDOM(`<body>${html}</body>`).window.document;
   progress.applyToDom(d); // no page numbers stamped yet: fails closed
-  for (const [k, s] of [...d.querySelectorAll('section')].entries()) s.setAttribute('data-lattice-pagination', String(k + 1));
+  for (const [k, s] of [...d.querySelectorAll('section')].entries()) s.setAttribute('data-feybon-pagination', String(k + 1));
   progress.applyToDom(d);
   const rows = [...d.querySelectorAll('section.agenda li')].map((li) => li.querySelector('code.agenda-page')?.textContent ?? null);
   assert.deepEqual(rows, ['once', 'p.4'], 'Intro keeps its tag; Plan gets its page');

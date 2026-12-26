@@ -10,9 +10,9 @@
 // Arms:
 //   render  engine.render()'s own `css` — the documented slide path.
 //   packed  dist/slides.css + dist/palettes/<name>.slides.css — the packed slide form the package
-//           publishes (@laticent/lattice/slides.css + /palettes/<name>.slides.css, written by
+//           publishes (@laticent/feybon/slides.css + /palettes/<name>.slides.css, written by
 //           tools/build-default-bundle.js). Linked from dist/, so this arm measures what ships.
-//   pair    dist/lattice.css + dist/palettes/<name>.css — what the package publishes today.
+//   pair    dist/feybon.css + dist/palettes/<name>.css — what the package publishes today.
 //   bundled one stylesheet per palette that a bundler built (opt-in: `--bundled <path>`, where
 //           `{palette}` in the path is replaced by each palette name). It measures what a consumer's
 //           Vite or webpack build makes of a stylesheet, which a <link> to the source cannot show.
@@ -67,7 +67,7 @@ function themeChain(name) {
     const css = read(path.join(ROOT, 'palettes', n, `${n}.css`));
     out.unshift({ name: n, css });
     const imports = [...stripComments(css).matchAll(/@import\s+['"]([\w-]+)['"]/g)].map((m) => m[1]);
-    n = imports.find((x) => x !== 'lattice');
+    n = imports.find((x) => x !== 'feybon');
   }
   return out;
 }
@@ -138,25 +138,25 @@ async function main() {
   const rows = [];
   try {
     for (const palette of opts.palettes) {
-      engine.addThemes([{ name: 'lattice', css: read(path.join(ROOT, 'dist/lattice.css')) }, ...themeChain(palette).map((t) => ({ name: t.name, css: t.css }))]);
+      engine.addThemes([{ name: 'feybon', css: read(path.join(ROOT, 'dist/feybon.css')) }, ...themeChain(palette).map((t) => ({ name: t.name, css: t.css }))]);
       const dark = /-dark$/.test(palette);
       for (const deck of opts.decks) {
         const slug = path.basename(deck, '.md').replace(/\.gallery$/, '');
         const dir = path.join(opts.out, palette, slug);
         fs.mkdirSync(dir, { recursive: true });
         const cliHtml = path.join(dir, 'cli.html');
-        // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
-        if (!fs.existsSync(cliHtml)) execFileSync(process.execPath, [path.join(ROOT, 'dist/lattice.js'), deck, cliHtml, palette], { stdio: 'ignore', env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
-        const sizes = await shoot(browser, cliHtml, path.join(dir, 'cli'), 'section[data-lattice-slide]');
+        // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet as it did before #3817 (tools/audit-reading-size.js render() has the why).
+        if (!fs.existsSync(cliHtml)) execFileSync(process.execPath, [path.join(ROOT, 'dist/feybon.js'), deck, cliHtml, palette], { stdio: 'ignore', env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
+        const sizes = await shoot(browser, cliHtml, path.join(dir, 'cli'), 'section[data-feybon-slide]');
         const { html, css } = engine.render(read(deck), palette);
         for (const arm of opts.arms) {
           const spec = arm === 'render' ? { css, html, dark }
             : arm === 'packed' ? { links: [`file://${pkg}/slides.css`, `file://${pkg}/palette/${palette}.slides.css`], html, dark }
             : arm === 'bundled' ? { links: [`file://${opts.bundled.replaceAll('{palette}', palette)}`], html, dark }
-            : { links: ['lattice.css', `palettes/${palette}.css`], html, dark };
+            : { links: ['feybon.css', `palettes/${palette}.css`], html, dark };
           const file = path.join(dir, `${arm}.html`);
           fs.writeFileSync(file, page(spec));
-          const n = (await shoot(browser, file, path.join(dir, arm), 'article.lattice > section', sizes)).length;
+          const n = (await shoot(browser, file, path.join(dir, arm), 'article.feybon > section', sizes)).length;
           for (let i = 1; i <= Math.max(n, sizes.length); i++) {
             const id = `${String(i).padStart(2, '0')}.png`;
             rows.push({ palette, deck: slug, arm, slide: i, px: pixelsOver(path.join(dir, 'cli', id), path.join(dir, arm, id)) });

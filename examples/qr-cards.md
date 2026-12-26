@@ -3,13 +3,13 @@ marp: true
 size: 4K
 palette: cuoio
 pagination: true
-header: "Lattice · QR cards"
+header: "Feybon · QR cards"
 ---
 
 <!-- @meta{layout=title, footer=Title slide · title} -->
 
 
-`Lattice · connect`
+`Feybon · connect`
 
 # QR cards
 

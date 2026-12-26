@@ -37,9 +37,9 @@ describe('buildFamilyFontCss', () => {
 	});
 	it('adds the icon faces and the emoji slice only when the slide draws them', async () => {
 		const plain = await buildFamilyFontCss([face('outfit')], 'Plain words');
-		expect(plain).not.toContain('Lattice Icons');
+		expect(plain).not.toContain('Feybon Icons');
 		expect(plain).not.toContain('Noto Color Emoji');
-		expect(await buildFamilyFontCss([face('outfit')], 'An icon \uE000')).toContain("font-family:'Lattice Icons'");
+		expect(await buildFamilyFontCss([face('outfit')], 'An icon \uE000')).toContain("font-family:'Feybon Icons'");
 		expect(await buildFamilyFontCss([face('outfit')], 'A smile \u{1F600}')).toContain("font-family:'Noto Color Emoji'");
 	});
 	it('rejects when a face answers with an error, rather than encoding the error page as a font', async () => {
@@ -130,17 +130,17 @@ describe('ensureFontsLoaded', () => {
 // `isVendoredFontUrl`: what the slide camera may leave out of the chat's one-slide look (lib/core/slide-camera.mjs
 // `withoutHostFamilies`). A file we ship, or the theme's copy of one, yes; an author's own file, never.
 describe('isVendoredFontUrl', () => {
-	const base = 'https://lattice.test/studio/';
+	const base = 'https://feybon.test/studio/';
 	it('says yes to a bundled face, an icon face, an emoji slice and the theme copy of a face', async () => {
 		const m = await import('./font-embed.js');
 		expect(m.isVendoredFontUrl(m.FACES[0].url, base)).toBe(true);
 		expect(m.isVendoredFontUrl(new URL(m.FACES[4].url, base).href, base)).toBe(true);
 		if (m.ICON_FACES[0]) expect(m.isVendoredFontUrl(m.ICON_FACES[0].url, base)).toBe(true);
-		expect(m.isVendoredFontUrl('https://lattice.test/playground/v/abc123/palettes/fonts/outfit-700.woff2', base)).toBe(true);
+		expect(m.isVendoredFontUrl('https://feybon.test/playground/v/abc123/palettes/fonts/outfit-700.woff2', base)).toBe(true);
 	});
 	it('says no to an author file, a theme path on another origin, and an unreadable address', async () => {
 		const m = await import('./font-embed.js');
-		expect(m.isVendoredFontUrl('https://lattice.test/decks/my-outfit-black.woff2', base)).toBe(false);
+		expect(m.isVendoredFontUrl('https://feybon.test/decks/my-outfit-black.woff2', base)).toBe(false);
 		expect(m.isVendoredFontUrl('https://fonts.example/palettes/fonts/outfit-700.woff2', base)).toBe(false);
 		expect(m.isVendoredFontUrl('http://[bad', base)).toBe(false);
 	});

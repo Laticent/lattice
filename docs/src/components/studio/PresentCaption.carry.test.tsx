@@ -7,7 +7,7 @@ import type { CaptionTrack } from '@/lib/cadenza';
 import { PresentCaption } from './PresentCaption';
 
 const track = (...sentences: string[]) => ({ cues: sentences.map((t) => ({ words: t.split(' ').map((w) => ({ display: w, spoken: w })) })) }) as unknown as CaptionTrack;
-const lines = (c: HTMLElement) => [...c.querySelectorAll('.latt-cc-line')].map((l) => `${l.getAttribute('data-state')}:${l.textContent?.trim()}`);
+const lines = (c: HTMLElement) => [...c.querySelectorAll('.fey-cc-line')].map((l) => `${l.getAttribute('data-state')}:${l.textContent?.trim()}`);
 
 describe('PresentCaption — the carried crawl', () => {
 	it('keeps the slide just left above the new one, read, in order', () => {
@@ -23,7 +23,7 @@ describe('PresentCaption — the carried crawl', () => {
 		const b = track('Only line.', 'Second line.');
 		const { container, rerender } = render(<PresentCaption track={a} active={{ cueIndex: 2, wordIndex: 0 }} carry />);
 		rerender(<PresentCaption track={b} active={null} carry />);
-		expect(container.querySelector('.latt-cc-line[data-state="now"]')?.textContent?.trim()).toBe('Only line.');
+		expect(container.querySelector('.fey-cc-line[data-state="now"]')?.textContent?.trim()).toBe('Only line.');
 	});
 
 	it('keeps at most twelve read sentences', () => {

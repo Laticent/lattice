@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  Audit of the home page as a story: the page is well made, and its hero is still Lattice. In its copy the product
+  Audit of the home page as a story: the page is well made, and its hero is still Feybon. In its copy the product
   acts in 19 sentences and the visitor's own life changes in one clause; words for how a presenter feels appear zero
   times; on a phone 95 words stand before the sketch. The twelve principles already hold the visitor's story and the
   home page does not tell it. The surfaces one click from home tell older stories. Fourteen defects found on the way.
@@ -22,17 +22,17 @@ is `2026-12-04-home-story-plan.md` · evidence: `2026-12-04-home-story/`*
 ## 1. The answer first
 
 The home page is good work: honest, fast, accessible, proved with live slides, and it has one piece of
-real delight, the animated sketch of the Studio. It still tells **Lattice's story to the visitor**.
-The brief is the reverse: tell **the visitor's story, with Lattice at their side**.
+real delight, the animated sketch of the Studio. It still tells **Feybon's story to the visitor**.
+The brief is the reverse: tell **the visitor's story, with Feybon at their side**.
 
 Three measurements say the same thing.
 
-- **The grammar.** In the page's copy, Lattice or one of its parts is the subject of 19 sentences. The
+- **The grammar.** In the page's copy, Feybon or one of its parts is the subject of 19 sentences. The
   visitor's own life changes in one clause ("You tell the story") and one beat ("Spend the hour on the
   argument"). Words for how a presenter feels appear 0 times. A real person's words, name or result
   appears 0 times.
 - **The first screen.** At every desktop width from 1024 to 2560 px, two of the H1's three lines read
-  "Lattice designs / the deck." On a 390 × 844 phone, 95 words stand between the header and the sketch,
+  "Feybon designs / the deck." On a 390 × 844 phone, 95 words stand between the header and the sketch,
   and the sketch's drawing starts on the second screen.
 - **The record.** Seven positioning passes in six months moved the page from mechanism to outcome to
   audience. In every one, the visitor opens the headline and the product closes it.
@@ -54,7 +54,7 @@ Two findings point at the fix.
 | Home page, `main` at `c813e83b` | Built with this repo's own install: `npm ci` (exit 0), then `cd docs && npm ci && npm run build` (exit 0). Served with `scripts/preview-e2e.mjs` | The built `docs/dist/index.html` is byte-identical to what `https://lattice.style/` served on 2026-12-04 01:07 UTC: 113,536 bytes, sha256 `b21c1ab6…f4a8`. So the local build is the live page |
 | Screens | Chromium 157 (Puppeteer's cache), 1440 × 900, 820 × 1180 and 390 × 844, light and dark: first screen, full page, each section, all seven journeys, ten frames of the hero sketch | `engineering/decisions/2026-12-04-home-story/screens/` (a cited subset), `engineering/decisions/2026-12-04-home-story/data/report.json` |
 | Copy | The server-rendered copy in the built HTML: 1,407 words with all seven journey panels, 995 visible at once at 1440 px | `engineering/decisions/2026-12-04-home-story/tools/copy_metrics.py`, `engineering/decisions/2026-12-04-home-story/data/home-visible-copy.txt` |
-| Docs | Story, principles, What is Lattice?, overview, FAQ, getting started, features, comparison; the Studio's first run; the share card; the two PDFs the page links | Read at `c813e83b`; counts in §7 |
+| Docs | Story, principles, What is Feybon?, overview, FAQ, getting started, features, comparison; the Studio's first run; the share card; the two PDFs the page links | Read at `c813e83b`; counts in §7 |
 | The git record | 98 commits to the landing files from 2026-05-28 to 2026-12-03, the four decision notes, the squash message of #3765, and issue #3763's public page | §4 |
 
 I read "the fit record" in the brief as the git record.
@@ -95,11 +95,11 @@ forced with `?welcome=1` on the local build: UNVERIFIED on production.
 | 08-02 · #1297 | (same) | The Studio becomes the first door |
 | 10-29 · #2956 | (same), with a lead that names four rooms | Outcome first; six rooms; "Say more with less" |
 | 11-28 · #3618 | (same) | The Studio moves up; slide jobs; quality in three layers; the venue demo |
-| 12-02 · #3765 | You tell the story. Lattice designs the deck. | One story; pick your room; the animated sketch; AI second |
+| 12-02 · #3765 | You tell the story. Feybon designs the deck. | One story; pick your room; the animated sketch; AI second |
 
 Each pass was right about what it fixed. The constant is the shape of the headline: the visitor is the
 subject of the first sentence, and the product is the subject of the second, where the payoff lands.
-*The deck builds itself. The deck is already designed. Lattice designs the deck.*
+*The deck builds itself. The deck is already designed. Feybon designs the deck.*
 
 **The scores stalled where the story stops.** October's four scoring rounds ended at 6.7, 7.5, 7.9 and
 7.5 for the visitor lens and 7.6, 7.7, 8.0 and 7.5 for the craft lens. Each round's last ask was the
@@ -117,7 +117,7 @@ storyteller." Her read of the new page is that issue's last open check. Its publ
 
 | Headline | Who acts |
 |---|---|
-| You tell the story. Lattice designs the deck. | You, then Lattice |
+| You tell the story. Feybon designs the deck. | You, then Feybon |
 | Who's in the room? | Your audience |
 | Every deck looks like it came from the same team — because it did. | The deck |
 | People decide in seconds. Give them a slide, not a paragraph. | Your audience; you are told what to do |
@@ -136,8 +136,8 @@ The sentence rows come from simple patterns, so read them as directional. The sc
 
 | What | Count |
 |---|---:|
-| Product nouns: Lattice 14, Studio 14, assistant or AI 15, layout 12, engine 6 | **61** |
-| Sentences that open with Lattice or one of its parts as the subject | **19** |
+| Product nouns: Feybon 14, Studio 14, assistant or AI 15, layout 12, engine 6 | **61** |
+| Sentences that open with Feybon or one of its parts as the subject | **19** |
 | Instructions to the visitor (Write, Choose, Pick, Set, Share, Export…) | **42** |
 | Lines that open with the room (the board, donors, students…) | 13, six of them labels |
 | Lines that open with You or Your | 8, five of them about ownership, the interface or a label |
@@ -156,7 +156,7 @@ clause.
 | Words in the first screen | 158 | 106 |
 | Words between the header and the sketch | 32 | **95** |
 | Where the sketch window starts | 310 px | **756 px**: only its title bar is on screen |
-| H1 | Three lines: "You tell the story. / Lattice designs / the deck." | Three lines: "You tell the story. / Lattice designs the / deck." |
+| H1 | Three lines: "You tell the story. / Feybon designs / the deck." | Three lines: "You tell the story. / Feybon designs the / deck." |
 | Primary button ends at | 675 px | 550 px |
 
 Visitors spend 57% of their viewing time above the fold and 74% in the first two screens (Nielsen
@@ -192,24 +192,24 @@ it instead of saying it" is 106 words and no picture.
 
 | Door | What it says today | The gap |
 |---|---|---|
-| **The share card** (`og/lattice.png`) | The H1, and three showcase slides in the blue `indaco` palette. One is titled "Four tiles the eye sweeps in one pass." | The first thing a shared link shows is a slide about slides, the kind October's audit took off the home page, in a palette the home page does not open in |
-| **"See a finished deck (PDF)"** | Opens `gallery.pdf`: 120 pages, 5.3 MB, headed "Lattice · Layout Gallery", each page footed with its layout's name | A parts catalog under a button that promises a finished deck. One click deeper, the board update is 12 pages, 0.4 MB, and tells a story: "We beat plan on revenue and margin — and we need your call on capacity by Friday." |
+| **The share card** (`og/feybon.png`) | The H1, and three showcase slides in the blue `indaco` palette. One is titled "Four tiles the eye sweeps in one pass." | The first thing a shared link shows is a slide about slides, the kind October's audit took off the home page, in a palette the home page does not open in |
+| **"See a finished deck (PDF)"** | Opens `gallery.pdf`: 120 pages, 5.3 MB, headed "Feybon · Layout Gallery", each page footed with its layout's name | A parts catalog under a button that promises a finished deck. One click deeper, the board update is 12 pages, 0.4 MB, and tells a story: "We beat plan on revenue and margin — and we need your call on capacity by Friday." |
 | **"Start a deck, free"** (`/studio/?new=1`) | A deck titled "Untitled deck" with one line: "Start typing to build your deck." On a phone it opens on the Preview tab, not the editor | The story's first act after the click is a blank deck. Every room's "Start a deck in the Studio" link opens the same blank deck, so the room the visitor picked is forgotten at the moment they act |
 | **"Open the Studio"** (`/studio/`) | The welcome deck: "**Markdown** for the boardroom. Write plain text. Ship a deck with the taste built in." Then "you write Markdown, the engine designs the slide", "Choose a layout. One directive…" | The word the home page took off its main scroll on 2026-12-02 is the first word of the deck the Studio opens. `index.astro` already calls that cover "the one piece of jargon" |
 | **The Studio's description** (search results and link previews) | "…in one workspace. **A live prototype of the app redesign.**" | An internal note, published as the product's description |
-| **The Studio's welcome card** (seen with `?welcome=1`) | "Welcome to Lattice. A narrated tour of the Studio, about two minutes." | A tour of the tool. Nothing about the deck the visitor came to make |
-| **What is Lattice?** | "Two ways to use it": a terminal, or a desktop app "under active development" | The Studio, the home page's first door, is not on the page |
+| **The Studio's welcome card** (seen with `?welcome=1`) | "Welcome to Feybon. A narrated tour of the Studio, about two minutes." | A tour of the tool. Nothing about the deck the visitor came to make |
+| **What is Feybon?** | "Two ways to use it": a terminal, or a desktop app "under active development" | The Studio, the home page's first door, is not on the page |
 | **Overview** | "A text file in, a polished PDF out." Six cards; none is the Studio | Same |
 | **Getting started** | "The quickest first look is the playground" | Home says the Studio |
 
-The word "Studio" appears 0 times in the story, the principles, What is Lattice? and the overview.
+The word "Studio" appears 0 times in the story, the principles, What is Feybon? and the overview.
 
 ## 7. The story and the principles
 
 **The story** (559 words, signed by Sharmarke Aden) is the guide's own voice, and it has what the
-home page lacks: an enemy and a cost. "I built Lattice because I can't stand what the slide tools we
+home page lacks: an enemy and a cost. "I built Feybon because I can't stand what the slide tools we
 all use do to the people who use them." "…the burden of consistency falls on you, slide after slide,
-the night before the meeting." It is also the July story: its first sentence defines Lattice as "the
+the night before the meeting." It is also the July story: its first sentence defines Feybon as "the
 engine that turns plain Markdown into boardroom-quality decks", its proof is a `git diff`, and the
 Studio is not in it. It sits in the docs frame, between a sidebar and a table of contents, with no
 picture.
@@ -251,19 +251,19 @@ On the path of this work unless marked. None is fixed here: this is an audit.
 | 6 | The Studio's description calls it "A live prototype of the app redesign." | `docs/dist/studio/index.html` | One string |
 | 7 | The welcome deck opens on "Markdown for the boardroom" and says "component" and "directive", against the home page and the copy contract ("marketing surfaces say layout") | `engineering/decisions/2026-12-04-home-story/screens/studio-welcome-forced-1440.jpg` | Deck copy; the owner's call |
 | 8 | Principle 5 contradicts the home page on PowerPoint | §7 | One paragraph |
-| 9 | What is Lattice? and the overview leave out the Studio | §6 | Two pages |
-| 10 | The share card shows self-describing sample slides in another palette | `engineering/decisions/2026-12-04-home-story/screens/og-lattice.png`, `tools/make-og-card.js` | One script |
+| 9 | What is Feybon? and the overview leave out the Studio | §6 | Two pages |
+| 10 | The share card shows self-describing sample slides in another palette | `engineering/decisions/2026-12-04-home-story/screens/og-feybon.png`, `tools/make-og-card.js` | One script |
 | 11 | "Search 80 slides" is typed into the sketch; every other count on the page is read from the engine (counts policy, July §7.3) | `HeroWalkthrough.tsx:78`; `loadAll().length` is 80 today | One prop |
 | 12 | Every room's Studio link opens the same blank deck | `sections.tsx`: `studio/?new=1` in all six | A Studio change; needs sizing |
 | 13 | `/favicon.ico` returns 404 on production | `curl`, 2026-12-04 | Off-path, small |
-| 14 | `CLAUDE.md` still opens "Lattice is a Marp-based slide-deck engine", flagged in July | Line 3 | Off-path; a canonical doc, so the owner's call |
+| 14 | `CLAUDE.md` still opens "Feybon is a Marp-based slide-deck engine", flagged in July | Line 3 | Off-path; a canonical doc, so the owner's call |
 
 One thing I checked and cleared: in paused 2× captures the sketch's pointer looked misplaced. Its
 measured position matches its keyframes at every beat. A capture artifact, not a defect.
 
 ## 9. What the experts' published work says about this page
 
-These are my readings of published work, applied to this page. None of these people reviewed Lattice.
+These are my readings of published work, applied to this page. None of these people reviewed Feybon.
 
 | Lens | Source | What it says here |
 |---|---|---|
@@ -313,6 +313,6 @@ NODE_PATH=$PWD/node_modules node engineering/decisions/2026-12-04-home-story/too
 python3 engineering/decisions/2026-12-04-home-story/tools/copy_metrics.py
 ```
 
-The scripts write to `/workspace/audit-shots` and read `/workspace/lattice`; change the two paths at the top
+The scripts write to `/workspace/audit-shots` and read `/workspace/feybon`; change the two paths at the top
 of each to run them elsewhere. They use Puppeteer, as the audit did; the prototype that follows
 (`tools/prototype.mjs`) uses Playwright.

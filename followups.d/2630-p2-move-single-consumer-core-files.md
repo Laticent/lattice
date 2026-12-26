@@ -15,7 +15,7 @@ why now   — `npm run structure` reports 47 lib/core files (34 before the rebas
             are free, so core is the gate's easiest way out, and it grows unless the rule holds: a
             file moves down only when two or more parts use it.
 where     — the "single-consumer files" list from `node tools/structure.js --json` (`inside["lib/core"]`):
-            pdf-timestamps.js, read-along-*.js and split-verdict.js (only lattice.js);
+            pdf-timestamps.js, read-along-*.js and split-verdict.js (only feybon.js);
             pdf-compose/compose.mjs (only site/studio); flowchart-row-grammar.js,
             list-text-grammar.js and gesture.js (only tools/); diagram-band.js and
             slide-class-spans.js (only the plugin kit); and the rest of the list.

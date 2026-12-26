@@ -69,7 +69,7 @@ async function openDeck(page: Page) {
 	await page.addInitScript(RECORDER, LIVE_PREVIEW);
 	await page.addInitScript((src) => {
 		if (!sessionStorage.getItem('logo-wall-seeded')) {
-			localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(src));
+			localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(src));
 			sessionStorage.setItem('logo-wall-seeded', '1');
 		}
 	}, deck);
@@ -130,7 +130,7 @@ test('a wall the runtime never reaches is not stranded hidden: past the cap the 
 	// The preview's frame stylesheet holds an unstamped wall back until the runtime stamps it. If the runtime never gets
 	// there (here its script never loads), that hold must end on its own: past the measure kit's cap the wall shows, as
 	// the unpacked grid, rather than a blank stage with no signal.
-	await page.route('**/lattice-runtime*.js', (route) => route.abort());
+	await page.route('**/feybon-runtime*.js', (route) => route.abort());
 	const next = await openDeck(page);
 	await next.click();
 	await expect.poll(async () => (await painted(page)).filter((s) => s !== 'none'), { timeout: 20_000 }).toContain('unstamped/visible');

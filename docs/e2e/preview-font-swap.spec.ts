@@ -17,7 +17,7 @@ import { routeHolds } from './route-hold';
 // inside the frame: not "does it end up right" — every other assertion on this
 // surface already waits for the settled state, which is how a dead pre-paint
 // mechanism passed CI for months — but "how many layouts did a person SEE".
-// Sample every animation frame while `.lattice` is visible and require exactly ONE.
+// Sample every animation frame while `.feybon` is visible and require exactly ONE.
 //
 // FOUR TRAPS, every one of them paid for while writing this:
 //
@@ -45,7 +45,7 @@ import { routeHolds } from './route-hold';
 
 test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 const DECK = `---
 palette: indaco
@@ -100,17 +100,17 @@ function sampler(durationMs: number) {
 	// stranded second document would pass green behind a healthy first one.
 	let announced = false;
 	const announce = () => {
-		if (announced || !document.querySelector('.lattice')) return;
+		if (announced || !document.querySelector('.feybon')) return;
 		announced = true;
 		push({ docId, painted: true });
 	};
 	// Element-owned text only — the honest unit (engineering/jank.md). A wrapper's
 	// box spans its children whatever the metrics do, so it cannot see a re-solve.
 	const signature = () => {
-		const lat = document.querySelector('.lattice');
-		if (!lat) return null;
+		const fey = document.querySelector('.feybon');
+		if (!fey) return null;
 		const out: number[][] = [];
-		const walk = document.createTreeWalker(lat, NodeFilter.SHOW_TEXT);
+		const walk = document.createTreeWalker(fey, NodeFilter.SHOW_TEXT);
 		let n = walk.nextNode();
 		while (n) {
 			if (n.nodeValue?.trim()) {
@@ -129,8 +129,8 @@ function sampler(durationMs: number) {
 	let last: string | null = null;
 	const tick = () => {
 		announce();
-		const lat = document.querySelector('.lattice');
-		if (lat && getComputedStyle(lat).visibility === 'visible') {
+		const fey = document.querySelector('.feybon');
+		if (fey && getComputedStyle(fey).visibility === 'visible') {
 			const sig = signature();
 			if (sig && sig !== last) {
 				last = sig;
@@ -195,7 +195,7 @@ async function measure(page: import('@playwright/test').Page, faces: { mode: 'sl
 				for (const f of page.frames()) {
 					if (f === page.mainFrame()) continue;
 					try {
-						if (await f.evaluate(() => (window as unknown as { __latticeFontsSettled?: boolean }).__latticeFontsSettled === true)) return true;
+						if (await f.evaluate(() => (window as unknown as { __feybonFontsSettled?: boolean }).__feybonFontsSettled === true)) return true;
 					} catch {
 						/* frame torn down mid-read — try the next tick */
 					}

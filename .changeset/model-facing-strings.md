@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Studio chat's instructions to its model now describe the current engine: notes as `@say{…}` and its three siblings, variants in `@meta`'s `class=`, and no layout, fence or field that does not exist.

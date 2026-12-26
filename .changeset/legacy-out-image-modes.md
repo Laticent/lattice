@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The `image` layout reads only its compositions (`clean`, `split`, `statement`, `gallery`, `full-bleed`). The pre-1.0

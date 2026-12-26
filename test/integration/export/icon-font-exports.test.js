@@ -1,5 +1,5 @@
 /**
- * Integration: an icon draws as a glyph of the Lattice Icons font by default, and every CLI format carries it
+ * Integration: an icon draws as a glyph of the Feybon Icons font by default, and every CLI format carries it
  * (engineering/decisions/2026-11-01-icon-font.md § 3.4).
  *
  *   PDF   the font is embedded, an inline icon copies as its label (a pill's icon as nothing), and the glyphs land where
@@ -25,13 +25,13 @@ const JSZip = require('jszip');
 const puppeteer = require('puppeteer');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 const BODY = ['## Icons', '', 'Storage `^{database, c3}` and `{S3, icon=bucket, c4}` and `{icon=lock}` done.', ''];
 const deck = (extra, body = BODY) => ['---', 'palette: indaco', ...extra, '---', '', ...body].join('\n');
 
 describe('icon-font-exports', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-icon-font-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-icon-font-'));
 	let browser;
 	before(async () => { browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] }); });
 	after(async () => { await browser?.close(); fs.rmSync(dir, { recursive: true, force: true }); });
@@ -66,8 +66,8 @@ describe('icon-font-exports', () => {
 	const systemPdf = render('system', ['font-embedding: system-emoji'], 'system.pdf');
 
 	test('the PDF embeds the icon font and copies each icon as what a screen reader says', () => {
-		assert.match(fontsOf(fontPdf), /LatticeIcons/);
-		assert.doesNotMatch(fontsOf(svgPdf), /LatticeIcons/, '`icon: svg` carries no icon font');
+		assert.match(fontsOf(fontPdf), /FeybonIcons/);
+		assert.doesNotMatch(fontsOf(svgPdf), /FeybonIcons/, '`icon: svg` carries no icon font');
 		const text = execFileSync('pdftotext', ['-raw', fontPdf, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
 		assert.match(text, /Storage database and S3 and lock done\./, 'the inline icon and the icon-only pill copy as their labels; the labeled pill\'s icon copies as nothing');
 		assert.doesNotMatch(text, /[-]/, 'no private-use character reaches the copy text');
@@ -112,7 +112,7 @@ describe('icon-font-exports', () => {
 	});
 
 	test('under `font-embedding: system-emoji` no icon font travels and the page is the `icon: svg` page', () => {
-		assert.doesNotMatch(fontsOf(systemPdf), /LatticeIcons/);
+		assert.doesNotMatch(fontsOf(systemPdf), /FeybonIcons/);
 		const a = pixels(svgPdf, 'svg2');
 		const b = pixels(systemPdf, 'sys');
 		let off = 0;
@@ -128,14 +128,14 @@ describe('icon-font-exports', () => {
 		const slide = await pptx.file('ppt/slides/slide1.xml').async('string');
 		const geoms = slide.match(/<a:custGeom>/g) || [];
 		assert.equal(geoms.length, 3, 'one shape per icon: database, the bucket pill\'s icon, lock');
-		assert.doesNotMatch(slide, /Lattice Icons/, 'no icon run');
+		assert.doesNotMatch(slide, /Feybon Icons/, 'no icon run');
 		assert.equal((slide.match(/<a:ln[^>]* cap="rnd"[^>]*>/g) || []).length >= 3, true, 'round stroke ends, as the <svg> draws them');
 		const pres = await pptx.file('ppt/presentation.xml').async('string');
-		assert.doesNotMatch(pres, /Lattice Icons/, 'the face is not embedded');
+		assert.doesNotMatch(pres, /Feybon Icons/, 'the face is not embedded');
 		const odp = await JSZip.loadAsync(fs.readFileSync(render('shapes', [], 'shapes.odp', ['--editable'])));
 		const content = await odp.file('content.xml').async('string');
 		assert.equal((content.match(/<draw:custom-shape\b/g) || []).length, 3, 'three outline shapes in the ODP');
-		assert.doesNotMatch(content + (await odp.file('styles.xml').async('string')), /Lattice Icons/);
+		assert.doesNotMatch(content + (await odp.file('styles.xml').async('string')), /Feybon Icons/);
 	});
 
 	// The database icon's top is an ellipse (center 12,6, radii 8 and 3, in the 24-unit grid) written as two arcs. Each
@@ -184,11 +184,11 @@ describe('icon-font-exports', () => {
 		const page = await browser.newPage();
 		await page.goto(`file://${path.join(dir, 'place.html')}`);
 		const boxes = await page.evaluate(() => {
-			const sec = document.querySelector('section[data-lattice-slide]');
+			const sec = document.querySelector('section[data-feybon-slide]');
 			sec.classList.add('icon-svg');
 			const s = sec.getBoundingClientRect();
 			const scale = s.width / sec.offsetWidth;
-			return [...sec.querySelectorAll('.lat-icon-svg, .lat-pill-icon')].map((svg) => {
+			return [...sec.querySelectorAll('.fey-icon-svg, .fey-pill-icon')].map((svg) => {
 				let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
 				for (const p of svg.querySelectorAll('path')) {
 					const b = p.getBBox();
@@ -274,14 +274,14 @@ describe('icon-font-exports', () => {
 	test('under `icon: svg` an editable file draws the same shapes and carries no icon face', async () => {
 		const pptx = await JSZip.loadAsync(fs.readFileSync(render('svg-office', ['icon: svg'], 'svg.pptx', ['--editable'])));
 		const slide = await pptx.file('ppt/slides/slide1.xml').async('string');
-		assert.doesNotMatch(slide, /typeface="Lattice Icons/);
+		assert.doesNotMatch(slide, /typeface="Feybon Icons/);
 		assert.ok((slide.match(/<a:custGeom>/g) || []).length >= 2, 'the icons are shapes');
 	});
 
 	test('the HTML player carries the icon faces cut to the deck\'s icons', () => {
 		const html = fs.readFileSync(render('font', [], 'font.html', ['--player']), 'utf8');
-		const faces = [...html.matchAll(/@font-face\{font-family:'Lattice Icons'[^}]*base64,([A-Za-z0-9+/=]+)/g)];
-		assert.ok(faces.length > 0, 'no Lattice Icons face in the player');
+		const faces = [...html.matchAll(/@font-face\{font-family:'Feybon Icons'[^}]*base64,([A-Za-z0-9+/=]+)/g)];
+		assert.ok(faces.length > 0, 'no Feybon Icons face in the player');
 		for (const f of faces) assert.ok(f[1].length * 0.75 < 4000, `a face is ${Math.round(f[1].length * 0.75)} bytes: not cut to the deck's icons`);
 	});
 
@@ -293,7 +293,7 @@ describe('icon-font-exports', () => {
 			await page.goto(`file://${file}`, { waitUntil: 'load' });
 			const r = await page.evaluate(() => {
 				const on = (sel) => [...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length).length;
-				return { svg: on('section .lat-icon-svg, section .lat-pill-icon'), glyph: on('section [data-glyph]'), all: document.querySelectorAll('section .lat-icon, section .lat-pill-icon').length };
+				return { svg: on('section .fey-icon-svg, section .fey-pill-icon'), glyph: on('section [data-glyph]'), all: document.querySelectorAll('section .fey-icon, section .fey-pill-icon').length };
 			});
 			await page.close();
 			return r;
@@ -301,13 +301,13 @@ describe('icon-font-exports', () => {
 		for (const args of [['--player'], []]) {
 			const file = render('system', ['font-embedding: system-emoji'], `system${args.length ? '-player' : ''}.html`, args);
 			const html = fs.readFileSync(file, 'utf8');
-			assert.doesNotMatch(html, /font-family:\s*'?Lattice Icons'?[^}]*base64/, `${args[0] || '.html'}: an icon face travelled under system`);
+			assert.doesNotMatch(html, /font-family:\s*'?Feybon Icons'?[^}]*base64/, `${args[0] || '.html'}: an icon face travelled under system`);
 			const r = await shown(file);
 			assert.ok(r.all > 0, 'no icon on the page');
 			assert.equal(r.glyph, 0, `${args[0] || '.html'}: ${r.glyph} glyphs shown with no font to draw them`);
 			assert.ok(r.svg >= 3, `${args[0] || '.html'}: only ${r.svg} icon <svg> shown`);
 		}
 		const svgHtml = fs.readFileSync(render('svg', ['icon: svg'], 'svg.html', ['--player']), 'utf8');
-		assert.doesNotMatch(svgHtml, /font-family:\s*'?Lattice Icons'?[^}]*base64/, '`icon: svg` draws no glyph, so it carries no icon font');
+		assert.doesNotMatch(svgHtml, /font-family:\s*'?Feybon Icons'?[^}]*base64/, '`icon: svg` draws no glyph, so it carries no icon font');
 	});
 });

@@ -181,7 +181,7 @@ describe('isPaneMarkerBody', () => {
 		expect(isPaneMarkerBody(' {footer=x, pane="bar"} ')).toBe(false);
 	});
 	it('reads the engine-internal comment the door writes', () => {
-		expect(isPaneMarkerBody(' lat-meta: {"carry":false,"d":{"pane":"bar"}} ')).toBe(true);
+		expect(isPaneMarkerBody(' fey-meta: {"carry":false,"d":{"pane":"bar"}} ')).toBe(true);
 	});
 	it('leaves a note a note', () => {
 		expect(isPaneMarkerBody(' pane: check the numbers ')).toBe(false);

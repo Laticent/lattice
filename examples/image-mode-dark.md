@@ -1,7 +1,7 @@
 ---
 marp: true
 pagination: true
-header: "Lattice · dark images from the command line"
+header: "Feybon · dark images from the command line"
 ---
 
 <!-- @meta{layout=title} -->

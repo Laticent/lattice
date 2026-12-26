@@ -54,8 +54,8 @@ for (const [label, css] of corpus()) {
   const a = norm(was.comp.gateCss(css, name).findings);
   const b = norm(now.comp.gateCss(css, name).findings);
   if (a.join('\n') !== b.join('\n')) diffs.push([label, 'gateCss', a.filter((x) => !b.includes(x)), b.filter((x) => !a.includes(x))]);
-  const ta = norm(was.theme.gateThemeCss(css, { knownThemes: ['lattice', 'ardesia'] }).findings);
-  const tb = norm(now.theme.gateThemeCss(css, { knownThemes: ['lattice', 'ardesia'] }).findings);
+  const ta = norm(was.theme.gateThemeCss(css, { knownThemes: ['feybon', 'ardesia'] }).findings);
+  const tb = norm(now.theme.gateThemeCss(css, { knownThemes: ['feybon', 'ardesia'] }).findings);
   if (ta.join('\n') !== tb.join('\n')) diffs.push([label, 'gateThemeCss', ta.filter((x) => !tb.includes(x)), tb.filter((x) => !ta.includes(x))]);
 }
 console.log(`${n} sheets (${sheets.length} tracked, ${n - sheets.length} seeded), ${diffs.length} that differ beyond css-count and css-depth`);

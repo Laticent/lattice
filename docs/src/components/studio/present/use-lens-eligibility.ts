@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { docLensEligibility, type LensProjection, openDoc } from '@/lib/lente-host';
-import { latticeCutAdapter } from '../../../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../../../lib/core/lente-cut.mjs';
 import { SLIDE_SEP } from '../deck-ops';
 
 /**
@@ -12,7 +12,7 @@ import { SLIDE_SEP } from '../deck-ops';
  */
 export function useLensEligibility(authoredFrontMatter: string | undefined, shownFrontMatter: string, slides: string[]) {
 	const gateFrontMatter = authoredFrontMatter ?? shownFrontMatter;
-	const lensDoc = React.useMemo(() => openDoc(latticeCutAdapter, gateFrontMatter + slides.join(SLIDE_SEP)), [gateFrontMatter, slides]);
+	const lensDoc = React.useMemo(() => openDoc(feybonCutAdapter, gateFrontMatter + slides.join(SLIDE_SEP)), [gateFrontMatter, slides]);
 	const eligibility = React.useMemo(() => new Map(lensDoc.registry.lenses.map((l) => [l.id, docLensEligibility(lensDoc, l.id)])), [lensDoc]);
 	const eligibilityOf = React.useCallback((id: string): LensProjection => eligibility.get(id) ?? { status: 'unavailable', reason: 'unknown' }, [eligibility]);
 	return { lensDoc, eligibilityOf };

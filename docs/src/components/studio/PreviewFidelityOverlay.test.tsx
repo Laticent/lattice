@@ -40,7 +40,7 @@ function diffButton(): HTMLButtonElement {
 
 describe('PreviewFidelityOverlay — the compare cannot get stuck', () => {
 	beforeEach(() => {
-		localStorage.setItem('lattice-fidelity-overlay', 'on');
+		localStorage.setItem('feybon-fidelity-overlay', 'on');
 	});
 	afterEach(() => {
 		localStorage.clear();

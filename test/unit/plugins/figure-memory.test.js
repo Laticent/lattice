@@ -10,19 +10,19 @@ const { installHydrateHost, releaseFigure } = require('../../../lib/plugins/host
 const { figureScopeKey } = require('../../../lib/plugins/figure-scope.mjs');
 
 const fig = (config, cls = 'content') =>
-  `<section class="${cls}"><div class="plot" data-lattice-hydrate="plot" data-lattice-config="${config}" data-lattice-settle="pending"></div></section>`;
+  `<section class="${cls}"><div class="plot" data-feybon-hydrate="plot" data-feybon-config="${config}" data-feybon-settle="pending"></div></section>`;
 
 function setup({ memory = true } = {}) {
-  const win = new JSDOM(`<!doctype html><body><div class="lattice">${fig('QQ==')}</div></body>`).window;
+  const win = new JSDOM(`<!doctype html><body><div class="feybon">${fig('QQ==')}</div></body>`).window;
   const draws = [];
   const plot = {
     name: 'plot',
     budgetMs: 1000,
     hydrate(el) {
-      draws.push(el.getAttribute('data-lattice-config'));
+      draws.push(el.getAttribute('data-feybon-config'));
       // APPENDS, as a charting library drawing into its target may: a held drawing left in place would sit beside it.
       const svg = el.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('data-drawn', el.getAttribute('data-lattice-config'));
+      svg.setAttribute('data-drawn', el.getAttribute('data-feybon-config'));
       el.appendChild(svg);
     },
   };
@@ -33,22 +33,22 @@ function setup({ memory = true } = {}) {
 
 /** The host's typing write: one slide replaced by a new one, as the preview's patch does. */
 function swap(doc, html) {
-  const lattice = doc.querySelector('.lattice');
-  const out = lattice.firstElementChild;
+  const feybon = doc.querySelector('.feybon');
+  const out = feybon.firstElementChild;
   const tpl = doc.createElement('template');
   tpl.innerHTML = html;
   const arrived = tpl.content.firstElementChild;
-  lattice.replaceChild(arrived, out);
+  feybon.replaceChild(arrived, out);
   return [{ addedNodes: [arrived], removedNodes: [out] }];
 }
-const figure = (doc) => doc.querySelector('[data-lattice-hydrate="plot"]');
+const figure = (doc) => doc.querySelector('[data-feybon-hydrate="plot"]');
 
 describe('the host remembers a finished drawing', () => {
   test('the same figure on a replaced slide gets its drawing back in the swap, with no draw', () => {
     const { doc, host, draws } = setup();
     const records = swap(doc, fig('QQ=='));
     host.settleSwap(records, null);
-    assert.equal(figure(doc).getAttribute('data-lattice-settle'), 'rendered');
+    assert.equal(figure(doc).getAttribute('data-feybon-settle'), 'rendered');
     assert.equal(figure(doc).querySelector('svg').getAttribute('data-drawn'), 'QQ==');
     host.run();
     assert.deepEqual(draws, ['QQ=='], 'a remembered figure is not drawn again');
@@ -60,7 +60,7 @@ describe('the host remembers a finished drawing', () => {
     // jsdom lays out nothing, so give the arriving placeholder a box the remembered one did not have.
     figure(doc).getBoundingClientRect = () => ({ width: 640, height: 360 });
     host.settleSwap(records, null);
-    assert.equal(figure(doc).getAttribute('data-lattice-settle'), 'pending');
+    assert.equal(figure(doc).getAttribute('data-feybon-settle'), 'pending');
     host.run();
     assert.deepEqual(draws, ['QQ==', 'QQ=='], 'drawn again at the size it now has');
   });
@@ -68,13 +68,13 @@ describe('the host remembers a finished drawing', () => {
   test('a slide whose colors differ misses: the drawing is never reused across scopes', () => {
     const { doc, host } = setup();
     host.settleSwap(swap(doc, fig('QQ==', 'content dark')), null);
-    assert.equal(figure(doc).getAttribute('data-lattice-settle'), 'pending');
+    assert.equal(figure(doc).getAttribute('data-feybon-settle'), 'pending');
   });
 
   test('no scope key, no memory: the serialized CLI page behaves as before', () => {
     const { doc, host, draws } = setup({ memory: false });
     host.settleSwap(swap(doc, fig('QQ==')), 'in-place');
-    assert.equal(figure(doc).getAttribute('data-lattice-settle'), 'pending');
+    assert.equal(figure(doc).getAttribute('data-feybon-settle'), 'pending');
     assert.equal(figure(doc).firstChild, null);
     host.run();
     assert.deepEqual(draws, ['QQ==', 'QQ==']);
@@ -86,14 +86,14 @@ describe('an in-place edit holds the outgoing drawing', () => {
     const { doc, host, draws } = setup();
     host.settleSwap(swap(doc, fig('Qg==')), 'in-place');
     const el = figure(doc);
-    assert.equal(el.getAttribute('data-lattice-settle'), 'pending');
+    assert.equal(el.getAttribute('data-feybon-settle'), 'pending');
     assert.equal(el.querySelector('svg').getAttribute('data-drawn'), 'QQ==', 'the old drawing is on screen');
-    assert.ok(el.hasAttribute('data-lattice-held'));
+    assert.ok(el.hasAttribute('data-feybon-held'));
     host.run();
     assert.deepEqual(draws, ['QQ==', 'Qg==']);
     assert.equal(el.querySelectorAll('svg').length, 1, 'the held drawing is cleared before an in-page draw');
     assert.equal(el.querySelector('svg').getAttribute('data-drawn'), 'Qg==');
-    assert.ok(!el.hasAttribute('data-lattice-held'));
+    assert.ok(!el.hasAttribute('data-feybon-held'));
   });
 
   test('a navigation (no in-place stamp) holds nothing', () => {
@@ -110,26 +110,26 @@ describe('an in-place edit holds the outgoing drawing', () => {
 
   test('a slide that gained a figure holds nothing: positions would shift', () => {
     const { doc, host } = setup();
-    host.settleSwap(swap(doc, fig('Qg==').replace('</section>', '<div data-lattice-hydrate="plot" data-lattice-config="Qw==" data-lattice-settle="pending"></div></section>')), 'in-place');
-    for (const el of doc.querySelectorAll('[data-lattice-hydrate="plot"]')) assert.equal(el.firstChild, null);
+    host.settleSwap(swap(doc, fig('Qg==').replace('</section>', '<div data-feybon-hydrate="plot" data-feybon-config="Qw==" data-feybon-settle="pending"></div></section>')), 'in-place');
+    for (const el of doc.querySelectorAll('[data-feybon-hydrate="plot"]')) assert.equal(el.firstChild, null);
   });
 
   test('an author cannot forge the held mark: the engine renames it', () => {
     const { refuseAuthorMarkup } = require('../../../lib/plugins/author-markup.js');
-    assert.doesNotMatch(refuseAuthorMarkup('<div data-lattice-held>'), /data-lattice-held/);
+    assert.doesNotMatch(refuseAuthorMarkup('<div data-feybon-held>'), /data-feybon-held/);
   });
 });
 
 describe('fast typing', () => {
   test('a figure still drawing when the next key lands donates its drawing', () => {
     const { doc, host } = setup();
-    figure(doc).setAttribute('data-lattice-settle', 'hydrating'); // the previous keystroke's frame draw is in flight
+    figure(doc).setAttribute('data-feybon-settle', 'hydrating'); // the previous keystroke's frame draw is in flight
     host.settleSwap(swap(doc, fig('Qg==')), 'in-place');
     assert.equal(figure(doc).querySelector('svg').getAttribute('data-drawn'), 'QQ==');
   });
   test('an error state donates nothing: its text is not a drawing', () => {
     const { doc, host } = setup();
-    figure(doc).setAttribute('data-lattice-settle', 'error');
+    figure(doc).setAttribute('data-feybon-settle', 'error');
     host.settleSwap(swap(doc, fig('Qg==')), 'in-place');
     assert.equal(figure(doc).firstChild, null);
   });

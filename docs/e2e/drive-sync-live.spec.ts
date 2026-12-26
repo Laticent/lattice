@@ -138,7 +138,7 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 		await connect(a);
 		await closeLibrary(a);
 		await expect.poll(() => mdText(drive), CADENCE).toContain('- first line');
-		const saved = (text: string) => expect.poll(() => a.evaluate((t) => (localStorage.getItem('lattice-studio-boot-src') ?? '').includes(t), text)).toBe(true);
+		const saved = (text: string) => expect.poll(() => a.evaluate((t) => (localStorage.getItem('feybon-studio-boot-src') ?? '').includes(t), text)).toBe(true);
 		const setHidden = (hidden: boolean) =>
 			a.evaluate((h) => {
 				Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true });
@@ -165,7 +165,7 @@ test.describe('Two open Studios stay in step, with no reload (S6c) @crosswidth @
 		for (const how of ['close', 'hide then close'] as const) {
 			const tok = `at ${how}`;
 			await type(page, `\n- ${tok}`);
-			await expect.poll(() => page.evaluate((t) => (localStorage.getItem('lattice-studio-boot-src') ?? '').includes(t), tok)).toBe(true);
+			await expect.poll(() => page.evaluate((t) => (localStorage.getItem('feybon-studio-boot-src') ?? '').includes(t), tok)).toBe(true);
 			const c0 = Date.now();
 			if (how === 'hide then close') {
 				await page.evaluate(() => {

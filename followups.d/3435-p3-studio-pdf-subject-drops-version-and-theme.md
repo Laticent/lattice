@@ -9,10 +9,10 @@ deferred: blocked — the owner chose to merge #3435 first and batch the PDF met
 source: https://github.com/Laticent/lattice/pull/3435
 ---
 
-# Studio PDFs' Subject drops the Lattice version and the palette
+# Studio PDFs' Subject drops the Feybon version and the palette
 
-why now   — A Studio PDF's Subject reads "Rendered by lattice-engine · Lattice · 3 slides". `provenance()` is written
-            to add "Lattice <version>" and "theme <palette>/<mode>", so in Studio exports both are missing.
+why now   — A Studio PDF's Subject reads "Rendered by feybon-engine · Feybon · 3 slides". `provenance()` is written
+            to add "Feybon <version>" and "theme <palette>/<mode>", so in Studio exports both are missing.
 where     — `deck-export.js` `provenance(meta)` reads `meta.version` and `meta.palette`; the image-set export in the
             same file passes `meta?.engineVersion`, so the Studio's meta may carry `engineVersion`, not `version`, and
             may not carry `palette` on the PDF path. Not yet confirmed which.

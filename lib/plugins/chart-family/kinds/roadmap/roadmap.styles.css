@@ -172,24 +172,24 @@
    header cell, tints it with the column's accent (unless the author named a color), rings it in the
    canvas color so the line does not run through it, and sizes it from the grid cell (the plugin's
    own size follows the text around it, and a chart label follows the cell). */
-:is(section.roadmap, figure.roadmap) thead th:not(:first-child) > .lat-pill {
+:is(section.roadmap, figure.roadmap) thead th:not(:first-child) > .fey-pill {
   position:absolute;
   right:var(--sp-md);
   bottom:calc(-0.546875cqi * var(--roadmap-pill-scale));
   /* Floored: the tag tracks the cqi-proportional grid cell, but rendered 9.35px
    * at landscape and 8.35px at square with no bottom at all. See #1213.
    * Times --roadmap-pill-scale so a `venue:` lifts it with the meta role. */
-  --lat-pill-size:max(var(--chart-text-min), calc(0.859375cqi * var(--roadmap-pill-scale)));
+  --fey-pill-size:max(var(--chart-text-min), calc(0.859375cqi * var(--roadmap-pill-scale)));
   box-shadow:0 0 0 2px var(--bg);
   z-index:1;
 }
-:is(section.roadmap, figure.roadmap) thead th:not(:first-child) > .lat-pill:not([data-c]) {
+:is(section.roadmap, figure.roadmap) thead th:not(:first-child) > .fey-pill:not([data-c]) {
   /* A solid pill: the chart's categorical solid and its ink (`--cat-N` / `--on-cat`, via --phase-fill),
    * saturated on both canvases. --phase-accent's -edge tier is a pale tint on dark: it stays the stripe.
    * A chart finish that draws one hue (tone) sets --finish-phase-fill, read first. */
-  --lat-pill-ink:var(--on-cat);
-  --lat-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
-  --lat-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --fey-pill-ink:var(--on-cat);
+  --fey-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --fey-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
 }
 /* Categorical rotation across phase columns and workstream rows.
    The workstream column reads `--phase-accent` for its lane stripe
@@ -615,18 +615,18 @@
   position:relative;
 }
 /* The same meta pill on a horizon card, right-anchored on the head's bottom border. */
-:is(section.roadmap, figure.roadmap).horizons .horizon-head > .lat-pill {
+:is(section.roadmap, figure.roadmap).horizons .horizon-head > .fey-pill {
   position:absolute;
   right:0;
   bottom:calc(-0.546875cqi * var(--roadmap-pill-scale));
-  --lat-pill-size:max(var(--chart-text-min), calc(0.859375cqi * var(--roadmap-pill-scale)));
+  --fey-pill-size:max(var(--chart-text-min), calc(0.859375cqi * var(--roadmap-pill-scale)));
   box-shadow:0 0 0 2px var(--bg-alt);
   z-index:1;
 }
-:is(section.roadmap, figure.roadmap).horizons .horizon-head > .lat-pill:not([data-c]) {
-  --lat-pill-ink:var(--on-cat);
-  --lat-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
-  --lat-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+:is(section.roadmap, figure.roadmap).horizons .horizon-head > .fey-pill:not([data-c]) {
+  --fey-pill-ink:var(--on-cat);
+  --fey-pill-bg:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
+  --fey-pill-edge:var(--finish-phase-fill, var(--phase-fill, var(--accent)));
 }
 :is(section.roadmap, figure.roadmap).horizons .horizon-eyebrow {
   font-family:var(--font-label);
@@ -687,7 +687,7 @@
  * the stage clip top and bottom.
  *
  * This rule was written against `data-orientation` because the `@container
- * lattice (aspect-ratio <= 1.25)` form every other family rule then used DID
+ * feybon (aspect-ratio <= 1.25)` form every other family rule then used DID
  * NOT MATCH on a square deck — the query measures the section's CONTENT box
  * (972 x 909.23 once the asymmetric padding is removed, aspect 1.069), not the
  * 1.00 deck box, so the whole square branch was inert. That was #1218, and it
@@ -703,7 +703,7 @@
  *
  * Landscape keeps the generous separation: it has the height, and the key
  * should read as detached from the grid. See #1209. */
-@container lattice (width < 34em) {
+@container feybon (width < 34em) {
   section.roadmap.roadmap .roadmap-legend {
     padding-top: var(--sp-sm);
     /* The small step between chips, not the large one. At their 13pt role four status chips measure 876px at
@@ -729,7 +729,7 @@
  * full-width row. Keyed on the room the slide has, not the page's shape: a phone,
  * story or 4:5 page measures 20.7em, a square page 32.1em, a 16:9 slide 53.9em
  * (N-across, untouched). 2026-06-19-chart-adaptive-sizing.md §10. */
-@container lattice (width < 34em) {
+@container feybon (width < 34em) {
   section.roadmap.horizons .horizons {
     /* ONE column is right; the TYPE inside it was the problem. Measured, a
      * 4-workstream card came out 382.4px with its rows already collapsed to one
@@ -794,7 +794,7 @@
    *
    * THE FLOOR IS `flex-grow`, NOT `min-height: 100%` — changed 2026-09-02, and the
    * difference is a sibling. #2016 made the split's forward-pointer signal
-   * (`.lat-split-rel`) universal: a component that declares no `capacity.relationship`
+   * (`.fey-split-rel`) universal: a component that declares no `capacity.relationship`
    * now defaults to `sequence` instead of being skipped, and `injectTrailing` seats
    * that signal INSIDE `.cell-stage` (split-envelope.js — the coda seat is only for a
    * coda cell). Every roadmap body page but the last gained a 62.2px sibling, above a
@@ -863,8 +863,8 @@
    * body text around it is ~33px. Portrait has fewer inline units, so the
    * coefficient has to grow to hold the same optical size: 1.7cqi lands near
    * 16.5px here, and the floor still catches anything narrower. */
-  section.roadmap.horizons .horizon-head > .lat-pill {
-    --lat-pill-size: max(var(--chart-text-min), calc(1.7cqi * var(--roadmap-pill-scale)));
+  section.roadmap.horizons .horizon-head > .fey-pill {
+    --fey-pill-size: max(var(--chart-text-min), calc(1.7cqi * var(--roadmap-pill-scale)));
   }
   section.roadmap.horizons .horizon-rows { gap: var(--sp-2xs); }
   /* Each workstream row collapses to ONE line (LABEL · value) — halves the card
@@ -956,14 +956,14 @@
  * a phase pill the size of the phase title. Only the fluid viewer on a phone reaches it, so no export
  * changes. engineering/decisions/2026-11-03-responsive-tables.md §"The whole-source kinds". */
 @media (max-width: 40em) {
-  section.roadmap.horizons:where(:root[data-lattice-view="fluid"] *) .horizon-rows {
+  section.roadmap.horizons:where(:root[data-feybon-view="fluid"] *) .horizon-rows {
     display: flex;
     flex-direction: column;
     height: auto;
     align-content: normal;
     gap: var(--sp-2xs);
   }
-  section.roadmap.horizons:where(:root[data-lattice-view="fluid"] *) .horizon-rows > li {
+  section.roadmap.horizons:where(:root[data-feybon-view="fluid"] *) .horizon-rows > li {
     display: grid;
     grid-template-columns: minmax(0, 6em) minmax(0, 1fr);
     align-items: baseline;
@@ -971,15 +971,15 @@
     padding-inline-start: 0;
     border-inline-start: 0;
   }
-  section.roadmap.horizons:where(:root[data-lattice-view="fluid"] *) .row-label {
+  section.roadmap.horizons:where(:root[data-feybon-view="fluid"] *) .row-label {
     font-family: var(--font-body);
     font-size: var(--fs-meta);
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
   }
-  section.roadmap.horizons:where(:root[data-lattice-view="fluid"] *) .horizon-head > .lat-pill {
+  section.roadmap.horizons:where(:root[data-feybon-view="fluid"] *) .horizon-head > .fey-pill {
     /* Not floored at --chart-text-min: in the fluid view that resolves to 25px, above the 17px title. */
-    --lat-pill-size: calc(var(--fs-body) * 0.8);
+    --fey-pill-size: calc(var(--fs-body) * 0.8);
   }
 }

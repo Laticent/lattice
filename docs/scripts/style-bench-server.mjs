@@ -4,8 +4,8 @@
  * brotli the way the production host does, and implements the one endpoint a host needs for the Playground style
  * loader's `?styles=bundle` mode:
  *
- *   GET /playground/v/<hash>/styles/bundle?m=0,5,9   ->  those style modules, in lattice.css order, as one CSS body,
- *                                                       each behind a `/*@lat-module N*\/` line
+ *   GET /playground/v/<hash>/styles/bundle?m=0,5,9   ->  those style modules, in feybon.css order, as one CSS body,
+ *                                                       each behind a `/*@fey-module N*\/` line
  *
  * It exists so `docs/scripts/style-loader-bench.mjs` can compare the loader's request strategies on both protocols;
  * `astro preview` is HTTP/1.1 only, so it cannot say what 60 requests cost over h2. Self-signed certificate, made
@@ -76,7 +76,7 @@ function resolveFile(urlPath) {
 }
 
 const needsCache = new Map();
-/** The module files of one hashed Playground folder, in lattice.css order. */
+/** The module files of one hashed Playground folder, in feybon.css order. */
 function modulesOf(hash) {
   if (!needsCache.has(hash)) {
     const dir = path.join(dist, 'playground', 'v', hash, 'styles');
@@ -96,7 +96,7 @@ function handle(req, res) {
       const files = modulesOf(bundle[1]);
       const ids = [...new Set((url.searchParams.get('m') || '').split(',').filter(Boolean).map(Number))].sort((a, b) => a - b);
       if (!ids.length || ids.some((i) => !Number.isInteger(i) || i < 0 || i >= files.length)) throw new Error('bad module list');
-      const text = ids.map((i) => `/*@lat-module ${i}*/\n${fs.readFileSync(files[i], 'utf8')}`).join('');
+      const text = ids.map((i) => `/*@fey-module ${i}*/\n${fs.readFileSync(files[i], 'utf8')}`).join('');
       out = respond(`bundle:${bundle[1]}:${ids.join(',')}`, Buffer.from(text), TYPES['.css'], true, acceptsBr);
     } catch (e) {
       res.writeHead(400, { 'content-type': 'text/plain' });

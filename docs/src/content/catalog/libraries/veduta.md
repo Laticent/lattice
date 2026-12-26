@@ -5,12 +5,12 @@ order: 11
 promise: A long list stays fast, because only what the reader can see exists.
 intro: A slide deck, a photo set and a transcript are long lists that a reader sees a few units of at a time. Mounting all of them is slow and uses memory. Veduta decides which units each view should mount, at what quality and in what order, and you do the mounting. It has no DOM and no framework, and it costs the same at 120 units as at 100,000.
 group: Showing and reading
-inLattice: Decides which slides the Studio's preview and its map beside it keep alive.
+inFeybon: Decides which slides the Studio's preview and its map beside it keep alive.
 mark: /veduta-mark.svg
 useWhen: You show a long list through one or two views, such as a stage and a strip of thumbnails, and each view mounts more than it needs.
 facts:
   - { k: Package, v: '@laticent/veduta' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser and Node }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -54,7 +54,7 @@ Install it:
 npm install @laticent/veduta
 ```
 
-> Veduta publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/veduta`.
+> Veduta publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/veduta`.
 
 ```ts
 import { createVeduta } from '@laticent/veduta';
@@ -99,13 +99,13 @@ Veduta guarantees these, and its tests check each one against a deliberately bro
 - **Slide sorters** in any deck tool.
 - **A transcript and its timeline**: cues as units, a segment bar as the map.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Lattice is building its Studio's picture-in-picture preview on it: the focused slide on the stage, and a strip of tiles beside it, driven by one focus (Fuoco). The Playground's filmstrip already uses the same band rule, and a test checks that Veduta's window equals the filmstrip's. Until the Studio's preview ships, this page is the live demo.
+Feybon is building its Studio's picture-in-picture preview on it: the focused slide on the stage, and a strip of tiles beside it, driven by one focus (Fuoco). The Playground's filmstrip already uses the same band rule, and a test checks that Veduta's window equals the filmstrip's. Until the Studio's preview ships, this page is the live demo.
 
 ## What it doesn't do
 
 - **It doesn't draw anything.** It returns which units to mount, never how. A unit can be a frame, an element or an image.
-- **It doesn't hold the focus.** Focus comes from you (Lattice uses Fuoco). Veduta never remembers where the reader is.
+- **It doesn't hold the focus.** Focus comes from you (Feybon uses Fuoco). Veduta never remembers where the reader is.
 - **It assumes units of one size.** The arithmetic is a fixed pitch. Units of different heights need measured sizes, which v1 does not do.
 - **It doesn't make posters.** The `poster` rung is a slot for your cached pictures; capturing and caching them is your connector's job.

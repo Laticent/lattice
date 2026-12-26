@@ -134,7 +134,7 @@ never-paint blank. Prefer going straight to reframe-in-place if scheduling allow
 ## Independent hardening (orthogonal to the primitive — do regardless)
 
 - **Never-paint reveal floor** (the earlier trio's still-OPEN blocker). A frame that never paints
-  `.lattice` stays `opacity:0` forever; on non-loader DeckPreview hosts that's a permanent blank,
+  `.feybon` stays `opacity:0` forever; on non-loader DeckPreview hosts that's a permanent blank,
   and seating the host correctly (A or B) only makes the blank *more* visible. Add a bounded
   fallback: after a ceiling, force a fresh srcdoc write or surface a retry — an infinite loader
   must never be terminal.
@@ -189,7 +189,7 @@ confirmation of zero drift is still required (#23).
   before removal), so deleting it (module + `critical-css.test.mjs`) is a separate cleanup, off the
   path of this reframe — tracked here rather than pulled into this PR (#8/#17).
 - **Subsequent full writes on iOS have no reveal-poll backup (pre-existing).** The reveal poll that
-  clears `__latticePendingLoad` when iOS drops the srcdoc `onload` is created ONCE, in the iframe's
+  clears `__feybonPendingLoad` when iOS drops the srcdoc `onload` is created ONCE, in the iframe's
   `if (!fr)` create branch — so it only guards the FIRST write. A later full write (a slide change, a
   structural edit the patch path can't absorb) re-arms `pendingLoad` but relies solely on `onload` to
   clear it; if iOS drops that `onload`, `pendingLoad` sticks true and edits fall to the slow

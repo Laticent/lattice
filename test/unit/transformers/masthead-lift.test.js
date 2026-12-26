@@ -159,16 +159,16 @@ describe('masthead-lift — HTML-string kernel', () => {
     assert.throws(() => assertLinearRegexes(() => old('<div>')), /does not hold|polynomial/);
   });
 
-  test('pagination becomes a real .lat-pagination span in the footer cell', () => {
+  test('pagination becomes a real .fey-pagination span in the footer cell', () => {
     const inner = '<h2>T</h2><p>Body.</p><footer>Confidential</footer>';
     const out = kernel.transformMastheadSection(inner, 'form', '7');
-    assert.match(out, /<div class="cell-footer"><footer>Confidential<\/footer><span class="lat-pagination">7<\/span><\/div>$/);
+    assert.match(out, /<div class="cell-footer"><footer>Confidential<\/footer><span class="fey-pagination">7<\/span><\/div>$/);
   });
 
   test('pagination alone (no footer text) still builds the footer cell', () => {
     const inner = '<h2>T</h2><p>Body.</p>';
     const out = kernel.transformMastheadSection(inner, 'form', '3');
-    assert.match(out, /<div class="cell-stage"><p>Body\.<\/p><\/div><div class="cell-footer"><span class="lat-pagination">3<\/span><\/div>$/);
+    assert.match(out, /<div class="cell-stage"><p>Body\.<\/p><\/div><div class="cell-footer"><span class="fey-pagination">3<\/span><\/div>$/);
   });
 
   test('no footer text and no pagination ⇒ no footer cell (stage runs to the edge)', () => {
@@ -402,13 +402,13 @@ describe('masthead-lift — DOM mirror agrees with the kernel', () => {
   });
 
   test('DOM path builds a .cell-footer with footer text + pagination span', () => {
-    const doc = dom('<section class="content form" data-lattice-pagination="4"><h2>T</h2><p>Body.</p><footer>Confidential</footer></section>');
+    const doc = dom('<section class="content form" data-feybon-pagination="4"><h2>T</h2><p>Body.</p><footer>Confidential</footer></section>');
     adapter.applyToDom(doc);
     const sec = doc.querySelector('section.form');
     const fc = sec.querySelector(':scope > .cell-footer');
     assert.ok(fc, 'footer cell present');
     assert.ok(fc.querySelector(':scope > footer'), 'footer text in the cell');
-    assert.equal(fc.querySelector(':scope > .lat-pagination')?.textContent, '4', 'page number is a real span');
+    assert.equal(fc.querySelector(':scope > .fey-pagination')?.textContent, '4', 'page number is a real span');
     assert.equal(sec.querySelector(':scope > .cell-stage > footer'), null, 'footer is NOT in the stage');
   });
 
@@ -571,7 +571,7 @@ describe('chart .viz-frame hoist — engine↔web parity (HARD RULE #1)', () => 
     '<p><code>H1 2026</code></p><h2>Chart title</h2><p>A subtitle</p>' +
     '<ul><li>Alpha <code>92</code> <code>on-track</code></li>' +
     '<li>Beta <code>40</code> <code>at-risk</code></li></ul>';
-  const SECTION = `<section id="1" class="progress form" data-lattice-slide="1">${CHART_INNER}</section>`;
+  const SECTION = `<section id="1" class="progress form" data-feybon-slide="1">${CHART_INNER}</section>`;
 
   function engineOut() {
     let html = chartFamily.applyToHtml(SECTION);
@@ -668,7 +668,7 @@ describe('masthead-lift — the coda Cell is the stage\'s SIBLING, not its child
 });
 
 // ── The page number survives the stage sweep, once (#2206) ───────────────────────
-// This path can see a section-level `<span class="lat-pagination">` ALREADY THERE, because
+// This path can see a section-level `<span class="fey-pagination">` ALREADY THERE, because
 // the document it walks is often one the engine's pagination Tile has been through (the
 // Studio / Playground preview, a `--player` export, the fluid viewer). Swept into the
 // stage it becomes in-flow body copy, and the footer Cell this same pass builds then mints
@@ -683,24 +683,24 @@ describe('masthead-lift — the coda Cell is the stage\'s SIBLING, not its child
 // window. Found by the maker-checker pass on #2206.
 describe('masthead lift — the page number is relocated, never duplicated', () => {
   const doc = (inner, cls = 'content form') => new JSDOM(
-    `<!DOCTYPE html><body><section class="${cls}" data-lattice-slide="1" data-lattice-pagination="4">${inner}</section></body>`,
+    `<!DOCTYPE html><body><section class="${cls}" data-feybon-slide="1" data-feybon-pagination="4">${inner}</section></body>`,
   ).window.document;
 
   test('an existing section-level span MOVES into the footer Cell', () => {
-    const d = doc('<h2>T</h2><p>Body</p><span class="lat-pagination">4</span>');
+    const d = doc('<h2>T</h2><p>Body</p><span class="fey-pagination">4</span>');
     adapter.applyToDom(d);
     const sec = d.querySelector('section');
-    const found = sec.querySelectorAll('.lat-pagination');
+    const found = sec.querySelectorAll('.fey-pagination');
     assert.equal(found.length, 1, 'exactly one page number');
     assert.equal(found[0].parentElement.className, 'cell-footer');
     assert.equal(found[0].textContent, '4');
-    assert.equal(sec.querySelectorAll('.cell-stage .lat-pagination').length, 0, 'never swept into the stage');
+    assert.equal(sec.querySelectorAll('.cell-stage .fey-pagination').length, 0, 'never swept into the stage');
   });
 
   test('with no existing span the footer Cell still mints one', () => {
     const d = doc('<h2>T</h2><p>Body</p>');
     adapter.applyToDom(d);
-    const found = d.querySelectorAll('.lat-pagination');
+    const found = d.querySelectorAll('.fey-pagination');
     assert.equal(found.length, 1);
     assert.equal(found[0].parentElement.className, 'cell-footer');
   });
@@ -715,8 +715,8 @@ describe('masthead lift — the page number is relocated, never duplicated', () 
 describe('DOM mirror on a raw card section keeps header and footer out of the stage', () => {
   const registry = require('../../../lib/transformers/registry');
   const RAW = {
-    wifi: '<section class="wifi form" data-lattice-pagination="3"><header>Acme</header>\n<p><code>Room Wi-Fi</code></p>\n<h2>Join the room.</h2>\n<ul>\n<li>Guest <code>ssid</code></li>\n<li>pw123 <code>password</code></li>\n</ul>\n<footer>Offsite</footer>\n</section>',
-    video: '<section class="video form" data-lattice-pagination="3"><header>Acme</header>\n<p><code>Product tour</code></p>\n<h2>Watch the tour.</h2>\n<ul>\n<li><a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">https://www.youtube.com/watch?v=aqz-KE-bpKQ</a></li>\n</ul>\n<footer>Offsite</footer>\n</section>',
+    wifi: '<section class="wifi form" data-feybon-pagination="3"><header>Acme</header>\n<p><code>Room Wi-Fi</code></p>\n<h2>Join the room.</h2>\n<ul>\n<li>Guest <code>ssid</code></li>\n<li>pw123 <code>password</code></li>\n</ul>\n<footer>Offsite</footer>\n</section>',
+    video: '<section class="video form" data-feybon-pagination="3"><header>Acme</header>\n<p><code>Product tour</code></p>\n<h2>Watch the tour.</h2>\n<ul>\n<li><a href="https://www.youtube.com/watch?v=aqz-KE-bpKQ">https://www.youtube.com/watch?v=aqz-KE-bpKQ</a></li>\n</ul>\n<footer>Offsite</footer>\n</section>',
   };
   // Each child of the section, with the children of the stage and footer cells.
   const shape = (sec) => [...sec.children].map((c) => {

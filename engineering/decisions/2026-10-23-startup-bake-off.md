@@ -53,7 +53,7 @@ change worse did not happen. **Still not shown:** a real phone, and Safari on iO
 ## E3. Settle sooner after a host-driven edit: measured, built, reviewed, then NOT shipped
 
 The runtime waits 150 ms (`DEBOUNCE_MS`) after a mutation burst before its content pass. Prototype: run the pass at once when
-the host stamped the swap (`data-lattice-swap`) and no diagram fence is pending. Last DOM change after one prose keystroke,
+the host stamped the swap (`data-feybon-swap`) and no diagram fence is pending. Last DOM change after one prose keystroke,
 medians of 8:
 
 | Debounce | Desktop | 4x CPU |

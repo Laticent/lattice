@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · logo-wall"
+header: "Feybon · logo-wall"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

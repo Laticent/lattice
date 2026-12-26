@@ -35,7 +35,7 @@
 <script is:inline>
 	(function () {
 		try {
-			var m = localStorage.getItem('lattice-docs-mode');
+			var m = localStorage.getItem('feybon-docs-mode');
 			var dark = m === 'dark' || (m !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 			var scheme = dark ? 'dark' : 'light';
 			document.documentElement.style.colorScheme = scheme;

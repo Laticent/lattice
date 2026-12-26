@@ -4,7 +4,7 @@
 
 /* ── ACTORS ────────────────────────────────────────────────────────────
  * ## heading
- * - Signal custody `Signal owner`     (the lead, lifted to `.lat-label`)
+ * - Signal custody `Signal owner`     (the lead, lifted to `.fey-label`)
  *   - Manages intake quality and source diversity. Never tunes the weights directly.
  * - Policy `Framework operator`
  *   - Owns scoring policy, calibration cadence, version floors.
@@ -14,7 +14,7 @@
  * rendered as an outlined categorical pill, right-aligned. Nested li = body.
  *
  * Convention: bold is the primary scannable thing; code is the
- * metadata chip. Same convention as everywhere else in Lattice.
+ * metadata chip. Same convention as everywhere else in Feybon.
  * ──────────────────────────────────────────────────────────────────────── */
 section.actors > .cell-stage { display:flex; flex-direction:column; }
 section.actors h2 { font-size:var(--fs-emphasis); }
@@ -60,8 +60,8 @@ section.actors > .cell-stage > ol > li {
 section.actors > .cell-stage > ul > li::marker,
 section.actors > .cell-stage > ol > li::marker { content:''; }
 /* Strong = primary header (responsibility / capability), left-aligned. */
-section.actors > .cell-stage > ul > li > .lat-label,
-section.actors > .cell-stage > ol > li > .lat-label {
+section.actors > .cell-stage > ul > li > .fey-label,
+section.actors > .cell-stage > ol > li > .fey-label {
   flex:1 1 auto;
   font-size:var(--fs-body);
   font-weight:700;
@@ -72,14 +72,14 @@ section.actors > .cell-stage > ol > li > .lat-label {
  * outlined in the row's categorical hue and kept at its natural width so the label takes
  * the rest of the header row (that is what right-anchors it). The --cN-dark palette is
  * theme-defined; both cuoio (warm earth pigments) and indaco (cool L≈32 deeps) ship balanced sets. */
-section.actors > .cell-stage > ul > li > .lat-pill,
-section.actors > .cell-stage > ol > li > .lat-pill {
+section.actors > .cell-stage > ul > li > .fey-pill,
+section.actors > .cell-stage > ol > li > .fey-pill {
   flex:0 0 auto;
 }
 /* The hue is a default: a pill whose author named a color keeps it. */
-section.actors > .cell-stage > ul > li > .lat-pill:not([data-c]),
-section.actors > .cell-stage > ol > li > .lat-pill:not([data-c]) {
-  --lat-pill-edge:var(--actor-hue, var(--muted-mark));
+section.actors > .cell-stage > ul > li > .fey-pill:not([data-c]),
+section.actors > .cell-stage > ol > li > .fey-pill:not([data-c]) {
+  --fey-pill-edge:var(--actor-hue, var(--muted-mark));
 }
 /* Categorical rotation across items (cycle of 8). Sets --actor-hue on the <li>; the pill's edge
  * and the row marker (border-left on the <li>) take the same hue. */
@@ -123,7 +123,7 @@ section.actors > .cell-stage > ol > li > ol > li {
 /* the label's padding-bottom (not a chip margin-top) supplies the sp-2xs gap above
    the wrapped chip — measurable, and the label carries no background so the inset is
    invisible. */
-section.actors.actors:where([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol) > li > .lat-label { flex: 0 0 100%; padding-bottom: var(--sp-2xs); }
+section.actors.actors:where([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol) > li > .fey-label { flex: 0 0 100%; padding-bottom: var(--sp-2xs); }
 /* Drop the chip onto its own line, hanging at the LEFT under the responsibility. The
    chip rides the row's far end through the label's `flex:1`; here the label takes the full
    line (above), so the chip wraps onto its own line and hangs at the left. */
@@ -142,13 +142,13 @@ section.actors:not([data-family="tall"], [data-family="strip"]) > .cell-stage > 
   flex-wrap:nowrap;
   padding-block:var(--sp-xs);
 }
-section.actors:not([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol):has(> li:nth-child(5)) > li > .lat-label {
+section.actors:not([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol):has(> li:nth-child(5)) > li > .fey-label {
   order:1; flex:0 0 22%;
 }
 section.actors:not([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol):has(> li:nth-child(5)) > li > :is(ul, ol) {
   order:2; flex:1 1 0; min-width:0;
 }
-section.actors:not([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol):has(> li:nth-child(5)) > li > .lat-pill {
+section.actors:not([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol):has(> li:nth-child(5)) > li > .fey-pill {
   order:3;
 }
 

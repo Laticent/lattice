@@ -4,7 +4,7 @@ import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
 // theme-font-urls.mjs — where a theme's packaged `url(fonts/…)` points once the CSS text is
 // embedded in a preview document (theme-fetch.ts), and the build-time half of that work.
 //
-// lattice.css is about 560 KB. Tokenizing it on every visit to absolutize its font URLs cost
+// feybon.css is about 560 KB. Tokenizing it on every visit to absolutize its font URLs cost
 // the Studio's phone profile measurable startup time (#3644 findings, "Build-prepared base
 // font URLs"). So the docs build tokenizes it ONCE (sync-playground-assets.mjs writes
 // PREPARED_THEME_FILE with a reserved prefix where each font URL starts), and the page swaps
@@ -12,17 +12,17 @@ import { STUDIO_ASSETS } from '../../../lib/plugins/assets.generated.mjs';
 // which `url(…)` is real, at build time: one in a comment or a string is left alone.
 
 const { rewriteCssUrls } = cssTokensLib;
-const BUILD_PREFIX = '/__lattice_theme_font_build__/';
+const BUILD_PREFIX = '/__feybon_theme_font_build__/';
 const BUILD_THEME_BASE = BUILD_PREFIX + 'palettes/';
 
-/** The build-prepared copy of lattice.css, staged beside it under `<themeBase>`. */
-export const PREPARED_THEME_FILE = 'lattice.font-paths.css';
+/** The build-prepared copy of feybon.css, staged beside it under `<themeBase>`. */
+export const PREPARED_THEME_FILE = 'feybon.font-paths.css';
 /** The default deck's whole preview sheet (Cuoio, light, HD, no plugin faces), composed at build time by the
  *  engine's own ThemeStore (sync-playground-assets.mjs) with its font URLs prepared the same way. */
 export const PREPARED_PREVIEW_FILE = 'cuoio.preview-default.css';
 
-// A PLUGIN'S FACES (the manifest's `assets.fonts`; lib/plugins/assets.generated.mjs): lattice.css bakes in the math plugin's
-// typesetter faces, 20 contiguous, self-delimited `@font-face{…}` rules, and theme-fetch.ts `latticeCssFor` says why the
+// A PLUGIN'S FACES (the manifest's `assets.fonts`; lib/plugins/assets.generated.mjs): feybon.css bakes in the math plugin's
+// typesetter faces, 20 contiguous, self-delimited `@font-face{…}` rules, and theme-fetch.ts `feybonCssFor` says why the
 // preview drops them until a deck uses the plugin. Each plugin's faces are the rules that name its font files' shared
 // prefix (`faces`), so this file names no plugin. The `}` bounds each match to its own rule.
 const FACED = STUDIO_ASSETS.filter((a) => a.fonts && a.faces);
@@ -80,14 +80,14 @@ export function checkPreparedPreviewUrls(css) {
 
 /**
  * Build time: the default deck's preview sheet, composed by the engine's own ThemeStore from exactly what the
- * Studio registers at runtime (the prepared base with every plugin's faces stripped, theme-fetch.ts `latticeCssFor`,
+ * Studio registers at runtime (the prepared base with every plugin's faces stripped, theme-fetch.ts `feybonCssFor`,
  * and the staged palette), checked to hold only prepared URLs.
  * @param {new () => { add(name: string, css: string): unknown; cssFor(name: string, size?: string): string }} ThemeStore
- * @param {string} preparedBase `prepareThemeFontUrls(lattice-min.css)` @param {string} paletteCss the staged cuoio.css
+ * @param {string} preparedBase `prepareThemeFontUrls(feybon-min.css)` @param {string} paletteCss the staged cuoio.css
  */
 export function composePreviewSheet(ThemeStore, preparedBase, paletteCss) {
 	const store = new ThemeStore();
-	store.add('lattice', stripPluginFaces(preparedBase));
+	store.add('feybon', stripPluginFaces(preparedBase));
 	store.add('cuoio', paletteCss);
 	const sheet = store.cssFor('cuoio', undefined);
 	checkPreparedPreviewUrls(sheet);

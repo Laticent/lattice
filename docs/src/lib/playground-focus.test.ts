@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fingerprint as fingerprintOf, savedCaret } from './playground-focus';
 
-const KEY = 'lattice-docs-pg-caret';
+const KEY = 'feybon-docs-pg-caret';
 
 describe('the remembered caret', () => {
 	beforeEach(() => localStorage.clear());

@@ -51,7 +51,7 @@ lines.
 | Of those launches: in a `before()` hook (once per file or suite) | 78 |
 | Inside a `test()` body (a Chrome per test) | 18 |
 | In a local helper, called per file or per case | ~43 |
-| Files that spawn the CLI (`lattice.js`), which launches its own Chrome per render (`lattice.js:3764`, plus an encoder at `:5589` and a pruner at `:5890`) | 104 |
+| Files that spawn the CLI (`feybon.js`), which launches its own Chrome per render (`feybon.js:3764`, plus an encoder at `:5589` and a pruner at `:5890`) | 104 |
 | Files that do both | 46 |
 | Files that use neither (no Chrome, or another engine such as Playwright's WebKit and Firefox) | 34 |
 
@@ -80,7 +80,7 @@ ratchet after the tests, not alongside them.
 
 **What no sharing arm can reach.** The 104 CLI files launch Chrome inside the CLI child process.
 Sharing that Chrome needs the CLI itself to accept an endpoint (for example an env var it connects
-to instead of launching), which is a product change to `lattice.js`. Every arm below shares only
+to instead of launching), which is a product change to `feybon.js`. Every arm below shares only
 the 139 direct launch sites. That is about half the suite's Chrome launches by file count.
 
 ## How it was measured
@@ -304,7 +304,7 @@ memory.
 
 - Any CI job or step change. Running the suite at a different concurrency or adding a global-setup
   step would change the CI contract (CLAUDE.md, SECOND FILTER), so it is proposed, not made.
-- A CLI endpoint hook (`lattice.js` connecting to a shared browser). It is a product change.
+- A CLI endpoint hook (`feybon.js` connecting to a shared browser). It is a product change.
 - Pool size. N=2 was measured; N is a number for the owner to set.
 
 ## Reproduce

@@ -1,5 +1,5 @@
 /**
- * Integration: `lattice <deck> <out> --lens <id>` (#1853), through the real CLI, and #2053's two cases against the full
+ * Integration: `feybon <deck> <out> --lens <id>` (#1853), through the real CLI, and #2053's two cases against the full
  * deck (engineering/decisions/2026-12-11-lente-deck-state-machine.md §5.2, §12).
  *
  * The deck has five slides; the lens `brief` drops slides 2 and 3 (`-brief` on a `base: all` lens). Slide 4 becomes
@@ -18,7 +18,7 @@ const path = require('node:path');
 const { runNodeSync, EXPORT_WATCH } = require('../../helpers/spawn-progress');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
+const CLI = path.join(ROOT, 'feybon.js');
 
 const SLIDES = [
   '# Board summary\n\nWhere the quarter landed.',
@@ -31,13 +31,13 @@ const SLIDES = [
 /** A deck with `css` in a style block and the lens `brief` approved over its content (v2), as the Studio's Approve writes it. */
 async function deck(css, slides = SLIDES, frontExtra = '') {
   const { approvalHashV2, openDoc } = await import('@laticent/lente');
-  const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
+  const { feybonCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
   const body = `<style>\n${css}\n</style>\n\n${slides.join('\n\n---\n\n')}\n`;
   const front = (extra) => `---\npalette: indaco\n${frontExtra}lenses:\n  brief: { label: For the board, base: all${extra} }\n---\n\n`;
-  const draft = openDoc(latticeCutAdapter, front('') + body);
+  const draft = openDoc(feybonCutAdapter, front('') + body);
   // As the Studio's Approve writes it now: approval v2 (the state machine note §4.2).
   const h = approvalHashV2(draft, 'brief');
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-lens-'));
   const file = path.join(dir, 'deck.md');
   fs.writeFileSync(file, front(`, approved: "${h}"`) + body);
   return { file, dir };
@@ -72,7 +72,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r.stdout, /lens check: 3 slide\(s\) compared/);
     const html = fs.readFileSync(out, 'utf8');
     const revenue = html.slice(html.lastIndexOf('<section', html.indexOf('>Revenue<')), html.indexOf('>Revenue<'));
-    assert.match(revenue, /\sclass="[^"]*\blattice-pos-n0p2\b/, 'its second slide carries the place its rule names');
+    assert.match(revenue, /\sclass="[^"]*\bfeybon-pos-n0p2\b/, 'its second slide carries the place its rule names');
   });
 
   test('case 2: a confidential mark drawn by position stays on its slide in the lens', async () => {
@@ -107,7 +107,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
   });
 
   test("the engine's own position numbers still fold: a numbered divider that reads 02, then 01, exports", async () => {
-    // The divider's numeral is `attr(data-lat-section)` on its heading's `::after`: the export renumbers the sections it
+    // The divider's numeral is `attr(data-fey-section)` on its heading's `::after`: the export renumbers the sections it
     // keeps, which is the export working. With no fold at all this refuses (`h2: after: "02" → "01"`).
     const slides = [SLIDES[0], '<!-- @meta{layout=divider, class=numbered, lens=-brief} -->\n## Backstage', '<!-- @meta{layout=divider, class=numbered} -->\n## Results', SLIDES[3], SLIDES[4]];
     const { file, dir } = await deck('section.hushed p { display: none }', slides, 'pagination: true\n');
@@ -119,14 +119,14 @@ describe('--lens export (#1853) and the #2053 check', () => {
     const full = path.join(dir, 'full.html');
     const f = runNodeSync(CLI, [file, full], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(f.status, 0, f.stderr);
-    const sectionOf = (html) => /<h2\b[^>]*\bdata-lat-section="(\d+)"[^>]*>Results</.exec(html)?.[1];
+    const sectionOf = (html) => /<h2\b[^>]*\bdata-fey-section="(\d+)"[^>]*>Results</.exec(html)?.[1];
     assert.equal(sectionOf(fs.readFileSync(full, 'utf8')), '02');
     assert.equal(sectionOf(fs.readFileSync(out, 'utf8')), '01');
   });
 
   test('the page rule (§9.5): a portrait lens with a heading split and a panes slide renders the pages its slides make', async () => {
     const { approvalHashV2, openDoc } = await import('@laticent/lente');
-    const { latticeCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
+    const { feybonCutAdapter } = await import('../../../lib/core/lente-cut.mjs');
     const body = [
       '# One',
       '<!-- @meta{lens=-brief} -->\n# Left out',
@@ -134,8 +134,8 @@ describe('--lens export (#1853) and the #2053 check', () => {
       '## Q3 pipeline by region\n\n<!-- @meta{pane=list} -->\n\n- EMEA leads the quarter\n- APAC holds steady\n\n<!-- @meta{pane=table} -->\n\n| Region | Q2 | Q3 |\n|---|---|---|\n| EMEA | 4.1 | 4.8 |\n| APAC | 3.0 | 3.1 |',
     ].join('\n\n---\n\n');
     const front = (extra) => `---\nsize: portrait\nlenses:\n  brief: { label: Brief, base: all${extra} }\n---\n\n`;
-    const h = approvalHashV2(openDoc(latticeCutAdapter, `${front('')}${body}\n`), 'brief');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
+    const h = approvalHashV2(openDoc(feybonCutAdapter, `${front('')}${body}\n`), 'brief');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-lens-'));
     const file = path.join(dir, 'deck.md');
     fs.writeFileSync(file, `${front(`, approved: "${h}"`)}${body}\n`);
     const r = exportLens(file, path.join(dir, 'deck.html'));
@@ -200,9 +200,9 @@ describe('--lens export (#1853) and the #2053 check', () => {
         window.postMessage('lp-test-marker', '*');
       }), data);
       // A message the player posts to itself is not from the file: the View menu stays as the file drew it.
-      await forge(frame, { type: 'lattice:lens-views', views: ['Forged', 'Also forged'], current: 0 });
+      await forge(frame, { type: 'feybon:lens-views', views: ['Forged', 'Also forged'], current: 0 });
       // The page posting a pick to itself is not the frame: nothing swaps.
-      await forge(page, { type: 'lattice:lens-pick', index: 1 });
+      await forge(page, { type: 'feybon:lens-pick', index: 1 });
       assert.equal(await page.$eval('#lh-frame', (f) => f.title), 'Full deck');
       assert.deepEqual(await frame.$$eval('#lp-view-menu [role=menuitemradio]', (els) => els.map((el) => el.textContent)), ['Full deck', 'For the board']);
       // The trigger is the Studio's pill: the current view's name, between its icon and a down chevron.
@@ -268,8 +268,8 @@ describe('--lens export (#1853) and the #2053 check', () => {
       await frame.evaluate(() => { window.__seen = []; new MutationObserver(() => { const t = document.querySelector('#lp-view-btn .lp-view-text'); if (t) window.__seen.push(t.textContent); }).observe(document.getElementById('lp-bar'), { childList: true, subtree: true }); });
       await page.evaluate(() => {
         const w = document.getElementById('lh-frame').contentWindow;
-        w.postMessage({ type: 'lattice:lens-views', views: ['Refused', 'B'], ids: ['full', 5], current: 0 }, '*');
-        w.postMessage({ type: 'lattice:lens-views', views: ['Audit committee pre-read, Q3 restatement', 'B'], ids: ['full'], current: 0 }, '*');
+        w.postMessage({ type: 'feybon:lens-views', views: ['Refused', 'B'], ids: ['full', 5], current: 0 }, '*');
+        w.postMessage({ type: 'feybon:lens-views', views: ['Audit committee pre-read, Q3 restatement', 'B'], ids: ['full'], current: 0 }, '*');
       });
       await frame.waitForFunction(() => document.querySelector('#lp-view-btn .lp-view-text').textContent.startsWith('Audit'), { timeout: 30000 });
       assert.ok(!(await frame.evaluate(() => window.__seen)).includes('Refused'), 'a list with a non-string id never draws');
@@ -301,20 +301,20 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r.stderr, /view "brief" did not export/);
     assert.equal(fs.existsSync(out), false);
     // A failed view still removes the scratch folder its views were written to.
-    assert.deepEqual(fs.readdirSync(tmp).filter((n) => n.startsWith('lattice-lenses-')), []);
+    assert.deepEqual(fs.readdirSync(tmp).filter((n) => n.startsWith('feybon-lenses-')), []);
   });
 
-  test('--lens to a .lattice refuses and writes nothing: a .lattice runs no browser, so the #2053 check cannot run', async () => {
-    // The card grader on #4137: every export runs the check (owner ruling), and the .lattice path skipped it.
+  test('--lens to a .feybon refuses and writes nothing: a .feybon runs no browser, so the #2053 check cannot run', async () => {
+    // The card grader on #4137: every export runs the check (owner ruling), and the .feybon path skipped it.
     const { file, dir } = await deck('section:nth-of-type(4) p { display: none }');
-    const whole = path.join(dir, 'whole.lattice');
+    const whole = path.join(dir, 'whole.feybon');
     const made = runNodeSync(CLI, [file, whole], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(made.status, 0, made.stderr);
     for (const input of [file, whole]) {
-      const out = path.join(dir, 'lens.lattice');
+      const out = path.join(dir, 'lens.feybon');
       const r = runNodeSync(CLI, [input, out, '--lens', 'brief'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
       assert.equal(r.status, 1, `${input}: ${r.stdout}`);
-      assert.match(r.stderr, /--lens brief: nothing exported, because a \.lattice is the deck itself/);
+      assert.match(r.stderr, /--lens brief: nothing exported, because a \.feybon is the deck itself/);
       assert.equal(fs.existsSync(out), false);
     }
   });
@@ -334,9 +334,9 @@ describe('--lens export (#1853) and the #2053 check', () => {
     assert.match(r.stderr, /the deck has no lens with that id/);
   });
 
-  test('a .lattice input exported with --lens to a rendered file holds the lens deck alone', async () => {
+  test('a .feybon input exported with --lens to a rendered file holds the lens deck alone', async () => {
     const { file, dir } = await deck('section.hushed p { display: none }');
-    const whole = path.join(dir, 'whole.lattice');
+    const whole = path.join(dir, 'whole.feybon');
     const made = runNodeSync(CLI, [file, whole], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...EXPORT_WATCH });
     assert.equal(made.status, 0, made.stderr);
     const out = path.join(dir, 'lens.html');
@@ -349,7 +349,7 @@ describe('--lens export (#1853) and the #2053 check', () => {
   });
 
   test('--player --lenses all on a deck with no view of its own refuses, never hands over the full deck', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lens-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-lens-'));
     const file = path.join(dir, 'deck.md');
     fs.writeFileSync(file, '---\npalette: indaco\n---\n\n# Cover\n\n---\n\n# SECRETSLIDE\n');
     const out = path.join(dir, 'deck.html');

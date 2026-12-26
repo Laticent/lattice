@@ -1,5 +1,5 @@
 /**
- * Unit: Lattice's augmented shell grammar (lib/plugins/code/shared/shell.hljs.js,
+ * Unit: Feybon's augmented shell grammar (lib/plugins/code/shared/shell.hljs.js,
  * registered as `bash` by the code plugin's highlighter, lib/plugins/code/shared/highlighter.js).
  *
  * The grammar exists because hljs's stock bash knows POSIX built-ins and nothing
@@ -46,7 +46,7 @@ function tokens(html, role) {
 describe('augmented shell grammar', () => {
   test('modern CLI tools are built_ins, so a command list is not monochrome', () => {
     const html = fence('bash', [
-      'npm install @laticent/lattice',
+      'npm install @laticent/feybon',
       'docker compose up -d --build',
       'kubectl apply -f k8s/ --namespace prod',
       'terraform apply -auto-approve',
@@ -160,7 +160,7 @@ describe('augmented shell grammar', () => {
       // also pass if `shell` were re-registered as an empty grammar.
       const { hljs } = require('../../../lib/plugins/code/shared/highlighter.js');
       assert.equal(hljs.getLanguage('shell').name, 'Shell Session');
-      assert.equal(hljs.getLanguage('bash').name, 'Shell', 'the shell fence above loaded bash as Lattice\'s grammar, not the stock one');
+      assert.equal(hljs.getLanguage('bash').name, 'Shell', 'the shell fence above loaded bash as Feybon\'s grammar, not the stock one');
     });
 
     test('```console keeps its prompt, and its embedded commands gain the augmentation', () => {

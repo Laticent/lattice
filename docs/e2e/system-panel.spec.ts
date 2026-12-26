@@ -71,7 +71,7 @@ async function checkPanel(page: Page): Promise<void> {
 	await panel.getByRole('button', { name: 'Copy report' }).click();
 	await expect(panel.getByRole('button', { name: 'Copied' })).toBeVisible();
 	const copied = await page.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? '');
-	expect(copied.split('\n').slice(0, 4)).toEqual(['Lattice system report', '', 'Tier:', '  Tier: Full (pinned by ?tier=)']);
+	expect(copied.split('\n').slice(0, 4)).toEqual(['Feybon system report', '', 'Tier:', '  Tier: Full (pinned by ?tier=)']);
 	expect(copied).toMatch(/\n {2}Speed test: \d+ units\n/);
 	expect(copied).toContain('Required features:\n  Web Workers: Supported');
 }
@@ -105,7 +105,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the Storage overlay shares
 	await page.goto('/studio/?storage', { waitUntil: 'domcontentloaded' });
 	// The Storage overlay mounts from the same island as the System gate (SiteDiagnostics.tsx), in the
 	// same render; once it is visible, a System import would already have been requested.
-	await expect(page.locator('#lattice-storage-overlay')).toBeVisible();
+	await expect(page.locator('#feybon-storage-overlay')).toBeVisible();
 	await expect(page.locator(PANEL)).toHaveCount(0);
 	expect(panelChunks).toEqual([]);
 

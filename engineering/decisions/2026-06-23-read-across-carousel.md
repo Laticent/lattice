@@ -179,7 +179,7 @@ the body pages alike):
   measured passes, the rail can't be stamped per-call — only the converged deck knows a
   run's true length. So each split set is tagged with a stable `data-split-run` id (the
   original slide's engine id, propagated onto every continuation), and `applyRails`
-  (`auto-split.js`) stamps the rails once at the end (`lattice-emulator.js`), grouping
+  (`auto-split.js`) stamps the rails once at the end (`feybon-emulator.js`), grouping
   consecutive sections by that id. A run of one gets no rail.
 
 ### cover-paginate — the dense list / register family
@@ -194,9 +194,9 @@ flows the layout's **own native cards** on body pages, never flattened:
   **q-and-a** (inventory, `item`) · **glossary** (inventory, `row` — it renders as a
   table). `partitionAxis` does the body cut (the native heading and a table's `<thead>`
   repeat per page, an `<ol>` is renumbered); the cover is one **shared** accent field
-  (`lat-split-cover` in `base.modifiers.css`, not a per-layout copy) carrying the heading
+  (`fey-split-cover` in `base.modifiers.css`, not a per-layout copy) carrying the heading
   hero, any leading `<code>` eyebrow, and the `split.intro`.
-- Each body page carries a `lat-split-native` marker so a page that *still* overflows
+- Each body page carries a `fey-split-native` marker so a page that *still* overflows
   paginates **further** (the re-split guard in `resplitDoc`) rather than growing a second
   cover; its re-split uses the recipe's `split.axis` (glossary authors as a list but
   renders as a table, so its render-time axis differs from any authoring-time capacity).

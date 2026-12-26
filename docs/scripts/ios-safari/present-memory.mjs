@@ -1,13 +1,13 @@
 /**
  * The PRESENT MEMORY fixture for the iOS Simulator suite (PROBE=present-memory, PR #3148): a deck of eighteen
- * phone-photo-sized pictures, packed as the `.lattice` project the Studio imports, the way the owner's deck reached it.
+ * phone-photo-sized pictures, packed as the `.feybon` project the Studio imports, the way the owner's deck reached it.
  *
  * Before #3148, opening Present on such a deck built the Stage window's document with every photo spelled out as a
  * base64 `data:` URL (about 33 MB of text for the owner's eighteen photos) and walked that text through the engine;
  * an iPhone reloaded the tab. The probe (present-memory-probe.js, driven by run.mjs) imports this deck, opens Present,
  * steps through it, and reads the simulator's WebKit footprint on the Mac (photo-memory.mjs `simulatorWebContentMB`).
  *
- * Pure Node (zlib and the repo's own `.lattice` writer, lib/core/reopenable.js), so the Linux self-test builds the same
+ * Pure Node (zlib and the repo's own `.feybon` writer, lib/core/reopenable.js), so the Linux self-test builds the same
  * bytes the macOS job does. The pixels are seeded (HARD RULE #32): the same deck every run.
  */
 
@@ -94,10 +94,10 @@ export function presentDeckSource(n = PRESENT_PHOTOS, deckSize = '', title = PRE
 	return slides.join('\n\n---\n\n');
 }
 
-/** The `.lattice` bytes, the photos as Library media (`media.json` + `media/<file>`), as the Studio's own export writes them. */
+/** The `.feybon` bytes, the photos as Library media (`media.json` + `media/<file>`), as the Studio's own export writes them. */
 export async function buildPresentDeck(n = PRESENT_PHOTOS, size = 1100, deckSize = '', title = PRESENT_TITLE, say = false) {
 	const JSZip = require('jszip');
-	const { buildLatticeZip } = require('./lib/core/reopenable.js');
+	const { buildFeybonZip } = require('./lib/core/reopenable.js');
 	const files = {};
 	const index = [];
 	let photoBytes = 0;
@@ -108,7 +108,7 @@ export async function buildPresentDeck(n = PRESENT_PHOTOS, size = 1100, deckSize
 		files[`media/${file}`] = bytes;
 		index.push({ name: `probe-photo-${i}`, kind: 'image', scope: 'library', mime: 'image/png', bytes: bytes.length, width: size, height: size, sourceName: file, original: true, addedAt: 1, file });
 	}
-	const bytes = await buildLatticeZip(JSZip, { source: presentDeckSource(n, deckSize, title, say), title, media: { index: `${JSON.stringify(index, null, 2)}\n`, files }, date: new Date(Date.UTC(2026, 0, 1)) });
+	const bytes = await buildFeybonZip(JSZip, { source: presentDeckSource(n, deckSize, title, say), title, media: { index: `${JSON.stringify(index, null, 2)}\n`, files }, date: new Date(Date.UTC(2026, 0, 1)) });
 	return { bytes, photoBytes, slides: n + 1 };
 }
 
@@ -142,9 +142,9 @@ export function presentChecks(a, { slides, capMB, memory, box }) {
  * photo deck on a simulator turned sideways: the iPad Pro 13-inch, the one iPad screen wider than FOUR_K_FROM device
  * px, and an iPhone, with captions playing over the slide.
  *
- *   `a.geo`       latticePresentGeometry() after Present opened: the viewport, the density, the slide host's width on
+ *   `a.geo`       feybonPresentGeometry() after Present opened: the viewport, the density, the slide host's width on
  *                 screen, and the width the slide is laid out at
- *   `a.captions`  latticePresentCaptions() on the phone: the band shown, inside the slide, every line whole, the
+ *   `a.captions`  feybonPresentCaptions() on the phone: the band shown, inside the slide, every line whole, the
  *                 highlight walking, and Play/Pause leaving the slide's size alone
  *
  * The canvas is judged against lib/core/screen-canvas.mjs's own rule applied to what the page measured, so the check

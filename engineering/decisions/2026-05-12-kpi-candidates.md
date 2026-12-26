@@ -5,7 +5,7 @@ marp: true
 palette: indaco
 size: hd
 paginate: true
-header: "Lattice · KPI system · v1"
+header: "Feybon · KPI system · v1"
 ---
 
 <!-- _class: title -->

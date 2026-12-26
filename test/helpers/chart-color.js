@@ -26,7 +26,7 @@ function parseVars(content) {
   return vars;
 }
 
-// Load a theme plus the tokens it @imports from lattice (the engine fallback
+// Load a theme plus the tokens it @imports from feybon (the engine fallback
 // spectrum lives there). Theme declarations win (parsed last).
 // Follow `@import` so a derived variant is scored with the base it extends.
 // Without this the four a11y variants resolve to the ENGINE defaults — every
@@ -44,12 +44,12 @@ function importChain(name, seen = new Set()) {
 }
 
 function loadTheme(name) {
-  const order = ['../dist/lattice.css', `palettes/${name}/${name}.css`];
+  const order = ['../dist/feybon.css', `palettes/${name}/${name}.css`];
   let vars = {};
   for (const rel of order) {
     const p = rel.startsWith('palettes/')
       ? path.join(THEMES_DIR, name, `${name}.css`)
-      : path.join(THEMES_DIR, '..', 'dist', 'lattice.css');
+      : path.join(THEMES_DIR, '..', 'dist', 'feybon.css');
     try { vars = { ...vars, ...parseVars(fs.readFileSync(p, 'utf8')) }; } catch { /* skip */ }
   }
   return vars;
@@ -57,7 +57,7 @@ function loadTheme(name) {
 
 /** A theme plus every theme it @imports, base first so the variant wins. */
 function loadThemeChain(name) {
-  let vars = parseVars(fs.readFileSync(path.join(THEMES_DIR, '..', 'dist', 'lattice.css'), 'utf8'));
+  let vars = parseVars(fs.readFileSync(path.join(THEMES_DIR, '..', 'dist', 'feybon.css'), 'utf8'));
   for (const t of importChain(name)) {
     try { vars = { ...vars, ...parseVars(fs.readFileSync(path.join(THEMES_DIR, t, `${t}.css`), 'utf8')) }; } catch { /* skip */ }
   }

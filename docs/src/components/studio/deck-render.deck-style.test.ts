@@ -8,13 +8,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Slide 2 is hidden, so the shown html differs from the full render: reading the shown html instead fails the test below.
 const HTML_FULL =
-	'<section data-lattice-slide="1" id="1"><h1>One</h1></section><section data-lattice-slide="2" id="2" data-lattice-hidden="true"><h1>Two</h1></section><section data-lattice-slide="3" id="3"><h1>Three</h1></section>';
+	'<section data-feybon-slide="1" id="1"><h1>One</h1></section><section data-feybon-slide="2" id="2" data-feybon-hidden="true"><h1>Two</h1></section><section data-feybon-slide="3" id="3"><h1>Three</h1></section>';
 
 let deckCss: (md: string, html: string) => string;
 const seenHtml: string[] = [];
 
 async function load() {
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = {
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = {
 		addThemes: () => {},
 		hasTheme: () => true,
 		deckStyleCss: (md: string, html: string, o?: { scoped?: boolean }) => {

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Universal table"
+header: "Feybon · Universal table"
 meta: "Universal table · base layer"
 ---
 
@@ -148,7 +148,7 @@ reshape, and the focus axes. That is why the switches reach it.
 
 | Dimension | Owned engine | Marp |
 | --- | --- | --- |
-| Layout source | lattice.css | marp-core |
+| Layout source | feybon.css | marp-core |
 | Overflow | Fit Spine | none |
 | Palettes | 32 | 3 |
 

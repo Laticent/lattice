@@ -91,8 +91,8 @@ test('a Studio finish names its finish surfaces in every face, and only it emits
   // mixed for the section's canvas: the print wash would end on the light deck canvas.
   assert.ok(css.startsWith(`section.finish.finish-mine,\nsection.finish.finish-mine ${S} {`), css.slice(0, 120));
   assert.ok(css.includes(`@media print {\n  section.finish.finish-mine,\nsection.finish.finish-mine ${S} {`));
-  assert.ok(css.includes(`section.finish.finish-mine.lattice-exporting,\nsection.finish.finish-mine.lattice-exporting ${S} {`));
-  assert.ok(!css.includes(':where(.lattice-exporting)'), 'no ancestor-led arm: it packs to a section inside a section');
+  assert.ok(css.includes(`section.finish.finish-mine.feybon-exporting,\nsection.finish.finish-mine.feybon-exporting ${S} {`));
+  assert.ok(!css.includes(':where(.feybon-exporting)'), 'no ancestor-led arm: it packs to a section inside a section');
   assert.match(css, /--fin-surface-layers: var\(--fin-texture\), var\(--fin-wash\)/);
   // A crafted name still cannot leave the selector.
   assert.ok(!gen.generateFinishCss('x { } body', recipe('strata')).includes('body {'));
@@ -147,7 +147,7 @@ test('coercion keeps the new details when set, clamps them, and adds nothing whe
 // actually emits, must be exactly the table's list for its target, so a hand edit to either
 // writer (or to the region) fails here.
 test('the engine flip and a saved finish’s flip are both the EXPORT_FACES table', () => {
-  const rasterAt = (css) => css.search(/^section\.finish[\w.-]*\.lattice-exporting/m);
+  const rasterAt = (css) => css.search(/^section\.finish[\w.-]*\.feybon-exporting/m);
   const declsIn = (block) => [...block.matchAll(/(--fin-[a-z-]+): (var\([^;]*\));/g)].map((m) => `${m[1]}: ${m[2]}`);
   const region = CSS.slice(CSS.indexOf('/* ── BEGIN GENERATED EXPORT FLIP'), CSS.indexOf('/* ── END GENERATED EXPORT FLIP ── */'));
   const regionPrint = region.slice(region.indexOf('@media print'), rasterAt(region));
@@ -179,7 +179,7 @@ test('the engine flip and a saved finish’s flip are both the EXPORT_FACES tabl
     const print = css.slice(css.indexOf('@media print'), rasterAt(css));
     const raster = css.slice(rasterAt(css));
     assert.ok(print.includes(`${base},\n`) && print.includes(`${base} ${S} {`), `${base}: print reaches the surfaces`);
-    for (const sel of [`${base}.lattice-exporting,`, `${base}.lattice-exporting ${S} {`]) {
+    for (const sel of [`${base}.feybon-exporting,`, `${base}.feybon-exporting ${S} {`]) {
       assert.ok(raster.includes(sel), `${base}: raster selector ${sel}`);
     }
   }

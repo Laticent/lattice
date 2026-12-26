@@ -1,4 +1,4 @@
-/* gift-card — a business card whose QR opens a Lattice gift link.
+/* gift-card — a business card whose QR opens a Feybon gift link.
  * Emitted structure (see gift-card.transform.js):
  *   .qr-card.gift-card-card > .qr-side (.qr-tile)
  *                           > .qr-head (eyebrow + h2)

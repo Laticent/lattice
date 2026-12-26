@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · premise rows that grow"
+header: "Feybon · premise rows that grow"
 meta: "premise · term column, split and row rhythm"
 ---
 

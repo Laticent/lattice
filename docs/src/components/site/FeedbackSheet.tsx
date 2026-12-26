@@ -113,7 +113,7 @@ export function FeedbackSheet({
 			<PanelBody className="space-y-4">
 				<section className="space-y-1.5">
 					<label htmlFor="feedback-text" className="block text-[13px] font-semibold text-[var(--text-heading)]">
-						Feedback for the Lattice team
+						Feedback for the Feybon team
 					</label>
 					<p id="feedback-text-help" className="text-[12px] leading-snug text-[var(--text-muted)]">
 						Tell us what broke or what you'd like. Nothing is sent from here: it opens on GitHub, filled in, and you post it yourself.

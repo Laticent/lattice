@@ -20,7 +20,7 @@
 // loadDeckList) that grows as the store fills.
 //
 // Default is OFF — this is a diagnostics aid, opt-in only.
-const KEY = 'lattice-storage-overlay';
+const KEY = 'feybon-storage-overlay';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

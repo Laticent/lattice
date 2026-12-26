@@ -1,11 +1,11 @@
-# Lattice Studio — desktop
+# Feybon Studio — desktop
 
 The Studio from the docs site, in a native window. This folder holds only the Tauri
 shell. The Studio itself is `docs/`, built once and served from `docs/dist`, so the
 website, the installed PWA and this app run the same code.
 
 Why it is shaped this way, and what comes next:
-`engineering/decisions/2026-09-24-lattice-studio-desktop.md`.
+`engineering/decisions/2026-09-24-feybon-studio-desktop.md`.
 
 ## Build and run
 
@@ -48,7 +48,7 @@ For live reload, start the docs dev server (`npm --prefix docs run dev`), then r
 
 ### The version
 
-The release tag sets it: `lattice-studio-desktop-v1.2.3` ships 1.2.3. The release workflow
+The release tag sets it: `feybon-studio-desktop-v1.2.3` ships 1.2.3. The release workflow
 runs `npm run version:from-tag -- <tag>` (or reads `GITHUB_REF_NAME`), which writes the version
 into `desktop/package.json`; `tauri.conf.json` reads it from there. The script refuses a tag
 the installers cannot take before the build starts: anything but X.Y.Z (no `-beta`, no `-4`:
@@ -60,14 +60,14 @@ exits 1 unless the app is already at that version. Between releases, `main` stay
 
 The app checks for a newer release once per launch, 8 seconds after the Studio opens
 (`docs/src/lib/desktop-update.js`). It reads `latest.json` from one fixed GitHub Release,
-`lattice-studio-desktop-latest`, never the repo-wide "latest", which is the npm package. The
+`feybon-studio-desktop-latest`, never the repo-wide "latest", which is the npm package. The
 updater (`tauri-plugin-updater`, called from Rust only) verifies each download against the
 public key in `tauri.conf.json` before it installs anything.
 
 | Install | What the person sees |
 |---|---|
-| Windows, macOS, Linux AppImage | "Lattice Studio X.Y.Z is ready." with **Restart to update**: download, verify, install, restart |
-| Linux `.deb`, `.rpm` | "Lattice Studio X.Y.Z is out." with **Download**, which opens the release page: the updater cannot replace a system package |
+| Windows, macOS, Linux AppImage | "Feybon Studio X.Y.Z is ready." with **Restart to update**: download, verify, install, restart |
+| Linux `.deb`, `.rpm` | "Feybon Studio X.Y.Z is out." with **Download**, which opens the release page: the updater cannot replace a system package |
 
 No release and no network show nothing. The key pair belongs to the owner: the public half
 goes in `plugins.updater.pubkey`, the private half and its password in the `desktop-release`
@@ -96,7 +96,7 @@ a local build needs no key; the release workflow turns it on.
   (a write lands on disk, an edit on disk reaches the app through the watcher, a case-only rename, a file to the OS
   trash, a path outside the folder refused), saves a screenshot as the `vault-selftest-<OS>` artifact and exits
   non-zero on a failed step. Run it locally the same way: the step's `TAURI_CONFIG`, then
-  `cargo build --features selftest,tauri/custom-protocol` and `./target/debug/lattice-studio`.
+  `cargo build --features selftest,tauri/custom-protocol` and `./target/debug/feybon-studio`.
 
   Both are advisory: they report on the PR, block no merge and do not run in the merge queue. A
   change elsewhere, in `docs/` for example, runs neither.
@@ -106,7 +106,7 @@ a local build needs no key; the release workflow turns it on.
 | Path | What |
 |---|---|
 | `src-tauri/src/lib.rs` | The Rust half of every seam, one command each (today: `save_file`, `open_pdf`, `sign_in`, `update_check`, `update_install`), plus the main window's navigation policy and the trim of the engine's right-click menu |
-| `src-tauri/src/vault.rs` | The vault folder's commands (`vault_*`): decks and assets as real files under `~/Documents/Lattice/` (or `$LATTICE_VAULT_DIR`), every path confined to the folder, every write atomic, a watcher for edits made outside the app. The rules live in `docs/src/lib/vault/desktop.ts` (`docs/src/lib/vault/README.md` §The desktop folder) |
+| `src-tauri/src/vault.rs` | The vault folder's commands (`vault_*`): decks and assets as real files under `~/Documents/Feybon/` (or `$FEYBON_VAULT_DIR`), every path confined to the folder, every write atomic, a watcher for edits made outside the app. The rules live in `docs/src/lib/vault/desktop.ts` (`docs/src/lib/vault/README.md` §The desktop folder) |
 | `docs/src/lib/platform.js` | The JavaScript half. Studio code calls this, never Tauri directly. A seam that only a click reaches gets a sibling module that loads on demand (`docs/src/lib/sign-in.js`) |
 | `src-tauri/tauri.conf.json` | Window, installers and identity (`com.laticent.studio`) |
 | `scripts/frontend.mjs` · `scripts/version.mjs` | The Studio build before every app build · the version from the release tag |

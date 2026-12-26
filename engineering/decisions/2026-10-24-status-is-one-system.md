@@ -18,7 +18,7 @@ summary: >
 
 The chart family paints a status as a deep flat fill, white text, a drawn mark and, on the two exceptions, a signal
 ring (`engineering/chart-styling.md` §3). Eight other layouts (kpi, checklist, verdict-grid, obligation-matrix,
-roadmap, policy-recommendation, regulatory-update, redline) and five base surfaces (`state-cells`, `.lat-state`,
+roadmap, policy-recommendation, regulatory-update, redline) and five base surfaces (`state-cells`, `.fey-state`,
 `heat`, `note-warn`, the `tone-*` and stamp variants) read only the slide inks and mix their own tints: 4%, 8%, 9%,
 12% and 14%, with the drawn mark knocked out to the slide (`--bg`). So a "blocked" pill on a chart and a "blocked"
 disc in a checklist were colored by two different rules. The owner asked for one system
@@ -58,7 +58,7 @@ them is a status solid.
   slide's intensity instead of resetting it), with the `chart-finish-vivid` remap. Every layout on the slide inherits it. No new token: the pointer
   already existed, chart-family only.
 - **The disc recipe** is carried five times (checklist, verdict-grid, obligation-matrix, `state-cells`,
-  `.lat-state`). Each class mapping now sets four ROLE colors on the leaf, in one line: `--state-color` (the fill),
+  `.fey-state`). Each class mapping now sets four ROLE colors on the leaf, in one line: `--state-color` (the fill),
   `--state-ink` (the rim, the rail, the outline variant's ring and mark), `--state-signal` (the exception ring,
   left unset with `initial` otherwise) and `--state-glyph-mark` (the knocked-out mark: the one ink on a finding, the
   slide on a neutral state). The readers of color, ink and glyph mark take no fallback, because every generated disc

@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Design for two people relaying work. A branch belongs to its line of work, not a session; a baton (newest commit trailers, freed on release or 60 minutes quiet) says who may push; one living handoff comment per PR is edited at every checkpoint; every PR body, comment and commit is signed from LATTICE_ACTOR. Decided 2026-11-22: the owner picked every recommendation.
+summary: Design for two people relaying work. A branch belongs to its line of work, not a session; a baton (newest commit trailers, freed on release or 60 minutes quiet) says who may push; one living handoff comment per PR is edited at every checkpoint; every PR body, comment and commit is signed from FEYBON_ACTOR. Decided 2026-11-22: the owner picked every recommendation.
 ---
 
 # Two-person relay: one branch per line of work, a baton, a living handoff, signed work
@@ -13,7 +13,7 @@ workflow desk (`session_01DPMMjHSgQqpuNVxFhptqgf`).
 
 - D1 Baton: 60-min lease, 30-min checkpoint floor (cadence as written in the note).
 - D2 Branches: one branch per line of work, for its whole life; continuing/handing off/taking over never creates a branch.
-- D3 Signature: LATTICE_ACTOR env var (picard / kirk) validated against a committed roster; unset → tools refuse to sign.
+- D3 Signature: FEYBON_ACTOR env var (picard / kirk) validated against a committed roster; unset → tools refuse to sign.
 - D4 Merge: either person may merge any PR (no gate change); build now, Kirk reviews on the PR when back (Nov 27) and objections get changed.
 
 ## Decisions, revised 2026-11-23
@@ -63,7 +63,7 @@ limit what a session starts.
 
 ## The owner's words (2026-11-22)
 
-> "I need a workflow optimization desk now that we have more than one person working on lattice. we
+> "I need a workflow optimization desk now that we have more than one person working on feybon. we
 > need to be efficient. i believe we had a plan to use github as a blackboard and have sessions leave
 > comments. i also want snapshots that can serve as handoffs others can pickup. I also want no new
 > branches created. multiple sessions should be able to work on the same branch. I also want to
@@ -85,7 +85,7 @@ for 60 minutes, and taking it is just pushing a commit, because a fast-forward-o
 lets exactly one of two racing sessions win. The holder keeps **one living handoff comment** on the PR,
 edited in place at every checkpoint, so a session that runs out of tokens mid-turn has already left
 its handoff. Every PR body, comment and commit is **signed** with the actor's name, read from a
-non-secret `LATTICE_ACTOR` variable on each person's cloud environment.
+non-secret `FEYBON_ACTOR` variable on each person's cloud environment.
 
 ## What today showed
 
@@ -219,7 +219,7 @@ The signature goes **above** the existing footers, which stay unchanged. Commits
 
 | Mechanism | Gain | Cost / risk |
 |---|---|---|
-| **`LATTICE_ACTOR=picard` / `=kirk`, a non-secret variable on each person's cloud environment, validated against a committed roster `.github/actors.json` (recommended)** | zero per-session effort; machine-readable; a typo fails the roster check instead of signing a wrong name | each person approves one environment change in their own account; Kirk's lands when he is back (Nov 27); a variable takes effect at the next session start, not mid-session |
+| **`FEYBON_ACTOR=picard` / `=kirk`, a non-secret variable on each person's cloud environment, validated against a committed roster `.github/actors.json` (recommended)** | zero per-session effort; machine-readable; a typo fails the roster check instead of signing a wrong name | each person approves one environment change in their own account; Kirk's lands when he is back (Nov 27); a variable takes effect at the next session start, not mid-session |
 | Map session-id prefix to person | no setup | session ids carry no account; unreliable |
 | The person says "I am Kirk" in each session | no setup | forgotten exactly when it matters; a brief pasted from the other person carries the wrong name |
 | GitHub identity | real | both post as `saden1` (E1); would need a second GitHub account per person |
@@ -278,7 +278,7 @@ That is the cross-account board.
 
 > **#35 — Checkpoint and sign.** Push and edit the PR's one living handoff comment at every checkpoint
 > (`workflow/relay.md` §Relay: cadence), so the handoff exists before a session stops. Every PR body, comment
-> and commit carries the actor read from `LATTICE_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
+> and commit carries the actor read from `FEYBON_ACTOR` (`— John Luke Picard` / `— James Tiberius Kirk`,
 > trailer `Relay-Actor:`); with it unset, sign nothing and say so.
 
 **`engineering/workflow.md`:** §Session branch ownership becomes §Relay (baton, cadence, living comment,
@@ -326,7 +326,7 @@ The owner answered the PR's ❓ card on 2026-11-22 (in the workflow desk's sessi
   `relay-rescue/<branch>/<session>` with `npm run baton -- rescue`; the holder merges it into the line and
   deletes it. Built in this PR.
 - **Automatic signatures (D2, D3: yes to both).** A commit-msg step writes `Relay-Actor:` from
-  `LATTICE_ACTOR`, and SessionStart warns when it is unset. Both are hook changes, so they are the next
+  `FEYBON_ACTOR`, and SessionStart warns when it is unset. Both are hook changes, so they are the next
   PR in this line of work after this one merges, with the adversarial trio and the card grader:
   `followups.d/3427-p1-relay-actor-commit-msg-hook.md` and
   `followups.d/3427-p2-session-start-actor-warning.md`.
@@ -398,7 +398,7 @@ These are workflow rules in `engineering/workflow/relay.md` §Relay; no tool, ho
 ## The simulated cold pickup (2026-11-23)
 
 The owner approved a simulation: a fresh session on this account played James Tiberius Kirk
-(`LATTICE_ACTOR=kirk`, GitHub only, starting cold), session `session_01DPMMjGBqfQgvcc5CHWpJQ8`.
+(`FEYBON_ACTOR=kirk`, GitHub only, starting cold), session `session_01DPMMjGBqfQgvcc5CHWpJQ8`.
 Credit for the findings below is that session's.
 
 **What worked.** From the PR body, the living comment and §Relay alone it found the protocol;
@@ -417,7 +417,7 @@ printed the Kirk lines.
    parked branch is not takeable unless the owner reopens it (§Relay rule 8, `release --gate`).
 5. **An owner approval recorded in another session cannot be checked from Kirk's side.** By design: under
    #31 the owner's word arrives in the session that acts.
-6. **No instructions for setting `LATTICE_ACTOR`**, and a stale handoff line that this worker "signs
+6. **No instructions for setting `FEYBON_ACTOR`**, and a stale handoff line that this worker "signs
    inline as picard on the desk's word". Fixed in §Signatures; the line is gone.
 7. **The PR disagreed with itself on the leftover test refs.** There are three:
    `claude/relay-race-probe-1795380296`, `relay-rescue/claude/relay-race-probe-1795380296/session_RACEaaaa`
@@ -429,7 +429,7 @@ The owner chose to fix these, merge, and re-run the simulation on real work unde
 
 The owner approved a second run in #3427's budget (command center, 14:08 UTC). Picard's session put
 #3427's code on the throwaway line `claude/relay-sim-handover`, wrote its living comment and released the
-baton at `1208389`. Kirk's session (`session_01DPMMjGBqfQgvcc5CHWpJQ8`, `LATTICE_ACTOR=kirk`) picked it
+baton at `1208389`. Kirk's session (`session_01DPMMjGBqfQgvcc5CHWpJQ8`, `FEYBON_ACTOR=kirk`) picked it
 up cold. #3427 had not merged, so `main`'s #31 still applied, and the owner typed "OK to push to #3482" in
 Kirk's session (14:55 UTC, verified in its transcript).
 

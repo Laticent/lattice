@@ -62,7 +62,7 @@ test('the live preview draws wordmarks and a badge at one area, and a crest at h
 // A portrait deck whose wall sits on a slide the preview is NOT showing while the deck is typed:
 // the caret ends on slide 2. A slide that is not on screen can lay out at 0×0, and a plan made from
 // that box would read the slide as 16:9; this set of marks plans differently at 16:9 and portrait,
-// so the stamp must match the PORTRAIT plan the CLI makes (lattice.js passes the deck's own size).
+// so the stamp must match the PORTRAIT plan the CLI makes (feybon.js passes the deck's own size).
 const portraitDeck = `---
 marp: true
 size: portrait

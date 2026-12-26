@@ -41,7 +41,7 @@ under the same preset. Content is decided per deck and per slide, not per finish
 - `section.finish > .finish-layer { opacity: var(--fin-strength, 1) }` (line 147)
 - `section.finish > .finish-layer > .finish-layer-mask { background: var(--fin-mask, none) }` (line 254)
 - the clearance shape `--finish-clear-mask` and its hard `-opaque` export mirror live on
-  `section.finish`, and both export flips (`@media print`, `.lattice-exporting`) swap the mask
+  `section.finish`, and both export flips (`@media print`, `.feybon-exporting`) swap the mask
   to its `-opaque` mirror.
 
 Every finish slide gets the same `.finish-layer` wrapper on all three render paths
@@ -250,10 +250,10 @@ rasterizes the page for nothing and poppler outlines the box in gray.
 ### 4.8 The Studio download (2026-09-27)
 
 The Studio's PDF download is a different export from the CLI's: html-to-image photographs
-each slide with `.lattice-exporting` on, and a pdf-lib worker packs the pictures. The owner's
+each slide with `.feybon-exporting` on, and a pdf-lib worker packs the pictures. The owner's
 first hard-edged PDF came from here. Measured through html-to-image on the owner's own deck:
 
-- **The switch has to stay.** Without `.lattice-exporting`, html-to-image draws the screen
+- **The switch has to stay.** Without `.feybon-exporting`, html-to-image draws the screen
   face's `color-mix(…, transparent)` washes as solid color blobs, as `deck-export.js` warns.
 - **The spotlight** printed a solid arc: the switch swapped in the hard-edged mirror meant for
   the vector PDF. Its feathered scrim is a transparent-to-canvas radial with no color-mix, and
@@ -265,7 +265,7 @@ first hard-edged PDF came from here. Measured through html-to-image on the owner
   Apple PDFKit can drop it; a Studio PDF is pictures, so the mask is flattened to pixels before
   any viewer sees it.
 
-**Every mask type, through html-to-image with `.lattice-exporting`** (the Studio's capture),
+**Every mask type, through html-to-image with `.feybon-exporting`** (the Studio's capture),
 light and dark, against the live Studio: `clear`, `open`, `spot-c`, `40`, `40 spot-bl`, halo and
 gallery (whose looks are spotlights) with `clear`, a Fabricate finish with a baked clearance and
 one with a baked spotlight, and a finish saved with the legacy ellipse. All draw soft. The
@@ -280,11 +280,11 @@ and so its hard-edged Studio download, until it is re-saved.**
 Studio's Share → Images, PDF and PowerPoint exports came out identical to `finish: none`.
 
 **Cause, found in the real capture document:** the saved finish's class and CSS both reached the
-capture. Its layers still computed to `none` under `.lattice-exporting`. The Studio scopes the
-engine stylesheet under `article.lattice >`, so the engine's export flip
+capture. Its layers still computed to `none` under `.feybon-exporting`. The Studio scopes the
+engine stylesheet under `article.feybon >`, so the engine's export flip
 (`--fin-texture: var(--fin-texture-opaque, none)`, and the wash, mark and edge siblings) is
-`article.lattice > section.finish.lattice-exporting`, specificity (0,3,2). The saved finish's own
-export rule is `section.finish.finish-<slug>.lattice-exporting`, (0,3,1), so the flip won. A
+`article.feybon > section.finish.feybon-exporting`, specificity (0,3,2). The saved finish's own
+export rule is `section.finish.finish-<slug>.feybon-exporting`, (0,3,1), so the flip won. A
 built-in finish survives it because it declares `--fin-*-opaque` mirrors; a generated finish
 declared none, so every layer fell to `none`. The CLI was not affected, because its stylesheet is
 not scoped.
@@ -417,7 +417,7 @@ because its selector `section.finish.finish-<slug>` (0,2,1) out-specifies the en
 
 **Change:** one table, `EXPORT_FACES` in `lib/finishes/finish-generate.js`, names each slot's
 face per target: `print` (`@media print`: the CLI's vector PDF and the Studio's desktop Print)
-and `raster` (`.lattice-exporting`: the Studio's html-to-image capture). The four layers flip on
+and `raster` (`.feybon-exporting`: the Studio's html-to-image capture). The four layers flip on
 both targets. The backdrop mask flips on `print` only, because the raster keeps a spotlight's
 feathered mask (§4.8). Both writers emit from the table:
 

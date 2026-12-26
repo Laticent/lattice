@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * build-marp-vscode-css — dist/lattice-vscode-min.css, the Lattice stylesheet already shaped the way Marp for VS Code shapes it.
+ * build-marp-vscode-css — dist/feybon-vscode-min.css, the Feybon stylesheet already shaped the way Marp for VS Code shapes it.
  *
  * WHY. On every keystroke, Marp for VS Code renders the deck again, and every render re-processes the registered theme: Marp
- * rewrites every rule of our 1.1 MB `lattice-min.css` for its own slide markup (`section h1` becomes
+ * rewrites every rule of our 1.1 MB `feybon-min.css` for its own slide markup (`section h1` becomes
  * `div#__marp-vscode > div > svg > foreignObject > section :is(h1, marp-h1)`), 700–1,200 ms per render, then ships the 1.5 MB
  * result to the preview again. Measured in a real VS Code (engineering/gotchas/vscode.md, "Typing is slow in the VS Code
  * preview"), that was most of the delay between a keystroke and the preview. This file is that rewrite, done ONCE, here: the
@@ -29,7 +29,7 @@
  * back to whatever came after the theme. And what only ORDER settles stays in the theme's slot, in the engine's stub
  * (`pinnedRules`): each engine declaration that ties one of Marp's EARLIER rules, the later ones that tie those, and the at-rules
  * with no selector to weaken (the `@layer` order statement, `@keyframes`, `@property`; not `@font-face`, see `pinnedRules`). The stub is written to
- * dist/lattice-vscode-stub.css (and dist/lattice-vscode-bundle-stub.css), the file the hand-off registers for `lattice`.
+ * dist/feybon-vscode-stub.css (and dist/feybon-vscode-bundle-stub.css), the file the hand-off registers for `feybon`.
  *
  * EVERY MARP FOR VS CODE IN THE RANGE. The preview runs the marp-core (and marpit) its own release bundles, not the one this
  * build packs with, and Marp's EARLIER rules are not the same in all of them: marpit before 3.2.2 writes its `h1` reset as
@@ -68,12 +68,12 @@ const { minifyCss } = require('./minify-css.js');
 
 const ROOT = path.join(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
-const OUT = path.join(DIST, 'lattice-vscode-min.css');
+const OUT = path.join(DIST, 'feybon-vscode-min.css');
 // The Export-to-Marp bundle's copy, cut from the theme files the bundle registers (see `outputs`).
-const OUT_BUNDLE = path.join(DIST, 'lattice-vscode-bundle-min.css');
-// The engine stubs VS Code registers in place of `lattice-min.css`: its directives and its pinned rules (`pinnedRules`).
-const OUT_STUB = path.join(DIST, 'lattice-vscode-stub.css');
-const OUT_BUNDLE_STUB = path.join(DIST, 'lattice-vscode-bundle-stub.css');
+const OUT_BUNDLE = path.join(DIST, 'feybon-vscode-bundle-min.css');
+// The engine stubs VS Code registers in place of `feybon-min.css`: its directives and its pinned rules (`pinnedRules`).
+const OUT_STUB = path.join(DIST, 'feybon-vscode-stub.css');
+const OUT_BUNDLE_STUB = path.join(DIST, 'feybon-vscode-bundle-stub.css');
 
 /** Marp for VS Code 3.6.1's preview options (`marpCoreOptionForPreview`), minus the per-user settings that change no CSS. */
 const VSCODE_OPTIONS = Object.freeze({
@@ -236,10 +236,10 @@ function splitRule(rule, keep) {
  * of the directive-only `stub` plus one marker rule, cut at the marker. They do not depend on the theme's rules, so this is the
  * same set a pack of the whole engine puts ahead of its first rule, at about 20 ms instead of a full pack.
  */
-const EARLIER_MARK = '.lattice-vscode-earlier-mark{--lattice-mark:0}';
+const EARLIER_MARK = '.feybon-vscode-earlier-mark{--feybon-mark:0}';
 function earlierRules(stub, MarpClass = Marp) {
-  const packed = nodes(pack([`${stub}\n${EARLIER_MARK}`], 'lattice', MarpClass));
-  const at = packed.findIndex((x) => x.includes('lattice-vscode-earlier-mark'));
+  const packed = nodes(pack([`${stub}\n${EARLIER_MARK}`], 'feybon', MarpClass));
+  const at = packed.findIndex((x) => x.includes('feybon-vscode-earlier-mark'));
   if (at < 0) throw new Error('build-marp-vscode-css: the earlier-rules marker did not survive the pack');
   return packed.slice(0, at);
 }
@@ -260,20 +260,20 @@ function earlierRules(stub, MarpClass = Marp) {
  */
 function pinnedRules(engine, stub) {
   const source = nodes(engine);
-  const base = pack([stub], 'lattice');
+  const base = pack([stub], 'feybon');
   // Marp's earlier rules, top level only (the ones inside an at-rule are print rules, `@media print`, never applied in the
   // preview), under EVERY bundled marp-core (`VSCODE_CORES`): a rule only an older one writes still decides a tie there.
   const seen = new Set();
   const earlier = [];
   for (const { Marp: M } of VSCODE_CORES) for (const n of earlierRules(stub, M)) if (!seen.has(n)) { seen.add(n); earlier.push(n); }
   const before = styleRules(earlier.join('\n'), { nested: false });
-  const MARK = 'lattice-vscode-pin-';
-  const marked = `${stub}\n${source.map((n, i) => `${n}\n.${MARK}${i}{--lattice-pin:0}`).join('\n')}`;
+  const MARK = 'feybon-vscode-pin-';
+  const marked = `${stub}\n${source.map((n, i) => `${n}\n.${MARK}${i}{--feybon-pin:0}`).join('\n')}`;
   const bySource = source.map(() => []);
   // Marp's own rules (before the theme and after it) are in the marked pack too; they belong to no source rule.
   const marps = new Set(csstree.parse(base).children.toArray().map((n) => csstree.generate(n)));
   let at = 0;
-  for (const node of csstree.parse(pack([marked], 'lattice')).children.toArray()) {
+  for (const node of csstree.parse(pack([marked], 'feybon')).children.toArray()) {
     const text = csstree.generate(node);
     const mark = new RegExp(`\\.${MARK}(\\d+)\\{`).exec(text);
     if (mark) { at = Number(mark[1]) + 1; continue; }
@@ -287,7 +287,7 @@ function pinnedRules(engine, stub) {
   // NOT `@font-face`, the one exception, measured in VS Code 1.145.2: the stub is registered from `.vscode/themes/`, where a
   // face's `url(fonts/…)` names a folder that is not there, and with the 52 faces in it the preview's first render beat the
   // theme registration and showed the deck unthemed (with them out, one themed render). So the faces stay in the link, beside the
-  // fonts they name. The cost: a deck that redefines one of Lattice's OWN families with its own `@font-face` gets Lattice's face
+  // fonts they name. The cost: a deck that redefines one of Feybon's OWN families with its own `@font-face` gets Feybon's face
   // in the VS Code preview (marp-cli is unchanged); a face under its own family name is unaffected.
   const WHOLE = 'whole';
   const pins = new Map();
@@ -347,8 +347,8 @@ function assertNoPaletteTies(name, paletteRules, held) {
  * before Marp sees it (none for the kit; `marpScopableCss(withoutEmojiFont(…))` for an Export-to-Marp bundle), so the packed
  * file is cut from exactly what the hand-off registers.
  */
-function build({ prepare = (css) => css, label = 'dist/lattice-vscode-min.css' } = {}) {
-  const engine = prepare(fs.readFileSync(path.join(DIST, 'lattice-min.css'), 'utf8'));
+function build({ prepare = (css) => css, label = 'dist/feybon-vscode-min.css' } = {}) {
+  const engine = prepare(fs.readFileSync(path.join(DIST, 'feybon-min.css'), 'utf8'));
   const stub = stubOf(engine);
   // The engine's stub is its directives AND the declarations that must keep the theme's slot (`pinnedRules`); the link carries the
   // rest of the engine, each rule in its place, without them.
@@ -364,9 +364,9 @@ function build({ prepare = (css) => css, label = 'dist/lattice-vscode-min.css' }
   const engineStub = `${stub}/* GENERATED by tools/build-marp-vscode-css.js. Do not edit. The engine rules and declarations that keep the theme's own `
     + `place in the preview: each is settled by its order (a tie with one of Marp's rules, an @layer order, a @keyframes), not by `
     + `its selector. The rest arrive from the linked stylesheet. */\n${pinText.join('\n')}\n`;
-  const parts = [...added(pack([`${stub}\n${restText.join('\n')}`], 'lattice'), pack([stub], 'lattice'))];
+  const parts = [...added(pack([`${stub}\n${restText.join('\n')}`], 'feybon'), pack([stub], 'feybon'))];
   // Every pinned declaration must pack in the stub exactly as it did in the full theme.
-  const inStub = styleRules(added(pack([engineStub], 'lattice'), pack([stub], 'lattice')).join('\n'));
+  const inStub = styleRules(added(pack([engineStub], 'feybon'), pack([stub], 'feybon')).join('\n'));
   const strayed = pinnedPacked.filter((r) => !inStub.some((k) => k.text.startsWith(r.text.slice(0, r.text.indexOf('{') + 1))
     && [...r.props].every((p) => k.props.has(p))));
   if (strayed.length) throw new Error(`build-marp-vscode-css: ${strayed.length} pinned rule(s) did not pack the same in the stub, first: ${strayed[0].text.slice(0, 200)}`);
@@ -377,7 +377,7 @@ function build({ prepare = (css) => css, label = 'dist/lattice-vscode-min.css' }
   const themesDir = path.join(DIST, 'palettes-min');
   const palettes = fs.readdirSync(themesDir).filter((f) => f.endsWith('-min.css')).sort()
     .map((f) => prepare(fs.readFileSync(path.join(themesDir, f), 'utf8')));
-  const stubOnly = pack([stub], 'lattice');
+  const stubOnly = pack([stub], 'feybon');
   for (const palette of palettes) {
     const name = themeName(palette);
     const own = added(pack([stub, ...palettes], name), stubOnly);
@@ -385,32 +385,32 @@ function build({ prepare = (css) => css, label = 'dist/lattice-vscode-min.css' }
     parts.push(...own.map((n) => forTheme(n, name)));
   }
   const header = `/* ${label} — GENERATED by tools/build-marp-vscode-css.js. Do not edit. SPDX-License-Identifier: `
-    + 'AGPL-3.0-only. (c) 2025-2026 Laticent. The Lattice stylesheet as Marp for VS Code shapes it, linked by a deck so the preview '
+    + 'AGPL-3.0-only. (c) 2025-2026 Laticent. The Feybon stylesheet as Marp for VS Code shapes it, linked by a deck so the preview '
     + 'does not re-process it on every keystroke. Not a Marp theme: do not register it. */\n';
   return { css: header + minifyCss(belowTheAuthor(parts.join('\n'))) + RUNTIME_OFF_NOTICE, stub: engineStub };
 }
 
 /**
- * THE RUNTIME-OFF NOTICE. Lattice's layouts, its coda (key insight, below-note) and its `claim-*` presets are assembled by
- * `lattice-runtime-min.js`, and Marp for VS Code runs a deck's scripts only at its preview security level *Disable*. At the
+ * THE RUNTIME-OFF NOTICE. Feybon's layouts, its coda (key insight, below-note) and its `claim-*` presets are assembled by
+ * `feybon-runtime-min.js`, and Marp for VS Code runs a deck's scripts only at its preview security level *Disable*. At the
  * default, *Strict*, most slides render as raw Markdown and nothing says why (measured: 63 of 80 layouts change by more than 5%
- * of their pixels when the runtime runs; engineering/decisions/2026-11-20-coda-and-marp-parity.md §3). The owner's call: Lattice
+ * of their pixels when the runtime runs; engineering/decisions/2026-11-20-coda-and-marp-parity.md §3). The owner's call: Feybon
  * needs the runtime and will not pretend otherwise, so the preview says so, as loudly as a deck can.
  *
  * One band across the top of the PREVIEW, not on a slide: it never reaches an export (marp-cli's page has no `marp-vscode`
  * body, and there the runtime runs anyway), and it never changes a slide's pixels. It shows only while `<html>` lacks the
- * runtime's `data-lattice-runtime` mark (lib/runtime/index.js), after a delay, so a preview whose runtime is merely still
+ * runtime's `data-feybon-runtime` mark (lib/runtime/index.js), after a delay, so a preview whose runtime is merely still
  * loading never flashes it. Appended raw, after the packing above: the packer would scope it to a slide. System colors, so it
  * reads in every VS Code theme and needs no palette token.
  */
 const RUNTIME_OFF_NOTICE = '\n/* The runtime-off notice (tools/build-marp-vscode-css.js `RUNTIME_OFF_NOTICE`). */\n'
-  + '@keyframes lattice-runtime-off{from{opacity:0}to{opacity:1}}\n'
-  + 'html:not([data-lattice-runtime]) body.marp-vscode::before{'
-  + 'content:"Lattice is not running. This preview is at VS Code\'s default security, so layouts, charts, key insights and claims '
+  + '@keyframes feybon-runtime-off{from{opacity:0}to{opacity:1}}\n'
+  + 'html:not([data-feybon-runtime]) body.marp-vscode::before{'
+  + 'content:"Feybon is not running. This preview is at VS Code\'s default security, so layouts, charts, key insights and claims '
   + 'show as plain Markdown. Click the message \'Some content has been disabled in this document\' at the top right and choose Disable.";'
   + 'display:block;position:sticky;top:0;z-index:2147483647;box-sizing:border-box;width:100%;padding:12px 16px;'
   + 'font:600 14px/1.45 system-ui,sans-serif;background:Mark;color:MarkText;border-bottom:2px solid CanvasText;'
-  + 'animation:lattice-runtime-off .2s ease-out 1.5s both}\n';
+  + 'animation:feybon-runtime-off .2s ease-out 1.5s both}\n';
 
 /**
  * The hand-offs' files: for each, the linked stylesheet and the engine stub VS Code registers. The kit registers the dist files
@@ -419,7 +419,7 @@ const RUNTIME_OFF_NOTICE = '\n/* The runtime-off notice (tools/build-marp-vscode
 function outputs() {
   const { marpScopableCss, withoutEmojiFont } = require('../lib/export/marp-bundle.js');
   const kit = build();
-  const bundle = build({ prepare: (css) => marpScopableCss(withoutEmojiFont(css)), label: 'dist/lattice-vscode-bundle-min.css' });
+  const bundle = build({ prepare: (css) => marpScopableCss(withoutEmojiFont(css)), label: 'dist/feybon-vscode-bundle-min.css' });
   return [
     { file: OUT, css: kit.css },
     { file: OUT_STUB, css: kit.stub },

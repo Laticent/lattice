@@ -43,7 +43,7 @@ Palette CSS opens with a Marp-shaped header:
 
 Marp is retired as a render path. The engine owns geometry. `cqi` scales
 naturally. So: is this metadata worth propagating, and what metadata should a
-Lattice stylesheet carry at all?
+Feybon stylesheet carry at all?
 
 ## 2. The correction: it is not inert
 
@@ -59,7 +59,7 @@ The **owned** engine parses it:
 | `lib/engine/css.js:73` | `resolveSize(sizeName, sources)` — palette first, then base, then hd, then 1280×720 |
 | `lib/engine/css.js:385` | `composeCss()` resolves geometry BEFORE stripping comments |
 | `lib/engine/themes.js:93,116` | `cssFor()` / `geometryFor()` — the per-render sheet and the plain-number box hosts fit-scale against |
-|  `lib/authoring/lint.js:127` | `buildSizeVocab()` re-reads `dist/lattice.css` with the engine's own `parseSizes` |
+|  `lib/authoring/lint.js:127` | `buildSizeVocab()` re-reads `dist/feybon.css` with the engine's own `parseSizes` |
 
 So the current flow is a **round trip**. The table is authored in JS or by hand,
 written into a CSS *comment*, minified through a special preservation rule
@@ -81,7 +81,7 @@ Not one rule in `lib/**/*.css` is keyed on a pixel dimension. Geometry reaches
 the cascade by exactly two channels, both **emitted**, never queried:
 
 1. **Values the engine writes**, from a geometry it already resolved —
-   `article.lattice > section { width; height }` (`css.js:146` `scaffold`),
+   `article.feybon > section { width; height }` (`css.js:146` `scaffold`),
    `@page { size }`, `--_sec-1cqi` / `--_sec-1cqh` (`css.js:131`
    `geometryVarsCss`), `--canvas-scale` / `--stat-emphasis` / `--safe-*`
    (`css.js:446` `orientationCss`).
@@ -112,7 +112,7 @@ the extracted `@size` lines). Three further copies are partial or derived:
 | `lib/authoring/lint-core.js:157` `SIZE_FAMILY_FALLBACK` | names + family, JS | lint-core is fs-free and browser-safe (HARD RULE #7), so it **cannot read a CSS comment** |
 | `docs/src/playground/deck-sizes.js` `SIZE_OPTIONS` | curated subset + labels | the deck-config size picker |
 
-Plus generated mirrors: `dist/lattice.css`, `dist/lattice.min.css`,
+Plus generated mirrors: `dist/feybon.css`, `dist/feybon.min.css`,
 `dist/themes/*.min.css`, `dist/marp-kit/*.min.css`,
 `docs/src/playground/theme-core.generated.js`,
 `docs/src/playground/authoring-core.generated.js`.
@@ -136,14 +136,14 @@ block that changes nothing.
 
 Marp is an **export target**, not a render path. `@marp-team` is not even an
 installed dependency; `lib/core/marp-bundle.js` ships the prebuilt
-`dist/lattice.min.css` plus `dist/themes/<palette>.min.css`, and
+`dist/feybon.min.css` plus `dist/themes/<palette>.min.css`, and
 `tools/build-marp-kit.js` assembles the standalone kit.
 
 For that consumer the `@size` block is genuinely required — marp-cli and the
 Marp for VS Code extension read geometry out of the theme comment, and
 `test/unit/tools/marp-kit.test.js:93` asserts it survives into the artifact.
 
-But that requirement is a property of **the export**, not of Lattice's source
+But that requirement is a property of **the export**, not of Feybon's source
 CSS. And the seam is already half-built: `tools/minify-css.js` carries a
 special-case rule whose entire purpose is preserving `@theme`/`@size` comments
 through minification *for Marp's benefit*. Today it preserves a block that came
@@ -159,7 +159,7 @@ artifact, one less copy upstream.
 - **Palette CSS** → `@theme <name>`, the license header, design-contract prose.
   No geometry.
 - **Marp-facing artifacts** → the build **stamps** the `@size` block into
-  `dist/lattice.min.css`, `dist/themes/*.min.css`, and the marp-kit from the
+  `dist/feybon.min.css`, `dist/themes/*.min.css`, and the marp-kit from the
   registry.
 
 Do not sell this on cycles. The parsing is memoized on both hot paths
@@ -188,7 +188,7 @@ stops taking effect after this change. Nothing in the repo does this, and the
 Marp-facing artifacts still ship the standard table, so the export path is
 unaffected.
 
-## 8. So what metadata SHOULD Lattice CSS carry?
+## 8. So what metadata SHOULD Feybon CSS carry?
 
 The test: **what must a consumer know without running the engine?**
 
@@ -231,7 +231,7 @@ The test: **what must a consumer know without running the engine?**
    against the registry instead of against `@size` lines parsed out of
    `lib/_theme.css`.
 7. **`tools/build-css.js stampSizeDirectives()`** writes the block into the
-   `@theme` comment of `dist/lattice.css`, `dist/lattice.min.css`, and every
+   `@theme` comment of `dist/feybon.css`, `dist/feybon.min.css`, and every
    `dist/themes/*.min.css`; the marp-kit copies those. Insertion is immediately
    after the `@theme` line — where the block already lived — so the generated
    bytes did not move.
@@ -240,7 +240,7 @@ The test: **what must a consumer know without running the engine?**
    Marp-facing artifact whose stamp is missing or drifted. It reads artifacts
    with the engine's own `parseSizes`, so it fails on exactly what Marp would
    fail to read. Both directions were confirmed to fire.
-9. **`lattice-emulator.js`** validates `size:` against the registry rather than
+9. **`feybon-emulator.js`** validates `size:` against the registry rather than
    against whatever `@size` table the loaded stylesheets happened to carry. The
    old guard disabled *itself* when no sheet declared any (`knownSizes.size &&`),
    and after step 3 it was passing only by accident of the stamp.
@@ -266,14 +266,14 @@ The test: **what must a consumer know without running the engine?**
   `examples/*.md`) rendered at four canvases — default, `story`, `square`, `4K`
   — with `html` and `css` hashed before and after: identical on every one.
 - **Real artifacts, not a harness** (HARD RULE #23): PDFs rendered through
-  `lattice-emulator.js` carry `MediaBox [0 0 960 540]` at the hd default and
+  `feybon-emulator.js` carry `MediaBox [0 0 960 540]` at the hd default and
   `[0 0 810 1440]` at `size: story` — 1280×720 and 1080×1920 CSS px. Every
   registered name, alias, and an unregistered one were resolved through the real
   engine and checked for geometry, `@page`, `--_sec-1cqi`, `data-orientation`
   and `data-family`.
 - The gate was confirmed to fire in both directions by temporarily
   reintroducing `@size` into a palette and by removing one `@size` line from
-  `dist/lattice.min.css`.
+  `dist/feybon.min.css`.
 - **UNVERIFIED:** a real marp-cli / Marp for VS Code render of the kit.
   `@marp-team` is not an installed dependency here, so the check is that the
   artifacts carry the same directives, byte-for-byte, that they carried before —

@@ -19,7 +19,7 @@ import { placeholderOf, withIndex } from './virtual-window.js';
 const N = 40;
 const PITCH = 700;
 const TOP = 15;
-const sections = Array.from({ length: N }, (_, i) => `<section data-lattice-slide="${i + 1}"><h1>Slide ${i + 1}</h1></section>`);
+const sections = Array.from({ length: N }, (_, i) => `<section data-feybon-slide="${i + 1}"><h1>Slide ${i + 1}</h1></section>`);
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -28,45 +28,45 @@ afterEach(() => {
 /** A frame with slides 0..3 mounted and every element already fitted, as the Playground's is after its first fit. */
 function makeFrame({ fitted, drop = TOP }: { fitted: boolean; drop?: number }) {
 	const doc = document.implementation.createHTMLDocument('preview');
-	doc.body.innerHTML = `<article class="lattice" data-lv="">${sections.map((s, i) => (i <= 3 ? withIndex(s, i) : placeholderOf(s))).join('')}</article>`;
-	const lattice = doc.querySelector('.lattice') as HTMLElement;
-	if (fitted) for (const el of Array.from(lattice.children)) Object.assign(el, { __lfT: 1, __lfM: 0 });
+	doc.body.innerHTML = `<article class="feybon" data-lv="">${sections.map((s, i) => (i <= 3 ? withIndex(s, i) : placeholderOf(s))).join('')}</article>`;
+	const feybon = doc.querySelector('.feybon') as HTMLElement;
+	if (fitted) for (const el of Array.from(feybon.children)) Object.assign(el, { __lfT: 1, __lfM: 0 });
 	const win = {
 		scrollY: TOP,
 		innerWidth: 1292,
 		innerHeight: 693,
-		__latticeFit: vi.fn(),
+		__feybonFit: vi.fn(),
 		scrollTo: vi.fn(({ top }: { top: number }) => {
 			win.scrollY = top;
 		}),
 	} as Record<string, unknown> & { scrollY: number; scrollTo: ReturnType<typeof vi.fn> };
 	// The browser's move: the first swap after the wheel drops it and lands back on the last programmatic offset.
-	const replaceChild = lattice.replaceChild.bind(lattice);
+	const replaceChild = feybon.replaceChild.bind(feybon);
 	let dropped = false;
-	lattice.replaceChild = (<T extends Node>(fresh: Node, old: T): T => {
+	feybon.replaceChild = (<T extends Node>(fresh: Node, old: T): T => {
 		const out = replaceChild(fresh, old);
 		if (!dropped) {
 			dropped = true;
 			win.scrollY = drop;
 		}
 		return out;
-	}) as typeof lattice.replaceChild;
+	}) as typeof feybon.replaceChild;
 	const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-		const i = Array.prototype.indexOf.call(lattice.children, this);
+		const i = Array.prototype.indexOf.call(feybon.children, this);
 		const top = TOP + i * PITCH - win.scrollY;
 		return { top, bottom: top + 680, height: 680, left: 0, right: 1200, width: 1200, x: 0, y: top } as DOMRect;
 	});
-	return { frame: { contentDocument: doc, contentWindow: win } as unknown as HTMLIFrameElement, win, lattice, restore: () => spy.mockRestore() };
+	return { frame: { contentDocument: doc, contentWindow: win } as unknown as HTMLIFrameElement, win, feybon, restore: () => spy.mockRestore() };
 }
 
 describe('a window move does not move the reader', () => {
 	it('a wheel to slide 4, then the mount around it: the frame stays at the wheel', () => {
-		const { frame, win, lattice, restore } = makeFrame({ fitted: true });
+		const { frame, win, feybon, restore } = makeFrame({ fitted: true });
 		const wheel = TOP + 3 * PITCH; // the reader's wheel, three slides down
 		win.scrollY = wheel;
 		expect(syncVirtual(frame, { lastSections: sections })).toBe(true);
 		// The mount really happened: slides past the old run are real now.
-		expect(lattice.children[6].tagName).toBe('SECTION');
+		expect(feybon.children[6].tagName).toBe('SECTION');
 		expect(win.scrollTo).toHaveBeenCalledTimes(1);
 		expect(win.scrollTo).toHaveBeenCalledWith({ top: wheel, behavior: 'instant' });
 		expect(win.scrollY).toBe(wheel);
@@ -74,9 +74,9 @@ describe('a window move does not move the reader', () => {
 	});
 
 	it('a swap that did not move the scroll writes nothing', () => {
-		const { frame, win, lattice, restore } = makeFrame({ fitted: true });
+		const { frame, win, feybon, restore } = makeFrame({ fitted: true });
 		// The browser behaves: undo the simulated drop before the move.
-		lattice.replaceChild = Element.prototype.replaceChild.bind(lattice) as typeof lattice.replaceChild;
+		feybon.replaceChild = Element.prototype.replaceChild.bind(feybon) as typeof feybon.replaceChild;
 		win.scrollY = TOP + 3 * PITCH;
 		expect(syncVirtual(frame, { lastSections: sections })).toBe(true);
 		expect(win.scrollTo).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('a window move does not move the reader', () => {
 		win.scrollY = TOP + 3 * PITCH;
 		expect(syncVirtual(frame, { lastSections: sections })).toBe(true);
 		expect(win.scrollTo).not.toHaveBeenCalled();
-		expect(win.__latticeFit).toHaveBeenCalled();
+		expect(win.__feybonFit).toHaveBeenCalled();
 		restore();
 	});
 });

@@ -1,4 +1,4 @@
-// Every JSON Schema Lattice publishes, by the path its `$id` names under https://lattice.style/schemas/,
+// Every JSON Schema Feybon publishes, by the path its `$id` names under https://lattice.style/schemas/,
 // mapped to the repo file that holds it. One origin for every `$id` (#3776): a validator that fetches a
 // schema by its id finds the file, because src/pages/schemas/[...name].ts serves each entry here.
 // published-schemas.test.ts holds this map, the files and their `$id`s to each other.
@@ -15,7 +15,7 @@ export const PUBLISHED_SCHEMAS: Readonly<Record<string, string>> = Object.freeze
 	'forms/tile.schema.json': 'lib/forms/schema/tile.schema.json',
 	'front-matter.schema.json': 'dist/schemas/front-matter.schema.json',
 	'layout.manifest.schema.json': 'lib/layouts/manifest.schema.json',
-	'ltt-1.0.schema.json': 'docs/src/lib/battuta/ltt.schema.json',
+	'ftt-1.0.schema.json': 'docs/src/lib/battuta/ftt.schema.json',
 	'motion.manifest.schema.json': 'lib/motion/motion.schema.json',
 	'plugin.schema.json': 'lib/plugins/plugin.schema.json',
 	'theme.manifest.schema.json': 'palettes/theme.schema.json',

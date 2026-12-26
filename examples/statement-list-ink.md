@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · statement list rows"
+header: "Feybon · statement list rows"
 ---
 
 <!-- @meta{layout=image, class=statement} -->

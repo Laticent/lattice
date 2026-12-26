@@ -17,7 +17,7 @@ whack-a-mole layer that grew with every new diagram type.
 ## Root cause
 
 Mermaid runs colour-math (khroma) on its `themeVariables`, so it rejects
-`var(--token)` and demands literal hex. The **emulator** (`lattice-emulator.js`,
+`var(--token)` and demands literal hex. The **emulator** (`feybon-emulator.js`,
 mmdc/build-time) resolved the palette **once, in the light scheme**, baked that
 hex into a static SVG, and embedded it. On a `section.dark` slide the baked
 light values can't flip — the SVG is frozen. CSS overrides were the patch.
@@ -40,7 +40,7 @@ override layer the bake now makes redundant.**
    `class: dark` / `color-scheme:dark` is the fallback; a dark *palette* is
    detected by `parsePaletteVars` reading `:root { color-scheme:dark }`).
    Per-slide, not dual-emit-both — single-scheme decks get no second SVG.
-   `LATTICE_MERMAID_SINGLE=1` reverts to the old single-light bake + overrides.
+   `FEYBON_MERMAID_SINGLE=1` reverts to the old single-light bake + overrides.
 
    This is the **build-time sibling** of the runtime's `getComputedStyle`
    resolution: same themeVar→token map, same per-section dark logic, same

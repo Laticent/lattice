@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 	// Start from an empty reader-view slate: workspace inheritance off before the app loads, matching
 	// lenses.spec.ts (the inherited-starters path has its own spec).
 	await page.addInitScript(() => {
-		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
+		window.localStorage.setItem('feybon-studio-settings', JSON.stringify({ lensDefaults: false }));
 	});
 	await gotoStudio(page);
 	await openLenses(page);

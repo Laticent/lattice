@@ -51,7 +51,7 @@ describe('the previews\' draw host: Mermaid', () => {
 	});
 
 	const impl = () => import('./preview-draw-host-impl');
-	const JOB = { kind: 'mermaid', definition: 'gantt\n Design :d1, 2026-01-01, 5d', svgId: 'lattice-mmd-1', config: { theme: 'base' }, stage: 1280, fonts: [] };
+	const JOB = { kind: 'mermaid', definition: 'gantt\n Design :d1, 2026-01-01, 5d', svgId: 'feybon-mmd-1', config: { theme: 'base' }, stage: 1280, fonts: [] };
 
 	it('sanitizes the figure with the diagram profile: the script and the handler go, the sheet and the label stay', async () => {
 		const { draw } = await impl();

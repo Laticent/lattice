@@ -587,7 +587,7 @@ of the record, not silently dropped.
 2. **The cascade would ship backwards.** `section.<name>` (preset) and
    `section.head-left` (register) are both specificity `(0,1,1)` → source order
    decides. The cited `slicing` precedent emits **last** (`build-css.js:552-556`;
-   confirmed in `dist/lattice.css`: `head-left` @20220 vs slicing @21263) → the
+   confirmed in `dist/feybon.css`: `head-left` @20220 vs slicing @21263) → the
    **preset would beat the author's override.** "Author always wins" was not
    guaranteed.
 3. **The crux (the bay) is unsolved and sequenced last.** Full-frame centering vs.

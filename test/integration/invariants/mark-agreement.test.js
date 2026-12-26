@@ -3,7 +3,7 @@
  *
  * Six separate counts answer "where is this slide?" and "where does each section start?": the page stamp, the
  * divider's `k / N` marker, the `divider numbered` numeral, the section rail's lit dot, the topic eyebrow, the agenda's
- * page references, and the proof color, plus the split's k-of-N rail and the `data-lattice-slide` stamps
+ * page references, and the proof color, plus the split's k-of-N rail and the `data-feybon-slide` stamps
  * (engineering/decisions/2026-11-08-dynamic-components.md §Dynamic marks). Most are written twice, once per render
  * path: an HTML-string arm (the engine, the CLI export, the Playground) and a live-DOM arm (`applyToDom`, which runs in
  * the runtime bundle). Nothing in the code makes them agree. On 2026-11-09 a scratch measurement found them agreeing on
@@ -151,7 +151,7 @@ function deckDoc(role, html) {
   if (!DECK_DOCS.has(role)) DECK_DOCS.set(role, new JSDOM('<!doctype html><html><head></head><body></body></html>').window.document);
   const doc = DECK_DOCS.get(role);
   for (const name of doc.documentElement.getAttributeNames()) doc.documentElement.removeAttribute(name);
-  doc.documentElement.innerHTML = `<head></head><body><div class="lattice">${html}</div></body>`;
+  doc.documentElement.innerHTML = `<head></head><body><div class="feybon">${html}</div></body>`;
   return doc;
 }
 function domArm(html, src) {
@@ -159,15 +159,15 @@ function domArm(html, src) {
   for (const sel of ['.tile-progress', '.divider-marker', '.agenda-rail', '[data-agenda-page]', 'p[data-derived="section"]']) {
     for (const n of doc.querySelectorAll(sel)) n.remove();
   }
-  for (const h of doc.querySelectorAll('[data-lat-section]')) h.removeAttribute('data-lat-section');
+  for (const h of doc.querySelectorAll('[data-fey-section]')) h.removeAttribute('data-fey-section');
   const pinned = src.slides.filter(isProof).map((s) => s.tok.find((t) => /^cat-[1-8]$/.test(t)) || null);
-  const proofs = [...doc.querySelectorAll('section[data-lattice-slide]')].filter((s) => isProof({ tok: [...s.classList] }) && !s.getAttribute('data-lattice-slide').includes('.'));
+  const proofs = [...doc.querySelectorAll('section[data-feybon-slide]')].filter((s) => isProof({ tok: [...s.classList] }) && !s.getAttribute('data-feybon-slide').includes('.'));
   proofs.forEach((s, k) => { if (!pinned[k]) for (const c of [...s.classList]) if (/^cat-[1-8]$/.test(c)) s.classList.remove(c); });
   sectionIndex.applyToDom(doc);
   progress.applyToDom(doc);
   topicTrack.applyToDom(doc);
   splitPanels.applyToDom(doc);
-  return doc.querySelector('.lattice').innerHTML;
+  return doc.querySelector('.feybon').innerHTML;
 }
 
 // ── the checks ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -195,20 +195,20 @@ function check(html, src) {
   const secs = splitSections(html).filter((p) => p.type === 'section').map((p) => {
     const tok = p.cls.split(/\s+/).filter(Boolean);
     const attr = (n) => (p.openTag.match(new RegExp(`\\s${n}="([^"]*)"`)) || [])[1];
-    return { tok, inner: p.inner, hidden: attr('data-lattice-hidden') === 'true', stamp: attr('data-lattice-pagination'), stampTotal: attr('data-lattice-pagination-total'), slide: attr('data-lattice-slide'), divider: tok.includes('divider') };
+    return { tok, inner: p.inner, hidden: attr('data-feybon-hidden') === 'true', stamp: attr('data-feybon-pagination'), stampTotal: attr('data-feybon-pagination-total'), slide: attr('data-feybon-slide'), divider: tok.includes('divider') };
   });
 
-  // data-lattice-slide: every section carries one; its whole part counts the AUTHORED slides, and a split page
+  // data-feybon-slide: every section carries one; its whole part counts the AUTHORED slides, and a split page
   // carries `.k`, in order. The source counts the authored slides.
   let authored = 0;
   let runK = 0;
   secs.forEach((s, i) => {
-    if (s.slide === undefined) { bad('data-lattice-slide MISSING', i + 1, 'none', 'a stamp'); return; }
+    if (s.slide === undefined) { bad('data-feybon-slide MISSING', i + 1, 'none', 'a stamp'); return; }
     const [whole, part] = s.slide.split('.');
     if (part === undefined) { authored += 1; runK = 1; } else runK += 1;
     s.authored = authored;
     s.runK = runK;
-    if (Number(whole) !== authored || (part !== undefined && Number(part) !== runK)) bad('data-lattice-slide', i + 1, s.slide, part === undefined ? authored : `${authored}.${runK}`);
+    if (Number(whole) !== authored || (part !== undefined && Number(part) !== runK)) bad('data-feybon-slide', i + 1, s.slide, part === undefined ? authored : `${authored}.${runK}`);
   });
   if (!src.panes && authored !== src.slides.length) bad('authored slide count: source vs render', '-', authored, src.slides.length);
   for (const s of secs) s.runN = secs.filter((t) => t.authored === s.authored).length;
@@ -261,7 +261,7 @@ function check(html, src) {
     if (mk) { run('divider k / N'); if (Number(mk[1]) !== s.sec || Number(mk[2]) !== total) bad('divider k / N', s.page, `${mk[1]} / ${mk[2]}`, `${s.sec} / ${total}`); }
     if (s.divider && has('numbered')) {
       run('divider numeral');
-      const num = (s.inner.match(/<h[1-6]\b[^>]*data-lat-section="(\d+)"/) || [])[1];
+      const num = (s.inner.match(/<h[1-6]\b[^>]*data-fey-section="(\d+)"/) || [])[1];
       if (num === undefined) bad('divider numeral MISSING', s.page, 'none', s.sec);
       else if (Number(num) !== s.sec) bad('divider numeral', s.page, num, s.sec);
     }
@@ -300,7 +300,7 @@ function check(html, src) {
     // The split's k-of-N rail: every page of a run of two or more, lit through its own page.
     if (s.runN >= 2) {
       run('split k-of-N rail');
-      const sr = s.inner.match(/<div class="lat-split-rail"[^>]*>([\s\S]*?)<\/div>/);
+      const sr = s.inner.match(/<div class="fey-split-rail"[^>]*>([\s\S]*?)<\/div>/);
       if (!sr) bad('split rail MISSING', runStamp(s), 'none', `${s.runK} of ${s.runN}`);
       else {
         const count = sr[1].match(/seg-count">(\d+)\/(\d+)</);
@@ -368,7 +368,7 @@ describe('mark agreement', () => {
     const html = stringArm(fs.readFileSync(path.join(FIXTURES, 'focus-divider.md'), 'utf8'), src.size);
     const markers = [...html.matchAll(/divider-marker-count">\s*(\d+)\s*\/\s*(\d+)/g)].map((m) => `${m[1]}/${m[2]}`);
     assert.deepEqual(markers, ['1/2', '2/2']);
-    const numerals = [...html.matchAll(/data-lat-section="(\d+)"/g)].map((m) => m[1]);
+    const numerals = [...html.matchAll(/data-fey-section="(\d+)"/g)].map((m) => m[1]);
     assert.deepEqual(numerals.map(Number), [1, 2]);
   });
 
@@ -386,20 +386,20 @@ describe('mark agreement', () => {
     const { applyStepAt } = await import(path.join(ROOT, 'lib/core/step-state.mjs'));
     const md = fs.readFileSync(file, 'utf8');
     const html = stringArm(md, sourceDeck(md).size);
-    const root = deckDoc('steps', html).querySelector('.lattice');
+    const root = deckDoc('steps', html).querySelector('.feybon');
     const counts = expandStepPages(root, applyStepAt);
     // The string twin (step-rescope.js `expandStepPagesHtml`, the CLI's bookkeeping for the PDF's notes) must expand
     // the same slides by the same amount: the same (slide, step page) sequence, page for page.
     const { expandStepPagesHtml } = require(path.join(ROOT, 'lib/core/step-rescope'));
-    const seq = (r) => [...r.querySelectorAll('section')].filter((n) => !n.parentElement?.closest('section')).map((n) => `${n.getAttribute('data-lattice-slide')}#${n.getAttribute('data-step-page') || ''}`).join(' ');
-    const twin = deckDoc('steps-twin', expandStepPagesHtml(html)).querySelector('.lattice');
+    const seq = (r) => [...r.querySelectorAll('section')].filter((n) => !n.parentElement?.closest('section')).map((n) => `${n.getAttribute('data-feybon-slide')}#${n.getAttribute('data-step-page') || ''}`).join(' ');
+    const twin = deckDoc('steps-twin', expandStepPagesHtml(html)).querySelector('.feybon');
     const twinOut = seq(twin) === seq(root) ? [] : [`${path.relative(ROOT, file)} · the string expander disagrees: ${seq(twin)} vs ${seq(root)}`];
     if (mutate) mutate(root);
     const unpaint = (sec) => {
       const c = sec.cloneNode(true);
       for (const n of [c, ...c.querySelectorAll('*')]) {
         for (const a of ['data-step-at', 'data-build-at', 'data-step-page', 'data-focus-axis', 'data-focus-style']) n.removeAttribute(a);
-        n.classList.remove('lat-focus', 'lat-recede', 'lat-built');
+        n.classList.remove('fey-focus', 'fey-recede', 'fey-built');
         if (n.getAttribute('class') === '') n.removeAttribute('class');
       }
       return c.outerHTML;
@@ -412,7 +412,7 @@ describe('mark agreement', () => {
       for (let k = 1; k < n; k++) {
         const copy = secs[at + k];
         if (copy.getAttribute('data-step-page') !== String(k + 1)) out.push(`${path.relative(ROOT, file)} · page ${at + k + 1}: not step page ${k + 1}`);
-        else if (unpaint(copy) !== unpaint(first)) out.push(`${path.relative(ROOT, file)} · page ${at + k + 1}: step ${k + 1} of slide ${first.getAttribute('data-lattice-slide')} differs from its first page beyond the step paint`);
+        else if (unpaint(copy) !== unpaint(first)) out.push(`${path.relative(ROOT, file)} · page ${at + k + 1}: step ${k + 1} of slide ${first.getAttribute('data-feybon-slide')} differs from its first page beyond the step paint`);
       }
       at += n;
     }
@@ -436,7 +436,7 @@ describe('mark agreement', () => {
     const file = path.join(FIXTURES, 'focus-divider.md');
     const r = await stepPages(file, (root) => {
       const copy = root.querySelector('section[data-step-page="2"]');
-      copy.setAttribute('data-lattice-pagination', String(Number(copy.getAttribute('data-lattice-pagination') || 0) + 1));
+      copy.setAttribute('data-feybon-pagination', String(Number(copy.getAttribute('data-feybon-pagination') || 0) + 1));
     });
     assert.ok(r.out.length > 0, 'a shifted stamp on a step page produced no finding');
   });
@@ -450,12 +450,12 @@ describe('mark agreement', () => {
   // THE FAILING ARM. Each mutation breaks one mark in the rendered document; each must produce a finding. Without
   // this, a check that compares nothing passes.
   const MUTATIONS = [
-    ['every page stamp deleted', 'a-hidden-between.md', (h) => h.replace(/\sdata-lattice-pagination="[^"]*"/g, '')],
-    ['a page stamp shifted', 'a-hidden-between.md', (h) => h.replace(/data-lattice-pagination="(\d+)"/, (_, n) => `data-lattice-pagination="${Number(n) + 5}"`)],
+    ['every page stamp deleted', 'a-hidden-between.md', (h) => h.replace(/\sdata-feybon-pagination="[^"]*"/g, '')],
+    ['a page stamp shifted', 'a-hidden-between.md', (h) => h.replace(/data-feybon-pagination="(\d+)"/, (_, n) => `data-feybon-pagination="${Number(n) + 5}"`)],
     ['every divider marker deleted', 'b-progress-override.md', (h) => h.replace(/<div class="divider-marker[\s\S]*?<\/span><\/span><\/div>|<div class="divider-marker[\s\S]*?<\/div>/g, '')],
     ['a divider k changed', 'b-progress-override.md', (h) => h.replace(/divider-marker-count">\s*2/, 'divider-marker-count">3')],
-    ['a numeral deleted', 'a-hidden-between.md', (h) => h.replace(/\sdata-lat-section="[^"]*"/, '')],
-    ['a numeral changed', 'a-hidden-between.md', (h) => h.replace(/data-lat-section="(\d+)"/, (_, n) => `data-lat-section="${Number(n) + 1}"`)],
+    ['a numeral deleted', 'a-hidden-between.md', (h) => h.replace(/\sdata-fey-section="[^"]*"/, '')],
+    ['a numeral changed', 'a-hidden-between.md', (h) => h.replace(/data-fey-section="(\d+)"/, (_, n) => `data-fey-section="${Number(n) + 1}"`)],
     ['every section rail deleted', 'b-progress-override.md', (h) => h.replace(/<div class="tile-progress[\s\S]*?<\/div>/g, '')],
     ['a lit dot moved', 'b-progress-override.md', (h) => h.replace(/(<div class="tile-progress[^>]*>[\s\S]*?)class="dot on"/, '$1class="dot"')],
     ['an eyebrow number changed', 'hidden-divider.md', (h) => h.replace(/<p data-derived="section"><code>02/, '<p data-derived="section"><code>01')],
@@ -463,8 +463,8 @@ describe('mark agreement', () => {
     ['an agenda reference changed', 'a-hidden-between.md', (h) => h.replace(/(class="agenda-page"[^>]*>p\.)(\d+)/, (_, a, n) => `${a}${Number(n) + 1}`)],
     ['every agenda reference deleted', 'a-hidden-between.md', (h) => h.replace(/<code class="agenda-page"[^>]*>[^<]*<\/code>/g, '')],
     ['a proof color changed', 'proof-hidden.md', (h) => h.replace(/(<section\b[^>]*\bclass="[^"]*)\bcat-3\b/, '$1cat-5')],
-    ['a split rail deleted', 'split-run.md', (h) => h.replace(/<div class="lat-split-rail"[\s\S]*?<\/div>/, '')],
-    ['a data-lattice-slide stamp changed', 'split-run.md', (h) => h.replace(/data-lattice-slide="2\.2"/, 'data-lattice-slide="2.3"')],
+    ['a split rail deleted', 'split-run.md', (h) => h.replace(/<div class="fey-split-rail"[\s\S]*?<\/div>/, '')],
+    ['a data-feybon-slide stamp changed', 'split-run.md', (h) => h.replace(/data-feybon-slide="2\.2"/, 'data-feybon-slide="2.3"')],
   ];
   for (const [what, fixture, mutate] of MUTATIONS) {
     test(`the failing arm: ${what} is caught`, () => {

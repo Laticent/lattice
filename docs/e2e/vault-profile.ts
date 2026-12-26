@@ -4,7 +4,7 @@ import { appendToEditor, deckSwitcher, deckEditorText as editorText, expectNotic
 import { vaultRecords } from './vault-index';
 
 // The shipped deck store on real engines: decks live in the storage vault (vault slice 3), which the suite's
-// `lattice-deck-storage: local` pin keeps out of every other spec. A spec about what users actually run opens its
+// `feybon-deck-storage: local` pin keeps out of every other spec. A spec about what users actually run opens its
 // own persistent profile here and calls `onVault` first.
 //
 // A PERSISTENT PROFILE PER TEST, as vault.spec.ts explains: WebKit refuses OPFS in an ephemeral context.
@@ -25,7 +25,7 @@ export const test = base.extend<{ profile: BrowserContext }>({
 		// A persistent context takes no storageState, so set the config's notice pin here: notices are logged, not drawn.
 		await ctx.addInitScript(() => {
 			try {
-				localStorage.setItem('lattice-notices', 'record');
+				localStorage.setItem('feybon-notices', 'record');
 			} catch {
 				// about:blank has no localStorage.
 			}
@@ -40,7 +40,7 @@ export const test = base.extend<{ profile: BrowserContext }>({
 /** The shipped direction: `gotoStudio` keeps decks in localStorage unless the key already says `vault`. */
 export async function onVault(page: Page): Promise<void> {
 	await page.addInitScript(() => {
-		if (localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'vault');
+		if (localStorage.getItem('feybon-deck-storage') === null) localStorage.setItem('feybon-deck-storage', 'vault');
 	});
 }
 
@@ -83,10 +83,10 @@ export async function storedDecks(page: Page): Promise<Record<string, string>> {
 		const hex = async (text: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 		const out: Record<string, string> = {};
 		for (const k of Object.keys(localStorage)) {
-			if (!k.startsWith('lattice-studio-src-')) continue;
+			if (!k.startsWith('feybon-studio-src-')) continue;
 			try {
 				const text = JSON.parse(localStorage.getItem(k) ?? 'null');
-				if (typeof text === 'string') out[`Decks/${k.slice('lattice-studio-src-'.length)}.md`] = await hex(text);
+				if (typeof text === 'string') out[`Decks/${k.slice('feybon-studio-src-'.length)}.md`] = await hex(text);
 			} catch {
 				/* not a deck text */
 			}
@@ -99,7 +99,7 @@ export async function storedDecks(page: Page): Promise<Record<string, string>> {
 }
 
 /** The open deck's id, from the Studio's own record of it. */
-export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId as string | undefined);
+export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId as string | undefined);
 
 /** The SHA-256 of the editor's text, the way the vault hashes a deck file. */
 async function editorSha(page: Page): Promise<string> {
@@ -202,7 +202,7 @@ export async function switchDeck(page: Page, title: string): Promise<void> {
 export async function pinFullTier(profile: BrowserContext): Promise<void> {
 	await profile.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-device-tier-override', 'full');
+			localStorage.setItem('feybon-device-tier-override', 'full');
 		} catch {
 			// about:blank has no localStorage.
 		}

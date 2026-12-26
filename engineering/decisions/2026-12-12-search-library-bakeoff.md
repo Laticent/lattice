@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  A bake-off of nine search libraries plus Pagefind on Lattice's own content (499 committed decks, 115 docs pages,
+  A bake-off of nine search libraries plus Pagefind on Feybon's own content (499 committed decks, 115 docs pages,
   the 80-component catalog) with graded queries. MiniSearch ranks within about a point of the best on decks, beats
   Pagefind on the docs, searches 12–25x faster than the top ranker, and of the libraries that can save and restore
   an index it restores fastest from the smallest file. Recommends MiniSearch as the one library, with one instance
@@ -180,7 +180,7 @@ before and after:
 | slide headings (414) | 20.8% / 20.8% | 3.09 / 0.61 |
 
 **S3, every deck in ⌘K.** The Studio's ⌘K finds a deck by its content (`docs/src/lib/deck-search.ts`). The index
-lives in a worker (`deck-search-host.ts`, `deck-search.worker.ts`) and is saved in IndexedDB `lattice-deck-search`;
+lives in a worker (`deck-search-host.ts`, `deck-search.worker.ts`) and is saved in IndexedDB `feybon-deck-search`;
 each ⌘K open sends the worker only the decks whose text moved (`deck-search-client.ts`). Two settings came out of
 measuring at 5,030 decks (`node tools/search-bakeoff/studio-decks.mjs`, the shipped module over the raw deck files):
 

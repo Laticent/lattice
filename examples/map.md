@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: indaco
 pagination: true
-header: "Lattice · map"
+header: "Feybon · map"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

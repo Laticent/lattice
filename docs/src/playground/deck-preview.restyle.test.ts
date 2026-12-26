@@ -16,16 +16,16 @@ import { renderDeck, restyleDocument } from './deck-render.js';
 
 const deck = (title: string) => `<section class="form"><h1>${title}</h1></section><section class="form"><p>two</p></section>`;
 
-/** A live preview frame: a document with the `#lattice-doc` sheet and a `.lattice` body. */
+/** A live preview frame: a document with the `#feybon-doc` sheet and a `.feybon` body. */
 function liveFrame(css: string) {
 	const doc = document.implementation.createHTMLDocument('preview');
 	const style = doc.createElement('style');
-	style.id = 'lattice-doc';
+	style.id = 'feybon-doc';
 	style.textContent = css;
 	doc.head.append(style);
-	doc.body.innerHTML = `<article class="lattice">${deck('one')}</article>`;
+	doc.body.innerHTML = `<article class="feybon">${deck('one')}</article>`;
 	// The document the last write produced carries that write's id (see renderDeck).
-	doc.documentElement.setAttribute('data-lattice-write', '1');
+	doc.documentElement.setAttribute('data-feybon-write', '1');
 	let srcdoc = '';
 	const frame = {
 		contentDocument: doc,
@@ -50,10 +50,10 @@ describe('renderDeck restyles in place when only the theme moved', () => {
 		expect(r.restyled).toBe(true);
 		expect(r.patched).toBe(true);
 		expect(frame.srcdoc).toBe('');
-		const sheet = frame.contentDocument?.getElementById('lattice-doc')?.textContent ?? '';
+		const sheet = frame.contentDocument?.getElementById('feybon-doc')?.textContent ?? '';
 		// The live preview is scrolled by a person, so renderDeck asks for the thin scrollbar.
 		expect(sheet).toBe(docStyleText({ css: '.x{color:red}', mode: 'light', geom: base.geom, scrollbar: true }));
-		expect(frame.contentDocument?.querySelector('.lattice')?.getAttribute('data-lattice-swap')).toBe('reflow');
+		expect(frame.contentDocument?.querySelector('.feybon')?.getAttribute('data-feybon-swap')).toBe('reflow');
 	});
 
 	it('a SIZE change is a full write — the slide box is baked into the document', () => {
@@ -61,7 +61,7 @@ describe('renderDeck restyles in place when only the theme moved', () => {
 		const state = { frameSig: 'cuoio|light|1280x720', lastSections: [deck('one')], restyleSig: '1280x720|W:|C:', writeId: 1 };
 		const r = renderDeck({ ...base, frame, html: deck('one'), css: '', geom: { w: 1080, h: 1350 }, restyleKey: '1080x1350', sig: 'cuoio|light|1080x1350', state });
 		expect(r.restyled).toBe(false);
-		expect(frame.srcdoc).toContain('<style id="lattice-doc">');
+		expect(frame.srcdoc).toContain('<style id="feybon-doc">');
 	});
 
 	it('a deck with a Mermaid fence is a full write — its diagrams hold the old colors', () => {
@@ -83,17 +83,17 @@ describe('renderDeck restyles in place when only the theme moved', () => {
 
 	it('restyleDocument refuses a document it cannot restyle', () => {
 		const doc = document.implementation.createHTMLDocument('bare');
-		doc.body.innerHTML = '<article class="lattice"></article>';
+		doc.body.innerHTML = '<article class="feybon"></article>';
 		expect(restyleDocument({ contentDocument: doc, contentWindow: {} } as unknown as HTMLIFrameElement, [], 'x')).toBe(false);
 	});
 });
 
 describe('buildSrcdoc and the restyle path build ONE stylesheet', () => {
-	it('the written document carries docStyleText verbatim in #lattice-doc', async () => {
+	it('the written document carries docStyleText verbatim in #feybon-doc', async () => {
 		const { buildSrcdoc } = await import('./deck-preview.js');
 		const opts = { css: '.y{}', mode: 'dark', geom: { w: 1280, h: 720 }, center: true };
 		const html = buildSrcdoc({ ...opts, html: deck('one'), runtimeUrl: '/r.js' });
-		expect(html).toContain(`<style id="lattice-doc">${docStyleText(opts)}</style>`);
+		expect(html).toContain(`<style id="feybon-doc">${docStyleText(opts)}</style>`);
 	});
 });
 
@@ -114,11 +114,11 @@ describe('a restyle never lands in a document that is being replaced', () => {
 		// until the new one loads — this fake frame never loads, which is that window held open.
 		const w = renderDeck({ ...base, frame, html: deck('one'), css: '', geom: { w: 1080, h: 1080 }, restyleKey: '1080x1080', sig: 'indaco|light|1080x1080', state });
 		expect(w.patched).toBe(false);
-		expect(frame.srcdoc).toContain('data-lattice-write="2"');
+		expect(frame.srcdoc).toContain('data-feybon-write="2"');
 		// The theme flip arrives before that document loads.
 		const r = renderDeck({ ...base, frame, html: deck('one'), css: '.red{}', geom: { w: 1080, h: 1080 }, restyleKey: '1080x1080', sig: 'cuoio|light|1080x1080', state: w.state });
 		expect(r.restyled).toBe(false);
-		expect(frame.srcdoc).toContain('data-lattice-write="3"');
+		expect(frame.srcdoc).toContain('data-feybon-write="3"');
 		expect(frame.srcdoc).toContain('.red{}');
 	});
 });

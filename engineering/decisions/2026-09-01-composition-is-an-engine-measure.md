@@ -391,7 +391,7 @@ A third pass, §4b's family sweep, is the second script again with `size:` and `
 rewritten into each deck's front matter the way `tools/check-chart-fit.js` does it, measured at
 1080×1350 and 1080×1080.
 
-Both scripts render each deck with `lattice-emulator.js` and load the HTML sidecar in
+Both scripts render each deck with `feybon-emulator.js` and load the HTML sidecar in
 Chromium at 1920×1080 — the plumbing `tools/check-chart-fit.js` already uses. The leaf-ink
 probe walks `.cell-stage`, unions line-box and graphic rects into a 1px row grid, and reports
 the largest contiguous ink-free run. The box-arithmetic recheck reads

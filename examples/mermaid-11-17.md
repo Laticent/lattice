@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Mermaid 11.17"
+header: "Feybon · Mermaid 11.17"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -85,4 +85,4 @@ C4Context
 
 # Every diagram still takes its colors from the palette
 
-`Mermaid 11.17 · Lattice theme`
+`Mermaid 11.17 · Feybon theme`

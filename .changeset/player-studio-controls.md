@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 The exported player's controls now look like the Studio's. The view tabs, the notes, fullscreen and theme buttons, the narration and Guide switches, and the slide arrows take the Studio's type (14px medium), radius, hover surface, pressed fill and shadows. On a desktop the bar's buttons are the Studio's 32px tall (they were 28 to 32), with the Studio's 4px gap. Keyboard focus now draws the Studio's accent outline and ring in place of the browser's default outline. Both hosts read one shared control layer (`lib/ui/`), and the player embeds its values inlined. A build check fails if either side writes its own copy of a value the layer owns. A side-by-side render compares each control in the Studio and in the player, light and dark, on every PR. Behavior and keyboard are unchanged, and phone tap targets keep their sizes, except the narration Play button, which now matches its neighbors at 36 by 38 px. In the Studio, the dropdown menu's border now takes the palette's border color instead of the text color. The exported file grows by about 2.5 KB (0.5 KB gzipped).

@@ -5,7 +5,7 @@ description: How to write a layout that draws its slides with JavaScript — the
 
 Most layouts are CSS: the author writes Markdown, and the layout's
 stylesheet lays it out. A **code package** is a layout that also carries
-JavaScript. Lattice runs that script on every slide the layout claims, and
+JavaScript. Feybon runs that script on every slide the layout claims, and
 the script returns the slide's new markup.
 
 Use one when CSS cannot draw the slide from the author's Markdown: a chart
@@ -36,14 +36,14 @@ The manifest must say which version of the slide's facts the script reads:
 { "name": "dateline", "type": "component", "format": 1, "facts": 1 }
 ```
 
-`"facts": 1` is required. Lattice refuses a code package whose manifest leaves
-it out or names a version this Lattice does not hand out. It refuses the
+`"facts": 1` is required. Feybon refuses a code package whose manifest leaves
+it out or names a version this Feybon does not hand out. It refuses the
 package when you install it, when a deck renders it, and when the Studio
 imports it, and it says which line to add. When the facts change shape one day,
-Lattice will still hand your package the version it asked for, or refuse it in
+Feybon will still hand your package the version it asked for, or refuse it in
 plain words. It never hands your package a shape it was not written for.
 
-Five more rules decide whether Lattice accepts the package at all:
+Five more rules decide whether Feybon accepts the package at all:
 
 - **Only a layout carries code.** A palette, finish or motion package with a
   script in it is refused.
@@ -53,7 +53,7 @@ Five more rules decide whether Lattice accepts the package at all:
   `export { yourFunction as default };`, which is how esbuild writes a bundle
   in ES module format. A bundler is the easy way to get it; a file written by
   hand works too.
-- **No dynamic `import()`.** Lattice parses the file, and a package whose code
+- **No dynamic `import()`.** Feybon parses the file, and a package whose code
   holds an `import(…)` call is refused, wherever it sits. The word in a string
   or a comment is fine. Bundle what you would load into the file instead. A
   library's Node-only branch can leave an `import()` behind even if it never
@@ -65,7 +65,7 @@ Five more rules decide whether Lattice accepts the package at all:
 
 ## The function
 
-The default export is a function. Lattice calls it once for each slide the
+The default export is a function. Feybon calls it once for each slide the
 layout claims. It passes the slide and a small kit, and it takes back a
 string:
 
@@ -80,13 +80,13 @@ A slide belongs to your layout when its class list names it, as in
 `<!-- @meta{layout=dateline} -->`. One layout draws each slide, and the order is
 fixed, not the order of the classes: first the shipped layouts that draw
 with code, such as `bar`, then installed packages in name order. So
-`<!-- @meta{bar, class=dateline} -->` is a bar chart. On the command line, Lattice
+`<!-- @meta{bar, class=dateline} -->` is a bar chart. On the command line, Feybon
 prints a warning that names the layout that drew the slide instead.
 
 The function must return a string that holds **exactly one `<section>`**. It
 must return that string directly. The call does not wait for a promise, so an
 `async` function fails. If the function throws, or returns anything else,
-Lattice keeps its own drawing of the slide and adds a visible note that names
+Feybon keeps its own drawing of the slide and adds a visible note that names
 your package and the reason.
 
 ### The slide
@@ -96,15 +96,15 @@ your package and the reason.
 | Field | What it is |
 |---|---|
 | `facts` | The slide's plain content: **the stable promise.** Read this. |
-| `html` | The slide's `<section>` as Lattice rendered it: the surface you can adjust. |
+| `html` | The slide's `<section>` as Feybon rendered it: the surface you can adjust. |
 | `index` | The slide's position in the deck, counting from 0. |
 | `idPrefix` | The prefix this render gives the ids it creates. |
 | `baseUrl` | The address relative images resolve against, or `''`. |
 
 **`facts` is what you build on.** A version may gain new fields, but a field
 changes meaning or goes away only in a new version, and your manifest names the
-version you read. **`html` is Lattice's own
-markup.** Read it when you want to adjust Lattice's drawing rather than replace
+version you read. **`html` is Feybon's own
+markup.** Read it when you want to adjust Feybon's drawing rather than replace
 it, and expect that markup to change between releases.
 
 `slide.facts`, version 1:
@@ -112,8 +112,8 @@ it, and expect that markup to change between releases.
 | Field | What it holds |
 |---|---|
 | `version` | `1` |
-| `classes` | The slide's `class` directive, split into words. Never a class Lattice added. |
-| `directives` | Every per-slide directive Lattice applied, in camelCase, each value as written |
+| `classes` | The slide's `class` directive, split into words. Never a class Feybon added. |
+| `directives` | Every per-slide directive Feybon applied, in camelCase, each value as written |
 | `title` | The text of the slide's first `#` or `##` heading, or `''` |
 | `blocks` | The content in reading order: `heading`, `paragraph`, `list`, `table`, `code`, `quote`, `image` |
 | `text` | Every block's text, one block per line |
@@ -147,13 +147,13 @@ bundle brings every other helper it needs.
 
 ## Where the code runs
 
-Lattice runs your function in a **worker** inside a sandboxed page. The worker
+Feybon runs your function in a **worker** inside a sandboxed page. The worker
 has no `document`, no `window` and no DOM, and these walls keep it off the
 network:
 
 - The page's content-security policy allows no requests, and the worker
   inherits it. `eval` and `import()` do not work.
-- Before your code starts, Lattice removes the worker's network tools:
+- Before your code starts, Feybon removes the worker's network tools:
   `fetch`, `XMLHttpRequest`, `WebSocket`, `WebSocketStream`, `EventSource`,
   `WebTransport`, `importScripts`, `Worker`, `SharedWorker`, `BroadcastChannel`,
   `Request`, `caches`, `indexedDB`, `FontFace`, `FontFaceSet` and `fonts`, and
@@ -167,7 +167,7 @@ network:
   exist, so `Function.prototype` and `x instanceof Function` work. `ShadowRealm`
   is `undefined`. `setTimeout` and `setInterval` take a function but throw on a
   string. A
-  dynamic `import()` is syntax, not a tool Lattice can remove, so the gate
+  dynamic `import()` is syntax, not a tool Feybon can remove, so the gate
   refuses it in your file (above), and this keeps code built at run time from
   writing one.
 
@@ -180,7 +180,7 @@ expressions, `Math`, `Intl`) is all there, and so is `OffscreenCanvas`, which
 
 Time and size are bounded. One slide may take 2 seconds. All the code packages
 in one render share 30 seconds. A slide's output may be at most 4,000,000
-characters, and in the Studio so may all the package output in one render. When a slide runs out of time, Lattice keeps its own drawing of that
+characters, and in the Studio so may all the package output in one render. When a slide runs out of time, Feybon keeps its own drawing of that
 slide and adds a note that names your package and the reason.
 
 On the command line, the sandbox browser also runs under the operating system's
@@ -189,18 +189,18 @@ is on.
 
 ## What your output may contain
 
-Lattice cleans your section before it reaches the deck, as it cleans any slide.
+Feybon cleans your section before it reaches the deck, as it cleans any slide.
 Scripts, event handlers and anything else that could run are removed, and so
 are `<style>`, `<link>`, `<iframe>`, `<object>`, `<embed>`, `<form>`,
 `<input>`, `<base>` and `<meta>`. Put your styles in `<name>.styles.css`, not in
-the output. Your section also follows three rules of its own. Lattice drops
+the output. Your section also follows three rules of its own. Feybon drops
 anything that breaks one and keeps the rest.
 
 **Classes: your own name, or ones the slide already had.** Every class in your
 output, on the section and inside it, must be one the section you were handed
 carried, or your layout's name, or your name followed by a dash:
-`dateline`, `dateline-row`. Lattice drops any other class. Other parts of
-Lattice act on class names after your code runs, so this rule stops a package
+`dateline`, `dateline-row`. Feybon drops any other class. Other parts of
+Feybon act on class names after your code runs, so this rule stops a package
 from switching them on. Write your CSS the same way:
 `section.dateline .dateline-row`. A class of your own that contains `mermaid`,
 `language-` or `functionplot` is dropped too.
@@ -212,17 +212,17 @@ own image and keep the author's own link. An address your package makes up is
 dropped, remote or local, so the output cannot send the slide anywhere. The
 whole attribute goes with it: a `style` that sets a color and a made-up
 `url()` loses the color too. A Mermaid diagram that names an address the slide
-did not hold is worse: Lattice refuses your whole output for that slide.
+did not hold is worse: Feybon refuses your whole output for that slide.
 
-**Lattice's own markers stay Lattice's.** Any `data-lattice-…` attribute,
-`lattice-…` class and speaker note survives only when the section you were
-handed held it. The same goes for Lattice's other internal attributes:
+**Feybon's own markers stay Feybon's.** Any `data-feybon-…` attribute,
+`feybon-…` class and speaker note survives only when the section you were
+handed held it. The same goes for Feybon's other internal attributes:
 `data-mermaid-…`, `data-img-…` and `data-pane…`. An `id` must start
 with your name and a dash (`dateline-…`), or be one you were handed.
 
-The `<section>` tag itself stays Lattice's: its id, attributes and style are
+The `<section>` tag itself stays Feybon's: its id, attributes and style are
 kept as they were. From the tag, your output gives only the class list. If you
-leave off a class Lattice gave the section, Lattice puts it back, so a package
+leave off a class Feybon gave the section, Feybon puts it back, so a package
 that builds its section from `facts` alone does not need to know those classes.
 The speaker notes and the deck's own styles go back in as well.
 
@@ -230,9 +230,9 @@ The speaker notes and the deck's own styles go back in as well.
 
 A name is lowercase letters, digits and dashes, and it starts with a letter.
 Because your package adds classes in its own name, a code package may not take
-a name that starts a class Lattice uses. `chart` would add `chart-frame`, and
-`logo` would add `logo-wall`. Nor may it take a name that Lattice's runtime
-matches on, such as `lat`, `lattice` or `mermaid`. `lattice packages add`
+a name that starts a class Feybon uses. `chart` would add `chart-frame`, and
+`logo` would add `logo-wall`. Nor may it take a name that Feybon's runtime
+matches on, such as `fey`, `feybon` or `mermaid`. `feybon packages add`
 refuses such a name and says why. It never renames a code package, because the
 code finds its slides by that name.
 
@@ -240,22 +240,22 @@ code finds its slides by that name.
 
 Nothing runs until the person rendering the deck approves your exact code.
 
-**On the command line**, `lattice packages add` installs the package, prints the
+**On the command line**, `feybon packages add` installs the package, prints the
 script's file name, size and SHA-256, says what contains it (including whether
 the OS sandbox is on here, and if not, how to turn it on), and asks. With no
 terminal to ask on, as in CI, it installs the package unapproved, and `--trust`
 approves it without asking:
 
 ```sh
-npx lattice packages add dateline.zip             # describe the code, then ask
-npx lattice packages trust component/dateline     # approve later
-npx lattice packages trust component/dateline --yes   # approve without asking
-npx lattice packages untrust component/dateline   # withdraw it
+npx @laticent/feybon packages add dateline.zip             # describe the code, then ask
+npx @laticent/feybon packages trust component/dateline     # approve later
+npx @laticent/feybon packages trust component/dateline --yes   # approve without asking
+npx @laticent/feybon packages untrust component/dateline   # withdraw it
 ```
 
 The approval is for those exact bytes, and for that OS sandbox or a stronger
-one. Change one byte of the script and Lattice asks again. A deck that uses an
-unapproved package does not render: Lattice stops, names the package and prints
+one. Change one byte of the script and Feybon asks again. A deck that uses an
+unapproved package does not render: Feybon stops, names the package and prints
 the command that approves it.
 
 **In the Studio**, import the zip in the Library (the upload button, or drop it on the
@@ -264,7 +264,7 @@ what it draws, whether this browser has approved it, and whether the open deck l
 it; Remove is there too. Plugins are never selectable or shareable from the Library,
 because their code stays in this browser. A deck uses one only when its front matter
 lists it (`plugins: [name]`), and Deck settings → Plugins writes that line. A slide
-that uses an unapproved package shows Lattice's own drawing with a note. A notice above the preview shows
+that uses an unapproved package shows Feybon's own drawing with a note. A notice above the preview shows
 the code's size and SHA-256 and offers to run it. The approval is kept in that
 browser only, never in a deck or a file, so no file can approve itself.
 
@@ -274,7 +274,7 @@ author's content instead.
 ## A complete example
 
 `dateline` draws a dated list as rows. It reads only `slide.facts`, so it keeps
-working when Lattice's markup changes. Make a folder named `dateline` with these
+working when Feybon's markup changes. Make a folder named `dateline` with these
 four files.
 
 `dateline.manifest.json`:
@@ -323,8 +323,8 @@ it.
 Install it, approve it, and render a deck that uses it:
 
 ```sh
-npx lattice packages add ./dateline     # answer y to approve
-npx lattice deck.md deck.pdf
+npx @laticent/feybon packages add ./dateline     # answer y to approve
+npx @laticent/feybon deck.md deck.pdf
 ```
 
 ```md
@@ -339,7 +339,7 @@ npx lattice deck.md deck.pdf
 
 Each list item becomes a row with its date in bold: `Kickoff` without its
 asterisks, `General availability` without its link. To share the package, run
-`npx lattice packages export component/dateline -o dateline.zip`.
+`npx @laticent/feybon packages export component/dateline -o dateline.zip`.
 
 ## What to read next
 

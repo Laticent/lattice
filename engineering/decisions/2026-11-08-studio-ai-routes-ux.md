@@ -267,7 +267,7 @@ connection names what it filled.
    load with the Workspace sheet or on the chip's first open. The PR declares the measured delta in
    `docs/route-budget.d/` as #3079 already does.
 
-OpenRouter stays one slot (`lattice-db-or-key`); the card records how it was connected from now on
+OpenRouter stays one slot (`feybon-db-or-key`); the card records how it was connected from now on
 (an older key reads "Key …ab12").
 
 ## 5. Alternatives considered
@@ -352,7 +352,7 @@ the note the moment the key is accepted. A key still refused after the window is
 pasted key's 401 is a rejection at once. The note ends with the window even if nothing asks again, belongs to one
 key (another tab's key, or a new one, does not inherit it), and survives Disconnect then Undo; the
 re-check never runs faster than once a second and stops when the window closes, so a dropped
-connection or a 5xx cannot turn it into a loop. The mint record (`lattice-db-or-minted`, "<ms>:<hash>") names its key by
+connection or a 5xx cannot turn it into a loop. The mint record (`feybon-db-or-minted`, "<ms>:<hash>") names its key by
 an 8-hex-digit one-way hash, so no character of the key sits outside the sealed envelope. *(Until
 2026-11-09 it held the key's last four characters in clear; CodeQL's clear-text-storage alert on
 `openrouter-key.js` flagged that, and the hash replaced it in PR #3105.)* Key info now comes from OpenRouter's documented `/api/v1/key` (it was the undocumented `/api/v1/auth/key`), and every card

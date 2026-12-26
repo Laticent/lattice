@@ -467,7 +467,7 @@ export function MediaDetailDialog({ m: incoming, open, onOpenChange, usedIn, ali
 											)}
 										</div>
 									)}
-									{m.hadLocation && <p className="text-muted-foreground">This photo carried a location. Lattice removed it when the photo was added, so it never reaches a deck or an export.</p>}
+									{m.hadLocation && <p className="text-muted-foreground">This photo carried a location. Feybon removed it when the photo was added, so it never reaches a deck or an export.</p>}
 								</CollapsibleContent>
 							</Collapsible>
 						)}

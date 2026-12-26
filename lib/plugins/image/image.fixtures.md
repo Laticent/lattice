@@ -17,11 +17,11 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 `@image{photo.jpg, title="Q3 offsite"}`
 ```
 
-- renders `<figure class="lat-media" data-lattice-media="image" data-size="md" data-show="none" data-lattice-title="Q3 offsite">`
+- renders `<figure class="fey-media" data-feybon-media="image" data-size="md" data-show="none" data-feybon-title="Q3 offsite">`
 - renders `src="photo.jpg"`
 - renders `alt="Q3 offsite"`
 - omits `<code>@image`
-- omits `lat-media-caption`
+- omits `fey-media-caption`
 - detect true
 
 ## a record on an image slide is the layout's photo panel
@@ -34,10 +34,10 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 `@image{photo.jpg, title="Q3 offsite"}`
 ```
 
-- renders `<div class="lattice-bg lattice-bg-full" data-lattice-media="image"`
+- renders `<div class="feybon-bg feybon-bg-full" data-feybon-media="image"`
 - renders `role="img" aria-label="Q3 offsite"`
 - renders `background-image:url('photo.jpg')`
-- omits `<figure class="lat-media"`
+- omits `<figure class="fey-media"`
 
 ## mirror puts the panel on the left
 
@@ -47,7 +47,7 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 `@image{photo.jpg}`
 ```
 
-- renders `<div class="lattice-bg lattice-bg-left"`
+- renders `<div class="feybon-bg feybon-bg-left"`
 - renders `aria-hidden="true"`
 
 ## bleed makes the picture the slide's background
@@ -60,8 +60,8 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 `@image{photo.jpg, description="The lake at dawn"}`
 ```
 
-- renders `<div class="lattice-bg lattice-bg-full" data-lattice-media="image"`
-- renders `data-lattice-description="The lake at dawn"`
+- renders `<div class="feybon-bg feybon-bg-full" data-feybon-media="image"`
+- renders `data-feybon-description="The lake at dawn"`
 
 ## the display words reach the figure
 
@@ -70,8 +70,8 @@ The plugin harness (`test/unit/plugins/conformance.test.js`) runs every case bel
 ```
 
 - renders `data-size="lg" data-show="title" data-frame="mat" data-finish="meridian" data-finish-strength="20" data-tone="grayscale" data-tone-strength="full" data-focus="top"`
-- renders `<figcaption class="lat-media-caption"><span class="lat-media-title" aria-hidden="true">T</span></figcaption>`
-- renders `<span class="lat-media-tone" aria-hidden="true"></span><span class="lat-media-finish" aria-hidden="true"></span>`
+- renders `<figcaption class="fey-media-caption"><span class="fey-media-title" aria-hidden="true">T</span></figcaption>`
+- renders `<span class="fey-media-tone" aria-hidden="true"></span><span class="fey-media-finish" aria-hidden="true"></span>`
 
 ## a deck register sets the look for every picture
 
@@ -92,7 +92,7 @@ See `@image{photo.jpg}` here.
 ```
 
 - renders `<code`
-- omits `data-lattice-media="image"`
+- omits `data-feybon-media="image"`
 
 ## a refused address draws nothing
 
@@ -100,7 +100,7 @@ See `@image{photo.jpg}` here.
 `@image{"javascript:alert(1)"}`
 ```
 
-- omits `data-lattice-media="image"`
+- omits `data-feybon-media="image"`
 
 ## two finishes stay code
 
@@ -108,7 +108,7 @@ See `@image{photo.jpg}` here.
 `@image{photo.jpg, nimbus, halo}`
 ```
 
-- omits `data-lattice-media="image"`
+- omits `data-feybon-media="image"`
 
 ## Markdown's image is the alias, and stays an image
 

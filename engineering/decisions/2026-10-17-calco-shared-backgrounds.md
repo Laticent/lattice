@@ -32,7 +32,7 @@ and `cards-stats-actors-kpi`:
 - **Roles were not recorded.** The title, header, footer and page number were ordinary text
   boxes. The page number was a plain box holding the literal digit, so reordering slides left
   it wrong. (An earlier draft of this audit guessed the number was baked into the picture; it
-  is a real `<span class="lat-pagination">`, read as text.)
+  is a real `<span class="fey-pagination">`, read as text.)
 
 ## 2. What was built
 

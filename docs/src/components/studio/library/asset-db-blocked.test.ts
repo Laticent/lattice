@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Unit: the v3 upgrade of `lattice-workbench` while another tab still holds v2 open (asset-db.js `onblocked`).
+// Unit: the v3 upgrade of `feybon-workbench` while another tab still holds v2 open (asset-db.js `onblocked`).
 //
 // A tab from before the upgrade has no `onversionchange` handler, so it never lets go and the upgrade cannot run.
 // The open must fail with a reason instead of hanging every Library call, and the next call must try again. Its own
@@ -8,7 +8,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 
-const DB_NAME = 'lattice-workbench';
+const DB_NAME = 'feybon-workbench';
 
 /** A v2 connection that stays open and ignores version changes, as an old tab's does. */
 function holdV2(): Promise<IDBDatabase> {
@@ -24,11 +24,11 @@ function holdV2(): Promise<IDBDatabase> {
 	});
 }
 
-describe('lattice-workbench v3 open, blocked by an old tab', () => {
+describe('feybon-workbench v3 open, blocked by an old tab', () => {
 	it('fails with a reason while the old tab holds v2, and opens once it lets go', async () => {
 		const old = await holdV2();
 		const { openDB } = await import('./asset-db.js');
-		await expect(openDB()).rejects.toThrow(/blocked: another Lattice tab/);
+		await expect(openDB()).rejects.toThrow(/blocked: another Feybon tab/);
 		old.close();
 		const db = await openDB();
 		expect(db.version).toBe(3);

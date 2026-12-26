@@ -5,12 +5,12 @@ order: 7
 promise: Turn any web slide into a PowerPoint you can edit.
 intro: Calco reads a slide laid out in a browser and writes it as a PowerPoint or LibreOffice file where every paragraph is a real, editable text box in the slide's own font. The design stays faithful, because everything a text box can't reproduce stays in a picture underneath.
 group: Sharing and exporting
-inLattice: Writes the editable PowerPoint and LibreOffice exports.
+inFeybon: Writes the editable PowerPoint and LibreOffice exports.
 useWhen: You build slides, reports or dashboards in HTML, and someone needs the PowerPoint so they can fix one number the night before.
 mark: /calco-mark.svg
 facts:
   - { k: Package, v: '@laticent/calco' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser to read; anywhere to write }
   - { k: Dependencies, v: None (you pass in JSZip) }
   - { k: License, v: AGPL-3.0 }
@@ -21,7 +21,7 @@ reference:
   - label: The deck types
     href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/calco/types.ts
     note: The plain data the writers take.
-  - label: Lattice's host
+  - label: Feybon's host
     href: https://github.com/Laticent/lattice/blob/main/lib/export/office-export.js
     note: A complete, real integration — fonts, pinning and both writers.
   - label: Why we built it
@@ -58,7 +58,7 @@ Install it beside JSZip, which it writes both formats with:
 npm install @laticent/calco jszip
 ```
 
-> Calco publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/calco`.
+> Calco publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/calco`.
 
 In the browser, read a laid-out slide, capture its background, and write the file:
 
@@ -101,9 +101,9 @@ const odp = await writeOdp(JSZip, {
 - **Clean picture decks** from slide images you already render, with notes and alt text.
 - **Open-format archives**: `.odp` files with embedded fonts, for organizations that require OpenDocument.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Lattice's editable office export runs on Calco in two places. The **command-line tool** writes every `.odp`, and with `--editable` it writes PowerPoint and LibreOffice files with real text boxes, handing Calco the deck's fonts and a font pinner. The **Studio**, Lattice's editor in the browser, does the same, reading and hiding each slide's text during capture. Lattice's picture-only PowerPoint export is written by the same `writePptx`, from a deck of pictures with no text frames.
+Feybon's editable office export runs on Calco in two places. The **command-line tool** writes every `.odp`, and with `--editable` it writes PowerPoint and LibreOffice files with real text boxes, handing Calco the deck's fonts and a font pinner. The **Studio**, Feybon's editor in the browser, does the same, reading and hiding each slide's text during capture. Feybon's picture-only PowerPoint export is written by the same `writePptx`, from a deck of pictures with no text frames.
 
 ## What it doesn't do
 

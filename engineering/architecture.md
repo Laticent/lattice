@@ -1,6 +1,6 @@
 # Architecture
 
-How Lattice works under the hood. Read this when you want to maintain
+How Feybon works under the hood. Read this when you want to maintain
 the engine, fork it, or understand a build failure. Most deck authors
 don't need to read this.
 
@@ -12,9 +12,9 @@ don't need to read this.
 
 ## Why the owned engine, not a Marp CLI wrapper
 
-Lattice's engine (`lib/engine`, shipped as the `lattice.js` CLI) is
+Feybon's engine (`lib/engine`, shipped as the `feybon.js` CLI) is
 a **native re-implementation** of a Marpit-compatible slide model, not a
-wrapper around Marp CLI — Lattice ships zero `@marp-team` runtime
+wrapper around Marp CLI — Feybon ships zero `@marp-team` runtime
 dependencies (`engineering/marp-independence.md` tracks the scorecard).
 Two capability gaps drove that choice, beyond general control over
 rendering:
@@ -23,23 +23,23 @@ rendering:
 SVG; it leaves them as `<pre><code class="language-mermaid">` blocks
 that the consuming environment (browser, viewer) is supposed to render
 at view time. For PDF output that's a problem — the PDF is the final
-artifact, there's no later environment. So Lattice intercepts every
+artifact, there's no later environment. So Feybon intercepts every
 Mermaid block, runs it through `mmdc` (the Mermaid CLI) to get an SVG,
 and inlines the SVG into the slide HTML before the PDF render.
 
 **Palette injection.** Mermaid's theming requires a `%%{init}%%` directive
 inside each fenced block. Doing that manually in every diagram is
-tedious. Lattice injects the directive automatically based on the
+tedious. Feybon injects the directive automatically based on the
 active palette (loaded from `palettes/<n>.css`), so deck authors write
 plain Mermaid without palette prefixes.
 
 The engine's HTML structure — the `<section>` wrapper, the
-`data-lattice-pagination` attribute, the slide chrome (`<header>`,
+`data-feybon-pagination` attribute, the slide chrome (`<header>`,
 `<footer>`, pagination via `::after`) — deliberately matches Marpit's own
 output shape. That compatibility is a real, standing interop surface (the
 Export-to-Marp bundle, the third-party VS Code preview), not the
 architectural frame: it's why a plain CSS palette written for Marp mostly
-works against Lattice output, not why the engine exists.
+works against Feybon output, not why the engine exists.
 
 ## The build pipeline
 
@@ -50,7 +50,7 @@ palettes/   │
   indaco. │
   css   ──┼─→  parsePaletteVars()  ──→  resolveMermaidThemeVars()
           │              │                       │
-lattice.  │              │                       └─→  themeVariables
+feybon.   │              │                       └─→  themeVariables
   css     │              └─→  paletteCSS              ─┐
   (incl.  │                          │                 │
   DIAGRAM │                          │                 │
@@ -63,7 +63,7 @@ Mermaid blocks ──→ %%{init: { themeVariables } }%% ──→ │
        │                                               │
        └─→ mmdc ──→ inline SVGs ──→ markdown with SVGs─┤
                                                        │
-       lattice.css + paletteCSS ──→ <style> ──────────┘
+       feybon.css + paletteCSS ──→ <style> ───────────┘
                                                        │
                                                        ▼
                                         HTML (Marpit-compatible structure)
@@ -75,7 +75,7 @@ Mermaid blocks ──→ %%{init: { themeVariables } }%% ──→ │
 The renderer is a single Node script. No framework, no plugins, ~1000
 lines. Its job is:
 
-1. Parse argv: `lattice.js source.md palette.css output.pdf [palette]`.
+1. Parse argv: `feybon.js source.md palette.css output.pdf [palette]`.
 2. Read the palette file. Parse `:root { ... }` blocks into a flat
    variable map.
 3. For each ` ```mermaid ` block in the source: prepend a `%%{init}%%`
@@ -103,7 +103,7 @@ Every layout falls into one of two categories. The distinction matters
 because it changes what the source markdown looks like and where bugs
 are most likely to live.
 
-**Structured layouts** are post-processed by `lattice.js`: a
+**Structured layouts** are post-processed by `feybon.js`: a
 flat `ul`/`ol` (sometimes with nested children) is rewritten into
 purpose-built DOM (`.card`, `.stat-item`, `.vcard`, `.feat-card`,
 `.compare-prose-inner`, `.panel-left`/`.panel-right`, etc.). The CSS
@@ -117,7 +117,7 @@ lists the CSS styles.
 
 | Category | Classes | Post-processor |
 |---|---|---|
-| Structured | `cards-grid`, `cards-stack`, `checklist`, `compare-prose`, `compare-code`, `list-tabular`, `quadrant`, `radar`, `roadmap`, `split-panel`, `stats`, `verdict-grid`, `word-cloud` | yes — `lattice.js` rewrites DOM |
+| Structured | `cards-grid`, `cards-stack`, `checklist`, `compare-prose`, `compare-code`, `list-tabular`, `quadrant`, `radar`, `roadmap`, `split-panel`, `stats`, `verdict-grid`, `word-cloud` | yes — `feybon.js` rewrites DOM |
 | Unstructured | `title`, `divider`, `closing`, `content`, `diagram`, `quote`, `list`, `list-steps`, `big-number`, `image`, `code` | no — CSS-only |
 
 Modifiers (`dark`, `mirror`, image-specific `full` / `contain`, etc.)
@@ -139,7 +139,7 @@ with marp in P4 — see
 
 ## The runtime path
 
-`lattice-runtime.js` is the browser-side complement. Same palette
+`feybon-runtime.js` is the browser-side complement. Same palette
 resolution logic, but operates against the live DOM:
 
 1. On load, read CSS custom properties from `document.documentElement`
@@ -153,7 +153,7 @@ resolution logic, but operates against the live DOM:
    up. Call `mermaid.run()`.
 3. A MutationObserver re-runs step 2 when the live preview re-renders
    the slide DOM after a markdown edit. The DIAGRAM OVERRIDES section
-   of `lattice.css` is already loaded as a page stylesheet, so the
+   of `feybon.css` is already loaded as a page stylesheet, so the
    rules cascade onto the in-DOM SVG without any per-diagram injection.
 
 ## Why two paths
@@ -182,7 +182,7 @@ versa:
 |------|-----------|------|
 | **Layout transform** | one layout's CSS/manifest | `lib/layouts/<bucket>/<name>/<name>.transform.js` (roadmap, journey, word-cloud, the chart layouts) |
 | **Bucket-family transform** | one bucket | `lib/layouts/<bucket>/_<bucket>-family/` (`_chart-family`) |
-| **Workspace library** | nothing in Lattice — spin-off-able, gated by a boundary check | `docs/src/lib/<name>/` (Cadenza, LTT, Lente, Suono, Vetrina, **Calco**, the office-export library behind `.odp` and editable `.pptx`: `2026-10-06-calco-office-export-library.md`, and **Trama**, the graph-chart layout library the flowchart, the state chart and hub-spoke draw through: `2026-09-27-trama-graph-chart-library.md`, and for its radial kernel `2026-10-05-trama-radial-layout.md`) |
+| **Workspace library** | nothing in Feybon — spin-off-able, gated by a boundary check | `docs/src/lib/<name>/` (Cadenza, FTT, Lente, Suono, Vetrina, **Calco**, the office-export library behind `.odp` and editable `.pptx`: `2026-10-06-calco-office-export-library.md`, and **Trama**, the graph-chart layout library the flowchart, the state chart and hub-spoke draw through: `2026-09-27-trama-graph-chart-library.md`, and for its radial kernel `2026-10-05-trama-radial-layout.md`) |
 | **Structural primitive** | nothing — any layout opts in | `lib/core/` (coda, split-panels, below-note, slot-label-lift, match-section, resolve-palette, html-lists, section-walk) |
 | **Registry + render adapters** | the wiring across render paths | `lib/transformers/` |
 
@@ -279,8 +279,8 @@ exercised by the unit suite:
 | progress Tile | counts `divider` sections → dot-rail + `has-progress` | derive from deck structure | `lib/forms/tile/progress/progress.transform.js` (`applyToHtml` + `applyToDom`) — self-contained Tile (#356) |
 | watermark Tile | section-number ghost | compute the number | `lib/forms/tile/watermark/watermark.transform.js` (`applyToHtml` + `applyToDom`) — self-contained Tile (#356) |
 | footer / paginate / header | front-matter directives → chrome | directive parsing | `lib/engine/directives.js` (owned engine) |
-| overflow signal | measures the laid-out slide → ring + "Overflows" / "Content clipped" tab, the type-floor alarm, and the Fix-Me outline | measure + react | probe `lib/core/overflow-probe.js` · WHEN/WHERE `lib/core/fit-sweep.js` · the tabs' markup `lib/core/fit-berth.js` · watchers `lib/runtime/index.js` + `lattice.js` |
-| split verdict | turns the probe's EXTENT into `{ ratio, canSplit, splitRatio }` — is this overflow one a split can fix, and into how many pages | decide, then feed the overflow RING (it fed `resplitDoc` until 2026-09-01; the split is structural now and consults no measurement) | `lib/core/split-verdict.js` (`buildSplitVerdict` + `SPLIT_VERDICT_SRC` for injection), consumed by `lattice.js`'s `measureOverflow` |
+| overflow signal | measures the laid-out slide → ring + "Overflows" / "Content clipped" tab, the type-floor alarm, and the Fix-Me outline | measure + react | probe `lib/core/overflow-probe.js` · WHEN/WHERE `lib/core/fit-sweep.js` · the tabs' markup `lib/core/fit-berth.js` · watchers `lib/runtime/index.js` + `feybon.js` |
+| split verdict | turns the probe's EXTENT into `{ ratio, canSplit, splitRatio }` — is this overflow one a split can fix, and into how many pages | decide, then feed the overflow RING (it fed `resplitDoc` until 2026-09-01; the split is structural now and consults no measurement) | `lib/core/split-verdict.js` (`buildSplitVerdict` + `SPLIT_VERDICT_SRC` for injection), consumed by `feybon.js`'s `measureOverflow` |
 | marker berth | emits the three empty, hidden marker tabs into every slide, so no watcher creates marker DOM | none — it is markup | `lib/core/fit-berth.js` (`applyToHtml` + `applyToDom`), called LAST on both paths |
 | geometry bridge | sets `--_sec-1cqi` (= section width ÷ 100) so `cqi`/`cqh` sizing resolves in the preview iframe | self-measure for the container-query fallback | `lib/runtime` `patchSectionGeometry` |
 
@@ -386,7 +386,7 @@ fix lands once, not per surface (see
 `engineering/decisions/2026-06-14-deck-preview-consolidation.md`):
 
 - **`docs/src/lib/load-engine.ts`** — on-demand singleton that injects the
-  `~554KB-gz` engine bundle (`window.LatticePlayground`) only when a surface
+  `~554KB-gz` engine bundle (`window.FeybonPlayground`) only when a surface
   first needs it (off the critical path; keeps mobile LCP sane).
 - **`docs/src/lib/theme-fetch.ts`** — `createThemeFetcher(themeBase)`: fetch +
   cache palette CSS, register via `PG.addThemes`. The one theme-fetch path all
@@ -426,7 +426,7 @@ Mermaid's theming API has known limits we work around:
 X11 named colors. C4 hardcodes a Plant-spec palette. Mindmap reads
 cScale verbatim. ZenUML doesn't render at all under `mmdc` (it emits
 HTML/Tailwind classes that need an external stylesheet). The DIAGRAM
-OVERRIDES section at the bottom of `lattice.css` patches the gaps with
+OVERRIDES section at the bottom of `feybon.css` patches the gaps with
 palette-blind CSS rules that consume `var(--mermaid-*)`. The rules
 reach the inline SVG via the host page cascade — no Mermaid `themeCSS`
 init parameter is used (which historically had its own parser quirks
@@ -445,7 +445,7 @@ rather than Mermaid's auto-derived white-on-pale.
 The tree is a stack of parts, each on a layer, and a part imports only parts on its own layer or
 below: leaves and the workspace libraries (0), `lib/core` (1), contracts over core (2), the catalog,
 the package format (3), adapters and plugins (4), `lib/engine` (5), what uses the
-engine (6), `lattice.js` (7), the docs site (9–16), `tools/` (20). Generated files under `lib/` are
+engine (6), `feybon.js` (7), the docs site (9–16), `tools/` (20). Generated files under `lib/` are
 seams: a build step writes them from above, and the layers below read them by name. A plugin
 imports only its own folder, the workspace libraries and the plugins it `requires`, and nothing
 else imports a plugin's folder. chart-family is the one exception, and it is listed: its kinds'
@@ -464,15 +464,15 @@ what moved to make them hold, and what is still worth splitting:
 The renderer expects this layout relative to its own location:
 
 ```text
-lattice.js
+feybon.js
 palettes/
   cuoio.css      (default palette; or whatever palette is named)
   indaco.css
-lattice.css      (passed as argv[2])
+feybon.css       (passed as argv[2])
 ```
 
 The palette file is resolved as `path.join(__dirname, 'themes', name + '.css')`.
-The lattice engine palette is whatever path argv[2] points to. Examples and
+The engine stylesheet (`feybon.css`) is whatever path argv[2] points to. Examples and
 other files have no fixed location requirement.
 
 ## Packages: one shape for palettes, layouts, finishes, motion and plugins
@@ -533,7 +533,7 @@ collision producing colors that no longer match the design intent.
 
 ## Adding a new layout
 
-A new slide layout is a CSS class in `lattice.css`. The convention:
+A new slide layout is a CSS class in `feybon.css`. The convention:
 the `<!-- _class: foo -->` directive in the markdown maps to a CSS
 class `section.foo`, and that class describes the layout. Layouts
 should be palette-blind — no hex literals, only `var(--token)` color
@@ -558,8 +558,8 @@ beats `--pale-blue-bg` because the role survives a palette swap.
 - **dagre** (`dagre-d3-es`, MIT): places the boxes of a `flowchart` (through Trama,
   `@laticent/trama`, the graph-chart library, which is handed dagre and never imports
   it) and of a `state-chart` that BRANCHES (the same library). Never bundled into the
-  runtime: it is built to a standalone `dist/lattice-dagre-min.js` that a host tags
-  before `lattice-runtime-min.js`, and the CLI export inlines the same IIFE for a
+  runtime: it is built to a standalone `dist/feybon-dagre-min.js` that a host tags
+  before `feybon-runtime-min.js`, and the CLI export inlines the same IIFE for a
   deck with a flowchart, or with a machine that actually branches. A state-chart
   chain is laid out by the reading-order grid and needs no engine, which is why that
   delivery is conditional: inlining it cost every reader of every deck 25.9 KiB

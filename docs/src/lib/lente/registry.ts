@@ -14,7 +14,7 @@ const DEFAULTS_RE = /^([ \t]*)lens-defaults[ \t]*:(.*)$/;
 const DEFAULTS_OFF_RE = /^\s*lens-defaults[ \t]*:\s*off\s*$/;
 const HEADER_RE = /^([ \t]*)lenses[ \t]*:\s*$/;
 
-/** The line of a repeated key that counts, as Lattice reads every front-matter key (Lattice #3050, D1): the
+/** The line of a repeated key that counts, as Feybon reads every front-matter key (Feybon #3050, D1): the
  *  LAST column-0 match, and only when the key is nowhere at column 0, the first indented one. `re`'s group 1
  *  is the indent. Returns the line's index, or -1. */
 function pickLine(lines: string[], re: RegExp): number {
@@ -144,7 +144,7 @@ function readV2Key(def: Partial<LensDef>, key: string, raw: string): void {
 function parseEntries(lines: string[]): ParsedEntry[] {
 	const entries: ParsedEntry[] = [];
 	// The LAST `lenses:` header is the block: a repeated key reads as its last block, as the engine and
-	// js-yaml read it (Lattice #3050, D1).
+	// js-yaml read it (Feybon #3050, D1).
 	const header = pickLine(lines, HEADER_RE);
 	if (header < 0) return entries;
 	for (const line of lines.slice(header + 1)) {

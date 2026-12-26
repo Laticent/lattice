@@ -7,7 +7,7 @@ summary: The library self-hosts every text + KaTeX face (zero network); the Goog
 
 > **Superseded in part (2026-10-26):** the emoji font is no longer an opt-in 25 MB tier. It ships in `dist/` as 11 unicode-range
 > woff2 slices (about 2 MB) and exports embed only what a deck uses; `npm run fonts:emoji` and the contents of
-> `dist/lattice-emoji.css` are retired. See `2026-10-26-fonts-policy.md`. The text below is the 2026-06-26 record.
+> `dist/feybon-emoji.css` are retired. See `2026-10-26-fonts-policy.md`. The text below is the 2026-06-26 record.
 
 **Date:** 2026-06-26
 **Status:** shipped
@@ -17,11 +17,11 @@ generalises to the whole library).
 
 ## The gap
 
-Lattice already embedded fonts into *exported PDFs* (the emulator base64-injects
+Feybon already embedded fonts into *exported PDFs* (the emulator base64-injects
 `assets/fonts/*.woff2`; the Drawing Board web-export inlines `data:` URIs). But
 the **published library still reached for a CDN at render time:**
 
-1. The engine CSS (`lib/base/base.tokens.css` → `dist/lattice.css`) carried a
+1. The engine CSS (`lib/base/base.tokens.css` → `dist/feybon.css`) carried a
    Google-Fonts `@import`. Every browser / marp-cli / runtime render fetched the
    17 text faces (Playfair, Outfit, JetBrains Mono, Caveat, Shantell) plus Noto
    Color Emoji from `fonts.googleapis.com` / `fonts.gstatic.com`.
@@ -47,7 +47,7 @@ a gated invariant. Two tiers, because one face is a special case:
   Color Emoji. At ~25 MB the font is impractical to force on every `npm install`,
   so it is **excluded from the tarball** and fetched on demand by
   `npm run fonts:emoji` (run once while online); the tiny, committed
-  `dist/lattice-emoji.css` resolves it. Until fetched, the reference is inert and
+  `dist/feybon-emoji.css` resolves it. Until fetched, the reference is inert and
   emoji use the system font.
 
 Why a system-font fallback for emoji rather than always bundling it: 25 MB is
@@ -63,7 +63,7 @@ use. The split keeps the common case lean without abandoning the locked-down one
 - **`tools/build-css.js`** emits the `@font-face` block from the manifest at the
   cascade slot the `@import` held, copies `assets/fonts/*.woff2` + the KaTeX
   package woff2 into `dist/fonts/`, rewrites KaTeX's `src` lists down to the local
-  woff2, and writes `dist/lattice-emoji.css`. `--check` flags any `dist/fonts/`
+  woff2, and writes `dist/feybon-emoji.css`. `--check` flags any `dist/fonts/`
   drift alongside the existing CSS-staleness check.
 - **`tools/check-fonts.js`** is now a SOURCE-parity gate (it runs as a build
   preflight, before `dist/` regenerates): manifest ⟺ `assets/fonts/` ⟺ the

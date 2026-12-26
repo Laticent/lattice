@@ -5,7 +5,7 @@ summary: A free, boardroom-quality read-aloud voice via a VoiceModel ladder (Ope
 
 # Read-aloud — one consistent voice, never the per-device lottery (2026-06-14)
 
-> **Status: design.** Decides *how* Lattice speaks a deck aloud at near-zero
+> **Status: design.** Decides *how* Feybon speaks a deck aloud at near-zero
 > cost and at boardroom quality. The shipped feature must **not** lean on the
 > browser's built-in `speechSynthesis` (banned in production — kept only as a
 > dev/test stand-in), because that ships "whatever each device happens to have,"

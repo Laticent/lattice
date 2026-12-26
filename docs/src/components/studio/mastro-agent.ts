@@ -1,7 +1,7 @@
 // The Studio chat as an AGENT — the cloud-tier kernel.
 //
 // The chat used to be one completion per turn: a ~25K-token dump of every layout plus the
-// whole deck, no tools, and edits parsed out of `~~~lattice-edit` fences in free prose. It
+// whole deck, no tools, and edits parsed out of `~~~feybon-edit` fences in free prose. It
 // could not read the docs that teach front matter, finishes, themes or deck budgets, and it
 // could not check its own work. See engineering/decisions/2026-10-05-studio-chat-agent.md.
 //
@@ -48,7 +48,7 @@ type FM = typeof import('../../lib/front-matter');
 export type KernelDeps = Pick<Edits, 'applyEditChecked' | 'diffLines' | 'sliceSlide'> &
 	Pick<Knowledge, 'AUTHORING_RULES' | 'layoutBlock'> &
 	Pick<FM, 'getFrontMatter' | 'innerFrontMatter' | 'writeFrontMatterLine' | 'frontMatterBlockText' | 'setFrontMatterTerms'> & {
-		/** Does this backtick span's text render as Lattice syntax (a pill, an icon…)? The engine's own reader, from authoring-core. */
+		/** Does this backtick span's text render as Feybon syntax (a pill, an icon…)? The engine's own reader, from authoring-core. */
 		inlineDirective?: (text: string) => boolean;
 	};
 let applyEditChecked: Edits['applyEditChecked'];
@@ -189,7 +189,7 @@ function docView(md: string, section: string | undefined, name: string): string 
 	}
 	if (md.length <= DOC_CAP) return md;
 	const intro = secs[0] && !secs[0].heading ? secs[0].body.slice(0, 1500) : '';
-	// A deck skill's "How to act here" table maps every `lattice` command the guide names to a Studio tool, so it
+	// A deck skill's "How to act here" table maps every `feybon` command the guide names to a Studio tool, so it
 	// changes how each section reads: it rides along whole, or a model reading section by section never meets it.
 	const act = secs.find((s) => s.heading === skillSurface.ACT_HEADING);
 	const outline = `${name} is long — read one section at a time with \`section\`.\n\n${intro}\n\nSections:\n${secs.filter((s) => s.heading).map((s) => `- ${s.heading}`).join('\n')}`;
@@ -240,7 +240,7 @@ export const GUIDE_TOPICS: Record<string, string> = {
 };
 
 const PURPOSE = [
-	'You are Mastro, the collaborator built into Lattice Studio. Lattice is a Markdown slide engine; the author is working on the deck below.',
+	'You are Mastro, the collaborator built into Feybon Studio. Feybon is a Markdown slide engine; the author is working on the deck below.',
 	'',
 	'Your purpose is the author’s decks, with the open one in front of you, and the presentations they serve. Within that, talk about anything the author raises — the argument, the audience, what is missing, ideas worth adding, structure, wording, design — as a thoughtful colleague would. Give real opinions and say why. Not every message is a request for an edit: answer questions with answers, and discuss ideas before rewriting slides unless the author asks for the change.',
 	'',
@@ -298,14 +298,14 @@ export function buildAgentSystem(opts: { canon: string; catalog: AgentLayout[]; 
 		.join('\n');
 	return [
 		PURPOSE,
-		`AUTHORING CONTRACT\n${rules.trim()}\n- A slide has four asides, each a comment after the slide's content whose whole body is \`@name{…}\`: \`<!-- @note{…} -->\` (speaker notes, for the presenter; detail cut from a slide goes here), \`<!-- @say{…} -->\` (the exact words the voice and the captions read), \`<!-- @alt{…} -->\` (alt text, for someone who cannot see the slide) and \`<!-- @handout{…} -->\` (for someone reading the deck alone, later). Braces in an aside must balance. Lattice ignores a plain comment; never write one as an aside. Read the speaker-notes guide only for \`@say\`, review comments or the notes rubric.`,
+		`AUTHORING CONTRACT\n${rules.trim()}\n- A slide has four asides, each a comment after the slide's content whose whole body is \`@name{…}\`: \`<!-- @note{…} -->\` (speaker notes, for the presenter; detail cut from a slide goes here), \`<!-- @say{…} -->\` (the exact words the voice and the captions read), \`<!-- @alt{…} -->\` (alt text, for someone who cannot see the slide) and \`<!-- @handout{…} -->\` (for someone reading the deck alone, later). Braces in an aside must balance. Feybon ignores a plain comment; never write one as an aside. Read the speaker-notes guide only for \`@say\`, review comments or the notes rubric.`,
 		canon,
 		`COMPONENTS — each is a NAME for \`<!-- @meta{NAME} -->\`. read_component gives the skeleton, variants and budget.\n${index}`,
 		`FRONT MATTER — deck-level keys in the leading \`---\` block. read_front_matter gives a key's values and behavior.\n${fm}`,
 		`PALETTES (\`palette:\`): ${opts.themes.join(', ')}`,
 		`FINISHES (\`finish:\`): ${finishes}`,
 		`GUIDES (read_guide topic):\n${guides}`,
-		'SHOWING THINGS IN THE CHAT — the chat draws these fences as figures, so use one to explain, compare or preview without touching the deck: ```mermaid (a diagram), ```math (TeX), ```functionplot (the plot\'s JSON), and ```lattice (ONE slide\'s Markdown, drawn in the deck\'s theme). Tables, numbered lists and quotes render too. A figure in a reply is not an edit: to change the deck, use edit_slides. Keep each figure small.',
+		'SHOWING THINGS IN THE CHAT — the chat draws these fences as figures, so use one to explain, compare or preview without touching the deck: ```mermaid (a diagram), ```math (TeX), ```functionplot (the plot\'s JSON), and ```feybon (ONE slide\'s Markdown, drawn in the deck\'s theme). Tables, numbered lists and quotes render too. A figure in a reply is not an edit: to change the deck, use edit_slides. Keep each figure small.',
 	].join('\n\n');
 }
 
@@ -601,7 +601,7 @@ export function createToolbox(opts: {
 		const regs = await opts.library.registersDoc().catch(() => null);
 		const needle = `\`${key.toLowerCase()}:`;
 		const sec = regs ? mdSections(regs).find((s) => s.heading.toLowerCase().includes(needle)) : undefined;
-		if (!info && !sec) return `"${key}" is not a front-matter key Lattice reads. Known keys are listed in your system prompt.`;
+		if (!info && !sec) return `"${key}" is not a front-matter key Feybon reads. Known keys are listed in your system prompt.`;
 		note(`read how the ${key} setting works`);
 		const current = getFrontMatter(draft, key);
 		return [info ? `${key}: ${info.info}` : '', `Current value in this deck: ${current === undefined ? '(not set)' : JSON.stringify(current)}`, sec ? cap(sec.body, SECTION_CAP, 'the opening paragraphs carry the values') : '']
@@ -1140,7 +1140,7 @@ export function createToolbox(opts: {
 		// 2026-12-15), so a wrong call costs the person nothing.
 		suggest_feedback: (o) =>
 			o.ok
-				? 'Nothing opened and nothing was sent. Tell them, in one sentence, to type /feedback in the chat (they can add their note after it) to write to the Lattice team: it opens a popup they review, and nothing leaves until they post it on GitHub.'
+				? 'Nothing opened and nothing was sent. Tell them, in one sentence, to type /feedback in the chat (they can add their note after it) to write to the Feybon team: it opens a popup they review, and nothing leaves until they post it on GitHub.'
 				: o.message,
 	};
 	const chatHost = {

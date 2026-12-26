@@ -62,7 +62,7 @@ function writePhoto(file, seed) {
  *  they are kept in one directory for the job and reused by the second device. */
 export async function startPhotoMemoryFixture(frames) {
 	const t0 = Date.now();
-	const dir = path.join(os.tmpdir(), 'lattice-ios-photo-memory-v1');
+	const dir = path.join(os.tmpdir(), 'feybon-ios-photo-memory-v1');
 	fs.mkdirSync(dir, { recursive: true });
 	let made = 0;
 	for (let i = 1; i <= frames; i++) {
@@ -77,7 +77,7 @@ export async function startPhotoMemoryFixture(frames) {
 	fs.writeFileSync(
 		path.join(dir, 'index.html'),
 		`<!doctype html><meta name=viewport content="width=device-width"><body style="margin:0"><div id=g></div><script src="remote-ref.js"></script><script src="scale.js"></script><script>
-const doc = (u) => '<!doctype html><body style=margin:0><section><div class="lattice-bg" style="width:1280px;height:720px;background-image:url(&quot;' + u + '&quot;);background-size:cover"></div></section>';
+const doc = (u) => '<!doctype html><body style=margin:0><section><div class="feybon-bg" style="width:1280px;height:720px;background-image:url(&quot;' + u + '&quot;);background-size:cover"></div></section>';
 window.run = (n, scaled, tile, dpr) => new Promise((done) => {
 	let left = n;
 	for (let i = 0; i < n; i++) {

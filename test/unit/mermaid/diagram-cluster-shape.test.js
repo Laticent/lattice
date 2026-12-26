@@ -80,10 +80,10 @@ describe('cluster corner — the CSS rx rule', () => {
   });
 
   test('the rule survives into the built bundle both paths load', () => {
-    // dist/lattice.css is what the emulator inlines into the exported HTML and
+    // dist/feybon.css is what the emulator inlines into the exported HTML and
     // what the preview registers as a theme. A rule that only exists in source
     // reaches nothing.
-    assert.match(read(path.join('dist', 'lattice.css')), /--diagram-cluster-radius/);
+    assert.match(read(path.join('dist', 'feybon.css')), /--diagram-cluster-radius/);
   });
 });
 

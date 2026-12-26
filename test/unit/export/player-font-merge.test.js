@@ -93,7 +93,7 @@ describe('literalFontWeights', () => {
 
 describe('isPruneSkippedStyle', () => {
 	test('the dark block and the hoisted-asset block are never the prune target', () => {
-		assert.equal(isPruneSkippedStyle(' id="lattice-dual-mode"'), true);
+		assert.equal(isPruneSkippedStyle(' id="feybon-dual-mode"'), true);
 		assert.equal(isPruneSkippedStyle(' id="lp-assets"'), true);
 		assert.equal(isPruneSkippedStyle('lp-assets'), true);
 		assert.equal(isPruneSkippedStyle(''), false);

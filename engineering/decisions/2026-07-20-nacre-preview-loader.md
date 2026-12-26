@@ -109,8 +109,8 @@ the live tokens and the fade/freeze hand-off fires on first paint.
 Owner feedback on a real-device reload: the shell **title bar** read grey/off-brand, and the shell should
 honor the visitor's chosen palette. Scope is the topbar ONLY — the nacre remains the loading placeholder in
 the slide box (a brand mark *on* the loader was tried and rejected as too heavy). Fix: (1) the topbar logo
-is the real Lattice **"Spectrum Cell"** mark (inline SVG, bonds keyed to mode via `--mark-bond`/`--mark-halo`
-on `#studio-ssr-shell`), matching the hydrated app's `LatticeMark` so nothing swaps at hand-off; (2) the
+is the real Feybon **"Spectrum Cell"** mark (inline SVG, bonds keyed to mode via `--mark-bond`/`--mark-halo`
+on `#studio-ssr-shell`), matching the hydrated app's `FeybonMark` so nothing swaps at hand-off; (2) the
 topbar is **theme-tinted** — `background: color-mix(var(--bg) 92%)`, `border: var(--border)`, title
 `var(--text-heading)` — instead of hardcoded grey. Palette respect was already in place (the seed reads the
 persisted palette + mode before first paint); this extends it to the topbar, which had been hardcoded.
@@ -125,10 +125,10 @@ sweep (a sky wash, a horizon glow, a heavier ground, a faint linen weave) with d
 Nacre's three tones (the accent, +34°, −28° via relative `oklch`, falling back to token mixes)
 drifting across it. When the picture has decoded, the painting fades away over it.
 
-It is ENGINE CSS, not docs CSS (`lib/base/base.modifiers.css`, `[data-lattice-painting]`), because
+It is ENGINE CSS, not docs CSS (`lib/base/base.modifiers.css`, `[data-feybon-painting]`), because
 it paints inside the slide document; it reads the deck's own tokens rather than the docs-root ones.
 The runtime sets the attribute only in a document that opted in as on-screen
-(`<html data-lattice-live-media>`, set by the Studio slide, the Playground filmstrip and the Stage
+(`<html data-feybon-live-media>`, set by the Studio slide, the Playground filmstrip and the Stage
 window; `lib/core/image-painting.js`). The reveal gate alone was not enough: the Studio's export
 capture frame and Print document carry it too, and a painting caught at capture would be exported. One honest difference from
 Nacre's performance story: the brush layer must stay inside its element's box (a wider band trips
@@ -166,7 +166,7 @@ dithering the gradients had.
   as the page's largest paint (`2026-10-23-startup-bake-off.md` E6), and a gradient is not a candidate. Both copies of the rule
   (`nacre-loader.css` and the shell in `studio.astro`) must stay image-free; `nacre-loader.test.ts` pins that.
 - **The Underpainting's brushwork has its own box.** `lib/core/image-painting.js` appends one empty
-  `<span class="lattice-paint-brush" aria-hidden="true">` to the painted element while the
+  `<span class="feybon-paint-brush" aria-hidden="true">` to the painted element while the
   attribute is on, and removes it with the attribute. The span is the element's own size and
   clips; its `::before` is a band one tile (`64cqi`) wider that slides left by exactly one tile
   with `transform`. The element's `scrollWidth` never grows, so the overflow probe stays quiet

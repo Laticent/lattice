@@ -13,9 +13,9 @@ import { CHROME, expect, expectNotice, gotoStudio, setEditorContent, test } from
 //    zip opens on the Plugins pill, the card says whether this browser has approved the code, and it has no select box and no
 //    Share, so no gesture there can put a plugin's code in a bundle.
 //
-// With LATTICE_EVIDENCE_DIR=<dir> each state is saved at the width under test; off by default, so CI writes nothing.
+// With FEYBON_EVIDENCE_DIR=<dir> each state is saved at the width under test; off by default, so CI writes nothing.
 
-const EVIDENCE = process.env.LATTICE_EVIDENCE_DIR || '';
+const EVIDENCE = process.env.FEYBON_EVIDENCE_DIR || '';
 const DECK = '---\nplugins: [gantt-plugin]\n---\n\n## Plan\n\n```gantt\nDesign 2\nBuild 4\n```\n';
 type Page = import('@playwright/test').Page;
 

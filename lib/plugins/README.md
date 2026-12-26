@@ -1,21 +1,21 @@
 # lib/plugins — the plugin host
 
-A **plugin** teaches Lattice something new — a syntax, a fence — that works on any slide, as one
+A **plugin** teaches Feybon something new — a syntax, a fence — that works on any slide, as one
 folder with a manifest. A **layout** (a slide class) may be designed around a plugin; the
 layout declares that dependency, and a plugin never names a layout. The design, the decisions behind it and the order the rest of the integrations move in
 are `engineering/decisions/2026-09-27-plugin-system.md`; the contract a plugin from
-outside the tree is written against is `spec/LPM-1.0.md`; this file is the working guide, and its last section,
+outside the tree is written against is `spec/FPM-1.0.md`; this file is the working guide, and its last section,
 "Reference: the built-in plugin API", is the API the plugins in this folder use. Start a new plugin with
-`lattice packages new plugin <name>`, which writes a folder that builds and passes the harness.
+`feybon packages new plugin <name>`, which writes a folder that builds and passes the harness.
 
 **Three classes of plugin**, named for what an author can do with them (the same words in the Studio's
 Plugins tab, the website and the manifest):
 
 | Class | Author-facing label | What it means | Plugins |
 |---|---|---|---|
-| **Embedded** | Always on | Part of how Lattice reads and draws every slide. Loads on every render; no deck list, default list or `--disable-plugin` can turn it off, and it has no row in the Plugins tab. In-tree only (`"embedded": true` in the manifest). | `meta` (how a deck is read: the slide-comment keys), `pills` (`` `{LIVE}` `` and `` `@pill{…}` ``, the one pill every layout builds on), `checks` (the six answers: `` `[x]` `` and `` `@check{pass, label=…}` ``, the registry, the drawing and the grammar every layout that scores a list reads) |
-| **Essential** | Comes with Lattice | Ships in the tree and loads by default; a deck may narrow it. What this file called a "shipped plugin" before 2026-10. | `math` (`$…$`, `$$…$$`, ` ```math `; the `math` slide class requires it), `function-plot` (` ```functionplot `, drawn in the browser; `math` lists it as optional), `anima` (` ```anima `; the `scene` slide class requires it), `mermaid` (` ```mermaid `, drawn by the runtime in a browser and by its bake on the CLI; the `diagram` slide class requires it), `icons` (`` `^{database, c3}` ``; the flowchart, hub-spoke and state-chart slide classes list it as optional), `avatars` (`` `!{Ada Okafor}` ``), `sparks` (`` `~{12 14 17}` ``), `chart-family` (the `kernel` extension point every chart fills; see "Extension points" below), `legend` (`` `@legend{…}` ``, chart callouts and keys; the heatmap lists it as optional, and an author turns it off with the `legend:` register) `code` (every fence no other plugin claims, syntax-highlighted; the `code` and `compare-code` slide classes require it; see "The code renderer" below), `video` (`` `>{"https://youtu.be/…"}` `` or `` `@video{…}` ``, a poster that links to the clip, on any slide; the `video` slide class requires it) and `image` (`` `@image{photo.jpg}` ``, with Markdown's `![title](src)` as its alias; the `image` and `collage` slide classes require it). `image` and `video` share one display layer (`lib/core/media-display.js`, `lib/base/base.media.css`): frames, finishes, tones and sizes |
-| **External** | From *author* | A plugin somebody else wrote: a zip from the Studio Library or `lattice packages add`, or an npm package listed explicitly. Always a deliberate choice, and the only class a deck must name. | none ship in the tree |
+| **Embedded** | Always on | Part of how Feybon reads and draws every slide. Loads on every render; no deck list, default list or `--disable-plugin` can turn it off, and it has no row in the Plugins tab. In-tree only (`"embedded": true` in the manifest). | `meta` (how a deck is read: the slide-comment keys), `pills` (`` `{LIVE}` `` and `` `@pill{…}` ``, the one pill every layout builds on), `checks` (the six answers: `` `[x]` `` and `` `@check{pass, label=…}` ``, the registry, the drawing and the grammar every layout that scores a list reads) |
+| **Essential** | Comes with Feybon | Ships in the tree and loads by default; a deck may narrow it. What this file called a "shipped plugin" before 2026-10. | `math` (`$…$`, `$$…$$`, ` ```math `; the `math` slide class requires it), `function-plot` (` ```functionplot `, drawn in the browser; `math` lists it as optional), `anima` (` ```anima `; the `scene` slide class requires it), `mermaid` (` ```mermaid `, drawn by the runtime in a browser and by its bake on the CLI; the `diagram` slide class requires it), `icons` (`` `^{database, c3}` ``; the flowchart, hub-spoke and state-chart slide classes list it as optional), `avatars` (`` `!{Ada Okafor}` ``), `sparks` (`` `~{12 14 17}` ``), `chart-family` (the `kernel` extension point every chart fills; see "Extension points" below), `legend` (`` `@legend{…}` ``, chart callouts and keys; the heatmap lists it as optional, and an author turns it off with the `legend:` register) `code` (every fence no other plugin claims, syntax-highlighted; the `code` and `compare-code` slide classes require it; see "The code renderer" below), `video` (`` `>{"https://youtu.be/…"}` `` or `` `@video{…}` ``, a poster that links to the clip, on any slide; the `video` slide class requires it) and `image` (`` `@image{photo.jpg}` ``, with Markdown's `![title](src)` as its alias; the `image` and `collage` slide classes require it). `image` and `video` share one display layer (`lib/core/media-display.js`, `lib/base/base.media.css`): frames, finishes, tones and sizes |
+| **External** | From *author* | A plugin somebody else wrote: a zip from the Studio Library or `feybon packages add`, or an npm package listed explicitly. Always a deliberate choice, and the only class a deck must name. | none ship in the tree |
 
 An embedded plugin may require only embedded plugins (an essential one could be switched off under
 it), and may claim the untagged record `` `{…}` `` (`contributes.inline.<kind>.untagged`): only an
@@ -26,7 +26,7 @@ spelling that is not a record and opens with one character no other kind claims,
 author writes at /plugins/, from `docs/src/content/catalog/plugins/`.
 
 **A plugin's mark** is its manifest's optional `icon`: path data tagged `line`, `accent` or `fill`,
-drawn by `plugin-icon.mjs` in the active palette's colors (spec/LPM.md §3.1). It is data rather than
+drawn by `plugin-icon.mjs` in the active palette's colors (spec/FPM.md §3.1). It is data rather than
 an SVG file, so a mark can carry no color, element or script of its own and travels on every
 channel unchanged. The website's Plugins hub draws it from here.
 
@@ -46,7 +46,7 @@ lib/plugins/<name>/
   <name>.highlight.js     highlight(hljs): a highlight.js grammar for the plugin's code fences
   <name>.dispatch.js      the module that calls an extension point's fillers (the chart family's
                           section dispatch and chart frame). Shipped exactly when the plugin offers a slot
-  <name>.styles.css       token-only CSS, bundled into the plugin slot of dist/lattice.css
+  <name>.styles.css       token-only CSS, bundled into the plugin slot of dist/feybon.css
   <name>.global.css       the plugin's DOCUMENT-LEVEL rules, declared by `contributes.globalStyles`. In-tree
                           plugins only (an imported plugin's is refused, lib/core/code-shape.mjs). Its
                           styles.css may hold no rule that styles html, body or :root in any form. The sheet
@@ -101,23 +101,23 @@ names) decides only when a loaded plugin's payload loads and its bake runs — a
 
 **The browser half follows the engine's markup.** A fence the plugin draws later (`as: "code"`)
 renders as the same code block either way, so for a deck that did not load the plugin the engine
-marks its `<pre>`: `data-lattice-off="mermaid"`. The runtime's pass, the drawn-fence probes
+marks its `<pre>`: `data-feybon-off="mermaid"`. The runtime's pass, the drawn-fence probes
 (`drawn-probe.mjs`) and the preview's ink-withholding rule all skip a marked `<pre>`, so every
 surface that shows the engine's render — the Studio's preview and export, `--fluid`, `--player` —
 draws nothing of that plugin. Admission is deck-wide, so the Studio's one-slide renders take the
-whole deck's answer (`LatticePlayground.pluginAdmission`). Two readers that do not run the engine follow it too: an Export-to-Marp bundle (Marp renders it)
+whole deck's answer (`FeybonPlayground.pluginAdmission`). Two readers that do not run the engine follow it too: an Export-to-Marp bundle (Marp renders it)
 records the plugins its producer left off in its settings block, `pluginsOff`, and the bundled
 runtime marks them before any pass (`mark-off.mjs`); the Studio's lint and slide mapping point their
 boundary parser at the deck's `off` set first (`docs/src/lib/plugin-admission.ts`), and so does the
 Playground page's lint (`docs/src/playground/editor.js`), which re-lints when the host changes its
 defaults. An author's raw HTML is held to the same answer (`author-markup.js`): the host's figure
-marker names (`data-lattice-hydrate`, `-config`, `-settle`, `-final`, `-off`) are renamed
+marker names (`data-feybon-hydrate`, `-config`, `-settle`, `-final`, `-off`) are renamed
 `data-author-…` wherever author markup spells them, so a deck cannot forge a pending figure
-(`data-lattice-figure` is kept: a bake writes it into the Markdown the engine reads); and the `language-<fence>` class of an unloaded plugin becomes `language-off-<fence>`, so a
+(`data-feybon-figure` is kept: a bake writes it into the Markdown the engine reads); and the `language-<fence>` class of an unloaded plugin becomes `language-off-<fence>`, so a
 raw `<pre><code class="language-mermaid">` stays code like the fence. The CLI admits once per run and hands the answer to the engine, `bakeDeck`
 and the boundary parser (`setBoundaryPluginsOff`). A host narrows the set with
 `createEngine({ plugins: { defaults } })`, `--default-plugins` on the CLI, or
-`LatticePlayground.setPluginDefaults` in a browser.
+`FeybonPlayground.setPluginDefaults` in a browser.
 
 ## The manifest says what, the modules say how
 
@@ -161,7 +161,7 @@ A renderer is `(token, ctx) → string`. `token` is a frozen view of the markdow
 `content`, `markup`, `info`, `map`, `block`, `hidden`), never the token array or `env`. `ctx` is
 frozen and carries everything the host offers: `ctx.name`, `ctx.options` (this plugin's
 `createEngine({ plugins: { options: { <name>: … } } })`), `ctx.family` (the deck's box family),
-`ctx.report`, `ctx.service`, `ctx.data()` and the rest (`spec/LPM.md` §5.1). Keep no state in
+`ctx.report`, `ctx.service`, `ctx.data()` and the rest (`spec/FPM.md` §5.1). Keep no state in
 closures — the engine reuses its parser across renders; `ctx.scratch()` is the per-render memo.
 
 ## Fences
@@ -224,7 +224,7 @@ module and export) read instead of a bucket list of their own.
 **Filling a slot is requiring the plugin.** The build adds every filler to `LAYOUT_PLUGINS`, so
 a chart class loads the family on a narrowed host and reports `plugin/component-needs-plugin` when
 the family is switched off. Switched off, the family passes each chart section through as written
-and marks it `data-lattice-off="chart-family"`; the runtime's DOM pass skips a marked section.
+and marks it `data-feybon-off="chart-family"`; the runtime's DOM pass skips a marked section.
 
 The resolver fails a slot whose plugin ships no `<name>.dispatch.js` (and a dispatch with no slot), a block two plugins read, a bucket two slots claim, a block that is not an
 object block of the layout schema, and a layout that declares the block outside the slot's
@@ -245,7 +245,7 @@ the host leaves it to the code renderer, so it has no renderer and no aliases. T
   pass) and `onMutations` (the observer's microtask) — and names no plugin. The pass is bundled,
   never serialized, so it may require the kernels it shares with the bake. It reads its fence
   names from `ctx.fences`, tags each fence's `<pre>` with the host's markup
-  at boot (`data-lattice-hydrate="mermaid"` and the settle state below — `hydrating` while a draw is
+  at boot (`data-feybon-hydrate="mermaid"` and the settle state below — `hydrating` while a draw is
   in flight), and asks the host for the library (`ensureLibrary`), which loads the plugin's
   `payload` from beside the runtime exactly as it loads a hydrator's. So no page threads a URL, and
   every capture waits on a diagram through the one barrier. A surface that must tell "this render
@@ -291,16 +291,16 @@ its file name; inlined into the page by the CLI, so an `--html` or `--fluid` exp
 machine that is not the exporter's), times out a hydrate past `budgetMs` (default 4000), and keeps
 the state in markup, where any capture can read it:
 
-| `data-lattice-settle` | Meaning |
+| `data-feybon-settle` | Meaning |
 |---|---|
 | `pending` | written by the ENGINE, so a capture that starts before any script ran still waits |
 | `hydrating` | a host is drawing it; every other pass — and a second host on the page — skips it |
 | `rendered` · `error` | drawn · failed, with the failure shown on the slide |
 | `unavailable` | the library never came; the author's source is shown. Recoverable |
-| + `data-lattice-final` | closed by a capture (or a budget); nothing touches it again |
+| + `data-feybon-final` | closed by a capture (or a budget); nothing touches it again |
 
 A runtime-drawn fence carries the same markup on its `<pre>` (written by the runtime, not the
-engine) and no `data-lattice-config`: its content already is the author's highlighted source, so a
+engine) and no `data-feybon-config`: its content already is the author's highlighted source, so a
 release leaves it in place and the plugin's CSS shows it for `unavailable`. The runtime's host
 leaves that `<pre>` to the runtime's pass; any other element carrying the plugin's name is an
 author's, and is released at once. `drawn-library.mjs` gives a page the library's address beside a
@@ -308,19 +308,19 @@ runtime URL (the Studio's diagram checker, its warm-up) and the `<link rel="prel
 builder writes for a document with a drawn fence.
 
 **The drawn figure carries the host's marker.** A plugin that draws a figure (its pass, its bake)
-writes `data-lattice-figure="<name>"` on the container it draws into, beside its own classes
+writes `data-feybon-figure="<name>"` on the container it draws into, beside its own classes
 (declared as `render.figureClasses`). Everything outside the plugin — the Studio export's SVG bake,
 the standalone-SVG export, the CLI player capture, Anima's diagram host, the Guide's figure
-selector, the diagram layout's CSS, the fit and label gates — selects `[data-lattice-figure]`, never
+selector, the diagram layout's CSS, the fit and label gates — selects `[data-feybon-figure]`, never
 `.mermaid` or `.mermaid-svg`; `checkPluginMigration`'s `drawnFigureClasses` arm holds that at 0.
 `--disable-plugin <names>` switches plugins off for one CLI run, for the engine and the bakes alike.
 
 Every capture waits until no placeholder is `pending` or `hydrating` — the CLI's PDF/PNG/PPTX and
 `--player` bake (`settleBarrierScript`), and the Studio export (`deck-export.js`,
-`PENDING_FIGURES`). The selector requires `[data-lattice-hydrate]`, so an author's own element
+`PENDING_FIGURES`). The selector requires `[data-feybon-hydrate]`, so an author's own element
 carrying the attribute is never waited on, and a placeholder naming a plugin the page has no
 browser half for settles `unavailable` at once. A layout
-that sizes a figure selects the host's marker, `[data-lattice-hydrate]`, never a plugin's class.
+that sizes a figure selects the host's marker, `[data-feybon-hydrate]`, never a plugin's class.
 
 ## A live host, around the frame
 
@@ -400,7 +400,7 @@ committed files — never edit them:
 - `studio.generated.mjs` — what the Studio and the site show of each plugin: every fence, its
   plugin, body grammar, aliases, whether a browser draws it, and its in-tree Studio fields
   (`label`, `editor`, `insert`); and every inline kind's Insert entry (plain data; a surface reads
-  it instead of naming a plugin; spec/LPM.md §12, 0.14-draft)
+  it instead of naming a plugin; spec/FPM.md §12, 0.14-draft)
 - `assets.generated.mjs` — every plugin's document `assets` (0.15-draft), its own module because the
   preview builders import it eagerly; `plugin-assets.mjs` is its reader: a page hands its runtime URL
   and the markup it will show, and gets the stylesheets and font directory beside the runtime
@@ -449,7 +449,7 @@ The contributions below run code with more reach than a sandbox allows: in the h
 the command line's own process. Only a plugin that ships inside the host MAY declare one. A door MUST refuse each of
 them from a plugin on the zip or npm channel.
 
-This is the host's own API: `api` does not version it, and it changes with the host. [`spec/LPM-1.0.md`](../../spec/LPM-1.0.md) is the contract a
+This is the host's own API: `api` does not version it, and it changes with the host. [`spec/FPM-1.0.md`](../../spec/FPM-1.0.md) is the contract a
 plugin from outside the tree is held to; a door refuses every contribution below from a zip or npm plugin.
 
 ### The host API: `ctx`
@@ -478,7 +478,7 @@ A renderer's `ctx` adds the render's members. Each reads the render in progress:
 | `family` | the deck's box family: `wide`, `square`, `tall` or `strip` |
 | `encodeConfig(text)` | a text packed for an attribute (base64 of UTF-8) |
 | `hydrateAttrs(text)` | the placeholder attributes ("The settle protocol" below) |
-| `report(id, detail)` | report a finding the manifest declares (LPM-1.0 §6.2); an undeclared ID throws |
+| `report(id, detail)` | report a finding the manifest declares (FPM-1.0 §6.2); an undeclared ID throws |
 | `deck.frontMatter(key)` | the deck's top-level front-matter value, or `null` |
 | `deck.plainFences()` | the fence names sandboxed plugins own in this render, or `null` |
 | `scratch()` | this plugin's object for this render, for a memo that is not to outlive it |
@@ -569,7 +569,7 @@ speak: off unless someone asked, `lib/runtime/runtime-debug.js`; a line about a 
 `marp`: `placeholder`, `figure`, `figure-baked`, `source` or `none`.
 
 **`render.figureClasses`** names the plugin's own classes for the container it draws a figure into. The plugin MUST also
-write `data-lattice-figure="<name>"` on that container; everything outside the plugin selects `[data-lattice-figure]`,
+write `data-feybon-figure="<name>"` on that container; everything outside the plugin selects `[data-feybon-figure]`,
 never the plugin's classes.
 
 ### The bake
@@ -597,10 +597,10 @@ the export, naming the plugin ("Failure, for the built-in halves", below).
 A placeholder carries its state in markup, so any capture can read it:
 
 ```html
-<div class="gantt" data-lattice-hydrate="gantt" data-lattice-config="…" data-lattice-settle="pending"></div>
+<div class="gantt" data-feybon-hydrate="gantt" data-feybon-config="…" data-feybon-settle="pending"></div>
 ```
 
-| `data-lattice-settle` | Written by | Meaning |
+| `data-feybon-settle` | Written by | Meaning |
 |---|---|---|
 | `pending` | the engine | not settled; every capture waits |
 | `hydrating` | the host | being drawn; captures wait, and every other pass skips it |
@@ -608,14 +608,14 @@ A placeholder carries its state in markup, so any capture can read it:
 | `error` | the plugin, or the host when the browser half throws | a failure, shown on the slide |
 | `unavailable` | the host | the library never arrived; the author's source is shown |
 
-`data-lattice-final` closes an element. A capture that stopped waiting sets it, and so does the host when a returned
+`data-feybon-final` closes an element. A capture that stopped waiting sets it, and so does the host when a returned
 promise is still pending at `budgetMs`; the element is then `unavailable`, the source is shown, and a late draw is
 discarded. Every capture (PDF, image, slide file, player, a Studio export) waits, with a bound, until no element matches
-`[data-lattice-hydrate]:is([data-lattice-settle="pending"], [data-lattice-settle="hydrating"]):not([data-lattice-final])`.
+`[data-feybon-hydrate]:is([data-feybon-settle="pending"], [data-feybon-settle="hydrating"]):not([data-feybon-final])`.
 A placeholder naming a plugin the page has no browser half for is settled `unavailable` at once.
 
 A figure drawn from its own code block (a fence `as: "code"`, drawn by a pass) carries the same attributes on its
-`<pre>`, written by the pass when it reaches the fence, with no `data-lattice-config`. A release leaves the author's
+`<pre>`, written by the pass when it reaches the fence, with no `data-feybon-config`. A release leaves the author's
 highlighted source in place.
 
 ### Checks and baked figures
@@ -698,9 +698,9 @@ back-reference.
 **`extensionPoints`** declares a slot a plugin offers and layouts fill: `{ "<slot>": { block?, bucket, role, entry,
 description } }`, at most one per plugin in `api: 1`. A layout in `bucket` that declares the slot's block (`block`,
 default the slot's name, an object block of the layout schema) fills the slot: it ships `<layout>.<role>.js`
-exporting `entry`, and by filling it, requires the plugin (LPM-1.0 §5). The plugin's `<name>.dispatch.js` calls the fillers; the
+exporting `entry`, and by filling it, requires the plugin (FPM-1.0 §5). The plugin's `<name>.dispatch.js` calls the fillers; the
 entry's signature is the offering plugin's to document. With the plugin off, every filler's section is passed through as
-written and marked `data-lattice-off="<plugin>"` (LPM-1.0 §5.1). In `api: 1` only built-in layouts fill a slot.
+written and marked `data-feybon-off="<plugin>"` (FPM-1.0 §5.1). In `api: 1` only built-in layouts fill a slot.
 
 ### Failure, for the built-in halves
 

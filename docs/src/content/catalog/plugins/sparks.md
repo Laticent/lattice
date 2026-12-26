@@ -3,12 +3,12 @@ kind: plugin
 name: Sparks
 order: 3
 promise: A chart the size of a word, right beside the number it explains.
-intro: Write `~{12 14 17 21}` next to a figure and Lattice draws its trend in a word's space, in the deck's own colors. Seven types cover a trend, a period's size, a win/loss record, a share of a whole and a value against its target.
+intro: Write `~{12 14 17 21}` next to a figure and Feybon draws its trend in a word's space, in the deck's own colors. Seven types cover a trend, a period's size, a win/loss record, a share of a whole and a value against its target.
 useWhen: A number on your slide has a history or a target, and a full chart would take more room than the point deserves.
 syntax: '`~{12 14 17 21}`'
 facts:
   - { k: You write, v: '`~{numbers, words}` in inline code' }
-  - { k: Draws with, v: "Lattice's own drawing, from your numbers" }
+  - { k: Draws with, v: "Feybon's own drawing, from your numbers" }
   - { k: Surfaces, v: Every one — drawn at render time }
   - { k: Loaded, v: By default; nothing to download }
 reference:
@@ -89,7 +89,7 @@ What you want is the shape of the history, the size of a word, right where the n
 
 ## The idea
 
-- **A chart with no chrome.** No axes, labels or legend. The number sits in the text beside the spark, and the spark shows its shape. Edward Tufte called this a *sparkline*; Lattice says "spark" because two of the seven types are not lines.
+- **A chart with no chrome.** No axes, labels or legend. The number sits in the text beside the spark, and the spark shows its shape. Edward Tufte called this a *sparkline*; Feybon says "spark" because two of the seven types are not lines.
 - **Data first, then words.** `` `~{12 14 17 21}` `` is a line. Add words in any order to change it: `bar`, `lg`, `c3`, `end`.
 - **Two kinds of data.** A series of 2 to 48 numbers draws a trend. A ratio (`` `~{72%}` `` or `` `~{72/80}` ``) draws a ring or a bullet.
 - **Widths are fixed per size.** Every spark in a column is the same width, so rows can be compared at a glance.
@@ -134,7 +134,7 @@ In the Studio, type `` `~ `` for a menu of starter sparks. After a comma, the me
 
 Anywhere a figure has a past or a target: KPI tiles, a trend column in a quarterly table, an operating review, a sales pipeline by stage, an uptime record (`winloss`), a quota against plan (`bullet`), or a sentence in a board memo. A spark is drawn from the numbers in your Markdown, so updating the deck means editing the numbers.
 
-## How Lattice uses it
+## How Feybon uses it
 
 No slide type requires the plugin. The `kpi` layout sizes a spark to match its status pills, and a `fill` spark under a KPI headline becomes the tile's trend line. In `drawing: sketch`, sparks are drawn by hand like the rest of the slide. Every spark carries a spoken label with its numbers ("Trend, 8 points, from 0.8 to 1.9"), so a screen reader hears what the chart shows.
 

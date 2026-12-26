@@ -81,7 +81,7 @@ async function recordDeckRenders({ page }: { page: import('@playwright/test').Pa
 	// Slide 2: two panes from `{pane=list}` records, one of them mixed with a footer.
 	await rail.nth(1).click();
 	await expect(slide('Two panes from records.').first()).toBeVisible({ timeout: 20_000 });
-	await expect(frame.locator('lat-pane.list')).toHaveCount(2);
+	await expect(frame.locator('fey-pane.list')).toHaveCount(2);
 	await keep();
 
 	// Slide 3: focus steps from a record make one stepping slide, walked live (2026-11-09-steps-as-a-behavior.md), and keep
@@ -93,7 +93,7 @@ async function recordDeckRenders({ page }: { page: import('@playwright/test').Pa
 	await keep();
 
 	// Nothing of a record reaches a slide: not its fields, not its notes.
-	expect(seen.join('\n')).not.toMatch(/layout=|focus-steps|lat-meta|private speaker note|reader note/);
+	expect(seen.join('\n')).not.toMatch(/layout=|focus-steps|fey-meta|private speaker note|reader note/);
 }
 
 // The same check twice: untagged for the desktop project, tagged for the phone and the two other engines (each project

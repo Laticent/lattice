@@ -85,13 +85,13 @@ them is the source, never the cross-machine band.
 
 ## What it cannot reach
 
-13 committed PDFs are not goldens the gate checks. Seven of them say "Lattice" and no bless rewrites
-them: four Chrome-printed renders kept in `engineering/decisions/`, `kit/Sample-Deck.pdf`, and the two
+13 committed PDFs are not goldens the gate checks. Seven of them say the product's old name and no bless rewrites
+them: four Chrome-printed renders kept in `engineering/decisions/` (deleted at the rename and linked from their records, the owner's call), `kit/Sample-Deck.pdf` (re-rendered), and the two
 `examples/data-viz-gallery` showcase PDFs, which the bless re-renders only when their sources change.
 The other six, Marp-era chart renders, do not carry the name.
 
 One more limit, on the rename itself rather than on this gate: 95 goldens carry the Producer
-`pdf-lib (https://github.com/Hopding/pdf-lib)`, because three post-passes in `lattice.js` re-save the
+`pdf-lib (https://github.com/Hopding/pdf-lib)`, because three post-passes in `feybon.js` re-save the
 PDF through pdf-lib with its default `updateMetadata: true`, which overwrites the Producer. A rename of
 `write-pdf.mjs`'s Producer string does not change theirs. Their Creator does change, so the bless still
 re-records them once (logged in #4532).

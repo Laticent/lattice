@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/4328
 # The welcome modal blocks the Studio and the Playground on arrival
 
 ```text
-why now   — the hint sweep on #4328 (items 2 and 3): "Welcome to Lattice" is a modal on first arrival in the
+why now   — the hint sweep on #4328 (items 2 and 3): "Welcome to Feybon" is a modal on first arrival in the
             Studio and the Playground. After the tour, a second modal "That's the shape of it" only closes with
             "Start building", one click just to start work.
 where     — docs/src/components/studio/WelcomeCard.tsx (:48 and :81 on 2026-12-18; opened near StudioShell.tsx:4431);

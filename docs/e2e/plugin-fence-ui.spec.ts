@@ -8,10 +8,10 @@ import { CHROME, expect, expectNotice, gotoStudio, livePreview, openInspector, o
 // What the sandbox withholds is plugin-fence.spec.ts (network log, three engines). This spec is the
 // WEBSITE half (CLAUDE.md QUALITY BAR: no website change is done without the three widths): the consent
 // strip above the preview, the drawn fence, and the plugin's own row in deck settings with its list
-// checkbox and Remove, reachable at 1440, 820 and 390. With LATTICE_EVIDENCE_DIR=<dir> it saves each
+// checkbox and Remove, reachable at 1440, 820 and 390. With FEYBON_EVIDENCE_DIR=<dir> it saves each
 // state; off by default, so CI writes nothing.
 
-const EVIDENCE = process.env.LATTICE_EVIDENCE_DIR || '';
+const EVIDENCE = process.env.FEYBON_EVIDENCE_DIR || '';
 const DECK = '---\nplugins: [gantt-plugin]\n---\n\n## Plan\n\n```gantt\nDesign 2\nBuild 4\nShip 3\n```\n';
 
 async function openDeckSettings(page: import('@playwright/test').Page, width: number): Promise<void> {
@@ -54,7 +54,7 @@ for (const [label, width, height] of [
 		await notice.getByRole('button', { name: 'What it is' }).click();
 		await shot('notice-open');
 		await notice.getByRole('button', { name: 'Approve the code of gantt-plugin' }).click();
-		await expect(livePreview(page).locator('[data-lattice-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
+		await expect(livePreview(page).locator('[data-feybon-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
 		await shot('drawn');
 		// The editor does not call the listed plugin unknown (the lint knows the host's zip plugins).
 		await expect(page.locator('.cm-lintRange-warning')).toHaveCount(0);
@@ -102,7 +102,7 @@ for (const [label, width, height] of [
 
 		const preview = livePreview(page);
 		const notice = page.locator('[data-slot="code-packages"]');
-		const placeholder = preview.locator('[data-lattice-plugin-off="gantt-plugin"]');
+		const placeholder = preview.locator('[data-feybon-plugin-off="gantt-plugin"]');
 		await expect(placeholder).toHaveCount(1, { timeout: 30_000 });
 		await expect(placeholder).toContainText('gantt-plugin');
 		await expect(placeholder).not.toContainText('Design 2');
@@ -115,7 +115,7 @@ for (const [label, width, height] of [
 			const r = el.getBoundingClientRect();
 			const s = el.closest('section')?.getBoundingClientRect();
 			const cs = getComputedStyle(el);
-			const mark = el.querySelector('.lattice-plugin-mark');
+			const mark = el.querySelector('.feybon-plugin-mark');
 			return { inside: !!s && r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1, width: r.width, bg: cs.backgroundImage.includes('gradient'), markMask: mark ? getComputedStyle(mark).maskImage || getComputedStyle(mark).webkitMaskImage : '' };
 		});
 		expect(fit.inside, 'the placeholder sits inside its slide').toBe(true);
@@ -128,7 +128,7 @@ for (const [label, width, height] of [
 		// Approve: ONE yes writes the deck's `plugins:` line and records consent for these bytes.
 		await notice.getByRole('button', { name: 'Approve the plugin gantt-plugin' }).click();
 		await expect.poll(() => persistedSource(page)).toContain('plugins: [gantt-plugin]');
-		await expect(preview.locator('[data-lattice-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
+		await expect(preview.locator('[data-feybon-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
 		await expect(placeholder).toHaveCount(0);
 		await expect(notice).toHaveCount(0);
 		await shot('approved');
@@ -155,12 +155,12 @@ test('an approved plugin is still approved after a reload @crosswidth @webkit-ph
 	const notice = page.locator('[data-slot="code-packages"]');
 	await expect(notice).toHaveAttribute('data-state', 'unapproved', { timeout: 30_000 });
 	await notice.getByRole('button', { name: 'Approve the code of gantt-plugin' }).click();
-	await expect(livePreview(page).locator('[data-lattice-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
-	const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-code-package-approvals') || '{}')?.approved?.['plugin/gantt-plugin']?.sha256);
+	await expect(livePreview(page).locator('[data-feybon-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
+	const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-code-package-approvals') || '{}')?.approved?.['plugin/gantt-plugin']?.sha256);
 	expect(stored, 'the approval is recorded').toMatch(/^[0-9a-f]{64}$/);
 
 	await page.reload();
 	await expect.poll(() => persistedSource(page), { timeout: 30_000 }).toContain('plugins: [gantt-plugin]');
-	await expect(livePreview(page).locator('[data-lattice-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
+	await expect(livePreview(page).locator('[data-feybon-plugin="gantt-plugin"] svg rect')).toHaveCount(3, { timeout: 30_000 });
 	await expect(page.locator('[data-slot="code-packages"][data-state="unapproved"]')).toHaveCount(0);
 });

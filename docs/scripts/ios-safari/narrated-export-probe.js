@@ -4,18 +4,18 @@
  * narrated Webpage (.html) three times, in Safari's own engine, under load (three busy workers in the self-test; the macOS runner is loaded already), and checks
  * every export finished and shipped a voice clip for every sentence.
  *
- * Why: on 2026-12-12 the same export failed under load on Playwright's WebKit. `deckLtt` (lib/core/ltt-deck.mjs) built
+ * Why: on 2026-12-12 the same export failed under load on Playwright's WebKit. `deckFtt` (lib/core/ftt-deck.mjs) built
  * each slide's clip list in a closure inside an awaited loop, and slide 1's list collected the clips of slides 14 to 30,
- * so the LTT failed validation and the export stopped. PR 4085 took the closure out of that loop. Playwright's WebKit is
+ * so the FTT failed validation and the export stopped. PR 4085 took the closure out of that loop. Playwright's WebKit is
  * not Safari; this runs the export where iPhone users run it.
  *
  * The voice is FAKE: the page's `fetch` answers every request to openrouter.ai here, so nothing leaves the device and no
  * key is spent (HARD RULE #24). Speech gets a 417-byte MP3 frame after a short hold, so requests overlap as they would
  * against the real service; anything else on that host is refused.
  *
- * The voice settings are read at boot, so `latticeNarratedExportSeed()` stores a fake key and the cloud voice and run.mjs
+ * The voice settings are read at boot, so `feybonNarratedExportSeed()` stores a fake key and the cloud voice and run.mjs
  * reloads the page for real; the rest runs after the reload, split into calls described above
- * `latticeNarratedExportSetup`. Each call resolves to `{ ok, error, steps, ua, width }`. Plain browser JS on purpose:
+ * `feybonNarratedExportSetup`. Each call resolves to `{ ok, error, steps, ua, width }`. Plain browser JS on purpose:
  * WebDriver's execute-script sends source text.
  */
 const NE_SLIDES = 30;
@@ -47,16 +47,16 @@ async function neUntil(test, ms, what) {
 
 /** The first half: a fake OpenRouter key and the cloud voice, stored before the reload that reads them. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
-globalThis.latticeNarratedExportSeed = async function latticeNarratedExportSeed() {
+globalThis.feybonNarratedExportSeed = async function feybonNarratedExportSeed() {
 	const steps = [];
 	try {
-		localStorage.setItem('lattice-db-or-key', 'sk-ios-probe-mock-not-a-real-key');
-		localStorage.setItem('lattice-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
-		localStorage.setItem('lattice-voice-parallel', '6');
+		localStorage.setItem('feybon-db-or-key', 'sk-ios-probe-mock-not-a-real-key');
+		localStorage.setItem('feybon-studio-voice-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model: '', voice: '', last: {} }));
+		localStorage.setItem('feybon-voice-parallel', '6');
 		// The Full tier, as a person picks it in Settings: the busy workers below would otherwise trip the Studio's speed test
 		// into Lite mode mid-run (device-tier.ts), and a slow Simulator may start there. The export that failed ran on Full.
-		localStorage.setItem('lattice-device-tier-override', 'full');
-		steps.push({ name: 'fake key and cloud voice stored', pass: localStorage.getItem('lattice-db-or-key') !== null });
+		localStorage.setItem('feybon-device-tier-override', 'full');
+		steps.push({ name: 'fake key and cloud voice stored', pass: localStorage.getItem('feybon-db-or-key') !== null });
 	} catch (e) {
 		steps.push({ name: 'fake key and cloud voice stored', pass: false, detail: String(e) });
 	}
@@ -66,9 +66,9 @@ globalThis.latticeNarratedExportSeed = async function latticeNarratedExportSeed(
 
 /**
  * The second half, after the reload, in three kinds of call so no single WebDriver script outlives run.mjs's 360 s
- * script timeout: `latticeNarratedExportSetup()` (the fake voice, the download hook, the load, the deck), then
- * `latticeNarratedExportRound(n)` and `latticeNarratedExportAwait()` once per export, then `latticeNarratedExportFinish()` (the totals, and everything put
- * back). The state between calls lives on `globalThis.__latticeNE`.
+ * script timeout: `feybonNarratedExportSetup()` (the fake voice, the download hook, the load, the deck), then
+ * `feybonNarratedExportRound(n)` and `feybonNarratedExportAwait()` once per export, then `feybonNarratedExportFinish()` (the totals, and everything put
+ * back). The state between calls lives on `globalThis.__feybonNE`.
  */
 const neVisible = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 const neByLabel = (label) => [...document.querySelectorAll(`[aria-label="${label}"]`)].find(neVisible);
@@ -79,11 +79,11 @@ const neResult = (steps) => {
 };
 
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
-globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetup() {
+globalThis.feybonNarratedExportSetup = async function feybonNarratedExportSetup() {
 	const steps = [];
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
 	const st = { asked: [], leaked: 0, saved: [], errors: [], workers: [], restore: [] };
-	globalThis.__latticeNE = st;
+	globalThis.__feybonNE = st;
 
 	// THE FAKE VOICE. Every openrouter.ai request is answered here; none reaches the network.
 	const fetch0 = window.fetch;
@@ -135,7 +135,7 @@ globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetu
 	const consoleError0 = console.error;
 	console.error = function (...args) {
 		const text = args.map((a) => (a instanceof Error ? a.message : String(a))).join(' ');
-		if (/\[share\]|deckLtt|not valid/.test(text)) st.errors.push(text.slice(0, 300));
+		if (/\[share\]|deckFtt|not valid/.test(text)) st.errors.push(text.slice(0, 300));
 		return consoleError0.apply(this, args);
 	};
 	st.restore.push(() => {
@@ -146,7 +146,7 @@ globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetu
 
 	try {
 		// The deck, pasted into the Markdown editor the way a person pastes (logo-wall-probe.js `setDeck`).
-		const editor = await latticeShowDeckEditor();
+		const editor = await feybonShowDeckEditor();
 		editor.focus();
 		document.execCommand('selectAll');
 		document.execCommand('insertText', false, neDeck());
@@ -160,8 +160,8 @@ globalThis.latticeNarratedExportSetup = async function latticeNarratedExportSetu
 
 /** Start one narrated Webpage export: open Share, Webpage, turn narration on, wait for the bill, press Download. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
-globalThis.latticeNarratedExportRound = async function latticeNarratedExportRound(round, { load = true } = {}) {
-	const st = globalThis.__latticeNE;
+globalThis.feybonNarratedExportRound = async function feybonNarratedExportRound(round, { load = true } = {}) {
+	const st = globalThis.__feybonNE;
 	const steps = [];
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
 	try {
@@ -213,7 +213,7 @@ globalThis.latticeNarratedExportRound = async function latticeNarratedExportRoun
 			return b && !b.disabled ? b : null;
 		}, 30000, 'Download webpage to be ready');
 		// THE LOAD, started now so it falls on the export itself: busy workers that keep the CPU loaded, as it was when the
-		// export failed. Started once, kept until latticeNarratedExportFinish.
+		// export failed. Started once, kept until feybonNarratedExportFinish.
 		// Off on the macOS runner, which is already loaded far past this (load average 300-770, #3523): run.mjs passes
 		// `load: false` there, and the self-test keeps it on.
 		if (load && !st.workers.length) {
@@ -234,10 +234,10 @@ globalThis.latticeNarratedExportRound = async function latticeNarratedExportRoun
 	return neResult(steps);
 }
 
-/** Wait for the export `latticeNarratedExportRound` started, then check the file: its own call, for the script timeout. */
+/** Wait for the export `feybonNarratedExportRound` started, then check the file: its own call, for the script timeout. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
-globalThis.latticeNarratedExportAwait = async function latticeNarratedExportAwait() {
-	const st = globalThis.__latticeNE;
+globalThis.feybonNarratedExportAwait = async function feybonNarratedExportAwait() {
+	const st = globalThis.__feybonNE;
 	const { round, before, errorsBefore, t0 } = st.pending;
 	const steps = [];
 	const step = (name, pass, detail) => steps.push(detail === undefined ? { name, pass: !!pass } : { name, pass: !!pass, detail });
@@ -261,8 +261,8 @@ globalThis.latticeNarratedExportAwait = async function latticeNarratedExportAwai
 
 /** The totals, then the page put back: the workers stopped, the hooks removed. */
 // A global on purpose: run.mjs and probe.selftest.mjs call it by name from the page.
-globalThis.latticeNarratedExportFinish = async function latticeNarratedExportFinish() {
-	const st = globalThis.__latticeNE;
+globalThis.feybonNarratedExportFinish = async function feybonNarratedExportFinish() {
+	const st = globalThis.__feybonNE;
 	const steps = [];
 	steps.push(st.errors.length ? { name: 'no export error logged', pass: false, detail: st.errors.join(' | ') } : { name: 'no export error logged', pass: true });
 	// Every openrouter.ai request was answered in the page; the catalog and other non-speech calls were refused here, as

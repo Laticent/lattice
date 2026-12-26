@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 function stub(...replies: Response[]) {
-	localStorage.setItem('lattice-db-or-key', JSON.stringify('sk-test'));
+	localStorage.setItem('feybon-db-or-key', JSON.stringify('sk-test'));
 	const bodies: Record<string, unknown>[] = [];
 	vi.stubGlobal(
 		'fetch',
@@ -77,7 +77,7 @@ describe('a capped key that cannot cover the full reply ceiling', () => {
 		const said = describeModelError(String((err as Error).message), 'openrouter');
 		expect(said).toMatch(/used up its spending limit/);
 		expect(said).not.toMatch(/rejected the connection/);
-		expect(localStorage.getItem('lattice-db-or-key-invalid')).toBeNull();
+		expect(localStorage.getItem('feybon-db-or-key-invalid')).toBeNull();
 	});
 
 	it('an ACCOUNT short of credit (the same "can only afford" words, pointing at settings/credits) still reads as out of credits', async () => {

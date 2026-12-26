@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · obligation-matrix"
+header: "Feybon · obligation-matrix"
 ---
 
 <!-- @meta{title, class=silent} -->

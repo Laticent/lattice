@@ -53,7 +53,7 @@ test('the tags and attributes the shipped decks write are on the list (measured 
     div: ['class', 'data-dock', 'style'], ellipse: ['cx', 'cy', 'fill', 'rx', 'ry', 'stroke', 'stroke-width'], em: [],
     h2: [], i: [], ins: [], p: ['class'], path: ['d', 'fill', 'id', 'stroke', 'stroke-width'], polygon: ['fill', 'points'],
     rect: ['fill', 'height', 'id', 'rx', 'stroke', 'stroke-width', 'width', 'x', 'y'], span: ['class', 'style'], sup: [],
-    svg: ['data-lattice-motion', 'fill', 'role', 'stroke-linecap', 'stroke-linejoin', 'stroke-width', 'viewbox', 'xmlns'],
+    svg: ['data-feybon-motion', 'fill', 'role', 'stroke-linecap', 'stroke-linejoin', 'stroke-width', 'viewbox', 'xmlns'],
     table: [], tbody: [], td: [], th: [], thead: [], title: [], tr: [], u: [],
   };
   for (const [tag, attrs] of Object.entries(measured)) {
@@ -97,19 +97,19 @@ test('the engine passes the bundle\'s own trailing blocks byte for byte, and not
   for (const line of RUNTIME_SCRIPTS.split('\n').filter((l) => l.startsWith('<script'))) {
     assert.equal(render(`${line}\n`), `</title></svg></svg></math></iframe>${line}\n`);
   }
-  for (const block of ['<script type="application/lattice-front-matter">"marp: true"</script>\n',
-    '<script type="application/lattice-export-settings">{"overflowMarker":"reader"}</script>\n']) {
+  for (const block of ['<script type="application/feybon-front-matter">"marp: true"</script>\n',
+    '<script type="application/feybon-export-settings">{"overflowMarker":"reader"}</script>\n']) {
     assert.equal(render(block), `</title></svg></svg></math></iframe>${block}`);
   }
   assert.equal(calls.length, 0);
   for (const forged of [
     '<script>x()</script>\n',
-    '<script src="https://evil.test/lattice-runtime-min.js"></script>\n',
-    '<script src="lattice-runtime-min.js" onload="x()"></script>\n',
-    '<script src="lattice-runtime-min.js"></script><script>x()</script>\n',
-    '<script type="application/lattice-front-matter"></script><script>x()</script>\n',
+    '<script src="https://evil.test/feybon-runtime-min.js"></script>\n',
+    '<script src="feybon-runtime-min.js" onload="x()"></script>\n',
+    '<script src="feybon-runtime-min.js"></script><script>x()</script>\n',
+    '<script type="application/feybon-front-matter"></script><script>x()</script>\n',
     '<script type="module">x()</script>\n',
-    '<script src="lattice-runtime-minXjs"></script>\n',
+    '<script src="feybon-runtime-minXjs"></script>\n',
   ]) {
     assert.equal(render(forged), 'SANITIZED', forged);
   }
@@ -129,8 +129,8 @@ test('the engine writes the LIVE front matter into the trailer, replacing the ba
   assert.equal(rules.length, 1);
   const parse = (tokens, inlineMode = false) => rules[0]({ tokens, inlineMode });
   const render = (content) => md.renderer.rules.html_block([{ content }], 0, {}, {}, {});
-  const baked = '<script type="application/lattice-front-matter">"theme: indaco"</script>';
-  const settings = '<script type="application/lattice-export-settings">{"overflowMarker":"reader"}</script>';
+  const baked = '<script type="application/feybon-front-matter">"theme: indaco"</script>';
+  const settings = '<script type="application/feybon-export-settings">{"overflowMarker":"reader"}</script>';
   const own = '</title></svg></svg></math></iframe>';
 
   // The deck now says `class: no-progress`; the baked copy (export time) did not.
@@ -139,12 +139,12 @@ test('the engine writes the LIVE front matter into the trailer, replacing the ba
   parse([], true);
   assert.equal(render(`${baked}\n`), '', 'the baked copy is dropped');
   assert.equal(render(`${settings}\n`),
-    `${own}<script type="application/lattice-front-matter">"theme: indaco\\nclass: no-progress \\u003cx>"</script>\n${settings}\n`,
+    `${own}<script type="application/feybon-front-matter">"theme: indaco\\nclass: no-progress \\u003cx>"</script>\n${settings}\n`,
     'the live copy is written beside the settings line, with "<" escaped so it cannot close its element');
 
   // A deck whose front matter was deleted writes an EMPTY copy, so a stale one cannot outlive it.
   parse([{ type: 'paragraph_open' }]);
-  assert.equal(render(`${settings}\n`), `${own}<script type="application/lattice-front-matter">""</script>\n${settings}\n`);
+  assert.equal(render(`${settings}\n`), `${own}<script type="application/feybon-front-matter">""</script>\n${settings}\n`);
 
   // An author block that ran on into the trailer keeps its own content and loses only the baked line.
   parse([{ type: 'front_matter', meta: 'marp: true' }]);
@@ -158,18 +158,18 @@ test('the settings block passes as an escaped data block, never as the markup a 
   const md = { core: { ruler: { push() {} } }, renderer: { rules: { html_block: () => 'SANITIZED' } } };
   engine({ marp: { use(p) { p(md); return this; } } });
   const render = (content) => md.renderer.rules.html_block([{ content }], 0, {}, {}, {});
-  assert.equal(render('<script type="application/lattice-settings">\nclass: no-progress\nmeta: "a < b"\n</script>\n'),
-    '<script type="application/lattice-settings">"class: no-progress\\nmeta: \\"a \\u003c b\\""</script>\n');
+  assert.equal(render('<script type="application/feybon-settings">\nclass: no-progress\nmeta: "a < b"\n</script>\n'),
+    '<script type="application/feybon-settings">"class: no-progress\\nmeta: \\"a \\u003c b\\""</script>\n');
   // Anything that only resembles it — markup after the close, a different type — goes to the allowlist.
-  assert.equal(render('<script type="application/lattice-settings">\nx: 1\n</script><img src=x onerror=y>\n'), 'SANITIZED');
-  assert.equal(render('<script type="application/lattice-setting">\nx: 1\n</script>\n'), 'SANITIZED');
+  assert.equal(render('<script type="application/feybon-settings">\nx: 1\n</script><img src=x onerror=y>\n'), 'SANITIZED');
+  assert.equal(render('<script type="application/feybon-setting">\nx: 1\n</script>\n'), 'SANITIZED');
 });
 
 test('a host whose markdown-it cannot take the rule keeps the baked copy byte for byte', () => {
   const { engine } = load();
   const md = { core: { ruler: { push() { throw new Error('no ruler'); } } }, renderer: { rules: { html_block: () => 'S' } } };
   engine({ marp: { use(p) { p(md); return this; } } });
-  const baked = '<script type="application/lattice-front-matter">"theme: indaco"</script>\n';
+  const baked = '<script type="application/feybon-front-matter">"theme: indaco"</script>\n';
   assert.equal(md.renderer.rules.html_block([{ content: baked }], 0), `</title></svg></svg></math></iframe>${baked}`);
 });
 
@@ -199,22 +199,22 @@ test('the engine keeps the bundle\'s own comments out of the speaker notes, and 
   const md = require('markdown-it')({ html: true });
   md.core.ruler.push('marpit_collect', () => {});
   engine({ marp: { use(p) { p(md); return this; } } });
-  const hide = md.core.ruler.__rules__.find((r) => r.name === 'lattice_hide_notes');
+  const hide = md.core.ruler.__rules__.find((r) => r.name === 'feybon_hide_notes');
   assert.ok(hide, 'registered before Marpit collects notes');
   assert.ok(md.core.ruler.__rules__.indexOf(hide) < md.core.ruler.__rules__.findIndex((r) => r.name === 'marpit_collect'));
   const tokens = [
-    { type: 'marpit_comment', content: 'Lattice: ends any HTML block left open above', meta: {} },
+    { type: 'marpit_comment', content: 'Feybon: ends any HTML block left open above', meta: {} },
     { type: 'marpit_comment', content: 'markdownlint-disable MD033', meta: {} },
-    { type: 'inline', children: [{ type: 'marpit_comment', content: 'Lattice: generated snapshot', meta: null }] },
+    { type: 'inline', children: [{ type: 'marpit_comment', content: 'Feybon: generated snapshot', meta: null }] },
     { type: 'marpit_comment', content: 'Say the number slowly.', meta: {} },
-    { type: 'marpit_comment', content: 'Recap. Lattice: the product, not the trailer.', meta: {} },
+    { type: 'marpit_comment', content: 'Recap. Feybon: the product, not the trailer.', meta: {} },
   ];
   hide.fn({ tokens });
-  assert.equal(tokens[0].meta.marpitCommentParsed, 'lattice');
-  assert.equal(tokens[1].meta.marpitCommentParsed, 'lattice');
-  assert.equal(tokens[2].children[0].meta.marpitCommentParsed, 'lattice');
+  assert.equal(tokens[0].meta.marpitCommentParsed, 'feybon');
+  assert.equal(tokens[1].meta.marpitCommentParsed, 'feybon');
+  assert.equal(tokens[2].children[0].meta.marpitCommentParsed, 'feybon');
   assert.equal(tokens[3].meta.marpitCommentParsed, undefined, 'the author\'s own note stays a note');
-  assert.equal(tokens[4].meta.marpitCommentParsed, undefined, '"Lattice:" mid-text is still the author\'s');
+  assert.equal(tokens[4].meta.marpitCommentParsed, undefined, '"Feybon:" mid-text is still the author\'s');
   // A Marpit without the collect rule must not break the render: the notes only show the trailer again.
   assert.doesNotThrow(() => engine({ marp: { use(p) { p(require('markdown-it')({ html: true })); return this; } } }));
 });
@@ -239,7 +239,7 @@ test('the report flags a <title> left open across a slide break, and nothing els
 });
 
 // HIDDEN SLIDES in the bundle (engineering/decisions/2026-11-06-hidden-slides.md, the Export-to-Marp row). The engine's
-// `lattice_hide_slides` rule reads exactly what Lattice reads: a top-level comment, alone on its line, that is only
+// `feybon_hide_slides` rule reads exactly what Feybon reads: a top-level comment, alone on its line, that is only
 // `_hide: <on|off>`, the last one on a slide winning. Any other value is no directive and stays a note.
 test('the engine drops the slides whose last top-level `_hide` is on, and nothing else', () => {
   const { engine } = load();
@@ -249,7 +249,7 @@ test('the engine drops the slides whose last top-level `_hide` is on, and nothin
     renderer: { rules: { html_block: () => '' } },
   };
   engine({ marp: { use(plugin) { plugin(md); return this; } } });
-  const hide = rules.lattice_hide_slides;
+  const hide = rules.feybon_hide_slides;
   assert.equal(typeof hide, 'function');
   // One slide per entry: its comments, each [content, line]. `src` lines decide "alone on its line".
   const run = (slides, src) => {
@@ -271,12 +271,12 @@ test('the engine drops the slides whose last top-level `_hide` is on, and nothin
   const src = ['<!-- _hide: true -->', '<!-- _hide: false -->', '<!-- _hide: maybe -->', '<!-- _hide: true --> trailing', '> <!-- _hide: true -->', '<!-- _hide: true --><!-- note -->'];
   // Slide 1 on; slide 2 on then off; slide 3 on then a non-value (no directive); slide 4 not alone on its line;
   // slide 5 nested in a blockquote; slide 0 says nothing.
-  // Slide 6: two comments on one line, one HTML block to Lattice.
+  // Slide 6: two comments on one line, one HTML block to Feybon.
   const { kept, tokens } = run([[], [[' _hide: true ', 0]], [[' _hide: true ', 0], [' _hide: false ', 1]], [[' _hide: true ', 0], [' _hide: maybe ', 2]], [[' _hide: true ', 3]], [[' _hide: true ', 4, true]], [[' _hide: true ', 5]]], src);
   assert.deepEqual(kept, [0, 2, 4, 5, 6]);
   // A directive the rule read is no presenter note; a non-value and a comment that is not alone stay notes.
   const notes = tokens.filter((t) => t.type === 'marpit_comment');
   assert.ok(notes.filter((t) => / maybe /.test(t.content)).every((t) => !t.meta?.marpitCommentParsed));
   assert.ok(notes.filter((t) => t.map[0] === 3 || t.map[0] === 4).every((t) => !t.meta?.marpitCommentParsed));
-  assert.ok(notes.filter((t) => / false /.test(t.content)).every((t) => t.meta?.marpitCommentParsed === 'lattice'));
+  assert.ok(notes.filter((t) => / false /.test(t.content)).every((t) => t.meta?.marpitCommentParsed === 'feybon'));
 });

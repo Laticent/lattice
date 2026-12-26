@@ -54,7 +54,7 @@ const oracle = require(path.join(ROOT, 'test/oracle/split-oracle.json')).compone
 const PNG = path.join(WORK, 'png48');
 function roles(deck) {
   const h = fs.readFileSync(path.join(WORK, 'pdf', `${deck}.html`), 'utf8');
-  return [...h.matchAll(/<section\b([^>]*data-lattice-slide="[^"]*"[^>]*)>/g)]
+  return [...h.matchAll(/<section\b([^>]*data-feybon-slide="[^"]*"[^>]*)>/g)]
     .map((m) => (m[1].match(/data-split-role="([^"]*)"/) || [])[1] || 'none');
 }
 const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? +s[Math.floor(s.length / 2)].toFixed(1) : null; };

@@ -176,9 +176,9 @@ export function classify(signals: DeviceSignals, opts: { override?: TierOverride
 		'gpu',
 		renderer !== null && !isSoftwareRenderer(renderer) && gpuTier !== null && gpuTier <= FLOOR_GPU_TIER,
 		renderer === null || isSoftwareRenderer(renderer) || (gpuTier !== null && gpuTier <= LITE_GPU_TIER),
-		'The graphics chip is too slow for Lattice.',
+		'The graphics chip is too slow for Feybon.',
 		renderer === null
-			? "This browser has no WebGL (it may be turned off), so Lattice can't use the graphics chip."
+			? "This browser has no WebGL (it may be turned off), so Feybon can't use the graphics chip."
 			: isSoftwareRenderer(renderer)
 				? `The browser draws in software (${shortRenderer(renderer)}), with no graphics chip.`
 				: 'The graphics chip is slow.',
@@ -186,7 +186,7 @@ export function classify(signals: DeviceSignals, opts: { override?: TierOverride
 	if (memoryGB !== null) hw('memory', memoryGB <= FLOOR_MEMORY_GB, memoryGB <= LITE_MEMORY_GB, `This device reports ${memoryGB} GB of memory.`, `This device reports ${memoryGB} GB of memory.`);
 	if (cores !== null) hw('cores', cores <= FLOOR_CORES, cores <= LITE_CORES, `This device reports ${cores} CPU cores.`, `This device reports ${cores} CPU cores.`);
 	if (cpuScore !== null) hw('cpu', cpuScore < FLOOR_CPU_SCORE, cpuScore < LITE_CPU_SCORE, 'A quick speed test found this browser very slow.', 'A quick speed test found this browser slow.');
-	if (signals.bootProbeSlow) reasons.push({ code: 'weak:boot', kind: 'weak', text: 'Lattice fell behind while starting up.' });
+	if (signals.bootProbeSlow) reasons.push({ code: 'weak:boot', kind: 'weak', text: 'Feybon fell behind while starting up.' });
 
 	const missing = reasons.some((r) => r.kind === 'feature');
 	const floors = reasons.filter((r) => r.kind === 'floor').length;
@@ -212,7 +212,7 @@ export function pinnedTier(search: string): Tier | null {
 }
 
 // ── The CPU probe ─────────────────────────────────────────────────────────────
-// A fixed unit of the work Lattice does (typed-array math, a JSON round trip, string building), counted
+// A fixed unit of the work Feybon does (typed-array math, a JSON round trip, string building), counted
 // in short windows; the median is the score. Counted WORK, so a test drives it with a fake clock and
 // asserts the count, never a duration (HARD RULE #32, F1).
 

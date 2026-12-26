@@ -41,9 +41,9 @@ within one run on one machine: absolute numbers from different machines do not c
 |---|---|
 | host | the live preview host (`[aria-label="Live deck preview"]`) exists |
 | iframe | its `iframe.live` exists |
-| dom | the frame holds a `.lattice` document: any slide (the old bench's "first slide") |
-| correct | the expected slide's heading, the expected slide index (`__latticeShownSlide`), no document loading (`__latticePendingLoad`), the newest render done (`data-lattice-gate` 6), and the frame's document written by that newest render (`__latticeShownGen`, new in this change) |
-| gate | the frame's font gate is open (`__latticeFontsSettled`) |
+| dom | the frame holds a `.feybon` document: any slide (the old bench's "first slide") |
+| correct | the expected slide's heading, the expected slide index (`__feybonShownSlide`), no document loading (`__feybonPendingLoad`), the newest render done (`data-feybon-gate` 6), and the frame's document written by that newest render (`__feybonShownGen`, new in this change) |
+| gate | the frame's font gate is open (`__feybonFontsSettled`) |
 | fonts | `document.fonts.status` is `loaded` in the frame. The gate also opens on its 1.5 s backstop, so `gate` alone is not proof |
 | clear | the frame and every ancestor, in both documents, are displayed and visible with an opacity product of at least 0.99; the frame is on screen; and a hit test at five points finds no element that paints over it. Held for two frames at the same box |
 | workspace | clear, and the editor and controls are usable: desktop, the active editor (Compose or Source) plus Next slide, Present and Share; phone, the bottom bar's Preview and Compose (the phone mounts no editor until its pane is chosen) |
@@ -69,7 +69,7 @@ measures; it is not subtracted.
 
 ## Method
 
-- **Build.** `main` at dc71bc6d plus this change's one-line `__latticeShownGen` stamp (an expando assignment at each commit),
+- **Build.** `main` at dc71bc6d plus this change's one-line `__feybonShownGen` stamp (an expando assignment at each commit),
   `npm run build` then the docs `npm run build`: the production site, newcomer bake included. Served by
   `docs/scripts/serve-h2.mjs`: HTTP/2, gzip, `cache-control: max-age=600`, its certificate trusted by SPKI so Chromium's HTTP
   cache behaves as in production.

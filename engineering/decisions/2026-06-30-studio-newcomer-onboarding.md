@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: A non-technical newcomer opening the Studio faces ~35–40 affordances cold and, worse, a deck they didn't author and don't know how to change. This ships the newcomer half of the "simplified Studio" work (the other half, the transient Focus posture for power users, is 2026-06-30-studio-focus-mode.md / PR #622). The newcomer default is a crafted intro-to-Lattice starter deck — brief, one distinct layout per slide, a genuine 10/10 boardroom deck that teaches the system by being read — plus a reduced-density shell (side panels start closed, a one-time welcome cue) and contextual reveal (the AI Coach opens on the first edit), with a persisted `onboarded` flag so it's strictly one-time. Two latent Studio bugs were fixed on the path: the desktop grid collapsed the editor to 0px whenever the Architect was closed (column count didn't match rendered children), and inline validation used a stale hardcoded 11-name list instead of the real 53-component catalog it was already handed (so valid layouts were false-flagged).
+summary: A non-technical newcomer opening the Studio faces ~35–40 affordances cold and, worse, a deck they didn't author and don't know how to change. This ships the newcomer half of the "simplified Studio" work (the other half, the transient Focus posture for power users, is 2026-06-30-studio-focus-mode.md / PR #622). The newcomer default is a crafted intro-to-Feybon starter deck — brief, one distinct layout per slide, a genuine 10/10 boardroom deck that teaches the system by being read — plus a reduced-density shell (side panels start closed, a one-time welcome cue) and contextual reveal (the AI Coach opens on the first edit), with a persisted `onboarded` flag so it's strictly one-time. Two latent Studio bugs were fixed on the path: the desktop grid collapsed the editor to 0px whenever the Architect was closed (column count didn't match rendered children), and inline validation used a stale hardcoded 11-name list instead of the real 53-component catalog it was already handed (so valid layouts were false-flagged).
 ---
 
 # Studio newcomer onboarding — a starter deck that is the pitch
@@ -33,8 +33,8 @@ gallery, and a pre-loaded starter deck:
   they understand anything.
 - **The winning move is a crafted starter deck** — but only if it's genuinely
   valuable: brief, a different killer layout per slide, demonstrating the key
-  layouts, a 10/10 boardroom deck in its own right. The newcomer learns Lattice
-  *by reading a beautiful deck about Lattice*, then edits it or starts fresh. That
+  layouts, a 10/10 boardroom deck in its own right. The newcomer learns Feybon
+  *by reading a beautiful deck about Feybon*, then edits it or starts fresh. That
   earns the deck's place and kills the "whose generic deck is this?" problem.
 
 So the newcomer default is:

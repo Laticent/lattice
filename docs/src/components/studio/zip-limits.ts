@@ -2,7 +2,7 @@
 //
 // A zip is untrusted input. A few-KB archive can declare entries that inflate to
 // gigabytes and take the tab down, and a large one can stall it before a byte is
-// read. `.lattice` import has refused both since it shipped; the asset `.zip` import
+// read. `.feybon` import has refused both since it shipped; the asset `.zip` import
 // (`asset-bundle.ts`) had no caps at all (2026-09-23-portable-packages.md §3.5). One
 // module now holds the numbers so the two can't drift apart.
 //
@@ -14,7 +14,7 @@
 // compressed chunk being inflated when it crosses (about 16 MB of work, measured on a
 // 300 MB entry, and dropped rather than kept), not its true size.
 
-// The numbers live in lib/packages/limits.js, shared with the CLI's `lattice packages add`.
+// The numbers live in lib/packages/limits.js, shared with the CLI's `feybon packages add`.
 // A DEFAULT import: it is a CommonJS leaf (docs/src/plugins/vite-cjs-lib-dev.mjs).
 import limits from '../../../../lib/packages/limits.js';
 import zipLimits from '../../../../lib/packages/zip-limits.js';
@@ -27,11 +27,11 @@ type ZipEntry = object;
 export const MAX_ZIP_BYTES: number = limits.MAX_ZIP_BYTES;
 /** Largest total the entries a reader opens may inflate to. */
 export const MAX_INFLATED_BYTES: number = limits.MAX_INFLATED_BYTES;
-/** Most photo bytes a `.lattice` carries, beside the deck and its packages (MAX_ZIP_BYTES). */
-export const MAX_LATTICE_MEDIA_BYTES: number = limits.MAX_LATTICE_MEDIA_BYTES;
-/** Most photo bytes the `.lattice` inside a re-openable PDF or PowerPoint carries. */
+/** Most photo bytes a `.feybon` carries, beside the deck and its packages (MAX_ZIP_BYTES). */
+export const MAX_FEYBON_MEDIA_BYTES: number = limits.MAX_FEYBON_MEDIA_BYTES;
+/** Most photo bytes the `.feybon` inside a re-openable PDF or PowerPoint carries. */
 export const MAX_EMBEDDED_MEDIA_BYTES: number = limits.MAX_EMBEDDED_MEDIA_BYTES;
-/** Largest `.lattice` payload a PDF or PowerPoint may carry: the deck and its packages, plus those photos. */
+/** Largest `.feybon` payload a PDF or PowerPoint may carry: the deck and its packages, plus those photos. */
 export const MAX_EMBEDDED_PAYLOAD_BYTES: number = MAX_ZIP_BYTES + MAX_EMBEDDED_MEDIA_BYTES;
 /** Most entries an asset archive may hold. */
 export const MAX_ZIP_ENTRIES: number = limits.MAX_ZIP_ENTRIES;
@@ -50,7 +50,7 @@ export function declaredInflatedBytes(entry: unknown): number {
  * `paths` limits the size sum to the entries the caller will actually read. An asset
  * bundle carries showcase PDFs the importer never opens, and a user's own large
  * export must not be refused on re-import for bytes nobody inflates. One copy, shared
- * with the CLI's `.lattice` reader (lib/packages/zip-limits.js).
+ * with the CLI's `.feybon` reader (lib/packages/zip-limits.js).
  */
 export function assertZipWithinLimits(zip: LoadedZip, message: string, paths?: Iterable<string>): void {
 	zipLimits.assertZipWithinLimits(zip, message, paths);

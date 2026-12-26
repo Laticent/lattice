@@ -3,7 +3,7 @@
 // without pulling the panel into the bundle. Global (localStorage), so the Studio switch also governs
 // the Playground and the landing page; the `?system` URL parameter writes the same flag, so a phone
 // can turn it on without reaching the settings sheet. Off by default.
-const KEY = 'lattice-system-overlay';
+const KEY = 'feybon-system-overlay';
 type Listener = (on: boolean) => void;
 const listeners = new Set<Listener>();
 

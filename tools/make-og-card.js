@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Rasterize the site's social card (og:image) into docs/public/og/lattice.png.
+ * Rasterize the site's social card (og:image) into docs/public/og/feybon.png.
  *
  * It is the image a link preview shows when someone shares a lattice.style URL (#3207).
  *
  * WHY A RASTER. Link unfurlers (Slack, LinkedIn, X, iMessage, Discord) mostly refuse SVG and
  * some refuse WebP, so the card is a PNG at the 1200×630 size every one of them accepts.
  *
- * WHAT IS ON IT. Nothing invented: the brand lockup (design/logo/lattice-lockup.svg), the
+ * WHAT IS ON IT. Nothing invented: the brand lockup (design/logo/feybon-lockup.svg), the
  * landing page's own promise, and three slides the real engine renders here, in cuoio, the
  * palette the home page opens in, so the card is on brand with the page it previews. In front,
  * the hero's waterfall (HeroWalkthrough.tsx: the same figures and the applied headline); behind
@@ -33,10 +33,10 @@ const { resolveChrome } = require('./lib/resolve-chrome');
 const { writtenSlides } = require('./lib/lente-views.mjs');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'docs', 'public', 'og', 'lattice.png');
-const LOCKUP = path.join(ROOT, 'design', 'logo', 'lattice-lockup.svg');
+const OUT = path.join(ROOT, 'docs', 'public', 'og', 'feybon.png');
+const LOCKUP = path.join(ROOT, 'design', 'logo', 'feybon-lockup.svg');
 const FONTS = path.join(ROOT, 'docs', 'src', 'playground', 'fonts');
-const CLI = path.join(ROOT, 'dist', 'lattice.js');
+const CLI = path.join(ROOT, 'dist', 'feybon.js');
 
 // The brand surfaces the mark's halos are cut from (tools/make-pwa-icons.js), and the site's
 // light-mode ink: fixed, not themeable, because this is one image for every palette.
@@ -89,7 +89,7 @@ function slideDeck(s) {
 
 /** Render each slide to a PNG with the real engine; returns the files, back to front. */
 function renderSlides() {
-	if (!fs.existsSync(CLI)) throw new Error('og card: dist/lattice.js is missing; run npm run build first');
+	if (!fs.existsSync(CLI)) throw new Error('og card: dist/feybon.js is missing; run npm run build first');
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'og-card-'));
 	return SLIDES.map((s, i) => {
 		const md = path.join(dir, `s${i}.md`);
@@ -119,7 +119,7 @@ html,body{margin:0;width:${WIDTH}px;height:${HEIGHT}px;background:${CREAM};overf
 .copy{position:relative;z-index:1;padding:52px 0 48px 64px;display:flex;flex-direction:column;gap:22px}
 .lockup{height:62px;width:auto;display:block;align-self:flex-start}
 h1{font:700 60px/1.05 'Playfair Display',serif;color:${INK};letter-spacing:-0.015em;margin:auto 0 0}
-p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:24ch}
+p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:26ch}
 .url{font:500 22px/1 'Outfit',sans-serif;color:${INK};letter-spacing:0.02em;padding-top:18px;border-top:1px solid ${RULE};margin-top:8px}
 .stack{position:relative;perspective:1400px}
 .glow{position:absolute;left:-40px;right:-120px;top:40px;bottom:40px;background:radial-gradient(closest-side,color-mix(in srgb,${ACCENT} 55%,transparent),transparent 80%)}
@@ -128,7 +128,7 @@ p{font:400 28px/1.35 'Outfit',sans-serif;color:${MUTED};margin:0;max-width:24ch}
 .s0{transform:translateX(-42%) rotateY(24deg) scale(.74)}
 .s1{transform:translateX(42%) rotateY(-24deg) scale(.74)}
 </style></head><body><div class="card">
-<div class="copy">${lockup}<h1>You tell the story.<br>The room gets it.</h1><p>Write what you mean, like a memo. Lattice designs each slide as you go.</p><div class="url">lattice.style</div></div>
+<div class="copy">${lockup}<h1>You tell the story.<br>The room gets it.</h1><p>Write what you mean, like a memo. Feybon designs each slide as you go.</p><div class="url">lattice.style</div></div>
 <div class="stack"><div class="glow"></div>${slides}</div>
 </div></body></html>`;
 }

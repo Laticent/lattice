@@ -151,7 +151,7 @@ export const POSTURE_ALIASES: Readonly<Record<string, Posture>> = { build: 'craf
 ```
 
 Every returning user who ever touched the dial's third stop has the literal
-string `"build"` sitting in `lattice-studio-settings`. The validation the store
+string `"build"` sitting in `feybon-studio-settings`. The validation the store
 already does is *deliberately strict* — "validate rather than trust", so an
 unknown stored value falls back to the derived stop rather than leaving the dial
 lighting no segment. That strictness is exactly what turns this rename into a

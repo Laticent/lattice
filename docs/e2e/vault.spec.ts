@@ -228,7 +228,7 @@ test.describe('storage vault @crosswidth @webkit-phone @gecko', () => {
 				const add = IDBObjectStore.prototype.add;
 				let refuse = 1;
 				IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
-					if (refuse > 0 && this.transaction.db.name === 'lattice-vault' && this.name === 'journal') {
+					if (refuse > 0 && this.transaction.db.name === 'feybon-vault' && this.name === 'journal') {
 						refuse--;
 						throw new DOMException('injected full disk', 'QuotaExceededError');
 					}

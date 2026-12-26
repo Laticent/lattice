@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · journey stage contrast"
+header: "Feybon · journey stage contrast"
 terms:
   CI: { expansion: continuous integration }
 ---

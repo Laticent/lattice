@@ -1,4 +1,4 @@
-// isStale — which segments of an LTT no longer match their source (spec/LTT-1.0.md §Staleness).
+// isStale — which segments of an FTT no longer match their source (spec/FTT-1.0.md §Staleness).
 //
 // A producer hashes each segment's source (`segmentHashInput`, digested with its own SHA-256) and
 // hands the hashes here. This package imports no digest, which is why the caller brings hashes and
@@ -10,10 +10,10 @@
 // (`keep`) — a recorded wait, a measured clip length, a `measured` basis — so a caller rebuilds only
 // the ones that can be rebuilt, and flags the rest for a producer to re-measure.
 
-import type { LttHash, LttSegment } from './types.js';
+import type { FttHash, FttSegment } from './types.js';
 
 /** One segment that no longer matches its source. */
-export interface LttStale {
+export interface FttStale {
 	/** The segment's id. */
 	id: string;
 	/** `changed`: its source hashes differently now. `gone`: its source no longer names it. */
@@ -24,7 +24,7 @@ export interface LttStale {
 }
 
 /** Does this segment hold anything a rebuild from text could not reproduce? */
-function holdsMeasured(seg: LttSegment): boolean {
+function holdsMeasured(seg: FttSegment): boolean {
 	if (seg.kind === 'hold') return false;
 	if (seg.basis === 'measured') return true;
 	if (seg.kind === 'stretch' && typeof seg.waited === 'number') return true;
@@ -32,15 +32,15 @@ function holdsMeasured(seg: LttSegment): boolean {
 }
 
 /**
- * The segments of `ltt` that are stale against `current`: each segment id mapped to the hash of
+ * The segments of `ftt` that are stale against `current`: each segment id mapped to the hash of
  * its source NOW. A `hold` segment has no hash (its length depends only on `inputs.deckPace`) and is
  * never stale here. A segment the source no longer names is `gone`.
  *
- * Pure, and it never touches `ltt`: the measured data stays in the file whatever this returns.
+ * Pure, and it never touches `ftt`: the measured data stays in the file whatever this returns.
  */
-export function isStale(ltt: { segments: readonly LttSegment[] }, current: Readonly<Record<string, LttHash>>): LttStale[] {
-	const out: LttStale[] = [];
-	for (const seg of ltt.segments) {
+export function isStale(ftt: { segments: readonly FttSegment[] }, current: Readonly<Record<string, FttHash>>): FttStale[] {
+	const out: FttStale[] = [];
+	for (const seg of ftt.segments) {
 		if (seg.kind === 'hold') continue;
 		const now = Object.hasOwn(current, seg.id) ? current[seg.id] : undefined;
 		if (now === seg.hash) continue;

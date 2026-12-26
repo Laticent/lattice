@@ -155,7 +155,7 @@ pressure forcing a blind fix. The sandbox cannot do it (it blocks the fonts).
 
 **On-device path (added 2026-06-16):** the human inspection no longer needs a
 laptop or USB tether. Any page carries a live, draggable Core-Web-Vitals overlay
-(`docs/src/components/site/PerfOverlay.astro`) — open `…/lattice/?perf` on a real
+(`docs/src/components/site/PerfOverlay.astro`) — open `…/feybon/?perf` on a real
 phone (or flip the "Performance overlay" switch in Drawing Board settings →
 Workspace, a cross-surface toggle like Guided tours) and the device's own browser
 reports LCP / CLS / INP / FCP / TTFB on screen, fonts and all — plus a runtime
@@ -176,9 +176,9 @@ in `docs/src/playground/perf-overlay-prefs.js`.
 
 ## Update (2026-07-01) — root-base URL fix + Studio coverage
 
-The 2026-06-28 retirement of the `/lattice` project-page base (site now serves at
+The 2026-06-28 retirement of the `/feybon` project-page base (site now serves at
 `/`; see `astro.config.mjs`) left both collection configs pointing at stale
-`/lattice/…` URLs. `lhci collect` 404s on the first URL and throws, so the nightly's
+`/feybon/…` URLs. `lhci collect` 404s on the first URL and throws, so the nightly's
 non-`continue-on-error` **HEAD** collection failed every night from 2026-06-28 until
 this fix — the watch was measuring nothing. (The **base** collection is
 `continue-on-error`, so a base commit whose own configs 404 never fails the job; the

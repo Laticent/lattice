@@ -1,6 +1,6 @@
 // Where the person's files are, in words that stay true with Drive sync on and off (§9.1 of
 // engineering/decisions/2026-11-22-local-first-drive-storage.md: "your files live on your devices and, if you connect
-// it, in your own Google Drive. Lattice has no server that stores them"). Strings that promised nothing leaves the
+// it, in your own Google Drive. Feybon has no server that stores them"). Strings that promised nothing leaves the
 // device read from here, so connecting Drive never leaves one of them false (HARD RULE #18).
 //
 // Read from localStorage only (the flag and the connected account, lib/drive-auth/account-store.ts), so no caller loads
@@ -9,7 +9,7 @@
 import { ACCOUNT_KEY, DRIVE_FLAG_KEY } from '@/lib/drive-auth/account-store';
 
 /** What the tab that syncs last reported (drive-sync.ts writes it). */
-export const SYNC_PHASE_KEY = 'lattice:drive-sync-phase';
+export const SYNC_PHASE_KEY = 'feybon:drive-sync-phase';
 
 /** True when this browser has Drive sync on, an account connected, and sync has reported `synced` with no stopped
  *  phase since (drive-sync.ts keeps `synced` through later cycles' `syncing`): then the decks also live in that Drive. Paused, offline, a full Drive, a missing folder or a newer format mean
@@ -26,8 +26,8 @@ export function driveConnected(): boolean {
 /** One sentence: where the decks are, and that a backup is still worth having. */
 export function decksLiveLine(): string {
 	return driveConnected()
-		? 'Your decks live in this browser and in your own Google Drive. Lattice has no server that keeps them.'
-		: 'Your decks live in this browser, private to this device. Lattice has no server that keeps them.';
+		? 'Your decks live in this browser and in your own Google Drive. Feybon has no server that keeps them.'
+		: 'Your decks live in this browser, private to this device. Feybon has no server that keeps them.';
 }
 
 /** The backup nudge: how many decks only this browser holds. With Drive connected, they are in Drive too. */

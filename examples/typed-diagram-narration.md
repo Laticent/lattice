@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · typed-diagram narration"
+header: "Feybon · typed-diagram narration"
 footer: "read-aloud narrates the whole first-wave Mermaid family"
 ---
 

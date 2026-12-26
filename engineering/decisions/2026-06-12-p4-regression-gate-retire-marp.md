@@ -163,18 +163,18 @@ Then Step 3 (delete marp + `engine-parity`, making this the sole gate).
 
 Retire `@marp-team/marp-cli` — the last marp dependency in our tree (Scope 1 of
 `2026-06-10-marp-replacement-proposal.md`). The shipped package becomes
-marp-free: `npm install @laticent/lattice` stops pulling marp.
+marp-free: `npm install @laticent/feybon` stops pulling marp.
 
 **Out of scope:** marp-vscode (the editor *extension*, Scope 2). The VS Code
-preview rides on marp-vscode + `markdown.marp.themes` + `lattice-runtime.js` +
-`lattice.css` — **none of which is the `marp-cli` npm package** — so retiring
-marp-cli leaves VS Code authoring/preview untouched. Lattice stays a **superset
+preview rides on marp-vscode + `markdown.marp.themes` + `feybon-runtime.js` +
+`feybon.css` — **none of which is the `marp-cli` npm package** — so retiring
+marp-cli leaves VS Code authoring/preview untouched. Feybon stays a **superset
 of marp authoring** (marp warns on unknown front-matter keys but renders), which
 is exactly what keeps the marp-vscode "passenger" model working.
 
 ## 2. The core shift: parity → regression
 
-Today the gate renders every deck **twice** (lattice-engine + marp) and asserts
+Today the gate renders every deck **twice** (feybon-engine + marp) and asserts
 they pixel-match. marp is the *external oracle* — "correct" = "matches an
 independent renderer." That gate's job was to catch engine↔marp drift **during
 the migration** (e.g. the `<h2 id>` compare-code bug). Once marp is gone, the
@@ -210,7 +210,7 @@ the goldens.** No new image tree to bloat the repo. The gate compares them by
 **rasterizing to pixels and diffing with tolerance — never by PDF bytes** (PDFs
 aren't byte-reproducible; pixels are — see the §7.1 spike).
 
-**`bless` is LOCAL — and is already how Lattice works.** When you change a
+**`bless` is LOCAL — and is already how Feybon works.** When you change a
 layout you run `npm run bless [-- <deck>]` (re-render the affected galleries =
 new golden PDFs) and commit them *in the same PR*. The pre-commit hook already
 auto-rebuilds staged decks, so this is mostly today's flow, named for intent.
@@ -336,7 +336,7 @@ the repo already half-runs, and scales from solo (bless = sign-off) to team
   `marpit-svg-polyfill`) — **4 packages**. After dropping `@marp-team/marp-cli`
   from `dependencies`, a clean `npm ci` from the lockfile installs **zero**
   `@marp-team` packages — confirmed `ls node_modules/@marp-team` → absent. The
-  honest install delta is ~42M off a consumer's `npm install @laticent/lattice`
+  honest install delta is ~42M off a consumer's `npm install @laticent/feybon`
   (puppeteer + markdown-it are shared and stay). marp-core was transitive-only via
   marp-cli, so it left with it; the docs playground (which had used marp-core for
   the now-removed `?engine=marp` A/B) renders solely through the owned engine, and
@@ -344,7 +344,7 @@ the repo already half-runs, and scales from solo (bless = sign-off) to team
 - **Final `npm run bench` engine-vs-marp table (2026-06-14, while marp-core was
   still installed — the last word on "we were faster than marp"):**
 
-  | dataset | slides | marp ms | lattice ms | ratio | marp sl/s | lattice sl/s |
+  | dataset | slides | marp ms | feybon ms | ratio | marp sl/s | feybon sl/s |
   |---|---:|---:|---:|---:|---:|---:|
   | normal (jargon) | 79 | 207.7 | 39.3 | **0.19×** | 380 | 2010 |
   | charts | 14 | 192.3 | 34.7 | **0.18×** | 73 | 404 |
@@ -525,5 +525,5 @@ an artifact, post a summary comment ("N slides drifted in {decks}"). Keep the ma
   now bring their own marp-cli), `engineering/capabilities.md`, and §A here.
 
 **Done when:** the regression gate is the CI visual gate, `@marp-team/marp-cli` is
-out of `dependencies`, `npm install @laticent/lattice` is marp-free, every gate
+out of `dependencies`, `npm install @laticent/feybon` is marp-free, every gate
 is green, and §A is filled.

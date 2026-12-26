@@ -24,7 +24,7 @@ async function setup(page: Page, { flag = true }: { flag?: boolean } = {}) {
 	drive.setProfile('other', { displayName: 'Grace Hopper' });
 	const google = await stubGoogle(page.context(), drive);
 	// On the context, so the page keeps the flag across reloads.
-	if (flag) await page.context().addInitScript(() => localStorage.setItem('lattice:drive', 'on'));
+	if (flag) await page.context().addInitScript(() => localStorage.setItem('feybon:drive', 'on'));
 	await gotoStudio(page);
 	return { drive, google };
 }
@@ -69,7 +69,7 @@ async function openLibrary(page: Page) {
 }
 
 const chip = (page: Page) => page.locator('[data-drive-chip]:visible');
-const kept = (page: Page) => page.evaluate(() => localStorage.getItem('lattice:drive-account'));
+const kept = (page: Page) => page.evaluate(() => localStorage.getItem('feybon:drive-account'));
 
 /** Every string this page's storage holds, to show the token is in none of them. */
 const storages = (page: Page) =>
@@ -84,9 +84,9 @@ async function connect(page: Page) {
 	await page.locator('[data-drive-connect]:visible').click();
 	const dialog = page.locator('[data-drive-consent]');
 	await expect(dialog).toBeVisible();
-	await expect(dialog).toContainText('Lattice sees only the files it creates in your Drive');
+	await expect(dialog).toContainText('Feybon sees only the files it creates in your Drive');
 	await expect(dialog).toContainText('Your name and photo come from your Google account');
-	await expect(dialog.locator('[data-drive-privacy-link]')).toHaveAttribute('href', /privacy\/#google-drive-what-lattice-keeps$/);
+	await expect(dialog.locator('[data-drive-privacy-link]')).toHaveAttribute('href', /privacy\/#google-drive-what-feybon-keeps$/);
 	await page.locator('[data-drive-continue]').click();
 	await expect(chip(page)).toHaveAttribute('data-drive-phase', 'connected');
 }
@@ -116,7 +116,7 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		// The email is kept only as Google's login hint: never on the page.
 		expect(account.hint).toBe('me@example.test');
 		// The photo is kept apart from the identity record.
-		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toMatch(/^data:image\/png;base64,/);
+		expect(await page.evaluate(() => localStorage.getItem('feybon:drive-photo'))).toMatch(/^data:image\/png;base64,/);
 		// The token is in no storage.
 		const stored = await storages(page);
 		for (const t of google.issued) expect(stored).not.toContain(t);
@@ -177,28 +177,28 @@ test.describe('Google Drive sign-in @crosswidth @webkit-phone @gecko', () => {
 		await connect(first);
 		// Seven days and a minute since the last use, as the next visit's clock reads it.
 		await first.evaluate(() => {
-			const a = JSON.parse(localStorage.getItem('lattice:drive-account') ?? '{}');
+			const a = JSON.parse(localStorage.getItem('feybon:drive-account') ?? '{}');
 			a.usedAt = Date.now() - 7 * 24 * 3600_000 - 60_000;
-			localStorage.setItem('lattice:drive-account', JSON.stringify(a));
+			localStorage.setItem('feybon:drive-account', JSON.stringify(a));
 		});
 		const page = await reopen(first, drive, google, testInfo);
 		await openLibrary(page);
 		await expect(page.locator('[data-drive-connect]:visible')).toBeVisible();
 		expect(await kept(page)).toBeNull();
-		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toBeNull();
+		expect(await page.evaluate(() => localStorage.getItem('feybon:drive-photo'))).toBeNull();
 		expect(google.asks).toHaveLength(1);
 	});
 
 	test('Disconnect revokes at Google and deletes the name and photo; local work stays', async ({ page }) => {
 		const { google } = await setup(page);
 		await connect(page);
-		const local = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'lattice:drive-account' && k !== 'lattice:drive-photo').sort());
+		const local = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'feybon:drive-account' && k !== 'feybon:drive-photo').sort());
 		const before = await local();
 		await chip(page).click();
 		await page.locator('[data-drive-disconnect]').click();
 		await expect(page.locator('[data-drive-connect]:visible')).toBeVisible();
 		expect(await kept(page)).toBeNull();
-		expect(await page.evaluate(() => localStorage.getItem('lattice:drive-photo'))).toBeNull();
+		expect(await page.evaluate(() => localStorage.getItem('feybon:drive-photo'))).toBeNull();
 		await expect.poll(() => google.revoked).toEqual([google.issued[0]]);
 		// Disconnect removes nothing else kept here: the decks, the settings and the rest stay (the Studio may add its own).
 		expect(await local()).toEqual(expect.arrayContaining(before));

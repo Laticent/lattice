@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 The exported player's bar has a new order and a progress line. Left to right it reads: the deck title (cut off with "…" when space runs short), the Present / Read · Slides / Read · Article switch, View (in a `--lenses` file only), Speaker notes, Play (in a narrated deck), light/dark, then fullscreen. A thin line along the bar's bottom edge fills as you move through the deck. On a phone it replaces "1 / N"; tap it to see "3 of 7" for a moment. Wider screens keep "1 / N" beside it. Screen readers still hear "Slide 3 of 7". The bar's icons now match the Studio's: Speaker notes is a sticky note (the three lines read as a menu), and Read · Article, light/dark, Play and Pause, Highlight and fullscreen take the Studio's shapes. Fullscreen turns to a Minimize icon while the player is full screen, in older Safari too.

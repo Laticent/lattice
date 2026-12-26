@@ -324,7 +324,7 @@ By primary language: {"json":22,"css":36,"js":37,"other":9}
 | `checkFuocoBoundary` | D | D | - | none | js | imports + triple-slash references |
 | `checkVedutaBoundary` | D | D | - | none | js | imports + triple-slash references |
 | `checkSuonoBoundary` | D | D | - | none | js | each import specifier vs folder |
-| `checkLttBoundary` | D | D | - | none | js | via checkStrictPackageImports |
+| `checkFttBoundary` | D | D | - | none | js | via checkStrictPackageImports |
 | `checkAnimaBoundary` | D | D | N | ANIMA_ADAPTER_DEPS (no stale) | js | imports vs folder + per-file adapter deps |
 | `checkAjvBoundary` | D | D | - | none | js | ajv import outside tools/ |
 | `checkLenteBoundary` | D | D | - | none | js | each import specifier vs folder |

@@ -67,9 +67,9 @@ describe('collage lightbox in the exported player, real Chromium', () => {
   let html;
 
   before(async () => {
-    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-collage-player-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-collage-player-'));
     html = path.join(dir, 'collage.html');
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, 'examples', 'collage.md'), html, '--player'], {
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), path.join(ROOT, 'examples', 'collage.md'), html, '--player'], {
       cwd: ROOT, encoding: 'utf8', timeout: 600000,
     });
     assert.equal(res.status, 0, `render failed:\n${res.stderr}`);

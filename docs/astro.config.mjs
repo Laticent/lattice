@@ -9,6 +9,7 @@ import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { BRAND } from '../lib/core/brand.mjs';
 import { isIndexable, MOVED_ROUTES } from './src/lib/discovery.mjs';
 import { makeLastmod } from './src/lib/lastmod.mjs';
 import { assetVersion } from './src/playground/asset-version.mjs';
@@ -34,7 +35,7 @@ import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 /** @returns {import('vite').Plugin} */
 function chunkGraphPlugin() {
 	return {
-		name: 'lattice:chunk-graph',
+		name: 'feybon:chunk-graph',
 		// `applyToEnvironment` is marked `@experimental` in Vite's own types, but
 		// is already load-bearing for several of Vite's OWN built-in plugins
 		// (vite:esbuild-transpile, vite:manifest, …) — unlikely to be casually
@@ -70,9 +71,9 @@ function chunkGraphPlugin() {
 
 // Production home: https://lattice.style — a GitHub Pages site on a CUSTOM
 // DOMAIN, so it serves at the ROOT (base '/'), not under the old project-page
-// /lattice/ path. Cloudflare Pages PR previews serve at the root of their
+// path. Cloudflare Pages PR previews serve at the root of their
 // *.pages.dev host too. So the base is '/' in EVERY environment now — the
-// /lattice project-page base is retired (laticent.github.io/lattice/ 301-
+// old project-page base (the repository's name) is retired (it 301-
 // redirects to the custom domain once it's attached in repo Settings → Pages).
 //
 // `site` is the canonical origin used for sitemap / og:url / absolute links.
@@ -97,7 +98,7 @@ export default defineConfig({
 	// destination is a plain root-relative path.
 	redirects: { ...MOVED_ROUTES },
 	// Scoped <style> selectors wrap their scope in :where(), so they add no specificity and every
-	// unlayered site override (lattice.css hosting SiteHeader inside Starlight's bar, among others)
+	// unlayered site override (feybon.css hosting SiteHeader inside Starlight's bar, among others)
 	// wins as written. Starlight set this for us until 0.43 dropped it; under Astro's default
 	// ('attribute') each scoped rule gained a class of weight and the docs top bar broke on phones.
 	scopedStyleStrategy: 'where',
@@ -126,7 +127,7 @@ export default defineConfig({
 	// does not do the job.
 	vite: {
 		// The profiling build also keeps layout names readable (no minification), so the report names subtrees.
-		...(process.env.LATTICE_REACT_PROFILE === '1' ? { build: { minify: false } } : {}),
+		...(process.env.FEYBON_REACT_PROFILE === '1' ? { build: { minify: false } } : {}),
 		server: { fs: { allow: ['..'] } },
 		// The preview server serves only the built `dist`, which is public; its CORS is the one-line `server.headers` above, so Vite's is off here.
 		preview: { cors: false },
@@ -136,19 +137,19 @@ export default defineConfig({
 		// assetBase(): the config also loads where nothing is synced yet (`astro sync` under `typecheck`),
 		// and assetBase() throws there by design. A build that really has no hash still fails, at the
 		// first page that names the engine through engineAsset().
-		// `__LATTICE_E2E_HOOKS__`: true only in `npm run build:e2e` (npm names the running script in npm_lifecycle_event, on
+		// `__FEYBON_E2E_HOOKS__`: true only in `npm run build:e2e` (npm names the running script in npm_lifecycle_event, on
 		// every platform), the build Playwright serves locally and in CI. Test-only hooks sit behind it, so the production
 		// build (`npm run build`) replaces it with `false` and the minifier drops them: the hook names are absent from
-		// `dist/` (a check: grep the built chunks for `__latticeLiveFeedHold`).
+		// `dist/` (a check: grep the built chunks for `__feybonLiveFeedHold`).
 		define: {
-			__LATTICE_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/'),
-			__LATTICE_E2E_HOOKS__: JSON.stringify(process.env.npm_lifecycle_event === 'build:e2e'),
+			__FEYBON_ASSET_BASE__: JSON.stringify(assetVersion() ? `/playground/v/${assetVersion()}/` : '/playground/'),
+			__FEYBON_E2E_HOOKS__: JSON.stringify(process.env.npm_lifecycle_event === 'build:e2e'),
 		},
-		// Cadenza imports the LTT format by package name; the site reads it as SOURCE, the same
+		// Cadenza imports the FTT format by package name; the site reads it as SOURCE, the same
 		// alias docs/vitest.config.ts carries (its comment has the why).
 		// `dedupe`: the narration encoder (lib/core/narration-encode.mjs) imports the MP3 encoder by
 		// name from outside this project, and the site bundles this project's copy, as vitest does.
-		// LATTICE_REACT_PROFILE=1 builds against React DOM's profiling build, so every fiber carries its render time
+		// FEYBON_REACT_PROFILE=1 builds against React DOM's profiling build, so every fiber carries its render time
 		// in production. Measurement only (scripts/react-mount-profile.mjs); a normal build never sets it, and the alias
 		// and the unminified output above are both absent from it.
 		resolve: {
@@ -157,7 +158,7 @@ export default defineConfig({
 				// A lens's cut keeps its slides' full-deck places (lib/core/lente-places.mjs). The site's stand-in loads the rewrite on
 				// demand, for a deck that could hold a positional rule, so it is no boot weight (docs/src/lib/lens-places.ts).
 				{ find: /^\.\/lente-places-load\.js$/, replacement: path.resolve(import.meta.dirname, 'src/lib/lente-places-load-stub.js') },
-				...(process.env.LATTICE_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
+				...(process.env.FEYBON_REACT_PROFILE === '1' ? [{ find: /^react-dom\/client$/, replacement: 'react-dom/profiling' }] : []),
 			],
 			dedupe: ['@breezystack/lamejs', 'markdown-it'],
 		},
@@ -171,7 +172,7 @@ export default defineConfig({
 		// Tailwind v4 via its first-party Vite plugin. The entry stylesheet
 		// (src/styles/tailwind.css) imports only the theme + utilities layers —
 		// Preflight is OFF on purpose (see that file's header + the migration
-		// decision doc §0). It carries the shadcn ↔ Lattice token bridge.
+		// decision doc §0). It carries the shadcn ↔ Feybon token bridge.
 		plugins: [
 			drawFrameCors(),
 			tailwindcss(),
@@ -219,14 +220,14 @@ export default defineConfig({
 			},
 		}),
 		starlight({
-			title: 'Lattice',
+			title: BRAND.product,
 			// No Pagefind: ⌘K searches the site's MiniSearch index, built after this by scripts/build-search-index.mjs
 			// (the search bake-off, engineering/decisions/2026-12-12-search-library-bakeoff.md §Decision). Starlight still
 			// marks each docs page `data-pagefind-body`, which that index reads as "this page belongs in site search".
 			pagefind: false,
 			// Browser-tab icon: the 1.3KB vector mark (replaced a 26KB 512² PNG).
 			// Both this and the in-page header/footer logo (an <img> →
-			// lattice-mark-min.svg) are light/dark adaptive via
+			// feybon-mark-min.svg) are light/dark adaptive via
 			// @media(prefers-color-scheme:dark). See design/logo/README.md.
 			favicon: '/favicon.svg',
 			// Webfonts are self-hosted (src/styles/fonts.css → the vendored woff2),
@@ -250,10 +251,10 @@ export default defineConfig({
 				Sidebar: './src/components/Sidebar.astro',
 				MobileMenuFooter: './src/components/MobileMenuFooter.astro',
 			},
-			logo: { src: './public/favicon.svg', alt: 'Lattice' },
+			logo: { src: './public/favicon.svg', alt: 'Feybon' },
 			description:
 				'A slide-deck engine that renders boardroom-ready PDFs from plain Markdown. Themed layouts, Mermaid diagrams, WCAG AA throughout.',
-			customCss: ['./src/styles/lattice.css'],
+			customCss: ['./src/styles/feybon.css'],
 			// Code blocks (Expressive Code). The frame/chrome already tracks the
 			// palette because `useStarlightUiThemeColors` binds it to --sl-color-*
 			// (which we remap to the site tokens). The default syntax theme
@@ -263,7 +264,7 @@ export default defineConfig({
 			// binding ON (it defaults off once `themes` is set) so the frame stays
 			// palette-bound; only the token hues come from Vitesse. The accent-
 			// driven bits (focus ring, copy button, active-tab indicator, selection,
-			// scrollbar) are bound to var(--accent) in lattice.css (.expressive-code).
+			// scrollbar) are bound to var(--accent) in feybon.css (.expressive-code).
 			expressiveCode: {
 				themes: ['vitesse-light', 'vitesse-dark'],
 				useStarlightUiThemeColors: true,
@@ -284,7 +285,7 @@ export default defineConfig({
 					label: 'Introduction',
 					items: [
 						{ label: 'Overview', slug: 'overview' },
-						{ label: 'What is Lattice?', slug: 'introduction' },
+						{ label: 'What is Feybon?', slug: 'introduction' },
 						{ label: 'Principles', slug: 'principles' },
 						{ label: 'Pentimento', slug: 'pentimento' },
 						{ label: 'The story', slug: 'story' },
@@ -363,7 +364,7 @@ export default defineConfig({
 					],
 				},
 				{
-					// TRUST — what Lattice guarantees about privacy, security, accessibility and where it
+					// TRUST — what Feybon guarantees about privacy, security, accessibility and where it
 					// runs, for the reader vetting it (an architect, a security reviewer). Privacy is
 					// written by hand; the other three are generated from requirements.yml by
 					// tools/build-requirements.js, each ID linking to its entry on Requirements (#4109, option A).
@@ -436,12 +437,12 @@ export default defineConfig({
 					],
 				},
 				{
-					// The engine's design MODEL — distinct from the LFM standard below.
+					// The engine's design MODEL — distinct from the FFM standard below.
 					// The concept map is the umbrella over the whole four-decision system;
 					// the Form model is the structural detail of one decision (Layout). Both
 					// mirror in-repo design docs (design/concepts.md, design/forms.md)
 					// with a canonical-source banner, like every authored docs page.
-					// Kept out of "Specification" so that group reads purely as the LFM
+					// Kept out of "Specification" so that group reads purely as the FFM
 					// standard, not "the standard AND the model".
 					label: 'The model',
 					items: [
@@ -450,19 +451,19 @@ export default defineConfig({
 					],
 				},
 				{
-					// The owned LFM standard, published as its own group so it reads as
+					// The owned FFM standard, published as its own group so it reads as
 					// a standard, not internal docs. Two registers: the plain-words
 					// front door first (authored prose), then the normative specs
 					// (generated from spec/*.md by tools/build-spec-docs.js — never
 					// hand-edited here, so the site can't drift from the canonical spec).
 					label: 'Specification',
 					items: [
-						{ label: 'Understanding LFM', slug: 'spec/understanding-lfm' },
-						{ label: 'LFM 1.0 (spec)', slug: 'spec/lfm' },
+						{ label: 'Understanding FFM', slug: 'spec/understanding-ffm' },
+						{ label: 'FFM 1.0 (spec)', slug: 'spec/ffm' },
 						{ label: 'Diagnostic Protocol', slug: 'spec/diagnostics' },
-						{ label: 'LTT 1.0 (timing track)', slug: 'spec/ltt' },
+						{ label: 'FTT 1.0 (timing track)', slug: 'spec/ftt' },
 						{ label: 'PALETTE 1.0 (palette contract)', slug: 'spec/palette' },
-						{ label: 'LPM 1.0 (plugin contract)', slug: 'spec/plugins' },
+						{ label: 'FPM 1.0 (plugin contract)', slug: 'spec/plugins' },
 					],
 				},
 			],

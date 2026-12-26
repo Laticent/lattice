@@ -125,8 +125,8 @@ Measured on two otherwise-identical chart slides under `headline: center`:
 | without | in lede, centered | in lede, centered |
 
 **A correction worth recording, because the first draft of this note got it wrong.** The trigger is
-*not* the `<aside class="lattice-notes">`. That element does not exist when the masthead lift runs:
-notes are materialized **after** `engine.render` returns — `slidesWithNotes` in `lattice-emulator.js`
+*not* the `<aside class="feybon-notes">`. That element does not exist when the masthead lift runs:
+notes are materialized **after** `engine.render` returns — `slidesWithNotes` in `feybon-emulator.js`
 on the CLI path, `materializeNotes` in `docs/src/components/studio/share-export.ts` on the Studio
 path. At lift time the note is still its raw `<!-- … -->` comment node, and *that* is what sat in
 front of the heading. The same eviction happens with authored prose or raw HTML above the heading,

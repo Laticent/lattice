@@ -47,7 +47,7 @@ size: square
 | preview scope | \`document.querySelector('section')\` | the section being rendered |
 | preview config | once per document | once per band |
 | PDF-path band | last \`_class:\` before the fence | the fence's own slide |
-| reconciliation marker | \`data-lattice-slide-bake\` | deleted |
+| reconciliation marker | \`data-feybon-slide-bake\` | deleted |
 
 \`getComputedStyle(section)\` already returns what that slide's cascade produced. CSS inheritance answers the question offline resolution has to compute, which is why this is a parameter and not a rewrite.
 
@@ -93,14 +93,14 @@ before(() => {
   const md = path.join(dir, 'deck.md');
   fs.writeFileSync(md, DECK);
   const pdf = path.join(dir, 'deck.pdf');
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, pdf, '--keep-html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
   log = `${r.stdout}${r.stderr}`;
   html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
-  body = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section' && /data-split-role="body"/.test(p.openTag) && /data-lattice-slide="1\./.test(p.openTag))
+  body = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section' && /data-split-role="body"/.test(p.openTag) && /data-feybon-slide="1\./.test(p.openTag))
     // The table only: the page also names the next page's first row on purpose (the run's relationship signal).
     .map((p) => removeTags(p.inner.slice(p.inner.indexOf('<table'), p.inner.indexOf('</table>') + 8)));
-  five = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section' && /data-split-role="body"/.test(p.openTag) && /data-lattice-slide="3\./.test(p.openTag))
+  five = splitSections(html.slice(html.indexOf('<section'))).filter((p) => p.type === 'section' && /data-split-role="body"/.test(p.openTag) && /data-feybon-slide="3\./.test(p.openTag))
     .map((p) => removeTags(p.inner.slice(p.inner.indexOf('<table'), p.inner.indexOf('</table>') + 8)));
 });
 after(() => {
@@ -109,7 +109,7 @@ after(() => {
 
 test('RUNS: the table takes one column per block and pages its rows, nothing clipped', () => {
   assert.doesNotMatch(log, /OVERFLOW/, log);
-  assert.match(html, /--lat-reflow-force:\s*1/, 'the measured switch marked the table');
+  assert.match(html, /--fey-reflow-force:\s*1/, 'the measured switch marked the table');
   for (const r of ROWS) assert.equal(body.filter((t) => t.includes(r)).length, 1, `${r} on exactly one page`);
   assert.ok(body.length < ROWS.length, `${body.length} body pages for ${ROWS.length} rows: one row a page`);
   for (const t of body) assert.ok(t.indexOf('Before') >= 0 && t.indexOf('After') > t.indexOf('Before'), 'Before, then After, on every page');

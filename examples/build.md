@@ -68,7 +68,7 @@ You don't split the content across slides — you sequence it in place. One gram
 ```js
 function reveal(step) {
   const units = section.querySelectorAll('[data-step]');
-  for (const u of units) u.classList.toggle('lat-built', +u.dataset.step <= step);
+  for (const u of units) u.classList.toggle('fey-built', +u.dataset.step <= step);
 }
 ```
 

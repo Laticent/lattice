@@ -14,7 +14,7 @@ argument-hint: "[decks | palettes | studio | site | followups]"
 # ♿ Accessibility Desk
 
 Read first, by section: `engineering/workflow/fleet.md` §Desks (the verbs, the budget, and "Read
-your lane first"), the `lattice-accessibility-review` skill, `engineering/textures.md` (the
+your lane first"), the `feybon-accessibility-review` skill, `engineering/textures.md` (the
 categorical texture channel, so color is never the only signal), and
 `engineering/decisions/2026-07-03-semantic-html-accessibility.md`. Tag this session
 `desk:a11y` and `ui:pinned`.
@@ -37,7 +37,7 @@ ships (decks, palettes, charts) and what the author uses (the Studio, the docs s
    sessions, and `grep -rn -iE 'a11y|contrast|focus' engineering/gotchas/`.
 2. **Check one surface per pass**, in this order unless the owner names one: the palettes in
    both modes (`npm run contrast:player`, `npm run contrast:palette-native`), the gallery and
-   example decks against the `lattice-accessibility-review` checklist, the Studio by keyboard
+   example decks against the `feybon-accessibility-review` checklist, the Studio by keyboard
    and screen reader, the docs site. Keyboard, focus and screen-reader claims come from the
    real surface (HARD RULE #23): drive it in Playwright Chromium and WebKit, and mark what no
    runner here can reach, such as VoiceOver on a real iPhone, UNVERIFIED.

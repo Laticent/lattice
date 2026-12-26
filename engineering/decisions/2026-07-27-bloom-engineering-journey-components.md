@@ -23,20 +23,20 @@ summary: >
   visual guesswork. See "What's still open" below.
 ---
 
-# Bloom engineering journey — layout mapping into Lattice
+# Bloom engineering journey — layout mapping into Feybon
 
 **Status:** in progress. **Context:** a standalone deck ("From Remembering to
 Creating" — Bloom's Taxonomy applied to the software engineering career arc)
 was recovered from a rasterized PDF and proposed as inspiration for new
-Lattice layouts, then as a Playground showcase gallery.
+Feybon layouts, then as a Playground showcase gallery.
 
 ## The mapping (original pass)
 
 Nine distinct bloom layouts, mapped against the layout catalog:
 
-| Bloom layout | Lattice layout | New work? |
+| Bloom layout | Feybon layout | New work? |
 |---|---|---|
-| Title (light, radial glow) | `anchor/title` (dark) | No — bent to Lattice's dark-bookend convention rather than adding a light variant |
+| Title (light, radial glow) | `anchor/title` (dark) | No — bent to Feybon's dark-bookend convention rather than adding a light variant |
 | Hook (pull-quote + caption) | `statement/quote` | No |
 | Premise (intro + 6 colored verb rows) | `statement/split-panel` (default) | No |
 | Level ×6 (claim panel + scenario + 2 proof cards) | `statement/split-panel` **`proof` modifier** | **Yes** |
@@ -52,7 +52,7 @@ before implementation:
 1. **Title/close stay dark.** Anchor's `bookend` form is explicitly dark
    ("the dark canvas anchors the deck visually," shared by title/divider/
    closing) — not a styling default but the form's definition. Rather than
-   add a light-canvas exception for one deck, the gallery uses Lattice's
+   add a light-canvas exception for one deck, the gallery uses Feybon's
    existing dark anchors.
 2. **Level slides → `split-panel proof`,** not a new standalone layout.
    Split-panel's own docs already frame its function as "one prominent
@@ -61,7 +61,7 @@ before implementation:
    flexible points list. Matches the `kpi` precedent (one base layout,
    named layout modifiers).
 3. **The matrix → a new layout,** not an extension of `obligation-matrix`.
-   Lattice already had the state-marker cell *mechanism* (`obligation-matrix`,
+   Feybon already had the state-marker cell *mechanism* (`obligation-matrix`,
    `roadmap`, `verdict-grid` all share it), but obligation-matrix's bucket and
    voice are legal-domain-specific, and none of the three generalize to an
    NxM grid where BOTH axes are ordered categories and every row carries its
@@ -110,7 +110,7 @@ matrix-grid follows that precedent exactly.
   here), a dedicated markdown-it plugin (`matrixGridCells`, alongside
   `obligationMatrixBadges`/`verdictGridBadges` in
   `lib/integrations/markdown-it/plugins.js`, registered once in
-  `lib/engine/index.js`'s `LATTICE_PLUGINS`), and `buildMatrixGridSection` in
+  `lib/engine/index.js`'s `FEYBON_PLUGINS`), and `buildMatrixGridSection` in
   `chart-family.js` — the dispatch that splits the two-part eyebrow (column
   axis · row axis), wraps the table in `.matrix-grid-figure`, and wraps the
   swatch-legend caption in one `<span>` so the shared `.chart-caption`
@@ -169,7 +169,7 @@ verification, all fixed:
   CHANGELOG called the `proof` modifier "CSS-only" (it also fixed a real
   `split-panels.js` bug), and `gotchas.md` called matrix-grid's transforms
   "engine-only" (`buildMatrixGridSection` is shared/mirrored; only
-  `matrixGridCells` itself has no `lattice-runtime.js` mirror).
+  `matrixGridCells` itself has no `feybon-runtime.js` mirror).
 - Zero direct unit tests exercised `buildMatrixGridSection`/`matrixGridCells`
   — the gap that let the injection/anchoring/escaping bugs ship unnoticed;
   regression-lock tests now cover all three.
@@ -241,7 +241,7 @@ near-free from mechanisms that already existed for other reasons:
   italic, quiet-footnote treatment with zero new CSS. (The one visual
   departure from the source deck: bloom's footer is a bare italic line with
   no glyph. The ✦ marker is judged a worthwhile trade — reusing an
-  established, WCAG-checked Lattice pattern beats a bespoke override for a
+  established, WCAG-checked Feybon pattern beats a bespoke override for a
   detail this minor.)
 - **The facet cards** keep the DEFAULT card chrome (`.card`'s
   background/border/radius, unchanged) and target the nested sub-list's
@@ -311,7 +311,7 @@ would mean amending that core invariant (or forking a parallel layout)
 for every consumer of the form, not just this showcase deck — a materially
 bigger and riskier change than the other four layouts, each of which
 only changed one layout's own chrome or added a slot. Out of scope for
-"make this deck's slides faithful"; Lattice's existing dark anchor stands.
+"make this deck's slides faithful"; Feybon's existing dark anchor stands.
 
 **A subsequent side-by-side page comparison against the source PDF caught
 a real gap this call had glossed over.** The source's title and closing
@@ -333,7 +333,7 @@ The bloom deck's title/close now carry `title silent spectrum` /
 ## The full page-by-page delta audit — and a second real miss
 
 "Shipped" above was premature. A full side-by-side comparison of every
-Lattice-rendered page against its source PDF page (not spot checks, which
+Feybon-rendered page against its source PDF page (not spot checks, which
 is what let the spectrum-bar gap through) found a second real miss, plus
 four more deltas the first pass had waved off as "minor" or "intentional"
 without actually confirming that with the author. Given the spectrum bar
@@ -365,7 +365,7 @@ before it's called settled.
   six** (source: a light pastel tint per level, keyed to a six-hue palette
   defined at the top of the source's CSS). Rather than importing the
   source's literal hex values, `split-panel` gained a new composable
-  `cat-1`…`cat-8` variant that pulls from Lattice's own universal
+  `cat-1`…`cat-8` variant that pulls from Feybon's own universal
   `--cat-N-fill` / `--cat-N-mark` tokens — the SAME family charts already
   use for categorical series, not the `.chart-frame`-scoped
   `--chart-cat-N-hue`. Each token is `light-dark(paleTint,
@@ -408,7 +408,7 @@ before it's called settled.
   `<hr class="masthead-rule">` — two different things that both needed
   addressing). The masthead BAND itself (title docked top, content
   vertically centered below it in the remaining space) stays — that split
-  is a deck-wide Lattice layout convention (`.cell-masthead` / `.cell-stage`),
+  is a deck-wide Feybon layout convention (`.cell-masthead` / `.cell-stage`),
   not a per-slide choice, and re-architecting it to match the source's
   single-flex-column centering would mean touching every masthead-bearing
   layout in the engine for one deck's slide. The cards ARE centered within
@@ -438,9 +438,9 @@ before it's called settled.
 All five items are now resolved against the actual source files (the
 original ZIP bundle — markdown, CSS, and rendered PDF — not just the
 recovered PDF's visual read), at the author's explicit direction after a
-"faithful means faithful" correction: color is drawn from Lattice's own
+"faithful means faithful" correction: color is drawn from Feybon's own
 palette tokens everywhere the source uses color, proportions and centering
-match the source's intent within Lattice's own layout architecture, and
+match the source's intent within Feybon's own layout architecture, and
 the deck's `title`/`closing` spectrum bar (fixed earlier in this doc)
 remains in place.
 
@@ -502,7 +502,7 @@ Two lessons, both about verification rather than CSS:
   fix in this doc was caught by rasterizing a page and looking at it. This
   one was asserted in prose and in the `CHANGELOG` without a page to point
   at, and it survived a full page-by-page audit because the audit compared
-  Lattice's page against the SOURCE's page for structure and proportion
+  Feybon's page against the SOURCE's page for structure and proportion
   and read the panel tint as the thing `cat-N` was responsible for.
 - **A sequence is only "multi color" if the whole slide moves.** Half a
   slide varying while the other half repeats reads as a mistake, not a set
@@ -601,7 +601,7 @@ should re-derive each claim from a rendered page rather than trusting a
 ## What's deliberately different from the source deck
 
 The gallery does not attempt to reproduce the original deck's literal
-palette or typography — it authors the *content* through Lattice's existing
+palette or typography — it authors the *content* through Feybon's existing
 slot contracts and lets the active palette (indaco, in the shipped example)
 supply the look. That's the point: the layouts are reusable, not a
 one-off skin.

@@ -78,10 +78,10 @@ for (const [key, label] of [['slideMedian', 'median slide'], ['slideHeaviest', '
 // and the false pass reached the decision note's table before an independent checker
 // caught it. A parser that returns an empty NodeList is the single worst failure mode
 // here: every transform finds no sections and no-ops, silently, output unchanged.
-const SELECTOR_FIXTURE = '<section class="lattice lead" data-lattice="1"><h1>t</h1><p>a</p></section><section class="lattice"><h2>u</h2></section>';
+const SELECTOR_FIXTURE = '<section class="feybon lead" data-feybon="1"><h1>t</h1><p>a</p></section><section class="feybon"><h2>u</h2></section>';
 for (const [label, sel, expected] of [
   ['child >', 'body > section', 2],
-  ['attribute', 'section[data-lattice]', 1],
+  ['attribute', 'section[data-feybon]', 1],
   [':scope', ':scope > section', 2],
   ['selector list', 'h1, h2, h3', 2],
   [':not()', 'section:not(.lead)', 1],
@@ -118,7 +118,7 @@ for (const [label, fn] of [
   ['createTreeWalker', (el, doc) => { const w = doc.createTreeWalker(el, 0x01); let n = 0; while (w.nextNode()) n++; return n > 0; }],
 ]) {
   probe(`mutate:${label}`, 'Mutation', label, (a) => {
-    const { root, doc, window } = a.parse('<section class="lattice" data-lattice="1"><h1>t</h1><p>a</p></section>');
+    const { root, doc, window } = a.parse('<section class="feybon" data-feybon="1"><h1>t</h1><p>a</p></section>');
     try {
       const el = root.querySelector('section');
       if (!el) { closeWindow(window); return { pass: false, detail: 'no section' }; }
@@ -145,7 +145,7 @@ probe('nodelist-iterable', 'Mutation', 'querySelectorAll returns an ITERABLE Nod
 });
 
 // ── Script execution — 17 Node sites boot the real runtime inside the DOM ───
-probe('runs-script', 'Scripting', 'executes a <script> in the parsed document (dist/lattice-runtime.js needs this)', async (a) => {
+probe('runs-script', 'Scripting', 'executes a <script> in the parsed document (dist/feybon-runtime.js needs this)', async (a) => {
   if (a.name === 'jsdom' || a.name === 'jsdom30') {
     // Match the whole jsdom FAMILY: an alias installed to compare majors is still jsdom,
     // and an earlier cut of this probe hardcoded the bare name, scoring jsdom30 as

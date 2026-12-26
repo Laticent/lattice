@@ -301,7 +301,7 @@ describe('one deck at a time', () => {
 		await store.hydrateDeckCheckpoints('d1');
 		// Another tab upgrades the database: this connection closes, and its reopen at the old version fails.
 		await new Promise<void>((resolve, reject) => {
-			const req = indexedDB.open('lattice-studio-versions', 2);
+			const req = indexedDB.open('feybon-studio-versions', 2);
 			req.onsuccess = () => {
 				req.result.close();
 				resolve();
@@ -317,7 +317,7 @@ describe('one deck at a time', () => {
 
 	const upgradeElsewhere = () =>
 		new Promise<void>((resolve, reject) => {
-			const req = indexedDB.open('lattice-studio-versions', 2);
+			const req = indexedDB.open('feybon-studio-versions', 2);
 			req.onsuccess = () => {
 				req.result.close();
 				resolve();

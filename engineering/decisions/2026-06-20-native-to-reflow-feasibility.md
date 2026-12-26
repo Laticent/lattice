@@ -53,7 +53,7 @@ orthogonal to full-slide portrait reflow.
 The §11/§12 implementation notes already established the mechanism boundaries
 empirically. This study just sorts the 25 against them:
 
-1. **Descendant collapse is the proven, cheap path.** A `@container lattice
+1. **Descendant collapse is the proven, cheap path.** A `@container feybon
    (aspect-ratio <= X)` block restyles **descendants** of the section (a `> ul`,
    `> ol`, a grid `> li`). The §12 sweep shipped this for 10 layouts
    (`kpi`, `list`, `matrix-2x2`, `cards-grid`, `split-compare`, then `pricing`,
@@ -75,7 +75,7 @@ empirically. This study just sorts the 25 against them:
 4. **The nested-cell scale anchor (export sign-off) is NOT on this path.** §11
    stages the `--_sec-1cqi` px stamp only so a *Cell* can become a query
    container without re-basing `cqi` type. Full-slide portrait reflow queries the
-   *section* (already a `lattice` container) and needs none of that. Don't let
+   *section* (already a `feybon` container) and needs none of that. Don't let
    that gate block this work.
 
 ## Per-layout classification (all 25, render-readable evidence)

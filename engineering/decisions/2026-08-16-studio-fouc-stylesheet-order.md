@@ -11,7 +11,7 @@ summary: The Studio flashed its whole chrome unstyled on reload (#1653). Root ca
 ## 1. The report, and what was actually wrong
 
 Reload `/studio/` and the page shows fully unstyled DOM for a moment: the
-Lattice mark at its intrinsic size, browser-default form controls, no layout.
+Feybon mark at its intrinsic size, browser-default form controls, no layout.
 The reporter was on Firefox 152. A console line captured independently in
 #1657 pointed at a mechanism: *"Layout was forced before the page was fully
 loaded. If stylesheets are not yet loaded this may cause a flash of unstyled

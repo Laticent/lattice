@@ -23,7 +23,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		const drive = fakeDrive();
 		await stubGoogle(devices.a, drive, undefined, 'a');
 		await stubGoogle(devices.b, drive, undefined, 'b');
-		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
+		const md = () => drive.files().find((f) => f.path === `Feybon/Decks/${ID}.md` && !f.trashed);
 		const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
 
 		// Device A makes the deck and connects: it goes up.
@@ -32,7 +32,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await connect(a, true);
 		await closeLibrary(a);
 		await expect.poll(mdText, CADENCE).toContain('- first line');
-		expect(md()?.appProperties.ls, 'deck.md carries the stamp Lattice wrote').toBeTruthy();
+		expect(md()?.appProperties.ls, 'deck.md carries the stamp Feybon wrote').toBeTruthy();
 
 		// Device B connects: the deck comes down and joins B's shelf.
 		const b = await secondDevice(devices);
@@ -71,7 +71,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 	test('a line typed while a push is in flight reaches the other device once', async ({ devices }) => {
 		const { drive, a, b } = await livePair(devices);
 		const mdText = () => driveText(drive);
-		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
+		const md = () => drive.files().find((f) => f.path === `Feybon/Decks/${ID}.md` && !f.trashed);
 
 		// The race, forced (#32): A's push of deck.md checks Drive's copy (a GET of its id) before it sends. Hold that GET,
 		// type a line on A, and let go only once the save has written deck.md to A's vault. Sent with the stamp of the text
@@ -176,9 +176,9 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		await a.getByRole('dialog').getByRole('button', { name: /^Add photo/ }).click();
 		await expect(a.locator('[data-media-card="site-plan"]')).toBeVisible();
 		// Its record and its bytes reach Drive.
-		const record = () => drive.files().find((f) => /^Lattice\/\.lattice\/media\/[^/]+\.json$/.test(f.path) && !f.trashed);
+		const record = () => drive.files().find((f) => /^Feybon\/\.feybon\/media\/[^/]+\.json$/.test(f.path) && !f.trashed);
 		await expect.poll(() => (record() ? new TextDecoder().decode(record()?.bytes ?? new Uint8Array()) : ''), CADENCE).toContain('"name":"site-plan"');
-		await expect.poll(() => drive.files().some((f) => /^Lattice\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed), CADENCE).toBe(true);
+		await expect.poll(() => drive.files().some((f) => /^Feybon\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed), CADENCE).toBe(true);
 
 		// B connects: the card appears in B's Library, and its picture draws.
 		const b = await devices.b.newPage();
@@ -201,9 +201,9 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		const card = a.locator('[data-media-card="synced-trash-photo"]');
 		await expect(card).toHaveCount(1);
 		// Live records on Drive that name this photo: sync's own publish, then the delete, then the restore.
-		const liveRecords = () => drive.files().filter((f) => /^Lattice\/\.lattice\/media\/[^/]+\.json$/.test(f.path) && !f.trashed && new TextDecoder().decode(f.bytes ?? new Uint8Array()).includes('"name":"synced-trash-photo"'));
+		const liveRecords = () => drive.files().filter((f) => /^Feybon\/\.feybon\/media\/[^/]+\.json$/.test(f.path) && !f.trashed && new TextDecoder().decode(f.bytes ?? new Uint8Array()).includes('"name":"synced-trash-photo"'));
 		await expect.poll(() => liveRecords().length, CADENCE).toBe(1);
-		const liveImages = () => drive.files().filter((f) => /^Lattice\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed).length;
+		const liveImages = () => drive.files().filter((f) => /^Feybon\/Library\/Images\/[^/]+\.(png|jpg|webp)$/.test(f.path) && !f.trashed).length;
 		await expect.poll(liveImages, CADENCE).toBe(1);
 
 		// Delete: the record leaves Drive (sync sends the vault's delete up), and the photo waits in the Trash.
@@ -230,10 +230,10 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		expect(drive.transportErrors).toEqual([]);
 	});
 
-	test('an edit made in Drive is reviewed slide by slide; Apply keeps Lattice\'s side and Undo takes it back', async ({ devices }) => {
+	test('an edit made in Drive is reviewed slide by slide; Apply keeps Feybon\'s side and Undo takes it back', async ({ devices }) => {
 		const drive = fakeDrive();
 		await stubGoogle(devices.a, drive, undefined, 'a');
-		const md = () => drive.files().find((f) => f.path === `Lattice/Decks/${ID}.md` && !f.trashed);
+		const md = () => drive.files().find((f) => f.path === `Feybon/Decks/${ID}.md` && !f.trashed);
 		const mdText = () => new TextDecoder().decode(md()?.bytes ?? new Uint8Array());
 		const a = await devices.a.newPage();
 		await seedDeck(a);
@@ -251,7 +251,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 			await expect.poll(() => dialog.evaluate((el) => el.getAnimations({ subtree: true }).filter((x) => x.playState === 'running').length)).toBe(0);
 			await a.screenshot({ path: `${process.env.SYNC_SHOTS}/review-${test.info().project.name}-${process.env.SYNC_VIEWPORT ?? 'default'}-${process.env.SYNC_SCHEME ?? 'light'}.png` });
 		}
-		// Lattice's side is picked on every row: Apply puts the deck back as Lattice had it, as one undo step.
+		// Feybon's side is picked on every row: Apply puts the deck back as Feybon had it, as one undo step.
 		await a.locator('[data-review-apply]').click();
 		await expect(dialog).toHaveCount(0);
 		await expect.poll(() => deckText(a)).not.toContain('changed in Drive');
@@ -262,7 +262,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		// The deck as it was before the edit is a pinned version.
 		const pinned = await a.evaluate(async () => {
 			const db: IDBDatabase = await new Promise((res, rej) => {
-				const r = indexedDB.open('lattice-studio-versions');
+				const r = indexedDB.open('feybon-studio-versions');
 				r.onsuccess = () => res(r.result);
 				r.onerror = () => rej(r.error);
 			});
@@ -276,7 +276,7 @@ test.describe('Google Drive sync, two devices @crosswidth @webkit-phone @gecko',
 		});
 		expect(pinned).toContain('Before the Drive edit');
 		// The question is closed: its record leaves Drive too.
-		await expect.poll(() => drive.files().filter((f) => f.path.startsWith('Lattice/.lattice/reviews/') && !f.trashed).length, CADENCE).toBe(0);
+		await expect.poll(() => drive.files().filter((f) => f.path.startsWith('Feybon/.feybon/reviews/') && !f.trashed).length, CADENCE).toBe(0);
 		expect(drive.transportErrors).toEqual([]);
 	});
 });

@@ -1,4 +1,4 @@
-Third-party components in the Lattice docs site bundle
+Third-party components in the Feybon docs site bundle
 ======================================================
 
 LAME (via @breezystack/lamejs)
@@ -11,13 +11,13 @@ your browser before it is stored or written into an exported deck.
   License : LGPL-3.0  (https://www.gnu.org/licenses/lgpl-3.0.txt)
   Upstream: LAME — https://lame.sourceforge.net
 
-Lattice links to LAME as a separate module and does not modify it.
+Feybon links to LAME as a separate module and does not modify it.
 
 Tabler Icons
 ------------
 The icons plugin's drawings (`^{name}`) and the six status marks every check
 draws (the `--mark-*` masks in the engine stylesheet) are drawn from Tabler
-Icons. Lattice resizes and repositions each mark to fit its disc and draws it
+Icons. Feybon resizes and repositions each mark to fit its disc and draws it
 at its own stroke weight; the shapes are Tabler's.
 
   Package : @tabler/icons

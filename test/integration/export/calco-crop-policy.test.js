@@ -78,7 +78,7 @@ describe('calco crops follow the images: line, end to end', () => {
   const zlib = require('node:zlib');
   const { spawnSync } = require('node:child_process');
   const ROOT = path.resolve(__dirname, '..', '..', '..');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-crop-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-crop-'));
   after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
   // A noisy 640x360 RGB PNG: a photograph for the picture rules.
@@ -123,7 +123,7 @@ describe('calco crops follow the images: line, end to end', () => {
     const deck = path.join(tmp, `d-${images}.md`);
     fs.writeFileSync(deck, `---\nimages: ${images}\n---\n\n# Photo\n\n![A noisy photograph](photo.png)\n`);
     const out = path.join(tmp, `d-${images}.pptx`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, out, '--quiet', '--editable'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, out, '--quiet', '--editable'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     assert.equal(r.status, 0, r.stderr);
     return Object.keys((await JSZip.loadAsync(fs.readFileSync(out))).files).filter((n) => /^ppt\/media\/.+/.test(n));
   };

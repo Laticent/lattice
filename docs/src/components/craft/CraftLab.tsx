@@ -248,7 +248,7 @@ export function CraftLab({
 			{/* `overscroll-contain` keeps a wheel gesture inside the editor from scrolling
 			    the page once the box bottoms out. The pane clips ~420px of CSS on a tall
 			    lab and reserved NO scrollbar track, so nothing on screen said there was
-			    more — `scrollbar-thin` (see lattice.css) paints a permanent one. */}
+			    more — `scrollbar-thin` (see feybon.css) paints a permanent one. */}
 			<div className={cn('craft-lab-editor overflow-auto overscroll-contain border-t border-border', size === 'tall' ? 'max-h-[26rem]' : 'max-h-[16rem]')}>
 				{pane === 'css' && hasCss ? (
 					<CodeField value={cssText} onChange={setCssText} language="css" ariaLabel={`${label} — CSS`} className="border-0" />

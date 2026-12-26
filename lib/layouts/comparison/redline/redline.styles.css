@@ -155,7 +155,7 @@ section.redline > .cell-stage > :is(ol, ul) > li {
   border-left:2px solid var(--accent);
 }
 section.redline > .cell-stage > :is(ol, ul) > li::marker { content:''; }
-section.redline > .cell-stage > :is(ol, ul) > li > .lat-label {
+section.redline > .cell-stage > :is(ol, ul) > li > .fey-label {
   display:inline-block;
   font-family:var(--font-label);
   font-size:var(--fs-meta);
@@ -233,7 +233,7 @@ section.redline.annotated > .cell-stage > blockquote sup {
   --code-inline: var(--on-accent); --link: var(--on-accent); --link-visited: var(--on-accent);
 }
 section.redline.annotated > .cell-stage > :is(ol, ul) {
-  counter-reset:rl var(--lat-split-offset, 0);
+  counter-reset:rl var(--fey-split-offset, 0);
   padding-top:var(--sp-md);
 }
 section.redline.annotated > .cell-stage > :is(ol, ul) > li {
@@ -404,7 +404,7 @@ section.redline.three-col > .cell-stage > :is(ol, ul)::before {
  * to a single stacked column — OLD block, NEW block, (WHY list) in reading order. The
  * per-block OLD/NEW labels + pass/fail tints carry over unchanged (they key off :nth-of-type,
  * not the grid; grid-column/grid-row go inert under flex). Keyed on the static
- * `data-orientation` stamp, NOT @container: the section IS the `lattice` query-container, so it
+ * `data-orientation` stamp, NOT @container: the section IS the `feybon` query-container, so it
  * can't restyle its OWN display via a container query (only descendants can) — a layout flipping
  * its own box uses the [data-orientation] section-flip (spine §2.1, as split-panel / citation-card
  * do). This is the static stamp, so it holds in the Persona-2 portrait EXPORT (no JS). Doubled
@@ -465,25 +465,25 @@ section.redline > .cell-stage {
  * answers its nearest container: the slide on a full-width slide (about 60em on 16:9, never
  * switches), the pane in a pane, the host's deck root in a continuous host. Old and new need about
  * 15em each, so `.split` stacks below 32em and `.three-col`, with its rationale column, below 40em.
- * While stacked the stage sets `--lat-narrow: 1`; on a slide the fit check
- * (lib/core/table-reflow-fit.js) holds a stack that would overflow (`lat-reflow-held`), so a slide
+ * While stacked the stage sets `--fey-narrow: 1`; on a slide the fit check
+ * (lib/core/table-reflow-fit.js) holds a stack that would overflow (`fey-reflow-held`), so a slide
  * never comes out worse than the grid it had. Each block sizes to its content, as in portrait, so
  * an overflowing stack is visible to that check instead of clipped inside a block.
  * engineering/decisions/2026-11-03-responsive-tables.md §Side-by-side components. */
 @container (width < 32em) {
-  section.redline.split.split > .cell-stage:not(.lat-reflow-held) {
-    display:flex; flex-direction:column; gap:var(--sp-sm); --lat-narrow: 1;
+  section.redline.split.split > .cell-stage:not(.fey-reflow-held) {
+    display:flex; flex-direction:column; gap:var(--sp-sm); --fey-narrow: 1;
   }
-  section.redline.split.split > .cell-stage:not(.lat-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
+  section.redline.split.split > .cell-stage:not(.fey-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
 }
 @container (width < 40em) {
-  section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) {
-    display:flex; flex-direction:column; gap:var(--sp-sm); --lat-narrow: 1;
+  section.redline.three-col.three-col > .cell-stage:not(.fey-reflow-held) {
+    display:flex; flex-direction:column; gap:var(--sp-sm); --fey-narrow: 1;
   }
-  section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
-  section.redline.three-col.three-col > .cell-stage:not(.lat-reflow-held) > :is(ol, ul) { align-self:stretch; }
+  section.redline.three-col.three-col > .cell-stage:not(.fey-reflow-held) > blockquote { flex:0 0 auto; overflow:visible; }
+  section.redline.three-col.three-col > .cell-stage:not(.fey-reflow-held) > :is(ol, ul) { align-self:stretch; }
 }
 
 /* A split page's clause sizes to its own text. Each page carries part of the clause, and `flex:1`
  * stretched the card to fill the stage, so a page holding one sentence showed a half-empty card. */
-section.redline.lat-split-native > .cell-stage > blockquote { flex:0 1 auto; }
+section.redline.fey-split-native > .cell-stage > blockquote { flex:0 1 auto; }

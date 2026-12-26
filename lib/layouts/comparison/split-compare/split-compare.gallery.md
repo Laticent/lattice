@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · split-compare"
+header: "Feybon · split-compare"
 ---
 
 <!-- @meta{title, class=silent} -->

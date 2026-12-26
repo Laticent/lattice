@@ -11,8 +11,8 @@ import { floorSummary } from './browser-floor';
 import { continueAnyway, ensureDeviceTier, type TierState } from './device-tier';
 import { browserName, reportRows, reportText } from './system-report';
 
-const SCREEN_ID = 'lattice-device-decline';
-const BANNER_ID = 'lattice-device-banner';
+const SCREEN_ID = 'feybon-device-decline';
+const BANNER_ID = 'feybon-device-banner';
 
 type NavExtras = Navigator & { connection?: { effectiveType?: string; saveData?: boolean }; userAgentData?: { brands?: { brand: string; version: string }[] } };
 
@@ -30,12 +30,12 @@ export function declineWords(s: Pick<TierState, 'profile' | 'pinned'>): { lead: 
 	}
 	if (floors.length) {
 		return {
-			lead: `This device is below what Lattice needs: ${floors.map((r) => r.text.replace(/\.$/, '')).join('; ')}.`,
+			lead: `This device is below what Feybon needs: ${floors.map((r) => r.text.replace(/\.$/, '')).join('; ')}.`,
 			advice: 'Use a newer computer, or continue here in Lite mode, where some things may be slow.',
 		};
 	}
 	return {
-		lead: s.pinned === 'unsupported' ? 'This page was opened with ?tier=unsupported, which shows this screen on purpose.' : 'Lattice could not confirm this browser can run it.',
+		lead: s.pinned === 'unsupported' ? 'This page was opened with ?tier=unsupported, which shows this screen on purpose.' : 'Feybon could not confirm this browser can run it.',
 		advice: `Use ${floorSummary()} or newer.`,
 	};
 }
@@ -115,7 +115,7 @@ export function showDecline(): void {
 	screen.dataset.testid = 'device-decline';
 
 	const card = el('div', 'max-width:34rem;display:flex;flex-direction:column;gap:14px;');
-	const title = el('h1', 'margin:0;font-size:clamp(22px,4vw,28px);line-height:1.2;font-weight:700;color:var(--text-heading,CanvasText);outline:none;', "Lattice can't run well in this browser.");
+	const title = el('h1', 'margin:0;font-size:clamp(22px,4vw,28px);line-height:1.2;font-weight:700;color:var(--text-heading,CanvasText);outline:none;', "Feybon can't run well in this browser.");
 	title.id = `${SCREEN_ID}-title`;
 	title.tabIndex = -1;
 	const leadP = el('p', 'margin:0;font:inherit;font-size:16px;line-height:1.5;', lead);
@@ -173,7 +173,7 @@ export function showLiteBanner(): void {
 		'position:fixed;left:0;right:0;bottom:0;z-index:2147482999;padding:4px 16px;font:500 12px/1.4 var(--font-body,system-ui,sans-serif);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--bg-alt,Canvas);color:var(--text-heading,CanvasText);border-top:1px solid var(--border,GrayText);',
 	);
 	// One line at every width, so it covers as little of the app as it can: the long sentence, or on a phone the short one.
-	const long = el('span', '', "Lite mode: Lattice doesn't support this browser, so some things may not work.");
+	const long = el('span', '', "Lite mode: Feybon doesn't support this browser, so some things may not work.");
 	long.className = 'lx-banner-long';
 	const short = el('span', '', "Lite mode: this browser isn't supported.");
 	short.className = 'lx-banner-short';

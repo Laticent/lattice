@@ -41,8 +41,8 @@ describe('the pill escape — what this PR adds beside #2537\'s `pill-literal`',
 
 describe('quotes — finding 2 (refuted: they are the notation\'s delimiters)', () => {
   test('a quoted label draws its text; escaped quotes draw quotes', () => {
-    assert.equal(pills.pillHtml('{"BETA"}'), '<span class="lat-pill" data-shape="pill">BETA</span>');
-    assert.equal(pills.pillHtml('{"\\"BETA\\""}'), '<span class="lat-pill" data-shape="pill">&quot;BETA&quot;</span>');
+    assert.equal(pills.pillHtml('{"BETA"}'), '<span class="fey-pill" data-shape="pill">BETA</span>');
+    assert.equal(pills.pillHtml('{"\\"BETA\\""}'), '<span class="fey-pill" data-shape="pill">&quot;BETA&quot;</span>');
   });
 });
 
@@ -72,7 +72,7 @@ describe('author text in a string replacement — the rest of finding 3\'s class
     // Each pair is [what the author wrote, how the attribute must carry it].
     for (const [q, attr] of [['$&', '$&amp;'], ['$`', '$`']]) {
       const out = blockWebImages(`<img src="https://cdn.example.com/a.png?x=${q}y">`).html;
-      assert.ok(out.includes(`data-lattice-web-src="https://cdn.example.com/a.png?x=${attr}y"`), out);
+      assert.ok(out.includes(`data-feybon-web-src="https://cdn.example.com/a.png?x=${attr}y"`), out);
     }
   });
 });

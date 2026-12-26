@@ -10,7 +10,7 @@ const WORDS = 'Revenue grew 22% this year';
 
 async function openNewDeck(page: Page): Promise<void> {
 	// Deck text in localStorage, so `persistedSource` can read it (the vault keeps it elsewhere).
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	// No `waitForStudioPaint`: an empty deck has no slide to paint, and a phone shows the edit pane, not the preview.
 	// The start grid below is the ready signal.
 	await page.goto('/studio/?new=1', { waitUntil: 'domcontentloaded' });
@@ -51,7 +51,7 @@ test('@webkit-phone a new deck on an iPhone opens Compose with the caret in slid
 	await typesIntoSlideOne(page);
 });
 
-// A NEW DECK IS WHERE A RELOAD LANDS, EMPTY OR NOT (followups 3853-p2). The reload pointer (`lattice-studio-active`) was
+// A NEW DECK IS WHERE A RELOAD LANDS, EMPTY OR NOT (followups 3853-p2). The reload pointer (`feybon-studio-active`) was
 // saved only once a slide had focus, and an empty deck has none, so a reload before the first keystroke took the
 // person back to the deck they had left and the new deck sat empty in the list.
 async function reloadsOntoTheNewDeck(page: Page): Promise<void> {
@@ -61,12 +61,12 @@ async function reloadsOntoTheNewDeck(page: Page): Promise<void> {
 	// The pointer names the new deck before the reload: wait on that write, not on a clock.
 	const newId = await page.evaluate(() => {
 		// The one deck the person made: every shipped deck is `builtin` (studio-store.ts IndexEntry).
-		const index = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || '[]') as { id: string; builtin?: boolean }[];
+		const index = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || '[]') as { id: string; builtin?: boolean }[];
 		const made = index.filter((d) => !d.builtin);
 		return made.length === 1 ? made[0].id : '';
 	});
 	expect(newId).not.toBe('');
-	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').deckId)).toBe(newId);
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').deckId)).toBe(newId);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await expect(start).toBeVisible({ timeout: 45_000 });
 	await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('#studio-pane-editor .ProseMirror'))).toBe(true);
@@ -84,7 +84,7 @@ test('@webkit-phone on an iPhone, a reload before the first keystroke reopens th
 test('@gecko a reload on a deck with slides still boots on the slide you left', async ({ page }) => {
 	await gotoStudio(page);
 	await page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / }).click();
-	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+	await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').slideIndex)).toBe(2);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await expect(page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / })).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
 });
@@ -95,16 +95,16 @@ test('@gecko a reload on a deck with slides still boots on the slide you left', 
 for (const tag of ['@gecko', '@webkit-phone']) {
 	test(`${tag} a vault deck with slides reloads onto the slide you left, not as an empty deck`, async ({ page }) => {
 		await page.addInitScript(() => {
-			if (localStorage.getItem('lattice-deck-storage') === 'local' || localStorage.getItem('lattice-deck-storage') === null) localStorage.setItem('lattice-deck-storage', 'vault');
+			if (localStorage.getItem('feybon-deck-storage') === 'local' || localStorage.getItem('feybon-deck-storage') === null) localStorage.setItem('feybon-deck-storage', 'vault');
 		});
 		await gotoStudio(page);
 		await typeDeck(page, ['# One', '', 'First.', '', '---', '', '# Two', '', 'Second.', '', '---', '', '# Three', '', 'Third.', ''].join('\n'));
 		const pill3 = page.locator('[data-strip]').filter({ visible: true }).getByRole('button', { name: /^Slide 3 — / });
 		await pill3.click();
-		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+		await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').slideIndex)).toBe(2);
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await expect(pill3).toHaveAttribute('aria-current', 'true', { timeout: 45_000 });
-		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-active') || '{}').slideIndex)).toBe(2);
+		expect(await page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') || '{}').slideIndex)).toBe(2);
 		await expect(page.getByRole('heading', { name: 'Start your deck' })).toHaveCount(0);
 	});
 }
@@ -144,7 +144,7 @@ async function expectComposeFocusedInTap(page: Page): Promise<void> {
 // is checked on a real iPhone.
 test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside the tap, and typing lands in slide 1', async ({ page }) => {
 	// As a visitor opens the Studio: Compose, the shipped mode (the fixture's `gotoStudio` stores Source).
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
 	await recordFocus(page);
@@ -162,7 +162,7 @@ test('@webkit-phone New deck on a phone puts the focus in Compose\'s line inside
 // closes it hands the focus back to what opened it. That must not take the focus from Compose's line (the card's grader
 // on #3887).
 test('@webkit-phone New deck from the command palette leaves the focus in Compose\'s line, and typing lands in slide 1', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
 	await recordFocus(page);
@@ -184,7 +184,7 @@ test('@webkit-phone New deck from the command palette leaves the focus in Compos
 // sheet) that also hands the focus back as it closes (the card's grader on #3887). No on-screen keyboard here, but a
 // focus taken back would drop the author's first keystrokes all the same.
 test('@gecko New deck from the Ctrl/⌘+K command palette leaves the focus in Compose\'s line, and typing lands in slide 1', async ({ page }) => {
-	await page.addInitScript(() => localStorage.setItem('lattice-deck-storage', 'local'));
+	await page.addInitScript(() => localStorage.setItem('feybon-deck-storage', 'local'));
 	await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
 	await expect(deckSwitcher(page)).toBeVisible({ timeout: 45_000 });
 	await recordFocus(page);

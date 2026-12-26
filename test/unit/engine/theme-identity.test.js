@@ -3,7 +3,7 @@
  *
  * `ThemeStore.add(name, css)` is the contract; `add(css)` survives only for
  * external consumers of the published `./engine` export and the documented
- * `window.LatticePlayground.addThemes` API. See
+ * `window.FeybonPlayground.addThemes` API. See
  * engineering/decisions/2026-08-16-theme-identity-ownership.md.
  */
 const { test, describe } = require('node:test');
@@ -16,7 +16,7 @@ const { ThemeStore } = require('../../../lib/engine/themes.js');
 const { createEngine } = require('../../../lib/engine/index.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 
 describe('ThemeStore.add — identity is an argument', () => {
   test('add(name, css) registers under the GIVEN name, ignoring the directive', () => {
@@ -48,16 +48,16 @@ describe('ThemeStore.add — identity is an argument', () => {
 
   test('a NAMED registration with a missing stylesheet throws — it does not fall back to the scan', () => {
     // Found by the adversarial trio, in the branch this change itself added. Keying the
-    // form on `cssText === undefined` meant `add('lattice', undefined)` took the LEGACY
+    // form on `cssText === undefined` meant `add('feybon', undefined)` took the LEGACY
     // path: the given name was discarded and the NAME was scanned as css, so a named
     // registration silently no-op'd — the exact failure this method exists to abolish,
     // reachable through its own new branch. The form is now true arity (a rest param); a
     // sentinel default parameter does NOT work, because an explicit `undefined` triggers it.
     const s = new ThemeStore();
-    assert.throws(() => s.add('lattice', undefined), TypeError, 'add(name, undefined) must throw, not scan the name');
-    assert.throws(() => s.add('lattice', null), TypeError, 'add(name, null) must throw, not register null');
-    assert.throws(() => s.add('lattice', 42), TypeError);
-    assert.equal(s.has('lattice'), false, 'nothing may be registered by a throwing call');
+    assert.throws(() => s.add('feybon', undefined), TypeError, 'add(name, undefined) must throw, not scan the name');
+    assert.throws(() => s.add('feybon', null), TypeError, 'add(name, null) must throw, not register null');
+    assert.throws(() => s.add('feybon', 42), TypeError);
+    assert.equal(s.has('feybon'), false, 'nothing may be registered by a throwing call');
   });
 
   test('add(name) with the stylesheet forgotten does not register the NAME as a theme', () => {
@@ -113,10 +113,10 @@ describe('ThemeStore.add — identity is an argument', () => {
 
   test('re-registering under the same name replaces the css and clears the memo', () => {
     const s = new ThemeStore();
-    s.add('lattice', BASE);
-    s.add('p', "/* @theme p */\n@import 'lattice';\n:root{--accent:#111}");
+    s.add('feybon', BASE);
+    s.add('p', "/* @theme p */\n@import 'feybon';\n:root{--accent:#111}");
     const first = s.cssFor('p');
-    s.add('p', "/* @theme p */\n@import 'lattice';\n:root{--accent:#222}");
+    s.add('p', "/* @theme p */\n@import 'feybon';\n:root{--accent:#222}");
     const second = s.cssFor('p');
     assert.notEqual(first, second, 'a re-registered theme served stale composed css');
     assert.match(second, /--accent:\s*#222/);
@@ -129,11 +129,11 @@ describe('addThemes accepts both shapes', () => {
   test('{ name, css } and a bare string both register and render identically', () => {
     const a = createEngine();
     a.addThemes([
-      { name: 'lattice', css: BASE },
-      { name: 'p', css: "/* @theme p */\n@import 'lattice';\n:root{--accent:#840}" },
+      { name: 'feybon', css: BASE },
+      { name: 'p', css: "/* @theme p */\n@import 'feybon';\n:root{--accent:#840}" },
     ]);
     const b = createEngine();
-    b.addThemes([BASE, "/* @theme p */\n@import 'lattice';\n:root{--accent:#840}"]);
+    b.addThemes([BASE, "/* @theme p */\n@import 'feybon';\n:root{--accent:#840}"]);
     assert.equal(a.hasTheme('p'), true);
     assert.equal(b.hasTheme('p'), true);
     assert.equal(a.render(deck, 'p').css, b.render(deck, 'p').css, 'the two shapes composed different css');
@@ -142,8 +142,8 @@ describe('addThemes accepts both shapes', () => {
 
   test('the two shapes mix in one call', () => {
     const e = createEngine();
-    e.addThemes([BASE, { name: 'p', css: "/* @theme p */\n@import 'lattice';\n:root{--accent:#840}" }]);
-    assert.equal(e.hasTheme('lattice'), true);
+    e.addThemes([BASE, { name: 'p', css: "/* @theme p */\n@import 'feybon';\n:root{--accent:#840}" }]);
+    assert.equal(e.hasTheme('feybon'), true);
     assert.equal(e.hasTheme('p'), true);
   });
 });
@@ -170,8 +170,8 @@ describe('the on-disk palettes agree with their manifests', () => {
     assert.deepEqual(bad, []);
   });
 
-  test('the engine base declares @theme lattice (every palette @imports that name)', () => {
+  test('the engine base declares @theme feybon (every palette @imports that name)', () => {
     const css = fs.readFileSync(path.join(ROOT, 'lib', '_theme.css'), 'utf8');
-    assert.match(css, /@theme\s+lattice\b/);
+    assert.match(css, /@theme\s+feybon\b/);
   });
 });

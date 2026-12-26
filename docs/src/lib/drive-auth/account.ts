@@ -56,7 +56,7 @@ const FAILURE_WORDS: Record<GisFailure | 'setup', string> = {
 	denied: 'Google sign-in was canceled.',
 	unavailable: 'Google sign-in could not load. Check your connection and try again.',
 	error: 'Google sign-in failed. Try again.',
-	setup: 'Google sign-in is not set up on this copy of Lattice yet.',
+	setup: 'Google sign-in is not set up on this copy of Feybon yet.',
 };
 
 /** The photo's bytes as a `data:` URL, the form the account store keeps. */
@@ -117,9 +117,9 @@ export function createDriveAccount(deps: AccountDeps) {
 	const words = (err: unknown): string => {
 		if (typeof err === 'string' && err in FAILURE_WORDS) return FAILURE_WORDS[err as GisFailure];
 		if (err instanceof TokenError) {
-			if (err.code === 'scope') return 'Lattice needs access to its own Drive files. Connect again and leave that box ticked.';
+			if (err.code === 'scope') return 'Feybon needs access to its own Drive files. Connect again and leave that box ticked.';
 			if (err.code === 'network') return 'Could not reach Google Drive. Check your connection and try again.';
-			if (err.code === 'context') return 'Reload the page to connect. Lattice was updated since this page opened.';
+			if (err.code === 'context') return 'Reload the page to connect. Feybon was updated since this page opened.';
 		}
 		return FAILURE_WORDS.error;
 	};
@@ -230,7 +230,7 @@ export function createDriveAccount(deps: AccountDeps) {
 		},
 		/**
 		 * Mismatch: keep the account kept here. The other account's token is forgotten, NOT revoked: a revoke
-		 * ends Lattice's whole grant for that account, which would sign it out on the person's other devices.
+		 * ends Feybon's whole grant for that account, which would sign it out on the person's other devices.
 		 */
 		async keepMine() {
 			if (state.phase !== 'mismatch') return;

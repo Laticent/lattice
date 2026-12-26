@@ -19,7 +19,7 @@ and can feed the glossary and later features.
 
 **The spine exists.** `lib/core/resolve-narration.mjs` parses the front matter once, and every deck-narration
 producer passes the result to Cadenza: Present (`PresentOverlay.tsx`), the narration bake (`narration-bake.ts`),
-Share/Export (`share-export.ts`), the CLI captions (`lattice.js` → `lib/core/read-along-build.js`), the Vetrina
+Share/Export (`share-export.ts`), the CLI captions (`feybon.js` → `lib/core/read-along-build.js`), the Vetrina
 tours (`cadenza-narrator.ts`) and the read-aloud warm cache (`read-aloud.ts`). Video export reads the timing
 track that the narrated export carries, so it inherits the same words. Lessons speak pre-recorded clips and are
 not decks.
@@ -115,7 +115,7 @@ registry, so a self-referencing entry cannot loop.
 |---|---|
 | The matcher (rules 1–5) | `docs/src/lib/cadenza/terms.ts`, called from `toSpoken` / `spokenAt` in `normalize.ts` |
 | One registry, three keys | `lib/core/resolve-narration.mjs` `termEntries` / `termsSpokenMap` |
-| Every producer passes the one map | Present, the narration bake, Share/Export, `--captions` (`lattice.js` → `read-along-build.js`), the tour narrator |
+| Every producer passes the one map | Present, the narration bake, Share/Export, `--captions` (`feybon.js` → `read-along-build.js`), the tour narrator |
 | Glossary reads `terms:` definitions | `lib/core/glossary-auto.mjs` |
 | `terms-key-renamed` (suggestion + fix) | `lib/authoring/lint-core.js` `findLegacyTermKeys`; `spec/diagnostics.md` §3.5 |
 | Lossless nested writers (#1257) | `docs/src/lib/front-matter.ts` `frontMatterBlockSpan` / `writeFrontMatterBlock`; `emitFm` deleted |
@@ -139,7 +139,7 @@ sets, so `terms: CRO: { definition: … }` beside `acronyms: CRO: …` adds the 
 
 ### Format note
 
-LTT 1.0 declares `inputs.lexicon` and `inputs.acronyms` as hashes that say whether an input changed. Both
+FTT 1.0 declares `inputs.lexicon` and `inputs.acronyms` as hashes that say whether an input changed. Both
 producers now write the merged registry's hash under `acronyms` and no longer write `lexicon`. A reader that
 compares hashes sees one change per deck, once; nothing reads the hashes back as data.
 

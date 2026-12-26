@@ -1,13 +1,13 @@
 /**
  * The sync engine (slice 6 of engineering/decisions/2026-11-22-local-first-drive-storage.md, §6.3 and §6.4).
- * It mirrors the vault's synced paths (`scope.ts`) to a `Lattice/` folder in the person's Drive, both ways.
+ * It mirrors the vault's synced paths (`scope.ts`) to a `Feybon/` folder in the person's Drive, both ways.
  *
  * WHY A FILE MIRROR IS ENOUGH. Every device writes only its own deck update files (`updates/<device>-<seq>.yjsu`),
  * bases are named by their content, and assets never change after they are written. So pulling another device's
  * files into the vault IS the merge: the deck engine (`DeckVault`) applies whatever doc files it finds. The one file
- * every device writes is `Decks/<id>.md`, the readable copy, and it follows the doc: a deck.md that Lattice wrote
+ * every device writes is `Decks/<id>.md`, the readable copy, and it follows the doc: a deck.md that Feybon wrote
  * (its sha256 is the `ls` stamp in its `appProperties`) is never copied in; the deck is refreshed from its doc files
- * instead. A deck.md whose bytes do not match its stamp was edited outside Lattice, and is adopted as a Yjs edit on a
+ * instead. A deck.md whose bytes do not match its stamp was edited outside Feybon, and is adopted as a Yjs edit on a
  * fork at the doc state the stamp names (`heads/<device>.json`), keyed by that state and the new text, so two devices
  * adopting it make the same items and the text appears once (§6.4, Outside edits).
  *
@@ -117,7 +117,7 @@ export type EngineDeps = {
 	/** Seeds the backoff jitter; printed by tests (HARD RULE #32). */
 	seed?: number;
 	visible?: () => boolean;
-	/** Files above this many bytes, outside `.lattice/`, stay in Drive until opened (§6.3: 5 MB). */
+	/** Files above this many bytes, outside `.feybon/`, stay in Drive until opened (§6.3: 5 MB). */
 	bigBytes?: number;
 };
 
@@ -129,9 +129,9 @@ export const ACTIVE_WINDOW_MS = 5 * 60_000;
 /** A write that can go up starts a cycle this long after the last such write, so a burst goes up in one. Was 2 s. */
 export const WRITE_DEBOUNCE_MS = 1_000;
 export const BIG_BYTES = 5 * 1024 * 1024;
-/** The Drive format this engine writes. A root marked higher means a newer Lattice wrote it: sync stops and says so. */
+/** The Drive format this engine writes. A root marked higher means a newer Feybon wrote it: sync stops and says so. */
 export const FORMAT = 2;
-/** How many Drive revisions back an outside edit's walk goes looking for the one Lattice wrote. */
+/** How many Drive revisions back an outside edit's walk goes looking for the one Feybon wrote. */
 export const OUTSIDE_WALK = 20;
 /** A mergeable file: at most this many revisions back to the one this device last merged (§6.3, the overwrite race). */
 export const MERGE_WALK = 10;
@@ -141,14 +141,14 @@ export const COMPACT_AT = 32;
 /** How long a device holds a deck's compaction lease. A lease past this is free; a clock skew that frees one early
  *  costs a second base, never an edit, because compaction is lossless and keeps whatever it cannot confirm. */
 export const LEASE_MS = 10 * 60_000;
-export const LEASE_PROP = 'latticeLease';
+export const LEASE_PROP = 'feybonLease';
 /** For this long after a root is chosen, a cycle checks Drive still names it the oldest. */
 export const ROOT_SETTLE_MS = 10 * 60_000;
 /** At most once this often (a search costs 100 units): with S6c's faster cycles, every cycle would be 6 times the cost. */
 export const ROOT_CHECK_MS = 60_000;
 
-const DOC_FILE_RE = /^\.lattice\/decks\/[^/]+\/(?:base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/;
-const UPDATE_FILE_RE = /^\.lattice\/decks\/([^/]+)\/updates\/[^/]+\.yjsu$/;
+const DOC_FILE_RE = /^\.feybon\/decks\/[^/]+\/(?:base-[0-9a-f]+\.yjs|updates\/[^/]+\.yjsu)$/;
+const UPDATE_FILE_RE = /^\.feybon\/decks\/([^/]+)\/updates\/[^/]+\.yjsu$/;
 
 const realClock: Clock = { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) };
 const enc = new TextEncoder();
@@ -159,10 +159,10 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 const bytesOf = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 
-/** A root a newer Lattice marked with a higher format: stop rather than fight its files (a compaction, a rename). */
+/** A root a newer Feybon marked with a higher format: stop rather than fight its files (a compaction, a rename). */
 function checkFormat(root: DriveFile): void {
 	const v = Number(root.appProperties?.[FORMAT_PROP] ?? 1);
-	if (Number.isFinite(v) && v > FORMAT) throw new SyncError('format', 'A newer version of Lattice wrote this Drive folder');
+	if (Number.isFinite(v) && v > FORMAT) throw new SyncError('format', 'A newer version of Feybon wrote this Drive folder');
 }
 
 export class SyncEngine {
@@ -456,7 +456,7 @@ export class SyncEngine {
 		return 'error';
 	}
 
-	/** The `Lattice/` root: the stored one, else the oldest Lattice made, else a new one (§6.3). */
+	/** The `Feybon/` root: the stored one, else the oldest Feybon made, else a new one (§6.3). */
 	private async ensureRoot(state: SyncState): Promise<void> {
 		if (state.root && this.clock.now() - (state.rootAt ?? 0) >= ROOT_SETTLE_MS) return;
 		if (state.root) {
@@ -476,7 +476,7 @@ export class SyncEngine {
 		}
 		let root = await this.api.findRoot();
 		if (!root) {
-			const made = await this.api.createFolder('Lattice', null, { [ROOT_PROP]: '1', [FORMAT_PROP]: String(FORMAT) });
+			const made = await this.api.createFolder('Feybon', null, { [ROOT_PROP]: '1', [FORMAT_PROP]: String(FORMAT) });
 			// Two devices connecting at once each make one. Both look again, and both keep the oldest (ties by id), so
 			// they agree; the one that lost moves its empty folder to the trash.
 			root = (await this.api.findRoot()) ?? made;
@@ -489,13 +489,13 @@ export class SyncEngine {
 		state.folders[''] = root.id;
 	}
 
-	/** Mark a root an older Lattice made with this format, before any compaction: a v1 device would send compacted files
+	/** Mark a root an older Feybon made with this format, before any compaction: a v1 device would send compacted files
 	 *  up again, so it stops at the mark instead (`update-required`). */
 	private async markFormat(root: DriveFile): Promise<void> {
 		if (Number(root.appProperties?.[FORMAT_PROP] ?? 1) < FORMAT) await this.api.setProps(root.id, { [FORMAT_PROP]: String(FORMAT) });
 	}
 
-	/** "Lattice/ folder missing or in trash" is a state of its own; its way out is a fresh root and a full re-upload. */
+	/** "Feybon/ folder missing or in trash" is a state of its own; its way out is a fresh root and a full re-upload. */
 	async recreateFolder(): Promise<void> {
 		const s = this.state;
 		if (!s) return;
@@ -515,7 +515,7 @@ export class SyncEngine {
 		return m;
 	}
 
-	/** A folder's path under the root, walking parents Drive names; null when it is not under `Lattice/`. */
+	/** A folder's path under the root, walking parents Drive names; null when it is not under `Feybon/`. */
 	private async folderPath(state: SyncState, id: string, byId: Map<string, string | null>, depth = 0): Promise<string | null> {
 		if (id === state.root) return '';
 		const known = byId.get(id);
@@ -568,7 +568,7 @@ export class SyncEngine {
 		const byId = this.idToPath(state);
 		for (const c of changes as DriveChange[]) {
 			if (c.fileId === state.root) {
-				if (c.removed || c.file?.trashed) throw new SyncError('folder-missing', 'The Lattice folder in Drive is missing or in the trash');
+				if (c.removed || c.file?.trashed) throw new SyncError('folder-missing', 'The Feybon folder in Drive is missing or in the trash');
 				if (c.file) checkFormat(c.file);
 				continue;
 			}
@@ -597,13 +597,13 @@ export class SyncEngine {
 			const parent = f.parents?.[0];
 			const dir = parent ? await this.folderPath(state, parent, folderIds) : null;
 			if (dir === null) {
-				// Moved out of Lattice/ (or never in it): to us, gone.
+				// Moved out of Feybon/ (or never in it): to us, gone.
 				const p = byId.get(f.id);
 				if (p !== undefined) items.push({ path: p, file: null, id: f.id });
 				continue;
 			}
-			// A file Lattice knows keeps its path by id: a rename in Drive is not a new deck or a second copy (the red team's
-			// finding 5). Lattice goes on writing to it under the name Drive shows.
+			// A file Feybon knows keeps its path by id: a rename in Drive is not a new deck or a second copy (the red team's
+			// finding 5). Feybon goes on writing to it under the name Drive shows.
 			const knownPath = byId.get(f.id);
 			items.push({ path: knownPath ?? (dir ? `${dir}/${f.name}` : f.name), file: f.trashed ? null : f, id: f.id });
 		}
@@ -657,7 +657,7 @@ export class SyncEngine {
 					// delete could not have seen, even when it already went up before the tombstone came down (a 4 s promotion
 					// makes that likely): the deck comes back. Both times are Drive's clock. Bases are left out: a compaction
 					// writes one with no new edit in it (S6c's review).
-					const mine = `.lattice/decks/${tomb}/updates/${this.device}-`;
+					const mine = `.feybon/decks/${tomb}/updates/${this.device}-`;
 					const at = it.file.createdTime ?? '';
 					if (at && paths.some((p) => p.startsWith(mine) && (state.files[p]?.created ?? '') >= at)) changedDecks.add(tomb);
 					if (changedDecks.has(tomb)) {
@@ -707,7 +707,7 @@ export class SyncEngine {
 						}
 						continue;
 					}
-					// A file gone from Drive without a tombstone (trashed, moved, a rebuilt .lattice/) is never deleted here: the
+					// A file gone from Drive without a tombstone (trashed, moved, a rebuilt .feybon/) is never deleted here: the
 					// delete never spreads to the decks (§6.4). A deck's files go up again; a Library file goes up again only if
 					// it changed here, and is otherwise left alone.
 					if (cur && (deck || cur.sha256 !== mine.local)) again(it.path);
@@ -740,7 +740,7 @@ export class SyncEngine {
 				}
 				if (cur && known && cur.sha256 !== known.local) continue; // changed here since the last sync: ours goes up, Drive keeps the old revision
 				const size = Number(f.size ?? 0);
-				if (size > this.bigBytes && !it.path.startsWith('.lattice/')) {
+				if (size > this.bigBytes && !it.path.startsWith('.feybon/')) {
 					state.remote[it.path] = { id: it.id, sha: remoteSha, bytes: size };
 					arrived.push(it.path);
 					continue;
@@ -775,14 +775,14 @@ export class SyncEngine {
 			return;
 		}
 		if (props.ls !== undefined && props.ls === remoteSha) {
-			// Lattice wrote it from a doc whose files arrived first: refresh from them, never copy it in.
+			// Feybon wrote it from a doc whose files arrived first: refresh from them, never copy it in.
 			await this.decks.refresh(id);
 			const after = (await this.localMap(path)).get(path);
 			state.files[path] = { id: f.id, remote: remoteSha, local: after?.sha256 === remoteSha ? remoteSha : (prev?.local ?? ''), created: f.createdTime ?? '' };
 			if (after && after.sha256 !== state.files[path].local) this.markDirty(state, path);
 			return;
 		}
-		// Edited outside Lattice (§6.4): adopt every revision since the one Lattice last wrote, in order, chained from the
+		// Edited outside Feybon (§6.4): adopt every revision since the one Feybon last wrote, in order, chained from the
 		// stamp's doc state, each keyed by its revision id. Then deck.md goes up again with a fresh stamp, even when its
 		// bytes match Drive's, so the next outside edit chains from here.
 		const steps = await this.outsideSteps(f, props.ls);
@@ -858,8 +858,8 @@ export class SyncEngine {
 		if (!state.dirty.includes(path)) state.dirty.push(path);
 	}
 
-	/** The revisions of an outside-edited deck.md after the newest one whose bytes Lattice wrote (`ls`), oldest first. At
-	 *  most OUTSIDE_WALK back; with no Lattice revision found, the newest alone. */
+	/** The revisions of an outside-edited deck.md after the newest one whose bytes Feybon wrote (`ls`), oldest first. At
+	 *  most OUTSIDE_WALK back; with no Feybon revision found, the newest alone. */
 	private async outsideSteps(f: DriveFile, ls: string | undefined): Promise<{ text: string; key: string }[]> {
 		const dec = new TextDecoder();
 		const revs = await this.api.revisions(f.id).catch(() => [] as { id: string }[]);
@@ -876,7 +876,7 @@ export class SyncEngine {
 	/** The doc snapshot an outside edit is adopted from: the `heads/<device>.json` the deck.md's stamp names, checked by its sha256. */
 	private async headFor(id: string, props: Record<string, string>): Promise<string | null> {
 		if (!props.lh || !props.lhs) return null;
-		const fileId = this.state?.heads[`.lattice/decks/${id}/heads/${props.lh}.json`];
+		const fileId = this.state?.heads[`.feybon/decks/${id}/heads/${props.lh}.json`];
 		if (!fileId) return null;
 		try {
 			const bytes = await this.api.download(fileId);
@@ -891,14 +891,14 @@ export class SyncEngine {
 	/** The vault's live entries under the synced roots (or one path), by path. */
 	private async localMap(only?: string): Promise<Map<string, Entry>> {
 		const m = new Map<string, Entry>();
-		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.lattice/decks', '.lattice/media', '.lattice/reviews', '.lattice/chats'];
+		const dirs = only ? [dirOf(only)] : ['Decks', 'Library', '.feybon/decks', '.feybon/media', '.feybon/reviews', '.feybon/chats'];
 		for (const dir of dirs) {
 			const list = await this.d.vault.list(dir, { recursive: !only }).catch(() => [] as Entry[]);
 			for (const e of list) if (!e.deleted && !e.damaged) m.set(e.path, e);
 		}
 		if (!only) {
-			// `.lattice/settings.json` sits in `.lattice/` itself, which holds the backups: listed one level only.
-			const top = await this.d.vault.list('.lattice', { recursive: false }).catch(() => [] as Entry[]);
+			// `.feybon/settings.json` sits in `.feybon/` itself, which holds the backups: listed one level only.
+			const top = await this.d.vault.list('.feybon', { recursive: false }).catch(() => [] as Entry[]);
 			for (const e of top) if (!e.deleted && !e.damaged && mergeable(e.path)) m.set(e.path, e);
 		}
 		return m;
@@ -1010,7 +1010,7 @@ export class SyncEngine {
 			// file its stamp does not name. A head file that fails here makes deck.md go up again with it next time.
 			// The very text the stamp's `lhs` hashed: a save since may have rewritten head.json.
 			const headBytes = enc.encode(stamped);
-			const hp = `.lattice/decks/${deck}/heads/${this.device}.json`;
+			const hp = `.feybon/decks/${deck}/heads/${this.device}.json`;
 			try {
 				const hid = state.heads[hp];
 				const up = hid ? await this.api.upload({ id: hid, bytes: headBytes, mime: 'application/json' }) : await this.api.upload({ name: nameOf(hp), parent: await this.folderFor(state, dirOf(hp)), bytes: headBytes, mime: 'application/json' });
@@ -1030,7 +1030,7 @@ export class SyncEngine {
 	 *
 	 * The bytes first, hashed here, then the stamp, then the pending files. A save writes its pending file, then the stamp,
 	 * then deck.md, so bytes read first are named by the stamp read after them, or the push waits. Checked against the
-	 * listing's hash and read later, a save in between sent the new bytes under the old `ls`: Lattice's own write read as
+	 * listing's hash and read later, a save in between sent the new bytes under the old `ls`: Feybon's own write read as
 	 * an outside edit on the next device to pull it, which adopted it again and doubled its new lines (S6c's close
 	 * property test, seed 79).
 	 */
@@ -1043,7 +1043,7 @@ export class SyncEngine {
 		const local = await sha256Hex(bytes);
 		const head = await this.decks?.head(deck);
 		if (this.decks && (!head || (JSON.parse(head) as { sha256?: string }).sha256 !== local)) return null;
-		const pend = await this.d.vault.list(`.lattice/decks/${deck}/pending`).catch(() => [] as Entry[]);
+		const pend = await this.d.vault.list(`.feybon/decks/${deck}/pending`).catch(() => [] as Entry[]);
 		if (pend.some((p) => !p.deleted && !p.damaged && PENDING_RE.test(p.path))) return null;
 		const props: Record<string, string> = { ls: local };
 		if (head) {
@@ -1086,10 +1086,10 @@ export class SyncEngine {
 		// The deck with the most update files that can be tried: one that compacted nothing at this count (its updates
 		// sit pending) or has no known folder is passed over until its count changes, so it never blocks the rest.
 		const id = [...counts]
-			.filter(([d, n]) => n >= COMPACT_AT && this.stuck.get(d) !== n && state.folders[`.lattice/decks/${d}`])
+			.filter(([d, n]) => n >= COMPACT_AT && this.stuck.get(d) !== n && state.folders[`.feybon/decks/${d}`])
 			.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
 		if (!id) return;
-		const folder = state.folders[`.lattice/decks/${id}`];
+		const folder = state.folders[`.feybon/decks/${id}`];
 		// A root synced before compaction existed is marked before the first compaction (the checker's finding 3):
 		// `ensureRoot` returns early for a settled root, so the mark is checked here, once per engine.
 		if (!this.formatChecked && state.root) {

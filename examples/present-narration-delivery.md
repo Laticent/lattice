@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 pace: deliberate
-header: "Lattice · present narration & delivery"
+header: "Feybon · present narration & delivery"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

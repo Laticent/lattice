@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Value-word renames"
+header: "Feybon · Value-word renames"
 typography: editorial
 agenda: contents pages
 card-tag: neutral

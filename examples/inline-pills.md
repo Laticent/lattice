@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · inline pills"
+header: "Feybon · inline pills"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # A pill is a property of the value.
 
-`Lattice · inline pills`
+`Feybon · inline pills`
 
 Shape and color travel with the thing they describe, not with the slide.
 

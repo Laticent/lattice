@@ -34,7 +34,7 @@ const path = require('node:path');
 const { defineLibraryBuild } = require('./lib/build-workspace-lib.js');
 
 // `.` (core) + `./react` (adapter); react and react-dom are peer deps, never bundled.
-// Vetrina's one dependency: the LTT format package (LTT step 4 opened the gate to it, exactly as
+// Vetrina's one dependency: the FTT format package (FTT step 4 opened the gate to it, exactly as
 // Cadenza's), inlined from SOURCE: through the package's `exports` map esbuild would read
 // docs/src/lib/battuta/dist/index.mjs, and tools/build.js runs the library builders in parallel, so
 // this build must never wait for build-battuta-lib.js.

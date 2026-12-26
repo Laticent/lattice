@@ -3,13 +3,13 @@ marp: true
 palette: indaco
 spectrum: solid
 pagination: true
-header: "Lattice · white-label"
+header: "Feybon · white-label"
 ---
 
 <!-- @note{The `spectrum:` register white-labels the brand bar — the rainbow gradient every
      slide carries on its top border (and a divider carries as a left rail). This deck
      runs `spectrum: solid`, so the whole bar is the palette's single --accent instead of
-     the Lattice rainbow. Set --accent to a client's brand color and every bar follows.
+     the Feybon rainbow. Set --accent to a client's brand color and every bar follows.
      `spectrum: off` (shown mid-deck via a per-slide override) removes the bar entirely;
      omitting the key is the rainbow default.} -->
 
@@ -20,7 +20,7 @@ header: "Lattice · white-label"
 # One bar, the client's color
 
 `spectrum: solid` repaints the brand bar in the palette's single `--accent` — no
-Lattice rainbow. Set the accent to a client's brand and the whole deck follows.
+Feybon rainbow. Set the accent to a client's brand and the whole deck follows.
 
 ---
 
@@ -54,7 +54,7 @@ deck) that wants nothing at the top. The rest of this deck keeps the solid accen
 ## Three values, one register
 
 - `on`
-  - The Lattice rainbow — the default. Omit the key entirely.
+  - The Feybon rainbow — the default. Omit the key entirely.
 - `off`
   - No brand bar. A clean top edge and no divider rail.
 - `solid`

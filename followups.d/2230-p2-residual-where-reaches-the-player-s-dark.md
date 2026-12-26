@@ -18,7 +18,7 @@ Triaged 2026-09-24 against `main` at 6110a1e: still open. Also carries #2196 P4,
        where a non-parsing engine would freeze the declaration light.
        why now   — lowest impact and least certain of the two. Do not start before P1.
        where     — lib/export/player-core.mjs `hoistRuleLightDark` (see its DARK_SLIDE_ARMS
-                   docblock). Count with `themeDualMode(dist/lattice.css).darkBlock` — it MOVES
+                   docblock). Count with `themeDualMode(dist/feybon.css).darkBlock` — it MOVES
                    WITH THE BUNDLE, so quote it with its base commit, never as a constant.
        done when — either the guard distinguishes authored from emitted `:where()`, or the
                    decision to leave it is written up as an engineering/decisions/ note.

@@ -81,7 +81,7 @@ Diagram is the one where the effort/value/novelty balance lands right for the ne
   projection above.
 - **The Mermaid source is FENCED Markdown, rendered to SVG at build.** A `diagram` slide authors
   a ```` ```mermaid ```` fence (`diagram.docs.md` Slots: *"Fenced ```mermaid block, pre-rendered to
-  SVG at build time"*). The engine's `preprocessMermaid` (`lattice-emulator.js:1109-1151`)
+  SVG at build time"*). The engine's `preprocessMermaid` (`feybon-emulator.js:1109-1151`)
   replaces every ```` ```mermaid ```` fence with an inline `<svg>` **before** `rawMd` is built:
   `rawMd = appendAutoGlossary(preprocessMermaid(md))` (`:1161-1162`).
 - **The narration producers, and the source each sees.** *(CORRECTED by the trio — §8/F1: there
@@ -91,7 +91,7 @@ Diagram is the one where the effort/value/novelty balance lands right for the ne
     (`PresentOverlay.tsx:127-141`), where `md` is the Studio's `---`-split editor slide — the raw
     Markdown the user typed, **fence intact.**
   - **CLI/export:** `writeCaptionsSidecar` runs `narrateChart(blocks[i])` where
-    `blocks = splitSourceToSections(rawMd)` (`lattice-emulator.js:2851-2862`) — and `rawMd` has
+    `blocks = splitSourceToSections(rawMd)` (`feybon-emulator.js:2851-2862`) — and `rawMd` has
     already had the fence **baked to SVG** by `preprocessMermaid`.
   - **Docs-site caption download (MISSED in the first draft):** `shareCaptions`
     (`share-export.ts:533`) builds its `.vtt` from `mergeNarration(notes, projectSectionsToSpeech(
@@ -242,7 +242,7 @@ Topology phrasing (targets, not verified audio — §5):
   each non-flowchart type. An export-parity test renders the demo through the REAL engine and
   asserts the fence-intact split still aligns 1:1 with rendered sections (extending
   `chart-narration-export-parity.test.js`) and that the diagram slide's `.vtt` cue carries the
-  topology. The end-to-end `.vtt` is produced via the real CLI (`node lattice-emulator.js …
+  topology. The end-to-end `.vtt` is produced via the real CLI (`node feybon-emulator.js …
   --captions`).
 - **UNVERIFIED:** audio naturalness — no Kokoro/TTS in this sandbox. Whether "A leads to B" *sounds*
   right on a real voice is never claimed. Real-browser Studio Present is also UNVERIFIED here
@@ -428,7 +428,7 @@ tracked as a follow-up, recorded in the CHANGELOG and §13.4 of the parent contr
 flowcharts + the full adversarial null-fallback set — reversed/undirected/terminator/`&`/class-
 shorthand/non-flowchart types/node-only) and `chart-narration-export-parity.test.js` (a mermaid deck:
 the fence does not shift the 1:1 section alignment, the flowchart narrates on the export split, a
-sequence type defers). End-to-end on the REAL CLI: `node lattice-emulator.js examples/diagram-narration.md
+sequence type defers). End-to-end on the REAL CLI: `node feybon-emulator.js examples/diagram-narration.md
 --captions` produced `.vtt`s carrying the topology on the flowchart slides and a clean heading+caption
 (no source leak) on the sequence slide. **UNVERIFIED:** audio naturalness (no TTS in CI); real-browser
 Studio Present (sandbox blocks egress) — the shared kernel makes its spoken string identical to the

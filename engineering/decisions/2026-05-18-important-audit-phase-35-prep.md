@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Audit of lattice.css !important declarations for @layer activation, separating 21 cascade-workarounds from 331 legitimate library overrides
+summary: Audit of feybon.css !important declarations for @layer activation, separating 21 cascade-workarounds from 331 legitimate library overrides
 ---
 
 # `!important` audit — Phase 3.5 (@layer activation) prep
@@ -32,7 +32,7 @@ library-override use cases (overriding inline styles emitted by
 Mermaid, KaTeX, Marpit, the emoji shim) that must stay `!important`
 AND must stay unlayered for the cascade to keep working post-`@layer`.
 
-## Counts (lattice.css = 352 total)
+## Counts (feybon.css = 352 total)
 
 ### Library-override category — stays !important, stays unlayered (331)
 
@@ -58,7 +58,7 @@ lose to anything layered (an unlayered !important beats any layered
 
 ### Cascade-workaround category — !important removable after @layer (21)
 
-These declarations exist solely to win specificity over other Lattice
+These declarations exist solely to win specificity over other Feybon
 rules. Once `@layer universal` is declared AFTER `@layer components`,
 universal-layer rules win over component-layer rules at normal
 specificity — the `!important` becomes vestigial.

@@ -51,7 +51,7 @@ test('the Workspace "Fast (JPEG)" preference switches the PDF page images to DCT
 	// tab shows the format choice only once "photo" is picked (WorkspaceSheet.tsx),
 	// so the test picks both, as an author must.
 	await page.evaluate(() => {
-		const KEY = 'lattice-studio-settings';
+		const KEY = 'feybon-studio-settings';
 		const cur = JSON.parse(window.localStorage.getItem(KEY) || '{}');
 		window.localStorage.setItem(KEY, JSON.stringify({ ...cur, pdfWriter: 'photo', pdfPages: 'jpeg' }));
 	});
@@ -85,7 +85,7 @@ async function markerInBundle(zipPath: string): Promise<string | null> {
 	const deck = Object.keys(zip.files).find((f) => f.endsWith('.md'));
 	if (!deck) return null;
 	const md = await zip.files[deck].async('string');
-	const m = md.match(/<script type="application\/lattice-export-settings">([\s\S]*?)<\/script>/);
+	const m = md.match(/<script type="application\/feybon-export-settings">([\s\S]*?)<\/script>/);
 	return m ? (JSON.parse(m[1]).overflowMarker ?? null) : null;
 }
 
@@ -111,13 +111,13 @@ test('the Marp options step overrides the marker for THIS export only', async ({
 	const d = await download;
 	expect(await markerInBundle((await d.path()) as string)).toBe('author');
 	// …and the workspace default is untouched.
-	const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem('lattice-studio-settings') || '{}').overflowMarker);
+	const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem('feybon-studio-settings') || '{}').overflowMarker);
 	expect(stored === undefined || stored === 'reader').toBe(true);
 });
 
 test('the Workspace overflow-marker preference is what the step starts from', async ({ page }) => {
 	await page.evaluate(() => {
-		const KEY = 'lattice-studio-settings';
+		const KEY = 'feybon-studio-settings';
 		const cur = JSON.parse(window.localStorage.getItem(KEY) || '{}');
 		window.localStorage.setItem(KEY, JSON.stringify({ ...cur, overflowMarker: 'off' }));
 	});

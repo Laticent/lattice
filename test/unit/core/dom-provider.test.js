@@ -4,7 +4,7 @@
  *
  * THE TWO CASES THAT NEARLY SHIPPED A SILENT CORRUPTION, both pinned below:
  *
- *   1. FRAGMENT PARSING IS LOSSY. The engine emits `<article class="lattice">…`
+ *   1. FRAGMENT PARSING IS LOSSY. The engine emits `<article class="feybon">…`
  *      with no `<html>`/`<body>`, and parsers disagree about where that lands.
  *      A first cut picked "whichever root has children" and, on linkedom, that
  *      silently deleted the outermost element from every document. The smoke test
@@ -43,7 +43,7 @@ describe('withDom — round-trip fidelity', () => {
 
   test('an engine fragment keeps its outermost element', () => {
     // Case 1 above. `<article>` is the engine's own wrapper; losing it loses the deck.
-    identical('<article class="lattice"><section class="x"><p>hi</p></section></article>');
+    identical('<article class="feybon"><section class="x"><p>hi</p></section></article>');
   });
 
   test('attributes, ids and data-* survive verbatim', () => {

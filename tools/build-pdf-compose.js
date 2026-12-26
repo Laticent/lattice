@@ -4,7 +4,7 @@
  * injects into its own Chrome page:
  *
  *   lib/core/pdf-compose/compose.mjs + html-to-image
- *     ->  dist/lattice-pdf-compose-min.js   (sets globalThis.LatticePdfCompose)
+ *     ->  dist/feybon-pdf-compose-min.js   (sets globalThis.FeybonPdfCompose)
  *
  * WHY A BUNDLE AT ALL. The CLI and the Studio must run the SAME code that decides what
  * the PDF looks like (engineering/decisions/2026-09-27-studio-export-one-engine.md). The
@@ -23,9 +23,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
-const DIST = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
+const DIST = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
 const ENTRY = path.join(ROOT, 'lib', 'core', 'pdf-compose', '.bundle-entry.tmp.mjs');
-// The CLI's page has no policy, so its glyph subsetter runs in the page, built from the HarfBuzz wasm lattice.js hands in
+// The CLI's page has no policy, so its glyph subsetter runs in the page, built from the HarfBuzz wasm feybon.js hands in
 // (`host.harfbuzzWasm`). compose.mjs takes the subsetter from its host, because the Studio's must run in a worker.
 const ENTRY_SRC = `
 import { composeDeckPdf as compose, makeHtmlToImageCamera } from './compose.mjs';
@@ -33,7 +33,7 @@ import { createFontSubsetter } from './font-subset.mjs';
 import { captureSlide, captureSlideCanvas, encodeCanvas } from '../slide-camera.mjs';
 import { toCanvas, toJpeg, getFontEmbedCSS } from 'html-to-image';
 const composeDeckPdf = (sections, host) => compose(sections, { subsetter: () => createFontSubsetter(host.harfbuzzWasm), ...host });
-globalThis.LatticePdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
+globalThis.FeybonPdfCompose = { composeDeckPdf, makeHtmlToImageCamera, captureSlide, captureSlideCanvas, encodeCanvas, toCanvas, toJpeg, getFontEmbedCSS };
 `;
 
 /** The bundle's text. `minify: false` keeps names (tools/pdf-profile.mjs --names, so a CPU profile names functions). */
@@ -72,7 +72,7 @@ function build({ check = false, silent = false } = {}) {
 	}
 	fs.mkdirSync(path.dirname(DIST), { recursive: true });
 	fs.writeFileSync(DIST, iife);
-	if (!silent) console.log(`[build-pdf-compose] dist/lattice-pdf-compose-min.js (${(iife.length / 1024).toFixed(0)} KB)`);
+	if (!silent) console.log(`[build-pdf-compose] dist/feybon-pdf-compose-min.js (${(iife.length / 1024).toFixed(0)} KB)`);
 }
 
 if (require.main === module) build({ check: process.argv.includes('--check'), silent: process.argv.includes('--silent') });

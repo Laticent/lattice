@@ -36,7 +36,7 @@
  * The runtime does prerequisite work before it reaches the registry:
  *
  *     deckFrontMatterSource();      // deck-wide front matter
- *     applyFormDefaultToDom(...)    // stamps `data-lattice-slide` + the `form` class
+ *     applyFormDefaultToDom(...)    // stamps `data-feybon-slide` + the `form` class
  *     transformSlotLabels();
  *     applyAllToDom(document);      // <- only now
  *

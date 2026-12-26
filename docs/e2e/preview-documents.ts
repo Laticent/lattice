@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 /**
  * Count every preview DOCUMENT the page creates: each `<iframe>` made, each `srcdoc` written, and each `src` set (a
- * capture shell: Print loads `lattice-capture-frame.html` and writes its document into it, docs/src/lib/capture-shell-open.js).
+ * capture shell: Print loads `feybon-capture-frame.html` and writes its document into it, docs/src/lib/capture-shell-open.js).
  * Call before the first navigation.
  *
  * Counting `iframe.live` elements cannot see the failure that matters on WebKit, which never frees
@@ -12,13 +12,13 @@ import type { Page } from '@playwright/test';
  */
 export async function countDocuments(page: Page): Promise<void> {
 	await page.addInitScript(() => {
-		const w = window as unknown as { __latticeDocs: number; __latticeRewrites: number };
-		w.__latticeDocs = 0;
-		w.__latticeRewrites = 0;
+		const w = window as unknown as { __feybonDocs: number; __feybonRewrites: number };
+		w.__feybonDocs = 0;
+		w.__feybonRewrites = 0;
 		// A frame that already holds a document: one more srcdoc on it is a REWRITE (see `rewritesMade`).
 		const written = new WeakSet<HTMLIFrameElement>();
 		const note = (f: HTMLIFrameElement) => {
-			if (written.has(f)) w.__latticeRewrites++;
+			if (written.has(f)) w.__feybonRewrites++;
 			else written.add(f);
 		};
 		const d = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, 'srcdoc');
@@ -27,7 +27,7 @@ export async function countDocuments(page: Page): Promise<void> {
 			Object.defineProperty(HTMLIFrameElement.prototype, 'srcdoc', {
 				...d,
 				set(this: HTMLIFrameElement, v: string) {
-					w.__latticeDocs++;
+					w.__feybonDocs++;
 					note(this);
 					set.call(this, v);
 				},
@@ -40,7 +40,7 @@ export async function countDocuments(page: Page): Promise<void> {
 				...srcD,
 				set(this: HTMLIFrameElement, v: string) {
 					if (v && v !== 'about:blank') {
-						w.__latticeDocs++;
+						w.__feybonDocs++;
 						note(this);
 					}
 					set.call(this, v);
@@ -50,14 +50,14 @@ export async function countDocuments(page: Page): Promise<void> {
 		const setAttr = Element.prototype.setAttribute;
 		Element.prototype.setAttribute = function (name: string, value: string) {
 			if (this instanceof HTMLIFrameElement && (name.toLowerCase() === 'srcdoc' || (name.toLowerCase() === 'src' && value && value !== 'about:blank'))) {
-				w.__latticeDocs++;
+				w.__feybonDocs++;
 				note(this);
 			}
 			return setAttr.call(this, name, value);
 		};
 		const ce = Document.prototype.createElement;
 		Document.prototype.createElement = function (this: Document, tag: string, opts?: ElementCreationOptions) {
-			if (String(tag).toLowerCase() === 'iframe') w.__latticeDocs++;
+			if (String(tag).toLowerCase() === 'iframe') w.__feybonDocs++;
 			return ce.call(this, tag, opts);
 		} as typeof Document.prototype.createElement;
 	});
@@ -65,7 +65,7 @@ export async function countDocuments(page: Page): Promise<void> {
 
 /** Documents created since the page loaded — see `countDocuments`. */
 export function documentsMade(page: Page): Promise<number> {
-	return page.evaluate(() => (window as unknown as { __latticeDocs?: number }).__latticeDocs ?? 0);
+	return page.evaluate(() => (window as unknown as { __feybonDocs?: number }).__feybonDocs ?? 0);
 }
 
 /**
@@ -74,5 +74,5 @@ export function documentsMade(page: Page): Promise<number> {
  * frees. `documentsMade` counts both, so it needs slack for honest growth; this one needs none.
  */
 export function rewritesMade(page: Page): Promise<number> {
-	return page.evaluate(() => (window as unknown as { __latticeRewrites?: number }).__latticeRewrites ?? 0);
+	return page.evaluate(() => (window as unknown as { __feybonRewrites?: number }).__feybonRewrites ?? 0);
 }

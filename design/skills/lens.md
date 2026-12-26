@@ -220,16 +220,16 @@ never five.
 <!-- repo-only -->
 - **The library** (pure, framework-free, zero-dependency, no DOM):
   `docs/src/lib/lente/` — `types.ts` (the `LensDef`), `tags.ts` (tag tokens + `applyTag`, over an
-  injected carrier; Lattice installs the `@meta` record one in `docs/src/lib/lente-host.ts`, which every Studio
+  injected carrier; Feybon installs the `@meta` record one in `docs/src/lib/lente-host.ts`, which every Studio
   surface imports), `registry.ts` (parse/emit the `lenses:` block — Lente is
   the *sole* writer), `project.ts` (the read path + `lensEligibility` +
   `approvalHash` + the ladder: `lensKind` / `ladderRungs` / `lensEscapees` /
   `deeperLens`), `suggest.ts` (the 4 archetype rules), `validate.ts` (including
   `validateLadder`, the containment check), `hash.ts`, `materialize.ts` (one view out as its own deck, with
   `lensKeep`).
-- **The export**: `lib/core/lente-cut.mjs` (Lattice's cut: carried settings, definitions, the front-matter
+- **The export**: `lib/core/lente-cut.mjs` (Feybon's cut: carried settings, definitions, the front-matter
   allowlist; the Studio's view preview uses it too), `lib/export/lens-guard.js` (the position check), and
-  `--lens` in `lattice.js`.
+  `--lens` in `feybon.js`.
 - **Studio integration**: `lens-archetypes.ts` (the archetype catalog),
   `workspace-lenses.ts`, `LensesPanel.tsx` (the human-in-the-loop UI),
   `lens-picker.tsx` / `PresentOverlay.tsx` (the reader switchers).
@@ -303,7 +303,7 @@ that starts with `-`, and either form reads):
 ```
 
 Never name one lens both ways on a slide (`lens="brief -brief"`): every reader leaves that slide out of `brief`, and
-`lattice lint` warns (`tag-contradiction`).
+`feybon lint` warns (`tag-contradiction`).
 
 Programmatic read (host code): `parseLensRegistry(fm)` →
 `lensSlides(slides, reg, 'brief')` / `readerLenses(slides, reg)` /
@@ -344,7 +344,7 @@ A reader view in the Studio or the player **hides** slides; the file still holds
 outside the room, export it on its own, and the other slides are **left out of the file**:
 
 ```sh
-lattice deck.md board.pdf --lens brief
+feybon deck.md board.pdf --lens brief
 ```
 
 - **Only an approved, current view exports.** An unknown, staged, unapproved or empty view, or one whose slides
@@ -373,7 +373,7 @@ lattice deck.md board.pdf --lens brief
   composed slide's panes as they read now: edit a source pane and the view waits for a new approval. A
   plain slide added elsewhere keeps the view approved; a slide that carries a setting, or a new style, does not.
   A view approved before this reads "approved under the old rule" and offers Approve again.
-- **One file, every view.** `lattice deck.md deck.html --player --lenses all` holds every approved view
+- **One file, every view.** `feybon deck.md deck.html --player --lenses all` holds every approved view
   behind a View menu in the player's bar; each view is its own deck. The full deck goes only when named (`--lenses full,board`). The file holds them all, so send it only to people who may
   read every view in it.
 - **Select a slide by a class, never by its position.** Dropping slides renumbers the rest, so
@@ -426,7 +426,7 @@ lattice deck.md board.pdf --lens brief
 - `docs/src/lib/lente/types.ts` — the `LensDef` anatomy.
 - `docs/src/lib/lente/project.ts` — the read path, eligibility, content hash (the
   safety core).
-- `docs/src/lib/lente/tags.ts` — the tag tokens, the carrier and `applyTag`; `docs/src/lib/lente-host.ts` — Lattice's
+- `docs/src/lib/lente/tags.ts` — the tag tokens, the carrier and `applyTag`; `docs/src/lib/lente-host.ts` — Feybon's
   record carrier.
 - `docs/src/lib/lente/suggest.ts` — the four archetype rules.
 - `docs/src/components/studio/lens-archetypes.ts` — the archetype catalog (and each

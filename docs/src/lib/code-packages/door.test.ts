@@ -45,7 +45,7 @@ describe('which packages a deck needs approved', () => {
 	});
 
 	it('the stamp names each package, its code and its approval, and is empty with none', async () => {
-		expect(codePackagesStamp()).toMatch(/^\/\* lattice code packages [0-9a-z]+: tally@[0-9a-f]{16}- \*\/$/);
+		expect(codePackagesStamp()).toMatch(/^\/\* feybon code packages [0-9a-z]+: tally@[0-9a-f]{16}- \*\/$/);
 		approveCodePackage({ name: 'tally', sha256: await codeDigest(CODE) });
 		expect(codePackagesStamp()).toMatch(/tally@[0-9a-f]{16}\+/);
 		await setCodePackages([]);

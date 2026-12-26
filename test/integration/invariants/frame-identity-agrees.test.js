@@ -14,7 +14,7 @@
  *
  * WHY THIS IS A TEST AND NOT A COMMENT. Both encodings are written once, early, from the
  * AUTHORED class — and the auto-split pass rewrites that class much later, in the browser.
- * A `premise` cover page is re-authored into a `content lat-split-cover form` field page,
+ * A `premise` cover page is re-authored into a `content fey-split-cover form` field page,
  * which changed the class and left the attribute saying `premise`. Measured on
  * examples/split-horizontal.md and examples/read-across-carousel.md before the fix:
  * eleven sections across the two. Invisible — nothing selects on `data-frame` yet, so no
@@ -29,7 +29,7 @@
  * ASSERTED ON THE REAL EXPORT (HARD RULE #23). The bug only exists after the auto-split
  * pass, which runs in a real browser against laid-out DOM — `lib/engine` alone never
  * produces it. So these render through the emulator, the same artifact the shipped
- * `lattice` CLI writes. The decks are chosen for split pressure, not coverage: every one
+ * `feybon` CLI writes. The decks are chosen for split pressure, not coverage: every one
  * of them splits, and between them they exercise the native path, the five re-authoring
  * cover strategies, the carousel and the closing page.
  */

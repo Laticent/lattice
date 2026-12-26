@@ -37,7 +37,7 @@ const rows = await page.evaluate(async ({ KERNEL }) => {
   for (const [label, { css, guard }] of Object.entries(cases)) {
     delete window.__SG;
     const text = guard ? sanitizeStyleText(css) : css;
-    const doc = `<!doctype html><html><head><meta charset="utf-8"><style id="lattice-theme">${text}</style></head><body><section>slide</section></body></html>`;
+    const doc = `<!doctype html><html><head><meta charset="utf-8"><style id="feybon-theme">${text}</style></head><body><section>slide</section></body></html>`;
     document.getElementById('host').innerHTML = '';
     const fr = document.createElement('iframe');
     fr.srcdoc = doc;
@@ -48,7 +48,7 @@ const rows = await page.evaluate(async ({ KERNEL }) => {
     out.push({
       case: label,
       guard,
-      styleIntact: (d?.querySelector('#lattice-theme')?.textContent.length ?? -1) >= text.length,
+      styleIntact: (d?.querySelector('#feybon-theme')?.textContent.length ?? -1) >= text.length,
       strayNodes: d ? d.querySelectorAll('img[src="x"]').length : -1,
       scriptRan: window.__SG || null,
       // The CSS still has to WORK — a guard that breaks the stylesheet is not a fix.

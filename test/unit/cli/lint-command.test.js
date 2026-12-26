@@ -1,7 +1,7 @@
 /**
- * Unit: `lattice lint` — the published CLI's deck linter (lib/cli/lint-deck.js, dispatched from lattice.js).
+ * Unit: `feybon lint` — the published CLI's deck linter (lib/cli/lint-deck.js, dispatched from feybon.js).
  *
- * The CLI's own warnings tell an author to run `lattice lint`, and a deck written before a key rename has no other
+ * The CLI's own warnings tell an author to run `feybon lint`, and a deck written before a key rename has no other
  * way to migrate outside this repo, so these arms drive the real command: it reports a retired key and class,
  * `--fix` rewrites them in place (the 2026-11 `marks:` split), and the exit codes hold. Each test writes its own
  * deck in its own temp folder (HARD RULE #32).
@@ -13,7 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const CLI = path.join(__dirname, '../../../lattice.js');
+const CLI = path.join(__dirname, '../../../feybon.js');
 const run = (...args) => spawnSync(process.execPath, [CLI, 'lint', ...args], { encoding: 'utf8' });
 
 const OLD_DECK = [
@@ -32,14 +32,14 @@ const OLD_DECK = [
 ].join('\n');
 
 function deckIn(t, text) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lint-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-lint-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const file = path.join(dir, 'deck.md');
   fs.writeFileSync(file, text);
   return file;
 }
 
-test('lattice lint reports a retired key and class as errors, names the fix, and exits 1', (t) => {
+test('feybon lint reports a retired key and class as errors, names the fix, and exits 1', (t) => {
   const file = deckIn(t, OLD_DECK);
   const r = run(file);
   assert.equal(r.status, 1, r.stderr);
@@ -49,11 +49,11 @@ test('lattice lint reports a retired key and class as errors, names the fix, and
   assert.equal(fs.readFileSync(file, 'utf8'), OLD_DECK, 'without --fix the deck is not touched');
 });
 
-test('lattice lint --fix rewrites the deck in place, then lints it clean', (t) => {
+test('feybon lint --fix rewrites the deck in place, then lints it clean', (t) => {
   const file = deckIn(t, OLD_DECK);
   const r = run('--fix', file);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stderr, /lattice lint --fix — rewrote .*deck\.md/);
+  assert.match(r.stderr, /feybon lint --fix — rewrote .*deck\.md/);
   const out = fs.readFileSync(file, 'utf8');
   assert.match(out, /^chart-finish: tone ink\ncolor-intensity: vivid\n---/m);
   assert.doesNotMatch(out, /^marks:/m);
@@ -62,7 +62,7 @@ test('lattice lint --fix rewrites the deck in place, then lints it clean', (t) =
   assert.equal(run(file).status, 0);
 });
 
-test('lattice lint --fix keeps CRLF line endings', (t) => {
+test('feybon lint --fix keeps CRLF line endings', (t) => {
   const file = deckIn(t, OLD_DECK.replace(/\n/g, '\r\n'));
   assert.equal(run('--fix', file).status, 0);
   const out = fs.readFileSync(file, 'utf8');
@@ -70,7 +70,7 @@ test('lattice lint --fix keeps CRLF line endings', (t) => {
   assert.doesNotMatch(out.replace(/\r\n/g, ''), /\n/, 'every line still ends in CRLF');
 });
 
-test('lattice lint --fix keeps a byte-order mark', (t) => {
+test('feybon lint --fix keeps a byte-order mark', (t) => {
   const file = deckIn(t, `\uFEFF${OLD_DECK}`);
   assert.equal(run('--fix', file).status, 0);
   const out = fs.readFileSync(file, 'utf8');
@@ -101,13 +101,13 @@ test('--json prints the findings as JSON', (t) => {
 test('usage: --help exits 0; no file, and the repo-only --all, exit 2', () => {
   const help = run('--help');
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /^Usage: lattice lint <deck\.md>/);
+  assert.match(help.stdout, /^Usage: feybon lint <deck\.md>/);
   const none = run();
   assert.equal(none.status, 2);
   assert.match(none.stderr, /no files matched/);
   const all = run('--all');
   assert.equal(all.status, 2);
-  assert.match(all.stderr, /--all lints a Lattice checkout's own decks/);
+  assert.match(all.stderr, /--all lints a Feybon checkout's own decks/);
 });
 
 // W3 (bold is emphasis): `--fix --rule bold-lead` is the one-command migration off bold-as-title outside this repo.

@@ -33,7 +33,7 @@ test('without a voice the gitGraph keys are left to Mermaid, like every size key
 
 // Led by the figure wrapper, as every gantt rule is (test/unit/mermaid/gantt-status.test.js): a leading `:is()` is
 // split by the minifier and loses the id lend.
-const GANTT_AXIS = /\[data-lattice-figure\] > :is\(svg, #lattice-no-id\)\[aria-roledescription="gantt"\] :is\(g\.grid, g\.grid text\) \{ font-size: inherit; \}/;
+const GANTT_AXIS = /\[data-feybon-figure\] > :is\(svg, #feybon-no-id\)\[aria-roledescription="gantt"\] :is\(g\.grid, g\.grid text\) \{ font-size: inherit; \}/;
 
 test('a gantt\'s axis group and tick text inherit the diagram size over d3\'s font-size attribute', () => {
   assert.match(CSS, GANTT_AXIS);

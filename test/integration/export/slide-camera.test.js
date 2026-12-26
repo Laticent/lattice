@@ -23,7 +23,7 @@ const { pathToFileURL } = require('node:url');
 const { trackPageWork } = require('../../helpers/page-settle');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
+const BUNDLE = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
 // topic: the shelf; cards: a card slide; a11y and print-mode: chart wedges and swatches filled with `url(#pattern)` from page-level <defs>.
 const DECKS = ['examples/topic.md', 'examples/cards-stats-actors-kpi.md', 'examples/a11y.md', 'examples/print-mode.md'];
 const MAX_SLIDES = 8;
@@ -31,7 +31,7 @@ const BAR = 0.1; // percent of pixels differing by more than 8 levels
 
 // Runs in the page: one camera shot as base64 PNG. The test page is a file:// page opened with file access, so a plain fetch reads a picture.
 const TAKE = `window.takeSlide = async (el, scale) => {
-  const { bytes } = await globalThis.LatticePdfCompose.captureSlide(el, { scale, toDataUri: async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } });
+  const { bytes } = await globalThis.FeybonPdfCompose.captureSlide(el, { scale, toDataUri: async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); } });
   let s = ''; for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
   return btoa(s);
 };`;
@@ -85,12 +85,12 @@ async function oracleShot(browser, page, h, step) {
   }
 }
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-camera-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-camera-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 function render(deck) {
   const out = path.join(tmp, `${path.basename(deck, '.md')}.html`);
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(ROOT, deck), out, '--quiet'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   return out;
 }
@@ -111,7 +111,7 @@ function pixelsOff(a, b, PNG) {
 
 for (const deck of DECKS) {
   test(`the slide camera matches Chrome's own screenshot: ${deck}`, { timeout: 240_000 }, async () => {
-    assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
+    assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
     const puppeteer = require('puppeteer');
     const { PNG } = require('pngjs');
     const html = render(deck);
@@ -134,7 +134,7 @@ for (const deck of DECKS) {
       await settled({ frames: 3, images: true }); // the runtime's passes, its fonts and its pictures are done
       await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
       await page.addScriptTag({ content: TAKE });
-      const handles = (await page.$$('section[data-lattice-slide]')).slice(0, MAX_SLIDES);
+      const handles = (await page.$$('section[data-feybon-slide]')).slice(0, MAX_SLIDES);
       assert.ok(handles.length > 0, 'the deck rendered slides');
       for (const [i, h] of handles.entries()) {
         await h.evaluate((el) => el.scrollIntoView());
@@ -145,7 +145,7 @@ for (const deck of DECKS) {
       }
       // Scale 2: the camera draws the SVG at the target resolution; Chrome's own at device scale 2 is the oracle.
       await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 2 });
-      const h2 = (await page.$$('section[data-lattice-slide]'))[0];
+      const h2 = (await page.$$('section[data-feybon-slide]'))[0];
       await h2.evaluate((el) => el.scrollIntoView());
       const native2 = await oracleShot(browser, page, h2, `${deck} slide 1 at scale 2`);
       const b64x2 = await h2.evaluate((el) => takeSlide(el, 2));
@@ -178,7 +178,7 @@ test('the slide camera draws what an author can put on a slide: control characte
     .esc{position:absolute;left:40px;top:540px;width:160px;height:140px;background:u\\72l(blue.png) 0 0/40px 40px}
     .esc-abs{position:absolute;left:300px;top:540px;width:160px;height:140px}
   </style></head><body><svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><pattern id="p1" patternUnits="userSpaceOnUse" width="8" height="8"><rect width="8" height="8" fill="#223"/><path d="M0 0L8 8" stroke="#fc0" stroke-width="2"/></pattern></defs></svg>
-    <main id="deck"><section data-lattice-slide="1"><p style="margin:20px">Form\u000Cfeed and vertical\u000Btab</p>
+    <main id="deck"><section data-feybon-slide="1"><p style="margin:20px">Form\u000Cfeed and vertical\u000Btab</p>
       <div class="bg"></div><picture class="pic"><source srcset="blue.png"><img src="red.png" alt=""></picture>
       <video class="vid" poster="blue.png"></video><svg class="tex" viewBox="0 0 200 200"><rect width="200" height="200"/></svg><p id="credit" style="margin:20px"></p><div class="esc"></div><div class="esc-abs" id="escabs"></div></section></main>
     <script>document.getElementById('credit').textContent = 'Photo: ' + new URL('red.png', location.href).href;
@@ -210,7 +210,7 @@ test('the slide camera draws what an author can put on a slide: control characte
         return read.call(this, blob);
       };
     });
-    const h = (await page.$$('section[data-lattice-slide]'))[0];
+    const h = (await page.$$('section[data-feybon-slide]'))[0];
     const camera = PNG.sync.read(Buffer.from(await h.evaluate((el) => takeSlide(el, 1)), 'base64'));
     // A picture's address written as TEXT on the slide (a photo credit) stays text: only CSS and attributes are swapped for data.
     const credit = await page.evaluate(() => document.getElementById('credit').textContent);

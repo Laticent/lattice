@@ -6,7 +6,7 @@ index ae0f6d0..4fca97e 100644
  var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
  var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
  var originalBodyPointerEvents;
-+// lattice: one Escape is answered by one layer. Every layer listens, in mount order, and a reopened modal moves up the
++// feybon: one Escape is answered by one layer. Every layer listens, in mount order, and a reopened modal moves up the
 +// stack without moving its listener, so the layer under it could otherwise see itself on top once the first unmounts.
 +var handledEscapes = /* @__PURE__ */ new WeakSet();
  var DismissableLayerContext = React.createContext({
@@ -17,7 +17,7 @@ index ae0f6d0..4fca97e 100644
        if (!event.defaultPrevented) onDismiss?.();
      }, ownerDocument);
 -    const isHighestLayer = node ? index === layers.length - 1 : false;
-+    // lattice (docs/patches/README.md): the highest layer is read when Escape arrives, not from the last render,
++    // feybon (docs/patches/README.md): the highest layer is read when Escape arrives, not from the last render,
 +    // which a layer only gets on the render after its own mount.
 +    const nodeRef = React.useRef(null);
 +    nodeRef.current = node;
@@ -51,7 +51,7 @@ index ae0f6d0..4fca97e 100644
          }
          context.layersWithOutsidePointerEventsDisabled.add(node);
        }
-+      // lattice: a modal layer that opens again before its exit finished keeps its node, and so its old place in the
++      // feybon: a modal layer that opens again before its exit finished keeps its node, and so its old place in the
 +      // stack, under a layer opened since. It goes to the top, as a newly opened layer does.
 +      if (disableOutsidePointerEvents) context.layers.delete(node);
        context.layers.add(node);
@@ -65,7 +65,7 @@ index d1b11c3..5458d81 100644
  var POINTER_DOWN_OUTSIDE = "dismissableLayer.pointerDownOutside";
  var FOCUS_OUTSIDE = "dismissableLayer.focusOutside";
  var originalBodyPointerEvents;
-+// lattice: one Escape is answered by one layer. Every layer listens, in mount order, and a reopened modal moves up the
++// feybon: one Escape is answered by one layer. Every layer listens, in mount order, and a reopened modal moves up the
 +// stack without moving its listener, so the layer under it could otherwise see itself on top once the first unmounts.
 +var handledEscapes = /* @__PURE__ */ new WeakSet();
  var DismissableLayerContext = React.createContext({
@@ -76,7 +76,7 @@ index d1b11c3..5458d81 100644
        if (!event.defaultPrevented) onDismiss?.();
      }, ownerDocument);
 -    const isHighestLayer = node ? index === layers.length - 1 : false;
-+    // lattice (docs/patches/README.md): the highest layer is read when Escape arrives, not from the last render,
++    // feybon (docs/patches/README.md): the highest layer is read when Escape arrives, not from the last render,
 +    // which a layer only gets on the render after its own mount.
 +    const nodeRef = React.useRef(null);
 +    nodeRef.current = node;
@@ -110,7 +110,7 @@ index d1b11c3..5458d81 100644
          }
          context.layersWithOutsidePointerEventsDisabled.add(node);
        }
-+      // lattice: a modal layer that opens again before its exit finished keeps its node, and so its old place in the
++      // feybon: a modal layer that opens again before its exit finished keeps its node, and so its old place in the
 +      // stack, under a layer opened since. It goes to the top, as a newly opened layer does.
 +      if (disableOutsidePointerEvents) context.layers.delete(node);
        context.layers.add(node);

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · passage split"
+header: "Feybon · passage split"
 size: square
 ---
 

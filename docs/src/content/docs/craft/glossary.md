@@ -1,6 +1,6 @@
 ---
 title: Glossary
-description: Every Lattice word this track uses, in one place — including the four that mean different things in different rooms.
+description: Every Feybon word this track uses, in one place — including the four that mean different things in different rooms.
 ---
 
 Look anything up here. Terms are grouped by where you meet them, and the
@@ -119,7 +119,7 @@ a state mark, so they belong to the first meaning.
 | **Register** | The list of recognized `finish:` names. Adding one is a row in it. |
 | **Mode** | A separate front-matter key for the deck's handwriting — `clean`, `sketch` or `sketch-headings`. Not a finish. |
 
-## Words that are not Lattice's
+## Words that are not Feybon's
 
 | Term | What it means |
 |---|---|
@@ -127,4 +127,4 @@ a state mark, so they belong to the first meaning.
 | **WCAG AA** | The accessibility standard most organizations are held to. 4.5:1 for text. |
 | **Specificity** | How a browser breaks a tie between two CSS rules that both apply — the more precisely a rule names its target, the higher it scores. |
 | **`color-mix()`** | A CSS function that blends two colors, used so a finish never names one. |
-| **Mermaid** | The diagram syntax Lattice renders inside a fenced code block. |
+| **Mermaid** | The diagram syntax Feybon renders inside a fenced code block. |

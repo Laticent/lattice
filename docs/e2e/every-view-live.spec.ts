@@ -111,12 +111,12 @@ async function caretAtLineEnd(a: Page): Promise<void> {
 	await a.keyboard.press('End');
 }
 
-/** THE EDITOR'S OWN CARET, from Compose's probe (`__latticeComposeProbe`): the slide, its line's text and the offset in it,
+/** THE EDITOR'S OWN CARET, from Compose's probe (`__feybonComposeProbe`): the slide, its line's text and the offset in it,
  *  as the editor's state holds them. The page's selection can trail the state while a change is drawn; this cannot. */
 type EditorCaret = { slide: number; line: string; offset: number };
-const editorCaret = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { selection: EditorCaret | null } }).__latticeComposeProbe().selection);
+const editorCaret = (page: Page) => page.evaluate(() => (window as unknown as { __feybonComposeProbe: () => { selection: EditorCaret | null } }).__feybonComposeProbe().selection);
 /** The text of the last outside change tab A's Compose applied: the named signal that ITS change is in the editor. */
-const lastApplied = (page: Page) => page.evaluate(() => (window as unknown as { __latticeComposeProbe: () => { lastOutside: string } }).__latticeComposeProbe().lastOutside);
+const lastApplied = (page: Page) => page.evaluate(() => (window as unknown as { __feybonComposeProbe: () => { lastOutside: string } }).__feybonComposeProbe().lastOutside);
 /** Wait for the signal: tab A's Compose has applied the outside change `isIt` recognizes (tab B's, not a straggler). */
 async function landed(a: Page, isIt: (text: string) => boolean): Promise<void> {
 	await expect
@@ -190,7 +190,7 @@ for (const tag of ['@gecko', '@webkit-phone']) {
 		const toPreview = said('preview');
 		await write(b, `\n- ${toPreview}`);
 		// The main slide's own frame, not the rail's thumbnails beside it.
-		await expect(livePreview(a).locator('.lattice').first()).toBeVisible();
+		await expect(livePreview(a).locator('.feybon').first()).toBeVisible();
 		await expect(livePreview(a).locator('body')).toContainText(toPreview, { timeout: 30_000 });
 
 		// 4. SLIDE RAIL: tab B adds a slide.

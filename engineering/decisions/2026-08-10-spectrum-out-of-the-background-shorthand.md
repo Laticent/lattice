@@ -45,7 +45,7 @@ section.dark { background: var(--spectrum) top / 100% 1px no-repeat, var(--bg); 
 the `section` rule underneath cannot rescue it, because `background` on `section.dark` is
 not unset — it is invalid, which is a different thing.
 
-**Reproduced on the real export path** (`node lattice-emulator.js`, Chromium 131, indaco
+**Reproduced on the real export path** (`node feybon-emulator.js`, Chromium 131, indaco
 with its `--spectrum` / `--spectrum-vertical` declarations stripped): the `_class: dark`
 slide rendered white, its near-white display headline invisible on it, and the divider the
 same. Losing the canvas is a larger defect than losing the ribbon, and it hides underneath
@@ -146,7 +146,7 @@ var(--fin-wash, none)` as longhands.
 
 ## 5. Verification (HARD RULE #23)
 
-Real surface, real artifact — `node lattice-emulator.js` to PNG in Chromium 131, opened and
+Real surface, real artifact — `node feybon-emulator.js` to PNG in Chromium 131, opened and
 looked at, not merely diffed.
 
 **The defect, on a palette short of the family** (indaco with `--spectrum` and

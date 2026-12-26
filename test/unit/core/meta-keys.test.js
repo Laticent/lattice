@@ -115,7 +115,7 @@ describe('a sixth hand-kept key list fails', () => {
   const SANCTIONED = {
     'lib/authoring/lint-core.js': 'front-matter keys that make no claim about rows, not the comment vocabulary',
     // MARP_FRONT_MATTER_KEYS: the FRONT-MATTER keys Marp itself consumes, which stay on top of an exported
-    // bundle while Lattice's move into the settings block. Several (`title`, `math`, `headingDivider`,
+    // bundle while Feybon's move into the settings block. Several (`title`, `math`, `headingDivider`,
     // `transition`) are not slide-comment directives at all, and adding them to the registry would make
     // them known comment keys. Pinned against the registry instead by
     // test/unit/core/deck-front-matter-settings.test.js, so a Marp key added there cannot be missed.

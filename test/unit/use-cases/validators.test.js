@@ -17,7 +17,7 @@ const os = require('node:os');
 
 /** A use-case folder in a temp dir, never the live tree (a probe in lib/ is read by every parallel walk of it). */
 function tree({ ids = ['a', 'b'], validators = ids, index = ids.map((id) => `./${id}/${id}.validate.mjs`), body = 'export const validate = (d) => true;' } = {}) {
-	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-validators-'));
+	const root = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-validators-'));
 	for (const id of new Set([...ids, ...validators])) fs.mkdirSync(path.join(root, 'lib/use-cases', id), { recursive: true });
 	for (const id of ids) fs.writeFileSync(path.join(root, 'lib/use-cases', id, `${id}.use-case.json`), '{}');
 	for (const id of validators) fs.writeFileSync(path.join(root, 'lib/use-cases', id, `${id}.validate.mjs`), `// GENERATED\n${typeof body === 'function' ? body(id) : body}\n`);

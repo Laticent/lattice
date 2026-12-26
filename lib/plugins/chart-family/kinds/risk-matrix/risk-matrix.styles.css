@@ -98,7 +98,7 @@
  * The Guide paints focused SVG text in the accent (base.focus.css), right for text on
  * the canvas and wrong for text ON a mark. The risk is still named by its accented key
  * label and its outline. One step above the Guide's (0,2,3) rule. */
-section[data-guide] svg text:is(.risk-number, .risk-key-number):is(.lat-guide-focus, .lat-guide-highlight) {
+section[data-guide] svg text:is(.risk-number, .risk-key-number):is(.fey-guide-focus, .fey-guide-highlight) {
   fill: var(--text-heading);
 }
 

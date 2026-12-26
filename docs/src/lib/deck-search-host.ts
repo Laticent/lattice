@@ -70,8 +70,8 @@ export function createDeckSearchHost(store: DeckSearchStore, { saveAfterMs = 150
 	};
 }
 
-/** The saved index in IndexedDB `lattice-deck-search`, one record. It is a cache: losing it costs one rebuild. */
-export function idbDeckSearchStore(idb: IDBFactory = indexedDB, name = 'lattice-deck-search'): DeckSearchStore {
+/** The saved index in IndexedDB `feybon-deck-search`, one record. It is a cache: losing it costs one rebuild. */
+export function idbDeckSearchStore(idb: IDBFactory = indexedDB, name = 'feybon-deck-search'): DeckSearchStore {
 	const STORE = 'index';
 	const KEY = 'decks';
 	let dbp: Promise<IDBDatabase> | null = null;

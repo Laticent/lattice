@@ -7,9 +7,9 @@
  * document. Two halves install that global:
  *
  *   emulator / CLI export  →  tools/build-dagre-bundle.js's IIFE, prepended at
- *                             the lattice.js call site, and only for a
+ *                             the feybon.js call site, and only for a
  *                             deck whose machine actually BRANCHES
- *   every browser host     →  dist/lattice-dagre-min.js, the same IIFE as a
+ *   every browser host     →  dist/feybon-dagre-min.js, the same IIFE as a
  *                             standalone script, tagged BEFORE the runtime tag
  *
  * IT USED TO BE INLINED INTO THE RUNTIME BUNDLE, which is the drift this file now
@@ -40,17 +40,17 @@ const ROOT = path.resolve(__dirname, '../../..');
 
 describe('dagre delivery to the state-chart pass', () => {
   test('lib/core/dagre-layout.js installs the global', () => {   // NODE side: tests, and any Node caller
-    delete globalThis.__latticeDagre;
+    delete globalThis.__feybonDagre;
     const mod = require(path.join(ROOT, 'lib/core/dagre-layout.js'));
     assert.equal(mod.hasDagre(), true, 'dagre is reachable from the bundled paths');
-    const d = globalThis.__latticeDagre;
+    const d = globalThis.__feybonDagre;
     assert.equal(typeof d.Graph, 'function');
     assert.equal(typeof d.layout, 'function');
   });
 
   test('the global lays out a real graph headlessly — no DOM needed', () => {
     require(path.join(ROOT, 'lib/core/dagre-layout.js'));
-    const { Graph, layout } = globalThis.__latticeDagre;
+    const { Graph, layout } = globalThis.__feybonDagre;
     const g = new Graph({ multigraph: true, compound: true });
     g.setGraph({ rankdir: 'TB', nodesep: 40, ranksep: 60 });
     g.setDefaultEdgeLabel(() => ({}));
@@ -69,7 +69,7 @@ describe('dagre delivery to the state-chart pass', () => {
   test('the serialised pass does NOT carry the dagre IIFE', () => {
     const STATE_CHART_BROWSER_JS = require(
       path.join(ROOT, 'lib/plugins/chart-family/kinds/state-chart/state-chart.layout.js')).browserJs();
-    // NOT `includes('__latticeDagre')`: the pass legitimately NAMES that global —
+    // NOT `includes('__feybonDagre')`: the pass legitimately NAMES that global —
     // reading it is how a stringified function reaches a layout engine at all.
     // What must not be here is the LIBRARY, so the markers are internals only the
     // bundle contains. (This assertion started as the identifier check and went
@@ -85,7 +85,7 @@ describe('dagre delivery to the state-chart pass', () => {
   });
 
   test('the emulator prepends the IIFE at its call site', () => {
-    const src = fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8');
+    const src = fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8');
     assert.match(src, /dagre-bundle\.generated\.js/,
       'the export path is the one that needs the global installed for it');
     // The callout placer (tools/build-callout-browser.js) may sit between the engine and the pass, and the pass takes
@@ -95,7 +95,7 @@ describe('dagre delivery to the state-chart pass', () => {
   });
 
   test('a missing bundle degrades rather than throwing', () => {
-    const src = fs.readFileSync(path.join(ROOT, 'lattice.js'), 'utf8');
+    const src = fs.readFileSync(path.join(ROOT, 'feybon.js'), 'utf8');
     // The require is guarded: a fresh clone that never ran `npm install` has no
     // generated bundle, and must still render — a chain on Trama's grid.
     assert.match(src, /try \{ \(\{ DAGRE_IIFE: dagreIife \} = require\([^)]*\)\); \} catch/);
@@ -107,26 +107,26 @@ describe('dagre delivery to the state-chart pass', () => {
   // A re-added `require('../core/dagre-layout.js')` anywhere in that graph would
   // leave every source assertion above green.
   test('the BUILT runtime bundle carries no dagre, and the standalone script does', () => {
-    const runtime = path.join(ROOT, 'dist/lattice-runtime-min.js');
-    const standalone = path.join(ROOT, 'dist/lattice-dagre-min.js');
+    const runtime = path.join(ROOT, 'dist/feybon-runtime-min.js');
+    const standalone = path.join(ROOT, 'dist/feybon-dagre-min.js');
     if (!fs.existsSync(runtime) || !fs.existsSync(standalone)) return;   // pre-build clone
     const rt = fs.readFileSync(runtime, 'utf8');
     const sa = fs.readFileSync(standalone, 'utf8');
-    // Internals only the LIBRARY contains. Not `__latticeDagre`: the runtime
+    // Internals only the LIBRARY contains. Not `__feybonDagre`: the runtime
     // legitimately names that global (the pass reads it), and the standalone script
     // legitimately sets it — the identifier says nothing about who carries the code.
     for (const marker of ['barycenter', 'nestingGraph', 'normalizeRanks']) {
       assert.equal(rt.includes(marker), false,
-        `dagre is back on the eager path (found "${marker}" in lattice-runtime-min.js). `
+        `dagre is back on the eager path (found "${marker}" in feybon-runtime-min.js). `
         + 'Some module in the runtime\'s import graph requires it again; esbuild has no '
         + 'externals here, so one import inlines the whole library — 25.9 KiB gzipped '
         + 'paid by every reader of every deck, for an engine only a BRANCHING state '
-        + 'chart uses. It belongs in dist/lattice-dagre-min.js, tagged by the host.');
+        + 'chart uses. It belongs in dist/feybon-dagre-min.js, tagged by the host.');
       assert.equal(sa.includes(marker), true,
         `the standalone engine is missing "${marker}" — a host tagging it would install `
         + 'nothing, and every branching machine would fall back to the numbered column');
     }
-    assert.ok(sa.includes('__latticeDagre'), 'the standalone script installs the global');
+    assert.ok(sa.includes('__feybonDagre'), 'the standalone script installs the global');
   });
 
   test('the generated bundle is real, and is the layout half only', () => {
@@ -137,7 +137,7 @@ describe('dagre delivery to the state-chart pass', () => {
       return;
     }
     const { DAGRE_IIFE } = require(gen);
-    assert.ok(DAGRE_IIFE.includes('__latticeDagre'), 'installs the global');
+    assert.ok(DAGRE_IIFE.includes('__feybonDagre'), 'installs the global');
     assert.equal(/\bd3-selection\b/.test(DAGRE_IIFE), false,
       'the LAYOUT half only — dagre-d3-es\'s renderer would drag in d3');
     assert.ok(DAGRE_IIFE.length < 120 * 1024,

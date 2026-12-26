@@ -10,7 +10,7 @@
 # --publish alone is what a real publish run does. No tag is pushed and no GitHub Release is made.
 #
 # Tags made in a worktree land in the shared clone, so the trap deletes every tag this run added; a
-# leftover `@laticent/lattice@1.0.0` would make a later real --prepare in this clone refuse. The last
+# leftover `@laticent/feybon@1.0.0` would make a later real --prepare in this clone refuse. The last
 # step asks the registry for each package in the publish set, so the job log lists all thirteen.
 set -euo pipefail
 root=$(pwd)
@@ -27,8 +27,8 @@ cp -al node_modules "$work/node_modules"
 cd "$work"
 export GIT_AUTHOR_NAME=trial-publish GIT_AUTHOR_EMAIL=trial-publish@example.invalid
 export GIT_COMMITTER_NAME=trial-publish GIT_COMMITTER_EMAIL=trial-publish@example.invalid
-v=$(node -p "require('./packages/lattice/package.json').version")
-if ! grep -qx "## $v" packages/lattice/CHANGELOG.md; then
+v=$(node -p "require('./packages/feybon/package.json').version")
+if ! grep -qx "## $v" packages/feybon/CHANGELOG.md; then
   node tools/release.js --prepare --skip-checks
 else
   npm run -s build # --prepare builds; a later version's publish needs the same dist/ in this worktree

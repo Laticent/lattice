@@ -170,7 +170,7 @@ overlap.
 - **`pricing`'s `flex-wrap: wrap` is declared on the base `ul`**, not on the `two` variant, so
   it applies to default, `two` and `four` alike. "pricing two" names the case that *produces* a
   second visual row, not a variant-scoped declaration.
-- **`cards-grid`'s "3 variants" are three EMIT PATHS** — the marp-native `ul/ol`, the lattice.js
+- **`cards-grid`'s "3 variants" are three EMIT PATHS** — the marp-native `ul/ol`, the feybon.js
   `.cards-grid-inner`, and the VS Code `:not(:has())` fallback — each carrying its own
   `align-content: stretch`. All four real variants run through them. A register that patched one
   path would fix a third of the renders.
@@ -702,7 +702,7 @@ families, same probe, at the recommended (14%, 0.70):
 | **total** | | **374** | **61** |
 
 **Three CSS declarations removed 313 of 374 flagged cards — 84%.** `stats` at portrait going to
-zero is worth noting: all 147 were autosplit pages, so the single `lat-split-native` opt-out
+zero is worth noting: all 147 were autosplit pages, so the single `fey-split-native` opt-out
 covered the whole population rather than a corner of it.
 
 **The 61 that remain are two different things, and only one is a defect.**
@@ -772,14 +772,14 @@ fixed and shipped, in the same file. `status:` is now `in-progress`.
 **The one path that looked unverified is actually unreachable BY CONSTRUCTION, and the engine
 says so.** A `wide`-family `stats` autosplit page could not be produced from any fixture — three
 that overflow horizontally and one that overflows vertically all clip rather than split. The
-reason is not the fixtures: `AUTOSPLIT_APPLIES` in `lattice-emulator.js` is
+reason is not the fixtures: `AUTOSPLIT_APPLIES` in `feybon-emulator.js` is
 `AUTOSPLIT && familyFor(...) !== 'wide'`, so **the exporter never autosplits at wide**. That gate
-covers every emitter: `carousel.js` and `split-envelope.js` also stamp `lat-split-native`, but both
+covers every emitter: `carousel.js` and `split-envelope.js` also stamp `fey-split-native`, but both
 are reachable only through `lib/core/auto-split.js`, which sits behind it. So on the export path
 the `wide` arm of the new rule is inert rather than untested. **Scope that claim to the exporter,
 not to every surface** — `lib/runtime/index.js` re-stamps `data-family` from each section's
 *measured* aspect and removes the attribute when it reads `wide`, so a runtime-hosted surface that
-measured a baked `.lat-split-native` section at a wide aspect would match. No such surface could be
+measured a baked `.fey-split-native` section at a wide aspect would match. No such surface could be
 constructed (a section's box comes from the deck's own `@size` CSS, so the aspect is preserved),
 which is why the arm is kept: and it is kept deliberately: wide is a row exactly as
 square is, so if that gate ever admits wide the correct declaration is already there instead of
@@ -887,7 +887,7 @@ pre-change bundle and re-rendered: the hoist changes **wide and only wide** — 
 are byte-identical, exactly as adding `wide` to the old override's `:where()` list would have been.
 Here is what is actually true.
 `cards-grid.styles.css` carries three container rule sets, written for three emit paths: the
-marp-native `ul`/`ol` at (0,2,2), the lattice.js `.cards-grid-inner` at (0,2,1), and a
+marp-native `ul`/`ol` at (0,2,2), the feybon.js `.cards-grid-inner` at (0,2,1), and a
 `:not(:has(.cards-grid-inner))` editor fallback at (0,3,2) — `:has()` contributes its argument's
 specificity, so that last one outranks the base rule and is what governed the landscape family.
 The deleted family override sat at (0,3,2) too and won at square, tall and strip only by coming
@@ -898,7 +898,7 @@ is why all three now carry it (HARD RULE #1).
 stylesheet — no transform, no runtime module, no docs-site builder emits it — so its rule set never
 matches and its `:not()` guard is always true. That is a PRE-EXISTING finding, off the path of this
 change, logged here rather than pulled into the diff (HARD RULE #18): removing it is a separate
-question about whether the lattice.js post-processing path is coming back.
+question about whether the feybon.js post-processing path is coming back.
 
 **Corpus after:** 19 of 2,908 cards flagged, down from 61 at the previous merge and 374 at the
 start. All 19 are the `stats` cards §9d identified as CORRECT — an equal-height row sharing a
@@ -1023,13 +1023,13 @@ and strip, false at square; all six are corrected.
   revision said 67.86, inconsistent with its own 51.48 + 16 — a transcription slip, caught by a
   checker).
 - **The runtime path.** An earlier revision claimed this was driven through the shipped
-  `dist/lattice-runtime.js` in real Chromium. **It was not, and a checker proved it:** the harness
-  fed the deck source through a `text/lattice-deck-source` script block, a MIME type that exists
-  nowhere in the tree — the runtime reads `application/lattice-front-matter`
+  `dist/feybon-runtime.js` in real Chromium. **It was not, and a checker proved it:** the harness
+  fed the deck source through a `text/feybon-deck-source` script block, a MIME type that exists
+  nowhere in the tree — the runtime reads `application/feybon-front-matter`
   (`lib/core/deck-front-matter.js`). Deleting the runtime from that harness produced byte-identical
   output, so it had been measuring the exporter all along. The checker then drove the real contract
   — baked front-matter block, engine HTML rendered WITHOUT the register so the runtime had to add
-  it, full `dist/lattice.css`, real Chromium — and the behavior holds: no token for
+  it, full `dist/feybon.css`, real Chromium — and the behavior holds: no token for
   omitted/`center`, the right token and computed value for `stretch`/`top`/`spread`, and a
   per-slide token correctly refusing the deck one. **The claim was hollow; the thing it claimed is
   true.**
@@ -1091,7 +1091,7 @@ really are different, and now they differ in the direction that makes sense: omi
   (!deckTokens.length) return`), so a stamp hung off it never fires on a deck whose front
   matter says nothing — the common case, and exactly when the layout's default matters most.
   The stamp is its own core rule, PUSHED to the end of the chain rather than anchored after a
-  named one: `lattice_default_component` is registered by a later plugin function, so
+  named one: `feybon_default_component` is registered by a later plugin function, so
   `ruler.after` on it throws `Parser rule not found` at load time.
 - **The runtime re-stamps `data-family` from the measured aspect**, and a `byFamily`
   declaration is a function of that, so the runtime re-resolves `data-cards` whenever the
@@ -1110,7 +1110,7 @@ it.** Two hooks, both of which skip the common case:
   attribute is *removed*, so before and after are both null and the guard never fires.
 
 The consequence was a cross-surface divergence on a shipped path. On **export-to-Marp**,
-where `dist/lattice-runtime.js` is the only stamper because Lattice's engine never runs, a
+where `dist/feybon-runtime.js` is the only stamper because Feybon's engine never runs, a
 wide `cards-grid` got no `data-cards` at all: `--cards-align` unset, `align-content` computing
 `normal`, and an explicit `_class: cards-spread` silently ignored. Measured by stripping the
 engine's stamps from the HTML and letting only the runtime bundle run:
@@ -1168,7 +1168,7 @@ BEHAVIORAL coverage at all.** `grep -rln 'stampCardsAlign\|data-cards' test/` re
 file, and it was the unit file above — the bug was invisible to 7,913 unit and 574 integration
 tests, which is why it reached a checker rather than a gate.
 `test/integration/parity/runtime-cards-align.test.js` closes that: it boots the ACTUAL bundled
-`dist/lattice-runtime.js` in jsdom (the harness `runtime-frontmatter-refire.test.js`
+`dist/feybon-runtime.js` in jsdom (the harness `runtime-frontmatter-refire.test.js`
 established) on input carrying no `data-cards`, and reads the attribute back off the DOM at all
 four families. Restoring the guard makes it fail with the shipped bug's exact signature — wide
 red, square, tall and strip green, four of eight — which is the fingerprint no shape-pin can
@@ -1268,7 +1268,7 @@ the same share as a one-liner. With six items that put its second line outside t
 `cards-grid`), `byFamily: spread` on square/tall/strip, which reproduces what the CSS did
 there before, and `withCoda: stretch`, like every other governed layout.
 
-**Verified on** the real CLI export (`lattice-emulator.js` → PDF → raster), indaco light, at
+**Verified on** the real CLI export (`feybon-emulator.js` → PDF → raster), indaco light, at
 1280×720: every list shape under default/top/center/stretch, every register at five and six
 rows, three to five gloss rows, and five rows with two wraps. Every one fits, with 0px of text
 outside its row (live DOM, each line box against its row's border box); six rows with two
@@ -1387,7 +1387,7 @@ the generator stamps `cards-stretch` on them, which renders every gallery's anti
 exactly as before. The hidden kpi overrun itself is pre-existing content and is logged in
 `followups.d/2317-p3-kpi-anti-patterns-overrun.md`.
 
-**Verified on** the real CLI export (`lattice-emulator.js` → PDF → raster), indaco, at
+**Verified on** the real CLI export (`feybon-emulator.js` → PDF → raster), indaco, at
 1280×720, each layout's own gallery rendered five ways — `main`, then the branch with no
 `cards:`, `top`, `center` and `stretch` — light and dark (every gallery carries a `dark`
 slide). `stretch` renders identically to `main` on every row and grid form checked, and the
@@ -1402,7 +1402,7 @@ sizes. **The runtime path, verified after the checker.** `test/integration/parit
 now renders `test/fixtures/runtime-cards-parity.md` — one slide per governed layout and
 variant, a coda slide, an author override and an ungoverned control — through the real
 exporter, strips `data-cards`/`data-cards-coda` from its HTML, boots the shipped
-`dist/lattice-runtime.js` on that exact markup and requires every section back with the
+`dist/feybon-runtime.js` on that exact markup and requires every section back with the
 exporter's stamps (25/25 agree). It fails if the fixture misses a governed layout, and it
 walks every catalog layout and `byClass` variant against the kernel at all four families.
 Removing `capstone` from `split-panel`'s `byClass` makes it fail with the checker's exact

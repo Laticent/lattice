@@ -3,7 +3,7 @@
 **Prefer a changeset** (`npx changeset`; contract in `.changeset/README.md`). It
 is HARD RULE #10's native form since the Changesets cutover, and the only form that
 can name a library. A fragment here is **still accepted, unchanged**: the release
-converts it into a changeset for `@laticent/lattice`. Open PRs that already carry
+converts it into a changeset for `@laticent/feybon`. Open PRs that already carry
 one need no change.
 
 ## Why the entry is not in `CHANGELOG.md`
@@ -54,11 +54,11 @@ still reads that marker and bumps major, whichever category the file carries.
 
 Nothing, until a release. **Release (prepare)** (`tools/release.js --prepare`)
 converts every pending fragment into `.changeset/fragment-<slug>-<category>.md`,
-naming `@laticent/lattice` with the bump the category above picks
+naming `@laticent/feybon` with the bump the category above picks
 (`tools/changesets.js` `fragmentToChangeset`). The first bullet, unwrapped onto one
 line, becomes the changeset's first line, which is the line the release notes
 print; the rest keeps its wording. `changeset version` then writes it into
-`packages/lattice/CHANGELOG.md` and deletes both files in the release PR.
+`packages/feybon/CHANGELOG.md` and deletes both files in the release PR.
 
 The first release, 1.0.0, is the exception: it bumps nothing and archives every
 pending fragment into `changelog/pre-release-archive.md`, because its notes are the

@@ -8,7 +8,7 @@
  *   npm run relay            one markdown row per open PR that has a living comment:
  *                            PR, branch, holder, baton, last update, next step, claims, rescues
  *   npm run relay -- sign    print this session's signature line (`— <name> · session_<id>`) for
- *                            a PR body or comment; exit 1 with how to set LATTICE_ACTOR if it cannot
+ *                            a PR body or comment; exit 1 with how to set FEYBON_ACTOR if it cannot
  *   npm run relay -- trailer print the `Relay-Actor: <name>` commit trailer, or exit 1 the same way
  *
  * Exit codes: 0 printed · 1 sign could not sign · 3 GitHub could not be read · 64 bad arguments.

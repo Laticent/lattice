@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
-const require = createRequire('/workspace/lattice/docs/package.json');
+const require = createRequire('/workspace/feybon/docs/package.json');
 const { chromium } = require('playwright');
 const O = 'http://localhost:4321';
 const paths = process.argv.slice(3);

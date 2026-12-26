@@ -64,12 +64,12 @@ Four causes. Two are how Lighthouse works and stay; two are ours and are fixable
 4. **Run-to-run spread on one machine** is about ±7% on TBT (1,833 to 2,124 ms over HTTP/2). Long tasks near the
    50 ms line count in one run and not the next. A median of 5 or more absorbs it, and fewer long tasks shrink it.
 
-**The owner's 3,687 KiB is double ours, and UNVERIFIED.** Their report lists `lattice-runtime.js` and `esm/lint.js`
+**The owner's 3,687 KiB is double ours, and UNVERIFIED.** Their report lists `feybon-runtime.js` and `esm/lint.js`
 twice. Ours does too, but on both our build and the live site the second copy comes from cache: 0 KB re-downloaded
 (the runtime prefetch, `2026-10-23-studio-boot-order.md`; the lint worker's own module map). A capture whose browser did
 not reuse its cache would download both twice. That matches the doubled total and their later TTI (14.2 s against
 9.6 s, because the network goes quiet later). Settling it needs their JSON's `transferSize` for the second
-`lattice-runtime.js` row.
+`feybon-runtime.js` row.
 
 ## Where TBT comes from
 
@@ -156,7 +156,7 @@ each door out of the built JS in turn, plus a checker's read of the code:
 | 3 | Compose's Fix-all count (`deck-lint.lintCounts`), a whole-deck lint on the main thread | first slide + 1 s + idle | the lint worker (`compose-count` lane); the page core only when no worker can run |
 | 4 | ComposeView's pill-editor kernels (`inlineEditors`) | mount | `esm/inline-editors.js`, its own ESM entry |
 
-The moved code is the lint core's own: lint-core.js and slide-titles.js re-export the same functions, so `lattice lint`,
+The moved code is the lint core's own: lint-core.js and slide-titles.js re-export the same functions, so `feybon lint`,
 the pane map and the title field cannot drift (HARD RULES #1 and #7; `test/unit/authoring/boot-light-modules.test.js`).
 Door 4 is the big one: the kernels need almost nothing the engine has not already loaded (7.7 KB raw beyond the
 engine's closure, against 564 KB for `esm/lint.js`), and `tools/build-playground.js` now refuses an `inline-editors`

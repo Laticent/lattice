@@ -10,7 +10,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`deck save failure
 		await page.addInitScript(() => {
 			const setItem = Storage.prototype.setItem;
 			Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
-				if (key.startsWith('lattice-studio-src-')) throw new DOMException('quota', 'QuotaExceededError');
+				if (key.startsWith('feybon-studio-src-')) throw new DOMException('quota', 'QuotaExceededError');
 				return setItem.call(this, key, value);
 			};
 		});

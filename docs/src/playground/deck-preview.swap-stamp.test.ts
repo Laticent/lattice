@@ -17,10 +17,10 @@ const section = (id: number, title: string) => `<section class="form" id="${id}"
 /** A stand-in for the preview iframe: only `contentDocument` is reached by patchSections. */
 function frameShowing(sections: string[]) {
 	const doc = document.implementation.createHTMLDocument('preview');
-	doc.body.innerHTML = `<article class="lattice">${sections.join('')}</article>`;
+	doc.body.innerHTML = `<article class="feybon">${sections.join('')}</article>`;
 	return { contentDocument: doc, contentWindow: {} } as unknown as HTMLIFrameElement;
 }
-const stampOf = (frame: HTMLIFrameElement) => frame.contentDocument?.querySelector('.lattice')?.getAttribute('data-lattice-swap') ?? null;
+const stampOf = (frame: HTMLIFrameElement) => frame.contentDocument?.querySelector('.feybon')?.getAttribute('data-feybon-swap') ?? null;
 
 const A = section(1, 'alpha');
 const B = section(2, 'bravo');
@@ -51,7 +51,7 @@ describe('patchSections stamps the swap kind before it writes', () => {
 		const frame = frameShowing([A, B]);
 		expect(patchSections(frame, [A, B, C], [A, B])).toBe(true);
 		expect(stampOf(frame)).toBe('reflow');
-		expect(frame.contentDocument?.querySelectorAll('.lattice > section').length).toBe(3);
+		expect(frame.contentDocument?.querySelectorAll('.feybon > section').length).toBe(3);
 	});
 
 	it('a FIRST render, with no previous sections to compare, stamps reflow', () => {

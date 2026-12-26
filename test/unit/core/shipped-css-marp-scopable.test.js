@@ -10,7 +10,7 @@
  * This is the guard that would have caught the second half of #1256. That change
  * applied the distribution at EXPORT time only, so the bundle was fixed while the
  * manual marp-vscode recipe — `markdown.marp.themes` pointed straight at
- * dist/lattice.css, which is what the repo's own .vscode/settings.json does — was
+ * dist/feybon.css, which is what the repo's own .vscode/settings.json does — was
  * not: 617 chart rules stayed dead, every non-chart layout worked, and the
  * symptom read as "only the charts are broken." The distribution now runs in
  * tools/build-css.js, and this test pins the shipped result rather than the
@@ -33,7 +33,7 @@ const DIST = path.join(__dirname, '..', '..', '..', 'dist');
 const LEADING_IS_SECTION = /(^|[{};])\s*:is\([^)]*\b(?:section|figure)\b[^)]*\)/g;
 
 function shippedStylesheets() {
-  const files = ['lattice.css', 'lattice-min.css', 'lattice-default.css', 'lattice-default-min.css']
+  const files = ['feybon.css', 'feybon-min.css', 'feybon-default.css', 'feybon-default-min.css']
     .map((f) => path.join(DIST, f))
     .filter((p) => fs.existsSync(p));
   const themes = path.join(DIST, 'palettes-min');
@@ -49,7 +49,7 @@ describe('shipped CSS is marp-scopable', () => {
   test('the dist stylesheets exist to be checked at all', () => {
     const files = shippedStylesheets();
     assert.ok(files.length >= 5, `expected the dist stylesheets; found ${files.length} (run npm run build)`);
-    assert.ok(files.some((f) => f.endsWith('lattice.css')), 'dist/lattice.css is present');
+    assert.ok(files.some((f) => f.endsWith('feybon.css')), 'dist/feybon.css is present');
   });
 
   test('no shipped rule LEADS with :is(section…) / :is(figure…)', () => {
@@ -70,7 +70,7 @@ describe('shipped CSS is marp-scopable', () => {
   test('the chart bucket — the layouts that use the dual-surface head — is really covered', () => {
     // Guards against a vacuous pass if the head were renamed or the bucket moved:
     // the distributed form MUST be present for these, since their source uses it.
-    const css = fs.readFileSync(path.join(DIST, 'lattice.css'), 'utf8');
+    const css = fs.readFileSync(path.join(DIST, 'feybon.css'), 'utf8');
     for (const name of ['matrix-grid', 'roadmap', 'gantt', 'kanban', 'radar', 'quadrant']) {
       assert.match(css, new RegExp(`section\\.${name}\\b`),
         `${name} should appear as a literal leading section compound`);

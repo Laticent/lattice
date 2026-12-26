@@ -32,7 +32,7 @@ test('only a `sample:` reference to a real sample has a size', () => {
 test('a `sample:` record knows its box with no host help (the Studio and the Playground pass no imageSize)', () => {
   const engine = require('../../../lib/engine');
   const { html } = engine.render('---\npalette: indaco\n---\n\n<!-- _class: content -->\n\n## A\n\n`@image{sample:photo-wide.jpg, title="Lake"}`\n');
-  assert.match(html, /--lat-media-ar:1\.6"/);
+  assert.match(html, /--fey-media-ar:1\.6"/);
   assert.match(html, / width="3200" height="2000"/);
 });
 
@@ -44,5 +44,5 @@ test('a host\'s imageSize is asked with the reference the author wrote', () => {
     imageSize: (url, ref) => { seen.push([url, ref]); return { w: 400, h: 300 }; },
   });
   assert.deepEqual(seen, [['blob:x', 'asset:lake']]);
-  assert.match(html, /--lat-media-ar:1\.3333"/);
+  assert.match(html, /--fey-media-ar:1\.3333"/);
 });

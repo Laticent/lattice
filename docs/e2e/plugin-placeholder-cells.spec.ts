@@ -10,9 +10,9 @@ import { CHROME, expect, expectNotice, gotoStudio, LIVE_PREVIEW, livePreview, pe
 // container and a `stage` one fills the stage, so a `cards-grid` card or a `columns` pane, whose container is a grid
 // cell, may size it differently. Each placement (`chip`, `figure`, `stage`) is drawn in a card and a pane at the three
 // widths the Studio ships, and must sit inside its cell and its slide with room to show. Then the Studio's Reading view
-// (Read · Article, the Studio's reflowing view) at 820 and 390, where it reads as a sentence. With LATTICE_EVIDENCE_DIR=<dir> it saves each state.
+// (Read · Article, the Studio's reflowing view) at 820 and 390, where it reads as a sentence. With FEYBON_EVIDENCE_DIR=<dir> it saves each state.
 
-const EVIDENCE = process.env.LATTICE_EVIDENCE_DIR || '';
+const EVIDENCE = process.env.FEYBON_EVIDENCE_DIR || '';
 const FENCE = '```gantt\nDesign 2\nBuild 4\n```';
 // No `plugins:` line: the plugin is installed and not listed, so a placeholder stands where each fence is.
 const DECK = [
@@ -63,17 +63,17 @@ function fits(page: import('@playwright/test').Page, count = 1) {
 			const frame = document.querySelector(sel) as HTMLIFrameElement | null;
 			const doc = frame?.contentDocument;
 			if (!frame || !doc || frame.style.opacity !== '1' || frame.style.pointerEvents === 'none') return null;
-			const els = [...doc.querySelectorAll('[data-lattice-plugin-off="gantt-plugin"]')];
+			const els = [...doc.querySelectorAll('[data-feybon-plugin-off="gantt-plugin"]')];
 			if (els.length !== count) return null;
 			return els.map((el) => {
 				const r = el.getBoundingClientRect();
 				// The grid cell it stands in: a card's item, or a pane.
-				const cell = (el.closest('li, lat-pane, [data-pane]') || el.parentElement) as Element;
+				const cell = (el.closest('li, fey-pane, [data-pane]') || el.parentElement) as Element;
 				const c = cell.getBoundingClientRect();
 				const s = (el.closest('section') as Element).getBoundingClientRect();
 				const inside = (a: DOMRect, b: DOMRect) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
-				// The words block (`.lattice-plugin-words`) clipped by the placeholder's `overflow: hidden`.
-				const words = el.querySelector('.lattice-plugin-words') as HTMLElement | null;
+				// The words block (`.feybon-plugin-words`) clipped by the placeholder's `overflow: hidden`.
+				const words = el.querySelector('.feybon-plugin-words') as HTMLElement | null;
 				const clipped = !!words && (words.scrollHeight > words.clientHeight + 1 || words.getBoundingClientRect().bottom > r.bottom + 1 || words.getBoundingClientRect().right > r.right + 1);
 				return { cell: cell.localName, inCell: inside(r, c), inSlide: inside(r, s), w: Math.round(r.width), h: Math.round(r.height), clipped };
 			});
@@ -125,7 +125,7 @@ for (const placement of ['chip', 'figure', 'stage'] as const) {
 					await back.click();
 					await expect(livePreview(page).locator('section h2', { hasText: 'Two cards hold a plan.' })).toHaveCount(1, { timeout: 15_000 });
 				}
-				const placeholder = livePreview(page).locator('[data-lattice-plugin-off="gantt-plugin"]');
+				const placeholder = livePreview(page).locator('[data-feybon-plugin-off="gantt-plugin"]');
 				await expect(placeholder).toHaveCount(1, { timeout: 30_000 });
 				await expect(placeholder).toHaveAttribute('data-placement', placement);
 				await expect(livePreview(page).locator('section h2', { hasText: name === 'cards' ? 'Two cards hold a plan.' : 'A pane holds the plan.' })).toHaveCount(1);
@@ -170,7 +170,7 @@ for (const [label, width, height] of [
 		await expectNotice(page, '1 plugin(s)');
 		await page.keyboard.press('Escape');
 		await setEditorContent(page, DECK);
-		await expect(livePreview(page).locator('[data-lattice-plugin-off="gantt-plugin"]')).toHaveCount(1, { timeout: 30_000 });
+		await expect(livePreview(page).locator('[data-feybon-plugin-off="gantt-plugin"]')).toHaveCount(1, { timeout: 30_000 });
 		// The posture buttons live in the toolbar at desktop width; the reflow under test is the article's at the narrow one.
 		await page.getByRole('button', { name: CHROME.postureStops[0] }).first().click();
 		await page.setViewportSize({ width, height });
@@ -213,7 +213,7 @@ test('a listed, unapproved plugin reads as a sentence that says what is missing,
 	await expectNotice(page, '1 plugin(s)');
 	await page.keyboard.press('Escape');
 	await setEditorContent(page, DECK.replace('palette: indaco', 'palette: indaco\nplugins: [gantt-plugin]'));
-	await expect(livePreview(page).locator('[data-lattice-plugin-off="gantt-plugin"][data-reason="unapproved"]')).toHaveCount(1, { timeout: 30_000 });
+	await expect(livePreview(page).locator('[data-feybon-plugin-off="gantt-plugin"][data-reason="unapproved"]')).toHaveCount(1, { timeout: 30_000 });
 	await page.getByRole('button', { name: CHROME.postureStops[0] }).first().click();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByRole('button', { name: 'Read as an article' }).first().click();

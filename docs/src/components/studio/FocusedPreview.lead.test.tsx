@@ -230,14 +230,14 @@ describe('FocusedPreview — the lead', () => {
 		await s.key(t);
 		await s.commit(t);
 		const n = calls().length;
-		for (const name of ['lattice:preview-images-ready', 'lattice:measured-split-ready']) {
+		for (const name of ['feybon:preview-images-ready', 'feybon:measured-split-ready']) {
 			await act(async () => {
 				for (const el of Array.from(document.querySelectorAll('*'))) el.dispatchEvent(new Event(name));
 			});
 			await flushAll();
 		}
 		await act(async () => {
-			window.dispatchEvent(new Event('lattice:plugin-defaults'));
+			window.dispatchEvent(new Event('feybon:plugin-defaults'));
 		});
 		await flushAll();
 		expect(calls().length, 'images ready, measured split ready and plugin defaults each draw').toBe(n + 3);

@@ -33,14 +33,14 @@ describe('duplicateSnippetProblems', () => {
 describe('siteSchemaProblems', () => {
 	const ld = (o) => `<head><script type="application/ld+json">${JSON.stringify(o)}</script></head>`;
 	it('passes a homepage with one WebSite record naming the site and its URL', () => {
-		expect(siteSchemaProblems(ld({ '@type': 'WebSite', name: 'Lattice', url: `${O}/` }), O)).toEqual([]);
+		expect(siteSchemaProblems(ld({ '@type': 'WebSite', name: 'Feybon', url: `${O}/` }), O)).toEqual([]);
 	});
 	it('fails a homepage with no record, or only an Article', () => {
 		expect(siteSchemaProblems('<head></head>', O)).toHaveLength(1);
 		expect(siteSchemaProblems(ld({ '@type': 'Article', headline: 'x' }), O)).toHaveLength(1);
 	});
 	it('fails a record whose url is another page', () => {
-		expect(siteSchemaProblems(ld({ '@type': 'WebSite', name: 'Lattice', url: `${O}/layouts/` }), O)).toHaveLength(1);
+		expect(siteSchemaProblems(ld({ '@type': 'WebSite', name: 'Feybon', url: `${O}/layouts/` }), O)).toHaveLength(1);
 	});
 });
 

@@ -71,7 +71,7 @@ inversion you do not believe, argued without saying so, wastes the author's time
 6. **Fix the landed attacks**: a sharper heading that claims only what the evidence
    shows, the missing number, a risks slide, the ask moved up front. Put answers the
    slides cannot hold into the speaker notes (`@note`), so the presenter has them.
-7. **Render and lint** after the edits: `npx @laticent/lattice lint deck.md`.
+7. **Render and lint** after the edits: `npx @laticent/feybon lint deck.md`.
 
 ## The contract — the report
 

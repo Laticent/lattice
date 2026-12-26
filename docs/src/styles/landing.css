@@ -1,31 +1,31 @@
-/* Lattice landing page — dogfoods the engine's own design tokens.
+/* Feybon landing page — dogfoods the engine's own design tokens.
  *
- * Color tokens (--bg / --accent / …) come from lattice-tokens.generated.css,
+ * Color tokens (--bg / --accent / …) come from feybon-tokens.generated.css,
  * which is emitted by tools/build-landing-tokens.js from the SAME resolver the
  * component portal uses (palettes/<name>/<name>.css). That keeps the landing and the
  * portal visually identical and lets a visitor's palette/mode choice persist
- * across the jump (shared localStorage keys: lattice-docs-palette / -mode).
+ * across the jump (shared localStorage keys: feybon-docs-palette / -mode).
  *
  * Only STRUCTURE lives here; never hand-edit the generated token file. */
 
 /* Self-hosted webfonts (was a render-blocking Google-Fonts @import — see fonts.css). */
 @import './fonts.css';
-@import './lattice-tokens.generated.css';
+@import './feybon-tokens.generated.css';
 /* Native browser widgets (scrollbars, form controls, selection) tinted to the
- * palette + tracking color-scheme — shared with lattice.css so both skins own
+ * palette + tracking color-scheme — shared with feybon.css so both skins own
  * them identically. Loads right after the tokens it reads. See native-widgets.css. */
 @import './native-widgets.css';
 /* Topbar chrome glyphs (menu / moon / sun) — shared with the Starlight docs
- * skin (lattice.css) so the two topbars can't drift. See chrome-icons.css. */
+ * skin (feybon.css) so the two topbars can't drift. See chrome-icons.css. */
 @import './chrome-icons.css';
-/* Tailwind v4 + the shadcn ↔ Lattice token bridge (Preflight OFF, scoped to
+/* Tailwind v4 + the shadcn ↔ Feybon token bridge (Preflight OFF, scoped to
  * `.lx-ui` island roots). landing.css is imported by every standalone page, so
  * this loads Tailwind site-wide for the React islands. See tailwind.css. */
 @import './tailwind.css';
 
 :root {
 	/* The faces (--font-display/-body/-mono/-label) and the first-paint fallback palette (the
-	 * site default, both faces) are GENERATED into lattice-tokens.generated.css from the engine
+	 * site default, both faces) are GENERATED into feybon-tokens.generated.css from the engine
 	 * base and the themes; nothing here repeats them. */
 
 	--maxw: 1180px;
@@ -463,7 +463,7 @@ html[data-device-tier='lite'] *::after {
 .st-every { font-family: var(--font-display); font-size: clamp(20px, 2vw, 26px); font-weight: 600; color: var(--text-heading); }
 .st-rooms { font-size: 15px; line-height: 1.6; color: var(--text-body); text-wrap: balance; }
 .st-rooms a { font-weight: 600; color: var(--accent); }
-/* The footer's doors: three FAQ answers, the developer door, the Lattice Studio Desktop waitlist. */
+/* The footer's doors: three FAQ answers, the developer door, the Feybon Studio Desktop waitlist. */
 .st-footdoors { display: grid; gap: 12px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
 .st-footdoors + .foot-inner { padding-top: 28px; }
 .st-quiet { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; font-size: 14px; color: var(--text-muted); }
@@ -471,7 +471,7 @@ html[data-device-tier='lite'] *::after {
 .st-form { max-width: 46ch; padding-top: 8px; }
 
 /* The drift picture (sections.tsx DriftDemo, back from 210be186): four slides made on blank
- * canvases, then the same four in Lattice. */
+ * canvases, then the same four in Feybon. */
 .drift-mini {
 	position: relative;
 	display: flex;

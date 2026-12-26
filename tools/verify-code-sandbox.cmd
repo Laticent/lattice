@@ -38,8 +38,8 @@ if not exist "node_modules\puppeteer" (
 rem `npm ci` builds dist\ through `prepare` (tools\prepare.js); a checkout where that did not run
 rem (npm ci --ignore-scripts, a copied folder) needs it built once. The check needs only the layout
 rem CSS, so build that one step.
-if not exist "dist\lattice.css" (
-  echo Building the layout CSS once ^(dist\lattice.css is missing; under a minute^)...
+if not exist "dist\feybon.css" (
+  echo Building the layout CSS once ^(dist\feybon.css is missing; under a minute^)...
   node tools\build-css.js
   if errorlevel 1 (
     echo The build failed; see the messages above.

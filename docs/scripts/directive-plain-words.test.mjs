@@ -34,7 +34,7 @@ const DEFINITIONS = [
 	['guides/authoring.md', /A slide's `@meta\{NAME\}` record \(``\) and its eyebrow are written \*above\*/],
 	['guides/authoring.md', /`class=` in its `@meta\{…\}` record \(``\): the slide's classes are added to the deck's/],
 	['getting-started.md', /a `@meta\{NAME\}` record picks the layout by its name/],
-	['spec/lfm.md', /A slide's settings are one `@meta\{…\}` record written inside an HTML comment \(``, §2\.3\)/],
+	['spec/ffm.md', /A slide's settings are one `@meta\{…\}` record written inside an HTML comment \(``, §2\.3\)/],
 ];
 
 describe('the slide record survives a comment-stripping indexer', () => {

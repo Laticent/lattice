@@ -16,11 +16,11 @@
  *                           and when/anti/related prose, plus the controlled
  *                           vocabularies, in one flat deterministic document.
  *   dist/docs/grammar.json — the machine-readable per-layout grammar for
- *                           LFM (Lattice-Flavored Markdown): each layout's
+ *                           FFM (Feybon-Flavored Markdown): each layout's
  *                           _class token, slots (selector + required), the
  *                           modifier tokens it accepts, and the shared state-
  *                           marker / fence sub-grammars. A third projection of
- *                           the same manifest source. See spec/LFM-1.0.md.
+ *                           the same manifest source. See spec/FFM-1.0.md.
  *
  * The browsable, themable HTML edition is no longer a single generated blob
  * here — it is the docs site's per-layout pages (docs/src/pages/layouts/
@@ -130,7 +130,7 @@ const { hexToOklch, oklabDistance, withLightness } = require('../lib/core/color.
 const { solveInk, bestEffortInk, feasibleRange, MIN_DIST } = require('../lib/palette/cat-ink.js');
 
 // The capacity entry and cell, and the one-sentence purpose, are the layout catalog's
-// (lib/layouts/catalog.js), so this pick list and `lattice layouts` state the same budget.
+// (lib/layouts/catalog.js), so this pick list and `feybon layouts` state the same budget.
 const { capacityEntry, capacityCell, firstSentence } = require('../lib/layouts/catalog');
 
 // A layout's user-facing variant looks: its declared `variants` narrowed to the
@@ -363,7 +363,7 @@ const PALETTE_PRIORITY = ['indaco', 'cuoio'];
 function parseThemeVars(css) {
   // The @import strip is url()- and quote-aware: a naive /@import[^;]*;/ would stop at a
   // `;` *inside* `url("a;b.css")` or a quoted specifier and corrupt the following block. No
-  // Lattice theme uses that form today (all are `@import 'name';`), but match the whole
+  // Feybon theme uses that form today (all are `@import 'name';`), but match the whole
   // statement — url(...) / "..." / '...' then any media query — up to its real `;`.
   const clean = css
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -411,7 +411,7 @@ function parseThemeVars(css) {
  *  same edge, and this file's copy of that regex was one of five left in tools/. See
  *  engineering/decisions/2026-08-16-manifest-is-the-theme-contract.md. (`parseThemeVars`
  *  still STRIPS the directive from the text; that is a separate concern — see its
- *  docblock for the `:root` block it would otherwise swallow.) `lattice` (the engine
+ *  docblock for the `:root` block it would otherwise swallow.) `feybon` (the engine
  *  base) is not a theme edge and is absent from the graph — it carries no tokens here. */
 function flattenThemeVars(name) {
   const merged = new Map();
@@ -469,7 +469,7 @@ function splitTopLevel(s) {
  * `--spectrum` is a gradient whose three stops each carry their own arm (a gradient
  * cannot be wrapped: `light-dark()` is a color function), so it fell through to the
  * `{light: expanded, dark: expanded}` default and shipped the literal text
- * `light-dark(#DFE6EF, #0E0E10)` into docs/src/styles/lattice-tokens.generated.css —
+ * `light-dark(#DFE6EF, #0E0E10)` into docs/src/styles/feybon-tokens.generated.css —
  * an artifact whose whole contract is that it is RESOLVED. It was the only
  * `light-dark(` left in the repo's generated output, and build:check was green.
  */
@@ -620,7 +620,7 @@ function listBasePalettes(edges = THEME_EDGES) {
     if (!file.endsWith('.css')) continue;
     const name = file.replace(/\.css$/, '');
     // A brand palette declares no parent — a chain of ONE, itself. (Asked of the
-    // MANIFEST, not of the CSS: `@import 'lattice'` is Marp's copy of that same
+    // MANIFEST, not of the CSS: `@import 'feybon'` is Marp's copy of that same
     // fact.) Asked through `themeChain` rather than by probing the edge map
     // directly, because the two representations of that map differ on root
     // palettes and only the resolver reconciles them: `edgesFromManifests` writes
@@ -834,7 +834,7 @@ function paletteCss() {
   // THE FIRST-PAINT FALLBACK: the site's default palette, in both faces, on bare `:root`.
   // It paints the cold window before the head script stamps `data-palette` / `data-mode`
   // (and a no-JS visit), keyed to the OS scheme so a dark visitor never sees a white
-  // flash. It used to be typed by hand, twice (landing.css and lattice.css), as indaco
+  // flash. It used to be typed by hand, twice (landing.css and feybon.css), as indaco
   // when the default is cuoio, and it had drifted (an indaco `--border` the theme no
   // longer ships). Generated, it is the default palette's own values and every token the
   // blocks below carry, so it cannot drift again. `:root` is (0,1,0) and every block below
@@ -1006,9 +1006,9 @@ function renderPortalMd(manifests) {
   const orderedBuckets = BUCKETS.filter((b) => (grouped[b] || []).length);
 
   const out = [];
-  out.push('# Lattice — Layout Reference');
+  out.push('# Feybon — Layout Reference');
   out.push('');
-  out.push('> Canonical reference for every Lattice slide layout, aggregated from the layout manifests (the single source of truth). Generated by `tools/build-docs-portal.js` — do not edit by hand; edit the manifests and re-run `npm run docs:portal`.');
+  out.push('> Canonical reference for every Feybon slide layout, aggregated from the layout manifests (the single source of truth). Generated by `tools/build-docs-portal.js` — do not edit by hand; edit the manifests and re-run `npm run docs:portal`.');
   out.push('');
   // NO TOTALS HERE — see the `count` note in renderPortalJson. This line used to
   // read `**N layouts · M buckets.**`, which is exactly the line two concurrent
@@ -1155,7 +1155,7 @@ function renderPortalJson(manifests) {
       familyModifiers: Object.fromEntries(
         Object.entries(FAMILY_MODIFIERS).map(([k, g]) => [k, [...g.modifiers]]),
       ),
-      // The prefix families a modifier word may start with (LFM 1.0 §4.1), from lint-core's MODIFIER_PREFIXES: the
+      // The prefix families a modifier word may start with (FFM 1.0 §4.1), from lint-core's MODIFIER_PREFIXES: the
       // spec cites this field, not the source constant.
       modifierPrefixes: [...require('../lib/authoring/lint-core').MODIFIER_PREFIXES],
     },
@@ -1175,7 +1175,7 @@ function renderPortalJson(manifests) {
   return `${JSON.stringify(doc, null, 2)}\n`;
 }
 
-// ── LFM grammar projection ───────────────────────────────────────────────
+// ── FFM grammar projection ───────────────────────────────────────────────
 // The shared cross-layout grammars. These mirror the canonical handlers in
 // lib/integrations/markdown-it/plugins.js (stateClassesFor + the verdict-grid /
 // obligation-matrix / checklist / roadmap state plugins) and the plugin packages' fences
@@ -1184,7 +1184,7 @@ function renderPortalJson(manifests) {
 // module exports the behavior, not these vocabularies. Keep in sync if the
 // plugin set changes; the grammar.json --check gate makes drift loud.
 
-// The shared state-marker grammar (LFM-1.0 §3.2), DERIVED from the kernel that
+// The shared state-marker grammar (FFM-1.0 §3.2), DERIVED from the kernel that
 // renders it (lib/core/checks-registry.js) so grammar.json cannot disagree with the
 // engine: the semantic and shape classes are `stateClassesFor`'s, the answer is the
 // kernel's universal word. Each marker has ONE meaning in every layout; only
@@ -1206,10 +1206,10 @@ const STATE_MARKERS_NOTE = 'One meaning per marker in every layout; a layout nam
 // markers via its own transform.
 const STATE_MARKER_LAYOUTS = ['checklist', 'verdict-grid', 'obligation-matrix', 'pricing', 'roadmap'];
 
-// Fenced sub-languages LFM recognizes (info string → degraded form). The fence
+// Fenced sub-languages FFM recognizes (info string → degraded form). The fence
 // body is NOT Markdown — it is the config language of the library that renders
-// it, owned by that library, not by LFM. Each degrades to a plain code block in
-// an LFM-unaware renderer. DERIVED from the plugin packages (lib/plugins/) that
+// it, owned by that library, not by FFM. Each degrades to a plain code block in
+// an FFM-unaware renderer. DERIVED from the plugin packages (lib/plugins/) that
 // render them — `sublanguage` is the plugin, `usedBy` the layouts whose
 // manifests declare it — so a new fence plugin reaches grammar.json without an
 // edit here. Mermaid's row is derived like the rest since plugin-system phase D.
@@ -1236,7 +1236,7 @@ function renderFences(manifests) {
 }
 
 /**
- * The layout's DATA SLOTS (LFM 1.0 §5.1, rule 4): each Segno slot its manifest declares with
+ * The layout's DATA SLOTS (FFM 1.0 §5.1, rule 4): each Segno slot its manifest declares with
  * `sits: "list-rows"`. An inline-code span on such a layout's list rows is read by the slot,
  * never by the slide-wide pill / mark / spark pass. `rowDepth` (when declared) bounds the list
  * depth the slot reads, and a slot with it reads only the slide's first list. The engine reads
@@ -1249,12 +1249,12 @@ function dataSlotsOf(m) {
 }
 
 /**
- * The TITLED-ITEMS rule (LFM 1.0 §3.1): a layout whose top-level list items are each a
+ * The TITLED-ITEMS rule (FFM 1.0 §3.1): a layout whose top-level list items are each a
  * title with a body nested under it. `liftsTitle` says the engine wraps the title in
  * its label element itself (lib/core/slot-label-lift.js), `needsBody` that it does so only for an item with a body
  * nested under it, and `liftVariants` names the variants that lift when only they do. Either way an author's `**` around the whole title is
  * redundant, and `- **Title.** body` on one line is an error: `card-style-inline-title` on a card-style layout,
- * `bold-lead` elsewhere (LFM 1.0 §3.1).
+ * `bold-lead` elsewhere (FFM 1.0 §3.1).
  * Read from the same lists the engine and the lint use, so the three cannot disagree.
  */
 function titledItemsOf(name) {
@@ -1272,13 +1272,13 @@ function titledItemsOf(name) {
 
 /**
  * Project the layout manifests into dist/docs/grammar.json — the
- * machine-readable per-layout grammar for LFM (Lattice-Flavored Markdown).
+ * machine-readable per-layout grammar for FFM (Feybon-Flavored Markdown).
  * A third projection of the same manifest source that backs layouts.json
  * (catalog) and the linter vocabulary. For each layout it records the
  * `_class` token, its slots (selector + required + description), which slots
  * are required, the modifier tokens it accepts, whether it reads the shared
  * state-marker / fence sub-grammars, and the data slots that own its list rows. Deterministic and idempotent.
- * See spec/LFM-1.0.md §4 and spec/diagnostics.md.
+ * See spec/FFM-1.0.md §4 and spec/diagnostics.md.
  */
 function renderGrammarJson(manifests) {
   const stateSet = new Set(STATE_MARKER_LAYOUTS);
@@ -1299,7 +1299,7 @@ function renderGrammarJson(manifests) {
       familyModifiers: familyModifiersFor(m),
       readsStateMarkers: stateSet.has(m.name),
       dataSlots: dataSlotsOf(m),
-      // The structural reads of ordinary Markdown (LFM 1.0 §3.4): the list contract
+      // The structural reads of ordinary Markdown (FFM 1.0 §3.4): the list contract
       // (`1.` vs `-`), the titled items, the trailing beats this layout renders, and
       // where it reads bold or italic as structure.
       lists: m.lists || null,
@@ -1312,12 +1312,12 @@ function renderGrammarJson(manifests) {
     };
   });
   const doc = {
-    $comment: 'Generated by tools/build-docs-portal.js from the layout manifests — do not edit by hand. The machine-readable per-layout grammar for LFM (Lattice-Flavored Markdown). See spec/LFM-1.0.md and spec/diagnostics.md.',
-    spec: 'LFM 1.0',
+    $comment: 'Generated by tools/build-docs-portal.js from the layout manifests — do not edit by hand. The machine-readable per-layout grammar for FFM (Feybon-Flavored Markdown). See spec/FFM-1.0.md and spec/diagnostics.md.',
+    spec: 'FFM 1.0',
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
-    specHref: 'https://github.com/Laticent/lattice/blob/main/spec/LFM-1.0.md',
-    // The slide record (LFM §2.3): how a slide names its layout and modifiers.
+    specHref: 'https://github.com/Laticent/lattice/blob/main/spec/FFM-1.0.md',
+    // The slide record (FFM §2.3): how a slide names its layout and modifiers.
     slideRecord: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,
     stateMarkersNote: STATE_MARKERS_NOTE,
@@ -1363,7 +1363,7 @@ function pluginsCell(m) {
  * was a pick biased toward `actors`…`code` rather than an expensive-but-correct one.
  *
  * Nothing is dropped: layouts.json keeps every field (the Studio's SlidePicker,
- * deck-export, the playground bundle and the LFM spec all read it), and the authoring
+ * deck-export, the playground bundle and the FFM spec all read it), and the authoring
  * detail is in the per-layout docs.md that HARD RULE #6 already sends you to.
  */
 function renderPickMd(manifests) {
@@ -1451,7 +1451,7 @@ the render reports it — and \`optional x\` is one it uses when present. Empty 
 **\`capacity\`** is \`axis:sweet/soft/hard\` — the ideal count, the count past which it
 crowds, and the count past which it overflows. **Count your content before committing
 to a layout**: if your count exceeds \`hard\`, pick something from *escalates to* or
-split across slides. \`lattice lint\` flags it after the fact (\`capacity-crowd\`
+split across slides. \`feybon lint\` flags it after the fact (\`capacity-crowd\`
 suggests, \`capacity-overflow\` warns); this column is how you avoid the rework.
 
 **A \`*\` means the budget VARIES BY DECK SIZE**, and the number shown is the wide
@@ -1467,7 +1467,7 @@ a big number), the layout's \`.docs.md\` is the record.
 \`laptop/huddle/conference/hall\`, at the words per element its \`density\` asks for, at a
 wide @size, never above the \`capacity\` max. **Pick for the room before you write**: a
 slide past its venue's number still renders at the venue's size and clips (a venue is a
-fixed size, never shrunk to fit), and \`lattice lint\`, the Studio and the export name it. A \`+\` means the rig tried that many and it
+fixed size, never shrunk to fit), and \`feybon lint\`, the Studio and the export name it. A \`+\` means the rig tried that many and it
 still fit. A \`—\` means no count
 budget exists — the layout's \`.docs.md\` says why (a chart scales to its box; a
 title has nothing to count).

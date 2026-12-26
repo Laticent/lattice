@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils"
 // differently and never round-trips a two-panel layout).
 //
 // The consumer still owns the two things no splitter library solves: the srcdoc
-// preview-iframe pointer shield and the __latticeFit re-fit choreography. Both
+// preview-iframe pointer shield and the __feybonFit re-fit choreography. Both
 // ride on the group's onLayoutChange (fires per pointer-move → suspend) /
 // onLayoutChanged (fires on release → one authoritative re-fit) callbacks.
 

@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 color-mode: dark
 pagination: true
-header: "Lattice · one token for the body wash"
+header: "Feybon · one token for the body wash"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

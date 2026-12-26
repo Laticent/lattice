@@ -21,7 +21,7 @@ test('every spelling of an on hide becomes `<!-- _hide: true -->`; an off hide b
   assert.match(out, /<!-- _hide: false -->\n# D/);
 });
 
-test('`_hide: false` after a hide keeps the slide shown in Marp, as in Lattice', () => {
+test('`_hide: false` after a hide keeps the slide shown in Marp, as in Feybon', () => {
   const deck = '---\npalette: indaco\n---\n\n# A\n\n---\n\n<!-- hide -->\n# B\n\n<!-- _hide: false -->\n';
   assert.deepEqual(hiddenIn(bakeHidden(deck)), [false, false]);
 });
@@ -45,8 +45,8 @@ test('split: headings — every baked part takes its block\'s state, and the res
   const deck = '---\npalette: indaco\nsplit: headings\n---\n\n## A\n\n---\n\n<!-- hide -->\n## C1\n\nc\n\n## C2\n\n---\n\n## D1\n\nd\n\n<!-- hide -->\n## D2\n\n---\n\n<!-- hide -->\n## B1\n\n<!-- _hide: false -->\n## B2\n\n---\n\n## E\n';
   const out = bakeHidden(bakeSplits(deck));
   assert.deepEqual(hiddenIn(out), [false, true, true, true, true, false, false, false]);
-  // The baked deck, rendered by Lattice, hides the same slides the original does.
-  const marks = (md) => [...render(md).html.matchAll(/<section[^>]*>/g)].map((m) => /data-lattice-hidden/.test(m[0]));
+  // The baked deck, rendered by Feybon, hides the same slides the original does.
+  const marks = (md) => [...render(md).html.matchAll(/<section[^>]*>/g)].map((m) => /data-feybon-hidden/.test(m[0]));
   assert.deepEqual(marks(out), marks(deck));
 });
 

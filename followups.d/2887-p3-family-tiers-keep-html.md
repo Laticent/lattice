@@ -14,9 +14,9 @@ source: https://github.com/Laticent/lattice/pull/2887
   P3 · the family-tiers oracle dies on ERR_FILE_NOT_FOUND before it measures anything
        why now   — running it for #2887 crashed on main and on the branch alike:
                    `net::ERR_FILE_NOT_FOUND at file:///tmp/vf-hd-<pid>.html`. The tool renders
-                   `<base>.pdf` with lattice.js and then opens `<base>.html`, but the CLI now keeps
-                   that HTML only with `--keep-html` or LATTICE_KEEP_HTML=1 (lattice.js, the
-                   keep-html note near line 3173). With LATTICE_KEEP_HTML=1 it runs, and main and
+                   `<base>.pdf` with feybon.js and then opens `<base>.html`, but the CLI now keeps
+                   that HTML only with `--keep-html` or FEYBON_KEEP_HTML=1 (feybon.js, the
+                   keep-html note near line 3173). With FEYBON_KEEP_HTML=1 it runs, and main and
                    the branch then report the same drift: new clips on compare-code, matrix-2x2,
                    roadmap, timeline-list and list-tabular, FIXED entries to re-bless, and a roster
                    change (+contact, wifi, -state-chart). That drift is main's, not #2887's.

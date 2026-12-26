@@ -6,8 +6,8 @@ summary: The Export-to-Marp bundle shipped a deck that rendered wrong, and had f
 # Export to Marp was broken, and nothing would have told us
 
 **Ask:** "we broke ability to export our deck and support marp? look at what
-bloom journey deck produces. I should be able to take the lattice.css,
-lattice-runtime.js and indaco.css and get things working in vscode preview."
+bloom journey deck produces. I should be able to take the feybon.css,
+feybon-runtime.js and indaco.css and get things working in vscode preview."
 
 ## TL;DR
 
@@ -30,7 +30,7 @@ marp-cli, render it, and *look at the pages* beside the engine's own PDF.
 | 3 premise | claim + 6-row ledger | loose `<h2>`, collapsed ordinal rail, overflow badge |
 | 4–9 split-panel | two-zone panel + cards | flat markdown in undifferentiated columns |
 | 11 matrix-grid | swatch grid + rotated axes | literal `[x]` / `[-]` / `[ ]` text in a bare table |
-| 13 closing | correct | plus a visible `<script src="lattice-runtime.min.js"></script>` |
+| 13 closing | correct | plus a visible `<script src="feybon-runtime.min.js"></script>` |
 
 ## The four defects
 
@@ -39,7 +39,7 @@ marp-cli, render it, and *look at the pages* beside the engine's own PDF.
 `marp-core` defaults to `html: false`, which **escapes** raw HTML rather than
 dropping it. The two `<script>` tags `withRuntimeScripts` appends to every
 exported deck therefore came out the far end as visible text on the last slide,
-and `lattice-runtime.min.js` was never fetched. Every transform-driven layout
+and `feybon-runtime.min.js` was never fetched. Every transform-driven layout
 — split panels, the chart family, Mermaid — rendered as bare markdown.
 
 The owned engine parses with `html: true` (`lib/engine/index.js`), so this was
@@ -59,7 +59,7 @@ Mermaid/component runtime").
 
 Marpit scopes a palette rule off its **leftmost compound**: a literal leading
 `section` IS the slide and is root-replaced; anything else is treated as a slide
-**descendant** and prefixed. Lattice's dual-surface head —
+**descendant** and prefixed. Feybon's dual-surface head —
 
 ```css
 :is(section.map, figure.chart-frame) .map-region { … }
@@ -88,10 +88,10 @@ Fix: the distribution moved to a shared kernel (`lib/core/leading-is.js`) that
 `lib/engine/css.js` now imports, and `marpScopableCss` in `lib/core/marp-bundle.js`
 applies it to every stylesheet the bundle ships.
 
-> **SUPERSEDED 2026-07-29.** This section originally added *"`dist/lattice.min.css`
+> **SUPERSEDED 2026-07-29.** This section originally added *"`dist/feybon.min.css`
 > is untouched for every other consumer — the rewrite happens at export time."*
 > Export-time-only was the wrong layer: it left the manual marp-vscode recipe
-> (themes pointed straight at `dist/lattice.css`) fully broken. The distribution
+> (themes pointed straight at `dist/feybon.css`) fully broken. The distribution
 > now runs in `tools/build-css.js` `bundle()`, so **every** stylesheet `dist/`
 > ships is distributed, and the min sheet grows ~3.0%.
 
@@ -101,14 +101,14 @@ unwrapping them would change the zero specificity they are chosen for.
 
 ### 3. No fonts shipped
 
-`lattice.css`'s `@font-face` srcs are stylesheet-relative `url(fonts/<file>.woff2)`
-— correct for the npm package, where `dist/fonts/` sits beside `dist/lattice.css`.
+`feybon.css`'s `@font-face` srcs are stylesheet-relative `url(fonts/<file>.woff2)`
+— correct for the npm package, where `dist/fonts/` sits beside `dist/feybon.css`.
 The bundle shipped the stylesheet and not the directory, so all 37 faces 404'd
 and every slide fell back to system serif/sans. marp-cli even warns about it
 ("Some of the local files are missing and will be ignored"); nobody was reading
 that output because nobody was running it.
 
-Fix: `fontAssetsFor(latticeCss)` derives the supply by reading the `url(fonts/…)`
+Fix: `fontAssetsFor(feybonCss)` derives the supply by reading the `url(fonts/…)`
 refs back **out of the stylesheet the bundle carries**. That is the one source
 that cannot drift from what the CSS asks for — add a face, drop a face, or bump
 KaTeX, and the supply follows with no second list to update. Both producers use
@@ -136,7 +136,7 @@ the slide before it still read "The next slide is generated — you didn't write
 it." Two distinct causes stacked:
 
 - `appendAutoGlossary` is a SOURCE transform — it appends a slide and strips its
-  own trigger — and `lattice-emulator.js` + `docs/src/lib/render-engine.ts` both
+  own trigger — and `feybon-emulator.js` + `docs/src/lib/render-engine.ts` both
   run it, but neither export producer did. Its own doc comment says "the
   CLI/export builds `rawMd` through it," which was true of the CLI and never of
   the export. Now baked exactly like splits (`appendAutoGlossary` then
@@ -155,7 +155,7 @@ nothing to mirror).
 > exported deck that the engine render does not emit (engine: 0 `language-anima`
 > nodes; export: 3 visible). `functionplot` fences fail the same way — a visible
 > code block, never a plot, because `function-plot.js` is not in `STATIC_ASSETS`.
-> Math also falls back to marp-core's MathJax rather than Lattice's KaTeX. All
+> Math also falls back to marp-core's MathJax rather than Feybon's KaTeX. All
 > three are PRE-EXISTING (fences were never handled on any Marp surface) — but
 > the "clean" claim was new, and wrong, and it is exactly the shape of error this
 > note exists to warn about: verifying the cheap thing and writing up the
@@ -250,7 +250,7 @@ four**. `logo:` and `meta:` carry payloads a class cannot express.
 > finish / mode / claim / stamp / tone / spectrum / rule / eyebrow / headline /
 > lift family with them, by taking the network out of the path rather than
 > translating axis by axis: the export BAKES the deck's front matter into the
-> document as an inert `<script type="application/lattice-front-matter">` block,
+> document as an inert `<script type="application/feybon-front-matter">` block,
 > and the runtime reads it from the DOM (`lib/core/deck-front-matter.js`). The
 > payload is the raw YAML, so the runtime's existing readers parse the same string
 > they used to fetch — one grammar, no second format. The block is REMOVED once
@@ -308,7 +308,7 @@ The ask named the VS Code preview specifically. It cannot be made to work, and
 the honest answer is a ceiling, not a bug:
 
 - marp-vscode renders with raw marp-core and has no engine extension point, so
-  it never runs Lattice's markdown-it plugins.
+  it never runs Feybon's markdown-it plugins.
 - Its webview CSP does not execute the deck's `<script>` tags, so the runtime
   can't cover for that either.
 
@@ -412,15 +412,15 @@ takes the LAST block and removes them all, and the emitted deck carries a genera
 comment plus a README section saying front-matter edits need a re-export.
 
 > **RESOLVED 2026-11-03** (`2026-11-03-marp-bundle-live-front-matter.md`): the snapshot is gone.
-> Lattice's keys now live in ONE settings block under the front matter, which every host renders
+> Feybon's keys now live in ONE settings block under the front matter, which every host renders
 > live — including Marp for VS Code, which runs none of our code. The paragraph below is the state
 > this note left.
 
 The deeper tension is real and is not "fixed": the front matter now lives in two
 places, and the snapshot is authoritative for every key Marp doesn't consume. The
-alternative that would eliminate it — strip the Lattice-only keys from the visible
+alternative that would eliminate it — strip the Feybon-only keys from the visible
 front matter so each key has exactly one home — costs the deck's round-trip back
-into Lattice and needs a keys-Marp-consumes allowlist that can rot. Not taken.
+into Feybon and needs a keys-Marp-consumes allowlist that can rot. Not taken.
 Inversion's other suggestion, baking the deck-wide token set into each slide's own
 `_class:` directive, would additionally work in the marp-vscode preview pane (no
 script execution needed) but cannot express `logo:`/`meta:` payloads; it remains
@@ -430,7 +430,7 @@ available as an ADDITION, which is the main reason the current shape is not a fo
 *(CLOSED in the follow-up — see §"The imagery gap, closed" below.)*
 The completeness claim had been measured on two decks with zero `![bg]` and zero
 Mermaid. Rendering an imagery-bucket slide through the bundle: the engine lifts
-`![bg]` into a `.lattice-bg` panel and wraps the prose in `.image-text` (a
+`![bg]` into a `.feybon-bg` panel and wraps the prose in `.image-text` (a
 source-level transform, engine-only); Marp uses its own advanced-background
 machinery instead, so the image goes full-bleed and the prose sits on top of it
 UNSCRIMMED — the heading over a bright area is barely legible. That one does not
@@ -574,8 +574,8 @@ exists to prevent, on a deck shape that is entirely ordinary. It now runs on the
 UNSPLIT body, which is also exactly where the engine lifts.
 
 **Three parity breaks, two of them in the STRING half.** `wrapImageText` pulled out
-only the FIRST `.lattice-bg`, so a slide with two `![bg]` folded the second into the
-panel — `:has(> .lattice-bg-left)` then stopped matching and the composition mirror
+only the FIRST `.feybon-bg`, so a slide with two `![bg]` folded the second into the
+panel — `:has(> .feybon-bg-left)` then stopped matching and the composition mirror
 fired on one path and not the other, swapping panel and photo between renderers. It
 also gated on `/\bimage\b/`, which matches `image-hero`, a class the CSS
 (`section.image`) does not. And the DOM half counted a comment node as prose. All three
@@ -599,7 +599,7 @@ rasterization, as recorded above — so the claim is scoped to the fixture rathe
 stated of imagery in general.
 
 **Logged, pre-existing, off-path:** an `image spotlight` slide in a deck with a
-`finish:` renders `.lattice-bg` at height **0** — the photo does not appear at all,
+`finish:` renders `.feybon-bg` at height **0** — the photo does not appear at all,
 because `position` computes to `relative` instead of the base `absolute` so `inset: 0`
 cannot size it. Measured identically on BOTH paths (`1280×0`, `position: relative`), so
 cross-renderer parity holds and this change did not cause it; but it means the imagery

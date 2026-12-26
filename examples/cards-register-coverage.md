@@ -2,7 +2,7 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · align register"
+header: "Feybon · align register"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

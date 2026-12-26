@@ -3,12 +3,12 @@ kind: plugin
 name: Checks
 order: 5
 promise: Six answers, drawn the same way on every slide.
-intro: 'Write `[x]` at the start of a criterion and Lattice draws a check: yes, partly, no, unknown, open or does not apply, each with its own shape so it reads in grayscale. The full form, `@check{yes, label=Residency}`, puts the check and its words in one pill, anywhere inline code can go. Checks are part of how Lattice draws a slide, so this plugin is always on.'
+intro: 'Write `[x]` at the start of a criterion and Feybon draws a check: yes, partly, no, unknown, open or does not apply, each with its own shape so it reads in grayscale. The full form, `@check{yes, label=Residency}`, puts the check and its words in one pill, anywhere inline code can go. Checks are part of how Feybon draws a slide, so this plugin is always on.'
 useWhen: A slide scores options, features or obligations against criteria, and the reader needs each answer at a glance.
 syntax: '`[x]` · `@check{pass}`'
 facts:
   - { k: You write, v: '`[x]` or `@check{…}`' }
-  - { k: Draws with, v: "Lattice's own shapes, in the deck's status colors" }
+  - { k: Draws with, v: "Feybon's own shapes, in the deck's status colors" }
   - { k: Surfaces, v: Every one — drawn at render time }
   - { k: Loaded, v: "Always. Part of every deck, so it has no off switch" }
 reference:
@@ -70,7 +70,7 @@ What you want is a small drawn shape per answer, the same on every slide, that s
 - **The shape carries the meaning.** A check, a dash, a cross, a question mark, an empty ring and a slash: each still reads in grayscale.
 - **One owner.** The plugin draws every check. A verdict grid, a pricing table and an obligation matrix place one in a pill, a row or a cell, and none draws its own.
 - **Two spellings.** The brackets are the short form. `@check{…}` is the full form, which names the answer and can carry a label.
-- **Always on.** Checks are part of how Lattice draws a slide, so there is nothing to turn on, and nothing can turn them off.
+- **Always on.** Checks are part of how Feybon draws a slide, so there is nothing to turn on, and nothing can turn them off.
 
 ## How to use it
 
@@ -97,7 +97,7 @@ The answer is one of `pass` `warn` `fail` `unknown` `todo` `skip`, or the word y
 
 Anywhere a slide answers a yes-or-no question many times: a readiness checklist, a feature comparison, a compliance grid, a scorecard, a status line in a sentence.
 
-## How Lattice uses it
+## How Feybon uses it
 
 The checklist, verdict-grid, pricing, obligation-matrix and roadmap layouts read the six answers, and any table can with `state-cells`. Each layout says the answer in its own words, so pricing narrates "included" where a checklist says "done", and an obligation matrix's label set renames the words its key, its pills and its narration use.
 

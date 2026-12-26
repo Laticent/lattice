@@ -17,7 +17,7 @@ import { type CaretEdit, filterIcons, groupByCategory, type IconEntry, type Icon
 import { paintIcon } from './icon-preview';
 
 function iconsData(): IconsData | null {
-	const all = (window as unknown as { __latticePluginData?: Record<string, IconsData> }).__latticePluginData;
+	const all = (window as unknown as { __feybonPluginData?: Record<string, IconsData> }).__feybonPluginData;
 	return all?.icons ?? null;
 }
 

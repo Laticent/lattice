@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const INDEX_KEY = 'lattice-studio-deck-index';
-const SRC_PREFIX = 'lattice-studio-src-';
+const INDEX_KEY = 'feybon-studio-deck-index';
+const SRC_PREFIX = 'feybon-studio-src-';
 const count = Number(process.argv[2] || 16);
 const examples = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../examples');
 const decks = fs

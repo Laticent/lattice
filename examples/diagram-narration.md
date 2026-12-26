@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · diagram narration"
+header: "Feybon · diagram narration"
 footer: "read-aloud narrates the flowchart topology"
 ---
 

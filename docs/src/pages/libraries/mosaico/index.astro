@@ -1,10 +1,10 @@
 ---
 import LibraryTheme from '../../../components/LibraryTheme.astro';
 // Mosaico — a standalone, framework-free showcase driven by the REAL library (docs/src/lib/mosaico,
-// the `@laticent/mosaico` workspace). It shows the library, not Lattice's layouts: two panels, one
+// the `@laticent/mosaico` workspace). It shows the library, not Feybon's layouts: two panels, one
 // per strategy — `tree` packs up to six boxes of any shape into a container you pick, and `rows`
 // lays out a list of boxes you can flip between equal cells and equal area, with the area spread
-// measured beside it. Collage and logo-wall are named once each, as the Lattice layouts built on them. Reached
+// measured beside it. Collage and logo-wall are named once each, as the Feybon layouts built on them. Reached
 // at /libraries/mosaico/; its Learn page is /libraries/mosaico/learn/ (src/content/catalog/).
 import DemoBar from '../../../components/catalog/DemoBar.astro';
 ---
@@ -148,7 +148,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 					</div>
 					<div class="frame" id="treeFrame"></div>
 					<div class="stats" id="treeStats" role="status" aria-live="polite"></div>
-					<p class="note">Every box keeps its exact shape, and whatever the container's shape leaves over becomes empty margin, never a crop; <b>Align</b> says where the margin goes. Gap and padding are shares of the box's height here; give the container a <code>width</code> and <code>height</code> and they are pixels. <code>columnGap</code> and <code>rowGap</code> set the two directions apart. Click a box to remove it. Up to six boxes: the search tries every guillotine arrangement. Lattice's <code>collage</code> layout is this strategy.</p>
+					<p class="note">Every box keeps its exact shape, and whatever the container's shape leaves over becomes empty margin, never a crop; <b>Align</b> says where the margin goes. Gap and padding are shares of the box's height here; give the container a <code>width</code> and <code>height</code> and they are pixels. <code>columnGap</code> and <code>rowGap</code> set the two directions apart. Click a box to remove it. Up to six boxes: the search tries every guillotine arrangement. Feybon's <code>collage</code> layout is this strategy.</p>
 				</section>
 
 				<section class="panel" id="panelRows" role="tabpanel" aria-labelledby="tabRows" hidden>
@@ -165,7 +165,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 					</div>
 					<div class="frame" id="rowsFrame"></div>
 					<div class="stats" id="rowsStats" role="status" aria-live="polite"></div>
-					<p class="note">Equal cells draw each box as large as its cell allows, so a wide box takes the room. Equal area gives every box the same area, unless that would stand it taller than a cap. Rows are balanced, and <b>Align</b> places each one; <b>justify</b> spreads a row across the width and starts the last row at the left. Gap and padding are shares of the width here. Lattice's <code>logo-wall</code> layout is this strategy.</p>
+					<p class="note">Equal cells draw each box as large as its cell allows, so a wide box takes the room. Equal area gives every box the same area, unless that would stand it taller than a cap. Rows are balanced, and <b>Align</b> places each one; <b>justify</b> spreads a row across the width and starts the last row at the left. Gap and padding are shares of the width here. Feybon's <code>logo-wall</code> layout is this strategy.</p>
 				</section>
 
 				<section class="panel" id="panelGrid" role="tabpanel" aria-labelledby="tabGrid" hidden>
@@ -213,8 +213,8 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			</section>
 
 			<section class="block" aria-labelledby="first-h">
-				<h2 id="first-h">First user: Lattice</h2>
-				<p class="lede">Two Lattice layouts run on Mosaico, in the command-line export and in the live preview alike.</p>
+				<h2 id="first-h">First user: Feybon</h2>
+				<p class="lede">Two Feybon layouts run on Mosaico, in the command-line export and in the live preview alike.</p>
 				<div class="cards">
 					<div class="card"><span class="k">collage · six photos</span><span class="v">58 → 9 ms</span><span class="d">Moving the search into Mosaico made it about six times faster.</span></div>
 					<div class="card"><span class="k">collage · layouts changed</span><span class="v">0 of 4,128</span><span class="d">A golden file pins every layout, byte for byte, to the old packer.</span></div>
@@ -248,7 +248,7 @@ import DemoBar from '../../../components/catalog/DemoBar.astro';
 			const root = document.documentElement;
 
 			// Theme toggle (shared key with the docs site; see the Lente demo for the `system` value).
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			const applyTheme = (t: string) => { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); };
 			const resolveThemePref = (t: string | null) => (t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 			try { applyTheme(resolveThemePref(localStorage.getItem(THEME_LS))); } catch {}

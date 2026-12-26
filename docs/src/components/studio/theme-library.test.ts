@@ -46,7 +46,7 @@ describe('theme-library — graceful degradation', () => {
 // A shipped name is reserved (2026-09-23-portable-packages.md §3.7). Before this, a
 // theme saved as `indaco` re-skinned every deck in the workspace saying `palette: indaco`.
 describe('theme-library — a shipped name saves as <name>-custom', () => {
-	const css = "/* @theme indaco */\n@import 'lattice';\n:root{--accent:#123456}";
+	const css = "/* @theme indaco */\n@import 'feybon';\n:root{--accent:#123456}";
 
 	it('renames the record and rewrites its @theme directive to match', async () => {
 		putSpy.mockClear();
@@ -60,7 +60,7 @@ describe('theme-library — a shipped name saves as <name>-custom', () => {
 
 	it('reserves the -dark companions and the base theme too', async () => {
 		expect((await saveStudioTheme({ name: 'indaco-dark', label: 'x', essentials: {}, css: '/* @theme indaco-dark */' })).name).toBe('indaco-dark-custom');
-		expect((await saveStudioTheme({ name: 'lattice', label: 'x', essentials: {}, css: '/* @theme lattice */' })).name).toBe('lattice-custom');
+		expect((await saveStudioTheme({ name: 'feybon', label: 'x', essentials: {}, css: '/* @theme feybon */' })).name).toBe('feybon-custom');
 	});
 
 	it('leaves an unreserved name and its CSS untouched', async () => {

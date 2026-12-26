@@ -49,7 +49,7 @@ async function openDeckInCompose(page: Page, source = DECK): Promise<void> {
 }
 
 const editor = (page: Page) => page.locator('[data-slot="popover-content"]');
-const drawn = (page: Page) => page.locator('.cs-npill .lat-spark');
+const drawn = (page: Page) => page.locator('.cs-npill .fey-spark');
 
 test.describe('compose spark editor', () => {
 	test('@smoke Compose shows the sparks, not their grammar, and opening the deck writes nothing', async ({ page }) => {
@@ -109,9 +109,9 @@ test.describe('compose spark editor', () => {
 		await openDeckInCompose(page);
 		const strokes = () =>
 			page.evaluate(() => {
-				const el = document.querySelector('.cs-npill .lat-spark .s-up, .cs-npill .lat-spark .s-line') as SVGElement;
+				const el = document.querySelector('.cs-npill .fey-spark .s-up, .cs-npill .fey-spark .s-line') as SVGElement;
 				const frame = document.querySelector('#studio-preview iframe.live') as HTMLIFrameElement;
-				const pv = frame.contentDocument?.querySelector('.lat-spark .s-up, .lat-spark .s-line') as SVGElement | null;
+				const pv = frame.contentDocument?.querySelector('.fey-spark .s-up, .fey-spark .s-line') as SVGElement | null;
 				return { compose: getComputedStyle(el).fill, preview: pv && frame.contentWindow ? frame.contentWindow.getComputedStyle(pv).fill : null };
 			});
 		// Compare the same slide: setting the deck in Source left the caret, and so the preview, on the LAST slide, and Compose

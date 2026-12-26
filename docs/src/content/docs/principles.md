@@ -1,18 +1,18 @@
 ---
 title: Principles
-description: The convictions behind Lattice — why a slide is four decisions, why the colors live in one file, why the system carries the consistency and you carry the judgment.
+description: The convictions behind Feybon — why a slide is four decisions, why the colors live in one file, why the system carries the consistency and you carry the judgment.
 ---
 
-Every design decision in Lattice traces back to a dozen convictions.
+Every design decision in Feybon traces back to a dozen convictions.
 They're worth stating plainly, because they explain what surprises
 people about it — why you can't drag a box, why every deck on a palette
-looks related. None of it is arbitrary. Here is what Lattice believes.
+looks related. None of it is arbitrary. Here is what Feybon believes.
 
 ## 1. A slide is four decisions, not one
 
 In most tools you make every choice at once and by hand — the words,
 the layout, the colors, the spacing, all tangled together on a blank
-canvas. Lattice pulls those apart into four decisions and lets you make
+canvas. Feybon pulls those apart into four decisions and lets you make
 them one at a time.
 
 - **Function** — what the slide is for. Are you stating a claim,
@@ -30,7 +30,7 @@ Separating them means you can change one without disturbing the rest.
 Swap the palette and the deck keeps its structure. Move a grid to a
 stack and the data comes along unchanged. Re-class a slide and it says
 something new in the same skin. Most of what feels like design in other
-tools is these four decisions fighting on one surface. Lattice gives
+tools is these four decisions fighting on one surface. Feybon gives
 each its own.
 
 ## 2. A good deck doesn't need you in the room
@@ -51,7 +51,7 @@ which means less on the slide, written better: one clear claim, a
 heading that says something, a shape that fits the thought.
 
 Get that right and the deck stops needing to be presented at all. You
-can email it and forget it, and it still makes the case. Lattice is
+can email it and forget it, and it still makes the case. Feybon is
 built for that deck.
 
 ## 3. You're competing with what's for lunch
@@ -73,7 +73,7 @@ fighting the voice that's carrying the story. The best presenters look
 less like they're presenting and more like theater, and their slides
 are nearly empty. The slide serves the act; it never tries to be it.
 
-Lattice gives you the universal half: the part every good presentation
+Feybon gives you the universal half: the part every good presentation
 shares, the reason the best of them land even with people who disagree.
 It strips the clutter, holds you to a few points, and keeps the slide
 from being what loses the room. The other half is yours alone — your
@@ -85,7 +85,7 @@ the stage.
 
 ## 4. The colors live in one file
 
-Every color in a Lattice deck comes from a palette — one file, a short
+Every color in a Feybon deck comes from a palette — one file, a short
 list of named roles. *Accent. Ink. Surface.* The layouts never name a
 color directly; they ask the palette for the role and render whatever
 it hands back.
@@ -102,7 +102,7 @@ One palette, every deck. Change it once.
 
 ## 5. One source, every format
 
-A Lattice deck has no native binary. The source is Markdown, and the
+A Feybon deck has no native binary. The source is Markdown, and the
 output is whatever the moment needs: a PDF for the board, a PPTX for
 the colleague who lives in PowerPoint, HTML for the web, an image when
 a doc needs a single slide. Same deck, same layouts — you pick the
@@ -132,14 +132,14 @@ print the deck and move on.
 
 ## 6. Write what you mean, not where it goes
 
-You write a Lattice deck the way you'd write a memo — in Markdown, the
+You write a Feybon deck the way you'd write a memo — in Markdown, the
 plain text format behind a million READMEs. A list is a list. A table
 is a table. You never place a box, match a font, or nudge anything into
 alignment. You say what the slide contains and what it's for, and the
 engine decides where it all goes.
 
 That trade has a second half, and it's about words. A heading in
-Lattice is meant to be a sentence, not a label. "Revenue" tells the
+Feybon is meant to be a sentence, not a label. "Revenue" tells the
 reader nothing; "Revenue grew 40% on flat headcount" tells them the
 whole slide before they read another word. The engine can't write
 that line for you, but the system is built to reward it — a deck is
@@ -147,7 +147,7 @@ read at speed, and a claim lands faster than a noun.
 
 Because the source is plain text, it has properties a binary slide file
 never will. You can diff it, review it in a pull request, grep a whole
-archive for a stale figure. If you ever leave Lattice, every deck it
+archive for a stale figure. If you ever leave Feybon, every deck it
 made is still a plain PDF or HTML, sitting next to the Markdown that
 built it.
 Nothing locks shut behind you. And when the vocabulary runs out — when
@@ -156,7 +156,7 @@ CSS underneath, and you can edit it directly.
 
 ## 7. The system carries the consistency. You carry the judgment.
 
-Most of what goes wrong in a slide deck is mechanical, and Lattice
+Most of what goes wrong in a slide deck is mechanical, and Feybon
 handles all of it. Contrast that meets WCAG AA, on every layout, in
 light and dark — checked automatically, not left to chance. Color never
 the only signal: about one man in twelve is color-blind and won't say
@@ -168,7 +168,7 @@ judgment on any of it, because none of it is a matter of judgment.
 
 The rest is judgment. Whether the claim is true. Whether the slide
 earns its place. Whether the argument lands with this audience, this
-quarter. No system checks those, and Lattice doesn't pretend to. It
+quarter. No system checks those, and Feybon doesn't pretend to. It
 clears the mechanical work off your desk so the only thing in front of
 you is the thinking. The machine owns what's correct; you own what's
 good.
@@ -196,18 +196,18 @@ A new vocabulary reads as overhead: layout names, slot rules, a
 four-decision model to memorize. You're not meant to memorize any of it.
 
 The floor is Markdown, which you already know. A plain text file with
-no Lattice vocabulary still renders as a clean deck; you add a layout
+no Feybon vocabulary still renders as a clean deck; you add a layout
 name when you want one, one at a time, with no cliff to fall off. From
 there, the tooling does the teaching. Your editor autocompletes the
 layouts. The gallery shows you each one rendered before you pick it. A
 linter flags the handful of real footguns as you type, in the editor
 and in the browser, with the very same checks the engine runs.
 
-And then there's the assistant. Because a Lattice deck is structured
+And then there's the assistant. Because a Feybon deck is structured
 text under a named system, an AI can read the catalog and map plain
 English onto it: you say "show these four options as a grid," and it
 knows the layout, the nesting, the things that trip people up. The
-structure that looks like the cost of learning Lattice is exactly what
+structure that looks like the cost of learning Feybon is exactly what
 lets a machine carry the learning for you. The vocabulary isn't a tax
 you pay. It's the language the tools — and the assistant — already
 speak.
@@ -218,7 +218,7 @@ Most tools treat a deck as finished the moment it's sent. But a board
 deck comes back: next quarter with new numbers, restyled when the brand
 changes, reopened when someone questions a figure. The first draft is a
 small part of its life. The longer
-part belongs to editors and maintainers, and Lattice is built for them
+part belongs to editors and maintainers, and Feybon is built for them
 as much as for the author.
 
 Because the deck is plain text under a stable structure, every later
@@ -248,7 +248,7 @@ But look at where the craft lives. Most of what feels artful in a slide
 tool is fighting the tool — nudging a box into line, hunting down the
 right hex code, redoing all of it when the brand changes. That's
 not art. It's labor that feels like art because it's slow and fiddly.
-Lattice takes that away and touches none of the decisions that are
+Feybon takes that away and touches none of the decisions that are
 actually creative: what the slide should say, what to cut, how the argument
 is paced, which of the seven jobs this moment needs. The craft doesn't
 disappear. It moves — out of nudging boxes and into the words and the
@@ -268,7 +268,7 @@ Whether you take that up is a choice the engine can't make for you.
 Consistency and creativity work on different layers. One is the
 foundation; the other is what you build on it. A sonnet's fourteen
 lines never cost a poet anything. A strong grid has freed
-designers for a century. Lattice is that grid, for decks.
+designers for a century. Feybon is that grid, for decks.
 
 ## 12. You practice board-ready before you're in the room
 
@@ -280,7 +280,7 @@ have to be presenting to the board to present like you are.
 
 What's usually missing is time, not the standard — the gap between what
 the standard asks and what someone early in their career can produce in
-the hours they have. Lattice closes that gap. An analyst's first
+the hours they have. Feybon closes that gap. An analyst's first
 proposal can carry the same finish as the partner's board deck, so
 finish stops standing in for seniority and the argument does the
 talking instead. And the habit gets cheap enough to keep: you hold the

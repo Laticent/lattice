@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Segno's CSS checks become one `trust` option, 'untrusted' by default; Lattice's gates become callers
+summary: Segno's CSS checks become one `trust` option, 'untrusted' by default; Feybon's gates become callers
 ---
 
 # Segno CSS trust levels: safe by default, one option to choose
@@ -78,14 +78,14 @@ checkCss(css, {
   at `'untrusted'` puts it in `relaxed`, so a reviewer sees it.
 - **No option means safe.** A caller that passes nothing gets `'untrusted'`.
 
-## How Lattice's gates map onto it
+## How Feybon's gates map onto it
 
 | Today | Input | Becomes |
 |---|---|---|
-| `gateCss` (lib/layout/gate.js): Studio drafts (Fabricate), imported layouts and plugin styles (`import-gate.ts`), `lattice packages add`, and each installed layout again at every CLI render (`lattice.js`, `withInstalledLayouts`) | hostile | `checkCss(css, { trust: 'untrusted', layout })`, then Lattice's house rules on top (no hex, no margin, `--fs-*` sizes). Those are style rules, not trust checks, so they stay in `gateCss`. |
-| `gateThemeCss` (lib/palette/gate.js): author palettes and hand-edited palettes (Fabricate), palette imports, palettes received in a live session, `lattice packages add`, the installed palette at every CLI render, and `tools/palette-conformance.js` | hostile | `checkCss(css, { trust: 'untrusted', layout: null, allowImports })`. The token contract and the non-root-rule advisory stay in the palette gate. |
-| `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so layouts that import cleanly today would be refused in the Studio, in `lattice packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Decided: unchanged (§ Decided with the owner, 4). |
-| Plugin CSS (`lattice.js`, `lib/cli/lint-deck.js`: `findCssExfil`, `pluginCssRefusal`) | hostile | the fetch and script rows of `'untrusted'`, as today. |
+| `gateCss` (lib/layout/gate.js): Studio drafts (Fabricate), imported layouts and plugin styles (`import-gate.ts`), `feybon packages add`, and each installed layout again at every CLI render (`feybon.js`, `withInstalledLayouts`) | hostile | `checkCss(css, { trust: 'untrusted', layout })`, then Feybon's house rules on top (no hex, no margin, `--fs-*` sizes). Those are style rules, not trust checks, so they stay in `gateCss`. |
+| `gateThemeCss` (lib/palette/gate.js): author palettes and hand-edited palettes (Fabricate), palette imports, palettes received in a live session, `feybon packages add`, the installed palette at every CLI render, and `tools/palette-conformance.js` | hostile | `checkCss(css, { trust: 'untrusted', layout: null, allowImports })`. The token contract and the non-root-rule advisory stay in the palette gate. |
+| `lib/packages/import-gate.js` (`REFUSING_RULES`): not a reader; it decides which gate findings refuse an import: off-device and script findings, `theme-import` and `skeleton-remote` | hostile | **Unchanged by default.** Today a scope finding makes an imported sheet "worse but not dangerous" and does not refuse it. If imports ran the full `'untrusted'` set they would also refuse scope, shared names, `@page` and `@property`, so layouts that import cleanly today would be refused in the Studio, in `feybon packages add` and at render. Keeping today's behavior means filtering findings by `check` as it filters by rule now. Decided: unchanged (§ Decided with the owner, 4). |
+| Plugin CSS (`feybon.js`, `lib/cli/lint-deck.js`: `findCssExfil`, `pluginCssRefusal`) | hostile | the fetch and script rows of `'untrusted'`, as today. |
 | Shipped palettes and layouts (`palettes/`, `lib/layouts/`, `lib/plugins/`) | ours | `'trusted'`. No gate runs on them today; this names what they would pass if one did. |
 | `sanitizeStyleText` | any | unchanged: the sink guard, called at every `<style>` write. |
 
@@ -95,7 +95,7 @@ The owner asked whether this costs speed.
 
 **When.** The checks run when CSS comes in, and in two places more often than that:
 
-- an import (the Studio's import gate, `lattice packages add`), a palette save, a live session's palette;
+- an import (the Studio's import gate, `feybon packages add`), a palette save, a live session's palette;
 - **every CLI render**, once per installed package: the package store is a plain folder, so the CLI
   re-gates each installed layout, palette and plugin before it renders;
 - the Studio's editor (Fabricate), which re-runs `gateCss` on every change to a draft's CSS and

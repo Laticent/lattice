@@ -350,9 +350,9 @@ export function WorkspaceSheet({
 			const shown = after?.tier ?? document.documentElement.getAttribute('data-device-tier');
 			notify(
 				choice === 'auto'
-					? `Performance mode: Auto. Lattice picks for this device${shown === 'lite' ? ', and it runs in Lite.' : '.'}`
+					? `Performance mode: Auto. Feybon picks for this device${shown === 'lite' ? ', and it runs in Lite.' : '.'}`
 					: shown === 'unsupported'
-						? "Saved, but this browser still can't run Lattice fully."
+						? "Saved, but this browser still can't run Feybon fully."
 						: `Performance mode: ${choice === 'full' ? 'Full' : 'Lite'}.`,
 			);
 		});
@@ -412,7 +412,7 @@ export function WorkspaceSheet({
 	}, []);
 	const doInstall = async () => {
 		const outcome = await promptInstall();
-		if (outcome === 'accepted') { setInstall('installed'); notify('Installed: Lattice Studio is on your home screen.'); }
+		if (outcome === 'accepted') { setInstall('installed'); notify('Installed: Feybon Studio is on your home screen.'); }
 		else if (outcome === 'dismissed') { setInstall(installState()); notify('No problem — install any time from here.'); }
 	};
 	React.useEffect(() => {
@@ -500,7 +500,7 @@ export function WorkspaceSheet({
 			const rows = await listStoredScenes();
 			const valid = rows.filter((r) => r.valid).map((r) => r.scene);
 			const unreadable = rows.length - valid.length;
-			downloadBlob('lattice-motion-scenes.zip', await packBundle([], [], [], valid));
+			downloadBlob('feybon-motion-scenes.zip', await packBundle([], [], [], valid));
 			// On iOS the Save toast says it, and in the desktop app the save dialog does; a "Downloaded"
 			// beside either would claim a save that still waits (download.js `saveReportsItself`). What could not be read still speaks.
 			if (unreadable) notify(`${saveReportsItself() ? 'Ready' : 'Downloaded'}: ${valid.length} scene(s), ${unreadable} unreadable.`, { tone: 'error' });
@@ -642,7 +642,7 @@ export function WorkspaceSheet({
 								{keyed && !direct && (
 									<div className="flex items-start gap-2.5 border-t border-border pt-2.5">
 										<span className="grid size-[26px] shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><KeyRound className="size-3.5" /></span>
-										<span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">This key · Lattice Studio</span>{ai.limit != null ? <span className="block text-[11px] text-muted-foreground">server-enforced{ai.limitReset ? ` · resets ${ai.limitReset}` : ''}</span> : <a href={ai.keySettingsUrl ?? '#'} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-1 text-[11px] font-semibold text-[var(--accent)]">Set a hard cap <ExternalLink className="size-3" /></a>}</span>
+										<span className="min-w-0 flex-1"><span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">This key · Feybon Studio</span>{ai.limit != null ? <span className="block text-[11px] text-muted-foreground">server-enforced{ai.limitReset ? ` · resets ${ai.limitReset}` : ''}</span> : <a href={ai.keySettingsUrl ?? '#'} target="_blank" rel="noreferrer" className="flex w-fit items-center gap-1 text-[11px] font-semibold text-[var(--accent)]">Set a hard cap <ExternalLink className="size-3" /></a>}</span>
 										{/* Always laid out (hidden when there is no limit), so the account read never changes the row's height. */}
 										<span className={cn('text-right', ai.limit == null && 'invisible')} aria-hidden={ai.limit == null}><span className="block font-mono text-[12.5px] text-muted-foreground">{ai.remaining != null ? `${fmtUSD(ai.remaining)} left` : '—'}</span><span className="block text-[11px] text-muted-foreground">of {fmtUSD(ai.limit ?? 0)}</span></span>
 									</div>
@@ -1147,7 +1147,7 @@ export function WorkspaceSheet({
 							{driveConnected() ? (
 								<div className="flex flex-col gap-0.5 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-3 py-2.5" data-decks-live="drive">
 									<div className="text-[13px] font-semibold text-[var(--text-heading)]">This browser and your Google Drive</div>
-									<div className="text-[11px] text-muted-foreground">Your decks and Library sync to a Lattice folder in your own Drive. The account button in the Library shows the sync and disconnects.</div>
+									<div className="text-[11px] text-muted-foreground">Your decks and Library sync to a Feybon folder in your own Drive. The account button in the Library shows the sync and disconnects.</div>
 								</div>
 							) : (
 							<>
@@ -1171,7 +1171,7 @@ export function WorkspaceSheet({
 								<div className="flex flex-col items-start gap-2 rounded-xl border border-border bg-background p-3">
 									<p className="text-[13px] font-semibold text-[var(--text-heading)]">{sceneCount} saved motion scene{sceneCount === 1 ? '' : 's'}</p>
 									<p className="text-xs leading-relaxed text-muted-foreground">
-										Scenes were standalone animated assets, built on an engine Lattice no longer uses. Nothing has been deleted — they stay here and ride in every backup — but the tab that made them is gone, so this is how you take them with you.
+										Scenes were standalone animated assets, built on an engine Feybon no longer uses. Nothing has been deleted — they stay here and ride in every backup — but the tab that made them is gone, so this is how you take them with you.
 									</p>
 									<button type="button" onClick={downloadScenes} disabled={busy != null || backupBusy != null} className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-[13px] font-semibold text-[var(--text-heading)] disabled:opacity-60">
 										<Download className="size-4" />{busy === 'scenes' ? 'Packing…' : 'Download scenes (.zip)'}
@@ -1255,7 +1255,7 @@ export function WorkspaceSheet({
 									<GovRow
 										icon={<Archive className="size-4" />}
 										title="Backup from the storage move"
-										description="When your photos and videos moved into Lattice's new storage, it saved one backup of your whole workspace first. Download it to keep it, or use it with Restore if anything looks wrong; delete it to free the space."
+										description="When your photos and videos moved into Feybon's new storage, it saved one backup of your whole workspace first. Download it to keep it, or use it with Restore if anything looks wrong; delete it to free the space."
 										stat={fmtBytes(gov.moveBackup.bytes) || undefined}
 										armed={govArmed === 'backup'}
 										busy={govBusy === 'backup'}
@@ -1267,7 +1267,7 @@ export function WorkspaceSheet({
 												type="button"
 												aria-label="Download the backup from the storage move"
 												title="Download"
-												onClick={() => void import('./media-vault-move').then((m) => m.preMoveBackupZip()).then((zip) => (zip ? downloadBlob('lattice-backup-before-storage-move.zip', zip) : notify('The backup could not be read.', { tone: 'error' })))}
+												onClick={() => void import('./media-vault-move').then((m) => m.preMoveBackupZip()).then((zip) => (zip ? downloadBlob('feybon-backup-before-storage-move.zip', zip) : notify('The backup could not be read.', { tone: 'error' })))}
 												className="grid place-items-center rounded-lg border border-border bg-card px-2.5 py-1.5 text-muted-foreground hover:text-[var(--text-heading)]"
 											>
 												<Download className="size-3.5" />
@@ -1390,7 +1390,7 @@ export function WorkspaceSheet({
 										</button>
 									))}
 								</fieldset>
-								<p className="text-[11px] text-muted-foreground">Auto picks from this device. Lite keeps every feature but uses less graphics and memory: a simpler loading screen, no blur, smaller previews, and no downloaded on-device models. A browser missing something Lattice needs is declined either way.</p>
+								<p className="text-[11px] text-muted-foreground">Auto picks from this device. Lite keeps every feature but uses less graphics and memory: a simpler loading screen, no blur, smaller previews, and no downloaded on-device models. A browser missing something Feybon needs is declined either way.</p>
 							</div>
 							{/* Crash reports — its OWN group, not a row inside Diagnostics above,
 							    because that whole block sits behind PERF_OVERLAY_AVAILABLE (a GA
@@ -1585,10 +1585,10 @@ export function WorkspaceSheet({
 									)}
 									{SYSTEM_OVERLAY_AVAILABLE && (
 										<label htmlFor="ws-system-overlay" className="flex cursor-pointer items-center gap-3 rounded-xl border border-border bg-background px-3 py-2.5">
-											<Switch id="ws-system-overlay" aria-label="System panel" checked={systemOverlay} onCheckedChange={(next) => { setSystemOverlay(next); setSystemOverlayEnabled(next); notify(next ? 'System panel on — what Lattice sees of this device.' : 'System panel off.'); }} />
+											<Switch id="ws-system-overlay" aria-label="System panel" checked={systemOverlay} onCheckedChange={(next) => { setSystemOverlay(next); setSystemOverlayEnabled(next); notify(next ? 'System panel on — what Feybon sees of this device.' : 'System panel off.'); }} />
 											<span className="min-w-0">
 												<span className="block text-[12.5px] font-semibold text-[var(--text-heading)]">System panel</span>
-												<span className="block text-[11px] text-muted-foreground">What Lattice sees of this device: browser, graphics, memory, CPU cores, storage and network, the tier it runs in (Full or Lite) and why, a speed test, and a report you can copy into a bug report. Drag to reposition; also via <code>?system</code>.</span>
+												<span className="block text-[11px] text-muted-foreground">What Feybon sees of this device: browser, graphics, memory, CPU cores, storage and network, the tier it runs in (Full or Lite) and why, a speed test, and a report you can copy into a bug report. Drag to reposition; also via <code>?system</code>.</span>
 											</span>
 										</label>
 									)}

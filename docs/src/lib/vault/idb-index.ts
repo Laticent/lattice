@@ -1,5 +1,5 @@
 /**
- * The browser index: IndexedDB database `lattice-vault`. Three stores:
+ * The browser index: IndexedDB database `feybon-vault`. Three stores:
  *   entries  one record per path (live, tombstone or damaged), keyed by path, indexed by sha256
  *   journal  the sync journal, keyed by an auto-increment seq
  *   meta     the device id, the per-device seq, the scan's high-water mark
@@ -12,7 +12,7 @@ import { dueInTrash, holds, type IndexStore, type Plan } from './backing';
 import { openVaultDb } from './idb-open';
 import { type JournalRecord, type Rec, VaultError } from './types';
 
-export const VAULT_DB = 'lattice-vault';
+export const VAULT_DB = 'feybon-vault';
 const ENTRIES = 'entries';
 const JOURNAL = 'journal';
 const META = 'meta';

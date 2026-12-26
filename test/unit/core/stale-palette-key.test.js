@@ -84,7 +84,7 @@ test('the old preset: key is renamed theme:, value and comment kept', () => {
 });
 
 // `preset:` beside a stale `theme:` (a palette name): the look must survive `--fix`, in every order the lines can sit.
-// `applyAllFixes` runs the fix driver to a fixed point, the way `lattice lint --fix` does.
+// `applyAllFixes` runs the fix driver to a fixed point, the way `feybon lint --fix` does.
 test('preset: beside a stale theme: keeps the look: theme: brand, palette: cuoio, in every order', () => {
   const v = { themeNames: ['classic', 'editorial', 'brand', 'minimal'], paletteNames: ['cuoio', 'indaco'] };
   const read = (src) => {

@@ -29,11 +29,11 @@ const { splitDoc, capacityForClass, applyRails, applyRelationshipSignals } = req
 const { textOf } = require('../../../lib/core/relationship');
 
 const sec = (cls, inner) => `<section class="${cls}">${inner}</section>`;
-const docSec = (n, cls, inner) => `<section data-lattice-slide="${n}" class="${cls}">${inner}</section>`;
+const docSec = (n, cls, inner) => `<section data-feybon-slide="${n}" class="${cls}">${inner}</section>`;
 const list = (n) => `<ul>${Array.from({ length: n }, (_, i) => `<li>item ${i + 1}</li>`).join('')}</ul>`;
 const cap = { cards: { axis: 'item', hard: 4 }, redline: { axis: 'col', hard: 2 } };
-// The fixtures are authored without a slide number; the walker keys on `data-lattice-slide`.
-const docify = (html) => html.replace(/^<section /, '<section data-lattice-slide="1" ');
+// The fixtures are authored without a slide number; the walker keys on `data-feybon-slide`.
+const docify = (html) => html.replace(/^<section /, '<section data-feybon-slide="1" ');
 const split = (html, capacity = cap) => {
   const r = splitDoc(html, capacity);
   return { html: r.html, splits: r.changed };
@@ -46,12 +46,12 @@ describe('core: the cut is ONE structural element per page', () => {
     const { html: out, splits } = split(docify(sec('cards', `<h2>T</h2>${list(9)}`)));
     assert.equal(splits, 1);
     assert.equal(sections(out), 10);                                  // cover + 9 bodies
-    assert.equal((out.match(/lat-split-cover/g) || []).length, 1);    // exactly ONE cover
+    assert.equal((out.match(/fey-split-cover/g) || []).length, 1);    // exactly ONE cover
     assert.match(out, /split-feat-h">T</);                            // the title hoists onto it
     assert.equal((out.match(/<li>/g) || []).length, 9);               // nothing lost
     // …and every body page holds exactly one member. This is the whole rule, so assert it
     // per page rather than trusting the page COUNT, which a 2+7 cut would also satisfy.
-    for (const page of out.split(/(?=<section\b)/).filter((p) => /lat-split-native/.test(p))) {
+    for (const page of out.split(/(?=<section\b)/).filter((p) => /fey-split-native/.test(p))) {
       assert.equal((page.match(/<li>/g) || []).length, 1);
     }
   });
@@ -83,7 +83,7 @@ describe('core: the cut is ONE structural element per page', () => {
     const { html: out, splits } = split(docify(sec('cards', list(9))));
     assert.equal(splits, 1);
     assert.equal(sections(out), 9);                                   // no cover slide
-    assert.equal((out.match(/lat-split-cover/g) || []).length, 0);
+    assert.equal((out.match(/fey-split-cover/g) || []).length, 0);
   });
 
   test('a non-splittable axis (col read-across) is left for the ring, never split', () => {
@@ -115,15 +115,15 @@ describe('core: the envelope — cover → bodies → closing', () => {
 
   test('a trailing NOTE lands on a CLOSING page of its own, not on the last body page', () => {
     // This is the 2026-07-26 treatment reversed. The note used to ride the last body page one
-    // size down (`lat-split-note`), which put a footnote on a page already carrying content.
+    // size down (`fey-split-note`), which put a footnote on a page already carrying content.
     const out = split(withTrailing(4, NOTE)).html;
     assert.deepEqual(rolesOf(out), ['cover', 'body', 'body', 'body', 'body', 'closing']);
     const pages = out.split(/(?=<section\b)/).filter((p) => p.startsWith('<section'));
     assert.match(pages.at(-1), /below-note/);
-    for (const body of pages.filter((p) => /lat-split-native/.test(p))) {
+    for (const body of pages.filter((p) => /fey-split-native/.test(p))) {
       assert.doesNotMatch(body, /below-note/, 'no body page may carry the trailing note');
     }
-    assert.doesNotMatch(out, /lat-split-note/, 'the note is at full size on its own page');
+    assert.doesNotMatch(out, /fey-split-note/, 'the note is at full size on its own page');
   });
 
   test('a note AND a key insight close the run TOGETHER, on one page', () => {
@@ -157,13 +157,13 @@ describe('core: the envelope — cover → bodies → closing', () => {
 describe('core: the carousel points at what is next — on EVERY run', () => {
   const card = (t, b) => `<li><strong>${t}</strong> ${b}</li>`;
   const steps = `<ul>${card('Draft the policy.', 'Legal owns it.')}${card('Circulate.', 'Two weeks.')}${card('Sign off.', 'The chair signs.')}</ul>`;
-  // The signal's LABEL, not its markup. The label rides a `.lat-split-label` span (so the pill can
+  // The signal's LABEL, not its markup. The label rides a `.fey-split-label` span (so the pill can
   // ellipsise — `text-overflow` needs an element), and these assertions compare label TEXT, so the
   // wrapper comes off here rather than being written into every expectation. Via the KERNEL's
   // `textOf`, not a local regex: three hand-rolled copies of that strip earned three high-severity
   // CodeQL alerts for incomplete multi-character sanitization, and one function is the fix for all
   // of them.
-  const sigsOf = (html) => [...html.matchAll(/<div class="lat-split-rel"[^>]*>([\s\S]*?)<\/div>/g)]
+  const sigsOf = (html) => [...html.matchAll(/<div class="fey-split-rel"[^>]*>([\s\S]*?)<\/div>/g)]
     .map((m) => textOf(m[1]));
 
   test('a layout declaring NO relationship still gets a forward pointer', () => {
@@ -190,8 +190,8 @@ describe('core: the carousel points at what is next — on EVERY run', () => {
     const inner = `<h2>T</h2>${steps}<p class="below-note">n</p>`;
     const out = applyRelationshipSignals(split(docify(sec('cards', inner))).html, cap);
     const pages = out.split(/(?=<section\b)/).filter((p) => p.startsWith('<section'));
-    assert.doesNotMatch(pages[0], /lat-split-rel/);
-    assert.doesNotMatch(pages.at(-1), /lat-split-rel/);
+    assert.doesNotMatch(pages[0], /fey-split-rel/);
+    assert.doesNotMatch(pages.at(-1), /fey-split-rel/);
   });
 
   test('idempotent — re-applying strips the prior signals and re-derives the same result', () => {
@@ -231,12 +231,12 @@ describe('core: a declined recipe falls through to the derived axis', () => {
     assert.equal(sections(out), 1, 'a one-member slide was paginated');
   });
 
-  // THE PROTECTION THIS MUST NOT REMOVE. A page the recipe ALREADY emitted (`lat-split-native`)
+  // THE PROTECTION THIS MUST NOT REMOVE. A page the recipe ALREADY emitted (`fey-split-native`)
   // keeps taking the recipe's declared axis — deriving there is what cut redline's reasoning
   // away from the passage it explains. The recipe never declined on such a page; it produced it.
   test('a page the recipe already emitted is NOT re-derived', () => {
     const capacity = { widget: { hard: 2, split: { strategy: 'cover-sides', perPage: 1 } } };
-    const out = split(docSec(1, 'widget form lat-split-native', stage(3)), capacity).html;
+    const out = split(docSec(1, 'widget form fey-split-native', stage(3)), capacity).html;
     assert.equal(sections(out), 1, 'an already-emitted split page derived an axis it was never given');
   });
 
@@ -297,13 +297,13 @@ describe('core: a declined recipe falls through to the derived axis', () => {
 
 describe('core: document-level bookkeeping across a split', () => {
   test('preserves gaps and the section openTag/attributes across copies', () => {
-    const html = `\n<section data-lattice-slide="1" class="cards" data-x="1">${list(3)}</section>\n`;
+    const html = `\n<section data-feybon-slide="1" class="cards" data-x="1">${list(3)}</section>\n`;
     const { html: out } = split(html);
     const tags = out.match(/<section[^>]*>/g) || [];
     assert.equal(tags.length, 3);
     for (const t of tags) {
       // The layout class TOKEN, not the whole attribute: a title-less slide now routes through
-      // the envelope rather than the bare partition, so its pages also carry `lat-split-native`.
+      // the envelope rather than the bare partition, so its pages also carry `fey-split-native`.
       assert.match(t, /\sclass="[^"]*\bcards\b/);
       assert.match(t, /\sdata-x="1"/);
       assert.match(t, /\sdata-split-role="body"/);
@@ -334,7 +334,7 @@ describe('core: document-level bookkeeping across a split', () => {
     const doc = docSec(1, 'quote', '<p>a</p>') + docSec(2, 'cards', `<h2>T</h2>${list(3)}`) + docSec(3, 'quote', '<p>b</p>');
     const { html } = splitDoc(doc, cap);
     assert.deepEqual(
-      [...html.matchAll(/data-lattice-slide="([^"]*)"/g)].map((m) => m[1]),
+      [...html.matchAll(/data-feybon-slide="([^"]*)"/g)].map((m) => m[1]),
       ['1', '2', '2.2', '2.3', '2.4', '3'],
     );
   });
@@ -350,12 +350,12 @@ describe('core: document-level bookkeeping across a split', () => {
   });
 
   test('the TOTAL is never rewritten — the authored deck still has as many slides', () => {
-    const pg = (n, cls, inner) => `<section data-lattice-slide="${n}" data-lattice-pagination="${n}" data-lattice-pagination-total="2" class="${cls}">${inner}</section>`;
+    const pg = (n, cls, inner) => `<section data-feybon-slide="${n}" data-feybon-pagination="${n}" data-feybon-pagination-total="2" class="${cls}">${inner}</section>`;
     const { html } = splitDoc(pg(1, 'quote', '<p>a</p>') + pg(2, 'cards', list(3)), cap);
-    assert.ok([...html.matchAll(/data-lattice-pagination-total="([^"]*)"/g)].every((m) => m[1] === '2'),
+    assert.ok([...html.matchAll(/data-feybon-pagination-total="([^"]*)"/g)].every((m) => m[1] === '2'),
       'a split does not change how many slides the author wrote');
     assert.deepEqual(
-      [...html.matchAll(/data-lattice-pagination="([^"]*)"/g)].map((m) => m[1]),
+      [...html.matchAll(/data-feybon-pagination="([^"]*)"/g)].map((m) => m[1]),
       ['1', '2', '2.2', '2.3'],
     );
   });
@@ -363,13 +363,13 @@ describe('core: document-level bookkeeping across a split', () => {
   test('the VISIBLE span tracks the attribute — including on the cover', () => {
     // The cover used to mint a literal `0` and rely on the sequential pass to overwrite it.
     // Nothing re-stamps a run's first page any more, so it seeds from its own openTag.
-    const pg = (n, cls, inner) => `<section data-lattice-slide="${n}" data-lattice-pagination="${n}" data-lattice-pagination-total="1" class="${cls}"><span class="lat-pagination">${n}</span>${inner}</section>`;
+    const pg = (n, cls, inner) => `<section data-feybon-slide="${n}" data-feybon-pagination="${n}" data-feybon-pagination-total="1" class="${cls}"><span class="fey-pagination">${n}</span>${inner}</section>`;
     const { html } = splitDoc(pg(2, 'cards', `<h2>T</h2>${list(3)}`), cap);
     assert.deepEqual(
-      [...html.matchAll(/<span class="lat-pagination">([^<]*)</g)].map((m) => m[1]),
+      [...html.matchAll(/<span class="fey-pagination">([^<]*)</g)].map((m) => m[1]),
       ['2', '2.2', '2.3', '2.4'],
     );
-    assert.doesNotMatch(html, /lat-pagination">0</, 'no page may render a literal 0');
+    assert.doesNotMatch(html, /fey-pagination">0</, 'no page may render a literal 0');
   });
 
   // The engine numbers a slide by its ABSOLUTE position and a `pagination: false` slide still
@@ -378,23 +378,23 @@ describe('core: document-level bookkeeping across a split', () => {
   // construction rather than by a counter that has to remember it.
   test('a paginate:false slide is unaffected — the split never counts across it', () => {
     const doc =
-      '<section data-lattice-slide="1" class="title"><h1>cover</h1></section>' +
-      `<section data-lattice-slide="2" data-lattice-pagination="2" data-lattice-pagination-total="2" class="cards">${list(3)}</section>`;
+      '<section data-feybon-slide="1" class="title"><h1>cover</h1></section>' +
+      `<section data-feybon-slide="2" data-feybon-pagination="2" data-feybon-pagination-total="2" class="cards">${list(3)}</section>`;
     const { html } = splitDoc(doc, cap);
-    assert.match(html, /<section data-lattice-slide="1" class="title"><h1>cover<\/h1><\/section>/,
+    assert.match(html, /<section data-feybon-slide="1" class="title"><h1>cover<\/h1><\/section>/,
       'the hidden slide is byte-identical');
     assert.deepEqual(
-      [...html.matchAll(/data-lattice-pagination="([^"]*)"/g)].map((m) => m[1]),
+      [...html.matchAll(/data-feybon-pagination="([^"]*)"/g)].map((m) => m[1]),
       ['2', '2.2', '2.3'],
     );
   });
 
   test('a body page the splitter already emitted does not grow a SECOND cover', () => {
-    const already = '<h2>T <span class="lat-cont">(cont.)</span></h2>' + list(3);
-    const { html } = splitDoc(docSec(1, 'cards lat-split-native', already), cap);
-    assert.equal((html.match(/lat-split-cover/g) || []).length, 0);
+    const already = '<h2>T <span class="fey-cont">(cont.)</span></h2>' + list(3);
+    const { html } = splitDoc(docSec(1, 'cards fey-split-native', already), cap);
+    assert.equal((html.match(/fey-split-cover/g) || []).length, 0);
     for (const heading of html.match(/<h2>[\s\S]*?<\/h2>/g) || []) {
-      assert.equal((heading.match(/class="lat-cont"/g) || []).length, 1,
+      assert.equal((heading.match(/class="fey-cont"/g) || []).length, 1,
         `expected exactly one (cont.) marker per heading, got: ${heading}`);
     }
   });
@@ -402,11 +402,11 @@ describe('core: document-level bookkeeping across a split', () => {
 
 describe('core: applyRails', () => {
   const railOf = (sectionHtml) => {
-    const m = sectionHtml.match(/<div class="lat-split-rail"[\s\S]*?<\/div>/);
+    const m = sectionHtml.match(/<div class="fey-split-rail"[\s\S]*?<\/div>/);
     if (!m) return null;
     return { total: (m[0].match(/<span/g) || []).length, on: (m[0].match(/seg on/g) || []).length };
   };
-  const run = (id, n, cls = 'x') => Array.from({ length: n }, () => `<section data-lattice-slide="0" data-split-run="${id}" class="${cls}"><p>p</p></section>`).join('');
+  const run = (id, n, cls = 'x') => Array.from({ length: n }, () => `<section data-feybon-slide="0" data-split-run="${id}" class="${cls}"><p>p</p></section>`).join('');
 
   test('stamps a k-of-N rail across each run, lit through the current page', () => {
     const out = applyRails(run('a', 3) + run('b', 2));
@@ -417,8 +417,8 @@ describe('core: applyRails', () => {
   });
 
   test('a lone section (run of one) and an untagged section get no rail', () => {
-    const html = run('solo', 1) + '<section data-lattice-slide="0" class="plain"><p>p</p></section>';
-    assert.equal((applyRails(html).match(/lat-split-rail/g) || []).length, 0);
+    const html = run('solo', 1) + '<section data-feybon-slide="0" class="plain"><p>p</p></section>';
+    assert.equal((applyRails(html).match(/fey-split-rail/g) || []).length, 0);
   });
 
   test('idempotent — re-applying strips the prior rails and re-stamps the same result', () => {
@@ -435,15 +435,15 @@ describe('core: applyRails', () => {
     const head = '<style>section.state{color:red}</style>';
     const out = applyRails(head + run('a', 2));
     assert.ok(out.startsWith(head));
-    assert.equal((out.match(/lat-split-rail/g) || []).length, 2);
+    assert.equal((out.match(/fey-split-rail/g) || []).length, 2);
   });
 
-  test('sets --lat-split-offset on cover-paginate body pages so a counter can continue', () => {
-    const cover = '<section data-lattice-slide="0" data-split-run="r" class="lat-split-cover" style="--x:1;"><p>c</p></section>';
-    const body = (n) => `<section data-lattice-slide="0" data-split-run="r" class="q-and-a lat-split-native" style="--x:1;"><ul>${'<li>q</li>'.repeat(n)}</ul></section>`;
+  test('sets --fey-split-offset on cover-paginate body pages so a counter can continue', () => {
+    const cover = '<section data-feybon-slide="0" data-split-run="r" class="fey-split-cover" style="--x:1;"><p>c</p></section>';
+    const body = (n) => `<section data-feybon-slide="0" data-split-run="r" class="q-and-a fey-split-native" style="--x:1;"><ul>${'<li>q</li>'.repeat(n)}</ul></section>`;
     const out = applyRails(cover + body(2) + body(1) + body(3));
-    assert.deepEqual([...out.matchAll(/--lat-split-offset:(\d+)/g)].map((m) => Number(m[1])), [2, 3]);
-    assert.ok(!/--lat-split-offset/.test(out.match(/<section[^>]*lat-split-cover[^>]*>/)[0]));
+    assert.deepEqual([...out.matchAll(/--fey-split-offset:(\d+)/g)].map((m) => Number(m[1])), [2, 3]);
+    assert.ok(!/--fey-split-offset/.test(out.match(/<section[^>]*fey-split-cover[^>]*>/)[0]));
   });
 });
 
@@ -500,18 +500,18 @@ describe('the marker berths survive a split, one set per page', () => {
 // element it cut. These pin the PREFERENCE — that the stamp wins, that its absence changes
 // nothing, and that a stamp is read as text rather than as markup.
 describe('auto-split: data-split-label names the page, over the first-list heuristic', () => {
-  // The signal's LABEL, not its markup. The label rides a `.lat-split-label` span (so the pill can
+  // The signal's LABEL, not its markup. The label rides a `.fey-split-label` span (so the pill can
   // ellipsise — `text-overflow` needs an element), and these assertions compare label TEXT, so the
   // wrapper comes off here rather than being written into every expectation. Via the KERNEL's
   // `textOf`, not a local regex: three hand-rolled copies of that strip earned three high-severity
   // CodeQL alerts for incomplete multi-character sanitization, and one function is the fix for all
   // of them.
-  const sigsOf = (html) => [...html.matchAll(/<div class="lat-split-rel"[^>]*>([\s\S]*?)<\/div>/g)]
+  const sigsOf = (html) => [...html.matchAll(/<div class="fey-split-rel"[^>]*>([\s\S]*?)<\/div>/g)]
     .map((m) => textOf(m[1]));
   const cap = { cards: { axis: 'item', hard: 4 } };
   // A run of three body pages, each holding a titled card whose OWN list would otherwise be read
   // as the page's members — the roadmap shape, reduced.
-  const page = (n, label) => '<section data-lattice-slide="1" data-split-run="r1" '
+  const page = (n, label) => '<section data-feybon-slide="1" data-split-run="r1" '
     // `label == null`, not `!label` — an EMPTY string is a real state here (the splitter found the
     // title and the label rules declined it), and a falsy test collapsed it into "no attribute".
     + `data-split-role="body"${label == null ? '' : ` data-split-label="${label}"`} class="cards">`
@@ -589,7 +589,7 @@ describe('auto-split: data-split-label names the page, over the first-list heuri
 
 describe('core: a split run gives each page its own logo tint filter id', () => {
 	const { repaginate } = require('../../../lib/core/auto-split');
-	const page = (k, extra = '') => `<section data-lattice-slide="3" data-split-run="r3" style="--deck-logo-filter:url(#deck-logo-tint-3);--deck-logo-opacity:1;"${extra}><svg class="deck-logo-tint"><filter id="deck-logo-tint-3"></filter></svg>p${k}</section>`;
+	const page = (k, extra = '') => `<section data-feybon-slide="3" data-split-run="r3" style="--deck-logo-filter:url(#deck-logo-tint-3);--deck-logo-opacity:1;"${extra}><svg class="deck-logo-tint"><filter id="deck-logo-tint-3"></filter></svg>p${k}</section>`;
 	test('page 1 keeps the authored id; later pages get -k in the filter and the url()', () => {
 		const out = repaginate(page(1) + page(2) + page(3));
 		const ids = [...out.matchAll(/<filter id="([^"]+)"/g)].map((m) => m[1]);

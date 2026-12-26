@@ -34,7 +34,7 @@ for (const [label, width, height, tag] of [
 		await page.getByRole('option', { name: /^Editorial/ }).click();
 		await expect.poll(async () => await persistedSource(page), { timeout: 10_000 }).toContain('typography: editorial');
 		await expect
-			.poll(async () => await live(page).locator('section[data-lattice-slide] h2').first().evaluate((h) => getComputedStyle(h).fontFamily), { timeout: 20_000 })
+			.poll(async () => await live(page).locator('section[data-feybon-slide] h2').first().evaluate((h) => getComputedStyle(h).fontFamily), { timeout: 20_000 })
 			.toContain('Newsreader');
 		await page.screenshot({ path: `../.scratch/shots/typography-${label}-editorial.png` });
 		// Back to Classic: the default writes no line.

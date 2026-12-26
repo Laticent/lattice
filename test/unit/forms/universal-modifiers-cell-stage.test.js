@@ -22,9 +22,9 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 const html = (md) => engine.render(md).html;
 
 function el(outerHtml) {

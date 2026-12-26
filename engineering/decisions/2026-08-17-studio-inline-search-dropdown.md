@@ -794,7 +794,7 @@ anything on Write.
 ### The logo, and why two headers were the root cause
 
 The Studio renders a SLIM header at Read/Write ≥1100 and a FULL one elsewhere. The slim one
-drew a bare `LatticeMark`; the full one drew the workspace-launcher dropdown. So resizing a
+drew a bare `FeybonMark`; the full one drew the workspace-launcher dropdown. So resizing a
 desktop window across 1099 made the launcher appear out of nowhere — the first item on the
 owner's persist list, behaving as a tier artifact. It is now one hoisted `workspaceLauncher`
 used by both. The two headers still differ above `xl` at Craft (it keeps palette and tours),

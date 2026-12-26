@@ -4,13 +4,13 @@
  * pass (devices-weekly.yml): the core journeys in docs/e2e-live/journeys.ts that lose a person's work, the same
  * invariant as docs/e2e/typed-text-invariant.spec.ts ("text a person typed is never lost"), on the engine CI never runs.
  *
- *   latticeJourneysProbe()          J1 the Studio opens; J4 new deck, rename, switch, delete another deck; J7 import a
+ *   feybonJourneysProbe()          J1 the Studio opens; J4 new deck, rename, switch, delete another deck; J7 import a
  *                                   deck and a picture. Leaves deck A open, its sentence saved.
- *   latticeJourneysPdf()            J8 the Studio builds a PDF (its own call: a simulator can take minutes).
- *   latticeJourneysFullStorage(r)   J5 full storage: the person is told and the typed text stays on screen.
- *   latticeJourneysSecondTab(a)     run.mjs opens a second WebDriver window on /studio/: it must show deck A's sentence,
+ *   feybonJourneysPdf()            J8 the Studio builds a PDF (its own call: a simulator can take minutes).
+ *   feybonJourneysFullStorage(r)   J5 full storage: the person is told and the typed text stays on screen.
+ *   feybonJourneysSecondTab(a)     run.mjs opens a second WebDriver window on /studio/: it must show deck A's sentence,
  *                                   then types its own, which the first tab must show (J5 two tabs).
- *   latticeJourneysAfterReload(r)   after a real reload of the first tab: J2 both sentences survived in deck A, the
+ *   feybonJourneysAfterReload(r)   after a real reload of the first tab: J2 both sentences survived in deck A, the
  *                                   deleted deck stayed gone, the imported deck stayed (J5 closed tab, J7).
  *
  * Every wait is on a signal (HARD RULE #32): the vault's hash of the open deck equals the editor's, a menu item exists,
@@ -20,11 +20,11 @@
 // biome-ignore-all lint/correctness/noUnusedVariables: globals for WebDriver's execute-script and Playwright's addScriptTag
 
 function journeysKit(result) {
-	// The shared basics (show-editor.js `latticeProbeBasics`): step, until, the inert-skeleton-proof `visible`, the editor text.
-	const { step, sleep, until, visible, deckText, focusEnd } = latticeProbeBasics(result);
+	// The shared basics (show-editor.js `feybonProbeBasics`): step, until, the inert-skeleton-proof `visible`, the editor text.
+	const { step, sleep, until, visible, deckText, focusEnd } = feybonProbeBasics(result);
 	const activeId = () => {
 		try {
-			return JSON.parse(localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId;
+			return JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId;
 		} catch {
 			return undefined;
 		}
@@ -43,7 +43,7 @@ function journeysKit(result) {
 	/** Every stored deck, `Decks/<id>.md` → SHA-256: the vault's live deck files, then any deck still in localStorage. */
 	const storedDecks = async () => {
 		const out = {};
-		const db = await openExisting('lattice-vault');
+		const db = await openExisting('feybon-vault');
 		if (db?.objectStoreNames.contains('entries')) {
 			await new Promise((res) => {
 				const q = db.transaction('entries').objectStore('entries').openCursor();
@@ -59,11 +59,11 @@ function journeysKit(result) {
 		}
 		db?.close();
 		for (const k of Object.keys(localStorage)) {
-			if (!k.startsWith('lattice-studio-src-')) continue;
+			if (!k.startsWith('feybon-studio-src-')) continue;
 			try {
 				const text = JSON.parse(localStorage.getItem(k) ?? 'null');
 				// A leftover localStorage copy counts only for a deck the vault does not hold: the vault is the store.
-				const path = `Decks/${k.slice('lattice-studio-src-'.length)}.md`;
+				const path = `Decks/${k.slice('feybon-studio-src-'.length)}.md`;
 				if (typeof text === 'string' && !(path in out)) out[path] = await sha(text);
 			} catch {
 				/* not a deck text */
@@ -115,7 +115,7 @@ function journeysKit(result) {
 	const noticed = (re) =>
 		re.test(document.body.innerText) ||
 		[...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].some((n) => re.test(n.textContent ?? '')) ||
-		(globalThis.__latticeNotices ?? []).some((n) => re.test(String(n?.message ?? '')));
+		(globalThis.__feybonNotices ?? []).some((n) => re.test(String(n?.message ?? '')));
 	const newDeck = async (title, body) => {
 		const before = activeId();
 		await pick(/^New deck/, 'the New deck item');
@@ -200,7 +200,7 @@ async function journeysImports(k, a, imported, stamp) {
 	// The signal is the Studio's own: a new open deck named for the file's title. A phone may be on the preview pane, where
 	// the editor is not mounted, so the switcher is read first and the editor only once it is shown again.
 	await k.until(() => k.activeId() !== was && (k.switcher()?.textContent ?? '').includes(imported), 60000, `the imported deck to open (open: ${was}; the switcher reads "${(k.switcher()?.textContent ?? '').trim()}")`);
-	await latticeShowDeckEditor();
+	await feybonShowDeckEditor();
 	await k.until(() => k.deckText().includes(imported), 20000, 'the imported deck’s text in the editor');
 	k.step('J7 an imported deck opens with its text', true);
 	await k.pick(new RegExp(escapeRe(a.title)), `the ${a.title} item`);
@@ -214,7 +214,7 @@ async function journeysImports(k, a, imported, stamp) {
 	(await k.until(() => [...ask.querySelectorAll('button')].find((x) => k.visible(x) && /^Add photo/.test(x.textContent?.trim() ?? '')), 5000, 'the Add photo button')).click();
 	// The signal: the picture is a stored image in the Library's database (library-images.spec.ts `storedMedia`).
 	const stored = async () => {
-		const db = await k.openExisting('lattice-workbench');
+		const db = await k.openExisting('feybon-workbench');
 		if (!db?.objectStoreNames.contains('assets')) {
 			db?.close();
 			return false;
@@ -249,7 +249,7 @@ const sheetButton = (k, re) => [...document.querySelectorAll('[role="dialog"] bu
 async function journeysPdf(k) {
 	// Record what the Studio says from here (lib/notify.ts "Record mode": the log's presence is the switch), so a stalled
 	// PDF names the notice it raised, a toast or not.
-	globalThis.__latticeNotices ??= [];
+	globalThis.__feybonNotices ??= [];
 	const handed = [];
 	const saved = { share: navigator.share, canShare: navigator.canShare, createUrl: URL.createObjectURL };
 	// defineProperty, not assignment: Safari keeps share and canShare on Navigator.prototype, and a plain assignment
@@ -279,7 +279,7 @@ async function journeysPdf(k) {
 				// When the tap no longer counts, the Studio offers its "Save" on the ready notice (download-ios.js
 				// `offerBehindToast`). With recording on, the notice is a log entry: press its action as a tap would.
 				if (!handed.length && !pressed) {
-					const ready = (globalThis.__latticeNotices ?? []).find((n) => n.open && n.actions?.some((x) => /^(Save|Share|Open)( PDF)?$/.test(x)));
+					const ready = (globalThis.__feybonNotices ?? []).find((n) => n.open && n.actions?.some((x) => /^(Save|Share|Open)( PDF)?$/.test(x)));
 					const label = ready?.actions.find((x) => /^(Save|Share|Open)( PDF)?$/.test(x));
 					if (ready && label) {
 						pressed = true;
@@ -288,7 +288,7 @@ async function journeysPdf(k) {
 				}
 				// The Studio's own failure notice ends the wait at once: a failed build hands nothing over, and a 5-minute wait
 				// for it would spend the simulator job's 30-minute limit (run 49471234539 was cancelled that way).
-				const failed = (globalThis.__latticeNotices ?? []).find((n) => /^PDF failed/.test(String(n?.message ?? '')));
+				const failed = (globalThis.__feybonNotices ?? []).find((n) => /^PDF failed/.test(String(n?.message ?? '')));
 				if (failed) throw new Error(`the Studio said "${failed.message}"`);
 				return handed.find((f) => f.type === 'application/pdf' || /\.pdf$/.test(f.name ?? ''));
 			}, 300000, 'the PDF to be handed over')
@@ -296,7 +296,7 @@ async function journeysPdf(k) {
 				// Name what the phone showed at the deadline, so a red device run says where the PDF went.
 				const buttons = [...document.querySelectorAll('button')].filter(k.visible).map((x) => x.getAttribute('aria-label') || x.textContent?.trim()).filter(Boolean).slice(0, 25);
 				const notes = [
-					...(globalThis.__latticeNotices ?? []).map((n) => n?.message ?? JSON.stringify(n).slice(0, 120)),
+					...(globalThis.__feybonNotices ?? []).map((n) => n?.message ?? JSON.stringify(n).slice(0, 120)),
 					...[...document.querySelectorAll('[role="status"],[role="alert"],[data-sonner-toast]')].map((n) => n.textContent?.trim()).filter(Boolean),
 				];
 				throw new Error(`${e.message}; build text: ${trail.map((t) => `${t.s}s ${t.text}`).join(' → ')}; handed: ${handed.map((f) => `${f.type || '?'} ${f.name || ''} ${f.size}`).join(', ') || 'nothing'}; notices: ${notes.join(' | ') || 'none'}; buttons: ${buttons.join(' | ')}`);
@@ -329,10 +329,10 @@ async function journeysFullStorage(k, a, stamp) {
 		throw new DOMException('injected full disk', 'QuotaExceededError');
 	};
 	IDBObjectStore.prototype.put = function (...args) {
-		return this.transaction.db.name === 'lattice-vault' ? full() : put.apply(this, args);
+		return this.transaction.db.name === 'feybon-vault' ? full() : put.apply(this, args);
 	};
 	Storage.prototype.setItem = function (key, value) {
-		return String(key).startsWith('lattice-studio-src-') ? full() : setItem.call(this, key, value);
+		return String(key).startsWith('feybon-studio-src-') ? full() : setItem.call(this, key, value);
 	};
 	const refused = `Typed while the disk was full ${stamp}.`;
 	try {
@@ -351,13 +351,13 @@ async function journeysFullStorage(k, a, stamp) {
 }
 
 /** The first half: J1, J4 and J7. Leaves deck A open, its sentence saved. */
-function latticeJourneysProbe() {
+function feybonJourneysProbe() {
 	const stamp = Date.now().toString(36);
 	const a = { title: `Journey A ${stamp}`, said: `Typed on the device ${stamp}.` };
 	const b = { title: `Journey B ${stamp}`, renamed: `Journey B renamed ${stamp}` };
 	const imported = `Imported journey ${stamp}`;
 	return journeysRun(async (k) => {
-		await latticeShowDeckEditor();
+		await feybonShowDeckEditor();
 		k.step('J1 the Studio opens and shows the deck editor', true);
 		await journeysDecks(k, a, b);
 		await journeysImports(k, a, imported, stamp);
@@ -366,19 +366,19 @@ function latticeJourneysProbe() {
 }
 
 /** J8, a WebDriver call of its own: a simulator can take minutes to build a PDF, and one call is capped at 360 s. */
-function latticeJourneysPdf() {
+function feybonJourneysPdf() {
 	return journeysRun((k) => journeysPdf(k));
 }
 
 /** J5 full storage, its own call too. Leaves deck A open and saved for the second tab and the reload. */
-function latticeJourneysFullStorage(run) {
+function feybonJourneysFullStorage(run) {
 	return journeysRun((k) => journeysFullStorage(k, run.deck, run.stamp));
 }
 
 /** The second tab (J5 two tabs): it opens on deck A, shows its sentence, and saves one of its own. */
-function latticeJourneysSecondTab(a) {
+function feybonJourneysSecondTab(a) {
 	return journeysRun(async (k) => {
-		await latticeShowDeckEditor();
+		await feybonShowDeckEditor();
 		await k.until(() => k.activeId() === a.id && k.deckText().includes(a.said), 30000, 'the second tab to open deck A with its sentence');
 		k.step('J5 a second tab opens the same deck with its text', true);
 		const said = `Typed in the second tab ${Date.now().toString(36)}.`;
@@ -394,7 +394,7 @@ function latticeJourneysSecondTab(a) {
  * docs/e2e/typed-text-invariant.spec.ts waits too. A reload before that sync is a different, rarer case (a stale tab
  * saving over a newer save), recorded by studio-watch, not tested here.
  */
-function latticeJourneysSeen(said) {
+function feybonJourneysSeen(said) {
 	return journeysRun(async (k) => {
 		await k.until(() => k.deckText().includes(said), 30000, 'the first tab to show the second tab’s sentence');
 		k.step('J5 the first tab shows what the second tab typed', true);
@@ -403,9 +403,9 @@ function latticeJourneysSeen(said) {
 }
 
 /** After a real reload of the first tab: nothing typed was lost, the deleted deck stayed gone, the import stayed. */
-function latticeJourneysAfterReload(run) {
+function feybonJourneysAfterReload(run) {
 	return journeysRun(async (k) => {
-		await latticeShowDeckEditor();
+		await feybonShowDeckEditor();
 		await k.until(() => k.activeId() === run.deck.id, 30000, 'deck A to reopen');
 		k.step('J2 deck A reopens after the reload', true);
 		k.step('J2 the sentence typed before the reload survived', k.deckText().includes(run.deck.said));

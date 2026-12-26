@@ -325,7 +325,7 @@ test('the map sits in the slide strip at every width, under the slide, never in 
 // arm would never see more than 3 frames at once, which would leave the capped test proving nothing.
 const TEN = Array.from({ length: 10 }, (_, i) => `# Slide ${i + 1}\n\n![](asset:photo-${i + 1})`).join('\n\n---\n\n');
 async function openTen(page: Page, slots: string | null) {
-	if (slots) await page.addInitScript((n) => window.localStorage.setItem('lattice-studio-map-slots', n), slots);
+	if (slots) await page.addInitScript((n) => window.localStorage.setItem('feybon-studio-map-slots', n), slots);
 	await gotoStudio(page);
 	await setEditorContent(page, TEN);
 	await mapOn(page);
@@ -375,9 +375,9 @@ test('after a round trip to the Article view the map is back in the strip, in pl
 	await gotoStudio(page);
 	// The fixture seeds the Craft stop on every load, so the Read stop (where "Read as an article" lives) goes in after it.
 	await page.addInitScript(() => {
-		const k = 'lattice-studio-settings';
+		const k = 'feybon-studio-settings';
 		localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: 'read' }));
-		localStorage.setItem('lattice-studio-map', '1');
+		localStorage.setItem('feybon-studio-map', '1');
 	});
 	await page.reload();
 	await waitForStudioPaint(page); // `reload` returns at the load event, before the Studio hydrates (F3)

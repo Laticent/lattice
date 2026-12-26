@@ -60,7 +60,7 @@ const CSS = stripComments(fs.readFileSync(JOURNEY_CSS, 'utf8'));
 function paletteSource(name, seen = new Set()) {
   if (seen.has(name)) return '';
   seen.add(name);
-  if (name === 'lattice') return fs.readFileSync(path.join(REPO, 'lib', 'base', 'base.tokens.css'), 'utf8');
+  if (name === 'feybon') return fs.readFileSync(path.join(REPO, 'lib', 'base', 'base.tokens.css'), 'utf8');
   const file = path.join(THEMES_DIR, name, `${name}.css`);
   if (!fs.existsSync(file)) return '';
   const css = fs.readFileSync(file, 'utf8');

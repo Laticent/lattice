@@ -1,6 +1,6 @@
 ---
 "@laticent/lente": patch
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Checking whether a reader lens is still approved is fast on a large deck: about 0.15 ms after a key on 1,000 slides, where it took 72 ms (the Lente bench).

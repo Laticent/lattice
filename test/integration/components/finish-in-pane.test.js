@@ -4,7 +4,7 @@
  * A finish is a block of `--finish-*` values the mark rules read (tools/build-chart-finish-css.js). Those values name the chart
  * family's own variables (`--chart-cat-N-hue`, `--chart-on-mark`), and a custom property resolves where it is declared.
  * The family declares its variables on the chart's frame: the slide itself for a plain chart slide, but a NESTED element
- * inside a pane, where the slide is a `lat-pane-host` that carries none. A first cut put the values on the slide alone
+ * inside a pane, where the slide is a `fey-pane-host` that carries none. A first cut put the values on the slide alone
  * and every pane chart filled BLACK: pigment, etch and tone alike, with every gate green, because the gallery gates
  * render plain chart slides. The block now also targets the frame, which is what this pins on a real render.
  *
@@ -48,7 +48,7 @@ chart-finish: ${finish}
 
 describe('a chart in a pane wears its finish', { skip: skipWithoutChrome(chrome) }, () => {
   let browser;
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-finish-pane-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-finish-pane-'));
   const read = {};
 
   before(async () => {
@@ -57,7 +57,7 @@ describe('a chart in a pane wears its finish', { skip: skipWithoutChrome(chrome)
       const md = path.join(tmp, `${finish}.md`);
       const html = path.join(tmp, `${finish}.html`);
       fs.writeFileSync(md, DECK(finish));
-      execFileSync('node', [path.join(ROOT, 'dist', 'lattice.js'), md, html, '-q'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+      execFileSync('node', [path.join(ROOT, 'dist', 'feybon.js'), md, html, '-q'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
       const page = await browser.newPage();
       await page.setViewport({ width: 1280, height: 720 });
       await page.goto(`file://${html}`, { waitUntil: 'networkidle0' });
@@ -84,7 +84,7 @@ describe('a chart in a pane wears its finish', { skip: skipWithoutChrome(chrome)
 
   test('the slide is a pane host that names no chart, so its own variables are empty', () => {
     // The precondition: if the host carried the family's variables, this test could not tell the two designs apart.
-    for (const finish of ['pigment', 'etch', 'tone']) assert.match(read[finish].host, /lat-pane-host/, finish);
+    for (const finish of ['pigment', 'etch', 'tone']) assert.match(read[finish].host, /fey-pane-host/, finish);
   });
 
   for (const finish of ['pigment', 'etch', 'tone']) {

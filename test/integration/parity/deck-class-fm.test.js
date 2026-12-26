@@ -3,10 +3,10 @@
  *
  * Marpit's native spec is "spot replaces global" — a slide with
  * `<!-- _class: foo -->` discards the deck-wide `class:` value entirely.
- * Lattice intentionally diverges from that semantic via:
+ * Feybon intentionally diverges from that semantic via:
  *   - The `deckClassPropagate` plugin (runtime path,
  *     loaded by the vscode Marp preview)
- *   - The front-matter reader in lattice.js (emulator path)
+ *   - The front-matter reader in feybon.js (emulator path)
  *
  * Both paths APPEND the deck-wide class tokens to every section's class
  * list, so `class: compact` + a slide's `title` layout becomes `class="title compact"`.
@@ -40,7 +40,7 @@ describe('deck-class-fm', () => {
 
     assert.equal(sections.length, 3, 'expected 3 sections');
 
-    // Every slide must carry the deck-wide `compact` token (Lattice append semantic).
+    // Every slide must carry the deck-wide `compact` token (Feybon append semantic).
     for (const s of sections) {
       assert.ok(s.cls.includes('compact'),
         `slide ${s.id} missing deck-wide 'compact'; got class="${s.cls.join(' ')}"`);

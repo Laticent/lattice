@@ -6,7 +6,7 @@
  *
  *   1. TOKEN PARITY (the contract gate). design/theming.md § "The variable
  *      contract" says *every palette must define every variable* — no falling
- *      through to the lattice.css cascade root. This tool flags any contract
+ *      through to the feybon.css cascade root. This tool flags any contract
  *      token a theme leans on the engine fallback for.
  *
  *   2. QUALITY SCORE. Above the hard pass/fail floors (which
@@ -31,7 +31,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const THEMES_DIR = path.join(ROOT, 'palettes');
-const DIST = path.join(ROOT, 'dist', 'lattice.css');
+const DIST = path.join(ROOT, 'dist', 'feybon.css');
 
 // SCOPE COMES FROM THE MANIFESTS. The hardcoded array this replaces named 13 themes
 // and omitted `carta`, so `scorecard:check` never scored a shipped base palette. See

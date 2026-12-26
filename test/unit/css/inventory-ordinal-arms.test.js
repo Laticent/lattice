@@ -2,7 +2,7 @@
  * Unit: the inventory ledger prints exactly ONE ordinal per row.
  *
  * The ordinal hangs off the row's lead, the label the slot-label lift wraps it in
- * (`li > .lat-label:first-child::before`), so it tracks the title wherever the row puts
+ * (`li > .fey-label:first-child::before`), so it tracks the title wherever the row puts
  * it — see the docblock on the rule itself. It hung off `li > strong:first-child` until W3
  * (bold is emphasis, never structure), and the `:first-child` there is what kept a row
  * written `- **Lead.** body with a **bold** word` from printing `01` twice. The label is
@@ -48,8 +48,8 @@ describe('inventory ledger ordinal arms', () => {
     for (const sel of lead) {
       assert.match(
         sel,
-        /> \.lat-label:first-child::before$/,
-        `"${sel}" does not hang the ordinal off the row's label (\`> .lat-label:first-child\`).`,
+        /> \.fey-label:first-child::before$/,
+        `"${sel}" does not hang the ordinal off the row's label (\`> .fey-label:first-child\`).`,
       );
     }
   });
@@ -60,8 +60,8 @@ describe('inventory ledger ordinal arms', () => {
     for (const sel of fallback) {
       assert.match(
         sel,
-        /li:not\(:has\(> \.lat-label:first-child\)\)::before$/,
-        `"${sel}" does not complement the lead arm on \`> .lat-label:first-child\`. ` +
+        /li:not\(:has\(> \.fey-label:first-child\)\)::before$/,
+        `"${sel}" does not complement the lead arm on \`> .fey-label:first-child\`. ` +
           'A row would then match neither arm and render with no ordinal at all.',
       );
     }

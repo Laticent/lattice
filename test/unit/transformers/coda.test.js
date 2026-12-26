@@ -172,7 +172,7 @@ describe('coda — placement', () => {
   test('the kit\'s trailing <script>/<link> lines on a deck\'s LAST slide do not hide its beats', () => {
     // A Marp deck ends with the runtime's <script> tags and a <link>; Marp emits them inside the last slide, after
     // the author's beats. The scan used to stop at them, so the last slide of every kit deck lost its coda.
-    const tail = '<script src="lattice-runtime-min.js"></script><link rel="stylesheet" href="lattice-vscode-min.css">';
+    const tail = '<script src="feybon-runtime-min.js"></script><link rel="stylesheet" href="feybon-vscode-min.css">';
     const { html, dom } = bothArms('list', `<ul><li>a</li></ul><blockquote><p>k</p></blockquote><p>note</p>${tail}`);
     for (const out of [html, dom]) {
       assert.match(out, /<div class="cell-coda"[^>]*><blockquote>/, `the insight is harvested: ${out}`);
@@ -254,13 +254,13 @@ describe('coda — idempotence and safety', () => {
 
 describe('coda — the class is matched as a TOKEN, not an exact attribute', () => {
   test('a cell carrying a second class is still recognized by both call sites', () => {
-    // The split envelope stamps `lat-split-note` onto a carried note's own open
-    // tag, so the cell reads `class="cell-coda lat-split-note"`. An exact-string
+    // The split envelope stamps `fey-split-note` onto a carried note's own open
+    // tag, so the cell reads `class="cell-coda fey-split-note"`. An exact-string
     // guard stops recognizing the kernel's own output at exactly that point.
-    const marked = '<ul><li>a</li></ul><div class="cell-coda lat-split-note" data-dock="column"><div class="below-note"><p>n</p></div></div>';
+    const marked = '<ul><li>a</li></ul><div class="cell-coda fey-split-note" data-dock="column"><div class="below-note"><p>n</p></div></div>';
     assert.equal(coda.harvestBody(marked, 'list'), marked, 'idempotence must survive a second class');
     const { rest, coda: cell } = coda.peelCoda(marked);
-    assert.match(cell, /lat-split-note/);
+    assert.match(cell, /fey-split-note/);
     assert.equal(rest, '<ul><li>a</li></ul>');
   });
 
@@ -301,7 +301,7 @@ describe('coda — a claimed element must still work AFTER the cell is inserted'
 
 describe('coda — a stray `cell-coda` class in AUTHOR content is content, not a cell', () => {
   // The idempotence guard used to scan the whole body at any depth, so any author markup
-  // carrying the class — a deck ABOUT Lattice, pasted engine output, an AI-generated deck
+  // carrying the class — a deck ABOUT Feybon, pasted engine output, an AI-generated deck
   // in the Studio — aborted the harvest and the slide's Key Insight printed as plain body
   // text. That is #1651's silent failure, reintroduced by the guard meant to prevent it.
   // It was also an arm divergence: applyToDom has always scoped its guard to

@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 size: story
-header: "Lattice · matrix-grid on a 9:16 box"
+header: "Feybon · matrix-grid on a 9:16 box"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

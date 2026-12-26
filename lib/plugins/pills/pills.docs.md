@@ -13,7 +13,7 @@ A label comes first, then shape, color and size words in any order: `{BETA, tag,
 be written by name, `{BETA, shape=tag, color=c4}`. Design: `engineering/decisions/2026-10-17-pills-plugin.md`;
 the notation is Segno's (`engineering/decisions/2026-09-28-segno-unified-inline-notation.md`).
 
-This is an **embedded plugin**: part of how Lattice draws a slide, so it loads on every render and has no off
+This is an **embedded plugin**: part of how Feybon draws a slide, so it loads on every render and has no off
 switch. No `plugins:` entry, host narrowing or `disabled` setting turns it off. The one switch is the author's, and it is for the grammar, not the plugin: `inline-code: literal` in a deck's front matter (or `inline-code-literal` on a slide) makes every backtick span literal, so a `{…}` shows as code and a layout that takes a pill shows plain code. The other classes of plugin
 (essential, external) and what each can do are in `lib/plugins/README.md`.
 
@@ -33,7 +33,7 @@ The short form first; the full contract follows under **The full contract**.
 Shapes: `pill` (the default), `chip`, `tag`, `tag-bordered`, `circle`, `chevron-right`, `chevron-left`, `diamond`.
 Colors: `c1` to `c12`, ordinal slots and not color names. Sizes: `sm`, `md`, `lg`, though a pill sizes itself from
 the text around it. The spellings `{x}`, `{-}`, `{/}` and `{ }` are reserved for the state marks and render as
-literal text; `lattice lint` points at the bare `[x]` form.
+literal text; `feybon lint` points at the bare `[x]` form.
 
 ## For layouts
 
@@ -43,16 +43,16 @@ knows, through custom properties set on the pill or on an ancestor:
 
 | Property | What it sets |
 |---|---|
-| `--lat-pill-edge`, `--lat-pill-bg`, `--lat-pill-ink` | Border color, fill, text color |
-| `--lat-pill-case` | `uppercase` (the default keeps the text's own case) |
-| `--lat-pill-tracking` | Letter spacing; the optical-centering indent follows it |
-| `--lat-pill-size` | The font size outright, for a layout whose type follows something other than the surrounding text (a chart label sized from its grid cell) |
-| `--lat-pill-cap` | How much of the surrounding text a pill may fill, `0.85` by default; `1` matches a caption instead of undercutting it |
-| `--lat-pill-scale` | A multiplier on the size the plugin chose |
+| `--fey-pill-edge`, `--fey-pill-bg`, `--fey-pill-ink` | Border color, fill, text color |
+| `--fey-pill-case` | `uppercase` (the default keeps the text's own case) |
+| `--fey-pill-tracking` | Letter spacing; the optical-centering indent follows it |
+| `--fey-pill-size` | The font size outright, for a layout whose type follows something other than the surrounding text (a chart label sized from its grid cell) |
+| `--fey-pill-cap` | How much of the surrounding text a pill may fill, `0.85` by default; `1` matches a caption instead of undercutting it |
+| `--fey-pill-scale` | A multiplier on the size the plugin chose |
 
 **A pill holds what it is handed.** `pillHtml(text, off, lead)` and `pillElement(doc, text, off, lead)` take an
 optional `lead`: content the layout built (on the string path, markup a kernel produced, never author text; on the
-DOM path, a node). The pill puts it first, in a `.lat-pill-lead` span spaced `0.35em` from the label, and zeroes the
+DOM path, a node). The pill puts it first, in a `.fey-pill-lead` span spaced `0.35em` from the label, and zeroes the
 lead's own inline margin, so that gap and the pill's padding are the only spacing. The pill never reads what the lead
 is: a drawn check, a mark or a dot all go through the same door. `pillHtmlFrom(parts, off, lead)` and
 `pillElementFrom(doc, parts, off, lead)` take the pill's parts (`{value, shape, c, size, icon}`) instead of its
@@ -92,7 +92,7 @@ The label comes first, then any shape, color and size words, separated by commas
 order: `{BETA, tag, c4}`. Each word can also be written by name — `{BETA, shape=tag, color=c4}`
 is the same pill. A label that holds a comma is quoted: `{"Cost, excluding tax"}`, and so is
 one that holds `|` `=` `[` `]` `{` or `"` (`{"A|B", tag}`, `{"5\" screen"}`). Unquoted, such a
-label leaves the span as plain code, and `lattice lint` warns (`pill-literal`) with the quoted
+label leaves the span as plain code, and `feybon lint` warns (`pill-literal`) with the quoted
 spelling. This is
 the [Segno notation](../../../engineering/decisions/2026-09-28-segno-unified-inline-notation.md)
 every inline directive shares.
@@ -117,7 +117,7 @@ carry the same 1px edge as the rest. The label is centered on its capitals, not 
 line box, so it sits on the pill's visual center in Chrome, Firefox and Safari alike;
 lowercase descenders hang into the bottom padding. Anything longer stretches the box until
 it stops reading as the shape (`{OK, circle}` is an oval, `{WM, circle}` a capsule), so
-`lattice lint` **warns** (`pill-shape-crowded`), the editor underlines the pill, and the fix
+`feybon lint` **warns** (`pill-shape-crowded`), the editor underlines the pill, and the fix
 points at `tag` or `chip`. It never blocks a deck.
 
 ### Color — `c1` … `c12`
@@ -175,7 +175,7 @@ so nothing in them is ever read as a directive.
 name, because a pill's first word is its label. The icons come from the **icons** plugin
 (`lib/plugins/icons/icons.docs.md`), which also draws an icon on its own in prose (`^{database}`);
 with that plugin off, the pill shows its label alone. A name the set does not have — or a vendor
-service name like `icon=lambda` — keeps the span literal, and `lattice lint` names the role icon to
+service name like `icon=lambda` — keeps the span literal, and `feybon lint` names the role icon to
 use instead.
 
 ### Where a pill can go

@@ -1,4 +1,4 @@
-// Lattice Symbols (lib/fonts/symbol-faces.js) and the glyph-coverage table it shares with the lint
+// Feybon Symbols (lib/fonts/symbol-faces.js) and the glyph-coverage table it shares with the lint
 // (lib/fonts/glyph-coverage.generated.js, written by tools/build-symbol-font.js).
 //
 // The table is held to four properties: the slices of each family are disjoint, carry no character that is emoji by
@@ -19,8 +19,8 @@ const codepoints = (range) =>
 const covered = (cp) => COVERED_RANGES.some(([lo, hi]) => cp >= lo && cp <= hi);
 
 test('the slices of each family are disjoint, emoji-free and inside the covered set', () => {
-  assert.equal(SYMBOL_FAMILY, 'Lattice Symbols');
-  assert.equal(SYMBOL_MONO_FAMILY, 'Lattice Symbols Mono');
+  assert.equal(SYMBOL_FAMILY, 'Feybon Symbols');
+  assert.equal(SYMBOL_MONO_FAMILY, 'Feybon Symbols Mono');
   assert.deepEqual([...new Set(SYMBOL_SLICES.map((s) => s.family))].sort(), [SYMBOL_FAMILY, SYMBOL_MONO_FAMILY]);
   const seen = new Map();
   for (const { file, family, range } of SYMBOL_SLICES) {
@@ -49,20 +49,20 @@ test('Inter comes first, with the design\'s size-adjust; code gets JetBrains Mon
   const inter = SYMBOL_SLICES.find((s) => s.source === 'Inter');
   assert.equal(SYMBOL_SLICES[0], inter);
   assert.equal(inter.sizeAdjust, require('../../../lib/fonts/text-faces.js').TEXT_FACES.find((f) => f.family === 'Inter').sizeAdjust);
-  assert.match(symbolRuleCss(inter, 'url(x)'), /^@font-face\{font-family:'Lattice Symbols';[^}]*size-adjust:87%;src:url\(x\);unicode-range:U\+/);
+  assert.match(symbolRuleCss(inter, 'url(x)'), /^@font-face\{font-family:'Feybon Symbols';[^}]*size-adjust:87%;src:url\(x\);unicode-range:U\+/);
   const mono = SYMBOL_SLICES.find((s) => s.family === SYMBOL_MONO_FAMILY);
   assert.equal(mono.source, 'JetBrains Mono');
   assert.doesNotMatch(symbolRuleCss(mono, 'url(x)'), /size-adjust/);
 });
 
 test('symbolSlicesFor names the slices a text draws, and none for plain prose', () => {
-  assert.deepEqual(symbolSlicesFor('Revenue → up ≥ 12%'), ['lattice-symbols-inter', 'lattice-symbols-mono']);
-  assert.deepEqual(symbolSlicesFor('∈ ◎'), ['lattice-symbols-math', 'lattice-symbols-mono']);
+  assert.deepEqual(symbolSlicesFor('Revenue → up ≥ 12%'), ['feybon-symbols-inter', 'feybon-symbols-mono']);
+  assert.deepEqual(symbolSlicesFor('∈ ◎'), ['feybon-symbols-math', 'feybon-symbols-mono']);
   assert.deepEqual(symbolSlicesFor('A café in Zürich, naïve résumé — “quoted” · 12 €'), []);
   assert.deepEqual(symbolSlicesFor(''), []);
   // A numeric reference and a CSS escape count as the character they spell.
-  assert.deepEqual(symbolSlicesFor('next &#x2192; and &#8805;'), ['lattice-symbols-inter', 'lattice-symbols-mono']);
-  assert.deepEqual(symbolSlicesFor('h2::before{content:"\\2713"}'), ['lattice-symbols-inter']);
+  assert.deepEqual(symbolSlicesFor('next &#x2192; and &#8805;'), ['feybon-symbols-inter', 'feybon-symbols-mono']);
+  assert.deepEqual(symbolSlicesFor('h2::before{content:"\\2713"}'), ['feybon-symbols-inter']);
 });
 
 test('a base64 run never pulls in a slice', () => {

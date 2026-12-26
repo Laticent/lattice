@@ -102,7 +102,7 @@ describe('done-check (real git, throwaway origin)', () => {
     assert.equal(run(['--no-fetch'], { git: gitIn(work), env: {}, out: (l) => lines.push(l) }), 3);
     assert.match(lines.join('\n'), /no session id/);
     const ok = [];
-    assert.equal(run(['--no-fetch'], { git: gitIn(work), env: { LATTICE_SESSION: 'session_X1' }, out: (l) => ok.push(l) }), 0, 'on main, with an id: no baton to hold');
+    assert.equal(run(['--no-fetch'], { git: gitIn(work), env: { FEYBON_SESSION: 'session_X1' }, out: (l) => ok.push(l) }), 0, 'on main, with an id: no baton to hold');
   });
 
   test('a shallow clone with "unpushed" commits says so and how to fix a stale main (2026-11-30)', () => {

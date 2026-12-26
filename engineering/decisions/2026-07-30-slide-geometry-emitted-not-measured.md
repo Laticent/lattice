@@ -62,7 +62,7 @@ for something as basic as a slide's padding.
 So: `lib/engine/css.js geometryVarsCss(geometry)` emits
 
 ```css
-article.lattice > section, section { --_sec-1cqi: 12.800px; --_sec-1cqh: 7.200px; }
+article.feybon > section, section { --_sec-1cqi: 12.800px; --_sec-1cqh: 7.200px; }
 ```
 
 into the engine's composed sheet AND the emulator's page template — one helper, both
@@ -78,8 +78,8 @@ is not the authored one — the `--fluid` viewer, which unpins the slide on purp
   layout gets no stamp at all; the `1cq*` fallback is wrong by 11%, a wrong stamp is
   wrong by 4×. No shipped palette is non-px, so this is a latent path, guarded.
 - **Export-to-Marp does NOT get the stamp.** `lib/core/marp-bundle.js` ships the
-  pre-built `dist/lattice.min.css`; a per-render helper cannot reach it. Before this
-  change both paths were unstamped and therefore agreed; after it, the Lattice PDF is
+  pre-built `dist/feybon.min.css`; a per-render helper cannot reach it. Before this
+  change both paths were unstamped and therefore agreed; after it, the Feybon PDF is
   corrected and the Marp one is not, unless the runtime executes. That is a new
   asymmetry in a change whose purpose is path agreement, and it is not closed here.
 

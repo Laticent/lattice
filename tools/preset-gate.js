@@ -75,7 +75,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const CLI = path.join(ROOT, 'dist', 'lattice.js');
+const CLI = path.join(ROOT, 'dist', 'feybon.js');
 const CORPUS = path.join(ROOT, 'test', 'fixtures', 'preset-corpus.md');
 const ROWS = ['own', 'flip', 'house'];
 const HOUSE = { palette: 'indaco', 'color-mode': 'light' };
@@ -460,7 +460,7 @@ function rasterizePdf(pdf, prefix) {
 // ── main ─────────────────────────────────────────────────────────────────────
 async function main() {
   const o = parseArgs(process.argv.slice(2));
-  if (!fs.existsSync(CLI)) die('dist/lattice.js is missing; run `npm run build` (this repo\'s own build, never a published copy)');
+  if (!fs.existsSync(CLI)) die('dist/feybon.js is missing; run `npm run build` (this repo\'s own build, never a published copy)');
   const chrome = process.env.CHROME_PATH || require('./lib/resolve-chrome.js').resolveChrome();
   if (!chrome) die('no Chromium; export CHROME_PATH (engineering/development.md)');
   for (const bin of ['pdftoppm', 'montage']) if (spawnSync('which', [bin]).status !== 0) die(`${bin} is not installed; install it (poppler-utils / imagemagick)`);

@@ -84,7 +84,7 @@ function batonHeld({ git = realGit, env = process.env } = {}) {
   const relay = require('./relay-core');
   const branch = (git(['branch', '--show-current']).stdout || '').trim();
   const me = relay.sessionId(env);
-  if (!me) return { error: 'no session id (LATTICE_SESSION or CLAUDE_CODE_REMOTE_SESSION_ID), so the baton cannot be read' };
+  if (!me) return { error: 'no session id (FEYBON_SESSION or CLAUDE_CODE_REMOTE_SESSION_ID), so the baton cannot be read' };
   if (!branch || branch === 'main') return { held: false };
   // A branch GitHub deleted after its merge holds no baton; its commits, if any, show as unpushed above.
   if (git(['rev-parse', '--verify', '--quiet', `origin/${branch}`]).status !== 0) return { held: false };

@@ -20,8 +20,8 @@ const { trackPageWork } = require('../../helpers/page-settle');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
 
 const chrome = resolveChrome();
-const RUNTIME = path.join(ROOT, 'dist', 'lattice-runtime.js');
-const DATA = path.join(ROOT, 'docs', 'public', 'playground', 'lattice-plugin-icons.js');
+const RUNTIME = path.join(ROOT, 'dist', 'feybon-runtime.js');
+const DATA = path.join(ROOT, 'docs', 'public', 'playground', 'feybon-plugin-icons.js');
 
 let browser;
 before(async () => {
@@ -31,20 +31,20 @@ before(async () => {
 after(async () => { await browser?.close(); });
 
 async function probe({ sibling, off = null }) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-plugin-data-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-plugin-data-'));
   try {
-    fs.copyFileSync(RUNTIME, path.join(dir, 'lattice-runtime.js'));
-    if (sibling) fs.copyFileSync(DATA, path.join(dir, 'lattice-plugin-icons.js'));
-    const settings = off ? `<script type="application/lattice-export-settings">${JSON.stringify({ overflowMarker: 'reader', pluginsOff: off })}</script>` : '';
+    fs.copyFileSync(RUNTIME, path.join(dir, 'feybon-runtime.js'));
+    if (sibling) fs.copyFileSync(DATA, path.join(dir, 'feybon-plugin-icons.js'));
+    const settings = off ? `<script type="application/feybon-export-settings">${JSON.stringify({ overflowMarker: 'reader', pluginsOff: off })}</script>` : '';
     fs.writeFileSync(path.join(dir, 'index.html'),
       '<!doctype html><html><head><meta charset="utf-8"></head><body>'
       + '<section id="1"><p>Rows land in <code>^{database}</code>.</p></section>'
-      + `<script src="lattice-runtime.js"></script>${settings}</body></html>`);
+      + `<script src="feybon-runtime.js"></script>${settings}</body></html>`);
     const page = await browser.newPage();
     const settled = await trackPageWork(page);
     const requests = [];
     const warnings = [];
-    page.on('request', (r) => { if (r.url().includes('lattice-plugin-icons')) requests.push(r.url()); });
+    page.on('request', (r) => { if (r.url().includes('feybon-plugin-icons')) requests.push(r.url()); });
     page.on('console', (m) => { if (/^warn/.test(m.type())) warnings.push(m.text()); });
     try {
       await page.goto(`file://${path.join(dir, 'index.html')}`, { waitUntil: 'load' });
@@ -57,8 +57,8 @@ async function probe({ sibling, off = null }) {
       });
       await settled({ frames: 3 }); // the observer's pass over the new spans ran
       const state = await page.evaluate(() => ({
-        drawn: [...document.querySelectorAll('section .lat-icon')].map((e) => e.getAttribute('data-icon')),
-        code: [...document.querySelectorAll('section code')].map((c) => ({ text: c.textContent, off: c.getAttribute('data-lattice-off') })),
+        drawn: [...document.querySelectorAll('section .fey-icon')].map((e) => e.getAttribute('data-icon')),
+        code: [...document.querySelectorAll('section code')].map((c) => ({ text: c.textContent, off: c.getAttribute('data-feybon-off') })),
       }));
       return { ...state, requests, warnings };
     } finally {
@@ -81,7 +81,7 @@ test('a missing sibling leaves the spans as code and names the file', { skip: sk
   assert.deepEqual(r.drawn, []);
   assert.ok(r.code.some((c) => c.text === '^{database}'));
   assert.equal(r.requests.length, 1, 'tried once, never again');
-  assert.ok(r.warnings.some((w) => /lattice-plugin-icons\.js did not load/.test(w)), `warned: ${r.warnings.join(' | ')}`);
+  assert.ok(r.warnings.some((w) => /feybon-plugin-icons\.js did not load/.test(w)), `warned: ${r.warnings.join(' | ')}`);
 });
 
 test('a bundle that turned the icons plugin off fetches nothing and marks the spans', { skip: skipWithoutChrome(chrome) }, async () => {

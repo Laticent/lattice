@@ -52,7 +52,7 @@ summary: >
 > 2. **A blocked image has a face.** `lib/core/remote-ref.js` `blockWebImages`, one kernel for
 > the CLI, the Studio and the Playground, swaps each web image for a drawn placeholder (a
 > hatched 16:9 box in the deck's tokens, styled by `base.modifiers.css`) that keeps its address
-> in `data-lattice-web-src`, and swaps a web `url()` background for the same hatch. That second
+> in `data-feybon-web-src`, and swaps a web `url()` background for the same hatch. That second
 > half is not cosmetic: the Studio's raster exporter (html-to-image) re-fetches every
 > background it finds from the PARENT page, which the frame's policy does not govern. The CLI
 > prints one line naming how many were left out and from which sites.
@@ -256,7 +256,7 @@ baseline decks and the layout galleries reference a remote image, media file or 
 ## Where the policy is injected, and why that IS the decision
 
 One step, after rasterization, into whatever HTML the run leaves at `outHtml`
-(`lattice-emulator.js`). That placement is not an implementation detail — it is the boundary:
+(`feybon-emulator.js`). That placement is not an implementation detail — it is the boundary:
 
 - the `.html` deliverable, the `--fluid` viewer, and the `.html` sidecar beside a pdf/pptx/png
   all end up there, so all three are contained;

@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · bold is emphasis"
+header: "Feybon · bold is emphasis"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

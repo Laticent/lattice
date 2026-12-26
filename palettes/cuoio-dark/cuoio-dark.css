@@ -1,6 +1,6 @@
 /* @theme cuoio-dark
  *
-/* Lattice · Cuoio (dark canvas)
+/* Feybon · Cuoio (dark canvas)
  * ────────────────────────────────────────────────────────────────────────
  * Thin wrapper over cuoio that flips the deck-wide color-scheme to dark.
  * Cuoio's surface tokens use light-dark(), so this single declaration
@@ -19,7 +19,7 @@
  * `_class: dark` on a single slide of a light deck flips just that
  * section. The mirror — flipping a single slide light on a dark deck —
  * needs a `_class: light` declaration plus a matching CSS rule, which
- * lattice.css doesn't currently ship; add one if the use case appears. */
+ * feybon.css doesn't currently ship; add one if the use case appears. */
 
 @import 'cuoio';
 

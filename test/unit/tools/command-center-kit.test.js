@@ -56,7 +56,7 @@ test('a clean fixture passes (the null run)', async () => {
 test('each defect class fails the build, naming the file (failing arms)', async () => {
   const { assembleKit } = await load();
   const cases = [
-    [(f) => { f['skills/alpha/SKILL.md'] = f['skills/alpha/SKILL.md'].replace('# Alpha', '# Alpha for Lattice'); }, /SKILL\.md: line \d+: names this repository/],
+    [(f) => { f['skills/alpha/SKILL.md'] = f['skills/alpha/SKILL.md'].replace('# Alpha', '# Alpha for Feybon'); }, /SKILL\.md: line \d+: names this repository/],
     [(f) => { f['skills/alpha/ref.md'] = 'Follow HARD RULE #23.\n'; }, /ref\.md: line 1: cites this repository's rule registry/],
     [(f) => { f['skills/alpha/ref.md'] = 'Read engineering/workflow.md first.\n'; }, /points at this repository's docs folder/],
     [(f) => { f['skills/alpha/ref.md'] = 'Run `npm run card`.\n'; }, /calls a script only this repository has/],

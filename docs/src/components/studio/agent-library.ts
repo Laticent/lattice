@@ -62,7 +62,7 @@ const GUIDE_SOURCE: Record<string, Loader | undefined> = {
 
 /**
  * A deck skill as the chat reads it: repo-only blocks stripped, plus the "How to act here" table that
- * maps each `lattice` command the skill names to the chat tool that does the same
+ * maps each `feybon` command the skill names to the chat tool that does the same
  * (lib/authoring/skill-surface.js; engineering/decisions/2026-12-05-portable-skills.md).
  */
 function forStudio(fn: Loader, name: string): Loader {

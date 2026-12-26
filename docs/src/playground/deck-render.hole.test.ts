@@ -17,16 +17,16 @@ import { placeholderOf, withIndex } from './virtual-window.js';
 const N = 60;
 const PITCH = 400;
 const TOP = 20;
-const sections = Array.from({ length: N }, (_, i) => `<section data-lattice-slide="${i + 1}" id="s${i}"><h1>Slide ${i}</h1></section>`);
+const sections = Array.from({ length: N }, (_, i) => `<section data-feybon-slide="${i + 1}" id="s${i}"><h1>Slide ${i}</h1></section>`);
 
 function makeFrame(mounted: (i: number) => boolean) {
 	const doc = document.implementation.createHTMLDocument('preview');
-	doc.body.innerHTML = `<article class="lattice" data-lv="">${sections.map((s, i) => (mounted(i) ? withIndex(s, i) : placeholderOf(s))).join('')}</article>`;
+	doc.body.innerHTML = `<article class="feybon" data-lv="">${sections.map((s, i) => (mounted(i) ? withIndex(s, i) : placeholderOf(s))).join('')}</article>`;
 	const win = {
 		scrollY: 0,
 		innerWidth: 800,
 		innerHeight: 900,
-		__latticeFit: vi.fn(),
+		__feybonFit: vi.fn(),
 		performance: { now: () => 0 },
 		requestAnimationFrame: (fn: () => void) => {
 			fn();
@@ -39,26 +39,26 @@ function makeFrame(mounted: (i: number) => boolean) {
 		clearTimeout: () => {},
 		addEventListener: vi.fn(),
 	} as Record<string, unknown> & { scrollY: number };
-	const lattice = doc.querySelector('.lattice') as HTMLElement;
+	const feybon = doc.querySelector('.feybon') as HTMLElement;
 	const reads = { geometry: 0 };
 	const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 		reads.geometry++;
-		const i = Array.prototype.indexOf.call(lattice.children, this);
+		const i = Array.prototype.indexOf.call(feybon.children, this);
 		const top = TOP + i * PITCH - win.scrollY;
 		return { top, bottom: top + 360, height: 360, left: 0, right: 640, width: 640, x: 0, y: top } as DOMRect;
 	});
-	return { frame: { contentDocument: doc, contentWindow: win } as unknown as HTMLIFrameElement, win, lattice, reads, restore: () => spy.mockRestore() };
+	return { frame: { contentDocument: doc, contentWindow: win } as unknown as HTMLIFrameElement, win, feybon, reads, restore: () => spy.mockRestore() };
 }
 
 /**
- * The indexes of the mounted slides, in order. It walks the siblings rather than indexing `lattice.children`: jsdom
+ * The indexes of the mounted slides, in order. It walks the siblings rather than indexing `feybon.children`: jsdom
  * answers every index read of a live HTMLCollection through a proxy, and the walk scanned 8,000 times, about a
  * quarter of the walk's time in that proxy alone (CPU profile, 2026-12-07).
  */
-const mountedSet = (lattice: Element) => {
+const mountedSet = (feybon: Element) => {
 	const out: number[] = [];
 	let i = 0;
-	for (let el = lattice.firstElementChild; el; el = el.nextElementSibling, i++) if (el.tagName === 'SECTION') out.push(i);
+	for (let el = feybon.firstElementChild; el; el = el.nextElementSibling, i++) if (el.tagName === 'SECTION') out.push(i);
 	return out;
 };
 const holes = (m: number[]) => (m.length ? m[m.length - 1] - m[0] + 1 - m.length : 0);
@@ -69,12 +69,12 @@ const scrollTo = (win: { scrollY: number }, slide: number) => {
 describe('a window move leaves one contiguous run', () => {
 	it('slides 0..7 mounted, land at 12: slide 7 stays only if mounted slides connect it to the new run', () => {
 		// The state the random walk below reaches: the view sat at slide 4, so 0..7 are real.
-		const { frame, win, lattice, restore } = makeFrame((i) => i <= 7);
+		const { frame, win, feybon, restore } = makeFrame((i) => i <= 7);
 		scrollTo(win, 12);
 		syncVirtual(frame, { lastSections: sections });
-		expect(holes(mountedSet(lattice)), JSON.stringify(mountedSet(lattice))).toBe(0);
+		expect(holes(mountedSet(feybon)), JSON.stringify(mountedSet(feybon))).toBe(0);
 		// Before the fix this was [7, 9..17]: slide 7 inside the keep range, slide 8 never mounted.
-		expect(mountedSet(lattice)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17]);
+		expect(mountedSet(feybon)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17]);
 		restore();
 	});
 
@@ -93,7 +93,7 @@ describe('a window move leaves one contiguous run', () => {
 	// Each seed moves the window on 466-492 of its 2,000 steps, the jumps included.
 	const MIN_MOVES = 450;
 	function walk(seed: number) {
-		const { frame, win, lattice, reads, restore } = makeFrame((i) => i < 3);
+		const { frame, win, feybon, reads, restore } = makeFrame((i) => i < 3);
 		let a = seed;
 		const r = () => {
 			a = (a + 0x6d2b79f5) >>> 0;
@@ -105,7 +105,7 @@ describe('a window move leaves one contiguous run', () => {
 		let scans = 0;
 		const scan = () => {
 			scans++;
-			return mountedSet(lattice);
+			return mountedSet(feybon);
 		};
 		let at = 0;
 		let worst = 0;

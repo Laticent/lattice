@@ -80,7 +80,7 @@ function audit() {
   const out = [];
   for (const [label, rel] of DECKS) {
     const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-    // markdown-it as Lattice configures it for structure: CommonMark, html and breaks on, table and strikethrough
+    // markdown-it as Feybon configures it for structure: CommonMark, html and breaks on, table and strikethrough
     const md = new MarkdownIt('commonmark', { html: true, breaks: true }).enable(['table', 'strikethrough']);
     for (let i = 0; i < 3; i++) {
       engine.render(src);

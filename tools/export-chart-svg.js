@@ -4,7 +4,7 @@
  * charts, PNG for the HTML/CSS ones.
  *
  * It renders the deck through the SAME path the Drawing Board uses
- * (`window.LatticePlayground.render` + the runtime, in a headless Chromium),
+ * (`window.FeybonPlayground.render` + the runtime, in a headless Chromium),
  * with each section pinned to its real box so container-query layouts resolve.
  * Then, per chart:
  *   - Keyed charts (pie/radar/map/quadrant/funnel) are a single self-contained
@@ -87,17 +87,17 @@ async function main() {
   // fold that already exists, and this reader had none. Listed in SANCTIONED_EOL_BOUNDARIES.
   const src = fs.readFileSync(deckPath, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const theme = a.theme || frontmatterTheme(src) || DEFAULT_PALETTE;
-  // The render seam: docs/public/playground/lattice-playground.js defines
-  // window.LatticePlayground.render(md, theme) -> {html, css}. It is a BUILT
+  // The render seam: docs/public/playground/feybon-playground.js defines
+  // window.FeybonPlayground.render(md, theme) -> {html, css}. It is a BUILT
   // bundle synced from lib/ (docs/scripts/sync-playground-assets.mjs) — a stale
   // bundle exports stale output, so rebuild+sync before trusting an export.
-  const bundlePath = path.join(ROOT, 'docs', 'public', 'playground', 'lattice-playground.js');
+  const bundlePath = path.join(ROOT, 'docs', 'public', 'playground', 'feybon-playground.js');
   const bundle = fs.readFileSync(bundlePath, 'utf8');
   // The engine CSS the docs site loads as page stylesheets (render() returns only
   // deck HTML, not the base/theme CSS). The chart's tokens (--chart-cat-N-hue,
   // --text-body) + the `.chart-key-*` rules live here; without them the detached
   // chart computes black/serif.
-  const latticeCss = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+  const feybonCss = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
   const themePath = path.join(ROOT, 'palettes', theme, `${theme}.css`);
   if (!fs.existsSync(themePath)) { console.error(`unknown theme '${theme}' (no palettes/${theme}/${theme}.css)`); process.exit(2); }
   const themeCss = fs.readFileSync(themePath, 'utf8');
@@ -105,7 +105,7 @@ async function main() {
   // slideBox: pin each section to its intrinsic @size box so container-type:size
   // resolves (chart text font-family/fill don't depend on it, but a collapsed
   // container can drop some computed values — cheap insurance, mirrors the host).
-  const slideBox = '.lattice>section{display:block;width:1280px;height:720px;container-type:size;}';
+  const slideBox = '.feybon>section{display:block;width:1280px;height:720px;container-type:size;}';
 
   const browser = await puppeteer.launch({
     executablePath: resolveChrome(),
@@ -120,10 +120,10 @@ async function main() {
 
     // Render via the shared seam, then mount the slides + the engine CSS.
     const count = await page.evaluate((args) => {
-      const PG = window.LatticePlayground;
-      if (!PG || typeof PG.render !== 'function') throw new Error('LatticePlayground.render unavailable (playground bundle did not load)');
+      const PG = window.FeybonPlayground;
+      if (!PG || typeof PG.render !== 'function') throw new Error('FeybonPlayground.render unavailable (playground bundle did not load)');
       const out = PG.render(args.src, args.theme);
-      for (const css of [args.slideBox, args.latticeCss, args.themeCss, out.css || '']) {
+      for (const css of [args.slideBox, args.feybonCss, args.themeCss, out.css || '']) {
         const s = document.createElement('style');
         s.textContent = css;
         document.head.appendChild(s);
@@ -133,8 +133,8 @@ async function main() {
       // `colorScheme: mode`). The chart's `fill`/text colors then compute dark.
       document.documentElement.style.colorScheme = args.mode === 'dark' ? 'dark' : 'light';
       document.body.innerHTML = out.html || '';
-      return document.querySelectorAll('.lattice > section').length;
-    }, { src, theme, mode: a.mode, slideBox, latticeCss, themeCss });
+      return document.querySelectorAll('.feybon > section').length;
+    }, { src, theme, mode: a.mode, slideBox, feybonCss, themeCss });
 
     if (!count) throw new Error('deck rendered no slides');
     // Let the runtime settle (FIT/mermaid bootstrap) — charts are pre-rendered in
@@ -155,7 +155,7 @@ async function main() {
       // resolve), so a real element screenshot captures them — exactly how the
       // chart galleries are produced.
       const out = [];
-      const sections = Array.from(document.querySelectorAll('.lattice > section'));
+      const sections = Array.from(document.querySelectorAll('.feybon > section'));
       sections.forEach((sec, si) => {
         if (!sec.classList.contains('chart-frame')) return;
         const svgs = KEYED.some(c => sec.classList.contains(c))
@@ -177,7 +177,7 @@ async function main() {
     await page.evaluate(`window.__flattenSvgStyles = ${flattenSvgStyles.toString()};`);
 
     const deckBase = path.basename(deckPath).replace(/\.md$/i, '');
-    const sectionHandles = await page.$$('.lattice > section');
+    const sectionHandles = await page.$$('.feybon > section');
     const written = [];
     for (const t of targets) {
       // PNG tier — screenshot the chart's container element. The engine has
@@ -197,7 +197,7 @@ async function main() {
         // short charts (gantt/kanban) otherwise trail a half-slide of dead canvas.
         const box = await handle.boundingBox();
         const contentH = await page.evaluate((idx) => {
-          const sec = document.querySelectorAll('.lattice > section')[idx];
+          const sec = document.querySelectorAll('.feybon > section')[idx];
           const top = sec.getBoundingClientRect().top;
           const full = sec.getBoundingClientRect().height;
           let bottom = top;
@@ -217,7 +217,7 @@ async function main() {
         continue;
       }
       const markup = await page.evaluate((sel) => {
-        const sections = Array.from(document.querySelectorAll('.lattice > section'));
+        const sections = Array.from(document.querySelectorAll('.feybon > section'));
         const sec = sections[sel.slide - 1];
         if (!sec) return null;
         const svgs = Array.from(sec.querySelectorAll('svg[viewBox]'));

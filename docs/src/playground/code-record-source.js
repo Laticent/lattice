@@ -11,11 +11,11 @@ import { chunkLoadMessage } from '@/lib/chunk-load';
 import { engineBase, sameOriginAsset } from '@/lib/engine-base';
 import { preloadEntry } from '@/lib/ensure-charts';
 
-/* global __LATTICE_ASSET_BASE__ */
+/* global __FEYBON_ASSET_BASE__ */
 
 /** The writer's exports, `{ editRecord, fieldProblem }`. Rejects with a ChunkLoadError when it will not load. */
 export async function loadCodeRecordWriter() {
-	const base = engineBase() ?? __LATTICE_ASSET_BASE__;
+	const base = engineBase() ?? __FEYBON_ASSET_BASE__;
 	const url = sameOriginAsset(base, 'esm/code-record.js');
 	try {
 		if (!url) throw new Error(`the code record writer is not an asset of this page: ${base}esm/code-record.js`);

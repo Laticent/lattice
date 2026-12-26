@@ -156,31 +156,31 @@ section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(2) { --_mx-at: 100
 section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(3) { --_mx-at: 0 100%; }
 section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(4) { --_mx-at: 100% 100%; }
 
-/* A split page (lib/engine/carousel.js) holds the cards after the first `--lat-split-offset` ones,
+/* A split page (lib/engine/carousel.js) holds the cards after the first `--fey-split-offset` ones,
  * so its first card is not the matrix's first: page three of a one-card-per-page split shows the
  * bottom-left quadrant. The splitter stamps the offset on the section and it inherits, so a style
  * query reads it and shifts each card to the place it holds in the whole matrix. A browser without
  * style queries (Firefox, as of this change) falls back to the page-local place. */
 /* The outcome ring follows the fourth quadrant onto its split page, by the same offset. */
-@container style(--lat-split-offset: 1) {
+@container style(--fey-split-offset: 1) {
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(3) { border-color: var(--on-accent-soft); background: var(--accent-soft); }
 }
-@container style(--lat-split-offset: 2) {
+@container style(--fey-split-offset: 2) {
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(2) { border-color: var(--on-accent-soft); background: var(--accent-soft); }
 }
-@container style(--lat-split-offset: 3) {
+@container style(--fey-split-offset: 3) {
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(1) { border-color: var(--on-accent-soft); background: var(--accent-soft); }
 }
-@container style(--lat-split-offset: 1) {
+@container style(--fey-split-offset: 1) {
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(1) { --_mx-at: 100% 0; }
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(2) { --_mx-at: 0 100%; }
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(3) { --_mx-at: 100% 100%; }
 }
-@container style(--lat-split-offset: 2) {
+@container style(--fey-split-offset: 2) {
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(1) { --_mx-at: 0 100%; }
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(2) { --_mx-at: 100% 100%; }
 }
-@container style(--lat-split-offset: 3) {
+@container style(--fey-split-offset: 3) {
   section.matrix-2x2 > .cell-stage > :is(ul, ol) > li:nth-child(1) { --_mx-at: 100% 100%; }
 }
 section.matrix-2x2.matrix-2x2:where([data-family="tall"], [data-family="strip"]) > .cell-stage > :is(ul, ol) > li:nth-child(-n+4) {
@@ -205,19 +205,19 @@ section.matrix-2x2.matrix-2x2:where([data-family="tall"], [data-family="strip"])
  * a stack that does not fit on a slide overflows the stage, where the fit check
  * (lib/core/table-reflow-fit.js) sees it and holds the 2×2, instead of each card clipping its
  * own text out of the probe's sight. A half pane on 16:9 (about 25.4em) keeps the 2×2. */
-@container lat-cards (width < 24em) {
-  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.lat-reflow-held) {
-    flex-direction: column; flex-wrap: nowrap; justify-content: var(--align-v); --lat-narrow: 1;
+@container fey-cards (width < 24em) {
+  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.fey-reflow-held) {
+    flex-direction: column; flex-wrap: nowrap; justify-content: var(--align-v); --fey-narrow: 1;
   }
-  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.lat-reflow-held) > li {
+  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.fey-reflow-held) > li {
     width: 100%; height: auto; flex: var(--align-grow) 0 var(--align-basis);
     min-height: min-content; max-height: none;
   }
-  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.lat-reflow-held) > li:nth-child(-n+4) {
+  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.fey-reflow-held) > li:nth-child(-n+4) {
     padding-inline-end: calc(var(--sp-md) + var(--_mx-size) + var(--sp-sm));
     --_mx-size: 0.875em;
   }
-  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.lat-reflow-held) > li:nth-child(-n+4)::before {
+  section.matrix-2x2.matrix-2x2 > .cell-stage > :is(ul, ol):not(.fey-reflow-held) > li:nth-child(-n+4)::before {
     content: ""; position: absolute;
     inset-block-start: var(--sp-md); inset-inline-end: var(--sp-md);
     width: var(--_mx-size); height: var(--_mx-size);

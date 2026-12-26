@@ -134,7 +134,7 @@ bucket, each with a green pixel-diff before the next.
 |---|---|---|
 | Folder moves | `lib/layouts/<name>/` → `lib/layouts/<bucket>/<name>/` | 58 `git mv` |
 | Manifest `$schema` | `"../manifest.schema.json"` → `"../../manifest.schema.json"` | 58 edits |
-| Emulator requires | hardcoded transform paths | 5 in `lattice-emulator.js` (radar, quadrant, roadmap, journey, word-cloud) |
+| Emulator requires | hardcoded transform paths | 5 in `feybon-emulator.js` (radar, quadrant, roadmap, journey, word-cloud) |
 | Adapter requires | kernel paths | 3 in `lib/transformers/{roadmap,journey,word-cloud}.js` |
 | CSS bundler glob | `lib/layouts/*/styles.css` → `lib/layouts/*/*/styles.css` | 1 in `tools/build-css.js` |
 | Affected-tests regex | path pattern | 1 in `tools/affected-tests.js` |

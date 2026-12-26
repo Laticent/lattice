@@ -157,7 +157,7 @@ describe('tagMermaidMotion — wired into every path that produces a diagram', (
     // each baked copy, naming no plugin (lib/plugins/host-bake.js, THE MOTION TAGGER).
     const bake = fs.readFileSync(path.join(root, 'lib/plugins/mermaid/mermaid.bake.js'), 'utf8');
     assert.match(bake, /state\.motionTagger = tagMermaidMotion;/);
-    const src = fs.readFileSync(path.join(root, 'lattice.js'), 'utf8');
+    const src = fs.readFileSync(path.join(root, 'feybon.js'), 'utf8');
     assert.match(src, /\.map\(\(c\) => c\.state\.motionTagger\)/);
     assert.match(src, /for \(const tag of window\.__motionTaggers\) \{\n\s*try \{ tag\(flat\); \}/);
   });

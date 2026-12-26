@@ -56,12 +56,12 @@ const EXPECTED_UNCOMMITTED = new Set([
   'build-chart-reveal-player.js',
   'build-guide-player.js',
   'build-speech-projection-bundle.js',
-  // Measured 2026-11-10 (touch a marker, run it alone, `find -newer`): its entire write set is dist/lattice-vscode-min.css,
-  // dist/lattice-vscode-bundle-min.css, dist/lattice-vscode-stub.css and dist/lattice-vscode-bundle-stub.css, all under the
+  // Measured 2026-11-10 (touch a marker, run it alone, `find -newer`): its entire write set is dist/feybon-vscode-min.css,
+  // dist/feybon-vscode-bundle-min.css, dist/feybon-vscode-stub.css and dist/feybon-vscode-bundle-stub.css, all under the
   // ignored dist/.
   'build-marp-vscode-css.js',
-  // Measured 2026-11-30 (run it alone, `git status --ignored`): its entire write set is dist/lattice-marp-min.css and
-  // dist/lattice-marp-min.json, under the ignored dist/.
+  // Measured 2026-11-30 (run it alone, `git status --ignored`): its entire write set is dist/feybon-marp-min.css and
+  // dist/feybon-marp-min.json, under the ignored dist/.
   'build-marp-sheet.js',
   'build-css.js',
   'build-default-bundle.js',
@@ -72,7 +72,7 @@ const EXPECTED_UNCOMMITTED = new Set([
   'build-concepts.js',
   'build-playground.js',
   'build-katex-provider.js',
-  // Measured 2026-10-05: writes only docs/public/playground/lattice-plugin-<name>.js, beside the
+  // Measured 2026-10-05: writes only docs/public/playground/feybon-plugin-<name>.js, beside the
   // KaTeX provider and covered by the same ignore rule.
   'build-plugin-data-bundles.js',
   // Measured 2026-10-15: writes only docs/public/playground/fmt/ (gitignored), the code
@@ -136,7 +136,7 @@ const EXPECTED_UNCOMMITTED = new Set([
   'build-agent-kit.mjs',
   'build-dist-readme.js',
   // Measured 2026-09-27 against a timestamped tree: its whole write set is
-  // dist/lattice-pdf-compose-min.js (the shared PDF writer the CLI injects), which
+  // dist/feybon-pdf-compose-min.js (the shared PDF writer the CLI injects), which
   // .gitignore's dist/ covers. Its esbuild entry is a temp file it deletes before exiting.
   'build-pdf-compose.js',
   // Measured 2026-10-09 against a timestamped tree, re-measured 2026-12-11 after the split:
@@ -183,7 +183,7 @@ const EXPECTED_PR_OWNED = new Set([
   // browser's Squadra runtime loads a deck rule only against the digest it holds.
   'build-squadra-stamps.js', // lib/authoring/rules
   'build-deck-facts-lock.js', // lib/core/deck-facts.lock.json
-  'skill-index.js', // design/skills/index.json + README table + .claude/skills/lattice-*
+  'skill-index.js', // design/skills/index.json + README table + .claude/skills/feybon-*
   // Writes committed design/kit/skills + design/kit/index.json (the Studio chat imports them) AND
   // the built-not-committed dist/design-kit; --check gates only the committed half, so it is PR-owned.
   'build-design-kit.mjs', // design/kit
@@ -234,9 +234,9 @@ const EXPECTED_PR_OWNED = new Set([
   // Its whole write set is docs/src/content/docs/reference/requirements.md, which git tracks: the
   // requirements page, which build:check compares and validates (issue #4109).
   'build-requirements.js', // docs/src/content/docs/reference
-  // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ltt.schema.json, which git
+  // Measured 2026-09-24: its whole write set is docs/src/lib/battuta/ftt.schema.json, which git
   // tracks — it is the generated half of guardrail G1, and build:check must compare it.
-  'build-ltt-schema.js', // docs/src/lib/battuta
+  'build-ftt-schema.js', // docs/src/lib/battuta
   // Measured 2026-12-22: its whole write set is docs/src/components/studio/builtin-pages.json, which git tracks (the
   // Studio imports it), and only when a built-in deck's fingerprint is missing from it; --check reads sources only.
   'build-builtin-pages.mjs', // docs/src/components/studio
@@ -334,7 +334,7 @@ test('built-not-committed build steps', async (t) => {
     assert.equal(isIgnored('docs/src/lib/theme-catalog.generated.ts'), false);
     assert.equal(isIgnored('lib/palette/edges.generated.mjs'), false);
     // And the sanity check in the other direction: the bundles ARE ignored.
-    assert.equal(isIgnored('dist/lattice.js'), true);
-    assert.equal(isIgnored('docs/public/playground/lattice-playground.js'), true);
+    assert.equal(isIgnored('dist/feybon.js'), true);
+    assert.equal(isIgnored('docs/public/playground/feybon-playground.js'), true);
   });
 });

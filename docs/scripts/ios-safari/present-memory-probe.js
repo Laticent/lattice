@@ -3,24 +3,24 @@
  * the simulator's WebKit footprint on the Mac between its steps; probe.selftest.mjs runs the same steps in Playwright's
  * WebKit, where no footprint can be read. Each step is a global function that resolves to plain JSON:
  *
- *   latticePresentReceive(b64, i, n)   one piece of the `.lattice` fixture (present-memory.mjs), sent in pieces because a
+ *   feybonPresentReceive(b64, i, n)   one piece of the `.feybon` fixture (present-memory.mjs), sent in pieces because a
  *                                      WebDriver call carries a string, not 25 MB of bytes
- *   latticePresentImport(title, n)     hand the bytes to the Studio's own "Import deck…" input, as a person picking the file
+ *   feybonPresentImport(title, n)     hand the bytes to the Studio's own "Import deck…" input, as a person picking the file
  *                                      does, and wait until the preview shows the deck
- *   latticePresentReady(title)         after a reload: the deck back from the browser's store, its title in the preview
- *   latticePresentOpen()               tap Present; time until the presented frame shows the first (title) slide, and read
+ *   feybonPresentReady(title)         after a reload: the deck back from the browser's store, its title in the preview
+ *   feybonPresentOpen()               tap Present; time until the presented frame shows the first (title) slide, and read
  *                                      the width that slide is laid out at
- *   latticePresentStep(k)              tap Next k times; time each step until the presented slide is the next one and the
+ *   feybonPresentStep(k)              tap Next k times; time each step until the presented slide is the next one and the
  *                                      photo it points at loads and decodes
- *   latticePresentAlive()              the mark latticePresentOpen left: gone means the page reloaded under the probe
- *   latticePresentWatchTurn()          (the landscape probe) record Present's layout through the turn that follows
- *   latticePresentGeometry()           (the landscape probe) the viewport, the density, the slide host's width and the
+ *   feybonPresentAlive()              the mark feybonPresentOpen left: gone means the page reloaded under the probe
+ *   feybonPresentWatchTurn()          (the landscape probe) record Present's layout through the turn that follows
+ *   feybonPresentGeometry()           (the landscape probe) the viewport, the density, the slide host's width and the
  *                                      slide's own width on screen, and the width the slide is laid out at, once
  *                                      Present has settled on a canvas
- *   latticeWorkerState(unregister,     (the landscape probe) the service worker's state; with `readCaches`, its cache
+ *   feybonWorkerState(unregister,     (the landscape probe) the service worker's state; with `readCaches`, its cache
  *     readCaches)                      counts and how long reading them waited; with `unregister`, the worker is
  *                                      unregistered first (reported, never judged)
- *   latticePresentCaptions()           (the landscape probe, on a phone) press Play: the captions show over the slide,
+ *   feybonPresentCaptions()           (the landscape probe, on a phone) press Play: the captions show over the slide,
  *                                      inside its frame, every line whole, the highlight walking; press Pause; the
  *                                      slide's size never changed
  *
@@ -29,7 +29,7 @@
  * left unrestored is not, not that the frame finished painting it). Plain browser JS on purpose: WebDriver's execute-script sends source text, not a module.
  */
 
-function latticePresentHelpers() {
+function feybonPresentHelpers() {
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 	const until = async (fn, ms, what) => {
 		const t0 = Date.now();
@@ -81,28 +81,28 @@ function latticePresentHelpers() {
 	return { sleep, until, visible, photoOf, decoded, heading, dialog, counter, presented, preview, button };
 }
 
-function latticePresentReceive(b64, i, n) {
+function feybonPresentReceive(b64, i, n) {
 	const bin = atob(b64);
 	const part = new Uint8Array(bin.length);
 	for (let k = 0; k < bin.length; k++) part[k] = bin.charCodeAt(k);
 	if (i === 0) {
-		window.__latticePresentParts = [];
+		window.__feybonPresentParts = [];
 		// The page's resource-timing buffer holds 250 entries by default, and a Studio load fills it; a request finished after
 		// that gets no entry, so run.mjs's stall report would list it as pending. Room for the import and the reload's own.
 		performance.setResourceTimingBufferSize?.(5000);
 	}
-	window.__latticePresentParts[i] = part;
-	return { got: window.__latticePresentParts.filter(Boolean).length, of: n };
+	window.__feybonPresentParts[i] = part;
+	return { got: window.__feybonPresentParts.filter(Boolean).length, of: n };
 }
 
-async function latticePresentImport(title, slides) {
-	const h = latticePresentHelpers();
+async function feybonPresentImport(title, slides) {
+	const h = feybonPresentHelpers();
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [] };
-	const parts = window.__latticePresentParts || [];
-	const file = new File(parts, 'present-memory.lattice', { type: 'application/zip' });
-	window.__latticePresentParts = null;
+	const parts = window.__feybonPresentParts || [];
+	const file = new File(parts, 'present-memory.feybon', { type: 'application/zip' });
+	window.__feybonPresentParts = null;
 	// "Import deck…"'s input (StudioShell.tsx): hidden from the reader and the tab order. It names no `accept` on any device
-	// (a list grays out a `.lattice` in iOS Files), so it is found by those two marks, not by its accept list.
+	// (a list grays out a `.feybon` in iOS Files), so it is found by those two marks, not by its accept list.
 	const input = await h.until(() => document.querySelector('input[type="file"][aria-hidden="true"][tabindex="-1"]'), 150000, 'the Studio\'s import input');
 	const dt = new DataTransfer();
 	dt.items.add(file);
@@ -125,18 +125,18 @@ async function latticePresentImport(title, slides) {
 		const lockList = (list) => (list || []).map((l) => `${l.name}/${l.mode}`).join(',') || 'none';
 		const locks = q ? `held ${lockList(q.held)}; waiting ${lockList(q.pending)}` : 'unreadable';
 		const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('vault:')).map((m) => `${m.name}@${Math.round(m.startTime)}`).join(' ') || 'none';
-		throw new Error(`${e.message}; previous page persisted: ${localStorage.getItem('lattice-probe-left-persisted') ?? 'unknown'}; vault marks: ${marks}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
+		throw new Error(`${e.message}; previous page persisted: ${localStorage.getItem('feybon-probe-left-persisted') ?? 'unknown'}; vault marks: ${marks}; locks: ${locks}; the preview shows "${h.heading(h.preview())}"; import inputs: ${inputs.join(', ')}; deck imports started: ${document.documentElement.dataset.deckImports ?? 0}; notices: ${notices.join(' | ').slice(0, 300) || 'none'}`);
 	}
 	result.importMs = Date.now() - t0;
 	result.bytes = file.size;
 	result.slides = slides;
-	// Whether the previous arm's page went into the back/forward cache when this arm left it (latticePresentAlive).
-	result.previousPersisted = localStorage.getItem('lattice-probe-left-persisted');
+	// Whether the previous arm's page went into the back/forward cache when this arm left it (feybonPresentAlive).
+	result.previousPersisted = localStorage.getItem('feybon-probe-left-persisted');
 	return result;
 }
 
-async function latticePresentReady(title) {
-	const h = latticePresentHelpers();
+async function feybonPresentReady(title) {
+	const h = feybonPresentHelpers();
 	const t0 = Date.now();
 	const want = `${title || 'Present memory probe'}.`;
 	const doc = await h.until(() => {
@@ -146,9 +146,9 @@ async function latticePresentReady(title) {
 	return { readyMs: Date.now() - t0, heading: h.heading(doc), ua: navigator.userAgent, width: innerWidth };
 }
 
-async function latticePresentOpen() {
-	const h = latticePresentHelpers();
-	window.__latticePresentMark = `m${Date.now()}`;
+async function feybonPresentOpen() {
+	const h = feybonPresentHelpers();
+	window.__feybonPresentMark = `m${Date.now()}`;
 	const present = await h.until(() => h.button(/^Present$/), 30000, 'the Present button');
 	const t0 = Date.now();
 	present.click();
@@ -164,11 +164,11 @@ async function latticePresentOpen() {
 	// The width the presented slide is laid out at, before the frame's scale (the 4K arm judges it).
 	const sec = doc.querySelector('section');
 	const box = sec ? getComputedStyle(sec).width : '';
-	return { openMs: shownMs, total, heading: h.heading(doc), mark: window.__latticePresentMark, box };
+	return { openMs: shownMs, total, heading: h.heading(doc), mark: window.__feybonPresentMark, box };
 }
 
-async function latticePresentStep(k) {
-	const h = latticePresentHelpers();
+async function feybonPresentStep(k) {
+	const h = feybonPresentHelpers();
 	const steps = [];
 	for (let s = 0; s < k; s++) {
 		const before = h.counter()[0];
@@ -188,54 +188,54 @@ async function latticePresentStep(k) {
 	return { steps };
 }
 
-function latticePresentAlive() {
+function feybonPresentAlive() {
 	// The arm ends here. When this page is left, record whether the browser kept it in its back/forward cache
 	// (`persisted`): the next arm's import reports it (#4314, which page held the vault index's transaction).
 	addEventListener('pagehide', (e) => {
 		try {
-			localStorage.setItem('lattice-probe-left-persisted', String(e.persisted));
+			localStorage.setItem('feybon-probe-left-persisted', String(e.persisted));
 		} catch {}
 	});
-	return { mark: window.__latticePresentMark || null };
+	return { mark: window.__feybonPresentMark || null };
 }
 
 /**
  * Start recording what Present does through a turn, before the driver turns the device: every 50 ms, the slide host's
  * width, the viewport, and whether the rotation hold (`data-settling`, the cover) and the immersive layout are on.
- * latticePresentGeometry() stops it and reports the changes. Reported, never judged: it shows whether real iOS, like
+ * feybonPresentGeometry() stops it and reports the changes. Reported, never judged: it shows whether real iOS, like
  * Playwright's WebKit, leaves the slide a small uncovered box until the orientation `change` event arrives.
  */
-function latticePresentWatchTurn() {
+function feybonPresentWatchTurn() {
 	const t0 = performance.now();
 	const rows = [];
 	let last = '';
-	window.__latticeTurnSawHold = false;
-	clearInterval(window.__latticeTurnWatch);
-	window.__latticeTurnWatch = setInterval(() => {
+	window.__feybonTurnSawHold = false;
+	clearInterval(window.__feybonTurnWatch);
+	window.__feybonTurnWatch = setInterval(() => {
 		const d = document.querySelector('[role="dialog"][aria-label="Present"]');
-		const host = [...(d?.querySelectorAll('*') || [])].find((el) => el.__latticeScreenCanvas && el.querySelector('iframe.live'));
+		const host = [...(d?.querySelectorAll('*') || [])].find((el) => el.__feybonScreenCanvas && el.querySelector('iframe.live'));
 		const hold = !!d?.hasAttribute('data-settling');
-		if (hold) window.__latticeTurnSawHold = true;
+		if (hold) window.__feybonTurnSawHold = true;
 		const v = `host ${host?.clientWidth ?? '-'} vw ${innerWidth}x${innerHeight}${hold ? ' hold' : ''}${d?.querySelector('[data-present-immersive]') ? ' immersive' : ''}`;
 		if (v !== last && rows.length < 40) rows.push(`${Math.round(performance.now() - t0)}ms ${v}`);
 		last = v;
-		if (performance.now() - t0 > 30000) clearInterval(window.__latticeTurnWatch);
+		if (performance.now() - t0 > 30000) clearInterval(window.__feybonTurnWatch);
 	}, 50);
-	window.__latticeTurnRows = rows;
+	window.__feybonTurnRows = rows;
 	return { watching: true };
 }
 
-async function latticePresentGeometry() {
-	const h = latticePresentHelpers();
+async function feybonPresentGeometry() {
+	const h = feybonPresentHelpers();
 	// The host the renderer measured: the element single-slide-render.ts tagged with its screen-canvas record, inside
 	// Present. Its clientWidth is the width screenCanvas() was given, so the verdict applies the rule to the same number.
-	const host = () => [...(h.dialog()?.querySelectorAll('*') || [])].find((el) => el.__latticeScreenCanvas && el.querySelector('iframe.live'));
+	const host = () => [...(h.dialog()?.querySelectorAll('*') || [])].find((el) => el.__feybonScreenCanvas && el.querySelector('iframe.live'));
 	const read = () => {
 		const el = host();
 		const fr = el?.querySelector('iframe.live');
 		const sec = fr?.contentDocument?.querySelector('section');
 		const r = fr?.getBoundingClientRect();
-		return { innerW: innerWidth, innerH: innerHeight, dpr: devicePixelRatio, orientation: screen.orientation?.type || '', hostW: el?.clientWidth ?? 0, slideW: r ? Math.round(r.width) : 0, box: sec ? getComputedStyle(sec).width : '', canvas: el ? String(el.__latticeScreenCanvas.canvas) : '' };
+		return { innerW: innerWidth, innerH: innerHeight, dpr: devicePixelRatio, orientation: screen.orientation?.type || '', hostW: el?.clientWidth ?? 0, slideW: r ? Math.round(r.width) : 0, box: sec ? getComputedStyle(sec).width : '', canvas: el ? String(el.__feybonScreenCanvas.canvas) : '' };
 	};
 	// A turned phone re-lays Present out in steps (`data-settling`), and a resize that crosses the screen canvas line
 	// re-renders the slide once after it settles (single-slide-render.ts scaleFrame). The settling mark can arrive AFTER
@@ -258,27 +258,27 @@ async function latticePresentGeometry() {
 		if (key(x) !== key(prev)) since = Date.now();
 		prev = x;
 		const holding = !!h.dialog()?.hasAttribute('data-settling');
-		const ready = x.hostW >= 100 && x.box && !holding && Date.now() - since >= (window.__latticeTurnSawHold ? 250 : 2000);
+		const ready = x.hostW >= 100 && x.box && !holding && Date.now() - since >= (window.__feybonTurnSawHold ? 250 : 2000);
 		g = x;
 		if (ready) {
 			settled = true;
 			break;
 		}
 	}
-	clearInterval(window.__latticeTurnWatch);
-	return { ...g, settled, sawHold: !!window.__latticeTurnSawHold, turn: (window.__latticeTurnRows || []).join(' | ') };
+	clearInterval(window.__feybonTurnWatch);
+	return { ...g, settled, sawHold: !!window.__feybonTurnSawHold, turn: (window.__feybonTurnRows || []).join(' | ') };
 }
 
-async function latticePresentCaptions() {
-	const h = latticePresentHelpers();
+async function feybonPresentCaptions() {
+	const h = feybonPresentHelpers();
 	const d = h.dialog();
 	const frame = () => d.querySelector('[data-slide-frame]');
-	const band = () => d.querySelector('.latt-cc-band[data-shown="1"]');
+	const band = () => d.querySelector('.fey-cc-band[data-shown="1"]');
 	const size = () => {
 		const r = frame().getBoundingClientRect();
 		return `${Math.round(r.width)}x${Math.round(r.height)}`;
 	};
-	const walked = (b) => b.querySelectorAll('.latt-cc-line[data-state="now"] [data-spoken="1"]').length + b.querySelectorAll('.latt-cc-line[data-state="read"]').length;
+	const walked = (b) => b.querySelectorAll('.fey-cc-line[data-state="now"] [data-spoken="1"]').length + b.querySelectorAll('.fey-cc-line[data-state="read"]').length;
 	const out = { frameBefore: size() };
 	try {
 		(await h.until(() => h.button(/^Play the presentation$/, d), 15000, 'Play')).click();
@@ -291,18 +291,18 @@ async function latticePresentCaptions() {
 		const cr = b.getBoundingClientRect();
 		const cs = getComputedStyle(b);
 		const inner = b.clientHeight - Number.parseFloat(cs.paddingTop) - Number.parseFloat(cs.paddingBottom);
-		const track = b.querySelector('.latt-cc-track');
-		const now = b.querySelector('.latt-cc-line[data-state="now"]');
+		const track = b.querySelector('.fey-cc-track');
+		const now = b.querySelector('.fey-cc-line[data-state="now"]');
 		const lineH = now ? Number.parseFloat(getComputedStyle(now).lineHeight) || 0 : 0;
 		Object.assign(out, {
 			lineH: Math.round(lineH * 10) / 10,
 			screenLines: lineH > 0 && track ? Math.round(track.offsetHeight / lineH) : 0,
 			inside: cr.top >= fr.top - 1 && cr.bottom <= fr.bottom + 1 && cr.left >= fr.left - 1 && cr.right <= fr.right + 1,
 			lit: walked(b),
-			caption: (b.querySelector('.latt-cc-line[data-state="now"]')?.textContent || '').trim().slice(0, 60),
+			caption: (b.querySelector('.fey-cc-line[data-state="now"]')?.textContent || '').trim().slice(0, 60),
 			bandH: Math.round(inner),
 			trackH: track ? track.offsetHeight : 0,
-			// The band over the slide sizes to its sentence (stage-chrome.js `.latt-cc-over .latt-cc-band`, height:auto):
+			// The band over the slide sizes to its sentence (stage-chrome.js `.fey-cc-over .fey-cc-band`, height:auto):
 			// a fixed band either clips a caption that wraps or leaves it adrift in empty space. Within 2 px of rounding.
 			clipped: !track || Math.abs(inner - track.offsetHeight) > 2 || b.scrollHeight > b.clientHeight + 1,
 		});
@@ -321,7 +321,7 @@ async function latticePresentCaptions() {
  * first, for the arm that reloads without it (run.mjs, PRESENT_RELOAD_WITHOUT_SW). The cache counts say how much the
  * fresh profile's first visit has stored by the time the reload starts.
  */
-async function latticeWorkerState(unregister, readCaches) {
+async function feybonWorkerState(unregister, readCaches) {
 	const sw = navigator.serviceWorker;
 	if (!sw) return { supported: false };
 	const regs = await sw.getRegistrations();
@@ -346,4 +346,4 @@ async function latticeWorkerState(unregister, readCaches) {
 
 // The steps are reached by name from source text (run.mjs's execute-script, probe.selftest.mjs's evaluate), never imported,
 // so they are put on the page's global object here rather than left as declarations that look unused.
-Object.assign(globalThis, { latticePresentReceive, latticePresentImport, latticePresentReady, latticePresentOpen, latticePresentStep, latticePresentAlive, latticePresentWatchTurn, latticePresentGeometry, latticePresentCaptions, latticeWorkerState });
+Object.assign(globalThis, { feybonPresentReceive, feybonPresentImport, feybonPresentReady, feybonPresentOpen, feybonPresentStep, feybonPresentAlive, feybonPresentWatchTurn, feybonPresentGeometry, feybonPresentCaptions, feybonWorkerState });

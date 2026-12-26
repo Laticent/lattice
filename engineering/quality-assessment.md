@@ -65,7 +65,7 @@ node tools/quality-assessment.js --check --only dead-code   # knip alone, ~5 s: 
   and defends, exactly like a perf re-bless.
 - **The area rows** (`tools/quality-areas.js`) cover what the global rows don't: JS, TS, TSX and CSS in `lib/`,
   `tools/`, the tests, the Studio and the docs site (`docs/src`), `docs/scripts`, `docs/e2e`, `desktop/scripts`
-  and `lattice.js`. One row per area (`lib/core`, `lib/plugins`, `lib/layouts`, `lib/base`, `lib/authoring`,
+  and `feybon.js`. One row per area (`lib/core`, `lib/plugins`, `lib/layouts`, `lib/base`, `lib/authoring`,
   `lib/export`, `lib/runtime`, `lib/engine`, `lib/other`, `cli`, `studio`, `site`, `tools`, `tests`), each with:
   `clones` and `duplicatedLines` (jscpd, 50 tokens, 5 lines), `complexOver15` and `worstComplexity`
   (`complexity-report.js`, which reads TS through oxc), `cycles` (`.dependency-cruiser.cjs` for `lib/` and `tools/`,
@@ -106,7 +106,7 @@ Individual sub-tools also run standalone for a faster, narrower loop:
 ```
 node tools/change-coupling.js --json --since=2025-01-01
 node tools/complexity-report.js --min-complexity=20
-npx depcruise --config .dependency-cruiser.cjs --output-type json lib tools lattice.js
+npx depcruise --config .dependency-cruiser.cjs --output-type json lib tools feybon.js
 npx jscpd --config .jscpd.json
 npx knip                 # reads knip.jsonc
 ```

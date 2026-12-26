@@ -5,20 +5,20 @@
 // thin renderer over these stats + actions.
 //
 // Five categories, five different storage mechanisms:
-//   · Decks           localStorage, lattice-studio-* (studio-store.ts owns it), plus
+//   · Decks           localStorage, feybon-studio-* (studio-store.ts owns it), plus
 //                     IndexedDB for versions (checkpoint-store.ts) and chats (chat-store.ts)
-//   · Library assets  IndexedDB, lattice-workbench   (asset-store.js owns it); a photo's or
+//   · Library assets  IndexedDB, feybon-workbench   (asset-store.js owns it); a photo's or
 //                      video's bytes in the storage vault (media-vault.ts): OPFS, or IndexedDB
-//                      lattice-vault-blobs where OPFS is refused, indexed in lattice-vault
+//                      feybon-vault-blobs where OPFS is refused, indexed in feybon-vault
 //   · Move backup      the zip the move into the vault made (media-vault-move.ts), in the vault
-//   · AI keys          localStorage, lattice-db-or-* and lattice-db-<provider>-key
+//   · AI keys          localStorage, feybon-db-or-* and feybon-db-<provider>-key
 //                      (lib/openrouter-key.js owns them; disconnectAllProviders removes the
 //                      OpenRouter key and every direct provider key)
 //   · Downloaded models  Cache Storage — WebLLM / Transformers.js cache their model
-//                        weights there themselves; Lattice owns no key for it, so
+//                        weights there themselves; Feybon owns no key for it, so
 //                        this targets every Cache Storage entry that ISN'T ours
-//   · Cache            Cache Storage, lattice-v1-{pages,assets,fonts} (sw.js owns it)
-//   · Narration audio  IndexedDB, lattice-narration (narration-store.js owns it) — the
+//   · Cache            Cache Storage, feybon-v1-{pages,assets,fonts} (sw.js owns it)
+//   · Narration audio  IndexedDB, feybon-narration (narration-store.js owns it) — the
 //                      synthesized read-aloud clips Present keeps on the device so a
 //                      rehearsed deck presents instantly and without re-billing
 //
@@ -36,20 +36,20 @@ import { formatBytes } from './reference-doc';
 import { clearAllDecks, deckContentStats, deckVaultSettled } from './studio-store';
 
 // Cache Storage names this SITE owns — kept in sync BY HAND with the PAGES/
-// ASSETS/FONTS names in docs/public/sw.js (its VERSION-derived `lattice-${VERSION}-*`
+// ASSETS/FONTS names in docs/public/sw.js (its VERSION-derived `feybon-${VERSION}-*`
 // convention). Everything else in Cache Storage on this origin is a library's own
 // model-weight cache, which is what "Downloaded models" targets and "Cache"
 // deliberately leaves alone (and vice versa). Exported so governance.test.ts can
 // assert this literal still matches sw.js's VERSION — sw.js's own comment says
 // VERSION bumps whenever the caching strategy changes, and nothing else enforces
 // the two staying in sync; a silent drift would misclassify every cache entry.
-export const SITE_CACHE_PREFIX = 'lattice-v1-';
+export const SITE_CACHE_PREFIX = 'feybon-v1-';
 // The retired Drawing Board's IndexedDB. Its owning module was deleted with the route
 // (2026-07-03-studio-succession.md P5), which left the database live on the origin with no
 // code able to see or remove it — while this panel's "Delete everything" claimed to erase
 // everything it manages. Deleting it is the only operation we still offer on it; the decks
 // inside are NOT imported (no importer shipped), so this is a real erase, not a migration.
-const RETIRED_DB = 'lattice-drawing-board';
+const RETIRED_DB = 'feybon-drawing-board';
 
 async function cacheNames(): Promise<string[]> {
 	if (typeof caches === 'undefined') return [];
@@ -146,7 +146,7 @@ export async function loadGovernanceStats(): Promise<GovernanceStats> {
 	const siteCacheNames = names.filter((n) => n.startsWith(SITE_CACHE_PREFIX));
 	const [modelBytes, siteCacheBytesTotal] = await Promise.all([cacheBytes(modelNames), cacheBytes(siteCacheNames)]);
 	// Crash records ride in the DECKS line rather than earning a category of their
-	// own: they live in the same store, under the same `lattice-studio-` prefix,
+	// own: they live in the same store, under the same `feybon-studio-` prefix,
 	// and "Delete Everything" already takes them. A sixth row for a few KB would
 	// be noise; being uncounted would not — an unaccounted writer is how storage
 	// accumulation hides from the very panel built to show it.
@@ -235,11 +235,11 @@ export type ClearEverythingResult = { succeeded: string[]; failed: string[] };
 export async function clearRetiredDrawingBoardData(): Promise<void> {
 	try {
 		// The Drawing Board's standing-instructions key. ORPHANED, not live: the Studio keeps
-		// its own in `lattice-studio-instructions` (studio-store) and never adopted this one,
+		// its own in `feybon-studio-instructions` (studio-store) and never adopted this one,
 		// and its last reader was removed from the spend kernel. Clearing it therefore erases
 		// Drawing-Board residue, not a current preference. The key keeps the assistant's old
 		// name (now Mastro, #3776) because it must match what is on users' disks to delete it.
-		localStorage.removeItem('lattice-db-architect-instructions');
+		localStorage.removeItem('feybon-db-architect-instructions');
 	} catch {
 		/* storage unavailable */
 	}

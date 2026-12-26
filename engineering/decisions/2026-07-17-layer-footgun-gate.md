@@ -17,7 +17,7 @@ summary: The reserved-but-inert `@layer` declaration reads as active and invites
 active** but governs nothing — no source file wraps a rule in a layer, so
 the cascade is decided by bundle source order + specificity + `!important`.
 That inert-but-active-looking declaration is a **footgun**, especially for
-an agent reading `dist/lattice.css`:
+an agent reading `dist/feybon.css`:
 
 - It looks like the cascade is layer-governed, so a contributor reasons
   "later layer wins / layouts beats scaffold" — backwards for a bundle
@@ -42,14 +42,14 @@ bundle comment and a `cascade.md` refresh.
 
 Three parts:
 
-1. **Bundle (`build-css.js`).** Emit a stable `LATTICE-LAYERS-INERT`
+1. **Bundle (`build-css.js`).** Emit a stable `FEYBON-LAYERS-INERT`
    sentinel comment (`LAYER_INERT_NOTE`) directly above `LAYER_DECLARATION`,
-   so a `dist/lattice.css` reader learns at the point of confusion that the
+   so a `dist/feybon.css` reader learns at the point of confusion that the
    layers are inert. Export `LAYER_DECLARATION` for the gate.
 
 2. **Gate (`checkCascadeLayers`).** Same budget-0 + `SANCTIONED_*` +
    stale-detection shape as HARD RULE #20/#3:
-   - **Block-scan** over `lib/` source AND the built `dist/lattice.css`
+   - **Block-scan** over `lib/` source AND the built `dist/feybon.css`
      (backstop for vendored KaTeX + JS-generated blocks the lib walk never
      sees), matching **named `@layer x {`, anonymous `@layer {`, and
      `@import … layer()`** — the three ways a layered rule reaches a
@@ -59,11 +59,11 @@ Three parts:
      `CANONICAL_LAYER_ORDER` (single source of the string is `build-css.js`;
      the gate's list is the pinned assertion target).
    - **Sentinel presence**: `build-css.js` source must emit
-     `LATTICE-LAYERS-INERT` (checked in source so minification can't strip
+     `FEYBON-LAYERS-INERT` (checked in source so minification can't strip
      the guarantee).
 
 3. **Docs.** `cascade.md` rewritten: correct `!important` inventory,
-   fold in the R-PATH veto, add the danger-first **Lattice Layer Contract**
+   fold in the R-PATH veto, add the danger-first **Feybon Layer Contract**
    (best practices + our stance on each).
 
 ## Why a HARD RULE and target-zero (not "just delete the declaration")
@@ -115,7 +115,7 @@ Run on the design before implementation:
 
 ## Related
 
-- `engineering/cascade.md` — the Lattice Layer Contract (canonical)
+- `engineering/cascade.md` — the Feybon Layer Contract (canonical)
 - `engineering/decisions/2026-06-18-layer-activation-scope.md` — Stage 1
   shipped, Stage 2 vetoed (R-PATH)
 - `engineering/decisions/2026-05-18-important-audit-phase-35-prep.md` — the

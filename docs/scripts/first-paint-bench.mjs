@@ -10,7 +10,7 @@
 // re-measure is a guess with a decimal point.
 //
 // It measures the SAME two milestones the fixture waits on, in the same order:
-//   1. the `.lattice` slide root inside the live-preview iframe becomes visible;
+//   1. the `.feybon` slide root inside the live-preview iframe becomes visible;
 //   2. that root stops being empty (the engine has actually rendered into it).
 // Reported separately, because they fail differently and the fixture names which.
 //
@@ -51,7 +51,7 @@ async function sample(browser) {
 	try {
 		const t0 = Date.now();
 		await page.goto(URL, { waitUntil: 'domcontentloaded' });
-		const slide = page.frameLocator(LIVE_PREVIEW).locator('.lattice').first();
+		const slide = page.frameLocator(LIVE_PREVIEW).locator('.feybon').first();
 		await slide.waitFor({ state: 'visible', timeout: GIVE_UP });
 		const visible = Date.now() - t0;
 		// The emptiness half. NOTE this polls `innerHTML`, where `not.toBeEmpty()`

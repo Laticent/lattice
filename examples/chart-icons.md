@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · icons in charts"
+header: "Feybon · icons in charts"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # A node can say what it is before you read it.
 
-`Lattice · icons in charts`
+`Feybon · icons in charts`
 
 The flowchart and the state chart take the icons plugin's drawings: `icon=` beside the name, `icon-only` in its place.
 

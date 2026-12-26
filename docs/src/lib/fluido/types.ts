@@ -3,7 +3,7 @@ export type Family = 'wide' | 'square' | 'tall' | 'strip';
 
 /**
  * What the host knows about one slide, read from its rendered markup. Fluido never reads the
- * markup itself: a connector (Lattice's is lib/core/auto-split.js) reads these facts and asks.
+ * markup itself: a connector (Feybon's is lib/core/auto-split.js) reads these facts and asks.
  */
 export interface SlideFacts {
 	/** The author opted the slide out: a specimen that exists to show overflow, or `fit: report`. */

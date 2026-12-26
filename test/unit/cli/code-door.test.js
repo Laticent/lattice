@@ -19,7 +19,7 @@ const { unprivilegedUser, apparmorRestrictsUserns, processSeccompFiltered, offRe
 const { cssRefTargets, attrRefTargets, doorFilterAttr, handedOf } = require('../../../lib/core/door-attr.mjs');
 const engine = require('../../../lib/engine');
 
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `lattice-door-${p}-`));
+const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `feybon-door-${p}-`));
 const pkg = (code, name = 'tally', extra = {}, manifest = { facts: 1 }) => ({
   type: 'component',
   name,
@@ -100,8 +100,8 @@ describe('the two passes: capture, then substitute', () => {
   test('capture records each claim with the render’s position and prefix, and names a shadowed slide', () => {
     const cap = captureHook(['tally'], { engineClaims: ['bar'] });
     const html = deck('a', 'tally', 'bar tally');
-    assert.equal(cap.hook(html, { slideIndex, idPrefix: 'lat-r1-' }), html, 'capture changes nothing');
-    assert.deepEqual(cap.claims.map((c) => [c.pkg, c.index, c.idPrefix]), [['tally', 4, 'lat-r1-']]);
+    assert.equal(cap.hook(html, { slideIndex, idPrefix: 'fey-r1-' }), html, 'capture changes nothing');
+    assert.deepEqual(cap.claims.map((c) => [c.pkg, c.index, c.idPrefix]), [['tally', 4, 'fey-r1-']]);
     assert.deepEqual(cap.shadowed, [{ slide: 6, pkg: 'tally', engine: 'bar' }]);
   });
 
@@ -122,7 +122,7 @@ describe('splicing the output back', () => {
   const original = '<section class="tally" id="3"><style>section.tally{gap:1em}</style><ul><li>3</li></ul><!-- a speaker note --></section>';
 
   test("the engine's tag, styles and notes stay; the package gives only the classes and the body", () => {
-    const clean = '<section data-lattice-slide="9" id="evil" style="--theme:x" class="tally extra"><div>drawn</div></section>';
+    const clean = '<section data-feybon-slide="9" id="evil" style="--theme:x" class="tally extra"><div>drawn</div></section>';
     assert.equal(spliced(original, clean, ['tally', 'tally-wide', 'bad"quote'], 'tally'), '<section class="tally tally-wide" id="3"><div>drawn</div><style>section.tally{gap:1em}</style><!-- a speaker note --></section>');
   });
 
@@ -220,8 +220,8 @@ describe('consent, pinned to the bytes and the layer', () => {
     assert.deepEqual(readTrust(file), { 'plugin/gantt': { sha256: a, at: '', pins: [{ sha256: b, at: '' }] } });
   });
 
-  test('consent lives in $LATTICE_HOME, not in the package store; a foreign file grants nothing', () => {
-    assert.equal(trustFile({ env: { LATTICE_HOME: '/x/home' } }), path.resolve('/x/home/trust.json'));
+  test('consent lives in $FEYBON_HOME, not in the package store; a foreign file grants nothing', () => {
+    assert.equal(trustFile({ env: { FEYBON_HOME: '/x/home' } }), path.resolve('/x/home/trust.json'));
     const file = path.join(tmp('home'), 'trust.json');
     fs.writeFileSync(file, '{"trusted":{"component/tally":{"sha256":"x"}}}');
     assert.deepEqual(readTrust(file), {});
@@ -242,7 +242,7 @@ describe('the gate: the one shape a door runs', () => {
   test('a code package declares the slide-facts version it reads, and only a known one runs', () => {
     const ok = 'function t(s){return s.html}export{t as default};';
     assert.match(refuseCode(pkg(ok, 'tally', {}, {})), /does not say which slide facts it reads: add "facts": 1 to tally\.manifest\.json/);
-    assert.match(refuseCode(pkg(ok, 'tally', {}, { facts: 2 })), /reads slide facts version 2, and this Lattice hands packages version 1: it was made for a newer Lattice/);
+    assert.match(refuseCode(pkg(ok, 'tally', {}, { facts: 2 })), /reads slide facts version 2, and this Feybon hands packages version 1: it was made for a newer Feybon/);
     assert.match(refuseCode(pkg(ok, 'tally', {}, { facts: '1' })), /must be a whole number/);
     assert.match(refuseCode(pkg(ok, 'tally', {}, { facts: 0 })), /must be a whole number/);
     // The door refuses the same way at run time, so a package saved before the declaration existed
@@ -299,12 +299,12 @@ describe('the attribute rule: a package keeps only what it was handed', () => {
   });
 
   test('engine channel markers: only the handed ones survive', () => {
-    const handed = handedOf([{ localName: 'section', attributes: [{ name: 'class', value: 'tally lattice-bg-host' }, { name: 'data-lattice-berth', value: '' }] }]);
+    const handed = handedOf([{ localName: 'section', attributes: [{ name: 'class', value: 'tally feybon-bg-host' }, { name: 'data-feybon-berth', value: '' }] }]);
     const filter = doorFilterAttr(handed);
-    assert.equal(filter('aside', 'class', 'lattice-notes speaker'), 'speaker', 'a forged notes channel loses its marker');
-    assert.equal(filter('div', 'class', 'lattice-bg-host tally-marks'), 'lattice-bg-host tally-marks');
-    assert.equal(filter('div', 'data-lattice-slide', '7'), false);
-    assert.equal(filter('div', 'data-lattice-berth', ''), true);
+    assert.equal(filter('aside', 'class', 'feybon-notes speaker'), 'speaker', 'a forged notes channel loses its marker');
+    assert.equal(filter('div', 'class', 'feybon-bg-host tally-marks'), 'feybon-bg-host tally-marks');
+    assert.equal(filter('div', 'data-feybon-slide', '7'), false);
+    assert.equal(filter('div', 'data-feybon-berth', ''), true);
   });
 });
 
@@ -447,20 +447,20 @@ describe('the final checker: what a later pass or the runtime acts on', () => {
     const f = filterFor('acme', [{ name: 'id', value: '3' }, { name: 'data-mermaid-state', value: 'done' }]);
     assert.equal(f('rect', 'id', 'acme-grad'), true);
     assert.equal(f('rect', 'id', '3'), true);
-    assert.equal(f('rect', 'id', 'lattice-notes'), false);
+    assert.equal(f('rect', 'id', 'feybon-notes'), false);
     // A package cannot forge a plugin figure's placeholder or mark one settled (lib/plugins/host-browser.mjs).
-    for (const attr of ['data-lattice-hydrate', 'data-lattice-config', 'data-lattice-settle', 'data-lattice-final']) {
+    for (const attr of ['data-feybon-hydrate', 'data-feybon-config', 'data-feybon-settle', 'data-feybon-final']) {
       assert.equal(f('div', attr, '1'), false, attr);
     }
     assert.equal(f('div', 'data-mermaid-state', 'done'), true);
     assert.equal(f('div', 'data-acme-count', '3'), true, "the package's own data attributes are its own");
   });
 
-  test('a code package may not take a name that starts a class Lattice uses', () => {
+  test('a code package may not take a name that starts a class Feybon uses', () => {
     const known = ['chart-frame', 'logo-wall', 'kpi'];
     assert.match(codeNameRefusal('chart', known), /"chart-frame"/);
     assert.match(codeNameRefusal('logo', known), /"logo-wall"/);
-    assert.match(codeNameRefusal('lat', known), /class stem/);
+    assert.match(codeNameRefusal('fey', known), /class stem/);
     assert.equal(codeNameRefusal('tally', known), null);
   });
 });
@@ -638,8 +638,8 @@ describe('codeSyntaxRefusal: a dynamic import(), parsed', () => {
     assert.match(refusePackage(plugin({}, { contributes: { fences: { gantt: {} }, hydrate: {} } })), /contributes hydrate/);
     assert.match(refusePackage(plugin({}, { render: { exec: { hydrate: 'pass' } } })), /render\.exec/);
     assert.match(refusePackage(plugin({}, { contributes: { fences: { mermaid: {} } } })), /fence `mermaid` is one a shipped plugin owns/);
-    assert.match(refusePackage(plugin({}, { contributes: { fences: { python: {} } } })), /code language Lattice highlights/);
-    assert.match(refusePackage(plugin({}, {}, 'chart')), /class Lattice uses/);
+    assert.match(refusePackage(plugin({}, { contributes: { fences: { python: {} } } })), /code language Feybon highlights/);
+    assert.match(refusePackage(plugin({}, {}, 'chart')), /class Feybon uses/);
     // Its stylesheet: an address a custom property holds, which image-set(var(…)) fetches.
     const styled = (css) => plugin({ roles: { 'render.js': 'gantt-plugin.render.js', 'styles.css': 'gantt-plugin.styles.css' }, files: { 'gantt-plugin.render.js': code, 'gantt-plugin.styles.css': css } });
     assert.equal(refusePackage(styled('.lp-gantt-plugin{--sep:"/";color:var(--text)}')), null);
@@ -655,7 +655,7 @@ describe('codeSyntaxRefusal: a dynamic import(), parsed', () => {
 // mid-render, and a browser still running), is `REAPED` in test/integration/export/os-sandbox-measure.test.js.
 describe('killBrowserTree: the whole browser, on every platform', () => {
   const { killBrowserTree } = require('../../../lib/cli/code-door.js');
-  const DIR = path.join(os.tmpdir(), 'lattice-code-sandbox-Ab12Cd');
+  const DIR = path.join(os.tmpdir(), 'feybon-code-sandbox-Ab12Cd');
   const record = (platform, dir, result = { status: 0, stdout: 'swept\r\n' }) => {
     const ran = [];
     const killed = [];
@@ -675,7 +675,7 @@ describe('killBrowserTree: the whole browser, on every platform', () => {
     assert.equal(how, 'sweep');
     assert.equal(ran.length, 1);
     assert.equal(ran[0][0], 'powershell.exe');
-    assert.match(ran[0].at(-1), /CommandLine LIKE '%lattice-code-sandbox-Ab12Cd%'/);
+    assert.match(ran[0].at(-1), /CommandLine LIKE '%feybon-code-sandbox-Ab12Cd%'/);
     assert.match(ran[0].at(-1), /Stop-Process -Id \$_\.ProcessId -Force/);
     assert.deepEqual(killed, []);
   });
@@ -711,7 +711,7 @@ describe('killBrowserTree: the whole browser, on every platform', () => {
   });
 
   test('on Windows, a folder name that is not one mkdtemp made never reaches PowerShell', () => {
-    for (const dir of [null, path.join(os.tmpdir(), "lattice-code-sandbox-a'; Remove-Item x -Recurse #"), path.join(os.tmpdir(), 'lattice-code-sandbox-%'), path.join(os.tmpdir(), 'other-Ab12Cd')]) {
+    for (const dir of [null, path.join(os.tmpdir(), "feybon-code-sandbox-a'; Remove-Item x -Recurse #"), path.join(os.tmpdir(), 'feybon-code-sandbox-%'), path.join(os.tmpdir(), 'other-Ab12Cd')]) {
       const { ran, killed } = record('win32', dir);
       assert.deepEqual(ran, [], String(dir));
       assert.deepEqual(killed, [[4242, 'SIGKILL']], String(dir));

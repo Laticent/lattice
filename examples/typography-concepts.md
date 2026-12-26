@@ -1,7 +1,7 @@
 ---
 palette: indaco
 header: Typography concepts
-footer: Lattice · type
+footer: Feybon · type
 pagination: true
 ---
 

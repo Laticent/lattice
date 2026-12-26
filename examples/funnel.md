@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: indaco
 pagination: true
-header: "Lattice · funnel"
+header: "Feybon · funnel"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

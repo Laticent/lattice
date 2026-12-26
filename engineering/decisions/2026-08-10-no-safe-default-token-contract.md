@@ -33,7 +33,7 @@ was off that PR's path (HARD RULE #18).
 
 Generated a palette exactly as the Studio does — `deriveTheme(essentials)` →
 `serializeTheme()` — dropped it in `palettes/`, and rendered committed decks through
-`node lattice-emulator.js` to PNG in Chromium 131. Two distinct failures, one of
+`node feybon-emulator.js` to PNG in Chromium 131. Two distinct failures, one of
 which was not in the issue.
 
 **The black box (as filed).** `examples/containment-tier.md`, 8 slides:
@@ -44,7 +44,7 @@ which was not in the issue.
 | Studio-shaped palette | **5 of 8** | **2,853,031** |
 
 Up to 23.9% of a slide is a solid black box with its own labels rendered dark-on-black.
-The mechanism is documented in the module that causes it: `lattice-emulator.js`'s
+The mechanism is documented in the module that causes it: `feybon-emulator.js`'s
 `readPaletteToken` warns and returns `#000000` on a miss, and the directive kernel's
 `prune()` drops only empty strings — **so the sentinel ships**. `MERMAID_VAR_MAP` points
 `clusterBkg` at `--c-container` and `clusterBorder` at `--c-container-edge`, neither of

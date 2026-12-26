@@ -80,7 +80,7 @@ is byte-identical (keeps the centered header + hairline + full clearance). No
 ## Verified
 
 Rendered the probe deck (piechart, quadrant, gantt, kanban, diagram — each with
-eyebrow/title/subtitle) via `lattice-emulator.js` and inspected the PNGs: every
+eyebrow/title/subtitle) via `feybon-emulator.js` and inspected the PNGs: every
 subtitle pins to the title's left edge and hugs the band; the diagram matches.
 Rendered a **no-subtitle** control (pie + diagram): the full clearance is
 preserved and no stray hairline appears. Independent checker pass on the diff.

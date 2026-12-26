@@ -19,7 +19,7 @@ vi.mock('../../../lib/core/lente-places.mjs', async (importOriginal) => {
 	return await importOriginal();
 });
 
-import { latticeCutAdapter } from '../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../lib/core/lente-cut.mjs';
 import { useLensEditorSample } from '../components/studio/use-lens-view';
 import { lensPlacesReady, useLensPlaces, withPresentedPlaces } from './lens-places';
 import { openDoc } from './lente-host';
@@ -65,12 +65,12 @@ describe('the lens place rewrite in the Studio', () => {
 		openGate();
 		await installLensPlaces();
 		const hidden = ['# One', '<!-- @meta{hide} -->\n\n# Two', '# Three'];
-		const full = openDoc(latticeCutAdapter, FM + hidden.join(SEP));
-		const presented = withPresentedPlaces(FM + [hidden[0], hidden[2]].join(SEP), [1, 3], full, latticeCutAdapter);
+		const full = openDoc(feybonCutAdapter, FM + hidden.join(SEP));
+		const presented = withPresentedPlaces(FM + [hidden[0], hidden[2]].join(SEP), [1, 3], full, feybonCutAdapter);
 		expect(presented).toMatch(/section:is\(:nth-of-type\(2\)\) h1/);
 		expect(presented).not.toContain('section:nth-of-type(3)');
 		// Nothing moved: the deck as written, byte for byte.
 		const all = FM + SLIDES.join(SEP);
-		expect(withPresentedPlaces(all, [1, 2, 3], openDoc(latticeCutAdapter, all), latticeCutAdapter)).toBe(all);
+		expect(withPresentedPlaces(all, [1, 2, 3], openDoc(feybonCutAdapter, all), feybonCutAdapter)).toBe(all);
 	});
 });

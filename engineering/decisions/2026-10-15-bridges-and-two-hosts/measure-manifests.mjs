@@ -22,7 +22,7 @@ for (const name of readdirSync(PLUGINS).sort()) {
   const n0 = lines(m);
   for (const k of DROP_TOP) delete m[k];
   // One version field replaces `type`, `format`, `api` and `$schema`.
-  m.lattice = 1;
+  m.feybon = 1;
   // A plugin with no static form (anima's `surfaces.pdf: "none"`) keeps that fact (§5.1).
   const noStatic = m.render?.surfaces && Object.values(m.render.surfaces).includes('none');
   if (m.render) for (const k of DROP_RENDER) delete m.render[k];

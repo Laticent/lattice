@@ -1,5 +1,5 @@
 /**
- * Unit: Compose with derived addresses over a Lattice deck (engineering/decisions/2026-12-11-lente-deck-state-machine.md
+ * Unit: Compose with derived addresses over a Feybon deck (engineering/decisions/2026-12-11-lente-deck-state-machine.md
  * §3.4, §14 slice 9), through the adapter `--lens` and the Studio share (lib/core/lente-cut.mjs). The slice's proofs, one
  * block each: drift on a source pane edit; `broken` on an address that names no pane or two; the address survives a move
  * and is rewritten at re-approve after a retitle; the output re-parse holds.
@@ -23,9 +23,9 @@ import {
   pinCompose,
   validateRegistry,
 } from '@laticent/lente';
-import { composedSlide, latticeCutAdapter } from '../../../lib/core/lente-cut.mjs';
+import { composedSlide, feybonCutAdapter } from '../../../lib/core/lente-cut.mjs';
 
-const open = (text) => openDoc(latticeCutAdapter, text);
+const open = (text) => openDoc(feybonCutAdapter, text);
 const REVENUE = '<!-- @meta{columns} -->\n## Q3 revenue\n\n### Revenue by line\n- Cloud 62%\n- Services 38%\n\n### Margin\n- 41%, up 3 points';
 const CHURN = '<!-- @meta{columns} -->\n## Churn by cohort\n\n<!-- @meta{pane=list, title=Retention by month} -->\n\n- Month 1: 94%\n- Month 6: 81%\n\n### Cohorts\n- 2026 Q1 holds best';
 const BODY = [
@@ -177,7 +177,7 @@ describe('a composed slide reaches no further than its panes, and the approval b
   it('a legacy approval on a lens that composes and resolves reads drifted: approve again', () => {
     const plain = 'label: Recap, base: none';
     const d = open(deck(plain));
-    const h = approvalHash(d.units.map((_, i) => d.unitText(i).trim()), d.registry, 'recap', latticeCutAdapter.rules.tags);
+    const h = approvalHash(d.units.map((_, i) => d.unitText(i).trim()), d.registry, 'recap', feybonCutAdapter.rules.tags);
     assert.equal(status(deck(`${plain}, approved: "${h}"`)).status, 'ok');
     assert.deepEqual(status(deck(`${plain}, compose: ${COMPOSE()}, approved: "${h}"`)), { status: 'unavailable', reason: 'drifted' });
   });

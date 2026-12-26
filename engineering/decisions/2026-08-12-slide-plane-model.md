@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A Lattice slide has no working depth model. The Form manifests already declare five z-planes (0 canvas · 1 atmosphere · 2 content · 3 chrome · 4 annotation) and every Cell and Tile carries a `z` — but no CSS reads it. Engine CSS instead uses 50 hand-picked integers on an ad-hoc ladder (-1, 0, 1, 2, 3, 50, 100, 2147483000), and the containers those integers are compared inside are inconsistent: a `section` forms a stacking context only when it is `.form`, and a `.cell-stage` only when the deck happens to use a finish. Measured consequences — the watermark ghost (atmosphere) paints UNDER the finish field (canvas) and gets overprinted by its texture; `citation-card`'s pale glyph hit the same trap and was patched in place; a sovereign frame's z values escape to the page root. Shipped — the declared model executed as six named, tokenized planes with a local 0–9 band inside each occupant, on an unconditional per-section stacking context. That last piece is the precondition `2026-08-04-finish-stacking-displaces-frame-chrome.md` named before its rejected alternative can be re-proposed, and landing it deletes that note's gated exclusion list.
+summary: A Feybon slide has no working depth model. The Form manifests already declare five z-planes (0 canvas · 1 atmosphere · 2 content · 3 chrome · 4 annotation) and every Cell and Tile carries a `z` — but no CSS reads it. Engine CSS instead uses 50 hand-picked integers on an ad-hoc ladder (-1, 0, 1, 2, 3, 50, 100, 2147483000), and the containers those integers are compared inside are inconsistent: a `section` forms a stacking context only when it is `.form`, and a `.cell-stage` only when the deck happens to use a finish. Measured consequences — the watermark ghost (atmosphere) paints UNDER the finish field (canvas) and gets overprinted by its texture; `citation-card`'s pale glyph hit the same trap and was patched in place; a sovereign frame's z values escape to the page root. Shipped — the declared model executed as six named, tokenized planes with a local 0–9 band inside each occupant, on an unconditional per-section stacking context. That last piece is the precondition `2026-08-04-finish-stacking-displaces-frame-chrome.md` named before its rejected alternative can be re-proposed, and landing it deletes that note's gated exclusion list.
 builds-on: 2026-08-04-finish-stacking-displaces-frame-chrome.md, 2026-06-16-form-manifest-medium-independent-contract.md, 2026-06-15-form-implementation.md
 ---
 
@@ -86,7 +86,7 @@ the numbers are two unnamed tiers nobody can look up.
 
 ## The root cause: the containers are inconsistent
 
-A z-index only orders elements *within a stacking context*. Lattice's are
+A z-index only orders elements *within a stacking context*. Feybon's are
 accidental. Measured on a real render — a three-slide probe (a `content` slide, the
 same slide under `finish: savile`, and a sovereign `title`) through the emulator's own
 HTML output, computed styles read in Chromium 131:
@@ -132,7 +132,7 @@ section { isolation: isolate; }   /* lib/base/base.elements.css */
 ```
 
 One line, no exceptions, no class gate — declared on the bare `section` so a sovereign
-frame cannot miss it. (The palette prefixer emits it as `article.lattice > section`.) Every
+frame cannot miss it. (The palette prefixer emits it as `article.feybon > section`.) Every
 plane number below then means the same thing on every slide, and nothing on a slide can be
 ordered against anything off it.
 
@@ -154,7 +154,7 @@ is made:
 
 | Token | z | What lives here |
 |---|---|---|
-| `--z-canvas` | **−2** | the sheet: the `.lattice-bg` photo panel, the finish `.finish-layer` field |
+| `--z-canvas` | **−2** | the sheet: the `.feybon-bg` photo panel, the finish `.finish-layer` field |
 | `--z-atmosphere` | **−1** | decorative depth: the watermark ghost, oversized ghost numerals, the photo scrim, pale quote glyphs |
 | `--z-content` | 0 | the stage and everything the author wrote |
 | `--z-chrome` | 30 | header, footer, pagination, meta, status, kicker, title, the progress rail. NOT the deck logo, which is content-plane — see § The wash that was a rasterizer |
@@ -172,7 +172,7 @@ under *The cut that did not survive contact*, because the reason is worth more t
 outcome.
 
 A seventh plane was drafted and dropped before it shipped: `--z-content-focus` at 25,
-for a promoted `.lat-focus` item. It was wrong by this note's own rule — a focused row
+for a promoted `.fey-focus` item. It was wrong by this note's own rule — a focused row
 always renders *inside* the stage, so it belongs to the local band, and `base.focus.css`
 keeps the `z-index: 2` it already had. The scale would have carried a token nothing could
 legitimately use.
@@ -181,9 +181,9 @@ Plus two rules that are part of the model, not decoration:
 
 - **Local band 0–9.** The dividing line is whether an element can be a **direct child
   of `section`**. If it can, it sits on a plane and names it. If it can't — a
-  layout's internals, a `.lat-focus` row inside the stage — it uses 0–9 and nothing
+  layout's internals, a `.fey-focus` row inside the stage — it uses 0–9 and nothing
   else, and the gap between content and chrome is what keeps it honest.
-- **Viewer chrome is not a slide plane.** `#lattice-fluid-toggle` and the exported
+- **Viewer chrome is not a slide plane.** `#feybon-fluid-toggle` and the exported
   player's bar live in the *document*, above the entire deck. They keep their own
   `--z-viewer`, outside this scale, and the gate leaves them alone.
 
@@ -267,7 +267,7 @@ planes needs **no** stacking context on the stage, no blanket rule over a sectio
 children, and no isolation anywhere but the section itself.
 
 The hairline was *also* given an export flip at this point — a solid bar in print and
-`.lattice-exporting` — because the gradient appeared to render at ~22% strength in
+`.feybon-exporting` — because the gradient appeared to render at ~22% strength in
 exported PDFs. **That flip is gone, and it was the worst thing on this branch.** It
 restyled 32 slides that had nothing wrong with them, turning a full-width taper into a
 hard stub at 38% width, and those were blessed into goldens before anyone opened a diff
@@ -291,7 +291,7 @@ section.finish > .finish-layer { z-index: var(--z-canvas); }
 ```
 
 and that is all — no blanket rule over every child, no
-`:not(.finish-layer, :where(header, footer, img.deck-logo, .illegible-tab, .lat-split-rail, .lattice-bg))`,
+`:not(.finish-layer, :where(header, footer, img.deck-logo, .illegible-tab, .fey-split-rail, .feybon-bg))`,
 no `checkFinishChromeExclusions` gate to keep the list from rotting, no
 `position: relative` dragged onto chrome that positions itself. The 2026-08-04
 note's rejected alternative works once its stated precondition is met, and this
@@ -443,7 +443,7 @@ The PDFs are byte-identical through the hairline — same PatternType 1 tiling p
 axial shading, same `/Matrix`, same `/SMask /Luminosity` group. Only object numbers differ.
 
 **What it cost.** The export flip (a solid bar at `right: 62%` under `@media print` and
-`.lattice-exporting`) was written to survive it, and did — while restyling every page where
+`.feybon-exporting`) was written to survive it, and did — while restyling every page where
 nothing was wrong: 32 slides across three galleries, blessed into goldens. `img.deck-logo`
 had its plane removed to avoid it, which put the one element the model most obviously
 covers outside the model. A `SANCTIONED_PLANELESS` gate was built to keep it there. The

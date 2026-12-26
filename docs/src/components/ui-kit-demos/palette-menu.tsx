@@ -1,5 +1,5 @@
 /**
- * The kit site's theme menu, in every page's header: the kit's own select, over every palette Lattice ships. The choice
+ * The kit site's theme menu, in every page's header: the kit's own select, over every palette Feybon ships. The choice
  * is `data-palette` on <html>, kept in storage; the head script (tools/build-ui-kit.mjs) sets it before first paint.
  */
 
@@ -34,7 +34,7 @@ export function PaletteMenu() {
       <SelectContent>
         {[false, true].map((accessible) => (
           <SelectGroup key={String(accessible)}>
-            <SelectLabel>{accessible ? "For Color Blindness" : "Lattice Palettes"}</SelectLabel>
+            <SelectLabel>{accessible ? "For Color Blindness" : "Feybon Palettes"}</SelectLabel>
             {palettes
               .filter((p) => isAccessible(p.name) === accessible)
               .map((p) => (

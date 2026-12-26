@@ -1,16 +1,16 @@
 /**
  * Unit: a layout reflows by TEXT ROOM at one of three shared thresholds.
  *
- * The rule (lib/base/base.elements.css, beside `container-name: lattice`): a slide is the
- * `lattice` size container, its font size is `--fs-body`, and `em` in a container query resolves
- * against the container's own font size. So `@container lattice (width < Nem)` reads "under about
+ * The rule (lib/base/base.elements.css, beside `container-name: feybon`): a slide is the
+ * `feybon` size container, its font size is `--fs-body`, and `em` in a container query resolves
+ * against the container's own font size. So `@container feybon (width < Nem)` reads "under about
  * 2N characters of body text a line", whatever the box or venue. Three thresholds are shared:
  * 34em (medium), 23em (narrow) and 17em (tight). A fourth value written into one layout would
  * make that layout reflow at a text room no other layout knows about, and the fit harness
  * (`npm run fit:harness`) would be the only place to find out.
  *
  * WHAT THIS ASSERTS
- *   1. Every `@container lattice (…)` in engine CSS is exactly one of the three width queries.
+ *   1. Every `@container feybon (…)` in engine CSS is exactly one of the three width queries.
  *      (`aspect-ratio` on the container was retired in #1218 and is gated in
  *      tools/check-ownership.js; this test rejects it too, since it is not a width.)
  *   2. None of the thresholds reaches a landscape box: hd's 53.89em at laptop over the largest
@@ -44,16 +44,16 @@ function cssFiles(dir) {
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
 const ENGINE_CSS = [...cssFiles(path.join(ROOT, 'lib')), ...cssFiles(path.join(ROOT, 'palettes'))];
 
-test('every @container lattice query is one of the three text-room thresholds', () => {
+test('every @container feybon query is one of the three text-room thresholds', () => {
   const bad = [];
   let seen = 0;
   for (const f of ENGINE_CSS) {
     const css = stripComments(fs.readFileSync(f, 'utf8'));
-    for (const m of css.matchAll(/@container\s+lattice\s*([^{]*)\{/g)) {
+    for (const m of css.matchAll(/@container\s+feybon\s*([^{]*)\{/g)) {
       seen++;
       const cond = m[1].trim();
       const ok = THRESHOLDS.some((t) => cond === `(width < ${t})`);
-      if (!ok) bad.push(`${path.relative(ROOT, f)}: @container lattice ${cond}`);
+      if (!ok) bad.push(`${path.relative(ROOT, f)}: @container feybon ${cond}`);
     }
   }
   assert.ok(seen > 0, 'expected at least one text-room rule in engine CSS');
@@ -61,7 +61,7 @@ test('every @container lattice query is one of the three text-room thresholds', 
 });
 
 test('no threshold reaches an hd box, even at the largest type scale', () => {
-  // Measured on a real render (2026-10-29, `size: hd`, through lattice.js): the content box is
+  // Measured on a real render (2026-10-29, `size: hd`, through feybon.js): the content box is
   // 1152px against a 21.38px section font at laptop, 53.89em. Type and padding are both
   // width-relative, so every landscape box (hd, standard, 4K) measures the same, and the room
   // shrinks only by the type scale. So the narrowest landscape room is 53.89em over the LARGEST
@@ -97,9 +97,9 @@ test('each tier-1 layout carries a text-room rule', () => {
     'lib/layouts/legal/regulatory-update/regulatory-update.styles.css',
     'lib/layouts/legal/authority-chain/authority-chain.styles.css',
   ];
-  const missing = TIER_1.filter((f) => !/@container\s+lattice\s*\(width </.test(stripComments(fs.readFileSync(path.join(ROOT, f), 'utf8'))));
+  const missing = TIER_1.filter((f) => !/@container\s+feybon\s*\(width </.test(stripComments(fs.readFileSync(path.join(ROOT, f), 'utf8'))));
   assert.deepEqual(missing, []);
   // The split cover is shared by every split, so its lead-in carries one too.
   assert.match(stripComments(fs.readFileSync(path.join(ROOT, 'lib/base/base.modifiers.css'), 'utf8')),
-    /@container\s+lattice\s*\(width < 17em\)\s*\{\s*\.split-cover-lead/);
+    /@container\s+feybon\s*\(width < 17em\)\s*\{\s*\.split-cover-lead/);
 });

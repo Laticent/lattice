@@ -87,9 +87,9 @@ type MediaRow = {
 
 /** What `packMedia` may be asked to leave out or change. A workspace backup passes none and takes every photo. */
 export type PackOptions = {
-	/** Only these names (lowercase), for a `.lattice` that carries the photos ONE deck names. */
+	/** Only these names (lowercase), for a `.feybon` that carries the photos ONE deck names. */
 	names?: ReadonlySet<string>;
-	/** Written into every row in place of the photo's own scope. A `.lattice` is one deck and has no
+	/** Written into every row in place of the photo's own scope. A `.feybon` is one deck and has no
 	 *  Library of its own, so its rows say `library`: the recipient's deck is a different id. */
 	scope?: string;
 	/** Stop adding photos once the bytes would pass this. The rest are named in `omitted`, never dropped quietly. */
@@ -122,7 +122,7 @@ export async function packMedia(zip: Zip, opts: PackOptions = {}): Promise<{ row
 		const file = `${m.name}.${ext}`;
 		// Bytes, not the Blob: JSZip reads a Blob only where the host supports it, and bytes work everywhere.
 		// STORED, not deflated: a JPEG, WebP, PNG, MP4 or WebM is already compressed, so deflate spends about five
-		// times the CPU to save 0 to 9% (measured on a WebM and a JPEG; a `.lattice` stores them the same way).
+		// times the CPU to save 0 to 9% (measured on a WebM and a JPEG; a `.feybon` stores them the same way).
 		// One item the browser cannot read (IndexedDB lost the file behind its Blob, or a 50 MB clip does not fit in
 		// memory on this phone) costs that item, named in `unreadable`, and never the whole media section.
 		let data: Uint8Array;
@@ -143,7 +143,7 @@ export async function packMedia(zip: Zip, opts: PackOptions = {}): Promise<{ row
 	return { rows: rows.length, bytes, skipped, omitted, unreadable };
 }
 
-/** The old names a backup row lists that Lattice could write, de-duplicated and capped. */
+/** The old names a backup row lists that Feybon could write, de-duplicated and capped. */
 function backupAliases(raw: Partial<MediaRow>): string[] {
 	if (!Array.isArray(raw.aliases)) return [];
 	return [...new Set(raw.aliases.filter((a): a is string => typeof a === 'string' && isMediaName(a)))].slice(0, MAX_ALIASES);
@@ -265,7 +265,7 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 	for (const raw of rows as Partial<MediaRow>[]) {
 		const label = typeof raw?.name === 'string' ? raw.name : '(unnamed)';
 		const skip = (why: string) => refused.push({ name: `photo ${label.slice(0, 60)}`, why });
-		// A `.lattice` restores only the photos its own deck names (`only`, lowercase). A row for any other
+		// A `.feybon` restores only the photos its own deck names (`only`, lowercase). A row for any other
 		// name is not read and not reported: it is not part of what the file said it was.
 		// A row also answers to its aliases: a deck that still writes an old name is carried by the photo's current one.
 		if (opts.only && !(typeof raw?.name === 'string' && [raw.name, ...(Array.isArray(raw.aliases) ? raw.aliases : [])].some((n) => typeof n === 'string' && opts.only?.has(n.toLowerCase())))) continue;
@@ -274,7 +274,7 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 			continue;
 		}
 		if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string' || !isMediaName(raw.name)) {
-			skip('its name is not one Lattice writes');
+			skip('its name is not one Feybon writes');
 			continue;
 		}
 		const mime = typeof raw.mime === 'string' ? raw.mime.toLowerCase() : '';
@@ -285,17 +285,17 @@ export async function restoreMedia(zip: Zip, now: number, ctx: RestoreContext, o
 		}
 		const ext = typeof raw.file === 'string' ? raw.file.split('.').pop() : '';
 		if (typeof raw.file !== 'string' || !FILE_OK.test(raw.file) || raw.file !== `${raw.name}.${ext}`) {
-			skip('its file is not one Lattice writes');
+			skip('its file is not one Feybon writes');
 			continue;
 		}
 		if (!EXT[mime] || EXT[mime] !== ext) {
-			skip('its type is not an image or video Lattice stores');
+			skip('its type is not an image or video Feybon stores');
 			continue;
 		}
 		const isVideo = mime.startsWith('video/');
-		// A `.lattice` carries photos only (its export never writes a clip), so a clip in one was put there by hand.
+		// A `.feybon` carries photos only (its export never writes a clip), so a clip in one was put there by hand.
 		if (opts.imagesOnly && (isVideo || raw.kind === 'video')) {
-			skip('a .lattice carries photos only');
+			skip('a .feybon carries photos only');
 			continue;
 		}
 		// The row's own `kind` has to agree with its type: a "video" row over image bytes is a lie, not a clip.

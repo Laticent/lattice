@@ -3,9 +3,9 @@
 // A comment is review feedback left ON a slide ("double-check this number") — a
 // distinct channel from the speaker note (what you SAY) and the accessibility
 // description (what's THERE). Per the decision, comments live in the app / the
-// `.lattice` file, never baked into the deck source or an audience PDF by default.
+// `.feybon` file, never baked into the deck source or an audience PDF by default.
 // This module is the app-state home: per-deck, localStorage-backed, the sibling of
-// studio-store's persistence. The `.lattice` manifest serialization and the opt-in
+// studio-store's persistence. The `.feybon` manifest serialization and the opt-in
 // PDF-sticky-note export are the documented follow-ons.
 //
 // Anchor: a comment is anchored to a slide by its 1-based INDEX. Reorder-stable
@@ -31,13 +31,13 @@ export type SlideComment = {
 	owner?: string;
 };
 
-const PREFIX = 'lattice-studio-comments-'; // + deckId → SlideComment[]
+const PREFIX = 'feybon-studio-comments-'; // + deckId → SlideComment[]
 
 // Alias export so the storage-overlay's category matcher can be drift-tested
 // against the real prefix (storage-metrics.test.ts) without renaming PREFIX here.
 export { PREFIX as COMMENTS_KEY_PREFIX };
 /** Fired (window event) whenever a deck's comments change, so open views refresh. */
-export const COMMENTS_EVENT = 'lattice-studio-comments-changed';
+export const COMMENTS_EVENT = 'feybon-studio-comments-changed';
 
 /**
  * A live session's hold on one deck's comments (2026-10-20 live note, slice 6). While a session is bound to
@@ -93,7 +93,7 @@ function isComment(c: unknown): c is SlideComment {
 	return (
 		typeof o.id === 'string' &&
 		// A 1-based slide index — a positive integer. Drops junk anchors (0, -3, 1.5)
-		// from an imported .lattice; an in-range-but-stale index is the documented
+		// from an imported .feybon; an in-range-but-stale index is the documented
 		// index-anchoring limit, not something this guard can catch.
 		typeof o.slide === 'number' &&
 		Number.isInteger(o.slide) &&
@@ -218,7 +218,7 @@ export function clearComments(deckId: string): void {
 }
 
 /**
- * Replace a deck's comments wholesale — for restoring a `.lattice` import onto a
+ * Replace a deck's comments wholesale — for restoring a `.feybon` import onto a
  * freshly-created deck id. Untrusted input (a shared file), so every entry is run
  * through the same `isComment` guard `readAll` uses; malformed ones are dropped.
  * Returns how many survived. No-ops (clears) on an empty/invalid array.

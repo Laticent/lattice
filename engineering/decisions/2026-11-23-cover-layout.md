@@ -139,7 +139,7 @@ ourselves to the highest standard": no jank, no tech debt, no broken windows. Be
 - **Engine:** the force-dark rule and `cover-light` CSS (`base.modifiers.css`, `base.finish.css`,
   `base.variants.css`, `title.styles.css`), the register (`resolve-cover.js` → composition only,
   key `cover-layout`), the player's `BOOKEND_FORCES_DARK` / `PINNED_TO_LIGHT`, lint
-  (`lint-core.js` rule with --fix), `deck-settings.js`, the Studio row, `spec/LFM-1.1.md` §2.3 and its
+  (`lint-core.js` rule with --fix), `deck-settings.js`, the Studio row, `spec/FFM-1.1.md` §2.3 and its
   conformance JSON, `base.registers.docs.md`, the title and closing docs.
 - **Tier:** critical and high blast radius (every light deck's covers, the exported player), so the
   adversarial trio (red team, inversion, checker) on the shipped diff (HARD RULE #25).

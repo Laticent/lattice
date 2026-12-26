@@ -1,6 +1,6 @@
 ---
 status: superseded
-summary: Full proposal to replace Marp with the owned lattice-engine — Marp now fully retired as dependency and render path
+summary: Full proposal to replace Marp with the owned feybon-engine — Marp now fully retired as dependency and render path
 superseded-by: ../marp-independence.md
 ---
 
@@ -15,12 +15,12 @@ and expands the "Own the engine — bootstrap with Marp" section of
 [`2026-05-10-tauri-exploration.md`](2026-05-10-tauri-exploration.md), which
 first committed to owning the engine but framed it around the Tauri desktop
 WebView. This note is repo-scoped: it audits exactly what Marp does for
-Lattice *today*, what an owned engine has to absorb, and a sequenced plan to
+Feybon *today*, what an owned engine has to absorb, and a sequenced plan to
 get there without regressing the gallery baselines, the VS Code loop, or the
 docs site.
 
 > **P1 status (2026-06-10): landed (experimental).** `lib/engine/` ships the
-> markdown-it-based core behind the `@laticent/lattice/engine` export. It
+> markdown-it-based core behind the `@laticent/feybon/engine` export. It
 > reproduces Marpit's slide/directive token contract, runs the existing plugins
 > + transformer registry unchanged, and matches marp-core's per-section HTML
 > across **55/55** gallery decks (twemoji intentionally dropped). Decisions
@@ -45,7 +45,7 @@ docs site.
 > whole-deck total), and a playground front-matter bug (forced theme is now
 > injected *inside* the YAML, not via a leading comment that displaced the fence).
 > The benchmark confirms the engine's own HTML is cheap (~15 ms / jargon); the
-> render-time gap vs marp is the **marp CSS packer the lattice path still borrows**
+> render-time gap vs marp is the **marp CSS packer the feybon path still borrows**
 > — i.e. P1.1's emitter remains shelved (it broke mobile WebKit). The parity
 > harness is the gate for un-shelving it (P5): the owned CSS emitter can return
 > once it pixel-matches across the corpus.
@@ -53,14 +53,14 @@ docs site.
 > **Default-flip update (2026-06-11): the owned engine + owned CSS are now the
 > docs-site default.** P5's emitter cleared the parity gate and shipped behind
 > `?css=engine`; this flip promotes the whole owned path to the default. The
-> playground module (`active='lattice'`, `ownCss=true`) and the Drawing Board
-> `renderEngine` workspace pref (`def:'lattice'`) both default to the owned engine;
+> playground module (`active='feybon'`, `ownCss=true`) and the Drawing Board
+> `renderEngine` workspace pref (`def:'feybon'`) both default to the owned engine;
 > `?engine=marp` / `?css=marp` are the escape hatches and marp-core stays bundled
 > as the live A/B oracle. Desktop verified (Drawing Board renders verdict-grid
-> identically; Architect label reads `lattice-engine`). **GATE CLEARED
+> identically; Architect label reads `feybon-engine`). **GATE CLEARED
 > (2026-06-12):** the iOS Safari on-device pass is confirmed. On a real iPhone /
 > iOS Safari, against the **live production bundle** (`?css=engine`;
-> `laticent.github.io/lattice/playground/lattice-playground.js` md5-verified
+> `laticent.github.io/lattice/playground/feybon-playground.js` md5-verified
 > byte-identical to `main`, so it was the owned emitter, not a stale-deploy marp
 > fallback): `big-number`'s `cqi`-sized numeral renders full-size and
 > `list-steps`' CSS counters fire — the exact two failure modes the P1.1 shelving
@@ -70,7 +70,7 @@ docs site.
 > playground) the first surface defaulted off marp-core; dropping the bundled
 > `@marp-team/marp-core` import entirely is a later phase.
 
-**Recommendation in one line:** build `lattice-engine` on `markdown-it`
+**Recommendation in one line:** build `feybon-engine` on `markdown-it`
 directly — keep the markdown-it/GFM core Marp already wraps, drop the
 Marpit/marp-core *slide layer* (splitting, directives, palette registration,
 section emission) and reimplement that thin layer ourselves. The emulator
@@ -86,14 +86,14 @@ much *consolidation* as it is *replacement*.
   (`package.json`), which bundles `@marp-team/marp-core` → `@marp-team/marpit`
   → `markdown-it`. The docs playground additionally imports
   `@marp-team/marp-core` directly (`lib/playground/index.js:25`).
-- Of the **four** places Lattice turns markdown into slides, **two are
-  already Marp-free** (the `lattice-emulator.js` CLI — our shipped `bin`/`main`
-  — and `dist/lattice-runtime.js`), and **two still ride Marp** (the
+- Of the **four** places Feybon turns markdown into slides, **two are
+  already Marp-free** (the `feybon-emulator.js` CLI — our shipped `bin`/`main`
+  — and `dist/feybon-runtime.js`), and **two still ride Marp** (the
   `marp-cli` build/test/CI path via `marp.config.js`, and the browser
   playground that powers the entire docs site).
-- Everything that gives Lattice its *identity* — the markdown-it plugins
+- Everything that gives Feybon its *identity* — the markdown-it plugins
   (`lib/integrations/markdown-it/plugins.js`), the shared transformer registry
-  (`lib/transformers/`), `lattice.css`, the 25 palettes — is **already ours**.
+  (`lib/transformers/`), `feybon.css`, the 25 palettes — is **already ours**.
   Marp/Marpit contributes a comparatively thin layer: GFM markdown parsing,
   `---` slide splitting, front-matter/comment directive parsing, `@theme` /
   `@size` registration, `<section>` emission with pagination/header/footer
@@ -102,14 +102,14 @@ much *consolidation* as it is *replacement*.
 - The emulator already reimplements **all of that thin layer** well enough to
   pass the 89-page baseline at page-count parity with marp-cli — but on a
   **bespoke regex markdown parser** (`parseInline` / `parseSlide` in
-  `lattice-emulator.js`), not markdown-it. That parser is the gap the owner of
+  `feybon-emulator.js`), not markdown-it. That parser is the gap the owner of
   this branch correctly flagged: it covers what the galleries use, not GFM.
 - **Hardest surface is not the CLI — it's VS Code.** The marp-vscode extension
   *is* Marp Core; our live-preview inner loop depends on it. Replacing Marp on
   the engine side does **not** remove that dependency, and nothing in-repo can
   re-host the VS Code preview pane. This needs an explicit decision (§6).
 - The website is tractable: it has exactly one coupling point —
-  `window.LatticePlayground.render()` — which today wraps `marp.render()`. Swap
+  `window.FeybonPlayground.render()` — which today wraps `marp.render()`. Swap
   the bundle's core and every docs surface follows (§7).
 
 ---
@@ -123,7 +123,7 @@ much *consolidation* as it is *replacement*.
 | `package.json` | `@marp-team/marp-cli@^4.3.1` | only declared Marp runtime dep; bundles marp-core + marpit + markdown-it |
 | `marp.config.js` | configures marp-cli; `import('@marp-team/marp-cli')` is a **JSDoc type only** (no runtime import) | build/test/CI render path (#2) |
 | `lib/playground/index.js:25` | `import { Marp } from '@marp-team/marp-core'` | browser playground / docs site |
-| `lattice-emulator.js` | **none** (requires `marp.config` only for the HTML-stage `applyDeckLogoToHtml` plugin) | shipped CLI (#1) |
+| `feybon-emulator.js` | **none** (requires `marp.config` only for the HTML-stage `applyDeckLogoToHtml` plugin) | shipped CLI (#1) |
 | `lib/runtime/index.js` | **none** (post-processes the DOM marp-vscode/marp-core already produced) | VS Code + web runtime (#3) |
 | marp-vscode extension | *is* Marp Core; not a package dep, an editor extension | live preview pane |
 
@@ -136,7 +136,7 @@ Decomposed into what we'd have to own:
    reference links, loose/tight lists, HTML blocks). This is the part the
    emulator's regex parser only partially covers.
 2. **Slide splitting.** `---` (and front-matter fencing) → one `<section
-   data-lattice-slide="N">` per slide. Our plugins hook
+   data-feybon-slide="N">` per slide. Our plugins hook
    `markdown.core.ruler.after('marpit_slide_containers', …)` — i.e. they
    depend on Marpit's token-stream slide boundaries.
 3. **Directive parsing.** Global vs spot directives: `theme:`, `paginate:`,
@@ -146,7 +146,7 @@ Decomposed into what we'd have to own:
    `theme` / `paginate` / `marp` / `header` / `size` / `footer`, plus our
    custom `logo:`.
 4. **Palette registration.** Marpit reads `@theme <name>` and `@size <name> W H`
-   from the CSS (`lib/_theme.css` declares `@theme lattice` + the hd/HD/4K/
+   from the CSS (`lib/_theme.css` declares `@theme feybon` + the hd/HD/4K/
    standard sizes; each palette re-declares its own). `themeSet` in
    `marp.config.js` registers all 25 palettes.
 5. **Section chrome.** Pagination (`section::after`), header/footer paragraph
@@ -156,27 +156,27 @@ Decomposed into what we'd have to own:
 6. **Background-image grammar.** `![bg]`, `![bg right]`, `![bg left]`,
    `![bg fit]` — Marpit's image directives, used across `gallery.md` and
    `gallery-jargon.md` for the `image` layout. (The emulator already
-   reimplements this — `lattice-emulator.js` "Marp background image syntax".)
+   reimplements this — `feybon-emulator.js` "Marp background image syntax".)
 7. **Math.** `math: 'katex'` — KaTeX, chosen over MathJax for synchronous
    render under headless-Chromium PDF. The emulator already calls
    `katex.renderToString()` itself for parity.
 8. **marp-core extras we currently inherit (and would have to decide on):**
    - **twemoji** — marp-core rewrites unicode emoji to `<img class="emoji">`;
-     `lattice.css` carries `:not(.emoji)` carve-outs because of it
+     `feybon.css` carries `:not(.emoji)` carve-outs because of it
      (`gotchas.md` "Marp Core wraps emoji").
    - **auto-scaling** custom elements (`<marp-auto-scaling>` fit headers).
    - **`<marp-pre>` vs `<pre is="marp-pre">`** — marp-vscode and marp-cli
-     disagree on the fence wrapper element; lattice.css uses
+     disagree on the fence wrapper element; feybon.css uses
      `:is(pre, marp-pre)` to cover both (`gotchas.md`).
-   - **HTML allowlist** (`html: true`) — Lattice uses raw HTML sparingly for
+   - **HTML allowlist** (`html: true`) — Feybon uses raw HTML sparingly for
      slot-label lifts.
 
 ### 2.3 What is already ours (carries over unchanged)
 
-- **`lib/integrations/markdown-it/plugins.js`** — every Lattice-specific transform
+- **`lib/integrations/markdown-it/plugins.js`** — every Feybon-specific transform
   (deck-class propagation, `logo:`, verdict-grid / obligation-matrix /
   checklist state badges, slot-label lift, glossary table + range,
-  heading-period adjustment, latticeplot fences, Mermaid hljs registration).
+  heading-period adjustment, feybonplot fences, Mermaid hljs registration).
   These are markdown-it token manipulators with no Node-only deps — they bind
   to markdown-it's token model, **not** to marp-core specifically, so they
   survive a swap to a markdown-it-based engine almost verbatim.
@@ -184,7 +184,7 @@ Decomposed into what we'd have to own:
   family, split-panels, roadmap, journey, word-cloud) already abstracted
   across all three paths via `applyAllToHtml` / `applyAllToSection` /
   `applyAllToDom`.
-- **`lattice.css` + `palettes/*.css`** — the entire visual contract. Unchanged
+- **`feybon.css` + `palettes/*.css`** — the entire visual contract. Unchanged
   by definition: the engine's job is to emit the same `<section>` HTML the
   CSS already targets.
 
@@ -197,10 +197,10 @@ Decomposed into what we'd have to own:
 
 | # | Path | Entry | Markdown engine | Marp-coupled? |
 |---|---|---|---|---|
-| 1 | Shipped CLI (`bin`/`main`) | `lattice-emulator.js` → `dist/lattice-emulator.js` | **hand-rolled regex** (`parseInline`/`parseSlide`) | **No** — independent reimplementation |
+| 1 | Shipped CLI (`bin`/`main`) | `feybon-emulator.js` → `dist/feybon-emulator.js` | **hand-rolled regex** (`parseInline`/`parseSlide`) | **No** — independent reimplementation |
 | 2 | Build / test / CI | `marp.config.js` via `npx marp` (`test/helpers/render.js`) | marp-core (markdown-it) | **Yes** — load-bearing |
-| 3 | Web + VS Code runtime | `lib/runtime/index.js` → `dist/lattice-runtime.js` | none — **DOM post-processor** | **No** itself, but in VS Code it post-processes marp-vscode's output |
-| 4 | Docs playground | `lib/playground/index.js` → `docs/public/playground/lattice-playground.js` | marp-core (markdown-it), bundled client-side | **Yes** — powers every live preview on the site |
+| 3 | Web + VS Code runtime | `lib/runtime/index.js` → `dist/feybon-runtime.js` | none — **DOM post-processor** | **No** itself, but in VS Code it post-processes marp-vscode's output |
+| 4 | Docs playground | `lib/playground/index.js` → `docs/public/playground/feybon-playground.js` | marp-core (markdown-it), bundled client-side | **Yes** — powers every live preview on the site |
 
 The **cross-renderer parity gate** (`test/integration/parity/parity.test.js`)
 asserts paths #1 and #2 agree on `gallery.md` page count (±1 for Chromium's
@@ -223,7 +223,7 @@ backgrounds, the directive set in use, KaTeX, Mermaid (via `mmdc`), and runs
 the *same* `lib/transformers/` registry and an inlined mirror of the plugins.
 
 **But its markdown core is a regex chain, not a parser.** `parseInline`
-(`lattice-emulator.js:1017`) is literally:
+(`feybon-emulator.js:1017`) is literally:
 
 ```
 ![alt](url) → <img>      // inline images only
@@ -264,7 +264,7 @@ decision in §5 is about which core replaces it.
 
 Two honest options for the engine's parser:
 
-**Option A — `lattice-engine` on `markdown-it` (recommended).**
+**Option A — `feybon-engine` on `markdown-it` (recommended).**
 This is the Tauri note's plan. Use `markdown-it` directly (the same library
 Marpit wraps), add our own thin slide layer (splitting, directives, `<section>`
 emission, `![bg]`, `@theme`/`@size` reads, KaTeX, pagination chrome) as
@@ -272,7 +272,7 @@ markdown-it plugins, and keep `lib/integrations/markdown-it/plugins.js` essentia
 **as-is** — they already speak markdown-it tokens.
 
 - **+** GFM correctness for free; we stop chasing CommonMark edge cases.
-- **+** Our plugins (the hard, Lattice-specific part) port with minimal change;
+- **+** Our plugins (the hard, Feybon-specific part) port with minimal change;
   they currently hook `marpit_slide_containers`, so we provide an
   equivalently-named ruler boundary.
 - **+** One engine can back **all four paths** — Node (emulator), browser
@@ -287,7 +287,7 @@ markdown-it plugins, and keep `lib/integrations/markdown-it/plugins.js` essentia
   rebuilding markdown-it badly. Rejected except as a stopgap.
 
 **Recommendation: Option A.** Treat the emulator's parser as the *proof the
-layer is small*, not the foundation. Build `lattice-engine` as a markdown-it
+layer is small*, not the foundation. Build `feybon-engine` as a markdown-it
 host, then point the emulator at it (replacing `parseInline`/`parseSlide`),
 point the playground at it (replacing marp-core), and retire marp-cli.
 
@@ -314,8 +314,8 @@ This means **"replace Marp" has two very different scopes**:
 - **Scope 2 (preview ownership):** stop depending on marp-vscode for the live
   loop. This is only really answered by the **Laticent desktop app** (the
   Tauri note's `PreviewPane` + incremental `SlideSegmenter`/`RenderCache`),
-  or by a `lattice-engine`-powered VS Code preview/extension we'd have to
-  build and ship separately. **Not a Lattice-repo change.**
+  or by a `feybon-engine`-powered VS Code preview/extension we'd have to
+  build and ship separately. **Not a Feybon-repo change.**
 
 **Recommendation:** this proposal targets **Scope 1**. Keep the marp-vscode
 loop working unchanged (it's free, external, and good), and treat the
@@ -329,17 +329,17 @@ engine.
 
 ## 7. The website question
 
-The docs site has a **single render seam**: `window.LatticePlayground.render(
+The docs site has a **single render seam**: `window.FeybonPlayground.render(
 markdown, palette)`, built from `lib/playground/index.js` by
 `tools/build-playground.js` (esbuild IIFE → `docs/public/playground/
-lattice-playground.js`). Every live surface — landing-page hero + field cards,
+feybon-playground.js`). Every live surface — landing-page hero + field cards,
 layout `Specimen` previews, the Playground page, and the Drawing Board
 (editor filmstrip, practice mode, focus editor) — calls that one function. The
 runtime bundle runs alongside it for Mermaid + registry transforms but does not
 render markdown.
 
-So the website migration is mechanical: **reimplement `LatticePlayground.render`
-on `lattice-engine` instead of `marp.render`.** Because the playground already
+So the website migration is mechanical: **reimplement `FeybonPlayground.render`
+on `feybon-engine` instead of `marp.render`.** Because the playground already
 composes "marp-core + `lib/integrations/markdown-it/plugins.js` + `lib/transformers/`"
 specifically for render parity with path #2, and Option A keeps the plugins and
 registry, the swap is core-for-core. Nothing in the Astro/CodeMirror/Drawing-
@@ -354,10 +354,10 @@ are the same §2.2-item-8 decisions, surfaced in the browser.
 
 ## 8. What it would take — scope & risk
 
-**Build:** `lattice-engine` (markdown-it host) implementing the §2.2 layer:
+**Build:** `feybon-engine` (markdown-it host) implementing the §2.2 layer:
 
 1. markdown-it instance (GFM preset) + KaTeX plugin.
-2. Slide-splitting plugin emitting `<section data-lattice-slide>` with the
+2. Slide-splitting plugin emitting `<section data-feybon-slide>` with the
    `marpit_slide_containers`-equivalent ruler boundary our plugins hook.
 3. Directive layer: front-matter + `<!-- _class: -->` comment directives, the
    in-use set (§2.2.3) first; global-vs-spot semantics matching
@@ -371,7 +371,7 @@ are the same §2.2-item-8 decisions, surfaced in the browser.
 7. Decisions on twemoji / auto-scaling / `<marp-pre>` element name.
 
 **Reuse unchanged:** `lib/integrations/markdown-it/plugins.js`,
-`lib/transformers/registry.js`, `lattice.css`, all palettes, the KaTeX
+`lib/transformers/registry.js`, `feybon.css`, all palettes, the KaTeX
 extraction, the Mermaid pipeline.
 
 **Risk register:**
@@ -393,16 +393,16 @@ extraction, the Mermaid pipeline.
 
 1. **P0 — invert the oracle (no new engine).** Decide §5 (Option A) and §6
    (Scope 1). Document the §2.2.8 extras decisions. *No code beyond docs.*
-2. **P1 — `lattice-engine` core.** Stand up the markdown-it host + slide
+2. **P1 — `feybon-engine` core.** Stand up the markdown-it host + slide
    splitting + directives + `![bg]` + KaTeX behind a `render(markdown, {palette})`
    façade matching today's playground signature. Port the plugins onto it.
    Gate: passes `gallery.md` structure diff vs marp-cli.
 3. **P2 — emulator onto the engine.** Replace `parseInline`/`parseSlide` in
-   `lattice-emulator.js` with `lattice-engine`. The emulator stops being a
+   `feybon-emulator.js` with `feybon-engine`. The emulator stops being a
    second markdown implementation. Gate: parity test stays green; full
    layout + bucket gallery page counts unchanged.
-4. **P3 — playground onto the engine.** Reimplement `LatticePlayground.render`
-   on `lattice-engine`; drop `@marp-team/marp-core` from
+4. **P3 — playground onto the engine.** Reimplement `FeybonPlayground.render`
+   on `feybon-engine`; drop `@marp-team/marp-core` from
    `lib/playground/index.js`. Gate: docs-site visual spot-check across hero,
    specimens, Drawing Board.
 5. **P4 — retire marp-cli.** Replace the `runMarp` build/test path with the
@@ -434,16 +434,16 @@ Each phase is independently shippable and leaves the baselines green.
 ## 11. Open questions
 
 1. **Scope confirmation:** is this branch Scope 1 (engine ownership, keep
-   marp-vscode) or are we also committing to a Lattice-owned VS Code preview
+   marp-vscode) or are we also committing to a Feybon-owned VS Code preview
    (Scope 2)? Recommend Scope 1.
 2. **twemoji:** keep emoji-as-`<img>` (port the plugin) or drop to font
    rendering and delete the `:not(.emoji)` carve-outs?
 3. **auto-scaling headers:** does any shipped layout rely on marp-core's
    fit-scaling, or is it dead weight we can drop?
-4. **`lattice-engine` home:** new top-level `lib/engine/`, or fold into
+4. **`feybon-engine` home:** new top-level `lib/engine/`, or fold into
    `lib/core/`? (It's coupled to nothing layout-specific — `lib/core/`
    precedent fits, but its size may warrant its own bucket.)
-5. **Separate package?** The Tauri app wants `lattice-engine` in a WebView;
+5. **Separate package?** The Tauri app wants `feybon-engine` in a WebView;
    should it ship as its own `exports` subpath from day one?
 6. **Front-matter precedence override (§12.4):** do we ship the
    `background-precedence`-style inversion knob, or hold the line on a single
@@ -456,10 +456,10 @@ Each phase is independently shippable and leaves the baselines green.
 
 ## 12. The front-matter / deck-config contract
 
-This section specifies the deck-configuration surface `lattice-engine` owns —
+This section specifies the deck-configuration surface `feybon-engine` owns —
 the YAML front-matter block plus the per-slide directive comments that override
 it. It is a **superset of Marp's** directive set (so existing decks keep
-working) with Lattice-native additions. It is the engine's public authoring API;
+working) with Feybon-native additions. It is the engine's public authoring API;
 treat changes here as breaking.
 
 ### 12.1 Principles
@@ -571,7 +571,7 @@ concrete use case argues otherwise; the bar is high.
 
 ### 12.5 Variables & interpolation
 
-**Lattice already has a locked variable grammar** — do not invent another.
+**Feybon already has a locked variable grammar** — do not invent another.
 [`2026-05-11-inline-code-directives.md`](2026-05-11-inline-code-directives.md)
 (decisions-locked, not-yet-implemented) defines a variable as **backtick inline
 code with a `$` sigil**: `` `$client` `` → the value of `client` from
@@ -654,7 +654,7 @@ regardless of the chosen families.
 ### 12.7 Sizes — `size`
 
 Named presets resolve to `@size` geometry; `WxH` is taken verbatim. Beyond the
-deck sizes Lattice ships today (`hd`, `4K`, `16:9`, `standard`), the engine adds
+deck sizes Feybon ships today (`hd`, `4K`, `16:9`, `standard`), the engine adds
 social, print, and mobile presets so one deck source can target many surfaces:
 
 | Group | Presets |

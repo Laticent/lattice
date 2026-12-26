@@ -49,7 +49,7 @@ function corpus(): Array<[string, string]> {
 
 describe('stampsOf', () => {
 	it('reads the stamp of every top-level section, and not a nested one', () => {
-		const html = '<article class="lattice"><section data-lattice-slide="1"><section data-lattice-slide="9"></section></section><section data-lattice-slide="2.2"></section><section></section></article>';
+		const html = '<article class="feybon"><section data-feybon-slide="1"><section data-feybon-slide="9"></section></section><section data-feybon-slide="2.2"></section><section></section></article>';
 		expect(stampsOf(html)).toEqual(['1', '2.2', '']);
 	});
 });

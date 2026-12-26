@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · one inline notation"
+header: "Feybon · one inline notation"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # Every inline value is now one record.
 
-`Lattice · Segno phase 2`
+`Feybon · Segno phase 2`
 
 Braces hold the value, commas separate what describes it, and the order is free.
 
@@ -75,7 +75,7 @@ Braces hold the value, commas separate what describes it, and the order is free.
 
 ## How we stack up across the buying criteria.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`

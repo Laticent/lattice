@@ -9,7 +9,7 @@
  * carries the flex-column context the strip `ol` (flex:1) needs to fill the bounded
  * cell. The `.timeline` variant overrides this with centering (below). */
 section.list-steps > .cell-stage { display:flex; flex-direction:column; min-height:0; }
-/* `--lat-split-offset` is set by the auto-splitter on a body page of a split run (the count
+/* `--fey-split-offset` is set by the auto-splitter on a body page of a split run (the count
  * of members on prior pages), so an atomized sequence continues STEP 01 → 02 → 03 instead
  * of restarting at 01 on every page — which is what it did the moment §0b's `perPage: 1`
  * landed (seen on a real render: page 2 of the run read "STEP 01 · Circulate for comment").
@@ -25,7 +25,7 @@ section.list-steps > .cell-stage { display:flex; flex-direction:column; min-heig
  * bottom padding first and only then overflows — where the export's clip warning is the
  * right channel. Landscape (hd/4k) hits it first: a 16:9 stage is the shortest one a
  * four-column strip has to fit into. */
-section.list-steps ol:where(.cell-stage > *) { list-style:none; counter-reset:step-counter var(--lat-split-offset, 0); display:flex; gap:var(--sp-xl); flex:1; min-height:0; padding:0; margin:0; align-items:stretch; }
+section.list-steps ol:where(.cell-stage > *) { list-style:none; counter-reset:step-counter var(--fey-split-offset, 0); display:flex; gap:var(--sp-xl); flex:1; min-height:0; padding:0; margin:0; align-items:stretch; }
 section.list-steps ol:where(.cell-stage > *) > li { counter-increment:step-counter; flex:1; background:var(--bg-alt); border:1px solid var(--border); border-radius:var(--radius-card, var(--radius-md)); padding:var(--sp-md); display:flex; flex-direction:column; gap:var(--sp-xs); position:relative; font-size:var(--fs-body); line-height:var(--lh-snug); font-weight:700; color:var(--text-heading); }
 section.list-steps ol:where(.cell-stage > *) > li:not(:last-child)::after {
   content:'';
@@ -187,7 +187,7 @@ section.list-steps.capsule ol:where(.cell-stage > *) > li > ul > li {
  * page of a split run (setOlStart, lib/core/collections.js) or an author's `4.` — carries
  * `start="N"`; the rules below rotate the slots by it, so STEP 04 wears cat-4 on every page,
  * the color it has on an unsplit slide. Starts 2 to 16 are covered; past that a page restarts
- * at cat-1. Keyed on `start`, not on the `--lat-split-offset` inline style: a quoted `:` or `;`
+ * at cat-1. Keyed on `start`, not on the `--fey-split-offset` inline style: a quoted `:` or `;`
  * in an attribute selector is mangled by the slide scoper and takes the rest of the sheet
  * with it (found building this, 2026-12-07). */
 section.list-steps ol:where(.cell-stage > *) {
@@ -236,7 +236,7 @@ section.list-steps ol:where(.cell-stage > *) > li:nth-child(8n) { --card-tag-fil
  * Dots-on-a-spine: ordered stages as labeled nodes along one horizontal axis.
  * ol → numbered discs; ul → plain dots. Resets the list-steps card + STEP-badge
  * + arrow-connector chrome. Merged from the standalone timeline on 2026-06-07.
- * Lifted to `.lat-label` by the timeline token in the shared slot-label-lift paths. */
+ * Lifted to `.fey-label` by the timeline token in the shared slot-label-lift paths. */
 section.list-steps.timeline > .cell-stage { display:flex; flex-direction:column; justify-content:safe center; align-items:center; }
 /* The heading is framing text — it follows the headline-alignment seam (`headline-align:`) via its
  * own align-self, leaving the centered timeline body below untouched. `auto` → center (byte-
@@ -298,9 +298,9 @@ section.list-steps.timeline > .cell-stage > :is(ol,ul)::before {
   height:3px; background:var(--spectrum-structure); border-radius:2px;
 }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li:not(:last-child)::after { content:none; }
-/* Seeded from `--lat-split-offset` for the same reason as `step-counter` above — the
+/* Seeded from `--fey-split-offset` for the same reason as `step-counter` above — the
    `.timeline` modifier added its own counter later and did not inherit the note. */
-section.list-steps.timeline > .cell-stage > ol { counter-reset:ls-timeline-counter var(--lat-split-offset, 0); }
+section.list-steps.timeline > .cell-stage > ol { counter-reset:ls-timeline-counter var(--fey-split-offset, 0); }
 section.list-steps.timeline > .cell-stage > ol > li::before {
   counter-increment:ls-timeline-counter;
   content:counter(ls-timeline-counter);
@@ -317,14 +317,14 @@ section.list-steps.timeline.no-step.no-step > .cell-stage > ol > li::before {
   background:var(--accent); border:3px solid var(--bg);
   box-shadow:0 0 0 1px var(--border); flex-shrink:0;
 }
-section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > .lat-label { display:block; padding-top:1.09375cqi; padding-bottom:0.3125cqi; }
+section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > .fey-label { display:block; padding-top:1.09375cqi; padding-bottom:0.3125cqi; }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > :is(ul,ol) { list-style:none; padding:0; margin:0; }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > :is(ul,ol) > li { font-weight:400; }
 section.list-steps.timeline > .cell-stage > :is(ol,ul) > li > :is(ul,ol) > li em { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-snug); font-style:normal; }
 
 /* ── chevron · converge · ghost — vertical staged-flow variants ──
  * Three looks for a labeled argument cascading DOWN the frame (Problem →
- * Vision → … → Plan), each riding the same list-steps DOM: `li > .lat-label` is the
+ * Vision → … → Plan), each riding the same list-steps DOM: `li > .fey-label` is the
  * stage label (slot-label-lifted from the nested `- Title`), `li > ul > li` is
  * the one-line description. Added 2026-07-06 from the chevron-cascade design
  * bake-off (engineering/decisions/2026-07-06-vertical-staged-flow.md).
@@ -353,7 +353,7 @@ section.list-steps.chevron ol:where(.cell-stage > *) { gap:1.4cqi; }
 section.list-steps.chevron ol:where(.cell-stage > *) > li {
   display:grid; grid-template-columns:16cqi 1fr; gap:2cqi; align-items:stretch; min-height:7.4cqi;
 }
-section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label {
+section.list-steps.chevron ol:where(.cell-stage > *) > li > .fey-label {
   display:flex; align-items:center; justify-content:center; text-align:center;
   background:var(--accent); color:var(--on-accent);
   font-family:var(--font-label); font-size:var(--fs-h5); font-weight:700;
@@ -365,7 +365,7 @@ section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label {
 /* The tab is a flex box, so an author's `**bold**` word inside it would become a flex item of its
  * own and the tag's words would split apart ("PROBLEM" beside a stacked "AND MORE"). The emphasis
  * hands its weight to its text and leaves the tag one run (W3: bold is emphasis, never structure). */
-section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label > :is(strong, b, em, i) { display:contents; }
+section.list-steps.chevron ol:where(.cell-stage > *) > li > .fey-label > :is(strong, b, em, i) { display:contents; }
 section.list-steps.chevron ol:where(.cell-stage > *) > li > ul {
   display:flex; flex-direction:column; justify-content:center;
   background:var(--bg-alt); border:1px solid var(--border); border-left:0.7cqi solid var(--accent);
@@ -377,9 +377,9 @@ section.list-steps.chevron ol:where(.cell-stage > *) > li > ul > li { font-size:
  * chevron's clip-path cut the word ("PROBLEM" read "ROBLE"). The tab becomes a full-width band
  * over its card, its point aiming down into the description, and the card takes the full
  * width too. The band's bottom padding is the chevron's point. */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.list-steps.chevron ol:where(.cell-stage > *) > li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  section.list-steps.chevron ol:where(.cell-stage > *) > li > .lat-label { padding: 1cqi 2.2cqi 3cqi; }
+  section.list-steps.chevron ol:where(.cell-stage > *) > li > .fey-label { padding: 1cqi 2.2cqi 3cqi; }
 }
 
 /* converge — every band is full-width, clipped to a trapezoid whose edges sit on
@@ -402,9 +402,9 @@ section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(1)    { cli
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(2)    { clip-path:polygon(6.75% 0,  93.25% 0,   86.5% 100%,  13.5% 100%);  padding-inline:13cqi; background:color-mix(in srgb, var(--accent) 12%, var(--accent-soft)); }
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(3)    { clip-path:polygon(13.5% 0,  86.5% 0,    79.75% 100%, 20.25% 100%); padding-inline:19cqi; background:color-mix(in srgb, var(--accent) 92%, var(--accent-soft)); }
 section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+4)  { clip-path:polygon(20.25% 0, 79.75% 0,   73% 100%,    27% 100%);    padding-inline:25cqi; background:var(--accent); }
-section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(-n+2) :is(.lat-label, ul li) { color:var(--accent-soft-body); }
-section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+3)  :is(.lat-label, ul li) { color:var(--on-accent); --code-inline: var(--on-accent); --link: var(--on-accent); --link-visited: var(--on-accent); }
-section.list-steps.converge ol:where(.cell-stage > *) > li > .lat-label {
+section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(-n+2) :is(.fey-label, ul li) { color:var(--accent-soft-body); }
+section.list-steps.converge ol:where(.cell-stage > *) > li:nth-child(n+3)  :is(.fey-label, ul li) { color:var(--on-accent); --code-inline: var(--on-accent); --link: var(--on-accent); --link-visited: var(--on-accent); }
+section.list-steps.converge ol:where(.cell-stage > *) > li > .fey-label {
   font-family:var(--font-label); font-size:var(--fs-h5); font-weight:700;
   text-transform:uppercase; letter-spacing:0.05em;
 }
@@ -425,7 +425,7 @@ section.list-steps.ghost ol:where(.cell-stage > *) > li::before {
   width:6.2cqi; height:6.2cqi; background:var(--accent); opacity:0.12;
   clip-path:polygon(50% 88%, 0 34%, 14% 20%, 50% 60%, 86% 20%, 100% 34%);
 }
-section.list-steps.ghost ol:where(.cell-stage > *) > li > .lat-label {
+section.list-steps.ghost ol:where(.cell-stage > *) > li > .fey-label {
   display:block; font-family:var(--font-label); font-size:var(--fs-meta); color:var(--accent);
   font-weight:700; text-transform:uppercase; letter-spacing:0.18em; line-height:var(--lh-snug);
   padding-bottom:0.7cqi;
@@ -448,7 +448,7 @@ section.list-steps.ghost ol:where(.cell-stage > *) > li > ul > li {
    is `≤ 0.9` (tall + strip): a square box fits neither the horizontal row (it
    overflows) nor 3–4 full cards stacked (also overflows), so `square` is left out of
    `adapt.families` and the vertical stack fires only on the taller frames. */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) ol:where(.cell-stage > *) {
     flex-direction: column; gap: var(--sp-md); align-items: stretch; flex: 0 1 auto;
   }
@@ -478,7 +478,7 @@ section.list-steps > .cell-stage {
  * hugging the top edge of a now page-tall box. The generic rule sets `align-content`, which
  * answers the WRAP-row cards (cards-grid, actors); a step card is a flex COLUMN, so its
  * equivalent is `justify-content`. Only ever a lone card. */
-section.list-steps.lat-split-native > .cell-stage > :is(ol, ul) > li:only-child {
+section.list-steps.fey-split-native > .cell-stage > :is(ol, ul) > li:only-child {
   justify-content: center;
 }
 /* …and the body must stop absorbing the free space, or there IS none to center with: the
@@ -486,7 +486,7 @@ section.list-steps.lat-split-native > .cell-stage > :is(ol, ul) > li:only-child 
  * cards fills its share, which on a page-tall lone card expanded the body to 716px of a 922px
  * box and left the text pinned to its top edge — `justify-content` had nothing to distribute
  * (measured on the real render). Content-height here, so the group centers. */
-section.list-steps.lat-split-native > .cell-stage > :is(ol, ul) > li:only-child > :is(ul, p) {
+section.list-steps.fey-split-native > .cell-stage > :is(ol, ul) > li:only-child > :is(ul, p) {
   flex: 0 0 auto;
 }
 
@@ -496,24 +496,24 @@ section.list-steps.lat-split-native > .cell-stage > :is(ol, ul) > li:only-child 
  * text height. Column variants and narrow boxes stack vertically and are left alone (the
  * narrow block at the end of this file undoes these two rules);
  * `capsule` is already content height (`flex: 0 1 auto`), so the register has nothing to move.
- * A split page (`lat-split-native`) is left to the generic lone-member rule, whose lone card
+ * A split page (`fey-split-native`) is left to the generic lone-member rule, whose lone card
  * fills the stage; this rule outweighs it, so it must step aside. */
-section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol {
+section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.fey-split-native) > .cell-stage > ol {
   flex-wrap: wrap; align-content: var(--align-v);
 }
 /* `min-width: 0` so a long word or a wide badge can never force a step onto a second line;
  * the row stays one line exactly as it was before it could wrap. `max-height: 100%` keeps
  * that line inside the stage when a dense step outgrows it, as the one-line row did. */
-section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol > li {
+section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.fey-split-native) > .cell-stage > ol > li {
   min-width: 0; max-height: 100%; box-sizing: border-box;
 }
 
 /* NARROW ROOM, the stacked column's half of the `align:` register: the row form above wraps the
    row and caps each card at the stage's height, and a stacked column (the narrow block in the
    family-reflow section) does neither. After the register rules, at their weight, so it wins. */
-@container lattice (width < 23em) {
-  section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol { flex-wrap: nowrap; align-content: normal; }
-  section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.lat-split-native) > .cell-stage > ol > li { max-height: none; }
+@container feybon (width < 23em) {
+  section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.fey-split-native) > .cell-stage > ol { flex-wrap: nowrap; align-content: normal; }
+  section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):not(.ghost):not(.capsule):not(.fey-split-native) > .cell-stage > ol > li { max-height: none; }
 }
 
 /* ── Width reflow (lib/base/base.card-reflow.css). The wide row keeps every step on one line,
@@ -521,12 +521,12 @@ section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):no
  * under about 11.5em at three across) the steps stack and the connector turns to point down,
  * the form a tall deck gets. The variants with a shape of their own (timeline, chevron,
  * converge, ghost) keep it. */
-@container lat-cards (width < 36em) {
-  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) > .cell-stage > ol:not(.lat-reflow-held) {
-    flex-direction: column; flex-wrap: nowrap; gap: var(--sp-md); align-items: stretch; flex: 0 1 auto; --lat-narrow: 1;
+@container fey-cards (width < 36em) {
+  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) > .cell-stage > ol:not(.fey-reflow-held) {
+    flex-direction: column; flex-wrap: nowrap; gap: var(--sp-md); align-items: stretch; flex: 0 1 auto; --fey-narrow: 1;
   }
-  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) > .cell-stage > ol:not(.lat-reflow-held) > li { flex: 0 0 auto; }
-  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) > .cell-stage > ol:not(.lat-reflow-held) > li:not(:last-child)::after {
+  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) > .cell-stage > ol:not(.fey-reflow-held) > li { flex: 0 0 auto; }
+  section.list-steps.list-steps:not(.timeline):not(.chevron):not(.converge):not(.ghost) > .cell-stage > ol:not(.fey-reflow-held) > li:not(:last-child)::after {
     inset-inline-end: 50%; top: auto; bottom: calc(-1 * var(--sp-md) / 2);
     transform: translate(50%, 50%);
     border-top: 10px solid var(--border); border-bottom: none;
@@ -543,12 +543,12 @@ section.list-steps:not(.vertical):not(.timeline):not(.chevron):not(.converge):no
  * overlap, so the two rules never fight over a row (fit-everywhere-model.md §17). The column is
  * `fit-content(40%)`, not `max-content`: a long label wraps between words at 40% of the row
  * instead of widening every row's tab and starving every description (checker, 2026-11-05). */
-@container lat-cards (23em <= width < 36em) {
+@container fey-cards (23em <= width < 36em) {
   section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol {
     display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); column-gap: 2cqi; row-gap: 1.4cqi;
   }
   section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol > li { grid-column: 1 / -1; grid-template-columns: subgrid; }
-  section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol > li > .lat-label { padding-inline: var(--sp-xs); }
+  section.list-steps.list-steps.chevron:not(:where([data-family="tall"], [data-family="strip"])) > .cell-stage > ol > li > .fey-label { padding-inline: var(--sp-xs); }
 }
 
 /* ── `-` steps: the same cards, no number tag ──

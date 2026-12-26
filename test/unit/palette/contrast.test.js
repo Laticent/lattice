@@ -78,12 +78,12 @@ describe('contrast', () => {
       const importRe = /@import\s+["']?([A-Za-z0-9_-]+)["']?\s*;/g;
       let m;
       while ((m = importRe.exec(content)) !== null) {
-        if (m[1] === 'lattice-diagram') continue;
-        // Resolve `lattice` to the engine's own CSS for the universal
+        if (m[1] === 'feybon-diagram') continue;
+        // Resolve `feybon` to the engine's own CSS for the universal
         // semantic palette defaults; theme @imports of sibling palettes
         // resolve under palettes/.
-        const target = m[1] === 'lattice'
-          ? path.join(rootDir, 'dist', 'lattice.css')
+        const target = m[1] === 'feybon'
+          ? path.join(rootDir, 'dist', 'feybon.css')
           : path.join(themesDir, m[1], `${m[1]}.css`);
         walk(target);
       }
@@ -146,7 +146,7 @@ describe('contrast', () => {
   // resolves to (section.print). Every print text token must clear WCAG AA
   // against paper white, so "print is B&W-safe" is GATED, not hoped. The band
   // is theme-independent (universal), so one pass suffices; loaded via indaco →
-  // @import lattice → dist/lattice.css, where the band lives.
+  // @import feybon → dist/feybon.css, where the band lives.
   test('contrast: the print band clears AA on white', () => {
     const vars = loadPaletteWithImports('indaco', 'light');
     const white = vars['print-bg'];

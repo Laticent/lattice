@@ -6,12 +6,12 @@
  * its own harness, and paints its own markup. This file owns everything that is the same
  * for every graph chart:
  *   - the font wait: no layout while the page's fonts are loading (a 2 s deadline, and a
- *     `document.__latticeGraphFlush` hook a capturing host calls), so a chart is drawn
+ *     `document.__feybonGraphFlush` hook a capturing host calls), so a chart is drawn
  *     once, in its own fonts;
  *   - the redraw signature, so a pass with nothing new costs no layout;
  *   - the fit and the type floor, solved as one fixed point in one draw;
  *   - the per-position fit memory, since a live preview replaces the element on each edit;
- *   - live layout: in a host that stamps `data-lattice-live-layout`, a redraw of a chart
+ *   - live layout: in a host that stamps `data-feybon-live-layout`, a redraw of a chart
  *     drawn here before is laid out in a worker, the newest edit wins, and the figure
  *     keeps its last drawing meanwhile;
  *   - the SVG write (only on change, `<title>`/`<desc>` kept, painted children hidden
@@ -183,16 +183,16 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
   const HD = 1280;
   const MAX_SCALE = 1.25;
   // LIVE LAYOUT. In the preview an author types into (the host stamps
-  // `data-lattice-live-layout` on <html>), a chart this document has drawn before is laid
+  // `data-feybon-live-layout` on <html>), a chart this document has drawn before is laid
   // out in a worker, so a keystroke never waits on dagre and the router: measured on a
   // 17-shape flowchart, a synchronous draw held every key 70-250 ms. The figure keeps its
   // last drawing meanwhile, and only the newest request for a chart is ever painted (a
   // worker cannot be interrupted, so at most one more waits behind the one in flight). No
   // export sets the flag, so no capture waits on a worker. A first draw can still wait for
-  // the page's fonts (FONT_DEADLINE below), so a capturing host calls `__latticeGraphFlush`
+  // the page's fonts (FONT_DEADLINE below), so a capturing host calls `__feybonGraphFlush`
   // first. Without a Worker, or without dagre's script URL to load into it, every draw
   // stays synchronous.
-  const live = Boolean(opts?.live) || Boolean(doc.documentElement?.hasAttribute?.('data-lattice-live-layout'));
+  const live = Boolean(opts?.live) || Boolean(doc.documentElement?.hasAttribute?.('data-feybon-live-layout'));
   // SLOT: 'Worker' lays out every keystroke. 'Search' runs only the pause search (sticky wrap,
   // below), so a key typed while that search runs never queues behind it: a worker cannot be
   // interrupted, and a search that a newer key made stale is dropped by its token anyway.
@@ -205,13 +205,13 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
       let dagreSrc = '';
       // Only a script the page actually ran: an inert `<script type="x/template" src=…>` that a
       // sanitizer let through must not become code in the worker (library trio, TRA-R5).
-      for (const el of doc.querySelectorAll<HTMLScriptElement>('script[src]')) if ((!el.type || /^(text|application)\/(javascript|ecmascript)$|^module$/i.test(el.type)) && /lattice-dagre(-min)?\.js(\?|#|$)/.test(el.src)) { dagreSrc = el.src; break; }
+      for (const el of doc.querySelectorAll<HTMLScriptElement>('script[src]')) if ((!el.type || /^(text|application)\/(javascript|ecmascript)$|^module$/i.test(el.type)) && /feybon-dagre(-min)?\.js(\?|#|$)/.test(el.src)) { dagreSrc = el.src; break; }
       // No dagre tag YET is not a verdict: a host adds it once a chart appears (the Studio's
       // `ensureDagre`), and a pass can run first. Ask again next time, rather than caching a
       // null that would keep every later layout on the editor's thread for the frame's life.
       if (!dagreSrc) { D[key(slot)] = undefined; return null; }
       const src = `importScripts(${JSON.stringify(dagreSrc)});var K=(${kernelFactory.toString()})();` +
-        'onmessage=function(e){var d=e.data,geo=null;try{geo=K.layout(d.model,d.sizes,d.opts,self.__latticeDagre)}catch(_x){}postMessage({id:d.id,geo:geo})};';
+        'onmessage=function(e){var d=e.data,geo=null;try{geo=K.layout(d.model,d.sizes,d.opts,self.__feybonDagre)}catch(_x){}postMessage({id:d.id,geo:geo})};';
       const url = w.URL.createObjectURL(new w.Blob([src], { type: 'text/javascript' }));
       const worker = new w.Worker(url);
       w.URL.revokeObjectURL(url);
@@ -634,7 +634,7 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
   }
   function drawIn(fig: HTMLElement) {
     const F = fig as unknown as Bag;
-    const dagre = (globalThis as unknown as Bag).__latticeDagre;
+    const dagre = (globalThis as unknown as Bag).__feybonDagre;
     const parts = A.parts(fig);
     if (!parts) return;
     const { box, harness, svg } = parts;
@@ -1017,7 +1017,7 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
     return wait;
   }
   // `force` draws whatever the fonts are doing: the deadline, and a host about to capture
-  // the page (the CLI export calls `document.__latticeGraphFlush` before it measures and
+  // the page (the CLI export calls `document.__feybonGraphFlush` before it measures and
   // prints, so no capture can take a chart still waiting on its fonts).
   function drawAll(freshOnly?: boolean, force?: boolean) {
     // Past the deadline a pass draws in whatever fonts there are (a figure patched in
@@ -1039,7 +1039,7 @@ export function installGraphPass<M extends { shapes: { id: string }[] }>(rootDoc
   }
 
   // The capture hook, one entry per chart kind: draw now, fonts or not.
-  const flush = ((D.__latticeGraphFlush as Bag | undefined) || (D.__latticeGraphFlush = {})) as Bag;
+  const flush = ((D.__feybonGraphFlush as Bag | undefined) || (D.__feybonGraphFlush = {})) as Bag;
   flush[P] = () => drawAll(false, true);
   drawAll(onlyFresh);
   if (D[key('LayoutInstalled')]) { observeAll(); return; }

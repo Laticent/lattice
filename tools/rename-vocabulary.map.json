@@ -211,13 +211,13 @@
       "id": "palette-path-refs",
       "slice": "R4",
       "kind": "regex",
-      "pattern": "(?<![\\w./@~-])themes/(?!\\))|(?<=(?<![\\w.-])\\.\\.?/)themes/|(?<=@laticent/lattice/)themes/|\\.theme\\.css\\b",
+      "pattern": "(?<![\\w./@~-])themes/(?!\\))|(?<=(?<![\\w.-])\\.\\.?/)themes/|(?<=@laticent/feybon/)themes/|\\.theme\\.css\\b",
       "map": {
         "themes/": "palettes/",
         ".theme.css": ".palette.css"
       },
       "retired": true,
-      "note": "Only the palettes folder itself: bare themes/, ./themes/ and ../themes/, and the package export @laticent/lattice/themes/. Never a docs route (craft/themes/, guides/themes/), a URL in a test, Studio storage, or Marp's .vscode/themes/. Never the end of a regex literal (/^Search decks, themes/)."
+      "note": "Only the palettes folder itself: bare themes/, ./themes/ and ../themes/, and the package export @laticent/feybon/themes/. Never a docs route (craft/themes/, guides/themes/), a URL in a test, Studio storage, or Marp's .vscode/themes/. Never the end of a regex literal (/^Search decks, themes/)."
     },
     {
       "id": "palette-code-paths",
@@ -471,7 +471,7 @@
       "id": "component-identifiers",
       "slice": "R8",
       "kind": "census",
-      "note": "Every code identifier and string that still holds the stem component: React and Astro component names, the package type token, .lattice-component.zip, the Studio asset kind, read_component, @layer components, test:components (decision record §6.6). Counted, never retired.",
+      "note": "Every code identifier and string that still holds the stem component: React and Astro component names, the package type token, .feybon-component.zip, the Studio asset kind, read_component, @layer components, test:components (decision record §6.6). Counted, never retired.",
       "pattern": "\\b[cC]omponents?\\b|\\b\\w*[cC]omponent\\w*\\b",
       "distinct": true
     },
@@ -480,7 +480,7 @@
       "slice": "R9",
       "kind": "census",
       "retired": true,
-      "note": "A comment line (// , /* , * , {/* ) in code that says component meaning a layout. Same kept words as layout-word. CSS is left out: its comments ship in dist/lattice.css and export bytes. test/unit/ui-kit/ is excluded with docs/src/components/: it tests the React UI kit, where a component is a UI part. Also excluded: files whose comments speak of React or UI components only (the React profiler, the Fuoco and Vetrina React adapters, the island and preview-zoom helpers, the control-layer check of lib/ui/).",
+      "note": "A comment line (// , /* , * , {/* ) in code that says component meaning a layout. Same kept words as layout-word. CSS is left out: its comments ship in dist/feybon.css and export bytes. test/unit/ui-kit/ is excluded with docs/src/components/: it tests the React UI kit, where a component is a UI part. Also excluded: files whose comments speak of React or UI components only (the React profiler, the Fuoco and Vetrina React adapters, the island and preview-zoom helpers, the control-layer check of lib/ui/).",
       "pattern": "(?:^[ \\t]*(?:/?\\*+|\\{/\\*)|(?<![:\\w\"'\\x60\\\\/])//)[^\\n]*?(?:(?<!\\b(?:React|Preact|UI|ui|third-party|[Ss]ystem|path|software|Astro|astro|[Ww]eb|island|Island|@layer|layer|docs-site|site|shadcn|Svelte|Vue|Solid|Starlight|JSX|TSX|Radix|Mermaid|C4|colou?r|RGB|CMYK|alpha|[Cc]onnected|Greengrass|Tauri|Rust|class|[Ff]unction|functional|wrapper|server|client|[Hh]eadless|Ark|Bits|Base) )(?<![\\w/@.:'\"\\x60\\\\-])(?:[cC]omponents?|COMPONENTS?)(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b)(?!, semi-universal)(?!\\((?!s\\)))(?! (?:state|states|props|tree|lifecycle|libraries)\\b)|(?<![\\w/@.:'\"\\x60\\\\-])(?:(?:[Pp]er|[Cc]ross|[Nn]on|[Ss]ingle|[Oo]ne|[Mm]ulti|[Tt]wo|[Aa]ny|[Ss]ub)-[cC]omponents?|[cC]omponent-(?:specific|level|aware|scoped|local|owned|blind|agnostic|wide|shaped|centric|sized|by-component|first|neutral))(?![\\w/\"\\x60-]|'(?![sS]\\b)|\\.(?:zip|json|md|js|ts)\\b))",
       "ext": [
         "js",
@@ -564,7 +564,7 @@
       "slice": "R9",
       "kind": "census",
       "retired": true,
-      "note": "The old model's names for the four decisions, now Purpose · Layout · Content · Theme. \"Four axes\" alone stays a live phrase: the board's label taxonomy and the card-tag register's axes keep it. Kept: CSS comments (they ship in dist/lattice.css and the Marp kit, so editing one changes exported bytes), and the 2026-12-04 page census, a snapshot of page titles as measured.",
+      "note": "The old model's names for the four decisions, now Purpose · Layout · Content · Theme. \"Four axes\" alone stays a live phrase: the board's label taxonomy and the card-tag register's axes keep it. Kept: CSS comments (they ship in dist/feybon.css and the Marp kit, so editing one changes exported bytes), and the 2026-12-04 page census, a snapshot of page titles as measured.",
       "pattern": "\\bFunction ?[·/,] ?Form\\b|\\bForm ?[·/,] ?Substance\\b|\\bSubstance ?[·/,] ?Finish\\b|\\b[Ff]our-axis (?:model|grammar|system|vocabulary)\\b|\\b[Ff]our-layer model\\b",
       "exclude": [
         "test/fixtures/**",

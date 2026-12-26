@@ -5,9 +5,9 @@
  * prints what they find, so the note can say what the checks cost and whether they can fail.
  *
  *   from source          tools/export-marp.js  ->  marp-cli PDF
- *   from rendered slide  lattice deck.pptx --editable (Calco)  ->  LibreOffice PDF
+ *   from rendered slide  feybon deck.pptx --editable (Calco)  ->  LibreOffice PDF
  *
- * Both are compared with Lattice's own PDF of the same deck, page by page:
+ * Both are compared with Feybon's own PDF of the same deck, page by page:
  *   - TEXT check   words in the reference page vs words in the bridge's page.
  *                  recall    = reference words the bridge kept (as editable text, for Calco)
  *                  precision = bridge words that are in the reference (no invented text)
@@ -91,7 +91,7 @@ for (const deck of decks) {
   const t = {};
   let t0 = Date.now();
   const refPdf = path.join(dir, 'ref.pdf');
-  must('reference render', run('node', [path.join(ROOT, 'lattice.js'), deck, refPdf, '--quiet'], { cwd: ROOT }), refPdf);
+  must('reference render', run('node', [path.join(ROOT, 'feybon.js'), deck, refPdf, '--quiet'], { cwd: ROOT }), refPdf);
   t.reference = Date.now() - t0;
   const refPages = pdfPages(refPdf); const refPng = raster(refPdf, path.join(dir, 'ref-png'));
   const entry = { deck: name, slides: refPages.length, ms: t };
@@ -115,7 +115,7 @@ for (const deck of decks) {
   // Entry point 2: from the rendered slide (Calco).
   t0 = Date.now();
   const pptx = path.join(dir, 'calco.pptx');
-  must('calco export', run('node', [path.join(ROOT, 'lattice.js'), deck, pptx, '--editable', '--quiet'], { cwd: ROOT }), pptx);
+  must('calco export', run('node', [path.join(ROOT, 'feybon.js'), deck, pptx, '--editable', '--quiet'], { cwd: ROOT }), pptx);
   t.calco = Date.now() - t0;
   if (fs.existsSync(pptx)) {
     const zip = await JSZip.loadAsync(fs.readFileSync(pptx));

@@ -37,7 +37,7 @@ const { charReads } = createRequire(import.meta.url)('../../../../test/helpers/w
 	charReads: (fn: () => void) => { reads: number; scanned: number };
 };
 
-// A stand-in for the HTML entity table: the package takes the decision as a hook (the Lattice bridge asks markdown-it).
+// A stand-in for the HTML entity table: the package takes the decision as a hook (the Feybon bridge asks markdown-it).
 const ENTITIES = new Set(['&amp;', '&lt;', '&gt;', '&quot;', '&nbsp;', '&copy;']);
 const parser = new InlineParser({ namedEntity: (m) => ENTITIES.has(m) });
 

@@ -57,7 +57,7 @@ Three causes sit under those counts.
 
 ## 4. Fix for cause 1 (this change)
 
-`lib/core/inline-run.js` wraps a list item's leading inline run in one `<span class="lat-run">` when the run holds bare text
+`lib/core/inline-run.js` wraps a list item's leading inline run in one `<span class="fey-run">` when the run holds bare text
 and an element. A flex host then sees one item for its label, as it did for plain text, so no layout rule changes. A
 transformer (`lib/transformers/inline-run.js`) serves the layouts that declare `inlineRun` in their manifest, and the
 engine path and the runtime share one decision function (HARD RULE #1).
@@ -66,7 +66,7 @@ What it leaves alone, because layouts read it as structure:
 
 - A trailing `code` or pill, in every layout (the pills docs' trailing-metadata convention, and what `agenda`, `checklist`,
   `pricing` and `list-tabular` lay out as columns).
-- Slots a manifest adds in `inlineRun.slots` (`strong`, `em`, `.badge`, `.lat-spark`), at the end of the run, and any item that
+- Slots a manifest adds in `inlineRun.slots` (`strong`, `em`, `.badge`, `.fey-spark`), at the end of the run, and any item that
   starts with one (the `**Title.** body` form).
 - Plain text, and elements with no text between them.
 

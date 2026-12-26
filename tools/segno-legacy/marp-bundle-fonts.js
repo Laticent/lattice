@@ -10,9 +10,9 @@ const { stripCssComments } = require('../../lib/core/leading-is');
 
 const FONT_URL = /url\([ \t]{0,8}['"]?fonts\/([^)'"\s]{1,256})['"]?[ \t]{0,8}\)/g;
 
-function fontAssetsFor(latticeCss) {
+function fontAssetsFor(feybonCss) {
   const files = new Set();
-  for (const m of stripCssComments(latticeCss).matchAll(FONT_URL)) files.add(m[1]);
+  for (const m of stripCssComments(feybonCss).matchAll(FONT_URL)) files.add(m[1]);
   return [...files].sort().map((f) => ({ from: `dist/fonts/${f}`, to: `fonts/${f}` }));
 }
 

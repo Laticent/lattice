@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 color-mode: dark
-header: "Lattice · mermaid diagram surface"
+header: "Feybon · mermaid diagram surface"
 ---
 
 <!-- @meta{layout=title, header=""} -->

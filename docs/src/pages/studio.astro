@@ -81,12 +81,12 @@ const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' 
 
 const options = {
 	themeBase: url(pg + 'palettes/'),
-	runtimeUrl: url(pg + 'lattice-runtime.js'),
+	runtimeUrl: url(pg + 'feybon-runtime.js'),
 	engineUrl: url(engineAsset()),
 	// No Mermaid URL: the diagram library is the Mermaid plugin's payload, staged beside
 	// the runtime, and the runtime's plugin host loads it from there — our own origin,
 	// never a CDN (offline / strict-CSP safe).
-	dagreUrl: url(pg + 'lattice-dagre.js'),
+	dagreUrl: url(pg + 'feybon-dagre.js'),
 	// No KaTeX URL either: the math plugin's stylesheet (its `assets`) sits beside the
 	// runtime, and every surface reads it from there (lib/plugins/plugin-assets.mjs).
 };
@@ -349,7 +349,7 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
 :root[data-mode="dark"] #studio-ssr-shell{background:var(--bg,#0c1626);color:var(--text-body,#e8e8e8);--mark-bond:#4fa8da;--mark-halo:#15110d;}
 /* TOPBAR + BAND CHROME — the app's REAL controls, rendered to static HTML at build time by
    <StudioChromeSkeleton> (no client directive = zero JS). This block therefore holds NO box
-   model: every size, gap and glyph comes from the app's own Button/Separator/LatticeMark/
+   model: every size, gap and glyph comes from the app's own Button/Separator/FeybonMark/
    BarIcon/PostureDial and its Tailwind classes, which are already in the render-blocking
    stylesheet this page ships. All that is left here is (a) placing the pane bands at the rect
    the seed resolved, (b) picking the light/dark brand mark and the moon/sun glyph, and (c)
@@ -567,7 +567,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<CrashSentinel />
 		{/* The preview runtime is prefetched by studio-boot.ts once the island's code has landed, not
 		    here: from the HTML it shared the throttled link with that code (the slide needs it last). */}
-		<PageMeta title="Lattice Studio — one workspace" description="Write a deck like a memo, in your browser. Lattice designs each slide; present it, or export PowerPoint and PDF. No Lattice account, nothing to install." />
+		<PageMeta title="Feybon Studio — one workspace" description="Write a deck like a memo, in your browser. Feybon designs each slide; present it, or export PowerPoint and PDF. No Feybon account, nothing to install." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<style is:global>
 			html, body { margin: 0; height: 100%; overflow: hidden; }
@@ -614,11 +614,11 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 				var tabAct = function () {
 					var own = null, last = null, q = '';
 					try { q = new URLSearchParams(location.search).get('deck') || ''; } catch (eQ) {}
-					try { own = JSON.parse(sessionStorage.getItem('lattice-studio-tab-deck') || 'null'); } catch (eT) {}
-					last = JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+					try { own = JSON.parse(sessionStorage.getItem('feybon-studio-tab-deck') || 'null'); } catch (eT) {}
+					last = JSON.parse(localStorage.getItem('feybon-studio-active') || 'null');
 					if (q && /^[a-z0-9][a-z0-9-]{0,63}$/.test(q)) { // the deck-id shape studio-store checks (DECK_ID_SHAPE)
 						var qIdx = null, qIds = [];
-						try { qIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null'); } catch (eI) {} // corrupt: the built-ins, as the store reads it
+						try { qIdx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || 'null'); } catch (eI) {} // corrupt: the built-ins, as the store reads it
 						if (qIdx && qIdx.length) { for (var qi = 0; qi < qIdx.length; qi++) qIds.push(qIdx[qi] && qIdx[qi].id); }
 						else qIds = Object.keys(DECK_CAPTIONS);
 						if (qIds.indexOf(q) !== -1) return own && own.deckId === q ? own : last && last.deckId === q ? last : { deckId: q, slideIndex: 0 };
@@ -627,20 +627,20 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 				};
 				// The address's other params: `?deck=` alone names this tab's own deck, so it is no query (a lesson, a shared deck).
 				var otherQuery = location.search.replace(/(^|[?&])deck=[^&]*/, '').replace(/^[?&]+/, '');
-				try{var T=/^(full|lite|unsupported)$/,dt=new URLSearchParams(location.search).get('tier');if(!T.test(dt))dt=localStorage.getItem('lattice-device-tier');if(T.test(dt))r.setAttribute('data-device-tier',dt)}catch(e){}
+				try{var T=/^(full|lite|unsupported)$/,dt=new URLSearchParams(location.search).get('tier');if(!T.test(dt))dt=localStorage.getItem('feybon-device-tier');if(T.test(dt))r.setAttribute('data-device-tier',dt)}catch(e){}
 				// Declared and DEFAULTED before the storage reads below, because the geometry seed
 				// closes over it: if a blocked-storage throw skipped the assignment, `rr` would be
 				// undefined and the box could not be computed at all.
 				var rr = DEFAULT_RATIO;
 				try {
-					var p = localStorage.getItem('lattice-studio-palette');
+					var p = localStorage.getItem('feybon-studio-palette');
 					var palette = 'cuoio';
 					// KNOWN_PALETTES is injected from the shared ../components/studio/palettes
 					// list (define:vars), so EVERY built-in palette is honored at first paint —
 					// not the stale 8-of-18 subset that dropped a returning visitor on a
 					// non-curated palette back to indaco (lost instant-shell + color flash).
 					if (p && KNOWN_PALETTES.indexOf(p) !== -1) { r.setAttribute('data-palette', p); palette = p; }
-					var m = localStorage.getItem('lattice-docs-mode');
+					var m = localStorage.getItem('feybon-docs-mode');
 					var mode = 'light';
 					if (m === 'light' || m === 'dark') { r.setAttribute('data-mode', m); mode = m; }
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) { r.setAttribute('data-mode', 'dark'); mode = 'dark'; }
@@ -660,7 +660,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						// The deck the address names, else this tab's own, else the deck last used in any tab: as loadBootDeck does (tabAct).
 						var cAct = tabAct();
 						var cDid = cAct && typeof cAct.deckId === 'string' ? cAct.deckId : '';
-						var cIdx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null');
+						var cIdx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || 'null');
 						var cIds = [];
 						if (cIdx && cIdx.length) { for (var ci = 0; ci < cIdx.length; ci++) cIds.push(cIdx[ci] && cIdx[ci].id); }
 						else cIds = Object.keys(DECK_CAPTIONS);
@@ -668,14 +668,14 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						// An edited deck has its text in its own key, or (vault slice 3) in the storage vault, which the index marks.
 						var cVault = false;
 						if (cIdx && cIdx.length) { for (var cv = 0; cv < cIdx.length; cv++) if (cIdx[cv] && cIdx[cv].id === boot && cIdx[cv].vault) cVault = true; }
-						if (boot && typeof DECK_CAPTIONS[boot] === 'string' && !cVault && !localStorage.getItem('lattice-studio-src-' + boot)) r.setAttribute('data-ssr-caption', DECK_CAPTIONS[boot]);
+						if (boot && typeof DECK_CAPTIONS[boot] === 'string' && !cVault && !localStorage.getItem('feybon-studio-src-' + boot)) r.setAttribute('data-ssr-caption', DECK_CAPTIONS[boot]);
 						else r.setAttribute('data-ssr-caption-unknown', '');
 					} catch (e6) { r.setAttribute('data-ssr-caption-unknown', ''); }
 					// NEWCOMER BAKE: see STUDIO_BAKE in the frontmatter.
 					try {
 						var bconn = navigator.connection || {};
 						var bslow = bconn.saveData === true || /^(slow-2g|2g|3g)$/.test(bconn.effectiveType || '');
-						if (!bslow && !otherQuery && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('lattice-studio-active') === null && localStorage.getItem('lattice-studio-deck-index') === null && localStorage.getItem('lattice-studio-src-' + STUDIO_BAKE.deck) === null) {
+						if (!bslow && !otherQuery && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('feybon-studio-active') === null && localStorage.getItem('feybon-studio-deck-index') === null && localStorage.getItem('feybon-studio-src-' + STUDIO_BAKE.deck) === null) {
 							var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');window.__studioPreparedSheet=bf(STUDIO_BAKE.sheet,'text');
 						}
 					} catch (e8) {}
@@ -703,7 +703,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						if (did) {
 							var ttl = '';
 							try {
-								var idx = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null');
+								var idx = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || 'null');
 								if (idx && idx.length) for (var ti = 0; ti < idx.length; ti++) {
 									var row = idx[ti];
 									if (!row || row.id !== did) continue;
@@ -716,10 +716,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 							if (ttl) r.setAttribute('data-ssr-title', ttl);
 						}
 						if (did) {
-							var edited = localStorage.getItem('lattice-studio-src-' + did);
+							var edited = localStorage.getItem('feybon-studio-src-' + did);
 							// A deck in the storage vault (vault slice 3): its text is in this tab's boot slot (studio-store TAB_BOOT_SRC_SS) when it
 							// is this tab's deck and still listed (another tab may have deleted it), else in the shared one (BOOT_SRC_LS) when it is the deck last used.
-							if (!edited) { try { var bsc = null; try { bsc = JSON.parse(sessionStorage.getItem('lattice-studio-tab-boot-src') || 'null'); } catch (eS) {} var bix = JSON.parse(localStorage.getItem('lattice-studio-deck-index') || 'null'), bin = false; if (bix && bix.length) for (var bi = 0; bi < bix.length; bi++) if (bix[bi] && bix[bi].id === did) bin = true; if (!bsc || bsc.id !== did || !bin) bsc = JSON.parse(localStorage.getItem('lattice-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
+							if (!edited) { try { var bsc = null; try { bsc = JSON.parse(sessionStorage.getItem('feybon-studio-tab-boot-src') || 'null'); } catch (eS) {} var bix = JSON.parse(localStorage.getItem('feybon-studio-deck-index') || 'null'), bin = false; if (bix && bix.length) for (var bi = 0; bi < bix.length; bi++) if (bix[bi] && bix[bi].id === did) bin = true; if (!bsc || bsc.id !== did || !bin) bsc = JSON.parse(localStorage.getItem('feybon-studio-boot-src') || 'null'); if (bsc && bsc.id === did && typeof bsc.text === 'string') edited = JSON.stringify(bsc.text); } catch (e9) { edited = null; } }
 							var sz = '';
 							if (edited) {
 								// studio-store persists edited source via write() = JSON.stringify(source), so the raw value
@@ -736,7 +736,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 							}
 							// No copy of the deck's text (a tab iOS Safari restored from its address, with no sessionStorage): the size its
 							// last save recorded in the list-title mirror (studio-store listEntry), so the slide paints in its own shape.
-							if (!edited) { try { var lt = JSON.parse(localStorage.getItem('lattice-studio-list-titles') || 'null'); if (lt && lt[did] && typeof lt[did][2] === 'string') sz = lt[did][2]; } catch (e12) {} }
+							if (!edited) { try { var lt = JSON.parse(localStorage.getItem('feybon-studio-list-titles') || 'null'); if (lt && lt[did] && typeof lt[did][2] === 'string') sz = lt[did][2]; } catch (e12) {} }
 							// A reload of the same deck returns to the pane the author left (boot-pane.ts PHONE_PANE_KEY).
 							try { var pp = JSON.parse(localStorage.getItem(PHONE_PANE_KEY) || 'null'); if (pp && pp.deck === did && (pp.pane === 'edit' || pp.pane === 'preview')) bootPane = pp.pane; } catch (e11) {}
 							if (sz && Object.prototype.hasOwnProperty.call(SIZE_RATIO, sz)) rr = SIZE_RATIO[sz];
@@ -815,7 +815,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						// 2026-08-11, so a returning power user still has that value in storage, and a
 						// seed that dropped the alias would paint the Write skeleton under the Craft app.
 						var posture = null, settings = null;
-						try { settings = JSON.parse(localStorage.getItem('lattice-studio-settings') || 'null'); } catch (e7) {}
+						try { settings = JSON.parse(localStorage.getItem('feybon-studio-settings') || 'null'); } catch (e7) {}
 						var storedStop = settings && settings.posture;
 						// The next two lines are `asPosture` (studio-store), transliterated. Both halves
 						// of this mirror must run the SAME ALGORITHM, not merely reach the same answer
@@ -1132,7 +1132,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<div id="studio-ssr-shell" class="lx-ui" aria-hidden="true" inert>
 			{/* Chrome — the APP'S OWN controls, rendered to static HTML at build time (no client
 			    directive = zero JS). Everything visible here comes from the same Button /
-			    LatticeMark / BarIcon / PostureDial the hydrated app renders, so there is no
+			    FeybonMark / BarIcon / PostureDial the hydrated app renders, so there is no
 			    copied glyph or size to drift. See StudioChromeSkeleton. */}
 			<div class="ssr-chrome"><StudioChromeSkeleton deckTitle={firstDeck.title} /></div>
 			<script is:inline>(function(){var v=document.documentElement.getAttribute("data-ssr-title");if(!v)return;var t=document.querySelectorAll(".ssr-deck-title");for(var i=0;i<t.length;i++)t[i].textContent=v;})();</script>

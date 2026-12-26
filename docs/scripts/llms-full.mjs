@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import enginePkg from '../../packages/lattice/package.json' with { type: 'json' };
+import enginePkg from '../../packages/feybon/package.json' with { type: 'json' };
 import { LLMS_FULL_PARTS, llmsFullTxt, PRODUCTION_ORIGIN } from '../src/lib/discovery.mjs';
 
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');

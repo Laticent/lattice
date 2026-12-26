@@ -144,12 +144,12 @@ test('a row label keeps its rendered text on both paths: no markdown stripping o
   const { createEngine } = require('../../../lib/engine');
   const engineDoc = new JSDOM(createEngine().render(md).html).window.document;
   // The mirror's input: the same table with every reflow stamp taken off, as marp-core would write it.
-  const bare = engineDoc.querySelector('table').outerHTML.replace(/ data-lat-[a-z]+="[^"]*"| role="[^"]*"| class="[^"]*"/g, '');
+  const bare = engineDoc.querySelector('table').outerHTML.replace(/ data-fey-[a-z]+="[^"]*"| role="[^"]*"| class="[^"]*"/g, '');
   const mirrorDoc = domOf(`<section class="content">${bare}</section>`);
   for (const doc of [engineDoc, mirrorDoc]) {
     const t = doc.querySelector('table');
-    assert.equal(t.getAttribute('data-lat-reflow'), 'options');
-    assert.deepEqual([...t.querySelectorAll('tbody tr')].map((tr) => tr.cells[1].getAttribute('data-lat-row')), ['snake_case_name', 'max_rows_per_page', 'Price']);
+    assert.equal(t.getAttribute('data-fey-reflow'), 'options');
+    assert.deepEqual([...t.querySelectorAll('tbody tr')].map((tr) => tr.cells[1].getAttribute('data-fey-row')), ['snake_case_name', 'max_rows_per_page', 'Price']);
   }
 });
 
@@ -179,10 +179,10 @@ const tableHtml = ({ headers, rows }) =>
 test('applyToDom stamps the verdict, the class, the roles and every cell label', () => {
   const doc = domOf(`<section class="content"><div class="cell-stage">${tableHtml(KINDS.records)}</div></section>`);
   const t = doc.querySelector('table');
-  assert.equal(t.getAttribute('data-lat-reflow'), 'cards');
+  assert.equal(t.getAttribute('data-fey-reflow'), 'cards');
   assert.ok(t.classList.contains(REFLOW_CLASS.cards));
   assert.equal(t.getAttribute('role'), 'table');
-  assert.deepEqual([...t.querySelectorAll('tbody tr:first-child td')].map((td) => td.getAttribute('data-lat-col')), ['Name', 'Role', 'Location', 'Since']);
+  assert.deepEqual([...t.querySelectorAll('tbody tr:first-child td')].map((td) => td.getAttribute('data-fey-col')), ['Name', 'Role', 'Location', 'Since']);
   assert.equal(t.querySelector('th').getAttribute('role'), 'columnheader');
   assert.equal(t.querySelector('td').getAttribute('role'), 'cell');
 });
@@ -190,26 +190,26 @@ test('applyToDom stamps the verdict, the class, the roles and every cell label',
 test('applyToDom marks a table that keeps its shape, and labels none of its cells', () => {
   const doc = domOf(`<section class="content no-table-reflow">${tableHtml(KINDS.periods)}</section>`);
   const t = doc.querySelector('table');
-  assert.equal(t.getAttribute('data-lat-reflow'), 'none');
-  assert.equal(t.querySelector('td').hasAttribute('data-lat-col'), false);
+  assert.equal(t.getAttribute('data-fey-reflow'), 'none');
+  assert.equal(t.querySelector('td').hasAttribute('data-fey-col'), false);
   assert.equal(t.hasAttribute('role'), false);
 });
 
 test('applyToDom gives each value cell its row label on a layout that repeats them, and only there', () => {
   const doc = domOf(`<section class="content">${tableHtml(KINDS.periods)}${tableHtml(KINDS.records)}</section>`);
   const [periods, records] = doc.querySelectorAll('table');
-  assert.equal(periods.getAttribute('data-lat-reflow'), 'runs');
-  assert.ok(periods.classList.contains('lat-reflow-runs'));
-  assert.deepEqual([...periods.querySelectorAll('tbody tr:first-child td')].map((td) => td.getAttribute('data-lat-row')), [null, 'Revenue ($M)', 'Revenue ($M)', 'Revenue ($M)', 'Revenue ($M)']);
-  assert.equal(records.querySelector('td:nth-child(2)').hasAttribute('data-lat-row'), false);
+  assert.equal(periods.getAttribute('data-fey-reflow'), 'runs');
+  assert.ok(periods.classList.contains('fey-reflow-runs'));
+  assert.deepEqual([...periods.querySelectorAll('tbody tr:first-child td')].map((td) => td.getAttribute('data-fey-row')), [null, 'Revenue ($M)', 'Revenue ($M)', 'Revenue ($M)', 'Revenue ($M)']);
+  assert.equal(records.querySelector('td:nth-child(2)').hasAttribute('data-fey-row'), false);
 });
 
 test('applyToDom is idempotent and honors the slide override', () => {
   const doc = domOf(`<section class="content no-table-reflow">${tableHtml(KINDS.records)}</section>`);
   const t = doc.querySelector('table');
-  assert.equal(t.getAttribute('data-lat-reflow'), 'none');
+  assert.equal(t.getAttribute('data-fey-reflow'), 'none');
   applyToDom(doc);
-  assert.equal(t.getAttribute('data-lat-reflow'), 'none');
+  assert.equal(t.getAttribute('data-fey-reflow'), 'none');
 });
 
 // ── the token path ───────────────────────────────────────────────────────────
@@ -224,10 +224,10 @@ test('the engine stamps the same verdicts on a rendered deck, on any slide', () 
   ].join('\n');
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const tables = [...doc.querySelectorAll('section table')];
-  assert.deepEqual(tables.map((t) => t.getAttribute('data-lat-reflow')), ['cards', 'pairs', 'options']);
-  assert.equal(tables[0].querySelector('td:nth-child(2)').getAttribute('data-lat-col'), 'Role');
-  assert.equal(tables[0].querySelector('td:nth-child(2)').hasAttribute('data-lat-row'), false);
-  assert.equal(tables[2].querySelector('tbody tr:nth-child(2) td:nth-child(3)').getAttribute('data-lat-row'), 'Single sign-on');
+  assert.deepEqual(tables.map((t) => t.getAttribute('data-fey-reflow')), ['cards', 'pairs', 'options']);
+  assert.equal(tables[0].querySelector('td:nth-child(2)').getAttribute('data-fey-col'), 'Role');
+  assert.equal(tables[0].querySelector('td:nth-child(2)').hasAttribute('data-fey-row'), false);
+  assert.equal(tables[2].querySelector('tbody tr:nth-child(2) td:nth-child(3)').getAttribute('data-fey-row'), 'Single sign-on');
 });
 
 // ── the CSS selects what the kernel stamps ───────────────────────────────────
@@ -235,8 +235,8 @@ test('the engine stamps the same verdicts on a rendered deck, on any slide', () 
 test('base.table-reflow.css selects the stamped classes and label attribute, and is bundled', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.table-reflow.css'), 'utf8');
   for (const cls of Object.values(REFLOW_CLASS)) assert.ok(css.includes(`table.${cls}`), `no rule selects table.${cls}`);
-  assert.ok(css.includes('attr(data-lat-col)'), 'the card labels must read data-lat-col');
-  assert.ok(css.includes('attr(data-lat-row)'), 'the block layouts must read data-lat-row');
+  assert.ok(css.includes('attr(data-fey-col)'), 'the card labels must read data-fey-col');
+  assert.ok(css.includes('attr(data-fey-row)'), 'the block layouts must read data-fey-row');
   // Every block layout's column reorder reaches exactly the columns the kernel lets through.
   assert.ok(css.includes(`:nth-child(${MAX_BLOCK_COLUMNS}) { order: ${MAX_BLOCK_COLUMNS}; }`), 'the order rules stop short of MAX_BLOCK_COLUMNS');
   assert.ok(!css.includes(`:nth-child(${MAX_BLOCK_COLUMNS + 1}) { order:`), 'order rules past MAX_BLOCK_COLUMNS are dead');
@@ -248,7 +248,7 @@ test('base.table-reflow.css selects the stamped classes and label attribute, and
   const { lowerNesting } = require('../../../tools/build-css.js');
   const { distributeLeadingIs } = require('../../../lib/core/leading-is.js');
   const shipped = distributeLeadingIs(lowerNesting(css, 'lib/base/base.table-reflow.css'));
-  assert.ok(shipped.includes('table.lat-reflow-runs:where(:has(> thead > tr > :nth-child(5)))'), 'the 20-24em step does not select five-column run tables');
+  assert.ok(shipped.includes('table.fey-reflow-runs:where(:has(> thead > tr > :nth-child(5)))'), 'the 20-24em step does not select five-column run tables');
   assert.ok(!/attr\(data-label\)/.test(css), 'data-label belongs to the Guide (SANCTIONED_MARK_IDENTITY), not to tables');
   const build = fs.readFileSync(path.join(ROOT, 'tools/build-css.js'), 'utf8');
   assert.ok(build.includes("'lib/base/base.table-reflow.css'"), 'the sheet is not in the CSS bundle');
@@ -282,7 +282,7 @@ const PANE_DECK = (hostClass, marker = '') => [
 
 test('a slide-level override reaches the tables in its panes', () => {
   const { createEngine } = require('../../../lib/engine');
-  const verdict = (deck) => new JSDOM(createEngine().render(deck).html).window.document.querySelector('lat-pane table').getAttribute('data-lat-reflow');
+  const verdict = (deck) => new JSDOM(createEngine().render(deck).html).window.document.querySelector('fey-pane table').getAttribute('data-fey-reflow');
   assert.equal(verdict(PANE_DECK('')), 'cards');
   assert.equal(verdict(PANE_DECK('no-table-reflow')), 'none');
   assert.equal(verdict(PANE_DECK('table-pairs')), 'pairs');
@@ -291,8 +291,8 @@ test('a slide-level override reaches the tables in its panes', () => {
 });
 
 test('the DOM mirror judges a pane table by the pane, and by the host override, as the engine does', () => {
-  const pane = (paneCls, hostCls = '') => domOf(`<section class="lat-pane-host ${hostCls}"><div class="cell-stage"><lat-pane class="content ${paneCls}"><div class="cell-stage">${tableHtml(KINDS.records)}</div></lat-pane></div></section>`)
-    .querySelector('table').getAttribute('data-lat-reflow');
+  const pane = (paneCls, hostCls = '') => domOf(`<section class="fey-pane-host ${hostCls}"><div class="cell-stage"><fey-pane class="content ${paneCls}"><div class="cell-stage">${tableHtml(KINDS.records)}</div></fey-pane></div></section>`)
+    .querySelector('table').getAttribute('data-fey-reflow');
   assert.equal(pane(''), 'cards');
   assert.equal(pane('no-table-reflow'), 'none');
   assert.equal(pane('', 'no-table-reflow'), 'none');
@@ -303,7 +303,7 @@ test('a th in a body row is a row header, not a column header', () => {
   const doc = domOf(`<section class="content"><table><thead><tr><th>Name</th><th>Role</th><th>City</th></tr></thead><tbody>
     <tr><th scope="row">Ada</th><td>Lead</td><td>Lagos</td></tr><tr><th scope="row">Priya</th><td>Director</td><td>Pune</td></tr></tbody></table></section>`);
   const t = doc.querySelector('table');
-  assert.equal(t.getAttribute('data-lat-reflow'), 'cards');
+  assert.equal(t.getAttribute('data-fey-reflow'), 'cards');
   assert.equal(t.querySelector('thead th').getAttribute('role'), 'columnheader');
   assert.equal(t.querySelector('tbody th').getAttribute('role'), 'rowheader');
 });
@@ -316,15 +316,15 @@ test('a raw <table> keeps its shape on the engine path and in the mirror alike',
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const section = doc.querySelector('section');
   assert.ok(section.hasAttribute(RAW_REFLOW_ATTR), 'the engine marks a slide holding a raw table');
-  assert.equal(doc.querySelector('table').hasAttribute('data-lat-reflow'), false, 'the engine walker cannot read raw HTML');
+  assert.equal(doc.querySelector('table').hasAttribute('data-fey-reflow'), false, 'the engine walker cannot read raw HTML');
   applyToDom(doc);
-  assert.equal(doc.querySelector('table').getAttribute('data-lat-reflow'), 'none', 'the mirror leaves it alone too');
+  assert.equal(doc.querySelector('table').getAttribute('data-fey-reflow'), 'none', 'the mirror leaves it alone too');
 });
 
 test('the mirror judges only the tables reflow can apply to, never a figure\'s own table', () => {
   const doc = domOf(`<section class="heatmap"><div class="cell-stage"><div class="chart-body">
     <div class="chart-sr-only">${tableHtml(KINDS.records)}</div></div></div></section>`);
-  assert.equal(doc.querySelector('table').hasAttribute('data-lat-reflow'), false);
+  assert.equal(doc.querySelector('table').hasAttribute('data-fey-reflow'), false);
 });
 
 // ── table-owning layouts ──────────────────────────────────────────────────
@@ -336,13 +336,13 @@ test('glossary declares its own narrow layout on both paths, and its range pill 
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const t = doc.querySelector('table.glossary-terms');
   assert.ok(t, 'the glossary table is built');
-  assert.equal(t.getAttribute('data-lat-reflow'), 'pairs');
+  assert.equal(t.getAttribute('data-fey-reflow'), 'pairs');
   assert.match(doc.querySelector('h2').textContent, /A\s*[–-]\s*O/, 'the A–O range pill still reads the generated table');
   // The DOM mirror builds the same table from the list on a Marp render.
   const { applyToDom: glossaryToDom } = require('../../../lib/core/glossary-slide.js');
   const m = new JSDOM('<section class="glossary"><h2>Terms</h2><ul><li><strong>Alpha</strong><ul><li>The first.</li></ul></li></ul></section>').window.document;
   glossaryToDom(m);
-  assert.equal(m.querySelector('table.glossary-terms')?.getAttribute('data-lat-reflow'), 'pairs');
+  assert.equal(m.querySelector('table.glossary-terms')?.getAttribute('data-fey-reflow'), 'pairs');
 });
 
 test('the reflow sheet admits obligation-matrix, and keeps out the five that draw their own', () => {
@@ -358,7 +358,7 @@ test('glossary and math derivation carry their own narrow rule, which respects a
   const gl = fs.readFileSync(path.join(ROOT, 'lib/layouts/inventory/glossary/glossary.styles.css'), 'utf8');
   const math = fs.readFileSync(path.join(ROOT, 'lib/layouts/math/math/math.styles.css'), 'utf8');
   const block = (css) => {
-    const at = css.search(/@container (?:lattice )?\(width < \d+em\) \{/);
+    const at = css.search(/@container (?:feybon )?\(width < \d+em\) \{/);
     assert.ok(at >= 0, 'has a container query');
     return css.slice(at, css.indexOf('\n}\n', at));
   };
@@ -366,16 +366,16 @@ test('glossary and math derivation carry their own narrow rule, which respects a
     const rules = block(css).split('\n').filter((l) => /^\s+section\./.test(l));
     assert.ok(rules.length > 0, `${name}'s container block has rules`);
     for (const r of rules) {
-      assert.match(r, /table:not\(\.lat-reflow-held\)/, `${name}: every container rule skips a held table — ${r.trim()}`);
+      assert.match(r, /table:not\(\.fey-reflow-held\)/, `${name}: every container rule skips a held table — ${r.trim()}`);
       assert.match(r, /:not\(\.no-table-reflow\)/, `${name}: every container rule honors no-table-reflow — ${r.trim()}`);
     }
   }
   // 17em, not 18em: a glossary in the catalog's minimum 35% pane on 16:9 is 17.8em wide and keeps its table.
-  // Named `lattice` since glossary dropped its 23em step (fit-everywhere-model.md §17): the ownership
+  // Named `feybon` since glossary dropped its 23em step (fit-everywhere-model.md §17): the ownership
   // guard reads a named text-room query as the layout's reflow.
-  assert.match(gl, /@container lattice \(width < 17em\)/);
+  assert.match(gl, /@container feybon \(width < 17em\)/);
   // The mobile strip rule stacks as it always did: a hold must not undo it.
-  assert.ok(!/\[data-family="strip"\]\) table:not\(\.lat-reflow-held\)/.test(gl), 'the strip arms ignore a hold');
+  assert.ok(!/\[data-family="strip"\]\) table:not\(\.fey-reflow-held\)/.test(gl), 'the strip arms ignore a hold');
 });
 
 // ── card lines: the label column and the alignment move ─────────────────────
@@ -397,13 +397,13 @@ test('splitAlign takes markdown\'s text-align out of a style and keeps the rest'
 const ALIGNED = ['---', 'palette: indaco', '---', '', '## T', '',
   '| Regime | Notice | Retention |', '|---|:---:|---:|', '| GDPR | yes | no |', '| CCPA | no | yes |', '| LGPD | yes | yes |'].join('\n');
 
-test('a card table carries its label column and data-lat-align instead of an inline text-align, on both paths', () => {
+test('a card table carries its label column and data-fey-align instead of an inline text-align, on both paths', () => {
   const { createEngine } = require('../../../lib/engine');
   const doc = new JSDOM(createEngine().render(ALIGNED).html).window.document;
   const t = doc.querySelector('table');
-  assert.equal(t.getAttribute('data-lat-labels'), 'm');
+  assert.equal(t.getAttribute('data-fey-labels'), 'm');
   const cells = [...t.querySelectorAll('tbody tr:first-child td')];
-  assert.deepEqual(cells.map((c) => c.getAttribute('data-lat-align')), [null, 'center', 'right']);
+  assert.deepEqual(cells.map((c) => c.getAttribute('data-fey-align')), [null, 'center', 'right']);
   assert.ok(cells.every((c) => !/text-align/.test(c.getAttribute('style') || '')), 'no inline text-align is left');
   // The mirror, on the HTML a Marp render writes (markdown-it's inline style, nothing judged).
   const m = new JSDOM('<section><table><thead><tr><th>Regime</th><th style="text-align:center">Notice</th><th style="text-align:right">Retention</th></tr></thead><tbody>'
@@ -412,9 +412,9 @@ test('a card table carries its label column and data-lat-align instead of an inl
     + '<tr><td>LGPD</td><td style="text-align:center">yes</td><td style="text-align:right">yes</td></tr></tbody></table></section>').window.document;
   applyToDom(m);
   const mt = m.querySelector('table');
-  assert.equal(mt.getAttribute('data-lat-reflow'), 'cards');
-  assert.equal(mt.getAttribute('data-lat-labels'), 'm');
-  assert.deepEqual([...mt.querySelectorAll('tbody tr:first-child td')].map((c) => c.getAttribute('data-lat-align')), [null, 'center', 'right']);
+  assert.equal(mt.getAttribute('data-fey-reflow'), 'cards');
+  assert.equal(mt.getAttribute('data-fey-labels'), 'm');
+  assert.deepEqual([...mt.querySelectorAll('tbody tr:first-child td')].map((c) => c.getAttribute('data-fey-align')), [null, 'center', 'right']);
   assert.ok(![...mt.querySelectorAll('td, th')].some((c) => c.hasAttribute('style')));
 });
 
@@ -424,14 +424,14 @@ test('a table that keeps its shape keeps markdown\'s inline alignment untouched'
   const doc = new JSDOM(createEngine().render(deck).html).window.document;
   const td = doc.querySelectorAll('tbody tr:first-child td')[1];
   assert.match(td.getAttribute('style') || '', /text-align:\s*center/);
-  assert.equal(td.getAttribute('data-lat-align'), null);
+  assert.equal(td.getAttribute('data-fey-align'), null);
 });
 
 test('the card-line sheet names only real label buckets, and aligns every bucket the kernel can return', () => {
   const css = fs.readFileSync(path.join(ROOT, 'lib/base/base.table-reflow.css'), 'utf8');
-  const named = new Set([...css.matchAll(/data-lat-labels="([^"]*)"/g)].map((m) => m[1]));
+  const named = new Set([...css.matchAll(/data-fey-labels="([^"]*)"/g)].map((m) => m[1]));
   assert.deepEqual([...named].sort(), ['s', 'stack'], 'm is the default width, so only s and stack are named');
-  for (const a of ['left', 'center', 'right']) assert.ok(css.includes(`[data-lat-align="${a}"] { text-align: ${a}; }`), a);
+  for (const a of ['left', 'center', 'right']) assert.ok(css.includes(`[data-fey-align="${a}"] { text-align: ${a}; }`), a);
 });
 
 test('splitAlign moves only the alignments the table form re-applies, and leaves start/end inline', () => {

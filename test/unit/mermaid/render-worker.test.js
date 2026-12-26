@@ -143,7 +143,7 @@ describe('render worker: contract', () => {
   });
 
   test('it reads no library from node_modules, so no install layout can lose one', () => {
-    // The worker used to `require.resolve` mermaid and zenuml from Lattice's own location and hunt
+    // The worker used to `require.resolve` mermaid and zenuml from Feybon's own location and hunt
     // for mermaid-cli's page across every root Node searches — correct only while npm hoisted them
     // (pnpm's isolated layout or Yarn PnP threw, and EVERY diagram degraded to a `<pre>`). The
     // plugin now owns all three, at a path under the package itself, so the code asks for none.
@@ -158,10 +158,10 @@ describe('render worker: contract', () => {
     const src = fs.readFileSync(WORKER, 'utf8');
     assert.equal(INVOKES_MMDC.test(src), false, 'the worker must not invoke the CLI binary');
     // The export path: the emulator, and the mermaid plugin's bake it runs (plugin-system phase D).
-    const emulator = fs.readFileSync(path.join(REPO, 'lattice.js'), 'utf8')
+    const emulator = fs.readFileSync(path.join(REPO, 'feybon.js'), 'utf8')
       + fs.readFileSync(path.join(REPO, 'lib', 'plugins', 'mermaid', 'mermaid.bake.js'), 'utf8');
     assert.equal(INVOKES_MMDC.test(emulator), false,
-      'the export path still shells out to mmdc somewhere — that page carries no Lattice '
+      'the export path still shells out to mmdc somewhere — that page carries no Feybon '
       + 'fonts, so its labels are measured in a fallback face');
   });
 });

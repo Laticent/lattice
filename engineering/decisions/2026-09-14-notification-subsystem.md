@@ -175,7 +175,7 @@ Measured on the real Studio and Playground, built and driven in Chromium:
 |---|---|
 | the refusal reaches a screen reader **exactly once** | `Accessibility.getFullAXTree` over CDP in `e2e/fabricate.spec.ts` — one `StaticText` node. Proven to fail: without the `aria-hidden`, 2. |
 | several confirmations leave one pill | `e2e/status-pill.spec.ts`, three real menu actions inside one dwell |
-| a refused import names each refusal on its own line | crafted `lattice-asset/1` zip through the real Library file input |
+| a refused import names each refusal on its own line | crafted `feybon-asset/1` zip through the real Library file input |
 | a corrupt bundle reports **why** | same input, a non-zip buffer |
 | a status message raised inside the previous one's **exit window** survives it | `e2e/status-pill.spec.ts`, real wall-clock dwell, real Sonner |
 | an action message raised inside a **clicked** affordance's exit window survives it | same file — the close path Sonner never reports |

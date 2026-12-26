@@ -1,5 +1,5 @@
 // Voices that read a word differently from the text they are sent, MEASURED, with the note the Studio shows when
-// one is picked. The text Lattice sends every voice is deterministic (Cadenza, `terms:`); what a language-model
+// one is picked. The text Feybon sends every voice is deterministic (Cadenza, `terms:`); what a language-model
 // voice then says is not, and an author who hears a term misread blames their `terms:` entry. This list says which
 // voices do it, so the author learns it where the voice is chosen (the Voice model card) rather than from a deck.
 //

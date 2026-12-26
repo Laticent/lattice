@@ -16,7 +16,7 @@ summary: >
 
 From `2026-09-13-pdf-export-encode-lanes.md`, on a real phone: the jargon gallery
 deck failed with *"PDF failed: unexpected error"*. Root cause was the deck's
-`logo: ../lib/base/_logo/lattice-mark-min.svg` — a path relative to the deck FILE,
+`logo: ../lib/base/_logo/feybon-mark-min.svg` — a path relative to the deck FILE,
 which the CLI resolves and the web cannot. That change made the message honest. It
 deliberately left two things undone, and this is both of them:
 
@@ -121,5 +121,5 @@ reports `naturalWidth === 0`, and accusing it would name a file that was fine.
   than 2.6 — long enough to read a path, which the design depends on and did not have —
   but an author who steps away during a long export still misses it. Somewhere to go
   back and read what an export dropped is a separate change.
-- **Not a change to the CLI export.** `lattice-emulator.js` has its own asset path and
+- **Not a change to the CLI export.** `feybon-emulator.js` has its own asset path and
   is not on this seam.

@@ -3,7 +3,7 @@ marp: true
 size: portrait
 palette: indaco
 pagination: true
-header: "Lattice · word-cloud portrait"
+header: "Feybon · word-cloud portrait"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

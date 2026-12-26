@@ -53,8 +53,8 @@ The words are class tokens on the section, so a slide can also change one axis f
 `no-logo` is the one switch most decks need.
 
 **Migrating an old deck.** `logo-finish:` is folded into `logo:`: lint reports it as an error (`key-renamed`), and
-`lattice lint --fix` moves its words onto the `logo:` line after the file, then deletes it. `logo-style:`, `logo-on:`,
-`logo-x:`, `logo-y:` and `logo-scale:` are retired and no longer render. `lattice lint --fix` (and the Studio's Fix all) folds them into the `logo:` line and
+`feybon lint --fix` moves its words onto the `logo:` line after the file, then deletes it. `logo-style:`, `logo-on:`,
+`logo-x:`, `logo-y:` and `logo-scale:` are retired and no longer render. `feybon lint --fix` (and the Studio's Fix all) folds them into the `logo:` line and
 deletes them: `logo-style: brand` becomes the words `brand plate`, `logo-on: title` becomes the `title` word, `logo-scale` becomes `sm` or `lg`, and a free
 `logo-x`/`logo-y` position snaps to the nearest of the six berths (`50` / `82` is `bottom-center`).
 
@@ -112,7 +112,7 @@ Three render paths, one contract:
 | Path | Parser | Location |
 |---|---|---|
 | engine (HTML) — CLI, emulator, Studio, playground | `applyDeckLogoToHtml` | `lib/integrations/markdown-it/plugins.js` |
-| browser (a document the engine did not inject into) | `applyDeckLogoFromFrontMatter` | `lattice-runtime.js` |
+| browser (a document the engine did not inject into) | `applyDeckLogoFromFrontMatter` | `feybon-runtime.js` |
 
 There are **two** implementations, and the emulator is not one of them: it renders
 through `lib/engine`, which runs the engine's pass, so only the runtime is a genuine
@@ -122,7 +122,7 @@ selection or tint injection must land in the runtime's `applyCachedDeckLogo` in 
 (HARD RULE #1). Both read the one `logo:` register (`lib/core/resolve-logo.js`).
 
 **Until 2026-08-16 the engine row of that table was a claim, not a behavior** (#1652).
-`applyDeckLogoToHtml` selected slides by `data-lattice-slide` — an attribute only the
+`applyDeckLogoToHtml` selected slides by `data-feybon-slide` — an attribute only the
 Marp/emulator re-tag writes, and one the owned `lib/engine` never emits — so on the
 canonical render path the function matched nothing and returned its input unchanged.
 Every export still showed a logo, which is why it went unnoticed for so long: there the

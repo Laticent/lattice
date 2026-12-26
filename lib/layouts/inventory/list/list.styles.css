@@ -82,7 +82,7 @@ section.list > .cell-stage > ol { --list-ord-h: var(--list-ord-fs); }
    rule grows the row with `flex` and `align-content: stretch`, neither of which reaches a
    capped grid track, so the lone member lifts the ceiling itself. Without this, every list at
    square/tall/strip (which split one member per page) sat as a pill atop an empty page. */
-section.list.lat-split-native > .cell-stage > :is(ul,ol):has(> li:only-child) { --align-grow: 1; }
+section.list.fey-split-native > .cell-stage > :is(ul,ol):has(> li:only-child) { --align-grow: 1; }
 section.list > .cell-stage > :is(ul,ol) > li {
   display:flex; align-items:center; min-width:0;
   font-size:var(--list-row-fs);
@@ -168,9 +168,9 @@ section.list.takeaway > .cell-stage > :is(ul,ol) > li > ul > li::before { conten
 /* ── principles register — former `principles` component (inventory.list.principles) ──
  * Display-weight declarations with the accent counter; lettered/roman/bullet switch the counter
  * format. The list contract hands it an `ol` for `-` and `1.` alike (lib/core/list-contract.js),
- * so it counts either way (owner, 2026-12-07). `var(--lat-split-offset, 0)` continues the count
+ * so it counts either way (owner, 2026-12-07). `var(--fey-split-offset, 0)` continues the count
  * across split pages (test/unit/css/split-ordinal-continuity.test.js). Merged 2026-06-07. */
-section.list.principles > .cell-stage > ol { counter-reset:list-principle-counter var(--lat-split-offset, 0); gap:0; }
+section.list.principles > .cell-stage > ol { counter-reset:list-principle-counter var(--fey-split-offset, 0); gap:0; }
 section.list.principles > .cell-stage > ol > li {
   counter-increment:list-principle-counter; gap:var(--sp-md);
   background:none; border:none; border-radius:0;
@@ -237,7 +237,7 @@ section.list > .cell-stage {
    that fit before. The row turns `block`, so the ordinal's flex gutter no longer applies; its
    trailing gap rides inside its own box (HARD RULE #20). Only principles counts (the list
    contract is `neutral`), so only principles runs its ordinal in. */
-@container lattice (width < 17em) {
+@container feybon (width < 17em) {
   section.list.principles > .cell-stage > ol > li { display: block; }
   section.list.principles > .cell-stage > ol > li::before { display: inline-block; padding-inline-end: var(--sp-sm); }
   /* The row rule was inset past the number's column; with the number run in, it spans the row.

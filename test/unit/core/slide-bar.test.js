@@ -113,9 +113,9 @@ describe('the CSS and the JS agree on which frames are bleed', () => {
 });
 
 describe('the runtime twin, booted for real', () => {
-  const bundle = path.join(ROOT, 'dist', 'lattice-runtime.js');
+  const bundle = path.join(ROOT, 'dist', 'feybon-runtime.js');
   const built = fs.existsSync(bundle);
-  const skip = !built && 'dist/lattice-runtime.js is not built (npm run build)';
+  const skip = !built && 'dist/feybon-runtime.js is not built (npm run build)';
 
   // The runtime bundle is an IIFE that leaves timers running, so it is booted in a child process that
   // prints a result and exits, as the marp-fidelity render probes' harness does, without the test
@@ -225,10 +225,10 @@ describe('the splitter does not read the strips as content', () => {
       const src = path.join(dir, 'd.md');
       const out = path.join(dir, 'd.html');
       fs.writeFileSync(src, `---\nsize: story\n---\n\n<!-- _class: split-compare -->\n\n${body}\n`);
-      require('node:child_process').execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, out, '-q'], { cwd: ROOT, timeout: 120000 });
+      require('node:child_process').execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), src, out, '-q'], { cwd: ROOT, timeout: 120000 });
       const html = fs.readFileSync(out, 'utf8');
       assert.doesNotMatch(html, /<div class="cell-coda">\s*<i class="slide-bar"/, 'a coda band holding only the strips is a phantom page');
-      assert.doesNotMatch(html, /class="[^"]*lat-split-closing[^"]*"[^>]*>(?:(?!<\/section>)[\s\S])*?<i class="slide-bar"/, 'the strips rode into a closing page');
+      assert.doesNotMatch(html, /class="[^"]*fey-split-closing[^"]*"[^>]*>(?:(?!<\/section>)[\s\S])*?<i class="slide-bar"/, 'the strips rode into a closing page');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

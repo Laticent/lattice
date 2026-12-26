@@ -12,12 +12,12 @@ const doc = (body) => new JSDOM(`<body>${body}</body>`).window.document;
 
 describe('bleed-ink finds the slide\'s photo on every host', () => {
   test('the image plugin\'s panel inside the slide (the engine, the Studio, the Playground)', () => {
-    const d = doc(`<section class="content bleed"><div class="cell-stage"><div class="lattice-bg lattice-bg-full" data-lattice-media="image" style="background-image:url('a.jpg')"></div></div></section>`);
+    const d = doc(`<section class="content bleed"><div class="cell-stage"><div class="feybon-bg feybon-bg-full" data-feybon-media="image" style="background-image:url('a.jpg')"></div></div></section>`);
     assert.equal(bleedInk.photoUrl(d.querySelector('section')), 'a.jpg');
   });
 
   test('a panel inside a plugin\'s drawing is not the slide\'s photo', () => {
-    const d = doc(`<section class="content bleed"><div data-lattice-plugin="x"><div class="lattice-bg" data-lattice-media="image" style="background-image:url('a.jpg')"></div></div></section>`);
+    const d = doc(`<section class="content bleed"><div data-feybon-plugin="x"><div class="feybon-bg" data-feybon-media="image" style="background-image:url('a.jpg')"></div></div></section>`);
     assert.equal(bleedInk.photoUrl(d.querySelector('section')), null);
   });
 
@@ -32,8 +32,8 @@ describe('bleed-ink finds the slide\'s photo on every host', () => {
 describe('bleed-ink leaves the author\'s choice alone', () => {
   test('a slide whose own class names dark is never sampled; one that names no mode is', () => {
     const d = doc([
-      `<section class="content bleed dark" data-class="content dark bleed"><div class="lattice-bg" data-lattice-media="image" style="background-image:url('own.jpg')"></div></section>`,
-      `<section class="content bleed" data-class="content bleed"><div class="lattice-bg" data-lattice-media="image" style="background-image:url('auto.jpg')"></div></section>`,
+      `<section class="content bleed dark" data-class="content dark bleed"><div class="feybon-bg" data-feybon-media="image" style="background-image:url('own.jpg')"></div></section>`,
+      `<section class="content bleed" data-class="content bleed"><div class="feybon-bg" data-feybon-media="image" style="background-image:url('auto.jpg')"></div></section>`,
     ].join(''));
     bleedInk.applyToDom(d);
     const [own, auto] = d.querySelectorAll('section');

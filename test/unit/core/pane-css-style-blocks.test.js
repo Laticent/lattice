@@ -21,7 +21,7 @@ const { rawTextEnd, RAW_TEXT } = require('../../../lib/core/html-ref-reader.js')
 const { scanHtml } = require('../../../lib/core/remote-ref.js');
 const legacy = require('../../../tools/segno-legacy/pane-css-style-blocks.js');
 
-const PANE = '<lat-pane class="quote"></lat-pane>';
+const PANE = '<fey-pane class="quote"></fey-pane>';
 let seed = 0x9e3779b9;
 const rand = (n) => {
   seed = (Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0;
@@ -33,7 +33,7 @@ const readerStyles = (doc) => {
   const { tags } = scanHtml(doc);
   return tags.filter((t) => t.name === 'style' && !t.closing && t.body).flatMap((t) => [...doc.slice(...t.body).matchAll(/\.k(\d+)\b/g)].map((m) => +m[1])).sort((a, b) => a - b);
 };
-const widened = (doc) => [...widenStyleBlocks(doc, ['quote'], ['quote']).matchAll(/section lat-pane\.quote \.k(\d+)/g)].map((m) => +m[1]).sort((a, b) => a - b);
+const widened = (doc) => [...widenStyleBlocks(doc, ['quote'], ['quote']).matchAll(/section fey-pane\.quote \.k(\d+)/g)].map((m) => +m[1]).sort((a, b) => a - b);
 /** The document `widenStyleBlocks` should write: each style body the READER reads, widened and sanitized, the rest byte for byte. */
 function expectedFromReader(doc) {
   let out = '';

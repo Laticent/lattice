@@ -1,5 +1,5 @@
 {
-  "why": "Deliberately catastrophic regex sources. remoteRefPatternErrors must refuse each by name before it compiles it (guarantee 3, LPM §12). The first is the classic shape; the rest are the exponential ones the red team ran past a narrower check (each took seconds on 26 characters).",
+  "why": "Deliberately catastrophic regex sources. remoteRefPatternErrors must refuse each by name before it compiles it (guarantee 3, FPM §12). The first is the classic shape; the rest are the exponential ones the red team ran past a narrower check (each took seconds on 26 characters).",
   "patterns": [
     "(a+)+$",
     "(?:x*y)*z",

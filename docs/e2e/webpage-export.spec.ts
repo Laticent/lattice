@@ -7,7 +7,7 @@ async function exportedSections(page: import('@playwright/test').Page, file: str
 	const viewer = await page.context().newPage();
 	await viewer.goto(`file://${file}`);
 	const out = await viewer.evaluate(() =>
-		[...document.querySelectorAll('section[data-lattice-slide]')].map((s) => s.outerHTML));
+		[...document.querySelectorAll('section[data-feybon-slide]')].map((s) => s.outerHTML));
 	await viewer.close();
 	return out;
 }
@@ -50,7 +50,7 @@ async function exportWebpage(
 // slides (the deck CSS matches the exported flat structure) and its single CSP-hashed
 // script executes (Present mode goes live). Two bugs this guards, both invisible to the
 // unit tier and both shipped once because nothing opened the real artifact:
-//   1. the browser engine scopes deck CSS to `div.lattice > section` (its preview
+//   1. the browser engine scopes deck CSS to `div.feybon > section` (its preview
 //      wrapper) but the export lays sections out flat — so the file carried the full
 //      CSS yet none of it applied (raw unstyled Markdown);
 //   2. the docs PRODUCTION build minifies player-core, renaming the transport kernel
@@ -103,7 +103,7 @@ test('the Studio webpage export produces a player that boots (styled + script ru
 	// The deck CSS applies: the title cover uses the inverse surface token, so its
 	// computed background is a real dark color, not the unstyled default (transparent).
 	const cover = await viewer.evaluate(() => {
-		const s = document.querySelector('section.title, section[data-lattice-slide]');
+		const s = document.querySelector('section.title, section[data-feybon-slide]');
 		return s ? getComputedStyle(s).backgroundColor : '';
 	});
 	expect(cover, 'the deck CSS applies (styled slide, not raw Markdown)').not.toBe('rgba(0, 0, 0, 0)');
@@ -141,9 +141,9 @@ test('the Studio webpage export carries a deck declared canvas (#1577)', async (
 	await viewer.goto(`file://${file}`, { waitUntil: 'networkidle' });
 	// Wait for the SIGNAL, not a guessed interval: the player marks exactly one frame active
 	// once its script has run, which is also the element this test measures.
-	await viewer.waitForSelector('.lp-frame.lp-active section[data-lattice-slide]', { state: 'attached' });
+	await viewer.waitForSelector('.lp-frame.lp-active section[data-feybon-slide]', { state: 'attached' });
 	const box = await viewer.evaluate(() => {
-		const s = document.querySelector('.lp-frame.lp-active section[data-lattice-slide]');
+		const s = document.querySelector('.lp-frame.lp-active section[data-feybon-slide]');
 		return s ? `${getComputedStyle(s).width} x ${getComputedStyle(s).height}` : '';
 	});
 	expect(box, 'the exported slide keeps the deck canvas, not the player default').toBe('1080px x 1920px');
@@ -209,10 +209,10 @@ test('the Studio webpage export honors Strip speaker notes, including on a slide
 	expect(html, 'the diagram baked (so a static-render fallback cannot mask the result)').toContain('>Bake me<');
 
 	// The DOM carries no speaker text…
-	expect(html, 'no notes sheet content survives the strip').not.toContain('class="lattice-notes"');
+	expect(html, 'no notes sheet content survives the strip').not.toContain('class="feybon-notes"');
 	// …and neither does the re-import source. `parseEnvelope` is the only way to see this:
 	// the manifest is base64, so `html.includes(SECRET)` is false either way.
-	const { parseEnvelope } = (await import('../../lib/core/lattice-doc.js')) as { parseEnvelope: (h: string) => { source?: string } };
+	const { parseEnvelope } = (await import('../../lib/core/feybon-doc.js')) as { parseEnvelope: (h: string) => { source?: string } };
 	const envelopeSource = parseEnvelope(html).source || '';
 	expect(envelopeSource, 'the envelope carries the deck source').toContain('# Cover');
 	expect(envelopeSource, 'the note on the nested-markup slide is scrubbed from the envelope').not.toContain(SECRET);
@@ -220,7 +220,7 @@ test('the Studio webpage export honors Strip speaker notes, including on a slide
 	// The scrub removes notes, not the deck: a directive must survive it intact.
 	expect(envelopeSource, 'the scrub does not eat directives').toContain('<!-- @meta{layout=diagram} -->');
 	// The accessible description is a text alternative, not private speaker copy — it stays.
-	expect(html, 'the a11y description survives a notes strip').toContain('class="lattice-description"');
+	expect(html, 'the a11y description survives a notes strip').toContain('class="feybon-description"');
 });
 
 // ── The two-cut measurement, on the button ───────────────────────────────────
@@ -259,7 +259,7 @@ test('the Studio webpage export keeps the deck the author wrote — the note was
 
 	// ANCHOR FIRST. Every assertion below is an equality or a negation, and all of them are
 	// satisfied by the empty set — measured: with zero sections found, this whole cell passes.
-	// Two ways that happens without anyone noticing: `section[data-lattice-slide]` gets renamed
+	// Two ways that happens without anyone noticing: `section[data-feybon-slide]` gets renamed
 	// so `exportedSections` returns nothing, or `setEditorContent` silently no-ops (the
 	// selector-drift class the fixture documents for #780/#1507) and BOTH exports are the
 	// default seed deck. So pin what this deck must actually contain before comparing.
@@ -290,7 +290,7 @@ test('the Studio webpage export keeps a tight list tight — the note was inside
 			// returned 4 on a two-item deck — so an unscoped count measures the viewer as much as
 			// the deck, and the tightness ratio it feeds would be diluted by furniture that has
 			// nothing to do with the scrub.
-			const items = [...document.querySelectorAll('section[data-lattice-slide] li')];
+			const items = [...document.querySelectorAll('section[data-feybon-slide] li')];
 			return { items: items.length, wrapped: items.filter((li) => li.querySelector(':scope > p')).length };
 		});
 		await viewer.close();
@@ -335,7 +335,7 @@ test('the Studio webpage export stands down loudly when NO cut reproduces the de
 
 	// The privacy promise holds: no note text in the DOM, and none in the re-import source.
 	expect(html, 'the note text is gone from the DOM').not.toContain(SECRET);
-	const { parseEnvelope } = (await import('../../lib/core/lattice-doc.js')) as { parseEnvelope: (h: string) => { source?: string } };
+	const { parseEnvelope } = (await import('../../lib/core/feybon-doc.js')) as { parseEnvelope: (h: string) => { source?: string } };
 	const envelope = parseEnvelope(html).source || '';
 	// Anchor before negating: `|| ''` makes the absence check vacuous if the envelope ever
 	// carries the deck under a different key, and an absence assertion against nothing passes.
@@ -346,7 +346,7 @@ test('the Studio webpage export stands down loudly when NO cut reproduces the de
 	const lists = await (async () => {
 		const viewer = await page.context().newPage();
 		await viewer.goto(`file://${file}`);
-		const n = await viewer.evaluate(() => document.querySelectorAll('section[data-lattice-slide] ul').length);
+		const n = await viewer.evaluate(() => document.querySelectorAll('section[data-feybon-slide] ul').length);
 		await viewer.close();
 		return n;
 	})();
@@ -370,7 +370,7 @@ test('the Studio webpage export keeps an author <section> inside its slide, and 
 	//    player drops it and KEEPS ITS CONTENT. So the export holds one slide, the panel's words are in it,
 	//    and no section of the author's survives (the earlier version of this test expected one to).
 	// 2. The player's sheet styles only a TOP-LEVEL section as a slide. The Studio player used to delete
-	//    the `article.lattice > ` prefix, turning "a slide" into "any section": a nested one took the
+	//    the `article.feybon > ` prefix, turning "a slide" into "any section": a nested one took the
 	//    1280x720 box, `overflow:hidden` and, in a `dark` slide, the light tokens. It now runs the CLI's
 	//    `unwrapFlatSheet` (lib/export/unwrap-flat-sheet.mjs). No author can nest one any more (1.), so
 	//    the section is placed in the exported page's DOM directly, under the shipped sheet.
@@ -379,7 +379,7 @@ test('the Studio webpage export keeps an author <section> inside its slide, and 
 	const viewer = await page.context().newPage();
 	await viewer.goto(`file://${file}`);
 	const got = await viewer.evaluate(() => {
-		const slides = document.querySelectorAll('section[data-lattice-slide]');
+		const slides = document.querySelectorAll('section[data-feybon-slide]');
 		const slide = slides[0] as HTMLElement;
 		const authored = { slides: slides.length, text: slide.textContent || '', sections: slide.querySelectorAll('section, x-section').length };
 		const nested = document.createElement('section');
@@ -442,9 +442,9 @@ test('the Studio webpage export embeds same-origin pictures and reports the rest
 	viewer.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) refused.push(m.text()); });
 	await viewer.goto(`file://${file}`, { waitUntil: 'networkidle' });
 	const got = await viewer.evaluate(() => {
-		const slides = [...document.querySelectorAll('section[data-lattice-slide]')] as HTMLElement[];
-		// The `image mirror` slide's photo is its `.lattice-bg` panel.
-		const bg = slides[0]?.querySelector('.lattice-bg') as HTMLElement | null;
+		const slides = [...document.querySelectorAll('section[data-feybon-slide]')] as HTMLElement[];
+		// The `image mirror` slide's photo is its `.feybon-bg` panel.
+		const bg = slides[0]?.querySelector('.feybon-bg') as HTMLElement | null;
 		const imgs = [...(slides[1]?.querySelectorAll('img') ?? [])] as HTMLImageElement[];
 		const poster = slides[2]?.querySelector('a.video-poster') as HTMLElement | null;
 		const thumb = document.querySelector('#lp-article .lp-video-thumb') as HTMLElement | null;
@@ -458,7 +458,7 @@ test('the Studio webpage export embeds same-origin pictures and reports the rest
 			thumb: thumb ? getComputedStyle(thumb).backgroundImage.slice(0, 30) : null,
 			articleImg: (document.querySelector('#lp-article img[alt="Icon"]') as HTMLImageElement | null)?.src.slice(0, 22) ?? null,
 			// The failed picture and the web one both draw the placeholder, never a broken-image mark.
-			placeholders: imgs.filter((i) => i.hasAttribute('data-lattice-web-src')).map((i) => i.getAttribute('data-lattice-web-src')),
+			placeholders: imgs.filter((i) => i.hasAttribute('data-feybon-web-src')).map((i) => i.getAttribute('data-feybon-web-src')),
 		};
 	});
 	await viewer.close();
@@ -500,7 +500,7 @@ test('the Studio webpage export embeds another site’s picture when the author 
 	viewer.on('request', (r) => { if (!r.url().startsWith('file:') && !r.url().startsWith('data:')) requests.push(r.url()); });
 	await viewer.goto(`file://${file}`, { waitUntil: 'networkidle' });
 	const img = await viewer.evaluate(() => {
-		const i = document.querySelector('section[data-lattice-slide] img[alt="Web"]') as HTMLImageElement | null;
+		const i = document.querySelector('section[data-feybon-slide] img[alt="Web"]') as HTMLImageElement | null;
 		return i ? { src: i.src.slice(0, 22), loaded: i.complete && i.naturalWidth > 0 } : null;
 	});
 	await viewer.close();
@@ -510,7 +510,7 @@ test('the Studio webpage export embeds another site’s picture when the author 
 
 // A shared file speaks to a READER. The capture frame the Webpage export bakes in used to carry
 // no export-settings block, so the runtime took it for an authoring surface: every player the
-// Studio made carried `data-lattice-overflow-marker="author"` and the type-floor tab on every
+// Studio made carried `data-feybon-overflow-marker="author"` and the type-floor tab on every
 // slide, and a clipped slide reached its reader with the red ring, "OVERFLOWS" and the "Fix Me"
 // chips, where the CLI's player shows a calm "Content clipped" pill
 // (engineering/decisions/2026-10-16-player-as-library-audit.md §11.8).
@@ -519,11 +519,11 @@ test('the Studio webpage export carries the reader overflow marker, never the au
 	const long = Array.from({ length: 14 }, (_, i) => `- item ${i + 1}: a long line of text that keeps going so the slide holds far too much to fit`).join('\n');
 	const file = await exportWebpage(page, testInfo, `---\npalette: indaco\n---\n\n# Fits\n\nA short slide.\n\n---\n\n# Overflows\n\n${long}\n`, { as: 'overflow.html' });
 	const html = await readFile(file, 'utf8');
-	expect(html).not.toContain('data-lattice-overflow-marker="author"');
+	expect(html).not.toContain('data-feybon-overflow-marker="author"');
 	expect(html).not.toContain('class="illegible-tab"');
 	const sections = await exportedSections(page, file);
 	expect(sections).toHaveLength(2);
-	for (const s of sections) expect(s).toContain('data-lattice-overflow-marker="reader"');
+	for (const s of sections) expect(s).toContain('data-feybon-overflow-marker="reader"');
 	// `reader` still marks: a clipped slide says so (resolve-overflow-marker.js), it just says it calmly.
 	expect(sections[1]).toMatch(/class="[^"]*\bclip-marked\b/);
 	expect(sections[0]).not.toMatch(/class="[^"]*\bclip-marked\b/);
@@ -531,7 +531,7 @@ test('the Studio webpage export carries the reader overflow marker, never the au
 	const viewer = await page.context().newPage();
 	await viewer.goto(`file://${file}`, { waitUntil: 'networkidle' });
 	await viewer.keyboard.press('ArrowRight');
-	const slide = viewer.locator('section[data-lattice-slide="2"]');
+	const slide = viewer.locator('section[data-feybon-slide="2"]');
 	await expect(slide.locator('.overflow-tab')).toBeVisible();
 	await expect(slide.locator('.overflow-tab')).toHaveText(/content clipped/i);
 	await expect(viewer.locator('.fixme-tab:visible')).toHaveCount(0);

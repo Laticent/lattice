@@ -5,12 +5,12 @@ order: 17
 promise: Read, clean, resize and re-encode a picture, the same in every engine.
 intro: Lastra is the family's image library. It reads a picture's format, size, transparency and turn from its header, strips its metadata without touching a pixel, decodes PNG and JPEG, resizes with Lanczos-3, writes JPEG and PNG, and decides whether a re-encode is worth keeping. Bytes go in and bytes come out, the same in Node, a browser and a worker.
 group: Sharing and exporting
-inLattice: Reads every picture's header, strips photos' metadata, and encodes the JPEGs and PNGs the exports write.
+inFeybon: Reads every picture's header, strips photos' metadata, and encodes the JPEGs and PNGs the exports write.
 useWhen: Your app takes pictures from people and has to know their real size, drop their GPS, or make them smaller, and the browser's own answers differ from engine to engine.
 mark: /lastra-mark.svg
 facts:
   - { k: Package, v: '@laticent/lastra' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: 'The browser, a worker and Node' }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -23,7 +23,7 @@ reference:
     note: The PNG and JPEG decoders, their limits, and how they were measured against libjpeg-turbo.
   - label: The demo deck
     href: https://github.com/Laticent/lattice/blob/main/examples/lastra-image-reading.md
-    note: Three pictures Lattice's old header readers got wrong, rendered.
+    note: Three pictures Feybon's old header readers got wrong, rendered.
   - label: Why we built it
     href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-13-image-library.md
     note: The design note, the fifteen helpers it replaces, and the slices still to come.
@@ -38,7 +38,7 @@ A picture's file says less than it seems to, and browsers read it differently. T
 - **It carries more than pixels.** GPS coordinates, the camera's serial number, editing history. Send it on and they go with it.
 - **The browser's encoder is not yours.** Ask a canvas for a JPEG and each engine writes different bytes. Safari's were 1.5 to 2.2 times the size of ours.
 
-Lattice had grown a helper for each of these in each export path, about fifteen of them, and its four header readers disagreed on real files.
+Feybon had grown a helper for each of these in each export path, about fifteen of them, and its four header readers disagreed on real files.
 
 ## The idea
 
@@ -56,7 +56,7 @@ Lattice had grown a helper for each of these in each export path, about fifteen 
 npm install @laticent/lastra
 ```
 
-> Lastra publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/lastra`.
+> Lastra publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/lastra`.
 
 Read a picture's header and strip its metadata, with no decode:
 
@@ -97,11 +97,11 @@ const jpeg = encodeJpeg(small, 1280, 800, 90);
 - **Browser editors** that export pictures and need the same bytes from Chrome, Firefox and Safari.
 - **Workers** that clean or resize a batch of pictures off the page, since nothing in Lastra needs a DOM.
 
-## How Lattice uses it
+## How Feybon uses it
 
-Lattice reads a picture's format, size and turn through Lastra. The Studio strips a photo's metadata as it is added, and the command-line tool does the same when it packs a `.lattice` file, writes a player file, or writes a PDF. The JPEGs and PNGs Lattice's exports encode, from a slide picture in a PowerPoint file to a shrunken photo in a PDF, come from Lastra's encoders rather than the browser's, and Lattice's `images:` setting turns into the numbers `planRecode` and `acceptRecode` take.
+Feybon reads a picture's format, size and turn through Lastra. The Studio strips a photo's metadata as it is added, and the command-line tool does the same when it packs a `.feybon` file, writes a player file, or writes a PDF. The JPEGs and PNGs Feybon's exports encode, from a slide picture in a PowerPoint file to a shrunken photo in a PDF, come from Lastra's encoders rather than the browser's, and Feybon's `images:` setting turns into the numbers `planRecode` and `acceptRecode` take.
 
-The owner has ruled that all of Lattice's image work belongs in Lastra. Some of it hasn't moved in yet: Lattice's exports still decode pictures in a browser, and the region mean, the `cover`/`contain` crop and the grayscale and duotone tones are later slices of the design.
+The owner has ruled that all of Feybon's image work belongs in Lastra. Some of it hasn't moved in yet: Feybon's exports still decode pictures in a browser, and the region mean, the `cover`/`contain` crop and the grayscale and duotone tones are later slices of the design.
 
 ## What it doesn't do
 

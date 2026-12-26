@@ -11,7 +11,7 @@ import { expect, expectNotice, gotoStudio, railButtons, raisesNotice, setEditorC
 // re-import that only "looks right" in the preview would pass a weaker test while
 // losing a speaker note.
 //
-// It also pins the two halves of the opt-in: with "Re-openable in Lattice" off, a PDF
+// It also pins the two halves of the opt-in: with "Re-openable in Feybon" off, a PDF
 // is refused on import with the way forward, never scraped into a lossy draft.
 
 test.describe.configure({ timeout: 300_000 });
@@ -28,8 +28,8 @@ const DECK = [
 async function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
 		try {
-			const active = JSON.parse(localStorage.getItem('lattice-studio-active') || '{}');
-			return JSON.parse(localStorage.getItem(`lattice-studio-src-${active.deckId}`) || '""');
+			const active = JSON.parse(localStorage.getItem('feybon-studio-active') || '{}');
+			return JSON.parse(localStorage.getItem(`feybon-studio-src-${active.deckId}`) || '""');
 		} catch {
 			return '';
 		}
@@ -52,7 +52,7 @@ async function exportFile(page: Page, row: RegExp, confirm: RegExp | null, reope
 	}
 	await dialog.getByRole('button', { name: row }).click();
 	if (reopenable !== null) {
-		const sw = dialog.getByRole('switch', { name: 'Re-openable in Lattice' });
+		const sw = dialog.getByRole('switch', { name: 'Re-openable in Feybon' });
 		if ((await sw.getAttribute('aria-checked')) !== String(reopenable)) await sw.click();
 		await expect(sw).toHaveAttribute('aria-checked', String(reopenable));
 	}
@@ -80,7 +80,7 @@ test('every re-openable export comes back into the Studio as the exact deck', as
 
 	const pdf = await exportFile(page, /^PDF/, /^Download PDF/, true);
 	const pptx = await exportFile(page, /^PowerPoint/, /^Download PowerPoint/, true);
-	const lattice = await exportFile(page, /^Lattice project/, /^Download project/, null);
+	const feybon = await exportFile(page, /^Feybon project/, /^Download project/, null);
 	const plainPdf = await exportFile(page, /^PDF/, /^Download PDF/, false);
 
 	// The carriers are what they claim to be before anything reads them back.
@@ -92,7 +92,7 @@ test('every re-openable export comes back into the Studio as the exact deck', as
 		await raisesNotice(page, 'Imported', () => importFile(page, name, bytes));
 		await expect.poll(() => activeSource(page)).toBe(DECK);
 	}
-	await importFile(page, 'Halcyon.lattice', lattice);
+	await importFile(page, 'Halcyon.feybon', feybon);
 	await expect.poll(() => activeSource(page)).toBe(DECK);
 
 	// Off means off: the plain PDF has nothing to open, and says how to get something that does.
@@ -100,14 +100,14 @@ test('every re-openable export comes back into the Studio as the exact deck', as
 	await expectNotice(page, 'no editable deck inside');
 });
 
-// The CLI half (`lattice deck.md out.pdf --reopenable`): one kernel builds and places the
+// The CLI half (`feybon deck.md out.pdf --reopenable`): one kernel builds and places the
 // payload for both tools (lib/core/reopenable.js), so a CLI export opens through the same
 // Import deck, byte for byte. Rendered here, by the real CLI, so a drift between the two
 // writers fails this file and not only a unit test of one of them.
 test('a CLI --reopenable PDF and PowerPoint come back into the Studio as the exact deck', async ({ page }) => {
-	const dir = mkdtempSync(join(tmpdir(), 'lattice-cli-reopenable-'));
+	const dir = mkdtempSync(join(tmpdir(), 'feybon-cli-reopenable-'));
 	writeFileSync(join(dir, 'deck.md'), DECK);
-	const cli = resolve(import.meta.dirname, '..', '..', 'lattice.js');
+	const cli = resolve(import.meta.dirname, '..', '..', 'feybon.js');
 	const files: [string, Buffer][] = [];
 	for (const ext of ['pdf', 'pptx']) {
 		const out = join(dir, `Halcyon.${ext}`);

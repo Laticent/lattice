@@ -5,7 +5,7 @@
  *
  * This is the gate #1218 needed and did not have. The old
  * `check-adaptive-families.js` compared two CLASSIFIERS (the JS verdict against a
- * `--lat-family` stamp the CSS computed) — but both halves were internally
+ * `--fey-family` stamp the CSS computed) — but both halves were internally
  * consistent, so it could only ever catch them disagreeing, never catch a whole
  * tier being INERT. The square tier was dead for the entire life of that gate.
  *
@@ -142,7 +142,7 @@ function splitEnrollment() {
 const BLESS = process.argv.includes('--bless');
 
 /** Every layout whose stylesheet carries a box-reflow rule: a `[data-family]` selector, or a
- *  text-room `@container lattice (width < …)` query (base.elements.css), which is where a
+ *  text-room `@container feybon (width < …)` query (base.elements.css), which is where a
  *  layout's family rules moved to on 2026-10-29. Without the second, a layout that moved
  *  would silently leave this roster. */
 function familyReflowingLayouts() {
@@ -153,10 +153,10 @@ function familyReflowingLayouts() {
       if (e.isDirectory()) { walk(p); continue; }
       if (!p.endsWith('.css')) continue;
       // Comment-stripped: a `[data-family]` quoted in prose is not a rule. Two mechanisms reflow a layout by the
-      // page: the deck's `data-family` stamp, and a `@container lattice` query on the room the slide has (#2988's
+      // page: the deck's `data-family` stamp, and a `@container feybon` query on the room the slide has (#2988's
       // text-room threshold), which #3131 moved kanban and roadmap onto. Reading only the first dropped both from the
       // roster as if they had stopped reflowing, and never saw journey, which has only ever used the second.
-      if (/\[data-family|@container\s+lattice\b/.test(fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))) {
+      if (/\[data-family|@container\s+feybon\b/.test(fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''))) {
         out.add(path.basename(path.dirname(p)));
       }
     }
@@ -334,7 +334,7 @@ function renderSweep(size, deck, tag, { split = false } = {}) {
     // "no overflow" become the same string and the sentinel below has nothing to
     // check. The `HTML: N slides` tally is the proof the read worked.
     const r = spawnSync(process.execPath,
-      [path.join(ROOT, 'lattice.js'), file, pdf, 'indaco', '--keep-html', '--size', 'deck', ...(split ? [] : ['--no-split'])],
+      [path.join(ROOT, 'feybon.js'), file, pdf, 'indaco', '--keep-html', '--size', 'deck', ...(split ? [] : ['--no-split'])],
       { cwd: ROOT, encoding: 'utf8', timeout: 900000 });
     if (r.error) throw r.error;
     if (r.status !== 0) throw new Error(`emulator exited ${r.status} for ${size}:\n${r.stderr || r.stdout}`);
@@ -601,7 +601,7 @@ const CONFORMANCE_ORACLE = path.join(ROOT, 'test', 'oracle', 'family-conformance
  * is a REACH limit of this instrument, not a gap in the galleries, and the two must not be
  * reported with the same words.
  */
-const SPLIT_ONLY_MARKER = /\blat-split-native\b|\[data-split-role/;
+const SPLIT_ONLY_MARKER = /\bfey-split-native\b|\[data-split-role/;
 
 /**
  * The same selector with its family predicate removed, so the SAME element can be found
@@ -629,7 +629,7 @@ function descopeFamily(sel) {
 /**
  * Read the family-scoped rules out of a rendered page's own stylesheets.
  *
- * From the PAGE rather than from `dist/lattice.css`, deliberately: what matters is the
+ * From the PAGE rather than from `dist/feybon.css`, deliberately: what matters is the
  * rule set the browser actually resolved, after the bundle, the theme and any `@media`
  * nesting. Reading the source file would be measuring a different artifact from the one
  * the layouts are laid out by.
@@ -674,7 +674,7 @@ async function measureSweep(browser, html, rules) {
     await page.goto(`file://${path.resolve(html)}`, { waitUntil: 'networkidle0', timeout: 120000 });
     return await page.evaluate((rs) => {
       const per = [];
-      document.querySelectorAll('section[data-lattice-slide]').forEach((sec) => {
+      document.querySelectorAll('section[data-feybon-slide]').forEach((sec) => {
         const fam = sec.getAttribute('data-family') || 'wide';
         const scoped = {}, reachable = {}, withoutStamp = {};
 
@@ -1055,7 +1055,7 @@ async function presetReport() {
     fs.mkdirSync(path.dirname(src), { recursive: true });
     fs.writeFileSync(src, `---\nmarp: true\npalette: indaco\nsize: ${s.size}\n---\n\n${PRESET_DECK}`);
     const base = path.join(os.tmpdir(), `preset-${s.size}-${process.pid}`);
-    execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, `${base}.pdf`, 'indaco', '-q', '--keep-html', '--size', 'deck'],
+    execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), src, `${base}.pdf`, 'indaco', '-q', '--keep-html', '--size', 'deck'],
       { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
     const page = await browser.newPage();
     await page.setViewport({ width: s.vp[0], height: s.vp[1] });
@@ -1120,7 +1120,7 @@ const PRESETS_ONLY = process.argv.includes('--presets');
     // `.cell-stage` list, so it read MISSING at all four presentation sizes — a dead tier on
     // the table while the tier was fine. This half asks whether the tier's CSS fires on the
     // layout, not how the slide paginates, so it reads the un-split section.
-    execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), src, `${base}.pdf`, 'indaco', '-q', '--keep-html', '--size', 'deck', '--no-split'],
+    execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), src, `${base}.pdf`, 'indaco', '-q', '--keep-html', '--size', 'deck', '--no-split'],
       { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], timeout: 600000 });
     const page = await browser.newPage();
     await page.setViewport({ width: s.vp[0], height: s.vp[1] });
@@ -1129,7 +1129,7 @@ const PRESETS_ONLY = process.argv.includes('--presets');
       // By class TOKEN, not substring — the same distinction `classTokens` below
       // makes for the oracle half, and for the same reason. At `portrait` the stats
       // slide AUTO-SPLITS into a generated cover plus two native sections, and the
-      // cover's class is `content lat-split-cover form split-cover-stats`. A substring
+      // cover's class is `content fey-split-cover form split-cover-stats`. A substring
       // match finds that cover FIRST, it has no `.cell-stage > ol`, and the probe reads
       // MISSING off a section that was never the stats layout — reporting the square
       // tier dead while the real sections read `column`/`nowrap` exactly as expected.

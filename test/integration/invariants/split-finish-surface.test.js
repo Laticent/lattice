@@ -91,7 +91,7 @@ describe('split finish surface (real render)', () => {
   after(async () => { if (browser) await browser.close(); });
 
   const read = (n, featureSel, supportSel) => page.evaluate(({ n, featureSel, supportSel }) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
     const f = sec.querySelector(`:scope > ${featureSel}`);
     const s = sec.querySelector(`:scope > ${supportSel}`);
     const fs = getComputedStyle(f);
@@ -149,7 +149,7 @@ describe('split finish surface (real render)', () => {
   test('an older finish with a baked spotlight and clearance leaves the dark panel dark in print', async () => {
     await page.emulateMediaType('print');
     const { PNG } = require('pngjs');
-    const el = await page.$(`section[data-lattice-slide="${LEGACY_MASKED}"] > .panel-left`);
+    const el = await page.$(`section[data-feybon-slide="${LEGACY_MASKED}"] > .panel-left`);
     const png = PNG.sync.read(Buffer.from(await el.screenshot()));
     let sum = 0;
     for (let i = 0; i < png.data.length; i += 4) sum += (0.2126 * png.data[i] + 0.7152 * png.data[i + 1] + 0.0722 * png.data[i + 2]) / 255;
@@ -167,7 +167,7 @@ describe('split finish surface (real render)', () => {
     // filled with ITS canvas (a dark fill on a dark panel, not the light deck canvas).
     assert.match(m.featureImage, /radial-gradient/, `the panel lost its finish under clear: ${m.featureImage.slice(0, 160)}`);
     const panelClear = await page.evaluate((n) => {
-      const pane = document.querySelector(`section[data-lattice-slide="${n}"] > .panel-left`);
+      const pane = document.querySelector(`section[data-feybon-slide="${n}"] > .panel-left`);
       const ps = getComputedStyle(pane, '::before');
       const probe = document.createElement('i');
       pane.appendChild(probe);
@@ -181,7 +181,7 @@ describe('split finish surface (real render)', () => {
     assert.equal(panelClear.canvas, panelClear.bg, 'the clear fill is not the panel field');
     assert.match(panelClear.filter, /blur/, 'the panel clear layer has a hard edge');
     const clearLayer = await page.evaluate((n) => {
-      const mask = document.querySelector(`section[data-lattice-slide="${n}"] > .finish-layer > .finish-layer-mask`);
+      const mask = document.querySelector(`section[data-feybon-slide="${n}"] > .finish-layer > .finish-layer-mask`);
       return getComputedStyle(mask, '::before').backgroundImage;
     }, CLEARED);
     assert.notEqual(clearLayer, 'none', 'the slide-level clear layer is off, so the supporting side is not cleared');

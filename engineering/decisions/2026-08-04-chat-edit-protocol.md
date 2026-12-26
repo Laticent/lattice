@@ -51,10 +51,10 @@ The protocol wrapped edit blocks in four backticks so a slide containing
 ` ```mermaid ` wouldn't close them early. The parser was:
 
 ```js
-const EDIT_RE = /(`{3,})lattice-edit([^\n]*)\n([\s\S]*?)\n?\1/g;
+const EDIT_RE = /(`{3,})feybon-edit([^\n]*)\n([\s\S]*?)\n?\1/g;
 ```
 
-Unanchored. Given ` ````lattice-edit `, the engine first tries a 4-backtick match; if
+Unanchored. Given ` ````feybon-edit `, the engine first tries a 4-backtick match; if
 no closing ` ```` ` is reachable it **backtracks and starts one character in**, matching
 a *three*-backtick opener — which the payload's own bare ` ``` ` then legally closes.
 The body arrives cut at the diagram, and the rest of the slide spills into the chat log
@@ -105,11 +105,11 @@ same-marker wrapper *legally*. No parser can have it both ways — measured:
 | 4 backticks, truncated | ` ```mermaid ` | reported unterminated; nothing applied |
 
 Models emit `~~~` essentially never, so the collision goes away by marker class. The
-published example is now `~~~lattice-edit` — the example is what a model copies, and
+published example is now `~~~feybon-edit` — the example is what a model copies, and
 ours was *teaching* four backticks.
 
 Tildes are collision-*unlikely*, not collision-*free*: `~~~mermaid` is legal in a
-Lattice deck (`lint-core.js:605`, `slide-split.js:31` both recognize `~{3,}`). So the
+Feybon deck (`lint-core.js:605`, `slide-split.js:31` both recognize `~{3,}`). So the
 ≥-length rule and the refusal still earn their place.
 
 ### Refuse loudly; never salvage a guess
@@ -237,7 +237,7 @@ Everything else they found in this change, fixed here:
 |---|---|
 | U+2028 in a Mermaid error | Broke the JSON-quoted bullet in the SYSTEM turn — `JSON.stringify` doesn't escape it, `trim` doesn't strip it, `split('\n')` doesn't split on it. The message is *fully* attacker-authored for an undetectable diagram type. |
 | `extractDiagrams` fence-blindness | A diagram documented inside an outer fence was reported as a real error to "fix exactly" |
-| `~~~lattice-edit-example` | Parsed as a live edit — the token had no boundary |
+| `~~~feybon-edit-example` | Parsed as a live edit — the token had no boundary |
 | Empty replace body | Blanked the slide and reported success |
 | Delete of the last remaining slide | Ate the front matter's closing `---`, turning the YAML into body text |
 | `after=<huge>` | Silently appended instead of refusing |

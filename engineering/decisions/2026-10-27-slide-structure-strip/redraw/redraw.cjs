@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
   const page = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
-  await page.addInitScript(() => { localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'write' })); });
+  await page.addInitScript(() => { localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'write' })); });
   await page.goto('http://localhost:4321/studio/');
   await page.locator('.cm-content').first().waitFor({ timeout: 90000 });
   const deck = Array.from({ length: 60 }, (_, i) => `# Slide ${i + 1}\n\nBody ${i + 1}.`).join('\n\n---\n\n') + '\n';

@@ -66,7 +66,7 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
       // isolate it REJECTS — and `Promise.all` then settles the run early, letting the
       // NEXT band's `initialize` land while this band's other renders are still in flight.
       if (attachErrorThrows) throw new Error('attachError blew up (Trusted Types / torn-down document)');
-      preEl.dataset.latticeSettle = 'error';
+      preEl.dataset.feybonSettle = 'error';
     },
     pinMermaidTooltip: () => {},
     // The queue's failure paths ask WHERE a fence came from before resetting it — a fence
@@ -75,7 +75,7 @@ function liftQueue({ mermaid, log, capMs, attachErrorThrows = false, overrides =
     // function's `reclaimed` branch is never the answer; this stands in with the plain
     // half, which is what these cells are about.
     resetFenceAfterFailure: (preEl) => {
-      if (preEl.dataset.latticeSettle === 'hydrating') preEl.dataset.latticeSettle = 'pending';
+      if (preEl.dataset.feybonSettle === 'hydrating') preEl.dataset.feybonSettle = 'pending';
     },
     markFenceDrawn: () => {},
     // Records the scope a drawing was made under, for the VS Code hold (diagram-vscode-hold.test.js). Not what these cells are about.
@@ -135,7 +135,7 @@ ${block}
 
 /** A fence, with a fake `<pre>` whose dataset the queue writes. */
 function fence(name) {
-  return { preEl: { dataset: { latticeSettle: 'hydrating' }, name }, target: { innerHTML: '' }, source: name };
+  return { preEl: { dataset: { feybonSettle: 'hydrating' }, name }, target: { innerHTML: '' }, source: name };
 }
 
 /** Two bands, so a run boundary exists. */
@@ -157,28 +157,28 @@ describe('a draw host that cannot draw hands the fence to the page, not to an er
 
   test('an unavailable draw with a stale stand-in: back to pending, one more pass, no error', async () => {
     const log = [];
-    const mermaid = { initialize: () => {}, render: () => Promise.reject(unavailable()), __latticeStale: true };
+    const mermaid = { initialize: () => {}, render: () => Promise.reject(unavailable()), __feybonStale: true };
     const f = fence('offline');
     await liftQueue({ mermaid, log, capMs: 200 }).run(twoBandDeck([f], []));
-    assert.equal(f.preEl.dataset.latticeSettle, 'pending');
+    assert.equal(f.preEl.dataset.feybonSettle, 'pending');
     assert.deepEqual(log.filter((l) => l === 'schedule' || l.startsWith('error:')), ['schedule']);
   });
 
   test('an unavailable draw while the stand-in is still offered is an error, so a pass cannot loop on it', async () => {
     const log = [];
-    const mermaid = { initialize: () => {}, render: () => Promise.reject(unavailable()), __latticeStale: false };
+    const mermaid = { initialize: () => {}, render: () => Promise.reject(unavailable()), __feybonStale: false };
     const f = fence('still-offered');
     await liftQueue({ mermaid, log, capMs: 200 }).run(twoBandDeck([f], []));
-    assert.equal(f.preEl.dataset.latticeSettle, 'error');
+    assert.equal(f.preEl.dataset.feybonSettle, 'error');
     assert.ok(!log.includes('schedule'));
   });
 
   test('a diagram the library refused is still an error with a stale stand-in', async () => {
     const log = [];
-    const mermaid = { initialize: () => {}, render: () => Promise.reject(new Error('Parse error on line 2')), __latticeStale: true };
+    const mermaid = { initialize: () => {}, render: () => Promise.reject(new Error('Parse error on line 2')), __feybonStale: true };
     const f = fence('bad');
     await liftQueue({ mermaid, log, capMs: 200 }).run(twoBandDeck([f], []));
-    assert.equal(f.preEl.dataset.latticeSettle, 'error');
+    assert.equal(f.preEl.dataset.feybonSettle, 'error');
     assert.ok(!log.includes('schedule'));
   });
 });
@@ -202,8 +202,8 @@ describe('the diagram queue always advances', () => {
     assert.ok(log.includes('render:band-b'),
       "band B never rendered — one hung diagram wedged the whole chain, which is the "
       + 'failure this cap exists to prevent (before the chain existed, a hung render hung only itself)');
-    assert.equal(later.preEl.dataset.latticeSettle, 'rendered');
-    assert.equal(hung.preEl.dataset.latticeSettle, 'error',
+    assert.equal(later.preEl.dataset.feybonSettle, 'rendered');
+    assert.equal(hung.preEl.dataset.feybonSettle, 'error',
       'the hung fence must be reported, not left silently blank');
     assert.ok(log.some((l) => l.startsWith('error:Mermaid render did not settle')));
   });
@@ -253,9 +253,9 @@ describe('the diagram queue always advances', () => {
     const q = liftQueue({ mermaid, log, capMs: 5000 });
     await q.run(twoBandDeck([long], [later]));
     assert.ok(!log.some((l) => l.startsWith('render:flowchart')), `the over-long fence reached mermaid.render:\n  ${log.join('\n  ')}`);
-    assert.equal(long.preEl.dataset.latticeSettle, 'error');
+    assert.equal(long.preEl.dataset.feybonSettle, 'error');
     assert.ok(log.some((l) => /^error:a quoted label in this diagram is \d+ characters; Mermaid labels are capped at 500/.test(l)));
-    assert.equal(later.preEl.dataset.latticeSettle, 'rendered');
+    assert.equal(later.preEl.dataset.feybonSettle, 'rendered');
   });
 
   test('a run that throws while configuring hands its fences back to `pending`', async () => {
@@ -294,9 +294,9 @@ describe('the diagram queue always advances', () => {
     // the old single-line match covered.
     assert.match(RUNTIME_SRC, /for \(const preEl of fences\) resetFenceAfterFailure\(preEl\);/,
       'the run-failure path must still hand its in-flight fences back');
-    assert.match(RUNTIME_SRC, /function resetFenceAfterFailure\(preEl\) \{\s*\n\s*if \(preEl\.dataset\.latticeSettle !== 'hydrating'\) return;/,
+    assert.match(RUNTIME_SRC, /function resetFenceAfterFailure\(preEl\) \{\s*\n\s*if \(preEl\.dataset\.feybonSettle !== 'hydrating'\) return;/,
       'and the reset must still act only on a fence that was actually in flight');
-    assert.equal(good.preEl.dataset.latticeSettle, 'rendered');
+    assert.equal(good.preEl.dataset.feybonSettle, 'rendered');
   });
 
   test('two gantts in one band: each binds before the next gantt parses', async () => {
@@ -333,7 +333,7 @@ describe('the diagram queue always advances', () => {
       `gantt B waited for gantt A to bind (log: ${log.join(' | ')})`);
     assert.ok(log.indexOf('render:flowchart LR') < log.indexOf('bind:gantt A sees gantt A'),
       `a flowchart does not wait in the gantt line (log: ${log.join(' | ')})`);
-    for (const f of [a, b, flow]) assert.equal(f.preEl.dataset.latticeSettle, 'rendered');
+    for (const f of [a, b, flow]) assert.equal(f.preEl.dataset.feybonSettle, 'rendered');
   });
 
   test('bands are configured in document order, one configure per band', async () => {

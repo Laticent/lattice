@@ -23,7 +23,7 @@ Related: `docs/src/components/studio/PresentOverlay.tsx` (the overlay this redes
 `docs/src/playground/presenter-window.js` (the shared dual-screen kernel),
 `docs/src/components/studio/read-aloud.ts` (the reader — note the `'silent'` rung),
 `docs/src/lib/vetrina/README.md` (the `scrim` caption this echoes),
-`engineering/decisions/2026-07-07-html-lattice-player.md` (the export player that shares the transport kernel).
+`engineering/decisions/2026-07-07-html-feybon-player.md` (the export player that shares the transport kernel).
 
 Design reference (interactive): the LOCKED mock carries layout A plus B and Scrubber on a
 switch, on a real 12-slide deck, both palettes.
@@ -253,7 +253,7 @@ fixed structurally (no band-aids); the fixes are on this branch.
    sites hit undefined names and threw `padInset is not defined` on every call → the slide never
    scaled → the frame cropped the full-1280px paint. Fix: bind the inlined kernel as `var
    fitScale = …; var padInset = …;` (names survive bundling), and switch the stage from
-   per-`<section>` scaling to a private `#latt-film` filmstrip (scale + `translateY` clipped to the
+   per-`<section>` scaling to a private `#fey-film` filmstrip (scale + `translateY` clipped to the
    current slide) so it never touches the engine's elements. Verified in the REAL presenter popup
    (current + next render whole, filling their 16:9 frames). Shared kernel → also fixes the Drawing
    Board presenter + rehearsal stage.

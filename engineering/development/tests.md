@@ -115,14 +115,14 @@ Export-to-Marp bundle — through real marp-cli, and four more files (`marp-admi
 `marp-video-link`, `marp-bundle-author-script`, `marp-bundle-shell-grammar`) render bundles with it.
 marp-cli is deliberately not a dependency (HARD RULE #1: Marp is an export target, not a render
 path): an exact pin with a lockfile lives in its own folder, `test/fixtures/marp-cli/`, and
-`test/helpers/marp-cli.js` runs its binary. The pin is the FLOOR of the Marp range Lattice
+`test/helpers/marp-cli.js` runs its binary. The pin is the FLOOR of the Marp range Feybon
 supports (`MARP_SUPPORT`, `lib/export/marp-bundle.js`): marp-cli and, through an npm override,
 marp-core at the oldest versions the bundle and the kit say they work with, so a floor that moves
 without the pin fails every Marp suite. CI installs the pin in its own
 step before any test (`Install the pinned marp-cli`, cached on the lockfile); locally, run
 `npm ci --prefix test/fixtures/marp-cli --ignore-scripts` once. Before #3045 the suites fetched the
 range with `npx` inside the test, and a slow registry cancelled them 22 times in 30 days.
-`LATTICE_MARP_CLI=range` brings that route back on purpose, for a run that wants the newest
+`FEYBON_MARP_CLI=range` brings that route back on purpose, for a run that wants the newest
 release in the range (`MARP_SUPPORT.cli.range`), the range's other end; it needs the network, so it
 runs off the per-PR path: the integration nightly's "Export-to-Marp on the newest
 marp-cli in the range" arm runs the Marp files that way every night and files the rolling issue
@@ -140,7 +140,7 @@ pinned by `overrides`: the pairs Marp for VS Code 3.x bundles, whose own CSS dif
 fails on a mismatch. The same `overrides` give the root marp-core and every alias the repo's own katex (`"katex": "$katex"`):
 marp-core 4.x asks for katex 0.16 or 0.17, which `npm audit` flags (GHSA-238p-pmpm-9mq7), and the build only packs CSS with
 it. The test checks that each alias runs the root's katex, and its rule-for-rule snapshot of what each modeled Marp writes
-ahead of a palette proves the swap changes nothing the build packs (the four `dist/lattice-vscode*` files were byte-identical
+ahead of a palette proves the swap changes nothing the build packs (the four `dist/feybon-vscode*` files were byte-identical
 across it, 2026-11-23). marp-core stays on 4.4.0, the release Marp for VS Code 3.6.1 and marp-cli 4.5.1 run; 5.x was only a
 pre-release (npm's `next` tag) on that date. One consequence to know: marp-core 4.x ships its own KaTeX stylesheet with
 KaTeX 0.16/0.17's class names, so math rendered through these marp-cores with `math: 'katex'` would come out mis-styled
@@ -205,18 +205,18 @@ galleries: no pixel past the fuzz). The verdicts:
 - **Source drift**: the render path changed since that bless. On `main` the nightly will
   bless it; on a branch, look at it.
 - **Unavailable**: never a pass. It means one of these:
-  - a render setting is in the environment: any `LATTICE_*` variable but `LATTICE_ACTOR`
-    (lattice.js reads about a dozen, from `LATTICE_PDF_*` to `LATTICE_MERMAID_SINGLE`), or
+  - a render setting is in the environment: any `FEYBON_*` variable but `FEYBON_ACTOR`
+    (feybon.js reads about a dozen, from `FEYBON_PDF_*` to `FEYBON_MERMAID_SINGLE`), or
     `NODE_TEST_CONTEXT`, which `node --test` sets;
-  - packages are installed in your store (`~/.lattice/packages`; a `LATTICE_HOME` store is
+  - packages are installed in your store (`~/.feybon/packages`; a `FEYBON_HOME` store is
     already refused above as an environment setting): an installed layout whose name a
     deck uses as a class is embedded in both renders;
-  - an untracked `lattice-plugins.json` sits at the repo root, where the tree, which has no
+  - an untracked `feybon-plugins.json` sits at the repo root, where the tree, which has no
     `.git` of its own, finds it by walking up;
   - a gitignored build this checkout's render loads is stale or missing: run `npm run build`.
     The check runs `--check` on every one, about 20 s: the Segno grammar, the 19 workspace
-    libraries (`docs/src/lib/*/dist`), `dist/lattice.css` and the default bundle, the dagre
-    and callout-placer bundles, and the PDF writer (`dist/lattice-pdf-compose-min.js`);
+    libraries (`docs/src/lib/*/dist`), `dist/feybon.css` and the default bundle, the dagre
+    and callout-placer bundles, and the PDF writer (`dist/feybon-pdf-compose-min.js`);
   - the golden has local changes, or was never committed;
   - the clone is shallow and lacks the source commit, or its cut-off list cannot be read
     (run `git fetch --unshallow --filter=blob:none`);
@@ -253,8 +253,8 @@ So:
     not edit the checkout while it runs.
   - Two runs at once share `.scratch/regression` and each deck's `.regr-*` files. They can
     only fail each other, never pass, but run one at a time.
-  - The npm plugin cache (`~/.lattice/npm-plugins`) is not refused. Today it cannot reach a
-    render, because no `lattice-plugins.json` is tracked and an untracked one is refused.
+  - The npm plugin cache (`~/.feybon/npm-plugins`) is not refused. Today it cannot reach a
+    render, because no `feybon-plugins.json` is tracked and an untracked one is refused.
 
 Cost: about 50 s to build each distinct commit's tree (shared with `golden-diff`,
 `tools/lib/base-tree.mjs`), plus two renders per drifting golden, one at a time. So point
@@ -279,9 +279,9 @@ lib/conformance/*       → test:conformance
 lib/layouts/*        → test:components + test:conformance   (the layout contract reads every folder)
 test/conformance/*      → test:conformance   (fixtures, debt ledger, card-row corpus)
 docs/, examples/, *.md  → skip — no tests needed
-lattice.js,    → full unit suite        (safe fallback;
-lattice-runtime.js,                                renderers touch everything)
-lattice.css,
+feybon.js,     → full unit suite        (safe fallback;
+feybon-runtime.js,                                 renderers touch everything)
+feybon.css,
 package.json, etc.
 test/helpers/*          → full unit suite        (shared infra)
 unknown lib/<X>.js      → full unit suite        (safe fallback)
@@ -299,7 +299,7 @@ Configured in `.c8rc.json`. Reports HTML to `.scratch/coverage/` (the
 **Coverage is NOT a CI gate** — it's a diagnostic for "what's untested
 in the area I'm changing?" Baseline today: ~41% statements / ~80%
 branches / ~77% functions. Statement number is low because
-`lattice.js` and `lattice-runtime.js` are exercised by
+`feybon.js` and `feybon-runtime.js` are exercised by
 integration tests, not unit tests.
 
 **c8's glob and minimatch are pinned by `overrides`.** c8 (11 and 12 alike) reaches them through
@@ -312,7 +312,7 @@ once a c8 release takes a fixed test-exclude, and bump the exact pins by hand un
 
 **dompurify is held to one copy, `^3.5.1`, by `overrides.dompurify`.** The engine (`lib/`) sits at the
 repository root, so `require('dompurify')` there loads the ROOT `node_modules/dompurify`, never the
-copy under `packages/lattice/node_modules`. When `packages/lattice/package.json` raises its range
+copy under `packages/feybon/node_modules`. When `packages/feybon/package.json` raises its range
 past what Mermaid (a dev dependency) already holds at the root, npm and Dependabot both NEST the new
 copy under the workspace and leave the root, which the engine and every bundle load, on the old one
 (#3791, 3.4.17 → 3.5.1). The override keeps a single copy at the root. Raise it together with the
@@ -328,8 +328,8 @@ inputs).
 
 **Hash inputs** (any change invalidates):
 - source `.md` content
-- `lattice.js`
-- `lattice.css` + every `palettes/*.css`
+- `feybon.js`
+- `feybon.css` + every `palettes/*.css`
 - every `lib/*.js`
 - `lib/plugins/mermaid/vendor/mermaid.min.js` (the Mermaid plugin's own copy, which the CLI bake draws with)
 - `package-lock.json` (catches dependency upgrades)
@@ -338,7 +338,7 @@ inputs).
 
 **Cache OFF when:**
 - `CI=true` — CI must verify the real build, not the cache
-- `LATTICE_TEST_NO_CACHE=1` — debug opt-out if cache seems stale
+- `FEYBON_TEST_NO_CACHE=1` — debug opt-out if cache seems stale
 
 **Eviction:** `npm run clean:scratch` (14-day GC). Returned PDF paths
 are owned by the cache; callers MUST NOT `unlinkSync` them.

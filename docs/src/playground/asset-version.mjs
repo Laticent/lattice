@@ -2,18 +2,18 @@
 // assets (the engine bundle, the runtime bundle, and the theme/engine CSS).
 //
 // THE PROBLEM IT SOLVES. Those three are served from FIXED public/ URLs
-// (`playground/palettes/lattice.css`, `playground/lattice-runtime.js`,
-// `playground/lattice-playground.js`). Astro content-hashes its own page JS,
+// (`playground/palettes/feybon.css`, `playground/feybon-runtime.js`,
+// `playground/feybon-playground.js`). Astro content-hashes its own page JS,
 // so a redeploy refreshes the page — but the fixed-URL assets are cached by
 // the browser/CDN and served stale. The visible failure: after a release the
 // layout list (baked into the fresh page JS) shows a new layout, but the
-// stale `lattice.css` lacks its rules, so it renders unstyled (a blank funnel,
+// stale `feybon.css` lacks its rules, so it renders unstyled (a blank funnel,
 // a collapsed pricing grid). See the 2026-06 funnel/pricing incident.
 //
 // THE FIX. `sync-playground-assets.mjs` stages those assets into a
 // content-hashed directory `public/playground/v/<hash>/…` each build; this
 // resolver returns that `<hash>` so the pages can build cache-busted URLs
-// (`playground/v/<hash>/palettes/lattice.css`). A content change → a new hash →
+// (`playground/v/<hash>/palettes/feybon.css`). A content change → a new hash →
 // a new URL → a guaranteed cache miss → fresh assets. No change to the fetch
 // sites (they only append a filename to `themeBase`).
 //
@@ -26,7 +26,7 @@
 // `import.meta.url`-relative path no longer points at `docs/src/playground/` —
 // `readdirSync` then throws, the catch swallows it, `assetVersion()` returns
 // '', and every page emits the UNVERSIONED fallback URLs
-// (`playground/palettes/<name>.css`, `playground/lattice-runtime.js`). Those
+// (`playground/palettes/<name>.css`, `playground/feybon-runtime.js`). Those
 // files don't exist (sync only writes the *versioned* tree), so the live
 // playground + every layout specimen 404'd on the engine CSS and the
 // runtime. `process.cwd()` is the docs project root under both `astro build`
@@ -77,7 +77,7 @@ export function assetVersion() {
 /**
  * The path prefix the playground assets live under, hash-versioned when sync
  * has run. Always ends in a slash, so `prefix + 'palettes/'` /
- * `prefix + 'lattice-runtime.js'` compose directly.
+ * `prefix + 'feybon-runtime.js'` compose directly.
  *
  * FAILS LOUD in a production build. `sync:playground` runs before
  * `astro build` in the docs `build` script, so a resolved hash is an

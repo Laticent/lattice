@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { afterAll, describe, expect, it } from 'vitest';
 import { deckName, shippedDecks } from '@/test/corpus';
 import { deckToDoc } from './deck-doc';
-import { latticeMarkdownParser, roundTripSlideProse } from './deck-markdown';
+import { feybonMarkdownParser, roundTripSlideProse } from './deck-markdown';
 import { hasLossyConstruct, parseDeck } from './deck-source';
 import { createTokenizer, isInlineTex, isRawBlockText } from './raw-block';
 
@@ -21,7 +21,7 @@ describe('block HTML', () => {
 		expect(rt('text\n<div>x</div>')).toBe('text\n\n<div>x</div>');
 	});
 	it('holds one block as ONE node, whatever its shape', () => {
-		const doc = latticeMarkdownParser.parse('<figure>\n  <img src="x.png">\n</figure>');
+		const doc = feybonMarkdownParser.parse('<figure>\n  <img src="x.png">\n</figure>');
 		expect(doc.childCount).toBe(1);
 		expect(doc.child(0).type.name).toBe('raw_block');
 		expect(doc.child(0).attrs.kind).toBe('html');
@@ -33,7 +33,7 @@ describe('block HTML', () => {
 		expect(hasLossyConstruct('<span class="a_b">x</span> text')).toBe(true);
 	});
 	it('does not turn a comment into an HTML block', () => {
-		const doc = latticeMarkdownParser.parse('<!-- note -->');
+		const doc = feybonMarkdownParser.parse('<!-- note -->');
 		expect(doc.child(0).type.name).toBe('comment');
 	});
 });
@@ -66,12 +66,12 @@ describe('inline math', () => {
 	});
 	it('leaves currency alone (the engine\'s own guards)', () => {
 		const md = 'Revenue was $400M, up 28% YoY, ahead by $18M.';
-		expect(latticeMarkdownParser.parse(md).textContent).toBe(md);
+		expect(feybonMarkdownParser.parse(md).textContent).toBe(md);
 		expect(rt(md)).toBe(md);
 	});
 	it('reads the same boundary the engine does', () => {
 		const tokens = createTokenizer().parse('a $x$ b $ y $ c $z$', {});
-		const math = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'lattice_typed_inline');
+		const math = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'feybon_typed_inline');
 		expect(math.map((m) => m.content)).toEqual(['x', 'z']);
 	});
 });
@@ -81,7 +81,7 @@ describe('what the checker found', () => {
 		for (const md of ['Price \\$5. Area $\\pi r^2$.', 'Cost is \\$400M; $x_1$']) expect(hasLossyConstruct(md)).toBe(true);
 	});
 	it('`$$` never interrupts a paragraph, as in the engine', () => {
-		const doc = latticeMarkdownParser.parse('text\n$$x$$');
+		const doc = feybonMarkdownParser.parse('text\n$$x$$');
 		expect(doc.childCount).toBe(1);
 		expect(doc.child(0).type.name).toBe('paragraph');
 		expect(rt('> a\n> $$x$$')).toBe('> a\n> $$x$$');
@@ -90,7 +90,7 @@ describe('what the checker found', () => {
 		for (const md of ['<?php echo 1; ?>\nmore', '<!DOCTYPE html>', '<![CDATA[\nx\n]]>']) expect(hasLossyConstruct(md)).toBe(true);
 	});
 	it('models a tab-indented tag inside a quote', () => {
-		expect(latticeMarkdownParser.parse('>\t<pre>\n>\t\tx\n>\t</pre>').toString()).toContain('raw_block');
+		expect(feybonMarkdownParser.parse('>\t<pre>\n>\t\tx\n>\t</pre>').toString()).toContain('raw_block');
 	});
 	it('one math block only', () => {
 		expect(isRawBlockText('math', '$$\na$$\n<script>alert(1)</script>\n$$')).toBe(false);
@@ -136,8 +136,8 @@ describe('across the shipped decks', () => {
 		return slides.flatMap((s) => {
 			if (hasLossyConstruct(s.prose)) return [];
 			const tokens = createTokenizer().parse(s.prose, {});
-			const mine = tokens.filter((t) => t.type === 'lattice_html' || t.type === 'lattice_typed_block');
-			const inline = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'lattice_typed_inline');
+			const mine = tokens.filter((t) => t.type === 'feybon_html' || t.type === 'feybon_typed_block');
+			const inline = tokens.flatMap((t) => t.children ?? []).filter((c) => c.type === 'feybon_typed_inline');
 			return mine.length || inline.length ? [{ prose: s.prose, mine, inline }] : [];
 		});
 	}

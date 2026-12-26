@@ -3,7 +3,7 @@
  * (test/fixtures/web-ref-beacons.js), held against every scanner that reads them:
  *   - `remoteCssRefs` (the gallery gate, `webRefsInCss`) and the door's `cssRefTargets` LIST them;
  *   - `blockWebCss` and `blockWebImages` REWRITE them, so the attacker's URL survives only as the
- *     placeholder's `data-lattice-web-src` label.
+ *     placeholder's `data-feybon-web-src` label.
  * `blockWebImages` runs with jsdom's DOMParser here; every real caller is a browser page, where it
  * uses the page's own (test/integration/invariants/web-ref-beacon.test.js measures that in
  * Chromium, with a control arm that fetches every payload as written).
@@ -33,8 +33,8 @@ const normalized = (u) => String(u).replace(/^(https?:)\/*/i, '$1//');
 /** Whether `u` names payload `p`: by its address, or, for the row Firefox reads undecoded, by host and name. */
 const names = (u, p) => (p.onlyIn ? holds(u, `evil.example/${p.name}`) : String(u).startsWith(`${BASE}/${p.name}`));
 const holds = (text, part) => String(text).split(part).length > 1;
-/** The text with every `data-lattice-web-src="…"` label taken out: the one place the URL may stay. */
-const withoutLabels = (html) => html.replace(/data-lattice-web-src="[^"]*"/g, '');
+/** The text with every `data-feybon-web-src="…"` label taken out: the one place the URL may stay. */
+const withoutLabels = (html) => html.replace(/data-feybon-web-src="[^"]*"/g, '');
 
 describe('the CSS scanners list every spelling', () => {
   for (const p of PAYLOADS.filter((x) => x.kind !== 'html')) {
@@ -357,7 +357,7 @@ describe('the scanner reads hostile markup in linear time', () => {
   }
 });
 
-describe('the parser check never runs on a deck Lattice ships', () => {
+describe('the parser check never runs on a deck Feybon ships', () => {
   const engine = require('../../../lib/engine/index.js').createEngine();
   // web-images.md holds the corpus's web references; gallery.md its charts' inline SVG.
   for (const deck of ['examples/web-images.md', 'examples/sample-images.md', 'examples/video.md', 'examples/qr.md', 'test/integration/baseline-decks/gallery.md']) {

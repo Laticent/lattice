@@ -81,7 +81,7 @@
       "count": 1,
       "why": "loads a built asset by URL at runtime in the browser (a versioned engine, kernel or model file), not a repo module"
     },
-    "lattice.js": {
+    "feybon.js": {
       "count": 1,
       "why": "probes optional third-party installs (mermaid-cli's puppeteer) across several node_modules roots"
     },

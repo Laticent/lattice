@@ -388,7 +388,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 
 | # | label priority | area | title |
 |---|---|---|---|
-| [#617](https://github.com/Laticent/lattice/issues/617) | high | engine | Harden .lattice-*.zip import against zip-slip / path traversal on filesystem-backed (desktop/CLI) imports |
+| [#617](https://github.com/Laticent/lattice/issues/617) | high | engine | Harden .feybon-*.zip import against zip-slip / path traversal on filesystem-backed (desktop/CLI) imports |
 | [#1246](https://github.com/Laticent/lattice/issues/1246) | high | website | security: Mermaid renders after sanitizeSlideHtml, so a diagram can put javascript: into a same-origin preview frame |
 | [#1501](https://github.com/Laticent/lattice/issues/1501) | high | engine | export(player): the only real guard on forged chrome is ungated, and two collection lookups are still forgeable |
 | [#1833](https://github.com/Laticent/lattice/issues/1833) | high | engine | narration(export): a speaker note still reaches a recipient through the player's notes panel |
@@ -545,7 +545,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1853](https://github.com/Laticent/lattice/issues/1853) | high | engine | feat(export): no way to export a lens — reader views cannot leave the Studio as files |
 | [#1854](https://github.com/Laticent/lattice/issues/1854) | high | engine | feat(export): the .html player carries no lenses — a shipped deck has one reader view |
 | [#500](https://github.com/Laticent/lattice/issues/500) | medium | legal | feat(legal): obligation-matrix cover-paginate — a split that survives a wide matrix |
-| [#757](https://github.com/Laticent/lattice/issues/757) | medium | website | feat(export): the self-contained .lattice .html player + full theme/asset envelope |
+| [#757](https://github.com/Laticent/lattice/issues/757) | medium | website | feat(export): the self-contained .feybon .html player + full theme/asset envelope |
 | [#1354](https://github.com/Laticent/lattice/issues/1354) | medium | engine | The Export-to-Marp bundle ships MIT + OFL third-party files with none of their license texts |
 | [#1503](https://github.com/Laticent/lattice/issues/1503) | medium | engine | narration: finish the encoder integration — Gemini encodes on the main thread, clips gain untrimmed codec delay, LAME notice unlinked |
 | [#1509](https://github.com/Laticent/lattice/issues/1509) | medium | engine | narration: ask the provider for compressed audio — four response_format values have never been tried |
@@ -621,7 +621,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 
 | # | label priority | area | title |
 |---|---|---|---|
-| [#287](https://github.com/Laticent/lattice/issues/287) | high | engine | refactor(engine): LPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels |
+| [#287](https://github.com/Laticent/lattice/issues/287) | high | engine | refactor(engine): FPM Phase 1 — manifest `render` block + `transformSection` adapter; migrate the chart kernels |
 | [#506](https://github.com/Laticent/lattice/issues/506) | high | engine | feat(runtime): runtime auto-split (Option B) via eventual consistency |
 | [#1442](https://github.com/Laticent/lattice/issues/1442) | high | engine | Adjacency-preserving equivalence harness + structural gating for the preview render |
 | [#286](https://github.com/Laticent/lattice/issues/286) | medium | engine | refactor(css): namespace variant classes that collide with layout names |
@@ -649,7 +649,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1355](https://github.com/Laticent/lattice/issues/1355) | low | engine | `--measure-body` is 36em because narrower clips shipped decks, not because 36em is right |
 | [#1368](https://github.com/Laticent/lattice/issues/1368) | low | engine | Four consumers read `data-class` as the slide's class identity, which it structurally cannot be |
 | [#1395](https://github.com/Laticent/lattice/issues/1395) | low | engine | Spike: the published package surface sits outside every line-ending boundary — how far does "no reader has to remember" actually reach? |
-| [#1396](https://github.com/Laticent/lattice/issues/1396) | low | engine | Spike: can a .lattice restore misplace its comments now that ingest normalization changes a lone-CR deck's slide count? |
+| [#1396](https://github.com/Laticent/lattice/issues/1396) | low | engine | Spike: can a .feybon restore misplace its comments now that ingest normalization changes a lone-CR deck's slide count? |
 | [#1407](https://github.com/Laticent/lattice/issues/1407) | low | code | `section pre.hljs` / `section code.hljs` are dead rules — no render path emits the `hljs` class |
 | [#1611](https://github.com/Laticent/lattice/issues/1611) | low | legal | authority-chain: the 8n tier cycle only defines 4 residues, so tier 5+ loses its hue |
 | [#1903](https://github.com/Laticent/lattice/issues/1903) | low | engine | coda.dock cannot express a per-variant structure — video and scene each compute two different shapes |
@@ -737,7 +737,7 @@ a duplicate of #2205. #2240, filed by this note, is not in the table at all.
 | [#1874](https://github.com/Laticent/lattice/issues/1874) | medium | infra | feat(orchestration): add the ADDITIVE TRIO — seam census, blast radius, contradiction resolution — as roster agents alongside the adversarial trio |
 | [#1899](https://github.com/Laticent/lattice/issues/1899) | medium | infra | spike: nothing keeps the gotchas taxonomy from rotting again — titles are the only routing signal and the generator only checks that a row exists |
 | [#1907](https://github.com/Laticent/lattice/issues/1907) | medium | infra | `palette:bless` destroys hand-written prose inside the map it rewrites |
-| [#2082](https://github.com/Laticent/lattice/issues/2082) | medium | infra | kit(marp): rework the Marp kit once @laticent/lattice is on npm |
+| [#2082](https://github.com/Laticent/lattice/issues/2082) | medium | infra | kit(marp): rework the Marp kit once @laticent/feybon is on npm |
 | [#2213](https://github.com/Laticent/lattice/issues/2213) | medium | infra | Finish the agent-workflow hardening swimlane: sweep the 218 grandfathered cards, and three gaps the intake bar exposed |
 | [#800](https://github.com/Laticent/lattice/issues/800) | low | infra | Promote the @smoke e2e subset to a PR-blocking gate (after a nightly green streak) |
 | [#970](https://github.com/Laticent/lattice/issues/970) | low | infra | chore(cleanup): delete 3 superseded old-browser branches |

@@ -68,8 +68,8 @@ export type BakedCue = {
 	 *  `speechOnsetMs`). The player seeks past it and times the caption from there. Without it,
 	 *  each caption lights before its voice speaks. See ENCODER_LEAD_SAMPLES. */
 	leadMs?: number;
-	/** SHA-256 of the clip bytes as shipped, `sha256:` + hex — the LTT audio layer's `clip`
-	 *  (spec/LTT-1.0.md §Layers). Set with `audio`. */
+	/** SHA-256 of the clip bytes as shipped, `sha256:` + hex — the FTT audio layer's `clip`
+	 *  (spec/FTT-1.0.md §Layers). Set with `audio`. */
 	clip?: string;
 	/** A complete `data:` URI. Never null on a bake that RESOLVED — an incomplete set throws
 	 *  rather than returning one (see `BakeIncompleteError`). Null only when the caller asked
@@ -80,11 +80,11 @@ export type BakedCue = {
 export type NarrationBake = {
 	/** Index-aligned to the deck's slides. A slide with no narration has an empty row. */
 	slides: BakedCue[][];
-	/** What the deck's LTT is built from (lib/core/ltt-deck.mjs), index-aligned to the deck's
+	/** What the deck's FTT is built from (lib/core/ftt-deck.mjs), index-aligned to the deck's
 	 *  slides: the exact text handed to `buildTrack`, and the track it built. Null for a slide
 	 *  with no narration. `slides[i]` is index-aligned to `narrated[i].track.cues`. */
 	narrated: ({ text: string; track: CaptionTrack; emphasis?: EmphasisSpans; refs?: unknown[] } | null)[];
-	/** The deck-wide inputs that change timing, for the LTT's `inputs` (the maps are hashed there). */
+	/** The deck-wide inputs that change timing, for the FTT's `inputs` (the maps are hashed there). */
 	inputs: { lang?: string; terms?: Record<string, string> };
 	/** What the deck was narrated with — recorded so the artifact can say so. */
 	voice: BakeVoice | null;
@@ -100,7 +100,7 @@ export type NarrationBake = {
 	 *  names itself in `bookend` (`greeting-morning`, …, `closing`). */
 	failures: { slide: number; text: string; reason: string; bookend?: string }[];
 	/** What the deck says before slide 1 and after the last slide (`greeting:` / `closing:`),
-	 *  keyed as the LTT and the player's audio blocks key them: `greeting-morning`,
+	 *  keyed as the FTT and the player's audio blocks key them: `greeting-morning`,
 	 *  `greeting-afternoon`, `greeting-evening`, `greeting-neutral`, `closing`. Empty when the
 	 *  deck sets neither, or narrates no slide. */
 	bookends: Record<string, BakedBookend>;
@@ -327,7 +327,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 	// CLI use (lib/core/glossary-auto.mjs `withoutAutoGlossary`). `glossary: auto` makes the render
 	// append a slide the source does not contain, so a raw projection runs one entry long. This used
 	// to stand the whole projection down, which made the Studio narrate the markdown flatten while
-	// `lattice video` narrated the projection: 8 of the Q3 fixture's 17 slides said different words
+	// `feybon video` narrated the projection: 8 of the Q3 fixture's 17 slides said different words
 	// (engineering/pipeline.md §6). `projectDeckScript` now trims at the source,
 	// so Present, the quote and the bake all see the authored-length list and resolve the same text;
 	// trimming here too keeps a caller that hands in a raw render list on the same footing. Any OTHER
@@ -402,7 +402,7 @@ function resolveDeck(source: string, rawProjected?: readonly string[], rawEmphas
 		projectionUsed: Array.isArray(projected),
 		inputs: {
 			...(lang ? { lang } : {}),
-			// LTT 1.0's `terms` input: the deck's term registry, as a "did it change" hash, never read back as data.
+			// FTT 1.0's `terms` input: the deck's term registry, as a "did it change" hash, never read back as data.
 			...(terms.size ? { terms: Object.fromEntries(terms) } : {}),
 		},
 	};
@@ -597,7 +597,7 @@ export async function bakeNarration(
 	const maxBytes = opts.maxBytes && opts.maxBytes > 0 ? opts.maxBytes : PAYLOAD_MAX_BYTES;
 	const { slides: slideMds, tracks, texts, emphases, perSlide, inputs, slideCount, bookendKeys, chartDeck } = resolveDeck(source, projected, opts.projectedEmphasis);
 	const total = perSlide.reduce((n, s) => n + s.length, 0);
-	// The spans ride with each slide so the LTT hashes them with its text (ltt-deck.mjs). Only the
+	// The spans ride with each slide so the FTT hashes them with its text (ftt-deck.mjs). Only the
 	// SLIDE rows: the bookend rows after them are split out below. The chart narrator's BINDING
 	// rides beside them, by the same identity test Present applies: its refs are spans over its own
 	// text, so they hold only while that is the text being baked. The player's Guide plays a bound

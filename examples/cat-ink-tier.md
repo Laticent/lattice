@@ -2,7 +2,7 @@
 marp: true
 palette: atelier
 pagination: true
-header: "Lattice · Categorical ink"
+header: "Feybon · Categorical ink"
 meta: "Categorical ink · --cat-N-ink"
 terms:
   AA: { expansion: "double A" }

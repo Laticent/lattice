@@ -51,7 +51,7 @@ const readable = async (html) => {
 };
 
 test('a split cover\'s masthead lead-in is a title\'s measure, not crammed prose', { skip }, async () => {
-  const r = await readable(slide('content lat-split-cover', `<div class="split-feat-h" style="font-size:146px">Three jurisdictions.</div>${LEAD}`));
+  const r = await readable(slide('content fey-split-cover', `<div class="split-feat-h" style="font-size:146px">Three jurisdictions.</div>${LEAD}`));
   assert.equal(r.lines, 3);
   assert.equal(r.unreadable, false);
 });
@@ -63,7 +63,7 @@ test('the same words in a body-size card squeezed to a narrow column still fail'
 });
 
 test('the cover\'s lede is prose, and is still read', { skip }, async () => {
-  const r = await readable(slide('content lat-split-cover', '<div class="split-feat-lede card" style="font-size:70px;width:10ch">What each jurisdiction requires</div>'));
+  const r = await readable(slide('content fey-split-cover', '<div class="split-feat-lede card" style="font-size:70px;width:10ch">What each jurisdiction requires</div>'));
   assert.ok(r.lines > 2);
   assert.equal(r.unreadable, true);
 });

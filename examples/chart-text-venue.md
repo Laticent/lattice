@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 venue: hall
 pagination: true
-header: "Lattice · chart text follows the venue"
+header: "Feybon · chart text follows the venue"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

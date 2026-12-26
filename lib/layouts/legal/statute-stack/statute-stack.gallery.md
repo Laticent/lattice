@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · statute-stack"
+header: "Feybon · statute-stack"
 ---
 
 <!-- @meta{title, class=silent} -->

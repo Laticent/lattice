@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The README now says exactly what the contrast checks cover: every palette's text colors meet WCAG AA, and the shipped decks are held to a list of known misses that only shrinks.

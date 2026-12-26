@@ -5,7 +5,7 @@
  * hands it over (`adopt`), it never comes back out of the worker.
  */
 
-/** The one scope Lattice asks for (design §5, ruling 2). */
+/** The one scope Feybon asks for (design §5, ruling 2). */
 export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 /**

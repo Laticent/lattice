@@ -132,7 +132,7 @@ Gzip sizes of each piece bundled alone (esbuild, minified, level 9; 2026-11-03):
 
 | Piece | Gzip | In the engine bundle already? |
 |---|---|---|
-| `media-sources.js` (`isRemoteRef`) | 1.2 KB | **Yes** (`lattice-playground.js` carries it), so it is free for lint-core |
+| `media-sources.js` (`isRemoteRef`) | 1.2 KB | **Yes** (`feybon-playground.js` carries it), so it is free for lint-core |
 | `content-policy.js` (the table) | not built yet; lists of names, expected well under 1 KB | n/a |
 | `scanHtml` (`html-ref-reader.js` + `html-ref.generated.js`) | 1.9 KB + 3.1 KB | No |
 | `cssRefSpans` (`css-ref-reader.js` + `css-ref.generated.js`) | 1.4 KB + 2.5 KB | No |
@@ -247,8 +247,8 @@ stylesheets identical.
 
 **Three choices.** (1) `<style>`, `<link>` and `<meta>` are stripped by the sanitizer too, but `stripped-markup` does
 not name them: an author writes a `<style>` block as deck CSS, which the CLI export keeps, and a `<link>` or a refresh
-`<meta>` is a fetch, which `web-image` names. (2) A `<script src>` naming one of Lattice's vendored builds, with no
-inline body, is not reported: it is the documented way to draw diagrams in a Marp preview outside Lattice, and the
+`<meta>` is a fetch, which `web-image` names. (2) A `<script src>` naming one of Feybon's vendored builds, with no
+inline body, is not reported: it is the documented way to draw diagrams in a Marp preview outside Feybon, and the
 preview draws them itself. (3) A Mermaid address is worded as "names an address on another site", not "loads": the
 renderer reads a diagram's whole text and counts every address in it, a `click` link included.
 
@@ -362,7 +362,7 @@ spine's own files (`content-policy.js`, `media-sources.js`, `web-ref-readers.js`
 Each count is held exactly to `SANCTIONED_SPINE_READERS` (file, shape, count, why): a new hit fails, and so does a stale
 entry. **Day one holds 56 entries, not the one §4 expected**: the census found every regex reader in the tree, not only
 the ones R4's hand-kept list named. Each says why it is not the spine's, in one of four kinds: it reads text the engine
-itself wrote in a fixed shape (18), it refuses on any `url(` and so fails closed (9), it reads Lattice's own font,
+itself wrote in a fixed shape (18), it refuses on any `url(` and so fails closed (9), it reads Feybon's own font,
 `data:` or runtime references (13), or one of 13 others: the renderer's own element sets, one lint rule's script test,
 and the readers that decide something on an author's text, each naming its follow-up (one is lint's own prefilter): `slide-camera.mjs` (followups.d/3024, waits on export sign-off), the Studio export's
 `deck-export.js`, `pane-css.js`'s raw-text closers, and the hints in `web-image-hint.ts` and `inline-url-media.mjs`
@@ -410,7 +410,7 @@ browser fetches: a `url` span outside an attribute selector that is a valid url 
   either way, because its other imports already carry the parser. (2) The parser reads the 2.9 MB
   built sheet in about 49 ms where the regex took 2 ms, and the camera reads the page sheet once per slide, so
   `cssUrlSpans` keeps the spans of its last four texts over 4 KB: a later slide's read of the same sheet costs about 5 ms
-  (Node, `dist/lattice.css`). (3) With an escaped address, the span pass runs before the literal pass, so an escaped
+  (Node, `dist/feybon.css`). (3) With an escaped address, the span pass runs before the literal pass, so an escaped
   `…a.png?v\3d 1` gets its own picture and not `…a.png`'s spliced inside it.
 
 - **A Safari defect the raise loop found.** The camera keeps only valid url tokens (`isValidUrlToken`, css-ref-reader.js),
@@ -495,7 +495,7 @@ this change adds is on the policy.
 
 **The oracle.** A page on one origin builds an `<iframe srcdoc>` with **no policy**, as the capture frame would be
 without `previewCspMeta`, and lays out one slide per case. Each address points at a second origin that logs every
-request. A CSS case names its property in a rule that matches only under `.lattice-exporting`, the class
+request. A CSS case names its property in a rule that matches only under `.feybon-exporting`, the class
 `withCaptureFixups` adds; an attribute case (`fill="url(…)"`, `<feImage href>`) is in the markup. Playwright 1.56:
 Chromium (build 1243), WebKit (2215) and Firefox (1495). Each engine reuses a loaded picture across frames even under
 `Cache-Control: no-store`, so a claim about one step holds only when that step's arm has an address of its own; the

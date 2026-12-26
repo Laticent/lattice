@@ -18,4 +18,4 @@ where     — `docs/src/components/studio/share-export.ts`; `lib/fonts/symbol-fa
 done when — share-HTML feeds `sheetGlyphText` (or the page's pseudo-content) to the slice choice, and a test shows
             an a11y-theme chip deck carrying the ✓ slice.
 evidence  — the exported file's `@font-face` list before/after.
-verify    — export the chip deck from the Studio; grep its `Lattice Symbols` rules.
+verify    — export the chip deck from the Studio; grep its `Feybon Symbols` rules.

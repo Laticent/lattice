@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · content-capacity contract"
+header: "Feybon · content-capacity contract"
 footer: "Pick the layout by content shape"
 ---
 

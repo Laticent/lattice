@@ -3,7 +3,7 @@
 - `scale.js` — the curated per-orientation coefficient sets (`SCALES`),
   role list (`ROLES`), and selector map.
 - `emit.js` — `typographyTokensCss()`: manifest → the cascade-ordered
-  `--fs-*` blocks `tools/build-css.js` splices into `dist/lattice.css`.
+  `--fs-*` blocks `tools/build-css.js` splices into `dist/feybon.css`.
 
 The 12-token `--fs-*` system is HARD RULE #4; the deep reference is
 `engineering/typography.md`.

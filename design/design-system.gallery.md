@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: 'Lattice'
+header: 'Feybon'
 footer: 'Design system — purpose · layout · content · theme'
 ---
 
@@ -10,7 +10,7 @@ footer: 'Design system — purpose · layout · content · theme'
 
 
 
-# Lattice Design System
+# Feybon Design System
 
 `The layout model · branch · claude/design-system-foundation-HJb5Z`
 
@@ -148,7 +148,7 @@ Purpose · Layout · Content · Theme. Authored in short names, organized in fou
 - CLI scaffolder
   - `npm run new:slide -- --list` prints the catalog grouped by purpose. `npm run new:slide -- cards-grid` emits the skeleton. Exit codes: 0 success, 1 unknown, 2 usage.
 - VS Code snippets
-  - Type `lattice-` in any .md file. Autocomplete shows all 80 layouts by name and description. Tab inserts the canonical skeleton. Generated from manifests; freshness enforced by `npm run snippets:check`.
+  - Type `feybon-` in any .md file. Autocomplete shows all 80 layouts by name and description. Tab inserts the canonical skeleton. Generated from manifests; freshness enforced by `npm run snippets:check`.
 
 ---
 
@@ -169,7 +169,7 @@ Purpose · Layout · Content · Theme. Authored in short names, organized in fou
 - [x] Spec — `design/design-system.md` with the four-decision model and layout contract.
 - [x] Manifests — 80 layouts: 52 in `lib/layouts/<bucket>/<name>/<name>.manifest.json` and 28 chart kinds in `lib/plugins/chart-family/kinds/<name>/<name>.manifest.json`, schema validator, loader.
 - [x] Scaffolder — `tools/new-slide.js` with `--list` and component-name modes.
-- [x] VS Code snippets — `.vscode/lattice.code-snippets` generated and committed.
+- [x] VS Code snippets — `.vscode/feybon.code-snippets` generated and committed.
 - [x] CLAUDE.md pointer — design-system.md at the top of "Read these first".
 - [-] Templates.md reorganization by purpose family — deferred to a follow-up.
 - [ ] Visual catalog page (`docs/catalog.html`) — deferred to a follow-up.

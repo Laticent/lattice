@@ -2,7 +2,7 @@
  * `dropCoveredSheetFaces` — the inlined-stylesheet font fix, and the scanner under it.
  *
  * THE DEFECT IT PINS. A stylesheet's relative `url()` resolves against THE STYLESHEET.
- * `dist/lattice.css` is authored that way — `url('fonts/<file>.woff2')`, correct beside
+ * `dist/feybon.css` is authored that way — `url('fonts/<file>.woff2')`, correct beside
  * the `dist/fonts/` the build writes — and the export INLINES the sheet into the deck
  * document instead of linking it, which silently rebases those urls onto the OUTPUT
  * directory. Measured on a real sidecar before the fix: 74 declared faces, 37 `loaded`
@@ -205,7 +205,7 @@ describe('dropCoveredSheetFaces: scanner cases that used to MISS a rule', () => 
   });
 });
 
-const sheetPath = path.resolve(__dirname, '../../../dist/lattice.css');
+const sheetPath = path.resolve(__dirname, '../../../dist/feybon.css');
 
 describe('dropCoveredSheetFaces: against the real engine sheet', () => {
   const sheet = sheetPath;
@@ -217,9 +217,9 @@ describe('dropCoveredSheetFaces: against the real engine sheet', () => {
     const katex = [...new Set(scanFontFaceRules(css).map((r) => r.family)
       .filter((f) => f?.startsWith('KaTeX_')))];
     const r = dropCoveredSheetFaces(css, {
-      // Lattice Icons: lattice.js covers it too, since the page carries its faces as data (lib/fonts/face-css.js `iconFaceCss`).
-      // Lattice Symbols and its mono twin: their slices are inlined per deck (lib/fonts/face-css.js `symbolFaceCss`).
-      covered: [...new Set(TEXT_FACES.map((f) => f.family)), ...new Set(require('../../../lib/fonts/symbol-faces.js').SYMBOL_SLICES.map((s) => s.family)), 'Noto Color Emoji', 'Lattice Icons', ...katex],
+      // Feybon Icons: feybon.js covers it too, since the page carries its faces as data (lib/fonts/face-css.js `iconFaceCss`).
+      // Feybon Symbols and its mono twin: their slices are inlined per deck (lib/fonts/face-css.js `symbolFaceCss`).
+      covered: [...new Set(TEXT_FACES.map((f) => f.family)), ...new Set(require('../../../lib/fonts/symbol-faces.js').SYMBOL_SLICES.map((s) => s.family)), 'Noto Color Emoji', 'Feybon Icons', ...katex],
     });
     assert.ok(r.dropped >= 30, `expected the sheet's self-hosted block to go; dropped ${r.dropped}`);
     assert.equal(scanFontFaceRules(r.css).filter((x) => x.hasRelativeUrl).length, 0,

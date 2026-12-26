@@ -47,52 +47,52 @@ function reassemble(html) {
     .join('');
 }
 
-const SLIDES = '<section id="s1" class="lattice"><h1>One</h1></section>\n'
-  + '<section id="s2" class="lattice"><h2>Two</h2></section>';
+const SLIDES = '<section id="s1" class="feybon"><h1>One</h1></section>\n'
+  + '<section id="s2" class="feybon"><h2>Two</h2></section>';
 
 describe('splitSections — a tag-shaped string is not a tag', () => {
   // The exact shape that derailed the HTML-stage pass. `<section` inside a
   // comment is text; a browser never opens an element for it.
   test('a comment QUOTING a section tag does not open one', () => {
     const html = `<!-- a note quoting <section class="title"> for docs -->\n${SLIDES}`;
-    assert.deepEqual(classesOf(html), ['lattice', 'lattice']);
+    assert.deepEqual(classesOf(html), ['feybon', 'feybon']);
     assert.deepEqual(classesOf(html), domClassesOf(html), 'string walk and DOM parse disagree');
   });
 
   // A comment that never closes swallows the rest of the document in a real
   // parser, and this walk used to agree — both reported nothing. That parity
-  // DELETED the deck in the export: `lattice.js` keeps only the section
+  // DELETED the deck in the export: `feybon.js` keeps only the section
   // pieces, so everything after the comment left the file, where the browser
   // would merely have hidden it. The walk now reads an unterminated `<!--` as
   // text, the trade `scanTags` already makes for an unclosed `<style>`, and
   // leaves what is visible to the browser. The twins disagree here ON PURPOSE.
   test('an unterminated comment does not hide the slides from the string walk', () => {
     const html = `<!-- opened and never closed\n${SLIDES}`;
-    assert.deepEqual(classesOf(html), ['lattice', 'lattice']);
+    assert.deepEqual(classesOf(html), ['feybon', 'feybon']);
     assert.deepEqual(domClassesOf(html), [], 'a browser still reads it as a comment to EOF');
   });
 
   test('a <style> block mentioning a section tag does not open one', () => {
     const html = `<style>/* <section class="title"> */ section { color: red }</style>\n${SLIDES}`;
-    assert.deepEqual(classesOf(html), ['lattice', 'lattice']);
+    assert.deepEqual(classesOf(html), ['feybon', 'feybon']);
     assert.deepEqual(classesOf(html), domClassesOf(html));
   });
 
   test('a <script> string mentioning a section tag does not open one', () => {
     const html = `<script>var t = "<section class=\\"title\\">";</script>\n${SLIDES}`;
-    assert.deepEqual(classesOf(html), ['lattice', 'lattice']);
+    assert.deepEqual(classesOf(html), ['feybon', 'feybon']);
     assert.deepEqual(classesOf(html), domClassesOf(html));
   });
 
   // `indexOf('<section')` matched any tag whose name merely STARTS with it.
   test('<sectionfoo> is a different element, not a section', () => {
     const html = '<sectionfoo class="x">no</sectionfoo>\n' + SLIDES;
-    assert.deepEqual(classesOf(html), ['lattice', 'lattice']);
+    assert.deepEqual(classesOf(html), ['feybon', 'feybon']);
   });
 
   test('a > inside a quoted attribute does not end the open tag early', () => {
-    const html = '<section title="a>b" class="lattice"><p>one</p></section>';
-    assert.deepEqual(classesOf(html), ['lattice']);
+    const html = '<section title="a>b" class="feybon"><p>one</p></section>';
+    assert.deepEqual(classesOf(html), ['feybon']);
     assert.deepEqual(classesOf(html), domClassesOf(html));
   });
 });
@@ -134,17 +134,17 @@ describe('splitSections — a malformed tag does not eat the document', () => {
 
 describe('splitSections — the class attribute is an ATTRIBUTE, not a substring', () => {
   test("a ` class='…'` inside ANOTHER attribute's value is not read as the class", () => {
-    const html = `<section data-tip="write class='x' here" class="lattice">y</section>`;
-    assert.deepEqual(classesOf(html), ['lattice']);
+    const html = `<section data-tip="write class='x' here" class="feybon">y</section>`;
+    assert.deepEqual(classesOf(html), ['feybon']);
     assert.deepEqual(classesOf(html), domClassesOf(html));
   });
 
   test('a single-quoted class is read', () => {
-    assert.deepEqual(classesOf(`<section class='lattice'>y</section>`), ['lattice']);
+    assert.deepEqual(classesOf(`<section class='feybon'>y</section>`), ['feybon']);
   });
 
   test('an unquoted class is read', () => {
-    assert.deepEqual(classesOf('<section class=lattice>y</section>'), ['lattice']);
+    assert.deepEqual(classesOf('<section class=feybon>y</section>'), ['feybon']);
   });
 });
 
@@ -180,7 +180,7 @@ describe('splitSections — shapes the previous walk got right, preserved', () =
   // top-level and cut the document in the wrong place.
   test('a stray </section> does not push the depth below zero', () => {
     const html = `</section>\n${SLIDES}`;
-    assert.deepEqual(classesOf(html), ['lattice', 'lattice']);
+    assert.deepEqual(classesOf(html), ['feybon', 'feybon']);
   });
 
   // The trailing slash is ignored for non-void elements, so a browser reads
@@ -219,14 +219,14 @@ describe('applyFormToHtml — the stamp the derailed walk skipped', () => {
     const html = `<!-- quoting <section class="title"> -->\n${SLIDES}`;
     // The measured regression was 0 of 2 — no attribute and no `form` class.
     assert.equal(stamped(applyFormToHtml(html)), 2);
-    assert.match(applyFormToHtml(html), /class="lattice form"/);
+    assert.match(applyFormToHtml(html), /class="feybon form"/);
   });
 
   // The walker now READS a single-quoted class, so the rewrite has to match the
   // same quoting — testing only for `class="` sent this tag down the INSERT
   // branch and appended a second class attribute to the open tag.
   test("a single-quoted class is rewritten, not duplicated", () => {
-    const out = applyFormToHtml("<section id='s' class='lattice'><h1>One</h1></section>");
+    const out = applyFormToHtml("<section id='s' class='feybon'><h1>One</h1></section>");
     assert.equal((out.match(/\sclass=/g) || []).length, 1, 'duplicate class attribute');
     assert.equal(stamped(out), 1);
   });
@@ -236,9 +236,9 @@ describe('applyFormToHtml — the stamp the derailed walk skipped', () => {
   // value open into bogus attributes AND left the real class without `form`, so
   // the slide silently lost its chrome.
   test("a ` class='…'` inside another attribute's value is left alone", () => {
-    const out = applyFormToHtml(`<section data-tip="write class='x' here" class="lattice"><h1>A</h1></section>`);
+    const out = applyFormToHtml(`<section data-tip="write class='x' here" class="feybon"><h1>A</h1></section>`);
     assert.match(out, /data-tip="write class='x' here"/, 'the neighboring value was rewritten');
-    assert.match(out, /\sclass="lattice form"/, 'the real class never got `form`');
+    assert.match(out, /\sclass="feybon form"/, 'the real class never got `form`');
   });
 
   // HTML tag names are case-insensitive and the walker reads them that way, so

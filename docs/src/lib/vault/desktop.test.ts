@@ -31,7 +31,7 @@ function fakeHost() {
 	let failIndexSave = false;
 	const commands: DesktopCommands = {
 		async open() {
-			return { root: '/home/a/Documents/Lattice' };
+			return { root: '/home/a/Documents/Feybon' };
 		},
 		async list(dir) {
 			count('list');
@@ -63,7 +63,7 @@ function fakeHost() {
 		},
 		async delete(path) {
 			count('delete');
-			if (!path.startsWith('.lattice/')) throw new Error(`vault: ${path} is a person's file`);
+			if (!path.startsWith('.feybon/')) throw new Error(`vault: ${path} is a person's file`);
 			files.delete(path);
 		},
 		async trash(path) {
@@ -191,8 +191,8 @@ describe('the desktop vault: the folder holds the live files', () => {
 	it('a bookkeeping remove erases the file and keeps nothing in the stash', async () => {
 		const host = fakeHost();
 		const v = await open(host);
-		await v.write('.lattice/decks/x/pending/d-1.yjsu', new Uint8Array([1, 2, 3]));
-		await v.remove('.lattice/decks/x/pending/d-1.yjsu', { trash: false });
+		await v.write('.feybon/decks/x/pending/d-1.yjsu', new Uint8Array([1, 2, 3]));
+		await v.remove('.feybon/decks/x/pending/d-1.yjsu', { trash: false });
 		expect(host.files.size).toBe(0);
 		expect(host.stash.size).toBe(0);
 		expect(host.calls.delete).toBe(1);

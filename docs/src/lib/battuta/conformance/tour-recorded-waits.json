@@ -1,8 +1,8 @@
 {
   "name": "tour, recorded waits",
   "why": "A stretch has no hold and no tail. Its recorded wait comes first, as phase 'wait'. A stretch with no wait starts at once.",
-  "ltt": {
-    "format": "ltt",
+  "ftt": {
+    "format": "ftt",
     "version": "1.0",
     "source": {
       "kind": "tour",

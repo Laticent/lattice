@@ -6,7 +6,7 @@
  * Markdown: outer ul/ol — li first line is card header, auto-bold by CSS.
  *   Bold by convention: no manual **...** required. Nested ul/ol is body text.
  * Marp CLI path:  section > ul/ol > li  (native HTML)
- * lattice.js path: section > .cards-grid-inner > .card  (post-processed)
+ * feybon.js path: section > .cards-grid-inner > .card  (post-processed)
  */
 section.cards-grid > .cell-stage { display:flex; flex-direction:column; }
 /* — Marp CLI native path —
@@ -34,14 +34,14 @@ section.cards-grid > .cell-stage > ul > li:last-child:nth-child(odd),
 section.cards-grid > .cell-stage > ol > li:last-child:nth-child(odd) { width:var(--cards-last); }
 /* — a pill pinned right on the title row. The author writes it with the pills plugin's notation
  *   (`` `{status}` ``) and the plugin draws it; the card only keeps it from stretching. — */
-section.cards-grid > .cell-stage > ul > li > .lat-pill,
-section.cards-grid > .cell-stage > ol > li > .lat-pill { flex:0 0 auto; }
+section.cards-grid > .cell-stage > ul > li > .fey-pill,
+section.cards-grid > .cell-stage > ol > li > .fey-pill { flex:0 0 auto; }
 /* — card body (nested list) — full-width row below the title. */
 section.cards-grid > .cell-stage > ul > li > ul, section.cards-grid > .cell-stage > ul > li > ol,
 section.cards-grid > .cell-stage > ol > li > ul, section.cards-grid > .cell-stage > ol > li > ol { list-style:none; padding:var(--sp-xs) 0 0 0; flex:0 0 100%; }
 section.cards-grid > .cell-stage > ul > li > ul > li, section.cards-grid > .cell-stage > ul > li > ol > li,
 section.cards-grid > .cell-stage > ol > li > ul > li, section.cards-grid > .cell-stage > ol > li > ol > li { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-base); font-weight:400; }
-/* — lattice.js post-processed path — */
+/* — feybon.js post-processed path — */
 section.cards-grid .cards-grid-inner,
 section.cards-grid .cards-grid-inner--ordered {
   display:flex; flex-wrap:wrap; align-content: var(--align-v);
@@ -57,13 +57,13 @@ section.cards-grid .card {
   font-size:var(--fs-body); line-height:var(--lh-snug); font-weight:700; color:var(--text-heading);
 }
 section.cards-grid .cards-grid-inner > .card:last-child:nth-child(odd) { width:var(--cards-last); }
-section.cards-grid .card > .lat-pill { flex:0 0 auto; }
+section.cards-grid .card > .fey-pill { flex:0 0 auto; }
 section.cards-grid .card > ul, section.cards-grid .card > ol { list-style:none; padding:var(--sp-xs) 0 0 0; flex:0 0 100%; }
 section.cards-grid .card > ul > li, section.cards-grid .card > ol > li { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-base); font-weight:400; }
 /* — numbered cards (ol): the counter feeds the flush corner tag (lib/base/base.card-tag.css) — */
-/* `var(--lat-split-offset, 0)` continues the run's numbering across split pages —
+/* `var(--fey-split-offset, 0)` continues the run's numbering across split pages —
    without it every atomized page restarts at 01 (test/unit/css/split-ordinal-continuity.test.js). */
-section.cards-grid > .cell-stage > ol { counter-reset:card var(--lat-split-offset, 0); }
+section.cards-grid > .cell-stage > ol { counter-reset:card var(--fey-split-offset, 0); }
 section.cards-grid > .cell-stage > ol > li {
   counter-increment:card;   /* the tag reserve: lib/base/base.card-tag.css */
   --card-tag-rest: var(--sp-sm);   /* the card's own top padding, for a tag off the top */
@@ -71,7 +71,7 @@ section.cards-grid > .cell-stage > ol > li {
 section.cards-grid > .cell-stage > ol > li::before {
   content:counter(card);   /* geometry + color: lib/base/base.card-tag.css */
 }
-section.cards-grid .cards-grid-inner--ordered { counter-reset:card var(--lat-split-offset, 0); }
+section.cards-grid .cards-grid-inner--ordered { counter-reset:card var(--fey-split-offset, 0); }
 section.cards-grid .cards-grid-inner--ordered > .card {
   counter-increment:card;   /* the tag reserve: lib/base/base.card-tag.css */
   --card-tag-rest: var(--sp-sm);
@@ -99,8 +99,8 @@ section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li {
 }
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li:last-child:nth-child(odd),
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li:last-child:nth-child(odd) { width:var(--cards-last); }
-section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li > .lat-pill,
-section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li > .lat-pill { flex:0 0 auto; }
+section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li > .fey-pill,
+section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li > .fey-pill { flex:0 0 auto; }
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li > ul,
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li > ol,
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li > ul,
@@ -110,7 +110,7 @@ section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ul > li > ol > l
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li > ul > li,
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li > ol > li { font-size:var(--fs-body); color:var(--text-body); line-height:var(--lh-base); font-weight:400; }
 /* — numbered cards (ol source, VS Code fallback) — */
-section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol { counter-reset:card var(--lat-split-offset, 0); }
+section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol { counter-reset:card var(--fey-split-offset, 0); }
 section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li {
   counter-increment:card;   /* the tag reserve: lib/base/base.card-tag.css */
 }
@@ -128,7 +128,7 @@ section.cards-grid:not(:has(.cards-grid-inner)) > .cell-stage > ol > li::before 
  *   four  — four columns instead of two
  *
  * Both selectors target both the marp-cli path (section.cards-grid > .cell-stage > ul/ol)
- * and the lattice.js path (.cards-grid-inner). The 2+1 last-child rule
+ * and the feybon.js path (.cards-grid-inner). The 2+1 last-child rule
  * (`:last-child:nth-child(odd)` spanning all columns) is reset to auto so
  * three-card decks render as 3 cards in 1 row, not 2 + 1 spanning.
  * ──────────────────────────────────────────────────────────────────────── */
@@ -214,27 +214,27 @@ section.cards-grid.cards-grid:where([data-family="tall"], [data-family="strip"])
  * family rule above answers the deck's ASPECT; this answers the box's WIDTH, so a narrow pane
  * or a narrow frame drops columns too. The content area is the container (base.card-reflow.css).
  * Each step keeps a card at least about 11em wide, and none fires on a full-width 16:9 box
- * (about 54em). `--lat-narrow: 1` tells the slide fit check (lib/core/table-reflow-fit.js) the
- * narrow form is active; a held grid (`lat-reflow-held`) keeps its authored count. */
-@container lat-cards (width < 46em) {
-  section.cards-grid.four > .cell-stage > :is(ul, ol):not(.lat-reflow-held),
-  section.cards-grid.four .cards-grid-inner:not(.lat-reflow-held),
-  section.cards-grid.four .cards-grid-inner--ordered:not(.lat-reflow-held) { --cards-cols: 2; --cards-last: 100%; --lat-narrow: 1; }
+ * (about 54em). `--fey-narrow: 1` tells the slide fit check (lib/core/table-reflow-fit.js) the
+ * narrow form is active; a held grid (`fey-reflow-held`) keeps its authored count. */
+@container fey-cards (width < 46em) {
+  section.cards-grid.four > .cell-stage > :is(ul, ol):not(.fey-reflow-held),
+  section.cards-grid.four .cards-grid-inner:not(.fey-reflow-held),
+  section.cards-grid.four .cards-grid-inner--ordered:not(.fey-reflow-held) { --cards-cols: 2; --cards-last: 100%; --fey-narrow: 1; }
 }
-@container lat-cards (width < 36em) {
-  section.cards-grid.three > .cell-stage > :is(ul, ol):not(.lat-reflow-held),
-  section.cards-grid.three .cards-grid-inner:not(.lat-reflow-held),
-  section.cards-grid.three .cards-grid-inner--ordered:not(.lat-reflow-held) { --cards-cols: 2; --cards-last: 100%; --lat-narrow: 1; }
+@container fey-cards (width < 36em) {
+  section.cards-grid.three > .cell-stage > :is(ul, ol):not(.fey-reflow-held),
+  section.cards-grid.three .cards-grid-inner:not(.fey-reflow-held),
+  section.cards-grid.three .cards-grid-inner--ordered:not(.fey-reflow-held) { --cards-cols: 2; --cards-last: 100%; --fey-narrow: 1; }
 }
-@container lat-cards (width < 24em) {
-  section.cards-grid.cards-grid > .cell-stage > :is(ul, ol):not(.lat-reflow-held),
-  section.cards-grid.cards-grid .cards-grid-inner:not(.lat-reflow-held),
-  section.cards-grid.cards-grid .cards-grid-inner--ordered:not(.lat-reflow-held) { --cards-cols: 1; --cards-last: 100%; --lat-narrow: 1; }
+@container fey-cards (width < 24em) {
+  section.cards-grid.cards-grid > .cell-stage > :is(ul, ol):not(.fey-reflow-held),
+  section.cards-grid.cards-grid .cards-grid-inner:not(.fey-reflow-held),
+  section.cards-grid.cards-grid .cards-grid-inner--ordered:not(.fey-reflow-held) { --cards-cols: 1; --cards-last: 100%; --fey-narrow: 1; }
 }
 
 
 /* ── Struck elevation ── lift each card off the stage. One rule covers all three
- * emit paths (marp-cli ul/ol>li · lattice.js .card · VS Code :not(:has) fallback).
+ * emit paths (marp-cli ul/ol>li · feybon.js .card · VS Code :not(:has) fallback).
  * `var(--elevation-card)` is zero-blur and flips light↔dark via light-dark()
  * (base.tokens.css) — PDF-safe, card fill unchanged. */
 section.cards-grid > .cell-stage > ul > li,

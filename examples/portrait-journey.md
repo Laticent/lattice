@@ -3,7 +3,7 @@ marp: true
 size: story
 palette: indaco
 pagination: true
-header: "Lattice · journey portrait"
+header: "Feybon · journey portrait"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

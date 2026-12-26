@@ -56,7 +56,7 @@ naming-by-right-panel-content.
 - CSS selectors: `section.split-panel` → `section.split-list` in the
   layout CSS, plus `:is(.split-panel)` → `:is(.split-list)` and
   similar in `lib/base/base.modifiers.css`
-- Engine code: `lattice-emulator.js:1478` post-processor selector
+- Engine code: `feybon-emulator.js:1478` post-processor selector
   updated; `marp.config.js`'s `splitPanelCounter` plugin now matches
   `\bsplit-list\b` and emits `data-split-list-n="01"` attributes;
   `lib/layouts/index.js` `CARD_STYLE_LAYOUTS` list updated
@@ -92,7 +92,7 @@ naming-by-right-panel-content.
   (split-brief, split-statement, split-metric, split-steps,
   split-compare); the filename's plural is accurate for the file's
   job, not affected by the singular rename
-- `marp.config.js` / `lattice-runtime.js` / `engineering/gotchas.md`
+- `marp.config.js` / `feybon-runtime.js` / `engineering/gotchas.md`
   — references to `lib/core/split-panels.js` (the file above)
 
 ## Related deferred work
@@ -102,7 +102,7 @@ naming-by-right-panel-content.
   implemented; would now apply to `split-list` post-rename)
 - `lib/core/split-panels.js` could absorb `split-list` to bring all
   6 split-* layouts under one dispatcher — currently `split-list` runs
-  through the `lattice-emulator.js` inline path on one side and the
+  through the `feybon-emulator.js` inline path on one side and the
   brand-new dedicated post-processor I added in commit `0d3b25b` on
   the marp-cli side. Unifying that is a small cleanup but adds nothing
   functionally.

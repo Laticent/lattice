@@ -1,7 +1,7 @@
 ---
 status: in-progress
 summary: >
-  Lattice has no idea what machine it runs on. About a dozen features each check one API on their own, nothing
+  Feybon has no idea what machine it runs on. About a dozen features each check one API on their own, nothing
   reads memory or GPU, and there is no minimum browser and no "unsupported" message. The design: one kernel reads
   the device once, before first paint, and puts it in one of three tiers. FULL is today's app. LITE keeps every
   feature but swaps the GPU-heavy visuals (the Nacre loader becomes the landing hero's pulse skeleton, backdrop
@@ -163,13 +163,13 @@ about 7–28 ms once, on the first visit, for the WebGL read. A real GPU's first
 ceiling is the owner's call, so the slice splits the work instead:
 
 - **Before paint, a saved value.** One line in the Studio's inline boot script applies a `?tier=` pin or the tier the
-  PREVIOUS visit decided (`lattice-device-tier` in localStorage), and ignores anything that is not a known tier. It ships
+  PREVIOUS visit decided (`feybon-device-tier` in localStorage), and ignores anything that is not a known tier. It ships
   compressed; its explanation, and one existing comment block from the same script, moved to an Astro comment that does
   not ship. Net Studio HTML: **−320 bytes** (240,268 → 239,948 in the e2e build).
 - **After the first slide, the decision.** `lib/device-tier.ts`, started from `studio-warm.ts` (a chunk that already
   loads after the first slide and a quiet moment, so it adds no eager JS), reads the signals, classifies, sets the
   attribute, and saves the tier for the next visit. A pin is shown but never saved. The CPU probe runs in a module
-  worker (`cpu-probe.worker.ts`) at most once a day; its score is cached in `lattice-device-cpu`, and the System panel
+  worker (`cpu-probe.worker.ts`) at most once a day; its score is cached in `feybon-device-cpu`, and the System panel
   reads the same cached score.
 - **When the probe does not run.** Under Save-Data there is no probe at all: the worker's chunk is never fetched,
   the CPU stays unknown, and unknown never lowers the tier. In a hidden tab the probe waits until the page is shown,
@@ -185,7 +185,7 @@ ceiling is the owner's call, so the slice splits the work instead:
 
 Both feed `classify()` through `startDeviceTier` (`lib/device-tier.ts`), which now takes three late measurements, the CPU
 probe, the GPU rank and the boot probe, and applies again as each lands. Each only adds evidence. A drop from FULL to
-LITE after the first paint shows a toast ("Lattice switched to Lite mode to stay smooth." plus the reason); a `?tier=` pin
+LITE after the first paint shows a toast ("Feybon switched to Lite mode to stay smooth." plus the reason); a `?tier=` pin
 is never dropped or toasted.
 
 - **GPU rank** (`docs/src/lib/gpu-rank.ts`). detect-gpu 5.0.70 gets the renderer string we already read, so it makes no
@@ -205,7 +205,7 @@ is never dropped or toasted.
   It always waits at least one task before answering: a buffered observer delivers its backlog in a later task, so a probe
   started after the window used to read every boot as fast (the review measured it in Chromium).
   Measured on the Studio (Chromium 153, sandbox, 3 runs each): 461 to 606 ms at CPU x1, 3.3 to 3.6 s at x4, about 5.0 s
-  at x6. Driven on the built Studio, the System panel lists "Lattice fell behind while starting up." at x6 and not at
+  at x6. Driven on the built Studio, the System panel lists "Feybon fell behind while starting up." at x6 and not at
   x1. Safari and Firefox have no long-task API, so the probe answers null there.
 - **System panel.** It merges the app's GPU rank and boot result into its own reading and follows later changes. The
   "GPU rank" row (§5.1) always shows: `Tier N of 3`, or why there is no rank: "Not measured yet", "Unknown: detect-gpu couldn't rank
@@ -256,7 +256,7 @@ markup, the hand-off and the tests that drive them are the same in both tiers.
   `prefers-reduced-motion`, and on `is-done` the box fades as before. `nacre-loader.test.ts` holds the two copies
   together. The shell copy adds 773 bytes of raw Studio HTML.
 - **Underpainting.** The two Studio live builders (`single-slide-render.ts`, the Present stage window) write
-  `data-lattice-live-media="still"` on LITE, through `docs/src/lib/live-media-attr.ts`. The runtime
+  `data-feybon-live-media="still"` on LITE, through `docs/src/lib/live-media-attr.ts`. The runtime
   (`holdsStill` in `lib/core/image-painting.js`) then lays the canvas down at once (the `"again"` state, no sweep)
   and adds no brush span, so nothing drifts. It is not the muted failed-picture "still" state, because the picture
   is still coming, and it fades away on load as before. This lives in the runtime and not in `base.modifiers.css`,
@@ -389,7 +389,7 @@ on the clipboard, and both buttons stay on screen at 390 × 844.
 Full page, in the site's own chrome, no app behind it. It says what failed and what to do, without apology
 padding:
 
-> **Lattice can't run well in this browser.**
+> **Feybon can't run well in this browser.**
 > It needs CSS `:has()`, which this browser doesn't support. Use a current Chrome, Edge, Safari or Firefox.
 > [Copy system report]
 
@@ -412,7 +412,7 @@ CompressionStream, relative colors, `requestIdleCallback`) is **not** on it.
   the app beneath made `inert` and focus on its heading. It names the failed checks ("It needs CSS :has(), which this
   browser doesn't support."), or the hardware floors that agreed, and says what to do. "Copy system report" copies the
   System panel's report.
-- **"Continue anyway"** writes `lattice-device-continue` to sessionStorage, so the rest of this tab's session runs as
+- **"Continue anyway"** writes `feybon-device-continue` to sessionStorage, so the rest of this tab's session runs as
   LITE, a reload included, under a one-line banner that stays up (§7.2). sessionStorage is per tab, so a second tab
   declines again. The saved tier stays "unsupported", so the next visit declines from its first paint. It also gets past
   a pinned `?tier=unsupported`, which is how the screen is tested. The runtime clears the flag once the browser is no longer
@@ -425,7 +425,7 @@ CompressionStream, relative colors, `requestIdleCallback`) is **not** on it.
   - A decline that is new when the measurements land (the page was already in use) holds this visit at LITE and is saved,
     so the next visit declines from its first paint. A screen never appears over live work.
 - **The setting** (Workspace settings, General, "Performance mode": Auto, Full, Lite) writes
-  `lattice-device-tier-override`, and `setTierOverride` applies it at once with the signals already measured, with no
+  `feybon-device-tier-override`, and `setTierOverride` applies it at once with the signals already measured, with no
   toast. It picks FULL or LITE; a missing feature still declines (classify's rule), and the notice says so.
 - **The required-feature list is the one from slice 1** (module workers, IndexedDB, `:has()`, container queries,
   `structuredClone`). Verifying each by switching it off in a real browser to see what breaks (§6) is still open; the e2e
@@ -444,14 +444,14 @@ versions and how to update, and it looks like the site, not like an error page.
 - **The floor (owner's pick).** Chrome and Edge 111, Safari 16.4 (iOS 16.4 for every iPhone and iPad browser), Firefox
   128, Samsung Internet 22, Opera 97, all from 2023 or later (Firefox 128 is July 2024 and an extended-support release). It
   is the site's CSS framework's floor: Tailwind 4 needs `color-mix()` (Chrome 111) and `@property` (Safari 16.4, Firefox 128).
-  Lattice's own needs (`:has()` at Chrome 105 / Safari 15.4 / Firefox 121, container queries at Safari 16.0, `structuredClone`)
+  Feybon's own needs (`:has()` at Chrome 105 / Safari 15.4 / Firefox 121, container queries at Safari 16.0, `structuredClone`)
   sit below it. The rejected option kept that lower floor and let readers into a gap where the site's styling breaks. The
   versions are vendor and Tailwind documentation, not measured here: no engine older than the current Playwright builds was run.
 - **Features decide, versions only speak.** Two probes joined `FEATURE_PROBES`, `colorMix` and `registerProperty`, so the
   tests line up with the table. `OLD_BROWSER_FEATURES` is every required feature but Workers and IndexedDB, which a current
   browser can have switched off for privacy; the Studio declines on all seven. The versions live in `browser-floor.ts` with
   each browser's update steps and its vendor's update page (every link checked on 2026-11-15). The notice reads the user agent
-  only to word its advice: "You have Safari 15.6. Lattice needs Safari 16.4 or newer", then the steps. A user agent it can't
+  only to word its advice: "You have Safari 15.6. Feybon needs Safari 16.4 or newer", then the steps. A user agent it can't
   read, or one that claims a new enough version, gets the general advice instead of a contradiction. Windows 7 and 8 get
   their own line: Chrome and Edge stopped at 109 there and Firefox at 115, so no browser on them reaches the floor.
 - **One list, four readers.** The landing page's inline check, the notice, the Studio's decline screen (`declineWords` now
@@ -461,16 +461,16 @@ versions and how to update, and it looks like the site, not like an error page.
   `-webkit-` twin) under a veil in the palette's background and a faint accent glow. A card in the site's own type (the
   display face for the headline and the version strip, the mono face for the eyebrow and caption, the accent for the
   button) holds one real slide, the landing page's hero waterfall rendered by the engine to a 32 KB JPEG per mode
-  (`docs/public/old-browser/hero-{light,dark}.jpg`), with "Lattice turns a few lines of plain text into slides like this
+  (`docs/public/old-browser/hero-{light,dark}.jpg`), with "Feybon turns a few lines of plain text into slides like this
   one." On screens 980 px and wider the slide sits beside the words, so the card fits 1440 x 900 without scrolling.
   Rejected: A (the same card without the slide), which shows less of what the reader is missing, and C (a full editorial
   page with a slideshow), which costs the most and has the most to break in an old browser. To re-render the slide after
-  the hero changes: `lattice <deck>.md <out>.png` on the hero source with `palette: cuoio` and `color-mode: light|dark`, then
+  the hero changes: `feybon <deck>.md <out>.png` on the hero source with `palette: cuoio` and `color-mode: light|dark`, then
   `convert <png> -resize 1120x -strip -interlace JPEG -quality 82 <jpg>`.
 - **Semantic and readable (owner's ask, same day).** The notice is an `alertdialog` (`aria-modal`), named by its `h1`
   and described by its lead, so a screen reader announces both as it opens. Inside, an `article` holds a `header` (eyebrow,
   heading, lead), a `figure` (the slide, with alt text that says what the chart shows), a `section` titled by an `h2` "How
-  to update" (the versions as a `dl` of "You have" / "Lattice needs", a one-line note, the steps as an `ol`, one action per
+  to update" (the versions as a `dl` of "You have" / "Feybon needs", a one-line note, the steps as an `ol`, one action per
   step, and the links), and a `footer` (the security line; the feature names behind a collapsed `details` "Technical
   details", so the jargon is there for whoever wants it; and "Continue anyway" after the sentence that says what it costs:
   "parts of the site may not work"). The `article` keeps the header and footer from reading as the page's own banner and
@@ -512,7 +512,7 @@ versions and how to update, and it looks like the site, not like an error page.
     too old to parse the Studio's bundled gate (measured: on real Chromium 101 the Studio's own screen did show, but
     Edge 15 has no ES modules). `device-gate.ts` shows no screen of its own when `<html data-old-browser>` is set, and
     keeps its screen for the hardware floor. The notice's "Continue anyway" also sets the device tier's own
-    `lattice-device-continue` and fires `lattice-old-browser-continue`, so the Studio and the Playground then run as
+    `feybon-device-continue` and fires `feybon-old-browser-continue`, so the Studio and the Playground then run as
     Lite under their banner, as their own "Continue anyway" did.
   - **No flash of the broken page (owner: "during load i notice the broken site momentarily").** The notice comes in a
     second download and shows once the page is parsed, so the page used to paint first, broken. The `<head>` check now

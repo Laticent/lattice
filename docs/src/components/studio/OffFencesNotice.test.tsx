@@ -7,12 +7,12 @@ import { OffFencesNotice } from './OffFencesNotice';
 // pinned in src/lib/off-fences.test.ts; this pins when the notice shows and what its action writes. The host
 // narrowed its defaults to nothing, so a plugin is on only when the deck lists it, as the real playground
 // bundle answers (`pluginAdmission`).
-const pg = () => window as unknown as { LatticePlayground?: unknown };
+const pg = () => window as unknown as { FeybonPlayground?: unknown };
 beforeEach(() => {
-	pg().LatticePlayground = { pluginAdmission: (deck: string) => (admitPlugins(deck, { defaults: [] }).active as { name: string }[]).map((g) => g.name) };
+	pg().FeybonPlayground = { pluginAdmission: (deck: string) => (admitPlugins(deck, { defaults: [] }).active as { name: string }[]).map((g) => g.name) };
 });
 afterEach(() => {
-	pg().LatticePlayground = undefined;
+	pg().FeybonPlayground = undefined;
 });
 
 const DECK = '---\npalette: indaco\n---\n\n# T\n\n```mermaid\nflowchart LR\n  A --> B\n```\n';
@@ -52,8 +52,8 @@ describe('OffFencesNotice', () => {
 		const { container } = render(<OffFencesNotice source={DECK} onWrite={() => {}} />);
 		expect(container.innerHTML).not.toBe('');
 		act(() => {
-			pg().LatticePlayground = undefined;
-			window.dispatchEvent(new Event('lattice:plugin-defaults'));
+			pg().FeybonPlayground = undefined;
+			window.dispatchEvent(new Event('feybon:plugin-defaults'));
 		});
 		expect(container.innerHTML).toBe('');
 	});

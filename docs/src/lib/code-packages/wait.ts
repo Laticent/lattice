@@ -11,8 +11,8 @@
 // Placeholders are built from numbers, never from stored markup: every stored value is forced to a number before it is
 // written into the SVG, so nothing in browser storage reaches a slide as HTML.
 
-export const REG_KEY = 'lattice-plugin-waits';
-export const AFTER_KEY = 'lattice-plugin-afterimages';
+export const REG_KEY = 'feybon-plugin-waits';
+export const AFTER_KEY = 'feybon-plugin-afterimages';
 
 
 export type Entry = { name: string; placement: string; aspect?: string; sha: string };
@@ -103,7 +103,7 @@ export function waitMarkup(e: Entry, body: string): string | null {
 	}
 	const drawn = sw > 0 && sh > 0;
 	const name = String(e.name).replace(/[^a-z0-9-]/gi, '');
-	return `<div data-lattice-plugin-wait="${name}" data-wait-shape="${drawn ? 'afterimage' : 'skeleton'}" data-placement="${e.placement === 'stage' ? 'stage' : 'figure'}" role="img" aria-busy="true" aria-label="${name} is loading" style="${style};color:var(--text-muted)">${drawn ? afterimage(shot as Shot) : skeleton()}</div>`;
+	return `<div data-feybon-plugin-wait="${name}" data-wait-shape="${drawn ? 'afterimage' : 'skeleton'}" data-placement="${e.placement === 'stage' ? 'stage' : 'figure'}" role="img" aria-busy="true" aria-label="${name} is loading" style="${style};color:var(--text-muted)">${drawn ? afterimage(shot as Shot) : skeleton()}</div>`;
 }
 
 /**

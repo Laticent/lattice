@@ -23,7 +23,7 @@ notice.
    - **Updates that cannot apply (2b-ii).** An update made against history the doc lacks would sit silently in
      `pendingStructs`. The loader checks `pendingStructs` and `pendingDs` after every apply, sets such an update
      aside, and rebuilds the doc without it.
-   - **Outside edits (2c-iii).** An edit made outside Lattice is adopted on a fork at the chained base, as a synthetic
+   - **Outside edits (2c-iii).** An edit made outside Feybon is adopted on a fork at the chained base, as a synthetic
      client named by the edit. The test also runs the live-doc version as a control, and the control diverges.
    - **Client ids (2d).** Each device and Web Lock slot gets one stable 30-bit client id.
 2. **The deck engine** (`docs/src/components/studio/deck-vault.ts`). It writes each deck's files:
@@ -31,10 +31,10 @@ notice.
    | Path | What it holds |
    |---|---|
    | `Decks/<id>.md` | The readable copy: the merged doc's text, LF, no BOM |
-   | `.lattice/decks/<id>/base-<sha256>.yjs` | The doc the move started from |
-   | `.lattice/decks/<id>/updates/<device>-<seq>.yjsu` | One device's edits, at most one file a minute; `seq` comes from the vault's locked counter |
-   | `.lattice/decks/<id>/pending/<device>-<slot>.yjsu` | This tab's edits since its last update file, rewritten on every save. Local only |
-   | `.lattice/decks/<id>/head.json` | The stamp: deck.md's SHA-256 and the doc snapshot it was written from |
+   | `.feybon/decks/<id>/base-<sha256>.yjs` | The doc the move started from |
+   | `.feybon/decks/<id>/updates/<device>-<seq>.yjsu` | One device's edits, at most one file a minute; `seq` comes from the vault's locked counter |
+   | `.feybon/decks/<id>/pending/<device>-<slot>.yjsu` | This tab's edits since its last update file, rewritten on every save. Local only |
+   | `.feybon/decks/<id>/head.json` | The stamp: deck.md's SHA-256 and the doc snapshot it was written from |
 
    A save takes the deck's Web Lock. It applies every file another tab wrote, merges, then writes the pending file,
    then the stamp, then deck.md (the other way round until S6c, 2026-12-14: the stamp now names the deck.md it replaces
@@ -46,7 +46,7 @@ notice.
    `deck-shelf-shell.ts`. Both of those load on first use, to keep the Studio's eager bundle small. Every deck read
    stays synchronous, and vault decks live in memory:
    - **The boot deck** comes from a boot slot before the first paint (at most 512 KB, storage desk D3): the tab's own
-     (`lattice-studio-tab-boot-src`, sessionStorage) on a reload, else the shared `lattice-studio-boot-src`, which holds
+     (`feybon-studio-tab-boot-src`, sessionStorage) on a reload, else the shared `feybon-studio-boot-src`, which holds
      the deck last used, for a new tab. See "Each tab's own boot text" below.
    - **Every other deck** loads when `decksReady()` reads the vault, just after the first paint.
    - **The index** carries a `vault` mark per deck, and the vault rebuilds the marks, the list titles and the boot cache
@@ -73,14 +73,14 @@ notice.
 
 ### Which deck a tab has open is the tab's own (2026-12-18)
 
-Item 5 needs each tab to know its own open deck. `heardDeck` read it from `lattice-studio-active`, a localStorage key
+Item 5 needs each tab to know its own open deck. `heardDeck` read it from `feybon-studio-active`, a localStorage key
 every tab shares and the last tab to switch decks writes. So a switch in one tab made the deck still open in the others
 look closed to their vaults: they skipped the live merge and kept no merge base, and the next save from an editor that
 never saw the other tab's edit replaced the deck and erased that edit. Shown on the built Studio: tabs A and B on deck
 O, tab C switches to deck S, B saves a line, A never shows it, A types, and deck O holds only A's text (3 of 3).
 
 The key now carries one meaning, "the deck last used in any tab", which only decides what a NEW tab opens and which
-deck the boot cache holds. Each tab keeps its own deck in sessionStorage (`lattice-studio-tab-deck`, written by
+deck the boot cache holds. Each tab keeps its own deck in sessionStorage (`feybon-studio-tab-deck`, written by
 `saveActiveDeck` with the shared key), which survives a reload of that tab and never reaches another; `openDeckId()`
 reads it. Before the tab records its own, it answers the deck this page booted on, never the live shared key. Once the
 tab's open deck is deleted, it answers "no deck open" until the tab records the next one. Every reader, by meaning:
@@ -103,7 +103,7 @@ switched found no text for A's deck. The reload waited for the vault, a square o
 snapped, and an edit whose save the reload cut off was lost: the vault never got it, and no cache held it
 (`followups.d/4344-p1`, now deleted).
 
-Each tab now also caches its own deck in sessionStorage, `lattice-studio-tab-boot-src`, in the same shape as the shared
+Each tab now also caches its own deck in sessionStorage, `feybon-studio-tab-boot-src`, in the same shape as the shared
 slot (`{ id, text, base }`). `writeBootCache(id)` decides by role and size:
 - **The deck last used** goes in the shared slot, as before.
 - **This tab's deck, when another tab's deck is the last used,** goes in the tab's slot.
@@ -172,7 +172,7 @@ hydration, which is harmless because a save from them is refused:
 
 ## Storage desk D1: the one backup, refreshed
 
-Slice 2 wrote ONE backup, `.lattice/backups/before-vault.zip`, and it holds the decks as they were when the photos
+Slice 2 wrote ONE backup, `.feybon/backups/before-vault.zip`, and it holds the decks as they were when the photos
 moved. Before the first deck moves, the deck move rewrites that same file with today's workspace. `packWorkspace`
 reads photos from the vault, so the new zip holds everything the old one did. Each of the desk's three conditions has
 a test:
@@ -183,12 +183,12 @@ a test:
   every deck stays in its key.
 - **A deleted backup stays deleted.** If the person deleted slice 2's backup, no new one is written.
 
-`lattice-deck-move-backed-up` marks the device once the rewrite has happened. The test "the rewritten zip still holds
+`feybon-deck-move-backed-up` marks the device once the rewrite has happened. The test "the rewritten zip still holds
 a photo slice 2 moved into the vault" runs the real `packWorkspace`.
 
 ### A closed page is not a dead move (found by the bench, 2026-11-28)
 
-The move counts each start it has not finished (`lattice-deck-move-attempt`) and stops for good after three
+The move counts each start it has not finished (`feybon-deck-move-attempt`) and stops for good after three
 (`MAX_DEAD_ATTEMPTS`), so a pack that runs out of memory does not pack the whole workspace on every start (C5). The
 refresh packs every photo too, so with a big library it takes seconds. On the real build, `storage-bench`
 `everything` (40 decks, 58 MB of photos, CPU ×4) reloaded inside that window, counted three deaths and kept all 40
@@ -199,7 +199,7 @@ Now a page that closes while a move runs (`pagehide`: a reload, a closed tab) pu
 counts. Measured on the same run: after 8 short visits the count is 1, and the decks move the first time the page
 stays up for about 20 s. The price: until the move lands, every start packs the backup again. In the bench's loop
 (a reload every 7 s at CPU ×4) that adds about 0.4 s to `everything`'s median first slide. A device where slice 2's
-photo move already gave up under the old rule is cleared once (`lattice-media-move-attempt-reset`): it gets one fresh
+photo move already gave up under the old rule is cleared once (`feybon-media-move-attempt-reset`): it gets one fresh
 set of attempts, and a move that really crashes stops after three more, as before. The deck move is new in this
 release, so no device has an old deck count to clear.
 
@@ -238,8 +238,8 @@ The design is the same as slice 2's (§8, "Undo is a move-back"):
   in localStorage again, and `moveDecksOutOfVault()` moves each vault deck back at boot.
 - **Per deck.** It writes the key, reads it back, then removes the deck's vault files. A deck whose key cannot be
   written (a full localStorage) stays in the vault and stays readable. The count of such decks is kept in
-  `lattice-deck-move-back-left`.
-- **Per browser.** `lattice-deck-storage: local` in localStorage turns the way back on for one browser, for support
+  `feybon-deck-move-back-left`.
+- **Per browser.** `feybon-deck-storage: local` in localStorage turns the way back on for one browser, for support
   and for the e2e.
 - **Undoing the slice is two releases:** the `'local'` release, then the code revert. The revert keeps the shelf's
   vault reader (`decksReady`, `deck-vault.ts` `readAll` and `readDeck`) for one more release, for devices that never

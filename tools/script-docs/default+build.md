@@ -1,4 +1,4 @@
 ---
 group: Build & bundle
 ---
-Build dist/lattice-default.css — the flattened zero-config drop-in (engine + cuoio).
+Build dist/feybon-default.css — the flattened zero-config drop-in (engine + cuoio).

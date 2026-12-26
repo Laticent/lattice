@@ -43,7 +43,7 @@ describe('default palette', () => {
     const themes = fs.readdirSync(path.join(ROOT, 'palettes'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
     const fallback = new RegExp(String.raw`(\|\||\?\?)\s*['"\`](${themes.join('|')})['"\`]`, 'g');
     const SKIP = new Set(['node_modules', 'dist', '.astro', 'e2e', 'test']);
-    const files = [path.join(ROOT, 'lattice.js')];
+    const files = [path.join(ROOT, 'feybon.js')];
     const walk = (dir) => {
       for (const d of fs.readdirSync(dir, { withFileTypes: true })) {
         if (SKIP.has(d.name)) continue;

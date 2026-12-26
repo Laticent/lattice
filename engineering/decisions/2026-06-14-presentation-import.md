@@ -1,9 +1,9 @@
 ---
 status: proposed
-summary: Importing across board + bench — brand-faithful palettes (Workbench) and Lattice-native content (Drawing Board)
+summary: Importing across board + bench — brand-faithful palettes (Workbench) and Feybon-native content (Drawing Board)
 ---
 
-# Importing — board + bench, two personas: brand-faithful palettes (Workbench) and Lattice-native content (Drawing Board)
+# Importing — board + bench, two personas: brand-faithful palettes (Workbench) and Feybon-native content (Drawing Board)
 
 > **Not canonical.** Design-speculation, written ahead of implementation.
 > No shipped behaviour yet. When this note and a shipped surface disagree,
@@ -12,9 +12,9 @@ summary: Importing across board + bench — brand-faithful palettes (Workbench) 
 > tokens get spent — before any code lands.
 
 The goal (2026-06-14): **reduce adoption friction**, so a new customer's first
-Lattice experience already feels like *them* — without us supporting, or even
+Feybon experience already feels like *them* — without us supporting, or even
 naming, the legacy presentation tools they're leaving. The frame is *not*
-"import every format." It's "bring what you have, get a Lattice-native result
+"import every format." It's "bring what you have, get a Feybon-native result
 fast." Everything client-side; the only network call is the model, via the
 existing ladder (`docs/src/playground/architect-model.js` — Chrome Prompt API
 on-device → WebLLM → OpenRouter PKCE on the user's own account → Transformers.js
@@ -29,8 +29,8 @@ they produce, single responsibility, easy to reason about:
 
 | Persona | Surface | Input | Output | Fidelity |
 |---|---|---|---|---|
-| **Designer** | **Workbench** (Palette Studio) | logo/image · PPTX · PDF · website URL | a faithful Lattice **palette** (token CSS) | **brand-faithful** |
-| **Author** | **Drawing Board** | a deck (PPTX · PDF) | slides re-expressed in Lattice **layouts** | **Lattice-native layout** |
+| **Designer** | **Workbench** (Palette Studio) | logo/image · PPTX · PDF · website URL | a faithful Feybon **palette** (token CSS) | **brand-faithful** |
+| **Author** | **Drawing Board** | a deck (PPTX · PDF) | slides re-expressed in Feybon **layouts** | **Feybon-native layout** |
 
 The two share a common **ingest front-end** (parse a source once → one
 intermediate representation) but the consumers live on different surfaces and
@@ -39,33 +39,33 @@ consumer families" shape (`2026-06-09-drawing-board-asset-import.md`).
 
 **Where the output lands:** the palette stays at the bench (Palette Studio preview
 / export). The content import *is a Drawing Board action* — the imported deck
-opens directly into the board's editor as a Lattice deck the author keeps
+opens directly into the board's editor as a Feybon deck the author keeps
 working on with the existing AI help (Architect / Converse). The bench
 fabricates the palette; the board both imports and composes the deck.
 
 ## Fidelity is defined, and deliberately not "pixel-faithful"
 
-Lattice produces boardroom-10/10 decks under a fixed type scale and a strict
+Feybon produces boardroom-10/10 decks under a fixed type scale and a strict
 colour/contrast contract; cloning an arbitrary legacy layout fights that and
 isn't even expressible in the token system. So both tracks target *intent*,
 not pixels:
 
 - **Palette = the source's brand, levelled up.** Extract its *identity* —
   palette, and where detectable its type character and density — into a proper
-  Lattice palette. The customer recognises their brand instantly; that is the
+  Feybon palette. The customer recognises their brand instantly; that is the
   friction win.
 - **Content = the source's substance, re-laid-out.** Pull the text and
-  structure out of each slide and **map it onto Lattice layouts**
+  structure out of each slide and **map it onto Feybon layouts**
   (`<!-- _class: X -->`). We do **not** reproduce absolute positioning or
-  overlap. A messy source becomes a clean Lattice deck — which is the point.
+  overlap. A messy source becomes a clean Feybon deck — which is the point.
 
 ## The governing constraints
 
 1. **All client-side, no backend.** Parsing, rendering
-   (`window.LatticePlayground.render` via `lib/playground/index.js`), linting
+   (`window.FeybonPlayground.render` via `lib/playground/index.js`), linting
    (`lib/authoring/lint-core.js`), and the WCAG-AA contrast audit already run
    in-browser. The model is the only network call.
-2. **A Lattice palette is token CSS, nothing else.** Layouts are palette-blind
+2. **A Feybon palette is token CSS, nothing else.** Layouts are palette-blind
    (`var(--token)`; HARD RULE #3). "Faithful theme" reduces to *emit ~40–60
    custom-property values* off a 4–6-hex brand axis
    (`--brand-canvas/-accent/-bright/-alt`) — a tiny JSON-shaped output. Contract:
@@ -98,7 +98,7 @@ people, and we never name the tools the customer is leaving.
   treat it as optional.
 
 Explicitly **not** built: Marp/Slidev/reveal/slides.com import paths. Marp is
-already native Lattice markdown (no import). The rest funnel through PDF if
+already native Feybon markdown (no import). The rest funnel through PDF if
 anyone ever needs them. Each parser normalises to one **intermediate
 representation** — slides of `{ texts[] (role hints), images[] (blobs),
 colours{}, fonts{} }` — so both tracks consume one shape.
@@ -150,7 +150,7 @@ lint + contrast-audit → (palette exports / content opens in the Drawing Board)
 
 - **Per-deck or global** for imported palettes/assets — inherits from
   `2026-06-09-drawing-board-asset-import.md`; resolve together.
-- **Type fidelity** vs. Lattice's fixed 12-token type scale
+- **Type fidelity** vs. Feybon's fixed 12-token type scale
   (`engineering/typography.md`) and the sandbox's webfont limits — likely match
   *character* (serif/sans/weight), not exact face.
 - **The URL lane's proxy** — is the one non-zero-server source worth it, or do

@@ -14,11 +14,11 @@
  *   4. the caret Compose draws while it is not focused stays on its text through a real re-flow of the column (the slide's
  *      Slide settings docking a column beside the editor) and a scroll (2026-11-15-one-side-pane.md §3c).
  *
- * One global, `latticeComposeProbe()`, resolving to a plain JSON result. Plain browser JS on purpose: WebDriver's
+ * One global, `feybonComposeProbe()`, resolving to a plain JSON result. Plain browser JS on purpose: WebDriver's
  * execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeComposeProbe() {
+async function feybonComposeProbe() {
 	const COMPOSE = 'Compose — rich editor';
 	const SOURCE = 'Markdown source';
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
@@ -46,7 +46,7 @@ async function latticeComposeProbe() {
 	};
 	try {
 		const phone = innerWidth < 700;
-		await until(() => window.__latticeRenderMetrics, 150000, "the Studio's first render (its render metrics)");
+		await until(() => window.__feybonRenderMetrics, 150000, "the Studio's first render (its render metrics)");
 		const compose = await until(() => button(COMPOSE), 150000, 'a live Compose button');
 		if (phone) {
 			step('a phone opens on the preview, with Compose not yet on screen', compose.getAttribute('aria-pressed') === 'false', compose.getAttribute('aria-pressed'));
@@ -92,7 +92,7 @@ async function latticeComposeProbe() {
 		 * node ProseMirror draws makes it redraw the node, which would replace `el` under the probe.
 		 */
 		const tapInto = async (el, what) => {
-			if (!window.__latticeTapBridge) throw new Error(`${what}: the stop that focuses the editor is a real tap, and no runner on this page delivers one (run.mjs, probe.selftest.mjs)`);
+			if (!window.__feybonTapBridge) throw new Error(`${what}: the stop that focuses the editor is a real tap, and no runner on this page delivers one (run.mjs, probe.selftest.mjs)`);
 			let last = '';
 			let still = 0;
 			let at = null;
@@ -110,10 +110,10 @@ async function latticeComposeProbe() {
 				else if (Date.now() - t0 > 10000) throw new Error(`${what} never held still under its tap point (at ${key} the page shows ${under ? under.nodeName.toLowerCase() : 'nothing'})`);
 			}
 			const verdict = await new Promise((resolve) => {
-				window.__latticeTapDone = resolve;
-				window.__latticeTapRequest = { ...at, what };
+				window.__feybonTapDone = resolve;
+				window.__feybonTapRequest = { ...at, what };
 			});
-			window.__latticeTapRequest = null;
+			window.__feybonTapRequest = null;
 			step(`${what}: a real tap put the first caret, focusing the editor`, verdict?.ok, verdict?.detail ?? 'the runner returned nothing');
 		};
 		// Put the caret in the first text of `el`, as a tap does, and return the active slide's pill box once two frames agree.

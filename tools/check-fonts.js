@@ -13,7 +13,7 @@
  *   SUPPLY src — assets/fonts/<file>.woff2: the woff2 source-of-truth on disk.
  *   SUPPLY pdf — docs/src/playground/font-embed.js + its ./fonts/*.woff2: the
  *                Drawing Board PDF/PPTX web-export inlines these as data: URIs.
- *   (The emulator PDF path and the dist/lattice.css @font-face block are both
+ *   (The emulator PDF path and the dist/feybon.css @font-face block are both
  *    GENERATED from TEXT_FACES, so they are in sync by construction; dist/
  *    freshness — incl. dist/fonts/ — is enforced separately by `css:build
  *    --check`.)
@@ -25,7 +25,7 @@
  * Noto Color Emoji is self-hosted too, as 11 unicode-range woff2 slices
  * (lib/fonts/emoji-faces.js). They are not text faces, so the set checks above
  * skip them; this gate only checks that every slice's woff2 is on disk. The
- * Studio reads the same files from assets/fonts/. The Lattice Icons font (lib/fonts/icon-faces.js) is checked by
+ * Studio reads the same files from assets/fonts/. The Feybon Icons font (lib/fonts/icon-faces.js) is checked by
  * its stamp against the icon drawings it was built from (tools/build-icon-font.js). Read-only; never writes.
  *
  * Background: engineering/decisions/2026-06-12-export-font-embedding.md,
@@ -44,7 +44,7 @@ const ROOT = path.join(__dirname, '..');
 
 const LIB_DIR = path.join(ROOT, 'lib');
 const THEMES_DIR = path.join(ROOT, 'palettes');
-const DIST_CSS = path.join(ROOT, 'dist', 'lattice.css');
+const DIST_CSS = path.join(ROOT, 'dist', 'feybon.css');
 const ASSET_FONTS = path.join(ROOT, 'assets', 'fonts');
 const WEBEXPORT_JS = path.join(ROOT, 'docs', 'src', 'playground', 'font-embed.js');
 const WEBEXPORT_FONTS = path.join(ROOT, 'docs', 'src', 'playground', 'fonts');
@@ -100,7 +100,7 @@ function webExportByteDrift() {
 // Scan every SOURCE CSS that gets bundled (lib/**/*.css, palettes/**/*.css) — not
 // just base.tokens.css — so a CDN url() added to any component/integration sheet
 // is caught at the source on the build that introduces it (the gate is a
-// preflight, so reading the not-yet-rebuilt dist/lattice.css alone would miss
+// preflight, so reading the not-yet-rebuilt dist/feybon.css alone would miss
 // it). The shipped bundle is scanned too as a belt-and-suspenders check.
 function cssFilesUnder(dir) {
   const out = [];
@@ -153,7 +153,7 @@ function main() {
   report('CDN regression — a Google-Fonts URL reappeared', cdnRegressions());
   // The icon font is built by hand from the icon drawings (npm run icons:font, which needs Python); this holds the
   // committed font to the drawings by its stamp, so a changed icon list cannot ship with an old font.
-  report('The Lattice Icons font is stale — run `npm run icons:font`', staleIconFont());
+  report('The Feybon Icons font is stale — run `npm run icons:font`', staleIconFont());
   // The glyph-coverage table (the symbol slices' ranges, and what the `uncovered-glyph` lint calls covered) is stamped
   // with every bundled woff2, so a new or changed face without a rewritten table fails here.
   report('The glyph-coverage table is stale — run `npm run fonts:symbols -- --coverage`', staleSymbolFont());

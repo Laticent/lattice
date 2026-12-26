@@ -83,7 +83,7 @@ shorthand. The comment was right about the shorthand and silent about the copy.
 A first cut declared only `background-image: none` and argued the geometry longhands
 were inert with no image to apply to. That is true only while nothing else supplies
 an image, and something else can: a deck carries `<style>`, a palette is a stylesheet,
-and `dist/marp-kit/lattice.css` ships these rules to renderers we do not control.
+and `dist/marp-kit/feybon.css` ships these rules to renderers we do not control.
 Measured with an author rule setting a full-bleed `background-image` on the section,
 `divider dark spectrum-off` rendered it as a **3.75px vertical rail** and
 `content dark spectrum-off` as a **1px strip** — the bar's own geometry, applied to

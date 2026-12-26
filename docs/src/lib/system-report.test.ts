@@ -31,7 +31,7 @@ describe('reportRows', () => {
 	it('a strong machine: Full, a reassuring reason, every device row', () => {
 		const rows = reportRows(input(signals()));
 		expect(row(rows, 'Tier')).toEqual([{ section: 'Tier', label: 'Tier', value: 'Full', status: 'ok' }]);
-		expect(row(rows, 'Why')).toEqual([{ section: 'Tier', label: 'Why', value: 'Nothing on this device holds Lattice back.', status: 'ok' }]);
+		expect(row(rows, 'Why')).toEqual([{ section: 'Tier', label: 'Why', value: 'Nothing on this device holds Feybon back.', status: 'ok' }]);
 		expect(row(rows, 'Memory')[0]).toMatchObject({ value: '16 GB', status: 'ok' });
 		expect(row(rows, 'Storage')[0].value).toBe('5.0 MB used of 10.0 GB');
 		expect(row(rows, 'Speed test')[0]).toMatchObject({ value: 'Not run yet', status: 'unknown' });
@@ -65,7 +65,7 @@ describe('reportRows', () => {
 		const rows = reportRows(input(s, { profile: { ...classify(s), tier: 'unsupported' }, pinned: 'unsupported' }));
 		expect(row(rows, 'Why')).toEqual([
 			{ section: 'Tier', label: 'Why', value: 'Pinned for testing. Detection says Full.', status: 'unknown' },
-			{ section: 'Tier', label: 'Why', value: 'Nothing on this device holds Lattice back.', status: 'unknown' },
+			{ section: 'Tier', label: 'Why', value: 'Nothing on this device holds Feybon back.', status: 'unknown' },
 		]);
 	});
 
@@ -100,7 +100,7 @@ describe('the GPU rank row', () => {
 describe('reportText', () => {
 	it('is the rows as plain text, one header per section', () => {
 		const text = reportText(reportRows(input(signals())));
-		expect(text.split('\n').slice(0, 6)).toEqual(['Lattice system report', '', 'Tier:', '  Tier: Full', '  Why: Nothing on this device holds Lattice back.', '']);
+		expect(text.split('\n').slice(0, 6)).toEqual(['Feybon system report', '', 'Tier:', '  Tier: Full', '  Why: Nothing on this device holds Feybon back.', '']);
 		expect(text).toContain('Required features:\n  Web Workers: Supported');
 	});
 });

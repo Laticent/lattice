@@ -101,8 +101,8 @@ for (const route of ['/', '/playground/', '/layouts/']) {
 		// Set the preferences the way the site does, then RELOAD — the reload is the experiment.
 		await page.goto(route, { waitUntil: 'domcontentloaded' });
 		await page.evaluate(() => {
-			localStorage.setItem('lattice-docs-palette', 'burgundy');
-			localStorage.setItem('lattice-docs-mode', 'dark');
+			localStorage.setItem('feybon-docs-palette', 'burgundy');
+			localStorage.setItem('feybon-docs-mode', 'dark');
 		});
 
 		await sampleHeader(page);
@@ -148,8 +148,8 @@ for (const route of ['/', '/playground/', '/layouts/']) {
 test('the palette and mode controls still drive the site chrome after hydration', async ({ page }) => {
 	await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
 	await page.evaluate(() => {
-		localStorage.setItem('lattice-docs-palette', 'burgundy');
-		localStorage.setItem('lattice-docs-mode', 'dark');
+		localStorage.setItem('feybon-docs-palette', 'burgundy');
+		localStorage.setItem('feybon-docs-mode', 'dark');
 	});
 	await page.goto('/playground/', { waitUntil: 'domcontentloaded' });
 
@@ -173,7 +173,7 @@ test('the palette and mode controls still drive the site chrome after hydration'
 	await page.getByRole('option', { name: 'Laguna', exact: true }).click();
 	await expect.poll(shownLabel).toBe('Laguna');
 	await expect(page.locator('html')).toHaveAttribute('data-palette', 'laguna');
-	expect(await page.evaluate(() => localStorage.getItem('lattice-docs-palette'))).toBe('laguna');
+	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-palette'))).toBe('laguna');
 
 	// The three-stop cycle, from the pinned-dark stop: dark → system → light (the order is
 	// derived from the OS; assert the STOP the control reports rather than a fixed sequence).
@@ -196,5 +196,5 @@ test('the palette and mode controls still drive the site chrome after hydration'
 	expect(after).not.toBe('dark');
 	expect(after.split(',')).toHaveLength(1);
 	await expect(page.locator('html')).toHaveAttribute('data-mode-pref', after);
-	expect(await page.evaluate(() => localStorage.getItem('lattice-docs-mode'))).toBe(after);
+	expect(await page.evaluate(() => localStorage.getItem('feybon-docs-mode'))).toBe(after);
 });

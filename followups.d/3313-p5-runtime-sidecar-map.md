@@ -9,7 +9,7 @@ deferred: off-path — a build change; #3313 is the plan and does not touch tool
 source: https://github.com/Laticent/lattice/pull/3313
 ---
 
-# Move lattice-runtime.js's inline source map to a sidecar file
+# Move feybon-runtime.js's inline source map to a sidecar file
 
 why now   — most of the unminified runtime is one base64 source-map line, which breaks GitHub and copy-paste; the path stays the same.
 where     — tools/build-runtime.js (sourcemap: 'linked'); package.json files already ships dist/; tools/build-marp-kit.js already strips the inline map. Precondition: guard G3 in the plan note §3 (Guards from the adversarial review).

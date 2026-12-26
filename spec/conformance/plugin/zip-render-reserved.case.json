@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "A `render` field this spec does not define is reserved",
   "section": "4.3",
   "manifest": {

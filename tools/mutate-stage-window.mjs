@@ -70,19 +70,19 @@ const MUTS = [
 	// ── The Stage without controls: the markup cells (owner, 2026-12-05) ─────────────────
 	// Markup assertions are the shape §12 found vacuous eight times, so each is pinned here.
 	[
-		"'#latt-chrome{position:absolute;left:0;right:0;bottom:0;",
-		"'#latt-chrome{flex:0 0 auto;left:0;right:0;bottom:0;",
+		"'#fey-chrome{position:absolute;left:0;right:0;bottom:0;",
+		"'#fey-chrome{flex:0 0 auto;left:0;right:0;bottom:0;",
 		'the audience chrome takes height beneath the slide again',
 	],
 	[
-		"'#latt-rail{opacity:0;transition:opacity .3s ease;}",
-		"'#latt-rail{transition:opacity .3s ease;}",
+		"'#fey-rail{opacity:0;transition:opacity .3s ease;}",
+		"'#fey-rail{transition:opacity .3s ease;}",
 		'the rail is visible at rest — permanent chrome on the projection',
 	],
-	['<div id="latt-cc" class="latt-cc-over">', '<div id="latt-cc">', 'the Stage captions lose the closed-caption plate'],
+	['<div id="fey-cc" class="fey-cc-over">', '<div id="fey-cc">', 'the Stage captions lose the closed-caption plate'],
 	[
-		"\t\t(standalone\n\t\t\t? '#latt-cc.latt-cc-over{",
-		"\t\t(true\n\t\t\t? '#latt-cc.latt-cc-over{",
+		"\t\t(standalone\n\t\t\t? '#fey-cc.fey-cc-over{",
+		"\t\t(true\n\t\t\t? '#fey-cc.fey-cc-over{",
 		'the Stage-only rules are emitted into the srcdoc hosts too',
 	],
 ];

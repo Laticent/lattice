@@ -92,7 +92,7 @@ async function settleComposeChunk() {
 
 beforeEach(() => {
 	localStorage.clear();
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'write', editMode: 'source' }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'write', editMode: 'source' }));
 });
 afterEach(() => {
 	window.matchMedia = realMatchMedia;
@@ -157,7 +157,7 @@ describe('the editor waits for the first slide only where it is hidden', () => {
 describe('Compose, the default, is held the same way', () => {
 	const composeBuilt = () => document.querySelector('.cs-host .ProseMirror') !== null;
 	beforeEach(() => {
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'write' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'write' }));
 	});
 
 	it('phone: held until the first slide, then built', async () => {

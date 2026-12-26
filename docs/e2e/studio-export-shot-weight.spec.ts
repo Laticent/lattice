@@ -33,13 +33,13 @@ type Shot = { bytes: number; faces: number; faceBytes: number };
 
 const require = createRequire(import.meta.url);
 
-/** The deck as a `.lattice` project, loaded through the Library's file input: that works at every width, where typing into the
+/** The deck as a `.feybon` project, loaded through the Library's file input: that works at every width, where typing into the
  *  editor does not reach the phone layout's hidden editor pane. */
-async function latticeFile(): Promise<Buffer> {
+async function feybonFile(): Promise<Buffer> {
 	const JSZip = require('../../node_modules/jszip') as typeof import('jszip');
 	const zip = new JSZip();
 	zip.file('deck.md', DECK);
-	zip.file('manifest.json', JSON.stringify({ format: 'lattice', version: 1, title: 'Export shot weight', engine: 'lattice', generatedAt: 1790000000000, comments: [] }));
+	zip.file('manifest.json', JSON.stringify({ format: 'feybon', version: 1, title: 'Export shot weight', engine: 'feybon', generatedAt: 1790000000000, comments: [] }));
 	zip.file('media.json', '[]');
 	return zip.generateAsync({ type: 'nodebuffer' });
 }
@@ -64,8 +64,8 @@ test('the Studio PDF export carries only the fonts each slide draws in its pictu
 		};
 	});
 	await gotoStudio(page);
-	// "Import deck…"'s input, by its test id: it names no `accept` list (#3356), so an `accept*=".lattice"` lookup matches nothing.
-	await page.getByTestId('deck-import-input').setInputFiles({ name: 'shot-weight.lattice', mimeType: 'application/zip', buffer: await latticeFile() });
+	// "Import deck…"'s input, by its test id: it names no `accept` list (#3356), so an `accept*=".feybon"` lookup matches nothing.
+	await page.getByTestId('deck-import-input').setInputFiles({ name: 'shot-weight.feybon', mimeType: 'application/zip', buffer: await feybonFile() });
 	await expect(railButtons(page)).toHaveCount(SLIDES, { timeout: 60_000 });
 
 	await page.getByRole('button', { name: 'Share', exact: true }).first().click();

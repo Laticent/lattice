@@ -103,7 +103,7 @@ resolve to the real berth and layouts stop overgrowing. Body overflow is
 **hard-clipped** (`overflow: hidden`) so it can't bleed across the band/footer;
 the runtime overflow ring (`section.scrollHeight > clientHeight`) still fires
 because the body flows in-section, so an over-stuffed slide reads "too much" in
-authoring. Pure CSS in `lib/base/base.variants.css` → `dist/lattice.css`, so all
+authoring. Pure CSS in `lib/base/base.variants.css` → `dist/feybon.css`, so all
 three render paths inherit it with no transform change; `islands: off` is
 byte-identical; resolution-invariant (all `cqi`, zero fixed px). Verified on the
 jargon gallery `islands: on`: `list-criteria`, `cards-grid` (incl. 2-line

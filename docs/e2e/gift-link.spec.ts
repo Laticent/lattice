@@ -23,12 +23,12 @@ test.describe('gift link @crosswidth', () => {
 		await state(page, 'ready');
 		// The key never stays in the address bar, the history entry or a shared tab.
 		expect(new URL(page.url()).hash).toBe('');
-		const stored = await page.evaluate(() => localStorage.getItem('lattice-db-or-key'));
+		const stored = await page.evaluate(() => localStorage.getItem('feybon-db-or-key'));
 		expect(stored, 'sealed, never in clear').toMatch(/^v1:/);
 		expect(stored).not.toContain(KEY.slice(9));
 		await page.getByRole('link', { name: 'Open the Studio' }).click();
 		await expect
-			.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lattice-studio-chat-selection') ?? '{}').provider), { timeout: 60_000 })
+			.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-chat-selection') ?? '{}').provider), { timeout: 60_000 })
 			.toBe('openrouter');
 	});
 
@@ -49,10 +49,10 @@ test.describe('gift link @crosswidth', () => {
 		await page.goto('about:blank');
 		await page.goto(`/gift/#${await encodeGiftToken(KEY)}`);
 		await state(page, 'replace');
-		const before = await page.evaluate(() => localStorage.getItem('lattice-db-or-key'));
+		const before = await page.evaluate(() => localStorage.getItem('feybon-db-or-key'));
 		await page.getByRole('button', { name: 'Use the gift' }).click();
 		await state(page, 'ready');
-		expect(await page.evaluate(() => localStorage.getItem('lattice-db-or-key'))).not.toBe(before);
+		expect(await page.evaluate(() => localStorage.getItem('feybon-db-or-key'))).not.toBe(before);
 	});
 
 	test('a damaged link, or none, says so and stores nothing', async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe('gift link @crosswidth', () => {
 		await expect(page.locator('[data-error-text]')).toContainText('damaged');
 		await page.goto('/gift/');
 		await state(page, 'error');
-		expect(await page.evaluate(() => localStorage.getItem('lattice-db-or-key'))).toBeNull();
+		expect(await page.evaluate(() => localStorage.getItem('feybon-db-or-key'))).toBeNull();
 	});
 });
 

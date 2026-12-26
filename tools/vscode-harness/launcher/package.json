@@ -1,6 +1,6 @@
 {
-  "name": "lattice-preview-probe-launcher",
-  "publisher": "lattice",
+  "name": "feybon-preview-probe-launcher",
+  "publisher": "feybon",
   "version": "0.0.1",
   "private": true,
   "engines": { "vscode": "^1.80.0" },

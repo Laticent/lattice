@@ -54,7 +54,7 @@ call. Consequences:
   model init is a classic tab-crasher — the page OOM-crashes and the browser
   reloads it. That is the reported "crashes and reloads."
 
-Dedup is **on by default** (`readDedupEnabled()` → true unless `lattice-db-dedup`
+Dedup is **on by default** (`readDedupEnabled()` → true unless `feybon-db-dedup`
 is `off`), so essentially every first layout generation hit this. The Palette
 generator never embeds, which is exactly why it was spared.
 
@@ -65,7 +65,7 @@ runs its model in a **Web Worker** (`WORKER_SRC`), off the main thread. The
 ## Reproduction (real surface)
 
 Drove the actual Studio in Chromium (Playwright), seeding a connected OpenRouter
-session (`lattice-db-or-key`) and intercepting `/chat/completions` with a canned
+session (`feybon-db-or-key`) and intercepting `/chat/completions` with a canned
 gate-clean layout reply:
 
 - **CDN reachable** (embedder allowed to cold-load): after 8s the Layout tab

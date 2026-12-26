@@ -36,7 +36,7 @@ import { expect, gotoStudio, livePreview, railButtons, setEditorContent, test } 
 //     single-slide-render.ts hits and the engine does no work.
 //   · TYPING — real keystrokes into the shown slide. The markdown changed, so the memo misses
 //     by construction and the whole deck is re-parsed. This is the expensive case.
-// Samples come from `window.__latticeRenderMetrics` (the tooling hook in render-metrics.ts),
+// Samples come from `window.__feybonRenderMetrics` (the tooling hook in render-metrics.ts),
 // raw per-render rather than the overlay's EMA.
 
 // TWO decks, because the cost axis is CONTENT, not slide count — the single most misleading
@@ -83,11 +83,11 @@ type Sample = { engineMs: number; sanitizeMs: number; frameMs: number; totalMs: 
 
 /** Subscribe to raw render samples and reset the buffer. */
 async function collectFrom(page: import('@playwright/test').Page): Promise<void> {
-	await page.waitForFunction(() => !!(window as unknown as { __latticeRenderMetrics?: unknown }).__latticeRenderMetrics);
+	await page.waitForFunction(() => !!(window as unknown as { __feybonRenderMetrics?: unknown }).__feybonRenderMetrics);
 	await page.evaluate(() => {
-		const w = window as unknown as { __bench: Sample[]; __latticeRenderMetrics: { on: (cb: (s: Record<string, unknown>) => void) => void } };
+		const w = window as unknown as { __bench: Sample[]; __feybonRenderMetrics: { on: (cb: (s: Record<string, unknown>) => void) => void } };
 		w.__bench = [];
-		w.__latticeRenderMetrics.on((s) => {
+		w.__feybonRenderMetrics.on((s) => {
 			const r = (s.raw as Record<string, number>) ?? (s as unknown as Record<string, number>);
 			w.__bench.push({ engineMs: r.engineMs, sanitizeMs: r.sanitizeMs, frameMs: r.frameMs, totalMs: r.totalMs, writePath: s.writePath as string });
 		});
@@ -207,7 +207,7 @@ test(`@perf preview render path — navigation vs typing (${kind} deck)`, async 
 	await setEditorContent(page, kind === 'default' ? defaultDeck(SLIDES) : kind === 'prose' ? proseDeck(SLIDES) : galleryDeck(SLIDES));
 	// The rail is the oracle that the deck actually landed — 40 slides, not one mangled blob.
 	await expect.poll(() => railButtons(page).count(), { timeout: 30_000 }).toBe(SLIDES);
-	await expect(livePreview(page).locator('.lattice section').first()).toBeVisible();
+	await expect(livePreview(page).locator('.feybon section').first()).toBeVisible();
 
 	await collectFrom(page);
 	const cdp = await context.newCDPSession(page);

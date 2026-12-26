@@ -4,7 +4,7 @@ palette: indaco
 
 <!-- @meta{layout=divider} -->
 
-`Lattice · Video`
+`Feybon · Video`
 
 ## Companion + Gallery — the two keepers, refined.
 

@@ -110,7 +110,7 @@ one until 2026-08-03, too costly for anything scheduled):
 | `--print` | print re-place — rasterize + jsPDF assemble | ~11 min | `printDatasets` |
 | `--sweep` | fit-sweep — overflow/legibility probes over laid-out DOM | ~30s | `sweepDatasets` |
 | `--diagrams` | Mermaid render worker, 1 fence vs N | ~30s | *(report-only, by design)* |
-| `--cli` | whole `lattice.js` render: node boot, browser launch, `page.goto`, PDF encode | ~25s | `cliDatasets` |
+| `--cli` | whole `feybon.js` render: node boot, browser launch, `page.goto`, PDF encode | ~25s | `cliDatasets` |
 | `--callouts` | picture callouts — layout flushes of one export-page placement pass vs the same lists one at a time (gates on the count) | ~10s | `calloutDatasets` |
 | `--camera` | slide camera — SVG bytes per shot with the page's whole sheet vs the slide's own rules (`sheet: 'slide'`), over the data-viz gallery (gates on the bytes) | ~40s | `cameraDatasets` |
 

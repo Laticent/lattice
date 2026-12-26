@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openDoc, parseLensRegistry } from '@/lib/lente-host';
-import { latticeCutAdapter } from '../../../../lib/core/lente-cut.mjs';
+import { feybonCutAdapter } from '../../../../lib/core/lente-cut.mjs';
 import { presentationIndices } from '../../lib/deck-lint';
 import { lensStart, lensViewChunks } from './use-lens-view';
 
@@ -9,7 +9,7 @@ import { lensStart, lensViewChunks } from './use-lens-view';
 describe('a section-select lens starts on its own first slide', () => {
 	const front = '---\npalette: indaco\nlenses:\n  results: { label: Results only, base: none, select: { sections: ["Results"] } }\n---\n\n';
 	const slides = ['# Cover', '<!-- @meta{layout=divider} -->\n\n# Context', '## Why now', '<!-- @meta{layout=divider} -->\n\n# Results', '## Up 38%'];
-	const doc = openDoc(latticeCutAdapter, front + slides.join('\n\n---\n\n') + '\n');
+	const doc = openDoc(feybonCutAdapter, front + slides.join('\n\n---\n\n') + '\n');
 	const reg = parseLensRegistry(front.replace(/^---\n|---\n\n$/g, ''));
 
 	it('the Doc membership finds the section; the tag-only read finds nothing', () => {

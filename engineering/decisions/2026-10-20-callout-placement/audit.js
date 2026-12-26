@@ -64,7 +64,7 @@ const SCRAPE = (CHARTS) => {
       const deck = path.join(REPO, 'lib/layouts/chart', g, `.audit-${size}.md`);
       fs.writeFileSync(deck, md);
       const html = path.join(deckDir, `${size}.html`);
-      try { execFileSync(process.execPath, [path.join(REPO, 'dist/lattice.js'), deck, html], { stdio: 'ignore' }); }
+      try { execFileSync(process.execPath, [path.join(REPO, 'dist/feybon.js'), deck, html], { stdio: 'ignore' }); }
       catch (_e) { console.error('render failed', g, size); fs.unlinkSync(deck); continue; }
       fs.unlinkSync(deck);
       await page.setViewport({ width: 1600, height: 1600 });

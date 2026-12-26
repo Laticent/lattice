@@ -1,10 +1,10 @@
-// The /libraries/battuta/ demo's model: a three-slide deck's narration, written as an LTT file by the
-// same steps Lattice's export takes (lib/core/ltt-deck.mjs `deckLtt`), then read back with the
+// The /libraries/battuta/ demo's model: a three-slide deck's narration, written as an FTT file by the
+// same steps Feybon's export takes (lib/core/ftt-deck.mjs `deckFtt`), then read back with the
 // real library. Cadenza estimates each slide's timing; @laticent/battuta holds it, checks it, packs it
 // and answers "what is on screen at this moment". Kept here, out of the page, so a unit test
 // (battuta-demo.test.ts) pins what the page shows.
 
-import { type CaptionTrack, type Ltt, type LttSegment, pack, positionAt, segmentHashInput, timeline, validateLtt } from './battuta/index';
+import { type CaptionTrack, type Ftt, type FttSegment, pack, positionAt, segmentHashInput, timeline, validateFtt } from './battuta/index';
 import { buildTrack, ENGINE_HASH, interCueGapMs, PACE_PRESETS, type PaceName } from './cadenza/index';
 
 export const SAMPLE_SLIDES = [
@@ -20,7 +20,7 @@ async function sha256Hex(text: string): Promise<string> {
 	return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// The format holds whole milliseconds; Cadenza's estimate is fractional (ltt-deck.mjs `wholeMs`).
+// The format holds whole milliseconds; Cadenza's estimate is fractional (ftt-deck.mjs `wholeMs`).
 function wholeMs(track: CaptionTrack): CaptionTrack {
 	const r = Math.round;
 	return {
@@ -34,11 +34,11 @@ function wholeMs(track: CaptionTrack): CaptionTrack {
 	};
 }
 
-/** One LTT file for the deck: a slide segment per narrated slide, a hold for a silent one. */
-export async function buildDeck(slides: readonly string[], deckPace: PaceName = 'natural'): Promise<Ltt> {
+/** One FTT file for the deck: a slide segment per narrated slide, a hold for a silent one. */
+export async function buildDeck(slides: readonly string[], deckPace: PaceName = 'natural'): Promise<Ftt> {
 	const beats = PACE_PRESETS[deckPace];
 	const inputs = { engine: ENGINE_HASH, pace: 'moderate' as const, deckPace };
-	const segments: LttSegment[] = [];
+	const segments: FttSegment[] = [];
 	for (let i = 0; i < slides.length; i++) {
 		const text = slides[i].trim();
 		const id = `d${i + 1}`;
@@ -51,7 +51,7 @@ export async function buildDeck(slides: readonly string[], deckPace: PaceName = 
 		}
 		const last = track.cues[track.cues.length - 1];
 		const display = last.words[last.words.length - 1]?.display ?? '';
-		// The same tail as lib/core/ltt-deck.mjs: the plain breath, never under the leave beat, plus any
+		// The same tail as lib/core/ftt-deck.mjs: the plain breath, never under the leave beat, plus any
 		// emphasis hold a weighted closing line earns on top.
 		const plain = interCueGapMs(display, !!last.endsParagraph, 1);
 		const emphasis = interCueGapMs(display, !!last.endsParagraph, last.weight) - plain;
@@ -59,11 +59,11 @@ export async function buildDeck(slides: readonly string[], deckPace: PaceName = 
 		const hash = `sha256:${await sha256Hex(segmentHashInput(text, inputs))}`;
 		segments.push({ id, kind: 'slide', at, hash, basis: 'estimate', hold, track, tail });
 	}
-	return { format: 'ltt', version: '1.0', unit: 'ms', source: { kind: 'deck', id: 'board.md' }, inputs, seekable: true, segments };
+	return { format: 'ftt', version: '1.0', unit: 'ms', source: { kind: 'deck', id: 'board.md' }, inputs, seekable: true, segments };
 }
 
 /** Ways to break a valid file, each the kind of mistake a hand-edit or a buggy producer makes. */
-export const BREAKS: { id: string; label: string; apply: (ltt: Ltt) => void }[] = [
+export const BREAKS: { id: string; label: string; apply: (ftt: Ftt) => void }[] = [
 	{ id: 'version', label: 'A version this reader does not know', apply: (l) => { l.version = '2.0'; } },
 	{
 		id: 'word',
@@ -77,17 +77,17 @@ export const BREAKS: { id: string; label: string; apply: (ltt: Ltt) => void }[] 
 	{ id: 'slide', label: 'Slide number 0', apply: (l) => { l.segments[0].at = { slide: 0 }; } },
 ];
 
-/** The validator's sentences for `ltt` with one break applied (or none), on a copy. */
-export function validateWith(ltt: Ltt, breakId: string | null): string[] {
-	const copy = structuredClone(ltt);
+/** The validator's sentences for `ftt` with one break applied (or none), on a copy. */
+export function validateWith(ftt: Ftt, breakId: string | null): string[] {
+	const copy = structuredClone(ftt);
 	BREAKS.find((b) => b.id === breakId)?.apply(copy);
-	return validateLtt(copy);
+	return validateFtt(copy);
 }
 
 /** Sizes of the two encodings, in UTF-8 bytes of compact JSON. */
-export function sizes(ltt: Ltt): { canonical: number; packed: number } {
+export function sizes(ftt: Ftt): { canonical: number; packed: number } {
 	const n = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
-	return { canonical: n(ltt), packed: n(pack(ltt)) };
+	return { canonical: n(ftt), packed: n(pack(ftt)) };
 }
 
 /** What is on screen `ms` into the file: the slide, its phase, and the word to light. */
@@ -99,13 +99,13 @@ export interface Moment {
 	localMs: number;
 }
 
-export function momentAt(ltt: Ltt, ms: number): Moment {
-	const line = timeline(ltt);
+export function momentAt(ftt: Ftt, ms: number): Moment {
+	const line = timeline(ftt);
 	const t = Math.max(0, Math.min(ms, line.duration));
 	let i = line.segments.findIndex((e) => t < e.start + e.length);
 	if (i < 0) i = line.segments.length - 1;
 	const local = t - line.segments[i].start;
-	const p = positionAt(ltt.segments[i], local);
+	const p = positionAt(ftt.segments[i], local);
 	const atEnd = t >= line.duration;
 	return { slide: i + 1, phase: atEnd ? 'end' : p.phase, cueIndex: p.cueIndex, wordIndex: p.wordIndex, localMs: local };
 }

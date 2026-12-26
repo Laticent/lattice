@@ -1,4 +1,4 @@
-// The SYSTEM diagnostic panel's body: what Lattice sees of this device, the tier it chose, and why.
+// The SYSTEM diagnostic panel's body: what Feybon sees of this device, the tier it chose, and why.
 // Design: engineering/decisions/2026-11-12-device-capability-tiers.md §5.
 //
 // Loaded lazily by SystemOverlay.tsx (the eager gate) only once the panel is switched on, so a page
@@ -108,7 +108,7 @@ export default function SystemOverlayPanel() {
 	}
 
 	return (
-		<DiagnosticPanel posKey="lattice-system-overlay-pos" label="system" onClose={() => setSystemOverlayEnabled(false)} closeLabel="Hide system panel" testId="system-overlay" panelClassName="w-[268px]">
+		<DiagnosticPanel posKey="feybon-system-overlay-pos" label="system" onClose={() => setSystemOverlayEnabled(false)} closeLabel="Hide system panel" testId="system-overlay" panelClassName="w-[268px]">
 			<div className="max-h-[52svh] overflow-y-auto overscroll-contain" data-tier={shown.tier}>
 				{sections.map((sec) => (
 					<React.Fragment key={sec.name}>

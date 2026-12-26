@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/3779
 # The design kit has no layout language: tables, cards, lift, calls to action, motion
 
 ```text
-  P3 · [no ticket] add two design-kit skills drawn from audited Lattice layouts
+  P3 · [no ticket] add two design-kit skills drawn from audited Feybon layouts
        why now   — The kit covers tokens, type, color, space, voice and review, but not how a
                    table, a card, a raised surface, a call to action or motion should look and
                    behave. The evaluation on #3779 also found the kit has no motion token.

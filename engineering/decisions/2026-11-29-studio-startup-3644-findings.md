@@ -148,7 +148,7 @@ For each benchmark, run `node scripts/serve-h2.mjs <dist-path> <port>` from `doc
 
 ```sh
 cd /tmp/studio-3644-evidence/pre-mount
-export REPO=/workspace/lattice
+export REPO=/workspace/feybon
 export CHROME_PATH=/usr/bin/chromium
 DECK=saved RICH=0 PROFILE=phone RUNS=2 MEASURE_LAYOUT=1 VERIFY_SHEET=0 node compare.mjs > resume-phone.jsonl
 DECK=saved RICH=0 PROFILE=desktop RUNS=2 MEASURE_LAYOUT=1 VERIFY_SHEET=0 node compare.mjs > resume-desktop.jsonl

@@ -2,7 +2,7 @@
 marp: true
 palette: concrete
 pagination: true
-header: "Lattice · Seam fixes"
+header: "Feybon · Seam fixes"
 meta: "Seam fixes · redline deletions"
 ---
 

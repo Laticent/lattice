@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { segmentHashInput } from './hash';
 import { isStale } from './stale';
-import type { LttSegment } from './types';
+import type { FttSegment } from './types';
 
 const H = (c: string) => `sha256:${c.repeat(64)}`;
 const track = { duration: 100, cues: [{ display: 'Hi.', start: 0, end: 100, charOffset: 0, words: [{ display: 'Hi.', spoken: 'Hi.', start: 0, end: 100, charOffset: 0 }] }] };
-const segments: LttSegment[] = [
+const segments: FttSegment[] = [
 	{ id: 's0', kind: 'stretch', at: { beats: [0, 1] }, hash: H('a'), basis: 'estimate', track },
 	{ id: 's1', kind: 'stretch', at: { beats: [2, 2] }, after: 'until', waited: 1200, hash: H('b'), basis: 'estimate', track },
 ];

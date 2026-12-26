@@ -1,6 +1,6 @@
 ---
 status: proposed
-summary: Where Live collaboration goes after PR #2547. Voice and video over the existing peer connections, a server path for hosted and self-hosted Lattice (own signaling, then a document sync server, then an SFU for media, then accounts), corporate firewalls today vs. with a server (TURN over 443), whether screen share earns a place, and the decisions that are the owner's. Proposal only; nothing here is built.
+summary: Where Live collaboration goes after PR #2547. Voice and video over the existing peer connections, a server path for hosted and self-hosted Feybon (own signaling, then a document sync server, then an SFU for media, then accounts), corporate firewalls today vs. with a server (TURN over 443), whether screen share earns a place, and the decisions that are the owner's. Proposal only; nothing here is built.
 companion:
   - ./2026-10-06-studio-live-collaboration.md
 ---
@@ -32,7 +32,7 @@ that is three uploads each, which is fine for audio and for video at a modest re
 Audio (S4) shipped 2026-10-07 (design note §12.2). Video is S5, tracked by
 `followups.d/2571-p2-build-s5-video.md`.
 
-## 2. The server path, for hosted and self-hosted Lattice
+## 2. The server path, for hosted and self-hosted Feybon
 
 Tavola was built for this. The transport is one small interface (`Transport` in
 `docs/src/lib/tavola/types.ts`), and Trystero is a single adapter file. The authority design,
@@ -89,7 +89,7 @@ check (design note §8.1) is how we learn our own number.
 | Option | Cost | Reach it adds | What it costs us besides money |
 |---|---|---|---|
 | **A. No TURN** (today) | $0 | none: 10–25 % of joins fail on strict networks | Nothing. The failure shows as *Nobody answered* |
-| **B. Hosted TURN, Cloudflare Realtime** | 1,000 GB a month free, then $0.05/GB. At 85 MB per relayed person-hour of audio, the free tier is about 11,000 relayed person-hours a month | Almost all of it: TURN over TLS on port 443 passes nearly every firewall | Cloudflare sees who talks to whom (never the content: WebRTC stays end-to-end encrypted). Its credentials must be short-lived, minted by a server holding an API token, so it needs one small Worker. That is the first server code Lattice would run |
+| **B. Hosted TURN, Cloudflare Realtime** | 1,000 GB a month free, then $0.05/GB. At 85 MB per relayed person-hour of audio, the free tier is about 11,000 relayed person-hours a month | Almost all of it: TURN over TLS on port 443 passes nearly every firewall | Cloudflare sees who talks to whom (never the content: WebRTC stays end-to-end encrypted). Its credentials must be short-lived, minted by a server holding an API token, so it needs one small Worker. That is the first server code Feybon would run |
 | **B′. Hosted TURN, Metered Open Relay** | 20 GB a month free; paid plans from $99 a month for 150 GB | The same, on ports 80 and 443 | Its key ships in the public bundle, so anyone can spend the 20 GB. At 85 MB per relayed hour, that is about 240 hours a month, shared with whoever copies the key |
 | **C. Our own coturn** | One small VPS, about €4–6 a month, with about 20 TB of traffic included | The same as B, once it runs TLS on 443 | We run a server: patches, TLS certificates, abuse limits, and an uptime we answer for. It also needs short-lived credentials (coturn's shared-secret REST scheme), so it needs a small server too |
 
@@ -106,7 +106,7 @@ credential endpoint. Nothing is turned on until the owner picks.
 
 ## 4. Screen share — low priority
 
-Technically easy: `getDisplayMedia` becomes another video track. But Lattice already shares
+Technically easy: `getDisplayMedia` becomes another video track. But Feybon already shares
 something better than pixels: the live deck itself, with follow mode and "bring everyone to my
 slide", which is sharper and editable. Screen share earns its place only for showing *another*
 app, such as the spreadsheet behind a chart. iOS Safari cannot share its screen at all. Revisit

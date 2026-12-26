@@ -1,13 +1,13 @@
 ---
 status: proposed
-summary: LPM — a unified plugin model promoting Lattice's six ad-hoc extension idioms into one spec'd, shared-kernel system
+summary: FPM — a unified plugin model promoting Feybon's six ad-hoc extension idioms into one spec'd, shared-kernel system
 ---
 
-# LPM — a unified plugin model for Lattice extensions
+# FPM — a unified plugin model for Feybon extensions
 
 **Date:** 2026-06-14
-**Status:** Proposed (design model). Spec to be versioned `LPM 1.0` (draft)
-under `spec/`, a sibling profile to [`LFM 1.0`](../../spec/LFM-1.0.md).
+**Status:** Proposed (design model). Spec to be versioned `FPM 1.0` (draft)
+under `spec/`, a sibling profile to [`FFM 1.0`](../../spec/FFM-1.0.md).
 **Decision owner:** Sharmarke
 **Supersedes nothing.** Formalises and unifies what the engine already does in
 six places.
@@ -19,8 +19,8 @@ divergences that note records: the block ships as `kernel`, because `render` had
 since been claimed by the render-nature enum, and `transform` by the transform DSL;
 and the ratified entrypoint takes `(html, ctx)` rather than
 `(inner, classTokens, ctx)`, with a `{ html, cls }` return arm roadmap needs.
-Items 3–5 (function-plot, the `lpm-conformance` fixtures + parity gate, and
-`spec/LPM-1.0.md`) are NOT built, so this note stays **Proposed** and the
+Items 3–5 (function-plot, the `fpm-conformance` fixtures + parity gate, and
+`spec/FPM-1.0.md`) are NOT built, so this note stays **Proposed** and the
 `kind` / `trigger` / `order` / `parity` / `degradesTo` / `tokens` fields below
 remain design, not schema.
 
@@ -40,7 +40,7 @@ ahead of both.
 
 ## The question
 
-Lattice already extends itself in many ways — Mermaid, function-plot, KaTeX
+Feybon already extends itself in many ways — Mermaid, function-plot, KaTeX
 math, syntax highlighting, 53 layouts, a dozen section transforms,
 deck-level islands. Informally we call this "the plugin system." But there is no
 *system*: each extension kind is wired by hand in its own idiom. PR #263 made the
@@ -79,7 +79,7 @@ produced this note; key file:line anchors inline below.)
 
 - **The layout manifest (#1)** is zero-registration and *projected*: one
   `*.manifest.json` is the single source for the machine catalog
-  (`dist/docs/layouts.json`), the LFM grammar (`grammar.json`), human docs,
+  (`dist/docs/layouts.json`), the FFM grammar (`grammar.json`), human docs,
   galleries, VS Code snippets, editor autocomplete, and the linter vocabulary.
   Adding a CSS-only layout touches **no** central file.
 - **The transformer registry (#2)** is inversion-of-control: one ordered
@@ -101,21 +101,21 @@ highlight-js) — its contract is scattered across four files — and renders on
 
 So we are not designing a plugin system from nothing. We are **promoting an
 undocumented one to a named, declared, conformant model** — exactly the move
-[`LFM`](2026-06-13-lfm-standard.md) made for the authoring dialect.
+[`FFM`](2026-06-13-ffm-standard.md) made for the authoring dialect.
 
 ## The latent contract (it already exists, unwritten)
 
 Across all four external renderers the shape is already consistent:
 
-> **Register a markdown trigger → pass the body to a library verbatim (Lattice
+> **Register a markdown trigger → pass the body to a library verbatim (Feybon
 > owns registration, theming, and degradation — never the body grammar) → emit
 > inline SVG/HTML → theme palette-blind via `var(--token)` → fail soft to a code
 > block, never throw.**
 
 This is the spine of the model. It is even pre-litigated: the
-`latticeplot → functionplot` rename established "fences are named after the
+`feybonplot → functionplot` rename established "fences are named after the
 library that renders them; we don't own the config language" — the same posture
-LFM took for the document.
+FFM took for the document.
 
 ### The four divergences a model must reconcile
 
@@ -146,7 +146,7 @@ to confirm by render in Phase 2, not assumed).)*
 
 ## The model: one manifest, one loader, declared contracts
 
-**Thesis.** Every Lattice extension is a **Plugin**: a self-describing folder
+**Thesis.** Every Feybon extension is a **Plugin**: a self-describing folder
 whose manifest declares its **kind**, **trigger**, per-stage **adapters**,
 **tokens**, **degradation**, and **dependencies**. One loader discovers every
 plugin (zero-registration), one validator enforces the kind's contract *and that
@@ -204,7 +204,7 @@ paths it guarantees:
 // The honest function-plot contract (today's worst-behaved citizen):
 "render": {
   "kind": "block",
-  "trigger": { "fence": "functionplot", "aliases": ["latticeplot"] },
+  "trigger": { "fence": "functionplot", "aliases": ["feybonplot"] },
   "renderPaths": ["engine", "runtime"],   // engine=owned(canonical) — NOT BYO marp-cli (no inflater)
   "exec": "browser-inflate",            // sync-node | subprocess | browser-inflate
   "parity": "progressive",              // client path inflates SVG the static path can't
@@ -326,9 +326,9 @@ not deferred.
 
 ### Diagnostics — author-facing, not just degradation
 
-`degradesTo` is the *visual* fallback; it is not the *authoring* feedback. LFM
+`degradesTo` is the *visual* fallback; it is not the *authoring* feedback. FFM
 ships a [Diagnostic Protocol](../../spec/diagnostics.md) with frozen rule IDs, and
-LPM must plug into it: a plugin **contributes rule IDs** (unknown fence body,
+FPM must plug into it: a plugin **contributes rule IDs** (unknown fence body,
 malformed config, trigger collision, declared-but-missing token) that flow through
 the same L2 validator and autofix path decks already use. A 10/10 extension system
 tells the author *why* their `graphviz` fence didn't render — it doesn't silently
@@ -364,8 +364,8 @@ single axis could not.
 
 ### Conformance and the plugin-author test story
 
-"Easy to implement" includes "easy to know it works." LPM defines an
-**`lpm-conformance` fixture shape**, mirroring LFM's L0/L1/L2 fixtures: for each
+"Easy to implement" includes "easy to know it works." FPM defines an
+**`fpm-conformance` fixture shape**, mirroring FFM's L0/L1/L2 fixtures: for each
 declared render path, `trigger input → expected emitted markup`, plus
 `malformed input → expected degradation`. The 3-path parity gate consumes these
 fixtures; a plugin author writes the fixture, not the harness. First-party plugins
@@ -373,11 +373,11 @@ ship them under the layout folder; the build runs them.
 
 ### Versioning and migration
 
-`engine: { lattice: "^1.0" }` versions the *host API*; a plugin also carries its
+`engine: { feybon: "^1.0" }` versions the *host API*; a plugin also carries its
 own `version`, and the spec states the **deprecation path for the adapter contract
 itself** (per CLAUDE.md #10, every behavior change owns its migration — the plugin
-format is no exception). A major LPM bump obligates: a one-release alias window
-(as `latticeplot → functionplot` already did), a codemod where mechanical, and a
+format is no exception). A major FPM bump obligates: a one-release alias window
+(as `feybonplot → functionplot` already did), a codemod where mechanical, and a
 `CHANGELOG` `**Breaking:**` entry.
 
 ### Performance — discovery is build-time-frozen
@@ -392,12 +392,12 @@ all three render paths consume the frozen registry, so the runtime/DOM path pays
 
 The *schema* is third-party-ready; the *loader* stays first-party for 1.0.
 
-- The manifest carries `engine: { lattice: "^1.0" }` (semver against a **stable,
+- The manifest carries `engine: { feybon: "^1.0" }` (semver against a **stable,
   versioned plugin API**), `deps: { "function-plot": "^1.25" }`, and
   `trust: "first-party"`. These fields exist now so nothing has to change shape
   later.
 - 1.0 discovery loads only first-party `lib/layouts/**`. A later phase adds
-  `node_modules/lattice-plugin-*` discovery and an execution **sandbox** (the
+  `node_modules/feybon-plugin-*` discovery and an execution **sandbox** (the
   hard part: plugins run arbitrary code across three render paths, one of them
   headless Chromium). `trust` is the hook that gates it.
 - This is why we don't big-bang: we prove the model internally, freeze the
@@ -407,7 +407,7 @@ The *schema* is third-party-ready; the *loader* stays first-party for 1.0.
 
 - **Easy to understand** — one artifact (the manifest), one rule (`kind` =
   authoring surface), one invariant (declared paths agree).
-- **Easy to use** — authoring is unchanged; LFM already specifies the triggers.
+- **Easy to use** — authoring is unchanged; FFM already specifies the triggers.
   The catalog/grammar/docs an author or agent reads are *generated* from the same
   manifest, so they can't drift.
 - **Easy to implement** — adding an extension becomes a **folder-drop**: write
@@ -450,9 +450,9 @@ proven across its real stress axes before anything freezes.
 3. Give **function-plot** a `lib/integrations/function-plot/` home + a `block`
    `render` block; either close its marp-cli gap or declare `renderPaths`
    honestly. This is the canary for the `exec`/`renderPaths`/`degradesTo` fields.
-4. Add the **3-path parity gate** driven by `lpm-conformance` fixtures; wire
+4. Add the **3-path parity gate** driven by `fpm-conformance` fixtures; wire
    plugin diagnostics into the L2 validator.
-5. Write `spec/LPM-1.0.md` (the normative draft) + scaffolder support.
+5. Write `spec/FPM-1.0.md` (the normative draft) + scaffolder support.
 Net: 13 charts migrate, the inner registry is gone, one real `block` integration
 is modelled, and the schema is stress-tested on `exec`/path divergence — with
 zero authoring change.
@@ -472,25 +472,25 @@ into manifest-declared `parse` adapters. De-duplicate the enum arrays between
 `index.js` and the schema.
 
 **Phase 4 (deferred) — third-party.**
-`node_modules/lattice-plugin-*` discovery, the sandbox, signing, a published
-plugin SDK + the frozen `engine.lattice` API. Only after Phases 1–3 prove the
+`node_modules/feybon-plugin-*` discovery, the sandbox, signing, a published
+plugin SDK + the frozen `engine.feybon` API. Only after Phases 1–3 prove the
 internal model and the public surface has held stable for a release.
 
 ## Non-goals (1.0)
 
-- **No authoring change.** LFM triggers are unchanged; this is an *engine
+- **No authoring change.** FFM triggers are unchanged; this is an *engine
   refactor + a spec*, invisible to deck authors.
 - **No new render path or execution model.** We *declare* the three that exist;
   we don't add a fourth or force-unify the existing three.
 - **No third-party code execution yet.** Schema is ready; the loader and sandbox
   are Phase 4.
-- **No parser.** Like LFM, LPM rides markdown-it/Marpit; a plugin registers
+- **No parser.** Like FFM, FPM rides markdown-it/Marpit; a plugin registers
   handlers, it does not replace the engine.
 
 ## Open questions for ratification
 
-- **Spec name.** `LPM` (Lattice Plugin Model) as the working title — sibling to
-  LFM. Alternatives: LXM (eXtension), LPX. To settle at ratification.
+- **Spec name.** `FPM` (Feybon Plugin Model) as the working title — sibling to
+  FFM. Alternatives: LXM (eXtension), LPX. To settle at ratification.
 - **Adapter entrypoint convention.** String references (`"fp.dom"`) resolved
   from a module export vs. direct function exports. Leaning string refs so the
   manifest stays declarative/serialisable and a future sandbox can mediate — but
@@ -513,8 +513,8 @@ answered by the `order.phase` ladder — `deck` runs after `section`; the
   `lib/layouts/chart/_chart-family/chart-family.js:26-735`,
   `lib/layouts/index.js`, `lib/integrations/markdown-it/plugins.js`,
   `lib/engine/math.js`, `lib/runtime/index.js`.
-- Sibling standard: [`LFM 1.0`](../../spec/LFM-1.0.md) and its decision note
-  [`2026-06-13-lfm-standard.md`](2026-06-13-lfm-standard.md) — same "profile,
+- Sibling standard: [`FFM 1.0`](../../spec/FFM-1.0.md) and its decision note
+  [`2026-06-13-ffm-standard.md`](2026-06-13-ffm-standard.md) — same "profile,
   not language / graceful degradation / declared contract" posture.
 - Architecture: [`../architecture.md`](../architecture.md) (the three render
   paths), [`../workflow.md`](../workflow.md) (the 3-renderer gate).

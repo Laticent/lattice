@@ -22,14 +22,14 @@ why now   — the rest of `engineering/decisions/2026-09-27-plugin-system.md` §
                chart frame is the plugin's `styles` contribution. Kept in
                `lib/plugins/chart-family/shared/`: the kernels' shared helpers and the generated
                `marks.generated.css` (built from the members' manifests, not the family's).
-            G: the npm door, after the LICENSE-EXCEPTIONS grant; `spec/LPM.md` goes to 1.0.
+            G: the npm door, after the LICENSE-EXCEPTIONS grant; `spec/FPM.md` goes to 1.0.
             PHASE E's FOUR DECISIONS ARE SETTLED (owner, 2026-10-04 — the plugin note §9, decisions
             6–8). Asked because they are trust calls, hard to reverse:
             1. What loads a plugin → EXPLICIT, for every plugin: the shipped default set, a deck's
                front-matter list, or a layout that declares it; the Studio gets a Plugins tab in
                its settings. "Plugins are plugins": no styles-only special case.
             2. What a zip plugin's CSS may reach → its DECLARED TARGETS only (scoped under the host's
-               `[data-lattice-hydrate="<target>"]` marker, or its own `.<name>`), token-only, through
+               `[data-feybon-hydrate="<target>"]` marker, or its own `.<name>`), token-only, through
                #22's style sink.
             3–4. Styles-only first? Where does the Studio keep one? → NEITHER YET: the zip channel
                WAITS for the code-package door, so a zip plugin can own a fence when it arrives.
@@ -39,7 +39,7 @@ why now   — the rest of `engineering/decisions/2026-09-27-plugin-system.md` §
                Studio, with declared CSS targets.
             ACCEPTANCE CRITERION added 2026-10-04 (HARD RULE #25 inversion lens, phase D's browser
             half): the zip channel's resolver must REFUSE `highlight` and
-            `render.exec.hydrate: "pass"` by rule, not by prose — LPM §10 says zips never carry
+            `render.exec.hydrate: "pass"` by rule, not by prose — FPM §10 says zips never carry
             them, and nothing enforces it until phase E builds the channel. A highlight grammar is
             registered even for a switched-off plugin, so a zip grammar would run on author input
             the user cannot switch off.
@@ -92,7 +92,7 @@ zip with no word; both doors now refuse a plugin by name with one string (`PLUGI
 owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build log is its §11. Left in step 1:
 1. **The Studio's door.** It must carry every rule the CLI door learned from the checker on the
    hardening (the rebuilt-slide skip this line once named is SUPERSEDED, 2026-11-09: no pass reads a plugin's
-   output as an address, so the door draws on every slide; `spec/LPM.md` §10, do not rebuild the shadow), the render-wide 400-fence allowance (`budget`), the host-side output cap applied
+   output as an address, so the door draws on every slide; `spec/FPM.md` §10, do not rebuild the shadow), the render-wide 400-fence allowance (`budget`), the host-side output cap applied
    in claim order, the `lp-<name>` id and class namespace and the prefix-overlap refusal
    (`pluginNameConflicts`), the fence-name pattern (`FENCE_NAME_RE`), and `pluginDigest` over BYTES. `docs/src/lib/code-packages/door.ts` / `door-run.ts` / `runner.ts` run
    layout packages only. They need the fence path, and it has rules the CLI door already learned
@@ -111,7 +111,7 @@ owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build 
    plugin's name; and the strip whose Approve writes the `plugins:` line (`deck-plugins.mjs`'s
    writer). Website UI: screenshots at 1440 / 820 / 390. The web-image placeholder
    (`lib/core/remote-ref.js` `blockWebImages`) is the precedent for markup the engine styles.
-3. **`lattice packages trust plugin/<name>`** (the door's refusal message already prints it).
+3. **`feybon packages trust plugin/<name>`** (the door's refusal message already prints it).
 4. **Step 2's gate** must run `refusePluginCode`, `codeSyntaxRefusal(code, { fence: true })`,
    `codeNameRefusal(pkg.name, knownClasses)`, and refuse a fence name that is a shipped plugin's or a
    highlight.js language or alias (`lib/packages/new-plugin.js:36` does it for the scaffolder only).
@@ -125,10 +125,10 @@ owner's answers are §9 decisions 10 to 14 of the plugin-system note; the build 
 
 **Built 2026-10-12 (the PR on branch `claude/plugin-phase-e-code-door`):** step 1 items 1 to 3 and 5, and the
 gate half of item 4: the Studio's door (with the trio's findings fixed), the placeholder and Approve strip,
-`lattice packages add` / `trust plugin/<name>` / render, the plugin gate (`refusePlugin`), subfolder
+`feybon packages add` / `trust plugin/<name>` / render, the plugin gate (`refusePlugin`), subfolder
 reporting, and the `lint:deck` warning. See the plugin note's §11. **Still open, for phase E's step 2 and 3:**
 1. **A plugin's `styles.css` is stored and never delivered.** Decision 12: every selector rewritten under
-   `[data-lattice-plugin="<name>"]` (and the roots of the plugins it declares it styles), before the engine's
+   `[data-feybon-plugin="<name>"]` (and the roots of the plugins it declares it styles), before the engine's
    CSS in source order, no `@layer`, through #22's style sink (`lib/layout/bridge.js` `componentBlock` is the
    route to copy; `checkDocumentStyleSinks` and `checkCssTreeRewrapSinks` will each need a decision). Needs a
    `targets` field in `plugin.schema.json`. This is its own PR with the adversarial trio: a stylesheet is a
@@ -141,5 +141,5 @@ reporting, and the `lint:deck` warning. See the plugin note's §11. **Still open
    hand a plugin they imported to someone else from the Studio.
 5. **Marp export** ships the raw code block for a plugin fence, as for a code package.
 status    — narrowed 2026-12-18 (backlog pass 4): `package-gate.js` admits zip plugins through `refusePlugin`, and
-            `lib/packages/npm-plugin-admission.js` exists. Left: LPM 1.0 at the npm door (`spec/LPM.md` is still
+            `lib/packages/npm-plugin-admission.js` exists. Left: FPM 1.0 at the npm door (`spec/FPM.md` is still
             0.19-draft), and confirm the zip resolver refuses `highlight`/`hydrate: "pass"` and reports subfolders.

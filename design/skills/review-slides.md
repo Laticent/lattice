@@ -50,8 +50,8 @@ second look.
 1. **Render each slide to an image, in both modes.**
 
    ```sh
-   npx @laticent/lattice deck.md review/light.png                     # light.001.png, light.002.png, …
-   npx @laticent/lattice deck.md review/dark.png --image-mode dark    # dark.001.png, …
+   npx @laticent/feybon deck.md review/light.png                     # light.001.png, light.002.png, …
+   npx @laticent/feybon deck.md review/dark.png --image-mode dark    # dark.001.png, …
    ```
 
    Read the command's output first. An `OVERFLOW` line names a clipped slide before
@@ -61,10 +61,10 @@ second look.
 3. **Write what you see, then score.** For each slide, one line on what is wrong (or
    "clean"), then a score against the six axes above.
 4. **Fix at the root**, one slide at a time:
-   - Clipped: split the slide, or cut words. Run `npx @laticent/lattice lint deck.md`
+   - Clipped: split the slide, or cut words. Run `npx @laticent/feybon lint deck.md`
      to see the capacity finding.
    - Empty half: pick a layout that matches the content count
-     (`npx @laticent/lattice layouts`).
+     (`npx @laticent/feybon layouts`).
    - Unreadable in dark mode: a color the author set by hand. Remove it, so the palette's
      tokens apply.
 5. **Render again and look again**, at every slide you changed and the slides next to
@@ -95,7 +95,7 @@ second look.
 
 - [ ] Every slide rendered and opened, in light and in dark.
 - [ ] The render printed no `OVERFLOW` line.
-- [ ] `npx @laticent/lattice lint deck.md` is clean.
+- [ ] `npx @laticent/feybon lint deck.md` is clean.
 - [ ] Every slide scores 9 or above, or the report says why one does not.
 - [ ] The final images are the ones you looked at, rendered after the last edit.
 

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · regulatory-update"
+header: "Feybon · regulatory-update"
 ---
 
 <!-- @meta{title, class=silent} -->

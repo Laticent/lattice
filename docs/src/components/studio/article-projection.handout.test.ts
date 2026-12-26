@@ -3,7 +3,7 @@ import { projectSectionsToArticle, withHandouts } from './article-projection';
 
 // The Reading view shows each slide's handout (`<!-- @handout{…} -->`, engineering/decisions/2026-11-20-four-notes.md)
 // after its body. The engine leaves the handout as a comment, and the bake and the sanitizer delete comments, so
-// `projectDeckArticle` reads it first and hands it to the projection as the hidden `aside.lattice-handout` the CLI and
+// `projectDeckArticle` reads it first and hands it to the projection as the hidden `aside.feybon-handout` the CLI and
 // the player export carry. These run the real sanitizer and the real projection, so they pin that the aside survives
 // the one and is read by the other.
 

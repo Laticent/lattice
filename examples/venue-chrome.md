@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 venue: hall
 pagination: true
-header: "Lattice · venue chrome"
+header: "Feybon · venue chrome"
 footer: "Acme Corp · Confidential"
 ---
 

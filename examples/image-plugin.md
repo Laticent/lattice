@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Images"
+header: "Feybon · Images"
 ---
 
 <!-- @meta{layout=title, header=""} -->

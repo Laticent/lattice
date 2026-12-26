@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · emphasis narration"
+header: "Feybon · emphasis narration"
 footer: "read-aloud holds a beat after what matters"
 ---
 

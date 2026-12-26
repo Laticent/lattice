@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Scaffold a new Lattice layout.
+ * Scaffold a new Feybon layout.
  *
  * Usage:
  *   npm run new:layout <name> --bucket <bucket> --purpose <purpose> \
@@ -127,7 +127,7 @@ process.stdout.write(
 		`  7. slots — name the structural slots: { "title": { "selector": "h2",\n` +
 		`     "required": true, "description": "…" } }.\n\n` +
 		`Two CSS footguns this stub is shaped to avoid — keep them in mind as you fill it:\n` +
-			`  • Keep ${name}.styles.css UNLAYERED (the stub already is). Lattice's\n` +
+			`  • Keep ${name}.styles.css UNLAYERED (the stub already is). Feybon's\n` +
 			`    \`@layer components\` is INERT — an unlayered base rule beats a layered\n` +
 			`    layout rule regardless of specificity, so wrapping your CSS in\n` +
 			`    \`@layer components { … }\` silently loses. See engineering/cascade.md.\n` +

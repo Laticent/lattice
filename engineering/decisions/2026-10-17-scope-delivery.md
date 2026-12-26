@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  Native `@scope (article.lattice)` can deliver the preview sheet with the same rendering as the
+  Native `@scope (article.feybon)` can deliver the preview sheet with the same rendering as the
   selector-rewriting pack (0 differing elements on 32 palettes and 16 decks, 0 differing pixels on 14 slide
   documents the real Studio built), but it does not remove the "slide inside a slide" bug class, and it
   breaks or changes four other things. The owner parked it on 2026-10-17 and chose a small packer fix
@@ -14,26 +14,26 @@ Status: proposed, and parked by the owner on 2026-10-17. No engine code from thi
 prototype is commit `c74fa29` on `claude/scope-pack-prototype`, kept for reference.
 
 Parents: `2026-09-24-one-style-delivery-spine.md` (the delivery modes), the `:where(:root)` entry in
-`engineering/gotchas/lattice-internals.md`, and PRs #2705, #2720 and #2735.
+`engineering/gotchas/feybon-internals.md`, and PRs #2705, #2720 and #2735.
 
 ## 1. The answer
 
 **`@scope` renders the existing sheet faithfully. It does not make the bug class go away.**
 
-The pack prefixes every selector with `article.lattice > section` and treats only a literal leading
+The pack prefixes every selector with `article.feybon > section` and treats only a literal leading
 `section` as the slide. Any other way of naming the slide becomes a slide descendant, which matches
-nothing. We hoped `@scope (article.lattice)` would end that. It ends one shape of it:
+nothing. We hoped `@scope (article.feybon)` would end that. It ends one shape of it:
 
 | Selector | pack | `@scope` |
 |---|---|---|
 | `:where(section.finish) .panel` (slide named in a leading `:where()`) | matches nothing | **matches** |
 | `:is(section.map, figure.chart-frame) .z` | matches (the pack distributes it) | matches |
 | `.x section.x` (an ancestor class before the slide) | matches nothing | **still matches nothing** |
-| `:where(.lattice-exporting) section.finish` | matches nothing | **still matches nothing** |
+| `:where(.feybon-exporting) section.finish` | matches nothing | **still matches nothing** |
 | `:where(.a) > section.x` | matches nothing | **still matches nothing** |
 
 Inside `@scope`, a selector without `:scope` is read as `:scope <selector>`, so every compound in it
-must sit inside `article.lattice`. An ancestor outside the scope root cannot be named. The rules
+must sit inside `article.feybon`. An ancestor outside the scope root cannot be named. The rules
 that remain dead under `@scope` are the ones the css-scope guard (#2735) catches, so `@scope` would
 not let us delete that guard.
 
@@ -76,7 +76,7 @@ reviews found:
 
 1. **Ancestor-led selectors stay dead** (§1). High.
 2. **A `<section>` an author nests inside a slide gets the whole slide treatment.** A bare `section {}`
-   rule used to become `article.lattice > section` (direct children only); under `@scope` it matches
+   rule used to become `article.feybon > section` (direct children only); under `@scope` it matches
    every section inside the article. Measured on `indaco`: the nested section got padding 88px 64px, a
    white background, `display: flex`, `container-type: size` and `overflow: hidden`, and its content
    box collapsed to 0 height. The gallery has no nested section, so the 0-difference sweeps could not
@@ -92,11 +92,11 @@ reviews found:
    `:scope` is `<html>`: the instant shell paints unstyled and the broken snapshot is cached in
    localStorage.
    *Measured, not read (Chromium, both functions bundled from source and run on a live sheet holding
-   `@scope (article.lattice) { section .lat-pill{…} section h2{…} }`, a `to (.x)` variant and an
+   `@scope (article.feybon) { section .fey-pill{…} section h2{…} }`, a `to (.x)` variant and an
    `@scope` inside `@media`):* `collectPillRules` returned only the unscoped pill rule, so every
    `@scope`-wrapped pill rule was dropped. `extractCriticalFromDoc` kept the `@scope` block but with
-   the shell prefix inside it (`@scope (article.lattice) {.pg-ssr-shell section h2{…}}`), which can
-   never match; it dropped the `to (.x)` block entirely and lost the `.lat-pill` rule from the first
+   the shell prefix inside it (`@scope (article.feybon) {.pg-ssr-shell section h2{…}}`), which can
+   never match; it dropped the `to (.x)` block entirely and lost the `.fey-pill` rule from the first
    block. Both claims hold.
 4. **The Studio's own exports use the preview sheet, not the flat one.** `share-export.ts:151` passes
    `out.css` into `DeckRender.css`, and `docs/src/components/studio/export/deck-export.js:432` (`createCaptureFrame`) rasterizes from it for the PDF, PPTX and
@@ -140,7 +140,7 @@ CLI's unwrapped sheet is at written specificity.
   that names iOS and ESR, and the real-Studio check on every palette. **The css-scope guard stays**: it
   catches the shapes `@scope` does not fix.
 - **The packer is fixed instead**, in its own PR: `packSelector` treats a leading `:where(section…)`
-  whose every arm starts with `section` as naming the slide, and writes `article.lattice > ` before
+  whose every arm starts with `section` as naming the slide, and writes `article.feybon > ` before
   it. That keeps the `:where()` zero-weight the author wrote, needs no browser floor, touches no
   consumer and leaves export bytes alone. Ancestor-led shapes stay dead and stay guarded.
 

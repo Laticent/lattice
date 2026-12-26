@@ -37,7 +37,7 @@ const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome.js');
 const CATALOG = require('../../../lib/core/inline-run-catalog.generated.js');
 // Written out here on purpose, and not imported: a probe that borrows the kernel's slot list goes blind
 // with it. The unit test pins that the kernel agrees (test/unit/core/inline-run.test.js).
-const DEFAULT_SLOTS = ['code', '.lat-pill'];
+const DEFAULT_SLOTS = ['code', '.fey-pill'];
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const GALLERY = path.join(ROOT, 'test', 'integration', 'baseline-decks', 'gallery.md');
@@ -71,7 +71,7 @@ function findSplitHosts(slotsByLayout, defaults) {
     const slots = component ? slotsByLayout[component] : defaults;
     const isSlot = (n) => n.nodeType === 1 && slots.some((s) => n.matches(s));
     for (const el of sec.querySelectorAll('*')) {
-      if (el.closest('svg,pre,code,[data-lattice-berth],[aria-hidden="true"],script,style')) continue;
+      if (el.closest('svg,pre,code,[data-feybon-berth],[aria-hidden="true"],script,style')) continue;
       if (!/^(inline-)?(flex|grid)$/.test(getComputedStyle(el).display)) continue;
       let kids = [...el.childNodes];
       const block = kids.findIndex((n) => n.nodeType === 1 && BLOCKS.test(n.tagName));
@@ -85,7 +85,7 @@ function findSplitHosts(slotsByLayout, defaults) {
       const lead = kids.find((n) => !blank(n));
       if (!lead || isSlot(lead)) continue;
       const text = kids.some((n) => n.nodeType === 3 && n.nodeValue.trim());
-      const element = kids.some((n) => n.nodeType === 1 && !n.classList.contains('lat-run'));
+      const element = kids.some((n) => n.nodeType === 1 && !n.classList.contains('fey-run'));
       if (text && element) {
         out.push(`${sec.dataset.class || '?'} | ${el.tagName.toLowerCase()} | ${el.outerHTML.slice(0, 140).replace(/\s+/g, ' ')}`);
       }
@@ -95,14 +95,14 @@ function findSplitHosts(slotsByLayout, defaults) {
 }
 
 /**
- * Runs in the page: every `.lat-run` that swallowed a slot at either end, as `component | html`.
+ * Runs in the page: every `.fey-run` that swallowed a slot at either end, as `component | html`.
  * The split probe above cannot see this: a transformer that wrapped everything, a trailing `code` or
  * pill included, would leave one run per item and report no split. It is the agenda-column regression
  * (a trailing `code` pulled into the label, collapsing the layout), and only a real render shows it.
  */
 function findSwallowedSlots(slotsByLayout, defaults) {
   const out = [];
-  for (const run of document.querySelectorAll('.lat-run')) {
+  for (const run of document.querySelectorAll('.fey-run')) {
     const sec = run.closest('section');
     const tokens = (sec?.getAttribute('class') || '').split(/\s+/);
     const component = Object.keys(slotsByLayout).find((n) => tokens.includes(n));
@@ -118,7 +118,7 @@ function findSwallowedSlots(slotsByLayout, defaults) {
 
 describe('inline objects never split a list item\'s label', { skip: skipWithoutChrome(resolveChrome()) }, () => {
   const chrome = resolveChrome();
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-inline-run-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-inline-run-'));
   let browser;
 
   /** Render the injected gallery to HTML, optionally with the transformer's catalog emptied. */
@@ -133,7 +133,7 @@ describe('inline objects never split a list item\'s label', { skip: skipWithoutC
       fs.writeFileSync(stub, `const p=${JSON.stringify(catalog)};require.cache[p]={id:p,filename:p,loaded:true,exports:{}};`);
       args.push('-r', stub);
     }
-    const r = spawnSync(process.execPath, [...args, path.join(ROOT, 'lattice.js'), md, html, '-q'], {
+    const r = spawnSync(process.execPath, [...args, path.join(ROOT, 'feybon.js'), md, html, '-q'], {
       cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT, env: { ...process.env, CHROME_PATH: chrome },
     });
     assert.equal(r.status, 0, `render failed: ${r.stderr || r.stdout}`);
@@ -179,8 +179,8 @@ describe('inline objects never split a list item\'s label', { skip: skipWithoutC
 
   test('with the transformer: no run swallowed a slot, and the transformer did wrap something', { timeout: TIMEOUT }, async () => {
     const html = render('swallow', { withoutTransformer: false });
-    assert.deepEqual((await inPage(html, findSwallowedSlots)).slice(0, 8), [], 'a trailing code or pill, or a leading slot, ended up inside a .lat-run');
-    const wrapped = await inPage(html, () => document.querySelectorAll('.lat-run').length);
+    assert.deepEqual((await inPage(html, findSwallowedSlots)).slice(0, 8), [], 'a trailing code or pill, or a leading slot, ended up inside a .fey-run');
+    const wrapped = await inPage(html, () => document.querySelectorAll('.fey-run').length);
     assert.ok(wrapped >= 20, `only ${wrapped} runs were wrapped on a deck with a pill in every list item; the swallow probe has nothing to check`);
   });
 

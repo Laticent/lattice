@@ -1,7 +1,7 @@
 /**
  * clean — remove embedded metadata (EXIF, XMP, C2PA, text chunks, comments, timestamps) from a picture WITHOUT
  * re-encoding it, so the pixels, transparency and animation are what the person added. A phone's location lives in
- * that metadata, and a picture that kept it leaks it into every file it is embedded in. Lattice's decision note:
+ * that metadata, and a picture that kept it leaks it into every file it is embedded in. Feybon's decision note:
  * engineering/decisions/2026-10-12-library-media-assets.md §3.
  *
  * KEEP-LISTS, NOT DROP-LISTS. Each cleaner copies only the blocks the picture needs to be drawn and drops everything

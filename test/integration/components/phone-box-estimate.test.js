@@ -25,7 +25,7 @@ const { spawnSync } = require('child_process');
 const puppeteer = require('puppeteer');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const CLI = path.join(ROOT, 'lattice.js');
+const CLI = path.join(ROOT, 'feybon.js');
 const SIZES = { mobile: 2340, story: 1920, portrait: 1350, square: 1080 };
 /** The room the estimate keeps for a second title line on a tall page (92px; 58px at square). */
 const TITLE_RESERVE = 92;
@@ -46,7 +46,7 @@ const SLIDES = [
 ];
 
 describe('the phone box estimate matches the laid-out box', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-phone-box-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-phone-box-'));
   const rows = {};
   let browser;
   before(async () => {

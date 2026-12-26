@@ -25,8 +25,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const CSS = path.join(ROOT, 'dist/lattice.css');
-const NATIVE = 'section.form.lat-split-native.lat-split-native.lat-split-native.lat-split-native';
+const CSS = path.join(ROOT, 'dist/feybon.css');
+const NATIVE = 'section.form.fey-split-native.fey-split-native.fey-split-native.fey-split-native';
 
 /**
  * The two rules of the treatment, found by their DECLARATIONS rather than their selectors —
@@ -67,8 +67,8 @@ describe('the lone-bare-member treatment is one rule in two shapes', () => {
   };
 
   test('the fixture is real — both halves of the treatment are in the bundle', () => {
-    assert.ok(rules.list, 'no lone-member rule dropping the marker found in dist/lattice.css');
-    assert.ok(rules.item, 'no lone-member rule setting the line found in dist/lattice.css');
+    assert.ok(rules.list, 'no lone-member rule dropping the marker found in dist/feybon.css');
+    assert.ok(rules.item, 'no lone-member rule setting the line found in dist/feybon.css');
   });
 
   test('both exclude the SAME element list', () => {

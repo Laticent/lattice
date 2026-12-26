@@ -51,7 +51,7 @@ const { SHAPES, LINES, NON_TEXT_FLOOR } = require('../../helpers/diagram-surface
 
 const REPO = path.join(__dirname, '..', '..', '..');
 const THEMES_DIR = path.join(REPO, 'palettes');
-const LAYOUT_CSS = fs.readFileSync(path.join(REPO, 'dist', 'lattice.css'), 'utf8');
+const LAYOUT_CSS = fs.readFileSync(path.join(REPO, 'dist', 'feybon.css'), 'utf8');
 const THEMES = themeEntries(THEMES_DIR)
   .filter((f) => f.endsWith('.css') && !f.includes('audit'))
   .map((f) => f.replace(/\.css$/, ''))
@@ -69,7 +69,7 @@ function paletteSource(name, seen = new Set()) {
   return out + css;
 }
 
-// The `:root` blocks only, as the PDF path's own reader takes them (`parsePaletteVars` in lattice.js): a
+// The `:root` blocks only, as the PDF path's own reader takes them (`parsePaletteVars` in feybon.js): a
 // declaration on `section.print` or any other class scope is not the palette a diagram bakes from. Reading
 // every declaration let the print band's `--mermaid-*` re-points win once no theme declared those names.
 function declaredVars(css) {

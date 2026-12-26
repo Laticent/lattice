@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Deck logo on every canvas"
+header: "Feybon · Deck logo on every canvas"
 meta: "Deck logo · the canvas decides the flip"
 logo: sample:logo-acme-mark.svg
 ---

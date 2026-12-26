@@ -114,7 +114,7 @@ test('@crosswidth the add-slide gallery holds its live-preview count flat across
 	await expect.poll(() => liveFrames(page), { timeout: 15_000 }).toBeGreaterThan(1);
 });
 
-// #1463 — no GALLERY tile is watched. Each is stamped `data-lattice-specimen`, which
+// #1463 — no GALLERY tile is watched. Each is stamped `data-feybon-specimen`, which
 // routes the engine runtime's overflow / type-floor watcher to `off`: it installs no
 // probe and no resize handler, so a scrolled grid is not running one per frame to draw
 // marks describing a catalog sample the author neither wrote nor can fix.
@@ -184,9 +184,9 @@ test('@crosswidth no add-slide gallery tile paints an authoring alarm', async ({
 	// flag had been wired to every preview on the page.
 	const main = await page
 		.frameLocator('[aria-label="Live deck preview"] iframe.live')
-		.locator('section[data-lattice-slide]')
+		.locator('section[data-feybon-slide]')
 		.first()
-		.getAttribute('data-lattice-overflow-marker');
+		.getAttribute('data-feybon-overflow-marker');
 	expect(main, "the Studio's own preview must still be watched at author level").toBe('author');
 });
 
@@ -225,9 +225,9 @@ test("Present's slide overview keeps the authoring signal — those are the auth
 			() =>
 				page
 					.frameLocator('[aria-label="Live deck preview"] iframe.live')
-					.locator('section[data-lattice-slide]')
+					.locator('section[data-feybon-slide]')
 					.first()
-					.getAttribute('data-lattice-overflow-marker')
+					.getAttribute('data-feybon-overflow-marker')
 					.catch(() => null),
 			{ timeout: 30_000, message: 'the Studio preview must be an authoring surface' },
 		)
@@ -249,9 +249,9 @@ test("Present's slide overview keeps the authoring signal — those are the auth
 	for (let i = 0; i < n; i += 1) {
 		const level = await overview
 			.frameLocator('iframe.live >> nth=' + i)
-			.locator('section[data-lattice-slide]')
+			.locator('section[data-feybon-slide]')
 			.first()
-			.getAttribute('data-lattice-overflow-marker')
+			.getAttribute('data-feybon-overflow-marker')
 			.catch(() => null);
 		if (level !== null) levels.push(level);
 	}

@@ -527,7 +527,7 @@ section.topic:not(:has(> ul.tile-track)) {
    grows. `fact` only: the default topic's name already clears a two-line eyebrow,
    and in flow the extra height pushed a nine-topic slide's claim into its track at portrait@hall
    (measured: a new clip). */
-@container lattice (width < 23em) {
+@container feybon (width < 23em) {
   section.topic.fact > p:first-of-type:has(> code:only-child):not(:where([data-prose])) {
     position: relative;
     top: calc(-1 * var(--sp-xl));

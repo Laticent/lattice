@@ -3,16 +3,16 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ImageInfo, planRecode, readImage } from '@laticent/lastra';
 import { describe, expect, it } from 'vitest';
-import { decodeUpright, EDGES, fitEdge, kb, keepReason, LATTICE, readPicture, recode, verdict } from './lastra-demo';
+import { decodeUpright, EDGES, FEYBON, fitEdge, kb, keepReason, readPicture, recode, verdict } from './lastra-demo';
 
 // The three samples the page offers (examples/media/README.md says where each comes from).
 const media = resolve(dirname(fileURLToPath(import.meta.url)), '../../../examples/media');
 const load = (f: string) => new Uint8Array(readFileSync(join(media, f)));
 
 describe('lastra demo', () => {
-	it("uses Lattice's own thresholds, and offers its long edge", () => {
-		expect(LATTICE).toEqual({ maxEdge: 2560, quality: 90, minBytes: 150 * 1024, formatShare: 0.7, sameFormatShare: 0.9, tightJpegBytesPerPx: 0.5 });
-		expect(EDGES).toContain(LATTICE.maxEdge);
+	it("uses Feybon's own thresholds, and offers its long edge", () => {
+		expect(FEYBON).toEqual({ maxEdge: 2560, quality: 90, minBytes: 150 * 1024, formatShare: 0.7, sameFormatShare: 0.9, tightJpegBytesPerPx: 0.5 });
+		expect(EDGES).toContain(FEYBON.maxEdge);
 	});
 
 	it('reads each sample the way the page describes it', () => {
@@ -20,7 +20,7 @@ describe('lastra demo', () => {
 		expect(canoe.info).toMatchObject({ format: 'jpeg', width: 1600, height: 1000, orientation: 1, alpha: false });
 		expect(canoe.cleaned!.length).toBeLessThan(load('canoe.jpg').length);
 
-		// The turn sits after the frame header, where Lattice's old readers missed it; every engine applies it.
+		// The turn sits after the frame header, where Feybon's old readers missed it; every engine applies it.
 		const mug = readPicture(load('mug-exif-after-frame.jpg'));
 		expect(mug.info).toMatchObject({ format: 'jpeg', width: 1000, height: 1600, orientation: 6 });
 		expect(mug.painted).toEqual({ width: 1600, height: 1000 });
@@ -46,7 +46,7 @@ describe('lastra demo', () => {
 		for (const info of infos) {
 			for (const bytes of [1000, 200 * 1024, 5_000_000]) {
 				for (const maxEdge of EDGES) {
-					const t = { ...LATTICE, maxEdge };
+					const t = { ...FEYBON, maxEdge };
 					expect(keepReason(info, bytes, t) === null, JSON.stringify({ info, bytes, maxEdge })).toBe(planRecode(info, bytes, t) !== null);
 				}
 			}

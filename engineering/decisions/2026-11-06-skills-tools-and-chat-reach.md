@@ -5,7 +5,7 @@ summary: One skill index from front matter (shipped) feeds the Studio chat, the 
 
 # Skills, tools and how far the Studio chat reaches
 
-**Asked (2026-11-06).** The owner wants skills for every part of Lattice an agent could use,
+**Asked (2026-11-06).** The owner wants skills for every part of Feybon an agent could use,
 behind an index an agent reads first to keep token cost down; a formal set of tools the
 Studio chat can call to *do* things, starting with creating a deck, which the chat cannot do
 today; and a chat that knows what is worth knowing through Fuoco.
@@ -19,7 +19,7 @@ today; and a chat that knows what is worth knowing through Fuoco.
 | Default permission mode | **Review**: reads run, edits stage on the draft, real actions ask in a confirm the model cannot press. Talk and Auto are selectable |
 | Who the skills serve | **All three readers from one source**: the Studio chat, external agents (agent kit), Claude Code in this repo |
 
-This note answers most of `followups.d/2691-p2-chat-tools-that-act-on-lattice.md` (the tiers,
+This note answers most of `followups.d/2691-p2-chat-tools-that-act-on-feybon.md` (the tiers,
 the mode control, the first tools). It does not close it: that card also asks for a measured
 cost per tool round on a real turn and a red-team pass on the confirm tier, which wait for the
 build (§7).
@@ -35,7 +35,7 @@ had front matter, and four separate lists named them and disagreed:
 - The Studio chat's `GUIDE_TOPICS` (`docs/src/components/studio/architect-agent.ts`): five.
 - The agent kit's `skills/README.md` (`tools/build-agent-kit.mjs`, a hand-kept `LABEL` map):
   all nine, with labels written separately.
-- The kit's generated `lattice-decks/SKILL.md`: the only file with real front matter, deck
+- The kit's generated `feybon-decks/SKILL.md`: the only file with real front matter, deck
   authoring only.
 
 No test reconciled them, and no list said what a skill costs to read.
@@ -105,7 +105,7 @@ block with `js-yaml`).
   before the model reads it.
 - The table in `design/skills/README.md`, between generated markers, grouped by `kind`, with a
   read cost per skill (bytes / 4).
-- `.claude/skills/lattice-<name>/SKILL.md`: a thin pointer per skill, so Claude Code in this repo
+- `.claude/skills/feybon-<name>/SKILL.md`: a thin pointer per skill, so Claude Code in this repo
   picks a skill from its description without opening the body. Verified on this session's own
   harness: all nine appeared in its skill list as soon as the files were written.
 - The agent kit's `skills/README.md` now takes its rows from the same reader (`readSkills()`)
@@ -189,7 +189,7 @@ the confirm shows what will happen in the author's words rather than the model's
     BEFORE the edit applies (`StudioShell.applyChatEditAuto`), and an applied turn keeps a
     read-only "What Auto changed" card.
   - **Auto lasts one visit**: the button cycles Review → Talk → Auto, and a reload returns to
-    Review. Talk and Review are remembered (`lattice-studio-chatmode`).
+    Review. Talk and Review are remembered (`feybon-studio-chatmode`).
   - **The one-shot path honors Talk** (no edit card, a Talk line in its prompt) and its replies
     carry `via: 'oneshot'`, which Auto never applies.
   - **The confirm shows what a reader would see**: `visibleTitle` strips format characters and needs
@@ -215,7 +215,7 @@ The conversation moves from per-deck to per-workspace. Each turn names the open 
 context; `create_deck` and `open_deck` change that context and the next turn follows it. What
 has to change:
 
-- **History**: from `lattice-studio-chat-<deckId>` to a workspace conversation list, each message
+- **History**: from `feybon-studio-chat-<deckId>` to a workspace conversation list, each message
   stamped with the deck it was about. Migrate the per-deck histories once, read-only.
 - **Spend**: `getSpendDeck` keys by deck; it becomes per conversation, still attributed per deck.
 - **Apply**: `onApply(next)` gains the target deck id, so a draft can never land on a deck that

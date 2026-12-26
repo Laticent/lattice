@@ -22,7 +22,7 @@ const { render } = require('../../../lib/engine');
 //
 // These assertions were regexes of the shape `/data-mark="next">next: X</`, which pinned the fact
 // that the label was a BARE TEXT NODE sitting directly after the div's opening tag. Wrapping it in
-// a `.lat-split-label` span — so the pill can ellipsise, which needs an element — failed sixteen
+// a `.fey-split-label` span — so the pill can ellipsise, which needs an element — failed sixteen
 // of them without one behavior changing. What they actually mean is "this page's signal is a NEXT
 // pointing at X", and that is what they say now.
 describe('core: relationship — textOf leaves no tag behind', () => {
@@ -71,11 +71,11 @@ describe('core: relationship — textOf leaves no tag behind', () => {
 const stripInner = (html) => stripTags(html, '').trim();
 
 const signalOf = (html) => {
-  const m = /<div class="lat-split-rel" data-mark="([a-z]+)"[^>]*>([\s\S]*?)<\/div>/.exec(html);
+  const m = /<div class="fey-split-rel" data-mark="([a-z]+)"[^>]*>([\s\S]*?)<\/div>/.exec(html);
   return m && { mark: m[1], label: textOf(m[2]) };
 };
 
-const li = (title, body) => `<li><span class="lat-label">${title}</span><ul><li>${body}</li></ul></li>`;
+const li = (title, body) => `<li><span class="fey-label">${title}</span><ul><li>${body}</li></ul></li>`;
 const steps = (titles) => titles.map((t, k) => li(t, `body for ${t} ${k}`));
 /** Each step on its own page — the `perPage: 1` pacing §0b gives a connected member. */
 const oneEach = (titles) => steps(titles).map((m) => [m]);
@@ -130,7 +130,7 @@ describe('core: relationship — the four kinds', () => {
 
   test('comparison: Option N of M, with the shared criteria read from the first member', () => {
     const withBadges = (t, badges) =>
-      `<li><span class="lat-label">${t}</span><ul>${badges.map((b) => `<li>${composeHtml('x', b, 'pill')}</li>`).join('')}<li>the verdict line</li></ul></li>`;
+      `<li><span class="fey-label">${t}</span><ul>${badges.map((b) => `<li>${composeHtml('x', b, 'pill')}</li>`).join('')}<li>the verdict line</li></ul></li>`;
     const pages = [
       [withBadges('Build', ['Residency', 'Self-serve', 'SOC 2'])],
       [withBadges('Buy', ['Residency', 'Self-serve', 'SOC 2'])],
@@ -240,23 +240,23 @@ describe('core: relationship — refusals and reading', () => {
     // the leading `<strong>` pointed a whole run at its own numbers: measured on
     // `examples/adaptive-sizing.pdf`, every page read "$0.9M" and the cover lead-in was
     // "$48.2M". The reader was told which figure came next, never which metric.
-    assert.equal(labelOf('<li><span class="lat-label">119%</span><ul><li>Net revenue retention</li></ul></li>'),
+    assert.equal(labelOf('<li><span class="fey-label">119%</span><ul><li>Net revenue retention</li></ul></li>'),
       'Net revenue retention');
-    assert.equal(labelOf('<li><span class="lat-label">4.2x</span> Pipeline coverage</li>'), 'Pipeline coverage');
+    assert.equal(labelOf('<li><span class="fey-label">4.2x</span> Pipeline coverage</li>'), 'Pipeline coverage');
   });
 
   test('a figure with NOTHING after it keeps the figure; one with an unusable follow declines', () => {
     // A roadmap horizon authored as `2026` alone still points at 2026 — there the numeral IS the
     // name, which is why this is not a blanket ban on numeric labels.
-    assert.equal(labelOf('<li><span class="lat-label">2026</span></li>'), '2026');
+    assert.equal(labelOf('<li><span class="fey-label">2026</span></li>'), '2026');
     // But a bullet led by a bolded COUNT falls through to its own sentence, which is not a name,
     // and declines rather than claiming a number is the next page's subject. This is the
     // "31" case the decision record carries.
-    assert.equal(labelOf('<li><span class="lat-label">31</span> keep whole and ring on overflow, each for a recorded reason</li>'), '');
+    assert.equal(labelOf('<li><span class="fey-label">31</span> keep whole and ring on overflow, each for a recorded reason</li>'), '');
   });
 
   test('an ordinary named card is untouched by the figure rule', () => {
-    assert.equal(labelOf('<li><span class="lat-label">Draft the policy.</span><ul><li>body</li></ul></li>'), 'Draft the policy');
+    assert.equal(labelOf('<li><span class="fey-label">Draft the policy.</span><ul><li>body</li></ul></li>'), 'Draft the policy');
   });
 
   // The criteria are the labels beside the checks a member's items LEAD with, as the composer
@@ -264,20 +264,20 @@ describe('core: relationship — refusals and reading', () => {
   // the composed grid no longer draws, and the signal fell silently to the bare count.
   test('a header\'s pills are tags, not part of the name (statute-stack)', () => {
     // Was "State Cal. Civ. §1798.120 Enforced 2023": the jurisdiction run into both header pills.
-    const card = '<li><span class="lat-label">State <span class="lat-pill" data-shape="pill">Cal. Civ. §1798.120</span> '
-      + '<span class="lat-pill" data-shape="pill">Enforced 2023</span></span><ul><li>Opt-in for sale.</li></ul></li>';
+    const card = '<li><span class="fey-label">State <span class="fey-pill" data-shape="pill">Cal. Civ. §1798.120</span> '
+      + '<span class="fey-pill" data-shape="pill">Enforced 2023</span></span><ul><li>Opt-in for sale.</li></ul></li>';
     assert.equal(labelOf(card), 'State');
     // A strong that is nothing but a pill keeps it: there the pill is the only name.
-    assert.equal(labelOf('<li><span class="lat-label"><span class="lat-pill">Board review</span></span></li>'), 'Board review');
+    assert.equal(labelOf('<li><span class="fey-label"><span class="fey-pill">Board review</span></span></li>'), 'Board review');
     // A pill that leaves a bare figure behind is part of the name: `**2024 {Launch}**`.
-    assert.equal(labelOf('<li><span class="lat-label">2024 <span class="lat-pill">Launch</span></span><ul><li>a</li></ul></li>'), '2024 Launch');
+    assert.equal(labelOf('<li><span class="fey-label">2024 <span class="fey-pill">Launch</span></span><ul><li>a</li></ul></li>'), '2024 Launch');
   });
 
   test('a role="heading" head names its member by its data-label (roadmap)', () => {
     // Was "Phase 01 Foundation Q2 2026": eyebrow, title and date pill flattened into one run.
     const phase = '<div class="horizon-col"><div class="horizon-head" role="heading" aria-level="3" data-label="Foundation">'
       + '<span class="horizon-eyebrow">Phase 01</span><span class="horizon-title">Foundation</span>'
-      + '<span class="lat-pill">Q2 2026</span></div><ul class="horizon-rows"><li data-label="Signal taxonomy">x</li></ul></div>';
+      + '<span class="fey-pill">Q2 2026</span></div><ul class="horizon-rows"><li data-label="Signal taxonomy">x</li></ul></div>';
     assert.equal(labelOf(phase), 'Foundation');
     // A data-label further down (on a row, after the list opens) is not the member's name.
     assert.equal(labelOf('<li>Leading text<ul><li role="heading" data-label="Row">r</li></ul></li>'), 'Leading text');
@@ -287,7 +287,7 @@ describe('core: relationship — refusals and reading', () => {
 
   test('criteriaOf reads the labels beside the checks a verdict/pricing member leads with', () => {
     for (const container of ['pill', 'row']) {
-      const m = `<li><span class="lat-label">Build</span><ul><li>${composeHtml('x', 'Residency', container)}</li>` +
+      const m = `<li><span class="fey-label">Build</span><ul><li>${composeHtml('x', 'Residency', container)}</li>` +
         `<li>${composeHtml('-', 'Self-serve', container)}</li><li>rationale</li></ul></li>`;
       assert.deepEqual(criteriaOf(m), ['Residency', 'Self-serve'], container);
     }
@@ -307,7 +307,7 @@ describe('core: relationship — refusals and reading', () => {
   test('membersIn reads the page\'s real members on the item axis and the row axis', () => {
     const page = `<h2>T</h2><ul>${steps(['A', 'B']).join('')}</ul>`;
     assert.equal(membersIn(page, 'item').length, 2);
-    assert.match(membersIn(page, 'item')[0], /<span class="lat-label">A<\/span>/);
+    assert.match(membersIn(page, 'item')[0], /<span class="fey-label">A<\/span>/);
     const table = '<table><thead><tr><th>h</th></tr></thead><tbody><tr><td>1</td></tr><tr><td>2</td></tr></tbody></table>';
     assert.equal(membersIn(table, 'row').length, 2, 'the header row is not a member');
     assert.equal(membersIn('<h2>no collection</h2>', 'item').length, 0);
@@ -323,24 +323,24 @@ describe('core: relationship — through the real emission path (post-convergenc
   const CAP = { 'list-steps': { axis: 'item', perPage: 1, relationship: 'sequence' } };
   const page = (n, cls, titles) =>
     `<section data-split-run="r1" data-split-role="${n === 0 ? 'cover' : 'body'}" ` +
-    `data-lattice-slide="${n + 1}" class="${cls}">` +
+    `data-feybon-slide="${n + 1}" class="${cls}">` +
     `<h2>T</h2><ul>${steps(titles).join('')}</ul></section>`;
   const deck = (perPage) => [
-    page(0, 'content lat-split-cover form', ['ignored']),
-    ...perPage.map((titles, k) => page(k + 1, 'list-steps form lat-split-native', titles)),
+    page(0, 'content fey-split-cover form', ['ignored']),
+    ...perPage.map((titles, k) => page(k + 1, 'list-steps form fey-split-native', titles)),
   ].join('');
 
   test('stamps one signal per body page; never the cover', () => {
     const out = applyRelationshipSignals(deck([['Draft'], ['Circulate'], ['Publish']]), CAP);
     const sections = out.split('<section').slice(1);
-    assert.doesNotMatch(sections[0], /lat-split-rel/, 'the accent cover is not a member');
+    assert.doesNotMatch(sections[0], /fey-split-rel/, 'the accent cover is not a member');
     assert.deepEqual(signalOf(sections[1]), { mark: 'next', label: 'Circulate' });
     assert.deepEqual(signalOf(sections[2]), { mark: 'next', label: 'Publish' });
-    assert.doesNotMatch(sections[3], /lat-split-rel/, 'the last step has no next');
+    assert.doesNotMatch(sections[3], /fey-split-rel/, 'the last step has no next');
   });
 
   test('the cover\'s swapped `content` class does not hijack the contract', () => {
-    // roleOpenTag rewrites the cover's class to `content lat-split-cover form`, and `content`
+    // roleOpenTag rewrites the cover's class to `content fey-split-cover form`, and `content`
     // carries a capacity contract of its own — resolving the run's relationship from the run's
     // FIRST member therefore found the wrong layout (relationship null) and silently emitted
     // nothing at all. Caught on a real render, not by a unit test.
@@ -353,7 +353,7 @@ describe('core: relationship — through the real emission path (post-convergenc
     const once = applyRelationshipSignals(deck([['Draft'], ['Circulate'], ['Publish']]), CAP);
     const twice = applyRelationshipSignals(once, CAP);
     assert.equal(twice, once);
-    assert.equal((twice.match(/lat-split-rel/g) || []).length, 2);
+    assert.equal((twice.match(/fey-split-rel/g) || []).length, 2);
   });
 
   test('a re-split page gets a FRESH signal, not the stale one it inherited', () => {
@@ -363,12 +363,12 @@ describe('core: relationship — through the real emission path (post-convergenc
     assert.deepEqual(signalOf(stale.split('<section')[2]), { mark: 'next', label: 'Publish' });
     const recut = applyRelationshipSignals(stale.replace(
       /<section data-split-run="r1" data-split-role="body"[\s\S]*?<\/section>/,
-      page(1, 'list-steps form lat-split-native', ['Draft']) + page(2, 'list-steps form lat-split-native', ['Circulate']),
+      page(1, 'list-steps form fey-split-native', ['Draft']) + page(2, 'list-steps form fey-split-native', ['Circulate']),
     ), CAP);
     assert.deepEqual(signalOf(recut.split('<section')[2]),
       { mark: 'next', label: 'Circulate' },
       'the re-split page kept a signal pointing past its real neighbor');
-    assert.equal((recut.match(/lat-split-rel/g) || []).length, 2, 'and it is not doubled');
+    assert.equal((recut.match(/fey-split-rel/g) || []).length, 2, 'and it is not doubled');
   });
 
   test('a layout that declares NO relationship still gets one — sequence is the default', () => {
@@ -378,7 +378,7 @@ describe('core: relationship — through the real emission path (post-convergenc
     // default because it is the relationship a split run HAS — the pages were one slide.
     const out = applyRelationshipSignals(deck([['Draft'], ['Publish']]), { 'list-steps': { axis: 'item' } });
     assert.deepEqual(signalOf(out), { mark: 'next', label: 'Publish' });
-    assert.equal((out.match(/lat-split-rel/g) || []).length, 1, 'the last body page has no next member');
+    assert.equal((out.match(/fey-split-rel/g) || []).length, 1, 'the last body page has no next member');
   });
 
   test('an UNNAMED member points forward without inventing a label', () => {
@@ -387,25 +387,25 @@ describe('core: relationship — through the real emission path (post-convergenc
     // as a bug rather than wayfinding — seen on the first real render after the carousel went
     // universal, and the reason `labelOf` now returns '' rather than a truncated fragment.
     const long = 'A page carries one structural element and nothing else at all';
-    const bare = (n, label) => `<section data-split-run="r1" data-split-role="body" data-lattice-slide="${n}" `
-      + `class="list-steps form lat-split-native"><h2>T</h2><ul><li>${label}</li></ul></section>`;
+    const bare = (n, label) => `<section data-split-run="r1" data-split-role="body" data-feybon-slide="${n}" `
+      + `class="list-steps form fey-split-native"><h2>T</h2><ul><li>${label}</li></ul></section>`;
     const out = applyRelationshipSignals(bare(1, long) + bare(2, `${long} again`), { 'list-steps': { axis: 'item' } });
     assert.deepEqual(signalOf(out), { mark: 'next', label: 'continues' }, 'it still points forward');
     assert.doesNotMatch(out, /…/, 'and never with a truncated sentence');
   });
 
   test('an unsplit deck (no run ids) and an empty capacity map are no-ops', () => {
-    const plain = '<section data-lattice-slide="1" class="list-steps form"><h2>T</h2><ul><li>a</li></ul></section>';
+    const plain = '<section data-feybon-slide="1" class="list-steps form"><h2>T</h2><ul><li>a</li></ul></section>';
     assert.equal(applyRelationshipSignals(plain, CAP), plain);
     assert.equal(applyRelationshipSignals(deck([['Draft'], ['Publish']]), {}), deck([['Draft'], ['Publish']]));
   });
 
   test('the signal lands inside the content cell, after the trailing note', () => {
     const noted = deck([['Draft'], ['Publish']])
-      .replace('</ul></section>', '</ul><p class="lat-split-note">A footnote.</p></section>');
+      .replace('</ul></section>', '</ul><p class="fey-split-note">A footnote.</p></section>');
     const out = applyRelationshipSignals(noted, CAP);
     const body = out.split('<section')[2];
-    assert.ok(body.indexOf('lat-split-note') < body.indexOf('lat-split-rel'),
+    assert.ok(body.indexOf('fey-split-note') < body.indexOf('fey-split-rel'),
       'the wayfinding signal must read after the footnote, not before it');
   });
 });
@@ -493,7 +493,7 @@ describe('core: relationship — degenerate inputs say nothing rather than lie',
   });
 
   test('labelOf reads a LEADING <strong>, not a bolded phrase in the body', () => {
-    const leading = '<li><span class="lat-label">Sign off</span><ul><li>The chair signs the policy hash.</li></ul></li>';
+    const leading = '<li><span class="fey-label">Sign off</span><ul><li>The chair signs the policy hash.</li></ul></li>';
     assert.equal(labelOf(leading), 'Sign off');
     // A flat member whose emphasis sits mid-sentence must fall through to the clause reader.
     const buried = '<li>Sign off — the chair signs the <strong>policy hash</strong>.</li>';
@@ -501,7 +501,7 @@ describe('core: relationship — degenerate inputs say nothing rather than lie',
   });
 
   test('labelOf handles the LOOSE list form markdown-it wraps in a <p>', () => {
-    assert.equal(labelOf('<li><p><span class="lat-label">Build in region</span></p><p>body</p></li>'), 'Build in region');
+    assert.equal(labelOf('<li><p><span class="fey-label">Build in region</span></p><p>body</p></li>'), 'Build in region');
   });
 });
 
@@ -519,7 +519,7 @@ describe('core: the signal resolves its axis from the PAGE, not the manifest (§
   const row = (name) => `<tr><td><strong>${name}</strong></td><td>${composeHtml('x', 'Residency', 'row')}</td></tr>`;
   const page = (n, rows) =>
     `<section data-split-run="r1" data-split-role="${n === 0 ? 'cover' : 'body'}" ` +
-    `data-lattice-slide="${n + 1}" class="${n === 0 ? 'content lat-split-cover form' : 'pivot-grid form lat-split-native'}">` +
+    `data-feybon-slide="${n + 1}" class="${n === 0 ? 'content fey-split-cover form' : 'pivot-grid form fey-split-native'}">` +
     `<h2>T</h2><table><tbody>${rows.map(row).join('')}</tbody></table></section>`;
 
   test('an `item`-declaring layout that RENDERS a table still counts its rows', () => {
@@ -552,7 +552,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
   const katex = require('katex');
   // As the engine hands it on: the host marks every formula the math plugin draws (lib/plugins/host.js `markOutput`),
   // and the marker is the one thing this file reads by.
-  const typeset = (tex, opts = {}) => `<span data-lattice-inline="math">${katex.renderToString(tex, { throwOnError: false, ...opts })}</span>`;
+  const typeset = (tex, opts = {}) => `<span data-feybon-inline="math">${katex.renderToString(tex, { throwOnError: false, ...opts })}</span>`;
 
   // [ TeX the author typed, what the pointer must read ]
   const SYMBOLS = [
@@ -587,7 +587,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
   });
 
   test('math with the MathML mirror suppressed still degrades to the visual half, not to nothing', () => {
-    // NOT what any shipping path passes — this comment used to claim it was. `lattice.js`
+    // NOT what any shipping path passes — this comment used to claim it was. `feybon.js`
     // sets `htmlAndMathml`, and `'html'` was removed there for accessibility. It is asserted
     // anyway because it is the shape a differently-configured caller would produce, and because
     // the annotation cannot rescue it: the annotation lives INSIDE the MathML, so a render with no
@@ -873,11 +873,11 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // `Research & development & ops & tools` is 36 characters to a reader and 48 here, and it
     // declined. The stamp path used to decode before measuring; that decode was an XSS sink and
     // removing it was right, but the budget accounting went with it.
-    const amp = '<li><span class="lat-label">Research &amp; development &amp; ops &amp; tools</span> body</li>';
+    const amp = '<li><span class="fey-label">Research &amp; development &amp; ops &amp; tools</span> body</li>';
     assert.equal(labelOf(amp), 'Research &amp; development &amp; ops &amp; tools');
     // …and the budget still BITES on a genuinely long name, so this is an accounting fix and not
     // a hole: 44 visible characters, no entities, declines.
-    const long = `<li><span class="lat-label">${'x'.repeat(44)}</span> body</li>`;
+    const long = `<li><span class="fey-label">${'x'.repeat(44)}</span> body</li>`;
     assert.equal(labelOf(long), '');
   });
 
@@ -887,10 +887,10 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // in the title declined whenever an `\alpha` happened to appear in the body — the identical
     // member with `alpha` spelled out kept its name. That is a guard deciding on markup the label
     // does not contain, which is the defect `safeName`'s own docblock says it removed.
-    const gate = (tail) => `<li><span class="lat-label">α-release gate</span> the cutover, where ${tail}</li>`;
+    const gate = (tail) => `<li><span class="fey-label">α-release gate</span> the cutover, where ${tail}</li>`;
     assert.equal(labelOf(gate(`${typeset('\\alpha')} is the shrink factor`)), 'α-release gate');
     assert.equal(labelOf(gate('alpha is the shrink factor')), 'α-release gate');
-    assert.equal(labelOf(`<li><span class="lat-label">Cost × volume</span> the driver, see ${typeset('c \\times v')}</li>`),
+    assert.equal(labelOf(`<li><span class="fey-label">Cost × volume</span> the driver, see ${typeset('c \\times v')}</li>`),
       'Cost × volume');
     // The rule it must NOT weaken: a character that came out of THIS label's own math still
     // declines, because that is the one the chip cannot set.
@@ -920,7 +920,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // toward $A \to B$` kept its name and `- Recency — decays toward $A \to B$` declined, for
     // content that renders the same chip either way.
     const tail = `— decays toward ${typeset('A \\to B')}`;
-    assert.equal(labelOf(`<li><span class="lat-label">Recency</span> ${tail}</li>`), 'Recency');
+    assert.equal(labelOf(`<li><span class="fey-label">Recency</span> ${tail}</li>`), 'Recency');
     assert.equal(labelOf(`<li>Recency ${tail}</li>`), 'Recency');
     assert.equal(labelOf(`<li><h3>Recency</h3> ${tail}</li>`), 'Recency');
   });
@@ -929,7 +929,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // `mathSafe` ran before the clause break, so an arrow in the description — which the chip
     // never carries — killed a perfectly good name. Zero corpus members hit it, which is exactly
     // why it needed a reader rather than a render.
-    assert.equal(labelOf(`<li><span class="lat-label">Recency — decays ${typeset('A \\to B')}</span></li>`), 'Recency');
+    assert.equal(labelOf(`<li><span class="fey-label">Recency — decays ${typeset('A \\to B')}</span></li>`), 'Recency');
     assert.equal(labelOf(`<li>Recency: maps ${typeset('A \\to B')} onto the unit interval</li>`), 'Recency');
   });
 
@@ -964,7 +964,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // symbols again. Rendered through the engine, so a change to the plugin's color fails here.
     const { createEngine } = require('../../../lib/engine');
     const html = createEngine().render('$\\dfracc{a}{b}$').html;
-    const bad = html.slice(html.indexOf('<span data-lattice-inline="math">'), html.lastIndexOf('</span>') + 7);
+    const bad = html.slice(html.indexOf('<span data-feybon-inline="math">'), html.lastIndexOf('</span>') + 7);
     assert.match(bad, /mathcolor="var\(--warn\)"/, 'the engine must render the tokenized error form');
     assert.doesNotMatch(labelOf(`<li>${bad} — a description of it</li>`), /dfracc/);
   });
@@ -1005,10 +1005,10 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // flatten into the pill.
     const err = (attrs) => `<li><span ${attrs}><span class="katex-error" title="ParseError">\\frac{a</span></span> — the unclosed one</li>`;
     for (const attrs of [
-      'data-lattice-inline="math"',
-      'title="a>b" data-lattice-inline="math"',
-      "title='a>b' data-lattice-inline=\"math\"",
-      'data-lattice-inline="math" title="a>b"',
+      'data-feybon-inline="math"',
+      'title="a>b" data-feybon-inline="math"',
+      "title='a>b' data-feybon-inline=\"math\"",
+      'data-feybon-inline="math" title="a>b"',
     ]) {
       const label = labelOf(err(attrs));
       assert.doesNotMatch(label, /\\/, 'no backslash command may reach a rendered label');
@@ -1065,10 +1065,10 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // at all. The marker is read by the same quote-aware walk (`attrOfTag`). (HARD RULE #25 checker, twelfth pass.)
     const err = (attrs) => labelOf(`<li><span ${attrs}><span class="katex-error">\\frac{a</span></span> — the unclosed one</li>`);
     for (const attrs of [
-      'data-lattice-inline="math"',
-      "data-lattice-inline='math' style=\"color:#cc0000\"",
-      'data-lattice-inline=math style="color:#cc0000"',
-      "style='color:#cc0000' data-lattice-inline=math",
+      'data-feybon-inline="math"',
+      "data-feybon-inline='math' style=\"color:#cc0000\"",
+      'data-feybon-inline=math style="color:#cc0000"',
+      "style='color:#cc0000' data-feybon-inline=math",
     ]) {
       assert.doesNotMatch(err(attrs), /\\/, `attrs \`${attrs}\` leaked the source`);
       assert.equal(err(attrs), 'the unclosed one', `attrs \`${attrs}\` was not read as marked`);
@@ -1076,7 +1076,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // The mirror: a marker that lives inside ANOTHER attribute's value is not a marker, so the span's words name it.
     const Q = String.fromCharCode(39);
     assert.equal(
-      labelOf(`<li><span title=${Q} data-lattice-inline="math"${Q}>visible words</span> — the description</li>`),
+      labelOf(`<li><span title=${Q} data-feybon-inline="math"${Q}>visible words</span> — the description</li>`),
       'visible words', 'a marker inside another attribute VALUE was read as a marker');
   });
 
@@ -1094,13 +1094,13 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // must agree. (HARD RULE #25 checker, twelfth pass, each rendered.)
     const pairs = [
       ['a heading', '<div><h3 A>Ridge regression</h3><p>body</p></div>', 'Ridge regression'],
-      ['a nested list item', '<li><span class="lat-label">31</span><ul><li A>Keep whole</li></ul></li>', 'Keep whole'],
-      ['the nested list itself', '<li><span class="lat-label">31</span><ul A><li>Keep whole</li></ul></li>', 'Keep whole'],
-      ['a leading tag before <strong>', '<li><p A><span class="lat-label">Ridge.</span> a description</p></li>', 'Ridge'],
+      ['a nested list item', '<li><span class="fey-label">31</span><ul><li A>Keep whole</li></ul></li>', 'Keep whole'],
+      ['the nested list itself', '<li><span class="fey-label">31</span><ul A><li>Keep whole</li></ul></li>', 'Keep whole'],
+      ['a leading tag before <strong>', '<li><p A><span class="fey-label">Ridge.</span> a description</p></li>', 'Ridge'],
       ['a figure, named by its nested item',
-        '<li><p A><span class="lat-label">31</span><ul><li>Keep whole and ring</li></ul></p></li>', 'Keep whole and ring'],
+        '<li><p A><span class="fey-label">31</span><ul><li>Keep whole and ring</li></ul></p></li>', 'Keep whole and ring'],
       ['a figure, named by the run after it',
-        '<li><p A><span class="lat-label">31</span> deals closed this quarter</li>', 'deals closed this quarter'],
+        '<li><p A><span class="fey-label">31</span> deals closed this quarter</li>', 'deals closed this quarter'],
       ['the labeled title slot', '<li><span class="split-pt-t" A>Named by the splitter</span> rest</li>',
         'Named by the splitter'],
     ];
@@ -1111,12 +1111,12 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // The MathML mirror, which is the reader the whole math label path rests on.
     const mirror = '<semantics><mrow><mi>σ</mi></mrow>'
       + '<annotation encoding="application/x-tex">\\sigma</annotation></semantics>';
-    const span = (attrs) => `<span data-lattice-inline="math"><span class="katex"><span class="katex-mathml"><math ${attrs}>${mirror}</math></span></span></span>`;
+    const span = (attrs) => `<span data-feybon-inline="math"><span class="katex"><span class="katex-mathml"><math ${attrs}>${mirror}</math></span></span></span>`;
     assert.equal(textOf(span('display="block"')), 'σ');
     assert.equal(textOf(span('title="a>b" display="block"')), 'σ');
     // And the annotation is read in either quoting style, since the tag is bounded before the
     // `encoding` test rather than by it.
-    const noMathml = (q) => `<span data-lattice-inline="math"><span class="katex"><span class="katex-mathml">`
+    const noMathml = (q) => `<span data-feybon-inline="math"><span class="katex"><span class="katex-mathml">`
       + `<annotation encoding=${q}application/x-tex${q}>\\sigma</annotation></span></span></span>`;
     assert.equal(textOf(noMathml('"')), textOf(noMathml("'")));
   });
@@ -1146,7 +1146,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     //       - measured yearly
     //
     //       across cohorts
-    const deep = '<li><span class="lat-label">119%</span>\n<ul>\n<li>\n<p>Net revenue retention</p>\n<ul>\n'
+    const deep = '<li><span class="fey-label">119%</span>\n<ul>\n<li>\n<p>Net revenue retention</p>\n<ul>\n'
       + '<li>measured yearly</li>\n</ul>\n<p>across cohorts</p>\n</li>\n</ul>\n</li>';
     assert.equal(labelOf(deep), 'Net revenue retention measured yearly');
     // …and `findMatchingClose` PREFIX-matches its tag name, so `<li` counts `<line>`, `<link>` and
@@ -1163,7 +1163,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // `</li` stops at a `</line>` or `</listing>`. Two fixtures, and the second needs a TAIL after
     // the offending close or both readings give the same answer — a first draft asserted a shape
     // where they agreed and the boundary test's mutation SURVIVED it twice.
-    const nested = (mark) => `<li><span class="lat-label">31</span><ul><li>Keep whole ${mark}and more text</li>`
+    const nested = (mark) => `<li><span class="fey-label">31</span><ul><li>Keep whole ${mark}and more text</li>`
       + '<li>Second item entirely</li></ul></li>';
     assert.equal(labelOf(nested('<svg width="10"><line x1="0" y1="0" x2="9" y2="9"/></svg> ')),
       'Keep whole and more text', 'a self-closing <line/> was counted as a nested <li>');
@@ -1189,7 +1189,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // the FIRST `<annotation>` and tested it, so a legal `application/mathml` sibling sitting
     // before it left the author's source unstripped — `\sigma` riding into the text, which is the
     // defect this file exists to close, reintroduced by the commit closing another one.
-    const mirror = (first) => '<span data-lattice-inline="math"><span class="katex"><span class="katex-mathml"><math><semantics>'
+    const mirror = (first) => '<span data-feybon-inline="math"><span class="katex"><span class="katex-mathml"><math><semantics>'
       + '<mrow><mi>s</mi></mrow>'
       + (first ? `<annotation encoding="${first}">S</annotation>` : '')
       + '<annotation encoding="application/x-tex">\\sigma</annotation>'
@@ -1205,10 +1205,10 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // `<li>`/`<td>`. This is the one input that tells the two apart — with the widening,
     // `leadingLabel` matches, the FIGURE rule fires, and the label becomes `deals closed this
     // quarter`. (HARD RULE #25 checker, thirteenth pass, which found the hole by mutating it.)
-    assert.equal(labelOf('<span class="lat-label">31</span> deals closed this quarter'),
+    assert.equal(labelOf('<span class="fey-label">31</span> deals closed this quarter'),
       '31 deals closed this quarter');
     // …and at most three: a fourth wrapper is not a leading run.
-    const wrap = (n) => `${'<div>'.repeat(n)}<span class="lat-label">31</span> deals closed${'</div>'.repeat(n)}`;
+    const wrap = (n) => `${'<div>'.repeat(n)}<span class="fey-label">31</span> deals closed${'</div>'.repeat(n)}`;
     assert.equal(labelOf(wrap(3)), 'deals closed');
     assert.equal(labelOf(wrap(4)), '31 deals closed');
   });
@@ -1233,7 +1233,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // subheading-shaped math member still labeled its neighbor page with an equation.
     assert.equal(labelOf(`<li><h3>${typeset('a = b')} the identity</h3></li>`), 'the identity');
     // Only an equation and nothing else still keeps the equation, on this path as on the flat one.
-    assert.equal(labelOf(`<li><span class="lat-label">${typeset('a = b')}</span> body</li>`), 'a=b');
+    assert.equal(labelOf(`<li><span class="fey-label">${typeset('a = b')}</span> body</li>`), 'a=b');
   });
 
   test('dropping the equation does not exempt the prose from the budget', () => {
@@ -1242,7 +1242,7 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
   });
 
   test('prose with no math is untouched', () => {
-    assert.equal(textOf('<li><span class="lat-label">Plain</span> body</li>'), 'Plain body');
+    assert.equal(textOf('<li><span class="fey-label">Plain</span> body</li>'), 'Plain body');
     assert.equal(textOf('a paragraph mentioning katex-mathml in prose'), 'a paragraph mentioning katex-mathml in prose');
   });
 
@@ -1259,22 +1259,22 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
       + '<math><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></math></span>';
     // A `<` inside a QUOTED VALUE. Legal HTML — Chromium parses this as one SPAN with both
     // attributes — and a `indexOf('>')`/`lastIndexOf('<')` bound walks straight past the span.
-    assert.equal(textOf(`<span data-lattice-inline="math" title="a<b">${mirror}</span> tail`), 'Q tail');
+    assert.equal(textOf(`<span data-feybon-inline="math" title="a<b">${mirror}</span> tail`), 'Q tail');
     // A quote OUTSIDE value position, which is what "track quote state" has to mean. An `alt`
     // holding `<span` and an odd quote count sent the whole scan to -1, so `stripMathMirror`
     // no-opped and every one of KaTeX's three copies printed: `X ⊤ X X^\top X X ⊤ X` on a slide.
     // The mirror has to sit inside a real `.katex` span here, as KaTeX emits it — a bare mirror is
     // STRIPPED (that is the second loop's job), so `Q` would vanish for the right reason and the
     // arm would pass without exercising anything.
-    assert.equal(textOf(`<li><img alt="<span q" src="x.png"> <span data-lattice-inline="math">${mirror}</span> tail</li>`),
+    assert.equal(textOf(`<li><img alt="<span q" src="x.png"> <span data-feybon-inline="math">${mirror}</span> tail</li>`),
       'Q tail');
     // An unquoted value containing a quote, the mirror case: the tag still ends at its own `>`.
-    assert.equal(textOf(`<span data-lattice-inline="math" data-x=a"b>${mirror}</span> tail`), 'Q tail');
+    assert.equal(textOf(`<span data-feybon-inline="math" data-x=a"b>${mirror}</span> tail`), 'Q tail');
     // A `>` INSIDE a quoted value, with the class AFTER it — the one shape that separates parsing
     // the tag from `indexOf('>')`. Naive bounding stops at the inner `>`, sees no class, and walks
     // past the span; the three cases above all pass under it, which is how `tagEnd` shipped with no
     // arm that could fail. Class-first would pass too: the class has to sit beyond the trap.
-    assert.equal(textOf(`<span title="a>b" data-lattice-inline="math">${mirror}</span> tail`), 'Q tail');
+    assert.equal(textOf(`<span title="a>b" data-feybon-inline="math">${mirror}</span> tail`), 'Q tail');
   });
 
   test('a marked element closes by its OWN name, and a longer name is not a prefix match', () => {
@@ -1282,11 +1282,11 @@ describe('core: relationship — textOf reads typeset math as rendered symbols',
     // a `<span>` closes at its `</span>`, a `<p>` (a display block, which carries the marker on its root) at its `</p>`.
     const mirror = '<span class="katex-mathml">'
       + '<math><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></math></span>';
-    assert.equal(textOf(`<span data-lattice-inline="math">${mirror}</span> tail`), 'Q tail', 'a marked span is read');
-    assert.equal(textOf(`<p data-lattice-inline="math">${mirror}</p> tail`), 'Q tail', 'a marked block is read');
+    assert.equal(textOf(`<span data-feybon-inline="math">${mirror}</span> tail`), 'Q tail', 'a marked span is read');
+    assert.equal(textOf(`<p data-feybon-inline="math">${mirror}</p> tail`), 'Q tail', 'a marked block is read');
     // A marked `<spanfoo>` with no `</spanfoo>` is not closed by a `</span>`: the reader stops rather than pairing it
     // with the wrong close, and the tag strip keeps the words (here both copies of `Q`).
-    assert.equal(textOf(`<spanfoo data-lattice-inline="math">${mirror}</span> tail`), 'Q Q tail');
+    assert.equal(textOf(`<spanfoo data-feybon-inline="math">${mirror}</span> tail`), 'Q Q tail');
   });
 
   test('an unbalanced author span returns the input rather than looping', () => {

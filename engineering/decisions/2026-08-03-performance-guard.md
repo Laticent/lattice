@@ -235,7 +235,7 @@ would have shipped:
 Planned as "build two new harnesses". Investigation shrank it to one line of budget plus a finding.
 
 **The emulator has no distinct RENDER path — but that is a narrower finding than the first cut
-claimed.** `lattice-emulator.js:1681` calls `latticeEngine.createEngine()` and `:1691` calls
+claimed.** `feybon-emulator.js:1681` calls `feybonEngine.createEngine()` and `:1691` calls
 `engine.render()`; the P2 swap (`2026-06-11-emulator-on-engine-p2.md`) left the CLI a wrapper. So
 `bench`'s render tier already times the engine work the emulator does, and a second harness for it
 would measure the same code twice and need re-blessing twice.
@@ -246,7 +246,7 @@ the emulator's own pipeline: `inlineLogoMarkSvg`'s per-mark file reads, the per-
 pass, the mermaid-cli subprocess per diagram, the in-page overflow/legibility probes, the measured
 overflow split loop, font settle, `page.pdf()`, and the pdf-lib assembly. **None of that is
 measured by anything**, and `bench --export` does not touch it — the rasterize tier drives its own
-hand-built `srcdoc` through Puppeteer and never loads `lattice-emulator.js`.
+hand-built `srcdoc` through Puppeteer and never loads `feybon-emulator.js`.
 
 So: no emulator *render* bench is needed, and an emulator *pipeline* bench is a real gap. It is
 logged rather than built here, because the pipeline is dominated by subprocess and I/O time that

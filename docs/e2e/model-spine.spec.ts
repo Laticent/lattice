@@ -40,7 +40,7 @@ async function seed(page: Page, entries: Record<string, string>, { promptApi = t
 		([e, p]) => {
 			if (!sessionStorage.getItem('spine-seeded')) {
 				for (const [k, v] of Object.entries(e as Record<string, string>)) localStorage.setItem(k, v);
-				localStorage.setItem('lattice-db-dedup', 'off');
+				localStorage.setItem('feybon-db-dedup', 'off');
 				sessionStorage.setItem('spine-seeded', '1');
 			}
 			if (p) {
@@ -128,7 +128,7 @@ async function send(page: Page, text: string) {
 const stored = (page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key);
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the chat and voice selections survive a reload', async ({ page }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY });
+	await seed(page, { 'feybon-db-or-key': OR_KEY });
 	await mockOpenRouter(page);
 	await gotoStudio(page);
 	const ws = await openWorkspaceAi(page);
@@ -144,18 +144,18 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the chat and voice selecti
 	await expect(again.chat.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await expect(again.chat.getByTestId('chat-model-card-state')).toHaveText('Ready');
 	await expect(again.voice.getByTestId('voice-model-card-name')).toHaveText(/^Kokoro/);
-	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ v: 1, source: 'device', provider: 'prompt-api' });
-	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ v: 1, source: 'device', provider: 'kokoro' });
+	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ v: 1, source: 'device', provider: 'prompt-api' });
+	expect(await stored(page, 'feybon-studio-voice-selection')).toMatchObject({ v: 1, source: 'device', provider: 'kokoro' });
 	await shot(page, `workspace-ai-${page.viewportSize()?.width}`);
 });
 
 test('@webkit-tablet @gecko a model switch in the middle of a turn does not change who answers the rest of it', async ({ page }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
 	const seen = await mockOpenRouter(page, async (_body, n) => {
 		if (n === 1) {
 			// The author picks another model while round 1 is answering (as the chip or the Workspace would).
 			await page.evaluate((rec) => {
-				localStorage.setItem('lattice-studio-chat-selection', rec);
+				localStorage.setItem('feybon-studio-chat-selection', rec);
 				window.dispatchEvent(new Event('db-model-changed'));
 			}, SEL({ source: 'cloud', provider: 'openrouter', model: 'test/big' }));
 			return toolReply();
@@ -175,7 +175,7 @@ test('@webkit-tablet @gecko a model switch in the middle of a turn does not chan
 });
 
 test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, and picking in the chip is the global selection', async ({ page }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
 	const seen = await mockOpenRouter(page, () => textReply('Answered.'));
 	await gotoStudio(page);
 	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
@@ -193,7 +193,7 @@ test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, 
 	// (it timed out that way under load). The chip below is the proof the pick took.
 	await page.getByRole('radio', { name: /Big Model/ }).click();
 	await expect(chip).toHaveText('Big Model');
-	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'test/big' });
+	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'test/big' });
 	await send(page, 'again');
 	await expect.poll(() => seen.chat.at(-1)).toBe('test/big');
 	// The Workspace shows the same selection (on a phone the chat is a sheet: close it first).
@@ -203,11 +203,11 @@ test('@crosswidth @webkit-tablet @gecko the chip names the model that answered, 
 });
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the chip reaches every source: a saved provider and the on-device models', async ({ page }) => {
-	// The key store logs every path that removes a key or refuses to (`[lattice-key] …`). WebKit once
+	// The key store logs every path that removes a key or refuses to (`[feybon-key] …`). WebKit once
 	// read "needs a key" here after the source switch (followups 3079-p2): a failure carries the trace.
 	const keyLog: string[] = [];
 	page.on('console', (m) => {
-		if (m.text().startsWith('[lattice-key]')) keyLog.push(m.text());
+		if (m.text().startsWith('[feybon-key]')) keyLog.push(m.text());
 	});
 	try {
 		await chipReachesEverySource(page);
@@ -219,7 +219,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the chip reaches every sou
 });
 
 async function chipReachesEverySource(page: Page) {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
 	await mockOpenRouter(page);
 	await gotoStudio(page);
 	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
@@ -229,11 +229,11 @@ async function chipReachesEverySource(page: Page) {
 	await page.getByRole('radiogroup', { name: 'Chat source' }).getByRole('radio', { name: 'On-device' }).click();
 	await page.getByRole('radiogroup', { name: 'On-device model' }).getByRole('radio', { name: /Browser built-in/ }).click();
 	await expect(chip).toHaveText('Browser built-in model');
-	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ source: 'device', provider: 'prompt-api' });
+	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ source: 'device', provider: 'prompt-api' });
 	// And back to OpenRouter, on the model last picked there.
 	await page.getByRole('radiogroup', { name: 'Chat source' }).getByRole('radio', { name: 'OpenRouter' }).click();
 	await expect(chip).toHaveText('Test Model');
-	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', model: 'test/model' });
+	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', model: 'test/model' });
 }
 
 // The chip's popover prices a turn once the model catalog lands, in rows ABOVE the source switch.
@@ -241,7 +241,7 @@ async function chipReachesEverySource(page: Page) {
 // the radio takes focus but never the click, and "On-device" stays unpicked (model-spine:206 on
 // mobile in a loaded full Chromium run, 2026-11-20). Hold the catalog, aim, release it, compare.
 test('@crosswidth @webkit-phone @webkit-tablet @gecko the source switch stays where it was when the turn prices land', async ({ page }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
 	await mockOpenRouter(page);
 	let release!: () => void;
 	const held = new Promise<void>((r) => {
@@ -272,7 +272,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko the source switch stays wh
 });
 
 test('@webkit-tablet @gecko another tab follows a selection change without a reload', async ({ page, context }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'test/model' }) });
 	await mockOpenRouter(page);
 	await gotoStudio(page);
 	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
@@ -299,16 +299,16 @@ test('@webkit-tablet @gecko a chosen direct key that is still opening reads "sti
 		const proto = IDBFactory.prototype;
 		const open = proto.open;
 		proto.open = function (this: IDBFactory, name: string, v?: number) {
-			if (name !== 'lattice-secrets') return open.call(this, name, v);
+			if (name !== 'feybon-secrets') return open.call(this, name, v);
 			const req = { error: new DOMException('transient', 'UnknownError') } as unknown as IDBOpenDBRequest & { onerror: ((e: unknown) => void) | null };
 			queueMicrotask(() => queueMicrotask(() => req.onerror?.({ target: req })));
 			return req;
 		} as typeof proto.open;
 	});
 	await seed(page, {
-		'lattice-db-or-key': OR_KEY, // a working OpenRouter key, which the old ladder would have billed
-		'lattice-db-anthropic-key': 'v1:AAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBB',
-		'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'anthropic', model: 'claude-sonnet-5-5' }),
+		'feybon-db-or-key': OR_KEY, // a working OpenRouter key, which the old ladder would have billed
+		'feybon-db-anthropic-key': 'v1:AAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBB',
+		'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'anthropic', model: 'claude-sonnet-5-5' }),
 	});
 	const seen = await mockOpenRouter(page);
 	await gotoStudio(page);
@@ -320,7 +320,7 @@ test('@webkit-tablet @gecko a chosen direct key that is still opening reads "sti
 });
 
 test('@crosswidth @webkit-tablet @gecko the voice selection is independent of the chat selection', async ({ page }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
 	await mockOpenRouter(page);
 	await gotoStudio(page);
 	const ws = await openWorkspaceAi(page);
@@ -328,15 +328,15 @@ test('@crosswidth @webkit-tablet @gecko the voice selection is independent of th
 	await useBuiltIn(page);
 	await expect(ws.chat.getByTestId('chat-model-card-name')).toHaveText('Browser built-in model');
 	await expect(ws.voice.getByTestId('voice-model-card-name')).toHaveText(/Bella/);
-	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ provider: 'openrouter', voice: 'af_bella' });
+	expect(await stored(page, 'feybon-studio-voice-selection')).toMatchObject({ provider: 'openrouter', voice: 'af_bella' });
 	// And the other way round: changing the voice leaves chat alone.
 	await ws.voice.getByRole('button', { name: /Change/ }).click();
 	await page.getByRole('radiogroup', { name: 'Voice engine' }).getByRole('radio', { name: 'On-device' }).click();
-	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'prompt-api' });
+	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ provider: 'prompt-api' });
 });
 
 test('@webkit-tablet @gecko Present reads in the selected voice and names it', async ({ page }) => {
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
 	const seen = await mockOpenRouter(page);
 	await gotoStudio(page);
 	await setEditorContent(page, '---\npalette: indaco\n---\n\n# Spine\n\n<!-- @say{The selected voice reads this line.} -->\n\n---\n\n# Two\n');
@@ -361,7 +361,7 @@ test('@webkit-tablet @gecko Present reads in the selected voice and names it', a
 for (const tags of ['@crosswidth @gecko', '@webkit-tablet @webkit-phone'])
 test(`${tags} Present decodes a Gemini clip on a worker and plays it at the declared rate`, async ({ page }) => {
 	const GEM = fakeKey('AIza', 'E2eSpineGeminiKey0000a1b2');
-	await seed(page, { 'lattice-db-gemini-key': GEM, 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'Kore' }) }, { promptApi: false });
+	await seed(page, { 'feybon-db-gemini-key': GEM, 'feybon-studio-voice-selection': SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'Kore' }) }, { promptApi: false });
 	await page.addInitScript(() => {
 		const w = window as unknown as { __played: number[] };
 		w.__played = [];
@@ -417,7 +417,7 @@ test(`${tags} Present decodes a Gemini clip on a worker and plays it at the decl
 
 test('@crosswidth @webkit-phone @webkit-tablet @gecko saving a Gemini key fills a chat model that is not set, and never moves a voice that is', async ({ page }) => {
 	const GEM = fakeKey('AIza', 'E2eSpineGeminiKey0000a1b2');
-	await seed(page, { 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) }, { promptApi: false });
+	await seed(page, { 'feybon-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) }, { promptApi: false });
 	await mockOpenRouter(page);
 	const gemini = { calls: [] as string[] };
 	await page.route('https://generativelanguage.googleapis.com/**', async (route) => {
@@ -446,7 +446,7 @@ test('@crosswidth @webkit-phone @webkit-tablet @gecko saving a Gemini key fills 
 	await expect(ws.chat.getByTestId('chat-model-card-state')).toHaveText('Ready');
 	await expectNotice(page, /Nothing was set, so chat \(and Image reader\) now run on your Gemini key/);
 	// The voice WAS set (on OpenRouter, with no key): connecting never moves a set selection.
-	expect(await stored(page, 'lattice-studio-voice-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', voice: 'af_bella' });
+	expect(await stored(page, 'feybon-studio-voice-selection')).toMatchObject({ source: 'cloud', provider: 'openrouter', voice: 'af_bella' });
 	await expect(ws.voice).toContainText('Add a key or choose on-device');
 });
 
@@ -454,7 +454,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 	// `qwen/qwq` is in models.config.json `retired.openrouter` (OpenRouter dropped it, 2026-11-08); a selection
 	// stored the real id the Value lens listed under that prefix.
 	// The selection reads retired before any request; the chat sends nothing and substitutes nothing.
-	await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'qwen/qwq-32b' }) }, { promptApi: true });
+	await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-chat-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'qwen/qwq-32b' }) }, { promptApi: true });
 	const seen = await mockOpenRouter(page, () => textReply('should not answer'));
 	await gotoStudio(page);
 	await openChatAtWidth(page, page.viewportSize()?.width ?? 1440);
@@ -463,7 +463,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 	await expect(page.getByText('Your chat model was retired and OpenRouter has no newer version of it. Choose another in Settings › Models.')).toBeVisible({ timeout: 30_000 });
 	expect(seen.chat).toEqual([]);
 	expect(await page.evaluate(() => (window as unknown as { __promptApiUsed: number }).__promptApiUsed)).toBe(0);
-	expect(await stored(page, 'lattice-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'qwen/qwq-32b' });
+	expect(await stored(page, 'feybon-studio-chat-selection')).toMatchObject({ provider: 'openrouter', model: 'qwen/qwq-32b' });
 	await shot(page, `chat-retired-${page.viewportSize()?.width}`);
 	// The refused send opened the Workspace over the chat (MastroChat's `onConnect`). On a phone that sheet is what
 	// the author is looking at, so read the AI tab there: going back out to the header's Workspace settings button by
@@ -493,7 +493,7 @@ test('@crosswidth @webkit-tablet @gecko a chat model the config retires stops ch
 
 test('@webkit-tablet @gecko a voice model Gemini retired turns read-aloud off and says so, never another voice', async ({ page }) => {
 	const GEM = fakeKey('AIza', 'E2eSpineGeminiKey0000a1b2');
-	await seed(page, { 'lattice-db-gemini-key': GEM, 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'Kore' }) }, { promptApi: false });
+	await seed(page, { 'feybon-db-gemini-key': GEM, 'feybon-studio-voice-selection': SEL({ source: 'cloud', provider: 'gemini', model: 'gemini-3.8-flash-lite-tts', voice: 'Kore' }) }, { promptApi: false });
 	const seen = await mockOpenRouter(page);
 	const speak: string[] = [];
 	await page.route('https://generativelanguage.googleapis.com/**', async (route) => {
@@ -533,7 +533,7 @@ const FAKE_KOKORO = fakeKokoroModule({ progress: 42, listVoices: true });
  *  catalog until `release()`: a read waits for it (`normalizeVoiceSelection`) before it chooses its rung, so while it is
  *  held the voice is ready and the read has not chosen, the order that made the pill read "Captions" (#3823). */
 async function playFirstRead(page: Page, context: BrowserContext, { holdSpeechCatalog = false } = {}) {
-	await seed(page, { 'lattice-studio-voice-selection': SEL({ source: 'device', provider: 'kokoro', model: '', voice: 'af_heart' }) }, { promptApi: false });
+	await seed(page, { 'feybon-studio-voice-selection': SEL({ source: 'device', provider: 'kokoro', model: '', voice: 'af_heart' }) }, { promptApi: false });
 	await context.route('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/+esm', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: FAKE_KOKORO }));
 	await mockOpenRouter(page);
 	let release = () => {};
@@ -624,7 +624,7 @@ test('while a first read has not chosen yet, a ready voice is named on the pill,
 for (const width of [1440, 820, 390]) {
 	test(`nothing moves on Settings › Models once it is shown — ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
-		await seed(page, { 'lattice-db-or-key': OR_KEY, 'lattice-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
+		await seed(page, { 'feybon-db-or-key': OR_KEY, 'feybon-studio-voice-selection': SEL({ source: 'cloud', provider: 'openrouter', model: 'hexgrad/kokoro-82m', voice: 'af_bella' }) });
 		await mockOpenRouter(page);
 		await gotoStudio(page);
 		await page.evaluate(() => {

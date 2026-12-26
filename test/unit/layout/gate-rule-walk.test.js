@@ -114,15 +114,15 @@ test('an at-rule that names something every slide shares needs the layout prefix
   assert.match(named.message, /start the name with xq-/);
   const [at] = gateCss('section.xq{} @function --f() { result: 1px }', 'xq').findings.filter((f) => f.rule === 'scope');
   assert.match(at.message, /^at-rule "@function --f\(\)" is not one the gate can scope/);
-  // A layout named after a house namespace, or under one, cannot own it: `lattice-…` keyframes are Lattice's own.
-  assert.equal(gateCss('section.lattice{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice').ok, false);
-  assert.equal(gateCss('section.lattice-image{} @keyframes lattice-image-pending-release { to { opacity: 0 } }', 'lattice-image').ok, false);
+  // A layout named after a house namespace, or under one, cannot own it: `feybon-…` keyframes are Feybon's own.
+  assert.equal(gateCss('section.feybon{} @keyframes feybon-image-pending-release { to { opacity: 0 } }', 'feybon').ok, false);
+  assert.equal(gateCss('section.feybon-image{} @keyframes feybon-image-pending-release { to { opacity: 0 } }', 'feybon-image').ok, false);
   assert.equal(gateCss('section.fa-solid{} @font-face { font-family: fa-solid-900; src: url(data:,) }', 'fa-solid').ok, false);
   // A keyframes name is case-sensitive, so `XQ-Pulse` is not `xq-…`; a font family is not, so `XQ-Face` is `xq-face`.
   assert.equal(gateCss('section.xq{} @keyframes XQ-Pulse { to { opacity: 0 } }', 'xq').ok, false);
 });
 
-test('every dashed shared name Lattice ships sits in a house namespace the gate reserves', () => {
+test('every dashed shared name Feybon ships sits in a house namespace the gate reserves', () => {
   // A new `@keyframes acme-x` in a shipped sheet would let a layout named `acme` override it: add `acme` to
   // HOUSE_NAMESPACES (lib/layout/gate.js) in the same change.
   const fs = require('node:fs');

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · image card classes"
+header: "Feybon · image card classes"
 image-card: compact
 ---
 

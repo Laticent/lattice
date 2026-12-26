@@ -2,14 +2,14 @@
 marp: true
 palette: cuoio
 pagination: true
-header: "Lattice · Anchor chrome"
+header: "Feybon · Anchor chrome"
 footer: "Confidential · © 2026 Acme"
 progress-track: on
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 # What stays on a stage slide
 

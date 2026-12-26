@@ -19,7 +19,7 @@
  *                        its parts (app.html), a lesson per kit file, set up and theme pages, the full guide (SKILL.md)
  *                        and the license. The words come from the manifests and docs/src/components/ui-kit-demos/
  *                        (groups.json, lessons.json, examples.json, setup.md, theme.md, type.md), the live parts from
- *                        tools/build-ui-kit-demos.mjs: a page loads its own bundle and no other page's. Every Lattice
+ *                        tools/build-ui-kit-demos.mjs: a page loads its own bundle and no other page's. Every Feybon
  *                        palette is selectable, in light and dark.
  *
  * Pure parts are exported for the tests (test/unit/ui-kit/tokens.test.js, build.test.js).
@@ -132,7 +132,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const prose = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 /**
- * The site's palettes: every one Lattice ships, each with the roles the kit's SKILL.md asks an app to set ("Theme it"),
+ * The site's palettes: every one Feybon ships, each with the roles the kit's SKILL.md asks an app to set ("Theme it"),
  * so the live parts run on exactly that contract, plus the six category colors the groups wear. They come from the
  * docs site's own resolver (tools/build-docs-portal.js), with the four color-blindness palettes' real dark side, which
  * the docs site does not use yet. The first is the one a new reader sees.
@@ -166,7 +166,7 @@ const decls = (roles) => Object.entries(roles).map(([k, v]) => `${k}:${v};`).joi
  * choice, or the system for the mode; with no script, the first palette and the system's setting apply.
  */
 function siteThemes(palettes) {
-	const gen = fs.readFileSync(path.join(ROOT, 'docs/src/styles/lattice-tokens.generated.css'), 'utf8');
+	const gen = fs.readFileSync(path.join(ROOT, 'docs/src/styles/feybon-tokens.generated.css'), 'utf8');
 	const inverse = (gen.match(/--on-bg-inverse:([^;]+);/) ?? [])[1];
 	if (!inverse) throw new Error('ui kit site: the generated tokens have no --on-bg-inverse');
 	const [first, ...rest] = palettes;
@@ -627,7 +627,7 @@ function writeTree(dir, { copy = {}, text = {} }) {
  */
 export async function highlightDemos(keys) {
 	const { codeToHtml, createCssVariablesTheme } = createRequire(path.join(ROOT, 'docs/package.json'))('shiki');
-	const theme = createCssVariablesTheme({ name: 'lattice-palette', variablePrefix: '--sk-', fontStyle: true });
+	const theme = createCssVariablesTheme({ name: 'feybon-palette', variablePrefix: '--sk-', fontStyle: true });
 	const out = new Map();
 	for (const n of keys) {
 		const html = await codeToHtml(demoCode(n), { lang: 'tsx', theme });

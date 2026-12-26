@@ -3,7 +3,7 @@ import { expect, gotoStudio, livePreview, setEditorContent, test } from './studi
 // A MERMAID FLOWCHART IN A TALL PANE FLOWS DOWN IT (lib/runtime/index.js `fenceJob`).
 //
 // Under a bare headline a 35% side pane on a 16:9 slide is taller than wide, and the engine
-// stamps its `<lat-pane>` portrait. The live preview renders Mermaid in the browser, so the
+// stamps its `<fey-pane>` portrait. The live preview renders Mermaid in the browser, so the
 // runtime has to read that stamp rather than the host slide's (landscape): kept left-to-right,
 // the five-node chain drew as a thin strip with unreadable labels. The CLI's half is pinned in
 // test/unit/runtime/mermaid-pane-orientation.test.js; this is the real preview.
@@ -32,7 +32,7 @@ const DECK = [
 test('the preview draws a tall pane\'s flowchart top to bottom', async ({ page }, info) => {
 	await gotoStudio(page);
 	await setEditorContent(page, DECK);
-	const svg = livePreview(page).locator('lat-pane[data-orientation="portrait"] .mermaid svg').first();
+	const svg = livePreview(page).locator('fey-pane[data-orientation="portrait"] .mermaid svg').first();
 	await expect(svg).toBeVisible({ timeout: 30_000 });
 	// The drawing's direction, from its first and last node: the SVG element's own box is the
 	// pane's slot, not the diagram's shape.

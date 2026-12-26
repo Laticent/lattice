@@ -4,4 +4,4 @@
  */
 
 /** Fired on `window`, cancelable, when the browser refuses to keep this site's storage and nobody has been told yet. */
-export const STORAGE_REFUSED_EVENT = 'lattice:storage-refused';
+export const STORAGE_REFUSED_EVENT = 'feybon:storage-refused';

@@ -97,7 +97,7 @@ test('photo copies never reach a refused origin, leave chart fills alone, and sh
 		inFrames(
 			() => {
 				const els = [...document.querySelectorAll('section.radar [style*="fill"]')];
-				return { fills: els.filter((e) => /fill:\s*url\(#/.test(e.getAttribute('style') || '')).length, blanked: els.filter((e) => e.hasAttribute('data-lattice-painting')).length };
+				return { fills: els.filter((e) => /fill:\s*url\(#/.test(e.getAttribute('style') || '')).length, blanked: els.filter((e) => e.hasAttribute('data-feybon-painting')).length };
 			},
 			(x, y) => ({ fills: x.fills + y.fills, blanked: x.blanked + y.blanked }),
 			{ fills: 0, blanked: 0 },

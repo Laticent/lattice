@@ -22,7 +22,7 @@ why now   — (1) NARRATION. `parseConnector` (lib/core/chart-narration.js, `CON
             storyboard slide narrated `How a signal becomes a decision.` and nothing else; rewritten
             with `-->|Yes|` it narrates the whole flow.
             (2) THE WALK. Even when narrated, a diagram's reading is one `frame` span over the whole
-            flow: `narrateDiagram` binds no node, and Lattice stamps nothing on Mermaid's SVG for a
+            flow: `narrateDiagram` binds no node, and Feybon stamps nothing on Mermaid's SVG for a
             `node` unit to resolve (the flow archetype's `[data-mark]`). So restrained never focuses
             a node, expressive brackets the whole figure once, and somber has no key beat.
 where     — (1) `CONNECTORS` / `parseConnector` in lib/core/chart-narration.js: a linear-time

@@ -1,6 +1,6 @@
 
 import re, json, os, statistics
-DIST = '/workspace/lattice/docs/dist'
+DIST = '/workspace/feybon/docs/dist'
 twins = [l.strip() for l in open('/tmp/twins.txt') if l.strip()]
 twins = [t for t in twins if not t.startswith('agents/') and not t.startswith('flags/') and t != 'layouts.md']
 def syll(w):
@@ -54,6 +54,6 @@ print()
 docs = [r for r in rows if r['family'] != 'component']
 for r in sorted(docs, key=lambda r: r['fk'])[:8]: print('easiest', r['fk'], r['asl'], r['path'])
 for r in sorted(docs, key=lambda r: -r['fk'])[:10]: print('hardest', r['fk'], r['asl'], r['path'])
-for p in ['overview.md', 'introduction.md', 'principles.md', 'story.md', 'getting-started.md', 'faq.md', 'guides/authoring.md', 'guides/cli.md', 'craft.md', 'typography.md', 'model/concepts.md', 'spec/understanding-lfm.md', 'libraries.md', 'plugins.md', 'comparison.md']:
+for p in ['overview.md', 'introduction.md', 'principles.md', 'story.md', 'getting-started.md', 'faq.md', 'guides/authoring.md', 'guides/cli.md', 'craft.md', 'typography.md', 'model/concepts.md', 'spec/understanding-ffm.md', 'libraries.md', 'plugins.md', 'comparison.md']:
     r = next((x for x in rows if x['path'] == p), None)
     if r: print('key', p.ljust(28), 'FK', r['fk'], 'w/sent', r['asl'], 'words', r['words'], 'min', r['minutes'])

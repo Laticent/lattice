@@ -4,9 +4,9 @@
  * WebKit refuses OPFS in an ephemeral session (`getDirectory()` throws UnknownError, measured 2026-11-22), and
  * a Safari private window probably does too, while IndexedDB still works. Rather than give those hosts no
  * vault, the browser backing keeps the same interface and stores each blob as one row of its own database,
- * `lattice-vault-blobs`, keyed by its SHA-256. The index stays in `lattice-vault`, unchanged.
+ * `feybon-vault-blobs`, keyed by its SHA-256. The index stays in `feybon-vault`, unchanged.
  *
- * A SEPARATE DATABASE, so `lattice-vault`'s schema keeps version 1 and an OPFS host never opens this one.
+ * A SEPARATE DATABASE, so `feybon-vault`'s schema keeps version 1 and an OPFS host never opens this one.
  * The two databases need no shared transaction: the crash rule is the same as OPFS's. A write stores its
  * blob, then commits the index; a crash in between leaves a row no record names, and the startup scan's
  * sweep deletes it through `names()`. A `put` is one transaction, so a blob is never half-written.
@@ -22,7 +22,7 @@ import type { BlobStore } from './backing';
 import { openVaultDb } from './idb-open';
 import { VaultError } from './types';
 
-export const VAULT_BLOB_DB = 'lattice-vault-blobs';
+export const VAULT_BLOB_DB = 'feybon-vault-blobs';
 const BLOBS = 'blobs';
 
 type Row = { sha: string; blob?: Blob; data?: ArrayBuffer };

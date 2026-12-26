@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 Studio: a deck you delete no longer reappears in the deck switcher while its Undo is open. Before, if the Studio re-read

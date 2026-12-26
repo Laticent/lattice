@@ -1,9 +1,9 @@
 """
-Build the Lattice Icons font: the curated Tabler drawings as glyphs, one woff2 per line weight.
+Build the Feybon Icons font: the curated Tabler drawings as glyphs, one woff2 per line weight.
 
 Run through `npm run icons:font` (tools/build-icon-font.js), which hands this script a JSON job:
   { "icons": { name: "<svg …>…</svg>" }, "codepoints": { name: "E000" }, "faces": [ { "weight": 400,
-    "stroke": 2, "file": "lattice-icons-400" } ], "out": "<dir>", "version": "1.000" }
+    "stroke": 2, "file": "feybon-icons-400" } ], "out": "<dir>", "version": "1.000" }
 
 Each drawing is a 24-unit Tabler icon drawn with round-capped strokes. A font holds filled outlines, so picosvg
 turns every stroke into its outline (skia-pathops does the geometry) at the face's stroke width, and the outline is
@@ -37,7 +37,7 @@ GRID = 24
 SCALE = UPM / GRID
 # 2026-01-01T00:00:00Z in seconds since 1904-01-01, the epoch the head table counts from.
 FIXED_DATE = 3849984000
-FAMILY = 'Lattice Icons'
+FAMILY = 'Feybon Icons'
 
 
 def glyph_name(name):
@@ -82,7 +82,7 @@ def build(job, face):
         'styleName': style,
         'uniqueFontIdentifier': f"{FAMILY} {style} {job['version']}",
         'fullName': f'{FAMILY} {style}',
-        'psName': f"LatticeIcons-{style}",
+        'psName': f"FeybonIcons-{style}",
         'version': f"Version {job['version']}",
         'copyright': 'Drawings: Tabler Icons, Copyright (c) 2020-2026 Pawel Kuna (MIT). Font: Laticent.',
         'licenseDescription': 'MIT License. The drawings are Tabler Icons (https://tabler.io/icons), MIT.',

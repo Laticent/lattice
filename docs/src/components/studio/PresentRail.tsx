@@ -123,23 +123,23 @@ function PresentRailImpl({
 	const name = curSec >= 0 ? sections[curSec].name : '';
 	const runs = curSec >= 0 ? sections[curSec].runs : undefined;
 	return (
-		<div className={`latt-rail${className ? ` ${className}` : ''}`}>
+		<div className={`fey-rail${className ? ` ${className}` : ''}`}>
 			{/* Section title — ONE centered line above a full-width rail (2026-07-12 redesign,
 			    layout A). STABLE polite live region so a section change is announced (a
 			    key-remounted region is not); the visual cross-fade rides a keyed INNER span so
 			    the announced node itself never remounts. Only rendered when the deck has named
 			    sections (a flat deck degrades to the bare rail). */}
 			{name ? (
-				<div className="latt-rail-title" aria-live="polite">
+				<div className="fey-rail-title" aria-live="polite">
 					<TitleRuns key={name} runs={runs} fallback={name} />
 				</div>
 			) : null}
 			{/* biome-ignore lint/a11y/useSemanticElements: role=group + aria-label is the correct ARIA for a segmented progress/jump control (not a fieldset form group) */}
-			<div className="latt-rail-track" role="group" aria-label="Deck progress — jump to a slide" onKeyDown={onKeyDown}>
+			<div className="fey-rail-track" role="group" aria-label="Deck progress — jump to a slide" onKeyDown={onKeyDown}>
 				{sections.map((sec, si) => (
 					// biome-ignore lint/suspicious/noArrayIndexKey: sections are positional + stable per render
-					<div key={si} className="latt-rail-sec" style={{ flex: sec.count }}>
-						<div className="latt-rail-segs">
+					<div key={si} className="fey-rail-sec" style={{ flex: sec.count }}>
+						<div className="fey-rail-segs">
 						{Array.from({ length: sec.count }).map((_, k) => {
 								const gi = sec.start + k;
 								const here = gi === current;
@@ -170,7 +170,7 @@ function PresentRailImpl({
 										onFocus={() => setFocusIdx(gi)}
 										aria-label={`Go to slide ${gi + 1}${sec.name ? ` — ${sec.name}` : ''}${(ready[gi] ?? 0) >= 1 && !here ? ' — narration ready' : ''}`}
 										aria-current={here ? 'step' : undefined}
-										className="latt-rail-seg"
+										className="fey-rail-seg"
 									>
 										{/* ONE HEIGHT, ONE INK, TWO CHANNELS.
 
@@ -185,21 +185,21 @@ function PresentRailImpl({
 										    accidentally measure something the rail is not painting. */}
 										<span
 											data-tier="track"
-											className="latt-rail-fill"
+											className="fey-rail-fill"
 											style={{ background: trackTier(here) }}
 										/>
 										{prePct > 0 && (
 											<span
 												data-tier="prefetch"
-													className="latt-rail-fill"
+													className="fey-rail-fill"
 												style={{ width: `${prePct}%`, background: bufferedTier, backgroundPosition: bufferedPosition, backgroundOrigin: bufferedOrigin }}
 											/>
 										)}
 										{proPct > 0 && (
-											<span className="latt-rail-run">
+											<span className="fey-rail-run">
 												<span
 													data-tier="progress"
-													className="latt-rail-fill"
+													className="fey-rail-fill"
 													style={{ transform: `translateX(${proPct - 100}%)`, background: progressTier }}
 												/>
 											</span>
@@ -222,12 +222,12 @@ function PresentRailImpl({
 										{here && (
 											<span
 												data-tier="playhead"
-												className="latt-rail-head"
+												className="fey-rail-head"
 												style={{ left: `${proPct}%`, marginLeft: -1, background: progressTier, boxShadow: '0 0 0 1px var(--bg)' }}
 											/>
 										)}
 										{/* enlarged invisible hit target — the visual bar stays thin (trio fix #1) */}
-										<span className="latt-rail-hit" aria-hidden="true" />
+										<span className="fey-rail-hit" aria-hidden="true" />
 									</button>
 								);
 							})}

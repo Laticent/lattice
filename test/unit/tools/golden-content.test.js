@@ -3,7 +3,7 @@
  *
  * The owner's call (2026-12-24): a rename changes every aspect of a golden, metadata included,
  * and the nightly bless must carry it. regression-gate.mjs compared pixels only, so a golden
- * whose Producer said "Lattice" kept saying it forever. These pin the three directions that
+ * whose Producer said the product's old name kept saying it forever. These pin the three directions that
  * matter: a metadata, XMP, font or text change IS drift; a clock-only change (dates, XMP
  * timestamps and IDs) is NOT; and a pixel change still is, with or without content.
  *
@@ -36,7 +36,7 @@ const XMP = (over = {}) => {
 
 // A two-page golden as pdf-lib writes one; `over` changes one aspect at a time.
 async function golden(name, over = {}) {
-  const o = { creator: 'Lattice', producer: 'Lattice pdf-compose (pdf-lib)', title: 'Plans', date: new Date(0), font: StandardFonts.Helvetica, xmp: null, lang: 'en', ...over };
+  const o = { creator: 'Before', producer: 'Before pdf-compose (pdf-lib)', title: 'Plans', date: new Date(0), font: StandardFonts.Helvetica, xmp: null, lang: 'en', ...over };
   const doc = await PDFDocument.create({ updateMetadata: false });
   doc.setCreator(o.creator);
   doc.setProducer(o.producer);
@@ -66,7 +66,7 @@ describe('a content change no pixel shows is drift', () => {
   test('a renamed Creator and Producer (the Feybon rename)', async () => {
     const d = await drift(await golden('a'), await golden('b', { creator: 'Feybon', producer: 'Feybon pdf-compose (pdf-lib)' }));
     assert.deepEqual(d.map((l) => l.split(':')[0]), ['Creator', 'Producer']);
-    assert.match(d[0], /"Lattice" → "Feybon"/);
+    assert.match(d[0], /"Before" → "Feybon"/);
   });
 
   test('a new Title, and a Subject added', async () => {

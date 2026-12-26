@@ -122,8 +122,8 @@ describe('avatars — in a team-profile roster', () => {
 
   test('an avatar alone on its line is the portrait, hidden because the name is beside it', () => {
     const out = tp.applyToRenderedHtml(wrap(`<li>${drawn('!{Ada Okafor}')}</li><li><code>Sponsor</code></li>`));
-    assert.match(out, /<span class="person-figure person-figure--avatar"><span class="lat-avatar"/);
-    assert.match(out, /aria-hidden="true"><svg class="lat-avatar-svg"/);
+    assert.match(out, /<span class="person-figure person-figure--avatar"><span class="fey-avatar"/);
+    assert.match(out, /aria-hidden="true"><svg class="fey-avatar-svg"/);
     assert.doesNotMatch(out, /role="img"/);
     assert.match(out, /<span class="person-role">Sponsor<\/span>/);
   });
@@ -132,14 +132,14 @@ describe('avatars — in a team-profile roster', () => {
     const out = tp.applyToRenderedHtml(wrap(
       `<li>${drawn('!{Ada Okafor}')}</li><li>Pairs with ${drawn('!{Marcus Vale}')} on the cutover.</li>`));
     assert.match(out, /person-figure--avatar/);
-    assert.match(out, /<span class="person-note">Pairs with <span class="lat-avatar"[^>]*role="img"/);
+    assert.match(out, /<span class="person-note">Pairs with <span class="fey-avatar"[^>]*role="img"/);
     assert.match(out, /on the cutover\.<\/span>/);
   });
 
   test('a note BEFORE the portrait line does not steal the portrait', () => {
     const out = tp.applyToRenderedHtml(wrap(
       `<li>Pairs with ${drawn('!{Marcus Vale}')}.</li><li>${drawn('!{Ada Okafor}')}</li>`));
-    assert.match(out, /person-figure--avatar"><span class="lat-avatar"[^>]*data-src="!\{Ada Okafor\}"/);
+    assert.match(out, /person-figure--avatar"><span class="fey-avatar"[^>]*data-src="!\{Ada Okafor\}"/);
     assert.match(out, /Pairs with/);
   });
 
@@ -157,21 +157,21 @@ describe('avatars — in a team-profile roster', () => {
   });
 
   test('an avatar the plugin is OFF for is a missing portrait: a monogram, never the role', () => {
-    const out = tp.applyToRenderedHtml(wrap('<li><code data-lattice-off="avatars">!{Ada Okafor}</code></li><li><code>Sponsor</code></li>'));
+    const out = tp.applyToRenderedHtml(wrap('<li><code data-feybon-off="avatars">!{Ada Okafor}</code></li><li><code>Sponsor</code></li>'));
     assert.match(out, /<span class="person-initials">AO<\/span>/);
     assert.match(out, /<span class="person-role">Sponsor<\/span>/);
     assert.doesNotMatch(out, /!\{Ada/);
   });
 
   test('the named form `@avatar{…}` is the same portrait: off is a monogram, broken is a note', () => {
-    const off = tp.applyToRenderedHtml(wrap('<li><code data-lattice-off="avatars">@avatar{Ada Okafor}</code></li><li><code>Sponsor</code></li>'));
+    const off = tp.applyToRenderedHtml(wrap('<li><code data-feybon-off="avatars">@avatar{Ada Okafor}</code></li><li><code>Sponsor</code></li>'));
     assert.match(off, /<span class="person-initials">AO<\/span>/);
     assert.match(off, /<span class="person-role">Sponsor<\/span>/);
     const broken = tp.applyToRenderedHtml(wrap('<li><code>@avatar{Ada, hair=nope}</code></li><li><code>Sponsor</code></li>'));
     assert.match(broken, /<span class="person-note"><code>@avatar\{Ada, hair=nope\}<\/code><\/span>/);
   });
 
-  const OFF = (t) => `<code data-lattice-off="avatars">${t}</code>`;
+  const OFF = (t) => `<code data-feybon-off="avatars">${t}</code>`;
 
   test('plugin off, beside the role: a monogram AND the role — nothing dropped', () => {
     // The undrawn-avatar pattern once stretched across `</code>`, so `!{Ada}` `Sponsor` with the
@@ -204,8 +204,8 @@ describe('avatars — in a team-profile roster', () => {
 
   test('the first portrait wins, and a later one is a note, not a lost face', () => {
     const twoAvatars = tp.applyToRenderedHtml(wrap(`<li>${drawn('!{Ada Okafor}')}</li><li>${drawn('!{Marcus Vale}')}</li>`));
-    assert.match(twoAvatars, /person-figure--avatar"><span class="lat-avatar"[^>]*data-src="!\{Ada Okafor\}"/);
-    assert.match(twoAvatars, /<span class="person-note"><span class="lat-avatar"[^>]*data-src="!\{Marcus Vale\}"/);
+    assert.match(twoAvatars, /person-figure--avatar"><span class="fey-avatar"[^>]*data-src="!\{Ada Okafor\}"/);
+    assert.match(twoAvatars, /<span class="person-note"><span class="fey-avatar"[^>]*data-src="!\{Marcus Vale\}"/);
     const thenPhoto = tp.applyToRenderedHtml(wrap(`<li>${drawn('!{Ada Okafor}')}</li><li><img src="ada.png" alt=""></li>`));
     assert.match(thenPhoto, /person-figure--avatar/);
     assert.match(thenPhoto, /<span class="person-note"><img src="ada\.png"/);
@@ -213,13 +213,13 @@ describe('avatars — in a team-profile roster', () => {
 
   test('an escaped span is the author\'s literal, not an avatar', () => {
     // `\!{Ada}` is text the author wants shown, so it reads like any other code line: the role.
-    const out = tp.applyToRenderedHtml(wrap('<li><code data-lat-escaped="">!{Ada}</code></li>'));
+    const out = tp.applyToRenderedHtml(wrap('<li><code data-fey-escaped="">!{Ada}</code></li>'));
     assert.match(out, /<span class="person-role">!\{Ada\}<\/span>/);
   });
 
   test('the portrait carries aria-hidden exactly once', () => {
     const out = tp.applyToRenderedHtml(wrap(`<li>${drawn('!{Ada Okafor}')}</li>`));
-    const open = out.match(/<span class="lat-avatar"[^>]*>/)[0];
+    const open = out.match(/<span class="fey-avatar"[^>]*>/)[0];
     assert.equal((open.match(/aria-hidden=/g) || []).length, 1);
   });
 
@@ -231,7 +231,7 @@ describe('avatars — in a team-profile roster', () => {
     doc.getElementById('slot').appendChild(k.avatarElement(doc, '!{"A>B <img src=x onerror=alert(1)>"}'));
     tp.applyToDom(doc);
     assert.equal(doc.querySelectorAll('img').length, 0);
-    const av = doc.querySelector('.person-figure--avatar .lat-avatar');
+    const av = doc.querySelector('.person-figure--avatar .fey-avatar');
     assert.ok(av, 'the avatar is the portrait');
     assert.equal(av.getAttribute('aria-hidden'), 'true');
     assert.equal(av.hasAttribute('aria-label'), false);
@@ -329,7 +329,7 @@ describe('avatars — earrings, head coverings and clothing', () => {
     const code = `
       const d = require(${JSON.stringify(require.resolve('../../../lib/plugins/avatars/avatars.data.generated.js'))});
       const { clothing, earrings, headwear, ...old } = d.drawings;
-      globalThis.__latticePluginData = { avatars: { palettes: d.palettes, drawings: old } };
+      globalThis.__feybonPluginData = { avatars: { palettes: d.palettes, drawings: old } };
       const { avatars: k } = require(${JSON.stringify(require.resolve('./host-built.js'))});
       process.stdout.write(String(k.avatarHtml('!{Ada Okafor}')));`;
     const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8' });

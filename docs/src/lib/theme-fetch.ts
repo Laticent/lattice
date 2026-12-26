@@ -1,7 +1,7 @@
 // Shared theme fetch + registration (the "ensureThemes" pattern).
 //
 // WRAP, DON'T REINVENT — and DON'T COPY. The marp render path lives in
-// window.LatticePlayground (the on-demand engine bundle). Every docs surface
+// window.FeybonPlayground (the on-demand engine bundle). Every docs surface
 // that renders a live slide must first register the palette CSS the engine will
 // theme with: fetch `themeBase + <name>.css`, hand the text to PG.addThemes,
 // and avoid re-fetching/re-registering the same theme. That logic was copied
@@ -10,17 +10,17 @@
 //
 // `createThemeFetcher(themeBase)` returns:
 //   - fetch(name)            → Promise<cssText>, in-memory cached per name
-//   - ensure(palette, mode)  → registers lattice + the palette (+ -dark in dark
+//   - ensure(palette, mode)  → registers feybon + the palette (+ -dark in dark
 //                              mode), each once; the exact single-slide pattern
-//   - ensureBase()           → registers just lattice.css once (the studios'
+//   - ensureBase()           → registers just feybon.css once (the studios'
 //                              ensureBaseTheme: they register their own derived
 //                              palettes, so they only need the base contract)
 //   - has(name)              → PG.hasTheme(name)
 //
 // Touches window/fetch, so it lives outside the React tree. Callers that render
-// must guarantee window.LatticePlayground exists first (whenReady / load-engine).
+// must guarantee window.FeybonPlayground exists first (whenReady / load-engine).
 
-// `window.LatticePlayground` is declared once, canonically, in playground-global.d.ts.
+// `window.FeybonPlayground` is declared once, canonically, in playground-global.d.ts.
 
 // THE theme graph, declared in the manifests and baked into the catalog — not
 // re-derived by regexing `@import` out of the fetched CSS. That scan lived here as
@@ -38,17 +38,17 @@ import { materializeThemeFontUrls, PREPARED_THEME_FILE, rewriteThemeFontUrls, st
 // cost, audit 2026-07-20-studio-degradation-audit). The CSS for a given (themeBase, name) is
 // identical across hosts, so sharing is safe; the engine-side registry (PG.addThemes/hasTheme)
 // was already globally deduped — this closes the docs-side duplication the audit measured.
-// `baseMode` says WHICH `lattice` the engine holds, because the engine has exactly one slot for it and
+// `baseMode` says WHICH `feybon` the engine holds, because the engine has exactly one slot for it and
 // every consumer on the page renders against whatever is there. 'full' is the whole sheet; 'subset' is
 // the on-demand modules a style loader gathered (style-loader.ts), which is correct only for the
 // documents that loader scanned. A consumer with no loader (an export, a chat figure) demands 'full',
 // and 'full' is never replaced by a subset again, so a subset can never be what a stranger renders with.
-type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; latticeReady: Promise<void> | null; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesActive: string[]; facesReady: Promise<void> | null };
+type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; feybonReady: Promise<void> | null; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesActive: string[]; facesReady: Promise<void> | null };
 const sharedState = new Map<string, FetcherState>();
 function stateFor(themeBase: string): FetcherState {
 	let s = sharedState.get(themeBase);
 	if (!s) {
-		s = { fetched: {}, registering: {}, latticeReady: null, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesActive: [], facesReady: null };
+		s = { fetched: {}, registering: {}, feybonReady: null, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesActive: [], facesReady: null };
 		sharedState.set(themeBase, s);
 	}
 	return s;
@@ -73,10 +73,10 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 					return r.text();
 				});
 			const original = () => read(name + '.css').then((css) => rewriteThemeFontUrls(css, themeBase));
-			// lattice.css comes build-prepared (theme-font-urls.mjs): the same bytes the rewrite below
+			// feybon.css comes build-prepared (theme-font-urls.mjs): the same bytes the rewrite below
 			// produces, for a string replace instead of a tokenizer pass over ~560 KB. A host that did not
 			// stage the prepared copy, or a copy that fails to load, falls back to the original.
-			fetched[name] = (name === 'lattice'
+			fetched[name] = (name === 'feybon'
 				? read(PREPARED_THEME_FILE).then((css) => materializeThemeFontUrls(css, themeBase)).catch(original)
 				: original())
 				// The cache is now SHARED across hosts (module-level), so a rejected promise would
@@ -92,43 +92,43 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		return fetched[name];
 	}
 
-	// lattice.css bakes in a plugin's OWN `@font-face` rules unconditionally (the math plugin's typesetter: 20 of them), and
+	// feybon.css bakes in a plugin's OWN `@font-face` rules unconditionally (the math plugin's typesetter: 20 of them), and
 	// the engine force-loads EVERY declared face at runtime boot (lib/core/font-settle.js — a first overflow measurement
 	// must not be taken against fallback metrics). Net effect: ~254KB of math woff2 downloaded into the preview frame of a
 	// deck with no math in it (2026-08-17 loading audit §3, §9.6). They are stripped at REGISTRATION and put back by
 	// `ensurePluginFaces()` the moment a source uses the plugin — callers await that before the render, so the first slide
-	// that uses it already has them and there is no fallback-font flash. Stripping here and not in `dist/lattice.css` is
+	// that uses it already has them and there is no fallback-font flash. Stripping here and not in `dist/feybon.css` is
 	// deliberate: that file is a PUBLISHED export artifact (package.json `files`, consumed by the runtime, the engine and
 	// the PDF path) whose self-hosted faces are what make math render with zero network. Editing it would change exported
 	// bytes and trip the export sign-off gate; this seam is docs-only. Which rules belong to which plugin is the plugin's
 	// declared font directory (theme-font-urls.mjs), so this file names none.
-	function latticeCssFor(css: string): string {
+	function feybonCssFor(css: string): string {
 		return stripPluginFaces(css, state.facesWanted);
 	}
 
 	/**
-	 * Re-register `lattice` WITH the faces of `plugins` (a deck's plugins with fonts, `FACED_PLUGINS` asked through
+	 * Re-register `feybon` WITH the faces of `plugins` (a deck's plugins with fonts, `FACED_PLUGINS` asked through
 	 * plugin-use.ts). Idempotent; call (and await) before rendering a source that uses them. Once wanted, every later
-	 * registration — including the eviction-repair paths below — keeps them, because `latticeCssFor` reads the list.
+	 * registration — including the eviction-repair paths below — keeps them, because `feybonCssFor` reads the list.
 	 */
 	function ensurePluginFaces(plugins: readonly string[]): Promise<void> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
 		const added = plugins.filter((p) => !state.facesWanted.includes(p));
 		if (!added.length && state.facesReady) return state.facesReady;
 		if (!added.length && !plugins.length) return Promise.resolve();
-		// `facesWanted` gates what `latticeCssFor` emits, so it must grow BEFORE the fetch resolves — any registration
+		// `facesWanted` gates what `feybonCssFor` emits, so it must grow BEFORE the fetch resolves — any registration
 		// racing this one has to carry the faces too. `facesActive` is what `pluginFacesActive()` reports, and it must grow
 		// only AFTER `addThemes` has actually landed: it feeds other hosts' patch signature, and a host that stamps it onto a
 		// frame still composed from the STRIPPED base will later patch the plugin's output into it without rewriting the
 		// <style> — fallback metrics, the exact failure the signature exists to prevent.
 		state.facesWanted = [...state.facesWanted, ...added].sort();
 		const wanted = state.facesWanted;
-		state.facesReady = fetchTheme('lattice')
+		state.facesReady = fetchTheme('feybon')
 			.then((css) => {
 				// addThemes overwrites by name, so this replaces the stripped registration. It is the
 				// whole sheet, so the engine now holds 'full' whatever it held before.
-				setBase(PG, latticeCssFor(css), 'full');
+				setBase(PG, feybonCssFor(css), 'full');
 				state.facesActive = wanted;
 			})
 			.catch((e) => {
@@ -152,42 +152,42 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 
 	/** True once the engine reports the named theme is registered. */
 	function has(name: string): boolean {
-		return Boolean(window.LatticePlayground?.hasTheme(name));
+		return Boolean(window.FeybonPlayground?.hasTheme(name));
 	}
 
 	/** Register `css` as THE base and count it: a render that began under an earlier base is stale (see `growBase`). */
-	function setBase(PG: NonNullable<Window['LatticePlayground']>, css: string, mode: 'subset' | 'full'): void {
-		PG.addThemes([{ name: 'lattice', css }]);
+	function setBase(PG: NonNullable<Window['FeybonPlayground']>, css: string, mode: 'subset' | 'full'): void {
+		PG.addThemes([{ name: 'feybon', css }]);
 		state.baseMode = mode;
 		state.baseVersion++;
 	}
 
-	/** Register the WHOLE base `lattice.css` contract exactly once. */
+	/** Register the WHOLE base `feybon.css` contract exactly once. */
 	function ensureFullBase(): Promise<void> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
-		if (!state.latticeReady) {
-			state.latticeReady = fetchTheme('lattice')
+		if (!state.feybonReady) {
+			state.feybonReady = fetchTheme('feybon')
 				.then((css) => {
-					setBase(PG, latticeCssFor(css), 'full');
+					setBase(PG, feybonCssFor(css), 'full');
 				})
-				.catch((e) => { if (e?.status !== 404) state.latticeReady = null; throw e; }); // self-heal transient only (keep a 404 negatively cached)
+				.catch((e) => { if (e?.status !== 404) state.feybonReady = null; throw e; }); // self-heal transient only (keep a 404 negatively cached)
 		}
 		// Eviction-safe: the memo is now page-lifetime-shared, so it must not outlive the engine's
 		// truth. If a future engine-side eviction (audit fix D — ThemeStore.byName bounding) drops
 		// the base after the memo resolved, re-add from the shared CSS (a hasTheme() Map.has + no-op
 		// when present — negligible on the hot path). Without this, the shared memo would say
 		// "registered" forever and strip the render (Munger inversion on Fix A).
-		return state.latticeReady.then(() => {
+		return state.feybonReady.then(() => {
 			// A subset registered AFTER the full sheet's memo resolved (the loader ran first) would
 			// leave the memo saying 'full' while the engine holds a subset: re-assert the whole sheet.
-			if (!PG.hasTheme('lattice') || state.baseMode !== 'full') return fetchTheme('lattice').then((css) => { setBase(PG, latticeCssFor(css), 'full'); });
+			if (!PG.hasTheme('feybon') || state.baseMode !== 'full') return fetchTheme('feybon').then((css) => { setBase(PG, feybonCssFor(css), 'full'); });
 		});
 	}
 
 	/** The loader's floor (index + always-needed modules), registered as the base. Never over a full base. */
 	function ensureSubsetBase(): Promise<void> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
 		if (!styles) return ensureFullBase();
 		if (!state.subsetReady) {
@@ -196,9 +196,9 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		return state.subsetReady.then(() => {
 			// Decided synchronously with the write: a full base that landed while the floor was
 			// fetching must win, and a base the engine dropped is registered again.
-			if (state.baseMode === 'full' && PG.hasTheme('lattice')) return;
-			if (state.baseMode === 'subset' && PG.hasTheme('lattice')) return;
-			setBase(PG, latticeCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
+			if (state.baseMode === 'full' && PG.hasTheme('feybon')) return;
+			if (state.baseMode === 'subset' && PG.hasTheme('feybon')) return;
+			setBase(PG, feybonCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
 		});
 	}
 
@@ -215,12 +215,12 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	 * when the base is the whole sheet already (another consumer demanded it), or nothing new is needed.
 	 */
 	async function growBase(html: string, renderedUnder: number = state.baseVersion, sheetText = ''): Promise<boolean> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!styles || !PG) return false;
 		// A base registered since the render began (a stranger's whole sheet, another render's modules)
 		// means the sheet that render holds is stale even when this scan finds nothing new.
 		const stale = () => state.baseVersion !== renderedUnder;
-		if (state.baseMode === 'full' && PG.hasTheme('lattice')) return stale();
+		if (state.baseMode === 'full' && PG.hasTheme('feybon')) return stale();
 		let verdict: 'same' | 'grew' | 'whole';
 		try {
 			verdict = await styles.ensureFor(html, sheetText);
@@ -239,7 +239,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		if (state.baseMode === 'full') return true;
 		// Re-register what is loaded NOW, so the sheet this render gets back includes every module a
 		// concurrent render fetched, registered or not yet.
-		setBase(PG, latticeCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
+		setBase(PG, feybonCssFor(rewriteThemeFontUrls(styles.css(), themeBase)), 'subset');
 		return true;
 	}
 
@@ -274,32 +274,32 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	}
 
 	/**
-	 * Register lattice + the requested palette (+ its `-dark` companion when in
+	 * Register feybon + the requested palette (+ its `-dark` companion when in
 	 * dark mode), each fetched/registered at most once. Mirrors the inline
 	 * ensureThemes every single-slide host used.
 	 */
 	// Register a theme AND the transitive theme-name `@import` closure it needs.
 	// The engine's resolveThemeImports only inlines an import whose target is
 	// already registered, so a multi-level chain (e.g. a11y-deuteranopia →
-	// a11y-base → onyx → lattice) renders STRIPPED unless every link is present.
+	// a11y-base → onyx → feybon) renders STRIPPED unless every link is present.
 	// Follows bare `@import 'name'` directives (url() font imports are ignored);
-	// `lattice` routes through ensureBase(). Each name registered at most once.
+	// `feybon` routes through ensureBase(). Each name registered at most once.
 	const registering = state.registering;
 	function register(name: string): Promise<void> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
-		if (name === 'lattice') return ensureBase();
+		if (name === 'feybon') return ensureBase();
 		if (!registering[name]) {
 			registering[name] = fetchTheme(name)
 				.then((css) => {
 					if (!PG.hasTheme(name)) PG.addThemes([{ name, css }]);
 					// The engine inlines a theme-name `@import` only if its target is already
 					// registered, so a multi-level chain (a11y-deuteranopia → a11y-base → onyx
-					// → lattice) renders STRIPPED unless every link is present. The chain is
+					// → feybon) renders STRIPPED unless every link is present. The chain is
 					// DECLARED (manifest `extends`, baked into THEME_EDGES) rather than
 					// re-derived from the fetched CSS. A name absent from the catalog has no
 					// declared parent, so its chain is itself — correct, and the only answer
-					// available without parsing. `lattice` routes via ensureBase.
+					// available without parsing. `feybon` routes via ensureBase.
 					const deps = themeChain(name, THEME_EDGES).filter((d: string) => d && d !== name);
 					return Promise.all([ensureBase(), ...deps.map(register)]).then(() => undefined);
 				})
@@ -314,7 +314,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	}
 
 	function ensure(palette: string, mode: 'light' | 'dark'): Promise<void> {
-		const PG = window.LatticePlayground;
+		const PG = window.FeybonPlayground;
 		if (!PG) return Promise.reject(new Error('engine not ready'));
 		// The base is asked for on EVERY call, not only inside the palette's first registration: a
 		// palette another fetcher registered earlier resolves from the memo, and without this a

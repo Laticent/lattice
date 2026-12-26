@@ -21,7 +21,7 @@ const puppeteer = require('puppeteer');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
 const DECK = path.join(ROOT, 'examples', 'image-callouts.md');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-picture-grid-'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-picture-grid-'));
 let browser;
 
 async function open(file) {
@@ -35,7 +35,7 @@ async function open(file) {
 
 function render(name, args) {
   const out = path.join(tmp, `${name}.html`);
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), DECK, out, '--quiet', ...args], { cwd: ROOT, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), DECK, out, '--quiet', ...args], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   return out;
 }
@@ -59,7 +59,7 @@ test('without --grid the export draws no grid', async () => {
 
 test('with --grid every picture gets a grid, and each for= mark lies in the cell it names', async () => {
   const page = await open(render('grid', ['--grid']));
-  await page.waitForFunction(() => document.querySelectorAll('.picture-callouts-grid').length === document.querySelectorAll('section > .lattice-bg').length);
+  await page.waitForFunction(() => document.querySelectorAll('.picture-callouts-grid').length === document.querySelectorAll('section > .feybon-bg').length);
   const shore = await page.evaluate(() => {
     const sec = [...document.querySelectorAll('section')].find((s) => /Every part of the shore/.test(s.textContent));
     const d = sec.querySelector('.picture-callouts-grid path.cartiglio-grid-line').getAttribute('d');
@@ -88,11 +88,11 @@ test('with --grid every picture gets a grid, and each for= mark lies in the cell
 
 test('a pass over an already placed page writes no node, so it cannot feed the runtime observer that re-runs it', async () => {
   const page = await open(render('idem', ['--grid']));
-  await page.waitForFunction(() => document.querySelectorAll('.picture-callouts-grid').length === document.querySelectorAll('section > .lattice-bg').length);
+  await page.waitForFunction(() => document.querySelectorAll('.picture-callouts-grid').length === document.querySelectorAll('section > .feybon-bg').length);
   // The runtime re-runs the content passes on any node added or removed (lib/runtime/index.js). A pass that replaced its
   // overlays every time redrew them about six times a second, forever, in the Studio (the checker's finding on P4).
   const writes = await page.evaluate(async () => {
-    const P = globalThis.__latticePictureCallouts;
+    const P = globalThis.__feybonPictureCallouts;
     // Records reach the callback at the next microtask, and the await below yields one: keep what it delivers.
     const records = [];
     const mo = new MutationObserver((rs) => records.push(...rs));
@@ -107,11 +107,11 @@ test('a pass over an already placed page writes no node, so it cannot feed the r
   // FALSIFIABLE: a grid with different content is replaced, and the observer sees it.
   const changed = await page.evaluate(async () => {
     const g = document.querySelector('.picture-callouts-grid');
-    g.__latticeOverlay = 'stale';
+    g.__feybonOverlay = 'stale';
     let n = 0;
     const mo = new MutationObserver((rs) => { n += rs.length; });
     mo.observe(document.body, { subtree: true, childList: true });
-    await globalThis.__latticePictureCallouts.drawGrids(document);
+    await globalThis.__feybonPictureCallouts.drawGrids(document);
     n += mo.takeRecords().length;
     mo.disconnect();
     return n;

@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · funnel"
+header: "Feybon · funnel"
 ---
 
 <!-- @meta{title, class=silent} -->

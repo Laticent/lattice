@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · the slide's depth axis"
+header: "Feybon · the slide's depth axis"
 footer: "Every layer on this deck names its plane"
 ---
 

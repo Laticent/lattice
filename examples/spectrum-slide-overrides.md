@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 spectrum: duo
 pagination: true
-header: "Lattice · spectrum overrides"
+header: "Feybon · spectrum overrides"
 ---
 
 <!-- @note{The deck sets `spectrum: duo`, so every slide carries the blue-to-green bar. A slide that

@@ -215,7 +215,7 @@ function railState(page: Page): Promise<{ count: number; index: number; cls: str
 function paintedClasses(page: Page): Promise<string[]> {
 	return page
 		.frameLocator('[aria-label="Live deck preview"] iframe.live')
-		.locator('.lattice section')
+		.locator('.feybon section')
 		.first()
 		.evaluate((el) => [...el.classList])
 		.catch(() => [] as string[]);
@@ -238,7 +238,7 @@ function headingsIn(chunk: string): number {
 function paintedText(page: Page): Promise<string> {
 	return page
 		.frameLocator('[aria-label="Live deck preview"] iframe.live')
-		.locator('.lattice section')
+		.locator('.feybon section')
 		.first()
 		.innerText()
 		.then((t) => t.replace(/\s+/g, ' ').trim())
@@ -338,14 +338,14 @@ async function markView(page: Page): Promise<void> {
 		// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
 		const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
 		if (!v) throw new Error('markView: no editor view to mark');
-		v.__latticeLeftBehind = true;
+		v.__feybonLeftBehind = true;
 	});
 }
 
 /** Wait until the markdown editor on screen is a NEW view, not the one `markView` tagged on deck A, and deck `id` has
  *  its saved row. Two new decks hold the same bytes (both empty since #3833), and an empty deck puts the caret at 0 in
  *  either, so neither the text nor the caret can say the editor is deck B's. A deck switch rebuilds the view, so a view
- *  that is not deck A's is the switch landing; and `lattice-studio-active` cannot be the witness, because an empty deck
+ *  that is not deck A's is the switch landing; and `feybon-studio-active` cannot be the witness, because an empty deck
  *  never moves it (see `deckRow`). */
 async function editorIsFreshView(page: Page, id: string): Promise<void> {
 	expect(id, 'witness: newDeck named the deck it made').not.toBe('');
@@ -356,7 +356,7 @@ async function editorIsFreshView(page: Page, id: string): Promise<void> {
 				page.evaluate(() => {
 					// biome-ignore lint/suspicious/noExplicitAny: reaching CodeMirror through its DOM handle.
 					const v = (document.querySelector('.cm-content') as any)?.cmTile?.root?.view;
-					return Boolean(v) && !v.__latticeLeftBehind;
+					return Boolean(v) && !v.__feybonLeftBehind;
 				}),
 			{ message: 'the editor on screen is still deck A’s view' },
 		)
@@ -367,7 +367,7 @@ async function editorIsFreshView(page: Page, id: string): Promise<void> {
 function deckIds(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
 		try {
-			const v = JSON.parse(window.localStorage.getItem('lattice-studio-deck-index') ?? '[]');
+			const v = JSON.parse(window.localStorage.getItem('feybon-studio-deck-index') ?? '[]');
 			return Array.isArray(v) ? v.map((d) => String((d as { id?: unknown })?.id ?? '')) : [];
 		} catch {
 			return [];
@@ -378,19 +378,19 @@ function deckIds(page: Page): Promise<string[]> {
 /** The persisted source of the deck the Studio is CURRENTLY showing, decoded.
  *
  *  `persistedDeck` (and the fixture's `persistedSource` under it) reads the FIRST
- *  `lattice-studio-src-*` key `Object.keys` happens to yield, which is fine while a test edits
+ *  `feybon-studio-src-*` key `Object.keys` happens to yield, which is fine while a test edits
  *  one deck and wrong the moment it has two — the fixture says so in its own docblock, and the
  *  deck oracles below are its first deck-switching callers. A checker measured the consequence:
  *  the autosave assertion in the deck-leak oracle passed 6/6 against a build where the leak HAD
  *  reached the autosave, because the key it read belonged to the other deck half the time.
  *
- *  `lattice-studio-active` carries `{deckId}`, so this reads the right row every time. */
+ *  `feybon-studio-active` carries `{deckId}`, so this reads the right row every time. */
 async function persistedActiveDeck(page: Page): Promise<string> {
 	const raw = await page.evaluate(() => {
 		try {
-			const active = JSON.parse(window.localStorage.getItem('lattice-studio-active') ?? 'null');
+			const active = JSON.parse(window.localStorage.getItem('feybon-studio-active') ?? 'null');
 			const id = active && typeof active === 'object' ? String((active as { deckId?: unknown }).deckId ?? '') : '';
-			return id ? window.localStorage.getItem(`lattice-studio-src-${id}`) : null;
+			return id ? window.localStorage.getItem(`feybon-studio-src-${id}`) : null;
 		} catch {
 			return null;
 		}
@@ -405,11 +405,11 @@ async function persistedActiveDeck(page: Page): Promise<string> {
 }
 
 /** Deck `id`'s saved source, decoded, or `null` when it has no saved row. A test that knows the deck it means asks
- *  for it by id: `persistedActiveDeck` follows `lattice-studio-active`, which a new EMPTY deck does not move (it is saved
+ *  for it by id: `persistedActiveDeck` follows `feybon-studio-active`, which a new EMPTY deck does not move (it is saved
  *  only once the deck has a slide, `StudioShell` `saveActiveDeck`; followups 3853-p2, done and closed 2026-12-11),
  *  and it reads a missing row as `''`, which is also what an empty deck stores. */
 async function deckRow(page: Page, id: string): Promise<string | null> {
-	const raw = await page.evaluate((deckId) => window.localStorage.getItem(`lattice-studio-src-${deckId}`), id);
+	const raw = await page.evaluate((deckId) => window.localStorage.getItem(`feybon-studio-src-${deckId}`), id);
 	if (raw === null) return null;
 	try {
 		const v = JSON.parse(raw);
@@ -644,7 +644,7 @@ test('a deck already STORED with a BOM opens canonical', async ({ page }) => {
 
 	// Put the BOM into the STORE, behind the editor's back, then reload into it.
 	const wrote = await page.evaluate((bomDeck) => {
-		const key = Object.keys(window.localStorage).find((k) => k.startsWith('lattice-studio-src-'));
+		const key = Object.keys(window.localStorage).find((k) => k.startsWith('feybon-studio-src-'));
 		if (!key) return false;
 		window.localStorage.setItem(key, JSON.stringify(bomDeck));
 		return true;
@@ -730,7 +730,7 @@ test('@smoke the rail names the layout the engine actually renders', async ({ pa
 		['one character after the close', '<!-- @meta{layout=kpi} -->.\n\n# One\n', 'content', 'content'],
 		['words after the close', '<!-- @meta{layout=kpi} --> trailing\n\n# One\n', 'content', 'content'],
 		['prose before the open', 'text <!-- @meta{layout=kpi} -->\n\n# One\n', 'content', 'content'],
-		// A deck that documents Lattice quotes a directive. That is a code sample, not an assignment.
+		// A deck that documents Feybon quotes a directive. That is a code sample, not an assignment.
 		['a directive quoted in a fence', '```md\n<!-- @meta{layout=kpi} -->\n```\n\n# One\n', 'content', 'content'],
 		// Two directives on ONE slide — what deleting a `---` to merge two slides leaves
 		// behind. The engine applies the LAST; the rail used to name the first, so it went on
@@ -845,7 +845,7 @@ test('the inline Quick fix applies the repair its underline promised', async ({ 
 });
 
 // Since the cut (record note §15, slice E) an old setting comment sets nothing, and its finding's own Quick fix is the
-// whole-deck migration: one click writes the record `lattice migrate meta` writes. Written OLD on purpose.
+// whole-deck migration: one click writes the record `feybon migrate meta` writes. Written OLD on purpose.
 test('the Quick fix on an old setting comment migrates it to a record', async ({ page }) => {
 	await setDeck(page, '<!-- _class: kpi -->\n\n# One\n\n---\n\n<!-- _class: quote -->\n\ntext here\n');
 	const marker = page.locator('.cm-lint-marker').first();
@@ -1121,7 +1121,7 @@ test('a randomized walk over the markdown-pane ops holds the structural invarian
 					// this walk starts from has one, and reading it as "no directive" expected `content`.
 					const pane = paneSpec.classLayout(slideClassDirectives(chunk)[0]?.payload ?? '');
 					// No honored directive → the engine's own default, which it spells `content`.
-					const allowed = names.length ? names : pane ? ['lat-pane-host', pane.layout] : ['content'];
+					const allowed = names.length ? names : pane ? ['fey-pane-host', pane.layout] : ['content'];
 					const painted = await paintedClasses(page);
 					if (!painted.length) return 'ok'; // nothing painted yet
 					invariant2Ran++;
@@ -1338,9 +1338,9 @@ test('an undo history does not cross decks WITHOUT a Compose detour', async ({ p
 	//     the keypress — before the 400ms autosave debounce has written anything at all. So it
 	//     asserted "the write that has not happened yet did not happen". `persistedAfterAutosave`
 	//     waits for the store to agree with the document, which is the write actually landing.
-	//   · `persistedDeck` reads whichever `lattice-studio-src-*` key `Object.keys` yields first,
+	//   · `persistedDeck` reads whichever `feybon-studio-src-*` key `Object.keys` yields first,
 	//     and this test has two decks. Measured, it read the OTHER deck's row on 3 of 6 runs.
-	//     `persistedActiveDeck` resolved the id through `lattice-studio-active` instead, but an EMPTY new deck never moves
+	//     `persistedActiveDeck` resolved the id through `feybon-studio-active` instead, but an EMPTY new deck never moves
 	//     that pointer (#3833), so it read deck A's row. Deck B's row is now read by the id `newDeck` returned.
 	const stored = await persistedAfterAutosave(page, deckB);
 	expect(stored, 'another deck’s edit reached this deck’s saved source').not.toContain('CARRYLEAK');

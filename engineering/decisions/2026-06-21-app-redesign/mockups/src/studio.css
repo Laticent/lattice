@@ -1,8 +1,8 @@
-/* StudioShell mockup — uses the REAL Lattice indaco tokens + Outfit / JetBrains
+/* StudioShell mockup — uses the REAL Feybon indaco tokens + Outfit / JetBrains
    Mono, so palette, type, and radii are faithful, not approximated. Not wired —
    a high-fidelity visual mock of the redesign in 2026-06-21-app-redesign.md. */
 
-/* --- Real indaco tokens (from docs/src/styles/lattice-tokens.generated.css) --- */
+/* --- Real indaco tokens (from docs/src/styles/feybon-tokens.generated.css) --- */
 html[data-mode="light"] {
   --bg:#FFFFFF; --bg-alt:#F2F5FA; --border:#E4EAF2;
   --text-heading:#0A1628; --text-body:#1E3A5F; --text-muted:#6B7F9A;

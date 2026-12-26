@@ -94,7 +94,7 @@ export function isWellFormedComment(text: string): boolean {
  *  that briefly showed it gone after the resync. Attributes are not content; a foreign page must
  *  not be able to set them.
  *
- *  1. PROVENANCE — `data-lattice-origin` must be this session's token, so foreign HTML is inert.
+ *  1. PROVENANCE — `data-feybon-origin` must be this session's token, so foreign HTML is inert.
  *  2. NOT A DIRECTIVE — defense in depth for the case where the token leaks or a future change
  *     relaxes it. A directive is hoisted out of the prose before parsing ever reaches this node,
  *     so a directive-shaped comment arriving here is already anomalous; refusing it keeps the
@@ -260,11 +260,11 @@ export const commentNodeSpec: NodeSpec = {
 	attrs: { text: { default: '' } },
 	selectable: true,
 	defining: true,
-	toDOM: (node) => ['div', { class: 'cs-comment', 'data-comment': node.attrs.text as string, 'data-lattice-origin': CLIP_ORIGIN }],
+	toDOM: (node) => ['div', { class: 'cs-comment', 'data-comment': node.attrs.text as string, 'data-feybon-origin': CLIP_ORIGIN }],
 	parseDOM: [
 		{
 			tag: 'div.cs-comment',
-			getAttrs: (dom) => readCommentText((dom as HTMLElement).getAttribute('data-comment'), (dom as HTMLElement).getAttribute('data-lattice-origin')),
+			getAttrs: (dom) => readCommentText((dom as HTMLElement).getAttribute('data-comment'), (dom as HTMLElement).getAttribute('data-feybon-origin')),
 		},
 	],
 };
@@ -285,7 +285,7 @@ export const commentNodeSpec: NodeSpec = {
 export function commentBlockRule(md: MarkdownIt): void {
 	md.block.ruler.before(
 		'heading',
-		'lattice_comment',
+		'feybon_comment',
 		// biome-ignore lint/suspicious/noExplicitAny: markdown-it's StateBlock is loosely typed upstream.
 		(state: any, startLine: number, endLine: number, silent: boolean) => {
 			// TOP LEVEL ONLY — `blkIndent > 0` means we are inside a list item, and modeling a
@@ -341,7 +341,7 @@ export function commentBlockRule(md: MarkdownIt): void {
 			if (state.src.slice(close, state.eMarks[line]).trim() !== '') return false;
 			if (silent) return true;
 
-			const token = state.push('lattice_comment', '', 0);
+			const token = state.push('feybon_comment', '', 0);
 			token.map = [startLine, line + 1];
 			// The SOURCE BYTES, verbatim — internal newlines, indentation and all. Serializing
 			// writes this back unchanged, which is what makes the round-trip exact.

@@ -131,7 +131,7 @@ describe('export settings — stripping, so a re-export cannot inherit', () => {
   // It must not touch the FRONT-MATTER snapshot beside it — the two blocks live in
   // the same trailer and are stripped by different owners.
   test('leaves the front-matter snapshot block alone', () => {
-    const fmBlock = '<script type="application/lattice-front-matter">"marp: true"</script>\n';
+    const fmBlock = '<script type="application/feybon-front-matter">"marp: true"</script>\n';
     const deck = `# A\n${fmBlock}${exportSettingsBlock({ overflowMarker: 'off' })}`;
     assert.equal(withoutExportSettingsBlock(deck), `# A\n${fmBlock}`);
   });

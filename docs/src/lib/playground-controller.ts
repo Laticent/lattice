@@ -3,7 +3,7 @@
 // coupling. The React controller (PlaygroundApp) owns the wiring; this module
 // owns the decisions: which layout a deck is, which variants it offers, and
 // the theme-name resolution. The render itself (engine + iframe) is driven by
-// the React layer through window.LatticePlayground / window.LatticeDeckPreview —
+// the React layer through window.FeybonPlayground / window.FeybonDeckPreview —
 // those irreducible, scar-tissued pieces are WRAPPED, never reimplemented.
 
 
@@ -18,7 +18,7 @@ export type Catalog = Record<string, CatalogEntry>;
 
 export type VariantOption = { value: string; label: string; title?: string };
 
-export const SOURCE_KEY = 'lattice-docs-pg-source';
+export const SOURCE_KEY = 'feybon-docs-pg-source';
 // ── Persisted-state keys (2026-07-05 Specimen Book decision §4) ──────────────
 // The Playground remembers where you were: the picked layout, the picker's
 // last search + lens, and the surface mode. Draft protection: every writer that
@@ -26,16 +26,16 @@ export const SOURCE_KEY = 'lattice-docs-pg-source';
 // the insert-time fingerprint, with the previous draft parked under the backup
 // key (a confirm alone is not sufficient protection for the only copy of user
 // content).
-export const LAYOUT_KEY = 'lattice-docs-pg-component';
-export const SEARCH_KEY = 'lattice-docs-pg-search';
-export const LENS_KEY = 'lattice-docs-pg-lens';
-export const VIEW_KEY = 'lattice-docs-pg-view';
-export const FOCUS_KEY = 'lattice-docs-pg-focus';
+export const LAYOUT_KEY = 'feybon-docs-pg-component';
+export const SEARCH_KEY = 'feybon-docs-pg-search';
+export const LENS_KEY = 'feybon-docs-pg-lens';
+export const VIEW_KEY = 'feybon-docs-pg-view';
+export const FOCUS_KEY = 'feybon-docs-pg-focus';
 /** Whether the slide map (a rail of the deck's slides beside the preview) is on. '1' or absent. */
-export const MAP_KEY = 'lattice-docs-pg-map';
-export const HANDOFF_KEY = 'lattice-docs-pg-handoff';
-export const BACKUP_KEY = 'lattice-docs-pg-source-backup';
-export const INSERTED_HASH_KEY = 'lattice-docs-pg-inserted-hash';
+export const MAP_KEY = 'feybon-docs-pg-map';
+export const HANDOFF_KEY = 'feybon-docs-pg-handoff';
+export const BACKUP_KEY = 'feybon-docs-pg-source-backup';
+export const INSERTED_HASH_KEY = 'feybon-docs-pg-inserted-hash';
 
 export type Handoff = { md: string; from: string; ts: number };
 
@@ -387,7 +387,7 @@ export function renderSig(theme: string, mode: string, w: number, h: number): st
 }
 
 /**
- * Keep the render on a palette the engine can actually theme. `lattice-docs-palette`
+ * Keep the render on a palette the engine can actually theme. `feybon-docs-palette`
  * is persisted across sessions and seeded onto `data-palette` before hydration; a
  * value that names a retired/renamed theme would 404 its theme CSS and blank the
  * preview (the "blank in my browser, fine in private browsing" report). Returns the

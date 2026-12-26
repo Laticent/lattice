@@ -232,7 +232,7 @@ The beat grammar that follows:
    storyboard stays correct even if the layout ever reverts to conditional rendering.
 2. **The reveal shows the SLIDE JUST TYPED.** Because the preview renders live while hidden, a
    swap paints instantly — but the reveal still gates on **`until(() => previewShowsSlide(k))`**:
-   the preview's "Slide N / M" header reads N === k AND its `.lattice` has painted. That guards
+   the preview's "Slide N / M" header reads N === k AND its `.feybon` has painted. That guards
    against the preview lagging a beat behind on a slow device (and, historically, a stale
    first-slide flash on the old remount). The preview is a SAME-ORIGIN srcdoc frame
    (component-transformer threat model §5.1), so the parent can read it — a deliberate, justified

@@ -18,10 +18,10 @@ const DECK = ['# Refine here', '', 'Alpha beta gamma delta.', '', '---', '', '# 
 async function openWithModel(page: Page, deck: string): Promise<void> {
 	await page.addInitScript((d) => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
-			localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(d));
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
+			localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(d));
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -80,7 +80,7 @@ async function selectIn(page: Page, block: string, text: string): Promise<void> 
 
 const stored = (page: Page) =>
 	page.evaluate(() => {
-		const key = Object.keys(localStorage).find((k) => k.startsWith('lattice-studio-src-'));
+		const key = Object.keys(localStorage).find((k) => k.startsWith('feybon-studio-src-'));
 		return key ? (JSON.parse(localStorage.getItem(key) ?? '""') as string) : '';
 	});
 

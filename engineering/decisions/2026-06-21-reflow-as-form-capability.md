@@ -148,7 +148,7 @@ layout selectors.
    by GENERATION (as built).** Each Frame manifest carries a `slicing` block
    (per-family cell-placement — see (3)). The two halves split by genuine need:
    **same-band** changes (per-family token values) are **GENERATED** from the
-   manifest into `dist/lattice.css` (`tools/build-css.js formsSlicingCss()` →
+   manifest into `dist/feybon.css` (`tools/build-css.js formsSlicingCss()` →
    `section.form[data-family="…"] .cell-X { … }`); the Cell's co-located CSS keeps
    a `var(--token, default)` **hook** the generated rule sets, and the
    manifest↔CSS gate asserts every `slicing` token NAME is `var()`-read in that

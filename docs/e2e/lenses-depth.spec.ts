@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 	// An empty reader-view slate: workspace inheritance off before the app loads (the inherited-starters
 	// path has its own spec), so this drives the manual add loop end to end.
 	await page.addInitScript(() => {
-		window.localStorage.setItem('lattice-studio-settings', JSON.stringify({ lensDefaults: false }));
+		window.localStorage.setItem('feybon-studio-settings', JSON.stringify({ lensDefaults: false }));
 	});
 	await gotoStudio(page);
 	await openLenses(page);

@@ -40,7 +40,7 @@ const { splitSections } = require('@laticent/ordito');
 
 const pagesOf = (pdf) => {
   const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
-  const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+  const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
   return splitSections(html.slice(at)).filter((p) => p.type === 'section');
 };
 
@@ -71,14 +71,14 @@ describe('the split trigger is STRUCTURE, and fit is not consulted', () => {
     // bytes had to agree only up to whatever Chromium measured; now the page count is a function
     // of the markup, so it is the same number every time.
     const a = pagesOf(runEmulator(FIXTURE, { timeout: 120000 })).length;
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-determinism-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-determinism-'));
     const out = path.join(dir, 'again.pdf');
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), FIXTURE, out, '--keep-html'], {
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), FIXTURE, out, '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', timeout: 150000,
     });
     assert.equal(res.status, 0, `emulator failed:\n${res.stderr}`);
     const html = fs.readFileSync(out.replace(/\.pdf$/, '.html'), 'utf8');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     assert.equal(splitSections(html.slice(at)).filter((p) => p.type === 'section').length, a);
   });
 });
@@ -92,14 +92,14 @@ describe('the split move does not run at a landscape @size', () => {
     // too (the control below) — that is what makes the pair isolate the gate and nothing else.
     // Run the emulator directly rather than through the cache: the assertion is partly about what
     // it reports on stderr, which the cache does not keep.
-    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lat-trigger-')), 'wide.pdf');
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), FIXTURE, out, '--keep-html'], {
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fey-trigger-')), 'wide.pdf');
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), FIXTURE, out, '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', timeout: 150000,
     });
     assert.equal(res.status, 0, `emulator failed:\n${res.stderr}`);
 
     const html = fs.readFileSync(out.replace(/\.pdf$/, '.html'), 'utf8');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     const pages = splitSections(html.slice(at)).filter((p) => p.type === 'section');
     assert.equal(pages.length, 1, `landscape must not paginate — got ${pages.length} pages`);
     // Assert on the SECTION tags, not the document: the inlined stylesheet legitimately contains
@@ -121,15 +121,15 @@ describe('the split move does not run at a landscape @size', () => {
     // `resplitDoc` — and would keep passing straight through a regression that disabled pagination
     // everywhere. Here the bytes are identical but for the `size:` line, and the outcomes are
     // opposite: 1 clipped page at `hd`, a cover plus body pages at `square`.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-trigger-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-trigger-'));
     const src = path.join(dir, 'tall.md');
     fs.writeFileSync(src, fs.readFileSync(FIXTURE, 'utf8').replace(/^size: hd$/m, 'size: square'));
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), src, path.join(dir, 'tall.pdf'), '--keep-html'], {
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), src, path.join(dir, 'tall.pdf'), '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', timeout: 150000,
     });
     assert.equal(res.status, 0, `emulator failed:\n${res.stderr}`);
     const html = fs.readFileSync(path.join(dir, 'tall.html'), 'utf8');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     const pages = splitSections(html.slice(at)).filter((p) => p.type === 'section');
     assert.ok(pages.length > 1, `the same over-full content must paginate at a square @size — got ${pages.length}`);
     assert.match(html, /data-split-role="cover"/, 'and the run opens with a cover');

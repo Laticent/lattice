@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/mermaid.md
 source: https://github.com/Laticent/lattice/pull/3993
-deferred: off-path — two gantt palette keys Lattice never mapped; pre-existing, and 3993 is the bar colors, not the gantt's other marks
+deferred: off-path — two gantt palette keys Feybon never mapped; pre-existing, and 3993 is the bar colors, not the gantt's other marks
 ---
 
 # A gantt's vert label and its excluded days keep Mermaid's light-canvas colors on a dark deck

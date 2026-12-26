@@ -18,7 +18,7 @@ explained — 2026-11-09, on main 978728bb (88 cells, none `fires -> inert`): th
             `spread` at square from the manifest's `byFamily`. The `compare-prose` and `decision` padding rule
             went in #2428 (3439b3c0), when the card-tag CSS moved into one kernel. No `[data-family]` rule
             names square for these three now, so `n/a` is the right reading. The square gallery renders
-            (`lattice.js <gallery> --size square`, 46 + 24 + 63 pages) show no clipped or crowded page.
+            (`feybon.js <gallery> --size square`, 46 + 24 + 63 pages) show no clipped or crowded page.
             Square reflow for them now comes from a class the register resolves, and the splitter, which
             this instrument does not measure. The other 85 cells still need their look.
 also      — from 2899-p2 (2026-10-25, folded here 2026-12-12): the record (`test/oracle/family-conformance.json`) has no

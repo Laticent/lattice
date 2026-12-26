@@ -21,6 +21,6 @@ source: https://github.com/Laticent/lattice/pull/3828
        where     — docs/src/styles/ (an inline-code rule for prose pages).
        done when — inline code in docs prose breaks only where it has no room at all (a long path at
                    390px), never at the end of an ordinary line.
-       evidence  — /spec/theme/ and /spec/lfm/ at 1440, 820 and 390, before and after.
+       evidence  — /spec/theme/ and /spec/ffm/ at 1440, 820 and 390, before and after.
        verify    — tier 1 checker; the axe-site and site-chrome e2e specs at three widths.
 ```

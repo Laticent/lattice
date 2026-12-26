@@ -14,11 +14,11 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const { BERTHS, RAIL_CLASS, RAILED, applyToHtml, applyToDocHtml, applyToDom, berth, BERTH_SRC } = require('../../../lib/core/fit-berth');
 
-const SLIDE = '<article class="lattice"><section class="content" data-lattice-slide><h2>A</h2></section></article>';
+const SLIDE = '<article class="feybon"><section class="content" data-feybon-slide><h2>A</h2></section></article>';
 const docOf = (html) => new JSDOM(html).window.document;
 // Qualified on the ATTRIBUTE, like every other consumer. Filtering on the class
 // alone would count an author's own `<div class="overflow-tab">` as a berth —
-// exactly the conflation `data-lattice-berth` exists to end, so a helper that made
+// exactly the conflation `data-feybon-berth` exists to end, so a helper that made
 // it would quietly weaken every assertion built on it.
 // Two levels, because the two markers that share a capsule live inside `.marker-rail`
 // and the third does not. Flattened to one list so every assertion below still reads as
@@ -26,7 +26,7 @@ const docOf = (html) => new JSDOM(html).window.document;
 // an implementation of HOW they are grouped, not a fourth berth.
 const berthsIn = (section) => [...section.children]
   .flatMap((el) => (el.className === RAIL_CLASS ? [...el.children] : [el]))
-  .filter((el) => BERTHS.includes(el.className) && el.hasAttribute('data-lattice-berth'))
+  .filter((el) => BERTHS.includes(el.className) && el.hasAttribute('data-feybon-berth'))
   .map((el) => el.className);
 
 describe('applyToHtml — the engine path', () => {
@@ -50,7 +50,7 @@ describe('applyToHtml — the engine path', () => {
       assert.equal(s.querySelectorAll(path).length, 1, `${cls} sits at ${path}`);
     }
     // And the rail itself is a direct child, or the path above is unreachable.
-    assert.equal(s.querySelectorAll(`:scope > .${RAIL_CLASS}[data-lattice-berth]`).length, 1);
+    assert.equal(s.querySelectorAll(`:scope > .${RAIL_CLASS}[data-feybon-berth]`).length, 1);
   });
 
   test('the two capsule segments are SIBLINGS in the rail, in severity order', () => {
@@ -75,7 +75,7 @@ describe('applyToHtml — the engine path', () => {
   });
 
   test('berths every slide in a multi-slide deck', () => {
-    const deck = `<article class="lattice">${'<section data-lattice-slide><h2>x</h2></section>'.repeat(4)}</article>`;
+    const deck = `<article class="feybon">${'<section data-feybon-slide><h2>x</h2></section>'.repeat(4)}</article>`;
     const doc = docOf(applyToHtml(deck));
     for (const s of doc.querySelectorAll('section')) assert.deepEqual(berthsIn(s), BERTHS);
   });
@@ -137,7 +137,7 @@ describe('berth() — reaching a berth the watcher no longer owns', () => {
     // instead would sit outside the capsule with no positioning of its own — the reveal
     // rule would not match it and the marker would be silent, which is the exact failure
     // this branch exists to prevent.
-    assert.equal(s.querySelector(`:scope > .${RAIL_CLASS}[data-lattice-berth] > .overflow-tab`), t);
+    assert.equal(s.querySelector(`:scope > .${RAIL_CLASS}[data-feybon-berth] > .overflow-tab`), t);
   });
 
   test('MINTS the rail only ONCE for the second segment', () => {
@@ -187,21 +187,21 @@ describe('applyToDocHtml — an assembled document, not a run of slides', () => 
   // mirroring what `resplitDoc` already does for the identical hazard.
   const DOC = '<!doctype html><html><head><style>/* a <section …> mentioned in prose */</style>'
     + '<script>/* and again: <section class="x"> */</script></head><body>'
-    + '<section data-lattice-slide="1" class="content"><h2>A</h2></section>'
-    + '<section data-lattice-slide="2" class="content"><h2>B</h2></section>'
+    + '<section data-feybon-slide="1" class="content"><h2>A</h2></section>'
+    + '<section data-feybon-slide="2" class="content"><h2>B</h2></section>'
     + '</body></html>';
 
   test('berths every slide of a document whose head mentions <section> in prose', () => {
     const out = applyToDocHtml(DOC);
     const doc = docOf(out);
-    const slides = [...doc.querySelectorAll('section[data-lattice-slide]')];
+    const slides = [...doc.querySelectorAll('section[data-feybon-slide]')];
     assert.equal(slides.length, 2);
     for (const s of slides) assert.deepEqual(berthsIn(s), BERTHS);
   });
 
   test('leaves the head prefix byte-identical', () => {
     const out = applyToDocHtml(DOC);
-    const head = DOC.slice(0, DOC.indexOf('<section data-lattice-slide'));
+    const head = DOC.slice(0, DOC.indexOf('<section data-feybon-slide'));
     assert.ok(out.startsWith(head), 'the sliced prefix must be re-emitted unchanged');
   });
 
@@ -219,7 +219,7 @@ describe('an author cannot collide with the berth, in either direction', () => {
   // `<div class="overflow-tab">CONFIDENTIAL</div>` straight into their markdown.
   // These three class names became engine-emitted contract markup in this change,
   // which turned that from a curiosity into two live defects — both found by the
-  // HARD RULE #25 red team on real engine renders. `data-lattice-berth` is what
+  // HARD RULE #25 red team on real engine renders. `data-feybon-berth` is what
   // tells the two apart.
   const AUTHOR = '<div class="overflow-tab">CONFIDENTIAL — internal only</div>';
 
@@ -228,19 +228,19 @@ describe('an author cannot collide with the berth, in either direction', () => {
     // a substring search over the whole slide — so ONE author div anywhere meant
     // the slide got NO berths at all: every register silent there, and the string
     // path out of sync with the DOM path (HARD RULE #1).
-    const out = applyToHtml(`<article><section data-lattice-slide><h2>A</h2>${AUTHOR}</section></article>`);
+    const out = applyToHtml(`<article><section data-feybon-slide><h2>A</h2>${AUTHOR}</section></article>`);
     const s = docOf(out).querySelector('section');
     assert.deepEqual(berthsIn(s), BERTHS, 'all three berths still emitted');
   });
 
   test('berth() does not adopt the author element, and never writes over its text', () => {
-    const doc = docOf(`<article><section data-lattice-slide><h2>A</h2>${AUTHOR}</section></article>`);
+    const doc = docOf(`<article><section data-feybon-slide><h2>A</h2>${AUTHOR}</section></article>`);
     const s = doc.querySelector('section');
     const mine = berth(s, 'overflow-tab');
-    assert.ok(mine.hasAttribute('data-lattice-berth'), 'minted its own, attribute-marked');
-    assert.notEqual(mine, s.querySelector('.overflow-tab:not([data-lattice-berth])'));
+    assert.ok(mine.hasAttribute('data-feybon-berth'), 'minted its own, attribute-marked');
+    assert.notEqual(mine, s.querySelector('.overflow-tab:not([data-feybon-berth])'));
     assert.equal(
-      s.querySelector('.overflow-tab:not([data-lattice-berth])').textContent,
+      s.querySelector('.overflow-tab:not([data-feybon-berth])').textContent,
       'CONFIDENTIAL — internal only',
       "the author's own content is untouched",
     );
@@ -250,17 +250,17 @@ describe('an author cannot collide with the berth, in either direction', () => {
     const s = docOf(applyToHtml(SLIDE)).querySelector('section');
     for (const cls of [...BERTHS, RAIL_CLASS]) {
       const path = RAILED.includes(cls) ? `:scope > .${RAIL_CLASS} > .${cls}` : `:scope > .${cls}`;
-      assert.ok(s.querySelector(path).hasAttribute('data-lattice-berth'), cls);
+      assert.ok(s.querySelector(path).hasAttribute('data-feybon-berth'), cls);
     }
     // THE RAIL CARRIES IT TOO, and that is not decoration: `berth()`'s lookup requires the
     // attribute at BOTH levels, so an author's own `<div class="marker-rail">` can never
     // become the capsule the watcher writes into.
-    assert.ok(s.querySelector(`:scope > .${RAIL_CLASS}`).hasAttribute('data-lattice-berth'));
+    assert.ok(s.querySelector(`:scope > .${RAIL_CLASS}`).hasAttribute('data-feybon-berth'));
   });
 
   test('the idempotency test is anchored to the END, not a substring anywhere', () => {
     // Author content that merely LOOKS like a berth must not read as "already ran".
-    const withDecoy = `<article><section data-lattice-slide><h2>A</h2>${AUTHOR}</section></article>`;
+    const withDecoy = `<article><section data-feybon-slide><h2>A</h2>${AUTHOR}</section></article>`;
     const once = applyToHtml(withDecoy);
     assert.equal(applyToHtml(once), once, 'still idempotent on its own output');
     assert.notEqual(once, withDecoy, 'and the decoy did not stop the first pass');
@@ -272,10 +272,10 @@ test('a slide berthed BEFORE the edge berth existed gains only the edge, never a
   // berthed by the previous engine ends with the OLD block; re-berthing it must add the one
   // missing element rather than a duplicate overflow / illegible / fix-me set.
   const fb = require('../../../lib/core/fit-berth');
-  const edge = '<div class="slide-edge" data-lattice-berth aria-hidden="true"></div>';
+  const edge = '<div class="slide-edge" data-feybon-berth aria-hidden="true"></div>';
   assert.ok(fb.BERTH_HTML.endsWith(edge), 'the edge berth is the last one');
   const oldBlock = fb.BERTH_HTML.slice(0, -edge.length);
-  const once = fb.applyToHtml(`<section data-lattice-slide="1"><h1>x</h1>${oldBlock}</section>`);
+  const once = fb.applyToHtml(`<section data-feybon-slide="1"><h1>x</h1>${oldBlock}</section>`);
   assert.equal(once.split('overflow-tab').length - 1, 1, 'no second overflow tab');
   assert.equal(once.split('slide-edge').length - 1, 1, 'the edge berth was added once');
   assert.equal(fb.applyToHtml(once), once, 'and the result is idempotent');

@@ -25,14 +25,14 @@ describe('keyPrefix isolation (2026-07-09-studio-cloud-ondevice-config-split.md)
     expect(a.orVoice()).toBe('af_bella');
     expect(a.speedPref()).toBe(1.4);
     // Distinct localStorage keys, not just distinct in-memory instances.
-    expect(localStorage.getItem('lattice-a-voice-or')).toBe('af_bella');
-    expect(localStorage.getItem('lattice-b-voice-or')).toBeNull();
+    expect(localStorage.getItem('feybon-a-voice-or')).toBe('af_bella');
+    expect(localStorage.getItem('feybon-b-voice-or')).toBeNull();
   });
 
   it('omitting keyPrefix keeps the Drawing Board\'s original db-* keys byte-identical', () => {
     const model = createVoiceModel({});
     model.setKokoroVoice('am_adam');
-    expect(localStorage.getItem('lattice-db-voice-kokoro')).toBe('am_adam');
+    expect(localStorage.getItem('feybon-db-voice-kokoro')).toBe('am_adam');
   });
 });
 

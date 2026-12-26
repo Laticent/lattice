@@ -145,7 +145,7 @@ describe('commit-msg body extraction', () => {
 // rather than asserted about (HARD RULE #23).
 describe('the commit-msg hook', () => {
   const write = (body) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-msg-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-msg-'));
     const file = path.join(dir, 'COMMIT_EDITMSG');
     fs.writeFileSync(file, body);
     return { dir, file };

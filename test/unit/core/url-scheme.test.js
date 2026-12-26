@@ -60,7 +60,7 @@ describe('cssUrlVerdict', () => {
 
 describe('the logo door', () => {
   test('a built-in name still resolves; a hostile scheme resolves to nothing', () => {
-    assert.match(resolveLogoRef('lattice'), /^data:image\/svg\+xml,/);
+    assert.match(resolveLogoRef('feybon'), /^data:image\/svg\+xml,/);
     assert.equal(resolveLogoRef('javascript:alert(1)'), '');
     assert.equal(resolveLogoRef('file:///x.png'), '');
     assert.equal(resolveLogoRef('https://x.example/l.svg'), 'https://x.example/l.svg');
@@ -69,7 +69,7 @@ describe('the logo door', () => {
   });
   test('deckLogoRefusal says why, and is silent for good values and built-ins', () => {
     assert.match(deckLogoRefusal('file:///x.png'), /file/);
-    assert.equal(deckLogoRefusal('lattice'), null);
+    assert.equal(deckLogoRefusal('feybon'), null);
     assert.equal(deckLogoRefusal('https://x.example/l.svg'), null);
     assert.equal(deckLogoRefusal(''), null);
   });
@@ -82,7 +82,7 @@ describe('the engine, end to end', () => {
     const style = /<section[^>]*style="([^"]*)"/.exec(r.html)?.[1] ?? '';
     return { r, bg: /(?:^|;)background-image:([^;]*)/.exec(style)?.[1] ?? null, ids: (r.diagnostics || []).filter((d) => d.id === 'meta/url-scheme') };
   };
-  // The record a slide sets its background with, quoted as `lattice migrate meta` quotes it.
+  // The record a slide sets its background with, quoted as `feybon migrate meta` quotes it.
   const { recordValue } = require('../../../lib/authoring/meta-migrate.mjs');
   const bgRecord = (url) => `<!-- @meta{background-image=${recordValue(`url(${url})`)}} -->`;
   for (const url of ['javascript:alert(1)', 'file:///etc/passwd', '"data:text/html,<b>x</b>"', '"java\tscript:alert(1)"', 'http://x.example/a.png', '//evil.example/a.png']) {
@@ -126,11 +126,11 @@ describe('the engine, end to end', () => {
     for (const cls of ['image', 'content bleed']) {
       const place = (u) => e.render(`<!-- @meta{class=${cls}} -->\n\n![Photo](${u})\n\n## T\n`).html;
       for (const u of ['http://evil/x.png', '//evil/x.png', 'blob:x', 'ftp://e/x', 'javascript:alert(1)', 'file:///etc/x']) {
-        assert.doesNotMatch(place(u), /lattice-bg|url\(/, `${cls}: ${u}`);
+        assert.doesNotMatch(place(u), /feybon-bg|url\(/, `${cls}: ${u}`);
       }
-      assert.match(place('https://x.example/a.png'), /lattice-bg/, cls);
-      assert.match(place('img/a.png'), /lattice-bg/, cls);
-      assert.match(place('sample:logo-acme-mark.svg'), /lattice-bg/, cls);
+      assert.match(place('https://x.example/a.png'), /feybon-bg/, cls);
+      assert.match(place('img/a.png'), /feybon-bg/, cls);
+      assert.match(place('sample:logo-acme-mark.svg'), /feybon-bg/, cls);
     }
   });
   test('a gradient still renders', () => {

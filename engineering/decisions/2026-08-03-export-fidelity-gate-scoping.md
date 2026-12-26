@@ -47,7 +47,7 @@ about what marp-core actually produces.
 ## The shape
 
 1. Add `@marp-team/marp-cli` as a **devDependency** — quarantined to the test
-   tier, never a runtime dependency. `npm install @laticent/lattice` stays
+   tier, never a runtime dependency. `npm install @laticent/feybon` stays
    marp-free, which is the property `marp-independence.md` §1 actually claims.
 2. Render the **`dist/` kit's `sample.md`** (register §5b) — the same artifact a
    recipient copy-pastes, so the gate tests the thing users actually get. It must
@@ -131,7 +131,7 @@ worse of the two failure modes.
 
 The inversion's sharpest finding, recorded here because it outlives both options:
 
-> §5b's fidelity mechanism is `lattice-runtime.js`. The old justification for the
+> §5b's fidelity mechanism is `feybon-runtime.js`. The old justification for the
 > runtime mirror was "an author might want the VS Code preview to look right
 > mid-draft" — genuinely optional, and demoted to opt-in on 2026-07-09. The new
 > justification is **"the exported artifact a recipient opens is correct."**

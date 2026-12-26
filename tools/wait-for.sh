@@ -67,8 +67,8 @@ log_root="$repo_root/.scratch/waits"
 # the CALLER's cwd: the same job started from two directories took two different
 # locks and both ran. Reproduced -- the exact "two live waiters on one job"
 # failure the flock design exists to delete -- and it also littered a stray
-# .git/lattice-waits/ wherever the caller happened to be.
-lock_root="$(git -C "$repo_root" rev-parse --absolute-git-dir 2>/dev/null || echo "$repo_root/.git")/lattice-waits"
+# .git/feybon-waits/ wherever the caller happened to be.
+lock_root="$(git -C "$repo_root" rev-parse --absolute-git-dir 2>/dev/null || echo "$repo_root/.git")/feybon-waits"
 
 job=""
 timeout_s=$DEFAULT_TIMEOUT

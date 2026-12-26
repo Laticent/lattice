@@ -7,7 +7,7 @@ summary: Drawing Board export embeds all web fonts, fixing the lazy-load race th
 
 **Date:** 2026-06-12
 **Status:** shipped (PDF + PPTX)
-**Branch:** `claude/frontmatter-lattice-pdf-o3ww5t`
+**Branch:** `claude/frontmatter-feybon-pdf-o3ww5t`
 **Follows:** `2026-06-11-sketch-finish.md` (the two hand fonts that surfaced the
 bug), `2026-06-11-workbench-export-bridge.md` (the export pipeline this touches).
 
@@ -78,7 +78,7 @@ static import would break that suite.
 The published engine and its Google-Fonts `@import` are untouched. npm consumers
 and the live Drawing Board preview still load faces from Google; this change only
 governs what the **export** bakes into the file. It is the web-export twin of the
-marp-cli/emulator self-hosting that `lattice-emulator.js` already does for the
+marp-cli/emulator self-hosting that `feybon-emulator.js` already does for the
 PDF render path (see the "rendered PDF shows serif/fallback type" gotcha).
 
 ## Verification

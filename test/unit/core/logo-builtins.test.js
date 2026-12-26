@@ -2,27 +2,27 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { describe, it } = require('node:test');
-const { BUILTIN_LOGOS, LATTICE_MARK_SVG, resolveLogoRef, svgDataUri } = require('../../../lib/core/logo-builtins');
+const { BUILTIN_LOGOS, FEYBON_MARK_SVG, resolveLogoRef, svgDataUri } = require('../../../lib/core/logo-builtins');
 
-const MARK_FILE = path.join(__dirname, '..', '..', '..', 'lib', 'base', '_logo', 'lattice-mark-min.svg');
+const MARK_FILE = path.join(__dirname, '..', '..', '..', 'lib', 'base', '_logo', 'feybon-mark-min.svg');
 
 describe('logo built-ins', () => {
   it('keeps the inlined mark byte-identical to the file it came from', () => {
     // The kernel is shared with the browser bundle, which has no filesystem, so the
     // SVG is inlined there. This is what stops the two copies from parting: edit
-    // lib/base/_logo/lattice-mark-min.svg and this fails until the constant follows.
+    // lib/base/_logo/feybon-mark-min.svg and this fails until the constant follows.
     const onDisk = fs.readFileSync(MARK_FILE, 'utf8').trim();
-    assert.equal(LATTICE_MARK_SVG, onDisk, 'lib/core/logo-builtins.js LATTICE_MARK_SVG has drifted from lib/base/_logo/lattice-mark-min.svg');
+    assert.equal(FEYBON_MARK_SVG, onDisk, 'lib/core/logo-builtins.js FEYBON_MARK_SVG has drifted from lib/base/_logo/feybon-mark-min.svg');
   });
 
   it('resolves the built-in name to a data URI an <img> can load anywhere', () => {
-    const src = resolveLogoRef('lattice');
+    const src = resolveLogoRef('feybon');
     assert.ok(src.startsWith('data:image/svg+xml,'), `expected a data URI, got ${src.slice(0, 40)}`);
-    assert.equal(decodeURIComponent(src.slice('data:image/svg+xml,'.length)), LATTICE_MARK_SVG);
+    assert.equal(decodeURIComponent(src.slice('data:image/svg+xml,'.length)), FEYBON_MARK_SVG);
   });
 
   it('is forgiving about how the name is typed', () => {
-    for (const written of ['lattice', 'Lattice', '  LATTICE  ', 'LaTtIcE']) {
+    for (const written of ['feybon', 'Feybon', '  FEYBON  ', 'FeYbOn']) {
       assert.ok(resolveLogoRef(written).startsWith('data:'), `${JSON.stringify(written)} should resolve`);
     }
   });
@@ -54,6 +54,6 @@ describe('logo built-ins', () => {
   it('offers exactly one name, and it is ours', () => {
     // `acme-logo.svg` is deliberately NOT a built-in: it stands in for the author's
     // own brand, which by definition cannot resolve from a name.
-    assert.deepEqual(Object.keys(BUILTIN_LOGOS), ['lattice']);
+    assert.deepEqual(Object.keys(BUILTIN_LOGOS), ['feybon']);
   });
 });

@@ -2,7 +2,7 @@
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · A view keeps its places"
+header: "Feybon · A view keeps its places"
 style: |
   section:nth-of-type(4) h2 {
     color: var(--accent);
@@ -11,14 +11,14 @@ style: |
     color: var(--pass);
   }
 lenses:
-  board: { label: For the board, base: all, approved: "sha256v2:311d9d1ece77525f484aeef9e730229d5dacf9b41604d2673c5d4ea9debe580d" }
+  board: { label: For the board, base: all, approved: "sha256v2:4ed36bddbfb431d052e7882196c861431f221e8d170fe538c4be4aa8ae73a5dc" }
 ---
 
 <!-- @meta{layout=title} -->
 
 # A reader view keeps each slide's place.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 The board's view drops two slides, and the CSS still finds the slides it named.
 

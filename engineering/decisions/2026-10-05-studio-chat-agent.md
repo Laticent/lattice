@@ -29,13 +29,13 @@ loop and no tool. Everything the model knows has to fit in that single prompt:
 | Part of the prompt | Size | Sent |
 |---|---|---|
 | Persona + `DECK_CANON` + `EDIT_PROTOCOL` | ~2.5K tokens | every turn |
-| The Lattice primer (`buildLatticePrimer`) — every layout's skeleton | 91 KB, **~25K tokens** (measured on `dist/agent-kit/authoring/primer.md`, same function) | every turn |
+| The Feybon primer (`buildFeybonPrimer`) — every layout's skeleton | 91 KB, **~25K tokens** (measured on `dist/agent-kit/authoring/primer.md`, same function) | every turn |
 | Findings, scorecard, retrieved canon, diagram errors | a few hundred tokens | every turn |
 | The whole deck with `[slide N]` markers | grows with the deck | every turn, appended to the last user message |
 
 Four consequences follow from that shape.
 
-1. **It cannot know most of Lattice.** The primer covers layouts only. Nothing in the
+1. **It cannot know most of Feybon.** The primer covers layouts only. Nothing in the
    prompt mentions front-matter registers (`lib/base/base.registers.docs.md`, 90 KB:
    `finish:`, `mode:`, `preset:`, `venue:`, `split:` …), palettes, finishes, lenses, speaker
    notes, or the deck-level skills in `design/skills/`. Grep the prompt builders for
@@ -45,7 +45,7 @@ Four consequences follow from that shape.
    never say you tested anything" (born from the 2026-08-04 transcript where it claimed
    an `mmdc` run). The linter that already runs in the browser (`lint-core`) never sees a
    proposed edit until after the author applies it.
-3. **Edits ride on text parsing.** An edit is a `~~~lattice-edit slide=N` fence the parser
+3. **Edits ride on text parsing.** An edit is a `~~~feybon-edit slide=N` fence the parser
    has to find in free prose. `2026-08-04-chat-edit-protocol.md` documents four separate
    ways that broke; the fixes made failures *loud*, but a malformed or cut-off block still
    costs the author the turn. This is the most likely source of "fails on basic usage".
@@ -64,7 +64,7 @@ for $0.0013.
 
 The system prompt shrinks to what every turn needs:
 
-- **Purpose and voice** — a Lattice deck collaborator: discuss the argument and ideas
+- **Purpose and voice** — a Feybon deck collaborator: discuss the argument and ideas
   freely, and change the deck when asked.
 - **The authoring contract** — the universals from `AUTHORING_RULES` and `DECK_CANON`
   (card nesting, title order, per-element word limits, no hex).
@@ -421,7 +421,7 @@ verdict").
 The worry was arithmetic. `createCaptureFrame` bounds its waits at 10 s (load), 8 s (fonts),
 0.5 s (paint) and 4 s (diagrams), which can add up past 15 s, so the first edit of a session
 might get "fit not measured". In practice, the first check is fast. The live preview has
-already fetched the files the fit check needs (`lattice-runtime.js`, the palette fonts, and
+already fetched the files the fit check needs (`feybon-runtime.js`, the palette fonts, and
 Mermaid when the deck has a diagram). The fit check's own new download is one 350-byte chunk
 (`draft-fit`), and none of its waits gets near its limit.
 

@@ -4,7 +4,7 @@ palette: indaco
 pagination: true
 size: portrait
 venue: hall
-header: "Lattice · compare-prose at hall"
+header: "Feybon · compare-prose at hall"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

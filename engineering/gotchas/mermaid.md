@@ -79,8 +79,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause (two compounding bugs):**
   1. `writeFrame` rebuilt the preview with `document.open()/write()/close()`,
      which clears the *document* but reuses the iframe *window*.
-     `lattice-runtime.js` is one IIFE guarded by
-     `globalScope.__llLatticeRuntimeLoaded` (`__llMermaidBootstrapLoaded` before 2026-10-04) (set once per window); the starter
+     `feybon-runtime.js` is one IIFE guarded by
+     `globalScope.__llFeybonRuntimeLoaded` (`__llMermaidBootstrapLoaded` before 2026-10-04) (set once per window); the starter
      render set it, so every later render short-circuited the whole runtime.
   2. `runAllContentTransforms()` called `transformStripHeadingPeriods` /
      `transformAddHeadingPeriods` / `applyGlossaryListTable` /
@@ -92,7 +92,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   context per render → guard resets). Dead calls removed (heading periods are a
   render-time markdown-it concern; glossary likewise); `startObserver()`
   replaced with the Mermaid-fence `MutationObserver` it was meant to be (wired
-  to `scheduleRun`). Rebuild `dist/lattice-runtime.js`.
+  to `scheduleRun`). Rebuild `dist/feybon-runtime.js`.
 - **Applies to:** any embedder reusing one iframe via `document.write`. The
   landing's live showcase (`index.astro`) already uses `srcdoc` for this reason.
 
@@ -100,8 +100,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 - **Symptom:** `[pageerror] Unsupported color format:
   "light-dark(#FAF7F2, #15110D)"`. Mermaid bootstrap halts; mermaid
-  blocks stay in `data-lattice-settle="pending"` showing source code.
-- **Cause:** When `lattice-runtime.js` reads palette tokens via
+  blocks stay in `data-feybon-settle="pending"` showing source code.
+- **Cause:** When `feybon-runtime.js` reads palette tokens via
   `getComputedStyle().getPropertyValue('--bg')`, it gets the *raw
   token stream*, not the resolved color. After the light-dark() refactor,
   surface tokens are stored as `light-dark(<light>, <dark>)`. Mermaid's
@@ -140,7 +140,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** Mermaid exposes a per-diagram cScale that
   bypasses the lighten step.
 - **Commits:** Original palette commit; mindmap override now lives in
-  `lattice.css`'s DIAGRAM OVERRIDES section.
+  `feybon.css`'s DIAGRAM OVERRIDES section.
 
 ## Mermaid timeline + journey are tile-stack, not card-on-band
 
@@ -201,9 +201,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## ~~Mermaid's `%%{init}%%` directive is intolerant of CSS comments~~ (RESOLVED)
 
-- **Status:** No longer applicable as of 2026-05-12. Lattice no longer
+- **Status:** No longer applicable as of 2026-05-12. Feybon no longer
   uses Mermaid's `themeCSS` init parameter; per-diagram CSS lives in
-  `lattice.css`'s DIAGRAM OVERRIDES section and reaches the inline SVG
+  `feybon.css`'s DIAGRAM OVERRIDES section and reaches the inline SVG
   via the host page cascade. CSS comments and the `>` child combinator
   are both safe to use again.
 - **Historical context:** Mermaid's `%%{init}%%` JSON parser silently
@@ -219,7 +219,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Cause:** Mermaid requires the frontmatter (`---\n…\n---\n`) to be
   the very first thing in the diagram source. Naive prepending of a
   `%%{init}%%` directive breaks frontmatter detection.
-- **Mitigation:** `lattice.js:renderMermaid` detects an opening
+- **Mitigation:** `feybon.js:renderMermaid` detects an opening
   frontmatter block and injects the `%%{init}%%` AFTER the closing
   `---\n` rather than at the top.
 - **Triggered by:** Mermaid sources that include a `title:` or
@@ -239,7 +239,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   to avoid stale content collisions. So during the render window:
   data-processed=true + innerHTML empty + no svg yet — looks like a
   failure to a synchronous observer.
-- **Mitigation:** [lattice-runtime.js](../dist/lattice-runtime.js) wraps
+- **Mitigation:** [feybon-runtime.js](../dist/feybon-runtime.js) wraps
   any post-render restoration in `Promise.resolve(_runPromise).then()`
   so the loop only fires after the render promise resolves. Per-fence
   `mermaid.render` with try/catch is the structurally cleaner pattern
@@ -259,7 +259,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   context, not a fixed-height slide. The icon sits at `x=1440`. Inside
   Marp's `foreignObject` slot, the SVG height resolves to `0/auto`
   and content overflows visually.
-- **Mitigation:** [lattice-runtime.js](../dist/lattice-runtime.js) sets
+- **Mitigation:** [feybon-runtime.js](../dist/feybon-runtime.js) sets
   `suppressErrorRendering: true` in `mermaid.initialize()`, then saves
   raw source as `data-ll-source` before `mermaid.run()` clears
   innerHTML. A post-run loop restores `textContent` on any
@@ -330,7 +330,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   `:root`** block (see `lib/base/base.tokens.css` `--on-dark-*` / hljs
   ramp). A palette's own `:root` override is the identical selector at
   equal specificity and loads after the base bundle (palettes
-  `@import 'lattice'` first), so source order — not zero-specificity
+  `@import 'feybon'` first), so source order — not zero-specificity
   `:where()` — resolves "any palette override wins". Do NOT reach for
   `:where(:root)`/`:where(section)` to get low specificity; neither
   scopes.
@@ -367,7 +367,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   Puppeteer has known startup races, especially under contention
   (parallel CI, tight resource limits) and when fetching CDN-hosted
   icon sets for architecture/c4 diagrams.
-- **Mitigation:** [lattice.js:683-707](../lattice.js#L683-L707)
+- **Mitigation:** [feybon.js:683-707](../feybon.js#L683-L707)
   retries up to 3 times with a 1s backoff between attempts. Each
   attempt is fully isolated (stale outputs deleted between tries).
 - **Triggered by:** Cold builds, slow networks, contended hosts.
@@ -400,7 +400,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Mitigation:** Add `<div class="mermaid-svg">…</div>` to the skip
   pattern in `extractMath` so math extraction does not reach inside
   inlined SVG. See
-  [lattice.js extractMath](../lattice.js).
+  [feybon.js extractMath](../feybon.js).
 - **Triggered by:** Any deck containing both a `$…$` candidate AND a
   Mermaid diagram with a CSS attribute selector using `$`. Latent
   since main's KaTeX-for-math feature landed; only surfaces visually
@@ -411,7 +411,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 
 ## Offline, a Studio diagram settles `error` though the warm-up cached `mermaid.min.js`
 
-- **Symptom** — offline, a Mermaid fence typed into the Studio shows "Mermaid error" (`data-lattice-settle="error"`)
+- **Symptom** — offline, a Mermaid fence typed into the Studio shows "Mermaid error" (`data-feybon-settle="error"`)
   for a browser that has shown a diagram before, so the warm-up DID cache `mermaid.min.js`. Online it draws.
   `e2e/studio-warm-offline.spec.ts` (the "never rendered online" case) went red on the nightly.
 - **Cause** — the preview draws Mermaid in the page's sandboxed draw frame, not in the page. Offline that path cannot

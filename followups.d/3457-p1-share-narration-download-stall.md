@@ -23,7 +23,7 @@ measured  — from the gecko trace (`test-results/share-narration-rate-limit-48c
             `studio-e2e-45159654897-shard-2`; read with HTTP range requests, since the artifact is 6 GB). After the
             "Download webpage" click registered (logged as done, 1704110):
             - ZERO /audio/speech requests in 240 s; the mock's only call was one models-list abort at +27.8 s.
-            - The `deck-export` chunk was never requested, and no capture document booted (no `[lattice-runtime]
+            - The `deck-export` chunk was never requested, and no capture document booted (no `[feybon-runtime]
               bootstrap`, no key/credits fetch).
             - The PASSING arm in the same shard requested `deck-export` 378 ms after its click, booted its capture
               frame at +0.95 s, and sent its first speech request at +1.6 s.
@@ -46,11 +46,11 @@ shipped   — `shareHtmlPlayer` runs every wait from its start through the playe
             (share-export.ts): load the engine, load the math fonts, load the palette, read the Library photos, render the
             deck, load the exporter, load the player tools. Each is bounded at `EXPORT_STEP_MS` (60 s) and ends in a
             toast naming the step ("Webpage failed: the step “load the palette” did not finish within 60 s…"). Each logs
-            `lattice export +<ms> ms: <step>: started / done / failed`, and every progress line, to `console.info`,
+            `feybon export +<ms> ms: <step>: started / done / failed`, and every progress line, to `console.info`,
             which a trace keeps. `e2e/share-export-step-bound.spec.ts` pins the error; `share-export.test.ts` pins the
             bound.
 measured  — each wait held back in turn on gecko, the narrated 30-slide deck, 40 s after the click:
-            - the theme-step request `palettes/lattice.css`, held from page load: NO download, NO `deck-export` request,
+            - the theme-step request `palettes/feybon.css`, held from page load: NO download, NO `deck-export` request,
               NO capture document, no speech request. That is the nightly trace's shape. The Studio's preview never
               needs that file (it draws from the style loader's subset). The export asks for the whole sheet, and in a
               quiet sandbox the page's idle backstop has usually fetched it before the click. Holding it only from the
@@ -72,13 +72,13 @@ two renders — switching narration audio on starts the panel's quote, a full de
             render is the one that stalls. No lock or shared single-flight between the two was found in
             render-engine.ts, theme-fetch.ts, ensure-charts.ts or the code-package door.
 nightly   — re-read 2026-11-27 (artifact studio-e2e-45159654897-shard-2, the gecko trace of the failing "Retry-After
-            exposed" arm, by HTTP range reads): `palettes/lattice.css` answered 200 in 62 ms, 3.3 s BEFORE the click, and
+            exposed" arm, by HTTP range reads): `palettes/feybon.css` answered 200 in 62 ms, 3.3 s BEFORE the click, and
             NO request of any kind was left open. After the click the only requests are the quote's `font-embed` and
-            `player-core`, then the Studio's idle warm queue at +3.2 s. So the held-back `lattice.css` reproduces the
+            `player-core`, then the Studio's idle warm queue at +3.2 s. So the held-back `feybon.css` reproduces the
             shape, not the cause. Nothing on the export's path made a request: the stall is an await with no network
             behind it (a memoized promise that never settles, or a loader that waits on an event that never fires), or
             the click never reached `shareHtmlPlayer` at all.
-not named — which of those. The next failing trace now answers it: no `lattice export … status “Rendering the deck…”`
+not named — which of those. The next failing trace now answers it: no `feybon export … status “Rendering the deck…”`
             line means the click never started the export (look at ShareSheet `run` and the panel's `launch`); a
             `<step>: started` with no `done` names the await. A retry in the same tab waits on the same never-settling
             promise, which is why the error says to reload. Still unbounded, outside this stretch: `buildFontEmbedCss`

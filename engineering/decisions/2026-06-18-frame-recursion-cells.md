@@ -49,7 +49,7 @@ pointless. Concretely:
   here is decoration, not structure.
 - **The one real need it seemed to serve doesn't need it.** The honest, concrete
   gap is *two layouts side by side* — e.g. two charts under one title, which
-  Lattice genuinely **cannot** do today (one slide = one section = one layout;
+  Feybon genuinely **cannot** do today (one slide = one section = one layout;
   the existing split/compare layouts host prose or code, not real layouts).
   But two charts side by side needs exactly **one** split — a frame with two cells,
   a layout in each. That is depth **one**, not recursion. Recursion would only

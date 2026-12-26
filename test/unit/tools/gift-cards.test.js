@@ -197,7 +197,7 @@ test('a server that ignores the page offset cannot loop listKeys or double its r
 
 test('--site must be https, with no query or fragment', async () => {
 	const g = await load();
-	assert.equal(g.checkSite('https://example.test/lattice/'), 'https://example.test/lattice');
+	assert.equal(g.checkSite('https://example.test/feybon/'), 'https://example.test/feybon');
 	assert.throws(() => g.checkSite('http://example.test'), /https/);
 	assert.throws(() => g.checkSite('not a url'), /not a URL/);
 	assert.throws(() => g.checkSite('https://example.test/?a=1'), /query/);

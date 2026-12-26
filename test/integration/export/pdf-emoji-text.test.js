@@ -21,7 +21,7 @@ const os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 // A plain pictograph, a ZWJ sequence, a flag, a keycap, one in a pill, one in a heading, and a © the text
 // font draws itself (it must stay ordinary text, not a picture).
@@ -31,10 +31,10 @@ const DECK = ['---', 'palette: indaco', '---', '', '## Launch day 🎉', '',
 	'A pill `{Rocket 🚀}` and a mark © Acme.', ''].join('\n');
 
 describe('pdf-emoji-text', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-emoji-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-emoji-'));
 	fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
 	const pdf = path.join(dir, 'deck.pdf'), report = path.join(dir, 'report.json');
-	const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), pdf], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, LATTICE_PDF_REPORT: report } });
+	const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), pdf], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, FEYBON_PDF_REPORT: report } });
 	after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 	test('the CLI renders the deck and draws its emoji as glyphs, leaving no text in the photo', () => {
@@ -60,7 +60,7 @@ describe('pdf-emoji-text', () => {
 // The checker's two findings (2026-10-30): a symbol's picture carries its ink, so its color is part of the cache key;
 // and `capitalize` reaches the first letter even after a leading emoji.
 describe('pdf-emoji-text: ink and case', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-emoji-ink-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-emoji-ink-'));
 	const deck = ['---', 'palette: indaco', '---', '', '## Ink', '',
 		'<p><span style="color:#c00000">☀︎</span> red <span style="color:#00a000">☀︎</span> green</p>', '',
 		'<p style="text-transform:capitalize">🚀launch day</p>', ''].join('\n');

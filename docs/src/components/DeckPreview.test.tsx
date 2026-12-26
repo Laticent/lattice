@@ -570,7 +570,7 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 		// on a cut engine sub-file without one request; a tab the person opened loaded it. So the card offers no button there.
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const open = vi.spyOn(window, 'open').mockImplementation(() => null);
-		sessionStorage.setItem('lattice-preview-engine-reloaded', '1');
+		sessionStorage.setItem('feybon-preview-engine-reloaded', '1');
 		try {
 			whenReady.mockImplementation(() => Promise.reject(new Error('Importing a module script failed.')));
 			const { container, rerender } = render(<DeckPreview options={opts} sample="# A" drawn={false} loader reloadSafe aria-label="p" />);
@@ -581,9 +581,9 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 			whenReady.mockImplementation(() => Promise.resolve());
 			rerender(<DeckPreview options={opts} sample="# B" drawn={false} loader reloadSafe aria-label="p" />);
 			await waitFor(() => expect(container.querySelector('.nacre-failed')).toBeNull());
-			expect(sessionStorage.getItem('lattice-preview-engine-reloaded')).toBeNull();
+			expect(sessionStorage.getItem('feybon-preview-engine-reloaded')).toBeNull();
 		} finally {
-			sessionStorage.removeItem('lattice-preview-engine-reloaded');
+			sessionStorage.removeItem('feybon-preview-engine-reloaded');
 			open.mockRestore();
 			warn.mockRestore();
 		}
@@ -601,10 +601,10 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 			fireEvent.click(getByText('Retry'));
 			await waitFor(() => expect(getByText('Reload')).toBeTruthy());
 			fireEvent.click(getByText('Reload'));
-			expect(sessionStorage.getItem('lattice-preview-engine-reloaded')).toBe('1');
+			expect(sessionStorage.getItem('feybon-preview-engine-reloaded')).toBe('1');
 			expect(reload).toHaveBeenCalledTimes(1);
 		} finally {
-			sessionStorage.removeItem('lattice-preview-engine-reloaded');
+			sessionStorage.removeItem('feybon-preview-engine-reloaded');
 			Object.defineProperty(window, 'location', { configurable: true, value: realLocation });
 			warn.mockRestore();
 		}
@@ -612,7 +612,7 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 
 	it('a host that is NOT reload-safe ignores a reloaded mark: it keeps Retry', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-		sessionStorage.setItem('lattice-preview-engine-reloaded', '1');
+		sessionStorage.setItem('feybon-preview-engine-reloaded', '1');
 		try {
 			whenReady.mockImplementation(() => Promise.reject(new Error('Importing a module script failed.')));
 			const { container, getByText, queryByText } = render(<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />);
@@ -621,7 +621,7 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 			// Its first failure reads as a first failure: the mark is the Studio deck's, not this host's.
 			expect(container.querySelector('.nacre-failed__text')?.textContent).toContain('check the connection, then Retry');
 		} finally {
-			sessionStorage.removeItem('lattice-preview-engine-reloaded');
+			sessionStorage.removeItem('feybon-preview-engine-reloaded');
 			warn.mockRestore();
 		}
 	});
@@ -663,7 +663,7 @@ describe('DeckPreview — render failure affordance (#1164)', () => {
 	});
 
 	it('the never-paint CEILING trips when iframe.live stays unrevealed, but NOT once it reveals in time', async () => {
-		// The ceiling is the safeguard for "render resolved OK but `.lattice` never painted" — the
+		// The ceiling is the safeguard for "render resolved OK but `.feybon` never painted" — the
 		// deterministic ok:false path can't see that (the render succeeded). It's armed on mount and
 		// reads the frame's opacity at the deadline (~32s, past the kernel poll's ~30s give-up point).
 		// The mock renderer never appends/reveals a frame, so it's driven by hand. Fake timers so the
@@ -781,7 +781,7 @@ describe('DeckPreview — preview-sized photo copies', () => {
 		const host = renderInto.mock.calls[0][0];
 		const before = renderInto.mock.calls.length;
 		act(() => {
-			host.dispatchEvent(new CustomEvent('lattice:preview-images-ready'));
+			host.dispatchEvent(new CustomEvent('feybon:preview-images-ready'));
 		});
 		await waitFor(() => expect(renderInto.mock.calls.length).toBeGreaterThan(before));
 	});
@@ -852,7 +852,7 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 
 	it('does not report a write while the engine says its document is still loading, even if the frame holds a newer one', async () => {
 		const f = frameWithDocs();
-		let host: (HTMLElement & { __latticePendingLoad?: boolean }) | null = null;
+		let host: (HTMLElement & { __feybonPendingLoad?: boolean }) | null = null;
 		renderInto.mockImplementationOnce((h: HTMLElement) => {
 			host = h;
 			f.mount(h);
@@ -865,7 +865,7 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 		// A full write for B: the frame's document has already changed (an EARLIER write committed), but the engine still
 		// marks B's write as loading. Document identity alone would call this painted.
 		renderInto.mockImplementation((h: HTMLElement) => {
-			(h as typeof host & object).__latticePendingLoad = true;
+			(h as typeof host & object).__feybonPendingLoad = true;
 			f.swap();
 			return Promise.resolve({ ok: true, slides: 1, error: null, writePath: 'write' });
 		});
@@ -873,7 +873,7 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 		await waitFor(() => expect(onRender).toHaveBeenCalledTimes(2));
 		expect(onPaint, 'reported B while its write was still loading').toHaveBeenCalledTimes(1);
 		act(() => {
-			if (host) host.__latticePendingLoad = false;
+			if (host) host.__feybonPendingLoad = false;
 			f.navigate();
 		});
 		await waitFor(() => expect(onPaint).toHaveBeenCalledTimes(2));
@@ -900,17 +900,17 @@ describe('DeckPreview — onPaint waits for the frame to show the render', () =>
 describe('DeckPreview — a tab that outlived a deploy', () => {
 	// The inline StaleDeployRecovery script leaves this hook; chunk-load.ts `recoverStaleDeploy` calls it.
 	const hook = vi.fn((_markers: string[], _before?: () => Promise<void>) => Promise.resolve(false));
-	const w = window as { __latticeStaleDeploy?: typeof hook };
+	const w = window as { __feybonStaleDeploy?: typeof hook };
 	const engineOpts = { themeBase: '', runtimeUrl: '', engineUrl: '/playground/v/abc123def456/esm/engine.js' };
-	const CHUNK_FAILED = { ok: false, slides: 0, error: "Lattice couldn't load part of the app. Reload to continue.", chunkLoad: true };
+	const CHUNK_FAILED = { ok: false, slides: 0, error: "Feybon couldn't load part of the app. Reload to continue.", chunkLoad: true };
 	let warn: ReturnType<typeof vi.spyOn>;
 	beforeEach(() => {
 		hook.mockClear();
-		w.__latticeStaleDeploy = hook;
+		w.__feybonStaleDeploy = hook;
 		warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 	});
 	afterEach(() => {
-		delete w.__latticeStaleDeploy;
+		delete w.__feybonStaleDeploy;
 		warn.mockRestore();
 	});
 
@@ -920,7 +920,7 @@ describe('DeckPreview — a tab that outlived a deploy', () => {
 		await waitFor(() => expect(hook).toHaveBeenCalledOnce());
 		expect(hook.mock.calls[0][0]).toEqual(['/playground/v/abc123def456/']);
 		// While it asks (and when the tab turns out current) the card shows, ending in one period, not two.
-		await waitFor(() => expect(container.querySelector('.nacre-failed__text')?.textContent).toBe("This preview couldn’t render — Lattice couldn't load part of the app. Reload to continue."));
+		await waitFor(() => expect(container.querySelector('.nacre-failed__text')?.textContent).toBe("This preview couldn’t render — Feybon couldn't load part of the app. Reload to continue."));
 	});
 
 	it('an engine that never arrived asks too', async () => {

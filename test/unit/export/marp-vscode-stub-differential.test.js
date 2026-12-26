@@ -43,7 +43,7 @@ test('the two write the same stub for every shipped sheet', () => {
 });
 
 const PIECES = [
-  '/* @theme onyx */', '/* @size 16:9 */', '/* note */', '/**/', '@import "lattice";', "@import 'onyx' ;", '@IMPORT "x";',
+  '/* @theme onyx */', '/* @size 16:9 */', '/* note */', '/**/', '@import "feybon";', "@import 'onyx' ;", '@IMPORT "x";',
   '@import "a b";', '@import "q"/**/;', '@import "r"', '"@import \'s\';"', '/* @import "t"; */', 'section{}', ' ', '\n',
 ];
 const corpus = (seed, count) => {
@@ -75,7 +75,7 @@ test('on the seeded corpus, every disagreement is a named case', () => {
 });
 
 test('failing arm: an @import inside a string or a later comment is not registered', () => {
-  const css = '/* @theme brand */\n@import "lattice";\n.x{content:"@import \'ghost\';"}\n/* @import "old"; */';
-  assert.equal(legacy.stubOf(css), "/* @theme brand */\n@import 'lattice';\n@import 'ghost';\n@import 'old';\n");
-  assert.equal(now.stubOf(css), "/* @theme brand */\n@import 'lattice';\n");
+  const css = '/* @theme brand */\n@import "feybon";\n.x{content:"@import \'ghost\';"}\n/* @import "old"; */';
+  assert.equal(legacy.stubOf(css), "/* @theme brand */\n@import 'feybon';\n@import 'ghost';\n@import 'old';\n");
+  assert.equal(now.stubOf(css), "/* @theme brand */\n@import 'feybon';\n");
 });

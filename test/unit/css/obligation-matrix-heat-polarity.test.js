@@ -39,16 +39,16 @@ const { skipWithoutChrome } = require('../../helpers/chrome');
 const ROOT = path.resolve(__dirname, '../../..');
 // The DEFAULT-theme bundle: `--pass` / `--fail` are theme tokens, and a themeless page reports
 // the unresolved `var()` for both, which compares equal and certifies nothing.
-const CSS = path.join(ROOT, 'dist/lattice-default.css');
+const CSS = path.join(ROOT, 'dist/feybon-default.css');
 
 // The TABLE surface is what the layout renders unsplit; the CARD surface is what
-// `cover-cards` emits at portrait (`.lat-split-cards` + the shared `.ct-card` field list).
+// `cover-cards` emits at portrait (`.fey-split-cards` + the shared `.ct-card` field list).
 const SURFACES = {
   table: (cls) => `<section class="obligation-matrix ${cls} form"><table><tbody><tr>`
     + `<td><span class="state pass state-full" id="P"></span></td>`
     + `<td><span class="state fail state-full" id="F"></span></td>`
     + `</tr></tbody></table></section>`,
-  card: (cls) => `<section class="obligation-matrix ${cls} lat-split-cards form"><div class="ct-card">`
+  card: (cls) => `<section class="obligation-matrix ${cls} fey-split-cards form"><div class="ct-card">`
     + `<dl class="ct-card-fields">`
     + `<div class="ct-field"><dt>Notice</dt><dd><span class="state pass state-full" id="P"></span></dd></div>`
     + `<div class="ct-field"><dt>Breach</dt><dd><span class="state fail state-full" id="F"></span></dd></div>`

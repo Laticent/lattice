@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 finish: atrium
 pagination: true
-header: "Lattice · finishes"
+header: "Feybon · finishes"
 logo: sample:logo-acme-mark.svg bottom-center title
 ---
 
@@ -43,7 +43,7 @@ section.finish.finish-signal {
   --fin-edge:none;
   }
 }
-section.finish.finish-signal.lattice-exporting {
+section.finish.finish-signal.feybon-exporting {
   --fin-wash:radial-gradient(108% 95% at 26% 74%, color-mix(in srgb, var(--accent) 8%, var(--bg)) 0%, var(--bg) 60%);
   --fin-texture:none;
   --fin-edge:none;
@@ -137,11 +137,11 @@ air, set per-slide with `class=finish finish-nimbus`.
 
 <!-- @meta{class=finish finish-loom list-tabular} -->
 
-## Loom — a woven lattice, a movable glow.
+## Loom — a woven grid, a movable glow.
 
 1. Texture
-   - A new `lattice` cross-hatch — two diagonal weaves at ±45° — on-brand for the
-    product, with the weave pitch tunable by scale.
+   - A new `weave` cross-hatch — two diagonal weaves at ±45° — with the
+    weave pitch tunable by scale.
 2. Wash
    - A corner glow, here moved to the top-left to show the placement axis at work.
 3. Tunable

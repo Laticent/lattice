@@ -23,7 +23,7 @@ one-line pointer here.
 - **Base** is the shared engine and runtime every layout rides on: Fluid (the runtime
   post-processor, `2026-10-27-fluid-layout-library.md`), the fit spine and measurement
   (`lib/core/fit-measure.js`, which arrives with #2988), the split and carousel policy, the
-  venue type scale, the text-room box breakpoints (the `container: lattice` query box), the
+  venue type scale, the text-room box breakpoints (the `container: feybon` query box), the
   fit harness and the nightly fit ratchet, and the viewers (Playground, player, Studio).
 - **Layout** is each layout's own responsive behavior on top of base: tables to cards,
   chart labels and chart kernels, diagrams, the catalog moving onto markup seams, and
@@ -31,7 +31,7 @@ one-line pointer here.
 
 The rule between them: a layout slice may use a base attribute or query box only once the
 base slice that creates it is on `main`. Today that means most layout work waits for
-#2988, which creates `container: lattice` (`lib/base/base.elements.css`), the `data-align*` and
+#2988, which creates `container: feybon` (`lib/base/base.elements.css`), the `data-align*` and
 `data-split-nth` attributes, and the `phone` venue's laptop-keep list. None of these is on
 `main` yet.
 

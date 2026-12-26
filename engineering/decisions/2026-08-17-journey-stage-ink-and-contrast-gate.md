@@ -170,7 +170,7 @@ number (the galleries are long-running and their slides move, HARD RULE #8):
   incidental decorative text, and no alpha satisfies both "is a watermark" and
   "clears 3:1".
 - **`raster-backdrop`** — text over the `image` layouts' photograph. Every backdrop
-  here is read off `backgroundColor`, and the picture (`div.lattice-bg`) plus its
+  here is read off `backgroundColor`, and the picture (`div.feybon-bg`) plus its
   gradient scrim are transparent to that read. The reported number is not a
   pessimistic measurement, it is a measurement of the wrong surface. The prober now
   flags this structurally as `imgBackdrop`, so the entry matches the *mechanism*.
@@ -344,7 +344,7 @@ themselves a backlog on #1717.
 ### The other trio findings, all folded in
 
 - **`stackLayer` had destroyed the negative-z tier** — seeded at `0` and only `Math.max`ed,
-  making `paintLayer`'s `return -1` dead code, so `.lattice-bg` (z=−2) and `.image-scrim`
+  making `paintLayer`'s `return -1` dead code, so `.feybon-bg` (z=−2) and `.image-scrim`
   (z=−1) stopped being admitted as underlays on layer alone. Latent only because they
   happen to be emitted first. A regression this branch introduced; fixed.
 - **`z-index: 0` on a static flex item** creates a stacking context (Flexbox §5.4) but was

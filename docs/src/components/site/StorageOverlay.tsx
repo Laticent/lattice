@@ -157,11 +157,11 @@ function Overlay() {
 
 	return (
 		<DiagnosticPanel
-			posKey="lattice-storage-overlay-pos"
+			posKey="feybon-storage-overlay-pos"
 			label="storage · live"
 			onClose={() => setStorageOverlayEnabled(false)}
 			closeLabel="Hide storage overlay"
-			id="lattice-storage-overlay"
+			id="feybon-storage-overlay"
 			// Rows open on hover, so the panel grows downward from the top: see `corner` in diagnostic-overlay.tsx.
 			corner="top-left"
 			panelClassName="w-[248px] font-mono"
@@ -255,11 +255,11 @@ function Overlay() {
 
 /** Shorten a localStorage key for the "biggest item" line (drop the long prefix). */
 function keyShort(key: string): string {
-	return key.replace(/^lattice-(studio-|docs-)?/, '').slice(0, 28) || key;
+	return key.replace(/^feybon-(studio-|docs-)?/, '').slice(0, 28) || key;
 }
-/** Shorten a cache name to its bucket (`lattice-v1-assets` → `assets`). */
+/** Shorten a cache name to its bucket (`feybon-v1-assets` → `assets`). */
 function cacheShort(name: string): string {
-	return name.replace(/^lattice-v\d+-/, '') || name;
+	return name.replace(/^feybon-v\d+-/, '') || name;
 }
 
 // A verdict chip — one computed answer with a rating dot. Mirrors the performance

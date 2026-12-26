@@ -66,7 +66,7 @@ test('a wide diagram in the Read pane keeps legible labels and scrolls instead o
 	await page.screenshot({ path: testInfo.outputPath('read-pane.png') });
 
 	const [wide, small] = await labelSizes(page);
-	// The floor is 12px against Lattice's 14px Mermaid labels; allow subpixel rounding.
+	// The floor is 12px against Feybon's 14px Mermaid labels; allow subpixel rounding.
 	expect(wide.px).toBeGreaterThanOrEqual(11.9);
 	expect(small.px).toBeGreaterThanOrEqual(11.9);
 	expect(small.scrolls, 'a diagram that fits must not scroll').toBe(false);
@@ -90,13 +90,13 @@ test('on a phone, Read → Read as an article shows the long diagram at 12px and
 	await expect(livePreview(page).locator('svg[aria-roledescription]')).toHaveCount(1, { timeout: 30_000 });
 	// Park the persisted posture at Read, as a reader who chose it would have it.
 	await page.evaluate(() => {
-		const k = 'lattice-studio-settings';
+		const k = 'feybon-studio-settings';
 		localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: 'read' }));
 	});
 	await page.setViewportSize(phone);
 	// gotoStudio's init script re-seeds `craft` on every navigation; overwrite it back to Read.
 	await page.addInitScript(() => {
-		const k = 'lattice-studio-settings';
+		const k = 'feybon-studio-settings';
 		localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: 'read' }));
 	});
 	await page.reload();

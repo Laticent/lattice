@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · The stage owns the outer inset"
+header: "Feybon · The stage owns the outer inset"
 ---
 
 <!-- @meta{layout=title, header=""} -->

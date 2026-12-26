@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: indaco
 pagination: true
-header: "Lattice · q-and-a"
+header: "Feybon · q-and-a"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

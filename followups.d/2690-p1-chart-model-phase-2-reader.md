@@ -75,7 +75,7 @@ Round log of slice 2 (history; the items it leaves open are the residuals named 
            14. Tenth round (2026-10-18, fifth independent checker on 1a5aa32): its six confirmed defects shared one root, a second decision:
                the HTML bridge re-decided ownership from the HTML and drifted from the pill pass (raw `<blockquote>`, a stray `</ul>`,
                a no-break space after a grid cell, a comment, an escaped span). Fixed structurally: the claimer stamps
-               (`data-lat-record`), the bridge only follows the stamp, so a claimed span cannot be left as raw braces. The DOM mirror
+               (`data-fey-record`), the bridge only follows the stamp, so a claimed span cannot be left as raw braces. The DOM mirror
                and the pill pass still decide independently per path, so a rare shape can draw on one path and stay a pill on the
                other (a pill is what `main` drew); lint and Compose are separate readers. Also fixed: an escaped span earlier in the
                row is no value to the mirror; a comment after the record is content to the mirror, as to the pill pass; the
@@ -100,7 +100,7 @@ Round log of slice 2 (history; the items it leaves open are the residuals named 
                row owner (hub-spoke), only to a record, so the engine's HTML for that slide is as on main. Left, rare: jsdom (not Chromium) runs
                the ownership check slowly on thousands of rows (a `querySelector('ul, ol')` per row-ending span); on the docs site's
                on-demand kernel path a declined slide before its kernel loads keeps its claimed `{…}` as code until the host reloads and
-               renders again. (The dispatch's whole-page strip of ` data-lat-record=""` is fixed in round 13.)
+               renders again. (The dispatch's whole-page strip of ` data-fey-record=""` is fixed in round 13.)
            17. Thirteenth round (2026-10-18, the adversarial trio on caf836b): fixed here with a test each that fails on the earlier code:
                the ownership check re-read every ancestor span for each child row (8.6 s of lint for a hostile 14 KB deck with no record,
                43 ms on main; now memoized and span-first: 73 ms); the pipe lint rescanned table bodies; a badge record before the label
@@ -195,7 +195,7 @@ Round log of slice 2 (history; the items it leaves open are the residuals named 
                and CRLF lines was turned all-CRLF and so narrated nothing; the `</table>` count of the round 19 fix read a close in a comment or an
                attribute (`rawBlockCounts` now returns `closedTables`); the plugin-off bridge had no test that fails without it; stale comments.
                Logged, not fixed: the stamp's exact bytes inside an author's own raw HTML attribute are rewritten (a deck holding the literal
-               `<code data-lat-record="">` text; the dispatch comment says so now); `inline-code: literal` loses a record row's value with no lint
+               `<code data-fey-record="">` text; the dispatch comment says so now); `inline-code: literal` loses a record row's value with no lint
                warning (the old form still draws); the oracle's lint and narrator readers cannot see a padded span (`` ` {40} ` ``); a kernel that has
                not loaded when `transformChartSection` runs leaves a raw `{4.2}` where main showed a pill (not reproduced); pre-existing and off the path:
                `&#x110000;` makes `decodeNumericRefs` (`render-ids.js`) throw on main too, and narration is quadratic on rows with `>` descriptions (1,000

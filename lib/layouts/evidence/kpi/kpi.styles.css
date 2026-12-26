@@ -4,7 +4,7 @@
 
 /* ── KPI ───────────────────────────────────────────────────────────────
  * ## heading (with optional inline-code eyebrow above)
- * 1. 94%                  (the value: the lead, lifted to `.lat-label`)
+ * 1. 94%                  (the value: the lead, lifted to `.fey-label`)
  *    - Signal-classification success
  *    - target 99%, +2pp QoQ `On plan` `Board`
  * 2. 18 min
@@ -23,7 +23,7 @@
  * Shared primitives across all five:
  *   · Eyebrow (code) — inline-code paragraph, mono small caps "Domain · Period"
  *   · Headline (h2)  — Playfair serif, one statement
- *   · Number (.lat-label)— Playfair display, tabular figures
+ *   · Number (.fey-label)— Playfair display, tabular figures
  *   · Pill (code)    — trailing inline `code` becomes a status / audience
  *                       pill; first pill carries the status color
  *
@@ -44,7 +44,7 @@ section.kpi > .cell-stage {
  * rule (base.modifiers.css) supplies the mono/uppercase chrome; kpi only tunes
  * the gap to the headline. Authored as `code`, never an h3, so it never trips
  * a heading-order lint. */
-section.kpi > .cell-stage > p:has(> .lat-pill:only-child):not(:where([data-prose])) {
+section.kpi > .cell-stage > p:has(> .fey-pill:only-child):not(:where([data-prose])) {
   margin: 0;
   padding: 0 0 var(--sp-xs) 0;
 }
@@ -97,7 +97,7 @@ section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li::marker { 
 /* THE STATUS PILL is a status MARK (engineering/decisions/2026-10-24-status-is-one-system.md): the
  * deck's status solid (`--state-X-hue`, muted or vivid by `color-intensity:`), its label in the one ink
  * `--on-mark`, the drawn mark leading it, a rim in the status ink, and on warn the signal ring as its
- * border. The modifier's nth-child hooks below set them per row (`--lat-pill-edge` / `-bg` / `-ink`,
+ * border. The modifier's nth-child hooks below set them per row (`--fey-pill-edge` / `-bg` / `-ink`,
  * `--kpi-pill-mark`, `--kpi-pill-mark-box`, `--kpi-pill-rim`); later pills on a row reset to neutral.
  *
  * The MARK is load-bearing, not decoration. The status solids share one lightness, so a label in one
@@ -106,19 +106,19 @@ section.kpi > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li::marker { 
  * the inks to). A chart pill keeps the status readable with its drawn mark; a kpi pill takes its status
  * from row POSITION and has no `data-s`, so the same hooks that pick its color pick its mark. The fill
  * cannot be its own edge on a TILE: on a dark slide a fill deep enough for white text cannot clear 3:1
- * against any tint, so the pill keeps its 1px border in the status ink (`--lat-pill-edge`), the rim a
+ * against any tint, so the pill keeps its 1px border in the status ink (`--fey-pill-edge`), the rim a
  * gantt bar and a checklist disc wear too (2026-08-25-status-trio-joint-solve-model.md §5, §8). */
 
 /* Pills — an author writes a pill with the pills plugin's notation (`` `{On plan}` ``) and the
  * plugin draws it (lib/plugins/pills/). First pill on each row carries the status color (set per
- * row by the modifier's nth-child hooks, through `--lat-pill-edge` / `-bg` / `-ink`); subsequent
+ * row by the modifier's nth-child hooks, through `--fey-pill-edge` / `-bg` / `-ink`); subsequent
  * pills stay neutral. kpi asks for three things of its own, for the pills in its tile rows only (a heading's pill keeps
  * the plugin's defaults): UPPERCASE labels, the wider tracking that pairs with them, and the meta
  * type step at every tile size (a pill beside a hero figure must not grow with it). */
 section.kpi > .cell-stage > :where(ol, ul) {
-  --lat-pill-case: uppercase;
-  --lat-pill-tracking: 0.12em;
-  --lat-pill-size: var(--fs-meta);
+  --fey-pill-case: uppercase;
+  --fey-pill-tracking: 0.12em;
+  --fey-pill-size: var(--fs-meta);
 }
 /* A pill written as plain inline code (`` `On plan` `` rather than `` `{On plan}` ``) is still a
  * chip in a meta-sized line, and base inline code is 0.85em: 9.5pt at laptop, under the meta
@@ -131,7 +131,7 @@ section.kpi > .cell-stage > :where(ol, ul) li code {
 /* A row that carries a spark centers its items: the frame is a step taller than the pill, so
  * a baseline row would hang the pill and the text off the top of the frame (measured 3.2px
  * off center). A row with no spark keeps its baseline alignment. */
-section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:has(> .lat-spark) {
+section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:has(> .fey-spark) {
   align-items: center;
 }
 /* Pill leading gap (was a 0.46875cqi left inline margin on the pill — horizontal
@@ -145,21 +145,21 @@ section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol
  *  · the eyebrow paragraph holds a single pill (no preceding sibling), so its
  *    former left indent is preserved as padding-left on the <p> (no background on
  *    the eyebrow paragraph, so the padding adds no fill). */
-section.kpi > .cell-stage > p:has(> .lat-pill:only-child):not(:where([data-prose])) {
+section.kpi > .cell-stage > p:has(> .fey-pill:only-child):not(:where([data-prose])) {
   padding-left: 0.46875cqi;
 }
-section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:has(.lat-pill) {
+section.kpi:not(.compliance) > .cell-stage > :where(ol, ul) > li > :where(ul, ol) > li:has(.fey-pill) {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 0.46875cqi;
   row-gap: 0;
 }
-section.kpi > .cell-stage > :where(ol, ul) > li :where(ul, ol) > li .lat-pill ~ .lat-pill:not([data-c]),
-section.kpi > .cell-stage > :where(ol, ul) > li > .lat-pill ~ .lat-pill:not([data-c]) {
-  --lat-pill-edge: var(--muted-mark);
-  --lat-pill-bg: var(--bg);
-  --lat-pill-ink: var(--text-muted);
+section.kpi > .cell-stage > :where(ol, ul) > li :where(ul, ol) > li .fey-pill ~ .fey-pill:not([data-c]),
+section.kpi > .cell-stage > :where(ol, ul) > li > .fey-pill ~ .fey-pill:not([data-c]) {
+  --fey-pill-edge: var(--muted-mark);
+  --fey-pill-bg: var(--bg);
+  --fey-pill-ink: var(--text-muted);
   --kpi-pill-mark-box: none;
   --kpi-pill-lead-trim: 0em;
   --kpi-pill-rim: transparent;
@@ -176,12 +176,12 @@ section.kpi > .cell-stage > :where(ol, ul) > li > .lat-pill ~ .lat-pill:not([dat
  * solid square. */
 /* A category pill (`data-c`) names a category, not a status, wherever it sits in the row: it never draws the row's
  * status mark or ring (the pills plugin repaints only its colors). */
-section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill[data-c] {
+section.kpi > .cell-stage > :where(ol, ul) > li .fey-pill[data-c] {
   --kpi-pill-mark-box: none;
   --kpi-pill-lead-trim: 0em;
   --kpi-pill-rim: transparent;
 }
-section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill {
+section.kpi > .cell-stage > :where(ol, ul) > li .fey-pill {
   box-shadow: 0 0 0 1px var(--kpi-pill-rim, transparent);
   /* The mark's box is 0.3em wider than the mark (the gap before the label lives inside it), and Calco lifts only a
    * CENTERED mask, so half of that sits before the mark too. The pill pulls its first line back by the same 0.15em
@@ -189,7 +189,7 @@ section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill {
    * padding change: the pill's padding is the pills plugin's to set (check-ownership SANCTIONED_PILL_READS). */
   text-indent: calc(-1 * var(--kpi-pill-lead-trim, 0em));
 }
-section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill::before {
+section.kpi > .cell-stage > :where(ol, ul) > li .fey-pill::before {
   content: '';
   display: var(--kpi-pill-mark-box, none);
   width: 1.15em;
@@ -201,7 +201,7 @@ section.kpi > .cell-stage > :where(ol, ul) > li .lat-pill::before {
 }
 
 /* Shared number / label / target typography. */
-section.kpi > .cell-stage > :where(ol, ul) > li > .lat-label {
+section.kpi > .cell-stage > :where(ol, ul) > li > .fey-label {
   font-family: var(--font-display);
   font-weight: 700;
   color: var(--text-heading);
@@ -338,8 +338,8 @@ section.kpi.briefing > .cell-stage > ol > li:nth-child(1)::after,
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1)::after {
   content: none;
 }
-section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > .lat-label,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > .lat-label {
+section.kpi.briefing > .cell-stage > ol > li:nth-child(1) > .fey-label,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:nth-child(1) > .fey-label {
   font-size: var(--fs-hero);
   line-height: 0.88;
 }
@@ -406,16 +406,16 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .ce
   border-top: 1px solid var(--border);
 }
 /* Briefing supports: --fs-h2 at every count (REBALANCE, above). */
-section.kpi.briefing > .cell-stage > ol > li:not(:first-child) > .lat-label,
-section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) > .lat-label {
+section.kpi.briefing > .cell-stage > ol > li:not(:first-child) > .fey-label,
+section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li:not(:first-child) > .fey-label {
   font-size: var(--fs-h2);
 }
 section.kpi.briefing > .cell-stage > ol > li,
 section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .cell-stage > ol > li {
-  --lat-pill-edge: var(--state-pass-hue);
+  --fey-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
-  --lat-pill-bg: var(--state-pass-hue);
-  --lat-pill-ink: var(--state-pass-on-ink);
+  --fey-pill-bg: var(--state-pass-hue);
+  --fey-pill-ink: var(--state-pass-on-ink);
   --kpi-pill-mark: var(--mark-check-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
@@ -424,10 +424,10 @@ section.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)) > .ce
  * warn-colored and the accent left-border picks up --warn too. Use
  * when the hero metric is below target / off plan. */
 section.kpi.attention > .cell-stage > ol > li:nth-child(1) {
-  --lat-pill-edge: var(--warn-signal);
+  --fey-pill-edge: var(--warn-signal);
   --kpi-pill-rim: var(--state-warn-edge);
-  --lat-pill-bg: var(--state-warn-hue);
-  --lat-pill-ink: var(--state-warn-on-ink);
+  --fey-pill-bg: var(--state-warn-hue);
+  --fey-pill-ink: var(--state-warn-on-ink);
   --kpi-pill-mark: var(--mark-dash-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
@@ -462,32 +462,32 @@ section.kpi.ops > .cell-stage > ol > li {
   position: relative;
   min-width: 0;
 }
-section.kpi.ops > .cell-stage > ol > li > .lat-label {
+section.kpi.ops > .cell-stage > ol > li > .fey-label {
   font-size: var(--fs-h1);
   line-height: 0.92;
 }
 section.kpi.ops > .cell-stage > ol > li:nth-child(1),
 section.kpi.ops > .cell-stage > ol > li:nth-child(3) {
-  --lat-pill-edge: var(--warn-signal);
+  --fey-pill-edge: var(--warn-signal);
   --kpi-pill-rim: var(--state-warn-edge);
-  --lat-pill-bg: var(--state-warn-hue);
-  --lat-pill-ink: var(--state-warn-on-ink);
+  --fey-pill-bg: var(--state-warn-hue);
+  --fey-pill-ink: var(--state-warn-on-ink);
   --kpi-pill-mark: var(--mark-dash-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
 }
 section.kpi.ops > .cell-stage > ol > li:nth-child(2),
 section.kpi.ops > .cell-stage > ol > li:nth-child(4) {
-  --lat-pill-edge: var(--state-pass-hue);
+  --fey-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
-  --lat-pill-bg: var(--state-pass-hue);
-  --lat-pill-ink: var(--state-pass-on-ink);
+  --fey-pill-bg: var(--state-pass-hue);
+  --fey-pill-ink: var(--state-pass-on-ink);
   --kpi-pill-mark: var(--mark-check-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
 }
-section.kpi.ops > .cell-stage > ol > li:nth-child(1) > .lat-label,
-section.kpi.ops > .cell-stage > ol > li:nth-child(3) > .lat-label { color: var(--warn); }
+section.kpi.ops > .cell-stage > ol > li:nth-child(1) > .fey-label,
+section.kpi.ops > .cell-stage > ol > li:nth-child(3) > .fey-label { color: var(--warn); }
 
 /* ─ MODIFIER · COMPLIANCE (legal / regulatory) ──────────────────────── */
 section.kpi.compliance > .cell-stage > ol {
@@ -552,7 +552,7 @@ section.kpi.compliance > .cell-stage > ol > li {
 section.kpi.compliance > .cell-stage > ol > li:not(:last-child) {
   border-bottom: 1px solid var(--border);
 }
-section.kpi.compliance > .cell-stage > ol > li > .lat-label {
+section.kpi.compliance > .cell-stage > ol > li > .fey-label {
   /* `1 / 3` — the two EXPLICIT rows. An earlier draft wrote `1 / -1` claiming the
    * value would then center against a third sub-bullet too; it does not. Negative
    * line numbers count from the last line of the EXPLICIT grid, and
@@ -636,19 +636,19 @@ section.kpi.compliance > .cell-stage > ol > li > ul > li:nth-child(n+3) {
 section.kpi.compliance > .cell-stage > ol > li:nth-child(1),
 section.kpi.compliance > .cell-stage > ol > li:nth-child(2),
 section.kpi.compliance > .cell-stage > ol > li:nth-child(4) {
-  --lat-pill-edge: var(--state-pass-hue);
+  --fey-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
-  --lat-pill-bg: var(--state-pass-hue);
-  --lat-pill-ink: var(--state-pass-on-ink);
+  --fey-pill-bg: var(--state-pass-hue);
+  --fey-pill-ink: var(--state-pass-on-ink);
   --kpi-pill-mark: var(--mark-check-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
 }
 section.kpi.compliance > .cell-stage > ol > li:nth-child(3) {
-  --lat-pill-edge: var(--warn-signal);
+  --fey-pill-edge: var(--warn-signal);
   --kpi-pill-rim: var(--state-warn-edge);
-  --lat-pill-bg: var(--state-warn-hue);
-  --lat-pill-ink: var(--state-warn-on-ink);
+  --fey-pill-bg: var(--state-warn-hue);
+  --fey-pill-ink: var(--state-warn-on-ink);
   --kpi-pill-mark: var(--mark-dash-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
@@ -709,15 +709,15 @@ section.kpi.trajectory > .cell-stage > ol > li:nth-child(1) { border-top-color: 
 section.kpi.trajectory > .cell-stage > ol > li:nth-child(2) { border-top-color: var(--cat-2-edge); }
 section.kpi.trajectory > .cell-stage > ol > li:nth-child(3) { border-top-color: var(--cat-3-edge); }
 section.kpi.trajectory > .cell-stage > ol > li:nth-child(4) { border-top-color: var(--cat-4-edge); }
-section.kpi.trajectory > .cell-stage > ol > li > .lat-label {
+section.kpi.trajectory > .cell-stage > ol > li > .fey-label {
   font-size: var(--fs-h1);
   line-height: 1;
 }
 section.kpi.trajectory > .cell-stage > ol > li {
-  --lat-pill-edge: var(--state-pass-hue);
+  --fey-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
-  --lat-pill-bg: var(--state-pass-hue);
-  --lat-pill-ink: var(--state-pass-on-ink);
+  --fey-pill-bg: var(--state-pass-hue);
+  --fey-pill-ink: var(--state-pass-on-ink);
   --kpi-pill-mark: var(--mark-check-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
@@ -776,7 +776,7 @@ section.kpi.lead > .cell-stage > ol > li:nth-child(1) {
   border-left: 4px solid var(--accent);
 }
 section.kpi.lead > .cell-stage > ol > li:nth-child(1)::after { content: none; }
-section.kpi.lead > .cell-stage > ol > li:nth-child(1) > .lat-label {
+section.kpi.lead > .cell-stage > ol > li:nth-child(1) > .fey-label {
   font-size: var(--fs-hero);
   line-height: 0.88;
 }
@@ -796,10 +796,10 @@ section.kpi.lead > .cell-stage > ol > li:nth-child(1) > ul > li + li {
   line-height: var(--lh-snug);
 }
 section.kpi.lead > .cell-stage > ol > li:nth-child(1) {
-  --lat-pill-edge: var(--state-pass-hue);
+  --fey-pill-edge: var(--state-pass-hue);
   --kpi-pill-rim: var(--state-pass-edge);
-  --lat-pill-bg: var(--state-pass-hue);
-  --lat-pill-ink: var(--state-pass-on-ink);
+  --fey-pill-bg: var(--state-pass-hue);
+  --fey-pill-ink: var(--state-pass-on-ink);
   --kpi-pill-mark: var(--mark-check-bold);
   --kpi-pill-mark-box: inline-block;
   --kpi-pill-lead-trim: 0.15em;
@@ -853,7 +853,7 @@ section.kpi.lead > .cell-stage > ol > li:not(:first-child) {
 section.kpi.lead > .cell-stage > ol > li:nth-child(n+3) {
   border-top: 1px solid var(--border);
 }
-section.kpi.lead > .cell-stage > ol > li:not(:first-child) > .lat-label {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) > .fey-label {
   font-size: var(--fs-emphasis);
 }
 /* THE LEAD GOES ON THE ROWS THAT CARRY A RULE, AND ONLY THOSE. `start` above packs
@@ -916,7 +916,7 @@ section.kpi.lead > .cell-stage > ol > li:not(:first-child) > .lat-label {
  * matches there and every split page computes `padding-top: 0px`. Like the tall/strip
  * separator below, that arm reaches only surfaces that do not re-paginate — the runtime
  * preview, the Studio, export-to-Marp. It is kept for those. */
-section.kpi.lead:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:nth-child(n+3) > .lat-label {
+section.kpi.lead:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:nth-child(n+3) > .fey-label {
   padding-top: 0.12em;
 }
 /* THE LINEARIZED FAMILIES GET NO LEAD, AND THE REASON IS CAPACITY — NOT CLEARANCE.
@@ -961,7 +961,7 @@ section.kpi.lead > .cell-stage > ol > li:not(:first-child) > ul > li + li {
   font-size: var(--fs-meta);
   padding-top: 0.15625cqi;
 }
-section.kpi.lead > .cell-stage > ol > li:not(:first-child) .lat-pill {
+section.kpi.lead > .cell-stage > ol > li:not(:first-child) .fey-pill {
   padding: 0.15625cqi 0.625cqi;
   font-size: var(--fs-meta);
 }
@@ -1059,7 +1059,7 @@ section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-
 section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) > ul > li {
   justify-content: normal;
 }
-section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) > .lat-label {
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:nth-child(1) > .fey-label {
   font-size: var(--fs-h1);
   line-height: 1;
 }
@@ -1072,14 +1072,14 @@ section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)):where([data-
  * body 4.35cqi), and a raw cqi support size never got it: on a phone story a support read
  * 14pt under its own 17pt label. --fs-h3 scales with the slide (22.6pt), so the number leads
  * its label (1.56x) and the hero still leads the number (1.57x). `lead` keeps its own rail. */
-section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:not(:first-child) > .lat-label {
+section.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory):not(.lead)):where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:not(:first-child) > .fey-label {
   font-size: var(--fs-h3);
 }
 
 /* Strip — the tallest/narrowest box (mobile @size; a nested strip cell): shed the
  * status pills, the lowest-priority unit (manifest `adapt.droppable`), so the
  * numbers and their labels own the narrow frame instead of crowding it. */
-section.kpi.kpi:where([data-family="strip"]) > .cell-stage > :is(ol,ul) li .lat-pill { display: none; }
+section.kpi.kpi:where([data-family="strip"]) > .cell-stage > :is(ol,ul) li .fey-pill { display: none; }
 
 
 /* ── card composition (resolve-align.js) ────────────────────────────────────────────────
@@ -1102,15 +1102,15 @@ section.kpi.kpi.kpi[data-align="bottom"] > .cell-stage > ol { align-content: saf
  * column, the layout half of the tall-deck form, and the briefing hero's accent box becomes
  * the lead row. Type keeps its size: the tall form also enlarges the hero, and a narrow box
  * is not a reason to change type. */
-@container lat-cards (width < 34em) {
-  section.kpi.kpi.kpi > .cell-stage > :is(ol, ul):not(.lat-reflow-held) {
+@container fey-cards (width < 34em) {
+  section.kpi.kpi.kpi > .cell-stage > :is(ol, ul):not(.fey-reflow-held) {
     display: flex; flex-direction: column; justify-content: safe center;
-    gap: var(--sp-md); align-content: normal; --lat-narrow: 1;
+    gap: var(--sp-md); align-content: normal; --fey-narrow: 1;
   }
-  section.kpi.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)) > .cell-stage > ol:not(.lat-reflow-held) > li:nth-child(1) {
+  section.kpi.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)) > .cell-stage > ol:not(.fey-reflow-held) > li:nth-child(1) {
     background: none; border-inline-start: none; align-items: stretch; text-align: start; padding: var(--sp-sm) 0;
   }
-  section.kpi.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)) > .cell-stage > ol:not(.lat-reflow-held) > li:nth-child(2) {
+  section.kpi.kpi.kpi:where(:not(.ops):not(.compliance):not(.trajectory)) > .cell-stage > ol:not(.fey-reflow-held) > li:nth-child(2) {
     border-top: 1px solid var(--border);
   }
 }
@@ -1119,10 +1119,10 @@ section.kpi.kpi.kpi[data-align="bottom"] > .cell-stage > ol { align-content: saf
  * past the slide's edge. Below 24em the row is one column: the number, then its label, then the
  * meta line. Every item is placed again, because the wide grid places each one explicitly (a
  * one-column template alone sent the labels into an implicit column on top of the numbers). */
-@container lat-cards (width < 24em) {
-  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > .lat-label { grid-column: 1; grid-row: 1; min-width: 0; text-align: start; align-self: start; }
-  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > ul > li:first-child { grid-column: 1; grid-row: 2; }
-  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > ul > li:nth-child(2) { grid-column: 1; grid-row: 3; }
-  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.lat-reflow-held) > li > ul > li:nth-child(n+3) { grid-column: 1; grid-row: auto; }
+@container fey-cards (width < 24em) {
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.fey-reflow-held) > li { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.fey-reflow-held) > li > .fey-label { grid-column: 1; grid-row: 1; min-width: 0; text-align: start; align-self: start; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.fey-reflow-held) > li > ul > li:first-child { grid-column: 1; grid-row: 2; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.fey-reflow-held) > li > ul > li:nth-child(2) { grid-column: 1; grid-row: 3; }
+  section.kpi.kpi.kpi.compliance > .cell-stage > ol:not(.fey-reflow-held) > li > ul > li:nth-child(n+3) { grid-column: 1; grid-row: auto; }
 }

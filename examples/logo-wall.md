@@ -3,7 +3,7 @@ marp: true
 size: 4K
 palette: indaco
 pagination: true
-header: "Lattice · logo-wall"
+header: "Feybon · logo-wall"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -32,7 +32,7 @@ The credibility moment shows up everywhere — it just wears a different label. 
 
 `Trusted by`
 
-## 400+ teams run board prep on Lattice.
+## 400+ teams run board prep on Feybon.
 
 - ![Acme](sample:logo-acme.svg)
 - ![Globex](sample:logo-globex.svg)

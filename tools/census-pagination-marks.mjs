@@ -3,8 +3,8 @@
  * census-pagination-marks — which NODE actually paints the page number, over the WHOLE shipped deck population.
  *
  * Exports every deck under `examples/` that sets `pagination: true` through
- * `dist/lattice.js`, opens each in Chromium, and counts — per paginated
- * slide — whether the mark that paints is the real `<span class="lat-pagination">`
+ * `dist/feybon.js`, opens each in Chromium, and counts — per paginated
+ * slide — whether the mark that paints is the real `<span class="fey-pagination">`
  * element, the `section::after` PSEUDO, or neither.
  *
  * WHY IT IS COMMITTED, and why it takes the POPULATION rather than a sample. This
@@ -20,7 +20,7 @@
  * and BOTH ENDS of this chain cost a measurement (engineering/jank.md § the counting
  * rule):
  *
- *   · a slide counts when its section carries `data-lattice-pagination`;
+ *   · a slide counts when its section carries `data-feybon-pagination`;
  *   · the PSEUDO counts as painted when it DRAWS A NUMERAL — `getComputedStyle(sec,
  *     '::after').content` is a non-empty string — and the pseudo is not itself hidden.
  *     "Non-empty" is load-bearing, not pedantry: the retirement rule empties the pseudo
@@ -28,7 +28,7 @@
  *     that box for a decorative mask keeps it (`mark-asterisks`, base.treatments.css). A
  *     retired pseudo therefore computes `""`, and a predicate testing only for `none`
  *     reports every paginated slide in the corpus as drawing two marks;
- *   · the ELEMENT counts as shown when a `.lat-pagination` exists and nothing FROM THE
+ *   · the ELEMENT counts as shown when a `.fey-pagination` exists and nothing FROM THE
  *     SPAN UP TO THE SECTION, THE SPAN INCLUDED, hides it (`display: none` or
  *     `visibility: hidden`).
  *
@@ -99,12 +99,12 @@ function population() {
     .slice(0, LIMIT);
 }
 
-const EMULATOR = path.join(ROOT, 'dist', 'lattice.js');
+const EMULATOR = path.join(ROOT, 'dist', 'feybon.js');
 fs.mkdirSync(OUT, { recursive: true });
 
 const decks = population();
 if (!fs.existsSync(EMULATOR)) {
-  console.error('census: dist/lattice.js is missing — run `npm run build` first.');
+  console.error('census: dist/feybon.js is missing — run `npm run build` first.');
   process.exit(2);
 }
 
@@ -114,8 +114,8 @@ for (const [i, deck] of decks.entries()) {
   if (NO_RENDER) { rendered.push({ deck, html: fs.existsSync(html) ? html : null }); continue; }
   if (!JSON_OUT) process.stderr.write(`\r  rendering ${i + 1}/${decks.length}  ${deck.padEnd(48).slice(0, 48)}`);
   try {
-    // LATTICE_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
-    execFileSync(process.execPath, [EMULATOR, path.join(DIR, deck), html], { stdio: 'ignore', timeout: 300000, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    // FEYBON_CSS_TRIM=off: this measures the export, so it renders the full sheet (tools/audit-reading-size.js render() has the why).
+    execFileSync(process.execPath, [EMULATOR, path.join(DIR, deck), html], { stdio: 'ignore', timeout: 300000, env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     rendered.push({ deck, html });
   } catch {
     // A deck that cannot be exported is reported, never silently dropped — an
@@ -138,13 +138,13 @@ for (const [i, r] of rendered.entries()) {
   await page.goto(`file://${r.html}`, { waitUntil: 'load', timeout: 120000 });
   const counts = await page.evaluate(() => {
     const out = { slides: 0, element: 0, pseudo: 0, both: 0, neither: 0, pseudoSlides: [], neitherSlides: [] };
-    for (const sec of document.querySelectorAll('section[data-lattice-pagination]')) {
+    for (const sec of document.querySelectorAll('section[data-feybon-pagination]')) {
       out.slides += 1;
       const af = getComputedStyle(sec, '::after');
       const c = af.content;
       const drawsText = Boolean(c) && c !== 'none' && c !== 'normal' && c !== '""' && c !== "''";
       const pseudo = drawsText && af.display !== 'none';
-      const element = [...sec.querySelectorAll('.lat-pagination')].some((el) => {
+      const element = [...sec.querySelectorAll('.fey-pagination')].some((el) => {
         for (let n = el; n; n = n.parentElement) {
           const cs = getComputedStyle(n);
           if (cs.display === 'none' || cs.visibility === 'hidden') return false;
@@ -182,7 +182,7 @@ if (JSON_OUT) { console.log(JSON.stringify({ totals, perDeck }, null, 2)); proce
 const pct = (n) => total ? `${(n * 100 / total).toFixed(1)}%` : '—';
 console.log(`\n  pagination mark census · ${totals.decks} decks · ${total} paginated slides · base ${totals.base}\n`);
 console.log('  mark                              count     share');
-console.log(`  the real span.lat-pagination   ${String(totals.element).padStart(7)}   ${pct(totals.element).padStart(7)}`);
+console.log(`  the real span.fey-pagination   ${String(totals.element).padStart(7)}   ${pct(totals.element).padStart(7)}`);
 console.log(`  the ::after pseudo             ${String(totals.pseudo).padStart(7)}   ${pct(totals.pseudo).padStart(7)}`);
 console.log(`  BOTH (overprinted)             ${String(totals.both).padStart(7)}   ${pct(totals.both).padStart(7)}`);
 console.log(`  neither mark is used           ${String(totals.neither).padStart(7)}   ${pct(totals.neither).padStart(7)}`);

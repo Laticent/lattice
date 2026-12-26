@@ -88,8 +88,13 @@ export const MOVED_ROUTES = Object.freeze({
 	'/components/layout/columns': '/layouts/arrangement/columns/',
 	'/components/layout/rows': '/layouts/arrangement/rows/',
 	// The Form model moved out of /spec/ into "The model" group: it is the engine's design
-	// model, not part of the LFM standard.
+	// model, not part of the FFM standard.
 	'/spec/form-model': '/model/form-model/',
+	// The spec acronyms took an F for Feybon (FFM, FTT). These old addresses stay until the
+	// domain moves (S8), which retires them with the rest of the old site.
+	'/spec/lfm': '/spec/ffm/',
+	'/spec/ltt': '/spec/ftt/',
+	'/spec/understanding-lfm': '/spec/understanding-ffm/',
 	// The Studio succeeds both apps (2026-07-03-studio-succession.md P5); this also catches the
 	// installed PWA's old app shortcuts.
 	'/drawing-board': '/studio/',
@@ -276,29 +281,29 @@ export const LLMS_LINKS = Object.freeze({
 	// scripts/sync-portal.mjs. Files, not pages, so they are linked as they are
 	// (engineering/decisions/2026-11-17-agent-pack.md).
 	'Write a deck': [
-		['/agents/start.md', 'Write a Lattice deck', 'Start here, under 1,500 tokens. The file shape, what a good deck is, the rules, the common layouts and modifiers, how to check and render', { file: true }],
+		['/agents/start.md', 'Write a Feybon deck', 'Start here, under 1,500 tokens. The file shape, what a good deck is, the rules, the common layouts and modifiers, how to check and render', { file: true }],
 		['/agents/layouts.md', 'Every layout', 'All layouts in one line each, the parts any slide can carry, the deck settings, the inline notation and the common skeletons', { file: true }],
 		['/agents/layouts/README.md', 'Layouts', 'One file per layout: how much it holds, its variants, its skeleton, the mistakes reviewers flag. Read one for each layout you use', { file: true }],
 		['/agents/skills/README.md', 'Craft guides', 'Edit or restyle a deck, chart from data, speaker notes, fix lint findings, diagrams, math, import', { file: true }],
-		['/agents/render/lattice-render-a-deck.md', 'Render and check', '`npx @laticent/lattice deck.md deck.pdf`, the Studio, and the checker at /agents/review/check.mjs', { file: true }],
-		['/agents/paste/lattice-instructions-solo.md', 'For a small model', '19 layouts in one self-contained file, for a 4k-token context', { file: true }],
-		['/llms-full.txt', 'The whole authoring contract', 'One file, about 120 KB: start, every layout, the authoring guide, front matter and the LFM spec. For a tool that reads one URL', { file: true }],
+		['/agents/render/feybon-render-a-deck.md', 'Render and check', '`npx @laticent/feybon deck.md deck.pdf`, the Studio, and the checker at /agents/review/check.mjs', { file: true }],
+		['/agents/paste/feybon-instructions-solo.md', 'For a small model', '19 layouts in one self-contained file, for a 4k-token context', { file: true }],
+		['/llms-full.txt', 'The whole authoring contract', 'One file, about 120 KB: start, every layout, the authoring guide, front matter and the FFM spec. For a tool that reads one URL', { file: true }],
 	],
 	Docs: [
-		['/introduction/', 'Introduction', 'What Lattice is and the model behind it'],
+		['/introduction/', 'Introduction', 'What Feybon is and the model behind it'],
 		['/getting-started/', 'Getting started', 'Install, write a first deck, render a PDF'],
 		['/guides/authoring/', 'Authoring guide', 'How to write a deck: front matter, slides, layouts'],
 		['/reference/front-matter/', 'Front matter', 'Every deck-level front-matter key'],
-		['/reference/cli/', 'CLI reference', 'The `lattice` command line: render, export, lint'],
+		['/reference/cli/', 'CLI reference', 'The `feybon` command line: render, export, lint'],
 		['/guides/themes/', 'Palettes', 'Palettes and color modes'],
 		['/faq/', 'Questions and answers', 'Where decks are kept, what exports, what the assistant can and cannot do, working together, licenses'],
-		['/spec/lfm/', 'LFM specification', 'The Lattice Flavored Markdown specification'],
+		['/spec/ffm/', 'FFM specification', 'The Feybon Flavored Markdown specification'],
 	],
 	Optional: [
 		['/layouts/', 'Full layout reference', 'Every layout in one very large file (hundreds of KB). Prefer one file per layout above'],
 		// A card-grid catalog, not an article, so it has no .md copy: linked as the page.
 		['/features/', 'Features', 'The full capability list', { page: true }],
-		['/comparison/', 'Comparison', 'Lattice against AI generators, Office, code engines and design tools'],
+		['/comparison/', 'Comparison', 'Feybon against AI generators, Office, code engines and design tools'],
 	],
 });
 
@@ -311,7 +316,7 @@ export const LLMS_LINKS = Object.freeze({
  * Markdown copy), so llms-full.txt repeats no source. scripts/llms-full.mjs writes it after
  * md-twins.mjs; scripts/check-discovery.mjs holds it to `LLMS_FULL_MAX_BYTES`.
  */
-export const LLMS_FULL_PARTS = Object.freeze(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/lfm.md']);
+export const LLMS_FULL_PARTS = Object.freeze(['/agents/start.md', '/agents/layouts.md', '/guides/authoring.md', '/reference/front-matter.md', '/spec/ffm.md']);
 export const LLMS_FULL_MAX_BYTES = 200 * 1024;
 
 /**
@@ -361,9 +366,9 @@ export const llmsFullPart = (path, text, site) => absoluteLinks(text, new URL(pa
 export function llmsFullTxt({ site, version, parts }) {
 	const abs = (p) => (site ? new URL(p, site).href : p);
 	const out = [
-		'# Lattice: the authoring contract in one file',
+		'# Feybon: the authoring contract in one file',
 		'',
-		`> Everything an agent needs to write a Lattice deck, as one Markdown file${version ? `, for engine ${version}` : ''}. The router is ${abs('/llms.txt')}; one file per layout is under ${abs('/agents/layouts/README.md')}.`,
+		`> Everything an agent needs to write a Feybon deck, as one Markdown file${version ? `, for engine ${version}` : ''}. The router is ${abs('/llms.txt')}; one file per layout is under ${abs('/agents/layouts/README.md')}.`,
 		'',
 		`Parts: ${parts.map((p) => abs(p.path)).join(', ')}.`,
 	];
@@ -387,7 +392,7 @@ export function llmsFullTxt({ site, version, parts }) {
 export const AGENT_ENTRY = '/agents/start.md';
 export const DESCRIBEDBY_LINK = Object.freeze({ rel: 'describedby', type: 'text/plain', href: '/llms.txt' });
 export const HOME_HEAD_LINKS = Object.freeze([
-	Object.freeze({ rel: 'help', type: 'text/markdown', href: AGENT_ENTRY, title: 'How an agent writes a Lattice deck' }),
+	Object.freeze({ rel: 'help', type: 'text/markdown', href: AGENT_ENTRY, title: 'How an agent writes a Feybon deck' }),
 ]);
 /** Every head tag the homepage must carry, the site-wide one included. */
 export const HOME_AGENT_LINKS = Object.freeze([DESCRIBEDBY_LINK, ...HOME_HEAD_LINKS]);
@@ -418,17 +423,17 @@ export const twinPath = (route) => EXISTING_TWINS[route] ?? (route === '/' ? '/i
  * scripts/check-discovery.mjs reads the PNG's own header, so a re-draw at another size fails.
  */
 export const OG_IMAGE = Object.freeze({
-	path: '/og/lattice.png',
+	path: '/og/feybon.png',
 	width: 1200,
 	height: 630,
-	alt: 'Lattice: You tell the story. Lattice designs the deck. Beside it, three slides the engine rendered.',
+	alt: 'Feybon: You tell the story. Feybon designs the deck. Beside it, three slides the engine rendered.',
 });
 
 export const REPO_URL = 'https://github.com/Laticent/lattice';
 export const AGENT_KIT_URL = 'https://github.com/Laticent/kits/tree/main/ai';
 
 /**
- * `version` is the engine version the agent pack describes (packages/lattice/package.json). The
+ * `version` is the engine version the agent pack describes (packages/feybon/package.json). The
  * route passes it in rather than this module importing the manifest, because the landing page's
  * client bundle imports this module too (`AGENT_ENTRY`). Without it, the line is left out.
  *
@@ -437,7 +442,7 @@ export const AGENT_KIT_URL = 'https://github.com/Laticent/kits/tree/main/ai';
 export function llmsTxt({ site, version }) {
 	const abs = (p) => (site ? new URL(p, site).href : p);
 	const out = [
-		'# Lattice',
+		'# Feybon',
 		'',
 		'> A slide-deck engine that renders boardroom-ready PDF, PPTX and HTML decks from plain Markdown. Each slide picks a layout with `<!-- @meta{NAME} -->`; a theme supplies the palette. Open source (AGPL-3.0), runs offline.',
 		'',

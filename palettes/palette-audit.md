@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Palette audit"
+header: "Feybon · Palette audit"
 footer: "13 palettes · every token tier"
 style: |
   section.blank { padding: 32px 40px; }

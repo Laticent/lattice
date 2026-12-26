@@ -24,7 +24,7 @@ import rename from '../../../../../lib/packages/rename.js';
 import { SHIPPED_THEME_NAMES } from '../../../lib/theme-catalog.generated';
 
 /**
- * Every name a saved palette may not take: each palette the engine ships (`-dark` companions and `lattice` included),
+ * Every name a saved palette may not take: each palette the engine ships (`-dark` companions and `feybon` included),
  * and the four theme names (lib/core/theme-names.js). A palette called `brand` would read as the look wherever a value
  * alone tells the two apart (the Marp bridge's top `theme:`, the stale-`theme:` rewrite on open), so it is saved as
  * `brand-custom`, as the CLI's `packages add` takes it.
@@ -48,7 +48,7 @@ export function unreservedName(reserved: ReadonlySet<string>, name: string): str
 
 /**
  * Rewrite a layout's class selector `.from` to `.to` in its CSS — the kernel in
- * lib/packages/rename.js, shared with the CLI's `lattice packages add`. A layout's CSS
+ * lib/packages/rename.js, shared with the CLI's `feybon packages add`. A layout's CSS
  * is scoped by its own class, so a rename that left the selectors alone would save
  * `kpi-custom` whose rules still target `.kpi`.
  */

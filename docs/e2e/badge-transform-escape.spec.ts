@@ -17,7 +17,7 @@ import { expect, test } from './studio-fixture';
 // with `createElement` + `textContent`, so there is no parse step at all), and this spec is
 // what keeps it that way — a future author reaching for `innerHTML` here turns it red.
 
-const SOURCE_KEY = 'lattice-docs-pg-source';
+const SOURCE_KEY = 'feybon-docs-pg-source';
 
 // The leading `<span></span>` matters: it stops the SERVER-side markdown-it plugin from
 // claiming the cell, so the cell arrives at the frame untransformed and the RUNTIME path —
@@ -51,7 +51,7 @@ test('a table-cell badge label cannot be re-parsed as markup (#1246)', async ({ 
 	await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
 
 	const preview = page.frameLocator('#preview');
-	await expect(preview.locator('.lattice')).toBeVisible({ timeout: 40_000 });
+	await expect(preview.locator('.feybon')).toBeVisible({ timeout: 40_000 });
 	// ANTI-VACUITY: the transform must actually have RUN, or "no script executed" is trivially
 	// true because nothing happened. `.state` is the span the transform creates.
 	await expect(preview.locator('td .state').first()).toBeAttached({ timeout: 30_000 });

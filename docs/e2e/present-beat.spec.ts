@@ -68,8 +68,8 @@ test.describe('Present — the between-slide beat', () => {
 		// These are the same workspace keys the Settings control writes.
 		await page.addInitScript(() => {
 			try {
-				localStorage.setItem('lattice-present-slide-beat', '4000');
-				localStorage.setItem('lattice-present-section-beat', '4000');
+				localStorage.setItem('feybon-present-slide-beat', '4000');
+				localStorage.setItem('feybon-present-section-beat', '4000');
 			} catch {
 				/* storage unavailable — the app falls back to its defaults */
 			}
@@ -294,9 +294,9 @@ test.describe('Present — a deck carries its own pace', () => {
 	test('a `pace: deliberate` deck holds long on a machine set to brisk', async ({ page }) => {
 		await page.addInitScript(() => {
 			try {
-				localStorage.setItem('lattice-present-pace', 'brisk');
-				localStorage.removeItem('lattice-present-slide-beat');
-				localStorage.removeItem('lattice-present-section-beat');
+				localStorage.setItem('feybon-present-pace', 'brisk');
+				localStorage.removeItem('feybon-present-slide-beat');
+				localStorage.removeItem('feybon-present-section-beat');
 			} catch {
 				/* storage unavailable — the app falls back to its defaults */
 			}

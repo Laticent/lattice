@@ -33,7 +33,7 @@ of 1,351, and 131 comma numbers instead of 99. Every difference comes from that 
     agents insert, so a codemod that misses it keeps inserting the old syntax.
 
   4,775 slides; 879 carry one of the 24 chart classes (656 in decks, 87 in docs, 136 in
-  manifests). **Left out, by name:** `.vscode/lattice.code-snippets`, the `.mdx` pages of the docs
+  manifests). **Left out, by name:** `.vscode/feybon.code-snippets`, the `.mdx` pages of the docs
   site (`LAB_PROGRESS` in `guides/status/component-pills.mdx` holds progress rows), and test
   fixtures such as `lib/plugins/chart-family/chart-family.fixtures.md`. Phase 4's codemod owes
   those a pass the census does not count.

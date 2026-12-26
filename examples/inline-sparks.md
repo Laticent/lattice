@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · inline sparks"
+header: "Feybon · inline sparks"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # A spark is a chart the size of a word.
 
-`Lattice · inline sparks`
+`Feybon · inline sparks`
 
 Written like a pill, drawn like a chart, and it goes wherever text goes.
 

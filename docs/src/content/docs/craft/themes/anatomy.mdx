@@ -1,6 +1,6 @@
 ---
 title: Palette anatomy
-description: What a Lattice palette is, what lives inside the file, and what it does — and does not — control.
+description: What a Feybon palette is, what lives inside the file, and what it does — and does not — control.
 ---
 
 import CraftLab from '../../../../components/craft/CraftLab.astro';
@@ -40,7 +40,7 @@ Every palette has the same three parts, in this order.
 
 ```css
 /* @theme evergreen */    ← the name. Must match the filename.
-@import 'lattice';        ← pulls in the engine: layouts, structure, defaults.
+@import 'feybon';        ← pulls in the engine: layouts, structure, defaults.
 
 :root {                   ← your colors. This is the part you write.
   --bg:     #FBFCFE;
@@ -53,7 +53,7 @@ Every palette has the same three parts, in this order.
 match the filename — `palettes/evergreen/evergreen.css`. A deck then picks it up with
 `palette: evergreen` in its front matter.
 
-**The import.** `@import 'lattice'` brings in the engine — all sixty-one
+**The import.** `@import 'feybon'` brings in the engine — all sixty-one
 layouts, the structural tokens, and a set of sensible color defaults. This
 is why the lab above still renders something reasonable on seventeen colors:
 everything you leave out falls back to the engine's default. A finished

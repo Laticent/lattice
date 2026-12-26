@@ -16,6 +16,6 @@ export function bindShelf(internals: ShelfInternals): void {
 
 /** The store's internals, for deck-shelf-io.ts only. */
 export function shelfOf(): ShelfInternals {
-	if (!bound) throw new Error('lattice: the deck store (studio-store.ts) must load before its vault side');
+	if (!bound) throw new Error('feybon: the deck store (studio-store.ts) must load before its vault side');
 	return bound;
 }

@@ -16,16 +16,16 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 
-const engine = latticeEngine.createEngine();
+const engine = feybonEngine.createEngine();
 const html = (md) => engine.render(md).html;
 
 function el(outerHtml) {
   return new JSDOM(`<!DOCTYPE html><body>${outerHtml}</body>`).window.document.body.firstElementChild;
 }
 
-// For a full engine render() (which wraps sections in an outer .lattice div),
+// For a full engine render() (which wraps sections in an outer .feybon div),
 // parse the whole document and hand back its first <li> for a matches() check.
 function firstLi(fullHtml) {
   return new JSDOM(`<!DOCTYPE html><body>${fullHtml}</body>`).window.document.querySelector('li');

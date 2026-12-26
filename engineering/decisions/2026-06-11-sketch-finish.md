@@ -3,7 +3,7 @@ status: shipped
 summary: Sketch finish — a palette-blind hand-drawn Finish modifier plus the curated carta palette, PDF-fidelity-safe
 ---
 
-# Sketch finish — a hand-drawn skin for Lattice
+# Sketch finish — a hand-drawn skin for Feybon
 
 **Date:** 2026-06-11
 **Status:** shipped (v1) — engine modifier + `carta` palette
@@ -15,13 +15,13 @@ tokens + `@import`), `palettes/carta.css`, `palettes/carta-dark.css`,
 
 A "stencil sketch" / hand-drawn aesthetic (the Rough.js / Excalidraw /
 tldraw register) applied deck-wide. The request: it should live in the
-engine (`lattice.css`) and be **colourable by any palette**, not be a
+engine (`feybon.css`) and be **colourable by any palette**, not be a
 one-off palette.
 
 That maps exactly onto the **Theme** decision of the Purpose · Layout · Content · Theme model.
 A sketch look changes **type and box geometry, not colour**, so:
 
-- It cannot *be* a palette — palettes in Lattice are colour-tokens only and
+- It cannot *be* a palette — palettes in Feybon are colour-tokens only and
   carry no geometry or fonts.
 - It belongs in the engine as a palette-blind **Finish modifier** (a class,
   like `dark`/`numbered`), every stroke through `var(--token)`.
@@ -37,7 +37,7 @@ the content zone (type + card boxes) rather than staying peripheral.
 
 ## The load-bearing constraint: PDF fidelity
 
-Lattice ships boardroom **PDFs**, and the codebase has a long documented
+Feybon ships boardroom **PDFs**, and the codebase has a long documented
 history that SVG `mask`/`filter` effects render unreliably through
 Chromium → Apple PDFKit (see `engineering/gotchas.md`, the treatments
 rendering notes). The *authentic* rough.js look depends on exactly that
@@ -49,7 +49,7 @@ slide elements renders correctly **on screen** but **collapses Marp's
 print-scale transform** — the whole slide shrinks into a corner of the
 PDF page. Confirmed with a Puppeteer DOM diagnostic: the live layout was
 correct (grid 750×321), only the *printed* page was wrong. So the roughen
-filter is **out** for Lattice's PDF-first mission.
+filter is **out** for Feybon's PDF-first mission.
 
 What ships instead is a **PDF-safe vector core**:
 

@@ -1,6 +1,6 @@
 {
   "title": "A bare record word that names a layout is the layout; every other item keeps its meaning",
-  "spec": "LFM-1.0",
+  "spec": "FFM-1.0",
   "section": "2.3",
   "rows": [
     {"name": "the short form names the layout", "source": "<!-- @meta{title} -->\n\n# Q3 review\n", "L2": {"findings": []}},

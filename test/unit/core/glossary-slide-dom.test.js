@@ -12,7 +12,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const kernel = require('../../../lib/core/glossary-slide');
-const latticeEngine = require('../../../lib/engine');
+const feybonEngine = require('../../../lib/engine');
 const { GLOSSARY_TABLE_CLASS } = require('../../../lib/core/glossary-table-class');
 
 const LIST = '<ul>'
@@ -34,7 +34,7 @@ describe('glossary slide — applyToDom', () => {
     );
     const rows = [...section.querySelectorAll('tbody tr')];
     assert.equal(rows.length, 2);
-    assert.equal(rows[0].children[0].innerHTML, '<span class="lat-label">ARR</span>');
+    assert.equal(rows[0].children[0].innerHTML, '<span class="fey-label">ARR</span>');
     assert.match(rows[0].children[1].textContent, /^Revenue a business/);
   });
 
@@ -57,7 +57,7 @@ describe('glossary slide — applyToDom', () => {
     const doc = dom('<ul><li><p>ARR</p><ul><li><p>Recurring revenue.</p></li></ul></li></ul>');
     kernel.applyToDom(doc);
     const cells = doc.querySelectorAll('tbody tr td');
-    assert.equal(cells[0].innerHTML, '<span class="lat-label">ARR</span>');
+    assert.equal(cells[0].innerHTML, '<span class="fey-label">ARR</span>');
     assert.equal(cells[1].innerHTML, 'Recurring revenue.');
   });
 
@@ -65,14 +65,14 @@ describe('glossary slide — applyToDom', () => {
     const doc = dom('<ul><li>\n  <p>ARR</p>\n  <ul><li>  <p>Recurring revenue.</p>  </li></ul></li></ul>');
     kernel.applyToDom(doc);
     const cells = doc.querySelectorAll('tbody tr td');
-    assert.equal(cells[0].innerHTML, '<span class="lat-label">ARR</span>');
+    assert.equal(cells[0].innerHTML, '<span class="fey-label">ARR</span>');
     assert.equal(cells[1].innerHTML, 'Recurring revenue.');
   });
 
   test('an already-bold term is emphasis inside the label, never the label itself (W3)', () => {
     const doc = dom('<ul><li><strong>ARR</strong> run-rate<ul><li>d</li></ul></li></ul>');
     kernel.applyToDom(doc);
-    assert.equal(doc.querySelector('tbody td').innerHTML, '<span class="lat-label"><strong>ARR</strong> run-rate</span>');
+    assert.equal(doc.querySelector('tbody td').innerHTML, '<span class="fey-label"><strong>ARR</strong> run-rate</span>');
   });
 
   test('is idempotent — table not rebuilt, pill not re-stamped', () => {
@@ -156,7 +156,7 @@ describe('glossary slide — the two render paths agree', () => {
       '- ARR', "  - Revenue a business can reliably expect to recur every year.",
       '- NDR', "  - The share of last year's revenue kept and expanded.", '',
     ].join('\n');
-    const engineHtml = latticeEngine.createEngine().render(deck).html;
+    const engineHtml = feybonEngine.createEngine().render(deck).html;
 
     const doc = dom(LIST);
     kernel.applyToDom(doc);
@@ -169,7 +169,7 @@ describe('glossary slide — the two render paths agree', () => {
       .map((tr) => [tr.children[0].innerHTML, tr.children[1].innerHTML]);
     assert.deepEqual(domRows, engineRows);
 
-    const enginePill = engineHtml.match(/<span class="lat-pill" data-glossary-range="true" data-shape="pill">([^<]*)<\/span>/);
+    const enginePill = engineHtml.match(/<span class="fey-pill" data-glossary-range="true" data-shape="pill">([^<]*)<\/span>/);
     assert.ok(enginePill, 'the engine emitted a range pill');
     assert.equal(section.querySelector('[data-glossary-range]').textContent, enginePill[1]);
   });
@@ -181,8 +181,8 @@ describe('glossary slide — the two render paths agree', () => {
       '---', 'marp: true', 'palette: indaco', '---', '',
       '<!-- @meta{layout=glossary} -->', '', '## Glossary', '', body, '',
     ].join('\n');
-    const html = latticeEngine.createEngine().render(deck).html;
-    const pill = html.match(/<span class="lat-pill" data-glossary-range="true" data-shape="pill">([^<]*)<\/span>/);
+    const html = feybonEngine.createEngine().render(deck).html;
+    const pill = html.match(/<span class="fey-pill" data-glossary-range="true" data-shape="pill">([^<]*)<\/span>/);
     return { pill: pill?.[1], tables: (html.match(/<table[ >]/g) || []).length };
   };
 

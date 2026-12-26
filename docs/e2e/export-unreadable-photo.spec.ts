@@ -50,7 +50,7 @@ async function rewriteRow(page: Page, name: string, how: 'drop-vault-file' | 'em
 					r.onsuccess = () => res(r.result);
 					r.onerror = () => rej(r.error);
 				});
-			const wb = await open('lattice-workbench');
+			const wb = await open('feybon-workbench');
 			const rows = (await req(wb.transaction('assets').objectStore('assets').getAll())) as Array<Record<string, unknown>>;
 			const row = rows.find((r) => r.name === name);
 			if (!row || typeof row.vault !== 'string') return `no vault row named ${name}`;
@@ -62,18 +62,18 @@ async function rewriteRow(page: Page, name: string, how: 'drop-vault-file' | 'em
 			}
 			wb.close();
 			// The vault's index names the blob by its sha256; remove that blob where the vault keeps blobs.
-			const vdb = await open('lattice-vault');
+			const vdb = await open('feybon-vault');
 			const entry = (await req(vdb.transaction('entries').objectStore('entries').get(row.vault))) as { sha256?: string } | undefined;
 			vdb.close();
 			const sha = entry?.sha256;
 			if (!sha) return `no vault entry for ${row.vault}`;
 			try {
 				const top = await navigator.storage.getDirectory();
-				const dir = await (await (await top.getDirectoryHandle('lattice-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(sha.slice(0, 2));
+				const dir = await (await (await top.getDirectoryHandle('feybon-vault')).getDirectoryHandle('blobs')).getDirectoryHandle(sha.slice(0, 2));
 				await dir.removeEntry(sha);
 				return 'removed from OPFS';
 			} catch {
-				const bdb = await open('lattice-vault-blobs');
+				const bdb = await open('feybon-vault-blobs');
 				await req(bdb.transaction('blobs', 'readwrite').objectStore('blobs').delete(sha));
 				bdb.close();
 				return 'removed from IndexedDB';

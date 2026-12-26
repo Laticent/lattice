@@ -382,7 +382,7 @@ Per input, best of five rounds (node v22.22.2). Bracket lists: 64; inline spans:
 
 | parser | bracket lists (split into parts) | inline spans (dispatch) |
 |---|---|---|
-| Lattice kernels (hand-written) | 942 ns | 33 ns |
+| Feybon kernels (hand-written) | 942 ns | 33 ns |
 | **Segno** | 734 ns | 45 ns |
 | Peggy | 6,577 ns | 882 ns |
 | Chevrotain | 4,723 ns | 24,605 ns |
@@ -393,7 +393,7 @@ Per input, best of five rounds (node v22.22.2). Bracket lists: 64; inline spans:
 
 Hostile input: ms for one parse at 2k / 8k / 32k characters; DNF = the rung before took over 500 ms.
 
-| shape | Lattice kernels (hand-written) | **Segno** | Peggy | Chevrotain | Ohm | Nearley | Parsimmon |
+| shape | Feybon kernels (hand-written) | **Segno** | Peggy | Chevrotain | Ohm | Nearley | Parsimmon |
 |---|---|---|---|---|---|---|---|
 | spaces in a member | 1.2 / 1.9 / 3.9 | 0.25 / 0.72 / 1.5 | 2.2 / 3.3 / 14 | 2.2 / 0.70 / 2.3 | 11 / 24 / 104 | 126 / 2,953 / DNF | 7.8 / 10 / 29 |
 | unclosed quotes | 0.77 / 2.9 / 7.2 | 0.72 / 1.9 / 7.0 | 64 / 353 / 7,266 | 15 / 88 / 776 | 468 / 6,577 / DNF | 921 / DNF / DNF | 894 / DNF / DNF |
@@ -430,7 +430,7 @@ Per input, best of five rounds (node v22.22.2). Bracket lists: 64; inline spans:
 
 | parser | bracket lists (split into parts) | inline spans (dispatch) |
 |---|---|---|
-| Lattice kernels (hand-written) | 1,433 ns | 50 ns |
+| Feybon kernels (hand-written) | 1,433 ns | 50 ns |
 | **Segno** | 1,043 ns | 93 ns |
 | Peggy | 8,723 ns | 1,870 ns |
 | Chevrotain | 7,661 ns | 32,635 ns |
@@ -441,7 +441,7 @@ Per input, best of five rounds (node v22.22.2). Bracket lists: 64; inline spans:
 
 Hostile input: ms for one parse at 2k / 8k / 32k characters; DNF = the rung before took over 500 ms.
 
-| shape | Lattice kernels (hand-written) | **Segno** | Peggy | Chevrotain | Ohm | Nearley | Parsimmon |
+| shape | Feybon kernels (hand-written) | **Segno** | Peggy | Chevrotain | Ohm | Nearley | Parsimmon |
 |---|---|---|---|---|---|---|---|
 | spaces in a member | 1.1 / 1.6 / 5.4 | 0.57 / 0.79 / 2.8 | 5.6 / 9.9 / 26 | 4.1 / 0.87 / 1.6 | 15 / 34 / 161 | 223 / 3,409 / DNF | 20 / 22 / 48 |
 | unclosed quotes | 0.65 / 2.7 / 7.5 | 1.8 / 5.0 / 12 | 104 / 732 / DNF | 15 / 138 / 1,689 | 685 / DNF / DNF | 1,901 / DNF / DNF | 1,640 / DNF / DNF |
@@ -485,7 +485,7 @@ ratios between rows and the growth ratios in the scaling ladder are what carry.
 
 ## What this does NOT claim
 
-- **Not that a grammar library is wrong for Lattice in general.** A genuinely recursive
+- **Not that a grammar library is wrong for Feybon in general.** A genuinely recursive
   language — expressions, nesting, a formula language, a future transform DSL — is where a
   parser generator earns its keep, and none of the five targets is one.
 - **Not that the challengers were written as well as they could be.** Each was written

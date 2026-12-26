@@ -36,14 +36,14 @@ const {
 
 /**
  * A `<script>`-shaped fake. `closest` answers with the slide the script sits on, exactly
- * like the real element inside `section[data-lattice-slide]`.
+ * like the real element inside `section[data-feybon-slide]`.
  */
 function fakeScript({ engine = false, slide = 0, src = null } = {}) {
   return {
     hasAttribute: (name) => engine && name === ENGINE_SCRIPT_ATTR,
     getAttribute: (name) => (name === 'src' ? src : null),
     closest: (sel) =>
-      slide && sel === 'section[data-lattice-slide]'
+      slide && sel === 'section[data-feybon-slide]'
         ? { getAttribute: () => String(slide) }
         : null,
   };
@@ -257,7 +257,7 @@ describe('author-deferral-probe · installation', () => {
     const doc = { currentScript: null };
     const evaluate = new Function('window', 'document', `"use strict"; ${INSTALL_AUTHOR_DEFERRAL_PROBE_SRC}`);
     evaluate(win, doc);
-    assert.ok(win.__latticeAuthorDeferral, 'the probe must install from its serialized source alone');
+    assert.ok(win.__feybonAuthorDeferral, 'the probe must install from its serialized source alone');
   });
 
   test('the reader says so when the probe never ran, rather than reporting a clean deck', () => {
@@ -366,7 +366,7 @@ describe('author-deferral-probe · observe, never perturb', () => {
       p.win.setTimeout = () => { throw new RangeError('too many timers'); };
       let caught = null;
       // Re-install against the throwing original.
-      delete p.win.__latticeAuthorDeferral;
+      delete p.win.__feybonAuthorDeferral;
       installAuthorDeferralProbe();
       p.as(fakeScript({ slide: 1 }), () => {
         try { p.win.setTimeout(() => {}, 1); } catch (e) { caught = e; }
@@ -419,7 +419,7 @@ describe('author-deferral-probe · network', () => {
     assert.equal(out.whilePending.length, 1);
     assert.equal(out.whilePending[0].detail, './rows.csv');
     assert.deepEqual(out.after, [], 'loadend settles it');
-    assert.ok(!out.keys.includes('__latticeUrl'), 'the probe must not show up in Object.keys of a deck-visible object');
+    assert.ok(!out.keys.includes('__feybonUrl'), 'the probe must not show up in Object.keys of a deck-visible object');
   });
 
   test('a synchronous throw out of XHR.send is re-thrown and leaves nothing pending', async () => {
@@ -467,7 +467,7 @@ describe('author-deferral-probe · bookkeeping', () => {
     globalThis.window = frame;
     try {
       installAuthorDeferralProbe();
-      assert.equal(frame.__latticeAuthorDeferral, undefined, 'a subframe must be left untouched');
+      assert.equal(frame.__feybonAuthorDeferral, undefined, 'a subframe must be left untouched');
     } finally {
       globalThis.window = prevWindow;
     }

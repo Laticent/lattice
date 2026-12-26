@@ -32,7 +32,7 @@
  * never switched — the exact way a previous verification of this surface was wrong twice
  * (#1703). So for every palette x mode, each token span's COMPUTED color is compared to
  * that palette-mode's own emitted `--syntax-*-ink` value, parsed out of the committed
- * `lattice-tokens.generated.css` rather than recomputed with the producer's own function.
+ * `feybon-tokens.generated.css` rather than recomputed with the producer's own function.
  * A palette that silently never switched makes 17 of 18 rows mismatch.
  *
  * `--bite` flips one expected value to prove the run can fail.
@@ -70,7 +70,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Expected values, parsed from the committed generated stylesheet. */
 function expectedTokens() {
-  const css = fs.readFileSync(path.join(ROOT, 'docs', 'src', 'styles', 'lattice-tokens.generated.css'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'docs', 'src', 'styles', 'feybon-tokens.generated.css'), 'utf8');
   const out = {};
   for (const m of css.matchAll(/html\[data-palette="([^"]+)"\]\[data-mode="(light|dark)"\]\{([^}]*)\}/g)) {
     const set = {};

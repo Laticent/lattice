@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · mermaid init directives"
+header: "Feybon · mermaid init directives"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

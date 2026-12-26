@@ -15,7 +15,7 @@ summary: >
   word-identical to the pre-regression golden. A SECOND finding: `examples/accent-on-accent`'s
   golden had been rendered with `indaco`, not the `atelier-dark` its front matter declares —
   no engine bug (the resolver is byte-unchanged and the render is deterministic today), but
-  a CLI palette argument or an exported `LATTICE_PALETTE` outranks a deck's own `theme:` and
+  a CLI palette argument or an exported `FEYBON_PALETTE` outranks a deck's own `theme:` and
   nothing reports the substitution. Two things are recorded and not fixed:
   #2059's changelog claim that "the default already fits" is false for one deck in 289,
   and `palettes/palette-audit` page 2 now has its intro paragraph occluded by the note panel
@@ -132,7 +132,7 @@ at three palettes and pixel-diffing each against the OLD golden:
   — #1983 (the bad bless, 2026-09-01) through `e562d2f` — so no fix landed in between that
   could be credited for the corrected render. #2063 changed the file AFTER that
   measurement, and this branch is rebased onto it; it constrains what `--palette` and
-  `LATTICE_PALETTE` may CARRY (a name, not a path) and makes a bad value refuse instead of
+  `FEYBON_PALETTE` may CARRY (a name, not a path) and makes a bad value refuse instead of
   falling back. It does not change the PRECEDENCE, so the hole below is untouched by it.
   Worth recording that #2063's own docblock names this exact failure independently: *"a
   deck rendering in indaco while its author believes they asked for something else."* That
@@ -146,17 +146,17 @@ at three palettes and pixel-diffing each against the OLD golden:
   AND to the blessed golden, and both honor `atelier-dark`.
 
 So the artifact was produced OFF the normal path. `resolvePalette`'s precedence is
-**CLI argument, then `LATTICE_PALETTE`, then the deck's `theme:`, then the default** — so
-either an explicit palette argument or an exported `LATTICE_PALETTE` in the blessing shell
+**CLI argument, then `FEYBON_PALETTE`, then the deck's `theme:`, then the default** — so
+either an explicit palette argument or an exported `FEYBON_PALETTE` in the blessing shell
 silently re-themes every deck it renders, front matter and all.
 
 **That is the durable hole, and #2063 does not close it.** That change makes a MALFORMED
 palette value refuse; it leaves a WELL-FORMED one silently outranking the deck's own
 `theme:`. A deck's declared palette is the thing a golden is supposed to be evidence OF, and
-`LATTICE_PALETTE=indaco` still overrides it with nothing reporting the substitution. No gate compares a golden against the palette its own front matter declares.
+`FEYBON_PALETTE=indaco` still overrides it with nothing reporting the substitution. No gate compares a golden against the palette its own front matter declares.
 The regression gate catches it only downstream, as ordinary drift, four days late and
 buried in 110 other drifted decks — which is exactly how it surfaced. Whether the golden
-producers should ignore `LATTICE_PALETTE` is a change to producer behavior repo-wide and
+producers should ignore `FEYBON_PALETTE` is a change to producer behavior repo-wide and
 is not made here.
 
 ## 4b. The third finding: the only unwatched artifact was the broken one

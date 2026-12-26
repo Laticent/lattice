@@ -258,7 +258,7 @@ jobs:
       # .nvmrc, .github/**)? Only `unit-node24` reads it, and it runs in the queue only, so a pull
       # request leaves it unset. Read from the group's own diff by the `mq` step.
       deps: ${{ steps.mq.outputs.deps == 'true' }}
-      # Did the pull request touch Lattice Studio Desktop (`desktop-build`)? `false` in the merge queue, where
+      # Did the pull request touch Feybon Studio Desktop (`desktop-build`)? `false` in the merge queue, where
       # the advisory job does not run.
       desktop: ${{ steps.filter.outputs.desktop == 'true' }}
       # The same app on macOS and Windows (`desktop-build-native`): desktop/ only, so a ci.yml-only change spends
@@ -321,9 +321,9 @@ jobs:
               # it — build:check would catch the resulting dist staleness, but
               # only after the render tier had been skipped.
               - 'kit/**'
-              - 'lattice.js'
+              - 'feybon.js'
               - 'package.json'
-              - 'packages/lattice/package.json'
+              - 'packages/feybon/package.json'
               - 'package-lock.json'
               - '.github/workflows/ci.yml'
               # The composite actions these jobs run (puppeteer-chrome, apt-cached): an action-only
@@ -354,7 +354,7 @@ jobs:
               # player-webkit runs puppeteer-chrome and playwright-browsers, and the queue does not
               # force this job on, so an action-only change would otherwise never run it before merge.
               - '.github/actions/**'
-            # Lattice Studio Desktop's Rust app, built by `desktop-build`. ci.yml and the apt action are here so a
+            # Feybon Studio Desktop's Rust app, built by `desktop-build`. ci.yml and the apt action are here so a
             # change to the job itself runs it on its own PR.
             desktop:
               - 'desktop/**'
@@ -600,8 +600,8 @@ jobs:
       # whose writer drifts from its own --check. Making build-dist-readme.js
       # append a line to its output turns this step red and names dist/README.md;
       # making build-css.js write `freshMin` to OUTPUT does the same for
-      # lattice.css. That is the coverage a unit test used to carry by comparing
-      # dist/lattice.css against bundle() on whatever the developer last built —
+      # feybon.css. That is the coverage a unit test used to carry by comparing
+      # dist/feybon.css against bundle() on whatever the developer last built —
       # vacuous in CI, and spuriously red locally after a rebase (#1783).
       #
       # COST: 77 s p50 over 1,495 runs (2026-11-16..21), not the ~12 s this note used
@@ -787,7 +787,7 @@ jobs:
       - name: Install poppler-utils (pdfinfo) + color emoji font
         # fonts-noto-color-emoji: guarantees raw unicode emoji render in COLOR
         # in the headless-Chromium PDF renders (the owned paths emit emoji as
-        # plain text, not twemoji <img>). The webfont @import in lattice.css is
+        # plain text, not twemoji <img>). The webfont @import in feybon.css is
         # a portable bonus, but Chromium honors an installed emoji font far more
         # reliably than an @font-face one. See engineering/gotchas.md.
         # The same list as golden-diff, golden-bless and integration-nightly, so the shards restore the entry those
@@ -822,7 +822,7 @@ jobs:
       # package's ES entry (engineering/development.md §Node). These steps switch this leg to the floor and run the
       # real-install test once more. The dependencies stay as `npm ci` installed them on the newest 22.x, which is
       # how a user on 22.17.0 gets them from the registry. test/unit/tools/ci-node-floor.test.js holds the version
-      # below equal to the floor in packages/lattice/package.json.
+      # below equal to the floor in packages/feybon/package.json.
       - name: Switch to the Node floor (shard 2 only)
         if: matrix.shard == 2
         uses: actions/setup-node@v4
@@ -908,7 +908,7 @@ jobs:
 
   # ── (Engine visual parity REMOVED — marp retired, P4 Step 3) ────────────────
   # The `engine-parity` job pixel-diffed every gallery slide through the owned
-  # lattice-engine AND marp, with marp as the external oracle. That gate's job
+  # feybon-engine AND marp, with marp as the external oracle. That gate's job
   # was to catch engine↔marp drift DURING the migration; with marp retired the
   # owned engine is canonical, so "diverges from marp" is no longer meaningful.
   # Visual correctness is now the per-layout SEMANTIC-INVARIANT suite (runs in
@@ -1655,15 +1655,15 @@ jobs:
           browsers: webkit
       - name: No-JS player tests in WebKit
         env:
-          LATTICE_PLAYWRIGHT: ${{ github.workspace }}/docs/node_modules/playwright
+          FEYBON_PLAYWRIGHT: ${{ github.workspace }}/docs/node_modules/playwright
         run: node --test test/integration/export/player-no-js.test.js
 
-  # ── Desktop build — Lattice Studio Desktop on Linux (ADVISORY) ─────────
+  # ── Desktop build — Feybon Studio Desktop on Linux (ADVISORY) ─────────
   # A debug `cargo test --locked` of desktop/src-tauri (it builds the app, then runs its Rust tests), on a pull request that touches desktop/ (owner,
   # 2026-12-18, command center event 09efe408: "Add a desktop CI job"). Until this job, no CI built the
   # desktop app, so a dependency bump there had no build evidence but a session's own container. It is the
   # 2026-09-24 plan's S5 in a smaller form: no .deb, no Windows installer, no run on main
-  # (engineering/decisions/2026-09-24-lattice-studio-desktop.md, §CI).
+  # (engineering/decisions/2026-09-24-feybon-studio-desktop.md, §CI).
   # ADVISORY: it is absent from the `ci` gate's needs, so it reports on the PR and blocks nothing. Making it
   # block a merge is the owner's call. To do it, add it to `ci`'s needs and tiers, and add a desktop flag to
   # the `mq` step (as `player` has), or the queue will skip it.
@@ -1736,12 +1736,12 @@ jobs:
         shell: bash
         env:
           TAURI_CONFIG: '{"build":{"frontendDist":"../selftest","beforeBuildCommand":""},"app":{"security":{"capabilities":["default",{"identifier":"selftest","windows":["main"],"permissions":["allow-selftest-outside-write","allow-selftest-outside-read","allow-selftest-done"]}]}}}'
-          LATTICE_VAULT_DIR: ${{ runner.temp }}/lattice-vault
-          LATTICE_SELFTEST_SHOT: ${{ runner.temp }}/vault-selftest-${{ matrix.label }}.png
+          FEYBON_VAULT_DIR: ${{ runner.temp }}/feybon-vault
+          FEYBON_SELFTEST_SHOT: ${{ runner.temp }}/vault-selftest-${{ matrix.label }}.png
         run: |
-          mkdir -p "$LATTICE_VAULT_DIR"
+          mkdir -p "$FEYBON_VAULT_DIR"
           cargo build --locked --features selftest,tauri/custom-protocol
-          ./target/debug/lattice-studio
+          ./target/debug/feybon-studio
       - name: upload the self-test screenshot
         if: always()
         uses: actions/upload-artifact@v4

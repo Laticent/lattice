@@ -54,7 +54,7 @@ function rec(over: Partial<SessionRecord> = {}): SessionRecord {
  * would bury what each one is actually asserting.
  */
 function allowRecording() {
-	localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: true }));
+	localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: true }));
 }
 
 /** The one call `collectCrashReports` needs to have seen — it reads module state. */
@@ -1311,7 +1311,7 @@ describe('"nothing to do" is for the ordinary case only', () => {
  * nobody asked for are not a default.
  */
 describe('recording is opt-in', () => {
-	const enable = (v: unknown) => localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: v }));
+	const enable = (v: unknown) => localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: v }));
 
 	it('records nothing at all with no setting stored', () => {
 		localStorage.clear(); // undo the harness's blanket grant — this is the shipped default
@@ -1349,7 +1349,7 @@ describe('recording is opt-in', () => {
 	});
 
 	it('reads unparseable settings as no consent rather than throwing', () => {
-		localStorage.setItem('lattice-studio-settings', '{not json');
+		localStorage.setItem('feybon-studio-settings', '{not json');
 		expect(crashRecordingEnabled()).toBe(false);
 		expect(() => startCrashSentinel()).not.toThrow();
 		expect(sentinelRunning()).toBe(false);
@@ -1431,7 +1431,7 @@ describe('the sentinel and the workspace store agree on the setting', () => {
 
 	it('agrees that a junk value is not consent', async () => {
 		const { loadSettings } = await import('../components/studio/studio-store');
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: 'yes' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: 'yes' }));
 		expect(loadSettings().crashReports).toBe(false);
 		expect(crashRecordingEnabled()).toBe(false);
 	});
@@ -1445,7 +1445,7 @@ describe('the sentinel and the workspace store agree on the setting', () => {
  * not record — a read, or a delete — and took an unrelated promise down with it.
  */
 describe('turning recording off does not break the promises around it', () => {
-	const deny = () => localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: false }));
+	const deny = () => localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: false }));
 
 	// THE iOS EVICTION PATH. `isUncleanEnd`'s first branch needs `sameTab`, which
 	// needs the boot facts, which are readable exactly once. With the gate above
@@ -1499,13 +1499,13 @@ describe('turning recording off does not break the promises around it', () => {
  */
 describe('pre-consent breadcrumbs never reach the disk', () => {
 	it('drops what was buffered while recording was off', () => {
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: false }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: false }));
 		startCrashSentinel(); // declines
 		breadcrumb('nav', 'deck: Q3 Board Confidential (deck-7)');
 		breadcrumb('action', 'opened Present');
 
 		// Now the author turns it on.
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: true }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: true }));
 		startCrashSentinel();
 		expect(sentinelRunning()).toBe(true);
 		const crumbs = (liveSession() as SessionRecord).crumbs;
@@ -1534,16 +1534,16 @@ describe('consent is cross-tab', () => {
 	it('stops recording when another tab turns the switch off', () => {
 		startCrashSentinel();
 		expect(sentinelRunning()).toBe(true);
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: false }));
-		dispatchEvent(Object.assign(new Event('storage'), { key: 'lattice-studio-settings', newValue: '{"crashReports":false}' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: false }));
+		dispatchEvent(Object.assign(new Event('storage'), { key: 'feybon-studio-settings', newValue: '{"crashReports":false}' }));
 		expect(sentinelRunning()).toBe(false);
 		expect(Object.keys(localStorage).filter((k) => k.startsWith(SESSION_PREFIX))).toEqual([]);
 	});
 
 	it('ignores an unrelated settings change', () => {
 		startCrashSentinel();
-		localStorage.setItem('lattice-studio-settings', JSON.stringify({ crashReports: true, posture: 'read' }));
-		dispatchEvent(Object.assign(new Event('storage'), { key: 'lattice-studio-settings', newValue: '{"crashReports":true}' }));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ crashReports: true, posture: 'read' }));
+		dispatchEvent(Object.assign(new Event('storage'), { key: 'feybon-studio-settings', newValue: '{"crashReports":true}' }));
 		expect(sentinelRunning()).toBe(true);
 	});
 });

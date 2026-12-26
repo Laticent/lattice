@@ -27,14 +27,14 @@ section.
 
 ## The governing constraint here: the Drawing Board renders client-side into a `srcdoc` iframe
 
-The engine end of Lattice is governed by hermetic, hash-gated PDF baselines
+The engine end of Feybon is governed by hermetic, hash-gated PDF baselines
 (58 layout galleries × 2 palettes, the CI baseline decks) — which is why,
 *there*, an import must mean fetch-once-and-vendor, never live-reference.
 The Drawing Board's constraint is different and just as decisive. It
 renders entirely in the browser:
 
-- `window.LatticePlayground.render(markdown, palette) → { html, css }`
-  (`lib/playground/index.js` — marp-core + the lattice plugins + the
+- `window.FeybonPlayground.render(markdown, palette) → { html, css }`
+  (`lib/playground/index.js` — marp-core + the feybon plugins + the
   transformer registry, the same pieces `marp.config.js` wires).
 - That `{ html, css }` is injected into an **iframe via `srcdoc`**
   (`live-render.js`, `drawing-board-practice.js`, `drawing-board-focus.js`).
@@ -158,7 +158,7 @@ The Architect consumer, reusing Phase-2 infrastructure verbatim:
    (`architect-retrieval.js`, reused verbatim).
 4. **Inject** — `buildChatMessages` (`drawing-board-chat.js`) gains a
    `sources` param and injects a **role-aware**, **tier-budgeted** block
-   beside `buildLatticePrimer`: *exemplar* chunks framed "match this voice/
+   beside `buildFeybonPrimer`: *exemplar* chunks framed "match this voice/
    structure," *factual* chunks framed "use attributed, never fabricate."
    RICH (cloud/capable) gets several chunks; LEAN (small local) gets one or
    two — small models drown, which is *why* retrieval, not raw docs, is the

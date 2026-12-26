@@ -67,7 +67,7 @@ export function createWorkerPool({ spawn, size, deadlineMs, label, available = (
 			worker.postMessage({ ...message, id }, transfer || []);
 		});
 	const breakPool = (worker, e) => {
-		console.warn(`[lattice] ${label} worker failed (${e?.message || e}); ${afterBreak}.`);
+		console.warn(`[feybon] ${label} worker failed (${e?.message || e}); ${afterBreak}.`);
 		broken = true;
 		// The failed worker and the idle ones end now; a worker busy with another job ends when that job releases it.
 		if (worker) worker.terminate();

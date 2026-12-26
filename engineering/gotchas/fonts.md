@@ -21,7 +21,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   swaps don't change slide count), so the broken PDF ships green. The
   trap: "open it on a networked device and the fonts resolve" is FALSE
   — a fallback-font PDF is fallback forever.
-- **Fix:** `lattice.js` base64-injects the self-hosted woff2 in
+- **Fix:** `feybon.js` base64-injects the self-hosted woff2 in
   `assets/fonts/` (Caveat, Shantell Sans, Outfit) as an inline
   `@font-face` block that wins over the `@import`, and waits on
   `document.fonts` before `page.pdf()`. So the repo's own renders embed
@@ -114,7 +114,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Symptom:** Emoji look different from machine to machine, or (on a bare host with no emoji font) render as monochrome glyphs or tofu boxes (▯).
 - **Cause:** The owned paths emit emoji as plain unicode text, unlike the marp-core surfaces, which rewrite them to twemoji `<img>`
   (see "Marp Core wraps emoji in `<img class="emoji">`" in `marp.md`). Until 2026-10-26 the engine relied on an INSTALLED color emoji font.
-  Noto Color Emoji now ships in `dist/lattice.css` as 11 unicode-range woff2 slices and leads every emoji fallback, so the owned
+  Noto Color Emoji now ships in `dist/feybon.css` as 11 unicode-range woff2 slices and leads every emoji fallback, so the owned
   paths draw it from our own bytes and no installed font is needed (`engineering/pipeline.md` §4a3).
 - **Still true:** a host whose browser ignores `@font-face` for emoji presentation sequences uses its platform emoji font, and
   PowerPoint/LibreOffice draw an emoji typed into an editable file with the machine's own font. The marp-core surfaces never see our slices.
@@ -126,7 +126,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 ## Flex-centered caps read high in JetBrains Mono (and `text-box-trim` can't fix it here)
 
 - **Symptom:** A pill/badge laid out as `display:inline-flex; align-items:center; line-height:1` in **JetBrains Mono** looks like its text sits slightly HIGH — more empty space below the glyphs than above — even though the box is centered. Adding `text-box-trim:trim-both; text-box-edge:cap alphabetic` (the spec-correct fix) changes nothing in the rendered PDF.
-- **Cause:** `align-items:center` centers the line BOX, but a font's baseline sits asymmetrically inside it — the descender space below the baseline is reserved even for caps/digits that never use it. The magnitude is **font-specific**: JetBrains Mono seats caps badly (caps land ~7px high, mixed-case ~15px high, in a 60px test pill), while the body sans Outfit lands caps ~1px off — imperceptible. `text-box-trim` would trim the box to the cap/baseline edges and fix it for any font, but it shipped unprefixed only in **Chrome 133** (Feb 2025); the puppeteer-cached Chromium that lattice renders with is **131**, where the property is silently ignored (a `text-box-trim` pill is pixel-identical to one without).
+- **Cause:** `align-items:center` centers the line BOX, but a font's baseline sits asymmetrically inside it — the descender space below the baseline is reserved even for caps/digits that never use it. The magnitude is **font-specific**: JetBrains Mono seats caps badly (caps land ~7px high, mixed-case ~15px high, in a 60px test pill), while the body sans Outfit lands caps ~1px off — imperceptible. `text-box-trim` would trim the box to the cap/baseline edges and fix it for any font, but it shipped unprefixed only in **Chrome 133** (Feb 2025); the puppeteer-cached Chromium that Feybon renders with is **131**, where the property is silently ignored (a `text-box-trim` pill is pixel-identical to one without).
 - **Mitigation:** Don't center small caps labels in JetBrains Mono. The universal pill uses the **body sans** (`--pill-font: var(--font-body)`), whose metrics center caps correctly with plain symmetric padding — no optical nudge, no `text-box-trim`. This was the fix for the pill family; it also suits a pill better (a status chip is a label, not code). Measured by rasterising caps pills in both fonts and comparing the ink-gap above vs below. If you must center caps in mono somewhere, either accept the ~7px lean or wait for `text-box-trim`.
 - **Triggered by:** Any small flex-centered caps label set in JetBrains Mono.
 - **Removable when:** The render Chromium reaches ≥133 — then `text-box-trim:trim-both; text-box-edge:cap alphabetic` becomes the general, font-agnostic fix. **Met (2026-12-12):** the render Chrome is 158 (Puppeteer 25). Picture-callout labels and numbers now use `text-box: trim-both cap alphabetic` (`lib/base/base.media.css`, PR #4053): measured on `examples/callout-marks.md`, words (Outfit, Inter) went from up to 2.7px off center to within 0.7px, and digits from about 1.5px high to 0.3px in Outfit and to about 0.7px in Newsreader. The universal pill can move to it next; a browser without `text-box` (Firefox today) keeps line-box centering.
@@ -154,13 +154,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   brings in a face it has not loaded can still swap — narrower by construction, since
   the slide is already on screen and the author is the one who changed it.)
   `lib/core/preview-font-gate.mjs`
-  publishes `window.__latticeFontsReady` inside the document, and each builder's
-  EXISTING reveal (`.lattice{visibility:hidden}` in `deck-preview.js`,
-  `#latt-stage` in `stage-window.js`, the parent-side opacity fade in
+  publishes `window.__feybonFontsReady` inside the document, and each builder's
+  EXISTING reveal (`.feybon{visibility:hidden}` in `deck-preview.js`,
+  `#fey-stage` in `stage-window.js`, the parent-side opacity fade in
   `single-slide-render.ts`) waits for it. **A new preview surface owes the same
   gate** — inject the agent in `<head>` and hang the reveal off it.
 - **Three traps if you touch this.** (1) The agent goes in `<head>`, not at the end
-  of `<body>`: `.lattice` parses long before an end-of-body script runs, so a
+  of `<body>`: `.feybon` parses long before an end-of-body script runs, so a
   parent that POLLS for the gate reads `undefined`, concludes "no gate" and reveals
   early — measured as a correctly-wired fix that did nothing. (2) Measuring it
   needs `serviceWorkers: 'block'`; the docs site is a PWA and a
@@ -168,7 +168,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   fonts-blocked control silently does nothing and the run reports "clean". (3) Any
   consumer that waited a FIXED BEAT for the reveal is now racing the gate, and every
   element computes to hidden before the reveal — so losing that race prints or captures
-  a blank page. The Print drawer's old HTML print path waited on `window.__latticeFontsReady` for
+  a blank page. The Print drawer's old HTML print path waited on `window.__feybonFontsReady` for
   this reason; it was removed in #4138, when every print became a built PDF.
 - **Triggered by:** Any preview document whose layout depends on text metrics —
   which is most of them. `matrix-grid` was the loudest (#2095 pinned
@@ -232,7 +232,7 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   reads `loading`.
 - **Cause:** Firefox misses the end of the load. In the 4 stuck loads sampled with a `loadingdone` listener it never
   fired the event (the fifth, from a run without the listener, is not counted); in each of the 76 good loads sampled with
-  the listener it fired, 61 to 914 ms after the `ready` promise was taken. The faces themselves load: both icon glyphs draw in Lattice Icons, and `document.fonts.check`
+  the listener it fired, 61 to 914 ms after the `ready` promise was taken. The faces themselves load: both icon glyphs draw in Feybon Icons, and `document.fonts.check`
   is true for the heading and body faces. Forcing a style and layout flush (`document.body.offsetHeight`, then two
   frames) does not unstick it. Measured 2026-11-27 (#3463's fix session) with a per-frame sampler of the status, each
   face's status and every `ready` promise: Playwright's gecko build, 4 workers plus 3 CPU burners, stuck in 5 of 120

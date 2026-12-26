@@ -39,8 +39,8 @@ tokenization/
 # esbuild check tempfiles — produced next to the bundles by
 # `npm run runtime:check` / `cli:check`. The scripts clean up on
 # success/failure; these catch the killed-mid-build case.
-dist/lattice-runtime.js.check.tmp
-dist/lattice.js.check.tmp
+dist/feybon-runtime.js.check.tmp
+dist/feybon.js.check.tmp
 
 
 # Bucket-gallery build tempfiles — tools/build-bucket-galleries.js writes
@@ -183,15 +183,15 @@ platform-suite-artifacts/
 /test-results/
 
 # The engine's publish folder: only its manifest is source. `tools/stage-engine-package.js` stages
-# lattice.js, lib/, dist/, palettes/ and the shipped docs here for `npm pack`, and removes them after.
-# Listed one by one, not `/packages/lattice/*`: a blanket ignore hides the folder from Biome too
+# feybon.js, lib/, dist/, palettes/ and the shipped docs here for `npm pack`, and removes them after.
+# Listed one by one, not `/packages/feybon/*`: a blanket ignore hides the folder from Biome too
 # (the lint-coverage probe). test/unit/tools/stage-engine-package.test.js keeps this list in step.
-/packages/lattice/lattice.js
-/packages/lattice/dist/
-/packages/lattice/lib/
-/packages/lattice/palettes/
-/packages/lattice/design/
-/packages/lattice/README.md
-/packages/lattice/LICENSE
-/packages/lattice/LICENSE-EXCEPTIONS
-/packages/lattice/TRADEMARKS.md
+/packages/feybon/feybon.js
+/packages/feybon/dist/
+/packages/feybon/lib/
+/packages/feybon/palettes/
+/packages/feybon/design/
+/packages/feybon/README.md
+/packages/feybon/LICENSE
+/packages/feybon/LICENSE-EXCEPTIONS
+/packages/feybon/TRADEMARKS.md

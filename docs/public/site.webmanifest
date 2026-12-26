@@ -1,7 +1,7 @@
 {
 	"id": "/",
-	"name": "Lattice Studio",
-	"short_name": "Lattice",
+	"name": "Feybon Studio",
+	"short_name": "Feybon",
 	"description": "A slide-deck engine that renders boardroom-ready PDFs from plain Markdown. Themed layouts, Mermaid diagrams, WCAG AA throughout.",
 	"start_url": "/studio/",
 	"scope": "/",

@@ -3,7 +3,7 @@ status: proposed
 summary: Chart-family layout proposals turning list/sublist plus inline-code pills into timelines, Gantts, pie and progress views
 ---
 
-# Lattice — Chart-Family Layout Proposals
+# Feybon — Chart-Family Layout Proposals
 
 > **Not canonical.** Sibling to [2026-05-04-authoring-proposals.md](2026-05-04-authoring-proposals.md). That note frames the component model, the modifier catalogue, the original 14 new-layout proposals, and the rollout plan. This note is the chart-family extension drafted three days later. For ground truth, use:
 >
@@ -35,9 +35,9 @@ The discipline test for inclusion is the same one the May 4 note named: _"only p
 
 > **Shipped.** Canonical reference: [Template 29b — `timeline-list`](../references/templates.md#template-29-chart-family-progress-timeline-list-piechart-gantt-kanban).
 
-Lattice already ships an unstructured `timeline` layout. The proposal here is the **structured** sibling: a timeline whose markdown contract is a single ordered list, and whose visual richness is earned from the shape of the list itself — no Mermaid runtime, no DSL, no fenced block.
+Feybon already ships an unstructured `timeline` layout. The proposal here is the **structured** sibling: a timeline whose markdown contract is a single ordered list, and whose visual richness is earned from the shape of the list itself — no Mermaid runtime, no DSL, no fenced block.
 
-The user-visible promise is _"if you can write an outline, you have a timeline."_ Mermaid's `timeline` graph type renders beautifully, but it carries the full Mermaid theming surface, a parse step at runtime, and an authoring grammar that lives outside markdown. For the 80% case — three to seven dated stages, optionally grouped into eras, optionally annotated — a list-and-sublist contract is **already the data shape**. Lattice should render it directly.
+The user-visible promise is _"if you can write an outline, you have a timeline."_ Mermaid's `timeline` graph type renders beautifully, but it carries the full Mermaid theming surface, a parse step at runtime, and an authoring grammar that lives outside markdown. For the 80% case — three to seven dated stages, optionally grouped into eras, optionally annotated — a list-and-sublist contract is **already the data shape**. Feybon should render it directly.
 
 **Authoring contract.**
 
@@ -59,7 +59,7 @@ The user-visible promise is _"if you can write an outline, you have a timeline."
 **Reading the shape.**
 
 - The **ordered list** is the spine. Position in the list = position on the timeline. No date math required for ordering.
-- The **inline-code prefix** on each title (`` `2024 Q3` ``) is the date pill — the same pill primitive Lattice already uses for eyebrows. The renderer pulls it out, renders it as a chip on the spine, and leaves the rest of the title as the headline.
+- The **inline-code prefix** on each title (`` `2024 Q3` ``) is the date pill — the same pill primitive Feybon already uses for eyebrows. The renderer pulls it out, renders it as a chip on the spine, and leaves the rest of the title as the headline.
 - The **inline-code suffix** on the title (`` `decision` ``, `` `pilot` ``, `` `live` ``) is the status pill. One per item, optional. Reuses the existing pill layout; semantic colours come from the modifier set (`status-decision`, `status-live`, etc. — same naming convention as `cards-grid` accent flags).
 - The **single sub-bullet** is the body. Two-bullet maximum per item; anything richer belongs in `cards-stack` or the long-form `timeline`.
 
@@ -139,7 +139,7 @@ The same four reasons as `timeline-list`, plus one specific to Gantt:
 
 **Pill discipline.**
 
-Both layouts inherit Lattice's existing pill primitive — inline-code spans rendered as small chips. The proposal adds **structural meaning** to specific pill positions (leading vs trailing on a list item; leading on the eyebrow), which is a contract the linter can enforce. The chip styling does not change. This means:
+Both layouts inherit Feybon's existing pill primitive — inline-code spans rendered as small chips. The proposal adds **structural meaning** to specific pill positions (leading vs trailing on a list item; leading on the eyebrow), which is a contract the linter can enforce. The chip styling does not change. This means:
 
 - Existing decks that put inline-code in titles for cosmetic reasons will not suddenly become timelines. The trigger is the layout class, not the pill.
 - Authors who already understand pills as a visual primitive (`` `v2.4` `` in a card title, `` `configurable` `` in a header) get timeline / Gantt authoring for free — same primitive, new structural slot.
@@ -299,8 +299,8 @@ Every cell shares the same primitives: ordered/unordered list, leading or traili
 
 Each chart layout is roughly:
 
-- One DOM transform in `lattice-emulator.js` (parse list, extract pills, emit chart container).
-- One CSS file or section in `lattice.css` (chart geometry, pill chips, palette hooks).
+- One DOM transform in `feybon-emulator.js` (parse list, extract pills, emit chart container).
+- One CSS file or section in `feybon.css` (chart geometry, pill chips, palette hooks).
 - One SVG-emitting helper (only `piechart` and `progress radial` need SVG; the rest is pure CSS layout).
 - One linter rule (validate pill positions and counts).
 - One gallery slide per modifier set.

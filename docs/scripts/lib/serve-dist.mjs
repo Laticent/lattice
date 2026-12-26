@@ -14,7 +14,7 @@ import { confinedPath } from './confined-path.mjs';
 
 export const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.mjs': 'text/javascript', '.map': 'application/json', '.ico': 'image/x-icon', '.txt': 'text/plain' };
 
-/** Serve `dist` on 127.0.0.1:`port`. A leading `/lattice` (the site's base path) is dropped. */
+/** Serve `dist` on 127.0.0.1:`port`. A leading `/feybon` (the site's base path) is dropped. */
 export function serveDist(dist, port) {
 	return http
 		.createServer((req, res) => {
@@ -22,7 +22,7 @@ export function serveDist(dist, port) {
 			// request unanswered (an uncaught throw in this listener): answer it as the bad request it is.
 			let u;
 			try {
-				u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/lattice(?=\/|$)/, '');
+				u = decodeURIComponent(req.url.split('?')[0]).replace(/^\/feybon(?=\/|$)/, '');
 			} catch {
 				res.writeHead(400);
 				res.end();

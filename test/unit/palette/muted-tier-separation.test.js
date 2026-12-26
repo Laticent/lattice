@@ -49,7 +49,7 @@ const THEMES = path.join(__dirname, '../../../palettes');
  * one arm and leave the other measuring something else.
  */
 function corpusWithCollapse(token) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'latt-quiet-tier-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-quiet-tier-'));
   let patched = null;
   for (const f of themeEntries(THEMES)) {
     const src = fs.readFileSync(themePath(THEMES, f), 'utf8');
@@ -98,7 +98,7 @@ describe('checkMutedTierFloors · the ink-vs-ink separation arm', () => {
    * make every mutation "pass" for a reason that has nothing to do with the tier.
    */
   test('an UNMUTATED copy of the corpus is clean through the same path', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'latt-quiet-tier-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-quiet-tier-'));
     for (const f of themeEntries(THEMES)) {
       fs.copyFileSync(themePath(THEMES, f), themeTarget(dir, f));
     }

@@ -150,7 +150,7 @@ every one behind an automatic re-cut.
 section got it wrong twice in one sentence.** It claimed the terminal was *"the RING plus the
 `capacity-overflow` lint warning."* Neither fires:
 
-- **The ring never reaches the artifact.** `lattice-emulator.js` strips the overflow marker
+- **The ring never reaches the artifact.** `feybon-emulator.js` strips the overflow marker
   before printing, deliberately (*"a red box in front of a board is worse than the silent
   clip"*), and says so in the warning itself: *"The export stays clean — no overflow marker is
   printed."*
@@ -334,7 +334,7 @@ children's `grid-column` — and a grid asked for a column its template does not
 creates an implicit one. So the two-column form survived the reflow intact, with the takeaway
 squeezed into a narrow rail; at `mobile` it wrapped one word per line down the left edge. It
 looked right at `portrait` purely by accident: that box splits, and a split body page is caught
-by the `lat-split-native` rule, which does reset `grid-column`. Unsplit — `mobile`, or any tall
+by the `fey-split-native` rule, which does reset `grid-column`. Unsplit — `mobile`, or any tall
 deck short enough to fit — nothing reset it, and nothing ever had.
 
 That is the general lesson worth keeping: **`grid-template-columns` on the container does not

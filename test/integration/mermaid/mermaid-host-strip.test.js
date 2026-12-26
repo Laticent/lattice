@@ -55,10 +55,10 @@ async function stripAndRead(page) {
   // to be drawn again, a signal and not a duration (HARD RULE #32); a restore that never comes falls through at the
   // deadline to the assertions, which say what the page holds.
   await page.waitForFunction(() => document.querySelectorAll('.mermaid > svg').length === 2
-    && document.querySelectorAll('pre[data-lattice-settle="rendered"]').length === 2, { timeout: 30000 }).catch(() => {});
+    && document.querySelectorAll('pre[data-feybon-settle="rendered"]').length === 2, { timeout: 30000 }).catch(() => {});
   return page.evaluate(() => ({
     svgs: document.querySelectorAll('.mermaid > svg').length,
-    states: [...document.querySelectorAll('pre[data-lattice-settle]')].map((p) => p.getAttribute('data-lattice-settle')),
+    states: [...document.querySelectorAll('pre[data-feybon-settle]')].map((p) => p.getAttribute('data-feybon-settle')),
     widths: [...document.querySelectorAll('.mermaid > svg')].map((s) => Math.round(s.getBoundingClientRect().width)),
   }));
 }

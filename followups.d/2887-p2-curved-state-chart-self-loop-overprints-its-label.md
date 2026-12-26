@@ -21,7 +21,7 @@ source: https://github.com/Laticent/lattice/pull/2887
                    self-loop's label sits clear of its own arrow.
        evidence  — `main`'s committed lib/plugins/chart-family/kinds/state-chart/state-chart.gallery.light.pdf
                    page 6 shows the arrowhead inside "revise"; the same holds on #2887.
-       verify    — node dist/lattice.js the state-chart gallery prints no OVERPRINT warning.
+       verify    — node dist/feybon.js the state-chart gallery prints no OVERPRINT warning.
 ```
 
 Off the path of #2887: the PR changes tile paint (fills, marks, signal rings), not routing or

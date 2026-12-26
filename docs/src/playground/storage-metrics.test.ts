@@ -30,13 +30,13 @@ describe('scanLocalStorage', () => {
 	});
 
 	it('buckets keys into the Studio categories, first-match-wins', () => {
-		localStorage.setItem('lattice-studio-src-deck1', 'x'.repeat(100));
-		localStorage.setItem('lattice-studio-snap-deck1', 'y'.repeat(50)); // checkpoints
-		localStorage.setItem('lattice-studio-chat-deck1', 'z'.repeat(10)); // chats
-		localStorage.setItem('lattice-studio-chatdraft-deck1', 'd'); // drafts (NOT chats)
-		localStorage.setItem('lattice-studio-comments-deck1', 'c');
-		localStorage.setItem('lattice-studio-last-slide', 's'); // snapshots
-		localStorage.setItem('lattice-studio-settings', '{}'); // app state & prefs
+		localStorage.setItem('feybon-studio-src-deck1', 'x'.repeat(100));
+		localStorage.setItem('feybon-studio-snap-deck1', 'y'.repeat(50)); // checkpoints
+		localStorage.setItem('feybon-studio-chat-deck1', 'z'.repeat(10)); // chats
+		localStorage.setItem('feybon-studio-chatdraft-deck1', 'd'); // drafts (NOT chats)
+		localStorage.setItem('feybon-studio-comments-deck1', 'c');
+		localStorage.setItem('feybon-studio-last-slide', 's'); // snapshots
+		localStorage.setItem('feybon-studio-settings', '{}'); // app state & prefs
 		localStorage.setItem('unrelated-key', 'other'); // other keys
 
 		const s = scanLocalStorage();
@@ -85,15 +85,15 @@ describe('scanLocalStorage', () => {
 		}
 	});
 
-	it('every lattice-studio-…- prefix literal in the deck stores is in DECK_CONTENT_PREFIXES', () => {
+	it('every feybon-studio-…- prefix literal in the deck stores is in DECK_CONTENT_PREFIXES', () => {
 		// A NEW content prefix is a string literal first; reading the sources catches one that was
 		// never exported, which the import-based test above cannot see. A future NON-content key
-		// prefix in these files would trip this too: give it a name outside `lattice-studio-…-`
+		// prefix in these files would trip this too: give it a name outside `feybon-studio-…-`
 		// or narrow the scan, rather than adding it to the list (clearAllDecks sweeps the list).
 		const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'components', 'studio');
 		const literals = new Set<string>();
 		for (const file of ['studio-store.ts', 'slide-comments.ts', 'checkpoint-store.ts']) {
-			for (const m of readFileSync(join(dir, file), 'utf8').matchAll(/['"`](lattice-studio-[a-z0-9-]*-)['"`]/g)) literals.add(m[1]);
+			for (const m of readFileSync(join(dir, file), 'utf8').matchAll(/['"`](feybon-studio-[a-z0-9-]*-)['"`]/g)) literals.add(m[1]);
 		}
 		expect(literals.size).toBeGreaterThanOrEqual(5);
 		for (const lit of literals) expect(DECK_CONTENT_PREFIXES, `${lit} is a key prefix the content sweeps do not know`).toContain(lit);
@@ -101,9 +101,9 @@ describe('scanLocalStorage', () => {
 
 	it('reports the single largest entry', () => {
 		localStorage.setItem('small', 'x');
-		localStorage.setItem('lattice-studio-src-big', 'x'.repeat(500));
+		localStorage.setItem('feybon-studio-src-big', 'x'.repeat(500));
 		const s = scanLocalStorage();
-		expect(s.largest?.key).toBe('lattice-studio-src-big');
+		expect(s.largest?.key).toBe('feybon-studio-src-big');
 	});
 
 	it('scanMs reflects the injected clock (deterministic)', () => {
@@ -114,7 +114,7 @@ describe('scanLocalStorage', () => {
 	});
 
 	it('drops empty categories from the breakdown', () => {
-		localStorage.setItem('lattice-studio-src-only', 'x');
+		localStorage.setItem('feybon-studio-src-only', 'x');
 		const s = scanLocalStorage();
 		expect(s.categories.map((c) => c.key)).toEqual(['sources']);
 	});

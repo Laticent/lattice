@@ -6,7 +6,7 @@ summary: >
   and on a weekday only the galleries a change since the last green run could have moved. A full
   75-gallery sweep measured 15 min on a 4-core sandbox, 28,124 text runs and 44 known sub-AA
   findings. The selector is the smaller win than it looked: over the 12 days to 2026-10-16 a
-  shared path (`lib/core`, `lib/base`, `package.json`, `lattice.js`) changed on 11, so the daily
+  shared path (`lib/core`, `lib/base`, `package.json`, `feybon.js`) changed on 11, so the daily
   run would have been the full set on 11 of 12 days. The galleries and the pool carry the saving.
 builds-on: 2026-08-24-player-contrast-oracle-stability.md
 ---
@@ -63,17 +63,17 @@ sweep and can never cost a missed regression.**
 
 The `lib/` list of non-render directories (`concepts`, `conformance`, `diagnostics`, `exemplars`,
 `helpers`, `playground`, `tokens`) comes from tracing the files 15 galleries' exports opened
-(a Node `fs` and `require` hook over `lattice.js --player`) and grepping every importer of each.
-Under `tools/`, only the check scripts (`tools/check-*`, except the two contrast tools) and `tools/script-docs/` are non-render. Every other tool, the `build-*` scripts above all, produces `dist/lattice.css`, which every export reads, so it selects all 75. The first version of the selector called every `tools/` file non-render; the independent check found it by running `tools/build-css.js` through it.
+(a Node `fs` and `require` hook over `feybon.js --player`) and grepping every importer of each.
+Under `tools/`, only the check scripts (`tools/check-*`, except the two contrast tools) and `tools/script-docs/` are non-render. Every other tool, the `build-*` scripts above all, produces `dist/feybon.css`, which every export reads, so it selects all 75. The first version of the selector called every `tools/` file non-render; the independent check found it by running `tools/build-css.js` through it.
 
 The trace also showed what the export does read: 187 files in `lib/core`, plus `lib/base`,
 `lib/engine`, `lib/plugins`, `lib/packages`, `lib/authoring`, `lib/transformers`, `lib/samples`
-(image assets) and the built `dist/lattice.css`.
+(image assets) and the built `dist/feybon.css`.
 
 **What it saves, measured.** Replaying the selector over the first-parent commits of `origin/main`
 by day for the last 12 days with commits: 1 day selected nothing, 0 selected a subset, 11 selected
 all 75. Per merge, over 60 merges: 35 nothing, 0 subset, 25 all. The repo merges 5 to 30 PRs a day
-and nearly every day one of them touches `lib/core`, `lib/base`, `lattice.js` or `package.json`.
+and nearly every day one of them touches `lib/core`, `lib/base`, `feybon.js` or `package.json`.
 So the weekday run is usually the full set at 15 min, not a subset; the weekly Sunday sweep is
 the same sweep on a day the selector would have run it anyway. Both are still worth having: a
 quiet day (a docs-only day, a weekend) costs seconds.

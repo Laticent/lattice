@@ -30,7 +30,7 @@ test('a checkout at a short path does not trip on ordinary keys', () => {
 });
 
 test('repo-relative keys pass', () => {
-	const inputs = { 'lib/core/a.js': {}, 'lint-boundary-parser:lib/core/boundary-parser.mjs': {}, 'lattice-lint:lint': {} };
+	const inputs = { 'lib/core/a.js': {}, 'lint-boundary-parser:lib/core/boundary-parser.mjs': {}, 'feybon-lint:lint': {} };
 	assert.doesNotThrow(() => assertCheckoutIndependent({ inputs }));
 });
 

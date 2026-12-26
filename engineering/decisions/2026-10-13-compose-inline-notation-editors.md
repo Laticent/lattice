@@ -347,7 +347,7 @@ visible pair for the deck), how the next kind plugs in (a registry), and how an 
   `rgb(0, 114, 37)` and Compose's was `rgb(210, 220, 189)`. The sheet now copies the preview frame's
   `color-scheme` onto the pill scope, and a test uses the real toggle.
 - **The pill's look** is still borrowed from the preview frame at runtime (`pill-sheet.ts`: the engine's
-  `.lat-pill` rules and the tokens they read, in one `@scope`d stylesheet), so there is no second copy
+  `.fey-pill` rules and the tokens they read, in one `@scope`d stylesheet), so there is no second copy
   to drift. Until the sheet is ready, an object shows its source in the code face and is still one
   tappable thing.
 
@@ -401,7 +401,7 @@ source in the code face).
   shown with the "Edit as text" exit, never swallowed.
 - **The door** ("Insert spark", slide bar) puts `~{12 14 13 17 21}` after the caret's word with a space, leaves a
   selected word as it is, and opens the editor. `insertBlocker` takes the noun, so its messages say "spark".
-- **The sheet** copies `.lat-spark` rules from the preview frame as it does `.lat-pill` rules, so a spark in Compose
+- **The sheet** copies `.fey-spark` rules from the preview frame as it does `.fey-pill` rules, so a spark in Compose
   is the slide's drawing in the deck's tokens.
 - **`icon=` on a pill** is a named item in `editPill` (`icon` joins the axis list). The kernel's reader decides
   whether the icons plugin knows the name, so an unknown name is a null and never a pill that quietly stops being
@@ -431,7 +431,7 @@ Every other word keeps its bytes.
 - `engineering/decisions/2026-07-19-compose-table-editing.md` — the precedent this note
   copies: clamp the editor to what the format stores, keep the text door.
 - `engineering/decisions/2026-09-28-segno-unified-inline-notation.md` — the notation, its
-  slots, and decision 20 (Segno is Lattice's one parser).
+  slots, and decision 20 (Segno is Feybon's one parser).
 - `engineering/decisions/2026-09-28-inline-sparks.md`,
   `2026-09-29-inline-icons.md`, `2026-10-09-inline-avatars.md` — the three notations.
 - `engineering/decisions/2026-07-18-compose-mobile-keyboard-rail.md` — the phone keyboard

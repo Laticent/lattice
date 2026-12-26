@@ -7,9 +7,9 @@
  *   · `localSave`: a tab's save is a THREE-WAY merge against the text that tab last loaded, never a diff
  *     against the doc's current text (finding 3: the naive save lost newer text in 296 of 300 trials).
  *   · `loadDoc`: after every `applyUpdate`, check `pendingStructs` / `pendingDs`. An update made against a
- *     base with new history (`.lattice/` rebuilt from `deck.md`) sits pending with no error and no text
+ *     base with new history (`.feybon/` rebuilt from `deck.md`) sits pending with no error and no text
  *     change (finding 2b-ii), so the loader sets it aside and says so.
- *   · `adoptOutside`: an edit made outside Lattice is applied on a FORK at the chained base's Yjs state, as a
+ *   · `adoptOutside`: an edit made outside Feybon is applied on a FORK at the chained base's Yjs state, as a
  *     synthetic client named by the edit's revision, and only the fork's delta reaches the live doc. Applied
  *     straight onto a live doc with unsynced local edits, 11 of 200 trials diverged for good (2c-ii); the fork
  *     passed 200 of 200 (2c-iii).
@@ -277,13 +277,13 @@ function forkAt(doc: Y.Doc, head: Uint8Array, clientID: number): Y.Doc | null {
 }
 
 /**
- * Adopt an edit made outside Lattice: `deck.md` changed, and `head` is the stamp of the doc state it was last
+ * Adopt an edit made outside Feybon: `deck.md` changed, and `head` is the stamp of the doc state it was last
  * written from (the chained base). The diff from that state's text to `outsideText` is made on a fork at that
  * state, as a synthetic client named by `revisionKey`, and only the fork's delta reaches `doc`. Two devices
  * adopting the same revision create the same items, so the text appears once (2c-i), and local edits made
  * since the base are kept (2c-iii).
  *
- * Returns null when `doc` does not hold the base state (a rebuilt `.lattice/`); the caller then merges three-way
+ * Returns null when `doc` does not hold the base state (a rebuilt `.feybon/`); the caller then merges three-way
  * on text alone.
  */
 export function adoptOutside(doc: Y.Doc, head: Uint8Array, outsideText: string, revisionKey: string): SaveResult | null {

@@ -493,7 +493,7 @@ with the paper.
 
 **The texture channel needs no work.** `palettes/a11y-base.css` wires
 `--cat-1-texture` … `--cat-9-texture`, and `lib/base/base.print-textures.css`
-points nine slots at `#latt-a11y-tex-1 … -9` (and defines twelve). There is no
+points nine slots at `#fey-a11y-tex-1 … -9` (and defines twelve). There is no
 six-wide cycle and no 7/8-wears-1/2 merge. An earlier draft claimed both; it was
 wrong, and the item is deleted rather than restated.
 

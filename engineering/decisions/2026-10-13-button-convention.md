@@ -20,7 +20,7 @@ Building the Library's photo detail view, we could not say which button variant 
 - `secondary` (a filled button) nearly vanished against the dialog in light palette.
 - A small `outline` button on a label row read as a pill, not a button, on a phone.
 
-The owner asked whether Lattice and shadcn have the usual primary, secondary and
+The owner asked whether Feybon and shadcn have the usual primary, secondary and
 cancel roles. They have two of the three, and no document says how to use them.
 
 ## 2. What the code does today

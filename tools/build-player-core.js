@@ -2,12 +2,12 @@
 /**
  * Bundle the pure HTML-player assembly core for the browser.
  *
- *   lib/export/player-core.mjs  (+ lib/core/lattice-doc.js,
+ *   lib/export/player-core.mjs  (+ lib/core/feybon-doc.js,
  *     lib/core/present-transport.mjs, lib/transformers/prose-projection.mjs)
  *     →  docs/src/playground/player-core.generated.js   (ESM, named exports)
  *
  * WHY a bundle: `player-core.mjs` imports `buildEnvelope` from the CJS
- * `lib/core/lattice-doc.js` and dynamic-imports `present-transport.mjs` +
+ * `lib/core/feybon-doc.js` and dynamic-imports `present-transport.mjs` +
  * `prose-projection.mjs`. Vite's dev server doesn't transform CJS `require` in
  * arbitrary source, so esbuild resolves the whole graph into one browser ESM
  * module the Studio's "Download as webpage" export imports. Same packaging step
@@ -36,7 +36,7 @@ const check = argv.includes('--check');
 const silent = argv.includes('--silent') || check;
 
 // player-core.mjs is already ESM with named exports, so re-export them directly.
-// esbuild's bundler pulls in the CJS lattice-doc and the two dynamically-imported
+// esbuild's bundler pulls in the CJS feybon-doc and the two dynamically-imported
 // ESM deps (present-transport, prose-projection) — all pure — into one module.
 // prose-projection's projectDeckTo{Prose,Speech} are ALSO named-exported at the top
 // level (they were already bundled, only reachable internally via buildArticle) so
@@ -58,8 +58,8 @@ export { PLAYER_VERSION } from './player-version.js';
 export { katexFontFiles as sheetFontFiles, inlineKatexFonts as inlineSheetFonts, splitKatexSheet as splitSheet } from './katex-inline.js';
 export { parseFrontMatter } from '../engine/directives.js';
 // The engine's version, which the CLI reads from package.json and the browser cannot: the record's
-// \`build\` field (lattice-doc.js), so a Studio export stamps the same engine version a CLI one does.
-export const ENGINE_BUILD = ${JSON.stringify(require('../packages/lattice/package.json').version || '')};
+// \`build\` field (feybon-doc.js), so a Studio export stamps the same engine version a CLI one does.
+export const ENGINE_BUILD = ${JSON.stringify(require('../packages/feybon/package.json').version || '')};
 `;
 
 const BUILD_OPTIONS = {
@@ -108,7 +108,7 @@ async function verbatimKernels() {
     const [head, tail] = name.split('.');
     let spec;
     if (tail) {
-      // `ltt.makeCursor`: a namespace bound by `const ltt = … await import('<spec>')`.
+      // `ftt.makeCursor`: a namespace bound by `const ftt = … await import('<spec>')`.
       spec = src.match(new RegExp(`\\b${head}\\s*=[^;\\n]*?await import\\('([^']+)'\\)`))?.[1];
     } else {
       spec = src.match(new RegExp(`const \\{[^}]*\\b${head}\\b[^}]*\\}\\s*=[^;\\n]*?await import\\('([^']+)'\\)`))?.[1];

@@ -6,7 +6,7 @@
  *     browser drew are captured, not shipped as a dead script that leaves it blank;
  *   - zero `file://` references (fully self-contained / offline);
  *   - exactly ONE executable <script> (the player), under a sha256-pinned CSP;
- *   - the verbatim source rides in the lattice-doc envelope (lossless re-import).
+ *   - the verbatim source rides in the feybon-doc envelope (lossless re-import).
  * Slow tier (spawns Chromium to render + inflate).
  */
 
@@ -20,13 +20,13 @@ const { JSDOM } = require('jsdom');
 
 describe('html-player export (--player)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const DECK = path.join(ROOT, 'examples', 'state-chart.md');
 	const TIMEOUT = 120000;
 
 	let html;
 	test.before(() => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-player-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-player-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, DECK, out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -48,14 +48,14 @@ describe('html-player export (--player)', () => {
 	});
 
 	test('exactly one executable script, under a sha256-pinned CSP', () => {
-		const exec = html.match(/<script(?![^>]*type="application\/lattice\+json")[^>]*>/gi) || [];
+		const exec = html.match(/<script(?![^>]*type="application\/feybon\+json")[^>]*>/gi) || [];
 		assert.equal(exec.length, 1, 'only the single hashed player script executes (dynamic-component scripts stripped)');
 		assert.match(html, /<meta http-equiv="Content-Security-Policy"[^>]*script-src 'sha256-/);
 		assert.match(html, /default-src 'none'/);
 	});
 
 	test('the verbatim source envelope round-trips losslessly', () => {
-		const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'lattice-doc.js'));
+		const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'feybon-doc.js'));
 		const source = fs.readFileSync(DECK, 'utf8');
 		assert.equal(parseEnvelope(html).source, source, 'the embedded source is byte-identical to the deck');
 	});
@@ -64,12 +64,12 @@ describe('html-player export (--player)', () => {
 	// emulator matched selectors in Chromium, pruned, and its computed-style GATE
 	// passed (a gate failure ships the FULL ~452 KB block, so a shrunk block IS the
 	// gate's pass certificate — pruned CSS that renders identically).
-	test('the inlined lattice CSS is pruned to the used selectors (gate passed)', () => {
+	test('the inlined feybon CSS is pruned to the used selectors (gate passed)', () => {
 		const { isPruneSkippedStyle } = require(path.join(ROOT, 'lib', 'export', 'player-prune.js'));
 		const blocks = [...html.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)];
 		let css = '';
 		for (const b of blocks) {
-			if (/lattice-embedded-fonts/.test(b[1])) continue;
+			if (/feybon-embedded-fonts/.test(b[1])) continue;
 			// The dual-mode block is NOT the deck stylesheet and can be larger than it (it
 			// repeats the token body once per scheme scope). Selecting the deck CSS by size
 			// alone silently picked it up instead, and this assertion then measured the wrong
@@ -78,23 +78,23 @@ describe('html-player export (--player)', () => {
 			if (isPruneSkippedStyle(b[1])) continue;
 			if (b[2].length > css.length) css = b[2];
 		}
-		const fullMin = fs.readFileSync(path.join(ROOT, 'dist', 'lattice-min.css'), 'utf8');
+		const fullMin = fs.readFileSync(path.join(ROOT, 'dist', 'feybon-min.css'), 'utf8');
 		assert.ok(css.length > 3000, 'the deck still ships a real stylesheet');
 		assert.ok(
 			css.length < fullMin.length * 0.7,
 			`pruned CSS (${css.length}) is well under the full contract (${fullMin.length}) — prune applied + gate passed`,
 		);
 		// Essentials survive: the token :root in the pruned block, and the embedded
-		// @font-face faces (which live in the un-pruned #lattice-embedded-fonts block).
+		// @font-face faces (which live in the un-pruned #feybon-embedded-fonts block).
 		assert.match(css, /:root\{/, 'the token :root block survives (all --tokens kept)');
-		assert.match(html, /id="lattice-embedded-fonts"[^>]*>[\s\S]*?@font-face/, 'the CSS prune leaves the embedded font faces in place');
+		assert.match(html, /id="feybon-embedded-fonts"[^>]*>[\s\S]*?@font-face/, 'the CSS prune leaves the embedded font faces in place');
 		assert.equal((css.match(/\/\*/g) || []).length, 0, 'still comment-free (minify held)');
 	});
 
 	// P6 — used-family FONT prune. A non-sketch deck must NOT ship the sketch hand
 	// faces (Caveat / Shantell). The state-chart deck uses no sketch finish.
 	test('a non-sketch deck drops the unused sketch font faces', () => {
-		const fontBlock = (html.match(/id="lattice-embedded-fonts"[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
+		const fontBlock = (html.match(/id="feybon-embedded-fonts"[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
 		const faces = (fontBlock.match(/@font-face/g) || []).length;
 		assert.ok(faces > 0 && faces < 17, `pruned to the used faces (${faces}/17), sketch pair dropped`);
 		assert.doesNotMatch(fontBlock, /font-family:\s*['"]?Caveat/i, 'Caveat (sketch display) is not shipped');
@@ -106,12 +106,12 @@ describe('html-player export (--player)', () => {
 // keep its hand fonts. Renders examples/sketch.md and asserts Caveat + Shantell ship.
 describe('html-player export — honors sketch fonts', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const DECK = path.join(ROOT, 'examples', 'sketch.md');
 	const TIMEOUT = 120000;
 	let html;
 	test.before(() => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-sketch-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-sketch-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, DECK, out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -121,7 +121,7 @@ describe('html-player export — honors sketch fonts', () => {
 	}, { timeout: TIMEOUT });
 
 	test('the sketch hand faces (Caveat + Shantell) are kept', () => {
-		const fontBlock = (html.match(/id="lattice-embedded-fonts"[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
+		const fontBlock = (html.match(/id="feybon-embedded-fonts"[^>]*>([\s\S]*?)<\/style>/) || [])[1] || '';
 		assert.match(fontBlock, /font-family:\s*['"]?Caveat/i, 'Caveat (sketch display) IS shipped for a sketch deck');
 		assert.match(fontBlock, /font-family:\s*['"]?Shantell/i, 'Shantell (sketch body) IS shipped for a sketch deck');
 	});
@@ -136,12 +136,12 @@ describe('html-player export — honors sketch fonts', () => {
 // foreignObject is left for the sanitizer to take."
 describe('html-player export — Mermaid labels survive the sanitizer', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const DECK = path.join(ROOT, 'examples', 'mermaid-diagram-surface.md');
 	const TIMEOUT = 180000;
 	let doc;
 	test.before(() => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-mermaid-player-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-mermaid-player-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, DECK, out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -178,14 +178,14 @@ describe('html-player export — Mermaid labels survive the sanitizer', () => {
 // AND mobile widths.
 describe('html-player export — Present fits the viewport (P3c)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const DECK = path.join(ROOT, 'examples', 'html-player.md');
 	const TIMEOUT = 120000;
 	let file;
 	let puppeteer;
 	let browser;
 	test.before(async () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-geom-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-geom-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, DECK, out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -209,7 +209,7 @@ describe('html-player export — Present fits the viewport (P3c)', () => {
 		const rect = await page.evaluate(() => {
 			// The active slide's FRAME wrapper is what present toggles visible (the section
 			// inside keeps its own JS-driven transform:scale) — see player-core.mjs .lp-frame.
-			const s = document.querySelector('.lp-frame.lp-active section[data-lattice-slide]');
+			const s = document.querySelector('.lp-frame.lp-active section[data-feybon-slide]');
 			const r = s.getBoundingClientRect();
 			return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, iw: window.innerWidth, ih: window.innerHeight };
 		});
@@ -244,13 +244,13 @@ describe('html-player export — Present fits the viewport (P3c)', () => {
 // unit suite AND the rest of this file. This is the cell that fails.
 describe('html-player export — a declared `size:` reaches the player (#1577)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	// A portrait deck: small, committed, and a canvas that differs from HD on BOTH axes.
 	const DECK = path.join(ROOT, 'examples', 'social-portrait.md');
 	const TIMEOUT = 120000;
 	let html;
 	test.before(() => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-canvas-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-canvas-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, DECK, out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -261,7 +261,7 @@ describe('html-player export — a declared `size:` reaches the player (#1577)',
 
 	test('the exported player sizes its slides to the DECK canvas, not to 1280×720', () => {
 		// social-portrait.md declares `size: portrait` → 1080×1350.
-		assert.match(html, /section\[data-lattice-slide\]\{width:1080px!important;height:1350px!important/, 'the present rule carries the deck canvas');
+		assert.match(html, /section\[data-feybon-slide\]\{width:1080px!important;height:1350px!important/, 'the present rule carries the deck canvas');
 		// The deck canvas is the fit's native divisor; the script divides by the canvas the screen chose (lpCW/lpCH,
 		// lib/core/screen-canvas.mjs), which is the deck's own for every canvas but a 4K one on a small screen.
 		assert.match(html, /LP_NW=1080,LP_NH=1350/, 'and so does the fit math the script runs');
@@ -277,8 +277,8 @@ describe('html-player export — a declared `size:` reaches the player (#1577)',
 // The grep test is the whole point: a stripped file that leaks note text is a bug.
 describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
-	const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'lattice-doc.js'));
+	const EMULATOR = path.join(ROOT, 'feybon.js');
+	const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'feybon-doc.js'));
 	const TIMEOUT = 120000;
 	const NOTE_A = 'Pause here and make firm eye contact.';
 	const NOTE_B = 'Land the Q3 revenue figure before moving on.';
@@ -287,7 +287,7 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 	const DECK = ['---', 'palette: indaco', '---', '', '# One', '', `<!-- @note{${NOTE_A}} -->`, '', 'Body A.', '', '---', '', '# Two', '', `<!-- ${NOTE_B} -->`, '', 'Body B.', ''].join('\n');
 
 	function renderPlayer(strip) {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-notes-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-notes-'));
 		const deck = path.join(dir, 'deck.md');
 		fs.writeFileSync(deck, DECK);
 		const out = path.join(dir, 'deck.pdf');
@@ -300,9 +300,9 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 
 	test('by DEFAULT the notes ride: aside in the DOM + text in the envelope source', { timeout: TIMEOUT }, () => {
 		const html = renderPlayer(false);
-		assert.match(html, /<aside class="lattice-notes"[^>]*>[^<]*Pause here/, 'the note aside is baked in');
+		assert.match(html, /<aside class="feybon-notes"[^>]*>[^<]*Pause here/, 'the note aside is baked in');
 		assert.equal(parseEnvelope(html).source.includes(NOTE_A), true, 'the note rides in the envelope source');
-		assert.doesNotMatch(html, /<aside class="lattice-notes"[^>]*>[^<]*Land the Q3/, 'a plain comment is no speaker note');
+		assert.doesNotMatch(html, /<aside class="feybon-notes"[^>]*>[^<]*Land the Q3/, 'a plain comment is no speaker note');
 		assert.equal(parseEnvelope(html).source.includes(NOTE_B), true, 'but it rides in the source, like a code comment');
 	});
 
@@ -313,7 +313,7 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 		for (const note of [NOTE_A, NOTE_B]) {
 			assert.equal(html.includes(note), false, `stripped player must not contain the note text: "${note}"`);
 		}
-		assert.doesNotMatch(html, /<aside class="lattice-notes"/, 'no note aside survives the strip');
+		assert.doesNotMatch(html, /<aside class="feybon-notes"/, 'no note aside survives the strip');
 		const src = parseEnvelope(html).source;
 		assert.equal(src.includes(NOTE_A) || src.includes(NOTE_B), false, 'the envelope source is scrubbed of notes');
 		// But the strip is surgical: the deck body + structure survive (still re-imports).
@@ -323,7 +323,7 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 	test('--strip-notes scrubs a note that itself contains a blank line (no shatter-leak)', { timeout: TIMEOUT }, () => {
 		// Regression: a SINGLE note comment with an internal blank line must not survive
 		// (the joined-then-split note-body recovery used to shatter and miss it).
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-blank-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-blank-'));
 		const deck = path.join(dir, 'd.md');
 		fs.writeFileSync(deck, ['# S', '', '<!-- @note{First line.', '', 'Second line. LEAKMARK} -->', '', 'Body.'].join('\n'));
 		const out = path.join(dir, 'd.pdf');
@@ -344,7 +344,7 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 		// regression in the kernel's own `\r` handling. That discriminating assertion lives in
 		// `test/unit/authoring/notes-core.test.js`, which hands the kernel raw CRLF directly —
 		// the path `share-export.ts` still takes on byte-faithful Studio source.
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-crlf-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-crlf-'));
 		const deck = path.join(dir, 'd.md');
 		fs.writeFileSync(deck, ['# S', '', '<!-- @note{Pause here.', 'Then CRLFLEAK ask the room.} -->', '', 'Body.'].join('\r\n'));
 		const out = path.join(dir, 'd.pdf');
@@ -365,8 +365,8 @@ describe('html-player export — speaker notes + --strip-notes (P3d)', () => {
 // directly beneath them.)
 describe('html-player export — captions + --strip-say (orthogonal to --strip-notes)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
-	const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'lattice-doc.js'));
+	const EMULATOR = path.join(ROOT, 'feybon.js');
+	const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'feybon-doc.js'));
 	const TIMEOUT = 120000;
 	// Single distinctive tokens survive the .vtt's word-by-word cue split.
 	// Slide 3 carries a note and NO say line — the shape the leak lived in. Its line in the RETIRED front-matter `say:`
@@ -379,7 +379,7 @@ describe('html-player export — captions + --strip-say (orthogonal to --strip-n
 	].join('\n');
 
 	function render(flags) {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-caps-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-caps-'));
 		const out = path.join(dir, 'deck.pdf');
 		fs.writeFileSync(path.join(dir, 'deck.md'), DECK);
 		const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), out, '--quiet', '--player', '--captions', ...flags], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT });
@@ -457,12 +457,12 @@ describe('html-player export — captions + --strip-say (orthogonal to --strip-n
 // inspects the shipped bytes.
 describe('html-player export — a baked diagram follows the toggle', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const DECK = path.join(ROOT, 'examples', 'mermaid-diagram-surface.md');
 	const TIMEOUT = 180000;
 	let html;
 	test.before(() => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-diagram-follow-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-diagram-follow-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, DECK, out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -565,19 +565,19 @@ describe('html-player export — a baked diagram follows the toggle', () => {
 // the unit tests read `themeDualMode`'s unminified return. A pattern taken from the unminified
 // form passes upstairs and fails here, which is exactly what happened once already.
 const DARK_SLIDE_ARMS = [
-	String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\)`,
-	String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\)`,
-	String.raw`section\[data-lattice-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\)`,
+	String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\):not\(\.light\):not\(\.color-light\):not\(\.cover-light\)`,
+	String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.title:not\(\.cover-light\)`,
+	String.raw`section\[data-feybon-slide\]\.dark:not\(\.print\)\.closing:not\(\.cover-light\)`,
 ];
 
 describe('html-player export — nothing shipped depends on light-dark()', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 	/** @type {Record<string, string>} */
 	const exported = {};
 	const render = (deck) => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-scheme-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-scheme-'));
 		const out = path.join(dir, 'deck.pdf');
 		const r = spawnSync(process.execPath, [EMULATOR, path.join(ROOT, 'examples', `${deck}.md`), out, '--quiet', '--player'], {
 			cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT,
@@ -660,7 +660,7 @@ describe('html-player export — nothing shipped depends on light-dark()', () =>
 	// reading back a computed value distinguishes "collapsed to light" from "switches".
 	test('toggling the shipped player actually moves a real property, and lands on the dark arm', async (t) => {
 		const puppeteer = require('puppeteer');
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-scheme-live-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-scheme-live-'));
 		// The SAME deck twice: once as authored (light), once pinned `color-mode: dark`. The dark
 		// export is the reference — what the deck's own dark render puts on the card — so the
 		// assertion is fidelity to a real artifact, not to a literal transcribed into a test.
@@ -708,17 +708,17 @@ describe('html-player export — nothing shipped depends on light-dark()', () =>
 	}, { timeout: TIMEOUT * 2 });
 });
 
-// Lattice 1.0 reads the deck color from `color-mode:` alone (#3873). The player's opening scheme
+// Feybon 1.0 reads the deck color from `color-mode:` alone (#3873). The player's opening scheme
 // used to read the pre-1.0 `class: dark` too, so such a deck rendered light but opened its player
 // dark. Failing arm: put `|| classTokens(frontMatterValue(fm, 'class')).includes('dark')` back on
-// the `deckScheme` dark branch in lattice.js and the first assertion fails.
+// the `deckScheme` dark branch in feybon.js and the first assertion fails.
 describe('html-player export — the deck color comes from color-mode: (#3873)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 120000;
 
 test('the player opens in the deck color-mode, not the pre-1.0 class: dark', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-scheme-legacy-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-scheme-legacy-'));
 	const body = '# A\n\n---\n\n## B\n\nText.\n';
 	const scheme = (fm) => {
 		const deck = path.join(dir, `${fm.replace(/\W+/g, '-')}.md`);
@@ -836,7 +836,7 @@ describe('html-player export — a baked label halo follows, or its ink freezes 
 // it is named for is worse than no gate: it certifies.
 describe('html-player export — a MULTI-LINE note on a CHART slide (the leak the ladder cells could not see)', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 120000;
 
 	// `funnel` narrates through `narrateFunnel` → `speakLeftover`, the path that reads
@@ -852,7 +852,7 @@ describe('html-player export — a MULTI-LINE note on a CHART slide (the leak th
 	const CAPDECK = DECK.replace('<!-- @note{', '<!-- @say{').replace('PRIVATELEAK churn is forty percent and legal has not cleared it', 'CAPLEAK the second line of a two line caption override');
 
 	function render(deck, flags) {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-chartnote-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-chartnote-'));
 		const out = path.join(dir, 'deck.pdf');
 		fs.writeFileSync(path.join(dir, 'deck.md'), deck);
 		const r = spawnSync(process.execPath, [EMULATOR, path.join(dir, 'deck.md'), out, '--quiet', '--captions', ...flags], { cwd: ROOT, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT });
@@ -901,13 +901,13 @@ describe('html-player export — a MULTI-LINE note on a CHART slide (the leak th
 // the defect is the browser's navigation, which no DOM-level test can see.
 describe('html-player export — a slide link opens a new tab, the deck stays', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 120000;
 	const WATCH = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
 	let file;
 	let browser;
 	test.before(async () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-link-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-link-'));
 		const deck = path.join(dir, 'deck.md');
 		fs.writeFileSync(deck, `---\nmarp: true\n---\n\n<!-- @meta{layout=video} -->\n\n## Watch the tour.\n\n\`@video{"${WATCH}"}\`\n`);
 		const out = path.join(dir, 'deck.pdf');

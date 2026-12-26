@@ -33,7 +33,7 @@ import { chromium } from '@playwright/test';
 
 const ORIGIN = process.env.SWEEP_ORIGIN || 'http://localhost:4321';
 const TIERS_SRC = fileURLToPath(new URL('../src/components/studio/present-rail-tiers.ts', import.meta.url));
-const TOKENS_CSS = fileURLToPath(new URL('../src/styles/lattice-tokens.generated.css', import.meta.url));
+const TOKENS_CSS = fileURLToPath(new URL('../src/styles/feybon-tokens.generated.css', import.meta.url));
 const THRESHOLD = 3;
 
 /** Pull the tier expressions out of the shipped module, so the sweep cannot drift from it.

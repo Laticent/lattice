@@ -66,11 +66,11 @@
 // served from outside `/_astro/` except the engine (below), inline scripts except as HTML
 // bytes, or CSS. So this is a deterministic watch on the EAGER JS path, not a payload total.
 //
-// THE ENGINE, `engineJsGz` (2026-10-14). The engine (`lattice-playground.js`) and the preview
-// runtime (`lattice-runtime.js`) are served from `/playground/v/<hash>/`, not `/_astro/`, so
+// THE ENGINE, `engineJsGz` (2026-10-14). The engine (`feybon-playground.js`) and the preview
+// runtime (`feybon-runtime.js`) are served from `/playground/v/<hash>/`, not `/_astro/`, so
 // `eagerJsGz` never saw them. Unwatched, the runtime grew from 163KB gz (2026-08-17 audit) to
 // 383KB gz by 2026-10-14. `engineJsGz` counts the boot entries a route names (the ESM engine
-// `esm/engine.js` since the same day, or the single-file `lattice-playground.js` before it, and
+// `esm/engine.js` since the same day, or the single-file `feybon-playground.js` before it, and
 // the runtime), plus every file they import statically; the lazy providers beside them (KaTeX,
 // dagre, Mermaid, the `esm/chart-*.js` kernels) load on demand and are not counted, for the same
 // reason `import()` is not — and since 2026-10-15 two metrics of their own watch them, on the
@@ -233,7 +233,7 @@ export function measure(route, routeHtml, dist = DIST) {
 }
 
 // The engine's boot entries. Everything else under /playground/v/<hash>/ is a lazy provider.
-const ENGINE_ENTRY = /\/playground\/v\/[a-f0-9]+\/(?:esm\/engine|lattice-playground|lattice-runtime)\.js/g;
+const ENGINE_ENTRY = /\/playground\/v\/[a-f0-9]+\/(?:esm\/engine|feybon-playground|feybon-runtime)\.js/g;
 
 /** The engine a route names: its boot entries plus their static imports, gzipped. */
 function measureEngine(html, dist = DIST) {

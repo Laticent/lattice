@@ -72,6 +72,7 @@ export function reset(): void {
 	held.clear();
 	failedBase.clear();
 	rereading.clear();
+	reads.clear();
 	warnedLost.clear();
 	noFile.clear();
 	lastSeq.clear();
@@ -79,13 +80,14 @@ export function reset(): void {
 	undone.clear();
 	stopWatch?.();
 	stopWatch = null;
+	readAgain = null;
 }
 
 /** Saves the vault may not have got, of decks that are no longer the boot deck: `{ [id]: { text, base } }`, the boot
  *  cache's shape. A switch flushes the deck it leaves, and the next deck's boot cache replaced the left deck's while
  *  its write was still in flight, so a reload then lost the edit (studio-watch, followups 4219 p1). The next boot
  *  saves each again from the vault's text, as it does the boot cache's (`hydrate`). */
-export const UNSAVED_LS = 'lattice-studio-unsaved';
+export const UNSAVED_LS = 'feybon-studio-unsaved';
 /** `by`: the Web Lock of the tab that kept it, held for that tab's life. Another tab leaves a copy whose owner still
  *  lives alone, since that tab's own save is still landing, and replaying it there too would add the edit twice. */
 type Kept = { text: string; base?: string; by?: string; seq?: number };
@@ -98,7 +100,7 @@ function heldTabLock(): string | null {
 	if (tabLock !== undefined) return tabLock;
 	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
 	if (!locks?.request) return (tabLock = null);
-	tabLock = `lattice-tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+	tabLock = `feybon-tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 	void locks.request(tabLock, () => new Promise<void>(() => {})).catch(() => {});
 	return tabLock;
 }
@@ -118,7 +120,7 @@ function readUnsaved(): Record<string, Kept> {
 }
 function writeUnsaved(all: Record<string, Kept>): void {
 	if (!Object.keys(all).length) shelfOf().remove(UNSAVED_LS);
-	else if (shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('lattice: no room to keep an unsaved deck edit across a reload');
+	else if (shelfOf().writeOrError(UNSAVED_LS, JSON.stringify(all)) !== null) console.warn('feybon: no room to keep an unsaved deck edit across a reload');
 }
 /** The boot cache moved off `left`: keep its copy while a save of it is still in flight (studio-store `writeBootCache`). */
 export function keepIfSaving(left: { id: string; text: string; base?: string }): void {
@@ -324,8 +326,8 @@ export function clearDecks(ids: string[]): void {
 	// Files of decks no index names (an earlier delete that did not finish).
 	void queue('*', async (dv) => {
 		for (const e of await dv.vault.list('Decks').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
-		for (const e of await dv.vault.list('.lattice/decks', { recursive: true }).catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
-		for (const e of await dv.vault.list('.lattice/reviews').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
+		for (const e of await dv.vault.list('.feybon/decks', { recursive: true }).catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
+		for (const e of await dv.vault.list('.feybon/reviews').catch(() => [])) await dv.vault.remove(e.path).catch(() => {});
 	}).catch(() => {});
 }
 
@@ -358,35 +360,45 @@ function heardDeck(id: string, text: string, from?: string): void {
 	}
 }
 
-declare const __LATTICE_E2E_HOOKS__: boolean | undefined;
+declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build (astro.config.mjs `define`); `false` in production, so the hook below does nothing there and the minifier drops its body. */
-const E2E_HOOKS = typeof __LATTICE_E2E_HOOKS__ !== 'undefined' && __LATTICE_E2E_HOOKS__;
+const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
 /**
- * TEST-ONLY (e2e builds): while a page sets `window.__latticeShelfHold`, the shelf's read stops after the vault is read and
- * before any deck reaches the shelf (`__latticeShelfHeld` says so), and `window.__latticeShelfRelease()` lets it finish.
+ * TEST-ONLY (e2e builds): while a page sets `window.__feybonShelfHold`, the shelf's read stops after the vault is read and
+ * before any deck reaches the shelf (`__feybonShelfHeld` says so), and `window.__feybonShelfRelease()` lets it finish.
  * Everything after the hold runs at once, so `decksReady()` settles in the task that releases it: the order
  * undo-switch-race.spec.ts forces (an Undo whose deck switch has not rendered yet, then the shelf's read settling),
  * which a loaded machine only sometimes gives.
  */
 function shelfHold(): Promise<void> | undefined {
 	if (!E2E_HOOKS) return undefined;
-	const w = window as unknown as { __latticeShelfHold?: boolean; __latticeShelfHeld?: boolean; __latticeShelfRelease?: () => void };
-	if (!w.__latticeShelfHold) return undefined;
+	const w = window as unknown as { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease?: () => void };
+	if (!w.__feybonShelfHold) return undefined;
 	return new Promise<void>((resolve) => {
-		w.__latticeShelfRelease = () => {
-			w.__latticeShelfHold = false;
+		w.__feybonShelfRelease = () => {
+			w.__feybonShelfHold = false;
 			resolve();
 		};
-		w.__latticeShelfHeld = true;
+		w.__feybonShelfHeld = true;
 	});
 }
 /**
- * TEST-ONLY (e2e builds): `window.__latticeDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
+ * TEST-ONLY (e2e builds): `window.__feybonDropFromShelf(id)` takes a deck's text off this tab's built shelf, as the
  * still-unexplained drop behind studio-deleted:361 did, so a test can show the list reading it again (`readLostDecks`).
  */
+/**
+ * TEST-ONLY (e2e builds): when a page sets `window.__studioReadGate`, the watch's read of a deck waits on it after the read
+ * returns (with the text it read) and before it is handled, so a test picks the order two reads land in (typed-text-invariant.spec.ts, the two
+ * saves read out of order). Production never calls it: the minifier drops the body.
+ */
+function readGate(id: string, text: string | null): Promise<void> | undefined {
+	if (!E2E_HOOKS) return undefined;
+	const gate = (window as unknown as { __studioReadGate?: (id: string, text: string | null) => Promise<void> | undefined }).__studioReadGate;
+	return gate?.(id, text);
+}
 function exposeShelfDrop(): void {
 	if (!E2E_HOOKS) return;
-	(window as unknown as { __latticeDropFromShelf?: (id: string) => void }).__latticeDropFromShelf = (id) => {
+	(window as unknown as { __feybonDropFromShelf?: (id: string) => void }).__feybonDropFromShelf = (id) => {
 		shelfOf().noteShelfDrop(id, 'e2e hook');
 		shelfOf().shelf.delete(id);
 	};
@@ -396,6 +408,51 @@ function exposeShelfDrop(): void {
  * an index entry for a deck only the vault knows, and the boot cache. A deck still in its localStorage key stays
  * there until the move takes it.
  */
+/** Each deck's vault reads this tab started (a watch's or a lost deck's): the numbers still out, the newest that landed,
+ *  and the newest that returned text but was dropped for a newer read. Only the newest read still out may land. Before
+ *  this, an older read that landed first put its text on the shelf, and the newer read's check that the shelf was as it
+ *  found it dropped the newer text, so the tab kept a copy cut off mid-typing (typed-text-invariant:216, run 51852033083). */
+const reads = new Map<string, { out: Set<number>; done: number; dropped: number }>();
+let readNo = 0;
+/** The watch's read, started again: what a failed read calls when it leaves a dropped text as the newest this tab saw. */
+let readAgain: ((id: string) => void) | null = null;
+function startRead(id: string): number {
+	readNo++;
+	let e = reads.get(id);
+	if (!e) reads.set(id, (e = { out: new Set(), done: 0, dropped: 0 }));
+	e.out.add(readNo);
+	return readNo;
+}
+/** Read `n` of `id` returned (`ok`) or failed. True when it may land: it is newer than any read that landed, and no
+ *  newer read is still out. A read that fails or finds nothing gives up its place: the newest read still out lands
+ *  instead. When none is out and a read that returned text was dropped for this one, the deck is read again, so it is
+ *  never left on an older text until the next change. */
+function settleRead(id: string, n: number, ok: boolean): boolean {
+	const e = reads.get(id);
+	if (!e?.out.has(n)) return false;
+	const newest = n > e.done && n === Math.max(...e.out);
+	e.out.delete(n);
+	if (ok && newest) {
+		e.done = n;
+		return true;
+	}
+	if (ok) e.dropped = Math.max(e.dropped, n);
+	else if (e.dropped > e.done && ![...e.out].some((m) => m > e.dropped)) {
+		e.dropped = 0;
+		readAgain?.(id);
+	}
+	return false;
+}
+/** Deleted on another device (sync's tombstone) or in another tab, while this shelf listed it: off the list here too, with
+ *  no reload. Not a deck the move-back took to its key (it has a legacy source by then). The open Studio decides (it keeps
+ *  a deck it holds unsaved edits for); with none listening, it goes here. A deck file that left the desktop folder keeps
+ *  its history until it comes back or a week passes (`awayDeck`). */
+function heardRemoved(id: string, outside: boolean): void {
+	if (!shelfOf().isVaultDeck(id) || shelfOf().hasLegacySource(id) || !shelfOf().loadIndex().some((x) => x.id === id)) return;
+	if (listChanged(id, outside)) return;
+	if (outside) shelfOf().awayDeck(id);
+	else shelfOf().deleteDeck(id, { files: false });
+}
 /** A deck whose vault files are moving under this tab's own work (a write or delete on its queue), or under another tab's
  *  send to the Trash (studio-store `markKeeping`: a built-in's text lives in the vault for a moment on its way there). A
  *  vault read leaves it alone: what it holds now is not what it will hold. */
@@ -423,26 +480,25 @@ export async function hydrate(): Promise<void> {
 		// Listed when the change ARRIVED, not when its read returns: a deck staged for delete is not listed, and an Undo
 		// that lists it again before the read settles must not let a sync removal delete it, Version history and all.
 		const listed = shelfOf().loadIndex().some((x) => x.id === id);
+		const n = startRead(id);
+		const land = (t: string | null) => {
+			// A newer read of this deck is out, or returned already: it lands instead, whichever order they finish in.
+			if (!settleRead(id, n, true) || chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
+			if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
+			// Deleted on another device or in another tab, while this shelf listed it.
+			else if (t === null && op === 'remove' && listed) heardRemoved(id, outside);
+			// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
+			// which gives it an index entry.
+			else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
+		};
 		void dv
 			.readDeck(id)
 			.then((t) => {
-				if (chains.has(id) || shelfOf().shelf.get(id)?.text !== seen) return;
-				if (t !== null && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) heardDeck(id, t);
-				// Deleted on another device (sync's tombstone) or in another tab: off the list, here too, with no reload. Not a
-				// deck the move-back took to its key (it has a legacy source by then), and not one this shelf never listed.
-				else if (t === null && op === 'remove' && listed && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id) && shelfOf().loadIndex().some((x) => x.id === id)) {
-					// The open Studio decides (it keeps a deck it holds unsaved edits for); with none listening, it goes here. A deck
-					// file that left the desktop folder keeps its history until it comes back or a week passes (`awayDeck`).
-					if (!listChanged(id, outside)) {
-						if (outside) shelfOf().awayDeck(id);
-						else shelfOf().deleteDeck(id, { files: false });
-					}
-				}
-				// A deck this shelf has never listed: sync brought it from another device (slice 6). Read the shelf again,
-				// which gives it an index entry.
-				else if (t !== null && !shelfOf().hasLegacySource(id) && !shelfOf().loadIndex().some((x) => x.id === id)) rehydrateSoon();
+				const gate = readGate(id, t);
+				if (gate) return gate.then(() => land(t));
+				land(t);
 			})
-			.catch(() => {});
+			.catch(() => settleRead(id, n, false));
 	};
 	stopWatch?.();
 	// This call's own stop, so a failed read below never stops a newer hydrate's watch (the checker's finding 2).
@@ -451,6 +507,7 @@ export async function hydrate(): Promise<void> {
 		else heardEarly.add(id);
 	});
 	stopWatch = stop;
+	readAgain = (id) => onChange(id);
 	let read: Awaited<ReturnType<typeof dv.readAll>>;
 	try {
 		read = await dv.readAll();
@@ -524,7 +581,7 @@ export async function hydrate(): Promise<void> {
 		pagehideOn = true;
 		// With Drive on, this tab tells the tab that syncs when it is visible and used (drive-presence.ts, S6c).
 		try {
-			if (localStorage.getItem('lattice:drive') === 'on') void import('./drive-presence').then((m) => m.wirePresence());
+			if (localStorage.getItem('feybon:drive') === 'on') void import('./drive-presence').then((m) => m.wirePresence());
 		} catch {
 			// No storage: no Drive either.
 		}
@@ -623,15 +680,17 @@ export async function readLostDecks(ids: string[]): Promise<void> {
 					// again later, so skipping it here left the older name for good (the e2e on Chromium and Firefox).
 					for (let c = chains.get(id); c; c = chains.get(id)) await c.catch(() => {});
 					if (shelfOf().isKeeping(id)) return; // on its way to the Trash: not this read's
+					const n = startRead(id);
 					const t = await dv.readDeck(id).catch(() => null);
+					// Null here is a failed read: the deck is listed, so its file should be there. (The watch's null is a delete, and lands.)
 					if (t === null) noFile.add(id);
-					if (t !== null && !inFlight(id) && !shelfOf().shelf.has(id) && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) {
+					if (settleRead(id, n, t !== null) && t !== null && !inFlight(id) && !shelfOf().shelf.has(id) && shelfOf().isVaultDeck(id) && !shelfOf().hasLegacySource(id)) {
 						// Healed, but what took the text off a built shelf is not known yet: say so once per deck, with the last drop. A
 						// deck with no drop recorded is one a sync's hydrate is still landing (the checker's finding 2), not a loss.
 						const drop = shelfOf().lastShelfDrop(id);
 						if (drop && !warnedLost.has(id)) {
 							warnedLost.add(id);
-							console.warn(`lattice: listed vault deck ${id} was missing from the shelf; read again (last drop: ${drop})`);
+							console.warn(`feybon: listed vault deck ${id} was missing from the shelf; read again (last drop: ${drop})`);
 						}
 						heardDeck(id, t);
 					}

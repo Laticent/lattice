@@ -70,7 +70,7 @@ describe('golden-set — the corpus definition', () => {
     assert.ok(!decks.some((f) => f.startsWith('engineering/decisions/')));
   });
 
-  test('the two PATH exclusions are LOAD-BEARING — neither has rotted into a no-op', async () => {
+  test('the PATH exclusion is LOAD-BEARING — it has not rotted into a no-op', async () => {
     // A stale exclusion is the quiet kind of wrong: it reads like a rule and enforces
     // nothing, so the next person trusts it. Each must match a real tracked PDF AND
     // actually remove it — i.e. one that carries the sibling `.md` that would otherwise
@@ -80,7 +80,6 @@ describe('golden-set — the corpus definition', () => {
     const all = trackedPdfs();
     const hasSibling = (f) => fs.existsSync(path.join(ROOT, f.replace(/\.pdf$/, '.md')));
     const cases = [
-      ['engineering/decisions/', (f) => f.startsWith('engineering/decisions/')],
       ['kit/', (f) => f.startsWith('kit/')],
     ];
     for (const [label, pred] of cases) {
@@ -95,7 +94,7 @@ describe('golden-set — the corpus definition', () => {
     // MEASURED, and it surprised the author of this test: all 150 gallery PDFs are named
     // `X.gallery.{light,dark}.pdf` but source from `X.gallery.md`, so NONE has the
     // matching `X.gallery.dark.md` sibling. The sibling rule alone already drops every
-    // one of them, which makes the third entry in DECK_GOLDEN_EXCLUDE redundant HERE.
+    // one of them, which makes the gallery entry in DECK_GOLDEN_EXCLUDE redundant HERE.
     //
     // It stays for two reasons, both worth pinning so nobody "tidies" it away: it states
     // the intent (the pairs are their own scope, and double-counting them would render
@@ -154,7 +153,8 @@ describe('golden-set — classifying a CHANGED pdf for the review surface', () =
 
   test('an excluded pdf classifies as nothing, even with a sibling', async () => {
     const { classifyChangedPdf } = await import(MODULE);
-    assert.equal(classifyChangedPdf('engineering/decisions/2026-01-01-note/evidence.pdf', yes), null);
+    // PDFs beside dated decision records are no longer excluded (the family left with its last file, 2026-12-25).
+    assert.equal(classifyChangedPdf('engineering/decisions/2026-01-01-note/evidence.pdf', yes), 'deck');
     assert.equal(classifyChangedPdf('kit/Sample-Deck.pdf', yes), null);
   });
 

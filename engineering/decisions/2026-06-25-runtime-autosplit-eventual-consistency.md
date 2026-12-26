@@ -140,7 +140,7 @@ pure and measurement-fed in P4.
 
 | Path | Measurer | Status |
 |---|---|---|
-| Emulator / export (Option A) | headless render in `lattice-emulator.js` | shipped |
+| Emulator / export (Option A) | headless render in `feybon-emulator.js` | shipped |
 | VS Code preview | live DOM, idle-time | Option B |
 | Published HTML | live DOM, idle-time | Option B |
 | Drawing board | live DOM (injected runtime) | Option B — free, no DB-specific code |
@@ -250,11 +250,11 @@ where the work actually is.
 The issue says "if yes, that retirement is Option B's first slice." The answer is
 **no**, measured:
 
-- Every `data-lattice-slide` occurrence in code in `lib/runtime/index.js` (3) and
+- Every `data-feybon-slide` occurrence in code in `lib/runtime/index.js` (3) and
   `lib/export/player-core.mjs` (15) is a **CSS or query selector**
-  (`section[data-lattice-slide]`). Not one reads the attribute's *value*.
+  (`section[data-feybon-slide]`). Not one reads the attribute's *value*.
 - One place in `lib/core` does read the value:
-  `author-deferral-probe.js:128` (`Number(s.getAttribute('data-lattice-slide'))`).
+  `author-deferral-probe.js:128` (`Number(s.getAttribute('data-feybon-slide'))`).
   It is a **diagnostic label** — "deck script deferred work on slide N", surfaced
   through `lint-core` — not an address anything resolves, so it cannot be
   invalidated in the sense §7.1 asks about. What it would do under a live split is
@@ -268,9 +268,9 @@ The issue says "if yes, that retirement is Option B's first slice." The answer i
   `stampRun`, `data-split-run` (`lib/core/auto-split.js:148-167`), carried onto
   every continuation.
 
-The one genuine physical-page value is **`data-lattice-pagination`** — stamped at
+The one genuine physical-page value is **`data-feybon-pagination`** — stamped at
 PARSE time (`lib/engine/slides.js:206`) and painted through
-`content: attr(data-lattice-pagination)` (`lib/engine/css.js:228`). That is one
+`content: attr(data-feybon-pagination)` (`lib/engine/css.js:228`). That is one
 attribute on one element, which is the placeholder candidate §4 describes.
 
 **So there is no physical addressing to retire.** The first slice is not a
@@ -280,7 +280,7 @@ migration; §7.1 costs a re-stamp.
 
 The emulator writes `outHtml` *after* the split loop converges and again after the
 `applyRails` / `applyRelationshipSignals` / `fitBerth` re-render
-(`lattice-emulator.js:3230-3268`). The emailed artifact is post-split by
+(`feybon-emulator.js:3230-3268`). The emailed artifact is post-split by
 construction. Option B is purely an interactive-surface enhancement and never the
 artifact path, exactly as §5 says.
 
@@ -297,7 +297,7 @@ layout — is unaffected and stays.
 
 ### §7.4 Placeholder policy — the dependent values are four, and three are already pure functions
 
-`data-lattice-pagination` (the printed number), the k-of-N rail (`applyRails`),
+`data-feybon-pagination` (the printed number), the k-of-N rail (`applyRails`),
 the relationship signal (`applyRelationshipSignals`), and the player's own
 `lp-count`. The middle two are already exported pure functions on the assembled
 document. The policy is small; it is the *application* that is not (see Cost B).
@@ -313,7 +313,7 @@ verbatim; the live DOM is just another measurer."* True of `resplitDoc`. **False
 what feeds it.**
 
 `resplitDoc` consumes `{ slide, ratio, canSplit, splitRatio }`. The code that turns
-a probe reading into that verdict is **165 lines inside `lattice-emulator.js`'s
+a probe reading into that verdict is **165 lines inside `feybon-emulator.js`'s
 `measureOverflow` `page.evaluate` (lines 3054–3218)**, and the string `splitRatio`
 appears **nowhere in `lib/`**. What *is* shared is `probeSectionOverflow`
 (`lib/core/overflow-probe.js`), which returns an *extent* — not a verdict.
@@ -402,7 +402,7 @@ split still exists after it, and every pre-existing slide's listener still fires
 ### The finding that actually decides it
 
 **B1 cannot be scoped without building most of B2 anyway.** `resplitDoc` renumbers
-`data-lattice-slide` on every section *downstream* of the split, so "replace only
+`data-feybon-slide` on every section *downstream* of the split, so "replace only
 what changed" replaces the whole tail of the deck. To avoid that, B1 has to patch
 the renumber as an attribute write on the surviving nodes — which is the DOM-side
 machinery B2 is made of. B1's advantage was that it reuses the pure functions
@@ -445,7 +445,7 @@ shape `lib/transformers/registry.js` already uses on every render path.
 Cost A is closed. `buildSplitVerdict` now lives in `lib/core/split-verdict.js`
 beside the probe it consumes, exported both as a function and as
 `SPLIT_VERDICT_SRC` for `.toString()` injection — the same idiom
-`overflow-probe.js` uses for `PROBE_SRC`. `lattice-emulator.js`'s `measureOverflow`
+`overflow-probe.js` uses for `PROBE_SRC`. `feybon-emulator.js`'s `measureOverflow`
 `page.evaluate` went from 165 lines to 24 and now injects three lib-owned functions
 instead of holding one of them itself. The runtime can reach the same decision
 without re-deriving it, which was the whole point.
@@ -465,7 +465,7 @@ byte — all identical:
 **That branch map was wrong in its first draft, in the direction that flatters.**
 It called the `compare-table` deck a paginator case and said the structural branch
 had no end-to-end coverage. It is the reverse: `compare-table` declares
-`cover-cards`, which is in `WIDTH_REDUCING_STRATEGIES` (`lattice-emulator.js`), so
+`cover-cards`, which is in `WIDTH_REDUCING_STRATEGIES` (`feybon-emulator.js`), so
 it is **structural** — and the **paginator** branch (`cover-paginate` and friends:
 glossary, premise, q-and-a, statute-stack, authority-chain, regulatory-update) is
 the one this comparison never drove. An independent checker closed that hole with
@@ -511,9 +511,9 @@ the CLI runs, on the rendered document string, before writing it into the frame.
 What shipped (PR on branch `claude/runtime-structural-split`):
 
 - `lib/core/structural-split.js` is the one preprocessor both surfaces call. It stamps
-  `data-lattice-slide` (the engine omits it and `splitDoc` keys on it), applies the size gate
+  `data-feybon-slide` (the engine omits it and `splitDoc` keys on it), applies the size gate
   (never `wide`), runs `splitDoc`, and then the emulator's run-level adornments.
-- The CLI (lattice-emulator.js) now calls those pieces. Its output is byte-identical on the 14 decks
+- The CLI (feybon-emulator.js) now calls those pieces. Its output is byte-identical on the 14 decks
   compared.
 - The Playground preview calls it through `splitForPreview`. The capacity map is baked into the
   bundle at build time, because the browser has no manifests to read.

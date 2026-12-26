@@ -2,10 +2,10 @@ import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
 
 // THE LIVE-PREVIEW PATH, ON THE REAL SURFACE.
 //
-// `fit: trim` ships on TWO render paths — the export (`lattice.js`) and
+// `fit: trim` ships on TWO render paths — the export (`feybon.js`) and
 // the runtime that drives this preview (`lib/runtime/index.js`). Three independent
 // reviews and a 196-deck render sweep all exercised the export. The runtime path was
-// only ever driven by injecting `dist/lattice-runtime.js` into an already-exported
+// only ever driven by injecting `dist/feybon-runtime.js` into an already-exported
 // page in headless Chromium, which is a proxy for this surface and not this surface
 // (HARD RULE #23). This spec closes that: the real Studio, the real editor, the real
 // preview frame.
@@ -32,7 +32,7 @@ const deck = (fit: 'trim' | 'heal') =>
 async function clampedCount(page: Parameters<typeof gotoStudio>[0]): Promise<number> {
 	return await page
 		.frameLocator('[aria-label="Live deck preview"] iframe.live')
-		.locator('[data-lattice-trimmed]')
+		.locator('[data-feybon-trimmed]')
 		.count();
 }
 
@@ -63,7 +63,7 @@ test('@smoke fit: trim clamps in the LIVE preview, and heal does not', async ({ 
 			() =>
 				page
 					.frameLocator('[aria-label="Live deck preview"] iframe.live')
-					.locator('[data-lattice-trimmed]')
+					.locator('[data-feybon-trimmed]')
 					.first()
 					.evaluate((el) =>
 						el.isConnected && el.ownerDocument.defaultView

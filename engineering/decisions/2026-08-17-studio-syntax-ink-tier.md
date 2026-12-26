@@ -276,7 +276,7 @@ they did not move.
 ## 5. Gates
 
 - **`checkSyntaxInkContrast`** (tools/check-ownership.js, via `build:check`) **parses the
-  committed `docs/src/styles/lattice-tokens.generated.css`** and asserts properties of what is
+  committed `docs/src/styles/feybon-tokens.generated.css`** and asserts properties of what is
   in it: AA against each block's own canvas, and OKLab separation from `--text-heading` /
   `--text-body` and from the other tier members. Deliberately not "the committed value equals a
   fresh solve" — `build-landing-tokens --check` already compares the file byte-for-byte, and a
@@ -353,7 +353,7 @@ which is exactly what the first run would have done had it not asserted a span c
 (`role="menuitem"`, real `page.mouse.click`) and the real dark-mode button —
 `tools/verify-studio-syntax.js`. For all 36 palette-modes it types a CSS probe into the real
 CodeField and compares each value to that palette-mode's own emitted token value, parsed out of
-the committed `lattice-tokens.generated.css` rather than recomputed.
+the committed `feybon-tokens.generated.css` rather than recomputed.
 
 **The counts, stated the way the run actually splits them**, because an earlier draft of this
 record said "216 equality comparisons of computed span colors" and that was two things merged: of
@@ -470,7 +470,7 @@ premise nobody had tested — so it is reverted rather than filed (HARD RULE #18
 Reverting it bought three things beyond removing the regression:
 
 1. **`schema.ts` and `vocabulary.ts` are byte-identical to `main`**, so `lib/export/anima-player-bundle.generated.mjs`,
-   `docs/src/playground/player-core.generated.js` and `dist/lattice-emulator.js` are too — verified.
+   `docs/src/playground/player-core.generated.js` and `dist/feybon-emulator.js` are too — verified.
    **This change alters no exported bytes**, and the owner sign-off the QUALITY BAR would have
    required for it does not apply. The earlier cut had reached the exported HTML player.
 2. It removed a second, quieter export-path risk: the same cut had stopped accepting the
@@ -496,7 +496,7 @@ string concatenation, inline `style=` in every transformer directory, and `git l
 |---|---|---|
 | `--stat-emphasis` | RUNTIME-SET | `lib/engine/css.js:469` + `lib/runtime/index.js:2102`, portrait/square only — and the reads are co-gated on `[data-orientation]` |
 | `--safe-bottom` | RUNTIME-SET | same mirrored pair, `css.js:460` / `index.js:2099` |
-| `--lat-split-offset` | RUNTIME-SET | `lib/core/auto-split.js:252-255`, spliced into a per-section inline `style` |
+| `--fey-split-offset` | RUNTIME-SET | `lib/core/auto-split.js:252-255`, spliced into a per-section inline `style` |
 | `--fin-mask-opaque` | RUNTIME-SET | `finish-generate.ts:630,633` as generated CSS text; no built-in finish writes it, and the `none` fallback is the correct un-masked rendering |
 | **`--ink`** | **PHANTOM-WITH-FALLBACK** | **none, anywhere, ever** — `git log -S"--ink:" -- lib themes` is empty |
 
@@ -601,7 +601,7 @@ commit. The branch was not pushed until they had.
 - **The `avoid` constraint is inert on all 18 shipped palettes** — regenerating with `avoid: []`
   produces a byte-identical sheet. Every collision the tier resolves today is ink-vs-ink. The guard
   is kept for a future palette; it is unexercised and the code says so.
-- **`dist/lattice-emulator.js` is not byte-reproducible from a clean checkout** — 394 characters of
+- **`dist/feybon-emulator.js` is not byte-reproducible from a clean checkout** — 394 characters of
   6.8M, all minified identifier renames in vendored code, identical length. Reproduced with this
   change stashed, so it is not caused here; invisible to `build:check`; recorded because the next
   person trying to prove an export claim will hit it.

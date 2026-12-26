@@ -5,7 +5,7 @@
  * A changeset is the file `changeset add` writes:
  *
  *   ---
- *   "@laticent/lattice": minor
+ *   "@laticent/feybon": minor
  *   "@laticent/battuta": patch
  *   ---
  *
@@ -14,7 +14,7 @@
  *   Engineering detail, as long as it needs to be. Only the first line reaches the release notes.
  *
  * Fragments still work (issue #3449: 19 open PRs carried them on the cutover day). The release
- * converts each pending fragment into a changeset for `@laticent/lattice` before it runs
+ * converts each pending fragment into a changeset for `@laticent/feybon` before it runs
  * `changeset version`, with the bump its filename's category always picked (`tools/changelog.js`
  * `levelForCategory`, and `**Breaking:**` for major). Converting is mechanical, so a PR that
  * carries a fragment needs no change.

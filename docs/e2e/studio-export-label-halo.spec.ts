@@ -49,7 +49,7 @@ test('a baked edge label keeps AA contrast after the exported player toggles to 
 			return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
 		};
 		const out: { text: string; halo: string; ink: string; ratio: number }[] = [];
-		for (const g of document.querySelectorAll('section[data-lattice-slide] svg g')) {
+		for (const g of document.querySelectorAll('section[data-feybon-slide] svg g')) {
 			const rect = g.querySelector(':scope > rect');
 			const text = g.querySelector(':scope > text');
 			if (!rect || !text || !(text.textContent || '').trim()) continue;

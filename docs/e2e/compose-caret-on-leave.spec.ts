@@ -26,8 +26,8 @@ test('@gecko @webkit-tablet leaving the page saves the Compose caret that is on 
 		const sel = getSelection();
 		sel?.removeAllRanges();
 		sel?.addRange(r);
-		window.dispatchEvent(new Event('lattice:flush-deck'));
-		return JSON.parse(localStorage.getItem('lattice-studio-active') || 'null');
+		window.dispatchEvent(new Event('feybon:flush-deck'));
+		return JSON.parse(localStorage.getItem('feybon-studio-active') || 'null');
 	});
 	expect(saved?.line, 'the flush saves the caret\'s line').toBe(text);
 	expect(saved?.col, `the saved column is the caret on screen (saved ${JSON.stringify(saved)})`).toBe(text.length - 4);
@@ -56,8 +56,8 @@ test('@webkit-phone an unfocused Compose saves its own caret on leaving, not a s
 	const line = ((await active.textContent()) ?? '').trim();
 	const saved = await page.evaluate(() => {
 		const stale = getSelection()?.anchorNode?.parentElement?.closest('h1, h2')?.textContent?.trim() ?? '';
-		window.dispatchEvent(new Event('lattice:flush-deck'));
-		return { stale, active: document.activeElement?.closest('.ProseMirror') ? 'compose' : '', ...JSON.parse(localStorage.getItem('lattice-studio-active') || 'null') };
+		window.dispatchEvent(new Event('feybon:flush-deck'));
+		return { stale, active: document.activeElement?.closest('.ProseMirror') ? 'compose' : '', ...JSON.parse(localStorage.getItem('feybon-studio-active') || 'null') };
 	});
 	expect(saved.active, 'Compose came back without focus').toBe('');
 	expect(saved.stale, "the page's caret is still in slide 3's heading: the stale caret this test is about").toBe(headingText);

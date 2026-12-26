@@ -2,7 +2,7 @@
 // layer-census.cjs, but rendered the way an author sees the bundle: through the bundle's own
 // marp.config.cjs (its real HTML allowlist, which lets the runtime's <script> tags through), with
 // the runtime loaded and settled, and ::marker included. It also renders D (today's unlayered
-// sheet), so it measures what layering changes in Lattice itself.
+// sheet), so it measures what layering changes in Feybon itself.
 // Setup is layer-census.cjs's (see its header). Then, from the repo root after `npm run build`:
 //   CENSUS_DIR=/tmp/census node <this file> test/integration/baseline-decks/gallery.md [--media=print]
 // Writes $CENSUS_DIR/matrix/runtime-<deck>.json and prints a one-line summary per comparison.
@@ -19,11 +19,11 @@ const PSEUDOS = [null, '::before', '::after', '::marker'];
 const REPO = process.cwd();
 
 async function settled(page) {
-  // The runtime marks <html data-lattice-runtime="loaded">; drawn figures carry a settle state.
-  await page.waitForFunction(() => document.documentElement.dataset.latticeRuntime === 'loaded', null, { timeout: 30000 });
-  await page.waitForFunction(() => !document.querySelector('[data-lattice-settle="pending"]'), null, { timeout: 30000 });
+  // The runtime marks <html data-feybon-runtime="loaded">; drawn figures carry a settle state.
+  await page.waitForFunction(() => document.documentElement.dataset.feybonRuntime === 'loaded', null, { timeout: 30000 });
+  await page.waitForFunction(() => !document.querySelector('[data-feybon-settle="pending"]'), null, { timeout: 30000 });
   await page.waitForTimeout(1500);
-  return page.evaluate(() => document.documentElement.dataset.latticeRuntime);
+  return page.evaluate(() => document.documentElement.dataset.feybonRuntime);
 }
 
 (async () => {

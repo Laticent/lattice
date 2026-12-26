@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Reader-mode tools ("summarize this page", Firefox Reader View, Safari Reader, the Edge/Chrome reading modes) could not see a Lattice deck on any live web surface, because every one of them renders slides inside a same-origin srcdoc iframe and those tools only read the TOP-LEVEL document. Measured on the built site, the hydrated /studio holds 0 <p>, 0 <article> and 1118 characters of text, all of it UI chrome. The fix is NOT to dress the slide stack up as an article — measured, that flips Readability's eligibility check but its extractor then keeps one subtree and discards the rest, so 45-76% of the deck reaches the summarizer. The prose projection is the right artifact (66-100%, four of six test decks at 100%), and Lattice already had it: projectDeckToProse, shared by the CLI export, shipped in the browser bundle, with zero callers on the website. Adds a Studio Read · Article view; fixes the exported player, which was feeding the deck to summarizers TWICE.
+summary: Reader-mode tools ("summarize this page", Firefox Reader View, Safari Reader, the Edge/Chrome reading modes) could not see a Feybon deck on any live web surface, because every one of them renders slides inside a same-origin srcdoc iframe and those tools only read the TOP-LEVEL document. Measured on the built site, the hydrated /studio holds 0 <p>, 0 <article> and 1118 characters of text, all of it UI chrome. The fix is NOT to dress the slide stack up as an article — measured, that flips Readability's eligibility check but its extractor then keeps one subtree and discards the rest, so 45-76% of the deck reaches the summarizer. The prose projection is the right artifact (66-100%, four of six test decks at 100%), and Feybon already had it: projectDeckToProse, shared by the CLI export, shipped in the browser bundle, with zero callers on the website. Adds a Studio Read · Article view; fixes the exported player, which was feeding the deck to summarizers TWICE.
 builds-on: 2026-07-11-manifest-speech-contract.md, 2026-07-03-semantic-html-accessibility.md, 2026-08-17-studio-dynamic-loading-audit.md
 ---
 
@@ -8,7 +8,7 @@ builds-on: 2026-07-11-manifest-speech-contract.md, 2026-07-03-semantic-html-acce
 
 ## What triggered this
 
-"Lattice Studio and possibly the website don't support Firefox's shake-to-summarize.
+"Feybon Studio and possibly the website don't support Firefox's shake-to-summarize.
 My expectation in the Studio is that the active deck gets summarized. We have the HTML
 structure with sections and articles — can we support this without hacks?"
 
@@ -61,7 +61,7 @@ stylesheet rule, which the visibility check above cannot see: 2255 extracted wor
 
 ## Why the obvious fix is the wrong one
 
-The engine already wraps a deck in `<article class="lattice">`; the CLI export shell drops
+The engine already wraps a deck in `<article class="feybon">`; the CLI export shell drops
 it for `<main id="deck">`. Restoring it is a one-line change and it **works** — all six
 test decks flip from ineligible to eligible.
 
@@ -188,13 +188,13 @@ handed.
 ## What an independent checker found, after all of the above
 
 The maker-checker pass (CLAUDE.md § MAKER-CHECKER) was skipped on the first pass and run
-late. It found three confirmed defects, all in `lattice-emulator.js`, all in code the
+late. It found three confirmed defects, all in `feybon-emulator.js`, all in code the
 measurements above had already "verified". Worth recording because of what they have in
 common: **every one of them sat in a composition the happy path never exercised.**
 
 1. **`--read --captions` wrote zero caption files.** The flag reassigned the module's
    `cleanDocHtml` to the article document, and the caption projection reads that same
-   string afterwards to find `section[data-lattice-slide]`. The article has none by
+   string afterwards to find `section[data-feybon-slide]`. The article has none by
    design, so the sidecars vanished and the message blamed the deck ("nothing to
    narrate") rather than the flag. `--fluid` never had it because it writes without
    reassigning. Fixed by doing the same.
@@ -208,9 +208,9 @@ common: **every one of them sat in a composition the happy path never exercised.
    left a whole slide after the article, un-styled, with its text in the document twice:
    the one outcome this flag exists to prevent, on the deck most likely to carry the
    trigger. Fixed by keying on the SLIDES rather than on their container — but that first fix
-   keyed on the STRING `#deck > section[data-lattice-slide], body > …`, and a CSS id selector
+   keyed on the STRING `#deck > section[data-feybon-slide], body > …`, and a CSS id selector
    matches ANY element carrying that id, so a deck pasting the whole export scaffold
-   (`<main id="deck"><section data-lattice-slide=…>`) still minted a phantom slide: measured,
+   (`<main id="deck"><section data-feybon-slide=…>`) still minted a phantom slide: measured,
    the probe text twice and 3 article sections for a 2-slide deck.
    **What is in the tree** resolves `main#deck` ONCE as a node and asks it for its own
    children — `querySelector` returns the first in document order, and the real container
@@ -266,7 +266,7 @@ write. The regression tests now in `read-export.test.js` encode both questions.
   slides of `examples/chart-narration.md`, because an sr-only element that stopped being hidden
   would print on every journey slide and in every raster.
   The kernel reads three channels off the SECTION — the author's `describe:`, a layout's
-  `data-lattice-desc`, then an SVG `<desc>` — and the first of those was dead on arrival when
+  `data-feybon-desc`, then an SVG `<desc>` — and the first of those was dead on arrival when
   scoped to the stage, since `describe:` is injected outside `.cell-stage`. Document order gives
   the author priority for free. Deliberately NOT synthesized from markup: measured, the generic
   block walk over a journey stage yields `PprospectSsalesUuserOonboarding` and
@@ -288,7 +288,7 @@ write. The regression tests now in `read-export.test.js` encode both questions.
   no docs host loaded the library, so the preview showed an empty stage and the Read pane had no
   figure, while `deck-export.js` claimed both were drawn. The runtime now loads the same
   `function-plot.js` the CLI uses on demand from beside itself (`ensureFunctionPlot`;
-  `sync-playground-assets` stages it as a sibling of `lattice-runtime.js`), so every host that
+  `sync-playground-assets` stages it as a sibling of `feybon-runtime.js`), so every host that
   loads the runtime draws plots and none threads a URL. A failed load hands the author the config
   text and marks the plot settled, and the Studio capture's `waitForDiagrams` waits on plots as it
   does on Mermaid, releasing a stranded one the same way (#2092). Once drawn, the re-hosted plot

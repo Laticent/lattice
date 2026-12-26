@@ -19,7 +19,7 @@ import { STORAGE_REFUSED_EVENT } from './storage-events';
 export { STORAGE_REFUSED_EVENT };
 
 /** Set once the refusal has been reported, so it is reported once ever. */
-export const STORAGE_REFUSAL_WARNED_LS = 'lattice-studio-storage-refusal-warned';
+export const STORAGE_REFUSAL_WARNED_LS = 'feybon-studio-storage-refusal-warned';
 
 function warnedBefore(): boolean {
 	try {

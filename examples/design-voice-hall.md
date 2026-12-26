@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 venue: hall
-header: "Lattice · the design voice at a hall"
+header: "Feybon · the design voice at a hall"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

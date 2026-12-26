@@ -30,16 +30,16 @@ const url = (p) => joinBase(base, p);
 		<meta name="referrer" content="no-referrer" />
 		<ResourceHints />
 		<ColorSchemeSeed />
-		<title>A deck on us — Lattice</title>
-		<meta name="description" content="Open a Lattice gift link: a model key someone shared with you, ready in the Studio." />
+		<title>A deck on us — Feybon</title>
+		<meta name="description" content="Open a Feybon gift link: a model key someone shared with you, ready in the Studio." />
 		<link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
 		<script is:inline>
 			(function () {
 				var r = document.documentElement;
 				try {
-					var p = localStorage.getItem('lattice-docs-palette');
+					var p = localStorage.getItem('feybon-docs-palette');
 					if (p) r.setAttribute('data-palette', p);
-					var m = localStorage.getItem('lattice-docs-mode');
+					var m = localStorage.getItem('feybon-docs-mode');
 					if (m === 'light' || m === 'dark') r.setAttribute('data-mode', m);
 					else if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) r.setAttribute('data-mode', 'dark');
 				} catch (e) {}
@@ -48,7 +48,7 @@ const url = (p) => joinBase(base, p);
 	</head>
 	<body>
 		<main class="gift" data-studio={url('studio/')}>
-			<p class="gift-brand"><a href={url('')}>Lattice</a></p>
+			<p class="gift-brand"><a href={url('')}>Feybon</a></p>
 
 			<section class="gift-card" data-gift-state="reading" aria-live="polite">
 				<h1 class="gift-title">A deck on us</h1>
@@ -76,13 +76,13 @@ const url = (p) => joinBase(base, p);
 				</div>
 
 				<div data-show="ready">
-					<p class="gift-lede">Someone shared a model key with you. Lattice turns plain writing into a finished slide deck, and the Studio’s chat can draft one with you. Nothing to sign up for.</p>
+					<p class="gift-lede">Someone shared a model key with you. Feybon turns plain writing into a finished slide deck, and the Studio’s chat can draft one with you. Nothing to sign up for.</p>
 					<p class="gift-note">The key has a small spending cap set by whoever made the card. It is stored in this browser only. When it runs out, you can sign in with your own OpenRouter account and keep every deck you made.</p>
 					<div class="gift-actions">
 						<a class="gift-btn" data-act="open" href={url('studio/')}>Open the Studio</a>
 					</div>
 					<div class="gift-phone" data-phone hidden>
-						<p class="gift-note">Lattice is at its best on a laptop. Send this gift to yourself and open it there.</p>
+						<p class="gift-note">Feybon is at its best on a laptop. Send this gift to yourself and open it there.</p>
 						<button type="button" class="gift-btn gift-btn-quiet" data-act="send">Send to my laptop</button>
 						<p class="gift-note" data-send-note hidden></p>
 					</div>
@@ -174,7 +174,7 @@ const url = (p) => joinBase(base, p);
 				const note = card.querySelector<HTMLElement>('[data-send-note]')!;
 				try {
 					if (navigator.share) {
-						await navigator.share({ title: 'A Lattice gift', text: 'Open this on my laptop.', url: link });
+						await navigator.share({ title: 'A Feybon gift', text: 'Open this on my laptop.', url: link });
 						return;
 					}
 					await navigator.clipboard.writeText(link);

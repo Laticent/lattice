@@ -61,7 +61,7 @@ without bound. The heap climbs; the process dies; the author loses the story.
 rewritten on a 5s heartbeat:
 
 ```
-lattice-studio-session-<id> → {
+feybon-studio-session-<id> → {
   id, startedAt, lastBeat, closed?, frozen?, page, ua, nav,
   context: { Deck, Slides, "Deck size", Stop, Palette },   // labels only
   crumbs: [{ t, k, m }],       // ring of 60
@@ -96,7 +96,7 @@ force-quit, a shutdown and a flat battery produce the same record. Two additions
 discriminate:
 
 **Tab continuity.** The live session id is mirrored into `sessionStorage`
-(`lattice-studio-tab-session`), which is scoped to the TAB. It survives a
+(`feybon-studio-tab-session`), which is scoped to the TAB. It survives a
 crash-and-restore; it does not survive opening a new tab. A boot that finds the
 mirror still pointing at an *unclosed* record is proof that **the same tab
 reloaded itself** — the reported symptom exactly, and not something a force-quit
@@ -597,7 +597,7 @@ PASS  still nothing several heartbeats later
 
 **And the check discriminates**, which matters more than it passing: re-run
 against a build without the fix, the same harness reports
-`FAIL … lattice-studio-session-264d71dd…` — the bug reproduced, then closed.
+`FAIL … feybon-studio-session-264d71dd…` — the bug reproduced, then closed.
 
 ### Scope: is anything else exposed?
 

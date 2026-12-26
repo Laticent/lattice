@@ -57,7 +57,7 @@ gate-clean. Instead: **author the FULL deck once; mark each slide with the
 minimum tier at which it appears.** A pure filter derives the shorter tiers. One
 source of truth per archetype → **45 authored decks, not 135.**
 
-Per-slide marker (a plain HTML comment — Lattice parses only `_`-prefixed
+Per-slide marker (a plain HTML comment — Feybon parses only `_`-prefixed
 directives, so this is inert to the renderer):
 
 ```markdown
@@ -87,7 +87,7 @@ implementation. An untagged slide defaults to `standard` (safe middle).
 
 ### Where exemplars live, how they reach Drafting
 
-- **Source:** `exemplars/<group-slug>/<archetype-slug>.md` — one complete Lattice
+- **Source:** `exemplars/<group-slug>/<archetype-slug>.md` — one complete Feybon
   deck per archetype (full frontmatter + slides + tier markers), authored to the
   boardroom rubric (`engineering/decisions/2026-06-06-layout-audit/`).
 - **Island metadata (build-time):** *(as built — leaner than first sketched.)*

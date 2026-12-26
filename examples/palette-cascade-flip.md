@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · palette cascade (#1527)"
+header: "Feybon · palette cascade (#1527)"
 ---
 
 <!-- @meta{layout=title} -->
@@ -23,7 +23,7 @@ Every surface on this deck is painted from a token the exported PDF used to igno
 ## The engine sheet loads first, the palette last.
 
 - The order every palette declares
-  - Each `palettes/*.css` opens with `@import 'lattice';`, which means the engine's rules come first and the palette's own win at equal specificity.
+  - Each `palettes/*.css` opens with `@import 'feybon';`, which means the engine's rules come first and the palette's own win at equal specificity.
 - The order three of four sites already used
   - The Mermaid token reader, `engine.addThemes` and the Studio's composed sheet. Only the export bundle disagreed.
 - What that cost
@@ -41,13 +41,13 @@ Render this deck at any palette: what you see is what that palette's author wrot
 ```js
 // Before the flip: Night Owl's purple and pink on every theme. Now: whatever
 // ramp the chosen palette curated for its own code panel.
-const ENGINE = readFileSync('dist/lattice.css', 'utf8');
+const ENGINE = readFileSync('dist/feybon.css', 'utf8');
 const PALETTE = themeChain(name).map(readTheme).join('\n');
 
 function deckStylesheet() {
   // Parent first, engine first: a palette ':root' then beats the base's at
-  // equal specificity — which is what `@import 'lattice';` meant all along.
-  return `${ENGINE}\n${PALETTE}\n/* lattice:palette-end */`;
+  // equal specificity — which is what `@import 'feybon';` meant all along.
+  return `${ENGINE}\n${PALETTE}\n/* feybon:palette-end */`;
 }
 
 export const cascade = deckStylesheet();   // one order, every render path
@@ -97,7 +97,7 @@ Nine of these tokens used to resolve two ways in one render — the baked SVG fr
 
 ## The struck clause sits on a tint of the palette's own red.
 
-`lattice.js:847 · #1527`
+`feybon.js:847 · #1527`
 
 > The deck stylesheet is assembled as <del>the palette then the engine bundle</del> <ins>the engine bundle then the palette</ins>, so a token the palette declares at `:root` <del>loses to the engine default</del> <ins>wins</ins> at equal specificity. A palette's syntax ramp, status trio and diagram state family therefore <del>resolve to the engine's value on the export path while the Playground shows the palette's</del> <ins>resolve the same way everywhere</ins>, and the nine tokens read by both the stylesheet and the Mermaid token map <del>can no longer</del> <ins>no longer</ins> paint a bar and the rule beside it from one name and two values.
 

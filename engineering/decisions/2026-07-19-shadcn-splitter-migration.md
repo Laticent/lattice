@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: The Playground + Studio shipped two hand-rolled resize systems — the ~760-line ui/split.tsx (editor|preview divider, from the 2026-07-02 competition) and studio/use-panel-width.ts (the docked Settings/Assistant column widths). The request: switch to the shadcn splitter (react-resizable-panels) AND make the Studio's Coach/Chat/Library panels resizable. That second requirement dissolves the exact premise the 2026-07-02 doc rejected react-resizable-panels on (its side panels were FIXED tracks that couldn't be Panels) — so this migrates both surfaces onto react-resizable-panels v4. v4's native PIXEL min/max/collapsedSize retire the fr-pair "void" math (#721), the CSS-var pre-paint seeds, and the panelBudget/archEff/setEff clamp arithmetic. One shared hook (useResizableSplit) preserves the old useSplit surface so the ~20 Studio call sites are untouched; the consumer keeps the two things no splitter solves — the srcdoc iframe pointer shield and the __latticeFit re-fit. Verified on the real docs site across Read/Write/Build/tablet + keyboard resize + collapse-to-rail; unit tests alias the library to a plain-div stub (its jsdom pointer hijack breaks Radix menus); resize itself is Playwright-verified.
+summary: The Playground + Studio shipped two hand-rolled resize systems — the ~760-line ui/split.tsx (editor|preview divider, from the 2026-07-02 competition) and studio/use-panel-width.ts (the docked Settings/Assistant column widths). The request: switch to the shadcn splitter (react-resizable-panels) AND make the Studio's Coach/Chat/Library panels resizable. That second requirement dissolves the exact premise the 2026-07-02 doc rejected react-resizable-panels on (its side panels were FIXED tracks that couldn't be Panels) — so this migrates both surfaces onto react-resizable-panels v4. v4's native PIXEL min/max/collapsedSize retire the fr-pair "void" math (#721), the CSS-var pre-paint seeds, and the panelBudget/archEff/setEff clamp arithmetic. One shared hook (useResizableSplit) preserves the old useSplit surface so the ~20 Studio call sites are untouched; the consumer keeps the two things no splitter solves — the srcdoc iframe pointer shield and the __feybonFit re-fit. Verified on the real docs site across Read/Write/Build/tablet + keyboard resize + collapse-to-rail; unit tests alias the library to a plain-div stub (its jsdom pointer hijack breaks Radix menus); resize itself is Playwright-verified.
 ---
 
 # Migrate the Playground + Studio splitters to the shadcn resizable panel
@@ -56,7 +56,7 @@ Assistant slot (Coach / Chat / Lenses / Library) are resizable Panels that
 render conditionally; editor + preview are the collapsible pair.
 
 **The consumer still owns what no splitter solves:** the `srcdoc` preview-iframe
-pointer shield and the `__latticeFit` re-fit choreography, wired through the
+pointer shield and the `__feybonFit` re-fit choreography, wired through the
 hook's `onDragStart`/`onDragEnd` (Playground: suspend/resume the in-iframe FIT
 agent; Studio: suspend/resume the per-host `scaleFrame` observers).
 
@@ -98,7 +98,7 @@ in-flow iframe never had either). Fixed together, verified on the real docs surf
    `useSharedPreviewSlot` `suspended` gate) AND the outer CSS-transform scale
    (`scaleFrame`) was frozen (`suspendScaleObservers(true)` on `onDragStart`) — a
    deliberate "hold, then snap once on release" borrowed from the Playground's
-   `__latticeFitSuspend`. But the Playground preview is an *in-flow* iframe that
+   `__feybonFitSuspend`. But the Playground preview is an *in-flow* iframe that
    resizes with its pane; the Studio's `position:fixed` host does not. So mid-drag the
    frozen host stayed at its pre-drag geometry while the slot shrank underneath it, and
    the slide overhung the neighbor pane for the whole gesture (measured: the host

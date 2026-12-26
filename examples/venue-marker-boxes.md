@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 venue: hall
-header: "Lattice · venue marker boxes"
+header: "Feybon · venue marker boxes"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

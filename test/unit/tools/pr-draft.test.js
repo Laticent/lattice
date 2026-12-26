@@ -268,7 +268,7 @@ test('ready: run straight after a push, it waits for GitHub to show the pushed c
 test('ready: a fork PR never waits on this repo\'s remote', async () => {
   const { ready } = await import(MODULE);
   const gh = fakeGitHub({ runs: [{ id: 1, status: 'completed', conclusion: 'skipped', html_url: 'u1' }] });
-  gh.headRepo = 'someone/lattice';
+  gh.headRepo = 'someone/feybon';
   const lines = await ready(3333, { ...opts(gh), pushed: () => 'f'.repeat(40) });
   assert.match(lines.at(-1), /is ready; ci is running/);
   assert.equal(gh.ticks, 0);

@@ -31,7 +31,7 @@ IKEA": consistent, but not crafted. Two causes, found by mocking the alternative
   chrome voice, so the top-left corner holds two lines of the same kind of type, one chrome and one content.
 
 The owner's second point decided the shape of the answer: *craft is a choice*. What suits an art festival is wrong for
-a boardroom, so Lattice should not pick one look for everyone. It should offer a few curated, well-made voices and let
+a boardroom, so Feybon should not pick one look for everyone. It should offer a few curated, well-made voices and let
 the author choose.
 
 ## What chrome is
@@ -125,7 +125,7 @@ proposed keys" above** wherever the two differ.
    first four, so until it ships `theme: minimal` keeps `classic` type. That gap is recorded here, not decided.
 4. **What this restyles.** `classic` is the default, so every deck that names no `typography:` gets the classic set's eyebrow
    and chart voice (fonts unchanged). Decks that name `theme: editorial` or `theme: brand` also change faces.
-5. **The key is `typography:`, not `type:`** (owner, same day). `type:` is free in Lattice front matter, but it is the
+5. **The key is `typography:`, not `type:`** (owner, same day). `type:` is free in Feybon front matter, but it is the
    content-type key in Hugo and other site generators, so authors and agents would write `type: pitch-deck` and get an
    unknown-value warning. `typography:` names what it controls and reads apart from the export key that decides what a
    file embeds (renamed `fonts:` → `font-embedding:` in its own PR, before the first release that ships it). `lint:deck`
@@ -192,14 +192,14 @@ voices should be re-judged at the frame edge.
 
 ```css
 /* B · quiet sans */
-section header, section footer, section .lat-pagination, section .tile-meta, section .divider-marker { font-family: var(--font-body) !important; }
+section header, section footer, section .fey-pagination, section .tile-meta, section .divider-marker { font-family: var(--font-body) !important; }
 section header, section .tile-meta { letter-spacing: 0.14em !important; font-size: calc(var(--chrome-fs) * 0.82) !important; font-weight: 600 !important; }
-section footer, section .lat-pagination { letter-spacing: 0.02em !important; }
+section footer, section .fey-pagination { letter-spacing: 0.02em !important; }
 
 /* C · editorial serif */
-section header, section footer, section .lat-pagination, section .tile-meta, section .divider-marker { font-family: var(--font-display) !important; font-style: italic; text-transform: none !important; letter-spacing: 0.01em !important; font-weight: 400 !important; }
+section header, section footer, section .fey-pagination, section .tile-meta, section .divider-marker { font-family: var(--font-display) !important; font-style: italic; text-transform: none !important; letter-spacing: 0.01em !important; font-weight: 400 !important; }
 section header, section .tile-meta { font-size: calc(var(--chrome-fs) * 1.1) !important; }
-section .lat-pagination, section .divider-marker-count { font-style: normal; font-variant-numeric: oldstyle-nums proportional-nums; }
+section .fey-pagination, section .divider-marker-count { font-style: normal; font-variant-numeric: oldstyle-nums proportional-nums; }
 ```
 
 ### Eyebrow as content (chrome unchanged)

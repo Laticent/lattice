@@ -51,7 +51,7 @@ Where the time went, from one Lighthouse run at 4x with the map open, against th
 
 | Source | Map closed | Map open |
 |---|---:|---:|
-| `lattice-runtime.js` (each frame parses it) | 467 ms | 2,555 ms |
+| `feybon-runtime.js` (each frame parses it) | 467 ms | 2,555 ms |
 | Unattributable (frame style and layout) | 2,893 ms | 6,057 ms |
 | `client.js` (React) | 2,839 ms | 4,834 ms |
 | `capture-ribbon` (poster capture) | 0 | 466 ms |

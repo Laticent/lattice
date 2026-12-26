@@ -40,7 +40,7 @@
  * source with the types stripped and the module lines rewritten, nothing else (`cjsCopy`);
  * test/unit/core/segno-languages-copies.test.js holds that byte for byte, and `--check` fails on a stale copy.
  *
- * The flowchart row and the list text are Lattice's grammars, not Segno's, so their parsers live
+ * The flowchart row and the list text are Feybon's grammars, not Segno's, so their parsers live
  * in lib/core beside the readers that walk them (`splitRow` in flowchart-grammar.js; the check registry,
  * matrix-grid-cells.js and track-spec.js). They are plain JavaScript because lib/ is CommonJS that
  * runs untranspiled in Node and is bundled as-is for the browser.

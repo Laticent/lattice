@@ -3,12 +3,12 @@ marp: true
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Flowchart off screen"
+header: "Feybon · Flowchart off screen"
 ---
 
 <!-- @meta{layout=title} -->
 
-`Lattice · Fix deck`
+`Feybon · Fix deck`
 
 # A flowchart below the fold draws the same as one in view.
 

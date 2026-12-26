@@ -69,7 +69,7 @@ async function throttle(cdp, cpu, net) {
 const frameVisible = () => {
 	const f = document.getElementById('preview');
 	const d = f?.contentDocument;
-	const l = d?.querySelector('.lattice');
+	const l = d?.querySelector('.feybon');
 	return !!(l?.querySelector(':scope > section') && d.defaultView.getComputedStyle(l).visibility === 'visible' && getComputedStyle(f).visibility === 'visible');
 };
 
@@ -109,8 +109,8 @@ async function deck(base, cpu = '1', repeat = '1') {
 	await page.evaluateOnNewDocument((md) => {
 		if (window.top !== window) return;
 		localStorage.clear();
-		localStorage.setItem('lattice-docs-pg-source', md);
-		localStorage.setItem('lattice-docs-pg-view', 'edit');
+		localStorage.setItem('feybon-docs-pg-source', md);
+		localStorage.setItem('feybon-docs-pg-view', 'edit');
 	}, md);
 	await throttle(cdp, cpu);
 	await cdp.send('Performance.enable');
@@ -182,7 +182,7 @@ async function firstPaint(base, cpu = '1', net = 'none') {
 	await sleep(1500);
 	const adopted = await page.evaluate((d) => {
 		const now = document.getElementById('preview').contentDocument;
-		return { bake: !!now.documentElement.hasAttribute('data-pg-bake'), sameDocument: now === d, writes: now.documentElement.getAttribute('data-lattice-write') };
+		return { bake: !!now.documentElement.hasAttribute('data-pg-bake'), sameDocument: now === d, writes: now.documentElement.getAttribute('data-feybon-write') };
 	}, doc);
 	console.log(JSON.stringify({ mode: 'first-paint', base, cpu: +cpu, net, visibleMs: visible, liveMs: live, ...adopted }));
 	await browser.close();
@@ -254,7 +254,7 @@ async function studioHandoff(base, colorScheme = 'light', width = '1440') {
 		// attribute itself, so a wait on it is a race; the log is not.
 		const set = Element.prototype.setAttribute;
 		Element.prototype.setAttribute = function (name, value) {
-			if (name === 'data-lattice-swap' && this.classList.contains('lattice')) window.top.__swaps?.push(String(value));
+			if (name === 'data-feybon-swap' && this.classList.contains('feybon')) window.top.__swaps?.push(String(value));
 			return set.call(this, name, value);
 		};
 	});
@@ -270,7 +270,7 @@ async function studioHandoff(base, colorScheme = 'light', width = '1440') {
 	const frame = host.locator('iframe.live');
 	await page.goto(`${base}/studio/`, { waitUntil: 'domcontentloaded' });
 	await page.waitForFunction(() => document.querySelector('[aria-label="Live deck preview"] iframe.live')?.style.opacity === '1', null, { timeout: 60000, polling: 10 });
-	const state = await page.evaluate(() => ({ engine: !!window.LatticePlayground, bake: document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-lattice-bake') ?? null }));
+	const state = await page.evaluate(() => ({ engine: !!window.FeybonPlayground, bake: document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-feybon-bake') ?? null }));
 	// Shown before the engine: the window the bake exists for. False means the run measured the live render twice.
 	const early = !state.engine && state.bake === 'adopted';
 	// Past the reveal's fade (180 ms) and the loader's cross-fade. The engine is held, so this is still the bake.

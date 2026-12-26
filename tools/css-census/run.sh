@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# css-census — which rules in dist/lattice.css never match any deck, and what could produce the ones that don't.
+# css-census — which rules in dist/feybon.css never match any deck, and what could produce the ones that don't.
 #
 # The census behind engineering/decisions/2026-12-05-css-architecture.md §2.7. It renders every deck in the repo
 # (examples, exemplars, the 120-slide gallery, every layout gallery and fixture, the test decks) through the
@@ -10,7 +10,7 @@
 #
 # Usage:   tools/css-census/run.sh [out-dir] [jobs]
 #          out-dir defaults to .scratch/css-census; jobs (parallel renderers) defaults to 2.
-# Needs:   npm run build (it reads dist/lattice.css and dist/lattice-min.css).
+# Needs:   npm run build (it reads dist/feybon.css and dist/feybon-min.css).
 # Cost:    about an hour for each pass at 2 jobs on a 4-core sandbox; each renderer can reach ~5 GB on the 120-slide gallery, so
 #          keep jobs at 2 under a 15 GB limit. One deck per process: the engine's caches grow with every deck.
 #

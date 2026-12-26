@@ -62,9 +62,9 @@ what the merge queue does when it rebases your PR onto a `main` it has never see
 
 | File | Transplanted | **Failed** | Rate |
 |---|---:|---:|---:|
-| `dist/lattice-default.min.css` | 0 | **81** | **100%** |
-| `dist/lattice.min.css` | 0 | **77** | **100%** |
-| `dist/lattice-runtime.min.js` | 3 | 63 | 95% |
+| `dist/feybon-default.min.css` | 0 | **81** | **100%** |
+| `dist/feybon.min.css` | 0 | **77** | **100%** |
+| `dist/feybon-runtime.min.js` | 3 | 63 | 95% |
 | `dist/docs/layouts.md` | 26 | 7 | 21% |
 | `dist/docs/layouts.json` | 27 | 6 | 18% |
 
@@ -133,7 +133,7 @@ by task, which is the shape that ships.
 `publish-marp-kit.yml`.
 
 **The primer is not a reconstruction.** It calls `buildStudioCatalog`
-(`docs/src/lib/studio-catalog.mjs`) and `buildLatticePrimer`
+(`docs/src/lib/studio-catalog.mjs`) and `buildFeybonPrimer`
 (`docs/src/components/studio/ai/architect-knowledge.js`) — the same two functions
 the Studio chat calls — so the published primer and the one the product sends are
 the same bytes by construction (HARD RULE #1). `buildStudioCatalog` gained an
@@ -350,7 +350,7 @@ rough cross-model approximation, wherever they appear.
 
 Consolidating moves the Marp kit from the branch **root** into `marp/`. Its
 `.vscode/settings.json` registers palettes by **workspace-relative** path
-(`./lattice.min.css`), so opening the branch root as a VS Code workspace would give
+(`./feybon.min.css`), so opening the branch root as a VS Code workspace would give
 **unstyled slides with no error** — the exact silent failure the kit's own README
 warns about. (`marp.config.cjs` uses `__dirname`, so the CLI path was never at risk.)
 
@@ -380,7 +380,7 @@ and the root README says so.
 | Branch assembly is correct | ran the workflow's shell locally | **64 files**, both `.vscode` files intact at their levels |
 | The root palette paths resolve | checked `marp/*.min.css` from the branch root | 3/3 present |
 | The skip fires on a quiet run | assembled twice, compared `write-tree` | **identical tree** |
-| npm is not an escape route | `GET registry.npmjs.org/@laticent%2Flattice` | **`{"error":"Not found"}`** — unpublished |
+| npm is not an escape route | `GET registry.npmjs.org/@laticent%2Ffeybon` | **`{"error":"Not found"}`** — unpublished |
 
 **The workflow was preflighted on real GitHub Actions before merge.** A `push`
 event uses the workflow file from the branch being pushed, so temporarily listing
@@ -428,7 +428,7 @@ serving the pre-restructure kit since 2026-08-31. Measured against the live tree
 | `layouts.json` · `layouts.md` · `concepts.json` · `forms.json` · `grammar.json` | move to `reference/<same name>` |
 | `BOOTSTRAP.md` | `README.md` |
 | `layouts.pick.md` | `components/_index.md` |
-| `lattice-primer.md` | `authoring/primer.md` |
+| `feybon-primer.md` | `authoring/primer.md` |
 
 The 62 per-layout files are **path-stable** (all 62 survive; the restructure
 adds 2). Nothing in the repo links a file URL — `README.md`, `CLAUDE.md` and
@@ -454,7 +454,7 @@ docs site, reading the emitted `docs/dist/studio/component-catalog.json`:
 |---|---|
 | Catalog entries | **61** (same as the Node path) |
 | Entries carrying `variantSkeletons` | **19** (same as the Node path) |
-| Published `lattice-primer.md` contains the astro-built primer verbatim | **true** (67,244 bytes) |
+| Published `feybon-primer.md` contains the astro-built primer verbatim | **true** (67,244 bytes) |
 
 The require works under Astro, and the claim holds on the surface that ships.
 
@@ -482,7 +482,7 @@ LICENSE.
 **The Studio has been telling its own model to use a feature that does not
 exist.** `AUTHORING_RULES` — appended to the dossier on every Studio turn AND
 dumped verbatim into the kit's `authoring/rules.md` — advertised a ` ```chart `
-fence. `plugins.js` rewrites `functionplot`/`latticeplot`, `anima` and `mermaid`,
+fence. `plugins.js` rewrites `functionplot`/`feybonplot`, `anima` and `mermaid`,
 and nothing else. The same rule set stated the title-slide element order
 **backwards**: eyebrow before `# H1`, when the eyebrow matches as the paragraph
 IMMEDIATELY after the h1, so the documented order silently renders it as a second
@@ -569,7 +569,7 @@ then this sentence is the notice.
 `agent/layouts.pick.md` + `agent/layouts.json` into every exported bundle.
 The `agent/` folder on `dist-kits` is a different, larger set. Two folders named
 `agent/`, two things called the agent kit. Worth reconciling — the export's copy
-is a candidate for `lattice-primer.md` too — but not in this diff.
+is a candidate for `feybon-primer.md` too — but not in this diff.
 
 **The CI-contract change was authorized, and here is where.** Replacing
 `publish-marp-kit.yml` and moving to a push trigger is CLAUDE.md's SECOND FILTER

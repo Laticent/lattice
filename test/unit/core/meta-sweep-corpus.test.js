@@ -3,7 +3,7 @@
  * holds an old directive comment (`<!-- _class: … -->`, `<!-- _footer: … -->`, `<!-- class: … -->`, `<!-- _pane: … -->`)
  * or a bare `<!-- {…} -->` record. `<!-- @meta{…} -->` is the one spelling (owner, 2026-11-22).
  *
- * THE ORACLE IS THE MIGRATION ITSELF. A deck is clean when `lattice migrate meta` (lib/cli/migrate-meta.mjs
+ * THE ORACLE IS THE MIGRATION ITSELF. A deck is clean when `feybon migrate meta` (lib/cli/migrate-meta.mjs
  * `migrateDeckText`, the kernel the lint fix and the Studio's fix button run) would convert no comment, respell no bare
  * record and keep nothing as written (merging two adjacent records is tidying, not a spelling). So this test and the tool cannot disagree about what an old spelling is: a comment the converter would
  * rewrite is one, and nothing else is. A deck sample inside a fenced code block is documentation, not a deck, and the
@@ -68,7 +68,7 @@ test('no shipped deck holds an old directive comment or a bare record, outside t
   assert.ok(decks.length > 900, `the walk reaches the corpus (${decks.length} files)`);
   const found = await oldSpellings(decks);
   const stray = [...found].filter(([rel]) => !Object.hasOwn(KEEP, rel)).map(([rel, what]) => `${rel}: ${what}`);
-  assert.deepEqual(stray, [], 'run `lattice migrate meta <file>` (or `lint:deck --fix`) on each; a deck that must keep the old form goes in KEEP with its reason');
+  assert.deepEqual(stray, [], 'run `feybon migrate meta <file>` (or `lint:deck --fix`) on each; a deck that must keep the old form goes in KEEP with its reason');
   const stale = Object.keys(KEEP).filter((rel) => !found.has(rel));
   assert.deepEqual(stale, [], 'these KEEP entries no longer hold an old spelling (or are gone): remove them');
 });

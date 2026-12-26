@@ -3,7 +3,7 @@ import { type APIRequestContext, type Page, request } from '@playwright/test';
 // Live-OpenRouter harness for the AI-assisted scenario tier.
 //
 // The Studio's in-app connect flow is OAuth (PKCE) — not automatable headlessly —
-// but the whole connection contract is one localStorage key: `lattice-db-or-key`
+// but the whole connection contract is one localStorage key: `feybon-db-or-key`
 // holds the raw API key, and `ready()` is literally "has a key"
 // (docs/src/playground/mastro-model.js). So the test-only injection path is
 // env var → localStorage, seeded BEFORE the island hydrates.
@@ -43,13 +43,13 @@ const CHEAP_MODEL = '~anthropic/claude-haiku-latest';
 export async function injectOpenRouter(page: Page, key: string): Promise<void> {
 	await page.addInitScript(
 		([k, cap, model]) => {
-			window.localStorage.setItem('lattice-db-or-key', k);
-			window.localStorage.setItem('lattice-db-budget-cap', cap);
-			window.localStorage.setItem('lattice-db-budget-mode', 'stop');
+			window.localStorage.setItem('feybon-db-or-key', k);
+			window.localStorage.setItem('feybon-db-budget-cap', cap);
+			window.localStorage.setItem('feybon-db-budget-mode', 'stop');
 			// Pin the model as a DELIBERATE pick (the chat selection record the Workspace
 			// picker writes, lib/model-selection.js), so this tier's spend can't be moved by
 			// a change to the app default.
-			window.localStorage.setItem('lattice-studio-chat-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model, last: { openrouter: model } }));
+			window.localStorage.setItem('feybon-studio-chat-selection', JSON.stringify({ v: 1, source: 'cloud', provider: 'openrouter', model, last: { openrouter: model } }));
 		},
 		[key, BUDGET_CAP_USD, CHEAP_MODEL],
 	);

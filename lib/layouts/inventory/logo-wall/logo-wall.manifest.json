@@ -44,13 +44,13 @@
       "selector": "h2",
       "match": { "kind": "heading", "level": 2 },
       "required": false,
-      "description": "Optional headline above the wall. A claim earns its place (‘400+ teams run board prep on Lattice’); a bare label (‘Customers’) does not."
+      "description": "Optional headline above the wall. A claim earns its place (‘400+ teams run board prep on Feybon’); a bare label (‘Customers’) does not."
     },
     "logos": {
       "selector": "ul > li",
       "match": { "kind": "list", "depth": 1, "marker": "bullet" },
       "required": true,
-      "description": "One list item per mark, authored as `- ![Brand name](brand.svg)`. The alt text is the accessible label, not a rendered caption. SVG is preferred so marks stay crisp at projector scale. To try the layout before you have the marks, use Lattice's sample logos: `![Acme](sample:logo-acme.svg)` (the full set is in `lib/samples/README.md`)."
+      "description": "One list item per mark, authored as `- ![Brand name](brand.svg)`. The alt text is the accessible label, not a rendered caption. SVG is preferred so marks stay crisp at projector scale. To try the layout before you have the marks, use Feybon's sample logos: `![Acme](sample:logo-acme.svg)` (the full set is in `lib/samples/README.md`)."
     },
     "caption": {
       "selector": "ul > li > ul > li",

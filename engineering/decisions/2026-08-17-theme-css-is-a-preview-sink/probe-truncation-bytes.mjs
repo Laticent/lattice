@@ -32,7 +32,7 @@ for (const f of files) {
 	const r = await page.evaluate(() =>
 		[...document.querySelectorAll('style')]
 			// the base64 font block dwarfs everything and is not the deck sheet
-			.filter((s) => s.id !== 'lattice-embedded-fonts')
+			.filter((s) => s.id !== 'feybon-embedded-fonts')
 			.map((s) => ({ chars: s.textContent.length, bytes: new TextEncoder().encode(s.textContent).length, tail: s.textContent.slice(-46).replace(/\s+/g, ' ') }))
 			.sort((a, b) => b.bytes - a.bytes)[0],
 	);

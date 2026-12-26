@@ -35,21 +35,21 @@ describe('the previews\' draw host', () => {
 	it('installs once, as a name a page cannot overwrite', async () => {
 		const { installPreviewDrawHost } = await import('./preview-draw-host');
 		installPreviewDrawHost(win);
-		const first = win.__latticeDrawHost;
+		const first = win.__feybonDrawHost;
 		expect(typeof first?.draw).toBe('function');
 		installPreviewDrawHost(win);
-		expect(win.__latticeDrawHost).toBe(first);
+		expect(win.__feybonDrawHost).toBe(first);
 		expect(() => {
 			
-			(win as unknown as Record<string, unknown>).__latticeDrawHost = { draw: async () => '<img src=x onerror=alert(1)>' };
+			(win as unknown as Record<string, unknown>).__feybonDrawHost = { draw: async () => '<img src=x onerror=alert(1)>' };
 		}).toThrow();
-		expect(win.__latticeDrawHost).toBe(first);
+		expect(win.__feybonDrawHost).toBe(first);
 	});
 
 	it('offers function-plot and Mermaid, and the list cannot be edited', async () => {
 		const { installPreviewDrawHost } = await import('./preview-draw-host');
 		installPreviewDrawHost(win);
-		const kinds = win.__latticeDrawHost?.kinds as string[];
+		const kinds = win.__feybonDrawHost?.kinds as string[];
 		expect([...kinds]).toEqual(['function-plot', 'mermaid']);
 		expect(() => kinds.push('mermaid')).toThrow();
 	});
@@ -58,7 +58,7 @@ describe('the previews\' draw host', () => {
 		const { installPreviewDrawHost, markDrawKindDown } = await import('./preview-draw-host');
 		installPreviewDrawHost(win);
 		markDrawKindDown('mermaid');
-		expect([...(win.__latticeDrawHost?.kinds as string[])]).toEqual(['function-plot']);
+		expect([...(win.__feybonDrawHost?.kinds as string[])]).toEqual(['function-plot']);
 		// For good: nothing takes a kind off the list again, so the page draws it until it reloads (draw-host.ts `drawsInFrame`).
 		const { drawKindIsDown } = await import('./preview-draw-host');
 		expect(drawKindIsDown('mermaid')).toBe(true);
@@ -67,22 +67,22 @@ describe('the previews\' draw host', () => {
 
 	it('does not replace a host something else defined first', async () => {
 		const mine = { draw: async () => 'x' };
-		Object.defineProperty(win, '__latticeDrawHost', { value: mine, configurable: true });
+		Object.defineProperty(win, '__feybonDrawHost', { value: mine, configurable: true });
 		const { installPreviewDrawHost } = await import('./preview-draw-host');
 		installPreviewDrawHost(win);
-		expect(win.__latticeDrawHost).toBe(mine);
+		expect(win.__feybonDrawHost).toBe(mine);
 	});
 
 	it('a plot\'s drawing is sanitized before the runtime sees it', async () => {
 		const { installPreviewDrawHost } = await import('./preview-draw-host');
 		installPreviewDrawHost(win);
-		const out = await (win.__latticeDrawHost as { draw: (j: object) => Promise<string> }).draw({ kind: 'function-plot', configB64: '', configText: '{}', width: 600, height: 300, index: 0 });
+		const out = await (win.__feybonDrawHost as { draw: (j: object) => Promise<string> }).draw({ kind: 'function-plot', configB64: '', configText: '{}', width: 600, height: 300, index: 0 });
 		expect(out).not.toMatch(/onload|onclick|onerror|<script|alert/);
 		expect(out).toMatch(/<svg class="function-plot"/);
 	});
 
 	const JOB = { kind: 'function-plot', configB64: 'e30=', configText: '{}', width: 600, height: 300, index: 0 };
-	const draw = (w: Window, job: object) => (w.__latticeDrawHost as { draw: (j: object) => Promise<string> }).draw(job);
+	const draw = (w: Window, job: object) => (w.__feybonDrawHost as { draw: (j: object) => Promise<string> }).draw(job);
 
 	it('remembers a drawing by its whole job: the same plot again costs no second draw, a changed one does', async () => {
 		vi.resetModules();
@@ -124,6 +124,6 @@ describe('the previews\' draw host', () => {
 	it('refuses a kind it does not draw', async () => {
 		const { installPreviewDrawHost } = await import('./preview-draw-host');
 		installPreviewDrawHost(win);
-		await expect((win.__latticeDrawHost as { draw: (j: object) => Promise<string> }).draw({ kind: 'math' })).rejects.toThrow(/does not draw math/);
+		await expect((win.__feybonDrawHost as { draw: (j: object) => Promise<string> }).draw({ kind: 'math' })).rejects.toThrow(/does not draw math/);
 	});
 });

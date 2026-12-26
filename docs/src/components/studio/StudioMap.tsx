@@ -87,7 +87,7 @@ const POSTER_BYTES = 8 * 1024 * 1024;
 
 /** The posters kept across visits (map-rail/poster-store.ts): a returning reader's map paints them before any live frame
  *  mounts. One store for the module, opened on first use; its keys are complete addresses, so it is shared safely. */
-const STORE = createPosterStore('lattice-studio-posters');
+const STORE = createPosterStore('feybon-studio-posters');
 
 /** The capture's own version, in every poster key. The engine build is already in the key (`options.themeBase`), but the
  *  capture pipeline is not: bump this when pool-capture.ts, its font sheet or the slide camera change what a poster
@@ -106,14 +106,14 @@ const CARRIED = /<!--\s*(?!_|(?:header|footer|paginate)\s*:)[A-Za-z][\w-]*\s*:[\
 const CARRIED_RECORD = /<!--\s*(?:@meta)?\{(?:(?!-->)[\s\S])*?\bcarry\b[\s\S]*?-->/g;
 
 /**
- * A DIAGNOSTIC CEILING for the map's frame pool, read once from `localStorage['lattice-studio-map-slots']` (an
+ * A DIAGNOSTIC CEILING for the map's frame pool, read once from `localStorage['feybon-studio-map-slots']` (an
  * integer, clamped by the pool to 1..HARD_MAX_SLOTS). Unset, the pool keeps its own ceiling and nothing changes.
  * It exists so the capacity report can be shown binding on the real Studio (e2e/studio-map.spec.ts): no shipped
  * setting lowers the ceiling, so without it the report always carries 28 and never limits what the rail asks for.
  */
 function diagnosticSlots(): number | undefined {
 	try {
-		const n = Number.parseInt(window.localStorage.getItem('lattice-studio-map-slots') ?? '', 10);
+		const n = Number.parseInt(window.localStorage.getItem('feybon-studio-map-slots') ?? '', 10);
 		return Number.isFinite(n) && n > 0 ? n : undefined;
 	} catch {
 		return undefined;

@@ -15,7 +15,7 @@ const user = await api.get(id);
 ```
 ````
 
-- renders `<pre class="lat-code"><code class="language-ts">`
+- renders `<pre class="fey-code"><code class="language-ts">`
 - renders `hljs-keyword`
 
 ## an alias loads its language
@@ -49,10 +49,10 @@ plain <text>
 ```
 ````
 
-- renders `<pre class="lat-code"><code>plain &lt;text&gt;`
+- renders `<pre class="fey-code"><code>plain &lt;text&gt;`
 - omits `hljs-`
 
-## a shell command list gets Lattice's shell grammar
+## a shell command list gets Feybon's shell grammar
 
 ````markdown
 ```sh
@@ -73,7 +73,7 @@ flowchart LR
 ````
 
 - renders `<pre><code class="language-mermaid">`
-- omits `lat-code`
+- omits `fey-code`
 
 ## HTML colors the script and style it embeds
 
@@ -97,8 +97,8 @@ let b = 2;
 ```
 ````
 
-- renders `<pre class="lat-code lat-code-numbers" data-focus-style="spotlight" data-focus-axis="line"><span class="lat-code-title">load.ts</span>`
-- renders `<span class="ln lat-focus" data-n="2">`
+- renders `<pre class="fey-code fey-code-numbers" data-focus-style="spotlight" data-focus-axis="line"><span class="fey-code-title">load.ts</span>`
+- renders `<span class="ln fey-focus" data-n="2">`
 - omits `@code`
 - detect true
 

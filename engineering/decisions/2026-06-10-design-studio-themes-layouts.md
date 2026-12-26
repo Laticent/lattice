@@ -25,7 +25,7 @@ as *the Architect* and *the Drawing Board*. It pairs with the Drawing Board
 as a sibling work surface (**board + bench**) and gives the studio a one-line
 division of labour: **you compose the deck on the Drawing Board; you
 fabricate the parts at the Workbench** (forge a palette, build a layout). This
-extends the brand cast — **Lattice** (the structure) · **the Architect**
+extends the brand cast — **Feybon** (the structure) · **the Architect**
 (who designs it) · **the Drawing Board** (where you author) · **the
 Workbench** (where you make the parts) — without a tonal seam. (Names
 weighed and discarded: *Design Studio* — describes, doesn't evoke;
@@ -43,7 +43,7 @@ is allowed to be.*
 
 ## Two faculties, two difficulty profiles — be honest about the gap
 
-"Theme" and "layout" sound parallel. In Lattice they are not, and the whole
+"Theme" and "layout" sound parallel. In Feybon they are not, and the whole
 design turns on the difference (`design/design-system.md` four-decision model):
 
 - **A palette is the Finish layer: pure tokens.** ~101 `var(--token)`
@@ -302,7 +302,7 @@ paths must agree"). The asset note already owns this seam:
 State the browser-scoped reality in the UI, the same honesty requirement
 the Drawing Board export already carries (architect note §6).
 
-## Asset interchange — the Lattice Pack (the standalone-portable leg)
+## Asset interchange — the Feybon Pack (the standalone-portable leg)
 
 A Workbench asset can leave the browser **three** ways, and the first two are
 already specced above; this section adds the third:
@@ -320,10 +320,10 @@ what is new here is **exporting what the Workbench made as a portable
 package**, the **`component`** kind's bundle, and the **trust boundary on
 importing a peer's asset**.)
 
-### The standard: `.latticepack` — a zip, README-first, repo-shaped
+### The standard: `.feybonpack` — a zip, README-first, repo-shaped
 
-Decided (2026-06-10): the interchange unit is a **standard Lattice Pack** —
-a `.zip` (friendly extension `.latticepack`) that **always** carries a
+Decided (2026-06-10): the interchange unit is a **standard Feybon Pack** —
+a `.zip` (friendly extension `.feybonpack`) that **always** carries a
 human-readable `README.md` and a machine-readable `pack.json`, with assets
 in kind-folders that **mirror the repo's own paths**. Figma's library model
 is the north star: Figma publishes **styles** (= our palettes) and
@@ -331,13 +331,13 @@ is the north star: Figma publishes **styles** (= our palettes) and
 previews — a resource you *read*, then install.
 
 ```
-dusk-and-friends.latticepack        # a .zip
+dusk-and-friends.feybonpack        # a .zip
 ├── README.md          # ALWAYS present — what's inside, author, license,
-│                       #   latticeVersion, previews, usage
-├── pack.json          # machine index: schema, latticeVersion,
+│                       #   feybonVersion, previews, usage
+├── pack.json          # machine index: schema, feybonVersion,
 │                       #   assets[] { kind, name, path, hash, provenance }
 ├── palettes/
-│   └── dusk.css       # bare palette CSS — also drops into any Marp/Lattice
+│   └── dusk.css       # bare palette CSS — also drops into any Marp/Feybon
 ├── components/
 │   └── inventory/                  # bucket — mirrors lib/layouts/<bucket>/
 │       └── split-ledger/           #   …/<name>/ exactly as the engine lays it out
@@ -379,7 +379,7 @@ Why this exact shape:
   `lint-core.js`, shared not duplicated) → **content-hash dedup** (re-import
   updates, never duplicates) → land in the library marked *imported* with
   provenance. URL import uses the asset note's CORS fallback (try fetch, else
-  file-pick). Warn on `latticeVersion` skew (the half-styled-theme gotcha,
+  file-pick). Warn on `feybonVersion` skew (the half-styled-theme gotcha,
   browser-side).
 
 ### Trust & safety — the same boundary, restated for peer packs
@@ -407,7 +407,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
   contrast predicate (reuse `contrast.test` logic); the hex-literal and
   selector-scoping gates; manifest/slot coherence (reuse `lint-core.js`);
   the model-output → essential-set parser (palette) and → CSS+manifest parser
-  (layout); graduation scaffold emission; **Lattice Pack write/read
+  (layout); graduation scaffold emission; **Feybon Pack write/read
   (zip + `pack.json` round-trip), the import re-validation gate, and the
   hash-dedup/version-skew predicates.**
 - **Mock-tested:** seed → derive → validate → render with a `MockBackend`
@@ -424,7 +424,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
    meter.** ✅ **Shipped** (2026-06-11) as the docs-site `/workbench` page:
    the pure core `lib/palette/` (color · derive · contrast · serialize ·
    starters), the essentials editor, the live specimen render via
-   `window.LatticePlayground`, the per-pair contrast meter, and copy/download
+   `window.FeybonPlayground`, the per-pair contrast meter, and copy/download
    of a droppable `palettes/<name>.css`. Deterministic, no model (seed = the
    starter library). Browser-scoped for now; the `kind:'theme'` asset write +
    the export/graduation bridge are the next slices (see "next" below).
@@ -448,7 +448,7 @@ URL** for today, consistent with the Drawing Board's no-backend design.
    `palettes/` + `themeSet`; layout → `lib/layouts/<bucket>/<name>/`
    scaffold. This is also the **only** path to transform-bearing layouts
    until their own design note lands.
-6. **Lattice Pack interchange (standalone-portable).** The `.latticepack`
+6. **Feybon Pack interchange (standalone-portable).** The `.feybonpack`
    zip (README + `pack.json` + repo-shaped kind-folders + previews); export
    one-asset or whole-library; import = unzip → re-validate through the
    authoring gates → hash-dedup → library, marked *imported*. File + URL,
@@ -487,12 +487,12 @@ deferred transform story.)
   not the name or the placement. It shares the engine, the model, the store,
   and the export bridge with the Drawing Board, so "sibling route" is a
   surfacing choice, not a duplicated stack.
-- **Lattice Pack details** — (a) the precise `pack.json` schema + a
+- **Feybon Pack details** — (a) the precise `pack.json` schema + a
   `schema` version line for forward-compat; (b) are previews **required** or
   optional (lean optional, auto-generated when the Workbench can render);
   (c) license field — free-text or an SPDX picker; (d) zip library choice in
   the browser (a small dependency-free zip writer/reader vs. a CDN import,
-  mirroring the pdf.js-on-demand pattern); (e) does a `.latticepack` ever
+  mirroring the pdf.js-on-demand pattern); (e) does a `.feybonpack` ever
   carry a *deck* too, or strictly assets (lean assets-only — decks already
   have their own export). A short spike, not a blocker.
 - **Marketplace (deferred, own note)** — a hosted browse-and-install registry.

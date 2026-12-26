@@ -15,7 +15,7 @@ function libSource(): Plugin {
 	const lib = fileURLToPath(new URL('./src/lib/', import.meta.url));
 	const bundle = /^(.*)[\\/]dist[\\/]([^\\/]+?)\.(?:c|m)?js$/;
 	return {
-		name: 'lattice-lib-source',
+		name: 'feybon-lib-source',
 		enforce: 'pre',
 		async resolveId(source, importer, options) {
 			const hit = await this.resolve(source, importer, { ...options, skipSelf: true });
@@ -50,7 +50,7 @@ export default defineConfig({
 			// The Marp export's `![bg]` lift: esm/bg-image-lift.js in the browser, the source here.
 			{ find: /^.*\/playground\/bg-image-lift-source\.js$/, replacement: fileURLToPath(new URL('./src/playground/bg-image-lift-source.vitest.js', import.meta.url)) },
 			{ find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
-			// Cadenza imports the LTT format by its package name (its one dependency, and the name
+			// Cadenza imports the FTT format by its package name (its one dependency, and the name
 			// its npm consumers resolve). The docs read every library as SOURCE, so the name maps to
 			// the source here as `@/lib/*` does — never to the package's built dist/.
 			{ find: '@laticent/battuta', replacement: fileURLToPath(new URL('./src/lib/battuta/index.ts', import.meta.url)) },

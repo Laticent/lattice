@@ -150,7 +150,7 @@ marker in a `line-height: 1` box, the content band in a 1.45 line height inside 
 sovereign frames' digits sat about 5 px lower (0.375em: the box's 0.15em slack plus half the extra
 leading, whatever the font). Both were so before this change. Every chrome text box now takes the band's
 shape (`section footer` as a minimum, so a long footer still wraps upward; the section-level
-`.lat-pagination`; the divider's marker), so the digits and the footer share one baseline on every frame
+`.fey-pagination`; the divider's marker), so the digits and the footer share one baseline on every frame
 and the boxes keep one berth (pagination-one-mark.test.js).
 
 **Nothing in the footer's text can move the band.** An inline image was drawn at its own size (a hundred

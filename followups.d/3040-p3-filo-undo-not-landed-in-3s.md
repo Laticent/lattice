@@ -29,7 +29,7 @@ its own trailing emissions (Editor.tsx, StudioShell.tsx); `setSourceFromHistory`
 should pass, unless a typing transition still in flight lands after the history write; (b) `catchUpEditor` writes the
 editor's newest emission straight to `source` with no Filo commit, which would put the typed text back while Filo's redo
 list keeps the step, exactly as seen. Next: at a miss, log Filo's head text, the shell's `source`, the editor's text and
-`editorEchoesRef`, which tells (a) from (b). That log line is in (`window.__latticeFiloProbe`, read by the probe at a
+`editorEchoesRef`, which tells (a) from (b). That log line is in (`window.__feybonFiloProbe`, read by the probe at a
 miss, ffce3e5d), and two more dispatches at that commit caught no miss: 43259077319 (iPad and iPhone) and 43259084714
 (iPhone), 9 doorbell rows, all landed; 43298963972 (iPad, iPhone and Mac, d73c8685) landed every row too, with 0 live
 preview frames removed. The next miss the nightly records names the writer.

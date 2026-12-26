@@ -1,4 +1,4 @@
-// The emoji font is cut to the deck's own emoji in every HTML the CLI writes, from the PUBLISHED bundle (dist/lattice.js, the npm bin)
+// The emoji font is cut to the deck's own emoji in every HTML the CLI writes, from the PUBLISHED bundle (dist/feybon.js, the npm bin)
 // as well as from source: the bundle once lost the color wasm (its __dirname is dist/) and silently shipped all the slices, 2 MB more.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,8 +8,8 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
-const BUNDLE = path.join(ROOT, 'dist', 'lattice.js');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-emoji-cut-'));
+const BUNDLE = path.join(ROOT, 'dist', 'feybon.js');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-emoji-cut-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // A rocket as text, a party popper only as an entity, and a flag: three emoji in three slices.
@@ -30,7 +30,7 @@ function render(entry, args, name) {
   return fs.readFileSync(out, 'utf8');
 }
 
-for (const [label, entry] of [['source', path.join(ROOT, 'lattice.js')], ['the published bundle', BUNDLE]]) {
+for (const [label, entry] of [['source', path.join(ROOT, 'feybon.js')], ['the published bundle', BUNDLE]]) {
   for (const [kind, args] of [['player', ['--player']], ['plain html', []], ['--read', ['--read']]]) {
     test(`${label}: ${kind} carries a few KB of emoji font, not whole slices`, () => {
       assert.ok(fs.existsSync(entry), `${entry} is missing: run \`npm run build\``);
@@ -48,7 +48,7 @@ test('a PDF draws different emoji pixels under system-emoji than under exact-emo
   fs.writeFileSync(deck, DECK);
   const pdf = (tier) => {
     const out = path.join(tmp, `pdf-${tier}.pdf`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, out, '--quiet', '--font-embedding', `${tier}-emoji`], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, out, '--quiet', '--font-embedding', `${tier}-emoji`], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     assert.equal(r.status, 0, r.stderr);
     return fs.readFileSync(out);
   };
@@ -65,7 +65,7 @@ test('an editable .pptx embeds no emoji font under any emoji tier, and the text 
   fs.writeFileSync(deck, DECK);
   const fonts = async (fontsArg) => {
     const out = path.join(tmp, `office-${fontsArg.replace(/\W+/g, '-')}.pptx`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), deck, out, '--quiet', '--editable', '--font-embedding', fontsArg], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, out, '--quiet', '--editable', '--font-embedding', fontsArg], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     assert.equal(r.status, 0, r.stderr);
     const zip = await JSZip.loadAsync(fs.readFileSync(out));
     const names = Object.keys(zip.files).filter((n) => /^ppt\/fonts\//.test(n));

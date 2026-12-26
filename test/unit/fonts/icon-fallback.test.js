@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { drawIconsAsSvg, drawsIconGlyphs } = require('../../../lib/fonts/icon-fallback.js');
 
-const GLYPH = '<span class="lat-icon-glyph" aria-hidden="true"><span data-glyph="&#xE019;"></span></span>';
+const GLYPH = '<span class="fey-icon-glyph" aria-hidden="true"><span data-glyph="&#xE019;"></span></span>';
 
 test('drawIconsAsSvg adds icon-svg to every section once, whatever its attributes', () => {
 	const html = [
@@ -29,7 +29,7 @@ test('drawsIconGlyphs: a glyph box outside every icon-svg section draws, one ins
 	assert.equal(drawsIconGlyphs(`<section class="lead">${GLYPH}</section>`), true);
 	assert.equal(drawsIconGlyphs(`<section class="icon-svg">${GLYPH}</section>`), false);
 	assert.equal(drawsIconGlyphs(`<section class="icon-svg"><section>${GLYPH}</section></section>`), false, 'an icon-svg ancestor wins, as in CSS');
-	assert.equal(drawsIconGlyphs(`<section class="icon-svg">a</section><section>${GLYPH.replace('lat-icon-glyph', 'lat-pill-glyph')}</section>`), true);
+	assert.equal(drawsIconGlyphs(`<section class="icon-svg">a</section><section>${GLYPH.replace('fey-icon-glyph', 'fey-pill-glyph')}</section>`), true);
 	assert.equal(drawsIconGlyphs('<section><p>no icons</p></section>'), false);
 	assert.equal(drawsIconGlyphs(drawIconsAsSvg(`<section>${GLYPH}</section>`)), false, 'the fallback leaves no glyph drawn');
 });

@@ -19,7 +19,7 @@ const os = require('os');
 const { spawnSync, execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 
 const DECK = ['---', 'palette: indaco', '---', '',
 	'## Avatars', '', 'Alpha `!{Ada Okafor}` Bravo `!{Ben Liu, lg}` Charlie `!{Cy Diaz, rounded, border=c3}` Delta', '',
@@ -43,10 +43,10 @@ function inked(img, x0, y0, x1, y1) {
 }
 
 describe('pdf-small-drawings', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-small-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-small-'));
 	const md = path.join(dir, 'deck.md'), pdf = path.join(dir, 'deck.pdf'), report = path.join(dir, 'report.json');
 	fs.writeFileSync(md, DECK);
-	const r = spawnSync(process.execPath, [EMULATOR, md, pdf], { cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, LATTICE_PDF_REPORT: report } });
+	const r = spawnSync(process.execPath, [EMULATOR, md, pdf], { cwd: ROOT, encoding: 'utf8', timeout: 180000, env: { ...process.env, FEYBON_PDF_REPORT: report } });
 	after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 	test('the CLI renders the deck and refuses no tile, dot or mark', () => {
@@ -101,7 +101,7 @@ describe('pdf-small-drawings', () => {
 // The checker's findings (2026-10-30): a dot under a cover, a mark moved by `translate`, and a mark below its host
 // (`z-index: -1`) stay in the photo, where the browser placed and stacked them.
 describe('pdf-small-drawings: what stays in the photo', () => {
-	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-small-refused-'));
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-small-refused-'));
 	after(() => fs.rmSync(dir, { recursive: true, force: true }));
 	const css = ['<style>',
 		".m::after { content:''; position:absolute; top:0; left:0; width:40px; height:40px; background:#0a5; -webkit-mask:var(--shape-spark) center / contain no-repeat; mask:var(--shape-spark) center / contain no-repeat; }",
@@ -112,7 +112,7 @@ describe('pdf-small-drawings: what stays in the photo', () => {
 		'<div class="m tr"></div>', '', '<div class="m zn"></div>', ''].join('\n');
 	const md = path.join(dir, 'deck.md'), report = path.join(dir, 'report.json');
 	fs.writeFileSync(md, deck);
-	const r = spawnSync(process.execPath, [EMULATOR, md, path.join(dir, 'deck.pdf')], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, LATTICE_PDF_REPORT: report } });
+	const r = spawnSync(process.execPath, [EMULATOR, md, path.join(dir, 'deck.pdf')], { cwd: ROOT, encoding: 'utf8', timeout: 120000, env: { ...process.env, FEYBON_PDF_REPORT: report } });
 
 	test('a covered dot, a translated mark and a mark below its host are refused', () => {
 		assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);

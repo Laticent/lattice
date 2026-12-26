@@ -74,7 +74,7 @@ test('render-ids: a finished render RELEASES its slide scope', () => {
 	// state has to be released, not just set.
 	const { createEngine } = require('../../../lib/engine/index.js');
 	const e = createEngine();
-	e.render('# A\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Pie\n\n- Alpha 40\n- Beta 60\n', 'lattice');
+	e.render('# A\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Pie\n\n- Alpha 40\n- Beta 60\n', 'feybon');
 	assert.equal(nextRenderSeq('pie-wedge'), '1', 'the slide scope leaked past the end of the render');
 });
 
@@ -89,8 +89,8 @@ test('render-ids: a non-integer or negative offset is ignored rather than truste
 test('engine: rendering the same deck twice yields byte-identical html', () => {
 	// The gallery is the deck that exercises every chart kernel, so it is the one that broke.
 	const src = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
-	const a = engine.render(src, 'lattice');
-	const b = engine.render(src, 'lattice');
+	const a = engine.render(src, 'feybon');
+	const b = engine.render(src, 'feybon');
 	assert.equal(a.html, b.html, 'second render of the same deck differs — an id sequence is process-scoped again');
 	assert.equal(a.css, b.css);
 });
@@ -99,9 +99,9 @@ test('engine: determinism survives an interleaved render with a different theme'
 	// Guards the sequence being reset per render rather than merely once: a render with another
 	// key in between must not shift the ids of the render after it.
 	const src = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
-	const first = engine.render(src, 'lattice').html;
+	const first = engine.render(src, 'feybon').html;
 	engine.render(src, 'indaco');
-	assert.equal(engine.render(src, 'lattice').html, first);
+	assert.equal(engine.render(src, 'feybon').html, first);
 });
 
 test('engine: every committed example deck renders identically twice', () => {
@@ -113,8 +113,8 @@ test('engine: every committed example deck renders identically twice', () => {
 		const src = fs.readFileSync(path.join(dir, f), 'utf8');
 		// Two SEPARATE renders — textually identical calls, which is the whole point: they must
 		// return the same bytes. (Held in locals so this does not read as a self-comparison.)
-		const first = engine.render(src, 'lattice').html;
-		const second = engine.render(src, 'lattice').html;
+		const first = engine.render(src, 'feybon').html;
+		const second = engine.render(src, 'feybon').html;
 		if (first !== second) drifted.push(f);
 	}
 	assert.deepEqual(drifted, [], `decks whose second render differs: ${drifted.join(', ')}`);
@@ -139,32 +139,32 @@ test('render-ids: no prefix when the source never names a minting family', () =>
 
 test('render-ids: a squatted family shifts the namespace to a prefix that is provably free', () => {
 	resetRenderIds('<svg><defs><radialGradient id="pie-wedge-1"/></defs></svg>');
-	assert.equal(renderIdPrefix(), 'lat-r0-');
+	assert.equal(renderIdPrefix(), 'fey-r0-');
 	// Decoy prefixes must not be walked into: the choice is max(existing)+1, so it is free by
 	// construction rather than by a loop that might bail on its own last candidate — the exact
 	// mistake that broke `svgA11yNames.uniquePrefix` once already.
-	resetRenderIds('<svg><defs><linearGradient id="chart-spine-1"/><linearGradient id="lat-r0-chart-spine-1"/><linearGradient id="lat-r7-chart-spine-1"/></defs></svg>');
-	assert.equal(renderIdPrefix(), 'lat-r8-');
+	resetRenderIds('<svg><defs><linearGradient id="chart-spine-1"/><linearGradient id="fey-r0-chart-spine-1"/><linearGradient id="fey-r7-chart-spine-1"/></defs></svg>');
+	assert.equal(renderIdPrefix(), 'fey-r8-');
 });
 
 test('render-ids: an ENTITY-ENCODED family name shifts the namespace too', () => {
 	// `id="pie&#x2d;wedge-1"` contains no literal `pie-wedge` but PARSES to exactly the id about to
 	// be minted, and wins by being first in tree order. A probe on the raw text alone misses it.
 	resetRenderIds('<svg><defs><radialGradient id="pie&#x2d;wedge-1"/></defs></svg>');
-	assert.equal(renderIdPrefix(), 'lat-r0-', 'the probe is testing the raw text only, not the decoded id space');
+	assert.equal(renderIdPrefix(), 'fey-r0-', 'the probe is testing the raw text only, not the decoded id space');
 	resetRenderIds('<svg><defs><radialGradient id="pie&#45;wedge-1"/></defs></svg>');
-	assert.equal(renderIdPrefix(), 'lat-r0-', 'decimal character references are part of the same syntax');
+	assert.equal(renderIdPrefix(), 'fey-r0-', 'decimal character references are part of the same syntax');
 });
 
 test('render-ids: a 10-digit prefix cannot be forced past the probe', () => {
-  // Red team. `\d{1,9}` capped what the probe could SEE, so mentioning `lat-r999999999-` made
-  // `max+1` return `lat-r1000000000-` — ten digits, structurally invisible to the same probe. Squat
+  // Red team. `\d{1,9}` capped what the probe could SEE, so mentioning `fey-r999999999-` made
+  // `max+1` return `fey-r1000000000-` — ten digits, structurally invisible to the same probe. Squat
   // that and SVG's first-def-wins paints the real chart's wedge with the author's fill while the
   // legend still reads correctly: the "chart that lies". The one candidate the guard could not test
   // was the one it returned, which is precisely the failure its own header claims to have closed.
-  resetRenderIds('<span data-x="lat-r999999999-pie-wedge"></span><radialGradient id="lat-r1000000000-pie-wedge-2-1"/>');
-  assert.notEqual(renderIdPrefix(), 'lat-r1000000000-', 'returned the one candidate it could not see');
-  assert.ok(renderIdPrefix().startsWith('lat-r'), 'still a lat-r namespace');
+  resetRenderIds('<span data-x="fey-r999999999-pie-wedge"></span><radialGradient id="fey-r1000000000-pie-wedge-2-1"/>');
+  assert.notEqual(renderIdPrefix(), 'fey-r1000000000-', 'returned the one candidate it could not see');
+  assert.ok(renderIdPrefix().startsWith('fey-r'), 'still a fey-r namespace');
 });
 
 test('render-ids: the prefix stays DETERMINISTIC at any digit width', () => {
@@ -172,12 +172,12 @@ test('render-ids: the prefix stays DETERMINISTIC at any digit width', () => {
   // That traded a squattable prefix for a NON-DETERMINISTIC render — the single property this whole
   // module exists to provide. BigInt needs neither a cap nor a fallback, so `max + 1` is free by
   // construction at any width, which is the rule the header states and both earlier cuts broke.
-  const huge = '<span data-x="lat-r99999999999999999999-pie-wedge"></span>';
+  const huge = '<span data-x="fey-r99999999999999999999-pie-wedge"></span>';
   resetRenderIds(huge);
   const first = renderIdPrefix();
   resetRenderIds(huge);
   assert.equal(renderIdPrefix(), first, 'same input, two different prefixes');
-  assert.match(first, /^lat-r\d+-$/, 'still a probed lat-r namespace, not an invented token');
+  assert.match(first, /^fey-r\d+-$/, 'still a probed fey-r namespace, not an invented token');
 });
 
 test('engine: a squatting deck gets zero duplicate ids, on every render', () => {
@@ -186,7 +186,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 	const { createEngine } = require('../../../lib/engine/index.js');
 	const e = createEngine();
 	e.addThemes([
-		fs.readFileSync(path.join(ROOT, 'dist/lattice-default.css'), 'utf8'),
+		fs.readFileSync(path.join(ROOT, 'dist/feybon-default.css'), 'utf8'),
 		fs.readFileSync(path.join(ROOT, 'palettes/indaco/indaco.css'), 'utf8'),
 	]);
 	// THE SQUAT IS HARVESTED FROM A REAL RENDER, NOT HARD-CODED. A previous version wrote
@@ -197,7 +197,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 	// when the id shape changed (rare); that one rotted when anyone edited the deck (routine).
 	// Render once with no squat, take the ids the engine actually minted, squat exactly those.
 	const probeDeck = `---\npalette: indaco\n---\n\n# Shared deck\n\n---\n\n<!-- @meta{layout=piechart} -->\n\n## Revenue mix.\n\n- Onboarding \`34\`\n- Pricing \`26\`\n- Support \`22\`\n- Integrations \`18\`\n`;
-	const minted = [...e.render(probeDeck, 'indaco').html.matchAll(/\sid="((?:lat-)?[a-z][\w-]*-\d+(?:-\d+)?)"/g)].map((m) => m[1]);
+	const minted = [...e.render(probeDeck, 'indaco').html.matchAll(/\sid="((?:fey-)?[a-z][\w-]*-\d+(?:-\d+)?)"/g)].map((m) => m[1]);
 	assert.ok(minted.length >= 2, `fixture broken: the probe render minted ${minted.length} ids`);
 	// ESCAPED, and asserted quote-free first. The harvest pattern above cannot yield a `"` — but that
 	// is a property of a regex several lines away, which is exactly the kind of reasoning CodeQL is
@@ -220,7 +220,7 @@ test('engine: a squatting deck gets zero duplicate ids, on every render', () => 
 		// Fixture guard: if the raw <svg> stopped surviving to the output there would be nothing to
 		// collide with and the assertion above would pass vacuously.
 		for (const id of minted) assert.ok(html.includes(`id="${id}"`), `fixture broken: the squat on ${id} never reached the output`);
-		assert.ok(/id="lat-r0-pie-wedge-\d+-\d+"/.test(html), 'the engine did not shift its own namespace');
+		assert.ok(/id="fey-r0-pie-wedge-\d+-\d+"/.test(html), 'the engine did not shift its own namespace');
 		if (previous !== null) assert.equal(html, previous, `render ${render} differs from the one before — the guard is not deterministic`);
 		previous = html;
 	}
@@ -240,7 +240,7 @@ test('engine: no shipped example deck renders a duplicate id', () => {
 	assert.ok(decks.length > 100, `fixture broken: found only ${decks.length} example decks`);
 	const offenders = [];
 	for (const deck of decks) {
-		const html = engine.render(fs.readFileSync(path.join(dir, deck), 'utf8'), 'lattice').html;
+		const html = engine.render(fs.readFileSync(path.join(dir, deck), 'utf8'), 'feybon').html;
 		const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 		const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 		if (dupes.length) offenders.push(`${deck}: ${dupes.slice(0, 4).join(', ')}`);
@@ -252,7 +252,7 @@ test('engine: ids stay unique WITHIN a render (the trap the sequences exist for)
 	// Per-render reset must not reintroduce duplicate ids in one document: a second `#pie-wedge-1`
 	// would make every reference resolve to the first gradient, so wedges would share a fill.
 	const src = fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8');
-	const html = engine.render(src, 'lattice').html;
+	const html = engine.render(src, 'feybon').html;
 	const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 	const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 	assert.deepEqual([...new Set(dupes)], [], `duplicate ids in one rendered document: ${[...new Set(dupes)].join(', ')}`);
@@ -261,11 +261,11 @@ test('engine: ids stay unique WITHIN a render (the trap the sequences exist for)
 test('enterSlideIds: one slide alone mints the ids its deck render gave it, under a prefix this module could mint', () => {
 	// A code package transforms one slide in a sandbox (lib/packages/code-bundle.js); the host hands
 	// it the slide's deck position and the render's prefix, and nothing else it says is a prefix.
-	enterSlideIds('lat-r3-', 4);
+	enterSlideIds('fey-r3-', 4);
 	setRenderSection(0);
-	assert.equal(renderIdPrefix(), 'lat-r3-');
+	assert.equal(renderIdPrefix(), 'fey-r3-');
 	assert.equal(nextRenderSeq('pie-wedge'), '5-1');
-	for (const hostile of ['"><script>', 'lat-r3', 'x lat-r3-', 7, null]) {
+	for (const hostile of ['"><script>', 'fey-r3', 'x fey-r3-', 7, null]) {
 		enterSlideIds(hostile, 0);
 		assert.equal(renderIdPrefix(), '', String(hostile));
 	}

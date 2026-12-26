@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": major
+"@laticent/feybon": major
 ---
 
 **Breaking:** the deck key `cover:` is now `cover-layout:`, with the same words and the same look.

@@ -231,7 +231,7 @@ Each line names the guard. A change to panes re-checks every one.
   shares, which the library clamps to the floors again, so a dragged width holds at the window width it was dragged
   at and scales with the window otherwise. A drag made while a side was collapsed is not saved, and the sync leaves
   that set as it is. The sync skips a drag in progress, builds its target from the group's own ids (a stored layout
-  with a stray key used to throw "Invalid N panel layout"), and fires `lattice:split-resize-settled` when it has run.
+  with a stray key used to throw "Invalid N panel layout"), and fires `feybon:split-resize-settled` when it has run.
   ⌘K "Reset split" clears the saved set, so the next settled resize lays the docks out at their ideal widths, as a
   reload already did. Guards: the four resize tests in `e2e/studio-dock-sizing.spec.ts`.
 - The pre-paint shell clamps a restored split by the SAME minimums (`preview-rect.ts`). A saved layout

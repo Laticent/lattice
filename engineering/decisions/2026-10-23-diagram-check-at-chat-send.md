@@ -28,7 +28,7 @@ runs the same check on the draft (`assessDeck` and the diagram parse together), 
 
 ## What it costs, measured
 
-Chromium, desktop, the built Studio, a deck of six one-diagram slides, `performance.getEntriesByName('lattice-draw:draw-called')`
+Chromium, desktop, the built Studio, a deck of six one-diagram slides, `performance.getEntriesByName('feybon-draw:draw-called')`
 after one keystroke inside the first diagram:
 
 | Draw calls | When (after the keystroke) |

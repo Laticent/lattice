@@ -79,13 +79,13 @@ describe('state-marks — the six markers', () => {
   test('an inline mark reuses the universal vocabulary, so checks-* reaches it', () => {
     // `state`, the semantic and the shape are the SAME classes checklist rows carry —
     // that is what makes `--state-mark`, `.state.todo`'s open ring and every `checks-*`
-    // style variant apply to an inline mark without a line of new CSS. Only `lat-state`
+    // style variant apply to an inline mark without a line of new CSS. Only `fey-state`
     // is new, and it carries nothing but the box.
     const cls = marks.stateClassList({ sem: 'pass', shape: 'state-full' }).split(' ');
     assert.ok(cls.includes('state'));
     assert.ok(cls.includes('pass'));
     assert.ok(cls.includes('state-full'));
-    assert.ok(cls.includes('lat-state'));
+    assert.ok(cls.includes('fey-state'));
   });
 });
 
@@ -193,8 +193,8 @@ describe('state-marks — the check registry is the one table of six', () => {
   test('the tone column: the inline disc inks each answer with the table\'s tone', () => {
     const css = read('lib/plugins/checks/checks.styles.css');
     const ink = {};
-    for (const m of css.matchAll(/((?:section \.lat-state\.[a-z]+,?\s*)+)\{[^}]*--state-ink:\s*var\((--[a-z-]+)\)/g)) {
-      for (const id of m[1].matchAll(/\.lat-state\.([a-z]+)/g)) ink[id[1]] = m[2];
+    for (const m of css.matchAll(/((?:section \.fey-state\.[a-z]+,?\s*)+)\{[^}]*--state-ink:\s*var\((--[a-z-]+)\)/g)) {
+      for (const id of m[1].matchAll(/\.fey-state\.([a-z]+)/g)) ink[id[1]] = m[2];
     }
     assert.deepEqual(ink, Object.fromEntries(marks.CHECKS.map((r) => [r.id, r.tone])));
   });
@@ -379,8 +379,8 @@ describe('inline-code-directives — the mirror is a no-op on its own output', (
     assert.equal(after[1], after[2]);
     assert.equal(after[2], after[3]);
     assert.match(after[0], /<code[^>]*>\{LIVE\}<\/code>/, 'the escaped pill did not stay literal');
-    assert.doesNotMatch(after[3], /lat-pill/, 'an escaped span became a pill');
-    assert.doesNotMatch(after[3], /lat-state/, 'an escaped span became a mark');
+    assert.doesNotMatch(after[3], /fey-pill/, 'an escaped span became a pill');
+    assert.doesNotMatch(after[3], /fey-state/, 'an escaped span became a mark');
   });
 
   test('the mirror is a no-op on markup the ENGINE already resolved', () => {
@@ -399,8 +399,8 @@ describe('inline-code-directives — the mirror is a no-op on its own output', (
     const doc = new J('<section><p><code>{LIVE}</code> <code>[x]</code></p></section>').window.document;
     pass(doc);
     const html = doc.querySelector('p').innerHTML;
-    assert.match(html, /lat-pill/);
-    assert.match(html, /lat-state/);
+    assert.match(html, /fey-pill/);
+    assert.match(html, /fey-state/);
   });
 });
 

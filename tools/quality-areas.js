@@ -30,7 +30,7 @@ const COMPLEXITY_THRESHOLD = 15;
 const HUB_FAN_OUT = 20;
 
 /** Where the area rows look. desktop/src-tauri is Rust, which none of these tools reads. */
-const SCAN_ROOTS = ['lib', 'tools', 'test', 'docs/src', 'docs/scripts', 'docs/e2e', 'desktop/scripts', 'lattice.js'];
+const SCAN_ROOTS = ['lib', 'tools', 'test', 'docs/src', 'docs/scripts', 'docs/e2e', 'desktop/scripts', 'feybon.js'];
 const IGNORED = /(^|\/)(node_modules|dist|\.scratch|vendor|fixtures|golden[^/]*)(\/|$)|[.-]min\.js$|\.generated\.|\.d\.ts$/;
 
 const LIB_AREAS = new Set(['core', 'plugins', 'layouts', 'base', 'authoring', 'export', 'runtime', 'engine']);
@@ -43,7 +43,7 @@ const LIB_AREAS = new Set(['core', 'plugins', 'layouts', 'base', 'authoring', 'e
 function areaOf(rel) {
   if (/(^|\/)(test|e2e|__tests__)\/|\.(test|spec)\.[cm]?[jt]sx?$/.test(rel)) return 'tests';
   if (/^(tools|docs\/scripts|desktop\/scripts)\//.test(rel)) return 'tools';
-  if (rel === 'lattice.js' || rel.startsWith('lib/cli/')) return 'cli';
+  if (rel === 'feybon.js' || rel.startsWith('lib/cli/')) return 'cli';
   if (rel.startsWith('lib/')) {
     const top = rel.split('/')[1];
     return LIB_AREAS.has(top) ? `lib/${top}` : 'lib/other';

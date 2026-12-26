@@ -4,7 +4,7 @@
 //        selectors.json comes from `node tools/css-render-bench.mjs <deck> --runs 1 --selectors 50 --json <file>`.
 // A        the export round-tripped through jsdom (the baseline every variant shares serialization with)
 // A-copy   identical copy of A: the noise control
-// prefix   section:where(:not(section *)) -> section:where([data-lat-top]), stamped on top-level sections (same specificity)
+// prefix   section:where(:not(section *)) -> section:where([data-fey-top]), stamped on top-level sections (same specificity)
 // shape    the N costliest selectors on this deck (from a --selectors trace) removed: the upper bound of reshaping them
 // stamp    chart-finish-* class removed from sections that contain no svg
 // layout   section { content-visibility: auto } appended
@@ -28,17 +28,17 @@ write('A-copy', load());
   const dom = load();
   const doc = dom.window.document;
   let n = 0;
-  for (const s of doc.querySelectorAll('section')) if (!s.parentElement.closest('section')) { s.setAttribute('data-lat-top', ''); n++; }
+  for (const s of doc.querySelectorAll('section')) if (!s.parentElement.closest('section')) { s.setAttribute('data-fey-top', ''); n++; }
   let r = 0;
   for (const st of styles(dom)) {
     st.textContent = st.textContent
       .replace(/section:where\(:not\(section \*\)\)/g, () => {
         r++;
-        return 'section:where([data-lat-top])';
+        return 'section:where([data-fey-top])';
       })
       .replace(/:where\(section:not\(section \*\)\)/g, () => {
         r++;
-        return ':where(section[data-lat-top])';
+        return ':where(section[data-fey-top])';
       });
   }
   console.log(`prefix: ${n} top-level sections stamped, ${r} prefixes rewritten`);

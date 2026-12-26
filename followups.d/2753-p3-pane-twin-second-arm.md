@@ -16,7 +16,7 @@ why now   — #2753 made `packSelector` (`lib/engine/css.js`) write two arms for
             with a literal leading `section`, so the same rule styles no list PANE. The CLI
             makes no twin either, so the two renderers agree. This is a gap, not a regression.
 where     — `widenForPanes` in `lib/core/pane-css.js`; the gap is recorded in
-            `engineering/gotchas/lattice-internals.md` (§"A rule works in the CLI export and
+            `engineering/gotchas/feybon-internals.md` (§"A rule works in the CLI export and
             does nothing in the Studio or Playground preview").
 done when — a palette rule that leads with `:where(section.list)` styles a list pane in the
             Studio preview and in the CLI export, and `test/unit/engine/css-scope.test.js`

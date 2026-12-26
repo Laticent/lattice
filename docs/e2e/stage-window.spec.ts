@@ -72,7 +72,7 @@ async function openStage(page: import('@playwright/test').Page, context: import(
 	await launcher.click();
 	const stage = await popupPromise;
 	// The deck really lands — the holding page is replaced and the engine paints.
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 	// …AND THE STAGE'S OWN SCRIPT HAS RUN. Its key handler and its link guard are installed before its last act, which
 	// marks the root `data-stage-ready` (lib/core/frame-agents.mjs, the stage-fit agent). The film can fill first, and a
 	// key pressed in that gap reached no handler: under three workers the keyboard cell lost its first ArrowRight and
@@ -97,7 +97,7 @@ async function fillByKey(stage: import('@playwright/test').Page) {
 /** Which slide the Stage is actually SHOWING — the one section left visible by the fit. */
 const shownSlide = (stage: import('@playwright/test').Page) =>
 	stage.evaluate(() => {
-		const secs = Array.from(document.querySelectorAll('.lattice > section'));
+		const secs = Array.from(document.querySelectorAll('.feybon > section'));
 		return secs.findIndex((s) => (s as HTMLElement).style.visibility !== 'hidden');
 	});
 
@@ -105,8 +105,8 @@ test('the Stage carries the deck and NONE of the presenter\'s instruments', asyn
 	const { stage, total } = await openStage(page, context);
 
 	// The audience surface: the deck, the caption host and the rail.
-	await expect(stage.locator('#latt-rail')).toHaveCount(1);
-	await expect(stage.locator('#latt-cc')).toHaveCount(1);
+	await expect(stage.locator('#fey-rail')).toHaveCount(1);
+	await expect(stage.locator('#fey-cc')).toHaveCount(1);
 	// The four things §2 says the room should never have been shown. The SLIDE COUNTER is
 	// no longer on this list — it lives in the Stage's own auto-hiding control bar, where
 	// it is furniture for whoever is standing at this machine rather than something the
@@ -119,7 +119,7 @@ test('the Stage carries the deck and NONE of the presenter\'s instruments', asyn
 	await expect(stage.getByText('Speaker notes')).toHaveCount(0);
 	// NO CONTROLS AT ALL (owner, 2026-12-05). The only buttons in this document are the rail's
 	// seek segments, which the console portals in; nothing else is drawn for anyone to press.
-	await expect(stage.locator('button:not(#latt-rail button)')).toHaveCount(0);
+	await expect(stage.locator('button:not(#fey-rail button)')).toHaveCount(0);
 	expect(total).toBeGreaterThan(1);
 });
 
@@ -174,9 +174,9 @@ test('EITHER surface drives the deck, and the other follows', async ({ page, con
 
 test('the Stage is the slide alone at rest: the rail comes for a beat, and so does the pointer', async ({ page, context }) => {
 	const { stage, dialog, total } = await openStage(page, context);
-	const rail = stage.locator('#latt-rail');
+	const rail = stage.locator('#fey-rail');
 	const railOpacity = () => rail.evaluate((el) => getComputedStyle(el).opacity);
-	const idle = () => stage.evaluate(() => document.documentElement.classList.contains('latt-idle'));
+	const idle = () => stage.evaluate(() => document.documentElement.classList.contains('fey-idle'));
 	// AT REST the rail has faded and the pointer is hidden. POLLED, not slept: the fade is a
 	// signal with a name, so waiting for it beats betting on a 2.4s timer on a loaded box.
 	await expect.poll(railOpacity, { timeout: 15_000 }).toBe('0');
@@ -225,7 +225,7 @@ test('the Stage slide meets the window edges, and `f` fills the screen', async (
 			.poll(
 				() =>
 					stage.evaluate(() => {
-						const b = (document.getElementById('latt-fit') as HTMLElement).getBoundingClientRect();
+						const b = (document.getElementById('fey-fit') as HTMLElement).getBoundingClientRect();
 						return Math.max(Math.abs(b.width - window.innerWidth), Math.abs(b.height - window.innerHeight));
 					}),
 				{ message: `the slide does not meet the window edges at ${w}` },
@@ -317,8 +317,8 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`without click d
 	await expect(dialog.getByRole('button', { name: 'Fill Stage' })).toHaveCount(0);
 	// Idle: where a pointer hovers, the pill fades with the rail and comes back on the next move; on a touch-only screen
 	// it stays until it is tapped (owner, event 989119c7). The signal is the idle beat itself: the same timer sets
-	// `latt-idle` on the root. FALSIFIABLE: with no fade the hover cells keep "1"; with a fade everywhere the touch cell reads "0".
-	await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle')), { message: 'the idle beat never came', timeout: 8000 }).toBe(true);
+	// `fey-idle` on the root. FALSIFIABLE: with no fade the hover cells keep "1"; with a fade everywhere the touch cell reads "0".
+	await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('fey-idle')), { message: 'the idle beat never came', timeout: 8000 }).toBe(true);
 	const pillOpacity = () => stage.evaluate(() => (document.querySelector('[data-stage-ask]') as HTMLElement | null)?.style.opacity ?? 'gone');
 	if (await stage.evaluate(() => matchMedia('(hover:hover)').matches)) {
 		// No mouse has moved over the Stage yet (the presenter's is on the console), so the pill holds through idle
@@ -334,12 +334,12 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`without click d
 	// only over something clickable, §15.6); where a pointer hovers, the idle cursor hides as ever, over the layer too.
 	// FALSIFIABLE: without the touch-only exemption the touch cell reads `none`; with it everywhere, the others read `pointer`.
 	const idle = await stage.evaluate(() => {
-		document.documentElement.classList.add('latt-idle');
+		document.documentElement.classList.add('fey-idle');
 		const pad = document.querySelector('[data-stage-tap]');
 		return { hover: matchMedia('(hover:hover)').matches, cursor: pad ? getComputedStyle(pad).cursor : 'no tap layer' };
 	});
 	expect(idle.cursor).toBe(idle.hover ? 'none' : 'pointer');
-	await stage.evaluate(() => document.documentElement.classList.remove('latt-idle'));
+	await stage.evaluate(() => document.documentElement.classList.remove('fey-idle'));
 	// Refusals on the Stage root until the cell lifts them, and (touch) a request made during a touchend is refused too.
 	await stage.evaluate(() => {
 		const root = document.documentElement;
@@ -369,7 +369,7 @@ for (const tag of ['@gecko', '@webkit-tablet', '@parity']) test(`without click d
 	await stage.bringToFront();
 	const tapStage = () => (touch ? stage.locator('body').tap({ position: { x: 40, y: 40 }, force: true }) : stage.mouse.click(40, 40));
 	await stage.evaluate(() => {
-		const rail = document.getElementById('latt-rail');
+		const rail = document.getElementById('fey-rail');
 		rail?.classList.remove('on');
 		// Recorded as it happens: a touch that showed the rail could hide it again 2.4 s later, which a late read could miss.
 		const w = window as unknown as { __railShown?: boolean | string };
@@ -425,7 +425,7 @@ test('@gecko filling the Stage leaves an interactive deck alone: the filling tap
 	const { stage } = await openStage(page, context);
 	await expect(stage.locator('[data-stage-ask]')).toHaveText('Tap or click to fill the screen');
 	await stage.evaluate(() => {
-		const sec = [...document.querySelectorAll('#latt-film .lattice > section')].find((x) => (x as HTMLElement).style.visibility !== 'hidden') as HTMLElement;
+		const sec = [...document.querySelectorAll('#fey-film .feybon > section')].find((x) => (x as HTMLElement).style.visibility !== 'hidden') as HTMLElement;
 		const w = window as unknown as { __act: number; __played: number };
 		w.__act = 0;
 		w.__played = 0;
@@ -545,7 +545,7 @@ test('a browser with only the webkit-prefixed Fullscreen API still gets Fill Sta
 // FALSIFIABLE: the Stage before this showed nothing here, so every case fails its first check.
 for (const device of [
 	{ name: 'a phone', screen: [390, 844], hover: false, touch: 5, text: "This device can't fill the screen." },
-	{ name: 'a tablet browser without full screen', screen: [820, 1180], hover: false, touch: 5, text: "This browser can't fill the screen. Open Lattice in Safari." },
+	{ name: 'a tablet browser without full screen', screen: [820, 1180], hover: false, touch: 5, text: "This browser can't fill the screen. Open Feybon in Safari." },
 	{ name: 'a desktop browser without full screen', screen: [1440, 900], hover: true, touch: 0, text: "This browser can't fill the screen." },
 ]) test(`@gecko where the Stage cannot fill the screen, ${device.name} reads one line that says so, and nothing to tap`, async ({ page, context }) => {
 	await forcePillMode(context);
@@ -568,10 +568,10 @@ for (const device of [
 	if (device.hover) {
 		await expect.poll(() => note.evaluate((n) => (n as HTMLElement).style.opacity), { message: 'the note never faded', timeout: 14000 }).toBe('0');
 		// The move has landed once the Stage's own move handler has run, which clears the idle mark.
-		await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle'))).toBe(true);
+		await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('fey-idle'))).toBe(true);
 		await stage.mouse.move(200, 200);
 		await stage.mouse.move(220, 210);
-		await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('latt-idle')), { message: 'the move never reached the Stage' }).toBe(false);
+		await expect.poll(() => stage.evaluate(() => document.documentElement.classList.contains('fey-idle')), { message: 'the move never reached the Stage' }).toBe(false);
 		expect(await note.evaluate((n) => (n as HTMLElement).style.opacity), 'a mouse move brought the note back').toBe('0');
 	}
 });
@@ -604,7 +604,7 @@ test('the progress rail lives on whichever surface the room is watching', async 
 	// both at once, which is the duplication the split exists to end.
 	const { stage, dialog, launcher } = await openStage(page, context);
 	const consoleRail = dialog.getByRole('group', { name: /Deck progress/ });
-	const stageRail = stage.locator('#latt-rail [role="group"]');
+	const stageRail = stage.locator('#fey-rail [role="group"]');
 
 	await expect.poll(() => stageRail.count()).toBe(1);
 	await expect(consoleRail).toHaveCount(0);
@@ -616,9 +616,9 @@ test('the progress rail lives on whichever surface the room is watching', async 
 	// progress bar is unrecoverable. So measure: the rail spans most of the window, its
 	// segments have real width, and its track paints an actual color.
 	const geom = await stage.evaluate(() => {
-		const rail = document.querySelector('#latt-rail [role="group"]') as HTMLElement | null;
-		const seg = document.querySelector('.latt-rail-seg') as HTMLElement | null;
-		const track = document.querySelector('.latt-rail-fill[data-tier="track"]') as HTMLElement | null;
+		const rail = document.querySelector('#fey-rail [role="group"]') as HTMLElement | null;
+		const seg = document.querySelector('.fey-rail-seg') as HTMLElement | null;
+		const track = document.querySelector('.fey-rail-fill[data-tier="track"]') as HTMLElement | null;
 		return {
 			railW: rail ? rail.getBoundingClientRect().width : 0,
 			winW: window.innerWidth,
@@ -665,7 +665,7 @@ test('@parity a pinch on the Stage zooms nothing and turns nothing', async ({ pa
 	await stage.keyboard.press('ArrowRight');
 	await expect(at(2)).toBeVisible();
 
-	const box = await stage.locator('#latt-view').boundingBox();
+	const box = await stage.locator('#fey-view').boundingBox();
 	if (!box) throw new Error('the Stage view has no box');
 	const cx = box.x + box.width / 2;
 	const cy = box.y + box.height / 2;
@@ -757,7 +757,7 @@ test('a site palette change does not blink the presenter view off', async ({ pag
 	for (const palette of ['indaco', 'cuoio']) {
 		await page.evaluate((p) => {
 			document.documentElement.setAttribute('data-palette', p);
-			window.dispatchEvent(new CustomEvent('lattice-chrome-change'));
+			window.dispatchEvent(new CustomEvent('feybon-chrome-change'));
 		}, palette);
 		// The announcement's render, the rewrite effect and the render a rewrite would ask for have all run.
 		await consoleDrained(page);
@@ -766,7 +766,7 @@ test('a site palette change does not blink the presenter view off', async ({ pag
 	const gone = await page.evaluate(() => (window as unknown as { __gone: number }).__gone);
 	expect(gone, 'the presenter view blinked off during a rewrite').toBe(0);
 	await expect(clock).toBeVisible();
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 });
 
 // @webkit-tablet — TAGGED ONTO A SECOND ENGINE, because the silence this cell asserts rests on a
@@ -811,7 +811,7 @@ test('a Stage the presenter closes by hand reverts the console — and says noth
 	const secondPopup = context.waitForEvent('page');
 	await launcher.click();
 	const stage2 = await secondPopup;
-	await expect(stage2.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage2.locator('#fey-film .feybon')).not.toBeEmpty();
 	await stage2.goto('/');
 	await expect
 		.poll(seen, { timeout: 10_000, message: 'nothing was raised for a loss nobody asked for' })
@@ -828,11 +828,11 @@ test('the caption crawl plays on the Stage, and not in the console', async ({ pa
 
 	// The crawl is REAL text from the reader's track, painted in the Stage's own document —
 	// which is what proves the portal reached across, not merely that a host div exists.
-	const crawl = stage.locator('#latt-cc .latt-cc-line');
+	const crawl = stage.locator('#fey-cc .fey-cc-line');
 	await expect.poll(() => crawl.count(), { timeout: 60_000 }).toBeGreaterThan(0);
 	await expect(crawl.first()).not.toBeEmpty();
 	// …and the console's dock is not running a second copy at the same time.
-	await expect(dialog.locator('.latt-cc-line')).toHaveCount(0);
+	await expect(dialog.locator('.fey-cc-line')).toHaveCount(0);
 
 	// AND IT IS LEGIBLE FROM THE BACK OF THE ROOM. The first version copied the opener's
 	// ink across, and the Stage's letterbox is dark in BOTH modes — so a light-mode app
@@ -860,7 +860,7 @@ test('the caption crawl plays on the Stage, and not in the console', async ({ pa
 		const lum = (c: number[]) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
 		// The SPOKEN line specifically. Falling back to "any caption line" would let this pass
 		// by measuring a deliberately faded one, which is the opposite of what it is asking.
-		const line = document.querySelector('.latt-cc-line[data-state="now"]');
+		const line = document.querySelector('.fey-cc-line[data-state="now"]');
 		if (!line) return { ratio: 0, found: false };
 		const a = lum(px(getComputedStyle(line).color).rgb);
 		// AGAINST ITS OWN PLATE. The captions sit ON the slide (owner, 2026-12-05) as the closed-caption plate, so the
@@ -1036,11 +1036,11 @@ test('a multi-line speaker note is never painted in the Stage caption crawl', as
 	const popupPromise = context.waitForEvent('page');
 	await launcher.click();
 	const stage = await popupPromise;
-	await expect(stage.locator('#latt-film .lattice')).not.toBeEmpty();
+	await expect(stage.locator('#fey-film .feybon')).not.toBeEmpty();
 
 	// Play, and walk onto the noted slide — the crawl only speaks the slide it is on.
 	await dialog.getByRole('button', { name: 'Play the presentation' }).click();
-	const crawl = stage.locator('#latt-cc .latt-cc-line');
+	const crawl = stage.locator('#fey-cc .fey-cc-line');
 	await expect.poll(() => crawl.count(), { timeout: 60_000 }).toBeGreaterThan(0);
 	await page.keyboard.press('ArrowRight');
 

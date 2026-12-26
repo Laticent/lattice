@@ -40,7 +40,7 @@ import { expect, gotoStudio, SHARE_EXPORTS, setEditorContent, test } from './stu
  *
  * The other three stay nightly because they do not exercise what #2147 changed: the 404
  * arms reach `unavailable` through the OLDER `releaseUnrenderableFences` path (no
- * `data-lattice-final`, which is the discriminator), and the fourth is the Mermaid-loads
+ * `data-feybon-final`, which is the discriminator), and the fourth is the Mermaid-loads
  * control.
  *
  * MEASURED COST, not estimated — 4-core sandbox, 2 workers, whole `@smoke` tier:
@@ -113,7 +113,7 @@ async function showDiagramSlide(viewer: import('@playwright/test').Page): Promis
 		// The source <pre> while a fence is undrawn, or the baked figure the Webpage export ships
 		// once it drew (`div.mermaid-svg`, the CLI's `figure-baked` shape — deck-export.js
 		// `bakedPluginFigures`).
-		const fig = document.querySelector('pre[data-lattice-hydrate="mermaid"][data-lattice-settle], marp-pre[data-lattice-hydrate="mermaid"][data-lattice-settle], .mermaid-svg[data-lattice-figure="mermaid"]');
+		const fig = document.querySelector('pre[data-feybon-hydrate="mermaid"][data-feybon-settle], marp-pre[data-feybon-hydrate="mermaid"][data-feybon-settle], .mermaid-svg[data-feybon-figure="mermaid"]');
 		const frame = fig ? fig.closest('.lp-frame') : null;
 		// No frames at all (a flat document) is not a failure — nothing is paging anything.
 		return frame ? frame.classList.contains('lp-active') : !!fig;
@@ -124,7 +124,7 @@ async function showDiagramSlide(viewer: import('@playwright/test').Page): Promis
  * Cut Mermaid off at the network, for every frame this page opens.
  *
  * The LIBRARY only — the Mermaid plugin's payload, `mermaid.min.js`, which the runtime's plugin
- * host loads from beside `lattice-runtime.js` (lib/plugins/host-browser.mjs). A bare
+ * host loads from beside `feybon-runtime.js` (lib/plugins/host-browser.mjs). A bare
  * `*mermaid*` also aborted the Studio's own `mermaid-check.ts` (now plugin-checks.ts), which the dev server served
  * as its own request, so on `npm run dev` the Studio never booted and the arm failed before
  * it tested anything.
@@ -197,12 +197,12 @@ const openRenders = (page: import('@playwright/test').Page) =>
 
 /** What the fence looks like to someone opening the artifact. Read from a REAL layout. */
 function fenceReadback() {
-	const pre = document.querySelector('pre[data-lattice-hydrate="mermaid"][data-lattice-settle], marp-pre[data-lattice-hydrate="mermaid"][data-lattice-settle]');
+	const pre = document.querySelector('pre[data-feybon-hydrate="mermaid"][data-feybon-settle], marp-pre[data-feybon-hydrate="mermaid"][data-feybon-settle]');
 	const code = pre ? pre.querySelector('code') : null;
 	const box = pre ? pre.getBoundingClientRect() : null;
 	const sib = pre?.nextElementSibling?.classList.contains('mermaid') ? pre.nextElementSibling : null;
 	return {
-		state: pre ? pre.getAttribute('data-lattice-settle') : null,
+		state: pre ? pre.getAttribute('data-feybon-settle') : null,
 		display: pre ? getComputedStyle(pre).display : null,
 		// The CODE's visibility, because the anti-flash rule withholds ink on the <code>
 		// rather than collapsing the <pre>. A box measurement alone would pass on a fence
@@ -213,7 +213,7 @@ function fenceReadback() {
 		text: (pre?.textContent || '').trim(),
 		siblingDisplay: sib ? getComputedStyle(sib).display : null,
 		svgTexts: [...document.querySelectorAll('svg text, svg foreignObject')].map((n) => n.textContent || '').join(' '),
-		stamped: document.documentElement.hasAttribute('data-lattice-diagrams'),
+		stamped: document.documentElement.hasAttribute('data-feybon-diagrams'),
 	};
 }
 
@@ -326,10 +326,10 @@ test('@smoke a diagram that draws INSIDE the bake window still exports as a draw
 	await viewer.goto(`file://${file}`, { waitUntil: 'networkidle' });
 	await showDiagramSlide(viewer);
 	const drawn = await viewer.evaluate(() => {
-		const fig = document.querySelector('.mermaid-svg[data-lattice-figure="mermaid"]');
+		const fig = document.querySelector('.mermaid-svg[data-feybon-figure="mermaid"]');
 		return {
 			svg: !!fig?.querySelector(':scope > svg'),
-			source: !!document.querySelector('pre[data-lattice-hydrate="mermaid"], marp-pre[data-lattice-hydrate="mermaid"]'),
+			source: !!document.querySelector('pre[data-feybon-hydrate="mermaid"], marp-pre[data-feybon-hydrate="mermaid"]'),
 		};
 	});
 	await viewer.close();
@@ -363,7 +363,7 @@ test('the same export is unchanged when Mermaid loads', async ({ page, context }
 	expect(r.svgTexts, 'the diagram baked, labels and all').toContain(SENTINEL);
 	// A drawn fence ships as the baked figure alone, as from the CLI: no source <pre> rides along.
 	expect(r.state, 'no source left behind').toBe(null);
-	expect(await viewer.locator('.mermaid-svg[data-lattice-figure="mermaid"] > svg').count(), 'the baked figure').toBe(1);
+	expect(await viewer.locator('.mermaid-svg[data-feybon-figure="mermaid"] > svg').count(), 'the baked figure').toBe(1);
 	await viewer.close();
 });
 

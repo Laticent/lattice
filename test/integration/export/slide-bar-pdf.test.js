@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const TIMEOUT = 240000;
 const have = (cmd) => spawnSync('which', [cmd]).status === 0;
 const skip =
-	!have('pdftoppm') || !fs.existsSync(path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js'))
+	!have('pdftoppm') || !fs.existsSync(path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js'))
 		? 'needs pdftoppm and a built dist/'
 		: false;
 
@@ -58,7 +58,7 @@ function slide(placement) {
 
 function ppm(dir, name) {
 	const pdf = path.join(dir, `${name}.pdf`);
-	const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(dir, `${name}.md`), pdf, '--quiet'], {
+	const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(dir, `${name}.md`), pdf, '--quiet'], {
 		cwd: ROOT, encoding: 'utf8', timeout: TIMEOUT,
 	});
 	assert.equal(r.status, 0, `export failed: ${r.stderr}`);
@@ -74,7 +74,7 @@ function ppm(dir, name) {
 
 describe('export: the full-bleed bar reaches the PDF', { skip }, () => {
 	test('a collage bleed slide shows its bar on each edge, over the photos', { timeout: TIMEOUT * 4 }, () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-bar-pdf-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-bar-pdf-'));
 		fs.writeFileSync(path.join(dir, 'a.png'), png(900, 600, [200, 80, 60]));
 		fs.writeFileSync(path.join(dir, 'b.png'), png(900, 600, [40, 120, 200]));
 		for (const p of ['off', 'left', 'right', 'bottom']) fs.writeFileSync(path.join(dir, `${p}.md`), slide(p));
@@ -101,7 +101,7 @@ describe('export: the full-bleed bar reaches the PDF', { skip }, () => {
 	test('a claimed chart\'s masthead rule does not cross the bar', { timeout: TIMEOUT }, () => {
 		// The page photo holds the bar, and the writer draws the masthead hairline as a vector over the photo. The
 		// bar is drawn after every vector, as the browser paints it, so no gray row shows inside the bar.
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-bar-pdf-hair-'));
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-bar-pdf-hair-'));
 		fs.writeFileSync(path.join(dir, 'deck.md'), [
 			'---\npalette: indaco\nspectrum: left\nheader: HEADER\npagination: true\n---',
 			'<!-- @meta{layout=bar, class=claim-bleed} -->\n\n## Which category is biggest.\n\n- First `120`\n- Second `80`\n- Third `40`\n',

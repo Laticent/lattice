@@ -5,8 +5,8 @@ import LibraryTheme from '../../../components/LibraryTheme.astro';
 // list of rows out with dagre and routes every line as an elbow; `route()` re-routes the
 // lines between boxes the reader drags. No React, no slide engine: the honest proof the
 // kernel is a self-contained library. dagre is passed in, never imported, exactly as the
-// README says: the page loads the site's own `lattice-dagre.js` (the build every drawn
-// state chart uses), which installs `globalThis.__latticeDagre`. A guided storyboard: type
+// README says: the page loads the site's own `feybon-dagre.js` (the build every drawn
+// state chart uses), which installs `globalThis.__feybonDagre`. A guided storyboard: type
 // a row, flip the direction, wrap a chain, drag a box, watch the quality counters hold at
 // zero. Reached at /libraries/trama/; its Learn page is /libraries/trama/learn/
 // (src/content/catalog/).
@@ -15,7 +15,7 @@ import { joinBase } from '../../../lib/base-url.mjs';
 import { assetBase } from '../../../playground/asset-version.mjs';
 
 const url = (p: string) => joinBase(import.meta.env.BASE_URL, p);
-const dagreUrl = url(assetBase() + 'lattice-dagre.js');
+const dagreUrl = url(assetBase() + 'feybon-dagre.js');
 ---
 
 <!doctype html>
@@ -163,7 +163,7 @@ const dagreUrl = url(assetBase() + 'lattice-dagre.js');
 			@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 		</style>
 		<!-- dagre, handed to the kernel (Trama never imports it). A classic script, so it has
-		     installed globalThis.__latticeDagre before the deferred module below runs. -->
+		     installed globalThis.__feybonDagre before the deferred module below runs. -->
 		<script is:inline src={dagreUrl}></script>
 	</head>
 	<body>
@@ -250,7 +250,7 @@ const dagreUrl = url(assetBase() + 'lattice-dagre.js');
 			const SVGNS = 'http://www.w3.org/2000/svg';
 
 			// ── Theme (the key the docs site uses; `system` follows the OS) ──
-			const THEME_LS = 'lattice-docs-mode';
+			const THEME_LS = 'feybon-docs-mode';
 			const osDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 			const applyTheme = (t: string | null) => { if (t === 'light' || t === 'dark') root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); };
 			try { const t = localStorage.getItem(THEME_LS); applyTheme(t === 'light' || t === 'dark' ? t : osDark() ? 'dark' : 'light'); } catch { /* storage blocked */ }
@@ -263,7 +263,7 @@ const dagreUrl = url(assetBase() + 'lattice-dagre.js');
 
 			// ── The kernel, and the dagre build the page loaded ──
 			const K = graphLayoutKernel();
-			const dagre = (globalThis as unknown as { __latticeDagre?: { layout(g: unknown): void; Graph: new (o?: Record<string, unknown>) => unknown } }).__latticeDagre ?? null;
+			const dagre = (globalThis as unknown as { __feybonDagre?: { layout(g: unknown): void; Graph: new (o?: Record<string, unknown>) => unknown } }).__feybonDagre ?? null;
 
 			// ── Samples ──
 			const FLOW = [

@@ -26,7 +26,7 @@ With no directive, the model fell back to its own lean, which reads British for
 
 A second, related defect surfaced: the Workspace drawer's **"Standing
 instructions" textarea was a dead setting** in Studio — it wrote to
-`localStorage` (`lattice-studio-instructions`) but **nothing ever read it back
+`localStorage` (`feybon-studio-instructions`) but **nothing ever read it back
 into a prompt**. (The Drawing Board has a working twin, `readStandingInstructions`
 → `buildChatMessages`.) So even a free-text "write in American English" would not
 have taken effect.
@@ -68,7 +68,7 @@ in English.** Localizing descriptions later is a clean, isolated follow-up.
   `_class` directives untranslated).
 - **`studio-store.ts`** — `StudioSettings.language` (seeded via `detectLanguage`
   on first load only), plus `loadInstructions`/`saveInstructions` centralizing the
-  raw-string `lattice-studio-instructions` key (the format the drawer already
+  raw-string `feybon-studio-instructions` key (the format the drawer already
   wrote, so existing values keep working).
 - **`architect.ts`** — `withStudioVoice(messages)` merges the language directive
   (+ standing instructions, when set) into the system turn. Applied at the four

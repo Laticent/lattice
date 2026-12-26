@@ -13,7 +13,7 @@ summary: The Studio drew TWO top bars — a slim one for desktop Read/Write and 
 > consistent too. there should be zero shift when moving between these views.
 > the idea being the shell has the same look. also, read doesn't allow you to
 > select a deck which is wrong imo. also, we need to separate the logo and the
-> word lattice with the drop down with deck, fabricate. touching or clicking the
+> word feybon with the drop down with deck, fabricate. touching or clicking the
 > logo should take you to the home page.
 
 Four asks, and the first three have one cause.

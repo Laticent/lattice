@@ -234,7 +234,7 @@ describe('a deck this browser refused to store', () => {
 		putDeck('deck-aaa', 'Plan', '# Plan (edited here)\n'); // diverged: its copy is the write that is refused
 		const setItem = localStorage.setItem;
 		localStorage.setItem = (k: string, v: string) => {
-			if (k.startsWith('lattice-studio-src-')) throw new DOMException('full', 'QuotaExceededError');
+			if (k.startsWith('feybon-studio-src-')) throw new DOMException('full', 'QuotaExceededError');
 			setItem(k, v);
 		};
 		let s: Awaited<ReturnType<typeof restoreWorkspace>>;

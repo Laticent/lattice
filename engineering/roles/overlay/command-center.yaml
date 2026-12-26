@@ -1,5 +1,5 @@
-# The command center's role card, Lattice overlay: the commands and the binding rule for each core row
-# (tools/cabina/core/roles/command-center.yaml), plus Lattice-only rows. A row's words are appended to the
+# The command center's role card, Feybon overlay: the commands and the binding rule for each core row
+# (tools/cabina/core/roles/command-center.yaml), plus Feybon-only rows. A row's words are appended to the
 # core's; the overlay never changes or drops a core row. `npm run role-cards` builds
 # engineering/roles/command-center.md; `npm run role-cards -- --stamp` after you re-read a changed rule.
 role: command-center

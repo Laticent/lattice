@@ -15,7 +15,7 @@ const { pills } = require('../plugins/host-built.js');
 
 describe('inline-pills — what it renders', () => {
   test('a bare label is a capsule pill', () => {
-    assert.equal(pills.pillHtml('{LIVE}'), '<span class="lat-pill" data-shape="pill">LIVE</span>');
+    assert.equal(pills.pillHtml('{LIVE}'), '<span class="fey-pill" data-shape="pill">LIVE</span>');
   });
 
   test('every shape name in SHAPES is selectable, and none is unreachable', () => {
@@ -45,7 +45,7 @@ describe('inline-pills — what it renders', () => {
   });
 
   test('a quoted label can hold a comma', () => {
-    assert.equal(pills.pillHtml('{"Cost, excl. tax", c2}'), '<span class="lat-pill" data-shape="pill" data-c="c2">Cost, excl. tax</span>');
+    assert.equal(pills.pillHtml('{"Cost, excl. tax", c2}'), '<span class="fey-pill" data-shape="pill" data-c="c2">Cost, excl. tax</span>');
   });
 
   test('the old colon spelling is no longer a pill (Segno phase 2 is a clean break)', () => {
@@ -153,7 +153,7 @@ describe('inline-pills — the two render paths agree', () => {
       const el = pills.pillElement(doc, src);
       const html = pills.pillHtml(src);
       assert.ok(el && html, src);
-      assert.equal(el.className, 'lat-pill');
+      assert.equal(el.className, 'fey-pill');
       for (const attr of ['data-shape', 'data-c', 'data-size']) {
         const inHtml = new RegExp(`${attr}="([^"]*)"`).exec(html);
         assert.equal(el.getAttribute(attr), inHtml ? inHtml[1] : null, `${src} ${attr}`);
@@ -167,7 +167,7 @@ describe('inline-pills — the two render paths agree', () => {
 });
 
 // A pill holds what its caller hands it (engineering/decisions/2026-10-18-checks.md §6 option C):
-// `lead` goes first, in a `.lat-pill-lead` span the stylesheet spaces from the label, and the pill
+// `lead` goes first, in a `.fey-pill-lead` span the stylesheet spaces from the label, and the pill
 // never reads it. The `…From` forms take parts, so a label with a comma is never quoted into `{…}`.
 describe('inline-pills — content the caller hands in', () => {
   const LEAD = '<span class="drawn" role="img" aria-label="yes"></span>';
@@ -175,7 +175,7 @@ describe('inline-pills — content the caller hands in', () => {
   test('the lead comes first, wrapped, and the label is still escaped', () => {
     assert.equal(
       pills.pillHtml('{"R&D"}', undefined, LEAD),
-      `<span class="lat-pill" data-shape="pill"><span class="lat-pill-lead">${LEAD}</span>R&amp;D</span>`,
+      `<span class="fey-pill" data-shape="pill"><span class="fey-pill-lead">${LEAD}</span>R&amp;D</span>`,
     );
   });
 
@@ -187,13 +187,13 @@ describe('inline-pills — content the caller hands in', () => {
 
   test('from parts: a label holding a comma and a bracket stays a label', () => {
     const html = pills.pillHtmlFrom({ value: 'Residency, EU [draft]', shape: 'tag', c: 'c3' }, undefined, LEAD);
-    assert.equal(html, `<span class="lat-pill" data-shape="tag" data-c="c3"><span class="lat-pill-lead">${LEAD}</span>Residency, EU [draft]</span>`);
+    assert.equal(html, `<span class="fey-pill" data-shape="tag" data-c="c3"><span class="fey-pill-lead">${LEAD}</span>Residency, EU [draft]</span>`);
     assert.match(pills.pillHtmlFrom({ value: 'X' }), /data-shape="pill"/, 'the shape defaults to a capsule');
   });
 
   test('a pill with a lead and no label is marked bare and does not name itself after an icon it lacks', () => {
     const html = pills.pillHtmlFrom({ value: '' }, undefined, LEAD);
-    assert.ok(html.startsWith('<span class="lat-pill" data-shape="pill" data-bare=""><span class="lat-pill-lead">'), html);
+    assert.ok(html.startsWith('<span class="fey-pill" data-shape="pill" data-bare=""><span class="fey-pill-lead">'), html);
     const doc = new JSDOM().window.document;
     assert.equal(pills.pillElementFrom(doc, { value: '' }, undefined, doc.createElement('i')).getAttribute('data-bare'), '');
   });
@@ -228,9 +228,9 @@ describe('inline-pills — content the caller hands in', () => {
 
   test('the stylesheet spaces the lead without naming what it holds', () => {
     const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../../lib/plugins/pills/pills.styles.css'), 'utf8');
-    const rules = css.split('\n').filter((l) => l.includes('.lat-pill-lead'));
+    const rules = css.split('\n').filter((l) => l.includes('.fey-pill-lead'));
     assert.ok(rules.some((l) => /padding-right:0\.35em/.test(l)), 'the lead lost its gap');
-    for (const l of rules) assert.doesNotMatch(l, /lat-state|state|check|mark/, `the pill sheet names its content: ${l}`);
+    for (const l of rules) assert.doesNotMatch(l, /fey-state|state|check|mark/, `the pill sheet names its content: ${l}`);
   });
 });
 
@@ -244,7 +244,7 @@ describe('inline-pills — the pill knows nothing of checks', () => {
   const path = require('node:path');
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
   const read = (f) => strip(fs.readFileSync(path.join(__dirname, '../../../lib/plugins/pills', f), 'utf8'));
-  const FORBIDDEN = /plugins\/checks|shared\/registry|\blat-state\b|\bstateHtml\b|\bstateElement\b|\bstateClassesFor\b|\bCHECKS\b|\bparseInlineState\b/;
+  const FORBIDDEN = /plugins\/checks|shared\/registry|\bfey-state\b|\bstateHtml\b|\bstateElement\b|\bstateClassesFor\b|\bCHECKS\b|\bparseInlineState\b/;
 
   for (const f of ['pills.inline.js', 'pills.services.js', 'pills.syntax.mjs', 'pills.styles.css']) {
     test(`${f} imports no check and names none`, () => {
@@ -256,6 +256,6 @@ describe('inline-pills — the pill knows nothing of checks', () => {
 
   test('the test bites: a pill that drew its own check would fail it', () => {
     assert.match("const { stateHtml } = require('../checks/shared/registry.js');", FORBIDDEN);
-    assert.match('.lat-pill > .lat-state { margin:0 }', FORBIDDEN);
+    assert.match('.fey-pill > .fey-state { margin:0 }', FORBIDDEN);
   });
 });

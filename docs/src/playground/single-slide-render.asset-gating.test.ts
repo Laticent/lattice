@@ -31,7 +31,7 @@ import { __resetLiveRenderersForTest, clearDeckMemo, clearSliceCache, createSing
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
 // A slide carrying a Mermaid fence — `language-mermaid` is what the renderer counts.
 const DIAGRAM_HTML =
-	'<article class="lattice"><section class="form" id="1"><div class="cell-stage">' +
+	'<article class="feybon"><section class="form" id="1"><div class="cell-stage">' +
 	'<pre><code class="language-mermaid">graph TD; A--&gt;B</code></pre></div></section></article>';
 
 beforeEach(() => {
@@ -41,7 +41,7 @@ beforeEach(() => {
 		disconnect = vi.fn();
 	}
 	(globalThis as unknown as { ResizeObserver: unknown }).ResizeObserver = RO;
-	(window as unknown as { LatticePlayground: unknown }).LatticePlayground = { hasTheme: () => false, addThemes: () => {} };
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockReset();
 	(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: DIAGRAM_HTML, css: '' }));
 	clearDeckMemo();
@@ -55,7 +55,7 @@ beforeEach(() => {
 // variant is chips and needs no layout engine). Trimmed to the attribute and one node —
 // the gate is a string test, so a full figure would assert nothing extra.
 const STATE_CHART_HTML =
-	'<section class="lattice"><div class="state-chart-figure" data-variant="default" '
+	'<section class="feybon"><div class="state-chart-figure" data-variant="default" '
 	+ 'data-sc-dir="tb" data-states="2" data-transitions="1" data-sc-model="{}">'
 	+ '<ol class="state-nodes"><li class="state-node" data-index="1">A</li></ol></div></section>';
 
@@ -78,14 +78,14 @@ describe('single-slide Mermaid — no URL is threaded; the runtime loads the lib
 	// fetches it from beside the runtime when a slide holds a fence (lib/plugins/host-browser.mjs
 	// `ensureLibrary`). So this builder writes NO Mermaid tag — the empty-`src` defect this file
 	// was written for cannot recur because there is no URL left to be empty — and it still
-	// promises the draw (`data-lattice-diagrams`) for a diagram slide it loads a runtime into.
+	// promises the draw (`data-feybon-diagrams`) for a diagram slide it loads a runtime into.
 	it('a diagram slide writes no Mermaid script tag, and never an empty src', async () => {
 		const doc = await srcdocFor({});
 		expect(doc).not.toContain('src=""');
 		expect(doc).not.toMatch(/<script[^>]+mermaid/i);
 		// …and the frame is otherwise intact: the runtime still loads, and it draws the diagram.
 		expect(doc).toContain('https://x/rt.js');
-		expect(doc).toMatch(/<html[^>]* data-lattice-diagrams[ >]/);
+		expect(doc).toMatch(/<html[^>]* data-feybon-diagrams[ >]/);
 	});
 
 	it('no CDN host can reach the frame through this path', async () => {
@@ -107,25 +107,25 @@ describe('single-slide Mermaid — no URL is threaded; the runtime loads the lib
 // layout, so nothing on the page looks wrong. That is why lib/runtime/index.js warns.
 describe('single-slide dagre gating — content AND url', () => {
 	it('a state-chart slide WITH a vendored URL injects that exact script', async () => {
-		const doc = await srcdocFor({ dagreUrl: '/playground/v/abc/lattice-dagre.js' }, STATE_CHART_HTML);
-		expect(doc).toContain('/playground/v/abc/lattice-dagre.js');
+		const doc = await srcdocFor({ dagreUrl: '/playground/v/abc/feybon-dagre.js' }, STATE_CHART_HTML);
+		expect(doc).toContain('/playground/v/abc/feybon-dagre.js');
 		expect(doc).toContain('https://x/rt.js');
 	});
 
 	// The ORDER is the mechanism, not a preference: both are classic scripts, so they run
-	// in document order, and the runtime's pass reads `globalThis.__latticeDagre`
+	// in document order, and the runtime's pass reads `globalThis.__feybonDagre`
 	// synchronously on its first draw. A dagre tag after the runtime tag arrives too late
 	// and every branching machine silently paints as a column — which looks like a
 	// working chart, so no other assertion here would catch it.
 	it('the engine tag comes BEFORE the runtime tag', async () => {
-		const doc = await srcdocFor({ dagreUrl: '/playground/v/abc/lattice-dagre.js' }, STATE_CHART_HTML);
-		expect(doc.indexOf('lattice-dagre.js')).toBeLessThan(doc.indexOf('https://x/rt.js'));
+		const doc = await srcdocFor({ dagreUrl: '/playground/v/abc/feybon-dagre.js' }, STATE_CHART_HTML);
+		expect(doc.indexOf('feybon-dagre.js')).toBeLessThan(doc.indexOf('https://x/rt.js'));
 	});
 
 	it('a state-chart slide with NO dagreUrl injects no script tag — never an empty src', async () => {
 		const doc = await srcdocFor({}, STATE_CHART_HTML);
 		expect(doc).not.toContain('src=""');
-		expect(doc).not.toContain('lattice-dagre');
+		expect(doc).not.toContain('feybon-dagre');
 		expect(doc).toContain('https://x/rt.js');
 	});
 
@@ -133,8 +133,8 @@ describe('single-slide dagre gating — content AND url', () => {
 	// not pull the engine even when the host passes a perfectly good URL. This is the
 	// arm that would go red if the gate were ever loosened to "always inject".
 	it('a slide with NO state chart never fetches the engine', async () => {
-		const doc = await srcdocFor({ dagreUrl: '/playground/v/abc/lattice-dagre.js' }, DIAGRAM_HTML);
-		expect(doc).not.toContain('lattice-dagre');
+		const doc = await srcdocFor({ dagreUrl: '/playground/v/abc/feybon-dagre.js' }, DIAGRAM_HTML);
+		expect(doc).not.toContain('feybon-dagre');
 		expect(doc).toContain('https://x/rt.js');
 	});
 });

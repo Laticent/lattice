@@ -3,7 +3,7 @@
 //
 // CodeMirror's syntax tree, built from the deck model (`@laticent/segno-languages/markdown`, configured as the engine
 // parses by lib/core/deck-model.mjs) instead of from `@lezer/markdown`'s own grammar. Before this, the deck editor read
-// Lattice-flavored Markdown with a third parser: `$x_1$` was emphasis, `~~a~~` and tables were plain text, and a front
+// Feybon-flavored Markdown with a third parser: `$x_1$` was emphasis, `~~a~~` and tables were plain text, and a front
 // matter the engine reads was whatever lang-yaml's frontmatter grammar decided. Now every node is a range the model
 // recorded, so the editor, the preview and Compose agree on what each character is.
 //
@@ -11,8 +11,8 @@
 // everything that reads the tree by name keeps working unchanged: the highlight style tags, the fold props, the
 // `Enter` / `Backspace` list keymap, heading folds and the HTML completion. A block the model has and Lezer Markdown has
 // no name for gets one of three names added here: `Frontmatter` (its `---` lines as `FrontmatterMark`, the YAML inside
-// parsed by lang-yaml, as `yamlFrontmatter` did), `LatticeBlock` (a plugin block: math's `$$`, the code record) and
-// `LatticeInline` (a plugin inline token: math's `$`).
+// parsed by lang-yaml, as `yamlFrontmatter` did), `FeybonBlock` (a plugin block: math's `$$`, the code record) and
+// `FeybonInline` (a plugin inline token: math's `$`).
 //
 // SLIDE BY SLIDE. Each slide's subtree is built from its segment of the model's tape and kept with that segment, which
 // an update reuses when the edit is elsewhere. A slide subtree is an anonymous node, so a reader sees Lezer Markdown's
@@ -94,11 +94,11 @@ const htmlNoMatch = /* @__PURE__ */ html({ matchClosingTags: false });
 const base = /* @__PURE__ */ markdown({ base: markdownLanguage, htmlTagLanguage: htmlNoMatch });
 const baseSet: NodeSet = (base.language.parser as unknown as { nodeSet: NodeSet }).nodeSet;
 
-const EXTRA = ['Frontmatter', 'FrontmatterMark', 'FrontmatterContent', 'LatticeBlock', 'LatticeInline'] as const;
+const EXTRA = ['Frontmatter', 'FrontmatterMark', 'FrontmatterContent', 'FeybonBlock', 'FeybonInline'] as const;
 /** The node set: Lezer Markdown's types, then the five the model adds, styled as lang-yaml styles a front matter's dashes. */
 export const deckNodeSet: NodeSet = /* @__PURE__ */ (() => {
 	const n = baseSet.types.length;
-	const extra = EXTRA.map((name, i) => NodeType.define({ id: n + i, name, props: name === 'Frontmatter' || name === 'LatticeBlock' ? [[NodeProp.group, ['Block']]] : [] }));
+	const extra = EXTRA.map((name, i) => NodeType.define({ id: n + i, name, props: name === 'Frontmatter' || name === 'FeybonBlock' ? [[NodeProp.group, ['Block']]] : [] }));
 	return new NodeSet([...baseSet.types, ...extra]).extend(styleTags({ FrontmatterMark: t.meta }));
 })();
 
@@ -460,7 +460,7 @@ function slideTree(m: DeckModel, seg: number, leaves: InlineLeaf[]): { tree: Tre
 				if (nest === 0 && l0 >= 0 && kind >= KIND.td_close + 1) {
 					// A plugin block (math's `$$`, the code record): its lines, as one node.
 					const from = skipSpace(floorOf(l0), le(l0));
-					w.open(ID.LatticeBlock, from);
+					w.open(ID.FeybonBlock, from);
 					w.close(trimEnd(from, le(l1 - 1)));
 				}
 		}
@@ -575,7 +575,7 @@ function slideTree(m: DeckModel, seg: number, leaves: InlineLeaf[]): { tree: Tre
 					break;
 				}
 				default:
-					if (kind >= IKIND.image + 1 && tape[k + I_NEST] === 0 && to > from) w.leaf(ID.LatticeInline, at(from), at(to));
+					if (kind >= IKIND.image + 1 && tape[k + I_NEST] === 0 && to > from) w.leaf(ID.FeybonInline, at(from), at(to));
 			}
 		}
 	}

@@ -5,9 +5,9 @@
  *   dist/kit-repos/skills/   → Laticent/skills, a Claude Code plugin marketplace named `laticent`:
  *     .claude-plugin/marketplace.json
  *     plugins/design/        the design kit (Apache-2.0), from dist/design-kit/
- *     plugins/lattice/       the deck skills (AGPL-3.0 + the output exception): lattice-decks from
+ *     plugins/feybon/       the deck skills (AGPL-3.0 + the output exception): feybon-decks from
  *                            dist/agent-kit/plugin/, plus every deck skill in dist/agent-kit/skills/
- *                            as skills/lattice-<name>/SKILL.md. Held back: LATTICE_PUBLISHED.
+ *                            as skills/feybon-<name>/SKILL.md. Held back: FEYBON_PUBLISHED.
  *   dist/kit-repos/kits/     → Laticent/kits:
  *     ai/                    dist/agent-kit/, as is
  *     marp/                  dist/marp-kit/, as is
@@ -45,8 +45,8 @@ const OWNER = { name: 'Laticent' };
 const HOMEPAGE = 'https://lattice.style';
 export const DESIGN_DESCRIPTION =
   'A design system as Claude Code skills: medium-neutral taste, tokens, type, color, space and voice, review loops that hold a surface to 10/10, and a web adapter.';
-export const LATTICE_DESCRIPTION =
-  'Write, edit, restyle and review boardroom-quality slide decks in Markdown with the Lattice layout catalog.';
+export const FEYBON_DESCRIPTION =
+  'Write, edit, restyle and review boardroom-quality slide decks in Markdown with the Feybon layout catalog.';
 
 /** Read repo text with a BOM stripped and CRLF folded. */
 const lf = (text) => text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
@@ -74,8 +74,8 @@ function requireKit(name) {
 
 /**
  * A deck skill from dist/agent-kit/skills/<name>.md as a Claude Code skill: its front matter's
- * `name` becomes `lattice-<name>` (the name the skill already has in this repo's .claude/skills/),
- * and the Lattice-only keys (`kind`, `studio`) are dropped. Everything after the front matter is
+ * `name` becomes `feybon-<name>` (the name the skill already has in this repo's .claude/skills/),
+ * and the Feybon-only keys (`kind`, `studio`) are dropped. Everything after the front matter is
  * kept byte for byte.
  */
 export function deckSkill(text, file) {
@@ -91,7 +91,7 @@ export function deckSkill(text, file) {
   const description = fields.get('description');
   if (!name || !description) throw new Error(`${file}: front matter needs name and description`);
   if (/^[>|]/.test(description)) throw new Error(`${file}: description must be one line, not a YAML block (${description})`);
-  const skillName = `lattice-${name}`;
+  const skillName = `feybon-${name}`;
   return { name: skillName, text: `---\nname: ${skillName}\ndescription: ${description}\nlicense: AGPL-3.0-only\n---\n${src.slice(m[0].length)}` };
 }
 
@@ -117,17 +117,17 @@ const { mdCell: cell } = createRequire(import.meta.url)('./skill-index.js');
 const { EXTENDING } = createRequire(import.meta.url)('../lib/authoring/skill-surface.js');
 
 /**
- * Whether the `lattice` plugin ships in Laticent/skills. Held back (owner, 2026-12-05) until the deck
+ * Whether the `feybon` plugin ships in Laticent/skills. Held back (owner, 2026-12-05) until the deck
  * skills work outside this repository with the npm CLI: today they cite `npm run` scripts and
- * `lib/layouts/` paths, and lattice-decks points at files the plugin does not carry. The
- * portable-skills plan on #3832 (slice S6) turns this on; until then latticePlugin() is built and
+ * `lib/layouts/` paths, and feybon-decks points at files the plugin does not carry. The
+ * portable-skills plan on #3832 (slice S6) turns this on; until then feybonPlugin() is built and
  * tested but not published.
  */
-export const LATTICE_PUBLISHED = false;
+export const FEYBON_PUBLISHED = false;
 
 /**
  * Whether Laticent/cabina is published. Cabina is the command-center kit under its own name, in its own
- * repository, labeled "measured inside Lattice only" (owner, 2026-12-12, on #4013). Off until the owner
+ * repository, labeled "measured inside Feybon only" (owner, 2026-12-12, on #4013). Off until the owner
  * switches it on; before then, every claim in its README and its repository description must hold in
  * the generated kit (engineering/decisions/2026-12-09-agentic-process-kit.md §Publishing as Cabina).
  */
@@ -138,7 +138,7 @@ export const CABINA_DESCRIPTION =
 /**
  * The repository description; the README leads with it. Interim (owner, 2026-12-12, choice D3 on #4058):
  * the afk-window and "checked by code" claims come back once the cabina-core plan (K2, K5) makes them
- * true in the shipped core. The "measured inside Lattice only" label follows it in the README.
+ * true in the shipped core. The "measured inside Feybon only" label follows it in the README.
  */
 export const CABINA_PITCH =
   'Run a fleet of AI coding sessions without babysitting them: one place to steer them, a separate checker grading every change, and no work lost when a session dies.';
@@ -176,7 +176,7 @@ export function cabinaRepo(kit) {
     '',
     CABINA_PITCH,
     '',
-    '> **Measured inside Lattice only.** Every skill here was built on, and measured against, one',
+    '> **Measured inside Feybon only.** Every skill here was built on, and measured against, one',
     '> production codebase, [Laticent/lattice](https://github.com/Laticent/lattice), run almost entirely',
     '> by agents. It is written to work on any project; it has not yet been measured on another one.',
     '',
@@ -220,36 +220,36 @@ export function designPlugin() {
   };
 }
 
-/** plugins/lattice: lattice-decks, then every deck skill. */
-export function latticePlugin() {
+/** plugins/feybon: feybon-decks, then every deck skill. */
+export function feybonPlugin() {
   const agent = requireKit('agent-kit');
   const text = {};
   const copy = {};
-  for (const f of listFiles(path.join(agent, 'plugin', 'skills'))) copy[`plugins/lattice/skills/${f}`] = path.join(agent, 'plugin', 'skills', f);
+  for (const f of listFiles(path.join(agent, 'plugin', 'skills'))) copy[`plugins/feybon/skills/${f}`] = path.join(agent, 'plugin', 'skills', f);
   const decks = deckSkills(agent);
-  for (const s of decks) text[`plugins/lattice/skills/${s.name}/SKILL.md`] = s.text;
+  for (const s of decks) text[`plugins/feybon/skills/${s.name}/SKILL.md`] = s.text;
   for (const f of ['LICENSE', 'LICENSE-EXCEPTIONS', 'NOTICE.md', 'THIRD-PARTY-LICENSES.txt']) {
-    if (fs.existsSync(path.join(agent, f))) copy[`plugins/lattice/${f}`] = path.join(agent, f);
+    if (fs.existsSync(path.join(agent, f))) copy[`plugins/feybon/${f}`] = path.join(agent, f);
   }
-  text['plugins/lattice/.claude-plugin/plugin.json'] = json({
-    name: 'lattice',
-    description: LATTICE_DESCRIPTION,
+  text['plugins/feybon/.claude-plugin/plugin.json'] = json({
+    name: 'feybon',
+    description: FEYBON_DESCRIPTION,
     author: OWNER,
     homepage: HOMEPAGE,
     license: 'AGPL-3.0-only',
   });
   const deckRows = [
-    { name: 'lattice-decks', description: skillDescription(fs.readFileSync(path.join(agent, 'plugin/skills/lattice-decks/SKILL.md'), 'utf8')) },
+    { name: 'feybon-decks', description: skillDescription(fs.readFileSync(path.join(agent, 'plugin/skills/feybon-decks/SKILL.md'), 'utf8')) },
     ...decks.map((s) => ({ name: s.name, description: skillDescription(s.text) })),
   ];
-  text['plugins/lattice/README.md'] = [
-    '# lattice',
+  text['plugins/feybon/README.md'] = [
+    '# feybon',
     '',
-    `${LATTICE_DESCRIPTION} ${deckRows.length} skills; Claude loads one only when its description matches the task.`,
+    `${FEYBON_DESCRIPTION} ${deckRows.length} skills; Claude loads one only when its description matches the task.`,
     '',
     '```text',
     '/plugin marketplace add Laticent/skills',
-    `/plugin install lattice@${MARKETPLACE}`,
+    `/plugin install feybon@${MARKETPLACE}`,
     '```',
     '',
     '| Skill | Use when |',
@@ -258,24 +258,24 @@ export function latticePlugin() {
     '',
     '## License',
     '',
-    'AGPL-3.0-only, with the Lattice output exception: see `LICENSE`, `LICENSE-EXCEPTIONS` and `NOTICE.md`.',
+    'AGPL-3.0-only, with the Feybon output exception: see `LICENSE`, `LICENSE-EXCEPTIONS` and `NOTICE.md`.',
     'Decks you write with these skills are yours.',
     '',
   ].join('\n');
   return {
     text,
     copy,
-    entry: { name: 'lattice', source: './plugins/lattice', description: LATTICE_DESCRIPTION },
-    row: `| [\`lattice\`](./plugins/lattice) | ${cell(LATTICE_DESCRIPTION)} | AGPL-3.0-only + output exception |`,
+    entry: { name: 'feybon', source: './plugins/feybon', description: FEYBON_DESCRIPTION },
+    row: `| [\`feybon\`](./plugins/feybon) | ${cell(FEYBON_DESCRIPTION)} | AGPL-3.0-only + output exception |`,
   };
 }
 
 /**
  * The skills repository as { path: contents } (text) plus { path: absolute source } (files copied
- * as bytes). Pure apart from reading dist/. `lattice` defaults to LATTICE_PUBLISHED.
+ * as bytes). Pure apart from reading dist/. `feybon` defaults to FEYBON_PUBLISHED.
  */
-export function skillsRepo({ lattice = LATTICE_PUBLISHED } = {}) {
-  const plugins = [designPlugin(), ...(lattice ? [latticePlugin()] : [])];
+export function skillsRepo({ feybon = FEYBON_PUBLISHED } = {}) {
+  const plugins = [designPlugin(), ...(feybon ? [feybonPlugin()] : [])];
   const text = Object.assign({}, ...plugins.map((p) => p.text));
   const copy = Object.assign({}, ...plugins.map((p) => p.copy));
   text['.claude-plugin/marketplace.json'] = json({
@@ -322,11 +322,11 @@ export function kitsRepo() {
   text['README.md'] = [
     '# Laticent kits',
     '',
-    'Copy-and-go kits for Lattice decks and apps. No install, no build: take the folder you need.',
+    'Copy-and-go kits for Feybon decks and apps. No install, no build: take the folder you need.',
     '',
     '| Folder | What it is |',
     '|---|---|',
-    '| [`ai/`](./ai) | **Lattice for AI**: teach any model to write Lattice decks. Start at [`ai/README.md`](./ai/README.md), which routes you by where you are putting it (a Claude Project, a Custom GPT, a Gemini Gem, a coding agent, a local model, or one paste into a chat). |',
+    '| [`ai/`](./ai) | **Feybon for AI**: teach any model to write Feybon decks. Start at [`ai/README.md`](./ai/README.md), which routes you by where you are putting it (a Claude Project, a Custom GPT, a Gemini Gem, a coding agent, a local model, or one paste into a chat). |',
     '| [`marp/`](./marp) | **The Marp kit**: engine CSS, palettes, fonts, a `marp.config.cjs` and a sample deck, for VS Code or `marp-cli`. Open `marp/` as your workspace root. |',
     '| [`ui/`](./ui) | **Laticent UI**: React components for application UI, built on Radix and Tailwind v4 and themed from your palette. Start at [`ui/SKILL.md`](./ui/SKILL.md); browse it at [laticent.github.io/kits](https://laticent.github.io/kits/). |',
     '',

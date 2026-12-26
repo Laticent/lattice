@@ -1,6 +1,6 @@
 /* ── Inline sparks — `~{12 14 17, bar, c3, lg}` ───────────────────────────────────
  * A word-sized chart, decoded by lib/plugins/sparks/sparks.inline.js into
- * `<span class="lat-spark" data-type=… data-size=…><svg>…</svg>…dots</span>`.
+ * `<span class="fey-spark" data-type=… data-size=…><svg>…</svg>…dots</span>`.
  * Spec: engineering/decisions/2026-09-28-inline-sparks.md (§5 sizes, §10 i the frame).
  *
  * FRAMED BY DEFAULT, in a squared 3:2 tile (a ring's is square) about 1.25x a pill's height,
@@ -35,7 +35,7 @@
  * THE DRAWING STRETCHES to its box (`preserveAspectRatio="none"`), which is what lets `:fill`
  * span a line. Strokes opt out through `vector-effect`; dots can't (a stretched circle is an
  * ellipse), so the kernel places each dot as a round HTML span in percent of the box. */
-section .lat-spark {
+section .fey-spark {
   --spark-frame-base:max(var(--fs-meta), 0.5em);
   --spark-frame-scale:1;
   /* The frame's unit: a pill's type size, as a LENGTH. The host keeps the text's font-size
@@ -73,15 +73,15 @@ section .lat-spark {
   --spark-area:color-mix(in srgb, currentColor 20%, transparent);
   --spark-track:color-mix(in srgb, currentColor 16%, transparent);
 }
-/* The pill's quiet-role small step (see `.lat-pill` in a below-note or caption). */
-section :where(.below-note, .chart-caption, figcaption) .lat-spark { --spark-frame-base:calc(var(--fs-meta) * 0.85); }
-section .lat-spark[data-size='sm'] { --spark-frame-scale:0.85; --spark-bare-h:0.8em; --spark-bare-w:3em; --spark-stroke:max(1px, 0.06em); }
-section .lat-spark[data-size='lg'] { --spark-frame-scale:1.6; --spark-bare-h:1.7em; --spark-bare-w:7.5em; --spark-stroke:max(1.5px, 0.08em); }
-section .lat-spark[data-type='ring'] { width:var(--spark-h); --spark-bare-h:1.1em; }
-section .lat-spark[data-type='ring'][data-size='sm'] { --spark-bare-h:0.8em; }
-section .lat-spark[data-type='ring'][data-size='lg'] { --spark-bare-h:1.7em; }
-section .lat-spark[data-fill] { display:block; width:auto; }
-section .lat-spark::before {
+/* The pill's quiet-role small step (see `.fey-pill` in a below-note or caption). */
+section :where(.below-note, .chart-caption, figcaption) .fey-spark { --spark-frame-base:calc(var(--fs-meta) * 0.85); }
+section .fey-spark[data-size='sm'] { --spark-frame-scale:0.85; --spark-bare-h:0.8em; --spark-bare-w:3em; --spark-stroke:max(1px, 0.06em); }
+section .fey-spark[data-size='lg'] { --spark-frame-scale:1.6; --spark-bare-h:1.7em; --spark-bare-w:7.5em; --spark-stroke:max(1.5px, 0.08em); }
+section .fey-spark[data-type='ring'] { width:var(--spark-h); --spark-bare-h:1.1em; }
+section .fey-spark[data-type='ring'][data-size='sm'] { --spark-bare-h:0.8em; }
+section .fey-spark[data-type='ring'][data-size='lg'] { --spark-bare-h:1.7em; }
+section .fey-spark[data-fill] { display:block; width:auto; }
+section .fey-spark::before {
   content:'';
   position:absolute;
   inset:0 var(--spark-pad-out);
@@ -93,7 +93,7 @@ section .lat-spark::before {
    * spark's own ink, so the default tile is visibly a well and not the page. */
   background:var(--spark-tile);
 }
-section .lat-spark > svg {
+section .fey-spark > svg {
   position:relative;
   z-index:1;
   display:block;
@@ -101,22 +101,22 @@ section .lat-spark > svg {
   height:100%;
   overflow:visible;
 }
-section .lat-spark > svg > * { vector-effect:non-scaling-stroke; }
+section .fey-spark > svg > * { vector-effect:non-scaling-stroke; }
 
 /* `bare` — no frame: ink in the line, sized in the TEXT's em (1em x 4.5em at md), spaced by
  * the outer padding alone. No block padding: an atomic inline box's block padding enters the
- * line box and gives one line leading its neighbors lack (measured on `.lat-state`). */
-:is(section.spark-bare .lat-spark:not([data-frame='framed'], [data-corners]), section .lat-spark[data-type][data-frame='bare']) {
+ * line box and gives one line leading its neighbors lack (measured on `.fey-state`). */
+:is(section.spark-bare .fey-spark:not([data-frame='framed'], [data-corners]), section .fey-spark[data-type][data-frame='bare']) {
   --spark-h:var(--spark-bare-h, 1em);
   --spark-w:var(--spark-bare-w, 4.5em);
   --spark-pad:var(--spark-pad-out);
   --spark-pad-y:0px;
 }
-:is(section.spark-bare .lat-spark:not([data-frame='framed'], [data-corners]), section .lat-spark[data-type][data-frame='bare'])::before { content:none; }
+:is(section.spark-bare .fey-spark:not([data-frame='framed'], [data-corners]), section .fey-spark[data-type][data-frame='bare'])::before { content:none; }
 /* `etch` — the hue is the LINE: a clear tile, the edge and every mark in the slot's ink, and
  * bars / area / a bullet's value a light wash of it with an ink edge, so a body never has to
  * be seen on its own. */
-:is(section.spark-etch .lat-spark:not([data-look]), section .lat-spark[data-type][data-look='etch']) {
+:is(section.spark-etch .fey-spark:not([data-look]), section .fey-spark[data-type][data-look='etch']) {
   color:var(--spark-ink);
   --spark-tile:transparent;
   --spark-edge:var(--spark-ink);
@@ -128,7 +128,7 @@ section .lat-spark > svg > * { vector-effect:non-scaling-stroke; }
 /* `tone` — one hue stepped by VALUE: a pale tint tile, a mid-value edge and body, and the line in
  * the curated ink, the step furthest from the ground. The body steps further toward the hue on a
  * dark canvas (75%, not 55%), where a 55% mix sinks into the ground. */
-:is(section.spark-tone .lat-spark:not([data-look]), section .lat-spark[data-type][data-look='tone']) {
+:is(section.spark-tone .fey-spark:not([data-look]), section .fey-spark[data-type][data-look='tone']) {
   color:var(--spark-ink);
   --spark-tile:color-mix(in srgb, var(--spark-hue) 12%, transparent);
   --spark-edge:color-mix(in srgb, var(--spark-hue) 55%, transparent);
@@ -137,28 +137,28 @@ section .lat-spark > svg > * { vector-effect:non-scaling-stroke; }
   --spark-track:color-mix(in oklab, var(--spark-hue) 22%, transparent);
 }
 /* `rounded` — the theme's small radius, still clearly not a pill's capsule. */
-:is(section.spark-rounded .lat-spark:not([data-corners='square']), section .lat-spark[data-type][data-corners='rounded'])::before { border-radius:var(--radius-sm); }
+:is(section.spark-rounded .fey-spark:not([data-corners='square']), section .fey-spark[data-type][data-corners='rounded'])::before { border-radius:var(--radius-sm); }
 
-section .lat-spark .s-line { fill:none; stroke:currentColor; stroke-width:var(--spark-stroke); stroke-linejoin:round; stroke-linecap:round; }
-section .lat-spark .s-area { fill:var(--spark-area); }
-section .lat-spark .s-zero { fill:none; stroke:var(--muted-mark); stroke-width:1px; stroke-dasharray:2 2; }
-section .lat-spark :is(.s-up, .s-value) { fill:var(--spark-body); stroke:var(--spark-body-edge); stroke-width:1px; }
+section .fey-spark .s-line { fill:none; stroke:currentColor; stroke-width:var(--spark-stroke); stroke-linejoin:round; stroke-linecap:round; }
+section .fey-spark .s-area { fill:var(--spark-area); }
+section .fey-spark .s-zero { fill:none; stroke:var(--muted-mark); stroke-width:1px; stroke-dasharray:2 2; }
+section .fey-spark :is(.s-up, .s-value) { fill:var(--spark-body); stroke:var(--spark-body-edge); stroke-width:1px; }
 /* A loss sits BELOW the midline, so position carries the meaning; accent is a second
  * channel, and palette-blind (spec §10 e). It is also HOLLOW — a light accent wash inside an
  * accent edge — because the spark's own hue can be the accent's: `c1`, the default, is blue in
  * indaco and so is the accent, and solid losses then matched the wins. Shape separates them on
  * every palette. */
-section .lat-spark .s-down { fill:color-mix(in oklab, var(--accent) 22%, transparent); stroke:var(--accent); stroke-width:1px; }
-section .lat-spark .s-tie { fill:var(--muted-mark); }
-section .lat-spark .s-track { fill:var(--spark-track); }
-section .lat-spark .s-target { stroke:var(--text-heading); stroke-width:calc(var(--spark-stroke) * 1.6); }
+section .fey-spark .s-down { fill:color-mix(in oklab, var(--accent) 22%, transparent); stroke:var(--accent); stroke-width:1px; }
+section .fey-spark .s-tie { fill:var(--muted-mark); }
+section .fey-spark .s-track { fill:var(--spark-track); }
+section .fey-spark .s-target { stroke:var(--text-heading); stroke-width:calc(var(--spark-stroke) * 1.6); }
 /* The ring keeps its aspect ratio, so it strokes in its own 24-unit box. */
-section .lat-spark[data-type='ring'] > svg > * { vector-effect:none; fill:none; stroke-width:4; }
-section .lat-spark[data-type='ring'] .s-track { stroke:var(--spark-track); }
-section .lat-spark[data-type='ring'] .s-arc { stroke:currentColor; }
+section .fey-spark[data-type='ring'] > svg > * { vector-effect:none; fill:none; stroke-width:4; }
+section .fey-spark[data-type='ring'] .s-track { stroke:var(--spark-track); }
+section .fey-spark[data-type='ring'] .s-arc { stroke:currentColor; }
 
 /* Dots: `--x` / `--y` are unitless percents of the drawing, which sits inside the padding. */
-section .lat-spark-dot {
+section .fey-spark-dot {
   --spark-dot:calc(var(--spark-stroke) * 3.4);
   position:absolute;
   z-index:1;
@@ -171,7 +171,7 @@ section .lat-spark-dot {
   background:currentColor;
 }
 /* "Now" is the accent in every spark on a slide, whatever the line's color. */
-section .lat-spark-dot.s-end { --spark-dot:calc(var(--spark-stroke) * 3.8); background:var(--accent); }
+section .fey-spark-dot.s-end { --spark-dot:calc(var(--spark-stroke) * 3.8); background:var(--accent); }
 
 /* A color slot spends its category's three theme colors: the solid (`--cat-N`), the text ink
  * (`--chart-catN-ink`) and the pale tier (`--cat-N-pale`). Since the token system's T4 (#3562) these
@@ -179,18 +179,18 @@ section .lat-spark-dot.s-end { --spark-dot:calc(var(--spark-stroke) * 3.8); back
  * default). Slots 9-12 draw in the category's text tier (`--cat-N-edge`, the same hue) until the chart
  * family reads slots 9-12 (a spark's ink draws strokes, never text, so the mark's 3:1 graphical floor is
  * its contract). Nothing here mixes a color of its own. */
-section .lat-spark[data-c='c1']   { --spark-hue:var(--cat-1); --spark-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge))); --spark-pale:var(--cat-1-pale); }
-section .lat-spark[data-c='c2']   { --spark-hue:var(--cat-2); --spark-ink:var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge))); --spark-pale:var(--cat-2-pale); }
-section .lat-spark[data-c='c3']   { --spark-hue:var(--cat-3); --spark-ink:var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge))); --spark-pale:var(--cat-3-pale); }
-section .lat-spark[data-c='c4']   { --spark-hue:var(--cat-4); --spark-ink:var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge))); --spark-pale:var(--cat-4-pale); }
-section .lat-spark[data-c='c5']   { --spark-hue:var(--cat-5); --spark-ink:var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge))); --spark-pale:var(--cat-5-pale); }
-section .lat-spark[data-c='c6']   { --spark-hue:var(--cat-6); --spark-ink:var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge))); --spark-pale:var(--cat-6-pale); }
-section .lat-spark[data-c='c7']   { --spark-hue:var(--cat-7); --spark-ink:var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge))); --spark-pale:var(--cat-7-pale); }
-section .lat-spark[data-c='c8']   { --spark-hue:var(--cat-8); --spark-ink:var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge))); --spark-pale:var(--cat-8-pale); }
-section .lat-spark[data-c='c9']   { --spark-hue:var(--cat-9-edge); --spark-ink:var(--cat-9-edge); --spark-pale:var(--cat-9-pale); }
-section .lat-spark[data-c='c10']  { --spark-hue:var(--cat-10-edge); --spark-ink:var(--cat-10-edge); --spark-pale:var(--cat-10-pale); }
-section .lat-spark[data-c='c11']  { --spark-hue:var(--cat-11-edge); --spark-ink:var(--cat-11-edge); --spark-pale:var(--cat-11-pale); }
-section .lat-spark[data-c='c12']  { --spark-hue:var(--cat-12-edge); --spark-ink:var(--cat-12-edge); --spark-pale:var(--cat-12-pale); }
+section .fey-spark[data-c='c1']   { --spark-hue:var(--cat-1); --spark-ink:var(--chart-cat1-ink, var(--cat-1-text, var(--cat-1-edge))); --spark-pale:var(--cat-1-pale); }
+section .fey-spark[data-c='c2']   { --spark-hue:var(--cat-2); --spark-ink:var(--chart-cat2-ink, var(--cat-2-text, var(--cat-2-edge))); --spark-pale:var(--cat-2-pale); }
+section .fey-spark[data-c='c3']   { --spark-hue:var(--cat-3); --spark-ink:var(--chart-cat3-ink, var(--cat-3-text, var(--cat-3-edge))); --spark-pale:var(--cat-3-pale); }
+section .fey-spark[data-c='c4']   { --spark-hue:var(--cat-4); --spark-ink:var(--chart-cat4-ink, var(--cat-4-text, var(--cat-4-edge))); --spark-pale:var(--cat-4-pale); }
+section .fey-spark[data-c='c5']   { --spark-hue:var(--cat-5); --spark-ink:var(--chart-cat5-ink, var(--cat-5-text, var(--cat-5-edge))); --spark-pale:var(--cat-5-pale); }
+section .fey-spark[data-c='c6']   { --spark-hue:var(--cat-6); --spark-ink:var(--chart-cat6-ink, var(--cat-6-text, var(--cat-6-edge))); --spark-pale:var(--cat-6-pale); }
+section .fey-spark[data-c='c7']   { --spark-hue:var(--cat-7); --spark-ink:var(--chart-cat7-ink, var(--cat-7-text, var(--cat-7-edge))); --spark-pale:var(--cat-7-pale); }
+section .fey-spark[data-c='c8']   { --spark-hue:var(--cat-8); --spark-ink:var(--chart-cat8-ink, var(--cat-8-text, var(--cat-8-edge))); --spark-pale:var(--cat-8-pale); }
+section .fey-spark[data-c='c9']   { --spark-hue:var(--cat-9-edge); --spark-ink:var(--cat-9-edge); --spark-pale:var(--cat-9-pale); }
+section .fey-spark[data-c='c10']  { --spark-hue:var(--cat-10-edge); --spark-ink:var(--cat-10-edge); --spark-pale:var(--cat-10-pale); }
+section .fey-spark[data-c='c11']  { --spark-hue:var(--cat-11-edge); --spark-ink:var(--cat-11-edge); --spark-pale:var(--cat-11-pale); }
+section .fey-spark[data-c='c12']  { --spark-hue:var(--cat-12-edge); --spark-ink:var(--cat-12-edge); --spark-pale:var(--cat-12-pale); }
 
 /* ── Sketch — the tile and the marks, drawn by hand ─────────────────
  * A spark (sparks.inline.js) is enrolled as a rough-ink structure (`kind: 'spark'`,
@@ -203,7 +203,7 @@ section .lat-spark[data-c='c12']  { --spark-hue:var(--cat-12-edge); --spark-ink:
  * `border-color`, never `stroke: none` / `border: none`: the measurer re-reads each mark's
  * `stroke` on every re-measure, and the box must not move under it. The zero baseline is not
  * redrawn and stays visible — its dashes are part of what it says. */
-section:is(.sketch, .sketch-headings) .lat-spark {
+section:is(.sketch, .sketch-headings) .fey-spark {
   --rough-ink-stroke: var(--spark-edge);
   --rough-ink-width: 0.9;
 }
@@ -212,5 +212,5 @@ section:is(.sketch, .sketch-headings) .lat-spark {
  * trade, stated: a mark whose paint an author's `<style>` sets to something that is not a color
  * (`url(…)`) is dropped by the measurer's validation AND hidden here, so it disappears rather
  * than reaching an SVG attribute (HARD RULE #22). */
-section:is(.sketch, .sketch-headings):has(> svg[data-lattice-rough-ink]) .lat-spark:not(:is(header, footer) .lat-spark)::before { border-color: transparent; }
-section:is(.sketch, .sketch-headings):has(> svg[data-lattice-rough-ink]) .lat-spark:not(:is(header, footer) .lat-spark) > svg > :is(.s-line, .s-target, .s-arc, rect:not(.s-track)) { stroke-opacity: 0; }
+section:is(.sketch, .sketch-headings):has(> svg[data-feybon-rough-ink]) .fey-spark:not(:is(header, footer) .fey-spark)::before { border-color: transparent; }
+section:is(.sketch, .sketch-headings):has(> svg[data-feybon-rough-ink]) .fey-spark:not(:is(header, footer) .fey-spark) > svg > :is(.s-line, .s-target, .s-arc, rect:not(.s-track)) { stroke-opacity: 0; }

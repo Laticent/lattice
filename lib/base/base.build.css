@@ -4,10 +4,10 @@
  * + …-narrative-step-spec.md). The build resolver (lib/transformers/build.js) stamps
  * each steppable unit `data-step="N"` (alias `data-build-step`); the CONSUMER (every
  * Present surface, through lib/core/step-state.mjs) sets `data-step-at` on the <section>
- * and toggles `.lat-built` on the units revealed so far. This sheet is the only thing that hides/shows.
+ * and toggles `.fey-built` on the units revealed so far. This sheet is the only thing that hides/shows.
  *
  * Engine-tags / CSS-treats, exactly like focus. Palette-blind. No `:has()` (HARD
- * RULE 12) — the per-unit `data-build-step` + `.lat-built` class do the work.
+ * RULE 12) — the per-unit `data-build-step` + `.fey-built` class do the work.
  *
  * THE 0-PIXEL GUARANTEE: without `data-build-at` on the section, NOTHING here
  * applies, so every unit shows — a non-driven render, the live preview, and the
@@ -21,8 +21,8 @@
 /* The shared step contract (engineering/decisions/2026-11-09-steps-as-a-behavior.md S4): `data-step-at`
  * on a `data-step-kind="build"` slide, set by lib/core/step-state.mjs `applyStepAt`, which also sets the
  * older `data-build-at` alias. Both selectors stay until nothing writes the alias. */
-section[data-step-kind="build"][data-step-at] [data-step]:not(.lat-built),
-section[data-build-at] [data-build-step]:not(.lat-built) {
+section[data-step-kind="build"][data-step-at] [data-step]:not(.fey-built),
+section[data-build-at] [data-build-step]:not(.fey-built) {
   opacity: 0;
   visibility: hidden; /* also drops it from the a11y tree + tab order while pending */
   pointer-events: none;

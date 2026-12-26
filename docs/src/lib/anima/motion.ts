@@ -137,10 +137,10 @@ export function hasAnimatableChart(section: Element): boolean {
 }
 
 /** Whether an svg is a drawn plugin figure (a diagram). Every drawn plugin's runtime pass and
- *  bake write it into a container carrying the host's `data-lattice-figure` marker (the HTML
+ *  bake write it into a container carrying the host's `data-feybon-figure` marker (the HTML
  *  player's baked copy keeps it), and a chart never lives there. */
 export function isDrawnFigureSvg(svg: Element): boolean {
-  return svg.closest('[data-lattice-figure]') != null;
+  return svg.closest('[data-feybon-figure]') != null;
 }
 
 /** How many marks a section's chart builds — the `auto` speed's pacing input. A chart counts its
@@ -200,7 +200,7 @@ export function revealPrehiddenCharts(root: ParentNode): void {
 
 /** The event the runtime fires on the host's <iframe> element each time a Mermaid diagram draws
  *  (`announceDiagramDrawn` in lib/runtime/index.js). */
-export const DIAGRAM_DRAWN_EVENT = 'lattice:diagram-drawn';
+export const DIAGRAM_DRAWN_EVENT = 'feybon:diagram-drawn';
 
 /** Call `onDrawn` whenever a Mermaid diagram inside `frame` finishes drawing. The runtime draws a
  *  diagram AFTER the preview render the hosts rebind on, so without this a diagram under

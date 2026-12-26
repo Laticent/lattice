@@ -2,7 +2,7 @@
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Positional CSS"
+header: "Feybon · Positional CSS"
 style: |
   section:nth-of-type(4) h2 {
     color: var(--accent);
@@ -16,7 +16,7 @@ style: |
 
 # Pick a slide by its place.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 Your CSS can name the third slide, and every export agrees on which one it is.
 

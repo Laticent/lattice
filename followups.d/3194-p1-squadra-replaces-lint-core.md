@@ -12,7 +12,7 @@ source: https://github.com/Laticent/lattice/pull/3194
 # Replace lint-core with Squadra, in one PR
 
 why now   — The owner chose a clean rewrite over the rule-by-rule strangler (PR #3194, closed unmerged): every deck
-            rule becomes a Squadra rule on lattice-deck's tree, every consumer reads Squadra findings, one fix path,
+            rule becomes a Squadra rule on feybon-deck's tree, every consumer reads Squadra findings, one fix path,
             build-time verification, and the front-matter island built inside the rewrite.
 where     — The plan and its order of work: engineering/decisions/2026-11-13-squadra-replaces-lint-core.md §7. Branch
             claude/squadra-lint-foundation-vccdly (steps 1 and 2 done; step 3, the front-matter island, is next).

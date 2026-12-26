@@ -13,7 +13,7 @@
  */
 
 /** Shared by the two globals below: waits, visibility and the open dialog by name. */
-const latticeIconGridKit = () => {
+const feybonIconGridKit = () => {
 	const until = async (what, test, ms = 20000) => {
 		const t0 = performance.now();
 		for (;;) {
@@ -45,17 +45,17 @@ const latticeIconGridKit = () => {
  * @param {'source' | 'preview'} where
  */
 // A global on purpose, set rather than declared, so it is plainly one: run.mjs and the self-test call it after this file.
-globalThis.latticeIconGridOpen = async function latticeIconGridOpen(where) {
+globalThis.feybonIconGridOpen = async function feybonIconGridOpen(where) {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name: `${where} · ${name}`, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
 		if (!pass) throw new Error(`${name}: ${detail}`);
 	};
-	const { until, visible, dialogNamed, editorText } = latticeIconGridKit();
+	const { until, visible, dialogNamed, editorText } = feybonIconGridKit();
 	try {
-		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
+		await until("the Studio's first render", () => window.__feybonRenderMetrics, 150000);
 		if (where === 'source') {
-			await latticeShowDeckEditor();
+			await feybonShowDeckEditor();
 			step('the Markdown source pane shows', true);
 		} else {
 			const preview = await until('the Preview tab', () => [...document.querySelectorAll('button[aria-label="Preview"]')].find(visible));
@@ -108,14 +108,14 @@ globalThis.latticeIconGridOpen = async function latticeIconGridOpen(where) {
  * @param {string} name the icon tapped
  * @param {number} before how many icon spans the editor held before the tap
  */
-// A global on purpose, as `latticeIconGridOpen` is.
-globalThis.latticeIconGridCheck = async function latticeIconGridCheck(where, name, before) {
+// A global on purpose, as `feybonIconGridOpen` is.
+globalThis.feybonIconGridCheck = async function feybonIconGridCheck(where, name, before) {
 	const result = { steps: [], ok: false };
 	const step = (label, pass, detail) => {
 		result.steps.push({ name: `${where} · ${label}`, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
 		if (!pass) throw new Error(`${label}: ${detail}`);
 	};
-	const { until, dialogNamed, editorText } = latticeIconGridKit();
+	const { until, dialogNamed, editorText } = feybonIconGridKit();
 	try {
 		await until('the grid to close', () => !dialogNamed('Insert an icon'), 10000);
 		step('the tap picks the icon and closes the grid', true);

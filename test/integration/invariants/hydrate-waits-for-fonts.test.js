@@ -46,7 +46,7 @@ function probeHydrate(el, ctx) {
 /** The page; `drawHost` installs a stand-in for the CLI's export draw host before the host runs. */
 function pageHtml({ drawHost }) {
   const probe = { name: 'probe', budgetMs: 15000, payload: drawHost ? { file: 'probe.js', global: 'probeLib' } : null, hydrate: probeHydrate };
-  const host = drawHost ? `<script>window.__latticeExportDrawHost = { kinds: ['probe'], draw: function () { return Promise.resolve(''); } };</script>` : '';
+  const host = drawHost ? `<script>window.__feybonExportDrawHost = { kinds: ['probe'], draw: function () { return Promise.resolve(''); } };</script>` : '';
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: Held; src: url("${ORIGIN}/held.woff2") format("woff2"); }
 body { margin: 0; }
@@ -55,7 +55,7 @@ h1 { font: 700 72px/normal Held, serif; margin: 0; }
 .stage { flex: 1; min-height: 0; }
 </style></head><body><section>
 <h1>Held heading</h1>
-<div class="stage" data-lattice-hydrate="probe" data-lattice-config="" data-lattice-settle="pending"></div>
+<div class="stage" data-feybon-hydrate="probe" data-feybon-config="" data-feybon-settle="pending"></div>
 </section>${host}<script>${hydrateScript([probe], drawHost ? { hostDrawn: ['probe'] } : {})}</script></body></html>`;
 }
 
@@ -95,7 +95,7 @@ for (const [branch, drawHost] of [['in-page', false], ['draw host', true]]) {
       const release = await openHeld(page, pageHtml({ drawHost }));
       const fallback = await page.$eval('.stage', (el) => el.getBoundingClientRect().height);
       await release();
-      await page.waitForFunction(() => document.fonts.status === 'loaded' && document.querySelector('.stage').dataset.latticeSettle === 'rendered', { timeout: 15000 });
+      await page.waitForFunction(() => document.fonts.status === 'loaded' && document.querySelector('.stage').dataset.feybonSettle === 'rendered', { timeout: 15000 });
       const { measured, final } = await page.$eval('.stage', (el) => ({ measured: Number(el.dataset.measured), final: el.getBoundingClientRect().height }));
       // The arm only means something if the font moves the box; otherwise both hosts would pass.
       assert.ok(Math.abs(final - fallback) >= 1, `the held font must move the box (fallback ${fallback}px, loaded ${final}px)`);
@@ -111,7 +111,7 @@ test('a font that never loads holds no figure forever: the host draws after its 
   try {
     await openHeld(page, pageHtml({ drawHost: false }));
     // The font is never released: the only way the probe settles is the host's backstop.
-    await page.waitForFunction(() => document.querySelector('.stage').dataset.latticeSettle === 'rendered', { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('.stage').dataset.feybonSettle === 'rendered', { timeout: 15000 });
     assert.equal(await page.evaluate(() => document.fonts.status), 'loading', 'the font must still be loading when the probe draws');
   } finally {
     await page.close();

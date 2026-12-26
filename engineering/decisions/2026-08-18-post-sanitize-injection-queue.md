@@ -3,7 +3,7 @@ status: shipped
 summary: >
   Three carried-over items from the HARD RULE #22 work. (1) #1458's theme-zip → preview
   `<style>` path is genuinely closed: driven end to end through the real Studio Library with
-  a hostile `.lattice-theme.zip`, the imported CSS reaches the frame carrying the ESCAPED
+  a hostile `.feybon-theme.zip`, the imported CSS reaches the frame carrying the ESCAPED
   terminator and no live one, and removing the guard turns the spec red. Closed. (2) The
   CSSOM twin §9.8 logged is now guarded: the Playground snapshot's `css` is produced by
   `rule.cssText`, which normalizes `<\/style` back into a live terminator, and it crosses
@@ -49,14 +49,14 @@ document's `<style>`. That is the one path in #22's threat model whose input is 
 
 The guard (`sanitizeStyleText` at the sink) landed in #1718. #1458 stayed open because that
 is a claim about a running surface, and its acceptance is behavioral. So it was driven:
-a `.lattice-theme.zip` whose CSS carries
+a `.feybon-theme.zip` whose CSS carries
 `</style><link rel="stylesheet" href="https://attacker.invalid/x.css">`, imported through the
 real Library UI, pinned through the real Inspector palette picker, inspected in the real
 preview frame.
 
 | | measured |
 |---|---|
-| imported CSS reaches the preview `<style>` | **yes** — its selectors and its `#c2410c` accent are in `style#lattice-theme` |
+| imported CSS reaches the preview `<style>` | **yes** — its selectors and its `#c2410c` accent are in `style#feybon-theme` |
 | live `</style` anywhere in the frame's stylesheets | **none** |
 | escaped `<\/style` present | **yes** — so the payload traveled the whole path AND the guard ran on it |
 | stray `<link>` / `<img>` in the frame | **0** |
@@ -83,7 +83,7 @@ committed spec asserts *that the guard ran* (the escaped form is present), not *
 breakout was survived*: with the guard removed on that path, stray nodes are still **0**.
 
 The srcdoc build path was measured by hand instead — with a hostile palette active at frame
-build, `style#lattice-theme` carries the escaped terminator and no live one; with the guard
+build, `style#feybon-theme` carries the escaped terminator and no live one; with the guard
 removed, the escape is gone and a live `</style>` appears in the element. Driving that state
 from a cold reload was not reliable in the harness (the pinned palette is not re-applied
 deterministically), and a flaky nightly spec costs more than it pays (#1526), so it is

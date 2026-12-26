@@ -484,7 +484,7 @@ export function finishValuePosition(before) {
 // The cursor sits on an INDENTED axis line inside a `restraint:` front-matter map
 // (e.g. `  stren|`). Returns the axis-name completion spot + this line's indent;
 // the caller confirms the enclosing block header is `restraint:` via the document
-// (this line-local check can't see prior lines). Lattice's one nested key.
+// (this line-local check can't see prior lines). Feybon's one nested key.
 export function restraintAxisPosition(before) {
 	const m = before.match(/^(\s+)([A-Za-z][\w-]*)?$/);
 	if (!m) return null;
@@ -607,7 +607,7 @@ export function typeaheadContext(getLine, lineNo, before) {
 // after `name=`: a layout for `layout`, that layout's variants for `variant`, the class grammar for `class`,
 // and a register's or enum field's own words for the rest. The record-side twin of the `_class:` source above, so a
 // record slide completes as a directive slide does (record note step 3).
-// The layout is written as its bare word (`@meta{cards-grid}`, LFM §2.3's short form): where no layout is set yet, the
+// The layout is written as its bare word (`@meta{cards-grid}`, FFM §2.3's short form): where no layout is set yet, the
 // field list opens with the layouts. A catalog layout applies as its bare word; a saved local layout, which the
 // door does not read bare, applies as `layout=<name>`. `layout=` itself is offered only while no catalog has loaded.
 // A bare catalog word already in the record is its layout, for `variant=` and `class=` completion.

@@ -17,8 +17,8 @@ const BLANK = ['---', 'palette: indaco', '---', '', '# One', '', 'First body.', 
 /** The active deck's persisted source (JSON in localStorage, as compose-stress.spec.ts reads it). */
 function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
-		const id = JSON.parse(window.localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId;
-		const raw = (id && window.localStorage.getItem(`lattice-studio-src-${id}`)) || '';
+		const id = JSON.parse(window.localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId;
+		const raw = (id && window.localStorage.getItem(`feybon-studio-src-${id}`)) || '';
 		try {
 			const v = JSON.parse(raw);
 			return typeof v === 'string' ? v : raw;

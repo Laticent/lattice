@@ -21,7 +21,7 @@ const TIERS = /^(full|lite|unsupported)$/;
  * runs in browsers too old to parse this module: so the gate shows no screen of its own for such a browser. Its
  * "Continue anyway" sets CONTINUE_KEY too, and says so with this event, so the Studio then runs as LITE under its banner.
  */
-export const OLD_BROWSER_CONTINUE_EVENT = 'lattice-old-browser-continue';
+export const OLD_BROWSER_CONTINUE_EVENT = 'feybon-old-browser-continue';
 
 function continued(): boolean {
 	// The site-wide notice marks the page when its reader continued, for a tab whose storage throws.
@@ -72,7 +72,7 @@ export function startDeviceGate({ decide = false }: { decide?: boolean } = {}): 
 		}
 		// The banner follows the flag both ways: the runtime clears it once the browser is no longer declined.
 		if (continued()) void import('./decline-screen').then((m) => m.showLiteBanner());
-		else if (document.getElementById('lattice-device-banner')) void import('./decline-screen').then((m) => m.hideLiteBanner());
+		else if (document.getElementById('feybon-device-banner')) void import('./decline-screen').then((m) => m.hideLiteBanner());
 	};
 	const watcher = new MutationObserver(check);
 	watcher.observe(root, { attributes: true, attributeFilter: ['data-device-tier', 'data-old-browser'] });

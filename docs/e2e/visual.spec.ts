@@ -49,17 +49,17 @@ test('@visual studio renders at this viewport', async ({ page }) => {
 	await page.addInitScript(
 		({ id, title, source }) => {
 			try {
-				localStorage.setItem('lattice-studio-deck-index', JSON.stringify([{ id, title, builtin: false }]));
+				localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id, title, builtin: false }]));
 				// JSON-encoded, not raw: the store reads every key through a `JSON.parse`
 				// helper, so a bare string throws there and is swallowed as `null` — which
 				// silently boots the BLANK STARTER deck instead. Measured while writing this.
-				localStorage.setItem(`lattice-studio-src-${id}`, JSON.stringify(source));
-				localStorage.setItem('lattice-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
+				localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(source));
+				localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
 				// `migrateWelcome` appends the built-in welcome deck to any saved index that
 				// lacks it, once. Harmless to the shot (it appends, so index[0] is still the
 				// fixture) but it writes storage mid-run; setting the flag keeps the seeded
 				// state exactly what this script wrote.
-				localStorage.setItem('lattice-studio-welcome-migrated', '1');
+				localStorage.setItem('feybon-studio-welcome-migrated', '1');
 			} catch {
 				/* storage unavailable — the app falls back to its built-ins and the shot fails loudly */
 			}

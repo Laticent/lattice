@@ -12,7 +12,7 @@ type Field = keyof DraftFields;
 const FIELDS: Field[] = ['name', 'caption', 'credit', 'taken'];
 type Draft = { t: number; was: DraftFields; now: DraftFields };
 
-export const LIBRARY_DRAFTS_LS = 'lattice-library-drafts';
+export const LIBRARY_DRAFTS_LS = 'feybon-library-drafts';
 
 function load(): Record<string, Draft> {
 	try {

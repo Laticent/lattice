@@ -92,16 +92,16 @@ the class was on the slide and the CSS rule was in the bundle:
 The same mask reached three more rules that hide the page number: on a collage, a statement image and
 a claim-bleed slide. The card grader judged them on this change's path (the same mask, on the export
 this PR fixes), so they are fixed here. Each of those rules, and the `no-pagination`/`silent` one, now
-ends `:where(:not(* > .lat-never))` before `::after`: always true, no specificity, and the `>` puts it
+ends `:where(:not(* > .fey-never))` before `::after`: always true, no specificity, and the `>` puts it
 outside the mask. A leading `:is(section)` would have been tidier, but `tools/build-css.js` distributes
 a leading `:is()` back to `section`. `test/unit/export/marp-pagination-mask.test.js` runs marpit's own
-test over the shipped `dist/lattice-min.css`, so a new masked `content` rule fails CI.
+test over the shipped `dist/feybon-min.css`, so a new masked `content` rule fails CI.
 
 `mark-asterisks` was the last masked rule, and the one with a real conflict: it draws its second
 cluster on `section::after`, which in Marp IS the page number, so only one of them can paint there. The
 options were (a) the asterisks win, (b) the page number wins, (c) redraw both clusters inside `::before`.
 **The owner picked (a)** (2026-11-04): the rule carries the same suffix, so a Marp render of a
-`mark-asterisks` slide draws both clusters as Lattice does and shows no page number. The engine draws its
+`mark-asterisks` slide draws both clusters as Feybon does and shows no page number. The engine draws its
 page number as a real element, so its render is pixel-identical before and after. The test's allowlist
 is now empty.
 
@@ -124,7 +124,7 @@ is now empty.
 
 - **A host's callout switch is not a switch an author can override.** A Marp bundle whose plugin
   admission left callouts off used to stamp the author's `no-callout`, which a slide's `with-callout`
-  now beats. The runtime writes the engine-internal `lat-callouts-off` instead
+  now beats. The runtime writes the engine-internal `fey-callouts-off` instead
   (`HOST_CALLOUTS_OFF`, lib/core/legend.js), which `calloutsOff` reads as the host's.
 - **The Studio's page-number row** reads what the engine renders when the slide names no switch: the
   deck's `paginate:` and the layout's default (`slidePaginates`). The rail and logo rows read the switch
@@ -168,7 +168,7 @@ is now empty.
 ## Bytes
 
 The first push measured the engine route budget (`engineJsGz`, docs/route-budget.json) 2.9 KB past
-its ceiling. Measured against `main` (esm/engine.js closure plus `lattice-runtime-min.js`, gzip 6):
+its ceiling. Measured against `main` (esm/engine.js closure plus `feybon-runtime-min.js`, gzip 6):
 this change added 6.9 KB. Given back, each by moving code to where it is read, with nothing removed:
 
 | move | what the boot bundles stop carrying |

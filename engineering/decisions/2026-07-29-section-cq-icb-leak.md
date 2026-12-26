@@ -54,7 +54,7 @@ overflow probe both turned out to *depend* on which one you were looking at.
 cannot be its own query target, so the unit falls back to the **initial containing
 block** — the host viewport.
 
-In the export the ICB happens to BE the slide: `lattice-emulator.js` sets
+In the export the ICB happens to BE the slide: `feybon-emulator.js` sets
 `page.setViewport({width: slideW, height: slideH})`. So these values were right by
 luck on the one path nobody could see them fail on.
 
@@ -135,7 +135,7 @@ said the duplication was load-bearing. Measured, isolated:
 ```
 
 The first version of this change shipped the `:root`-only form and *appeared* to work,
-because the docs-site engine PACKS `:root` rules onto `article.lattice > :where(section)`
+because the docs-site engine PACKS `:root` rules onto `article.feybon > :where(section)`
 — the packed copy does match the section, so the stamp applied there. It would not have
 held in any unpacked document. The gate now has a second arm (`rootOnlyAnchorOffences`)
 that fails exactly this.

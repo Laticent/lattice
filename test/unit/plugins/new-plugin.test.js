@@ -1,5 +1,5 @@
 /**
- * `lattice packages new plugin <name>` (lib/packages/new-plugin.js, lib/cli/packages.js): the
+ * `feybon packages new plugin <name>` (lib/packages/new-plugin.js, lib/cli/packages.js): the
  * scaffold passes the RESOLVER beside every shipped plugin, its own fixtures hold against its own
  * renderer, and the command refuses a name that would collide. The end-to-end proof — scaffold
  * into a clean checkout, `npm run build`, `npm run build:check`, `npm run test:plugins` — is a
@@ -30,7 +30,7 @@ function renderModule() {
   // test/ could list the folder and find it gone (HARD RULE #32, shape F7).
   const cache = path.join(__dirname, '..', '..', '..', 'node_modules', '.cache');
   fs.mkdirSync(cache, { recursive: true });
-  const dir = fs.mkdtempSync(path.join(cache, 'lattice-new-plugin-'));
+  const dir = fs.mkdtempSync(path.join(cache, 'feybon-new-plugin-'));
   try {
     const file = path.join(dir, `${NAME}.render.js`);
     fs.writeFileSync(file, files[`${NAME}.render.js`]);
@@ -135,7 +135,7 @@ describe('packages new plugin — the command', () => {
   });
 
   test('writes the folder with --dir, and refuses to overwrite it', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-new-plugin-cli-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-new-plugin-cli-'));
     try {
       const out = [];
       const log = (s) => out.push(s);

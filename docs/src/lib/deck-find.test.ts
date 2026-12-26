@@ -254,7 +254,7 @@ describe('slideSegments follows the parser on tags, definitions, math and code (
 });
 
 // The checker's round 3 on #3318.
-describe('Lattice syntax in backticks is found but never written into', () => {
+describe('Feybon syntax in backticks is found but never written into', () => {
 	it('leaves a pill or an icon alone, by the default rule and by an injected reader', () => {
 		for (const opts of [{}, { inlineDirective: (t: string) => t.startsWith('{') || t.startsWith('^{') }]) {
 			const pill = replaceInSlide('## A\n\nShipped `{BETA, tag, c4}` today', 'tag', 'label', opts);
@@ -264,8 +264,8 @@ describe('Lattice syntax in backticks is found but never written into', () => {
 		}
 	});
 	it('refuses a replacement that would turn a plain code span or an eyebrow into syntax', () => {
-		expect(replaceInSlide('`Oct`\n\n## A', 'Oct', '{LIVE}').blocked).toContain('Lattice syntax');
-		expect(replaceInSlide('## A\n\nrun `npm x` now', 'npm x', '^{bucket}').blocked).toContain('Lattice syntax');
+		expect(replaceInSlide('`Oct`\n\n## A', 'Oct', '{LIVE}').blocked).toContain('Feybon syntax');
+		expect(replaceInSlide('## A\n\nrun `npm x` now', 'npm x', '^{bucket}').blocked).toContain('Feybon syntax');
 	});
 });
 

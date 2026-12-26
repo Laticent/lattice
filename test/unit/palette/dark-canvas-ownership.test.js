@@ -12,7 +12,7 @@
  *
  * THE INVARIANT IS ABOUT ORDER, NOT ABOUT PAINTING. "Paints its own canvas" is
  * necessary but not sufficient, and the difference is a real frame in this tree:
- * `section.lat-split-cover` (base.modifiers.css) paints `var(--accent)` at the
+ * `section.fey-split-cover` (base.modifiers.css) paints `var(--accent)` at the
  * same (0,1,1) and is deliberately NOT in the list, because it is declared ~2,200
  * lines AFTER the dark rule in the same file and therefore already wins. The rule
  * this file enforces is:
@@ -21,11 +21,11 @@
  *     exemption IF AND ONLY IF it is declared BEFORE the dark-canvas rule.
  *
  * An earlier revision said "the list is the frames that paint a canvas of their
- * own" and checked exactly that, which is why `lat-split-cover` read as a missing
+ * own" and checked exactly that, which is why `fey-split-cover` read as a missing
  * entry rather than a correct omission.
  *
  * IT READS THE BUILT BUNDLE, not the source tree, and that is the point. Source
- * order is a property of `dist/lattice.css` — no source file knows where it lands
+ * order is a property of `dist/feybon.css` — no source file knows where it lands
  * relative to another — so a gate that walks `lib/**` cannot ask the question
  * above at all. Reading the bundle also removes four blind spots the source walk
  * had, each of which certified a frame it should have rejected: a rule in a file
@@ -51,7 +51,7 @@ const path = require('node:path');
 const csstree = require('css-tree');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BUNDLE = path.join(ROOT, 'dist', 'lattice.css');
+const BUNDLE = path.join(ROOT, 'dist', 'feybon.css');
 
 /**
  * A background value that paints no NEW surface, so the deck-wide canvas taking
@@ -161,7 +161,7 @@ test('the exemption list carries no class that stopped painting', () => {
   assert.deepEqual(stale, [], `stale exemption(s) — these no longer paint a canvas: ${stale.join(', ')}`);
 });
 
-test('a painter declared AFTER the dark rule is correct to omit, and `lat-split-cover` is the one', () => {
+test('a painter declared AFTER the dark rule is correct to omit, and `fey-split-cover` is the one', () => {
   // Pinned by name because it is the entry a reader will read as an omission.
   // It is not: at equal specificity the later declaration wins, so it keeps its
   // accent with no exemption — measured, `rgb(130,200,229)` under dark on both
@@ -173,12 +173,12 @@ test('a painter declared AFTER the dark rule is correct to omit, and `lat-split-
     .filter(([name, offset]) => offset > darkRule.offset && !darkRule.exempt.has(name))
     .map(([name]) => name)
     .sort();
-  assert.deepEqual(after, ['lat-split-cover']);
+  assert.deepEqual(after, ['fey-split-cover']);
 });
 
 test('no `--fin-canvas` rule in the BUNDLE mixes a `:has()` arm with a non-`:has()` arm', () => {
   // The same invariant `finish-canvas-contract.test.js` asserts over the SOURCE, asserted
-  // again here over `dist/lattice.css` — and the duplication is the point, because the two
+  // again here over `dist/feybon.css` — and the duplication is the point, because the two
   // files can disagree. That contract reads `lib/base/base.finish.css`, so it catches a
   // human merging the blocks back; it cannot see a merge introduced BY THE BUILD. Any CSS
   // step that folds rules sharing a declaration block would do exactly that, silently.
@@ -187,7 +187,7 @@ test('no `--fin-canvas` rule in the BUNDLE mixes a `:has()` arm with a non-`:has
   // complex selector, so a `:has()` arm sharing a list with the bookends takes them down
   // on a renderer that does not know `:has()`. Measured in Chromium 131 with `:has` made
   // unparsable — split, `title`/`closing`/`divider` hold rgb(0,61,102) and only `topic`
-  // falls; merged, all three drop to rgb(0,29,51). `dist/marp-kit/lattice.css` is
+  // falls; merged, all three drop to rgb(0,29,51). `dist/marp-kit/feybon.css` is
   // byte-identical to this bundle and ships to third-party Marp renderers.
   const css = fs.readFileSync(BUNDLE, 'utf8');
   const ast = csstree.parse(css);

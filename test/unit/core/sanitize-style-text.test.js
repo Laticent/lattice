@@ -67,7 +67,7 @@ describe('the element terminator cannot survive', () => {
 
 describe('it changes nothing else', () => {
   test('CSS with no `</` is returned byte-identical AND by identity', () => {
-    const css = ':root{--a:1}section.lattice > h1{font-size:var(--fs-hero)}/* a banner */';
+    const css = ':root{--a:1}section.feybon > h1{font-size:var(--fs-hero)}/* a banner */';
     assert.equal(sanitizeStyleText(css), css);
     // Identity, not just equality — the perf claim in the module docblock (and in the
     // decision note) rests on the no-match path allocating nothing. `assert.equal` alone

@@ -1,7 +1,7 @@
 /**
  * SPLIT VETO — the measured pass's "can a split actually fix this?" gate, on a real render.
  *
- * `measureOverflow` (lattice.js) refuses to hand a slide to the splitter when the
+ * `measureOverflow` (feybon.js) refuses to hand a slide to the splitter when the
  * NON-collection content already fills the box: splitting a slide whose height comes from a tall
  * figure or paragraph just copies that block onto every piece and never fits, and it balloons the
  * deck pass after pass. Right rule, but it was measured two ways that were both wrong on a real
@@ -37,7 +37,7 @@ describe('split veto — a hoistable lede + note must not veto the split', () =>
   test('the slide splits into a real envelope instead of clipping', { timeout: 180000 }, () => {
     const pdf = runEmulator(FIXTURE, { timeout: 120000 });
     const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     const sections = splitSections(html.slice(at)).filter((p) => p.type === 'section');
 
     assert.ok(sections.length >= 3, `expected the one slide to split, got ${sections.length} section(s)`);
@@ -55,13 +55,13 @@ describe('split veto — a hoistable lede + note must not veto the split', () =>
     // right after the cover (owner, 2026-11-13; fit-everywhere-model.md §25). This fixture's lede
     // is long on purpose and runs the portrait cover 241px over, so it takes the lede page.
     const ledeAt = sections.findIndex((p) => /split-feat-lede/.test(p.inner));
-    assert.ok(ledeAt === 0 || (ledeAt === 1 && /\blat-split-lede\b/.test(sections[1].openTag)),
+    assert.ok(ledeAt === 0 || (ledeAt === 1 && /\bfey-split-lede\b/.test(sections[1].openTag)),
       `the lede must reach the cover or the lede page after it, found it at section ${ledeAt}`);
     assert.equal(sections.filter((p) => /split-feat-lede/.test(p.inner)).length, 1, 'the lede rides one page');
     const noted = sections.filter((p) => /\bbelow-note\b/.test(p.inner));
     assert.equal(noted.length, 1, 'the below-note must ride exactly one page');
     assert.equal(noted[0].inner, sections.at(-1).inner, 'and that page is the CLOSING page');
-    assert.ok(!sections.some((p) => /lat-split-note/.test(p.inner)),
+    assert.ok(!sections.some((p) => /fey-split-note/.test(p.inner)),
       'the compact marker is gone with the body page it was for');
 
     // Every checklist item survives the cut (§8 rule 6, at the render surface).
@@ -101,7 +101,7 @@ describe('split veto — a HORIZONTALLY overflowing collection must not be vetoe
   test('a flex-row collection paginates instead of running off the frame', { timeout: 180000 }, () => {
     const pdf = runEmulator(FIXTURE, { timeout: 120000 });
     const html = fs.readFileSync(pdf.replace(/\.pdf$/, '.html'), 'utf8');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     const sections = splitSections(html.slice(at)).filter((p) => p.type === 'section');
 
     assert.ok(sections.length >= 3, `the slide must split, got ${sections.length} section(s)`);
@@ -142,16 +142,16 @@ describe('type floor + overflow — two axes, never one instead of the other', (
   test('a slide that is BOTH illegible and over-full still splits, and says both', { timeout: 180000 }, () => {
     // Run the emulator directly rather than through the cached helper: the assertion is about
     // what it REPORTS on stderr, which the cache does not keep.
-    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lat-split-')), 'both.pdf');
+    const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fey-split-')), 'both.pdf');
     // `--keep-html`: this reads the `.html` sidecar, deleted on success by default (P1).
-    const res = spawnSync('node', [path.join(ROOT, 'lattice.js'), FIXTURE, out, '--keep-html'], {
+    const res = spawnSync('node', [path.join(ROOT, 'feybon.js'), FIXTURE, out, '--keep-html'], {
       cwd: ROOT, encoding: 'utf8', timeout: 150000,
     });
     assert.equal(res.status, 0, `emulator failed:\n${res.stderr}`);
     // The legibility axis is still REPORTED — it rides along, it does not replace the split.
     assert.match(res.stderr, /TYPE FLOOR/, `stderr did not carry the type-floor warning:\n${res.stderr}`);
     const html = fs.readFileSync(out.replace(/\.pdf$/, '.html'), 'utf8');
-    const at = html.search(/<section\b[^>]*\bdata-lattice-slide=/);
+    const at = html.search(/<section\b[^>]*\bdata-feybon-slide=/);
     const sections = splitSections(html.slice(at)).filter((p) => p.type === 'section');
     assert.ok(sections.length >= 3,
       `the figure must not veto the split — got ${sections.length} section(s)`);

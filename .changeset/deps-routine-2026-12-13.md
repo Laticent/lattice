@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 An exported Webpage now embeds anime.js 5.0.1, which fixes four animation bugs: two in timing and two in how a value is read.

@@ -22,19 +22,19 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BUNDLE = path.join(ROOT, 'dist', 'lattice-pdf-compose-min.js');
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lat-linked-source-'));
+const BUNDLE = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-linked-source-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
 // The rule Chrome reads back without its shorthand: the bar's red border exists only in the source text.
 const SHEET = ':root{--c:rgb(220,20,20)}.bar{position:absolute;left:100px;top:100px;width:400px;height:0;border-top:24px solid var(--c);border-top-width:40px}';
 
 test("the slide camera draws a linked sheet's var() shorthand that Chrome's read-back drops", { timeout: 120_000 }, async () => {
-	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
+	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 	const puppeteer = require('puppeteer');
 	const { PNG } = require('pngjs');
 	const file = path.join(tmp, 'page.html');
-	fs.writeFileSync(file, '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-lattice-slide="1"><div class="bar"></div></section></main></body></html>');
+	fs.writeFileSync(file, '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-feybon-slide="1"><div class="bar"></div></section></main></body></html>');
 	const launch = { headless: 'new', args: ['--no-sandbox', '--allow-file-access-from-files'] };
 	if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
 	const browser = await puppeteer.launch(launch);
@@ -56,10 +56,10 @@ test("the slide camera draws a linked sheet's var() shorthand that Chrome's read
 		// The premise: Chrome's read-back has lost the shorthand, so a camera reading the rules could not draw the bar.
 		assert.match(readBack, /border-top-color: ;/, `Chrome reads the rule back without its color (got: ${readBack})`);
 		await page.addScriptTag({ content: fs.readFileSync(BUNDLE, 'utf8') });
-		const h = await page.$('section[data-lattice-slide]');
+		const h = await page.$('section[data-feybon-slide]');
 		const native = PNG.sync.read(Buffer.from(await h.screenshot({ type: 'png', captureBeyondViewport: false })));
 		const b64 = await h.evaluate(async (el) => {
-			const { bytes } = await globalThis.LatticePdfCompose.captureSlide(el, { scale: 1 });
+			const { bytes } = await globalThis.FeybonPdfCompose.captureSlide(el, { scale: 1 });
 			let s = '';
 			for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
 			return btoa(s);
@@ -83,11 +83,11 @@ const BOX = '.box{position:absolute;left:100px;top:100px;width:200px;height:200p
 const GREEN = '.box{background:rgb(0,200,0)}';
 
 test("the slide camera draws a linked sheet as it stands after insertRule and deleteRule", { timeout: 120_000 }, async () => {
-	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
+	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 	const puppeteer = require('puppeteer');
 	const { PNG } = require('pngjs');
 	const file = path.join(tmp, 'edit.html');
-	fs.writeFileSync(file, '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-lattice-slide="1"><div class="box"></div></section></main></body></html>');
+	fs.writeFileSync(file, '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#fff} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-feybon-slide="1"><div class="box"></div></section></main></body></html>');
 	const launch = { headless: 'new', args: ['--no-sandbox', '--allow-file-access-from-files'] };
 	if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
 	const browser = await puppeteer.launch(launch);
@@ -115,8 +115,8 @@ test("the slide camera draws a linked sheet as it stands after insertRule and de
 		const insert = (page) => page.evaluate((rule) => document.getElementById('linked').sheet.insertRule(rule, 1), GREEN);
 		const remove = (page) => page.evaluate(() => document.getElementById('linked').sheet.deleteRule(1));
 		const shot = async (page) => {
-			const b64 = await page.$eval('section[data-lattice-slide]', async (el) => {
-				const { bytes } = await globalThis.LatticePdfCompose.captureSlide(el, { scale: 1 });
+			const b64 = await page.$eval('section[data-feybon-slide]', async (el) => {
+				const { bytes } = await globalThis.FeybonPdfCompose.captureSlide(el, { scale: 1 });
 				let s = '';
 				for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
 				return btoa(s);
@@ -153,7 +153,7 @@ test("the slide camera draws a linked sheet as it stands after insertRule and de
 });
 
 test("the slide camera reads a Studio-shaped frame's blob: sheet from the page, where the frame may not fetch it", { timeout: 120_000 }, async () => {
-	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/lattice-pdf-compose-min.js)');
+	assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 	const puppeteer = require('puppeteer');
 	const { PNG } = require('pngjs');
 	const file = path.join(tmp, 'host.html');
@@ -170,7 +170,7 @@ test("the slide camera reads a Studio-shaped frame's blob: sheet from the page, 
 			const ifr = document.createElement('iframe');
 			// The Studio frame's shape: a same-origin srcdoc, as there, whose CSP `connect-src 'self'` does not match a `blob:`.
 			ifr.setAttribute('sandbox', 'allow-same-origin allow-scripts');
-			ifr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'"><style>body{margin:0} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-lattice-slide="1"><div class="bar"></div></section></main></body></html>`;
+			ifr.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self'"><style>body{margin:0} section{width:1280px;height:720px;position:relative;background:#f4f1ea}</style></head><body><main><section data-feybon-slide="1"><div class="bar"></div></section></main></body></html>`;
 			await new Promise((resolve) => { ifr.onload = resolve; document.body.append(ifr); });
 			const doc = ifr.contentDocument;
 			const link = doc.createElement('link');
@@ -191,8 +191,8 @@ test("the slide camera reads a Studio-shaped frame's blob: sheet from the page, 
 		// The premise: the frame itself is refused, as the Studio frame is.
 		assert.match(frameFetch, /Failed to fetch/, `the frame may not fetch the blob it links (got: ${frameFetch})`);
 		const b64 = await page.evaluate(async () => {
-			const el = document.querySelector('iframe').contentDocument.querySelector('section[data-lattice-slide]');
-			const { bytes } = await globalThis.LatticePdfCompose.captureSlide(el, { scale: 1 });
+			const el = document.querySelector('iframe').contentDocument.querySelector('section[data-feybon-slide]');
+			const { bytes } = await globalThis.FeybonPdfCompose.captureSlide(el, { scale: 1 });
 			let s = '';
 			for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode(...bytes.subarray(k, k + 0x8000));
 			return btoa(s);

@@ -28,9 +28,9 @@
  *
  * NIGHTLY ONLY (owner, 2026-10-18): it lives in test/integration/export-nightly/, which only
  * `test:integration:nightly` runs, because three engines and 20 vectors cost minutes a run.
- * integration-nightly.yml installs Playwright's WebKit and Firefox and sets LATTICE_PLAYWRIGHT.
+ * integration-nightly.yml installs Playwright's WebKit and Firefox and sets FEYBON_PLAYWRIGHT.
  *
- * ENGINES: Chromium always (puppeteer). WebKit and Firefox through LATTICE_PLAYWRIGHT, else the docs copy
+ * ENGINES: Chromium always (puppeteer). WebKit and Firefox through FEYBON_PLAYWRIGHT, else the docs copy
  * (docs/node_modules/playwright); an engine that cannot start FAILS the harness test, never passes. Off CI,
  * the e2e installer installs WebKit and Firefox for the docs copy when they are missing, so locally it is just:
  *   node --test test/integration/export-nightly/npm-plugin-export-check.test.js
@@ -46,7 +46,7 @@ const { spawnSync } = require('node:child_process');
 const { openListener } = require('../../helpers/request-log');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const EMULATOR = path.join(ROOT, 'lattice.js');
+const EMULATOR = path.join(ROOT, 'feybon.js');
 const TIMEOUT = 600000;
 
 const DECK = '---\npalette: indaco\n---\n\n# Canary export\n\nOne\n\n---\n\n## Two\n\n- A\n- B\n';
@@ -107,7 +107,7 @@ const vectors = (log = main) => {
 before(async () => {
   main = await listener();
 
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-export-check-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-export-check-'));
   const deck = path.join(dir, 'deck.md');
   fs.writeFileSync(deck, DECK);
   built = {};
@@ -153,9 +153,9 @@ const GECKO_PREFS = { 'media.peerconnection.ice.loopback': true };
 
 const DOCS_PLAYWRIGHT = path.join(ROOT, 'docs', 'node_modules', 'playwright');
 
-/** The Playwright that launches WebKit and Firefox: LATTICE_PLAYWRIGHT (CI), else the docs copy, else none. */
+/** The Playwright that launches WebKit and Firefox: FEYBON_PLAYWRIGHT (CI), else the docs copy, else none. */
 function playwrightPath() {
-  return process.env.LATTICE_PLAYWRIGHT || (fs.existsSync(DOCS_PLAYWRIGHT) ? DOCS_PLAYWRIGHT : null);
+  return process.env.FEYBON_PLAYWRIGHT || (fs.existsSync(DOCS_PLAYWRIGHT) ? DOCS_PLAYWRIGHT : null);
 }
 
 /**
@@ -192,7 +192,7 @@ function engines() {
   for (const name of ['webkit', 'firefox']) {
     list.push({
       name,
-      needs: pw ? null : 'set LATTICE_PLAYWRIGHT=$PWD/docs/node_modules/playwright',
+      needs: pw ? null : 'set FEYBON_PLAYWRIGHT=$PWD/docs/node_modules/playwright',
       launch: async () => require(pw)[name].launch(name === 'firefox' ? { firefoxUserPrefs: GECKO_PREFS } : {}),
     });
   }

@@ -4,8 +4,8 @@
  *
  * Three render paths must agree:
  *   1. the engine's `applyDeckLogoToHtml` (HTML path)
- *   2. lattice.js's HTML post-process (emulator path)
- *   3. lattice-runtime.js's `applyDeckLogoFromFrontMatter` (browser path)
+ *   2. feybon.js's HTML post-process (emulator path)
+ *   3. feybon-runtime.js's `applyDeckLogoFromFrontMatter` (browser path)
  *
  * The first two run at build time. The third runs at view time and
  * gracefully no-ops in the vscode-webview sandbox per its sibling

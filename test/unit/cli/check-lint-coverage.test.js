@@ -440,7 +440,7 @@ test('probe files never survive a run, including one that throws', (t) => {
 	assert.throws(() =>
 		gate.runProbe(root, path.join(root, 'no-such-biome'), [{ dir: 'src', ext: 'js' }], `throwcase${process.pid}`),
 	);
-	const mirrors = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith(`lattice-lint-teeth-throwcase${process.pid}-`));
+	const mirrors = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith(`feybon-lint-teeth-throwcase${process.pid}-`));
 	assert.deepStrictEqual(mirrors, [], 'a throwing run left its mirror behind');
 });
 

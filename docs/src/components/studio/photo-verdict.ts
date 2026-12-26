@@ -164,7 +164,7 @@ async function readLive(chunk: string, source: string, slideNumber: number, at?:
 		const scrim = statement ? section.querySelector<HTMLElement>('.image-scrim') : null;
 		if (statement && !scrim) return null;
 		if (!sameSlide(headingOf(chunk), section.querySelector('h1, h2')?.textContent ?? null)) return null;
-		const panel = section.querySelector<HTMLElement>('.lattice-bg');
+		const panel = section.querySelector<HTMLElement>('.feybon-bg');
 		const card = section.querySelector<HTMLElement>('.image-text');
 		const url = cssUrls(panel?.style.backgroundImage ?? '')[0]?.value;
 		if (!panel || !card || !url || !photoMatches(photoRefOf(chunk, source, at), url)) return null;

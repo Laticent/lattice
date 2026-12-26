@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 `no-finish` is the one way to take a slide out of the deck's finish. Its pre-1.0 spelling `no-backdrop`, and

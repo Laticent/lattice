@@ -155,7 +155,7 @@ section.split-panel .panel-right h3 { font-size:var(--fs-meta); font-family:var(
  * `stretch` (`--align-grow`). A `proof` list is a grid and reads it below. */
 section.split-panel .panel-right > ul { display:flex; flex-direction:column; flex:1; justify-content:var(--align-v); list-style:none; padding:var(--sp-lg) 0 0 0; margin:0; }
 section.split-panel .panel-right > ul > li { padding-left:var(--sp-md); border-left:3px solid var(--accent); flex-grow:var(--align-grow); }
-section.split-panel .panel-right > ul > li > .lat-label { display:block; font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); padding-bottom:0.390625cqi; }
+section.split-panel .panel-right > ul > li > .fey-label { display:block; font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); padding-bottom:0.390625cqi; }
 section.split-panel .panel-right > ul > li > :is(ul,ol) { list-style:none; padding:0; margin:0; }
 section.split-panel .panel-right > ul > li > :is(ul,ol) > li { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-relaxed); }
 
@@ -180,7 +180,7 @@ section.split-panel.metric .panel-right { background-color:var(--bg-inverse); }
  * See engineering/decisions/2026-08-11-on-dark-ink-tiers.md. */
 section.split-panel.metric .panel-right h3 { color:var(--on-bg-inverse-secondary); border-bottom-color:var(--on-bg-inverse-ghost); }
 section.split-panel.metric .panel-right > ul > li { border-left:2px solid var(--on-bg-inverse-ghost); }
-section.split-panel.metric .panel-right > ul > li > .lat-label { color:var(--on-bg-inverse); }
+section.split-panel.metric .panel-right > ul > li > .fey-label { color:var(--on-bg-inverse); }
 section.split-panel.metric .panel-right > ul > li > :is(ul,ol) > li { color:var(--on-bg-inverse-secondary); }
 /* The coda lands in the supporting column (engineering/decisions/2026-11-20-coda-and-marp-parity.md), and under
  * `metric` that column is the dark one. The note inherits the section's ink and the annotation reads
@@ -205,14 +205,14 @@ section.split-panel.steps .panel-left h2 { font-size:var(--fs-h2); color:var(--t
 section.split-panel.steps .panel-left p { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-relaxed); position:relative; z-index:1; }
 section.split-panel.steps .panel-right { justify-content:safe center; }
 section.split-panel.steps .panel-right > :is(ul,ol) { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; flex:0 1 auto; }
-section.split-panel.steps .panel-right > ol { counter-reset:step-counter var(--lat-split-offset, 0); }
+section.split-panel.steps .panel-right > ol { counter-reset:step-counter var(--fey-split-offset, 0); }
 section.split-panel.steps .panel-right > :is(ul,ol) > li { display:grid; grid-template-columns:3.125cqi 1fr; grid-template-rows:auto auto; column-gap:var(--sp-md); position:relative; padding:0 0 var(--sp-md) 0; border-left:none; }
 section.split-panel.steps .panel-right > ol > li { counter-increment:step-counter; }
 section.split-panel.steps .panel-right > :is(ul,ol) > li:last-child { padding-bottom:0; }
 section.split-panel.steps .panel-right > :is(ul,ol) > li:not(:last-child)::after { content:''; position:absolute; left:1.484375cqi; top:3.125cqi; bottom:0; width:2px; background:var(--border); }
 section.split-panel.steps .panel-right > ol > li::before { content:counter(step-counter); grid-column:1; grid-row:1 / span 2; align-self:start; width:3.125cqi; height:3.125cqi; border-radius:50%; background:var(--accent); color:var(--on-accent); display:flex; align-items:center; justify-content:center; font-family:var(--font-label); font-size:var(--fs-meta); font-weight:700; position:relative; z-index:1; }
 section.split-panel.steps .panel-right > ul > li::before { content:''; grid-column:1; grid-row:1 / span 2; align-self:start; width:3.125cqi; height:3.125cqi; border-radius:50%; background:var(--accent); position:relative; z-index:1; }
-section.split-panel.steps .panel-right > :is(ul,ol) > li > .lat-label { grid-column:2; grid-row:1; display:block; margin:0; font-size:var(--fs-body); font-family:var(--font-body); font-weight:700; color:var(--text-heading); line-height:3.125cqi; }
+section.split-panel.steps .panel-right > :is(ul,ol) > li > .fey-label { grid-column:2; grid-row:1; display:block; margin:0; font-size:var(--fs-body); font-family:var(--font-body); font-weight:700; color:var(--text-heading); line-height:3.125cqi; }
 section.split-panel.steps .panel-right > :is(ul,ol) > li > :is(ul,ol) { grid-column:2; grid-row:2; list-style:none; padding:2px 0 0; margin:0; }
 section.split-panel.steps .panel-right > :is(ul,ol) > li > :is(ul,ol) > li { font-size:var(--fs-body); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-relaxed); }
 
@@ -260,7 +260,7 @@ section.split-panel.proof .panel-right > :is(ul,ol) > li:first-child { grid-colu
 section.split-panel.proof .panel-right > :is(ul,ol) > li { background:var(--bg-alt); border:1px solid var(--border); border-left:1px solid var(--border); border-radius:var(--radius-card, var(--radius-md)); padding:var(--sp-md); min-height:0; display:flex; flex-direction:column; justify-content:safe center; }
 /* `--panel-label-ink` is the category's contrast-safe ink, set only by `cat-N`
  * (see the cat block below) — falls back to `--accent` on a bare `proof` slide. */
-section.split-panel.proof .panel-right > :is(ul,ol) > li > .lat-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.08em; color:var(--panel-label-ink, var(--accent)); font-weight:600; padding-bottom:var(--sp-xs); }
+section.split-panel.proof .panel-right > :is(ul,ol) > li > .fey-label { display:block; font-size:var(--fs-meta); font-family:var(--font-label); text-transform:uppercase; letter-spacing:0.08em; color:var(--panel-label-ink, var(--accent)); font-weight:600; padding-bottom:var(--sp-xs); }
 section.split-panel.proof .panel-right > :is(ul,ol) > li > :is(ul,ol) { list-style:none; padding:0; margin:0; }
 section.split-panel.proof .panel-right > :is(ul,ol) > li > :is(ul,ol) > li { font-size:var(--fs-body-compact); font-family:var(--font-body); color:var(--text-body); line-height:var(--lh-base); }
 /* The signal row carries the slide's scenario — it reads at body scale, not the
@@ -319,7 +319,7 @@ section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child {
 section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child > :is(ul,ol) > li {
   font-family: var(--font-display); font-style: italic; color: var(--text-heading);
 }
-section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child > .lat-label { color: var(--panel-label-ink, var(--accent)); }
+section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:first-child > .fey-label { color: var(--panel-label-ink, var(--accent)); }
 section.split-panel.proof.capstone .panel-right > :is(ul,ol) > li:nth-child(n+2) {
   background: none; border: none; border-top: 2px solid var(--panel-mark, var(--accent)); border-radius: 0;
   padding: var(--sp-sm) 0 0;
@@ -354,13 +354,13 @@ section.split-panel.watermark .panel-right { padding:var(--sp-xl) var(--sp-xl) v
 section.split-panel.watermark .panel-right h3 { font-family:inherit; text-transform:none; letter-spacing:normal; border-bottom:none; padding-bottom:0.3125cqi; color:var(--text-heading); }
 section.split-panel.watermark .panel-right p { font-size:var(--fs-body); line-height:var(--lh-relaxed); padding-bottom:var(--sp-md); }
 section.split-panel.watermark .panel-right > :is(ul,ol) { display:flex; flex-direction:column; justify-content:flex-start; gap:var(--sp-sm); flex:1; list-style:none; padding:0; margin:0; }
-section.split-panel.watermark .panel-right > ol { counter-reset:panel-counter var(--lat-split-offset, 0); }
+section.split-panel.watermark .panel-right > ol { counter-reset:panel-counter var(--fey-split-offset, 0); }
 section.split-panel.watermark .panel-right > :is(ul,ol) > li { display:grid; align-content:start; justify-items:start; background:var(--bg-alt); border:1px solid var(--border); border-left:1px solid var(--border); border-radius:var(--radius-card, var(--radius-md)); padding:1.09375cqi 1.40625cqi; font-size:var(--fs-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); }
 section.split-panel.watermark .panel-right > ol > li { counter-increment:panel-counter; grid-template-columns:3.59375cqi 1fr; grid-auto-rows:auto; column-gap:0.78125cqi; justify-items:stretch; padding:0; overflow:hidden; border:none; }
 section.split-panel.watermark .panel-right > ol > li::before { content:counter(panel-counter); grid-column:1; grid-row:1 / span 10; align-self:stretch; display:flex; align-items:center; justify-content:center; background:var(--accent); color:var(--on-accent, var(--on-bg-inverse)); font-family:var(--font-label); font-size:1.875cqi /* cqi-ok: counter numeral inside a fixed accent disc */; font-weight:800; }
-section.split-panel.watermark .panel-right > ol > li > :is(.lat-label,span,p,em) { grid-column:2; padding:0.703125cqi 1.25cqi 0.234375cqi; margin:0; font-size:var(--fs-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); }
-section.split-panel.watermark .panel-right > ol > li > :is(.lat-label,span,p,em):last-child { padding-bottom:0.703125cqi; }
-section.split-panel.watermark .panel-right > :is(ul,ol) > li > .lat-label { display:block; }
+section.split-panel.watermark .panel-right > ol > li > :is(.fey-label,span,p,em) { grid-column:2; padding:0.703125cqi 1.25cqi 0.234375cqi; margin:0; font-size:var(--fs-body); color:var(--text-heading); font-weight:700; line-height:var(--lh-snug); }
+section.split-panel.watermark .panel-right > ol > li > :is(.fey-label,span,p,em):last-child { padding-bottom:0.703125cqi; }
+section.split-panel.watermark .panel-right > :is(ul,ol) > li > .fey-label { display:block; }
 /* Card body. `width:100% + padding` would overflow a content-box, so border-box (#198).
  * Only the NUMBERED (ol) card insets the body to match its header's 1.25cqi (the header
  * rule above) — the plain (ul) card's header has no inset, so its body stays flush; a
@@ -437,7 +437,7 @@ section.split-panel.mirror:has(> header):not([data-orientation="portrait"]) .pan
 
 /* Hardening: element siblings of the label in a card li don't inherit
  * the parent's font-weight:700. See CARD_STYLE_LAYOUTS in lib/layouts/index.js. */
-section.split-panel :is(ul,ol) > li > .lat-label ~ * { font-weight: 400; }
+section.split-panel :is(ul,ol) > li > .fey-label ~ * { font-weight: 400; }
 
 /* ── Portrait / square reflow (social/mobile @sizes). The left rail stacks
  * above the content panel instead of beside it. Keyed on the deck-wide
@@ -477,7 +477,7 @@ section.split-panel-cover .split-feat-wm {
   font-size: 20em; font-weight: 800; opacity: 0.13; pointer-events: none;
 }
 /* No `opacity` here -- 0.85 measured 4.40:1 on a light accent (#2292); the demotion is
-   size + tracking, per base.tokens.css. See base.modifiers.css `.lat-split-cover .split-feat-eye`. */
+   size + tracking, per base.tokens.css. See base.modifiers.css `.fey-split-cover .split-feat-eye`. */
 section.split-panel-cover .split-feat-eye {
   font-size: var(--fs-meta); letter-spacing: 0.2em; text-transform: uppercase;
 }
@@ -687,7 +687,7 @@ section.split-panel.metric.mirror :is(header, footer) { color: var(--on-bg-inver
  *
  * The canvas ink is `--text-secondary`, not the `--text-muted` the landscape canvas arm uses,
  * because it is what the SAME slide's footer already reads when it overflows into split pages
- * (base.modifiers.css, `section.form.lat-split-native > footer`). A portrait pullquote's footer
+ * (base.modifiers.css, `section.form.fey-split-native > footer`). A portrait pullquote's footer
  * would otherwise change ink between a short quote and a long one. It also reads >= 4.5:1,
  * where `--text-muted` sits at 3.75-4.10:1. Not `--marp-slide-footer-color`: `.watermark`
  * sets that to `--on-accent` for its landscape field, which is exactly the wrong ink here. */
@@ -697,10 +697,10 @@ section.split-panel.steps.mirror[data-orientation="portrait"] > footer { color: 
 /* The split rail (the k-of-N dots a split page carries beside the footer) paints `currentColor`
  * from the section, which is canvas ink, so it shares the footer's field and takes its ink in
  * the arms where that field is dark. */
-section.split-panel.metric[data-orientation="portrait"]:not(.mirror) > :is(footer, .lat-split-rail),
-section.split-panel.mirror[data-orientation="portrait"]:not(.metric, .steps) > :is(footer, .lat-split-rail) { color: var(--on-bg-inverse-secondary); }
-section.split-panel.watermark.mirror[data-orientation="portrait"] > :is(footer, .lat-split-rail) { color: var(--on-accent); }
-section.split-panel.mirror[data-orientation="portrait"]:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) > :is(footer, .lat-split-rail) {
+section.split-panel.metric[data-orientation="portrait"]:not(.mirror) > :is(footer, .fey-split-rail),
+section.split-panel.mirror[data-orientation="portrait"]:not(.metric, .steps) > :is(footer, .fey-split-rail) { color: var(--on-bg-inverse-secondary); }
+section.split-panel.watermark.mirror[data-orientation="portrait"] > :is(footer, .fey-split-rail) { color: var(--on-accent); }
+section.split-panel.mirror[data-orientation="portrait"]:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) > :is(footer, .fey-split-rail) {
   color: var(--on-cat-pale);
 }
 /* ── THE PAGE NUMBER TAKES THE MIRROR IMAGE OF THE RULE ABOVE ────────────────────
@@ -737,14 +737,14 @@ section.split-panel.mirror[data-orientation="portrait"]:is(.cat-1, .cat-2, .cat-
  * this keys on the CLASS, not on a measurement of what is actually behind the numeral. A
  * future variant that moves a panel edge without touching these class names gets the wrong
  * ink and no gate will say so until a slide lands in the contrast corpus. */
-section.split-panel.mirror:not(.metric) > .lat-pagination,
-section.split-panel.metric:not(.mirror) > .lat-pagination {
+section.split-panel.mirror:not(.metric) > .fey-pagination,
+section.split-panel.metric:not(.mirror) > .fey-pagination {
   color: var(--on-bg-inverse-secondary);
 }
 /* The two FIELD variants, after the inverse default so they win on source order at the
  * same specificity — mirroring the header block's own order for the same reason. */
-section.split-panel.watermark.mirror > .lat-pagination { color: var(--on-accent); }
-section.split-panel.mirror:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) > .lat-pagination {
+section.split-panel.watermark.mirror > .fey-pagination { color: var(--on-accent); }
+section.split-panel.mirror:is(.cat-1, .cat-2, .cat-3, .cat-4, .cat-5, .cat-6, .cat-7, .cat-8) > .fey-pagination {
   color: var(--on-cat-pale);
 }
 
@@ -867,7 +867,7 @@ section.split-panel[data-orientation="portrait"] > footer {
   line-height: 1.3;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-section.split-panel[data-orientation="portrait"]:has(> .lat-split-rail) > footer {
+section.split-panel[data-orientation="portrait"]:has(> .fey-split-rail) > footer {
   right: var(--split-rail-reserve);
 }
 /* The field under the chrome keeps its band clear. `max()` so a slide without chrome, or a
@@ -1020,8 +1020,8 @@ section.split-panel.finish:not(.no-finish, .print).metric .panel-right::before {
 }
 /* THE STUDIO RASTER takes the slide layer's soft edge as a MASK, not a blur (base.finish.css:
  * html-to-image draws the blur over a dot texture as stripes). The panel's layer does the same. */
-section.split-panel.finish.lattice-exporting:not(.metric):not(.pullquote) .panel-left::before,
-section.split-panel.finish.lattice-exporting.metric .panel-right::before {
+section.split-panel.finish.feybon-exporting:not(.metric):not(.pullquote) .panel-left::before,
+section.split-panel.finish.feybon-exporting.metric .panel-right::before {
   -webkit-mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   mask-image: linear-gradient(to right, var(--finish-clear-ramp)), linear-gradient(to bottom, var(--finish-clear-ramp));
   -webkit-mask-composite: source-in;

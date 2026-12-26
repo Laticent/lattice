@@ -1,5 +1,5 @@
 /**
- * `tag-contradiction` (LFM-1.0 §6.1): a slide whose `lens` field names one lens both ways (`brief -brief`) is left out
+ * `tag-contradiction` (FFM-1.0 §6.1): a slide whose `lens` field names one lens both ways (`brief -brief`) is left out
  * of that lens by every reader, and the linter warns. One deck that fires per shape, and the near misses that must not.
  */
 const test = require('node:test');
@@ -35,7 +35,7 @@ test('tag-contradiction: `+id` counts as in, and each lens named both ways is it
 test('tag-contradiction near misses', () => {
   // Different lenses, one each way.
   assert.deepEqual(found(deck('<!-- @meta{lens="brief -evidence"} -->\n\n# One')), []);
-  // Ids compare exactly as written (LFM-1.0 §6.1), so `Brief` and `brief` are two lenses.
+  // Ids compare exactly as written (FFM-1.0 §6.1), so `Brief` and `brief` are two lenses.
   assert.deepEqual(found(deck('<!-- @meta{lens="Brief -brief"} -->\n\n# One')), []);
   // An exclude written twice is not a contradiction.
   assert.deepEqual(found(deck('<!-- @meta{lens="-brief -brief"} -->\n\n# One')), []);

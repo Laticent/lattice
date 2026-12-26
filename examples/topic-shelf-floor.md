@@ -2,7 +2,7 @@
 marp: true
 palette: onyx-dark
 pagination: true
-header: "Lattice · topic shelf floor"
+header: "Feybon · topic shelf floor"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-footer: "Lattice · Player controls"
+footer: "Feybon · Player controls"
 ---
 
 <!-- @meta{layout=title} -->
 
 # The player wears the Studio's controls.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 Buttons, the view switch and the toolbar read one shared control layer.
 

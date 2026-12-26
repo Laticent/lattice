@@ -291,7 +291,7 @@ function Overlay() {
 
 	return (
 		<DiagnosticPanel
-			posKey="lattice-viewport-debug-pos"
+			posKey="feybon-viewport-debug-pos"
 			label="viewport · live"
 			onClose={() => setViewportDebugEnabled(false)}
 			closeLabel="Hide viewport debug"

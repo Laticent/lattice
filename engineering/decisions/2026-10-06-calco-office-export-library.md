@@ -1,6 +1,6 @@
 ---
 status: in-progress
-summary: Calco (`@laticent/calco`) is the office-export library. It turns a rendered HTML slide into an OpenDocument (.odp) or PowerPoint (.pptx) file with real, editable text boxes over a picture of the slide with its text removed, in the deck's own fonts, embedded in both formats. It is a TypeScript workspace in docs/src/lib/calco/ with no dependencies of its own; Lattice is its first user, through `.odp` and `--editable` in the CLI and the Studio. The note records how the output was checked (by eye, slide by slide, in LibreOffice 7, backed by a whole-slide pixel difference that cannot by itself show right text), the six LibreOffice behaviors the writer works around, and what the adversarial review of the first cut found and changed.
+summary: Calco (`@laticent/calco`) is the office-export library. It turns a rendered HTML slide into an OpenDocument (.odp) or PowerPoint (.pptx) file with real, editable text boxes over a picture of the slide with its text removed, in the deck's own fonts, embedded in both formats. It is a TypeScript workspace in docs/src/lib/calco/ with no dependencies of its own; Feybon is its first user, through `.odp` and `--editable` in the CLI and the Studio. The note records how the output was checked (by eye, slide by slide, in LibreOffice 7, backed by a whole-slide pixel difference that cannot by itself show right text), the six LibreOffice behaviors the writer works around, and what the adversarial review of the first cut found and changed.
 ---
 
 # Calco: rendered slides to editable office files (2026-10-06)
@@ -13,9 +13,9 @@ the same PR.
 ## 1. Why
 
 The owner asked for LibreOffice export "like export of PowerPoint". The first cut wrote an
-image-per-slide `.odp`, the twin of the `.pptx` Lattice already had. The owner's sign-off
+image-per-slide `.odp`, the twin of the `.pptx` Feybon already had. The owner's sign-off
 asked for the thing the image model cannot give: **text you can edit**. Then they asked for
-it as a library anyone can use, "like Vetrina and Trama", with Lattice as the first user.
+it as a library anyone can use, "like Vetrina and Trama", with Feybon as the first user.
 
 Four decisions were the owner's, taken in one round on 2026-10-06, each on the recommended
 option:
@@ -56,7 +56,7 @@ What it is **not**: a converter of charts, diagrams or equations into native sha
 and MathML stay in the picture, labels and all. Nor does it reflow: lines break where the
 browser broke them, so an editor that types more text grows the box, not the layout.
 
-Calco never sees Markdown or Lattice's CSS. Its input is any laid-out HTML element.
+Calco never sees Markdown or Feybon's CSS. Its input is any laid-out HTML element.
 
 ## 3. Measured: three ways to get editable text
 
@@ -97,7 +97,7 @@ Shaped like Trama (`2026-09-27-trama-graph-chart-library.md` §3):
   Studio bundle the writers with its own JSZip.
 - The CLI bundle inlines it (`INLINE_PACKAGES` in `tools/build-emulator.js`): a workspace
   package does not resolve from a published install.
-- **Lattice's host** is `lib/export/office-export.js`: it supplies the fonts from the one
+- **Feybon's host** is `lib/export/office-export.js`: it supplies the fonts from the one
   manifest (`lib/fonts/text-faces.js`), and a pinner built on the HarfBuzz subsetter the
   composed PDF already uses (`lib/core/pdf-compose/font-subset.mjs`), which gained a "keep
   every character" mode (`text` null) for this. A reader of an editable file types words the
@@ -160,7 +160,7 @@ finding below was reproduced, fixed and given a test:
 | Soft-wrapped `pre-wrap` code sat on its first line; RTL never split into lines | preformatted words keep their spaces; the wrap test reads the direction |
 | Text hidden by `filter`, `mask`, `clip`, `clip-path`, or stroked, became visible editable text | those subtrees stay in the picture |
 | A quote or control character in a font name or text broke the `.pptx` XML | escaped / stripped before PptxGenJS |
-| A restricted-license font would be embedded by a non-Lattice host | `fsType` bit 1 refuses it (`embeddingAllowed`); Lattice's faces are all OFL |
+| A restricted-license font would be embedded by a non-Feybon host | `fsType` bit 1 refuses it (`embeddingAllowed`); Feybon's faces are all OFL |
 | A letter-spaced translucent eyebrow over a gradient lost its last letters in LibreOffice ("THE PREMI") | LibreOffice clips letter-spaced text drawn with opacity; such text is flattened over the gradient's base color (never over a `url()` image) |
 | The gap after a small padded code chip collapsed | at a style boundary a 1px difference already makes a spacer |
 | A `.pptx` run whose exact face was not embedded (CFF, a failed fetch) named a renamed family nobody had, and lost its bold | `planEmbedding` maps only exact, embeddable faces; every other run names its family with bold at 600+ |
@@ -203,7 +203,7 @@ the package itself (`embedPptxFonts`, `pptx.ts`; `sfnt.ts`):
   `toEot` wraps it as EOT 2.1, uncompressed and not XOR-ed, in `ppt/fonts/*.fntdata`, listed
   in `p:embeddedFontLst` with `embedTrueTypeFonts="1"`, related by the `font` relationship
   and typed `application/x-fontdata`. This is the shape PowerPoint itself writes.
-- **What is still named, not embedded:** a face with CFF outlines (Lattice ships none), and
+- **What is still named, not embedded:** a face with CFF outlines (Feybon ships none), and
   any `writePptx` call without JSZip. Those runs fall back to the family plus bold at 600+.
 - `text-transform` is baked into the text.
 
@@ -300,4 +300,4 @@ line, is the one reader not yet checked
   Plain boxes and rules DO come out as native shapes, grouped with their text
   (`2026-10-07-calco-native-shapes.md` §7); a tag drawn by `::before` does not yet.
 - The `/calco` page and the brand mark are later commits in this PR.
-- No `.lattice` source inside an `.odp` (the re-openable switch is PowerPoint and PDF only).
+- No `.feybon` source inside an `.odp` (the re-openable switch is PowerPoint and PDF only).

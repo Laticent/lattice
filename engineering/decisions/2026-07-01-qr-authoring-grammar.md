@@ -58,7 +58,7 @@ Reserved keys:
 | `qr` | force this bullet to be the QR payload | general `qr` |
 | *(any other key)* | a metric: `value` + `label` | `split-panel qr` |
 
-The eyebrow is authored the Lattice-standard way — an **optional inline-code-only
+The eyebrow is authored the Feybon-standard way — an **optional inline-code-only
 first line** (`` `Room Wi-Fi` ``) — not a bullet.
 
 **No unauthored text (load-bearing).** A QR card renders *only* what the author

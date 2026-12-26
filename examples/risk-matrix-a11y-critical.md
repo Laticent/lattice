@@ -3,7 +3,7 @@ marp: true
 palette: a11y-achromatopsia
 size: hd
 pagination: true
-header: "Lattice · risk matrix on an a11y palette"
+header: "Feybon · risk matrix on an a11y palette"
 footer: "Critical is the darkest band on the dark face"
 ---
 

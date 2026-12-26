@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": minor
+"@laticent/feybon": minor
 ---
 
 The theme gate now holds every status color and the neutral to THEME 1.0's contrast rules. A status ink (`--pass` … `--mute`) must read at 4.5:1 on both `--bg` and `--bg-alt`; each status fill, in both intensities, and `--cat-neutral` must stand 3:1 off `--bg`, under an ink that reads at 4.5:1. All 33 shipped themes already met these floors, in both faces, so none of them changes.

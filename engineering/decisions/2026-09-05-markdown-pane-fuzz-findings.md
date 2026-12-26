@@ -531,7 +531,7 @@ could not fail, for two independent reasons:
 - `expect.poll(…).not.toContain(x)` is satisfied by its FIRST sample, which lands ~0ms after the
   keypress — before the 400ms autosave debounce has written anything. It asserted that a write
   which had not happened yet had not happened.
-- `persistedDeck` reads whichever `lattice-studio-src-*` key `Object.keys` yields first, and that
+- `persistedDeck` reads whichever `feybon-studio-src-*` key `Object.keys` yields first, and that
   test has two decks. The fixture's own docblock warns that it is "sound while a test edits only
   the active deck; a deck-switching test would need the deck id" — these were its first
   deck-switching callers. Measured, it read the OTHER deck's row on 3 of 6 runs.
@@ -543,7 +543,7 @@ repaired one on the same page:
 docLeaked=true   oldAssertionPassed=true   newAssertionPassed=false   (x4)
 ```
 
-The repair is `persistedActiveDeck` (resolve the deck id through `lattice-studio-active`) plus
+The repair is `persistedActiveDeck` (resolve the deck id through `feybon-studio-active`) plus
 `persistedAfterAutosave`, which polls until the store AGREES with the document rather than
 sleeping — a fixed wait is barred here by `checkE2ESleeps`, and polling the real signal is the
 better answer anyway: on a leaking build the leaked text is in the document, so waiting for the

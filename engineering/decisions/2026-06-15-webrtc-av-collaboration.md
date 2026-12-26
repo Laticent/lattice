@@ -119,7 +119,7 @@ semantics. The real options, cheapest-infra first:
 | **`simple-peer` / PeerJS** | thin P2P wrappers; PeerJS even bundles a public signaling server | the `y-webrtc` provider itself — the "just works" P2P rung |
 | **LiveKit / mediasoup / Daily** | SFU-based, scale + recording | the managed-provider (Liveblocks/Supabase) fallback — backend + lock-in |
 
-For Lattice's "a few people co-editing a deck" use case, **`simple-peer`-style
+For Feybon's "a few people co-editing a deck" use case, **`simple-peer`-style
 mesh over the shared Yjs signaling** is the natural starting rung.
 
 ---
@@ -227,7 +227,7 @@ room existing, so it lands *after* (or alongside) Yjs Phase 1, never before.
 
 ---
 
-## Why this fits Lattice specifically
+## Why this fits Feybon specifically
 
 The thesis is the Yjs doc's, extended: **peers relay their own bytes; we host
 only a stateless matchmaker.** A/V is the same BYO move for the same connection —

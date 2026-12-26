@@ -1,15 +1,15 @@
 # mermaid
 
-Lattice's integration with [Mermaid](https://mermaid.js.org/) — the
+Feybon's integration with [Mermaid](https://mermaid.js.org/) — the
 diagram-as-code library. Mermaid handles flowcharts, sequence diagrams,
 gantt charts, mindmaps, gitgraphs, and ~20 more diagram types from
-plain text. Lattice integrates it in three layers: palette bridge, SVG
+plain text. Feybon integrates it in three layers: palette bridge, SVG
 overrides, and custom syntax highlighting for the source.
 
 **External dep:** `@mermaid-js/mermaid-cli` (declared in `package.json`).
 
 **The plugin owns its stylesheet and its grammar** (`lib/plugins/mermaid/`, since plugin-system
-phase D's browser half): `mermaid.styles.css` — per-diagram CSS overrides, Lattice-theme-aware
+phase D's browser half): `mermaid.styles.css` — per-diagram CSS overrides, Feybon-theme-aware
 selectors targeting Mermaid's emitted SVG (flowchart, journey, mindmap, gitgraph, treemap, c4,
 venn, and 9 more that ignore Mermaid's own `themeVariables`) — and `mermaid.highlight.js`, the
 highlight.js grammar that colors a raw `\`\`\`mermaid` fence's source. **So does every kernel**
@@ -24,7 +24,7 @@ history and its palette bridge.
 
 A `\`\`\`mermaid` fenced block is processed in this order:
 
-1. **At build time** (`lattice.js`):
+1. **At build time** (`feybon.js`):
    - Mermaid source is extracted from the fence.
    - `mmdc` (the Mermaid CLI binary that ships with the npm package) is
      invoked with the source + a theme-variables JSON object derived
@@ -33,12 +33,12 @@ A `\`\`\`mermaid` fenced block is processed in this order:
    - The `.mermaid-svg` wrapper class + per-diagram-type CSS overrides
      from `mermaid.styles.css` style the SVG.
 
-2. **At runtime** (`lattice-runtime.js`):
+2. **At runtime** (`feybon-runtime.js`):
    - The browser Mermaid script renders the SVG client-side.
    - Same theme-variables object derived from CSS custom properties.
    - Same wrapper + override CSS.
 
-3. **At build time (raw fallback)** (`lattice.js`):
+3. **At build time (raw fallback)** (`feybon.js`):
    - If `mmdc` isn't available OR Mermaid source fails to parse, the
      raw source is shown as a syntax-highlighted code block.
    - Highlighting is provided by `mermaid.highlight.js`, our custom
@@ -48,15 +48,15 @@ A `\`\`\`mermaid` fenced block is processed in this order:
 
 ## Palette bridge
 
-Lattice's palette tokens (`--accent`, `--text-body`, `--bg`, etc.) are
+Feybon's palette tokens (`--accent`, `--text-body`, `--bg`, etc.) are
 mapped to Mermaid's `themeVariables` object at render time. The mapping
-lives in `lattice.js` and `lattice-runtime.js` (mirrored —
+lives in `feybon.js` and `feybon-runtime.js` (mirrored —
 must stay in lockstep). When you swap palettes, Mermaid diagrams
 recolor without re-rendering.
 
 Mermaid's themeVariables don't cover everything. 9 diagram types
 (notably journey, mindmap, treemap, c4, venn, sankey, packet, block,
-xychart) ignore the variables and use hard-coded SVG colors. Lattice
+xychart) ignore the variables and use hard-coded SVG colors. Feybon
 overrides those with palette-blind CSS in `mermaid.styles.css`. See
 `design/theming.md` for the full per-diagram override surface.
 
@@ -80,7 +80,7 @@ is. Trade-off: some precision lost (`section` is treated uniformly
 across gantt/journey/timeline) for a smaller grammar.
 
 The file lives **in the plugin** (`lib/plugins/mermaid/`) rather than in the
-code plugin because the SUBJECT is Mermaid (this is "Lattice's syntax
+code plugin because the SUBJECT is Mermaid (this is "Feybon's syntax
 highlighting for Mermaid"): it is the plugin's `highlight` contribution, which
 the plugin host registers on the code plugin's highlight.js under the plugin's
 code fence. The code plugin's docs list it as a registered custom language.
@@ -90,7 +90,7 @@ code fence. The code plugin's docs list it as a registered custom language.
 ## Why mermaid-cli is a runtime dep, not dev dep
 
 The emulator path invokes `mmdc` as a subprocess during PDF build. End
-users who install Lattice as an npm package need `mmdc` available to
+users who install Feybon as an npm package need `mmdc` available to
 render any deck containing Mermaid diagrams. Hence runtime dependency
 in `package.json` rather than dev dependency.
 

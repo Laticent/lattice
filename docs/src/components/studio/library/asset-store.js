@@ -4,8 +4,8 @@
 // kind:'palette' | 'component', so a crafted palette or component survives a reload
 // and can be loaded back for editing.
 //
-// DELIBERATELY its own database (`lattice-workbench`), separate from the Drawing
-// Board's `lattice-db`: the Drawing Board store owns its own schema/version, and
+// DELIBERATELY its own database (`feybon-workbench`), separate from the Drawing
+// Board's `feybon-db`: the Drawing Board store owns its own schema/version, and
 // a first asset slice shouldn't risk a cross-page migration. Unifying the two
 // (so the Drawing Board's palette picker reads library themes, and deck export
 // materializes assets across all three render paths) is the next slice — the

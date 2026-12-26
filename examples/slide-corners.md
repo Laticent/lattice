@@ -4,7 +4,7 @@ size: 4K
 palette: indaco
 pagination: true
 slide-corners: rounded
-header: "Lattice · The slide's corner"
+header: "Feybon · The slide's corner"
 ---
 
 <!-- @meta{layout=title, header="", footer=Title slide · title} -->
@@ -13,7 +13,7 @@ header: "Lattice · The slide's corner"
 
 # The slide has a corner
 
-`Lattice · slide-corners: rounded`
+`Feybon · slide-corners: rounded`
 
 One register, one token, and the brand bar comes with it.
 

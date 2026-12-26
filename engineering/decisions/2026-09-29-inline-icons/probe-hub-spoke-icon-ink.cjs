@@ -32,7 +32,7 @@ const wanted = process.argv.slice(2).length ? process.argv.slice(2) : Object.key
     const worst = {};
     for (const pal of PALETTES.flatMap((p) => [p, `${p}-dark`])) {
       const html = path.join(tmp, `${v}-${pal}.html`);
-      execFileSync('node', [path.join(ROOT, 'lattice-emulator.js'), '-q', '-p', pal, src, html], { stdio: 'ignore' });
+      execFileSync('node', [path.join(ROOT, 'feybon-emulator.js'), '-q', '-p', pal, src, html], { stdio: 'ignore' });
       const page = await browser.newPage();
       await page.goto(`file://${html}`, { waitUntil: 'load' });
       const rows = await page.evaluate(() => {

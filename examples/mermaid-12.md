@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Mermaid 12"
+header: "Feybon · Mermaid 12"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
@@ -96,4 +96,4 @@ flowchart LR
 
 # Same diagrams, newer sanitizer
 
-`Mermaid 12.3 · Lattice theme`
+`Mermaid 12.3 · Feybon theme`

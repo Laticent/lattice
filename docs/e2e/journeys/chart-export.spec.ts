@@ -68,7 +68,7 @@ async function exportMatchesScreen({ page }: { page: Page }) {
 	const livePng: Uint8Array[] = [];
 	for (let i = 0; i < SLIDES; i++) {
 		await railButtons(page).nth(i).click();
-		const sec = page.frameLocator(LIVE_PREVIEW).locator('.lattice section').first();
+		const sec = page.frameLocator(LIVE_PREVIEW).locator('.feybon section').first();
 		// Wait for the preview to SHOW slide i (it switches after the click; a `silent` title slide carries no page
 		// number, so its heading is the mark), then for its content to stop changing
 		// (a diagram draws after the slide lands): first the engine's own signal, no figure still pending or hydrating
@@ -77,7 +77,7 @@ async function exportMatchesScreen({ page }: { page: Page }) {
 		await expect(sec).toContainText(HEADINGS[i]);
 		// The frame's agents ran (lib/core/frame-agents.mjs marks the root when its file loads): the font gate and
 		// fit are what reveal and scale the slide, so a picture taken without them would be the wrong slide state.
-		await expect(page.frameLocator(LIVE_PREVIEW).locator('html[data-latt-agents]')).toHaveCount(1);
+		await expect(page.frameLocator(LIVE_PREVIEW).locator('html[data-fey-agents]')).toHaveCount(1);
 		await expect(sec.locator(PENDING_FIGURES)).toHaveCount(0, { timeout: 60_000 });
 		let last = '';
 		await expect
@@ -163,7 +163,7 @@ test('a standalone chart SVG in the image set defines the tokens its paints refe
 	for (const name of svgNames) {
 		const svg = await zip.files[name].async('string');
 		// Never the scratch attribute — `finalizeStandaloneSvg` strips what it reads.
-		expect(svg, `${name} must not ship the scratch attribute`).not.toContain('data-lattice-tokens');
+		expect(svg, `${name} must not ship the scratch attribute`).not.toContain('data-feybon-tokens');
 		// A file that still names a token must define it.
 		const named = new Set(Array.from(svg.matchAll(/var\(\s*(--[a-zA-Z0-9-]+)/g), (m) => m[1]));
 		if (!named.size) continue;
@@ -172,7 +172,7 @@ test('a standalone chart SVG in the image set defines the tokens its paints refe
 		// repaint every other chart on a page that inlines this one. This assertion read
 		// `/svg\{…\}/` and went stale the moment the scoping landed in the same commit
 		// that wrote it; it was matching nothing and could not have failed.
-		const rule = svg.match(/\[data-lattice-scope="[^"]+"\]\{([^}]*)\}/);
+		const rule = svg.match(/\[data-feybon-scope="[^"]+"\]\{([^}]*)\}/);
 		expect(rule, `${name} references ${named.size} token(s) and must carry a scoped token rule`).not.toBeNull();
 		const defined = new Set(Array.from((rule as RegExpMatchArray)[1].matchAll(/(--[a-zA-Z0-9-]+)\s*:/g), (m) => m[1]));
 		for (const t of named) expect(defined, `${name} leaves ${t} undefined — its paint falls to black`).toContain(t);

@@ -111,7 +111,7 @@ export const FACES = [
 	{ family: 'Shantell Sans', weight: 700, style: 'normal', url: shantell700 },
 ];
 
-const STYLE_ID = 'lattice-embedded-fonts';
+const STYLE_ID = 'feybon-embedded-fonts';
 
 function bytesToBase64(bytes) {
 	let bin = '';
@@ -190,7 +190,7 @@ function buildTextFontCss() {
 // 2026-11-15-studio-map-load-cost.md). The whole block encodes every vendored
 // face in one go, which on a first capture was a single main-thread task of over a second at 4x CPU
 // (`npm run perf:load`, MAP=1 CPU=4); a slide uses two or three of them. `text` is what the slide draws (its text,
-// pseudo-element content and icon glyphs, as the export's `deckTextOf` reads it): the Lattice Icons faces come with it
+// pseudo-element content and icon glyphs, as the export's `deckTextOf` reads it): the Feybon Icons faces come with it
 // when it draws an icon, and the Noto Color Emoji slices its emoji need, by the export's own rules (`drawsIcons`,
 // `slicesFor`). Rejects when a face cannot be had, so the caller can refuse to keep a picture drawn without it.
 //
@@ -296,9 +296,9 @@ async function emojiSliceRule({ file, range }) {
 	return emojiRules.get(file);
 }
 
-// Lattice Symbols and Lattice Symbols Mono ship as 5 unicode-range slices (lib/fonts/symbol-faces.js), the same files the CLI reads from
+// Feybon Symbols and Feybon Symbols Mono ship as 5 unicode-range slices (lib/fonts/symbol-faces.js), the same files the CLI reads from
 // assets/fonts/. A text face: an export inlines only the slices its text draws, and `font-embedding: system` drops them.
-const SYMBOL_URL = import.meta.glob('../../../assets/fonts/lattice-symbols-*.woff2', { eager: true, query: '?url', import: 'default' });
+const SYMBOL_URL = import.meta.glob('../../../assets/fonts/feybon-symbols-*.woff2', { eager: true, query: '?url', import: 'default' });
 const symbolRules = new Map();
 
 const symbolRuleCss = (slice, b64) => symbolCore.symbolRuleCss(slice, `url(data:font/woff2;base64,${b64}) format('woff2')`);
@@ -313,9 +313,9 @@ async function symbolSliceRule(slice) {
 	return symbolRules.get(file);
 }
 
-// Lattice Icons (lib/fonts/icon-faces.js): the same three woff2 the CLI reads from assets/fonts/. An icon draws as one of
+// Feybon Icons (lib/fonts/icon-faces.js): the same three woff2 the CLI reads from assets/fonts/. An icon draws as one of
 // their glyphs by default; the face follows the EMOJI tier (engineering/decisions/2026-11-01-icon-font.md).
-const ICON_URL = import.meta.glob('../../../assets/fonts/lattice-icons-*.woff2', { eager: true, query: '?url', import: 'default' });
+const ICON_URL = import.meta.glob('../../../assets/fonts/feybon-icons-*.woff2', { eager: true, query: '?url', import: 'default' });
 export const ICON_FACES = iconFacesCore.ICON_FACES.map((f) => ({ family: f.family, weight: f.weight, style: f.style, url: ICON_URL[`../../../assets/fonts/${f.file}.woff2`] })).filter((f) => f.url);
 let iconCssPromise = null;
 function buildIconFontCss() {
@@ -330,7 +330,7 @@ function buildIconFontCss() {
 	return iconCssPromise;
 }
 /**
- * True when the export draws a Lattice Icons glyph. `text` is either a page's text, where a glyph is its character (the
+ * True when the export draws a Feybon Icons glyph. `text` is either a page's text, where a glyph is its character (the
  * Studio's camera reads each `data-glyph`), or the engine's markup, where it is a glyph box, its character written as a
  * reference (`&#xE019;`) and hidden under an `icon-svg` slide (lib/fonts/icon-fallback.js).
  */
@@ -342,11 +342,11 @@ function drawsIcons(raw) {
 	return false;
 }
 
-/** The text an export picks its Lattice Symbols slices from, the CLI's own (lib/fonts/symbol-faces.js `exportSymbolText`). */
+/** The text an export picks its Feybon Symbols slices from, the CLI's own (lib/fonts/symbol-faces.js `exportSymbolText`). */
 export const exportSymbolText = symbolCore.exportSymbolText;
 
 /**
- * The CLI's font block, plus (when `text` is given) the Lattice Symbols and Noto Color Emoji slices that text needs, under the
+ * The CLI's font block, plus (when `text` is given) the Feybon Symbols and Noto Color Emoji slices that text needs, under the
  * `font-embedding:` policy (lib/core/font-policy.js): `system` leaves that class out, `full` ships every emoji slice.
  * @param {string} [text]  everything the export will show
  * @param {string|{text?: string, emoji?: string}} [fonts]  the deck's `font-embedding:` words

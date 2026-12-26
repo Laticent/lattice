@@ -1,9 +1,9 @@
 ---
 title: Make it yours
-description: Three short tracks that teach you to build a Lattice palette, layout, and finish from scratch — with a live editor on nearly every page.
+description: Three short tracks that teach you to build a Feybon palette, layout, and finish from scratch — with a live editor on nearly every page.
 ---
 
-You can change how every Lattice slide looks by writing three small files:
+You can change how every Feybon slide looks by writing three small files:
 one picks the colors, one arranges the words, one paints the background.
 Each is short enough to read in a sitting.
 

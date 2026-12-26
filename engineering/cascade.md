@@ -1,6 +1,6 @@
 # Cascade architecture
 
-How Lattice's CSS cascade is structured, why `@layer` is
+How Feybon's CSS cascade is structured, why `@layer` is
 declared-but-inert **by design**, and why partial activation is a trap
 the build now gates against (HARD RULE #26).
 
@@ -15,7 +15,7 @@ the build now gates against (HARD RULE #26).
 
 ## The current cascade
 
-`lattice.css` is the bundled output of `tools/build-css.js`. Sources
+`feybon.css` is the bundled output of `tools/build-css.js`. Sources
 concatenate in this order (the file-header docstring is canonical):
 
 ```text
@@ -55,7 +55,7 @@ specificity in their own file. Variants come last so state markers
 machine-checked inert-note sentinel directly above it:
 
 ```css
-/* LATTICE-LAYERS-INERT — the @layer order below is RESERVED, NOT ACTIVE. … */
+/* FEYBON-LAYERS-INERT — the @layer order below is RESERVED, NOT ACTIVE. … */
 @layer base, root, scaffold, components, semi-universal, universal, diagram-overrides;
 ```
 
@@ -63,9 +63,9 @@ machine-checked inert-note sentinel directly above it:
 reserves the layer order for a future activation that
 `decisions/2026-06-18-layer-activation-scope.md` shows is currently
 **not achievable** (see the veto below). **Today every rule is
-unlayered.** `grep -c '@layer .* {' dist/lattice.css` returns zero.
+unlayered.** `grep -c '@layer .* {' dist/feybon.css` returns zero.
 
-The `LATTICE-LAYERS-INERT` comment exists so a reader of the raw bundle
+The `FEYBON-LAYERS-INERT` comment exists so a reader of the raw bundle
 (human **or** agent) is not misled by a declaration that reads active but
 governs nothing. Both the comment and the "no layer blocks" invariant are
 enforced by `checkCascadeLayers` (HARD RULE #26); see the gate section.
@@ -106,7 +106,7 @@ layering is all-or-nothing — a half-layered bundle is a broken bundle.**
 `@layer` reorders **author-origin selector rules**. It does nothing to an
 inline `style=""` attribute: a normal inline declaration outranks any
 normal author rule (layered or not), and only an author `!important`
-beats it. This is why the vast majority of Lattice's `!important` — the
+beats it. This is why the vast majority of Feybon's `!important` — the
 Mermaid / KaTeX / SVG library-overrides that defeat inline styles those
 tools emit — **would remain `!important` even under full activation.**
 Layers are simply the wrong tool for that job; `!important` is the
@@ -128,12 +128,12 @@ coordinated rewrite" and reached a firm end:
   cascade-workaround `!important`.
 - **Stage 2 (full layering) VETOED by R-PATH.** Export-to-Marp
   (`lib/export/marp-bundle.js`) and the marp-vscode preview style decks with
-  **marp-core's own unlayered scaffold CSS, which Lattice does not emit and
-  cannot wrap.** Layering `lattice.css` while marp-core's scaffold stays
+  **marp-core's own unlayered scaffold CSS, which Feybon does not emit and
+  cannot wrap.** Layering `feybon.css` while marp-core's scaffold stays
   unlayered re-creates the rule-3 trap with **marp-core winning** → a broken
   preview for every exported deck. Since export-to-Marp is a first-class,
   supported feature, all-or-nothing layering is **not achievable across all
-  consumers from Lattice's side.**
+  consumers from Feybon's side.**
 
 So "layer nothing" is a **traced architectural constraint**, revisitable
 only if (a) export-to-Marp is retired, or (b) someone proves the marp
@@ -142,7 +142,7 @@ declaration stays inert.
 
 ## The `!important` inventory (why layers don't help)
 
-`grep -o '!important' dist/lattice.css | wc -l` was **426** as of
+`grep -o '!important' dist/feybon.css | wc -l` was **426** as of
 2026-07 and **920** on 2026-12-05 (recompute rather than trust this
 number; the per-source table is in
 `engineering/decisions/2026-12-05-css-architecture.md` §2.2). The shape,
@@ -167,13 +167,13 @@ and the chart block goes by values without layers, while layering would
 break export-to-Marp. The cost/benefit
 is not close.
 
-## The Lattice Layer Contract
+## The Feybon Layer Contract
 
-The recognized `@layer` best practices, and Lattice's **deliberate**
+The recognized `@layer` best practices, and Feybon's **deliberate**
 stance on each. Read this **before** proposing any `@layer` change — the
 danger (rule 3) comes first for a reason.
 
-| Best practice | Lattice's stance |
+| Best practice | Feybon's stance |
 |---|---|
 | **Never half-layer** — layer everything or nothing (rule 3). | **FOLLOWED, gated.** We layer *nothing*. `checkCascadeLayers` fails the build on any layer block, so the broken middle state can't ship. |
 | Declare the layer order once, up front, in one statement. | **PARTIAL.** We emit the single ordered declaration (reserved), but it governs nothing today. |
@@ -193,7 +193,7 @@ forbidden forever," but "the bundle is never *half*-layered."
 `tools/check-ownership.js` (run by `npm run build:check`) enforces the
 contract, in the budget-0 + allowlist shape of #20/#3:
 
-1. **No layer block** in `lib/` source OR the built `dist/lattice.css` —
+1. **No layer block** in `lib/` source OR the built `dist/feybon.css` —
    named `@layer x {`, anonymous `@layer {`, or `@import … layer()`, the
    three ways a layered rule reaches a browser. Comments are stripped and
    the match is case-insensitive, so prose mentions and `@LAYER` don't
@@ -201,7 +201,7 @@ contract, in the budget-0 + allowlist shape of #20/#3:
 2. **Order pin** — the emitted `LAYER_DECLARATION` must parse to
    `CANONICAL_LAYER_ORDER`; a silent reorder/rename fails.
 3. **Inert-note sentinel** — `build-css.js` must emit the
-   `LATTICE-LAYERS-INERT` warning adjacent to the declaration (checked in
+   `FEYBON-LAYERS-INERT` warning adjacent to the declaration (checked in
    source, so minification can't strip the guarantee).
 
 Activating layers later is therefore a **deliberate, reviewed** change —

@@ -37,7 +37,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const MARK = '<!-- lattice-harness -->';
+const MARK = '<!-- feybon-harness -->';
 /** The repository permissions that may drive the runner: the ones that could push the same commands as a commit. */
 const WRITE_PERMISSIONS = new Set(['admin', 'maintain', 'write']);
 const VERBS = new Set(['suite', 'sh', 'rerun', 'watch', 'status', 'stop']);
@@ -173,7 +173,7 @@ const INERT = ['docs/scripts/ios-safari/', 'followups.d/', 'changelog.d/'];
  * @returns {{install: boolean, docsInstall: boolean, build: boolean, docs: boolean}}
  */
 function rebuildFor(changed) {
-  const install = changed.some((p) => p === 'package-lock.json' || p === 'package.json' || p === 'packages/lattice/package.json');
+  const install = changed.some((p) => p === 'package-lock.json' || p === 'package.json' || p === 'packages/feybon/package.json');
   const docsInstall = install || changed.some((p) => p === 'docs/package-lock.json' || p === 'docs/package.json');
   const build = install || changed.some((p) => !INERT.some((dir) => p.startsWith(dir)));
   return { install, docsInstall, build, docs: build };

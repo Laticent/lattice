@@ -20,7 +20,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const latticeEngine = require(path.join(ROOT, 'lib/engine'));
+const feybonEngine = require(path.join(ROOT, 'lib/engine'));
 const {
   CARD_TAG_TOKENS, parseCardTag, cardTagClasses, readCardTag,
   isCardTagColorToken, isCardTagSizeToken, isCardTagPlacementToken, isCardTagAlignToken, cardTagTokenAxis,
@@ -31,7 +31,7 @@ const DECISION = '<!-- @meta{layout=decision} -->\n\n## One\n\n- Build\n  - Owns
 const deck = (fm, body) =>
   ['---', 'palette: indaco', ...fm, '---', '', body || `${DECISION}\n\n---\n\n## Two\n\nMore prose.`].join('\n');
 const classesOf = (fm, body) => {
-  const doc = new JSDOM(latticeEngine.createEngine().render(deck(fm, body)).html).window.document;
+  const doc = new JSDOM(feybonEngine.createEngine().render(deck(fm, body)).html).window.document;
   return [...doc.querySelectorAll('section')].map((s) => s.className.split(/\s+/).filter(Boolean));
 };
 
@@ -135,7 +135,7 @@ test('css: the register re-points tokens only, and sets the pair on the tag itse
   const plain = css.match(/((?:section\.card-tag-neutral[^{,]*,\s*)+section\.card-tag-neutral[^{]*)\{([^}]*)\}/);
   assert.ok(plain, 'a card-tag-neutral rule exists');
   assert.match(plain[1], /li::before/);
-  assert.match(plain[1], /li > \.lat-label:first-child/);
+  assert.match(plain[1], /li > \.fey-label:first-child/);
   assert.match(plain[2], /--card-tag-fill:\s*var\(--bg\)/);
   assert.match(plain[2], /--card-tag-ink:\s*var\(--text-body\)/);
   const none = css.match(/((?:section\.card-tag-bare[^{,]*,\s*)+section\.card-tag-bare[^{]*)\{([^}]*)\}/);
@@ -165,12 +165,12 @@ test('css: every placement and alignment word has a rule on every tagged layout'
   const layouts = ['cards-grid', 'cards-stack', 'decision', 'compare-prose', 'split-compare', 'list-steps'];
   for (const word of ['foot', 'notch', 'band']) {
     for (const l of layouts) {
-      assert.match(css, new RegExp(`section(?:\\.card-tag-${word}|:is\\(\\.card-tag-${word}, [^{]*?\\)\\))\\.${l}[^{]*(::before|\\.lat-label:first-child)`), `${word} on ${l}`);
+      assert.match(css, new RegExp(`section(?:\\.card-tag-${word}|:is\\(\\.card-tag-${word}, [^{]*?\\)\\))\\.${l}[^{]*(::before|\\.fey-label:first-child)`), `${word} on ${l}`);
     }
   }
   // list-steps' inline label is its own rule (the bare STEP 01 text), so this covers the other five
   for (const l of layouts.filter((x) => x !== 'list-steps')) {
-    assert.match(css, new RegExp(`section\\.card-tag-inline\\.${l}[^{]*(::before|\\.lat-label:first-child)`), `inline on ${l}`);
+    assert.match(css, new RegExp(`section\\.card-tag-inline\\.${l}[^{]*(::before|\\.fey-label:first-child)`), `inline on ${l}`);
   }
   // corner is native everywhere, list-steps included (2026-12-07): its box recipe applies unless the
   // slide asks for the inline label, or it is a capsule no boxed placement word has moved
@@ -226,14 +226,14 @@ test('css: card-tag-accent puts the accent pair on the tag itself, so it beats a
 
 /* ── The runtime's own mirror, from a baked block (the export path) ──────────────────── */
 
-const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'lattice-runtime.js');
+const RUNTIME_BUNDLE = path.join(ROOT, 'dist', 'feybon-runtime.js');
 const { frontMatterBlock } = require(path.join(ROOT, 'lib/core/deck-front-matter.js'));
 
 function renderRuntimeBaked(deckSource, markup) {
   const bundle = fs.readFileSync(RUNTIME_BUNDLE, 'utf8');
   // CONTENT, not mtime: the size axis list is the fingerprint of the register in the bundle.
   assert.ok(/"small", *"regular", *"large"/.test(bundle),
-    'dist/lattice-runtime.js predates the card-tag register — run `npm run runtime:build` and re-run.');
+    'dist/feybon-runtime.js predates the card-tag register — run `npm run runtime:build` and re-run.');
   const dom = new JSDOM(
     `<!DOCTYPE html><html><head></head><body>${markup}${frontMatterBlock(deckSource)}</body></html>`,
     { url: 'https://example.test/deck.html', runScripts: 'dangerously', pretendToBeVisual: true },

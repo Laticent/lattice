@@ -15,8 +15,8 @@ const MODELS = [{ ...LONG, context_length: 200000, pricing: { prompt: '0.000003'
 async function mockLongModel(page: import('@playwright/test').Page) {
 	await page.addInitScript((id) => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', id);
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', id);
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}

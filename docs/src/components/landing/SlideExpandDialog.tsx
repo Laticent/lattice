@@ -92,7 +92,7 @@ export default function SlideExpandDialog({
 				</DialogTitle>
 				<div ref={setView} className="slide-zoom relative overflow-hidden">
 					{bake.kind === 'ready' && slide.bakeId ? (
-						<BakedSlide state={bake} id={slide.bakeId} deck={slide.sample} title={`${slide.title}, rendered by Lattice`} frame="stage" className="live-host is-live relative m-0 aspect-video w-full overflow-hidden" />
+						<BakedSlide state={bake} id={slide.bakeId} deck={slide.sample} title={`${slide.title}, rendered by Feybon`} frame="stage" className="live-host is-live relative m-0 aspect-video w-full overflow-hidden" />
 					) : bake.kind === 'pending' ? (
 						<div data-slide-frame style={slideFrameStyle('stage')} className="live-host relative m-0 aspect-video w-full overflow-hidden" />
 					) : (
@@ -110,7 +110,7 @@ export default function SlideExpandDialog({
 									? { slideIndex: slide.slideIndex, slideCount: slide.slideCount, slideMarkdown: slide.slideMarkdown }
 									: {})}
 								className="live-host relative m-0 aspect-video w-full overflow-hidden"
-								aria-label={`${slide.title}, rendered by Lattice`}
+								aria-label={`${slide.title}, rendered by Feybon`}
 							/>
 					)}
 				</div>

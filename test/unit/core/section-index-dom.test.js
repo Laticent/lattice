@@ -1,7 +1,7 @@
 /**
  * Unit: `applyToDom` in lib/core/section-index.js.
  *
- * In a VIRTUAL document (the Playground's filmstrip, `.lattice[data-lv]`, which holds only the
+ * In a VIRTUAL document (the Playground's filmstrip, `.feybon[data-lv]`, which holds only the
  * slides in view) it keeps a number the engine already stamped: a recount would renumber divider 5
  * as 01. Everywhere else — an export among them, which splits pages after the engine stamped — it
  * recounts, exactly as before.
@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 const { SECTION_INDEX_ATTR, applyToDom, stampValue } = require('../../../lib/core/section-index');
 
-const wrap = (inner, virtual) => `<body><article class="lattice"${virtual ? ' data-lv=""' : ''}>${inner}</article></body>`;
+const wrap = (inner, virtual) => `<body><article class="feybon"${virtual ? ' data-lv=""' : ''}>${inner}</article></body>`;
 const divider = (stamp) => `<section class="divider numbered"><h2${stamp == null ? '' : ` ${SECTION_INDEX_ATTR}="${stamp}"`}>Part</h2></section>`;
 
 describe('section-index applyToDom', () => {
@@ -49,7 +49,7 @@ describe('section-index applyToDom', () => {
 // advances it. Counting only numbered ones printed `01` on the third section.
 describe('section-index — every divider advances the series', () => {
   const { applyToHtml } = require('../../../lib/core/section-index');
-  const sec = (c, i) => `<section class="${c}" data-lattice-slide="x">${i}</section>`;
+  const sec = (c, i) => `<section class="${c}" data-feybon-slide="x">${i}</section>`;
   const html = sec('divider', '<h2>A</h2>') + sec('content', '<h2>x</h2>') + sec('divider light', '<h2>B</h2>')
     + sec('divider numbered', '<h2>C</h2>');
   test('both arms number the third section 03, and stamp only the numbered divider', () => {

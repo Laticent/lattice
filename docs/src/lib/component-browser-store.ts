@@ -12,8 +12,8 @@
 // but a fresh visit starts clean).
 import * as React from 'react';
 
-const LENS_KEY = 'lattice-components-lens';
-const QUERY_KEY = 'lattice-components-q';
+const LENS_KEY = 'feybon-components-lens';
+const QUERY_KEY = 'feybon-components-q';
 
 type State = { query: string; lens: string };
 type Listener = () => void;

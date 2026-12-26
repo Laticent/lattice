@@ -252,10 +252,10 @@ for (const c of CASES) {
 		await page.addInitScript(
 			([stop, split, collapsed]) => {
 				try {
-					const k = 'lattice-studio-settings';
+					const k = 'feybon-studio-settings';
 					localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: stop }));
-					if (split) localStorage.setItem('lattice-docs-split-studio', split);
-					if (collapsed) sessionStorage.setItem('lattice-docs-split-studio-collapsed', collapsed);
+					if (split) localStorage.setItem('feybon-docs-split-studio', split);
+					if (collapsed) sessionStorage.setItem('feybon-docs-split-studio-collapsed', collapsed);
 				} catch {
 					/* storage blocked — both surfaces fall back to the same defaults */
 				}
@@ -358,7 +358,7 @@ for (const c of CASES) {
 test('a rect measured with a docked panel open is not replayed', async ({ page }) => {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-studio-settings', JSON.stringify({ posture: 'craft' }));
+			localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft' }));
 		} catch {
 			/* storage blocked — the app falls back to its default stop and the shell to the same */
 		}
@@ -389,7 +389,7 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 	// rather than store one describing a layout that cannot boot.
 	await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
 	expect(
-		await page.evaluate(() => localStorage.getItem('lattice-studio-preview-rect-v2')),
+		await page.evaluate(() => localStorage.getItem('feybon-studio-preview-rect-v2')),
 		'the app stored a preview rect measured with a docked panel open',
 	).toBeNull();
 
@@ -416,7 +416,7 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 test('a saved share far below the minimum reserves the minimum, and the app clamps there', async ({ page }) => {
 	await page.addInitScript((layout) => {
 		try {
-			localStorage.setItem('lattice-docs-split-studio', layout);
+			localStorage.setItem('feybon-docs-split-studio', layout);
 		} catch {
 			/* storage blocked — nothing to restore, and the case proves nothing; asserted below */
 		}
@@ -510,7 +510,7 @@ test('a boot-shaped rect IS replayed, and lands where the app re-measures', asyn
 	// A plain Write session with nothing docked, nothing collapsed, no transient stop — the
 	// layout the next load WILL boot into, so the app must store its rect.
 	await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-	const stored = await page.evaluate(() => localStorage.getItem('lattice-studio-preview-rect-v2'));
+	const stored = await page.evaluate(() => localStorage.getItem('feybon-studio-preview-rect-v2'));
 	expect(stored, 'the app dropped a rect from a layout it can boot into').not.toBeNull();
 
 	engine.hold();
@@ -520,7 +520,7 @@ test('a boot-shaped rect IS replayed, and lands where the app re-measures', asyn
 	// `data-ssr-rect` is set by BOTH the replay and the compute path, so it does not prove
 	// replay ran. The stored rect surviving the seed does.
 	expect(
-		await page.evaluate(() => localStorage.getItem('lattice-studio-preview-rect-v2')),
+		await page.evaluate(() => localStorage.getItem('feybon-studio-preview-rect-v2')),
 		'the seed discarded a valid rect',
 	).not.toBeNull();
 	const shell = await page.evaluate(READ_SHELL);
@@ -557,7 +557,7 @@ test.describe('a rect from another orientation', () => {
 		await page.locator('[aria-label="Live deck preview"] iframe.live').waitFor({ state: 'visible', timeout: 45_000 });
 		await page.evaluate(() => document.fonts.ready);
 		await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-		const landscapeRect = await page.evaluate(() => localStorage.getItem('lattice-studio-preview-rect-v2'));
+		const landscapeRect = await page.evaluate(() => localStorage.getItem('feybon-studio-preview-rect-v2'));
 		expect(landscapeRect, 'the cinema session stored no rect, so this case proves nothing').not.toBeNull();
 		await page.close({ runBeforeUnload: false });
 
@@ -567,7 +567,7 @@ test.describe('a rect from another orientation', () => {
 		await portrait.goto('/studio/', { waitUntil: 'commit' });
 		await portrait.locator('#ssr-slidebox').waitFor({ state: 'attached' });
 		expect(
-			await portrait.evaluate(() => localStorage.getItem('lattice-studio-preview-rect-v2')),
+			await portrait.evaluate(() => localStorage.getItem('feybon-studio-preview-rect-v2')),
 			'the rect in storage is not the landscape one, so this case proves nothing',
 		).toBe(landscapeRect);
 		await portrait.evaluate(() => document.fonts.ready);
@@ -629,7 +629,7 @@ test.describe('cinema', () => {
 				if (!w.__armRotationProbe || w.__rotationProbe) return;
 				const cinemaStillRendered = document.querySelector('[data-cinema-stage]') !== null;
 				window.dispatchEvent(new Event('pagehide'));
-				w.__rotationProbe = { cinemaStillRendered, vw: window.innerWidth, stored: localStorage.getItem('lattice-studio-preview-rect-v2') };
+				w.__rotationProbe = { cinemaStillRendered, vw: window.innerWidth, stored: localStorage.getItem('feybon-studio-preview-rect-v2') };
 			});
 		});
 		await page.goto('/studio/', { waitUntil: 'commit' });
@@ -637,7 +637,7 @@ test.describe('cinema', () => {
 		await page.evaluate(() => document.fonts.ready);
 		await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
 		expect(
-			await page.evaluate(() => localStorage.getItem('lattice-studio-preview-rect-v2')),
+			await page.evaluate(() => localStorage.getItem('feybon-studio-preview-rect-v2')),
 			'the settled cinema session stored no rect, so the drop below proves nothing',
 		).not.toBeNull();
 
@@ -684,7 +684,7 @@ test.describe('@minfont a raised browser minimum font size', () => {
 		test(`the bands track the app's own rows — ${c.w}x${c.h} (${c.why})`, async ({ page }) => {
 			await page.addInitScript(() => {
 				try {
-					const k = 'lattice-studio-settings';
+					const k = 'feybon-studio-settings';
 					localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k) || '{}'), posture: 'write' }));
 				} catch {
 					/* storage blocked — both surfaces fall back to the same defaults */
@@ -766,7 +766,7 @@ test.describe('@minfont a raised browser minimum font size', () => {
 test('the app never lays out the default share when a dragged split is stored @smoke', async ({ page }) => {
 	await page.addInitScript((layout) => {
 		try {
-			localStorage.setItem('lattice-docs-split-studio', layout);
+			localStorage.setItem('feybon-docs-split-studio', layout);
 		} catch {
 			/* storage blocked — nothing to restore; the width assertion below would be vacuous, so
 			   the final-width poll doubles as the guard that the restore path ran at all */

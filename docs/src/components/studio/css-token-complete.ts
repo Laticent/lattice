@@ -1,5 +1,5 @@
 // CSS token completion for the Studio's code fields (CodeField.tsx: Theme CSS, Layout CSS, the Craft lab).
-// Every color and type size in Lattice CSS goes through a token (HARD RULES #3, #4, #11), so after `var(--` the
+// Every color and type size in Feybon CSS goes through a token (HARD RULES #3, #4, #11), so after `var(--` the
 // field offers the token names, grouped by role:
 //   - the palette contract a theme supplies (lib/palette/derive.js `REQUIRED_TOKENS`, through theme-core, loaded on
 //     first use), each group named for its role;

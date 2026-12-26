@@ -31,7 +31,7 @@ holding it back:
 ## Decision
 
 Keep the **nested-list** authoring construct (least change for change-averse
-authors; consistent with every other Lattice list layout) but make the
+authors; consistent with every other Feybon list layout) but make the
 inline-code tokens **typed and validated**, and upgrade the renderer from a
 discrete column grid to a **continuous time scale**.
 
@@ -40,7 +40,7 @@ indentation footgun outright but is a bigger departure for the exact audience
 (office workers, change-averse reviewers) we are protecting. The list keeps
 muscle memory; the validator and `after:` token close the two *substantive*
 complaints (loose tokens, no relationships). The indentation dependency stays,
-but it is the same risk every Lattice card layout already carries.
+but it is the same risk every Feybon card layout already carries.
 
 ### Authoring contract
 

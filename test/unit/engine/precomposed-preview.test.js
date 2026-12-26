@@ -3,7 +3,7 @@
  *
  * The docs build composes the default deck's sheet with the engine's own ThemeStore
  * (docs/scripts/sync-playground-assets.mjs), and the Studio's first slide renders with it before
- * lattice.css or the palette is registered. Two things must hold: the engine uses the sheet ONLY
+ * feybon.css or the palette is registered. Two things must hold: the engine uses the sheet ONLY
  * where it is the sheet the store would compose, and the store, once registered, wins again.
  */
 const { test, describe } = require('node:test');
@@ -15,7 +15,7 @@ const { ThemeStore } = require('../../../lib/engine/themes.js');
 const { createEngine } = require('../../../lib/engine/index.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
-const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'lattice.css'), 'utf8');
+const BASE = fs.readFileSync(path.join(ROOT, 'dist', 'feybon.css'), 'utf8');
 const CUOIO = fs.readFileSync(path.join(ROOT, 'dist', 'palettes-min', 'cuoio-min.css'), 'utf8');
 const CUOIO_DARK = fs.readFileSync(path.join(ROOT, 'dist', 'palettes-min', 'cuoio-dark-min.css'), 'utf8');
 const DECK = '---\npalette: cuoio\n---\n\n# Quarterly review\n\nRevenue grew in every region.\n';
@@ -24,7 +24,7 @@ const SENTINEL = '/* precomposed */section{color:red}';
 
 function composed() {
   const store = new ThemeStore();
-  store.add('lattice', BASE);
+  store.add('feybon', BASE);
   store.add('cuoio', CUOIO);
   return store.cssFor('cuoio', undefined);
 }
@@ -32,7 +32,7 @@ function composed() {
 describe('preparedPreviewCss', () => {
   test('the build-composed sheet is exactly what a registered engine composes for the default deck', () => {
     const e = createEngine();
-    e.addThemes([{ name: 'lattice', css: BASE }, { name: 'cuoio', css: CUOIO }]);
+    e.addThemes([{ name: 'feybon', css: BASE }, { name: 'cuoio', css: CUOIO }]);
     assert.equal(e.render(DECK, undefined, { preview: true }).css, composed());
   });
 
@@ -41,18 +41,18 @@ describe('preparedPreviewCss', () => {
     assert.equal(fresh.css, SENTINEL);
     // …and the html matches what a registered engine renders: the two themes counted as known.
     const e = createEngine();
-    e.addThemes([{ name: 'lattice', css: BASE }, { name: 'cuoio', css: CUOIO }]);
+    e.addThemes([{ name: 'feybon', css: BASE }, { name: 'cuoio', css: CUOIO }]);
     assert.equal(fresh.html, e.render(DECK, undefined, { preview: true }).html);
   });
 
   test('declined once a host has registered the themes: the store is the source of truth again', () => {
     const e = createEngine();
-    e.addThemes([{ name: 'lattice', css: BASE }, { name: 'cuoio', css: CUOIO }]);
+    e.addThemes([{ name: 'feybon', css: BASE }, { name: 'cuoio', css: CUOIO }]);
     assert.notEqual(e.render(DECK, undefined, { preview: true, preparedPreviewCss: { css: SENTINEL } }).css, SENTINEL);
   });
 
-  test('declined while only one of the two themes is registered (a saved-theme host registers lattice alone)', () => {
-    for (const only of [{ name: 'lattice', css: BASE }, { name: 'cuoio', css: CUOIO }]) {
+  test('declined while only one of the two themes is registered (a saved-theme host registers feybon alone)', () => {
+    for (const only of [{ name: 'feybon', css: BASE }, { name: 'cuoio', css: CUOIO }]) {
       const e = createEngine();
       e.addThemes([only]);
       assert.notEqual(e.render(DECK, undefined, { preview: true, preparedPreviewCss: { css: SENTINEL } }).css, SENTINEL, only.name);
@@ -80,11 +80,11 @@ describe('preparedPreviewCss', () => {
 // prepared Cuoio sheet serves it with that one rule packed and appended. The Studio's dark first slide then loads the one
 // sheet a light one does. What must hold: the same html as a registered engine, and the same sheet once the mode rule is
 // set aside, on real decks; the rule is the last `color-scheme` in both sheets, so the cascade is the same.
-const DARK_RULE = /article\.lattice > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
+const DARK_RULE = /article\.feybon > :where\(section\):not\(\[\\20 root\]\)\s*\{\s*color-scheme\s*:\s*dark\s*;?\s*\}/g;
 const withoutDark = (css) => css.replace(DARK_RULE, '').replace(/\n{2,}/g, '\n');
 const registeredDark = () => {
   const e = createEngine();
-  e.addThemes([{ name: 'lattice', css: BASE }, { name: 'cuoio', css: CUOIO }, { name: 'cuoio-dark', css: CUOIO_DARK }]);
+  e.addThemes([{ name: 'feybon', css: BASE }, { name: 'cuoio', css: CUOIO }, { name: 'cuoio-dark', css: CUOIO_DARK }]);
   return e;
 };
 
@@ -93,7 +93,7 @@ describe('preparedPreviewCss for the dark twin', () => {
     const light = composed();
     const fresh = createEngine().render(DECK, 'cuoio-dark', { preview: true, preparedPreviewCss: { css: light } });
     assert.ok(fresh.css.startsWith(light), 'the prepared sheet, as it came');
-    assert.equal(fresh.css.slice(light.length), 'article.lattice > :where(section):not([\\20 root]){color-scheme:dark}');
+    assert.equal(fresh.css.slice(light.length), 'article.feybon > :where(section):not([\\20 root]){color-scheme:dark}');
     assert.equal(fresh.html, registeredDark().render(DECK, 'cuoio-dark', { preview: true }).html);
   });
 

@@ -11,7 +11,7 @@ spectrum: off
 
 `A deck on us`
 
-## Make your next deck with Lattice.
+## Make your next deck with Feybon.
 
 - `https://lattice.style/gift#v1.ASNFZ4mrze8BI0VniavN7wEjRWeJq83vASNFZ4mrze8.mm_u` `link`
 - Scan to start. Up to $1 of AI is on the house. `caption`
@@ -23,7 +23,7 @@ spectrum: off
 
 `A deck on us`
 
-## Make your next deck with Lattice.
+## Make your next deck with Feybon.
 
 - `https://lattice.style/gift#v1p.AQIDBAUGBwg.EgeltQ_grFmq5zTSN6nOCg0GWVSAvmIy59bN6805t90.9aJK.LwBh` `link`
 - 482 913 `pin`
@@ -48,7 +48,7 @@ spectrum: off
 ## Plain writing in, a finished deck out.
 
 - `https://lattice.style/gift#v1.Xm96i15veoteb3qLXm96i15veoteb3qLXm96i15veos.ZhF9` `link`
-- Scan to try Lattice. `caption`
+- Scan to try Feybon. `caption`
 - No. 4 `number`
 
 ---

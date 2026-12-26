@@ -61,8 +61,8 @@ The trio converged against building A:
   a data table that relocates constants.
 
 The trio also caught real errors in the option-A doc: its "dist unchanged" non-goal was
-false (the module *source* is bundled into `dist/lattice-emulator.js` /
-`dist/lattice-runtime.js`, so identifier renames change those bytes), its ramp table
+false (the module *source* is bundled into `dist/feybon-emulator.js` /
+`dist/feybon-runtime.js`, so identifier renames change those bytes), its ramp table
 omitted onyx's ink, and it relied on structural tests that never asserted full-string
 equality — so byte-identity was not actually locked.
 
@@ -97,9 +97,9 @@ equality — so byte-identity was not actually locked.
 ## Verification
 
 - **Byte-identical:** the golden test passes (`texturePatternDefs()` = 15 546 bytes,
-  unchanged); comment-only edits do not alter output. `dist/lattice.css` is unchanged (it
-  carries token wiring, not the defs). The `dist/lattice-emulator.js` /
-  `dist/lattice-runtime.js` bundles *do* regenerate — they inline the module's **source
+  unchanged); comment-only edits do not alter output. `dist/feybon.css` is unchanged (it
+  carries token wiring, not the defs). The `dist/feybon-emulator.js` /
+  `dist/feybon-runtime.js` bundles *do* regenerate — they inline the module's **source
   comments + a sourcemap**, so the comment edits (and shifted line numbers) change those
   bytes even though the emitted defs don't. Rebuilt and committed; `build:check` enforces
   the freshness. (This corrects the option-A doc's wrong "dist unchanged" claim — the

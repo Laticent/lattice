@@ -16,8 +16,8 @@ type Page = Parameters<typeof gotoStudio>[0];
 async function failingModel(page: Page, status: number, message: string) {
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable — the test fails loudly on the missing control */
 		}

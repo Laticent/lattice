@@ -44,7 +44,7 @@ drivers, one underlying model:
   per-element animation chore. This is the dividend of the layout + Cell/Tile
   structure already in place.
 - **Document order IS the default step order.** The author wrote the narrative in
-  order in markdown; it reveals in that order. Lattice-native, "declare intent not
+  order in markdown; it reveals in that order. Feybon-native, "declare intent not
   mechanics." Authoring stays markdown-simple; explicit control is *opt-in only*
   (group "reveal together", hold/pause, reorder, or exclude an element from the
   build).
@@ -144,7 +144,7 @@ small typed vocabulary** (`build`/`morph`/`hold` — no arbitrary keyframes/easi
 **(3) meaning-bearing** (pacing / sequence / a real transformation — not ornament),
 and **(4) losslessly degradable** to the canonical static deck. Anything outside that
 is wizbang and stays banned. (This is the same constraint-not-toolbox discipline
-Lattice already applies to colour via palette-blindness and to type via the 12-token
+Feybon already applies to colour via palette-blindness and to type via the 12-token
 scale — now on the time axis.)
 
 - **Derived defaults + small typed vocabulary**, never per-element keyframe soup.

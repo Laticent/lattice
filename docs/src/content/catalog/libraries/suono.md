@@ -5,12 +5,12 @@ order: 1
 promise: Play a list of audio clips smoothly, on time, on every device.
 intro: Give Suono a list of things to play and a function that returns their audio. It plays them back to back with natural pauses, asks for the next clip's audio while the current one plays, and tells you the moment each one starts, so captions can follow the voice.
 group: Sound and timing
-inLattice: Plays the Studio's read-aloud, lessons and call audio.
+inFeybon: Plays the Studio's read-aloud, lessons and call audio.
 useWhen: You play speech or sound one clip at a time, as in read-aloud, lessons or a voice assistant, and it has to keep working on iPhones, over Bluetooth and through pause and resume.
 mark: /suono-mark.svg
 facts:
   - { k: Package, v: '@laticent/suono' }
-  - { k: Status, v: Coming to npm with Lattice 1.0 }
+  - { k: Status, v: Coming to npm with Feybon 1.0 }
   - { k: Runs in, v: The browser (helpers run in Node) }
   - { k: Dependencies, v: None }
   - { k: License, v: Apache-2.0 }
@@ -59,7 +59,7 @@ Install the package:
 npm install @laticent/suono
 ```
 
-> Suono publishes to npm with Lattice 1.0. Until then it lives in the Lattice repository at `docs/src/lib/suono`, and you can copy or link it from there.
+> Suono publishes to npm with Feybon 1.0. Until then it lives in the Feybon repository at `docs/src/lib/suono`, and you can copy or link it from there.
 
 This example needs no network and no key. It synthesizes three tones to stand in for speech:
 
@@ -111,11 +111,11 @@ Anything that plays audio as an ordered series of short clips:
 - **Audio guides and narrated walkthroughs**, stepping through clips in order.
 - **Voice and video calls**: `meter`, `amplify` and `gainStream` give you a "speaking" ring, a boost for a quiet voice and a microphone volume control.
 
-## How Lattice uses it
+## How Feybon uses it
 
-In the **Studio**, Lattice's editor in the browser, **read-aloud** plays a deck's narration through one Suono stage, and Cadenza moves the caption highlight in time with it. The Studio's **live calls** use Suono's meter and volume controls for the speaking ring and the volume sliders. **Lessons** and the narrated product tour speak through it too.
+In the **Studio**, Feybon's editor in the browser, **read-aloud** plays a deck's narration through one Suono stage, and Cadenza moves the caption highlight in time with it. The Studio's **live calls** use Suono's meter and volume controls for the speaking ring and the volume sliders. **Lessons** and the narrated product tour speak through it too.
 
-Suono powers the website and the Studio only. The Lattice engine and its command-line tool don't depend on it.
+Suono powers the website and the Studio only. The Feybon engine and its command-line tool don't depend on it.
 
 ## What it doesn't do
 

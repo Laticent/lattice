@@ -229,7 +229,7 @@ NOT a mechanical repeat of the QR-card recipe:
   CLI/committed-PDF export path.** The sample and any diagram with NOTHING but the SVG in its stage are
   pixel-identical. A diagram whose stage ALSO carries a dek (above) and/or a Key Insight (below) shifts
   its self-scaled SVG ~2px — and this is the shipped **CLI/PDF export**, not a preview cosmetic:
-  `dist/lattice-emulator.js` is the package `main`, the `lattice` bin, and what `build:exemplar-pdfs` /
+  `dist/feybon-emulator.js` is the package `main`, the `feybon` bin, and what `build:exemplar-pdfs` /
   `build:gallery-*` invoke, so the committed diagram PDFs' bytes genuinely move. Root cause: the
   standalone Node exporter does NOT stamp `--_sec-1cqi`, so the section's own gap resolves against the
   section's ANCESTOR container (a "preview self-reference" ~16px) while the stage's body-gap resolves

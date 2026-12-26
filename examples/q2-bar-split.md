@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · Line and stroke"
+header: "Feybon · Line and stroke"
 footer: "Acme · Q3 board review"
 progress-track: on line
 eyebrow: stroke
@@ -13,7 +13,7 @@ stamp-shape: stroke
 
 # One word, one meaning.
 
-`Lattice · Renames Q2`
+`Feybon · Renames Q2`
 
 The section rail draws a line. The eyebrow and the stamp draw a stroke.
 

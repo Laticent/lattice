@@ -107,13 +107,13 @@ function collapseCap(page: Page, i: number) {
  * the PREVIOUS test's contents — the clipboard is shared across the whole browser — so the
  * wait looks like a wait and is not one. (3) Polling for a marker read from `innerText`
  * compares the RENDERED text against the SOURCE text, and Compose upper-cases the eyebrow in
- * CSS: the clipboard held "Why Lattice" while the marker said "WHY LATTICE", and a correct
+ * CSS: the clipboard held "Why Feybon" while the marker said "WHY FEYBON", and a correct
  * copy timed out.
  *
  * So: wait for the clipboard to CHANGE from what it held before this copy. Specific to this
  * copy, and blind to how the text is cased on screen.
  */
-const CLIP_SENTINEL = '__lattice-e2e-cleared__';
+const CLIP_SENTINEL = '__feybon-e2e-cleared__';
 async function copyAndSettle(page: Page): Promise<void> {
 	// WAIT FOR A NON-EMPTY SELECTION FIRST. ⌘C on a collapsed caret copies nothing, the
 	// sentinel below never clears, and the failure reads "the clipboard never took this copy"
@@ -744,8 +744,8 @@ const WALK_BUDGET = 120_000;
 /** The ACTIVE deck's persisted source (`persistedSource` returns whichever deck's key comes first). */
 function activeSource(page: Page): Promise<string> {
 	return page.evaluate(() => {
-		const id = JSON.parse(window.localStorage.getItem('lattice-studio-active') ?? 'null')?.deckId;
-		const raw = (id && window.localStorage.getItem(`lattice-studio-src-${id}`)) || '';
+		const id = JSON.parse(window.localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId;
+		const raw = (id && window.localStorage.getItem(`feybon-studio-src-${id}`)) || '';
 		// Stored as JSON (see `slideClasses`); a bare string is accepted too.
 		try {
 			const v = JSON.parse(raw);

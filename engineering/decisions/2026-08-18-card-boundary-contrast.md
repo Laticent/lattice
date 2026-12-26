@@ -81,7 +81,7 @@ A card is a fill plus a boundary, and only one of the two can carry the load.
 
 The fill cannot. `--bg-alt` sits at ~1.08:1 against `--bg` on every palette, and that
 is not an accident either — a card tint that separated from the canvas at 3:1 would
-read as a dark slab, not a card. Raising it would change what a Lattice card *is*.
+read as a dark slab, not a card. Raising it would change what a Feybon card *is*.
 
 So the border owes the contrast, and it owes it against **both** surfaces it touches:
 the canvas outside and the card fill inside. Clearing only one leaves an edge that

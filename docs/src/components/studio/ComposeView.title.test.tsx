@@ -17,8 +17,8 @@ const DECK = ['## A titled slide\n\nBody.', QUOTE, PANES].join('\n\n---\n\n');
 // draws a title; `quote` has none.
 const CATALOG: PaneCatalogRow[] = [
 	{ name: 'content', slots: { heading: { selector: 'h2' } } },
-	{ name: 'columns', slots: { heading: { selector: 'h2' }, pane: { selector: 'lat-pane' } } },
-	{ name: 'image', slots: { heading: { selector: 'h1, h2' }, image: { selector: '.lattice-bg' } } },
+	{ name: 'columns', slots: { heading: { selector: 'h2' }, pane: { selector: 'fey-pane' } } },
+	{ name: 'image', slots: { heading: { selector: 'h1, h2' }, image: { selector: '.feybon-bg' } } },
 	{ name: 'quote', slots: { quotation: { selector: 'blockquote > p' }, attribution: { selector: 'blockquote + p' } } },
 ];
 

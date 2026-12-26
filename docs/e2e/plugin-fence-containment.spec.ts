@@ -6,7 +6,7 @@ import { expect, expectNotice, gotoStudio, livePreview, setEditorContent, test }
 //
 // The plugin is approved, so its markup reaches the slide. It returns a `position:fixed; inset:0` box that
 // would cover the whole slide, and a `popover` with a button that would open it in the top layer, above
-// every box. `section div[data-lattice-plugin]{contain:paint}` makes the plugin root the containing block
+// every box. `section div[data-feybon-plugin]{contain:paint}` makes the plugin root the containing block
 // for the fixed box and clips its paint; the fence door drops `popover`/`popovertarget`/`command*`.
 //
 //   1. PAINT    the fixed box's rect lies inside the plugin root's rect, and the root computes `contain: paint`.
@@ -40,7 +40,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		const notice = page.locator('[data-slot="code-packages"]');
 		await expect(notice).toHaveAttribute('data-state', 'unapproved', { timeout: 30_000 });
 		await notice.getByRole('button', { name: 'Approve the code of gantt-plugin' }).click();
-		const root = preview.locator('[data-lattice-plugin="gantt-plugin"]');
+		const root = preview.locator('[data-feybon-plugin="gantt-plugin"]');
 		await expect(root.locator('svg.lp-gantt-plugin-chart')).toHaveCount(1, { timeout: 30_000 });
 
 		// 1. PAINT: the fixed box is held inside the plugin root, which is far smaller than the slide.
@@ -89,7 +89,7 @@ for (const tag of [' @gecko', ' @webkit-tablet']) {
 		});
 		expect(open, 'nothing reached the top layer').toBe(0);
 
-		const evidence = process.env.LATTICE_EVIDENCE_DIR;
+		const evidence = process.env.FEYBON_EVIDENCE_DIR;
 		if (evidence) await preview.locator('section').first().screenshot({ path: `${evidence}/plugin-containment-${browserName}.png` });
 	});
 }

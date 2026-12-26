@@ -91,7 +91,7 @@ describe('calco sprites, end to end through captureSlides', () => {
     browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
     page = await withCssReader(await browser.newPage());
     await page.setViewport({ width: 1280, height: 720 });
-    await page.setContent(FIXTURE.replace('<section id="s">', '<section id="s" data-lattice-slide="1">'), { waitUntil: 'load' });
+    await page.setContent(FIXTURE.replace('<section id="s">', '<section id="s" data-feybon-slide="1">'), { waitUntil: 'load' });
   });
   after(async () => {
     await browser?.close();
@@ -99,7 +99,7 @@ describe('calco sprites, end to end through captureSlides', () => {
   const isPng = (b) => b[0] === 0x89 && b[1] === 0x50;
 
   test('each picture carries its own bytes, cut to its ink; there is no whole-slide picture', async () => {
-    const handles = await page.$$('section[data-lattice-slide]');
+    const handles = await page.$$('section[data-feybon-slide]');
     const { slides } = await captureSlides(handles, { type: 'png' }, true);
     const [slide] = slides;
     assert.equal(slide.image, undefined, 'no foreground picture');
@@ -118,7 +118,7 @@ describe('calco sprites, end to end through captureSlides', () => {
       el.style.cssText = 'position:absolute;left:700px;top:400px;width:300px;height:200px;filter:blur(6px);background:#0a0;opacity:.5';
       document.getElementById('s').appendChild(el);
     });
-    const handles = await page.$$('section[data-lattice-slide]');
+    const handles = await page.$$('section[data-feybon-slide]');
     const { slides } = await captureSlides(handles, { type: 'png' }, true);
     const [slide] = slides;
     assert.equal(slide.image, undefined, 'the soft edge is covered, so no fallback to a whole-slide picture');

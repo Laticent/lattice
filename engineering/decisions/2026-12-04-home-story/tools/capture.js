@@ -1,5 +1,5 @@
 
-// Audit capture for the home page. Run: NODE_PATH=/workspace/lattice/node_modules node capture.js
+// Audit capture for the home page. Run: NODE_PATH=/workspace/feybon/node_modules node capture.js
 const puppeteer = require('puppeteer');
 const fs = require('fs');
 const path = require('path');
@@ -30,7 +30,7 @@ async function run() {
     for (const [w, h] of widths) {
       const page = await browser.newPage();
       await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-      await page.evaluateOnNewDocument((m) => { try { localStorage.setItem('lattice-docs-mode', m); } catch {} }, mode);
+      await page.evaluateOnNewDocument((m) => { try { localStorage.setItem('feybon-docs-mode', m); } catch {} }, mode);
       const errors = [];
       page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
       page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });

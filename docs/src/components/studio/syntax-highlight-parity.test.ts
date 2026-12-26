@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { latticeHighlight } from '@/playground/editor.js';
+import { feybonHighlight } from '@/playground/editor.js';
 import { tokenColor } from './chat-highlight';
 import { studioHighlight } from './editor-theme';
 
@@ -122,12 +122,12 @@ describe('syntax highlighting — the two surfaces agree', () => {
 // this tier does not own that token (see the note above).
 describe('the Playground highlighter uses the same contrast-repaired tokens', () => {
 	it('paints no row from --accent — it is sub-AA on the canvas', () => {
-		const colors = colorsOf(latticeHighlight, 'latticeHighlight');
+		const colors = colorsOf(feybonHighlight, 'feybonHighlight');
 		expect(colors).not.toContain('var(--accent)');
 	});
 
 	it('reads the syntax ink tier', () => {
-		const colors = colorsOf(latticeHighlight, 'latticeHighlight');
+		const colors = colorsOf(feybonHighlight, 'feybonHighlight');
 		for (const t of ['keyword', 'number']) {
 			expect(colors, t).toContain(`var(--syntax-${t}-ink)`);
 		}
@@ -136,13 +136,13 @@ describe('the Playground highlighter uses the same contrast-repaired tokens', ()
 	// `--text-heading` and `--text-body` STAY — both are AA against the canvas by contract, and
 	// repointing them would be a redesign rather than a contrast repair.
 	it('keeps --text-heading and --text-body, which ARE AA by contract', () => {
-		const colors = colorsOf(latticeHighlight, 'latticeHighlight');
+		const colors = colorsOf(feybonHighlight, 'feybonHighlight');
 		expect(colors).toContain('var(--text-heading)');
 		expect(colors).toContain('var(--text-body)');
 	});
 
 	it('every color is a bare var(--token) — no hex, no literal fallback', () => {
-		for (const c of colorsOf(latticeHighlight, 'latticeHighlight')) expect(c, c).toMatch(/^var\(--[a-z0-9-]+\)$/);
+		for (const c of colorsOf(feybonHighlight, 'feybonHighlight')) expect(c, c).toMatch(/^var\(--[a-z0-9-]+\)$/);
 	});
 });
 
@@ -219,7 +219,7 @@ describe('Compose fenced code agrees with the other two surfaces', () => {
 	it('colors an engine sub-language through its BODY grammar, not by skipping it', () => {
 		// REVERSED, and the reversal is the point. An earlier cut skipped mermaid, anima and
 		// functionplot entirely, reading `highlight-js.css`'s suppression as "mermaid is
-		// never colored". That rule is scoped to `section.diagram … :not([data-lattice-settle=
+		// never colored". That rule is scoped to `section.diagram … :not([data-feybon-settle=
 		// "rendered"])` — the transient source `<pre>` on a SLIDE whose fence is about to
 		// become a picture. Compose is an editor, `mermaid.highlight.js` exists to color mermaid
 		// source, and the Studio's markdown editor already does. Reported from a real iPhone:

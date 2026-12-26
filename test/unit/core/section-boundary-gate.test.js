@@ -48,7 +48,7 @@ describe('the lock: a `divider light` opens a section in every reader', () => {
 	it('the numbered stamps run 01, 02, 03, the light divider among them', () => {
 		const { createEngine } = require('../../../lib/engine');
 		const { html } = createEngine().render(src, 'indaco');
-		const stamps = [...html.matchAll(/<h1[^>]*data-lat-section="(\d+)"[^>]*>([^<]*)/g)].map((m) => [m[2], m[1]]);
+		const stamps = [...html.matchAll(/<h1[^>]*data-fey-section="(\d+)"[^>]*>([^<]*)/g)].map((m) => [m[2], m[1]]);
 		assert.deepEqual(stamps, [['One', '01'], ['A closer look', '02'], ['Two', '03']]);
 	});
 	it("Present's rail groups the same three sections after the cover run", async () => {
@@ -191,7 +191,7 @@ describe('a hidden divider opens no section, in Lente as in the engine', () => {
 			// class holds `divider` and that the engine did not mark hidden.
 			const opened = [...html.matchAll(/<section\b([^>]*)>/g)]
 				.map((m) => m[1])
-				.filter((attrs) => /\sid="\d+"/.test(attrs) && !/data-lattice-hidden="true"/.test(attrs))
+				.filter((attrs) => /\sid="\d+"/.test(attrs) && !/data-feybon-hidden="true"/.test(attrs))
 				.filter((attrs) => /(?:^|\s)divider(?:\s|$)/.test((/\sclass="([^"]*)"/.exec(attrs) || [])[1] || '')).length;
 			// Lente's sections: the outline's groups that have an opener (the lead run before the first opener has none).
 			const lenteSections = openDeck(src).outline().groups.filter((g) => g.opener !== null).length;

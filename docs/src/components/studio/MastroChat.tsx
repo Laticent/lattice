@@ -734,7 +734,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	// The money readout lives in the PANEL HEADER now (ChatCost), not in a strip of its
 	// own between the transcript and the composer — that row cost a whole line of a narrow
 	// panel to show two short numbers. ChatCost reads the spend gauge itself and refreshes
-	// on `lattice-spend-changed`, which is why a turn ending fires that event below: it is
+	// on `feybon-spend-changed`, which is why a turn ending fires that event below: it is
 	// the one signal that crosses from here to a header this component doesn't own.
 
 	/** `replacing`: the replies Regenerate replaces, deleted when the new one lands (none until then). */
@@ -896,7 +896,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 				setPulse((p) => p + 1);
 				// The gauge is rendered elsewhere now — announce, don't set.
 				try {
-					globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
+					globalThis.dispatchEvent?.(new Event('feybon-spend-changed'));
 				} catch {
 					/* no window */
 				}
@@ -919,7 +919,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			// switch), writing it back would drop that message, so say so and change nothing. The call itself was real and is already in the tally.
 			if (messagesRef.current !== before || deckIdRef.current !== sendDeckId) {
 				setPulse((p) => p + 1);
-				globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
+				globalThis.dispatchEvent?.(new Event('feybon-spend-changed'));
 				return void notify(`The chat changed while compacting, so nothing changed.`);
 			}
 			const done = applyCompaction(split, out.summary);
@@ -927,7 +927,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 			// The view the store holds right after the save (it applies at once): Undo stays offered while that is on screen.
 			setUndoCompact({ deck: sendDeckId, messages: before, after: readChat(sendDeckId) });
 			setPulse((p) => p + 1);
-			globalThis.dispatchEvent?.(new Event('lattice-spend-changed'));
+			globalThis.dispatchEvent?.(new Event('feybon-spend-changed'));
 			notify(`Compacted ${done.removed} messages.`);
 		} catch {
 			notify('Compacting failed, so nothing changed.', { tone: 'error' });

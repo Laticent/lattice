@@ -1,7 +1,7 @@
 ---
 status: proposed
 summary: >
-  dist/lattice.css (3.1 MB, 48.6k lines) and dist/lattice-runtime.js (~12.8 MB) are hard to read because 58% of the CSS
+  dist/feybon.css (3.1 MB, 48.6k lines) and dist/feybon-runtime.js (~12.8 MB) are hard to read because 58% of the CSS
   is copied source prose and 76% of the runtime is an inline source map, not because they are concatenated. Single-file
   delivery stays: Marp needs one ordered palette and the cascade is source order. A 586-deck usage audit finds almost no
   dead CSS (and the 6 "orphan" rules it named are live: code builds their class names); the weight is variants x slide shapes, long selectors (50% of the bytes) and 37 hand-built
@@ -15,19 +15,19 @@ summary: >
 
 > **PROVISIONAL — do not cite these numbers.** They were taken in a chat sandbox where `npm ci` could not run
 > (the npm registry was unreachable), with missing packages stubbed. That breaks the rule at the top of CLAUDE.md
-> ("we develop Lattice, we never consume it"). They are kept only to show where to look; Phase 0 re-takes every one on
+> ("we develop Feybon, we never consume it"). They are kept only to show where to look; Phase 0 re-takes every one on
 > the real build, and this note is updated from that run before any item below is acted on.
 > **Exception:** the file sizes in §1 row 2 and the counts the 2026-11-19 fact-check confirmed (comments, KaTeX and
-> Mermaid rule counts, `:where([data-family])` and `:not(lat-pane)` bytes, table-reflow rule count, plugin share of the
+> Mermaid rule counts, `:where([data-family])` and `:not(fey-pane)` bytes, table-reflow rule count, plugin share of the
 > min bundle) were re-taken on a real `npm ci` build. Everything in §2 and §1 row 11 stays provisional.
 
 ## 1. Assumptions, checked
 
 | # | Assumption made in discussion | Verdict | Evidence |
 |---|---|---|---|
-| 1 | Marp needs one registered palette; `@import url()` would bypass Marp's selector rewrite | **Holds** | `lib/engine/css.js`: palettes pull the base with the named `@import 'lattice'` (inlined); `@import url()` is hoisted untouched. Export-to-Marp ships the full minified CSS and runtime (`lib/export/marp-bundle.js`). Splitting into named palettes would work but saves Marp nothing. |
-| 2 | `lattice.css` is mostly comments; the runtime is mostly its source map | **Holds** | Re-measured on a real build of this branch (2026-11-19). CSS: 1.83 MB of 3.12 MB is comments (3,686 comments, 58.5%); comment-free 1.29 MB; minified 1.17 MB. Runtime: 12.8 MB with the inline map (76% of it) vs 3.05 MB without. |
-| 3 | Removing them is low risk | **Holds** | Three kinds of comment are read, and Phase 1.1 keeps all three: the `@theme`/`@size` block (`lib/engine/css.js` parses `@size` from it), the `/* === source === */` markers (`test/unit/cli/build-css.test.js`), and the `LATTICE-LAYERS-INERT` sentinel (`tools/check-ownership.js` checks it in `tools/build-css.js` source, not in `dist/`). Nothing reads the prose comments. The Marp kit already strips the runtime's inline map (`tools/build-marp-kit.js`, test `marp-kit-sample-deck.test.js`: "most of its weight, and no use to a reader"). CLI exports drop the runtime script entirely (`lattice.js` `RUNTIME_SCRIPT`), except the opt-in `--fluid` viewer, which inlines it again. |
+| 1 | Marp needs one registered palette; `@import url()` would bypass Marp's selector rewrite | **Holds** | `lib/engine/css.js`: palettes pull the base with the named `@import 'feybon'` (inlined); `@import url()` is hoisted untouched. Export-to-Marp ships the full minified CSS and runtime (`lib/export/marp-bundle.js`). Splitting into named palettes would work but saves Marp nothing. |
+| 2 | `feybon.css` is mostly comments; the runtime is mostly its source map | **Holds** | Re-measured on a real build of this branch (2026-11-19). CSS: 1.83 MB of 3.12 MB is comments (3,686 comments, 58.5%); comment-free 1.29 MB; minified 1.17 MB. Runtime: 12.8 MB with the inline map (76% of it) vs 3.05 MB without. |
+| 3 | Removing them is low risk | **Holds** | Three kinds of comment are read, and Phase 1.1 keeps all three: the `@theme`/`@size` block (`lib/engine/css.js` parses `@size` from it), the `/* === source === */` markers (`test/unit/cli/build-css.test.js`), and the `FEYBON-LAYERS-INERT` sentinel (`tools/check-ownership.js` checks it in `tools/build-css.js` source, not in `dist/`). Nothing reads the prose comments. The Marp kit already strips the runtime's inline map (`tools/build-marp-kit.js`, test `marp-kit-sample-deck.test.js`: "most of its weight, and no use to a reader"). CLI exports drop the runtime script entirely (`feybon.js` `RUNTIME_SCRIPT`), except the opt-in `--fluid` viewer, which inlines it again. |
 | 4 | The Studio already fetches styles as you edit | **Wrong** | The loader is Playground-only and opt-in (`?styles=modules`, `docs/src/lib/playground-engine.ts`). The Studio and landing page register the whole sheet. Adoption and the default are open followups `2794-p2` and `2794-p3`, with prerequisites (floor file, newcomer bake, real-iPhone check `2780-p7`). |
 | 5 | Finished exports still need a per-deck CSS subset (E5) | **Mostly wrong** | The HTML player already prunes unused selectors and fonts per deck in both hosts (`lib/export/player-prune.js`). PDF, PNG and PPTX are rasters or native shapes, so CSS size does not reach the output. Little E5 work is left. |
 | 6 | Map basemaps should load per chart | **Dropped** | Both basemaps are inlined on purpose (the "zero-fetch" asset boundary, `map.transform.js`). The docs preview runtime already drops every chart kernel. Only the full/min runtimes carry them, and those serve offline surfaces (VS Code preview, Marp bundle) where inlining is the point. |
@@ -36,7 +36,7 @@ summary: >
 | 9 | `knip` and `jscpd` are not run | **Refuted** | `npm run quality` / `quality:check` (`tools/quality-assessment.js`) runs both, on demand. No CI workflow or lefthook hook runs them. |
 | 10 | `lib/authoring/fact-check-core.js` is dead | **Product call, not cleanup** | It is the core of `2026-06-16-deck-fact-checking.md` (status `proposed`); only tests import it. |
 | 11 | Card surfaces have drifted | **Holds** | 37 stylesheets paint a card. Tokens are shared (`--bg-alt` in 34, `--elevation-card` in 23) but padding has 9 values and radius 9 forms. |
-| 12 | Plugins own their CSS | **Half true** | Each plugin declares `"styles": true` in its manifest and keeps `<plugin>.styles.css` in its folder (14 plugins, list generated into `lib/plugins/styles.generated.js`). But `tools/build-css.js` bundles every plugin sheet into `lattice.css` unconditionally: about 460 KB of 1.17 MB minified, with the chart kinds. A plugin's other assets already load when used (Mermaid payload `when: used`, icon data, plugin data); its styles do not. |
+| 12 | Plugins own their CSS | **Half true** | Each plugin declares `"styles": true` in its manifest and keeps `<plugin>.styles.css` in its folder (14 plugins, list generated into `lib/plugins/styles.generated.js`). But `tools/build-css.js` bundles every plugin sheet into `feybon.css` unconditionally: about 460 KB of 1.17 MB minified, with the chart kinds. A plugin's other assets already load when used (Mermaid payload `when: used`, icon data, plugin data); its styles do not. |
 
 ## 2. What the CSS is made of
 
@@ -48,11 +48,11 @@ pseudo-elements stripped). Mermaid and KaTeX are excluded (row 7).
 |---|---|---|---|
 | Matched by some deck | 767 KB (69%) | live | keep |
 | Combination never matched | 234 KB (21%) | every class appears, never together; mostly `square`/`strip` shapes and `marks-*` variants (half of table-reflow's 153 rules) | add coverage, then decide |
-| Class only code sets | 110 KB (10%) | auto-split, export-time (`lattice-exporting`), chart branches (`fc-shape`, `state-node-shape`, `slope-dot-via`) | trace each producer |
+| Class only code sets | 110 KB (10%) | auto-split, export-time (`feybon-exporting`), chart branches (`fc-shape`, `state-node-shape`, `slope-dot-via`) | trace each producer |
 | Orphan | ~1 KB, 6 rules (provisional) | the named examples are **not** orphans: `graph-callout-*` and `split-cover-table` are code-set, `inv-rows` lives only in `:not()` (see §1 row 7) | re-derive in Phase 0.2; delete only what it proves |
 
 Shape of the bytes: selectors are 50% of the comment-free CSS. Repeated boilerplate in the minified file: the `figure`
-dual-surface arm 55 KB, `:where([data-family=…])` 30 KB, the table-reflow guard 26 KB, `:not(lat-pane)` 7 KB.
+dual-surface arm 55 KB, `:where([data-family=…])` 30 KB, the table-reflow guard 26 KB, `:not(fey-pane)` 7 KB.
 Leading-`:is()` distribution adds only 2.5%.
 
 ## 3. Plan
@@ -72,8 +72,8 @@ screen, print and dark, as `tools/style-loader-gate.mjs` and `tools/style-needs-
 
 | Item | Change | Files | Gate | Done when |
 |---|---|---|---|---|
-| 1.1 | Strip prose comments from `dist/lattice.css` and `dist/styles/`; keep the banner, the `@theme`/`@size` comment, the `/* === source === */` markers and the `LATTICE-LAYERS-INERT` note. Apply per piece so the module join contract holds. Optional: it trades the reading copy's rationale for bytes no shipped surface fetches (G2) | `tools/build-css.js` (`finish`), reuse `lib/core/css-comments.mjs` | `css:check`, `css-modules.test.js`, `build-css.test.js`, `style-needs-common.test.js`, HARD RULE #26 gate, `check:render` | `lattice.css` about 1.3 MB; `lattice-min.css` changes only as G2 states |
-| 1.2 | Runtime source map to a sidecar: `sourcemap: 'linked'` → `dist/lattice-runtime.js.map`, already shipped, since `files` includes `dist/` | `tools/build-runtime.js` | `runtime:check`, the marp-kit test and the hydrate tests (`test/unit/plugins/hydrate-host.test.js`, `fence-hydrate-resolve.test.js`) and G3 | `lattice-runtime.js` about 3.05 MB; DevTools resolves sources from the VS Code preview |
+| 1.1 | Strip prose comments from `dist/feybon.css` and `dist/styles/`; keep the banner, the `@theme`/`@size` comment, the `/* === source === */` markers and the `FEYBON-LAYERS-INERT` note. Apply per piece so the module join contract holds. Optional: it trades the reading copy's rationale for bytes no shipped surface fetches (G2) | `tools/build-css.js` (`finish`), reuse `lib/core/css-comments.mjs` | `css:check`, `css-modules.test.js`, `build-css.test.js`, `style-needs-common.test.js`, HARD RULE #26 gate, `check:render` | `feybon.css` about 1.3 MB; `feybon-min.css` changes only as G2 states |
+| 1.2 | Runtime source map to a sidecar: `sourcemap: 'linked'` → `dist/feybon-runtime.js.map`, already shipped, since `files` includes `dist/` | `tools/build-runtime.js` | `runtime:check`, the marp-kit test and the hydrate tests (`test/unit/plugins/hydrate-host.test.js`, `fence-hydrate-resolve.test.js`) and G3 | `feybon-runtime.js` about 3.05 MB; DevTools resolves sources from the VS Code preview |
 | 1.3 | Docs: `design/design-system.md` §10 and `tools/build-dist-readme.js` describe the readable twins and the report | as named | rule 6 | changelog fragment in `changelog.d/` |
 
 ### Phase 2 — Remove what is proven dead
@@ -119,7 +119,7 @@ the same rule on the surfaces that can load on demand, and leave the full bundle
 | 6.2 | Registry emits each plugin's style modules and `when`; the module manifest carries the plugin name per module | `lib/plugins/styles.generated.js`, `tools/css-modules.js` | `css:check`, `css-modules.test.js` | `dist/styles/manifest.json` names the owning plugin of every plugin module |
 | 6.3 | Loader and floor: `when: used` plugin modules leave the start-up floor and load when the plugin is detected (source `detect` as the hint, the HTML scan as the authority) | `docs/src/lib/style-loader.ts`, `tools/style-needs-common.json` | `tools/style-loader-gate.mjs` on all decks, Chromium and WebKit | 0 differing elements; floor bytes for a no-plugin deck measured before and after |
 | 6.4 | Bundle report groups bytes by owning plugin | `tools/bundle-report.mjs` | — | report shows per-plugin CSS and runtime bytes |
-| 6.5 | Unchanged by design: `dist/lattice.css`, `lattice-min.css`, Export-to-Marp and the VS Code stylesheet keep every plugin (a recipient may add a slide that uses one). A plugin turned off in export settings is already trimmed from the HTML player by `player-prune.js` | — | `css:check` byte-identical | stated in the note's §5 |
+| 6.5 | Unchanged by design: `dist/feybon.css`, `feybon-min.css`, Export-to-Marp and the VS Code stylesheet keep every plugin (a recipient may add a slide that uses one). A plugin turned off in export settings is already trimmed from the HTML player by `player-prune.js` | — | `css:check` byte-identical | stated in the note's §5 |
 
 Order: after Phase 0 (the report proves the bytes) and alongside `2794-p3`, since the floor it changes is the one that
 followup ships.
@@ -132,7 +132,7 @@ that cites it; the evidence is in PR #3313's body.
 - **G1 (0.1).** `bundle:report` never writes into `dist/`: `tools/build-dist-readme.js` lists whatever `dist/` holds, so
   the README and the npm tarball would depend on whether someone ran an on-demand tool.
 - **G2 (1.1).** `tools/minify-css.js` keeps every comment matching `/@(?:theme|size)\b/`, so four prose comments already
-  ride into `lattice-min.css`, which is the Export-to-Marp `lattice.css`. First anchor that regex to a directive line, in
+  ride into `feybon-min.css`, which is the Export-to-Marp `feybon.css`. First anchor that regex to a directive line, in
   its own commit, and show the four-comment diff for export sign-off (Quality Bar). Stripping `dist/styles/` changes
   every module hash, so regenerate `tools/style-needs-common.json` in the same commit and record any membership change.
   The cheaper byte win: point `README.md`'s embed section at the `-min` files, which every shipped surface already uses.
@@ -140,7 +140,7 @@ that cites it; the evidence is in PR #3313's body.
   `sourceMappingURL` that never matches. Normalize that line, diff the `.map` too, and delete the temp `.map`. The Marp
   kit strips any trailing `sourceMappingURL` (not only `data:` URLs), and the kit test asserts none remains.
 - **G4 (2.1, 2.4).** A rule is deletable only when no manifest variant, `.docs.md` modifier, lint vocabulary entry,
-  `lib/` template producer (a census of producers, not a grep of decks) or host mode (`lattice-exporting`, fluid, pane,
+  `lib/` template producer (a census of producers, not a grep of decks) or host mode (`feybon-exporting`, fluid, pane,
   present, player, every `@size`) can produce its classes. The corpus computed-style gate is a regression check: it
   passes by construction for a rule no deck matches, so it never proves a rule dead. Deleting a documented class is a
   **Breaking:** changelog entry and an owner decision. Coverage decks from 2.2 cannot be the evidence that 2.4 deletes on.

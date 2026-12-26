@@ -17,7 +17,7 @@ const storedTexts = (page: Page) =>
 	page.evaluate(
 		() =>
 			new Promise<string[]>((resolve) => {
-				const req = indexedDB.open('lattice-filo');
+				const req = indexedDB.open('feybon-filo');
 				req.onerror = () => resolve([]);
 				req.onsuccess = () => {
 					const db = req.result;
@@ -115,7 +115,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: undo surviv
 			const put = IDBObjectStore.prototype.put;
 			(window as unknown as { __filoRefused: number }).__filoRefused = 0;
 			IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...a: Parameters<IDBObjectStore['put']>) {
-				if (this.transaction.db.name === 'lattice-filo') {
+				if (this.transaction.db.name === 'feybon-filo') {
 					(window as unknown as { __filoRefused: number }).__filoRefused++;
 					throw new DOMException('killed', 'AbortError');
 				}
@@ -143,7 +143,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo: undo surviv
 		await page.goto('/favicon.svg');
 		const outside = `${after}\nWritten elsewhere.\n`;
 		await page.evaluate((src) => {
-			const key = Object.keys(localStorage).find((k) => k.startsWith('lattice-studio-src-'));
+			const key = Object.keys(localStorage).find((k) => k.startsWith('feybon-studio-src-'));
 			if (!key) throw new Error('no stored source');
 			localStorage.setItem(key, JSON.stringify(src));
 		}, outside);

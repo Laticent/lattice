@@ -12,10 +12,10 @@ and feature-by-feature reference; this README is just the signpost. Its sibling
 `headline-align:` `card-lift:` `slide-corners:`) and the per-slide tokens they resolve to.
 
 `tools/build-css.js` concatenates these files in a fixed, load-bearing
-order (`base.tokens.css` first) into `dist/lattice.css`.
+order (`base.tokens.css` first) into `dist/feybon.css`.
 
 **Gotchas:** the `--fs-*` typography block inside `base.tokens.css` is
 generated from `lib/typography/scale.js` — do not hand-edit it. The finish
 CSS has two faces: alpha-blended for screens and an opaque mirror for
-`@media print` / `.lattice-exporting` — removing "redundant" opaque rules
+`@media print` / `.feybon-exporting` — removing "redundant" opaque rules
 bakes gray clouds into exported PDFs.

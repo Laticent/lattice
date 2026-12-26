@@ -32,7 +32,7 @@ const BLURB = {
 
 const titleOf = (list: Choice<Tier>[], tier: Tier) => list.find((c) => c.value === tier)?.title ?? '';
 
-const KEY = (deckId?: string) => `lattice-studio-fonts:${deckId ?? ''}`;
+const KEY = (deckId?: string) => `feybon-studio-fonts:${deckId ?? ''}`;
 
 function load(deckId?: string): { text: Tier; emoji: Tier } {
 	try {

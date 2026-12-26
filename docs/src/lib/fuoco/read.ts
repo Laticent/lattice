@@ -5,7 +5,7 @@
 // follows the hub. Two rules decide it, and both are pure arithmetic on a snapshot of the panel.
 //
 // THE READING LINE. `offset` pixels below the panel's top edge. A host that reveals a section puts the
-// section's first line at its top edge plus a little room (Lattice: 8 px), so a line one text line below
+// section's first line at its top edge plus a little room (Feybon: 8 px), so a line one text line below
 // that belongs to the section just revealed: a reveal and a read agree, and a panel the app scrolled to
 // section 7 reads as section 7. The line stays at that offset all the way down, so a panel must let its last
 // section reach the top (give past the end, as CodeMirror's `scrollPastEnd` and Compose's `pastEndRoom` do);

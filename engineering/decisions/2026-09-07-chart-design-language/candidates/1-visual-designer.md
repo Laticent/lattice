@@ -1,5 +1,5 @@
 <!-- Design-competition candidate, 2026-09-07. Track 1 — visual-designer.
-     Title: The Three Inks — a chart design language for Lattice's 21 members
+     Title: The Three Inks — a chart design language for Feybon's 21 members
      This is a PROPOSAL, not a decision. The judged ranking and the
      verdict live in ../judgement.md; the brief it answers is in
      ../../2026-09-07-chart-design-language.md. Nothing here is
@@ -7,7 +7,7 @@
 
 # The Three Inks
 
-**A chart design language for Lattice's 21-member family.** One spec layer above the
+**A chart design language for Feybon's 21-member family.** One spec layer above the
 curated palette. Every rule keys on the *shape of the data*, never on a member's name.
 
 ---
@@ -160,7 +160,7 @@ So the honest residue is narrow:
 
 **The one argument that survives independently is parity, and it is worth stating.**
 `palettes/a11y-base.css` and `lib/base/base.print-textures.css` replace the fill outright:
-`fill: url(#latt-a11y-chart-tex-N) !important` — a `<pattern>`. On an a11y palette and in
+`fill: url(#fey-a11y-chart-tex-N) !important` — a `<pattern>`. On an a11y palette and in
 print, nine members are already pattern-filled, so the wash is not the family's finish
 there. That argues the language must **hold under substitution** — the a11y render should
 be a texture-substitution of the same picture — not that the screen finish must be retired.
@@ -498,7 +498,7 @@ is byte-identical.
 
 The mechanism is *not* done. `palettes/a11y-base.css` and `lib/base/base.print-textures.css`
 wire `nth-of-type(6n+1 … 6n+6)` — **six patterns** — while the engine emits
-`latt-a11y-chart-tex-1..8` and the categorical cycle is `--chart-cat1..8` (a11y's own ramp
+`fey-a11y-chart-tex-1..8` and the categorical cycle is `--chart-cat1..8` (a11y's own ramp
 runs `#2e2e2e` → `#929292`, eight steps). **Categories 7 and 8 silently wear the textures of
 1 and 2**, and at the piechart's documented 11-slice ceiling, slices 7–11 repeat 1–5. So
 "the a11y render is a texture-substitution of the same picture" is false past six

@@ -77,7 +77,7 @@ modes (43,170 typesets) is refused nowhere. `href`, `src` and the elements that 
 exports do not move; one that does not goes through the full slide sanitizer (DOMPurify on jsdom), loaded only then,
 because jsdom alone costs ~0.75 s.
 
-**function-plot.** `lattice.js` serves the capture page a copy of the export without the library (`capturePageOf`), and
+**function-plot.** `feybon.js` serves the capture page a copy of the export without the library (`capturePageOf`), and
 the plugin's hydrator is marked `drawnByHost`, so its placeholders wait. The export opens a plotter in a fresh context of
 its own browser while the capture page loads (`openPlotter`), so the setup is off the critical path. `awaitPluginFigures`
 then:
@@ -114,7 +114,7 @@ The owner asked whether every plugin is handled the same and whether a future pl
 
 `tools/build-plugin-registry.js` turns these into `draw-frame-libraries`, `draw-host-adapters`, `draw-shims`, `draw-kinds` and `draw-warm` `.generated.mjs`. The kernel (`lib/packages/draw-frame-core.mjs`), the host (`docs/src/lib/code-packages/draw-host.ts`, `preview-draw-host-impl.ts`), the warm-up (`render-engine.ts`) and the preload skip read those tables, so `lib/` and `docs/` name no plugin. The markup the frame returns is written by ONE sink, `ctx.drawInto` in `lib/plugins/host-browser.mjs` (HARD RULE #22 census). The frame's `env` gives an adapter `lib, box, faces, px, token, hydrate`.
 
-**Proof.** A throwaway third plugin (`spark-probe`, an inline library, an adapter, no shim) was added by files and a manifest alone. In the real Studio it drew in one sandboxed `iframe[data-lattice-draw-frame="spark-probe"]`, `kinds` listed it, only the host fetched its library and no `script[src*=spark]` was in the preview. It was deleted afterward. `test/integration/export/draw-frame.test.js` keeps a generic third-kind arm in real Chromium.
+**Proof.** A throwaway third plugin (`spark-probe`, an inline library, an adapter, no shim) was added by files and a manifest alone. In the real Studio it drew in one sandboxed `iframe[data-feybon-draw-frame="spark-probe"]`, `kinds` listed it, only the host fetched its library and no `script[src*=spark]` was in the preview. It was deleted afterward. `test/integration/export/draw-frame.test.js` keeps a generic third-kind arm in real Chromium.
 
 **D2 B, deck fonts.** The host forwards a deck's or palette's faces to the frame when they are engine-folder URLs or well-formed `data:font/(woff2|woff|ttf|otf);base64,` URLs (700,000 characters each, 8 data faces, 2,000,000 in all). Real Studio test: `docs/e2e/draw-frame-fonts.spec.ts` (frame node boxes within 1 px of the in-page baseline with a Playfair `data:` face; a plain serif gives boxes more than 2% different). Measured gap without it: Playfair about −5.7%, Shantell −4.7%, Caveat +11.4%, Outfit and JetBrains about 0.
 
@@ -175,7 +175,7 @@ The owner chose option A: previews go through the pool, with a second frame docu
 
 So the owner's pick includes `'unsafe-eval'` in the function-plot frame's policy, and only there. The frame stays a sandboxed, opaque-origin document with no network, storage or reach into the Studio. Opening a Mermaid frame per render, as the worker pool does, would cost about 2 s each time, so **draw frames stay open for the page's life** (they hold first-party library code only, never a deck's or a third party's, so the carry-over that made the worker pool per-render does not apply).
 
-**The seam already exists.** The CLI export draws figures from outside the page: `hydrate-script.js` marks a hydrator `drawnByHost`, its placeholders wait `pending`, and `lib/export/locked-figures.js` reads them, draws and writes the result back. The preview does the same through a host the Studio and Playground install on the page (`window.__latticeDrawHost`, read through `win.parent`), so a deck, which cannot run script in the preview, cannot spoof it. Where no host is present (every export and the plain `.html`), the runtime keeps loading the libraries as today.
+**The seam already exists.** The CLI export draws figures from outside the page: `hydrate-script.js` marks a hydrator `drawnByHost`, its placeholders wait `pending`, and `lib/export/locked-figures.js` reads them, draws and writes the result back. The preview does the same through a host the Studio and Playground install on the page (`window.__feybonDrawHost`, read through `win.parent`), so a deck, which cannot run script in the preview, cannot spoof it. Where no host is present (every export and the plain `.html`), the runtime keeps loading the libraries as today.
 
 **Pieces.**
 1. `docs/src/lib/code-packages/draw-host.ts`: opens the frames, fetches each library from beside the runtime, checks its SHA-256 against the manifest's pin before inlining it (the frame runs it by hash), serves `draw(kind, job)` and closes nothing until the page does.

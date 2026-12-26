@@ -1,9 +1,9 @@
-// THE PACKAGE'S ES ENTRY HOLDS THE COMMONJS CONTRACT. `@laticent/lattice` resolves to
+// THE PACKAGE'S ES ENTRY HOLDS THE COMMONJS CONTRACT. `@laticent/feybon` resolves to
 // lib/engine/index.mjs, an ES module in front of the CommonJS engine (owner, 2026-11-30: the entry ships before 1.0,
 // the inside converts after it; followups.d/3500-p1-engine-es-modules.md). These tests hold three things:
 // - `import` offers exactly the names `require` returns, so a name added to the engine and missed here fails;
 // - `require` of the entry returns the engine's own object, and `import`'s default is that object too;
-// - nothing the engine loads uses top-level await, which would make `require('@laticent/lattice')` throw
+// - nothing the engine loads uses top-level await, which would make `require('@laticent/feybon')` throw
 //   ERR_REQUIRE_ASYNC_MODULE. esbuild follows every static import and every literal require(), lazy ones included,
 //   and refuses top-level await when it writes CommonJS. It cannot follow a computed require, so each one the
 //   engine makes is listed in COMPUTED with its target, the target is checked as an entry of its own, and a new
@@ -19,7 +19,7 @@ const esbuild = require('esbuild');
 const ROOT = path.join(__dirname, '..', '..', '..');
 const ENTRY = path.join(ROOT, 'lib', 'engine', 'index.mjs');
 const ENGINE = path.join(ROOT, 'lib', 'engine', 'index.js');
-const MANIFEST = path.join(ROOT, 'packages', 'lattice', 'package.json');
+const MANIFEST = path.join(ROOT, 'packages', 'feybon', 'package.json');
 
 // Not public names: `default` is the engine object itself, and Node returns the export named 'module.exports'
 // from require(esm).

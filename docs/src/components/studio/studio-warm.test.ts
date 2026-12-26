@@ -51,7 +51,7 @@ describe('startStudioWarmUp', () => {
 	it('adds the browser library of a plugin the deck uses outside code, and fetches it without running it', async () => {
 		const fetch = vi.fn(async () => new Response(''));
 		vi.stubGlobal('fetch', fetch);
-		recordEngineUrl('/playground/v/abc/lattice-playground.js');
+		recordEngineUrl('/playground/v/abc/feybon-playground.js');
 		const queue = queueFor({ source: 'Euler: $e^{i\\pi}+1=0$' });
 		expect(queue).toHaveLength(7);
 		await queue[6].load();
@@ -67,7 +67,7 @@ describe('startStudioWarmUp', () => {
 		// `ensureLibrary`), so the warm-up fills the cache the first diagram reads from.
 		const fetch = vi.fn(async () => new Response(''));
 		vi.stubGlobal('fetch', fetch);
-		const queue = queueFor({ diagramRuntimeUrl: '/playground/v/abc/lattice-runtime.js' });
+		const queue = queueFor({ diagramRuntimeUrl: '/playground/v/abc/feybon-runtime.js' });
 		expect(queue).toHaveLength(7);
 		await queue[6].load();
 		expect(fetch).toHaveBeenCalledWith('/playground/v/abc/mermaid.min.js');
@@ -79,7 +79,7 @@ describe('startStudioWarmUp', () => {
 		const source = '# Deck\n\n---\n\n<!-- @meta{bar} -->\n\n## Sales\n\n- North `4`\n- South `3`\n';
 		const chartsNeeded = vi.fn(() => ['bar']);
 		const calloutsNeeded = vi.fn(() => true);
-		vi.stubGlobal('LatticePlayground', { chartsNeeded, calloutsNeeded });
+		vi.stubGlobal('FeybonPlayground', { chartsNeeded, calloutsNeeded });
 		charts.ensureCharts.mockClear();
 		charts.ensureCalloutLayer.mockClear();
 		charts.ensurePositional.mockClear();
@@ -102,12 +102,12 @@ describe('startStudioWarmUp', () => {
 
 	it('under Save-Data keeps only the 1.7KB clip notice and Hide/Show\'s few hundred bytes, plus Foundry for a browser that asked for it', () => {
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		expect(queueFor({ source: '$x$', diagramRuntimeUrl: '/lattice-runtime.js' })).toHaveLength(2);
+		expect(queueFor({ source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js' })).toHaveLength(2);
 		expect(queueFor({ foundryUsed: true })).toHaveLength(3);
 	});
 
 	it('on a LITE device keeps only the clip notice, Hide/Show and the export shells: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
-		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/lattice-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(3);
+		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(3);
 		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/palettes/' }).length).toBeGreaterThan(7);
 	});
 });
@@ -124,7 +124,7 @@ describe('startStudioWarmUp — fonts', () => {
 		expect(WARM_FONT_FILES).toContain('jetbrains-500');
 		expect(WARM_FONT_FILES).toContain('caveat-400');
 		expect(WARM_FONT_FILES).toContain('shantell-400');
-		expect(WARM_FONT_FILES).toContain('lattice-icons-400');
+		expect(WARM_FONT_FILES).toContain('feybon-icons-400');
 		expect(WARM_FONT_FILES).toContain('noto-color-emoji-0');
 		expect(WARM_FONT_FILES.some((f) => f.startsWith('KaTeX'))).toBe(false);
 		// The type sets' faces load when a deck names a set, never on warm-up.
@@ -216,7 +216,7 @@ describe('startStudioWarmUp — fonts', () => {
 
 	it('queues the theme step after every other warm-up and before the fonts, since it waits for a quiet moment', async () => {
 		const fetch = fetchStub();
-		recordEngineUrl('/playground/v/s2/lattice-playground.js');
+		recordEngineUrl('/playground/v/s2/feybon-playground.js');
 		const queue = queueFor({ themeBase: '/playground/v/s2/palettes/', source: '$x$', foundryUsed: true });
 		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, then one step per font.
 		expect(queue).toHaveLength(10 + WARM_FONT_FILES.length);

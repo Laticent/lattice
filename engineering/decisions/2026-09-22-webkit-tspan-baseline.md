@@ -281,8 +281,8 @@ and the nested `diagram/diagram.gallery.md` from 3 to 0.
 **What it does not reach.**
 
 - **The Studio's Read pane.** The Read article pane (`.st-read-article`, `ReadArticle.tsx`)
-  ships no `lattice.css` (see the note above the rule in `mermaid.css`), so a diagram re-hosted
-  there keeps the drift on Safari. The Studio's slide previews load `lattice.css` through
+  ships no `feybon.css` (see the note above the rule in `mermaid.css`), so a diagram re-hosted
+  there keeps the drift on Safari. The Studio's slide previews load `feybon.css` through
   `theme-fetch.ts`, so the rule should reach them. That comes from reading the code: neither
   surface was driven in WebKit.
 - **A second, unrelated WebKit drift.** On `sequence-narration`, `universal-tokens-p2-structural`

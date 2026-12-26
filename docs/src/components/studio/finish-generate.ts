@@ -6,7 +6,7 @@
 //
 // A Foundry finish emits BOTH faces: the RICH screen face under `section.finish.finish-<slug>`
 // (full-bleed fades to `transparent`) and the OPAQUE export face under `@media print` and
-// `.lattice-exporting` (fades end on the canvas; only the bottom full-bleed layer on the SOLID
+// `.feybon-exporting` (fades end on the canvas; only the bottom full-bleed layer on the SOLID
 // canvas). No mask-image, no url(), no hex, no margin; only clamped numbers and a sanitized glyph
 // reach the CSS, so a crafted recipe can't close the selector (HARD RULE #22).
 
@@ -18,7 +18,7 @@ import generator from '../../../../lib/finishes/finish-generate.js';
 const { BUILTIN_FINISHES } = builtinFinishes;
 
 export type WashType = 'none' | 'corner-glow' | 'duotone' | 'spotlight' | 'bands' | 'mesh';
-export type TextureType = 'none' | 'grid' | 'dots' | 'hatch' | 'contour' | 'rings' | 'ruled' | 'pinstripe' | 'lattice';
+export type TextureType = 'none' | 'grid' | 'dots' | 'hatch' | 'contour' | 'rings' | 'ruled' | 'pinstripe' | 'weave';
 export type MarkType = 'none' | 'monogram' | 'tick' | 'bar' | 'rule' | 'numeral';
 export type EdgeType = 'none' | 'vignette' | 'margin-rule' | 'fold' | 'frame';
 export type Placement = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'center' | 'left';
@@ -91,7 +91,7 @@ export const coerceRecipe = generator.coerceRecipe as (input: unknown) => Finish
 export const recipeSlots = generator.recipeSlots as (r: FinishRecipe, face?: FinishFace) => string[];
 /** Sanitize arbitrary text to a class slug fragment (`[a-z0-9-]`), or 'custom'. */
 export const safeFinishSlug = generator.safeFinishSlug as (name: string) => string;
-/** A Foundry finish's full CSS: the rich rule plus its print and `.lattice-exporting` faces. */
+/** A Foundry finish's full CSS: the rich rule plus its print and `.feybon-exporting` faces. */
 export const generateFinishCss = generator.generateFinishCss as (slug: string, recipe: FinishRecipe) => string;
 /** Apply a deck's `finish-override:` partial recipe to a finish's recipe, then coerce. */
 export const mergeFinishOverride = generator.mergeFinishOverride as (recipe: FinishRecipe, override: Record<string, Record<string, string>>) => FinishRecipe;

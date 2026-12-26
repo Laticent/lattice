@@ -12,7 +12,7 @@
  *   3. runs a second scanner that reads only the Markdown (the `_class` / `class` directives), to
  *      show what hints alone would miss;
  *   4. COMPUTED-STYLE GATE: re-renders the deck with a layout stylesheet made of only the modules the
- *      HTML scan says are needed (`lattice -c subset.css`), and compares every element's computed
+ *      HTML scan says are needed (`feybon -c subset.css`), and compares every element's computed
  *      style, plus ::before and ::after, against the full render. Run in screen, print and dark
  *      color-scheme. Elements that differ between two loads of the SAME full render (animations,
  *      time) are noise and subtracted. Any remaining difference means a needed module was dropped.
@@ -38,7 +38,7 @@ const run = promisify(execFile);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { buildIndex, scanDocument, neededModules } = require('./style-needs.js');
-const { runtimeTokensFor, runtimeReadProps } = require('./style-needs-lattice.js');
+const { runtimeTokensFor, runtimeReadProps } = require('./style-needs-feybon.js');
 const { fingerprints, open } = await import('./style-gate-lib.mjs');
 const { chromium, webkit } = await import(pathToFileURL(path.join(ROOT, 'docs/node_modules/@playwright/test/index.mjs')).href);
 
@@ -61,7 +61,7 @@ if (!['chromium', 'webkit'].includes(engine)) {
   process.exit(2);
 }
 
-// The Lattice adapter's RUNTIME TOKENS live in tools/style-needs-lattice.js (shared with the docs sync).
+// The Feybon adapter's RUNTIME TOKENS live in tools/style-needs-feybon.js (shared with the docs sync).
 let runtime;
 
 const manifestPath = path.join(ROOT, 'dist/styles/manifest.json');
@@ -71,15 +71,15 @@ if (!fs.existsSync(manifestPath)) {
 }
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 const modules = manifest.modules.map((m) => ({ ...m, text: fs.readFileSync(path.join(ROOT, 'dist/styles', m.file), 'utf8') }));
-// The minified twin: same ids, same order, joined with nothing between them to make lattice-min.css.
+// The minified twin: same ids, same order, joined with nothing between them to make feybon-min.css.
 const manifestMin = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist/styles-min/manifest.json'), 'utf8'));
 const modulesMin = manifestMin.modules.map((m) => ({ ...m, text: fs.readFileSync(path.join(ROOT, 'dist/styles-min', m.file), 'utf8') }));
 if (modulesMin.length !== modules.length || modulesMin.some((m, i) => m.id !== modules[i].id)) {
   console.error('dist/styles and dist/styles-min list different modules; run `npm run css:build`');
   process.exit(2);
 }
-if (modulesMin.map((m) => m.text).join('') !== fs.readFileSync(path.join(ROOT, 'dist/lattice-min.css'), 'utf8')) {
-  console.error('dist/styles-min does not join back into dist/lattice-min.css; run `npm run css:build`');
+if (modulesMin.map((m) => m.text).join('') !== fs.readFileSync(path.join(ROOT, 'dist/feybon-min.css'), 'utf8')) {
+  console.error('dist/styles-min does not join back into dist/feybon-min.css; run `npm run css:build`');
   process.exit(2);
 }
 const readProps = runtimeReadProps();
@@ -178,8 +178,8 @@ async function auditDeck(browser, deck, tmp) {
     // to it (checked below on every run); on the source spelling it is not, which is what made claim.md
     // differ when this harness fed unminified modules (followups.d/2780-p8, found here). The subset
     // therefore takes the same mask and the same minified text as the default path.
-    // LATTICE_CSS_TRIM=off here and on the subset render below: both are measured, so both ship the sheet they were given.
-    await run('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), html, '-q'], { timeout: 240000, maxBuffer: 1 << 26, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    // FEYBON_CSS_TRIM=off here and on the subset render below: both are measured, so both ship the sheet they were given.
+    await run('node', [path.join(ROOT, 'feybon.js'), path.join(ROOT, deck), html, '-q'], { timeout: 240000, maxBuffer: 1 << 26, env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
   } catch (e) {
     r.error = `render: ${String(e.message).split('\n')[0].slice(0, 120)}`;
     return r;
@@ -195,10 +195,10 @@ async function auditDeck(browser, deck, tmp) {
   const t0 = performance.now();
   const tokenNeed = neededModules(index, tok, undefined, runtime);
   r.indexMs = +(performance.now() - t0).toFixed(2);
-  // Pane decks (<lat-pane>) are styled by selectors the engine rewrites per deck (lib/core/pane-css.js
-  // adds `section lat-pane.x …` twins), which the raw module selectors cannot be asked about: they
+  // Pane decks (<fey-pane>) are styled by selectors the engine rewrites per deck (lib/core/pane-css.js
+  // adds `section fey-pane.x …` twins), which the raw module selectors cannot be asked about: they
   // fall back to the token filter. Found by the computed-style gate on examples/chart-lead-blocks.md.
-  const verifiable = !tokens.t.includes('lat-pane');
+  const verifiable = !tokens.t.includes('fey-pane');
   // The verified scan runs in the page, where `querySelector` can answer for the met alternatives.
   // Data goes in as an ARGUMENT, never spliced into code: the tokens come from the deck being audited.
   // Only the scanner's own function text is turned back into code in the page.
@@ -259,7 +259,7 @@ async function auditDeck(browser, deck, tmp) {
     const subsetCss = path.join(tmp, `${name}.subset.css`);
     const subsetHtml = path.join(tmp, `${name}.subset.html`);
     fs.writeFileSync(subsetCss, modulesMin.filter((_, i) => need[i]).map((m) => m.text).join(''));
-    await run('node', [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), subsetHtml, '-c', subsetCss, '-q'], { timeout: 240000, maxBuffer: 1 << 26, env: { ...process.env, LATTICE_CSS_TRIM: 'off' } });
+    await run('node', [path.join(ROOT, 'feybon.js'), path.join(ROOT, deck), subsetHtml, '-c', subsetCss, '-q'], { timeout: 240000, maxBuffer: 1 << 26, env: { ...process.env, FEYBON_CSS_TRIM: 'off' } });
     const sub = await open(browser, subsetHtml);
     const subFp = await fingerprints(sub);
     await sub.close();

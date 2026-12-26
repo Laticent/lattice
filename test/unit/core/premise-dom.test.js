@@ -3,7 +3,7 @@
  * and its parity with the HTML-string path.
  *
  * The DOM adapter is the route an Export-to-Marp bundle takes: marp-core renders
- * the deck and never runs Lattice's markdown-it plugins, so before the mirror
+ * the deck and never runs Feybon's markdown-it plugins, so before the mirror
  * existed a premise slide came out of `npm run pdf` as a loose `<h2>` beside a
  * collapsed ordinal rail (#1256). Both adapters must produce the same
  * `.premise-claim` grouping from the same input.

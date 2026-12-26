@@ -11,13 +11,13 @@ import { __resetNotify, type NoticeRecord } from '@/lib/notify';
  * A file about the toast itself calls `renderNotices()` once at its top level, and its pills draw for real.
  */
 
-type NoticeGlobal = { __latticeNotices?: NoticeRecord[] };
+type NoticeGlobal = { __feybonNotices?: NoticeRecord[] };
 const g = globalThis as NoticeGlobal;
 
 /** Every notice raised in this test, oldest first. Throws in a file that called `renderNotices()`. */
 export function notices(): NoticeRecord[] {
-	if (!g.__latticeNotices) throw new Error('notices: this file renders its toasts (renderNotices), so it has no log');
-	return g.__latticeNotices;
+	if (!g.__feybonNotices) throw new Error('notices: this file renders its toasts (renderNotices), so it has no log');
+	return g.__feybonNotices;
 }
 
 /** The messages raised in this test, oldest first. */
@@ -62,7 +62,7 @@ export function pressNotice(text: string | RegExp, label = 'Undo'): void {
  */
 export function renderNotices(): void {
 	const start = () => {
-		delete g.__latticeNotices;
+		delete g.__feybonNotices;
 		toast.dismiss();
 		__resetNotify();
 	};

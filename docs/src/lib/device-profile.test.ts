@@ -79,7 +79,7 @@ describe('classify', () => {
 		const p = classify(strong({ renderer: null, cores: 2 }));
 		expect(p.tier).toBe('lite');
 		expect(p.reasons.map((r) => r.code)).toEqual(['weak:gpu', 'floor:cores']);
-		expect(p.reasons[0].text).toBe("This browser has no WebGL (it may be turned off), so Lattice can't use the graphics chip.");
+		expect(p.reasons[0].text).toBe("This browser has no WebGL (it may be turned off), so Feybon can't use the graphics chip.");
 	});
 
 	it("detect-gpu's tier 0 without a WebGL context is not a floor either", () => {

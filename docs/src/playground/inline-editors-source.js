@@ -11,7 +11,7 @@ import { chunkLoadMessage } from '@/lib/chunk-load';
 import { engineBase, sameOriginAsset } from '@/lib/engine-base';
 import { preloadEntry } from '@/lib/ensure-charts';
 
-/* global __LATTICE_ASSET_BASE__ */
+/* global __FEYBON_ASSET_BASE__ */
 
 /** @type {Promise<any> | null} */
 let loading = null;
@@ -23,7 +23,7 @@ let loading = null;
  */
 export function loadInlineEditors() {
 	loading ??= (async () => {
-		const base = engineBase() ?? __LATTICE_ASSET_BASE__;
+		const base = engineBase() ?? __FEYBON_ASSET_BASE__;
 		const url = sameOriginAsset(base, 'esm/inline-editors.js');
 		try {
 			if (!url) throw new Error(`the pill editor's kernels are not an asset of this page: ${base}esm/inline-editors.js`);

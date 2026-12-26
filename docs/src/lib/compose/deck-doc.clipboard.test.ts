@@ -56,7 +56,7 @@ function ownOrigin(): string {
 	const doc = deckToDoc('<!-- @meta{layout=title} -->\n\n# Hi');
 	const host = document.createElement('div');
 	host.appendChild(DOMSerializer.fromSchema(deckSchema).serializeFragment(doc.content));
-	return host.querySelector('section.cs-slide')?.getAttribute('data-lattice-origin') ?? '';
+	return host.querySelector('section.cs-slide')?.getAttribute('data-feybon-origin') ?? '';
 }
 
 const BEACON = '<!-- @meta{background-image="url(https://evil.example/beacon.png)"} -->';
@@ -73,7 +73,7 @@ describe('the data-directives clipboard bridge rejects foreign input', () => {
 	});
 
 	it('drops directives from HTML that carries a FORGED provenance token', () => {
-		const doc = parseSlideSection({ 'data-lattice-origin': 'forged', 'data-directives': JSON.stringify([BEACON]) });
+		const doc = parseSlideSection({ 'data-feybon-origin': 'forged', 'data-directives': JSON.stringify([BEACON]) });
 		expect(doc.child(0).attrs.directives).toEqual([]);
 		expect(docToDeck(doc)).not.toContain('evil.example');
 	});
@@ -82,7 +82,7 @@ describe('the data-directives clipboard bridge rejects foreign input', () => {
 		// Defense in depth: this is the case where the token leaks, or a future change
 		// relaxes provenance. A directive is a SINGLE-LINE `<!-- _name: … -->` comment; one
 		// carrying a newline could forge `---` boundaries or open a front-matter fence.
-		const doc = parseSlideSection({ 'data-lattice-origin': ownOrigin(), 'data-directives': JSON.stringify(['<!-- @meta{layout=title} -->', FORGERY]) });
+		const doc = parseSlideSection({ 'data-feybon-origin': ownOrigin(), 'data-directives': JSON.stringify(['<!-- @meta{layout=title} -->', FORGERY]) });
 		expect(doc.child(0).attrs.directives).toEqual(['<!-- @meta{layout=title} -->']); // the legal one survives
 		const src = docToDeck(doc);
 		expect(src).not.toContain('FORGED');
@@ -111,7 +111,7 @@ describe('the data-directives clipboard bridge rejects foreign input', () => {
 		expect(round.child(1).attrs.directives).toEqual(['<!-- @meta{layout=big-number, footer="Q3, review"} -->']);
 		// The shape gate: a newline, or a comment that closes early, is dropped even with a genuine token.
 		const bad = ['<!-- @meta{layout=kpi}\n---\n<style>x</style> -->', '<!-- @meta{footer=x} --><style>x</style><!-- @meta{a=b} -->', '<!-- @meta{footer="a -- b"} -->'];
-		const parsed = parseSlideSection({ 'data-lattice-origin': ownOrigin(), 'data-directives': JSON.stringify(['<!-- @meta{layout=kpi} -->', ...bad]) });
+		const parsed = parseSlideSection({ 'data-feybon-origin': ownOrigin(), 'data-directives': JSON.stringify(['<!-- @meta{layout=kpi} -->', ...bad]) });
 		expect(parsed.child(0).attrs.directives).toEqual(['<!-- @meta{layout=kpi} -->']);
 		// And provenance still comes first: a foreign record is dropped.
 		expect(parseSlideSection({ 'data-directives': JSON.stringify(['<!-- @meta{layout=kpi} -->']) }).child(0).attrs.directives).toEqual([]);
@@ -119,7 +119,7 @@ describe('the data-directives clipboard bridge rejects foreign input', () => {
 
 	it('ignores a non-array, non-string, or malformed payload', () => {
 		for (const payload of ['{}', '"a string"', 'not json at all', JSON.stringify([1, null, { a: 1 }])]) {
-			const doc = parseSlideSection({ 'data-lattice-origin': ownOrigin(), 'data-directives': payload }, 'x');
+			const doc = parseSlideSection({ 'data-feybon-origin': ownOrigin(), 'data-directives': payload }, 'x');
 			expect(doc.child(0).attrs.directives).toEqual([]);
 		}
 	});

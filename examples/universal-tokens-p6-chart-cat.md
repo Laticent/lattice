@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 size: hd
 pagination: true
-header: "Lattice · universal token system"
+header: "Feybon · universal token system"
 footer: "Phase 6 — chart categorical"
 ---
 

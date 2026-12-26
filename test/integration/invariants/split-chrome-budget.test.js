@@ -65,7 +65,7 @@ const SILENT = SLIDES.length + 2;
 const DECK = `---
 marp: true
 palette: indaco
-header: "Lattice · a running header long enough to reach well past any panel seam"
+header: "Feybon · a running header long enough to reach well past any panel seam"
 footer: "Confidential · Laticent · a running footer long enough to run past any panel seam on any variant"
 pagination: true
 ---
@@ -93,7 +93,7 @@ describe('split chrome budget (real render)', () => {
   // Geometry of one slide: the field the chrome starts on, the chrome boxes, and every
   // text-bearing box in either panel. Relative to the section; 0.5px tolerance for AA.
   const measure = (n, fieldSel) => page.evaluate(({ n, fieldSel }) => {
-    const sec = document.querySelector(`section[data-lattice-slide="${n}"]`);
+    const sec = document.querySelector(`section[data-feybon-slide="${n}"]`);
     if (!sec) return null;
     const S = sec.getBoundingClientRect();
     const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - S.left, r: r.right - S.left, t: r.top - S.top, b: r.bottom - S.top }; };
@@ -189,9 +189,9 @@ describe('portrait split-panel footer budget (real render)', () => {
       run: sec.getAttribute('data-split-run'),
       footer: box(footer),
       lineHeight: footer ? parseFloat(getComputedStyle(footer).lineHeight) : 0,
-      rail: box(sec.querySelector(':scope > .lat-split-rail')),
-      counted: !!sec.querySelector(':scope > .lat-split-rail > .seg-count'),
-      pagination: box(sec.querySelector(':scope > .lat-pagination')),
+      rail: box(sec.querySelector(':scope > .fey-split-rail')),
+      counted: !!sec.querySelector(':scope > .fey-split-rail > .seg-count'),
+      pagination: box(sec.querySelector(':scope > .fey-pagination')),
     };
   }));
 

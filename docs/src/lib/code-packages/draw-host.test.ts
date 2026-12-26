@@ -258,7 +258,7 @@ describe('the draw host', () => {
 		await vi.advanceTimersByTimeAsync(2_000); // the deadline posts its first check
 		// Another frame sends every check id it could guess, before the page's own check is delivered.
 		const other = {} as Window;
-		for (let id = 1; id <= 500; id++) window.dispatchEvent(Object.assign(new Event('message'), { source: other, data: { t: 'lattice-draw-hello-check', id } }));
+		for (let id = 1; id <= 500; id++) window.dispatchEvent(Object.assign(new Event('message'), { source: other, data: { t: 'feybon-draw-hello-check', id } }));
 		frames[0].reply({ t: SHELL_READY }); // the shell's hello, still ahead of the page's own check
 		await vi.advanceTimersByTimeAsync(10);
 		expect(settled).toBe(false);
@@ -454,7 +454,7 @@ describe('the draw host', () => {
 		expect(frames).toHaveLength(1);
 		expect(frames[0].doc).toContain('function draw(m, env)');
 		// …written through the shell beside the engine, never as a srcdoc the page's policy would govern.
-		expect((frames[0].frame as { src: string }).src).toBe('/assets/lattice-sandbox.html');
+		expect((frames[0].frame as { src: string }).src).toBe('/assets/feybon-sandbox.html');
 		expect(frames[0].posted[0].fonts).toEqual([face]);
 		frames[0].reply({ t: 'result', id: 1, out: 'a' });
 		await expect(first).resolves.toBe('a');

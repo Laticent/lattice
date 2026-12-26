@@ -1,5 +1,5 @@
-// Spike for LTT step 3 (engineering/decisions/2026-09-25-video-export.md): a narrated HTML
-// export -> MP4 (H.264 + Opus) + .vtt, rendered from the LTT embedded in that file over
+// Spike for FTT step 3 (engineering/decisions/2026-09-25-video-export.md): a narrated HTML
+// export -> MP4 (H.264 + Opus) + .vtt, rendered from the FTT embedded in that file over
 // `timeline` + `positionAt`. The encoder is headless Chromium's WebCodecs and the muxer is
 // mediabunny (pure JS, MPL-2.0). No ffmpeg.
 //
@@ -67,7 +67,7 @@ function wav(ms, lead = LEAD, rate = 24000) {
 }
 tic('export');
 const base = path.join(OUT, 'deck');
-execFileSync(process.execPath, ['lattice.js', DECK, base, '--quiet', '--captions', '--keep-html'], { stdio: 'pipe' });
+execFileSync(process.execPath, ['feybon.js', DECK, base, '--quiet', '--captions', '--keep-html'], { stdio: 'pipe' });
 // Folded like every deck read (#1349): a BOM or a CRLF would defeat the `^---` anchor below.
 const source = readFileSync(DECK, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 const docHtml = readFileSync(`${base}.html`, 'utf8');
@@ -76,7 +76,7 @@ const docHtml = readFileSync(`${base}.html`, 'utf8');
 // `--captions` run writes that merged text as one WebVTT per narrated slide, so the spike reads it
 // back from there. (The first spike read the inline captions alone, so the 9 slides narrated from
 // their content went silent and flashed past on their hold: the owner caught it.)
-const slideCount = (docHtml.match(/<section[^>]*data-lattice-slide=/g) || []).length;
+const slideCount = (docHtml.match(/<section[^>]*data-feybon-slide=/g) || []).length;
 const pad = Math.max(2, String(slideCount).length);
 const texts = Array.from({ length: slideCount }, (_, i) => {
   let vttText;
@@ -198,23 +198,23 @@ const exportFile = path.join(OUT, `export-${MODE}.html`);
 writeFileSync(exportFile, html);
 toc('export');
 
-// ---- 2. Read the LTT and the clips back OUT OF THE EXPORTED FILE -----------------------------
-const lttBlock = /<script type="application\/[^"]*" data-lp-ltt="">([\s\S]*?)<\/script>/.exec(html)[1];
-const ltt = unpack(JSON.parse(lttBlock));
+// ---- 2. Read the FTT and the clips back OUT OF THE EXPORTED FILE -----------------------------
+const fttBlock = /<script type="application\/[^"]*" data-lp-ftt="">([\s\S]*?)<\/script>/.exec(html)[1];
+const ftt = unpack(JSON.parse(fttBlock));
 const audioBlocks = {};
 for (const m of html.matchAll(/<script type="[^"]*" data-lp-audio="(\d+)">([\s\S]*?)<\/script>/g)) audioBlocks[m[1]] = JSON.parse(m[2]);
 const clipUri = (src) => { const m = /^#lp-audio\/(\d+)\/(\d+)$/.exec(src); return m ? audioBlocks[m[1]][m[2]] : src; };
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
-const estimateMs = timeline(ltt).duration;
+const estimateMs = timeline(ftt).duration;
 // ---- 3. Decode every clip to fill `measured` (the export records none) -----------------------
 tic('decode');
 const enc = await browser.newPage();
 await enc.goto(`file://${path.join(ROOT, 'package.json')}`); // any file:// page is a secure context
 await enc.addScriptTag({ content: readFileSync(MB_BUNDLE, 'utf8').replace(/^/, 'var module={exports:{}},exports=module.exports;') + ';window.MB=module.exports;' });
 const allClips = [];
-ltt.segments.forEach((s, i) => {
+ftt.segments.forEach((s, i) => {
   for (const c of s.audio?.clips || []) allClips.push({ seg: i, cue: c.cue, uri: clipUri(c.src), leadMs: c.lead || 0 });
 });
 const durations = await enc.evaluate(async (uris) => {
@@ -236,14 +236,14 @@ const durations = await enc.evaluate(async (uris) => {
 // A failed decode DROPS the clip entry before layout, so positionAt applies the silent-cue floor
 // (rule 4) exactly as the live player does after its fallback.
 const failed = allClips.filter((_c, n) => durations[n] == null);
-for (const c of failed) { const a = ltt.segments[c.seg].audio; a.clips = a.clips.filter((x) => x.cue !== c.cue); }
+for (const c of failed) { const a = ftt.segments[c.seg].audio; a.clips = a.clips.filter((x) => x.cue !== c.cue); }
 const decoded = allClips.filter((_c, n) => durations[n] != null);
-decoded.forEach((c) => { c.measuredMs = durations[allClips.indexOf(c)]; ltt.segments[c.seg].audio.clips.find((x) => x.cue === c.cue).measured = Math.round(c.measuredMs); });
+decoded.forEach((c) => { c.measuredMs = durations[allClips.indexOf(c)]; ftt.segments[c.seg].audio.clips.find((x) => x.cue === c.cue).measured = Math.round(c.measuredMs); });
 allClips.length = 0; allClips.push(...decoded);
 toc('decode');
 
 // ---- 4. The simulated transport: timeline + positionAt --------------------------------------
-const tl = timeline(ltt);
+const tl = timeline(ftt);
 const durMs = tl.duration;
 const nFrames = Math.ceil((durMs * FPS) / 1000);
 const frameSeg = new Int32Array(nFrames);
@@ -254,7 +254,7 @@ for (let f = 0, s = 0; f < nFrames; f++) {
 }
 // Every cue's absolute onset and played length — the same numbers drive the audio mix and the .vtt.
 const cues = [];
-ltt.segments.forEach((seg, i) => {
+ftt.segments.forEach((seg, i) => {
   if (seg.kind !== 'slide' || !seg.track?.cues?.length) return;
   const p = positionAt(seg, 0);
   seg.track.cues.forEach((c, k) => {
@@ -277,7 +277,7 @@ await new Promise((r) => setTimeout(r, 100));
 const shots = [];
 await pg.evaluate(() => document.fonts.ready);
 const shotSizes = new Set();
-for (let i = 0; i < ltt.segments.length; i++) {
+for (let i = 0; i < ftt.segments.length; i++) {
   // The player re-runs its fit on every navigation (it makes room for the nav row), so the
   // scale is pinned again on EVERY slide, and every capture's size is recorded and asserted.
   await pg.evaluate(() => { document.documentElement.style.setProperty('--lp-fit-present', '1'); for (const e of document.querySelectorAll('[style*="--lp-fit"]')) e.style.setProperty('--lp-fit-present', '1'); return document.fonts.ready; });
@@ -294,7 +294,7 @@ toc('capture');
 
 // ---- 6. Encode + mux in the page: H.264 frames, the audio mixed on the same timeline ----------
 tic('encode');
-const place = allClips.map((c) => ({ at: (tl.segments[c.seg].start + positionAt(ltt.segments[c.seg], 0).onsets[c.cue] - c.leadMs) / 1000 }));
+const place = allClips.map((c) => ({ at: (tl.segments[c.seg].start + positionAt(ftt.segments[c.seg], 0).onsets[c.cue] - c.leadMs) / 1000 }));
 const mp4b64 = await enc.evaluate(async ({ shots, frameSeg, FPS, place, durMs, vtt }) => {
   const { Output, Mp4OutputFormat, BufferTarget, VideoSampleSource, VideoSample, AudioBufferSource, TextSubtitleSource } = window.MB;
   const bitmaps = await Promise.all(shots.map(async (b64) => createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())));
@@ -333,7 +333,7 @@ const mp4 = path.join(OUT, `deck-${MODE}${VOICE === 'tone' ? '' : `-${VOICE}`}.m
 writeFileSync(mp4, Buffer.from(mp4b64.b64, 'base64'));
 toc('encode');
 
-// ---- 7. Check the MP4 against the LTT: decode it back, independently -------------------------
+// ---- 7. Check the MP4 against the FTT: decode it back, independently -------------------------
 tic('verify');
 const check = await enc.evaluate(async ({ b64, shots, mids }) => {
   const { Input, ALL_FORMATS, BufferSource, AudioBufferSink, VideoSampleSink } = window.MB;
@@ -389,7 +389,7 @@ const bounds = tl.segments.slice(1).map((s) => s.start);
 const slideErr = bounds.map((b) => { const hit = check.changes.reduce((x, t) => (Math.abs(t - b) < Math.abs(x - b) ? t : x), Infinity); return hit - b; });
 const report = {
   deck: DECK, mode: MODE, voice: VOICE, fps: FPS, size: `${mp4b64.W}x${mp4b64.H}`, subtitleTrackMuxed: mp4b64.subtitle,
-  segments: ltt.segments.length, cues: cues.length, clips: allClips.length,
+  segments: ftt.segments.length, cues: cues.length, clips: allClips.length,
   timelineMs: durMs, estimateTimelineMs: estimateMs, mp4DurationMs: Math.round(check.dur * 1000), frames: check.frames, expectedFrames: nFrames, codecs: check.codecs,
   bytes: statSync(mp4).size,
   captionVsAudio: { matched: absErr.filter((e) => e < 1000).length, maxAbsMs: Math.max(...absErr).toFixed(1), meanMs: (pair.reduce((a, b) => a + b, 0) / pair.length).toFixed(1), withinOneFrame: absErr.filter((e) => e <= 1000 / FPS).length, onsetsFound: check.onsets.length },
@@ -404,7 +404,7 @@ const report = {
 writeFileSync(path.join(OUT, `report-${MODE}.json`), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 // The checks confirm the FILE matches the layout. They cannot confirm the layout is right: that is
-// what the conformance fixtures and test/unit/export/ltt-player-transport.test.js pin.
+// what the conformance fixtures and test/unit/export/ftt-player-transport.test.js pin.
 const frame = 1000 / FPS;
 const failures = [
   absErr.some((e) => e > frame) && 'a caption start is more than one frame from its audio',

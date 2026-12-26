@@ -4,7 +4,7 @@
 // render goes through `renderMarkdown` (render-engine.ts), and it comes through here:
 //   CONSENT FIRST. A package runs only once the user approved its code at its SHA-256, in THIS
 //     browser (`approveCodePackage`); the approval lives in this browser's storage, never in a
-//     deck, a backup or a `.lattice` file, so no file can grant itself consent. A slide a package
+//     deck, a backup or a `.feybon` file, so no file can grant itself consent. A slide a package
 //     claims without that approval renders as the engine drew it, with a note, and the notice
 //     above the preview offers the approval (CodePackagesNotice).
 //   ONE SLOT, IN THE ENGINE. The registry's code-packages slot, right after the charts
@@ -82,7 +82,7 @@ const plugins = new Map<string, StudioPlugin>();
 const listeners = new Set<(s: CodePackagesStatus) => void>();
 let lastStatus: CodePackagesStatus = { unapproved: [], failed: [] };
 
-/** The SHA-256 of a package's code, hex: the same digest `lattice packages trust` pins. */
+/** The SHA-256 of a package's code, hex: the same digest `feybon packages trust` pins. */
 export async function codeDigest(code: string): Promise<string> {
 	const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
 	return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -227,7 +227,7 @@ export async function setPlugins(list: { name: string; fence: string; code: stri
 	rememberWaits([...next.values()].map((p) => ({ fence: p.fence, name: p.name, placement: p.placeholder?.placement, aspect: rememberedAspect(p.sha256) ?? p.placeholder?.aspect, sha256: p.sha256 })));
 }
 
-const ASPECTS_KEY = 'lattice-plugin-aspects';
+const ASPECTS_KEY = 'feybon-plugin-aspects';
 
 /**
  * The proportions a plugin's block last had when it DREW (`aspectOfOutput`), by the code's digest. The placeholder a
@@ -365,7 +365,7 @@ export function approvalsInStamp(css: string): Set<string> | null {
 export type StampEntries = { approved: Set<string>; listed: Set<string> };
 export function stampEntries(css: string): StampEntries | null {
 	// Only the comment carrying this page's nonce is the stamp: any other text that looks like one is someone's CSS.
-	const head = `/* lattice code packages ${STAMP_NONCE}: `;
+	const head = `/* feybon code packages ${STAMP_NONCE}: `;
 	const at = css.indexOf(head);
 	if (at < 0) return null;
 	const end = css.indexOf(' */', at + head.length);
@@ -421,5 +421,5 @@ export function codePackagesStamp(): string {
 	// An approved plugin's own stylesheet rides with the stamp: the stamp is already part of every preview's and export's extra CSS,
 	// so the sheet reaches each of them through the one path that already passes `styleElementText` (HARD RULE #22).
 	const sheets = [...plugins.values()].filter((p) => p.css && isPluginApproved(p)).sort((a, b) => a.name.localeCompare(b.name)).map((p) => scopePluginCss(p.name, p.css));
-	return `/* lattice code packages ${STAMP_NONCE}: ${parts.join(' ')} */${sheets.length ? `\n${sheets.join('\n')}` : ''}`;
+	return `/* feybon code packages ${STAMP_NONCE}: ${parts.join(' ')} */${sheets.length ? `\n${sheets.join('\n')}` : ''}`;
 }

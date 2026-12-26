@@ -22,9 +22,9 @@ const catalog = defineCollection({
 		intro: z.string(),
 		// "Use it when…" — the one-line problem the hub card leads with.
 		useWhen: z.string(),
-		// The hub's grouping, and the one line saying where Lattice itself uses this.
+		// The hub's grouping, and the one line saying where Feybon itself uses this.
 		group: z.string().optional(),
-		inLattice: z.string().optional(),
+		inFeybon: z.string().optional(),
 		mark: z.string().optional(),
 		facts: z.array(z.object({ k: z.string(), v: z.string() })),
 		reference: z.array(link),

@@ -67,7 +67,7 @@ once it arrives.
 
 ## The grid's place
 
-`START_TOP_KEY` (`lattice-studio-start-top`) remembers where the grid last sat: the editor pane's width, the grid's top
+`START_TOP_KEY` (`feybon-studio-start-top`) remembers where the grid last sat: the editor pane's width, the grid's top
 in the pane, and its top in the window. At the same width, the app places the grid there before Compose's line exists,
 and the seed draws a copy of it there (`EmptyDeckStartSkeleton`: the same words, four `TileSlot` boxes and the link, in the
 grid's own classes). At a width with no record (a first visit), both start from `START_TOP_FALLBACK`, measured on the
@@ -87,7 +87,7 @@ pane never moves by itself mid-session, and tablet and desktop are unchanged.
 
 **The owner's answer, "B" (2026-12-07 ~00:40 UTC, via the command center): the rule plus restore on reload.** A reload of
 the same deck on the same device returns to the phone pane the author left; opening or switching to a deck applies the
-rule afresh. `PHONE_PANE_KEY` (`lattice-studio-phone-pane`) holds one `{ deck, pane }` record for the deck on screen,
+rule afresh. `PHONE_PANE_KEY` (`feybon-studio-phone-pane`) holds one `{ deck, pane }` record for the deck on screen,
 written on a phone whenever the pane or the deck changes. The app's first render and the seed both read it before the
 rule. A deck with slides left in Compose reloads into Compose: the shell draws the editor's own skeleton, full width,
 in place of Preview.

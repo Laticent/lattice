@@ -49,11 +49,11 @@ finish-generate.js). Neither is a light CSS change. A fix that changes the 2× l
 
 ## 4. What exports paint today (unchanged; findings)
 
-- **CLI PDF:** the backdrop is a **photo layer** on the export face (`.lattice-exporting`). For a 1280×720 Nimbus
+- **CLI PDF:** the backdrop is a **photo layer** on the export face (`.feybon-exporting`). For a 1280×720 Nimbus
   slide it is one 320×179 px image at 24 ppi with smoothing on, not a native PDF shading.
 - **Picture PPTX:** one JPEG per slide of the screen face, photographed in headless Chromium, which dithers.
 - **Engine CSS cannot test the page's `<html>`:** the preview packer reads `:root` as the slide, so a
-  `:root[data-lattice-live-media]` rule matched nothing in the Studio. A live-only rule needs a mark that the runtime
+  `:root[data-feybon-live-media]` rule matched nothing in the Studio. A live-only rule needs a mark that the runtime
   puts inside the slide.
 
 ## 5. Census: what else can band
@@ -80,7 +80,7 @@ the browser's CSS gradient. So **the browser does not smooth the fade on that ma
 smoothed fixes it. Screenshots could not show this: the chat delivers them as WebP, and WebP alone took a smooth
 render's step ripple from 0.06 to 0.34-0.38 levels, the same as every one of the owner's screenshots.
 
-The original rings were in Lattice Studio, Firefox, presenting with Stage, full screen.
+The original rings were in Feybon Studio, Firefox, presenting with Stage, full screen.
 
 The owner's `about:support` (Firefox 160, Windows 10 1703) traces the whole pipeline:
 
@@ -97,7 +97,7 @@ smooth. So compositing, color management, output and panel carry 8-bit pixels fa
 made **before** that, when Firefox's WebRender draws the CSS gradient into 8-bit pixels without dithering. A glow that
 arrives as finished, dithered pixels bypasses that one step, in any browser. **Chrome on the same laptop shows the same behavior** (owner, 2026-12-21): version 1 rings, version 3 is best. So
 it is not a Firefox quirk: neither browser's GPU drawing smooths a faint fade here, and a device-aware fix should key
-on the screen (under 2×, not the lite tier), not on the browser. Lattice Studio Desktop on Windows draws with the same
+on the screen (under 2×, not the lite tier), not on the browser. Feybon Studio Desktop on Windows draws with the same
 Chromium engine (WebView2), so it is expected to ring too (not checked).
 The machine also has what a painter needs:
 WebGL 2 with float textures, and accelerated Canvas 2D.
@@ -167,7 +167,7 @@ in dark (consistent with the browser premultiplying a transparent picture's colo
 the same numbers.
 
 **Wired into the live screens (PR 1, #4437).** The runtime (lib/runtime/index.js `scheduleGlowBake`) bakes on a document
-a person reads (`data-lattice-live-media`), not a lite one, on a screen under 2×, once the page is idle, for every
+a person reads (`data-feybon-live-media`), not a lite one, on a screen under 2×, once the page is idle, for every
 radial-glow finish (nimbus, halo, gallery, atrium, loom; meridian's straight glow is not baked). The colors come from two
 registered color properties on the backdrop (`--fin-bake-accent`, `--fin-bake-ink`), so reading them changes nothing on the
 page; a first version added a probe element to read them, which the runtime answered with another pass, forever (the
@@ -306,7 +306,7 @@ visible page as seen; a pass that waited for idle before fetching the bake; and 
 showing to the bake. Fetching the bake as the runtime boots gained nothing (in Present the slide arrives in the same
 task). (12) The bake decodes and shows what is drawn at once, waits for idle only to draw, and starts no worker with
 nothing to draw. (13) The checker caught that an edit in place could flip the slide on screen to its picture, and a
-second review that the in-place hold never fired at all: the glow read the host's `data-lattice-swap` stamp after
+second review that the in-place hold never fired at all: the glow read the host's `data-feybon-swap` stamp after
 Mermaid's pass had cleared it (since the hold was written). The runtime now passes the swap kind the observer read
 first; a replacement that inherits a hold keeps it through every later pass until it leaves view (a picture can finish
 decoding before its first frame); and a page holding decoded pictures runs the bake's pass even when no slide asks, so

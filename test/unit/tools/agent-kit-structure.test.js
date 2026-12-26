@@ -2,7 +2,7 @@
  * The agent kit's structure — the routing file, the four folders, and the
  * verbatim-copy guarantees.
  *
- * WHY IT EXISTS. The kit is the surface an outside LLM reads to author Lattice
+ * WHY IT EXISTS. The kit is the surface an outside LLM reads to author Feybon
  * artifacts, and its failure modes are all SILENT: an index that points at a
  * missing file, a copied skill that has drifted from the repo's own, a canon that
  * quietly stopped shipping. None of those break a build; they just make the kit
@@ -285,7 +285,7 @@ test('agent kit structure', { skip }, async (t) => {
 		const body = fs.readFileSync(path.join(KIT, 'review', 'check.mjs'), 'utf8');
 		assert.doesNotMatch(
 			body,
-			/lattice-review-[A-Za-z0-9]+/,
+			/feybon-review-[A-Za-z0-9]+/,
 			'check.mjs carries its build-time temp path, so it differs between builds and the ' +
 				'freshness gate will fail spuriously. Normalize the banner in build-agent-kit.mjs.',
 		);
@@ -485,7 +485,7 @@ test('agent kit structure', { skip }, async (t) => {
 	/**
 	 * THE LINTER HALF. The kit shipped only the presentation reviewer, so an
 	 * invented `_class` — the single most likely mistake a model makes writing a
-	 * Lattice deck — came back "No findings. The checkable half is clean" while
+	 * Feybon deck — came back "No findings. The checkable half is clean" while
 	 * the deck would not render. An independent checker that passes a broken deck
 	 * is worse than none: it certifies the failure.
 	 */
@@ -704,7 +704,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * entire pitch is progressive disclosure had nothing to disclose.
 	 */
 	await t.test('every file a SKILL.md names travels with it', () => {
-		for (const home of ['repo/skills/lattice-decks', 'plugin/skills/lattice-decks']) {
+		for (const home of ['repo/skills/feybon-decks', 'plugin/skills/feybon-decks']) {
 			const text = readKit(`${home}/SKILL.md`);
 			const named = [...text.matchAll(/`(references\/[a-z0-9-]+\.md)`/g)].map((m) => m[1]);
 			assert.ok(named.length >= 1, `${home}/SKILL.md names no reference file — the arm is looking at nothing`);
@@ -719,12 +719,12 @@ test('agent kit structure', { skip }, async (t) => {
 	});
 
 	/**
-	 * Every theme a generated deck or skeleton names has to be a palette Lattice ships.
+	 * Every theme a generated deck or skeleton names has to be a palette Feybon ships.
 	 * This test used to pin the three palettes the Marp kit registers, because the kit's
-	 * render route was marp-cli. It is now `npx @laticent/lattice`, which knows every
+	 * render route was marp-cli. It is now `npx @laticent/feybon`, which knows every
 	 * palette under palettes/ (2026-11-17-agent-pack.md §4.2).
 	 */
-	await t.test('no generated file names a theme Lattice does not ship', () => {
+	await t.test('no generated file names a theme Feybon does not ship', () => {
 		const shipped = new Set(fs.readdirSync(path.join(ROOT, 'palettes')).flatMap((d) => [d, `${d}-dark`]));
 		const offenders = [];
 		for (const rel of kitMarkdown()) {
@@ -733,7 +733,7 @@ test('agent kit structure', { skip }, async (t) => {
 				if (!shipped.has(m[1])) offenders.push(`${rel}: palette: ${m[1]}`);
 			}
 		}
-		assert.deepEqual(offenders, [], 'A generated deck or skeleton names a theme Lattice does not ship; the render stops with "unknown palette".');
+		assert.deepEqual(offenders, [], 'A generated deck or skeleton names a theme Feybon does not ship; the render stops with "unknown palette".');
 	});
 
 	/**
@@ -742,7 +742,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * separator its own rules are about.
 	 */
 	await t.test('the solo paste text carries a multi-slide worked deck', () => {
-		const text = readKit('paste/lattice-instructions-solo.md');
+		const text = readKit('paste/feybon-instructions-solo.md');
 		const blocks = [...text.matchAll(/```markdown\n([\s\S]*?)\n```/g)].map((m) => m[1]);
 		const best = Math.max(0, ...blocks.map((b) => (b.match(/^<!--\s*@meta\{(?:layout=)?[a-z]/gm) || []).length));
 		assert.ok(
@@ -778,7 +778,7 @@ test('agent kit structure', { skip }, async (t) => {
 	 * yields a layout flattened to a list.
 	 */
 	await t.test('the Marp export page teaches a route that does not move the deck', () => {
-		const doc = readKit('render/lattice-export-to-marp.md');
+		const doc = readKit('render/feybon-export-to-marp.md');
 		for (const [re, why] of [
 			[/--theme-set/, 'never shows how to hand marp-cli the stylesheets directly'],
 			[/--html/, 'never says to pass --html, without which marp-core escapes the script tags'],
@@ -788,7 +788,7 @@ test('agent kit structure', { skip }, async (t) => {
 			[/cdn\.jsdelivr\.net/, 'never gives a script URL that a browser will actually execute'],
 			[/raw\.githubusercontent\.com/, 'never warns that the raw host serves JS as text/plain'],
 		]) {
-			assert.match(doc, re, `render/lattice-export-to-marp.md ${why}`);
+			assert.match(doc, re, `render/feybon-export-to-marp.md ${why}`);
 		}
 	});
 
@@ -875,9 +875,9 @@ test('agent kit structure', { skip }, async (t) => {
 	/** The caps are the only thing standing between a paste text and a box that truncates silently. */
 	await t.test('every paste text is inside its platform budget', () => {
 		for (const [f, cap] of [
-			['lattice-instructions-standard.md', 6000],
-			['lattice-instructions-max.md', 8000],
-			['lattice-instructions-solo.md', 10000],
+			['feybon-instructions-standard.md', 6000],
+			['feybon-instructions-max.md', 8000],
+			['feybon-instructions-solo.md', 10000],
 		]) {
 			const n = [...readKit(`paste/${f}`)].length;
 			assert.ok(n <= cap, `paste/${f} is ${n} chars, over its ${cap} budget`);
@@ -888,7 +888,7 @@ test('agent kit structure', { skip }, async (t) => {
 	/**
 	 * start.md is the one file an agent reads first, at most 990 o200k tokens: the owner's 1,500
 	 * on Claude's count, at the measured 1.51× ratio (tools/build-agent-kit.mjs START_TOKEN_MAX). It
-	 * teaches Lattice's own front matter, the slide record, the engine version it describes,
+	 * teaches Feybon's own front matter, the slide record, the engine version it describes,
 	 * leads to the render route, and hands every layout on to layouts.md.
 	 */
 	await t.test('start.md holds its token budget, names its engine and hands on to layouts.md', () => {
@@ -896,16 +896,16 @@ test('agent kit structure', { skip }, async (t) => {
 		const start = readKit('start.md');
 		const tokens = encode(start).length;
 		assert.ok(tokens <= 990, `start.md is ${tokens} o200k tokens, over its 990 budget (1,500 on Claude's count)`);
-		const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'lattice', 'package.json'), 'utf8'));
-		assert.ok(start.startsWith(`# Write a Lattice deck (engine ${version})\n`), 'start.md names the engine version it describes');
+		const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'packages', 'feybon', 'package.json'), 'utf8'));
+		assert.ok(start.startsWith(`# Write a Feybon deck (engine ${version})\n`), 'start.md names the engine version it describes');
 		assert.match(start, new RegExp(`^palette: ${require('../../../lib/core/default-palette').DEFAULT_PALETTE}$`, 'm'), 'start.md teaches the default palette');
 		assert.doesNotMatch(start, /^marp:/m);
 		assert.doesNotMatch(start, /_class/, 'start.md teaches the slide record, not the retired directive');
 		assert.match(start, /`<!-- @meta\{NAME\} -->`/);
-		assert.match(start, /npx @laticent\/lattice/);
+		assert.match(start, /npx @laticent\/feybon/);
 		assert.ok(start.includes('](./layouts.md)'), 'start.md links layouts.md');
 		for (const name of ['note', 'say', 'alt', 'handout']) assert.ok(start.includes(`\`<!-- @${name}{…} -->\``), `start.md teaches @${name}`);
-		assert.ok(start.includes('](./render/lattice-render-a-deck.md)'), 'start.md leads a web reader to the render page');
+		assert.ok(start.includes('](./render/feybon-render-a-deck.md)'), 'start.md leads a web reader to the render page');
 		assert.ok(start.includes('](./authoring/deck-canon.md)'), 'start.md links the full canon');
 	});
 
@@ -940,7 +940,7 @@ test('agent kit structure', { skip }, async (t) => {
 	await t.test('every worked deck writes `silent` on its bookends, as the canon says', () => {
 		const { DECK_CANON, DECK_CANON_SHORT } = require(path.join(ROOT, 'lib', 'authoring', 'deck-canon.js'));
 		for (const canon of [DECK_CANON, DECK_CANON_SHORT]) assert.match(canon, /(?:both|both the title and the closing) carry `silent`/, 'the canon no longer says bookends carry silent; update this test and the worked decks together');
-		for (const rel of ['start.md', 'paste/lattice-instructions-solo.md', 'paste/lattice-instructions-standard.md', 'paste/lattice-instructions-max.md']) {
+		for (const rel of ['start.md', 'paste/feybon-instructions-solo.md', 'paste/feybon-instructions-standard.md', 'paste/feybon-instructions-max.md']) {
 			const decks = [...readKit(rel).matchAll(/```markdown\n([\s\S]*?)\n```/g)].map((m) => m[1]).filter((b) => /^---\n/.test(b));
 			if (rel === 'start.md') assert.equal(decks.length, 1, 'start.md carries one whole deck');
 			for (const deck of decks) {
@@ -1071,7 +1071,7 @@ test('agent kit structure', { skip }, async (t) => {
 		// real-model run put `{Breaching}` on a row `kpi attention` draws green with a check.
 		const css = fs.readFileSync(path.join(ROOT, 'lib', 'layouts', 'evidence', 'kpi', 'kpi.styles.css'), 'utf8');
 		const warnRows = (variant) =>
-			[...css.matchAll(/((?:section\.kpi\.[a-z]+ > \.cell-stage > ol > li:nth-child\(\d\),?\s*)+)\{[^}]*--lat-pill-bg: var\(--state-warn-hue\)/g)]
+			[...css.matchAll(/((?:section\.kpi\.[a-z]+ > \.cell-stage > ol > li:nth-child\(\d\),?\s*)+)\{[^}]*--fey-pill-bg: var\(--state-warn-hue\)/g)]
 				.flatMap((m) => [...m[1].matchAll(new RegExp(`kpi\\.${variant} > \\.cell-stage > ol > li:nth-child\\((\\d)\\)`, 'g'))].map((r) => Number(r[1])))
 				.sort();
 		assert.deepEqual(warnRows('attention'), [1]);
@@ -1081,7 +1081,7 @@ test('agent kit structure', { skip }, async (t) => {
 		assert.match(start, /`big-number` and `quote` take an optional `## ` claim/);
 		assert.match(start, /A `kpi` key insight \(`>`\) fits only with 3 rows, and never on `kpi ops`/);
 		assert.match(start, /^- `profile:` \(`general` · `teaching` · `mission`\)/m, 'the profile key the canon names');
-		const solo = readKit('paste/lattice-instructions-solo.md');
+		const solo = readKit('paste/feybon-instructions-solo.md');
 		// The bodied-row rule names exactly the layouts lint holds to a nested body (split slots and
 		// number slots), never `agenda`, which reads one list level (eval run 46032981944).
 		const ls = require(path.join(ROOT, 'lib', 'core', 'list-shapes.js'));

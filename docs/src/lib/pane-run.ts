@@ -42,6 +42,6 @@ export function paneRunFor(
 /** The page report for a split panes slide the frame now holds: the label is the number the frame
  *  PRINTS, so the pill and the slide cannot disagree. */
 export function panePageReport(html: string, run: PaneRun): { index: number; count: number; label: string } {
-	const printed = (html.match(/\sdata-lattice-pagination="([^"]+)"/) || [])[1];
+	const printed = (html.match(/\sdata-feybon-pagination="([^"]+)"/) || [])[1];
 	return { index: run.panePage, count: run.paneRun, label: printed ?? String(run.renderedBase + run.panePage + 1) };
 }

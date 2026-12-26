@@ -46,13 +46,13 @@ export async function load(id: string): Promise<User> {
 | `diff` | A leading `+`, `-` or space marks each line added, removed or unchanged; the rest is highlighted in the fence's language | ```` ```ts ```` with `diff` |
 | `wrap` | Long lines wrap inside the panel, and the continuation hangs two columns in (with numbers, under the line's own text) | `wrap` |
 | `copy` | Two buttons at the right of the panel's title bar: copy the code as text, or as HTML with the palette's colors inline. A copy block always has the bar (empty without `title=`), in every surface, so the buttons never sit over the code and a PDF lays the block out exactly as the browser does. The buttons are shown only where the deck is read in a browser (the Studio, the Playground, the exported webpage), never in a PDF, PowerPoint, image or video, in Present, or in a thumbnail. Off unless asked; `code: copy` turns it on for every block | `copy`, `copy=off` |
-| `format` | Keep the block formatted: the Studio formats it when you leave the editor. `lattice fmt` and the Studio's Format command format every block except `format=off` | `format`, `format=off` |
+| `format` | Keep the block formatted: the Studio formats it when you leave the editor. `feybon fmt` and the Studio's Format command format every block except `format=off` | `format`, `format=off` |
 | `width=` | The formatter's print width, in columns | `width=48` |
 | `dialect=` | The SQL dialect the formatter reads | `dialect=postgresql` |
 | `indent=` | The formatter's indentation: `2` or `4` spaces, or `tab`. The panel draws a tab as wide as the indent (`tab` is four columns) instead of the browser's eight | `indent=4`, `indent=tab` |
 | `quotes=` | The formatter's string quote, where the language has a choice (JavaScript, TypeScript, CSS, YAML, PHP, Python). JSON, Java and SQL keep theirs, because there the quote is meaning | `quotes=single` |
 
-Lines are counted as written, from 1, whatever a comment or string spans. `lattice lint` warns when a
+Lines are counted as written, from 1, whatever a comment or string spans. `feybon lint` warns when a
 record does not read (`code-record`), when a record line has no fence after it
 (`code-record-orphan`), and when `focus=`, `mark=` or a slide's `_focus: line` names a line past
 the end of the block (`code-line-range`), inside a blockquote as outside one. It also says when a line is wider than its panel fits, on
@@ -89,10 +89,10 @@ with no code pays nothing for highlighting.
 
 | Tag | Grammar | Note |
 |---|---|---|
-| `sh` · `bash` · `zsh` | Lattice's shell grammar | Script grammar, plus modern command-line tools (`docker`, `kubectl`, `npm`) as built-ins and `--flags` as parameters. |
-| `shell` · `console` · `shellsession` | highlight.js's session grammar | Marks the `$` prompt in pasted terminal output. A script tagged ` ```shell ` colors almost nothing; `lattice lint` says so and suggests ` ```sh `. |
+| `sh` · `bash` · `zsh` | Feybon's shell grammar | Script grammar, plus modern command-line tools (`docker`, `kubectl`, `npm`) as built-ins and `--flags` as parameters. |
+| `shell` · `console` · `shellsession` | highlight.js's session grammar | Marks the `$` prompt in pasted terminal output. A script tagged ` ```shell ` colors almost nothing; `feybon lint` says so and suggests ` ```sh `. |
 | `diff` | highlight.js's diff grammar | Added and removed lines take the palette's inserted and deleted colors on a tinted band; the `+` and `-` carry the meaning without color. |
-| no tag, or one no grammar knows | none | Plain code on the panel. `lattice lint` names an unknown tag. |
+| no tag, or one no grammar knows | none | Plain code on the panel. `feybon lint` names an unknown tag. |
 
 ## Anti-patterns
 
@@ -118,7 +118,7 @@ The plugin host sends every unclaimed fence to this plugin's `codeRenderer`
 fence rule and marks the block it colored:
 
 ```html
-<pre class="lat-code"><code class="language-bash">…<span class="hljs-keyword">for</span>…</code></pre>
+<pre class="fey-code"><code class="language-bash">…<span class="hljs-keyword">for</span>…</code></pre>
 ```
 
 A fence a zip plugin owns for this render gets the panel but no color: the code door finds its

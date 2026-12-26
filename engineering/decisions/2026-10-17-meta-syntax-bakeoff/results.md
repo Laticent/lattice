@@ -18,12 +18,12 @@ mine, and the weights were not changed afterwards to hide it. What the bake-off 
 | Criterion | C0 <!-- _key: value --> (control) | C1 `@meta{…}` | C2 @meta{…} | C3 ```meta fence | C4 [meta]: # "…" | C5 <meta …> | C6 <!-- @meta{…} --> |
 |---|---|---|---|---|---|---|---|
 | 1 parser pains (20) | 18.4 | 20.0 | 20.0 | 20.0 | 20.0 | 20.0 | 18.8 |
-| 2 rendering outside Lattice (15) | 15.0 | 10.0 | 10.0 | 10.4 | 14.0 | 11.5 | 15.0 |
+| 2 rendering outside Feybon (15) | 15.0 | 10.0 | 10.0 | 10.4 | 14.0 | 11.5 | 15.0 |
 | 3 jank (15) | 15.0 | 15.0 | 15.0 | 13.3 | 15.0 | 15.0 | 11.7 |
 | 4 authoring size (10) | 6.7 | 9.6 | 10.0 | 5.3 | 5.1 | 9.6 | 5.5 |
 | 5 authoring correctness (15) | 15.0 | 15.0 | 15.0 | 15.0 | 15.0 | 15.0 | 15.0 |
 | 6 validation and completion (10) | 6.0 | 9.0 | 9.0 | 10.0 | 8.0 | 9.0 | 9.0 |
-| 7 house style and LFM fit (5) | 4.0 | 4.0 | 2.0 | 5.0 | 2.0 | 3.0 | 3.0 |
+| 7 house style and FFM fit (5) | 4.0 | 4.0 | 2.0 | 5.0 | 2.0 | 3.0 | 3.0 |
 | 8 Marp bridge (5) | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 |
 | 9 speed (5) | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 | 5.0 |
 | **Total (100)** | **90.1** | **92.6** | **91.0** | **89.0** | **89.1** | **93.0** | **88.0** |
@@ -76,7 +76,7 @@ The measured criteria do not settle the spelling. These requirements do, and the
 1. **Is a comment acceptable as a carrier?** If yes, the one-line C6 is the strongest candidate on size and totals, with
    one cost (`-->` needs an escape) and one dependency (the Marp bridge must compile it, or it leaks into notes).
 2. **If no comment, must the record be invisible in every Markdown renderer?** If yes, only C4 qualifies, at four lines
-   and an escaping burden. If "never rendered" means Lattice's own output, C3 is the cleanest and best on rubric items.
+   and an escaping burden. If "never rendered" means Feybon's own output, C3 is the cleanest and best on rubric items.
 
 ## Where this leaves the parent note
 
@@ -86,7 +86,7 @@ order do not depend on the spelling and hold under any choice.
 ## Cold-start writers (2026-10-18)
 
 The writer test above gave every writer a one-page rule sheet. This arm gives none. Three models are asked to
-"make a Lattice deck" from twelve slide bodies and a plain-English list of each slide's settings (the bake-off's own
+"make a Feybon deck" from twelve slide bodies and a plain-English list of each slide's settings (the bake-off's own
 twelve slides), with no tools, no files and no project instructions. The prompt is `cold-start/writers/prompt.txt`; the
 harness is `cold-start/` (`briefs.mjs`, `run-writers.mjs`, `grade.mjs`); the raw replies and the calls' own accounts are
 in `cold-start/writers/`; the grader's per-slide output is `cold-start/grade.json`. Reproduce the grading with
@@ -105,7 +105,7 @@ of the old form, with names the engine does not read.
 - **No writer reached for the record form.** Every one of the 36 slides carried its settings in an HTML comment. Nothing
   here tests a model that was shown the new form; it shows what is written when the model is not told.
 - **What it means for D3 (hard cut, settled by the owner, 2026-10-17; the project is not GA).** A model told only to
-  "make a Lattice deck" does not know the record form, so it writes what it knows: the Marp comment (Opus, every slide)
+  "make a Feybon deck" does not know the record form, so it writes what it knows: the Marp comment (Opus, every slide)
   or comment keys the engine does not read today (Sonnet and Haiku, 16 of 24 slides). That is the case the lint warning
   and its autofix exist for (`legacy-directive-comment`, `lint:deck --fix`, the Studio quick fix), and it is why the
   authoring skill (`design/skill.md`) must emit records before step 6. For the two weaker writers the cut changes nothing,

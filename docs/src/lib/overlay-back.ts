@@ -108,7 +108,7 @@ let dirty = false;
 let deferred = false;
 
 /** Marks our entry so it can be attributed after a reload — see `adopt()`. */
-const STATE_KEY = '__latticeOverlayBack';
+const STATE_KEY = '__feybonOverlayBack';
 
 /**
  * A page can RELOAD while a panel is open — a pull-to-refresh, a tab discard, or the

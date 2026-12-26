@@ -3,10 +3,10 @@ status: shipped
 summary: >-
   A bundled artifact must not freeze a file its runtime twin reads from disk.
   `lib/layouts/index.js` read manifests off disk at run time but `require`d
-  `manifest.schema.json`, which esbuild inlines — so `dist/lattice-emulator.js` checked the
+  `manifest.schema.json`, which esbuild inlines — so `dist/feybon-emulator.js` checked the
   live tree against a schema from the day it was built, and rejected manifests the loose
   source accepted with an error naming a field the schema already had. The schema is read
-  from `PKG_ROOT` now, the same directory `lattice-emulator.js` hands `loadAll()`; the
+  from `PKG_ROOT` now, the same directory `feybon-emulator.js` hands `loadAll()`; the
   `require` stays as the fallback for a tree with no `lib/`. Two ordering defects of the
   same family, both in `tools/build.js`: `build-anima-player.js` ran 18 steps after the
   emulator that inlines its output (measured: the emulator written 2.6s before the file it
@@ -23,7 +23,7 @@ builds-on: 2026-08-17-theme-css-is-a-preview-sink.md
 
 `dist/` looked stale at session start, `test/unit/components/code-line-width.test.js`
 failed in a fresh sandbox until a rebuild, and the SessionStart hook's ordering looked like
-a race: it appeared to build `lattice-emulator.js` 32 seconds before it wrote
+a race: it appeared to build `feybon-emulator.js` 32 seconds before it wrote
 `lib/layouts/manifest.schema.json`.
 
 ## What the hook actually does
@@ -33,7 +33,7 @@ committed; a full `npm run build` leaves its mtime untouched (measured: unchange
 `13:11:39` before and after a complete build). Its fresh mtime at session start came from
 `git checkout` — the
 reflog records the branch checkout at 13:11:39, and commit `fa181c9` does touch that file.
-The hook's build wrote `dist/lattice-emulator.js` at 13:12:24, **45 seconds after**. The
+The hook's build wrote `dist/feybon-emulator.js` at 13:12:24, **45 seconds after**. The
 hook's own order was correct.
 
 The symptom was real anyway, and the reported shape — a bundle that cannot validate a
@@ -48,7 +48,7 @@ manifest the source accepts — reproduces exactly. The cause is not ordering.
 | `lib/layouts/**/*.manifest.json` | `fs.readdirSync` / `fs.readFileSync` in `loadAll` | run time |
 | `lib/layouts/manifest.schema.json` | `require('./manifest.schema.json')` | **bundle time** — esbuild inlines a relative `require` |
 
-So `dist/lattice-emulator.js` validated the live tree's manifests against whatever the
+So `dist/feybon-emulator.js` validated the live tree's manifests against whatever the
 schema said on the day the bundle was built. Any skew between `dist/` and the tree — the
 normal state of a warm container between a checkout and the hook's rebuild — breaks
 validation, in both directions. The reverse case is worse for being quiet: a frozen LOOSER
@@ -58,8 +58,8 @@ Reproduced by adding `probeKey` to `title.manifest.json` **and** to `manifest.sc
 without rebuilding:
 
 ```
-source  node lattice-emulator.js …       → exit 0
-bundle  node dist/lattice-emulator.js …  → Error: Invalid manifest:
+source  node feybon-emulator.js …       → exit 0
+bundle  node dist/feybon-emulator.js …  → Error: Invalid manifest:
         lib/layouts/anchor/title/title.manifest.json: unknown manifest key 'probeKey'
         — not in manifest.schema.json (the schema is the source of truth; add the field there first)
 ```
@@ -72,7 +72,7 @@ already has it.
 **A module that reaches `dist/` may not `require` a file whose twin it reads from disk.**
 Read both from the same root, or inline both.
 
-The house already knew this. `lattice-emulator.js:92` says it for `package.json`:
+The house already knew this. `feybon-emulator.js:92` says it for `package.json`:
 *"`require('./package.json')` would look correct, but esbuild treats it as a local relative
 import and inlines the WHOLE manifest into the bundle."* Written for a different
 consequence — a bundle going byte-stale on a dependency bump — and never generalized.
@@ -82,8 +82,8 @@ consequence — a bundle going byte-stale on a dependency bump — and never gen
 
 The schema is read from `PKG_ROOT` at load time, falling back to the inlined `require`.
 One path serves both entry points: the package-root walk crosses no nested `package.json`,
-so from `lib/layouts/index.js` and from `dist/lattice-emulator.js` it lands on the same
-root, and `PKG_ROOT/lib/layouts` is the directory `lattice-emulator.js:2006` already
+so from `lib/layouts/index.js` and from `dist/feybon-emulator.js` it lands on the same
+root, and `PKG_ROOT/lib/layouts` is the directory `feybon-emulator.js:2006` already
 passes to `loadAll()`. Schema and manifests are one era by construction rather than by
 coincidence of build order.
 
@@ -103,7 +103,7 @@ file is announced through `process.emitWarning`, naming the file, the parse erro
 consequence.
 
 **That is the BUNDLE's behavior, and the two surfaces differ** — a distinction the first cut
-of this note and the warning text both blurred. In `dist/lattice-emulator.js` the fallback
+of this note and the warning text both blurred. In `dist/feybon-emulator.js` the fallback
 `require` is an esbuild-inlined object, so the warning is followed by a normal render: a
 present-but-unreadable schema (EACCES on a locked-down install) is heard, not fatal, and
 since `package.json` `bin` is the bundle, that is what a consumer gets. In the LOOSE SOURCE
@@ -116,16 +116,16 @@ the bundle. The text now says which surface it is on.
 The package-root walk is SHARED (`lib/core/pkg-root.js`). **Correction, 2026-09-13:** the
 first cut of this note, of `pkg-root.js`'s own docblock and of #2162 all said it "was two
 byte-identical walks". That was false and it described this change's own unshipped draft,
-not the repository. The walk existed ONCE, inline in `lattice-emulator.js` —
+not the repository. The walk existed ONCE, inline in `feybon-emulator.js` —
 `git log --all -S "dirname(dir)" -- lib/layouts/index.js` is empty, and
-`git grep "dirname(dir)" 9f9d0eb -- '*.js'` returns only `lattice-emulator.js`. The draft
+`git grep "dirname(dir)" 9f9d0eb -- '*.js'` returns only `feybon-emulator.js`. The draft
 added a second inline copy here; a checker caught it and it was extracted before shipping.
 So this is a NEW shared helper that stops a second copy from existing, not a HARD RULE #15
 de-duplication of one that did. The extraction is still the right call for the same reason —
 the guarantee must not rest on two implementations agreeing — but the justification is
 forward-looking, not historical.
 
-Scope check — only `dist/lattice-emulator.js` inlines `lib/layouts/index.js`. No browser
+Scope check — only `dist/feybon-emulator.js` inlines `lib/layouts/index.js`. No browser
 bundle does (`layout-core.generated.js` inlines the schema JSON directly via
 `lib/layout/gate.js`, not this module), so the disk read adds no constraint the module did
 not already have: it required `node:fs` at the top before this change.
@@ -136,7 +136,7 @@ Both found by asking the question the era split raises: what else does a bundle 
 something later rewrites? Grep the esbuild module markers — `grep -n '^// lib/'` on each
 bundle — and check each generated input against its step index.
 
-**1. A deterministic inversion.** `dist/lattice-emulator.js` is STEPS index 8 and inlines
+**1. A deterministic inversion.** `dist/feybon-emulator.js` is STEPS index 8 and inlines
 `lib/export/anima-player-bundle.generated.mjs`, generated at index 26. Measured on a real
 `npm run build`: emulator written `13:20:46.653`, the anima bundle `13:20:49.245` — the
 emulator carried the file 2.6 seconds before that file existed in its current form. One
@@ -161,7 +161,7 @@ precisely this reason and was fixed there only. Fixed by joining before the FIRS
 
 `build-anima-player.js` is a DOCS-tree build (`docs/src/lib/anima/**`) and it now runs at
 step 7, ahead of both engine bundles. So a build failure in that step aborts `npm run build`
-before `dist/lattice-runtime.js` and `dist/lattice-emulator.js` exist, where before it
+before `dist/feybon-runtime.js` and `dist/feybon-emulator.js` exist, where before it
 aborted at step 26 with both already written. On a cold sandbox — the case this note is
 named for — that is the difference between a session with no engine bundles and a session
 with a working CLI and one missing generated file.
@@ -171,7 +171,7 @@ with a working CLI and one missing generated file.
 STRIPS types; it does not check them. Measured: `esbuild.build` on
 `const n: number = "a string"` with `loader: 'ts'` exits 0 and emits output. A real type
 error under `docs/src/lib/anima/**` is silently compiled away and inlined into
-`dist/lattice-emulator.js`, exactly as before this change — the step cannot produce the
+`dist/feybon-emulator.js`, exactly as before this change — the step cannot produce the
 failure the tradeoff was written against. What it CAN fail on, and therefore what this
 reordering actually costs, is narrower: a **syntax error, an unresolvable import, or an
 esbuild crash**. The tradeoff still holds on that narrower set — a loud abort beats a stale
@@ -195,7 +195,7 @@ Both arms, on the real CLI against a real Chromium render — not a harness (HAR
   message. Validation is not weakened.
 - **Convergence** — a side-effecting probe in `docs/src/lib/anima/hydrate.ts`, then ONE
   `npm run build`: the probe is in `lib/export/anima-player-bundle.generated.mjs` **and** in
-  `dist/lattice-emulator.js`. Before the change the same probe scored 1 and 0.
+  `dist/feybon-emulator.js`. Before the change the same probe scored 1 and 0.
 
 ## What is still unguarded
 

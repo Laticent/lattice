@@ -16,9 +16,9 @@
  *
  *   export      the one-way Export-to-Marp channel (bundle, fidelity ledger,
  *               the CLI/Studio export commands). KEEP — this is the product.
- *   interop     Marp/Marpit vocabulary Lattice BORROWED, plus the genuine
+ *   interop     Marp/Marpit vocabulary Feybon BORROWED, plus the genuine
  *               boundary machinery (`--marp-slide-*` chrome tokens, the plain
- *               `:root` Marpit-scoper constraint). NOT a shared format — LFM is
+ *               `:root` Marpit-scoper constraint). NOT a shared format — FFM is
  *               proprietary and ALREADY un-parseable by Marp (`_focus`,
  *               `_build`, `_lens`; 10 of 17 front-matter keys are ours).
  *               SHRINKS as an export-boundary lowering takes over the compat
@@ -68,11 +68,11 @@ const CLASSES = [
 
 const BLURB = {
   export: 'KEEP — the Export-to-Marp channel. This is the product surface.',
-  interop: 'SHRINKS — vocabulary LFM borrowed, plus real boundary machinery.',
+  interop: 'SHRINKS — vocabulary FFM borrowed, plus real boundary machinery.',
   provenance: 'KEEP — porting attribution in the owned engine.',
   history: 'KEEP FROZEN — dated records, accurate as of their date.',
   preview: 'CONTINGENT — the marp-vscode preview tax; retires only as a block.',
-  rewrite: 'REWRITE — factually wrong about what renders Lattice today.',
+  rewrite: 'REWRITE — factually wrong about what renders Feybon today.',
   remove: 'REMOVE — points at something that no longer exists.',
   generated: 'GENERATED — follows its source; never hand-edit (HARD RULE #2).',
 };
@@ -89,17 +89,17 @@ const BLURB = {
  * engineering/decisions/2026-08-02-marp-reference-register.md §6.
  */
 const OVERRIDES = {
-  'lattice.js': [
+  'feybon.js': [
     'interop',
-    'Audited 2026-08-02. Its header called the OWNED CLI a "Marp-faithful HTML renderer" for "lattice.css (written for Marp)" and told end users to run Marp CLI instead — corrected. What remains is format-accurate: the Marpit-compatible HTML shape, the `style:` and `lang:` directives, and Marp-equivalent pagination chrome.',
+    'Audited 2026-08-02. Its header called the OWNED CLI a "Marp-faithful HTML renderer" for "feybon.css (written for Marp)" and told end users to run Marp CLI instead — corrected. What remains is format-accurate: the Marpit-compatible HTML shape, the `style:` and `lang:` directives, and Marp-equivalent pagination chrome.',
   ],
   'docs/src/pages/studio.astro': [
     'export',
-    'Audited 2026-08-02. "The marp render engine bundle" corrected to name the Lattice engine. What remains is the Export-to-Marp menu wiring plus an accurate historical note about theme-set registration.',
+    'Audited 2026-08-02. "The marp render engine bundle" corrected to name the Feybon engine. What remains is the Export-to-Marp menu wiring plus an accurate historical note about theme-set registration.',
   ],
   'design/design-principles.md': [
     'interop',
-    'Audited 2026-08-02. Four errors corrected: `data-lattice-pagination` mis-attributed to Marp CLI TWICE (it is emitted by lib/engine/slides.js:219), the heading "Part 2: Marp Directives", and "the custom renderer (non-Marp CLI)". What remains is the `--marp-slide-*` token bridge and the scaffold `!important` note.',
+    'Audited 2026-08-02. Four errors corrected: `data-feybon-pagination` mis-attributed to Marp CLI TWICE (it is emitted by lib/engine/slides.js:219), the heading "Part 2: Marp Directives", and "the custom renderer (non-Marp CLI)". What remains is the `--marp-slide-*` token bridge and the scaffold `!important` note.',
   ],
   'design/forms.md': [
     'interop',
@@ -111,7 +111,7 @@ const OVERRIDES = {
   ],
   'lib/engine/css.js': [
     'provenance',
-    'Audited 2026-08-02. Attributed `data-lattice-pagination` to Marpit; the engine emits it (lib/engine/slides.js:219) and Marpit\'s own is `data-marpit-pagination`. Corrected. The path rule would also land this on `provenance` — pinned anyway so the audit is recorded, not inferred.',
+    'Audited 2026-08-02. Attributed `data-feybon-pagination` to Marpit; the engine emits it (lib/engine/slides.js:219) and Marpit\'s own is `data-marpit-pagination`. Corrected. The path rule would also land this on `provenance` — pinned anyway so the audit is recorded, not inferred.',
   ],
   'examples/sketch.md': [
     'interop',
@@ -123,17 +123,17 @@ const OVERRIDES = {
   ],
   'lib/integrations/markdown-it/markdown-it.docs.md': [
     'interop',
-    'Audited 2026-08-02, PINNED 2026-08-03. Opened "Marp is the framework Lattice is built on … Marp is the foundation. Every layout, every render path, every slide assumes Marp", described the deleted marp.config.js as live config, and claimed an @layer scaffold.css does not have (HARD RULE #26). Rewritten. It was left unpinned and fell into `export` ("KEEP — the product surface") on a `recipient` match — the same defect in a friendlier bucket. Pinned so that cannot recur.',
+    'Audited 2026-08-02, PINNED 2026-08-03. Opened "Marp is the framework Feybon is built on … Marp is the foundation. Every layout, every render path, every slide assumes Marp", described the deleted marp.config.js as live config, and claimed an @layer scaffold.css does not have (HARD RULE #26). Rewritten. It was left unpinned and fell into `export` ("KEEP — the product surface") on a `recipient` match — the same defect in a friendlier bucket. Pinned so that cannot recur.',
   ],
   'lib/base/base.tokens.css': [
     'interop',
     'Defines the `--marp-slide-*` chrome bridge tokens by their Marp-core names so a Marp-rendered surface picks up the palette. A Marp-vocabulary name in the public token API, deliberately.',
   ],
-  'spec/LFM-1.0.md': [
+  'spec/FFM-1.0.md': [
     'interop',
-    'Reconciled 2026-12-05 (#3830): §8 says only that LFM\'s slide model comes from Marpit, that LFM is not a Marp dialect, and that an LFM reader needs no Marp. No Marp mechanism is normative text any more; the Marp export rules live beside the bridge code.',
+    'Reconciled 2026-12-05 (#3830): §8 says only that FFM\'s slide model comes from Marpit, that FFM is not a Marp dialect, and that an FFM reader needs no Marp. No Marp mechanism is normative text any more; the Marp export rules live beside the bridge code.',
   ],
-  'docs/src/content/docs/spec/lfm.md': ['interop', 'Docs-site copy of the LFM spec.'],
+  'docs/src/content/docs/spec/ffm.md': ['interop', 'Docs-site copy of the FFM spec.'],
   '.claude/settings.json': [
     'export',
     'Allows `marp`/`npx marp`. NOTHING records why — the entries landed in an unrelated theming commit (c186442) with no annotation, and JSON carries no comments. Rendering an exported bundle to check it is the plausible purpose and the reason for this placement, but it is inference, not evidence.',

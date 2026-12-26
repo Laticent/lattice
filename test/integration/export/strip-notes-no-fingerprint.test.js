@@ -11,14 +11,14 @@
  * noted slides, five one-byte tells, mapping 1:1 onto the export log's own note count.
  *
  * WHY THAT IS REACHABLE BY THE RECIPIENT and not just by us: the player ships the deck's
- * own scrubbed source in the `lattice-doc` envelope, for round-trip re-import. So the
+ * own scrubbed source in the `feybon-doc` envelope, for round-trip re-import. So the
  * counterfactual is computable FROM THE SHIPPED FILE ALONE — re-export that source with
  * the same engine and diff. No access to the original deck needed.
  *
  * THE SHAPE OF THE ASSERTION IS THE POINT, and it is why this is not a unit test.
  * `stripNotesFromSource` returning the right string proves nothing on its own: the leak
  * was in what the EXPORT did with it, and the fix (render pass 2 runs on the scrubbed
- * source — lattice.js) lives in the wiring, not in notes-core. So both sides
+ * source — feybon.js) lives in the wiring, not in notes-core. So both sides
  * here are real CLI exports of real decks, compared as bytes.
  *
  * THE COUNTERFACTUAL IS COMMITTED, NOT COMPUTED. `strip-notes-deck-no-notes.md` is the
@@ -64,7 +64,7 @@ const { splitSections } = require('@laticent/ordito');
 
 describe('strip-notes: no whitespace fingerprint', () => {
   const ROOT = path.join(__dirname, '..', '..', '..');
-  const EMULATOR = path.join(ROOT, 'lattice.js');
+  const EMULATOR = path.join(ROOT, 'feybon.js');
   const NOTED = path.join(ROOT, 'test', 'fixtures', 'strip-notes-deck.md');
   const TWIN = path.join(ROOT, 'test', 'fixtures', 'strip-notes-deck-no-notes.md');
   // A deck whose notes sit where a comment line is load-bearing — no blank line on either side.
@@ -84,12 +84,12 @@ describe('strip-notes: no whitespace fingerprint', () => {
 
   // Rendered slide bytes, and ONLY those. A whole-file diff is not the question: the two
   // decks have different filenames and every export stamps a build time, so it would fail
-  // for reasons that disclose nothing. The `<section data-lattice-slide>` elements are the
+  // for reasons that disclose nothing. The `<section data-feybon-slide>` elements are the
   // rendered deck.
   function sections(file) {
     const html = fs.readFileSync(file, 'utf8');
     return splitSections(html)
-      .filter((p) => p.type === 'section' && /data-lattice-slide=/.test(p.openTag))
+      .filter((p) => p.type === 'section' && /data-feybon-slide=/.test(p.openTag))
       .map((p) => `${p.openTag}${p.inner}</section>`);
   }
 
@@ -118,7 +118,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
   // by eye, and because it is what mis-binds every per-slide channel downstream — captions,
   // narration cues, PDF page mapping. A privacy flag must not restructure a deck.
   test('a --strip-notes export does not gain or lose a slide', { timeout: TIMEOUT }, () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-boundary-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-boundary-'));
     const authored = sections(exportHtml(dir, BOUNDARY, 'authored.html', ['--player']));
     const strippedPath = exportHtml(dir, BOUNDARY, 'stripped.html', ['--player', '--strip-notes']);
     const stripped = sections(strippedPath);
@@ -144,7 +144,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
   });
 
   test('a --strip-notes export and the note-free twin render identical bytes', { timeout: TIMEOUT }, () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fingerprint-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fingerprint-'));
     const stripped = sections(exportHtml(dir, NOTED, 'stripped.html', ['--player', '--strip-notes']));
     const twin = sections(exportHtml(dir, TWIN, 'twin.html', ['--player']));
     const asAuthored = sections(exportHtml(dir, NOTED, 'authored.html', ['--player']));
@@ -169,7 +169,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
 
   // ── The caption channel (#2003) ────────────────────────────────────────────────────────────
   test('a --strip-say export and the caption-free twin render identical bytes', { timeout: TIMEOUT }, () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-caption-fingerprint-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-caption-fingerprint-'));
     // `--strip-say` ALONE, with the note channel left on: the configuration the issue
     // measured, and the one that had no second pass at all before this fix.
     const stripped = sections(exportHtml(dir, WITH_SAY, 'stripped.html', ['--player', '--strip-say']));
@@ -199,8 +199,8 @@ describe('strip-notes: no whitespace fingerprint', () => {
     // survives one level down — in the source the envelope carries for re-import, where a blank
     // line, or a `\n\n\n` run, marks each slide that had a caption. That one is the CHEAPER tell:
     // `grep -c` on the shipped file, no re-render needed. So compare the shipped source itself.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-caption-source-'));
-    const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'lattice-doc.js'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-caption-source-'));
+    const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'feybon-doc.js'));
     const sourceOf = (file) => parseEnvelope(fs.readFileSync(file, 'utf8')).source;
 
     const stripped = sourceOf(exportHtml(dir, WITH_SAY, 'stripped.html', ['--player', '--strip-say']));
@@ -230,8 +230,8 @@ describe('strip-notes: no whitespace fingerprint', () => {
     // probes that exist looked straight past it, and the fixture's own hand-written twin — the
     // deck "as a person would have written it with nothing to say" — was sitting in the tree
     // holding the answer. When the artifact IS the bytes, assert on the bytes.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-note-source-'));
-    const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'lattice-doc.js'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-note-source-'));
+    const { parseEnvelope } = require(path.join(ROOT, 'lib', 'core', 'feybon-doc.js'));
     const sourceOf = (file) => parseEnvelope(fs.readFileSync(file, 'utf8')).source;
 
     const stripped = sourceOf(exportHtml(dir, NOTED, 'stripped.html', ['--player', '--strip-notes']));
@@ -278,7 +278,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
     // nothing of `md`, `rawMd` or `scrubBoundary`. What bounds the risk is not coverage but the
     // shape of the thing: `boundary` only ever changes WHITESPACE, never which comments are
     // removed, so a wrong answer here costs re-import fidelity and cannot leak a note.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-attach-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-attach-'));
     const out = path.join(dir, 'attached.pdf');
     const r = spawnSync(
       process.execPath,
@@ -316,7 +316,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
     // The class matters more than the case: a warning that fires when nothing is wrong is how a
     // privacy flag's real warnings stop being read. Nothing in the suite covered the flag's
     // no-op path, which is why 8001 unit tests and the whole export tier stayed green.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-nowarn-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-nowarn-'));
     const r = spawnSync(
       process.execPath,
       // NOT `--quiet`: the control below needs the run's own log to be observable, and `--quiet`
@@ -337,7 +337,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
   test('--strip-notes and --strip-say compose to the deck with neither channel', { timeout: TIMEOUT }, () => {
     // The two flags scrub ONE document, so the export measures ONE cut for the composed source.
     // Running them separately and hoping they agree is the shape this arm exists to refuse.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-caption-compose-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-caption-compose-'));
     const strippedPath = exportHtml(dir, WITH_SAY, 'stripped.html', ['--player', '--strip-notes', '--strip-say']);
     const stripped = sections(strippedPath);
     const bare = sections(exportHtml(dir, BARE, 'bare.html', ['--player']));
@@ -360,7 +360,7 @@ describe('strip-notes: no whitespace fingerprint', () => {
     // A caption comment is an HTML BLOCK exactly as a note comment is, so removing one can
     // re-cut the deck the same way — `Some text\n---` is a setext H2, not a slide break. The
     // fixture puts a caption in both load-bearing positions the note fixture uses.
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-caption-boundary-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-caption-boundary-'));
     const authored = sections(exportHtml(dir, SAY_BOUNDARY, 'authored.html', ['--player']));
     const strippedPath = exportHtml(dir, SAY_BOUNDARY, 'stripped.html', ['--player', '--strip-say']);
     const stripped = sections(strippedPath);

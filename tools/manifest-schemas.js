@@ -2,7 +2,7 @@
  * The ONE declaration of which manifest families exist, which schema governs
  * each, and how a manifest is checked against it.
  *
- * WHY THIS FILE EXISTS. Lattice keeps five families of hand-authored JSON manifest
+ * WHY THIS FILE EXISTS. Feybon keeps five families of hand-authored JSON manifest
  * — layouts, themes, and the Form model's frames, cells and tiles — and every
  * one of them already shipped a `*.schema.json` beside it. Those schema files
  * were inert. Nothing in the repo ran a JSON-Schema validator, so each family

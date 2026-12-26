@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 // Build one LHR object with the metrics the detector reads.
-function lhr({ url = 'http://localhost:4399/lattice/', score, lcp, cls, tbt, script }) {
+function lhr({ url = 'http://localhost:4399/feybon/', score, lcp, cls, tbt, script }) {
 	return {
 		finalDisplayedUrl: url,
 		categories: { performance: { score } },

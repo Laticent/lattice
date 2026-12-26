@@ -13,7 +13,7 @@ companion:
 
 > **Update (2026-06-16) — superseded by "a11y-* are first-class themes."**
 > This ADR originally shipped CVD accommodation as a *separate axis* that
-> **overrode** the theme: an `accessibility:` front-matter key / `LATTICE_ACCESSIBILITY`
+> **overrode** the theme: an `accessibility:` front-matter key / `FEYBON_ACCESSIBILITY`
 > env / Drawing Board workspace control, resolved by `lib/core/resolve-accessibility.js`,
 > which won the palette name-resolution chain. **That layer is removed.** The four
 > `a11y-<type>` palettes are now plain, selectable themes (`palette: a11y-deuteranopia`,
@@ -26,7 +26,7 @@ companion:
 > is met by choosing the theme — simpler, no precedence magic, one uniform theme model.
 > The sections below describe the original override design, kept for history.
 
-**Context.** Lattice encodes *meaning* in hue. Three token families do it:
+**Context.** Feybon encodes *meaning* in hue. Three token families do it:
 the categorical cycle (`--cat-1-fill`..`--cat-12-fill` / `-mark`), the
 chart-family spectrum (`--chart-cat1`..`--chart-cat8`), and the semantic
 signals (`--pass` / `--warn` / `--fail`). To a normal-sighted viewer those
@@ -75,8 +75,8 @@ name-resolution problem.**
 | Surface | How it gets the palette | Accessibility seam |
 |---|---|---|
 | Emulator (PDF) | name → `palettes/<name>.css`, inlined into `<style>`; precedence CLI > env > front-matter > default (`lib/core/resolve-palette.js`) | `resolve-accessibility.js` returns the CVD palette name in place of `theme:` |
-| Drawing Board · Present · Practice | each reads `data-palette` + `data-mode` off `<html>`, fetches `themeBase + name + '.css'`, calls `PG.render(src, name)`; persisted in `localStorage` (`lattice-docs-palette` / `-mode`) | a new `data-a11y` attribute + `lattice-docs-a11y` key, consulted **before** `data-palette` |
-| VS Code / runtime | palette file loaded by the host; `lattice-runtime.js` reads computed values via `getComputedStyle()` | inherits whatever palette resolved upstream |
+| Drawing Board · Present · Practice | each reads `data-palette` + `data-mode` off `<html>`, fetches `themeBase + name + '.css'`, calls `PG.render(src, name)`; persisted in `localStorage` (`feybon-docs-palette` / `-mode`) | a new `data-a11y` attribute + `feybon-docs-a11y` key, consulted **before** `data-palette` |
+| VS Code / runtime | palette file loaded by the host; `feybon-runtime.js` reads computed values via `getComputedStyle()` | inherits whatever palette resolved upstream |
 
 This is exactly the rail `color-scheme` / `light-dark()` already rides — a
 CSS-scope decision that reaches all paths uniformly, no per-renderer logic.
@@ -107,7 +107,7 @@ cascade to debug; resolving by name reuses the one we have.
    surfaces in step).
 4. **Activation surfaces** — (a) front-matter `accessibility: deuteranopia`
    parsed in the kernel (sibling to `readFrontMatterTheme`); (b) a workspace
-   toggle (UI control + `lattice-docs-a11y` localStorage, stamped onto
+   toggle (UI control + `feybon-docs-a11y` localStorage, stamped onto
    `data-a11y` by the pre-paint script alongside `data-palette`/`data-mode`).
 
 ## The validation prerequisite — build the audit gate first
@@ -162,9 +162,9 @@ phase-2 redundant encoding exists to break.
 3. Curate the three dichromacy palettes (× light/dark) against the gate; add
    them to the contrast loop.
 4. ~~Extract the shared client resolver; wire the workspace toggle
-   (`data-a11y` + `lattice-docs-a11y`) into the three controllers.~~
+   (`data-a11y` + `feybon-docs-a11y`) into the three controllers.~~
    **Superseded — NOT shipped (see top banner).** This step built a client
-   resolver (`resolve-a11y-client.js`), a `lattice-docs-a11y` workspace pref
+   resolver (`resolve-a11y-client.js`), a `feybon-docs-a11y` workspace pref
    (`a11y-prefs.js`) surfaced as a "Colour-vision accessibility" settings
    control with an "Apply to deck" action, and kept the `a11y-*` palettes OUT of
    the palette picker. **All of that was removed.** What actually shipped: the

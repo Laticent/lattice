@@ -11,7 +11,7 @@ import { orSupportsCache } from '@/components/studio/ai/or-cache.js';
 import { buildCanonContext } from '@/components/studio/ai/presentation-canon.js';
 import { buildRefinePrompt, cleanRewrite, REFINE_ACTIONS } from '@/components/studio/ai/refine.js';
 import { adjustSpend, budgetStatus, getSpendDeck, readBudgetCap, readBudgetFloor, readBudgetMode, readCachingEnabled, readDedupEnabled, readSpend, recordSpend } from '@/components/studio/ai/spend.js';
-import { AUTHORING_RULES, buildLatticePrimer, layoutBlock } from '@/lib/mastro-knowledge.js';
+import { AUTHORING_RULES, buildFeybonPrimer, layoutBlock } from '@/lib/mastro-knowledge.js';
 import { frontMatterBlockText, getFrontMatter, innerFrontMatter, setFrontMatterTerms, writeFrontMatterBlock, writeFrontMatterLine } from '../../lib/front-matter';
 import { readChatSelection } from '../../lib/model-selection.js';
 import { estimateUsd, estTokens } from './ai-cost';
@@ -689,7 +689,7 @@ export type FinishGenOutcome =
 // The closed vocabularies are pulled from finish-generate.ts's `as const` arrays — the
 // SAME lists coerceRecipe validates against — so the model is always offered EXACTLY the
 // shippable layer types, including the premium layers (wash `mesh`, texture `pinstripe`/
-// `lattice`, edge `frame`) added in the Finish redesign. Hardcoding them here is how this
+// `weave`, edge `frame`) added in the Finish redesign. Hardcoding them here is how this
 // prompt silently fell behind the engine; deriving them means it can't drift again.
 const vocab = (a: readonly string[]) => a.join('|');
 
@@ -710,7 +710,7 @@ export const FINISH_SYSTEM = [
 	`  "mark":    { "type": "${vocab(MARK_TYPES)}", "placement": "${vocab(PLACEMENTS)}" },`,
 	`  "edge":    { "type": "${vocab(EDGE_TYPES)}", "intensity": <3-20> }`,
 	'}',
-	'HAVE A POINT OF VIEW: the best finishes carry a SIGNATURE layer — a mesh wash, a pinstripe or lattice texture, a keyline frame — that gives them an identity beyond "a gradient wash of the accent the theme already paints". Reach for one when the brief has a character ("tailored", "woven", "museum", "blueprint"); otherwise a plain wash + a faint texture is the quiet default.',
+	'HAVE A POINT OF VIEW: the best finishes carry a SIGNATURE layer — a mesh wash, a pinstripe or weave texture, a keyline frame — that gives them an identity beyond "a gradient wash of the accent the theme already paints". Reach for one when the brief has a character ("tailored", "woven", "museum", "blueprint"); otherwise a plain wash + a faint texture is the quiet default.',
 	'Keep it RESTRAINED: low intensities (accent alpha stays low so text-on-background contrast survives with no scrim). A finish is atmosphere, not decoration. Leave a layer "none" when it is not needed — most good finishes use ONE or TWO layers, rarely all four.',
 	'Leave "mark" as "none" unless the brief explicitly asks for an emblem/monogram/numeral — a deck-wide placed mark reads as clutter.',
 	'These SHIPPED finishes read well — use them as your bar for taste and combination (do not just copy one; compose to the brief):',
@@ -1404,7 +1404,7 @@ export type ChatFocus = { slide: number; line?: string };
 
 /** What the Coach knows, handed to the chat so the model argues from the SAME facts
  *  the author is looking at (the deterministic scorecard + findings) rather than from
- *  the deck text alone. `catalog` is the component dossier the Lattice primer is built
+ *  the deck text alone. `catalog` is the component dossier the Feybon primer is built
  *  from. All optional — a caller that passes nothing gets the pre-grounding prompt. */
 export type ChatGrounding = {
 	/** The deterministic read the author is looking at. TWO grades since the Craft/Style
@@ -1437,7 +1437,7 @@ export type ChatGrounding = {
 
 /**
  * The chat system turn, split at ONE seam: a STATIC prefix (persona + canon + edit
- * protocol + the Lattice primer) that is byte-identical turn to turn and therefore
+ * protocol + the Feybon primer) that is byte-identical turn to turn and therefore
  * cacheable, and a DYNAMIC tail (the live assessment + the canon retrieved for THIS
  * deck's findings + any per-turn constraint) that changes on every edit.
  *
@@ -1453,7 +1453,7 @@ export function buildChatSystem(generation: string, grounding?: ChatGrounding, f
 	// deckSystem's canon tiering).
 	const rich = generation === 'openrouter';
 	const catalog = grounding?.catalog ?? [];
-	const primer = rich && catalog.length ? `\n\n${buildLatticePrimer(catalog)}` : '';
+	const primer = rich && catalog.length ? `\n\n${buildFeybonPrimer(catalog)}` : '';
 	const staticPrefix =
 		`${deckSystem(generation)}\n\nConverse with the author. Answer questions directly. ` +
 		`Only emit edit blocks when they actually want a change to the deck.${primer}`;
@@ -1663,7 +1663,7 @@ export async function chatComplete(history: ChatTurn[], source: string, docs?: R
 		// awaited inline). The reconciliation uses adjustSpend (a SIGNED correction) so it can
 		// true the gauge DOWN when the estimate overshot — the common case, since the estimate
 		// ignores prompt caching — not only up; recordSpend's positive-only clamp couldn't. A
-		// 'lattice-spend-changed' event lets the open panel re-read without waiting for the next
+		// 'feybon-spend-changed' event lets the open panel re-read without waiting for the next
 		// turn. Best-effort — on any failure the estimate simply stands.
 		if ((e as { name?: string })?.name === 'AbortError') {
 			if (generation === 'openrouter' && streamed) {
@@ -1674,7 +1674,7 @@ export async function chatComplete(history: ChatTurn[], source: string, docs?: R
 						.then((exact) => {
 							if (exact == null || !Number.isFinite(exact)) return;
 							adjustSpend(exact - est, turnDeck);
-							try { globalThis.dispatchEvent?.(new Event('lattice-spend-changed')); } catch { /* no window */ }
+							try { globalThis.dispatchEvent?.(new Event('feybon-spend-changed')); } catch { /* no window */ }
 						})
 						.catch(() => {});
 				}
@@ -1839,7 +1839,7 @@ export function loadChatAgent(): Promise<ChatAgentModule> {
 			await m.init(chatAgentDeps());
 			chatAgentMod = m;
 			try {
-				globalThis.dispatchEvent?.(new Event('lattice-chat-agent-ready'));
+				globalThis.dispatchEvent?.(new Event('feybon-chat-agent-ready'));
 			} catch {
 				/* no window */
 			}
@@ -1880,7 +1880,7 @@ export function chatSystemTokens(generation: string, grounding?: ChatGrounding, 
 /** What an agent turn costs, for the readout: a question and an edit. The measured model
  *  lives with the agent (chat-agent.ts `agentTurnUsd`), not in startup JavaScript; until that
  *  module lands this returns null and starts loading it, and the readout re-prices on
- *  `lattice-chat-agent-ready`. */
+ *  `feybon-chat-agent-ready`. */
 export function agentTurnUsd(price: ORPrice | null, grounding: ChatGrounding | undefined, primed: boolean, source: string, extraTokens = 0, libraryCount = 0, explicitCache = true): { question: number; edit: number } | null {
 	if (!chatAgentMod) {
 		loadChatAgent().catch(() => {});
@@ -1925,9 +1925,9 @@ export async function cloudBudgetBlock(model: MastroModel, promptText: string, e
 	return null;
 }
 
-// The shared budget keys (lattice-db-*) the spend gauge + Mastro gate read.
-const BUDGET_CAP_KEY = 'lattice-db-budget-cap';
-const BUDGET_MODE_KEY = 'lattice-db-budget-mode';
+// The shared budget keys (feybon-db-*) the spend gauge + Mastro gate read.
+const BUDGET_CAP_KEY = 'feybon-db-budget-cap';
+const BUDGET_MODE_KEY = 'feybon-db-budget-mode';
 /** Set (or clear with cap ≤ 0) the session budget cap + enforcement mode. */
 export function setBudget(cap: number | null, mode: 'alert' | 'stop'): void {
 	try {
@@ -2233,7 +2233,7 @@ export async function mastroAccount(): Promise<ORAccount | null> {
 /** The event a sign-in that finished WITHOUT a page load reports on (the desktop app's sign-in
  *  window); its detail is the `AuthResume`. A web sign-in reports through the next page load
  *  instead (`resumePendingAuth`), and StudioShell answers both the same way. */
-export const AUTH_RESULT_EVENT = 'lattice:openrouter-auth';
+export const AUTH_RESULT_EVENT = 'feybon:openrouter-auth';
 
 /** Start the OpenRouter one-click OAuth (PKCE). On the web this navigates to the auth page and
  *  resolves `false` (the page is leaving). In the desktop app the sign-in runs in its own window

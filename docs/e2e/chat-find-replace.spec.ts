@@ -60,9 +60,9 @@ test('the chat replaces by pattern, through the page’s Worker @crosswidth @gec
 	const w = page.viewportSize()?.width ?? 1440;
 	await page.addInitScript(() => {
 		try {
-			localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-			localStorage.setItem('lattice-db-or-model', 'test/model');
-			localStorage.setItem('lattice-db-dedup', 'off');
+			localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+			localStorage.setItem('feybon-db-or-model', 'test/model');
+			localStorage.setItem('feybon-db-dedup', 'off');
 		} catch {
 			/* storage unavailable: the spec fails loudly on the missing control */
 		}
@@ -105,7 +105,7 @@ test('the chat replaces by pattern, through the page’s Worker @crosswidth @gec
 
 // PRESERVE-CASE, ON THE REAL SURFACE (#3208 item 6), with its failing arm committed beside it. The mocked model
 // replaces the title's first word, found in lower case, with a lower-case word. With preserve_case the title keeps
-// its case (`Lattice` → `Renamed`); without it the word is written exactly as given (`renamed`). The same call
+// its case (`Feybon` → `Renamed`); without it the word is written exactly as given (`renamed`). The same call
 // either way, so the two arms can only differ by the flag.
 for (const preserve of [true, false])
 	test(`replace_text ${preserve ? 'keeps' : 'does not keep'} the title's case with preserve_case ${preserve} @crosswidth @gecko @webkit-phone @webkit-tablet`, async ({ page }) => {
@@ -113,9 +113,9 @@ for (const preserve of [true, false])
 		const w = page.viewportSize()?.width ?? 1440;
 		await page.addInitScript(() => {
 			try {
-				localStorage.setItem('lattice-db-or-key', 'sk-e2e-mock-not-a-real-key');
-				localStorage.setItem('lattice-db-or-model', 'test/model');
-				localStorage.setItem('lattice-db-dedup', 'off');
+				localStorage.setItem('feybon-db-or-key', 'sk-e2e-mock-not-a-real-key');
+				localStorage.setItem('feybon-db-or-model', 'test/model');
+				localStorage.setItem('feybon-db-dedup', 'off');
 			} catch {
 				/* storage unavailable: the spec fails loudly on the missing control */
 			}

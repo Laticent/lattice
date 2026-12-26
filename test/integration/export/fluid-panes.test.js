@@ -1,7 +1,7 @@
 /**
  * Integration: the `--fluid` viewer lays out a PANES slide (lib/core/panes.js).
  *
- * Each `<lat-pane>` is a SIZE container (lib/forms/cell/pane/pane.css), so its content lends it no
+ * Each `<fey-pane>` is a SIZE container (lib/forms/cell/pane/pane.css), so its content lends it no
  * height: a pane is exactly as tall as the box its host gives it. The fluid view holds every slide
  * child to its content height so a light slide stays compact (lib/base/base.fluid-view.css), which
  * left a panes host's stage 0px tall: an overflowing panes slide showed only its masthead, and the
@@ -20,7 +20,7 @@ const { pathToFileURL } = require('node:url');
 
 describe('export: the --fluid viewer lays out a panes slide', () => {
 	const ROOT = path.join(__dirname, '..', '..', '..');
-	const EMULATOR = path.join(ROOT, 'lattice.js');
+	const EMULATOR = path.join(ROOT, 'feybon.js');
 	const TIMEOUT = 180000;
 	const rows = Array.from({ length: 24 }, (_, i) => `| Region ${i + 1} | ${(i + 1) * 3} |`).join('\n');
 	const DECK = `---\npalette: indaco\n---\n\n## A table pane that overflows.\n\n<!-- @meta{panes=35/65} -->\n<!-- @meta{pane=list} -->\n\n- One point\n\n<!-- @meta{pane=table} -->\n\n| Region | Value |\n|---|---|\n${rows}\n`;
@@ -28,7 +28,7 @@ describe('export: the --fluid viewer lays out a panes slide', () => {
 	let dir;
 	let browser;
 	test.before(async () => {
-		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-fluid-panes-'));
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-fluid-panes-'));
 		fs.writeFileSync(path.join(dir, 'over.md'), DECK);
 		const puppeteer = require('puppeteer');
 		browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -48,8 +48,8 @@ describe('export: the --fluid viewer lays out a panes slide', () => {
 		const got = await page.evaluate(() => {
 			const s = document.querySelector('section');
 			return {
-				panes: [...s.querySelectorAll('lat-pane')].map((p) => ({ pane: p.dataset.pane, h: Math.round(p.getBoundingClientRect().height) })),
-				culprit: [...document.querySelectorAll('.fit-culprit')].map((e) => e.closest('lat-pane')?.dataset.pane || 'host'),
+				panes: [...s.querySelectorAll('fey-pane')].map((p) => ({ pane: p.dataset.pane, h: Math.round(p.getBoundingClientRect().height) })),
+				culprit: [...document.querySelectorAll('.fit-culprit')].map((e) => e.closest('fey-pane')?.dataset.pane || 'host'),
 			};
 		});
 		await page.close();

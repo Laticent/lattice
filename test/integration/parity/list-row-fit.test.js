@@ -120,7 +120,7 @@ function measure() {
     const first = ul.children[0];
     const lead = first ? first.getBoundingClientRect().top - stage.getBoundingClientRect().top : 0;
     const clipped = first ? first.scrollHeight > first.clientHeight + 1 : false;
-    return { stage: stage.clientHeight, split: s.classList.contains('lat-split-native'), lead, clipped, rows };
+    return { stage: stage.clientHeight, split: s.classList.contains('fey-split-native'), lead, clipped, rows };
   });
 }
 

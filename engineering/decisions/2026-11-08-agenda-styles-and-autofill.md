@@ -70,7 +70,7 @@ as its legend.
 
 - **Its consumers have to trim it back out.** Four modules call `withoutAutoGlossary` (narration's projection, the
   bake, the share export and the single-slide preview), and the Playground counts it with `autoGlossarySections`. Before that trim, 8 of the Q3 fixture's 17 slides were narrated with different words
-  in the Studio than in `lattice video` (`engineering/pipeline.md` §6).
+  in the Studio than in `feybon video` (`engineering/pipeline.md` §6).
 - **Present never shows it**, and the CLI blanks its narration page to match.
 - **Its table transform exists twice**: the engine's token rules and `lib/core/glossary-slide.js` for the live DOM,
   held together by a parity test. That file's own header says this is not the single kernel HARD RULE #1 asks for.
@@ -95,7 +95,7 @@ Options put to the owner: fill an empty agenda (recommended); a front-matter `ag
 - A divider heading that starts with a block marker (`1. Intro`, `- Draft`, `# Hash`) is escaped, so it stays one
   item of text.
 - Narration needs nothing: the CLI and the Studio project it from the rendered slides, so a filled agenda is narrated
-  with its items (checked with `lattice … --captions` on the demo deck).
+  with its items (checked with `feybon … --captions` on the demo deck).
 - A hand-written list always wins, and the source comes back as the same string, so a deck without an empty agenda
   renders byte-identically.
 - Fewer than two shown dividers: nothing to fill, and lint warns (`agenda-empty`), because the slide would render a

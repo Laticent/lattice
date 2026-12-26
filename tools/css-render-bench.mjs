@@ -23,7 +23,7 @@
 //               so drift hits every variant alike; the report adds the quartiles and each variant's change against
 //               the first file. Pass the first file twice (a copy) to measure the noise band.
 //
-// Needs `npm run build` first: the HTML export inlines dist/lattice-min.css.
+// Needs `npm run build` first: the HTML export inlines dist/feybon-min.css.
 //
 // What it reports, per deck (trace events on the renderer's main thread, durations summed, ms):
 //   parse    ParseAuthorStyleSheet (Chrome 158: CSSParserImpl::parseStyleSheet.parse)
@@ -81,7 +81,7 @@ const median = (xs) => {
 
 function exportHtml(deck, dir) {
   const out = path.join(dir, `${path.basename(deck, '.md')}.html`);
-  execFileSync(process.execPath, [path.join(ROOT, 'lattice.js'), path.join(ROOT, deck), out], { cwd: ROOT, env: { ...process.env, LATTICE_CSS_TRIM: 'off' }, stdio: 'ignore' });
+  execFileSync(process.execPath, [path.join(ROOT, 'feybon.js'), path.join(ROOT, deck), out], { cwd: ROOT, env: { ...process.env, FEYBON_CSS_TRIM: 'off' }, stdio: 'ignore' });
   return out;
 }
 

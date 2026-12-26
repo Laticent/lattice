@@ -2,7 +2,7 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · export coverage"
+header: "Feybon · export coverage"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

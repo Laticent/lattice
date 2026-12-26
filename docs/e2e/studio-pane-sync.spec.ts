@@ -212,7 +212,7 @@ const SYNC_DECK =
 	'---\npalette: indaco\n---\n\n# First\n\nOpening words here.\n\n---\n\n# Second\n\n- Revenue grew twelve percent\n- Costs fell\n\nA closing line.\n\n<!--\nRevenue grew twelve percent\n-->\n';
 
 async function openSeeded(page: Page): Promise<void> {
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), SYNC_DECK);
+	await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), SYNC_DECK);
 	await openFresh(page);
 }
 const fine = (page: Page) => page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -292,7 +292,7 @@ test('@crosswidth @gecko @webkit-tablet a caret deep in a paragraph taller than 
 	// third checker's catch, 136 px under it at 1280x600).
 	const words = Array.from({ length: 220 }, (_x, i) => `word${i}`).join(' ');
 	await page.setViewportSize({ width: 1280, height: 600 });
-	await page.addInitScript((deck) => localStorage.setItem('lattice-studio-src-welcome', JSON.stringify(deck)), `# First\n\nShort.\n\n---\n\n# Second\n\n${words} here.\n`);
+	await page.addInitScript((deck) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(deck)), `# First\n\nShort.\n\n---\n\n# Second\n\n${words} here.\n`);
 	await openFresh(page);
 	test.skip(!(await fine(page)), 'a switch takes the keyboard only with a fine pointer');
 	const para = page.locator('#studio-pane-editor .ProseMirror > .cs-slide').nth(1).locator('p').last();

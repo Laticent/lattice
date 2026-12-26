@@ -8,7 +8,7 @@
  * Tile mints its number straight under the section, and it printed: `2.2`, `2.3` and `4.2` on the
  * `premise` and `split-panel` galleries at `square`.
  *
- * A coverless run has no cover, so its OPENING page (stamped `data-lattice-slide="4"`, not
+ * A coverless run has no cover, so its OPENING page (stamped `data-feybon-slide="4"`, not
  * `"4.2"`) stands in for one and keeps its number, as it keeps the run's footer line.
  */
 const { describe, test, before, after } = require('node:test');
@@ -19,18 +19,18 @@ const { resolveChrome } = require('../../../tools/lib/resolve-chrome');
 const { skipWithoutChrome } = require('../../helpers/chrome');
 
 const ROOT = path.resolve(__dirname, '../../..');
-const CSS = path.join(ROOT, 'dist/lattice-default.css');
+const CSS = path.join(ROOT, 'dist/feybon-default.css');
 
 // Each shape as the engine emits it: the number straight under the section (no Cell), or inside
 // the Cell. `slide` is the page's own stamp; `shown` is what the ruling says the reader sees.
 const PAGES = [
-  { id: 'premise-opener', cls: 'premise lat-split-native', role: 'body', slide: '4', cell: false, shown: true },
-  { id: 'premise-cont', cls: 'premise lat-split-native', role: 'body', slide: '4.2', cell: false, shown: false },
-  { id: 'panel-opener', cls: 'split-panel pullquote lat-split-native', role: 'body', slide: '7', cell: false, shown: true },
-  { id: 'panel-cont', cls: 'split-panel pullquote lat-split-native', role: 'body', slide: '7.2', cell: false, shown: false },
-  { id: 'panel-closing', cls: 'split-panel pullquote lat-split-native', role: 'closing', slide: '7.3', cell: false, shown: false },
-  { id: 'form-cover', cls: 'content lat-split-cover form', role: 'cover', slide: '2', cell: true, shown: true },
-  { id: 'form-cont', cls: 'content form lat-split-native', role: 'body', slide: '2.2', cell: true, shown: false },
+  { id: 'premise-opener', cls: 'premise fey-split-native', role: 'body', slide: '4', cell: false, shown: true },
+  { id: 'premise-cont', cls: 'premise fey-split-native', role: 'body', slide: '4.2', cell: false, shown: false },
+  { id: 'panel-opener', cls: 'split-panel pullquote fey-split-native', role: 'body', slide: '7', cell: false, shown: true },
+  { id: 'panel-cont', cls: 'split-panel pullquote fey-split-native', role: 'body', slide: '7.2', cell: false, shown: false },
+  { id: 'panel-closing', cls: 'split-panel pullquote fey-split-native', role: 'closing', slide: '7.3', cell: false, shown: false },
+  { id: 'form-cover', cls: 'content fey-split-cover form', role: 'cover', slide: '2', cell: true, shown: true },
+  { id: 'form-cont', cls: 'content form fey-split-native', role: 'body', slide: '2.2', cell: true, shown: false },
 ];
 
 describe('a split run counts once: continuation pages carry no page number', () => {
@@ -45,9 +45,9 @@ describe('a split run counts once: continuation pages carry no page number', () 
     page = await browser.newPage();
     const css = fs.readFileSync(CSS, 'utf8');
     const html = PAGES.map((p) => {
-      const pag = `<span class="lat-pagination" id="${p.id}">${p.slide}</span>`;
-      return `<section class="${p.cls}" data-split-role="${p.role}" data-split-run="1" data-lattice-slide="${p.slide}"`
-        + ` data-lattice-pagination="${p.slide}" style="width:960px;height:540px">`
+      const pag = `<span class="fey-pagination" id="${p.id}">${p.slide}</span>`;
+      return `<section class="${p.cls}" data-split-role="${p.role}" data-split-run="1" data-feybon-slide="${p.slide}"`
+        + ` data-feybon-pagination="${p.slide}" style="width:960px;height:540px">`
         + '<ul><li>member</li></ul>'
         + (p.cell ? `<div class="cell-footer">${pag}</div>` : pag)
         + '</section>';

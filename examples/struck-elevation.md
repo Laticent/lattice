@@ -3,7 +3,7 @@ marp: true
 palette: indaco
 pagination: true
 card-lift: on
-header: "Lattice · Struck elevation"
+header: "Feybon · Struck elevation"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

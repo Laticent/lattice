@@ -83,7 +83,7 @@ describe('embedFinishInMarkdown', () => {
 //
 // The KaTeX faces are stripped from the registered base theme until something asks for
 // them (2026-08-17 loading audit §9.6). The EXPORT path composes from that SAME registered
-// base — `renderMarkdown` → `ThemeStore.cssFor` → `byName.get('lattice')` — so if it does
+// base — `renderMarkdown` → `ThemeStore.cssFor` → `byName.get('feybon')` — so if it does
 // not ask, an exported PDF/PPTX/player can carry math laid out in FALLBACK metrics. That is
 // a change to exported artifact BYTES, which CLAUDE.md makes a stop-and-show gate, and it
 // must not depend on a live preview having happened to warm the faces first.
@@ -96,7 +96,7 @@ describe('buildDeckRender — KaTeX faces on the export path', () => {
 		const ensurePluginFaces = vi.fn(async () => {});
 		// `ensureReady` throws without the engine global, which would short-circuit the
 		// theme handshake this test is about.
-		(window as unknown as { LatticePlayground: unknown }).LatticePlayground = {
+		(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = {
 			addThemes: () => {},
 			hasTheme: () => true,
 		};
@@ -120,7 +120,7 @@ describe('buildDeckRender — KaTeX faces on the export path', () => {
 		} catch {
 			/* the engine stubs are partial — we assert the theme handshake, not the render */
 		}
-		delete (window as unknown as { LatticePlayground?: unknown }).LatticePlayground;
+		delete (window as unknown as { FeybonPlayground?: unknown }).FeybonPlayground;
 		return ensurePluginFaces;
 	}
 
@@ -163,11 +163,11 @@ describe('savedLooksNote (2026-11-16-markdown-export-is-the-source.md)', () => {
 		expect(savedLooksNote({})).toBeUndefined();
 		expect(savedLooksNote({ components: [] })).toBeUndefined();
 	});
-	it('names each saved look the .md leaves out, and points at .lattice', async () => {
+	it('names each saved look the .md leaves out, and points at .feybon', async () => {
 		const { savedLooksNote } = await import('./share-export');
 		const note = savedLooksNote({ theme: 'brand', finish: true, components: ['mybox'] });
 		expect(note).toContain('the saved palette “brand”, a saved finish and the saved layout “mybox”');
-		expect(note).toContain('.lattice');
+		expect(note).toContain('.feybon');
 	});
 });
 
@@ -177,12 +177,12 @@ describe('the code-package stamp an export writes (#3292)', () => {
 		const { approvalsInStamp } = await import('@/lib/code-packages/door');
 		await setCodePackages([{ name: 'acme', code: 'function t(s){return s.html}\nexport { t as default };\n' }]);
 		const stamp = codePackagesStamp();
-		const nonce = /^\/\* lattice code packages ([0-9a-z]+): /.exec(stamp)?.[1] as string;
+		const nonce = /^\/\* feybon code packages ([0-9a-z]+): /.exec(stamp)?.[1] as string;
 		expect(nonce).toBeTruthy();
 		// The stamp rides after a Library layout's CSS and a finish, as in the Studio's extra CSS.
 		const extra = `.card { color: red }\n\n${stamp}`;
 		const written = withoutStampNonce(extra);
-		expect(written).toMatch(/\/\* lattice code packages: acme@[0-9a-f]{16}- \*\//);
+		expect(written).toMatch(/\/\* feybon code packages: acme@[0-9a-f]{16}- \*\//);
 		expect(written).not.toContain(nonce);
 		expect(withoutStampNonce(extra.replace(nonce, 'zz9'))).toBe(written);
 		// A written stamp is never this page's stamp, so a file read back cannot narrow a preview.
@@ -205,7 +205,7 @@ describe('exportStep', () => {
 		const { exportStep } = await import('./share-export');
 		const log = vi.spyOn(console, 'info').mockImplementation(() => {});
 		await expect(exportStep('load the theme', async () => 'indaco', clock)).resolves.toBe('indaco');
-		expect(log.mock.calls.map((c) => c[0])).toEqual(['lattice export +0 ms: load the theme: started', 'lattice export +0 ms: load the theme: done']);
+		expect(log.mock.calls.map((c) => c[0])).toEqual(['feybon export +0 ms: load the theme: started', 'feybon export +0 ms: load the theme: done']);
 		log.mockRestore();
 	});
 

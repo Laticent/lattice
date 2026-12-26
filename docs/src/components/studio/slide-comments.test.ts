@@ -85,13 +85,13 @@ describe('slide-comments store', () => {
 			{ id: 'b', slide: 1, author: 'You', body: 'x', createdAt: undefined, resolved: false },
 			{ id: 'c', slide: 1, author: 'You', body: 42, createdAt: 1, resolved: false },
 		];
-		localStorage.setItem('lattice-studio-comments-corrupt', JSON.stringify([good, ...bad]));
+		localStorage.setItem('feybon-studio-comments-corrupt', JSON.stringify([good, ...bad]));
 		const got = listComments('corrupt');
 		expect(got).toHaveLength(1);
 		expect(got[0].id).toBe('ok');
 	});
 
-	it('importComments restores a .lattice payload, dropping malformed entries', () => {
+	it('importComments restores a .feybon payload, dropping malformed entries', () => {
 		const good = { id: 'ok', slide: 1, author: 'You', body: 'real', createdAt: 1000, resolved: false };
 		const bad = { id: 'x', slide: 1 }; // missing display-critical fields
 		const n = importComments(DECK, [good, bad]);
@@ -106,10 +106,10 @@ describe('slide-comments store', () => {
 
 	it('clearComments removes the storage key entirely (no orphaned empty array)', () => {
 		addComment(DECK, 1, 'A');
-		expect(localStorage.getItem('lattice-studio-comments-' + DECK)).not.toBeNull();
+		expect(localStorage.getItem('feybon-studio-comments-' + DECK)).not.toBeNull();
 		clearComments(DECK);
 		// The key is gone, not left as "[]" — a deleted deck leaks nothing.
-		expect(localStorage.getItem('lattice-studio-comments-' + DECK)).toBeNull();
+		expect(localStorage.getItem('feybon-studio-comments-' + DECK)).toBeNull();
 		expect(listComments(DECK)).toHaveLength(0);
 	});
 });

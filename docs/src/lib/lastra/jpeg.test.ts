@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The shared JPEG encoder (jpeg.ts). Node has no JPEG decoder, so these pin the file's structure, its determinism and
 // its streaming; the round trip through real decoders (Chromium, Firefox, WebKit) and the same-bytes-on-every-engine
-// check are Lattice's docs/e2e/jpeg-encode-engines.spec.ts, which compares against GOLDEN below.
+// check are Feybon's docs/e2e/jpeg-encode-engines.spec.ts, which compares against GOLDEN below.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'vitest';
@@ -108,7 +108,7 @@ test('it refuses what it cannot write', () => {
   assert.throws(() => enc.finish(), RangeError, 'finished early');
 });
 
-test('createJpegEncoder works from its own source text, as Lattice\'s chrome-recode.js sends it into a page', () => {
+test('createJpegEncoder works from its own source text, as Feybon\'s chrome-recode.js sends it into a page', () => {
   // An indirect eval runs in the global scope, with nothing of this module in reach: the source must stand alone.
   // biome-ignore lint/security/noGlobalEval: the point of the test is that the source stands alone.
   const fromText = globalThis.eval(`(${createJpegEncoder.toString()})`);

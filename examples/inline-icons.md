@@ -2,14 +2,14 @@
 marp: true
 palette: indaco
 pagination: true
-header: "Lattice · inline icons"
+header: "Feybon · inline icons"
 ---
 
 <!-- @meta{layout=title, class=silent} -->
 
 # An icon is a drawing the size of a word.
 
-`Lattice · inline icons`
+`Feybon · inline icons`
 
 Written like a spark, colored by the deck, and never a font glyph or an emoji.
 

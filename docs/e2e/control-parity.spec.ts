@@ -55,11 +55,11 @@ let liftShadow = '';
 test.beforeAll(async () => {
 	const dir = mkdtempSync(path.join(os.tmpdir(), 'control-parity-'));
 	const out = path.join(dir, 'player-controls.html');
-	execFileSync(process.execPath, [path.join(REPO, 'lattice.js'), path.join(REPO, 'examples/player-controls.md'), '--player', '-o', out], { stdio: 'pipe' });
+	execFileSync(process.execPath, [path.join(REPO, 'feybon.js'), path.join(REPO, 'examples/player-controls.md'), '--player', '-o', out], { stdio: 'pipe' });
 	playerUrl = pathToFileURL(out).href;
 	// A --lenses file of the lens test deck (indaco, the same palette): its player draws the View picker.
 	const lensOut = path.join(dir, 'lens-export.html');
-	execFileSync(process.execPath, [path.join(REPO, 'lattice.js'), path.join(REPO, 'examples/lens-export.md'), lensOut, '--player', '--lenses', 'full,board'], { stdio: 'pipe' });
+	execFileSync(process.execPath, [path.join(REPO, 'feybon.js'), path.join(REPO, 'examples/lens-export.md'), lensOut, '--player', '--lenses', 'full,board'], { stdio: 'pipe' });
 	lensUrl = pathToFileURL(lensOut).href;
 	const { CONTROL_VALUES } = await import(pathToFileURL(path.join(REPO, 'lib/ui/controls.generated.mjs')).href);
 	liftShadow = CONTROL_VALUES['--ctl-shadow-lg'];

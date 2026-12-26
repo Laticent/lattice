@@ -159,7 +159,7 @@ merge-it-yourself).
 
 **Prime directive: lean, mean, effective.** No settling, jank, tech debt or broken windows, and no
 wasted effort: every message, agent, question and turn must earn its cost. The goal is agents in beast
-mode, recursively improving every part of Lattice. (Owner, 2026-11-29, in the command center.) How
+mode, recursively improving every part of Feybon. (Owner, 2026-11-29, in the command center.) How
 the owner decides, and how to talk to them: `engineering/owner-profile.md`, read at every session start.
 
 These are not gated and not numbered; they *shape judgment* where no rule
@@ -200,7 +200,7 @@ disposition and a gate collide, the gate wins.
 
 ## QUALITY BAR — 10/10 boardroom, or it isn't done
 
-For anything a human sees — palettes, `lattice.css`, layouts, the docs site,
+For anything a human sees — palettes, `feybon.css`, layouts, the docs site,
 UI/UX — **"it renders" is the floor.** The target is the boardroom 10/10 rubric
 (`engineering/decisions/2026-06-06-layout-audit/`). Before handing visual work
 back: rebuild and **actually look at it** (`npm run look -- <deck|pdf|url>`, then

@@ -6,7 +6,7 @@
  * so "focus" is a field focused by script with no keyboard: what a person sees after closing the keyboard with the field
  * still focused. Everything that needs the keyboard up stays UNVERIFIED on the card.
  *
- * `latticeSheetFitProbe(step)` resolves to a plain JSON result for one step; the steps share `window.__sfp`:
+ * `feybonSheetFitProbe(step)` resolves to a plain JSON result for one step; the steps share `window.__sfp`:
  *   'prepare'      — scroll a long page to 600px (30px before the swipe) and note where a row sits;
  *   'open'         — open the drawer with a tap's click: nothing focused, the page held still and not pinned, the scrim covering the screen, the drawer full width on
  *                    the visible bottom with rounded top corners;
@@ -20,7 +20,7 @@
  * Plain browser JS on purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script
-async function latticeSheetFitProbe(step) {
+async function feybonSheetFitProbe(step) {
 	const state = (window.__sfp ??= {});
 	const result = { ua: navigator.userAgent, width: innerWidth, step, steps: [], ok: false };
 	const check = (name, pass, detail) => {

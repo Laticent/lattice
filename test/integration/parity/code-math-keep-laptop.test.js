@@ -78,7 +78,7 @@ before(async () => {
     const md = path.join(dir, `${name}.md`);
     fs.writeFileSync(md, deck(venue));
     const out = path.join(dir, `${name}.html`);
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), md, out], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+    const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), md, out], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
     if (r.status !== 0) throw new Error(`export failed: ${r.stderr}`);
     const page = await browser.newPage();
     await page.setViewport({ width: 1080, height: 1080 });
@@ -96,7 +96,7 @@ before(async () => {
   const pmd = path.join(dir, 'portrait.md');
   fs.writeFileSync(pmd, PORTRAIT);
   const pout = path.join(dir, 'portrait.html');
-  const pr = spawnSync(process.execPath, [path.join(ROOT, 'lattice.js'), pmd, pout], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
+  const pr = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), pmd, pout], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
   if (pr.status !== 0) throw new Error(`export failed: ${pr.stderr}`);
   const page = await browser.newPage();
   await page.setViewport({ width: 1080, height: 1350 });

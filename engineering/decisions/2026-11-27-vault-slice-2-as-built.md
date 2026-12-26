@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: Slice 2 of local-first storage, as built. Where OPFS is refused the browser vault keeps its bytes in IndexedDB lattice-vault-blobs (decision D1, option B), and records which blob store it chose so a passing OPFS refusal never opens a vault on empty blobs. Library photos and videos are the vault's first caller - new saves write their bytes to Library/Images or Library/Videos as <id>.<ext> and keep only metadata in the Workbench row - and photos saved before slice 2 move once at the first idle moment after boot, behind one automatic workspace backup that Privacy & Data shows with a download and a delete. The adversarial trio removed a startup sweep that would have deleted synced files, made the move check the bytes it reads back, and added a crash-loop guard and a size cap. 50 photos (48.7 MB) move in 4.6 s off the boot path; boot is unchanged, opening the Library and Download backup cost 30 to 80 ms more. Reference PDFs, palettes and narration audio stay where they are (followups.d/3148-p2).
+summary: Slice 2 of local-first storage, as built. Where OPFS is refused the browser vault keeps its bytes in IndexedDB feybon-vault-blobs (decision D1, option B), and records which blob store it chose so a passing OPFS refusal never opens a vault on empty blobs. Library photos and videos are the vault's first caller - new saves write their bytes to Library/Images or Library/Videos as <id>.<ext> and keep only metadata in the Workbench row - and photos saved before slice 2 move once at the first idle moment after boot, behind one automatic workspace backup that Privacy & Data shows with a download and a delete. The adversarial trio removed a startup sweep that would have deleted synced files, made the move check the bytes it reads back, and added a crash-loop guard and a size cap. 50 photos (48.7 MB) move in 4.6 s off the boot path; boot is unchanged, opening the Library and Download backup cost 30 to 80 ms more. Reference PDFs, palettes and narration audio stay where they are (followups.d/3148-p2).
 ---
 
 # Vault, slice 2: as built
@@ -15,7 +15,7 @@ This note records what slice 2 built, where it departs from the design, and what
 
 1. **The IndexedDB blob store** (`idb-blobs.ts`), the owner's D1 answer (option B on #3442). Where OPFS is
    refused, the vault keeps the same interface and stores each blob as one row of its own database,
-   `lattice-vault-blobs`, keyed by its SHA-256. The index stays in `lattice-vault` at schema version 1. The
+   `feybon-vault-blobs`, keyed by its SHA-256. The index stays in `feybon-vault` at schema version 1. The
    crash rule is the same as OPFS's: blob first, then the index, and the startup scan sweeps an orphan row.
 2. **The first caller: Library photos and videos.** `saveMedia` writes the bytes to the vault, then writes the
    Workbench row with `vault` (the file's path), `vaultId` (the vault entry's stable id) and no `blob` or
@@ -53,7 +53,7 @@ without moving a byte. Deck-scoped photos stay under `Library/` until decks are 
 backup zip (the same zip Download backup makes)" and that "Restore puts it back", but not where the zip goes.
 A download on boot would surprise people and prompt on a phone. A zip kept where nobody can reach it is not a
 safety net, and it would use storage the Privacy & Data panel does not show. So the zip is
-`.lattice/backups/before-vault.zip` in the vault, and the panel lists it with its size, a download and a
+`.feybon/backups/before-vault.zip` in the vault, and the panel lists it with its size, a download and a
 delete.
 
 **No "done" flag.** Every step of the move can be rerun, so it keeps no flag that could be lost. Each start
@@ -67,7 +67,7 @@ every later rename (human names in slice 6, deck folders in slice 3, a rename fr
 every media row across two databases with no shared transaction. `vaultId` lets those slices resolve a row by
 id; today's readers still use the path.
 
-**`.lattice/backups/` is local-only.** The backup holds a copy of every deck and photo. Sync (slice 6) must
+**`.feybon/backups/` is local-only.** The backup holds a copy of every deck and photo. Sync (slice 6) must
 not carry it to Drive or to other devices; the vault README records that as a contract.
 
 **No read grace window** (slice 1 left it open). A media file is never rewritten in place, because replacing
@@ -92,8 +92,8 @@ would have doubled photo storage and reversed design §8).
   release. No count of finished devices reaches us, and a device that never opened the Studio during the `'rows'`
   release still has vault rows. On the pre-slice-2 code one such row breaks every deck's `asset:` photos, because
   `refreshAssetUrls` throws on a row with no blob (the move-back checker's finding). Each device records what it left
-  behind in `lattice-media-move-back-left` and logs a warning while the count is not 0. A file that cannot come back
-  (damaged, or no room for its row) stays readable through the kept reader. `lattice-media-storage: rows` in localStorage turns the way back on for one browser, for
+  behind in `feybon-media-move-back-left` and logs a warning while the count is not 0. A file that cannot come back
+  (damaged, or no room for its row) stays readable through the kept reader. `feybon-media-storage: rows` in localStorage turns the way back on for one browser, for
   support and for the e2e that proves it.
 
 ## The move, step by step
@@ -119,7 +119,7 @@ person (slice 10), files with no local row are normal. A save that dies between 
 leaks that file, and Clear Library and Delete everything empty the media folders whole. `deleteAsset` reads
 and deletes a row in one transaction, so it cannot miss a swap that lands between the two.
 
-**Locks.** `lattice-media-move` is held exclusive by the move and by deleting the backup, so a Delete
+**Locks.** `feybon-media-move` is held exclusive by the move and by deleting the backup, so a Delete
 everything during a move waits for it and then deletes the backup it wrote. Without Web Locks the vault's
 in-tab lock stands in.
 

@@ -108,7 +108,7 @@ test('legacy-directive-comment fires on every deck, as an error since the cut, w
   assert.equal(f.severity, 'error');
   assert.match(f.message, /`_class:`/);
   assert.match(f.message, /@meta/);
-  assert.match(f.fix, /lattice migrate meta/);
+  assert.match(f.fix, /feybon migrate meta/);
   assert.equal(f.autofixable, true);
   assert.equal(f.rewrite, 'migrate-meta');
   const fixed = core.applyFix(src, f);
@@ -116,7 +116,7 @@ test('legacy-directive-comment fires on every deck, as an error since the cut, w
   assert.deepEqual(linted(fixed), [], 'the fixed deck is clean');
 });
 
-test('legacy-directive-comment: the fix writes what `lattice migrate meta` writes, byte for byte', async () => {
+test('legacy-directive-comment: the fix writes what `feybon migrate meta` writes, byte for byte', async () => {
   const { migrateDeckText } = await import('../../../lib/cli/migrate-meta.mjs');
   const src = deck('<!-- _class: kpi dark -->\n<!-- _footer: Q3 -->\n\n# One', '<!-- {headline-align=left} -->\n\n# Two', '<!-- _class: dark kpi -->\n\n# Three');
   const f = core.lintTextWith(src, VOCAB).find((x) => x.rule === 'legacy-directive-comment');
@@ -242,7 +242,7 @@ test('a record holding a marker is still read, and a field set in two records of
   assert.deepEqual(f.map((x) => `${x.slide}:${x.rule}:${x.classToken}`), ['1:meta-record:meta-unknown-key', '2:meta-record:meta-repeated-key']);
 });
 
-// LFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local layout
+// FFM §2.3: only a catalog layout is named by its bare word. A typo of one gets a "did you mean", a saved local layout
 // gets `layout=`, and two layout setters are named; each fix rewrites the one record line it can.
 test('a bare word that is not a layout: a typo names the layout, a local layout names `layout=`', () => {
   const meta = (src, vocab = VOCAB) => findMetaCommentIssues(src, vocab).filter((f) => f.rule === 'meta-record');

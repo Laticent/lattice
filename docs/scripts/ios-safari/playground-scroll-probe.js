@@ -39,12 +39,12 @@ function psSlideInView() {
 	const win = f.contentWindow;
 	let best = '';
 	let bestSeen = -1;
-	for (const el of Array.from(f.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]') ?? [])) {
+	for (const el of Array.from(f.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [])) {
 		const r = el.getBoundingClientRect();
 		const seen = Math.max(0, Math.min(win.innerHeight, r.bottom) - Math.max(0, r.top));
 		if (seen > bestSeen) {
 			bestSeen = seen;
-			best = el.getAttribute('data-lattice-slide') ?? '';
+			best = el.getAttribute('data-feybon-slide') ?? '';
 		}
 	}
 	return best;
@@ -81,9 +81,9 @@ async function psPrepare(burnMs) {
 	// Count every swap that moved the scroll INSIDE the call. That is the browser's move, not ours: `applyWindow` writes the
 	// scroll back only after its loop, so this hook still sees the drop when it happens.
 	window.__psDrops = [];
-	const lattice = f.contentDocument.querySelector('.lattice');
+	const feybon = f.contentDocument.querySelector('.feybon');
 	const native = win.Node.prototype.replaceChild;
-	lattice.replaceChild = function (fresh, old) {
+	feybon.replaceChild = function (fresh, old) {
 		const y0 = win.scrollY;
 		const out = native.call(this, fresh, old);
 		const y1 = win.scrollY;

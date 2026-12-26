@@ -1,7 +1,7 @@
 /**
  * Unit: lib/layout/ai.js LAYOUT_CANON — the facts-from-source drift gate (Win 3).
  *
- * LAYOUT_CANON teaches the product AI how a native Lattice layout is built.
+ * LAYOUT_CANON teaches the product AI how a native Feybon layout is built.
  * Its MANIFEST-FIELD enums (function / form / substance / bucket) are already
  * interpolated from gate.js into the output contract, but the canon ALSO carries
  * falsifiable facts in prose: the BUCKET TAXONOMY (what each bucket is for) and

@@ -22,4 +22,4 @@ done when — a deck with one 1,000-column table of 60 one-cell rows renders to 
             keeps a spread push of a token array off the render path.
 evidence  — `.scratch/mi-bigtables.md` from #4353's session (two 1,000-column tables): both versions throw the
             RangeError; the main build was main's ported paths with markdown-it 14.3.3.
-verify    — render that deck with `node lattice.js`, on the fix and on main; the fix exits 0, main throws.
+verify    — render that deck with `node feybon.js`, on the fix and on main; the fix exits 0, main throws.

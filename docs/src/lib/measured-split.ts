@@ -1,6 +1,6 @@
 /**
  * The MEASURED split in a browser (engineering/decisions/2026-10-28-fit-everywhere-model.md §16):
- * the same measure, plan and verify loop the CLI runs (`lattice.js`, `--fit-pack` / `fit: pack`),
+ * the same measure, plan and verify loop the CLI runs (`feybon.js`, `--fit-pack` / `fit: pack`),
  * for the Studio's slide preview, the Playground and the Studio's webpage export (HARD RULE #1).
  *
  * The host renders as it always does and hands over the unsplit document string. This module
@@ -52,7 +52,7 @@ export interface MeasuredSplitInput {
 	runtimeUrl: string | undefined;
 	/** The script nonce `buildDoc` seals its document with, if it does (the Studio preview). */
 	scriptNonce?: string;
-	/** The engine's fit verdict config (`window.LatticePlayground.fitVerdictConfig()`): the export's selectors and tolerance. */
+	/** The engine's fit verdict config (`window.FeybonPlayground.fitVerdictConfig()`): the export's selectors and tolerance. */
 	verdictConfig: unknown;
 	/** The slide box, for the hidden frame's viewport. */
 	width: number;
@@ -79,7 +79,7 @@ export interface MeasuredSplitOutput extends SplitResult {
 	fontsLoaded: boolean;
 }
 
-// The probes the frame runs: `lattice-fit-probes.js` (docs/src/lib/fit-probes.mjs), named by a `src`
+// The probes the frame runs: `feybon-fit-probes.js` (docs/src/lib/fit-probes.mjs), named by a `src`
 // tag beside the frame agents the host's own document already loads. A preview frame inherits the
 // site's policy, which allows no eval, so nothing here evaluates a string: the file defines the
 // probes in the frame's own realm, and this module calls them there. Its `slides` is the preview's
@@ -139,8 +139,8 @@ function settle(frame: HTMLIFrameElement, doc: string, settleMs: number, cancell
 		};
 		const timer = setTimeout(() => fail(`the measuring frame did not load within ${settleMs} ms`), settleMs);
 		frame.onload = async () => {
-			const win = frame.contentWindow as (Window & { __latticeGraphFlush?: Record<string, () => void> }) | null;
-			if (win?.document.documentElement.getAttribute('data-lattice-measure') !== mark) return;
+			const win = frame.contentWindow as (Window & { __feybonGraphFlush?: Record<string, () => void> }) | null;
+			if (win?.document.documentElement.getAttribute('data-feybon-measure') !== mark) return;
 			// LOADED: the document is this one. The deadline was for loading it; settling fonts and
 			// charts has its own bounded wait below, and a slow face is measured as it stands rather
 			// than called unmeasurable (WebKit's font settle can outlast the load deadline).
@@ -158,7 +158,7 @@ function settle(frame: HTMLIFrameElement, doc: string, settleMs: number, cancell
 				}
 				const fonts = win.document.fonts;
 				if (fonts) fontsLoaded = await Promise.race([Promise.all([...fonts].map((f) => f.load().catch(() => undefined))).then(() => fonts.ready).then(() => true), settled.then(() => false)]);
-				for (const draw of Object.values(win.__latticeGraphFlush || {})) {
+				for (const draw of Object.values(win.__feybonGraphFlush || {})) {
 					try {
 						draw();
 					} catch {
@@ -177,11 +177,11 @@ function settle(frame: HTMLIFrameElement, doc: string, settleMs: number, cancell
 				resolve(fontsLoaded);
 			}
 		};
-		frame.srcdoc = doc.replace(/<html\b/i, `<html data-lattice-measure="${mark}"`);
+		frame.srcdoc = doc.replace(/<html\b/i, `<html data-feybon-measure="${mark}"`);
 	});
 }
 
-/** The frame's probes (set by `lattice-fit-probes.js` in its own realm), and the verdict config with its probes. */
+/** The frame's probes (set by `feybon-fit-probes.js` in its own realm), and the verdict config with its probes. */
 function probesOf(frame: HTMLIFrameElement, verdictConfig: unknown): { P: FitProbes; cfg: unknown } {
 	const win = frame.contentWindow as (Window & Record<string, unknown>) | null;
 	const P = win?.[FIT_PROBES_GLOBAL] as FitProbes | undefined;
@@ -235,8 +235,8 @@ async function measureInFrame(input: MeasuredSplitInput): Promise<MeasuredSplitO
 	const t0 = performance.now();
 	// How many measurements this page has run: the e2e specs read it to pin that typing does not measure (§17).
 	if (typeof window !== 'undefined') {
-		const w = window as Window & { __latticeMeasureCount?: number };
-		w.__latticeMeasureCount = (w.__latticeMeasureCount ?? 0) + 1;
+		const w = window as Window & { __feybonMeasureCount?: number };
+		w.__feybonMeasureCount = (w.__feybonMeasureCount ?? 0) + 1;
 	}
 	const { html, split, buildDoc, runtimeUrl, scriptNonce, verdictConfig, width, height, packer = 'knuth-plass', memory = null, settleMs = 4000, cancelled = () => false } = input;
 	if (!verdictConfig) throw new UnmeasuredError('this engine bundle has no fit verdict config');
@@ -296,7 +296,7 @@ async function measureInFrame(input: MeasuredSplitInput): Promise<MeasuredSplitO
 		});
 		// The last measured split, readable from the host page: what the frame measured and what the
 		// kernel planned. The e2e specs read it; it holds numbers only, no deck text.
-		(window as Window & { __latticeLastMeasuredSplit?: unknown }).__latticeLastMeasuredSplit = {
+		(window as Window & { __feybonLastMeasuredSplit?: unknown }).__feybonLastMeasuredSplit = {
 			facts: (facts as { slide: string; over: boolean; share?: number | null; capacity?: number; members?: { heights: number[]; gap: number } | null }[]).map((f) => ({ slide: f.slide, over: f.over, share: f.share ?? null, capacity: f.capacity ?? null, heights: f.members?.heights ?? null })),
 			plan: run.plan,
 			remembered,
@@ -354,8 +354,8 @@ export function cachedPlan(k: string): Record<string, unknown> | null {
 	// The debug record says what the shown slide was split by, measured or reused (the e2e specs read it).
 	// Only the plan changes: what the last measurement read (its facts, the slides it remembered) stays.
 	if (plan && typeof window !== 'undefined') {
-		const w = window as Window & { __latticeLastMeasuredSplit?: Record<string, unknown> };
-		w.__latticeLastMeasuredSplit = { remembered: [], facts: [], rounds: 0, fellBack: 0, ...(w.__latticeLastMeasuredSplit ?? {}), plan, reused: true };
+		const w = window as Window & { __feybonLastMeasuredSplit?: Record<string, unknown> };
+		w.__feybonLastMeasuredSplit = { remembered: [], facts: [], rounds: 0, fellBack: 0, ...(w.__feybonLastMeasuredSplit ?? {}), plan, reused: true };
 	}
 	return plan;
 }
@@ -430,7 +430,7 @@ export function isCanceledMeasure(e: unknown): boolean {
  *  - an EDIT redraws at once with the slide's last plan (or today's split, if a member was added or
  *    removed: the split refuses a plan whose count no longer matches), and the slide is measured
  *    once the author pauses. That pass waits for idle time, yields to the next keystroke, and when
- *    it lands fires `lattice:measured-split-ready` on the host, whose re-render reads the cache.
+ *    it lands fires `feybon:measured-split-ready` on the host, whose re-render reads the cache.
  */
 export async function studioPlan<S extends object>(o: {
 	host: HTMLElement;
@@ -497,7 +497,7 @@ export async function studioPlan<S extends object>(o: {
 					if (fallbackSettled.has(o.layout)) return;
 					noteFallbackSettled(o.layout);
 				}
-				o.host.dispatchEvent(new Event('lattice:measured-split-ready'));
+				o.host.dispatchEvent(new Event('feybon:measured-split-ready'));
 			});
 		const idle = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
 		if (idle) idle(() => void run(), { timeout: 1000 });
@@ -571,7 +571,7 @@ export async function previewPlan(o: {
 			measuredSplitInFrame({ html, split: cut, buildDoc, runtimeUrl: o.runtimeUrl, scriptNonce: o.scriptNonce, verdictConfig, width, height, memory: fitMemoryFor(key, source), cancelled: () => !alive() || isCanceled() }).catch((e) => {
 				// A measurement the preview called off (a newer keystroke, another slide) is not a failure.
 				if (isCanceledMeasure(e)) return undefined;
-				console.warn('lattice: the measured split failed, so this slide keeps the structural split', e);
+				console.warn('feybon: the measured split failed, so this slide keeps the structural split', e);
 				return null;
 			}),
 	});

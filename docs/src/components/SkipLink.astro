@@ -31,12 +31,12 @@ interface Props {
 const { href = '#main-content', label = 'Skip to main content' } = Astro.props;
 ---
 
-<a class="lat-skip-link" href={href}>{label}</a>
+<a class="fey-skip-link" href={href}>{label}</a>
 
 <style is:inline>
 	/* Off-screen rather than `display:none` / `visibility:hidden` — both of those
 	   remove the link from the tab order, which would defeat the whole point. */
-	.lat-skip-link {
+	.fey-skip-link {
 		position: absolute;
 		left: -9999px;
 		top: 0;
@@ -51,7 +51,7 @@ const { href = '#main-content', label = 'Skip to main content' } = Astro.props;
 	/* `:focus`, not `:focus-visible` — this is only ever reached BY keyboard, and
 	   `:focus-visible` heuristics vary enough that a missed reveal means an
 	   invisible focused control. */
-	.lat-skip-link:focus {
+	.fey-skip-link:focus {
 		left: 0;
 		outline: 2px solid var(--on-accent, #fff);
 		outline-offset: -4px;

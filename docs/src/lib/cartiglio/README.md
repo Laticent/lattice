@@ -37,7 +37,7 @@ somewhere it does not belong.
 
 ## Parts of a callout
 
-One name for each part, in this README, the code's classes and Lattice's docs:
+One name for each part, in this README, the code's classes and Feybon's docs:
 
 | Part | What it is | Classes and tokens |
 |---|---|---|
@@ -59,7 +59,7 @@ The three placement styles are **leader** (labels in a lane beside the picture, 
 
 Fonts are input, like colors. Set `--cartiglio-font` (the grid's cell names) and `--cartiglio-number-font` (a number's
 digit, drawn in tabular lining figures) on the page. With neither set, both use the system sans-serif
-(`system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`). Lattice sets them to the deck's chart
+(`system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`). Feybon sets them to the deck's chart
 faces, `--chart-text-face` and `--chart-figure-face`, so a callout follows the deck's typography set as a chart does.
 
 ## Install
@@ -115,7 +115,7 @@ Any object with Trama's `route(model, sizes, positions, { bounds, fields, jog })
 shape's `ports` say where a leader may end on each side, `bounds` holds every leader inside the slide, and `fields: [picture]`
 keeps a leader's turns off the picture. Routing costs milliseconds, so a page can keep it off its thread: a router whose
 `route` returns `undefined` defers, the layout keeps the template leaders and names the call in `result.routing`, and the
-host runs it in a worker (Trama's `routeWorker(window, graphLayoutKernel)`) and lays out again with the answer. Lattice's
+host runs it in a worker (Trama's `routeWorker(window, graphLayoutKernel)`) and lays out again with the answer. Feybon's
 placer does this, and holds `data-placed` until the routed leaders are drawn. A toned callout
 (`tone: 'cat-3'`) draws in the class `cartiglio-tone--cat-3`: set `--cartiglio-tone`, `--cartiglio-tone-edge` and
 `--cartiglio-on-tone` on it.
@@ -158,9 +158,9 @@ bare number, a two-axis position takes two words. `for=C3-E4`, never `C3:E4`; `x
 | `overlaySvg(layout, { width, height, dim? })` | the overlay as one `<svg>`, colored by classes only; `dim` is the box a spotlight darkens (the picture's), the whole overlay when left out |
 | `gridSvg(placement, { width, height })` | the A1–H8 author grid over a placed picture, as the crop shows it: lines clipped to the box, a name for every column and row in view |
 
-## First user: Lattice
+## First user: Feybon
 
-Lattice's `image` slide draws `@callout{…}` notes on its picture with Cartiglio
+Feybon's `image` slide draws `@callout{…}` notes on its picture with Cartiglio
 (`engineering/decisions/2026-12-09-image-callouts.md`). The engine reads the addresses, snaps and
 picks ink at build time from the decoded picture; the page places and draws once the picture's box
 is laid out.

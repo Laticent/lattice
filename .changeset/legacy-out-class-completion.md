@@ -1,5 +1,5 @@
 ---
-"@laticent/lattice": patch
+"@laticent/feybon": patch
 ---
 
 The Studio and Playground editors no longer complete an old `<!-- _class: … -->` comment, which the engine does not

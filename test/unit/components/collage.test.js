@@ -226,8 +226,8 @@ test('the collage hides the page number with the doubled-class arms', () => {
   const css = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'lib', 'layouts', 'imagery', 'collage', 'collage.styles.css'), 'utf8');
   // Both arms yield to `with-pagination`, which wins over every opt-out (lib/core/pagination.js).
   // The `:where(…)` suffix keeps Marp's pagination mask off the rule (test/unit/export/marp-pagination-mask.test.js).
-  assert.match(css, /section\.collage\.collage:not\(\.with-pagination\):where\(:not\(\* > \.lat-never\)\)::after\s*\{\s*content:\s*none;\s*\}/, 'the pagination pseudo is suppressed at doubled-class specificity');
-  assert.match(css, /section\.collage\.collage:not\(\.with-pagination\)\s*>\s*\.lat-pagination\s*\{\s*display:\s*none;\s*\}/, 'the page-number element is hidden');
+  assert.match(css, /section\.collage\.collage:not\(\.with-pagination\):where\(:not\(\* > \.fey-never\)\)::after\s*\{\s*content:\s*none;\s*\}/, 'the pagination pseudo is suppressed at doubled-class specificity');
+  assert.match(css, /section\.collage\.collage:not\(\.with-pagination\)\s*>\s*\.fey-pagination\s*\{\s*display:\s*none;\s*\}/, 'the page-number element is hidden');
 });
 
 test('the description is a plain paragraph under the header rule: no hairline above it, no bottom-aligned gap', () => {
@@ -294,15 +294,15 @@ test('lint hint grammar agrees with the transform: the same words are valid in b
   }
 });
 
-test('stamp: still packs when `_focus` has added lat-focus / lat-recede to the tile classes', () => {
+test('stamp: still packs when `_focus` has added fey-focus / fey-recede to the tile classes', () => {
   const s = k.applyToRenderedHtml(section(FOUR))
-    .replace('<li class="collage-tile" data-hero="1"', '<li class="collage-tile lat-recede" data-hero="1"')
-    .replace(/<li class="collage-tile" data-label="b"/, '<li class="collage-tile lat-focus" data-label="b"');
-  assert.ok(s.includes('lat-recede') && s.includes('lat-focus'));
+    .replace('<li class="collage-tile" data-hero="1"', '<li class="collage-tile fey-recede" data-hero="1"')
+    .replace(/<li class="collage-tile" data-label="b"/, '<li class="collage-tile fey-focus" data-label="b"');
+  assert.ok(s.includes('fey-recede') && s.includes('fey-focus'));
   const out = k.stampSection(s, [0.5625, 0.8, 1.5, 1], k.optionsFromClass('collage'), 'landscape');
   assert.ok(out.includes('data-collage="packed"'), 'the grid is stamped');
   assert.equal((out.match(/grid-area:\d+\/\d+\/\d+\/\d+/g) || []).length, 4, 'every tile is placed');
-  assert.ok(out.includes('class="collage-tile lat-recede"') && out.includes('class="collage-tile lat-focus"'), 'the focus classes survive');
+  assert.ok(out.includes('class="collage-tile fey-recede"') && out.includes('class="collage-tile fey-focus"'), 'the focus classes survive');
 });
 
 test('a tile is named by its alt text, so the Present Guide can land on it', () => {

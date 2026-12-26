@@ -2,7 +2,7 @@
  *
  * Row of 3–5 stat tiles. Each tile = big number + uppercase label.
  * Authored as a plain nested list — the number is the parent list item
- * (lifted to `.lat-label` by the shared slot-label lift; typing `**…**` is an
+ * (lifted to `.fey-label` by the shared slot-label lift; typing `**…**` is an
  * idempotent no-op), the label is its nested sublist:
  *
  *   1. 73%
@@ -84,7 +84,7 @@ section.stats:where(:not(.math)) > .cell-stage > ol > li {
   box-shadow:var(--elevation-card);
 }
 /* The number — the lifted parent-li lead. */
-section.stats:where(:not(.math)) > .cell-stage > ol > li > .lat-label {
+section.stats:where(:not(.math)) > .cell-stage > ol > li > .fey-label {
   font-family:var(--font-display); font-size:var(--fs-h1); font-weight:700;
   color:var(--accent); line-height:1; display:block;
   letter-spacing:0; text-transform:none; font-variant-numeric:tabular-nums;
@@ -112,8 +112,8 @@ section.stats:where(:not(.math))[data-orientation='portrait'] > .cell-stage > ol
 section.stats:where(:not(.math))[data-orientation='square'] > .cell-stage > ol { display:flex; flex-direction:column;
   flex-direction: column; gap: var(--sp-sm); width: 100%; justify-content: space-evenly; flex: 1;
 }
-section.stats:where(:not(.math))[data-orientation='portrait'] > .cell-stage > ol > li > .lat-label,
-section.stats:where(:not(.math))[data-orientation='square'] > .cell-stage > ol > li > .lat-label {
+section.stats:where(:not(.math))[data-orientation='portrait'] > .cell-stage > ol > li > .fey-label,
+section.stats:where(:not(.math))[data-orientation='square'] > .cell-stage > ol > li > .fey-label {
   font-size: calc(var(--fs-h1) * var(--stat-emphasis, 1));
 }
 section.stats:where(:not(.math))[data-orientation='portrait'] > .cell-stage > ol > li > ul > li,
@@ -153,7 +153,7 @@ section.stats.stats:where(:not(.math)):where([data-family="square"]) > .cell-sta
   flex: 0 1 calc(50% - var(--sp-sm) / 2);
   box-sizing: border-box;
 }
-section.stats.stats:where(:not(.math)):where([data-family="square"], [data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li > .lat-label {
+section.stats.stats:where(:not(.math)):where([data-family="square"], [data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li > .fey-label {
   font-size: calc(var(--fs-h1) * var(--stat-emphasis, 1));
 }
 section.stats.stats:where(:not(.math)):where([data-family="square"], [data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li > ul > li {
@@ -207,22 +207,22 @@ section.stats.stats:where(:not(.math)):where([data-family="square"], [data-famil
    `safe` keeps a crowded tile's number rather than its tail.
 
    THE REPEATED CLASSES ARE LOAD-BEARING, not a style. base.modifiers.css
-   deliberately repeats `.lat-split-native` twice for the natural-height rules and
+   deliberately repeats `.fey-split-native` twice for the natural-height rules and
    FOUR times for the lone-member fill, and documents why; the lone-member rules
    sit at (0,7,3) and an override has to clear that to be seen at all. */
-section.stats.stats:where(:not(.math)).form.lat-split-native.lat-split-native.lat-split-native.lat-split-native > .cell-stage > ol:has(> li:only-child) {
+section.stats.stats:where(:not(.math)).form.fey-split-native.fey-split-native.fey-split-native.fey-split-native > .cell-stage > ol:has(> li:only-child) {
   justify-content: safe center;
 }
 /* tall · strip — the ol is a column, so its MAIN axis is the vertical one. */
-section.stats.stats:where(:not(.math)).form.lat-split-native.lat-split-native.lat-split-native.lat-split-native:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:only-child {
+section.stats.stats:where(:not(.math)).form.fey-split-native.fey-split-native.fey-split-native.fey-split-native:where([data-family="tall"], [data-family="strip"]) > .cell-stage > ol > li:only-child {
   flex: 0 1 auto;
 }
 /* wide · square — the ol is a row, so the tile's height is the CROSS axis.
    `wide` is the ABSENCE of the family stamp (lib/adaptive/families.js).
 
    THE `wide` ARM IS INERT TODAY, AND DELIBERATELY KEPT. Autosplit does not run
-   at the wide family at all — `AUTOSPLIT_APPLIES` in lattice.js is
-   `AUTOSPLIT && familyFor(...) !== 'wide'` — so `.lat-split-native` can never
+   at the wide family at all — `AUTOSPLIT_APPLIES` in feybon.js is
+   `AUTOSPLIT && familyFor(...) !== 'wide'` — so `.fey-split-native` can never
    appear on a wide slide and this arm cannot match. It is here because the
    reason it would be needed is structural rather than incidental: wide is a row
    exactly as square is, so if that gate ever admits wide, the correct
@@ -230,7 +230,7 @@ section.stats.stats:where(:not(.math)).form.lat-split-native.lat-split-native.la
    Confirmed unreachable by construction, not merely untested: two fixtures that
    overflow at wide horizontally (10 and 6 tiles) and one that overflows
    vertically (4 tall-captioned tiles) all clip rather than split. */
-section.stats.stats:where(:not(.math)).form.lat-split-native.lat-split-native.lat-split-native.lat-split-native:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:only-child {
+section.stats.stats:where(:not(.math)).form.fey-split-native.fey-split-native.fey-split-native.fey-split-native:where(section:not([data-family]), [data-family="square"]) > .cell-stage > ol > li:only-child {
   align-self: center;
 }
 
@@ -259,25 +259,25 @@ section.stats:where(:not(.math))[data-align="bottom"]:not([data-family="square"]
  * 16:9 content area is 53.9em in every theme, so six keeps a margin). Two tiles
  * never wrap; they go one to a row below 18em. (A flat 40em first cut stacked three stats in a
  * 33em pane that read fine as a row, on examples/panes.md at 4:3; the sweep caught it.) */
-@container lat-cards (width < 51em) {
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(6)) > .cell-stage > ol:not(.lat-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --lat-narrow: 1; }
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(6)) > .cell-stage > ol:not(.lat-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
+@container fey-cards (width < 51em) {
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(6)) > .cell-stage > ol:not(.fey-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --fey-narrow: 1; }
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(6)) > .cell-stage > ol:not(.fey-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
 }
-@container lat-cards (width < 44em) {
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(5)) > .cell-stage > ol:not(.lat-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --lat-narrow: 1; }
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(5)) > .cell-stage > ol:not(.lat-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
+@container fey-cards (width < 44em) {
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(5)) > .cell-stage > ol:not(.fey-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --fey-narrow: 1; }
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(5)) > .cell-stage > ol:not(.fey-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
 }
-@container lat-cards (width < 35em) {
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(4)) > .cell-stage > ol:not(.lat-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --lat-narrow: 1; }
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(4)) > .cell-stage > ol:not(.lat-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
+@container fey-cards (width < 35em) {
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(4)) > .cell-stage > ol:not(.fey-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --fey-narrow: 1; }
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(4)) > .cell-stage > ol:not(.fey-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
 }
-@container lat-cards (width < 26em) {
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(3)) > .cell-stage > ol:not(.lat-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --lat-narrow: 1; }
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(3)) > .cell-stage > ol:not(.lat-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
+@container fey-cards (width < 26em) {
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(3)) > .cell-stage > ol:not(.fey-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --fey-narrow: 1; }
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(3)) > .cell-stage > ol:not(.fey-reflow-held) > li { flex: 0 1 calc(50% - var(--sp-sm) / 2); box-sizing: border-box; }
 }
 /* One to a row, for any count: the `:has()` matches the count steps' weight, so this later rule
  * wins (a first cut at a lighter weight lost to them for three or more tiles). */
-@container lat-cards (width < 18em) {
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(2)) > .cell-stage > ol:not(.lat-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --lat-narrow: 1; }
-  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(2)) > .cell-stage > ol:not(.lat-reflow-held) > li { flex: 0 1 100%; box-sizing: border-box; }
+@container fey-cards (width < 18em) {
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(2)) > .cell-stage > ol:not(.fey-reflow-held) { flex-wrap: wrap; row-gap: var(--sp-sm); --fey-narrow: 1; }
+  section.stats.stats:where(:not(.math)):has(> .cell-stage > ol > li:nth-child(2)) > .cell-stage > ol:not(.fey-reflow-held) > li { flex: 0 1 100%; box-sizing: border-box; }
 }

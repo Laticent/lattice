@@ -7,18 +7,18 @@
 // run with `contentWindow.eval`, and `fitVerdict` built its two probes with `Function(…)`: under
 // the policy both throw, every measurement fell back to the structural split, and the CSP build
 // check dropped the policy from every page that can load the measuring chunk. So the probes now
-// live in one generated file, `lattice-fit-probes.js`, staged beside `lattice-frame-agents.js`
+// live in one generated file, `feybon-fit-probes.js`, staged beside `feybon-frame-agents.js`
 // (docs/scripts/sync-playground-assets.mjs). It lives beside its one user, the docs site, not in lib/core. The measuring frame names it with a `src` tag, the
 // file sets `window[FIT_PROBES_GLOBAL]` in the frame's own realm, and the host calls those
-// functions directly: no string is evaluated anywhere. The CLI keeps its own path (lattice.js
+// functions directly: no string is evaluated anywhere. The CLI keeps its own path (feybon.js
 // `page.evaluate`), which no page policy governs.
 //
 // PURE, FS-FREE AND IMPORT-FREE: the docs build calls `fitProbesSource` in Node with the three CJS
 // modules, and measured-split.ts imports only the names and the URL helper, so the probe sources stay out of
 // the browser bundle.
 
-/** The probes file's name, beside `lattice-frame-agents.js` in the versioned asset directory. */
-export const FIT_PROBES_FILE = 'lattice-fit-probes.js';
+/** The probes file's name, beside `feybon-frame-agents.js` in the versioned asset directory. */
+export const FIT_PROBES_FILE = 'feybon-fit-probes.js';
 
 /**
  * The probes file's URL for a frame that loads the runtime from `runtimeUrl`: the same directory,
@@ -32,7 +32,7 @@ export function fitProbesUrl(runtimeUrl) {
 }
 
 /** The global the probes file sets in the frame it runs in. */
-export const FIT_PROBES_GLOBAL = '__latticeFitProbes';
+export const FIT_PROBES_GLOBAL = '__feybonFitProbes';
 
 /**
  * The slides a preview frame holds, top level only (a split's continuation sections nest in no
@@ -41,11 +41,11 @@ export const FIT_PROBES_GLOBAL = '__latticeFitProbes';
  * @param {Document} doc
  */
 export function previewSlides(doc) {
-	return [...doc.querySelectorAll('section[data-lattice-slide]')].filter((s) => !s.parentElement?.closest('section'));
+	return [...doc.querySelectorAll('section[data-feybon-slide]')].filter((s) => !s.parentElement?.closest('section'));
 }
 
 /**
- * The text of `lattice-fit-probes.js`, from `lib/core/fit-measure.js`, `lib/core/overflow-probe.js`
+ * The text of `feybon-fit-probes.js`, from `lib/core/fit-measure.js`, `lib/core/overflow-probe.js`
  * and `lib/core/table-reflow-fit.js` (passed in, so this module imports nothing).
  * @param {{ fitMeasure: Record<string, string>, overflowProbe: Record<string, string>, tableReflowFit: Record<string, string> }} mods
  * @returns {string}
@@ -63,7 +63,7 @@ export function fitProbesSource({ fitMeasure, overflowProbe, tableReflowFit }) {
 	};
 	for (const [k, v] of Object.entries(parts)) if (typeof v !== 'string' || !v) throw new Error(`fit-probes: no source for ${k}`);
 	return (
-		'/* Lattice fit probes (docs/src/lib/fit-probes.mjs). Generated; do not edit. */\n' +
+		'/* Feybon fit probes (docs/src/lib/fit-probes.mjs). Generated; do not edit. */\n' +
 		'(function(){var P={\n' +
 		Object.entries(parts)
 			.map(([k, v]) => JSON.stringify(k) + ':(' + v + ')')

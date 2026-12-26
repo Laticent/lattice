@@ -1,6 +1,6 @@
 ---
 status: shipped
-summary: A delivered Export-to-Marp bundle put a red QA ring, an "OVERFLOWS" flag, and per-cell "FIX ME" overlays on every clipped slide — the bundle renders through the browser runtime inside marp-cli, so it inherited the runtime's AUTHORING default by accident. The marker was NOT a false positive (detection accuracy was established earlier in the swimlane), so the fix is not to hide it but to say who it is addressed to. Two shipped policies had disagreed and both were right on their own surface — the emulator strips the marker and warns on stderr, the runtime draws it so a reader never gets a silent clip — which makes it a configuration, not a constant. Three levels: author / reader / off, with reader the export default (no ring, a calm "Content clipped" pill, so a clipped slide still says so without being a bug report) and off opt-in only. IT IS AN EXPORT SETTING, NOT A DECK REGISTER: it shipped as `overflow-marker:` front matter for one commit and the Munger inversion caught the altitude error, citing this repo's ruling from one day earlier that retired `autosplit:` — one deck source is previewed, exported, and printed, so the answer belongs to the render target. It is now chosen by `--overflow-marker` (this export), `LATTICE_OVERFLOW_MARKER` (this checkout), or the Studio workspace setting beside `pdfPages`, and travels in its own generated block so a re-export cannot inherit the previous export's choice. The reader label was also false — "More below" promised a scroll that `overflow: clip` makes impossible — and is now "Content clipped". Traps found: a `:root[…]` gate is rewritten by marp-core's selector scoper into a slide-inside-a-slide and silently never matches (the gate rides on the section instead); `reader` deleted the finish keyline by nulling the ring the finish frame yields to; and `off` lost a race to the emulator's own inline watcher until it was enforced in CSS. Every export path reads it, including lattice-emulator.js (PDF/PNG/PPTX/HTML) — a setting the primary export ignored would not have been a setting; its default is `reader`, so a delivered PDF gains a "Content clipped" tag on a clipped slide where it previously carried nothing, and the stderr warning stays unconditional at every level.
+summary: A delivered Export-to-Marp bundle put a red QA ring, an "OVERFLOWS" flag, and per-cell "FIX ME" overlays on every clipped slide — the bundle renders through the browser runtime inside marp-cli, so it inherited the runtime's AUTHORING default by accident. The marker was NOT a false positive (detection accuracy was established earlier in the swimlane), so the fix is not to hide it but to say who it is addressed to. Two shipped policies had disagreed and both were right on their own surface — the emulator strips the marker and warns on stderr, the runtime draws it so a reader never gets a silent clip — which makes it a configuration, not a constant. Three levels: author / reader / off, with reader the export default (no ring, a calm "Content clipped" pill, so a clipped slide still says so without being a bug report) and off opt-in only. IT IS AN EXPORT SETTING, NOT A DECK REGISTER: it shipped as `overflow-marker:` front matter for one commit and the Munger inversion caught the altitude error, citing this repo's ruling from one day earlier that retired `autosplit:` — one deck source is previewed, exported, and printed, so the answer belongs to the render target. It is now chosen by `--overflow-marker` (this export), `FEYBON_OVERFLOW_MARKER` (this checkout), or the Studio workspace setting beside `pdfPages`, and travels in its own generated block so a re-export cannot inherit the previous export's choice. The reader label was also false — "More below" promised a scroll that `overflow: clip` makes impossible — and is now "Content clipped". Traps found: a `:root[…]` gate is rewritten by marp-core's selector scoper into a slide-inside-a-slide and silently never matches (the gate rides on the section instead); `reader` deleted the finish keyline by nulling the ring the finish frame yields to; and `off` lost a race to the emulator's own inline watcher until it was enforced in CSS. Every export path reads it, including feybon-emulator.js (PDF/PNG/PPTX/HTML) — a setting the primary export ignored would not have been a setting; its default is `reader`, so a delivered PDF gains a "Content clipped" tag on a clipped slide where it previously carried nothing, and the stderr warning stays unconditional at every level.
 ---
 
 # The overflow marker becomes an EXPORT SETTING, and the export stops shipping QA chrome
@@ -49,7 +49,7 @@ each was right about its own surface:
 
 | Surface | Policy | Stated at |
 |---|---|---|
-| `lattice-emulator.js` (PDF / PNG / PPTX) | strip every marker, warn the author on stderr — *"The export stays clean — no overflow marker is printed"* | the strip pass |
+| `feybon-emulator.js` (PDF / PNG / PPTX) | strip every marker, warn the author on stderr — *"The export stays clean — no overflow marker is printed"* | the strip pass |
 | `lib/runtime/index.js` (browser) | draw the marker — *"the reader must still see the honest marker, never a silent clip"* | the overflow watcher |
 
 An Export-to-Marp bundle renders **through the runtime**, inside marp-cli's headless
@@ -106,7 +106,7 @@ type the flag", paid for with permanent front-matter vocabulary, a documented ro
 | input | scope | mechanism |
 |---|---|---|
 | `--overflow-marker=<level>` | this one export | `tools/export-marp.js` |
-| `LATTICE_OVERFLOW_MARKER` | every export from this checkout | env var (there is no Lattice config format, and inventing one for a single setting is the larger change) |
+| `FEYBON_OVERFLOW_MARKER` | every export from this checkout | env var (there is no Feybon config format, and inventing one for a single setting is the larger change) |
 | Studio: Share → Marp bundle | this one export | `MarpOptionsPanel`, the pre-export step the PDF / Webpage / Print / Image-set formats already have |
 | Studio: Workspace settings | every export from this Studio | `StudioSettings.overflowMarker`, beside `pdfPages` — which is already a workspace-level *export* setting with the same reasoning |
 | — | otherwise | `reader` |
@@ -133,7 +133,7 @@ silence, and silence is what the move was meant to end.
 Whatever the level, `export-marp` now prints the policy on the author's console, and
 `off` gets an extra warning. It states plainly that **it did not measure** —
 `export-marp` never renders, which is why it finishes in about a second — and names
-the command that does (`lattice-emulator.js`, which prints
+the command that does (`feybon-emulator.js`, which prints
 `⚠ OVERFLOW — N slides … pages X, Y` from the same probe). A disclosure that named a
 measurement it had not taken would be worse than none (HARD RULE #23).
 
@@ -207,19 +207,19 @@ export producer. That is a fact about the document, not a heuristic.
 ## Two traps found while building it
 
 **1. `:root[…]` gates do not survive a Marp render.** The reader treatment already
-existed in `base.fluid-view.css`, gated on `:root[data-lattice-fluid-capable]`, and
-moving it under a `:root[data-lattice-overflow-marker="reader"]` gate looked like a
+existed in `base.fluid-view.css`, gated on `:root[data-feybon-fluid-capable]`, and
+moving it under a `:root[data-feybon-overflow-marker="reader"]` gate looked like a
 one-line change. It rendered with the red ring intact. marp-core scopes a palette rule
 off its **leftmost compound**: a literal leading `section` is the slide, anything
 else becomes a slide DESCENDANT. The emitted selector was
 
 ```
-div#\:\$p > svg > foreignObject > :where(section):not([\20 root])[data-lattice-overflow-marker=reader] section.overflow
+div#\:\$p > svg > foreignObject > :where(section):not([\20 root])[data-feybon-overflow-marker=reader] section.overflow
 ```
 
 — a slide nested inside a slide, which never matches. Same trap
 `lib/core/leading-is.js` exists for. **The gate rides on the section**
-(`section.overflow[data-lattice-overflow-marker="reader"]`), stamped per-slide by the
+(`section.overflow[data-feybon-overflow-marker="reader"]`), stamped per-slide by the
 watcher, and the rules moved to `base.modifiers.css` beside the author treatment they
 replace. The fluid viewer resolves to `reader` in both its states, so its behavior is
 unchanged — verified by screenshot at 390×844.
@@ -262,7 +262,7 @@ the table is reproducible rather than resting on these screenshots.
 
 ## The emulator reads it too — corrected after the second trio
 
-The first cut left `lattice-emulator.js` (PDF / PNG / PPTX / HTML) hard-wired to the
+The first cut left `feybon-emulator.js` (PDF / PNG / PPTX / HTML) hard-wired to the
 equivalent of `off` plus its stderr warning, reasoning that this was already the
 right default so nothing was broken. That reasoning was wrong in a way worth
 recording, and the user said it in one line: **you cannot ship a setting that isn't
@@ -326,7 +326,7 @@ fixed rather than filed (HARD RULE #18). It now reads **"Content clipped"**, and
    (`section.overflow:not([…="reader"]):not([…="off"])`) instead of overriding it,
    which removes the `!important` and lets the finish cascade work, plus two arms on
    the finish rule so it only yields when the ring is actually drawn.
-2. *`off` produced the LOUDEST marker.* `lattice-emulator.js` embeds its own inline
+2. *`off` produced the LOUDEST marker.* `feybon-emulator.js` embeds its own inline
    watcher in a `--fluid` export, which knows nothing about the register and
    re-stamps `.overflow` on font-settle and on **every resize**. A one-shot JS sweep
    cannot win that race, so a deck asking for silence rendered the red author ring.
@@ -398,7 +398,7 @@ render. Measured on a real `--fluid` viewer built from an `off` bundle: the emul
 printed `⚠ OVERFLOW … is CLIPPED` and the artifact drew **nothing**. At the default it
 is wrong the other way — a live preview silently downgrades from `author` to `reader`
 and loses the Fix-Me overlays and the type-floor alarm. Fixed by stripping the block
-on Lattice's own render path (`lib/engine/index.js`), the same shape as
+on Feybon's own render path (`lib/engine/index.js`), the same shape as
 `stripDebugAttrs`: a marker from one context must not ride into another. Re-run after
 the fix: `reader` / `"Content clipped"`.
 
@@ -437,7 +437,7 @@ directly above it.
 
 **Also folded in:** the generated README described `reader` unconditionally, so an
 `off` bundle told its recipient that clipped slides are tagged — it is per-level now,
-and tells a recipient without Lattice that they can edit the block directly; the
+and tells a recipient without Feybon that they can edit the block directly; the
 block's HTML comment became a **speaker note** in the recipient's presenter view and
 PPTX notes pane (dropped — the `type` is self-describing); `resolveExportOverflowMarker`
 swallowed a stale standing value whenever a flag won, which is the exact case its
@@ -865,7 +865,7 @@ Two further things follow:
   reserve that never releases is how chrome creeps into the body. A *lone* axis is
   ignored by the placement code, so it still claims the corner — the attribute follows
   the placement rule rather than restating it.
-- **The section's existing inline style is preserved, not replaced.** Every Lattice
+- **The section's existing inline style is preserved, not replaced.** Every Feybon
   section from a deck with a `class:` directive already carries `style="--class:…"`,
   and Marp background directives write one too. `setAttr` overwrites, so the injector
   reads the prior value and prepends — which also leaves a later author declaration
@@ -978,7 +978,7 @@ while `logo.docs.md` asserted that a change "must land in the runtime in the sam
 
 **Red team — a latent concatenation landmine.** `deckLogoVars` emitted no trailing `;`,
 and `applyRails` appends into an existing style with no separator of its own. Chained,
-that yields `--logo-nudge:translate(-50%, -50%)--lat-split-offset:2;`, invalidating both
+that yields `--logo-nudge:translate(-50%, -50%)--fey-split-offset:2;`, invalidating both
 declarations. Unreachable today only because the directive mirror always writes a trailing
 `;` first — a fact about a different file. Terminated.
 

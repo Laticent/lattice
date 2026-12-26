@@ -1,5 +1,5 @@
 {
-  "spec": "LPM-1.0",
+  "spec": "FPM-1.0",
   "title": "The next major is refused as needing a newer host, not as a malformed value",
   "section": "13",
   "manifest": {
@@ -27,6 +27,6 @@
   "expect": {
     "valid": false,
     "door": "refuse",
-    "reason": "written for api 2.*needs a newer Lattice"
+    "reason": "written for api 2.*needs a newer Feybon"
   }
 }

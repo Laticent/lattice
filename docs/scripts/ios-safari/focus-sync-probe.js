@@ -17,7 +17,7 @@
 
 const lsSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const lsPreview = () => document.getElementById('preview');
-const lsSections = () => lsPreview()?.contentDocument?.querySelectorAll('.lattice > section, .lattice > div[data-lv-ph]') ?? [];
+const lsSections = () => lsPreview()?.contentDocument?.querySelectorAll('.feybon > section, .feybon > div[data-lv-ph]') ?? [];
 const lsScroller = () => document.querySelector('.cm-scroller');
 
 async function lsUntil(fn, ms, what) {
@@ -144,7 +144,7 @@ function lsHeard() {
 			if (mid >= wash.top && mid <= wash.bottom) band.push((line.textContent || '').slice(0, 18));
 		}
 	}
-	const marked = [...(lsPreview().contentDocument?.querySelectorAll('.lattice > section.db-active') ?? [])].map((el) => el.getAttribute('data-lattice-slide')).join(',');
+	const marked = [...(lsPreview().contentDocument?.querySelectorAll('.feybon > section.db-active') ?? [])].map((el) => el.getAttribute('data-feybon-slide')).join(',');
 	return { bandLines: band.length, bandFirst: band[0] ?? null, bandLast: band.at(-1) ?? null, marked };
 }
 

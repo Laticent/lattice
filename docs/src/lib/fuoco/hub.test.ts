@@ -5,7 +5,7 @@ import { flatPart, partAt, partCount, type UnitId } from './outline.js';
 import { createTextOutliner } from './text-outline.js';
 
 // The hub is tested on a plain-text outline, the way any host would use it: a unit begins after
-// each `---` line, and a `## ` line opens a part inside a unit. No Lattice code is involved.
+// each `---` line, and a `## ` line opens a part inside a unit. No Feybon code is involved.
 const lineStarts = (text: string, test: (line: string) => boolean, after = false) => {
 	const out: number[] = [];
 	let at = 0;

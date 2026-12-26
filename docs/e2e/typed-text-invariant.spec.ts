@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, waitForStudioPaint } from './studio-fixture';
-import { activeId, deckEditorText, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
+import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
 
 // THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
 // deck, waits until the vault holds it, does ONE risky thing (reload, delete another deck, delete the open deck,
@@ -190,11 +190,11 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 	});
 
 	test("when something opened the vault's database by name first, two tabs still share their saves", async ({ profile }) => {
-		// A script or a test helper that opens `lattice-vault` with no version before the Studio first does makes an
+		// A script or a test helper that opens `feybon-vault` with no version before the Studio first does makes an
 		// empty database. The vault must still open (#4252): without it, every deck stays in one tab's localStorage and
 		// neither tab hears the other. The open here is queued before the Studio's own, so the database is made empty first.
 		await profile.addInitScript(() => {
-			const r = indexedDB.open('lattice-vault');
+			const r = indexedDB.open('feybon-vault');
 			r.onsuccess = () => r.result.close();
 		});
 		const a = await profile.newPage();
@@ -202,7 +202,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const id = await newDeck(a, 'Opened by name first');
 		// In the vault, not in this tab's localStorage. Polled: a new deck is written to localStorage until the vault is
 		// ready and the move takes it in after, so read once it raced the move on a loaded Edge (harness run 49586300732).
-		await expect.poll(() => a.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
+		await expect.poll(() => a.evaluate((k) => localStorage.getItem(k), `feybon-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const b = await profile.newPage();
 		await open(b);
 		expect(await activeId(b)).toBe(id);
@@ -235,6 +235,58 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		// The deck made in tab A opens in tab B with what A typed.
 		await switchTo(b, 'Made in tab A');
 		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(said);
+	});
+
+	// The red behind :216 on #4534 (studio-smoke run 51852033083): two of tab A's saves reached tab B before B's read of the
+	// first landed. The first read landed, and its text made B drop the last save, so B opened A's deck cut off. Under load
+	// that order came by chance; here an e2e-only gate (deck-shelf-io `readGate`) holds B's first read until its second has
+	// returned, so the order is the same on every run.
+	test("when two of one tab's saves reach the other tab before its first read lands, the other tab opens the last", async ({ profile }) => {
+		const a = await profile.newPage();
+		await open(a);
+		const b = await profile.newPage();
+		await open(b);
+		const id = await newDeck(a, 'Saved twice in tab A');
+		await expect.poll(async () => {
+			await deckSwitcher(b).click();
+			const n = await b.getByRole('menuitem').filter({ hasText: 'Saved twice in tab A' }).count();
+			await b.keyboard.press('Escape');
+			await expect(b.getByRole('menu')).toHaveCount(0);
+			return n;
+		}, { timeout: 30_000 }).toBe(1);
+		// Tab B's reads of the first save wait until a read of the last save has returned; then they are handled first, a
+		// task before it: a turn of the event loop, not a duration. One save can reach tab B as more than one change, so
+		// the gate goes by the text each read holds, not by how many reads came.
+		const first = sentence('the first of two saves');
+		const last = sentence('the last of two saves');
+		await b.evaluate(([deck, one, two]) => {
+			const held: (() => void)[] = [];
+			const released: Promise<void>[] = [];
+			const nextTask = () =>
+				new Promise<void>((r) => {
+					const c = new MessageChannel();
+					c.port1.onmessage = () => r();
+					c.port2.postMessage(0);
+				});
+			(window as unknown as { __studioReadGate?: (id: string, text: string | null) => Promise<void> | undefined }).__studioReadGate = (id, text) => {
+				if (id !== deck || text === null) return undefined;
+				if (text.includes(one) && !text.includes(two)) {
+					const p = new Promise<void>((r) => held.push(r));
+					released.push(p);
+					return p;
+				}
+				if (!text.includes(two)) return undefined;
+				for (const r of held.splice(0)) r();
+				return Promise.all(released).then(nextTask);
+			};
+		}, [id, first, last]);
+		await appendLine(a, `\n- ${first}`);
+		await saved(a);
+		await appendLine(a, `\n- ${last}`);
+		await saved(a);
+		await switchTo(b, 'Saved twice in tab A');
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toContain(last);
+		expect(await deckEditorText(b)).toContain(first);
 	});
 
 	// The owner's iPhone check of #4257: Compose in tab A did not show what tab B typed. A hidden tab keeps its focused
@@ -273,7 +325,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		// quota cap nor the injected refusal touches, and the notice never comes. Fail here, by name (#4256: Edge's red).
 		// Polled, not read once: a new deck is written to localStorage until the vault is ready, and the move takes it in
 		// after, so on a loaded Edge it can still be there just after the save (the race #4252's test met there).
-		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `lattice-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
+		await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), `feybon-studio-src-${id}`), { timeout: 30_000, message: 'the vault did not open: the deck is in localStorage' }).toBeNull();
 		const before = await storedDecks(page);
 		if (browserName === 'chromium') {
 			// REAL: the origin's quota is set to exactly what it already uses, so the next vault write is refused.
@@ -284,7 +336,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 			await page.evaluate(() => {
 				const put = IDBObjectStore.prototype.put;
 				IDBObjectStore.prototype.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
-					if (this.transaction.db.name === 'lattice-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
+					if (this.transaction.db.name === 'feybon-vault') throw new DOMException('injected full disk', 'QuotaExceededError');
 					return put.apply(this, args);
 				};
 			});

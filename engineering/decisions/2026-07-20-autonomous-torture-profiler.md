@@ -2,7 +2,7 @@
 status: proposed
 summary: >
   Grow the reusable memory/leak profiler (tools/perf-torture, landed as the engine+scenario+report
-  foundation) into a general-purpose torture PROBER that can be pointed at ANY Lattice surface —
+  foundation) into a general-purpose torture PROBER that can be pointed at ANY Feybon surface —
   Playground, homepage, docs, Studio — and drive it GREEDILY: follow links, click buttons, seek, and
   torture whatever is in the path, bounded by configurable depth/breadth/budget. HYBRID driving:
   scripted scenarios SEED precise entry states (Studio Build-posture, typing into CodeMirror) and the
@@ -28,7 +28,7 @@ summary: >
   today. Design-first; nothing here changes exported artifact bytes or ships an LLM on the per-PR path.
 ---
 
-# Autonomous torture prober — a general-purpose Lattice leak hunter
+# Autonomous torture prober — a general-purpose Feybon leak hunter
 
 > **What it is.** Point it at a URL. It drives the *real* app **greedily** — follows links, clicks
 > buttons, seeks — torturing whatever it finds, to a depth you configure, while you watch (headful).
@@ -61,7 +61,7 @@ why; the sections below already reflect those changes.
 The landed tool is **scenario-driven**: a human writes the exact cycles, and you only torture what you
 wrote. The ask (verbatim intent): a **greedy** prober (not limited to pre-decided cycles) that **follows
 links, clicks buttons, seeks** — configurable **depth**, a sense of **what's worth exercising**, and both
-a **headless** (fast, CI) and a **headful** (slow, watchable) mode — pointable at *any* Lattice surface.
+a **headless** (fast, CI) and a **headful** (slow, watchable) mode — pointable at *any* Feybon surface.
 
 The reusable, hard-won half is **already built and stays behaviorally unchanged**: the CDP instrument,
 the idle-calibrated Mann-Kendall/Sen verdict, the heap snapshot/diff + **retainer-path walk**, and the

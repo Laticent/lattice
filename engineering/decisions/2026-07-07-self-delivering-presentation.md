@@ -7,7 +7,7 @@ companion:
 
 # The self-delivering presentation — AI-drafted, human-confirmed (2026-07-07)
 
-> **Status: blocked (a prove-it-first bet).** The vision: a Lattice deck can **deliver its own argument
+> **Status: blocked (a prove-it-first bet).** The vision: a Feybon deck can **deliver its own argument
 > aloud** — the throughline, the "so what," the arc, the turn, the close — as *a talk worth hearing*, so a
 > blind listener, someone driving, and a presenter rehearsing all get the *same* thing. The AI **drafts**
 > the narrative; a **human confirms** it. This is the ambitious bet on top of the **Cadenza** engine

@@ -3,7 +3,7 @@
 // code lives in workspace-backup.ts and is imported only when the user makes or restores a
 // backup, which keeps it off the Studio's eager path (docs/route-budget.json).
 
-export const WORKSPACE_ZIP_NAME = 'lattice-workspace.zip';
+export const WORKSPACE_ZIP_NAME = 'feybon-workspace.zip';
 
 /** One human line for the settings row: what's in this browser right now. */
 export async function storageSummary(): Promise<string> {
@@ -11,7 +11,7 @@ export async function storageSummary(): Promise<string> {
 	try {
 		for (let i = 0; i < localStorage.length; i++) {
 			const k = localStorage.key(i);
-			if (!k?.startsWith('lattice-studio-')) continue;
+			if (!k?.startsWith('feybon-studio-')) continue;
 			bytes += k.length + (localStorage.getItem(k)?.length ?? 0);
 		}
 	} catch {
@@ -56,7 +56,7 @@ export { downloadBlob } from './download';
  * stale deck back over the restored one. So the report rides `sessionStorage` (this tab only)
  * and the Studio shows it once it has booted on the restored data.
  */
-const RESTORE_REPORT_KEY = 'lattice-studio-restore-report';
+const RESTORE_REPORT_KEY = 'feybon-studio-restore-report';
 export type RestoreReport = { done: string; notRestored: string };
 
 export function stashRestoreReport(report: RestoreReport): void {

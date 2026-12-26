@@ -8,11 +8,11 @@
  * of every change it can see for 30 s (the trigger, its aria-expanded, the menu, the Library row and why it is not live,
  * focus, dialogs, the menu chunk), so a failure says what happened instead of only that it did.
  *
- * The file defines one global, `latticeMenuOpenProbe()`, which resolves to a plain JSON result. Plain browser JS on
+ * The file defines one global, `feybonMenuOpenProbe()`, which resolves to a plain JSON result. Plain browser JS on
  * purpose: WebDriver's execute-script sends source text, not a module.
  */
 // biome-ignore lint/correctness/noUnusedVariables: a global for WebDriver's execute-script and Playwright's addScriptTag
-async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000, withinMs = 5000 } = {}) {
+async function feybonMenuOpenProbe({ watchMs = 30000, holdMs = 3000, withinMs = 5000 } = {}) {
 	const result = { ua: navigator.userAgent, width: innerWidth, steps: [], ok: false, timeline: [] };
 	const step = (name, pass, detail) => {
 		result.steps.push({ name, pass: !!pass, detail: detail === undefined ? '' : String(detail) });
@@ -51,7 +51,7 @@ async function latticeMenuOpenProbe({ watchMs = 30000, holdMs = 3000, withinMs =
 	const at = () => Math.round(performance.now() - t0);
 	const note = (s) => result.timeline.push(`${at()} ${s}`);
 	try {
-		await until("the Studio's first render", () => window.__latticeRenderMetrics, 150000);
+		await until("the Studio's first render", () => window.__feybonRenderMetrics, 150000);
 		const trigger = await until('the live More controls trigger', liveTrigger, 60000);
 		note(`trigger live (skeleton ${document.getElementById('studio-ssr-shell') ? 'still up' : 'gone'})`);
 

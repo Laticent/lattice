@@ -20,10 +20,10 @@ Triaged 2026-09-24 against `main` at 6110a1e: still open. Also carries #2302 P1,
                    to jsDelivr, so Chrome reached the CDN through the egress proxy and
                    was made to trust its CA. What stays unproven is narrow: whether a
                    browser accepts jsDelivr's OWN TLS chain.
-       where     — dist/agent-kit/examples/lattice-example-starter.md with its three
+       where     — dist/agent-kit/examples/feybon-example-starter.md with its three
                    script srcs swapped to
                    cdn.jsdelivr.net/gh/Laticent/kits@main/marp/<name> (dist-kits retired 2026-12-18);
-                   dist/agent-kit/render/lattice-render-a-deck.md § "Skipping the
+                   dist/agent-kit/render/feybon-render-a-deck.md § "Skipping the
                    download for the scripts" is the page making the claim.
        done when — that deck renders 10 slides to 10 pages with the kpi slide composed
                    into hero-plus-rail, through real marp-cli, on a default browser

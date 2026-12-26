@@ -2,14 +2,14 @@
 palette: indaco
 size: 16:9
 pagination: true
-header: "Lattice · Hidden slides"
+header: "Feybon · Hidden slides"
 ---
 
 <!-- @meta{layout=title} -->
 
 # Keep a slide without showing it.
 
-`Lattice · Feature deck`
+`Feybon · Feature deck`
 
 One line at the top of a slide hides it from Present and every export.
 

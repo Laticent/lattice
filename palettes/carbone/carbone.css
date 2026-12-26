@@ -1,6 +1,6 @@
 /* @theme carbone
  *
- * Lattice · Carbone palette — graphite editorial with an electric lime accent
+ * Feybon · Carbone palette — graphite editorial with an electric lime accent
  * ────────────────────────────────────────────────────────────────────────
  * Tech reveal, "we ship product" deck. TWO faces on the house contract:
  * `carbone` is the light one, `carbone-dark` the graphite one carbone shipped
@@ -93,7 +93,7 @@
  *   composed-contrast's sanction list. Those entries are retired by this file
  *   having a real light canvas for them to land on. */
 
-@import 'lattice';
+@import 'feybon';
 
 /* Zero-specificity light default, the same shape the other thirteen base palettes
  * use. `carbone-dark` flips it. This REPLACED a `color-scheme: dark` pin, and the

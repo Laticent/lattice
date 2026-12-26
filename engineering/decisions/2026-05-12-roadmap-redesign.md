@@ -68,7 +68,7 @@ its commitment.
 Requires DOM rewrite: table → three cards, gathering each column's
 cells with their row labels. Implemented in the engine render hook
 (`lib/roadmap-horizons.js`) so marp-vscode preview and the emulator
-share one path; mirrored in `lattice-runtime.js` for web export.
+share one path; mirrored in `feybon-runtime.js` for web export.
 
 ## Concept 4 — `roadmap swimlane`
 
@@ -107,7 +107,7 @@ the phase columns.
 
 ## Shipping plan
 
-- `lattice.css`: refactor existing `section.roadmap` block, add four
+- `feybon.css`: refactor existing `section.roadmap` block, add four
   modifier blocks (`.status`, `.horizons`, `.swimlane`, `.milestones`).
 - `lib/roadmap-state.js`: cell-state-marker transform for `roadmap
   status`. Engine render hook + emulator + runtime mirror.

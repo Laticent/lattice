@@ -36,12 +36,12 @@ is each slide's authored place (lib/engine/slides.js, over `splitOnHr`), and it 
 
 - **Kernel, `lib/core/positional-css.mjs`** (pure, isomorphic, on the Segno tokenizer via `cssRules`). In each style
   rule, the first compound whose type is `section` is the slide; its positional pseudo-classes (first, last, only,
-  nth, nth-last, of `-child` or `-of-type`; bare or inside `:not`, `:is`, `:where`) become `.lattice-pos-…` classes
+  nth, nth-last, of `-child` or `-of-type`; bare or inside `:not`, `:is`, `:where`) become `.feybon-pos-…` classes
   named after the rule (`n0p3` = the third, `l0p1` = the last, `n2p1` = odd). Anything else is left alone. A shape it
   cannot answer exactly is refused and left as written: `section + section`, `~`, `:has(+ …)`, `:nth-*(… of S)`.
   Idempotent; a sheet with nothing positional comes back as is.
 - **Engine, `lib/engine/positional.js`.** A core rule pushed after every class writer marks each slide section with its
-  place (`lattice-pos-@NofT`), only when the source could hold a positional rule. After the render, the in-slide
+  place (`feybon-pos-@NofT`), only when the source could hold a positional rule. After the render, the in-slide
   `<style>` blocks are rewritten (`mapStyleBlocks`, factored out of `widenStyleBlocks`, so every changed block goes
   back through `sanitizeStyleText`, #22), the front matter's `style:` is read for its rules, and each marker becomes the
   classes its slide earns. A deck with nothing positional renders the bytes it rendered before.
@@ -69,7 +69,7 @@ is each slide's authored place (lib/engine/slides.js, over `splitOnHr`), and it 
   (lib/export/lens-guard.js) still compares every kept slide, and now pairs a slide whatever its stylesheet's text, since
   the cut rewrote it; what the sheet does is what it compares.
 - **What a place is**: the slide's position among the deck's rendered top-level sections, as the full deck's HTML
-  counts them: hidden slides count, each heading-split and pane-split page counts, a pane (`<lat-pane>`) never does.
+  counts them: hidden slides count, each heading-split and pane-split page counts, a pane (`<fey-pane>`) never does.
 
 ## 3b. S4 — the Studio applies a deck's front-matter `style:` (plan reviewed 2026-12-23; built in #4485)
 
@@ -108,20 +108,20 @@ print, the article). A lens view installs lib/core/lente-places.mjs on demand be
   `exportGlobalCss`; author-css.js now reads `readGlobalStyle` from lib/core/front-matter-style.js, so the
   engine carries author-css.js and not the export scaffold. No lazy entry.
 - **Scoped, measured.** The CLI writes `style:` after the FLAT sheet, whose rules keep their written specificity. The
-  Studio's frames and exports hold the SCOPED sheet, which raises every theme rule by `article.lattice > section`: the
-  author's `section.lattice-pos-n0p3 h2` (0,1,2) lost to the theme's `article.lattice > section h2` (0,1,3) in the live
+  Studio's frames and exports hold the SCOPED sheet, which raises every theme rule by `article.feybon > section`: the
+  author's `section.feybon-pos-n0p3 h2` (0,1,2) lost to the theme's `article.feybon > section h2` (0,1,3) in the live
   frame (e2e probe, 2026-12-23). So a document holding the scoped sheet takes `scoped: true`: lib/export/author-css.js
-  `scopeAuthorCss` prefixes each top-level selector with `article.lattice `, the same (0,1,1), so a rule ranks as it does
+  `scopeAuthorCss` prefixes each top-level selector with `article.feybon `, the same (0,1,1), so a rule ranks as it does
   in the CLI and still selects what it selected there. It reads on the CSS tokenizer and changes selector lists only:
   nested rules, at-rules other than the grouping ones, declarations and a selector that names only the document
   (`:root`, `html`, `body`) stay as written. One that opens on the document and names something in it (`:root h2`)
-  takes the prefix after the document part, `:root article.lattice h2`, or it would lose to the theme in the Studio and
+  takes the prefix after the document part, `:root article.feybon h2`, or it would lose to the theme in the Studio and
   win in the CLI (the checker). The first build used `packTheme`, the theme-sheet scanner; the red team found it glued a
   comment into the selector, read a bare class as a descendant, broke CSS nesting and strings, moved `:root` onto the
   slide and masked a slide's `::after` content. The flat sheet (`buildDeckRender`'s `flatCss`) takes the text as written.
   The raise also lifts `style:` over the Studio's saved layout CSS where both name the same element: the saved
   CSS was never packed, and comes after it only in order.
-- **The funnels.** `renderInto` writes it first in the author `<style id="lattice-theme">`, under one value
+- **The funnels.** `renderInto` writes it first in the author `<style id="feybon-theme">`, under one value
   (`authorCss`) that the web-reference check, the frame signature, the restyle path and the bake all read, so every
   cache keys on its text; a new name, not a write to `extraCss`, so the 4K re-render closures re-enter with the caller's
   own CSS. `buildDeckRender` reads it against the full render, before hidden slides leave, sanitizes it and puts it
@@ -171,17 +171,17 @@ rule, gated on work counts.
   become one) keeps the deck's rules as written: which page a rule on the full deck's second page means there is not
   knowable. The #2053 check compares the result, as on main.
 - **An approval made before S2 covers the new export.** A lens's approval hashes the deck's source and its stylesheets
-  (`latticeCutAdapter.rules`), never the cut's output, so no stored approval changes. A lens approved before S2 whose
+  (`feybonCutAdapter.rules`), never the cut's output, so no stored approval changes. A lens approved before S2 whose
   deck holds a rule that picks a slide by its place now exports with the full deck's places, where main refused it. No
   approver saw a different look: main never exported such a lens, and the Studio renders no deck CSS
   (followups.d/2388-p2).
 - A `<style>` block on a slide a lens leaves out goes with that slide, as before; the check refuses when the kept slides
   needed it. The front matter's `style:` reaches every lens.
-- A tall deck whose panes split into slides in Lattice is one slide in the Marp bundle (Marp cannot carve panes). The
-  bake counts the bundle's slides, so after such a slide a positional rule can land one slide off from Lattice there.
+- A tall deck whose panes split into slides in Feybon is one slide in the Marp bundle (Marp cannot carve panes). The
+  bake counts the bundle's slides, so after such a slide a positional rule can land one slide off from Feybon there.
 - A multi-line quoted `style:` value is not rewritten in the Marp bundle (a one-line quoted value and a `|` block are).
 - Theme CSS is palette-only and is not rewritten. CSS that is not in the deck's source (an installed package's
   `<style>` the CLI embeds) is not rewritten either: as before, right in HTML only.
 - A front-matter `style:` written as a plain or folded (`>`) scalar is not read by the export or the engine
   (lib/core/front-matter-style.js), so it is not rewritten anywhere; the Marp bake leaves it as written too.
-- A pane renders as `<lat-pane>`, never a `section`, so positional rules never reached a pane and still do not.
+- A pane renders as `<fey-pane>`, never a `section`, so positional rules never reached a pane and still do not.

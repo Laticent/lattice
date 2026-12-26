@@ -192,17 +192,17 @@ async function run(browser) {
 			}
 		};
 		try {
-			const key = 'lattice-studio-settings';
+			const key = 'feybon-studio-settings';
 			localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) || '{}'), posture: 'craft', pdfPages: window.__pageFormat || 'png' }));
 			// The deck renders in the SITE's light/dark preference (docs/src/lib/site-chrome.ts),
 			// which is what an export sign-off needs to reach both faces of a theme.
-			localStorage.setItem('lattice-docs-mode', window.__siteMode || 'light');
+			localStorage.setItem('feybon-docs-mode', window.__siteMode || 'light');
 		} catch {
 			/* storage unavailable — the app falls back to its default */
 		}
 	});
 	await page.goto('http://localhost:4321/studio/', { waitUntil: 'domcontentloaded' });
-	await page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.lattice section').first().waitFor({ state: 'visible', timeout: 120_000 });
+	await page.frameLocator('[aria-label="Live deck preview"] iframe.live').locator('.feybon section').first().waitFor({ state: 'visible', timeout: 120_000 });
 	await page.locator('.cm-content').first().click();
 	await page.keyboard.press('ControlOrMeta+a');
 	await page.keyboard.press('Delete');

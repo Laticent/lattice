@@ -64,5 +64,5 @@ export function announceFixAllByEvent(r: FixAllResult): void {
 	const n = fixAllNotice(r);
 	if (!n || typeof window === 'undefined') return;
 	const opts = { ...(n.description ? { description: n.description, duration: REFUSAL_DURATION } : r.stale ? { duration: REFUSAL_DURATION } : {}) };
-	window.dispatchEvent(new CustomEvent('lattice:notify-action', { cancelable: true, detail: { message: n.message, opts } }));
+	window.dispatchEvent(new CustomEvent('feybon:notify-action', { cancelable: true, detail: { message: n.message, opts } }));
 }

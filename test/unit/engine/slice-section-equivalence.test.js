@@ -48,13 +48,13 @@ describe('slice render with a supplied section == the full-deck section', () => 
   for (const [label, slides] of cases) {
     test(label, () => {
       const engine = createEngine();
-      const full = engine.render(deckOf(slides), 'lattice').html;
+      const full = engine.render(deckOf(slides), 'feybon').html;
       const fullSections = sectionsOf(full);
       assert.equal(fullSections.length, slides.length, `${label}: deck did not render 1 section per slide`);
       const total = slides.filter((s) => /_class:[^>]*\bdivider\b/.test(s)).length;
 
       slides.forEach((slide, k) => {
-        const alone = engine.render(deckOf([slide]), 'lattice', {
+        const alone = engine.render(deckOf([slide]), 'feybon', {
           page: { offset: k, total: slides.length, deckSection: { index: trueSection(slides, k), total } },
         }).html;
         assert.equal(rail(alone), rail(fullSections[k]), `${label}: rail differs on slide ${k + 1}`);
@@ -67,6 +67,6 @@ describe('slice render with a supplied section == the full-deck section', () => 
     // The property that keeps every export byte-identical: no supplied section, no change.
     const engine = createEngine();
     const deck = deckOf([DIVIDER(1), BODY(1), DIVIDER(2), BODY(2)]);
-    assert.equal(engine.render(deck, 'lattice').html, engine.render(deck, 'lattice', { page: { offset: 0, total: 4 } }).html);
+    assert.equal(engine.render(deck, 'feybon').html, engine.render(deck, 'feybon', { page: { offset: 0, total: 4 } }).html);
   });
 });

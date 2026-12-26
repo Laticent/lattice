@@ -1,7 +1,7 @@
 ---
 palette: indaco
 pagination: true
-header: "Lattice · a list ignores its marker"
+header: "Feybon · a list ignores its marker"
 ---
 
 <!-- @meta{layout=title, class=silent} -->

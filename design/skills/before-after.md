@@ -50,8 +50,8 @@ the two renders came from different machines or settings, a change claimed as
 2. **Render both, the same way.**
 
    ```sh
-   npx @laticent/lattice deck-before.md before/s.png
-   npx @laticent/lattice deck.md after/s.png
+   npx @laticent/feybon deck-before.md before/s.png
+   npx @laticent/feybon deck.md after/s.png
    ```
 
    Add `--image-mode dark` to both if the change could touch dark mode.
@@ -85,7 +85,7 @@ the two renders came from different machines or settings, a change claimed as
 
 | Page | Changed pixels | What moved | Meant to? |
 |---|---|---|---|
-| 11 | 9,773 | the command in card 1 reads `lattice lint --fix`; same line breaks | yes |
+| 11 | 9,773 | the command in card 1 reads `feybon lint --fix`; same line breaks | yes |
 | 8  | 15,467 | the command in card 2; same line breaks, no overflow | yes |
 
 The other 21 pages are pixel-identical.

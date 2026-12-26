@@ -49,8 +49,8 @@
   /* The fill is the stop's: `--seq-N`, the theme's sequential ramp (the stop rules below). */
   /* A hairline in the canvas color, NOT a gap in the grid. At a 1.2-unit cell
    * gap the slide's own background shows through, and on a dark canvas that
-   * reads as a black lattice laid over the data. Stroking each cell with the
-   * canvas keeps the separation without the lattice. */
+   * reads as a black feybon laid over the data. Stroking each cell with the
+   * canvas keeps the separation without the feybon. */
   stroke: var(--bg);
   stroke-width: 0.4;
 }

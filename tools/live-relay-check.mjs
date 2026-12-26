@@ -86,7 +86,7 @@ const summary = {};
 for (let i = 0; i < ROUNDS; i++) {
 	const jobs = await Promise.all(
 		HOSTS.map(async (host) => {
-			const topic = `lattice-relay-check-${Math.random().toString(36).slice(2)}`;
+			const topic = `feybon-relay-check-${Math.random().toString(36).slice(2)}`;
 			const sub = `s${Math.random().toString(36).slice(2, 8)}`;
 			return { host, evt: await createEvent(topic, JSON.stringify({ check: true })), req: subscribe(sub, topic), sub };
 		}),

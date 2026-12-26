@@ -114,22 +114,22 @@ describe('tools: the sweep rosters — what the two records are derived from', (
     }
   });
 
-  test('the roster counts BOTH reflow mechanisms: the `data-family` stamp and a `@container lattice` query', () => {
-    // #3131 moved kanban and roadmap from `[data-family]` rules to `@container lattice (width < 34em)`, and a roster
+  test('the roster counts BOTH reflow mechanisms: the `data-family` stamp and a `@container feybon` query', () => {
+    // #3131 moved kanban and roadmap from `[data-family]` rules to `@container feybon (width < 34em)`, and a roster
     // that read only the first dropped both as if they had stopped reflowing. journey has only ever used the second.
     const roster = familyReflowingLayouts();
     for (const c of ['kanban', 'roadmap', 'journey']) {
-      assert.ok(roster.includes(c), `${c} reflows by a \`@container lattice\` query, so it is on the roster`);
+      assert.ok(roster.includes(c), `${c} reflows by a \`@container feybon\` query, so it is on the roster`);
     }
     // And the stamp still counts: radar and state-chart reflow by `[data-family]` alone.
     for (const c of ['radar', 'state-chart']) assert.ok(roster.includes(c), `${c} reflows by \`[data-family]\``);
   });
 
   test('SPLIT_ONLY_MARKER recognizes the markers only the splitter emits', () => {
-    // Four of kanban's seven tall rules are scoped `.lat-split-native`, which `lib/core/auto-split.js`
+    // Four of kanban's seven tall rules are scoped `.fey-split-native`, which `lib/core/auto-split.js`
     // adds — and these decks render `--no-split`. That is a REACH limit of the instrument, not a
     // gap in the galleries, and the report must not describe it with the same words.
-    assert.ok(SPLIT_ONLY_MARKER.test('section.kanban.lat-split-native:where([data-family="tall"]) .kanban-board'));
+    assert.ok(SPLIT_ONLY_MARKER.test('section.kanban.fey-split-native:where([data-family="tall"]) .kanban-board'));
     assert.ok(SPLIT_ONLY_MARKER.test('section[data-split-role="body"]:where([data-family="tall"])'));
     assert.ok(!SPLIT_ONLY_MARKER.test('section.q-and-a.grid:where([data-family="tall"]) > .cell-stage'));
   });

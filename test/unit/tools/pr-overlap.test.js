@@ -33,8 +33,8 @@ describe('excludedBy', () => {
       'docs/src/lib/theme-catalog.generated.ts',
       'tools/regex-census.json',
       'docs/route-budget.d/2035-studio-shell-flakes.md',
-      '.vscode/lattice.code-snippets',
-      'docs/src/lib/battuta/ltt.schema.json',
+      '.vscode/feybon.code-snippets',
+      'docs/src/lib/battuta/ftt.schema.json',
     ]) {
       assert.ok(core.excludedBy(f), `${f} should be excluded`);
     }
@@ -215,7 +215,7 @@ describe('checker findings (2026-11-30)', () => {
   // (test/unit/tools/gh-pr-reader.test.js, "a full page fetches the next; a PR on two pages counts once").
 
   test('the skill index outputs are generated; the README table stays counted', () => {
-    assert.ok(core.excludedBy('.claude/skills/lattice-deck/SKILL.md'));
+    assert.ok(core.excludedBy('.claude/skills/feybon-deck/SKILL.md'));
     assert.ok(core.excludedBy('design/skills/index.json'));
     assert.equal(core.excludedBy('.claude/skills/fleet/SKILL.md'), null);
     assert.equal(core.excludedBy('design/skills/README.md'), null);

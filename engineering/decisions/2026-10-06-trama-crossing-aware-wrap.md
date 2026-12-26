@@ -86,7 +86,7 @@ work adds, against the 24 crossings left there, before anyone builds it.
   searched drawing byte for byte, in one routing.
   **Seen on the real Studio, with a control.** I instrumented two production builds (the
   pipeline logged each key's pin) and typed into the stress deck's wizard one key at a time.
-  The builds include the runtime bundle (`dist/lattice-runtime.js`), which carries its own copy
+  The builds include the runtime bundle (`dist/feybon-runtime.js`), which carries its own copy
   of the pipeline; an earlier control that rebuilt only the docs site never ran its change.
   Every key consulted the pin, `{ lines: 2, dir: 'lr', breaks: [4, 2] }`. With the breaks
   passed on, the drawing held 4/2 through every key and at rest. With them dropped (the

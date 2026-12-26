@@ -1,5 +1,5 @@
 // Narration audio keeps its BYTES in the storage vault (vault slice 2b, design §10 slice 2, "narration audio"), and
-// only its index in IndexedDB `lattice-narration` (`meta`: key, size, recency, type, and now the vault path). As built:
+// only its index in IndexedDB `feybon-narration` (`meta`: key, size, recency, type, and now the vault path). As built:
 // engineering/decisions/2026-11-30-vault-slice-2b-as-built.md.
 //
 // This module is the seam narration-store.js reaches through a dynamic import: narration-store.js stays plain,
@@ -48,14 +48,14 @@ export async function clipPath(key: string, type: string | undefined): Promise<s
 
 /**
  * WHICH WAY NARRATION GOES: the undo path for this slice, the same shape as `MEDIA_DIRECTION` (media-vault.ts).
- * `'vault'` is the shipped direction: new clips are written to the vault, and clips still in `lattice-narration`'s
+ * `'vault'` is the shipped direction: new clips are written to the vault, and clips still in `feybon-narration`'s
  * `clips` store move in at boot. `'rows'` is the way back: new clips are written to `clips` as before this slice, and
  * clips in the vault move BACK at boot (`narration-store.js` `moveClipsOutOfVault`). Undoing the slice is two releases:
  * one with `'rows'`, then the code revert, keeping the vault reader (`getClip`'s vault branch and this seam) for one
- * more release. `lattice-narration-storage: rows` in localStorage turns the way back on for one browser.
+ * more release. `feybon-narration-storage: rows` in localStorage turns the way back on for one browser.
  */
 export const NARRATION_DIRECTION: 'vault' | 'rows' = 'vault';
-export const NARRATION_DIRECTION_KEY = 'lattice-narration-storage';
+export const NARRATION_DIRECTION_KEY = 'feybon-narration-storage';
 
 export function narrationDirection(): 'vault' | 'rows' {
 	try {

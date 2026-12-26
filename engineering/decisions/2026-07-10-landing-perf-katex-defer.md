@@ -142,7 +142,7 @@ on use") is already proven correct and already shipped for ONE dependency:
 Mermaid. `docs/src/pages/index.astro`'s `needsMermaid = (s) =>
 /```mermaid/.test(s)` pre-scans a deck's raw markdown and only injects the
 Mermaid `<script>` into that slide's iframe when it's actually used — Mermaid
-never enters the core `lattice-playground.js` bundle. Confirmed working
+never enters the core `feybon-playground.js` bundle. Confirmed working
 in production today.
 
 **KaTeX does not get this treatment.** `lib/engine/math.js:20` does
@@ -200,7 +200,7 @@ Deferring KaTeX safely means adding the same pre-scan-and-gate to ALL of
 them consistently — missing one means a math deck silently renders broken
 or plain-text math on that one surface, exactly the cross-path inconsistency
 HARD RULE #1 exists to prevent. That, plus the new build tooling required
-(a separate `lattice-katex.js` provider bundle + a `math.js` fallback-provider
+(a separate `feybon-katex.js` provider bundle + a `math.js` fallback-provider
 check), makes this a real multi-file shared-kernel change — maker-checker
 territory, not a copy-paste of the Mermaid pattern into one file.
 
@@ -233,7 +233,7 @@ PR B (this one) added the actual KaTeX-defer gate as ONE edit inside it.
   `alias: { katex: 'lib/engine/katex-browser-stub.js' }` swaps in a stub that
   starts empty and throws until registered (caught by math.js's existing
   malformed-formula fallback — escaped source text). Node/CLI
-  (`lattice-emulator.js`, every existing math test) never runs esbuild, so
+  (`feybon-emulator.js`, every existing math test) never runs esbuild, so
   `math.js`'s CODE is untouched (keeps its original eager `require('katex')`
   verbatim — only a cross-referencing comment was added, pointing future
   editors at `math-detect.mjs`, see the drift-guard point below) — zero
@@ -248,14 +248,14 @@ PR B (this one) added the actual KaTeX-defer gate as ONE edit inside it.
   out) rather than sharing code with math.js, to keep zero regression risk on
   the tested file.
 - **The provider URL is derived, not threaded through every call site.**
-  `lattice-katex.js` is always staged as a sibling of `lattice-playground.js`
+  `feybon-katex.js` is always staged as a sibling of `feybon-playground.js`
   (`docs/scripts/sync-playground-assets.mjs`), so
   `docs/src/lib/ensure-katex.ts` derives its URL by swapping one filename for
   the other — off the already-injected engine `<script>` tag for
   `renderMarkdown()`'s callers, or directly from a known `engineUrl` for the
   Drawing Board's eager loader. No call site gained a new parameter.
 - **The Drawing Board (frozen) needed a deliberate, narrow exception.**
-  `lattice-playground.js` is ONE shared bundle — stripping KaTeX out of it
+  `feybon-playground.js` is ONE shared bundle — stripping KaTeX out of it
   would have silently broken math on the Drawing Board's 3 un-migrated
   `PG.render()` call sites too (`drawing-board-render.js` ×2,
   `drawing-board-practice.js` ×1), a regression this change would have
@@ -273,9 +273,9 @@ PR B (this one) added the actual KaTeX-defer gate as ONE edit inside it.
   in the initial HTML parse) — two parallel injections race on NETWORK
   completion, and the smaller katex bundle (~77KB gzip) can finish and
   execute BEFORE the larger engine bundle (~500KB gzip), meaning
-  `window.__latticeRegisterKatex` isn't defined yet when katex-provider.js
+  `window.__feybonRegisterKatex` isn't defined yet when katex-provider.js
   calls it — a silent no-op via optional chaining — while
-  `window.__latticeKatexReady` still gets set `true`, masking the failure.
+  `window.__feybonKatexReady` still gets set `true`, masking the failure.
   No unit test catches this (it's a real-network-timing race); a real-browser
   Playwright check against the actual dev server did, showing math silently
   degrading to escaped text on the Drawing Board despite every readiness flag
@@ -318,16 +318,16 @@ PR B (this one) added the actual KaTeX-defer gate as ONE edit inside it.
 
 | | gzip size |
 |---|---|
-| `lattice-playground.js`, before | 578,981 bytes |
-| `lattice-playground.js`, after | 501,495 bytes |
+| `feybon-playground.js`, before | 578,981 bytes |
+| `feybon-playground.js`, after | 501,495 bytes |
 | **delta** | **−77,486 bytes (−13.4%)** |
-| `lattice-katex.js` (new, on-demand) | 76,722 bytes |
+| `feybon-katex.js` (new, on-demand) | 76,722 bytes |
 
 Matches §4's controlled-A/B estimate (78,500 bytes / 13.5%) closely — the
 small difference is the stub/registration overhead vs. a bare `null` stub.
 
 **Verified**, real browser (HARD RULE #23): a no-math Playground deck fetches
-zero bytes of `lattice-katex.js` (Network tab, live); typing math into the
+zero bytes of `feybon-katex.js` (Network tab, live); typing math into the
 real Playground editor (playground-engine.ts's `renderMarkdown` path) and the
 math layout specimen page (single-slide-render.ts's path) both lazy-load
 the provider and render real `class="katex"` MathML/HTML; the Drawing Board,

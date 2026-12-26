@@ -103,7 +103,7 @@ than picking a new yellow ad hoc.
 ## 5. Where this runs — one shared kernel, not a docs-site-only feature
 
 `startOverflowWatcher` lives in `lib/runtime/index.js`, the shared runtime
-script injected into **every** preview surface via `lattice-runtime` —
+script injected into **every** preview surface via `feybon-runtime` —
 confirmed both in the VS Code marp preview and in the docs site's
 `deck-preview.js` (which every one of the five preview builders uses per
 `SANCTIONED_PREVIEW_BUILDERS`). So extending the overflow watcher itself
@@ -119,7 +119,7 @@ rendering *technique*. One kernel, HARD RULE #1.
    `overCells: [{ index, dy, dx }]` for cells where `dy > 0 || dx > 0` — index
    into the `cells` NodeList rather than a raw element reference, because
    `PROBE_SRC` is also `.toString()`-injected into the emulator's
-   `page.evaluate` context (`lattice-emulator.js`), where DOM references can't
+   `page.evaluate` context (`feybon-emulator.js`), where DOM references can't
    cross the serialization boundary. The live runtime watcher (same-document,
    no boundary) can resolve `cells[index]` straight back to the element.
 2. **`elementWordCounts` needs to keep per-element identity.**
@@ -417,14 +417,14 @@ count (the maker-checker fix above).
 
 **Off-path finding, logged not fixed (HARD RULE #18).** Building the demo
 deck's `timeline-list` slide surfaced a pre-existing, unrelated quirk in
-`lattice-emulator.js`'s own export-time overflow WARNING (`measureOverflow`,
+`feybon-emulator.js`'s own export-time overflow WARNING (`measureOverflow`,
 the console message naming which pages exceed the frame): opening the same
 exported HTML independently in a fresh browser correctly shows the
 `timeline-list` slide as `.overflow`, but the emulator's own internal
 Puppeteer pass that generates the printed warning list omits it — the
 export's actual PDF bytes are unaffected (the slide still clips cleanly, as
 its own visual review confirmed), only the console warning under-counts by
-one page for this specific layout shape. Neither `lattice-emulator.js`
+one page for this specific layout shape. Neither `feybon-emulator.js`
 nor its overflow-warning path is touched by this PR (Case B is preview-only,
 `lib/runtime/index.js` only) — worth a dedicated investigation, not pulled
 into this diff. Tracked as
@@ -512,7 +512,7 @@ fixed this round):
 
 ## 14. Issue #894 fixed — a font-loading race, not an undercount (2026-07-11)
 
-§12's "off-path finding" logged a `lattice-emulator.js` overflow-WARNING
+§12's "off-path finding" logged a `feybon-emulator.js` overflow-WARNING
 undercount as issue #894, reasoning the exported `.html` sidecar's own
 `.overflow` class was ground truth and the console warning was short by one
 page. Direct investigation with a controlled Puppeteer harness (mirroring
@@ -570,7 +570,7 @@ tool's own measurement before vs. after an explicit font-settle wait.
 Asked directly whether §14's fix had been through a red team + Munger
 inversion + independent checker before merge — it had not; only self-review
 and the export-bytes screenshot sign-off. Given the change touched
-`lattice-emulator.js` (export pipeline) and the shared runtime kernel in two
+`feybon-emulator.js` (export pipeline) and the shared runtime kernel in two
 places, that was under-verified per HARD RULE #25, so the full trio ran
 **before** merge this time (§13 ran it only after, on Case B).
 
@@ -614,7 +614,7 @@ needed) instead of any `Array.prototype` method. Also adds a bounded
 timeout (`Promise.race` against a 2s timer, a Munger-inversion finding): a
 hung font fetch must not suppress the ring FOREVER — that would trade the
 original rare false positive for a worse silent false negative. Both
-`lattice-emulator.js`'s embedded watcher and `lib/runtime/index.js`'s
+`feybon-emulator.js`'s embedded watcher and `lib/runtime/index.js`'s
 `startOverflowWatcher` now call the shared helper instead of their own
 inline (and, in the export path's case, ALSO now-deduplicated) copies.
 `measureOverflow()`'s own pre-existing, already-correct font-forcing code
@@ -640,7 +640,7 @@ symptom-only: `FontFace.prototype.load` patched via
 `page.evaluateOnNewDocument`/`addInitScript` before navigation, then counted
 actual calls. Exported `.html`: 74 `.load()` calls observed, exactly
 matching `document.fonts.size` (74) — one call per font, not zero. Live
-runtime (via the compiled `dist/lattice-runtime.js`): 37 calls, exactly
+runtime (via the compiled `dist/feybon-runtime.js`): 37 calls, exactly
 matching that page's `document.fonts.size` (37). Re-confirmed the export's
 `timeline-list` slide 5 still resolves `over: false` (no false ring) and
 Case B's own demo tag (§12/§13) still fires correctly on the SAME slide's

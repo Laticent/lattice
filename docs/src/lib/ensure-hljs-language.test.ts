@@ -22,13 +22,13 @@ const MANIFEST = {
 
 /** Scripts the module appended, so a test can settle them on its own terms. */
 function appendedScripts(): HTMLScriptElement[] {
-	return [...document.querySelectorAll<HTMLScriptElement>('script[data-lattice-hljs]')];
+	return [...document.querySelectorAll<HTMLScriptElement>('script[data-feybon-hljs]')];
 }
 
 /** Stand in for the engine bundle's global. `missing` is what the deck still needs. */
 function stubPlayground(missing: string[], onDrain?: () => string[]) {
 	const drained: string[] = [];
-	window.LatticePlayground = {
+	window.FeybonPlayground = {
 		render: (() => ({ html: '', css: '' })) as never,
 		addThemes: () => {},
 		hasTheme: () => true,
@@ -46,16 +46,16 @@ beforeEach(() => {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	vi.useRealTimers();
-	window.LatticePlayground = undefined;
+	window.FeybonPlayground = undefined;
 });
 
 describe('hljsBaseFor', () => {
 	it('derives the grammar dir from the engine bundle URL', () => {
-		expect(hljsBaseFor('/playground/v/abc/lattice-playground.js')).toBe('/playground/v/abc/hljs/');
+		expect(hljsBaseFor('/playground/v/abc/feybon-playground.js')).toBe('/playground/v/abc/hljs/');
 	});
 
 	it('returns null for anything that is not the engine bundle', () => {
-		expect(hljsBaseFor('/playground/v/abc/lattice-katex.js')).toBeNull();
+		expect(hljsBaseFor('/playground/v/abc/feybon-katex.js')).toBeNull();
 		expect(hljsBaseFor('')).toBeNull();
 	});
 });
@@ -69,7 +69,7 @@ describe('ensureFenceLanguages — the common case costs nothing', () => {
 	});
 
 	it('an engine bundle older than this feature is a no-op, not a crash', async () => {
-		window.LatticePlayground = { render: (() => ({ html: '', css: '' })) as never, addThemes: () => {}, hasTheme: () => true };
+		window.FeybonPlayground = { render: (() => ({ html: '', css: '' })) as never, addThemes: () => {}, hasTheme: () => true };
 		await expect(ensureFenceLanguages('# hi', BASE)).resolves.toEqual([]);
 		expect(fetch).not.toHaveBeenCalled();
 	});

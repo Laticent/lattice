@@ -162,7 +162,7 @@ describe('checkLockfileOptionalPeers — reporting', () => {
   });
 
   const withLockfile = (packages, run) => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lockgate-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-lockgate-'));
     try {
       fs.mkdirSync(path.join(dir, 'docs'));
       fs.writeFileSync(
@@ -216,7 +216,7 @@ describe('checkLockfileOptionalPeers — reporting', () => {
   });
 
   test('an unparseable lockfile is an error, not a silent pass', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lattice-lockgate-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-lockgate-'));
     try {
       fs.writeFileSync(path.join(dir, 'package-lock.json'), '{ not json');
       const errors = [];

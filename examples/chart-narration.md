@@ -58,7 +58,7 @@ A funnel slide lists stage counts, but the number that matters — how much of e
 
 ## How we stack up across the buying criteria.
 
-- Lattice
+- Feybon
   - Performance `9`
   - Pricing `7`
   - Support `8`

@@ -110,7 +110,7 @@ async function checkPptxSchema(bytes) {
 /** Build the Open XML SDK checker once per source hash; returns the dll path. */
 function openXmlChecker() {
   const src = ['OpenXmlCheck.csproj', 'Program.cs'].map((f) => fs.readFileSync(path.join(CHECKER_DIR, f), 'utf8')).join('\n');
-  const out = path.join(os.tmpdir(), `lattice-openxml-check-${crypto.createHash('sha1').update(src).digest('hex').slice(0, 12)}`);
+  const out = path.join(os.tmpdir(), `feybon-openxml-check-${crypto.createHash('sha1').update(src).digest('hex').slice(0, 12)}`);
   const dll = path.join(out, 'OpenXmlCheck.dll');
   if (!fs.existsSync(dll)) {
     const r = spawnSync('dotnet', ['build', CHECKER_DIR, '-c', 'Release', '-o', out, '--nologo', '-v', 'q'], { encoding: 'utf8' });
