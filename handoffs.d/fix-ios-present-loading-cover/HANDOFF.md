@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-ios-present-loading-cover
 state: working
-updated: 2026-12-26T16:28:42Z
+updated: 2026-12-26T16:31:29Z
 budget: 0 agent runs (Opus)
 goal: "ios-safari-present-lifecycle-iphone green: the probes wait through Present's loading cover instead of tapping it (which cancels the open)"
 waits_on: platform-suites run 51973124407 (3 macOS jobs on 670b114)
@@ -25,8 +25,8 @@ None.
 1. **P1 · read run 51973124407, then the card**
    - why: the suite is the #34 proof
    - where: PR #4559, docs/scripts/ios-safari/
-   - done when: all 3 jobs green; checker code review + grade; 🚦 card posted; `card ready #4559 <sha>` to @parent
-   - evidence: run 51973124407 artifacts (each step's detail says whether Present loaded under its cover)
+   - done when: 3 jobs green; 🚦 card on #4559
+   - evidence: run 51973124407 artifacts
    - verify: `gh api repos/Laticent/feybon/actions/runs/51973124407/jobs`
 
 ## Gotchas met
