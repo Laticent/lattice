@@ -56,9 +56,12 @@ const ALL_CACHES = [PAGES, ASSETS, FONTS];
 // a navigation (redirect mode 'manual') — the fallback would break on the
 // PR-preview host. /offline/ serves 200 on every host we deploy to.
 const OFFLINE_URL = '/offline/';
-// Routes deleted from the site. Their cached pages are dropped on activate (above) so an
-// offline visitor gets the redirect rather than a shell for a page that no longer ships.
-const RETIRED_PAGES = ['/drawing-board/', '/workbench/'];
+// Routes deleted from the site. Their cached pages are dropped on activate (above), so an offline
+// visitor never gets a shell for a page that no longer ships. /studio/ left feybon.com for the
+// Studio's own origin (src/lib/discovery.mjs RETIRED_ROUTES): a copy cached here would keep a
+// second Studio, with its own storage, alive offline. On feybon.studio the Studio is `/`, so this
+// drops nothing there that it still serves.
+const RETIRED_PAGES = ['/studio/', '/drawing-board/', '/workbench/'];
 // Never runtime-cache these: large, download-manager territory.
 const SKIP_EXTENSIONS = /\.(pdf|pptx|zip)$/i;
 // Per-cache entry caps — a coarse FIFO trim keeps storage bounded.

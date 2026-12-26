@@ -33,9 +33,18 @@ export const NOINDEX_PREFIXES = Object.freeze([
 
 const LIBRARY_DEMO = /^\/libraries\/[^/]+\/$/;
 
+/**
+ * Pages feybon.com once published and now answers with a plain 404, on purpose: no redirect stub, no forward. The
+ * Studio lives on its own origin, https://feybon.studio, and the owner ruled out any Studio address on feybon.com
+ * (2026-12-26: "it can't be a thing. no forwarding"). `/studio/` is still BUILT, because feybon.studio serves that
+ * page at its root (scripts/stage-studio-origin.mjs), but feybon.com's deploy drops it (scripts/stage-site-origin.mjs),
+ * so it is never indexable here. `/drawing-board/` and `/workbench/` forwarded to `/studio/` and retire with it.
+ */
+export const RETIRED_ROUTES = Object.freeze(['/studio/', '/drawing-board/', '/workbench/']);
+
 /** True when `pathname` (e.g. `/guides/cli/`) should be listed in the sitemap. */
 export function isIndexable(pathname) {
-	if (LIBRARY_DEMO.test(pathname)) return false;
+	if (LIBRARY_DEMO.test(pathname) || RETIRED_ROUTES.includes(pathname)) return false;
 	return !NOINDEX_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
@@ -49,7 +58,7 @@ export function isIndexable(pathname) {
  * or a layout is renamed, retired or folded into another, add its old path here, pointing
  * at the page that now covers it. `scripts/check-discovery.mjs` holds the ledger of every
  * page the site has published (`PUBLISHED_ROUTES_FILE`) and fails the build when one is
- * neither built nor listed here.
+ * neither built nor listed here, nor deliberately retired (`RETIRED_ROUTES`).
  *
  * Keys have no trailing slash (Astro's form); `movedRouteProblems` compares with one.
  */
@@ -95,10 +104,6 @@ export const MOVED_ROUTES = Object.freeze({
 	'/spec/lfm': '/spec/ffm/',
 	'/spec/ltt': '/spec/ftt/',
 	'/spec/understanding-lfm': '/spec/understanding-ffm/',
-	// The Studio succeeds both apps (2026-07-03-studio-succession.md P5); this also catches the
-	// installed PWA's old app shortcuts.
-	'/drawing-board': '/studio/',
-	'/workbench': '/studio/',
 	// The one "Pills and marks" page became the "Status and labels" track.
 	'/guides/pills': '/guides/status/',
 	// Sparks moved under the Inline elements group, beside marks and pills.
@@ -168,7 +173,7 @@ export function sourceRoute(rel) {
  * What is wrong between the ledger, the build and `MOVED_ROUTES`, as messages; empty when
  * they agree.
  *
- * @param {{ ledger: string[], pages: Set<string>, indexable: Set<string>, sources: Set<string>, moved?: Record<string, string> }} opts
+ * @param {{ ledger: string[], pages: Set<string>, indexable: Set<string>, sources: Set<string>, moved?: Record<string, string>, retired?: readonly string[] }} opts
  *   `pages` is every real page the build wrote (redirect stubs excluded); `indexable` the
  *   subset the sitemap lists; `sources` every route the site's sources would build (page
  *   files, docs content, layout manifests, catalog entries), read before Astro applies the
@@ -179,7 +184,7 @@ export function sourceRoute(rel) {
  * so the built output never shows the clash. Every built page must have a source, which keeps
  * the source list complete: a new kind of page generator fails here until it is taught.
  */
-export function movedRouteProblems({ ledger, pages, indexable, sources, moved = MOVED_ROUTES }) {
+export function movedRouteProblems({ ledger, pages, indexable, sources, moved = MOVED_ROUTES, retired = RETIRED_ROUTES }) {
 	const out = [];
 	const redirected = new Set(Object.keys(moved).map(slash));
 	for (const [from, to] of Object.entries(moved)) {
@@ -191,7 +196,7 @@ export function movedRouteProblems({ ledger, pages, indexable, sources, moved = 
 		if (!sources.has(page)) out.push(`${page} was built, but no page source explains it; teach check-discovery.mjs's pageSources, or a redirect could hide that page`);
 	const listed = new Set(ledger);
 	for (const route of ledger) {
-		if (!pages.has(route) && !redirected.has(route))
+		if (!pages.has(route) && !redirected.has(route) && !retired.includes(route))
 			out.push(`${route} was published and is gone; add it to MOVED_ROUTES in src/lib/discovery.mjs, pointing at the page that covers it now`);
 	}
 	for (const route of indexable) if (!listed.has(route)) out.push(`${route} is a new indexable page missing from ${PUBLISHED_ROUTES_FILE}; run \`npm run routes:record\``);

@@ -25,6 +25,7 @@ import EngineWarm from '../components/site/EngineWarm.astro';
 import PwaHead from '../components/site/PwaHead.astro';
 import PageMeta from '../components/site/PageMeta.astro';
 import { joinBase } from '../lib/base-url.mjs';
+import { STUDIO_URL } from '../lib/studio-home.mjs';
 import { GITHUB_URL } from '../lib/nav.mjs';
 
 const { title, description, specimen = false, license = 'AGPL-3.0-licensed' } = Astro.props;
@@ -77,7 +78,7 @@ const palettes = [...new Set([...tokensCss.matchAll(/data-palette="([^"]+)"/g)].
 				</a>
 				<nav aria-label="Footer">
 					<a href={url('getting-started/')}>Get started</a>
-					<a href={url('studio/')}>Studio</a>
+					<a href={STUDIO_URL}>Studio</a>
 					<a href={url('playground/')}>Playground</a>
 					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('libraries/')}>Libraries</a>

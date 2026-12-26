@@ -37,7 +37,7 @@ that runs inside a clone of the repo. If you do not have one,
 **You can read every page and use every lab without any of that.** The labs
 run in your browser, and nothing on these pages needs installing to follow
 along. What needs a checkout is *shipping* what you built. If you want to
-design without ever opening a terminal, the [Studio](/studio/) builds all
+design without ever opening a terminal, the [Studio](https://feybon.studio/) builds all
 three visually and hands you the finished file.
 
 ## Start here
@@ -82,7 +82,7 @@ three words that mean different things in different rooms.
 
 ## When you would rather click than type
 
-The [Studio](/studio/) has visual workbenches for all three: pick ten
+The [Studio](https://feybon.studio/) has visual workbenches for all three: pick ten
 colors and it derives a full palette with a contrast report, or build a
 finish from dropdowns and sliders. These pages teach the file underneath,
 which is what the Studio writes for you — worth knowing either way, and

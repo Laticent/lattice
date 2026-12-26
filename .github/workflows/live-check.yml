@@ -1,11 +1,12 @@
 name: Live check
 
 # The live check: the short core-journey subset (docs/e2e-live/journeys.ts) run against the DEPLOYED
-# site, https://feybon.com. The merge queue tests code built on a runner; this tests what users
-# load: hosting, caching, paths and every file the deploy shipped (owner's plan, 2026-12-14).
+# Studio, https://feybon.studio, and the site's promise that https://feybon.com serves no Studio
+# (docs/e2e-live/site-has-no-studio.spec.ts). The merge queue tests code built on a runner; this tests
+# what users load: hosting, caching, paths and every file the deploys shipped (owner's plan, 2026-12-14).
 #
 # WHEN. After each successful "Deploy docs site" or "Publish the Studio (feybon.studio)" run, daily, and by
-# hand. Both deploy on the same push; feybon.com/studio/ forwards to feybon.studio, so the journeys need both.
+# hand. Both deploy on the same push: the journeys read feybon.studio, the site checks feybon.com.
 # ALERT. A failure on main opens or appends ONE rolling issue, titled below, the way the nightlies
 # do. The command center and the 📦 nightly desk read it from the issue list: no email, no page.
 # A later green run comments on the issue, so the alarm can be argued down; a person closes it.
@@ -19,6 +20,10 @@ on:
     inputs:
       url:
         description: Site to check (default https://feybon.com)
+        required: false
+        default: ''
+      studio_url:
+        description: Studio to run the journeys on (default https://feybon.studio)
         required: false
         default: ''
 
@@ -40,6 +45,7 @@ jobs:
       issues: write
     env:
       LIVE_URL: ${{ inputs.url || 'https://feybon.com' }}
+      LIVE_STUDIO_URL: ${{ inputs.studio_url || 'https://feybon.studio' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,8 +67,8 @@ jobs:
       # After the Studio's publish, Cloudflare Pages serves the new deployment as soon as the run succeeds: a 200 from
       # feybon.studio serving the Studio page is enough. After the docs deploy, GitHub Pages needs the wait below.
       # Pages answers 200 for the PREVIOUS build too, and its CDN caches HTML for 10 minutes. After a deploy, poll a
-      # cache-busted Studio URL until its Last-Modified is later than the deploy run's start, at most 12 minutes; the
-      # spec loads that same URL (LIVE_QUERY). On the daily and hand runs, any 200 will do.
+      # cache-busted home page until its Last-Modified is later than the deploy run's start, at most 12 minutes; the
+      # specs bust the CDN the same way (LIVE_QUERY). On the daily and hand runs, any 200 will do.
       - name: Wait for the deployed build
         env:
           SINCE: ${{ github.event.workflow_run.created_at }}
@@ -72,20 +78,22 @@ jobs:
           echo "LIVE_QUERY=?livecheck=$BUST" >> "$GITHUB_ENV"
           if [ "$WORKFLOW" = 'Publish the Studio (feybon.studio)' ]; then
             code=$(curl -s -o "$RUNNER_TEMP/studio.html" -w '%{http_code}' "https://feybon.studio/?livecheck=$BUST" || true)
-            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "feybon.studio serves the Studio"; exit 0; fi
+            # The docs deploy runs on the same push and may still be building, so feybon.com can still be the old
+            # site: after the Studio's publish, run only the Studio journeys. The docs deploy's own run checks the site.
+            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "feybon.studio serves the Studio"; echo "LIVE_SPECS=e2e-live/live-site.spec.ts" >> "$GITHUB_ENV"; exit 0; fi
             echo "::error::https://feybon.studio/ did not serve the Studio after a successful publish (status ${code:-none})"
             exit 1
           fi
           since=$( [ -n "$SINCE" ] && date -d "$SINCE" +%s || echo 0 )
           for i in $(seq 72); do
-            hdr=$(curl -sI "$LIVE_URL/studio/?livecheck=$BUST" || true)
+            hdr=$(curl -sI "$LIVE_URL/?livecheck=$BUST" || true)
             code=$(printf '%s' "$hdr" | head -1 | awk '{print $2}')
             lm=$(printf '%s' "$hdr" | grep -i '^last-modified:' | cut -d' ' -f2- | tr -d '\r')
             mod=$( [ -n "$lm" ] && date -d "$lm" +%s || echo 0 )
             if [ "$code" = 200 ] && [ "$mod" -ge "$since" ]; then echo "serving a build from $lm"; exit 0; fi
             sleep 10
           done
-          echo "::error::$LIVE_URL/studio/ did not serve the new build in 12 minutes (status ${code:-none}, Last-Modified ${lm:-none})"
+          echo "::error::$LIVE_URL/ did not serve the new build in 12 minutes (status ${code:-none}, Last-Modified ${lm:-none})"
           exit 1
 
       - name: Run the live journeys
@@ -95,7 +103,8 @@ jobs:
         # (nightly-alarm contract, test/unit/tools/nightly-alarm-contract.test.js). The last step reddens the job.
         run: |
           set -o pipefail
-          if npm run -s test:live 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
+          # LIVE_SPECS is empty (every spec) except after the Studio's publish (the wait step says why).
+          if npm run -s test:live -- $LIVE_SPECS 2>&1 | tee "$GITHUB_WORKSPACE/live-report.txt"; then
             echo "failed=false" >> "$GITHUB_OUTPUT"
           else
             echo "failed=true" >> "$GITHUB_OUTPUT"
@@ -123,7 +132,7 @@ jobs:
           {
             echo "The live check failed against \`$LIVE_URL\` (trigger: \`${{ github.event_name }}\`, main@${{ github.event.workflow_run.head_sha || github.sha }})."
             echo ""
-            echo "Each step names its journey (J1 open, J2 text survives reload, J6 theme, J8 PDF, J13 offline)."
+            echo "Each step names its journey (J1 open, J2 text survives reload, J6 theme, J8 PDF, J13 offline), or the site check that feybon.com serves no Studio."
             echo ""
             echo '```'
             { grep -E '✘|›.*J[0-9]+ |Error:|Expected|[0-9]+ (passed|failed)' "$REPORT" || tail -n 60 "$REPORT"; } | head -c 15000 || true

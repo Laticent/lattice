@@ -1,14 +1,12 @@
 import { defineConfig } from '@playwright/test';
-import { STUDIO_ORIGIN } from './src/lib/studio-home.mjs';
+import { LIVE_STUDIO_URL } from './e2e-live/origins';
 
-// The live check: the core-journey subset, run against the DEPLOYED site rather than a local build.
-// The merge queue tests code built on a runner; this tests what users load: hosting, caching, the
-// base path and every file the deploy shipped. No webServer, by design.
-// LIVE_URL picks the site (default https://feybon.com). Journeys: e2e-live/journeys.ts.
-export const LIVE_URL = (process.env.LIVE_URL || 'https://feybon.com').replace(/\/$/, '');
-// feybon.com/studio/ forwards to the Studio's own origin, so the journeys' storage is seeded there too.
+// The live check: the core-journey subset, run against the DEPLOYED Studio rather than a local build, plus the site's
+// promise that it serves no Studio (e2e-live/site-has-no-studio.spec.ts). The merge queue tests code built on a runner;
+// this tests what users load: hosting, caching and every file the deploys shipped. No webServer, by design.
+// The Studio journeys run on https://feybon.studio, where the Studio is `/`; the site checks name their own URLs.
+// Origins: e2e-live/origins.ts. Journeys: e2e-live/journeys.ts.
 const SEED = [{ name: 'feybon-deck-storage', value: 'local' }, { name: 'feybon-notices', value: 'record' }];
-const SEEDED = [...new Set([LIVE_URL, STUDIO_ORIGIN])].map((origin) => ({ origin, localStorage: SEED }));
 
 export default defineConfig({
 	testDir: './e2e-live',
@@ -21,10 +19,10 @@ export default defineConfig({
 	reporter: process.env.CI ? [['list'], ['github']] : [['list']],
 	outputDir: 'test-results-live',
 	use: {
-		baseURL: LIVE_URL,
+		baseURL: LIVE_STUDIO_URL,
 		storageState: {
 			cookies: [],
-			origins: SEEDED,
+			origins: [{ origin: LIVE_STUDIO_URL, localStorage: SEED }],
 		},
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',

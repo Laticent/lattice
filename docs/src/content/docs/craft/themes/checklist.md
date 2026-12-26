@@ -124,5 +124,5 @@ to render a real deck, look at every page, and fix what falls short.
 
 - Build the layouts to go with it: [Layout anatomy](/craft/components/anatomy/).
 - Add atmosphere behind the words: [Finish anatomy](/craft/finishes/anatomy/).
-- Pick colors visually instead: the [Studio](/studio/) derives a full palette
+- Pick colors visually instead: the [Studio](https://feybon.studio/) derives a full palette
   from ten choices and reports every contrast pair as you go.

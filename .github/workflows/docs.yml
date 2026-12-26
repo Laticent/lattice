@@ -53,10 +53,9 @@ jobs:
             docs/package-lock.json
       # The SSG instant-shell (studio.astro) loads the owned engine (lib/**) at build
       # time, which `require()`s ROOT deps (markdown-it, …) resolved from the repo-root
-      # node_modules — NOT docs/. withastro/action only installs docs deps, so without
-      # this the shell renders null and the DEPLOYED studio reloads blank (now caught by
-      # `check:studio-shell`). Install root deps first; withastro/action then builds with
-      # them present. Mirrors ci.yml's docs-build job.
+      # node_modules — NOT docs/. Without them the shell renders null and the Studio
+      # reloads blank (caught by `check:studio-shell`). Install root deps first, then the
+      # docs deps in the build step. Mirrors ci.yml's docs-build job.
       - name: Install root deps (engine deps for the SSG instant-shell)
         run: npm ci
         env:
@@ -71,19 +70,28 @@ jobs:
       # here makes the deployed bundle match the deployed engine by construction.
       - name: Build the generated bundles
         run: npm run build
-      - name: Build with Astro
-        uses: withastro/action@v3
-        with:
-          path: docs
-          node-version: 22
+      - name: Build docs site
+        working-directory: docs
+        run: |
+          npm ci
+          npm run build
       # A broken search index blocks the deploy (owner's call, 2026-12-12). `npm run build` writes the
       # MiniSearch index after `astro build` (scripts/build-search-index.mjs); this fails when the index is
       # missing, empty, truncated, or holds fewer pages than the built pages that carry
-      # data-pagefind-body. withastro/action has already uploaded the Pages
-      # artifact, but the deploy job below needs this job green, so nothing publishes.
+      # data-pagefind-body.
       - name: Check the search index built whole
         run: npm run check:search-index
         working-directory: docs
+      # feybon.com serves no Studio (#4223; the owner, 2026-12-26: "it can't be a thing. no forwarding"). The one
+      # build still writes /studio/ for feybon.studio (studio-publish.yml stages it there); this stages the site
+      # WITHOUT the Studio's page, its newcomer bake and every build file only it uses, so feybon.com/studio/ is a
+      # plain 404. It fails if a kept page still links /studio/ on this origin.
+      - name: Stage the site without the Studio
+        run: node docs/scripts/stage-site-origin.mjs
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/.site-origin/dist
 
   deploy:
     needs: build

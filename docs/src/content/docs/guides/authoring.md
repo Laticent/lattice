@@ -5,7 +5,7 @@ description: How a Feybon deck is built — slides, layouts, slots and deck sett
 
 A Feybon deck is a run of slides, and each slide uses one named
 **layout** (a *layout*, in the catalog's vocabulary). In the
-[Studio](/studio/) you write in **Compose**: type a headline and its
+[Studio](https://feybon.studio/) you write in **Compose**: type a headline and its
 points, and pick the slide's layout from the layout button above it. The
 layout decides the structure, and what you write fills its **slots**: the
 title, the cards, the closing insight. **Deck settings**, in the **Deck**
@@ -252,7 +252,7 @@ the deck linter rather than silently rendering the baseline.
 
 ## Autocomplete in the editor
 
-The **[Studio](/studio/)** and the **[Playground](/playground/)** both complete
+The **[Studio](https://feybon.studio/)** and the **[Playground](/playground/)** both complete
 the deck vocabulary as you type, from the same catalog the layout reference
 and the linter use. Every suggestion is deterministic and offline;
 `Ctrl-Space` summons any of them on demand.
@@ -303,8 +303,8 @@ retired gantt delimiter, an old `say:` note comment) the hover carries a **Quick
 fix** button that rewrites the line for you in one undoable step. When the deck has
 two or more findings of that rule, a **Fix all N in this deck** button sits beside
 it and fixes every one, also as one undoable step. It's the same deterministic engine as the
-Studio's **[Coach](/studio/)** panel and the `lint-deck` CLI — just shown where
-your cursor is. This runs in **both** the [Studio](/studio/) and the
+Studio's **[Coach](https://feybon.studio/)** panel and the `lint-deck` CLI — just shown where
+your cursor is. This runs in **both** the [Studio](https://feybon.studio/) and the
 [Playground](/playground/).
 
 Applying them differs by surface. In the Studio, the deck drawer's **Fix all
@@ -389,7 +389,7 @@ only pictures of the slides. Import says so and doesn't guess. Ask the sender fo
 
 ## Deck setup (front matter without the YAML)
 
-In the [Studio](/studio/), the **Deck** panel holds these settings, so you
+In the [Studio](https://feybon.studio/), the **Deck** panel holds these settings, so you
 never hand-write the `---` block. In the [Playground](/playground/), the
 **Deck setup** drawer (the sliders button beside the settings chip) edits the
 front matter through plain controls, and the Markdown body stays content-only.
@@ -515,7 +515,7 @@ chip, to bring it back. The command palette has both.
 - [Palettes](/guides/themes/) — choose or author a palette.
 - [Layout reference](/layouts/) — every layout's
   authoring contract.
-- [Studio](/studio/) — author a full deck in the browser
+- [Studio](https://feybon.studio/) — author a full deck in the browser
   (autocomplete, live linting, coaching, present, export).
 - [`design/skill.md`](https://github.com/Laticent/feybon/blob/main/design/skill.md)
   in the repo — the full deck-authoring contract.

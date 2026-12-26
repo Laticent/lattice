@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { joinBase } from '../lib/base-url.mjs';
+import { STUDIO_URL } from '../lib/studio-home.mjs';
 import { GITHUB_URL } from '../lib/nav.mjs';
 
 const base = import.meta.env.BASE_URL;
@@ -337,7 +338,7 @@ const ROADMAP = [
 					</p>
 					<div class="mt-8 flex flex-wrap gap-3">
 						<a
-							href={url('studio/')}
+							href={STUDIO_URL}
 							class="inline-flex items-center rounded-lg bg-primary px-5 py-2.5 text-[15px] font-semibold shadow-sm transition-[translate,box-shadow] ease-out motion-safe:hover:-translate-y-0.5 hover:shadow-lg"
 							style="color: var(--on-accent);"
 						>
@@ -642,7 +643,7 @@ const ROADMAP = [
 					</div>
 					<p class="mt-6 max-w-[62ch] text-[14px] leading-[1.6] text-muted-foreground">
 						If the receipts land, the proof is one click away — write a slide and watch it render, no sign-up.
-						<a href={url('studio/')} class="font-semibold text-primary hover:underline">Open the Studio</a>
+						<a href={STUDIO_URL} class="font-semibold text-primary hover:underline">Open the Studio</a>
 						— or keep reading: our own weaknesses are further down.
 					</p>
 				</div>
@@ -781,7 +782,7 @@ const ROADMAP = [
 					<SectionHead eyebrow="See for yourself" title="Don’t take our word for it." />
 					<div class="grid grid-cols-1 gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
 						<a
-							href={url('studio/')}
+							href={STUDIO_URL}
 							class="group block rounded-xl border border-border bg-card p-[26px] text-card-foreground shadow-sm transition-[translate,box-shadow,border-color] ease-out motion-safe:hover:-translate-y-0.5 hover:border-primary hover:shadow-lg"
 						>
 							<h3 class="mb-2 t-body text-[19px] font-semibold tracking-[-0.01em] text-[var(--text-heading)]">Open the Studio</h3>
@@ -826,7 +827,7 @@ const ROADMAP = [
 					<a href={url('story/')}>Story</a>
 					<a href={url('getting-started/')}>Get started</a>
 					<a href={url('playground/')}>Playground</a>
-					<a href={url('studio/')}>Studio</a>
+					<a href={STUDIO_URL}>Studio</a>
 					<a href={url('guides/authoring/')}>Authoring</a>
 					<a href={url('layouts/')}>Layouts</a>
 					<a href={url('comparison/')}>Comparison</a>
