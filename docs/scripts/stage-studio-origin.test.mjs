@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { isPage, KEEP_PAGES, MANIFEST_LINK, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
+import { frozenUnhashed, isPage, KEEP_PAGES, MANIFEST_LINK, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -103,6 +103,39 @@ describe('stage-studio-origin', () => {
 		expect(withManifestLink(withManifestLink(head))).toBe(withManifestLink(head));
 		expect(withManifestLink('<p>offline</p>')).toBe('<p>offline</p>');
 		expect(() => withManifestLink('<p>no head tags</p>', { required: true })).toThrow(/apple-touch-icon/);
+	});
+
+	it('frozenUnhashed() lists every file a year-long rule would freeze that its URL hash does not cover; stage() refuses them', () => {
+		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-frozen-'));
+		const put = (root, f, text) => {
+			fs.mkdirSync(path.dirname(path.join(tmp, root, f)), { recursive: true });
+			fs.writeFileSync(path.join(tmp, root, f), text);
+		};
+		const headers = '/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n/playground/v/:hash/:file\n  Cache-Control: public, max-age=31536000, immutable\n/playground/v/:hash/hljs/*\n  Cache-Control: public, max-age=31536000, immutable\n/sw.js\n  Cache-Control: no-cache\n';
+		for (const [f, text] of [['playground/v/h/feybon-runtime.js', 'rt'], ['playground/v/h/hljs/a.js', 'a'], ['playground/v/h/feybon-dagre.js', 'old']]) put('public', f, text);
+		const files = {
+			'_astro/StudioIsland.BuwueWTU.js': 'x', // hashed: fine
+			'_astro/deck-search.worker-H8LUyC4Y.js': 'x', // hashed with a dash: fine
+			'_astro/ec.0vx5m.css': 'x', // Expressive Code's hash: fine
+			'_astro/plain.js': 'x', // no hash
+			'playground/v/h/feybon-runtime.js': 'rt', // the hash's input, unchanged: fine
+			'playground/v/h/hljs/a.js': 'a', // fine
+			'playground/v/h/feybon-dagre.js': 'new', // rewritten after the hash
+			'playground/v/h/hljs/late.js': 'l', // written after the hash
+			'playground/v/h/newcomer/light/index.html': 'n', // baked, but no rule freezes it: fine
+			'sw.js': 's', // not frozen: fine
+		};
+		for (const [f, text] of Object.entries(files)) put('dist', f, text);
+		const bad = frozenUnhashed(path.join(tmp, 'dist'), path.join(tmp, 'public'), Object.keys(files), headers);
+		expect(bad).toEqual([
+			'_astro/plain.js: no content hash in the name',
+			'playground/v/h/feybon-dagre.js: bytes differ from the hash\'s input',
+			'playground/v/h/hljs/late.js: not among the hash\'s inputs (written after the hash)',
+		]);
+		put('dist', '_headers', headers);
+		put('dist', 'studio/index.html', '<link rel="apple-touch-icon" href="/i.png" />');
+		put('dist', 'site.webmanifest', '{}');
+		expect(() => stage(path.join(tmp, 'dist'), path.join(tmp, 'out'), path.join(tmp, 'public'))).toThrow(/3 file\(s\) for a year/);
 	});
 
 	it('stage() writes the Studio page to /index.html with only the manifest link added and drops every other page', () => {

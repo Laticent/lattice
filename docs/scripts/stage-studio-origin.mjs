@@ -110,11 +110,54 @@ function walk(root, dir = '', out = []) {
 	return out;
 }
 
-export function stage(dist, out) {
+/** The path patterns `_headers` marks `immutable`. Pages syntax: `:name` is one path segment, `*` anything. PURE. */
+export function immutablePatterns(headersText) {
+	const out = [];
+	let pattern = null;
+	for (const l of headersText.split('\n')) {
+		if (!l || l.startsWith('#')) continue;
+		if (!/^\s/.test(l)) pattern = l;
+		else if (/^\s+Cache-Control:.*\bimmutable\b/i.test(l)) out.push(pattern);
+	}
+	return out.map((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\*/g, '.*')}$`));
+}
+
+/** An Astro build file name carries a content hash: `name.HASH.ext`, `name-HASH.ext` (workers, wasm) or `ec.HASH.ext`. */
+export const HASHED_ASTRO_NAME = /[.-][\w-]{5,}\.[a-z0-9]+$/;
+
+/** Every file `_headers` would freeze for a year that is NOT covered by its content hash: an `/_astro/` name without a
+ *  hash, or a `/playground/v/<hash>/` file that is missing from, or differs from, the hash's inputs (sync-playground-assets
+ *  writes them to docs/public/playground/v/<hash>/ and hashes exactly those). A file there that a later build step wrote
+ *  or rewrote would keep its URL with new bytes, and browsers would hold the old bytes for a year. */
+export function frozenUnhashed(dist, publicDir, files, headersText) {
+	const frozen = immutablePatterns(headersText);
+	const bad = [];
+	for (const f of files) {
+		if (!frozen.some((re) => re.test(`/${f}`))) continue;
+		if (f.startsWith('_astro/')) {
+			if (!HASHED_ASTRO_NAME.test(f)) bad.push(`${f}: no content hash in the name`);
+			continue;
+		}
+		if (!f.startsWith('playground/v/')) {
+			bad.push(`${f}: frozen, but neither an Astro build file nor a hashed playground file`);
+			continue;
+		}
+		const src = path.join(publicDir, f);
+		if (!fs.existsSync(src)) bad.push(`${f}: not among the hash's inputs (written after the hash)`);
+		else if (!fs.readFileSync(src).equals(fs.readFileSync(path.join(dist, f)))) bad.push(`${f}: bytes differ from the hash's input`);
+	}
+	return bad;
+}
+
+export function stage(dist, out, publicDir = path.join(dist, '../public')) {
 	if (!fs.existsSync(path.join(dist, 'studio/index.html'))) throw new Error(`${dist}/studio/index.html is missing: build the site first`);
 	fs.rmSync(out, { recursive: true, force: true });
 	fs.cpSync(dist, out, { recursive: true });
 	const files = walk(out);
+	const unhashed = frozenUnhashed(dist, publicDir, files, fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
+	if (unhashed.length) {
+		throw new Error(`_headers would cache ${unhashed.length} file(s) for a year that their URL's hash does not cover:\n  ${unhashed.slice(0, 20).join('\n  ')}\nNarrow the rule in docs/public/_headers, or hash the file.`);
+	}
 	for (const f of files) {
 		if ((isPage(f) && !KEEP_PAGES.has(f)) || DROP_FILES.test(f)) fs.rmSync(path.join(out, f));
 	}

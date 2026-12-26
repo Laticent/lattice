@@ -11,10 +11,12 @@
 # (engineering/decisions/2026-12-26-studio-on-cloudflare-speed.md):
 #   - Astro's build output, `/_astro/*`: every file name carries a hash of its content, so a changed
 #     file ships under a new name. Cache it for good, as the playground folders below.
-#   - The service worker, `/sw.js`: its name never changes, so the browser must ask every time. A
-#     4-hour cache would hold a fixed worker back from repeat visitors for 4 hours.
+#   - The service worker, `/sw.js`: its name never changes, so it must never sit in a cache. The
+#     browser's own update check already skips the HTTP cache (PwaHead.astro registers it with
+#     `updateViaCache: 'none'`); this rule covers every other fetch of the file.
 # Never give one path two Cache-Control rules: Cloudflare joins both values with a comma
-# (stage-studio-origin.test.mjs checks the file for that).
+# (stage-studio-origin.test.mjs checks the file for that). Freeze only files whose URL hash covers their
+# bytes: stage-studio-origin.mjs refuses to publish feybon.studio if a frozen file is not.
 #
 # Keep every preview out of search results (#3207). Only Cloudflare reads this file, and Cloudflare serves
 # only the PR previews and the Studio's own origin, so production (GitHub Pages) is unaffected. The Studio's
