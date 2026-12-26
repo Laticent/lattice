@@ -157,3 +157,11 @@ constant `'none'`, matching how `opacity`/`visibility` are already handled.
   child iframe's own `visibility` / `aria-hidden` / `tabindex` when its host parks (couples the
   controller across the iframe boundary — deferred). Low severity: a duplicate of already-visible
   content, no data risk.
+## Update 2026-12-20: links open in Present
+
+Present's slide was a poster: its card stayed `pointer-events-none` so taps fell through to the gesture layer, and
+in-slide links did nothing there "by design". The owner reversed that half: "go with C3, yes to links in Present"
+(2026-12-20, confirmed through the command center). The card stays `pointer-events-none` and the gesture layer keeps
+every swipe and pinch; it now also hit-tests a tap into the frame and opens a link by #4352's rule, and a link tap does
+not toggle the controls. The video-bridge lightbox still does not fire in Present. Record and measurements:
+[2026-12-20-preview-link-taps.md](./2026-12-20-preview-link-taps.md).

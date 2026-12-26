@@ -32,6 +32,8 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { done, narrow, nextProbes } from './lib/golden-bisect.mjs';
+import { galleryName } from './lib/golden-render.mjs';
+import { galleryMdFor, isGalleryGolden } from './lib/golden-set.mjs';
 
 const require = createRequire(import.meta.url);
 const { pixelDiff } = require('./pixel-check.js');
@@ -128,10 +130,13 @@ async function probe(sha, want) {
     writeFileSync(join(wt, '.gbisect-built'), '');
   }
   for (const g of need) {
-    const gallery = /^lib\/.*\.gallery\.(light|dark)\.pdf$/.test(g);
-    const only = gallery ? g.split('/').pop().replace(/\.gallery\.(light|dark)\.pdf$/, '') : g.replace(/\.pdf$/, '');
-    run('node', ['tools/regression-gate.mjs', ...(gallery ? [] : ['--scope', 'decks']), '--bless', '--only', only]);
-    const fresh = join(wt, g);
+    const gallery = isGalleryGolden(g);
+    const only = gallery ? galleryName(galleryMdFor(g)) : g.replace(/\.pdf$/, '');
+    // A commit whose gate cannot bless this golden (a showcase before it joined the corpus) leaves the
+    // committed PDF in place; reading that as a fresh render would score ~0 drift and blame a later
+    // commit, so the probe is left untraceable instead.
+    const blessed = run('node', ['tools/regression-gate.mjs', ...(gallery ? [] : ['--scope', 'decks']), '--bless', '--only', only]).status === 0;
+    const fresh = blessed ? join(wt, g) : join(wt, '.gbisect-unblessed');
     const o = goldenAt(oldRef, g, join(WORK, `${sha}.old.pdf`));
     const n = newRef ? goldenAt(newRef, g, join(WORK, `${sha}.new.pdf`)) : null;
     cache[g] = {

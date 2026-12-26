@@ -89,6 +89,18 @@ wasted energy.")
   (2026-12-07, CSS + Render Speed Desk session: "use of important is to be avoided unless it is justified by
   evidence and proven it is the only viable option like with mermaid.")
 
+- **Links work on a live slide, in Present too, by the pane checking the tap.** After a measured bakeoff, the owner
+  asked for "the least janky, scalable and sustainable option" and picked it: no layer over the slide, so swipe and
+  pinch keep working over links. Present's slide was poster-only by design; links now open there as well. Middle-click
+  on the slide stays zoom. (2026-12-20, worker session picard: "go with C3, yes to links in Present";
+  engineering/decisions/2026-12-20-preview-link-taps.md.)
+
+- **A link shows while you edit and opens while you present.** In the preview you watch while writing (the Studio's Preview pane and the docs Playground's preview) a tap or click shows
+  the link's address with an Open button (Ctrl/Cmd-click opens at once); in Present and the exported player one tap
+  opens; a hold always shows the address; no double tap. One bubble look for both. Chosen after research on what Google
+  Slides, Docs, Keynote and PowerPoint do ("we also don't want to cause click hell and friction"). (2026-12-23, command
+  center event 9e157334, "Edit shows, present opens (Recommended)"; engineering/decisions/2026-12-23-link-gesture-model.md.)
+
 - **Raw measurements live in workflow artifacts, not in git.** A bench that needs durable results gets a
   manual-only workflow (no PR or nightly trigger, so it costs nothing until run) that uploads them; the repo
   keeps the summary table and the command. (2026-11-29, command center, #3644: "A run-on-demand workflow.")

@@ -104,7 +104,7 @@ import {
   renderGallery,
   THEMES,
 } from './lib/golden-render.mjs';
-import { deckGoldenPdfs } from './lib/golden-set.mjs';
+import { deckGoldenPdfs, SHOWCASE_MD_RE } from './lib/golden-set.mjs';
 import { controlLine, controlPasses, controlVerdict, groupByBlessCommit, hostLine, hostStateRefusals, renderBuildSteps, renderEnvOverrides, resolveSource, staleSteps } from './lib/regress-control.mjs';
 
 const require = createRequire(import.meta.url);
@@ -342,7 +342,23 @@ async function runDeckGolden(md, opts = {}) {
 // overwrite the committed goldens in place. A name can be a layout OR a bucket
 // (or, with no --only, everything), so try both builders and treat "no such
 // target" (exit 2) as "not mine," failing only on a real render error (exit 1).
+// A showcase deck (examples/<id>-gallery.md) has no `--only` in its builder, which renders every
+// showcase and skips one whose inputs look clean, so a showcase is blessed the way `--promote`
+// does it: this gate's own fresh render (byte-identical to the builder's) renamed onto the golden.
+function blessShowcases(only) {
+  const mine = galleryDecks().filter((md) => SHOWCASE_MD_RE.test(relative(ROOT, md)) && (!only || deckName(md) === only));
+  for (const md of mine) {
+    for (const theme of THEMES) {
+      const { outPdf, cleanup } = renderFresh(md, theme);
+      renameSync(outPdf, goldenFor(md, theme));
+      for (const p of cleanup) rmSync(p, { force: true });
+    }
+  }
+  return mine.length > 0;
+}
+
 function bless(only) {
+  if (blessShowcases(only) && only) return true;
   const builders = [
     join(ROOT, 'tools', 'build-galleries.js'),
     join(ROOT, 'tools', 'build-bucket-galleries.js'),
@@ -361,7 +377,7 @@ function bless(only) {
       throw err;
     }
   }
-  if (!blessed) throw new Error(`bless: "${only}" is not a known layout or bucket gallery`);
+  if (!blessed) throw new Error(`bless: "${only}" is not a known layout, bucket or showcase gallery`);
   return blessed;
 }
 

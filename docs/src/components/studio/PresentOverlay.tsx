@@ -48,6 +48,7 @@ import { exitFullscreen, fullscreenSupported, isFullscreen, toggleFullscreen, wa
 import { attachPreviewZoom, type PreviewZoomHandle } from '../../lib/preview-zoom';
 import { useLandscapePhone } from '../../lib/use-breakpoint';
 import { attachLinkHold, noSelect } from '../../playground/link-hold-host.js';
+import { attachLinkPress } from '../../playground/link-press';
 import { SLIDE_SEP } from './deck-ops';
 import { createGuideConductor, guideStageTheme } from './guide-conductor';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
@@ -2555,6 +2556,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// that changes every slide.
 	const navRef = React.useRef({ goNext, goPrev, wake, overviewOpen });
 	navRef.current = { goNext, goPrev, wake, overviewOpen };
+	// For the link taps (link-press.ts, attached with the gesture layer below): the lens pairs map a slide link's number
+	// to this view's slide, and `clamped` is the slide the console is on.
+	const linkNavRef = React.useRef({ projection, setIdx, clamped });
+	linkNavRef.current = { projection, setIdx, clamped };
+	const linkPressRef = React.useRef<ReturnType<typeof attachLinkPress> | null>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the slide is the trigger; a bubble for the last slide's link closes
+	React.useEffect(() => {
+		linkPressRef.current?.hide();
+	}, [clamped]);
 	React.useEffect(() => {
 		const surface = backdropRef.current;
 		if (!open || !surface) return;
@@ -2562,13 +2572,25 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			viewport: () => cardRef.current,
 			target: () => cardRef.current?.querySelector<HTMLElement>('[aria-label="Presented slide"]') ?? null,
 			onNav: (action) => { if (action === 'next') navRef.current.goNext(); else if (action === 'prev') navRef.current.goPrev(); },
-			onZoom: paintZoomBadge,
-			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); a touch
-			// still wakes it, because the tap rule reads the chrome's state at the gesture's start. The kind is read off
+			onZoom: (scale) => {
+				paintZoomBadge(scale);
+				linkPressRef.current?.hide();
+				// A touch pinch in immersive brings the controls back, so its zoom badge shows (the touch itself did not, below).
+				// Only a touch: a wheel or trackpad zoom keeps the wheel's rule and leaves them away.
+				if (immersiveRef.current && scale !== 1 && window.event?.type.startsWith('touch')) navRef.current.wake();
+			},
+			// A wheel flick in immersive turns the deck without bringing the chrome back, like a key (above); so does a
+			// touch while the chrome is away, which leaves it to the tap rule (below). The kind is read off
 			// `window.event` here rather than passed by the controller: preview-zoom ships in the Studio's eager bundle,
 			// which is over its size budget, and this file is not.
 			onInput: () => {
 				if (immersiveRef.current && window.event?.type === 'wheel') return;
+				// A TOUCH on immersive Present with the controls away leaves them away until the tap rule (`tapClick`) decides:
+				// a tap on the slide shows them, a tap that opens a link does not. Woken here, at the touch's start, they took
+				// input before iOS sent the tap's click (about 20 ms after the lift), so a tap on a heading link under the top
+				// bar pressed Slides (iOS Simulator, #4533, harness run 51732416865). A swipe turns the deck without them, like
+				// a key or a wheel.
+				if (immersiveRef.current && !revealedRef.current && window.event?.type === 'touchstart') return;
 				navRef.current.wake();
 			},
 			// The overview owns navigation by tap while it is open, and zooming the
@@ -2586,11 +2608,36 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const presentedFrame = () => cardRef.current?.querySelector<HTMLIFrameElement>('[aria-label="Presented slide"] iframe.live');
 		const linkHoldOff = attachLinkHold(surface, presentedFrame);
 		const cardHoldOff = cardShown && cardRef.current ? attachLinkHold(cardRef.current, presentedFrame) : null;
+		// A TAP OR CLICK ON A LINK OPENS IT, as in every slideshow (owner, 2026-12-20, "yes to links in Present";
+		// 2026-12-23, "Edit shows, present opens"): the layer hit-tests the tap into the frame (link-press.ts) and opens
+		// it by #4352's rule. A slide link moves to that slide when this view presents it. The card too, while it owns
+		// the gestures (a chart slide). engineering/decisions/2026-12-23-link-gesture-model.md.
+		const pressOpts = {
+			frame: presentedFrame,
+			mode: 'open' as const,
+			slideArea: () => cardRef.current,
+			hover: true,
+			// The slide the console is on: a tap while the frame still shows the last one hits nothing.
+			expect: () => linkNavRef.current.clamped,
+			inert: () => navRef.current.overviewOpen,
+			onSlide: (id: string) => {
+				if (!/^\d+$/.test(id)) return;
+				const nav = linkNavRef.current;
+				const k = nav.projection.status === 'ok' ? nav.projection.pairs.findIndex((p) => p.index === Number(id) - 1) : -1;
+				if (k >= 0) nav.setIdx(k);
+			},
+		};
+		const linkPress = attachLinkPress(surface, pressOpts);
+		const cardPress = cardShown && cardRef.current ? attachLinkPress(cardRef.current, pressOpts) : null;
+		linkPressRef.current = linkPress;
 		return () => {
 			zoomRef.current = null;
 			handle.dispose();
 			linkHoldOff();
 			cardHoldOff?.();
+			linkPressRef.current = null;
+			linkPress.dispose();
+			cardPress?.dispose();
 		};
 		// `paintZoomBadge` is `useCallback([])` — stable, so this still attaches once
 		// per open rather than re-binding (and dropping) an in-flight gesture.
@@ -2865,6 +2912,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	const tapClick = (e: React.MouseEvent) => {
 		const g = gestureRef.current;
 		gestureRef.current = null;
+		// A tap that opened a link on the slide (link-press.ts) is the link's, not a show-or-hide of the controls.
+		if (e.nativeEvent.defaultPrevented) return;
 		if (!immersive) return;
 		if (g?.mouse && performance.now() - g.t < TAP_WINDOW_MS) return;
 		if ((e.target as Element).closest?.('button, a, input, [role="menu"], [role="dialog"] [role="dialog"]')) return;
@@ -3180,10 +3229,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// swipe/arrow DELIVERY surface, so the slide is a non-interactive poster and taps
 						// pass straight through to the gesture layer behind. This preserves the prior
 						// hoisted-host model, whose slot was ALSO pointer-events-none — not a regression.
-						// Tradeoff, by design: in-slide links and the video-bridge lightbox do NOT fire in
-						// Present (single-slide-render clears the iframe's inline pointer-events on reveal,
-						// so it inherits `none` from this card); that interactivity lives in the editor
-						// preview, not the delivery view.
+						// The frame inherits `none` from this card (single-slide-render clears the iframe's inline
+						// pointer-events on reveal). LINKS still open: the gesture layer hit-tests a tap into the frame
+						// (link-press.ts; owner 2026-12-20, "yes to links in Present"). The video-bridge lightbox does
+						// not fire here; that stays the editor preview's.
 						// The card is a SLIDE FRAME (docs/src/lib/slide-frame.ts): no radius, border or
 						// background of its own. The engine draws the slide's edge and corner; the card
 						// adds only the lift shadow. A fixed
@@ -3214,8 +3263,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 					<aside className="pointer-events-auto flex min-h-0 w-[clamp(240px,22vw,340px)] shrink-0 flex-col gap-2 self-stretch py-1" aria-label="Notes and next slide">
 						<div className="text-[10px] font-bold uppercase leading-none tracking-[0.14em] text-muted-foreground">Next</div>
 						{/* A slide frame while it shows a slide; the "End of the deck" note is app
-						    chrome, not a slide, so the note carries a card of its own. */}
-						<div className="relative shrink-0 self-center overflow-hidden" data-slide-frame style={{ ...nextTile, ...(nextIdx >= 0 ? slideFrameStyle('tile') : {}) }}>
+						    chrome, not a slide, so the note carries a card of its own. The tile is a
+						    glance at what comes next and takes no taps: a link on it shows nothing and
+						    opens nothing (owner, 2026-12-25, #4533); the main slide's links open. */}
+						<div className="pointer-events-none relative shrink-0 self-center overflow-hidden" data-slide-frame style={{ ...nextTile, ...(nextIdx >= 0 ? slideFrameStyle('tile') : {}) }}>
 							{nextIdx >= 0 ? (
 								// The SAME engine render as the main card, one slide on. `active` is tied
 								// to Present being open so a closed overlay is not paying for a second
