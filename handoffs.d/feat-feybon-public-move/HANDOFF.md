@@ -9,7 +9,7 @@ tags:
   - line:feybon-rename
 line: feybon-rename
 state: working
-updated: 2026-12-26T05:46:37Z
+updated: 2026-12-26T05:48:21Z
 budget: "2 agent runs (Opus): 1 scout, 1 plan checker"
 goal: move Feybon to feybon.com, feybon.studio and Laticent/feybon; the rename gate reads 0 with no S8 allow entry
 waits_on: the desk answers to Q1–Q6, sent 2026-12-26
@@ -23,14 +23,24 @@ Four commits: the .dev domain and the site domain become feybon.com; every repos
 Q1–Q6 to the desk (2026-12-26): workflow and hook name swaps; feybon.com/studio forwards to feybon.studio; keep or retire the old routes; the Buttondown list; branch-prune's former names; the Cloudflare account id and the Pages project hosts.
 
 ## Next steps, in order
-1. **P1 · Studio origin commit**
-   - why: owner decision 2, the Studio at the root of feybon.studio
-   - where: docs/scripts/stage-studio-origin.mjs (+ test), csp.mjs selfOrigins, .github/workflows/studio-publish.yml
-   - done when: the unit test passes and the staged folder passes the three-engine smoke
-   - evidence: smoke JSON and screenshots
-   - verify: `node docs/scripts/stage-studio-origin.mjs` then `wrangler pages dev docs/dist-studio`
-2. **P2 · Apply the desk's answers**, then remove every S8 allow entry, with a test that fails if one returns.
-3. **P3 · Proof, owner-steps list to the desk, changeset, card.**
+1. **P1 · Apply the desk's answers to Q1–Q6**
+   - why: workflows, routes, Buttondown, branch-prune
+   - where: .github, .claude/hooks, map, discovery
+   - done when: each answer has its commit
+   - evidence: the commits on #4552
+   - verify: git log on the branch
+2. **P2 · Studio publish workflow and preview move**
+   - why: owner decisions 2 and 9
+   - where: .github/workflows
+   - done when: actionlint is clean
+   - evidence: the PR checks
+   - verify: the workflow diff
+3. **P3 · Empty the S8 allow list, with a test**
+   - why: the gate reads 0 with no S8 entry
+   - where: tools/rename-feybon.map.json
+   - done when: the gate is clean
+   - evidence: the gate output
+   - verify: node tools/rename-feybon-gate.mjs
 
 ## Gotchas met
 - The pre-commit hook runs the affected unit tests: about 10 minutes a commit. Rebuild `dist/` (`npm run build`) before committing, or the stale-dist tests fail.
