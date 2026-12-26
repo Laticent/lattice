@@ -63,6 +63,7 @@
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { descendants } = require('./shard-tests.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -447,29 +448,142 @@ function scopeSteps({ onlyUncommitted = false, excludeUncommitted = false } = {}
   return STEPS;
 }
 
-function runStep(step, check) {
-  const args = [path.join(__dirname, step.script), ...(step.args || [])];
-  if (check) args.push('--check');
-  const r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: 'inherit' });
-  return r.status === 0;
+// ── Step deadline and heartbeat ────────────────────────────────────────────────────────────────────
+// A step that never exits used to hang the build silently until the CI job's own cap cancelled it, naming nothing:
+// merge-queue run 51949338421, job "integration (node 22, shard 3/5)", sat in `npm run build` from 12:45:00 until the
+// 30-minute cap at 13:13:05, while the same step took 1.5 to 2.3 min on the other four shards, and GitHub kept no log
+// of the cancelled job. Two things hid the culprit: no step had a deadline, and a background step's output is buffered
+// until it exits, so a stuck one prints nothing at all.
+//
+// So every step now runs under a deadline. On expiry the build prints the step's label and whatever it printed so far,
+// kills it and the processes under it, kills every other running step too, and exits 1, from the deadline itself, so
+// `main` needs no timeout branch. A heartbeat line every HEARTBEAT_S names each step that has run longer than that,
+// so even a log cut off by a job cap names the culprit. It is prefixed `build: still running:`, not `▸ `, so a log
+// parser that reads `▸ ` lines as step starts does not read it as one.
+//
+// The deadline is sized from measured step times, for the slowest runner, not picked small. Measured 2026-12-26 over
+// the green build logs of 23 integration jobs (4 merge-queue runs, ubuntu-24.04), 2 platform-suite harness jobs
+// (macos-26) and 1 build-windows job (windows-2025): the slowest single step anywhere was the ownership guard, 82 s on
+// macOS (55 s on Windows, 44 s on Ubuntu); the slowest generator, the VS Code-shaped stylesheet, 35 s; the background
+// tsc steps, at most 36 s; a whole build at most 181 s. 600 s is 7x the slowest step on the slowest runner, and still
+// leaves a 30-minute job time to report. Not measured: a cold-tree bootstrap, and build-builtin-pages.mjs when it
+// renders (only on a changed built-in deck); each is one step at a time, far under 600 s when run here.
+// FEYBON_BUILD_STEP_DEADLINE_S overrides it for a machine slower than any measured (and for the deadline's own test).
+const STEP_DEADLINE_S = positiveSeconds('FEYBON_BUILD_STEP_DEADLINE_S', 600);
+const HEARTBEAT_S = positiveSeconds('FEYBON_BUILD_HEARTBEAT_S', 60);
+// How long a background step's output pipes may stay open after it exits before the build stops reading them.
+const EXIT_GRACE_MS = 5000;
+
+// At most a day: setTimeout fires at once for a delay past 2^31-1 ms (24.8 days), which would fail every step.
+function positiveSeconds(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const n = Number(raw);
+  if (!(Number.isFinite(n) && n > 0 && n <= 86400)) {
+    throw new Error(`${name} must be a number of seconds above 0 and at most 86400, got "${raw}"`);
+  }
+  return n;
 }
 
-// Runs a step in the background (stdio buffered, not inherited, so its output
-// can't interleave with the serial steps' console lines) and flushes that
-// buffered output — prefixed with the step label — once it exits.
-function runStepAsync(step, check) {
-  const args = [path.join(__dirname, step.script), ...(step.args || [])];
+// The steps running now: child → { step, background, born, out }. The heartbeat and the abort read it.
+const running = new Map();
+// Set once a step is past its deadline. From then on no step settles, so `main` starts nothing more while the
+// report is written and the process exits.
+let aborting = false;
+
+/** Kill `pid` and every process under it. A step's own children (tsc, esbuild, a browser) must not outlive it: one
+ *  that holds the inherited stdout open keeps the CI step waiting after the build has exited. The tree is read once,
+ *  so a process started after the read, or one that left the tree (setsid, a daemon), escapes. */
+function killTree(pid) {
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    return;
+  }
+  // Read the whole tree before killing any of it: a killed parent's children are re-parented and drop out of it.
+  const tree = descendants(pid).map((p) => p.pid);
+  for (const p of [pid, ...tree]) {
+    try { process.kill(p, 'SIGKILL'); } catch { /* already gone */ }
+  }
+}
+
+function abortAll() {
+  for (const child of running.keys()) killTree(child.pid);
+}
+
+function heartbeat() {
+  const now = Date.now();
+  const slow = [...running.values()].filter((r) => now - r.born >= HEARTBEAT_S * 1000);
+  if (!slow.length) return;
+  const list = slow.map((r) => `${r.step.label}${r.background ? ' (background)' : ''}, ${Math.round((now - r.born) / 1000)} s`);
+  process.stderr.write(`build: still running: ${list.join('; ')}\n`);
+}
+
+/**
+ * Run one step's generator under the deadline. Resolves `{ ok, out }` once it exits. A step past its deadline never
+ * resolves: the build reports it, kills every running step and exits 1.
+ * A foreground step inherits stdio. A background step's stdout and stderr are buffered into `out`, not inherited, so
+ * its lines can't interleave with the serial steps' console lines; the caller prints `out` at a step boundary.
+ */
+function runStep(step, check, { background = false } = {}) {
+  const args = [path.resolve(__dirname, step.script), ...(step.args || [])];
   if (check) args.push('--check');
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ['inherit', 'pipe', 'pipe'] });
-    let out = '';
-    child.stdout.on('data', (d) => { out += d; });
-    child.stderr.on('data', (d) => { out += d; });
+    const child = spawn(process.execPath, args, { cwd: ROOT, stdio: background ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
+    const run = { step, background, born: Date.now(), out: '' };
+    running.set(child, run);
+    if (background) {
+      child.stdout.on('data', (d) => { run.out += d; });
+      child.stderr.on('data', (d) => { run.out += d; });
+    }
+    let settled = false;
+    const settle = (ok) => {
+      if (settled || aborting) return;
+      settled = true;
+      clearTimeout(deadline);
+      running.delete(child);
+      resolve({ ok, out: run.out });
+    };
+    const deadline = setTimeout(() => {
+      if (aborting) return; // another step's deadline is already reporting and exiting
+      aborting = true;
+      const others = [...running.values()].filter((r) => r !== run).map((r) => r.step.label);
+      abortAll();
+      // Exit only once the report is written: on macOS a pipe write is async, and process.exit would cut it short.
+      process.stderr.write(
+        `\nbuild aborted: step "${step.label}"${background ? ' (background)' : ''} ran past its ${STEP_DEADLINE_S} s ` +
+          `deadline (${path.relative(ROOT, args[0])}), so it is hung.\n` +
+          (background ? `Its output so far:\n${run.out || '(nothing)\n'}` : '') +
+          (others.length ? `Also killed, still running: ${others.join('; ')}.\n` : ''),
+        () => process.exit(1),
+      );
+    }, STEP_DEADLINE_S * 1000);
+    child.on('error', (err) => {
+      run.out += `${err.message}\n`;
+      settle(false);
+    });
     child.on('exit', (code) => {
-      if (out) process.stdout.write(`\n▸ ${step.label} (background)\n${out}`);
-      resolve(code === 0);
+      // The step has exited, so it is not hung, and its pid may be reused: no deadline and no kill from here on.
+      clearTimeout(deadline);
+      running.delete(child);
+      if (!background) return settle(code === 0);
+      // A background step's last output can arrive after 'exit', so wait for 'close'. A process the step started can
+      // hold the pipe open after the step exits; past EXIT_GRACE_MS, stop reading and take the exit code.
+      const grace = setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+        settle(code === 0);
+      }, EXIT_GRACE_MS);
+      child.once('close', () => {
+        clearTimeout(grace);
+        settle(code === 0);
+      });
     });
   });
+}
+
+/** Print a finished background step's buffered output, under its label. */
+function flushBackground(step, out) {
+  if (out) process.stdout.write(`\n▸ ${step.label} (background)\n${out}`);
 }
 
 async function main(argv) {
@@ -519,6 +633,7 @@ async function main(argv) {
     ? `${steps.length} committed artifacts and source validators (${STEPS.length - steps.length} built-not-committed skipped)`
     : `${steps.length} artifacts`;
   process.stdout.write(`Feybon ${mode}: ${scope} behind the ownership gate.\n\n`);
+  setInterval(heartbeat, HEARTBEAT_S * 1000).unref();
 
   // SELF-BOOTSTRAP. The ownership guard below reads dist/ CSS to know which tokens
   // are declared, and a generated docs bundle for the HARD RULE #22 style-sink
@@ -595,7 +710,7 @@ async function main(argv) {
       ...STEPS.filter((x) => x.uncommitted && !BACKGROUND_LABELS.has(x.label)),
     ];
     for (const step of bootstrapOrder) {
-      if (!runStep(step, false)) {
+      if (!(await runStep(step, false)).ok) {
         process.stderr.write(`\nbuild aborted: bootstrap step ${step.label} failed.\n`);
         return 1;
       }
@@ -616,7 +731,7 @@ async function main(argv) {
   // check-ownership.js reads `process.argv` in exactly three places, `--json`, checkHandoffs' default and this arm's
   // default — and
   // ignores the flag; the PREFLIGHT gates below stay plain, as their own comment says.
-  if (!runStep(GUARD, check)) {
+  if (!(await runStep(GUARD, check)).ok) {
     process.stderr.write('\nbuild aborted: ownership guard failed.\n');
     return 1;
   }
@@ -626,7 +741,7 @@ async function main(argv) {
   // Read-only preflight gates (font parity, …) — fail before generating.
   for (const gate of onlyUncommitted ? [] : PREFLIGHT.filter((g) => check || !g.checkOnly)) {
     process.stdout.write(`▸ ${gate.label}\n`);
-    if (!runStep(gate, false)) {
+    if (!(await runStep(gate, false)).ok) {
       process.stderr.write(`\nbuild aborted: ${gate.label} failed.\n`);
       return 1;
     }
@@ -652,7 +767,17 @@ async function main(argv) {
     );
     return 1;
   }
-  const backgroundResults = backgroundSteps.map((step) => ({ step, ok: runStepAsync(step, check) }));
+  // Each background result is printed once, at a step boundary: as soon as the step has finished, or at the join.
+  const backgroundResults = backgroundSteps.map((step) => {
+    const r = { step, done: null, printed: false };
+    r.result = runStep(step, check, { background: true }).then((res) => { r.done = res; return res; });
+    return r;
+  });
+  const flushFinished = () => {
+    for (const r of backgroundResults) {
+      if (r.done && !r.printed) { r.printed = true; flushBackground(r.step, r.done.out); }
+    }
+  };
 
   const failed = [];
   let joined = false;
@@ -661,13 +786,15 @@ async function main(argv) {
     // background failure and double-count it in `failed`.
     if (!joined && JOIN_BEFORE_SCRIPTS.has(step.script)) {
       joined = true;
-      for (const { step: bgStep, ok } of backgroundResults) {
-        if (!(await ok)) failed.push(bgStep.label);
+      for (const r of backgroundResults) {
+        if (!(await r.result).ok) failed.push(r.step.label);
       }
     }
+    flushFinished();
     process.stdout.write(`\n▸ ${step.label}\n`);
-    if (!runStep(step, check)) failed.push(step.label);
+    if (!(await runStep(step, check)).ok) failed.push(step.label);
   }
+  flushFinished();
 
   process.stdout.write('\n');
   if (failed.length) {
@@ -702,4 +829,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).then((code) => process.exit(code));
 
-module.exports = { STEPS, GUARD, PREFLIGHT, BACKGROUND_LABELS, JOIN_BEFORE_SCRIPTS, scopeSteps };
+module.exports = { STEPS, GUARD, PREFLIGHT, BACKGROUND_LABELS, JOIN_BEFORE_SCRIPTS, scopeSteps, runStep, heartbeat, STEP_DEADLINE_S, HEARTBEAT_S };

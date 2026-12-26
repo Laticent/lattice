@@ -172,7 +172,8 @@ describe('checkVerbatimDistCopies — mode and table', () => {
     // comment a few lines above quotes `runStep(GUARD, check)` verbatim, so a loose match
     // would be satisfied by the documentation while the call itself said `false`.
     const src = fs.readFileSync(path.join(ROOT, 'tools/build.js'), 'utf8');
-    assert.match(src, /if \(!runStep\(GUARD,\s*check\)\)/,
+    // runStep is async since the step deadline (2026-12-26), so the frame is `if (!(await runStep(GUARD, check)).ok)`.
+    assert.match(src, /if \(!\(await runStep\(GUARD,\s*check\)\)\.ok\)/,
       'the ownership guard is no longer invoked in the caller\'s mode, so the dist/ '
       + 'verbatim-copy arm never fires (tools/build.js; see the GUARD comment)');
   });

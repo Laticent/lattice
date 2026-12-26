@@ -326,4 +326,4 @@ if (require.main === module) {
   Promise.resolve(result).then((code) => { process.exitCode = code; });
 }
 
-module.exports = { plan, parseShard, expand, etimeSeconds, processTree, overLimit };
+module.exports = { plan, parseShard, expand, etimeSeconds, descendants, processTree, overLimit };
