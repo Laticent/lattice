@@ -26,18 +26,22 @@
  * read or written, or a refused dequeue had nowhere to go · 64 bad arguments.
  */
 import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import { createReader } from './gh-pr-reader.mjs';
 
+// A sparse CI checkout carries only this file, and it passes --repo or GITHUB_REPOSITORY, so the resolver
+// (tools/lib/repo-slug.js) loads only when neither names the repository.
+const defaultRepo = () => process.env.GITHUB_REPOSITORY || createRequire(import.meta.url)('./lib/repo-slug.js').resolveRepo();
+
 const execFileP = promisify(execFile);
-export const DEFAULT_REPO = 'Laticent/feybon';
 export const WORKFLOW = 'stop-merges.yml';
 export const DEQUEUE = 'mutation($id: ID!) { dequeuePullRequest(input: { id: $id }) { mergeQueueEntry { state } } }';
 
 /** { prs, repo, dryRun } from argv, or throws. PURE. */
 export function parseArgs(argv) {
   const prs = [];
-  let repo = DEFAULT_REPO;
+  let repo = null;
   let dryRun = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -46,7 +50,7 @@ export function parseArgs(argv) {
     else if (/^#?\d+$/.test(a)) prs.push(Number(a.replace('#', '')));
     else throw new Error(`unexpected argument "${a}"; usage: node tools/stop-merges.mjs [N…] [--dry-run] [--repo <owner/name>]`);
   }
-  return { prs: [...new Set(prs)], repo, dryRun };
+  return { prs: [...new Set(prs)], repo: repo ?? defaultRepo(), dryRun };
 }
 
 /** True when a PR's timeline (oldest first) says it is in the merge queue now. PURE. */

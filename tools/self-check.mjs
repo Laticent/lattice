@@ -20,6 +20,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { breakEven, protectedReason, ROTATION } from './cc-query-core.mjs';
 
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
+
 const require = createRequire(import.meta.url);
 const { parseTags, sessionRows } = require('./fleet-meta.js');
 
@@ -93,7 +95,7 @@ export function selfVerdict(session, facts = {}) {
 }
 
 const ghState = (n) => {
-  const r = spawnSync('gh', ['api', `repos/Laticent/feybon/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv'], { encoding: 'utf8', timeout: 20_000 });
+  const r = spawnSync('gh', ['api', `repos/${resolveRepo()}/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv'], { encoding: 'utf8', timeout: 20_000 });
   if (r.status !== 0 || !r.stdout) return { error: String(r.stderr || '').trim().split('\n')[0] || `gh exited ${r.status}` };
   const [state, merged] = r.stdout.trim().split('\t');
   return merged === 'true' ? 'merged' : state;

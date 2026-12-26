@@ -38,9 +38,12 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
 
 export const TITLE = '🌿 Branches to prune';
 export const MARKER = '<!-- branch-prune:v1 -->';
@@ -656,7 +659,7 @@ function opt(argv, name, dflt) {
 
 /** The options every command shares. */
 function config(argv) {
-  const repo = opt(argv, '--repo', process.env.GITHUB_REPOSITORY || 'Laticent/feybon');
+  const repo = opt(argv, '--repo', process.env.GITHUB_REPOSITORY || resolveRepo());
   const gitDir = path.resolve(opt(argv, '--git-dir', '.'));
   const prefix = opt(argv, '--ref-prefix', 'refs/remotes/origin/');
   const main = opt(argv, '--main', `${prefix}main`);

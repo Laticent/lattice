@@ -21,12 +21,15 @@
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gateFromMain, sessionRows } from './arm-batch.mjs';
 
-export const DEFAULT_REPO = 'Laticent/feybon';
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
+
+export const DEFAULT_REPO = resolveRepo();
 
 export class RevertError extends Error {
   constructor(message, code) {

@@ -17,7 +17,7 @@ import path from 'node:path';
  *   --snapshot <file|->   the session/usage JSON (`Snapshot` in tools/cc-query-core.mjs); `-` is stdin
  *   --no-github           answer from the snapshot alone (its `prs` as given): tests and dry runs
  *   --no-cache            ignore and do not write the cache
- *   --repo owner/name     default Laticent/feybon
+ *   --repo owner/name     default: the git remote origin's repository
  *
  * GitHub reads, per run: the open-PR list (one call per 100, revalidated by ETag: a 304 when the
  * queue is unchanged); for each open PR whose head or update time moved since the last run, the PR
@@ -39,6 +39,8 @@ import { createReader, pool } from './gh-pr-reader.mjs';
 import { filterAsked } from './merge-question.mjs';
 import { planClaims, planRefs, prNumbers, raiseLinks } from './oracle-core.mjs';
 
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
+
 const require = createRequire(import.meta.url);
 const { MARKER, parseLiving, sessionId, tipHolder } = require('./relay-core.js');
 const { loadProject, parseTags } = require('./fleet-meta.js');
@@ -52,7 +54,7 @@ const CACHE_VERSION = 4; // 2: each PR carries its tip `holder` (2026-12-01); 3:
 const CONCURRENCY = 6;
 
 function parseArgs(argv) {
-  const o = { words: [], snapshot: null, github: true, cache: true, boot: false, repo: 'Laticent/feybon' };
+  const o = { words: [], snapshot: null, github: true, cache: true, boot: false, repo: resolveRepo() };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--snapshot' || a === '--repo') {

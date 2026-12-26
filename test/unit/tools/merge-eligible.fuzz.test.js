@@ -12,6 +12,9 @@
  * paths that were findings once; each runs first, every time.
  */
 const { test, describe, before } = require('node:test');
+// The tools read the repository from the git remote (tools/lib/repo-slug.js). Pin it, so this test
+// passes on the code alone, whatever remote the checkout has (#32).
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 /**
  * `npm run conflicts`: which open PRs touch the same files, which files are hot, and the
@@ -26,6 +27,8 @@ import { fileURLToPath } from 'node:url';
 import { createReader, pool } from './gh-pr-reader.mjs';
 import { analyze, formatReport, formatWhoElse, selectPrs, stalePrs, whoElse } from './pr-overlap-core.mjs';
 
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
+
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const CACHE = path.join(ROOT, '.scratch', 'pr-overlap-cache.json');
 const CONCURRENCY = 6;
@@ -33,7 +36,7 @@ const CONCURRENCY = 6;
 const CACHE_VERSION = 2;
 
 function parseArgs(argv) {
-  const o = { verbose: false, json: false, drafts: true, bots: false, cache: true, repo: 'Laticent/feybon', branch: null, files: null };
+  const o = { verbose: false, json: false, drafts: true, bots: false, cache: true, repo: resolveRepo(), branch: null, files: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--verbose') o.verbose = true;

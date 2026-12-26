@@ -29,9 +29,12 @@
  * 3 GitHub could not be read or written, or a wait ran out · 64 bad arguments.
  */
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-const REPO = 'Laticent/feybon';
+const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
+
+const REPO = resolveRepo();
 const WORKFLOW = 'ci.yml';
 
 /** A failure that maps to an exit code. */
