@@ -205,6 +205,21 @@ only the deploy can break: hosting, caching, paths and a file the deploy left ou
 - **Locally:** `cd docs && npm run test:live`. Set `LIVE_CHROMIUM` to a
   Chromium binary when the preinstalled one predates the pinned Playwright.
 
+### The page-count canary
+
+`page-count-canary.yml` checks that page counting still works on the live sites, so it cannot stop in silence. It
+runs after each successful deploy of either site, daily at 16:43 UTC, and by hand. It needs no browser and sends no
+visit.
+
+- **What it checks** (`docs/scripts/page-count-canary.mjs`): each counted page carries exactly one current loader;
+  the page's policy admits the loader's hash, the pinned beacon file and the report host; the pinned file answers
+  with CORS and its bytes match the pinned hash; the report host still accepts a POST (a CORS preflight only).
+- **After a deploy** it checks only the site that deployed, at the commit that deployed, and a failing run retries
+  for 12 minutes, because the CDN serves the old page for up to 10. Daily and hand runs check both sites and retry
+  for 2 minutes.
+- **The alert** is one rolling issue, `[page-counts] …`. The check is absolute, so a measured green run closes it.
+- **Locally:** `cd docs && npm run canary:page-counts`.
+
 ## Part 2 — Write a test that cannot flake
 
 A test passes or fails on the code alone (HARD RULE #32). Before you write one that waits, times,
