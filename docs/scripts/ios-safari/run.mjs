@@ -2780,6 +2780,47 @@ async function linkTapStudio(k, where, base) {
 }
 
 /**
+ * LT_READ: a REAL tap on a link inside a diagram in the Studio's Reading view (#4553, claim 11). The view draws the deck
+ * in the page, with no frame, so the page's own click rule (read-article-link.mjs) opens the link: exactly one new tab,
+ * at the address, with no opener, and the Studio stays where it was, the article open. A new tab opened from a tap on an
+ * SVG link is where iOS Safari's popup blocking could refuse it. A tap the simulator stretched into a long press is sent
+ * again once, and only when no tab opened (tap-guard.mjs, as `k.tap` does).
+ */
+async function linkTapRead(k, base) {
+	const known = await k.handles();
+	const target = await k.d.call('ltReadTarget()');
+	let read;
+	let hold;
+	let attempt = 1;
+	for (; ; attempt++) {
+		await k.press(target.x, target.y, 0);
+		await sleep(2500);
+		read = await k.d.call('ltReadState()');
+		hold = tapHold({ events: read.log ?? [] });
+		const opened = (await k.handles()).length > known.length;
+		if (opened || hold == null || hold < LONG_PRESS_MS || attempt > 1) break;
+		k.log(`read: the tap reached the page as a ${hold} ms hold; sending it once more`);
+	}
+	let tab = null;
+	for (let i = 0; i < 20 && !tab; i++) {
+		if (i) await sleep(500);
+		tab = (await k.handles()).find((h) => !known.includes(h)) || null;
+	}
+	const tabs = (await k.handles()).length;
+	k.d.shot('8-read-tap');
+	const click = read.log?.find((e) => e.type === 'click' && e.href === target.href) ?? null;
+	k.add('read: the diagram link carries the web address', target.href === 'https://example.com/docs', JSON.stringify(target));
+	k.add("read: the tap is the page's, which opens the tab", click?.trusted && click.prevented, JSON.stringify(click));
+	k.add('read: exactly one new tab', tabs === known.length + 1, `tabs ${known.length} → ${tabs} (hold ${hold} ms, attempt ${attempt})`);
+	const home = await wd('GET', `/session/${k.id}/window`, undefined, { timeoutMs: 15000 });
+	const opened = tab ? await linkTapNewTab(k, tab, home) : null;
+	k.add('read: the new tab opens the address', /^https:\/\/example\.com\/docs/.test(opened?.url ?? ''), opened ? opened.url : 'no new tab');
+	k.add('read: the new tab has no opener', opened?.opener === true, String(opened?.opener));
+	const after = await k.d.call('ltReadState()');
+	k.add('read: the Studio stays where it was, the article open', after.top === base.top && after.article, `page ${after.top}, article ${after.article}`);
+}
+
+/**
  * THE DECK-LINK PROBE (PROBE=link-tap, link-tap-probe.js; #4352, claim 14): on an iPhone, in the Playground preview as a
  * phone shows it (Explore), a REAL touch on each kind of deck link does the one safe thing (lib/core/link-open.mjs):
  *
@@ -2788,6 +2829,7 @@ async function linkTapStudio(k, where, base) {
  *   web    a tap on the web link opens it in a NEW TAB, with no opener, and the Playground stays where it was;
  *   phone  a phone link is handed to Safari as it is (the page does not cancel it), which offers the call;
  *   hold   a press-and-hold on the web link shows the preview's own bubble with the link's address, and opens nothing.
+ *   read   (LT_READ=1, alone) a tap on a diagram link in the Studio's Reading view opens one new tab, no opener (#4553).
  *          (Safari's long-press UI never shows on the hosted simulator, not even for a plain link: LT_CASE says so.)
  *
  * Each step captures the device screen (`simctl io screenshot`). A tap a slow simulator stretched into a long press
@@ -2852,6 +2894,21 @@ async function runLinkTapProbe(id) {
 								['the hold in the Studio preview', (b) => linkTapStudio(k, 'preview', b)],
 								['the hold in Present', (b) => linkTapStudio(k, 'present', b)],
 							]),
+			);
+		if (process.env.LT_READ)
+			stages.splice(
+				0,
+				stages.length,
+				['loading the Studio with the diagram deck, at Read, as an article', async (b) => {
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/` }, { timeoutMs: 120000 });
+					await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] }, { timeoutMs: 30000 });
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` }, { timeoutMs: 180000 });
+					await k.d.call('ltReadPrepare()');
+					await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` }, { timeoutMs: 180000 });
+					result.width = (await k.d.call('ltReadOpen()')).width;
+					b.top = (await k.d.call('ltReadState()')).top;
+				}],
+				['the tap on the diagram link', (b) => linkTapRead(k, b)],
 			);
 		for (const [name, run] of stages) {
 			doing = name;
