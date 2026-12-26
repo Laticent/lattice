@@ -110,7 +110,7 @@ describe('embedInPptxBytes', () => {
     const out = await k.embedInPptxBytes(JSZip, await plainPptx(rels), new Uint8Array([1]));
     const after = await (await JSZip.loadAsync(out)).file('_rels/.rels').async('string');
     assert.equal(after.match(/\/relationships\/deck-source"/g).length, 1, 'one deck-source relationship');
-    assert.match(after, new RegExp(`Id="rIdFeybon1" Type="${k.PPTX_EMBED_REL.replace(/[./]/g, '\\$&')}" Target="feybon/deck.feybon"`));
+    assert.ok(after.includes(`Id="rIdFeybon1" Type="${k.PPTX_EMBED_REL}" Target="feybon/deck.feybon"`), 'ours, in the freed id');
     assert.match(after, /Id="rId1" Type="t"/, 'other relationships stay');
     assert.match(after, /Type="https:\/\/example\.org\/relationships\/deck-sources"/, 'a longer type is not ours and stays');
   });
