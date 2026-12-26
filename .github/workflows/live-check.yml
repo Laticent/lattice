@@ -59,7 +59,7 @@ jobs:
           browsers: chromium
 
       # After the Studio's publish, Cloudflare Pages serves the new deployment as soon as the run succeeds: a 200 from
-      # feybon.studio is enough. After the docs deploy, GitHub Pages needs the wait below.
+      # feybon.studio serving the Studio page is enough. After the docs deploy, GitHub Pages needs the wait below.
       # Pages answers 200 for the PREVIOUS build too, and its CDN caches HTML for 10 minutes. After a deploy, poll a
       # cache-busted Studio URL until its Last-Modified is later than the deploy run's start, at most 12 minutes; the
       # spec loads that same URL (LIVE_QUERY). On the daily and hand runs, any 200 will do.
@@ -71,9 +71,9 @@ jobs:
         run: |
           echo "LIVE_QUERY=?livecheck=$BUST" >> "$GITHUB_ENV"
           if [ "$WORKFLOW" = 'Publish the Studio (feybon.studio)' ]; then
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://feybon.studio/?livecheck=$BUST" || true)
-            [ "$code" = 200 ] && { echo "feybon.studio serves the new deployment"; exit 0; }
-            echo "::error::https://feybon.studio/ answered ${code:-nothing} after a successful publish"
+            code=$(curl -s -o "$RUNNER_TEMP/studio.html" -w '%{http_code}' "https://feybon.studio/?livecheck=$BUST" || true)
+            if [ "$code" = 200 ] && grep -q 'id="studio-ssr-shell"' "$RUNNER_TEMP/studio.html"; then echo "feybon.studio serves the Studio"; exit 0; fi
+            echo "::error::https://feybon.studio/ did not serve the Studio after a successful publish (status ${code:-none})"
             exit 1
           fi
           since=$( [ -n "$SINCE" ] && date -d "$SINCE" +%s || echo 0 )
