@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-off-site
 state: working
-updated: 2026-12-26T19:16:29Z
+updated: 2026-12-26T19:20:36Z
 budget: 1 agent run (Opus)
 goal: feybon.com serves no Studio; links name feybon.studio
 waits_on: none
@@ -19,7 +19,7 @@ unblocks: none
 Checker findings fixed (619864e8): stage refuses a build that keeps the Studio entry, /studio/ head checks kept, live-check race and studio_url input, duplication and complexity gates clean. e2e, screenshots and live journeys done earlier.
 
 ## Open questions
-- Old-domain /studio/ bookmarks now end at a 404: owner decides on a Cloudflare rule or a reworded changeset.
+- Old-domain /studio/ bookmarks end at a 404: ❓ card posted (default: keep the 404; changeset says so).
 
 ## Next steps, in order
 1. **P1 · CI green and decision card**
