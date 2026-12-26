@@ -1401,6 +1401,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!presentOpen || presentEverOpened) return;
 		const onLoadingEscape = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') setPresentOpen(false);
+			// Tab goes to the cover's Cancel and stays there: the Studio behind the cover is hidden,
+			// so a keyboard user must not step through controls they cannot see. The cover still
+			// takes no focus on its own (a second Enter on Present must not land on Cancel).
+			if (e.key === 'Tab') {
+				const cancel = document.querySelector<HTMLButtonElement>('button[aria-label="Cancel opening Present"]');
+				if (cancel) {
+					e.preventDefault();
+					cancel.focus();
+				}
+			}
 		};
 		window.addEventListener('keydown', onLoadingEscape);
 		return () => window.removeEventListener('keydown', onLoadingEscape);
@@ -10198,9 +10208,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						// decomposition.md §2). Cancel is a deliberate act: this button, in the middle,
 						// away from every door to Present, or Escape (the handler above). It does not
 						// take focus, or a second Enter on Present would cancel the same way.
-						<div role="status" className="lx-ui fixed inset-0 z-[100] grid place-items-center bg-background text-[13px] text-muted-foreground">
+						<div className="lx-ui fixed inset-0 z-[100] grid place-items-center bg-background text-[13px] text-muted-foreground">
 							<div className="flex flex-col items-center gap-3">
-								<span>Loading Present…</span>
+								<span role="status">Loading Present…</span>
 								<Button type="button" variant="outline" size="sm" className="pointer-coarse:min-h-11 pointer-coarse:px-5" onClick={() => setPresentOpen(false)} aria-label="Cancel opening Present">
 									Cancel
 								</Button>

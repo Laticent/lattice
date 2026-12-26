@@ -32,7 +32,7 @@ async function holdPresentChunk(page: Page) {
 
 const cover = (page: Page) => page.getByText('Loading Present…', { exact: true });
 
-test('@webkit-phone @webkit-tablet @gecko a second tap on Present while it loads keeps the open, and Present opens', async ({ page }) => {
+test('@crosswidth @webkit-phone @webkit-tablet @gecko a second tap on Present while it loads keeps the open, and Present opens', async ({ page }) => {
 	const chunk = await holdPresentChunk(page);
 	await gotoStudio(page);
 	await waitForStudioPaint(page);
@@ -49,7 +49,7 @@ test('@webkit-phone @webkit-tablet @gecko a second tap on Present while it loads
 	await expect(page.getByRole('dialog', { name: 'Present' })).toBeVisible({ timeout: 30000 });
 });
 
-test('@webkit-phone @webkit-tablet @gecko the cover offers Cancel away from the Present button, and Cancel closes it', async ({ page }) => {
+test('@crosswidth @webkit-phone @webkit-tablet @gecko the cover offers Cancel away from the Present button, and Cancel closes it', async ({ page }) => {
 	await holdPresentChunk(page);
 	await gotoStudio(page);
 	await waitForStudioPaint(page);
@@ -68,12 +68,27 @@ test('@webkit-phone @webkit-tablet @gecko the cover offers Cancel away from the 
 	await expect(page.getByRole('dialog', { name: 'Present' })).toHaveCount(0);
 });
 
-test('@webkit-phone @webkit-tablet @gecko Escape closes the cover', async ({ page }) => {
+test('@crosswidth @webkit-phone @webkit-tablet @gecko Escape closes the cover', async ({ page }) => {
 	await holdPresentChunk(page);
 	await gotoStudio(page);
 	await waitForStudioPaint(page);
 	await page.getByRole('button', { name: 'Present', exact: true }).click();
 	await expect(cover(page)).toBeVisible();
 	await page.keyboard.press('Escape');
+	await expect(cover(page)).toBeHidden();
+});
+
+test('@crosswidth @webkit-phone @webkit-tablet @gecko Tab goes to Cancel, not to the hidden Studio, and Enter cancels', async ({ page }) => {
+	await holdPresentChunk(page);
+	await gotoStudio(page);
+	await waitForStudioPaint(page);
+	await page.getByRole('button', { name: 'Present', exact: true }).click();
+	await expect(cover(page)).toBeVisible();
+	const cancel = page.getByRole('button', { name: 'Cancel opening Present' });
+	await page.keyboard.press('Tab');
+	await expect(cancel).toBeFocused();
+	await page.keyboard.press('Shift+Tab');
+	await expect(cancel).toBeFocused();
+	await page.keyboard.press('Enter');
 	await expect(cover(page)).toBeHidden();
 });

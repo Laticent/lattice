@@ -338,7 +338,8 @@ risk this whole spike's §6 was supposed to rule out for the *stated* hazards
    the open. No owner decision chose cancel-on-tap. The cover now takes no action. Cancel is its own
    button in the middle of the screen, away from every door to Present (44 px on a touch
    screen), and Escape still cancels. Cancel does not take the focus, or a second Enter on
-   Present would cancel the same way. Proof: `studio.present-loading-cover.test.tsx` and
+   Present would cancel the same way, but Tab goes to it and stays there, so a keyboard user
+   never steps through the hidden Studio behind the cover. Proof: `studio.present-loading-cover.test.tsx` and
    `e2e/present-loading-cover.spec.ts` (WebKit at 402 px, Present's chunk held back).
 3. **Correction, not a bug: the tour's `settle: 2000` claim was weaker evidence than
    presented.** §4 above cites the self-driving tour's `present()` step passing live as

@@ -56,7 +56,9 @@ describe('Present — the loading cover', () => {
 		expect(status?.tagName).not.toBe('BUTTON');
 		const cancel = screen.getByRole('button', { name: 'Cancel opening Present' });
 		expect(cancel).toHaveTextContent('Cancel');
-		expect(status?.contains(cancel)).toBe(true);
+		// The status reads only the load: a reader that announces it says "Loading Present…", not the button too.
+		expect(status).toHaveTextContent(/^Loading Present…$/);
+		expect(status?.contains(cancel)).toBe(false);
 		unmount();
 	});
 
@@ -66,6 +68,18 @@ describe('Present — the loading cover', () => {
 		fireEvent.click(presentButton());
 		expect(cover()).not.toBeNull();
 		expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Cancel opening Present' }));
+		unmount();
+	});
+
+	it('Tab goes to Cancel and stays there, not to the hidden Studio behind the cover', async () => {
+		const { unmount } = render(<StudioShell options={options} />);
+		presentButton().focus();
+		fireEvent.click(presentButton());
+		const cancel = screen.getByRole('button', { name: 'Cancel opening Present' });
+		fireEvent.keyDown(window, { key: 'Tab' });
+		expect(document.activeElement).toBe(cancel);
+		fireEvent.keyDown(window, { key: 'Tab', shiftKey: true });
+		expect(document.activeElement).toBe(cancel);
 		unmount();
 	});
 
