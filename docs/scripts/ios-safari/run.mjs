@@ -1630,7 +1630,8 @@ async function runPresentKeepaliveProbe(id) {
  * with real WebDriver touch swipes. iPad: tap rail slide 3, Present, swipe left twice, close, tap rail slide 2, Present
  * must open on 2. iPhone: Present, swipe left twice, close, Present must open on 1 again. Present opens from WebDriver's
  * ELEMENT click, then a touch at the button if that opened nothing (the keepalive probe's guard: a slow simulator can
- * stretch a touch into a long press). The slide turns ONLY by touch swipes. The verdict is present-lifecycle-probe.js
+ * stretch a touch into a long press), then a scripted click if the simulator lost both; no press lands while the
+ * "Loading Present…" cover shows, since a press there cancels the open. The slide turns ONLY by touch swipes. The verdict is present-lifecycle-probe.js
  * `feybonLifecycleChecks`: states reached, never durations (HARD RULE #32). A simulator, not the owner's device, so a
  * card cites "iOS Simulator" (HARD RULE #23).
  */
@@ -1666,6 +1667,16 @@ async function runPresentLifecycleProbe(id) {
 			const hold = tapHold(await d.call('({ events: (window.__kaTap || { events: [] }).events })'));
 			taps.push(`${hold === null ? 'a touch the page never saw' : `a touch held ${hold} ms`}${s.covered ? ' (Present loaded under its cover)' : ''}`);
 			if (hold !== null && hold < LONG_PRESS_MS) break;
+		}
+		// The simulator loses taps here, not the Studio: on every iOS run so far (50916566447, 51966197140, 51973124407) the
+		// element click reached the page as a bare touchstart and the next touch not at all; only a third press worked, and only
+		// when the simulator did not stretch it into a long press (51966197140: held 19 s, no click). How Present opens is not
+		// this probe's question (the keepalive and Studio suites prove a real tap opens it); where it opens is. So, as the
+		// fill-stage probe does, a scripted click on the same button ends the open, and the detail says it was needed.
+		if (!s.open && !s.loading) {
+			await d.call('(feybonKeepaliveHelpers().presentButton().click(), true)');
+			s = await d.call('feybonLifecycleWaitOpen(30000)');
+			taps.push(`${s.open ? 'a scripted click' : 'a scripted click that opened nothing'}${s.covered ? ' (Present loaded under its cover)' : ''}`);
 		}
 		if (s.loading) taps.push('Present still loading under its cover');
 		return { s, taps: taps.join(', then ') };
