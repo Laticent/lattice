@@ -142,6 +142,7 @@ Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since
 - 2026-12-25, command-center event 2f9562dd-421c-4c38-9768-a780d2164be1: the owner chose not to block #4534 (Feybon rename) on typed-text-invariant:216. The rename card lists it as a known existing bug; fix/shelf-stale-read (session_01DPMMjHZoXuK8uJJ6tq4mQe) comes for a merge word after the rename.
 - 2026-12-24, command-center event f2f079c0-ec55-4682-b0e7-9d6bc23a6abf: "freeze merges. Anything critical can go in though with the understanding of what if any renames it needs to do."
 - 2026-12-26, command-center event 6adc5936-8417-8d5a-8710-66ba9c620ffb: "diagram links yes". A Mermaid link in the Reading view opens in a new tab through the shared opener; its own branch from main after #4534. Relayed to session_01DPMMjFcE6LGbpFhgkPqTmk.
+- Standing (command-center event e71c6eb2): "i am no longer willing to participate as a tester... use ci, use ios emulator". Cards never carry owner device steps: use the iOS Simulator (platform-suites / harness), else UNVERIFIED with the reason.
 
 ## Open questions
 None of the desk's own.
