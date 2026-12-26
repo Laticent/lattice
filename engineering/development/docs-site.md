@@ -199,6 +199,14 @@ Slide previews are covered: the preview frames load their agents from a same-ori
 (`lib/packages/sandbox-shell.mjs`). The pages still without a policy, and how each closes:
 `followups.d/3277-p1-csp-remaining-pages.md`. Why: `engineering/decisions/2026-11-17-site-discovery.md`.
 
+**Page counts.** `docs/scripts/web-analytics.mjs` runs just before `csp.mjs` and writes one inline loader into every
+page but a redirect stub. It starts Cloudflare Web Analytics only on `feybon.com` and `feybon.studio`, each with its
+own token, never in an automated browser, and with `spa: false`, so a `replaceState` is never a page view. Anywhere
+else (the desktop app, a preview, a local build) it does nothing. The beacon is pinned by version and SRI;
+`BEACONS` in `csp.mjs` admits that one file and its report origin, nothing wider; `web-analytics.mjs --check` runs
+last in the build. Keep personal values out of page paths: the beacon sends the path and drops the query and fragment. Why and
+what was measured: `engineering/decisions/2026-12-26-web-analytics.md`.
+
 ### The docs site is an installable PWA (offline cache)
 
 The site ships a web-app manifest (`docs/public/site.webmanifest`, icons

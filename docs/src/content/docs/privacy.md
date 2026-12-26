@@ -8,6 +8,7 @@ everything that sends something out, and when.
 
 | Feature | What leaves your device | Who gets it |
 |---|---|---|
+| Opening a page on feybon.com or feybon.studio | The page's address and the page you came from, your browser and system versions, and how fast the page loaded | Cloudflare Web Analytics, which counts visits without a cookie |
 | Live session | Your IP address, then your edits | The others in the session; public servers see only your IP |
 | Google Drive (not offered yet) | Files Feybon creates there | Google |
 | Cloud AI or voice | The text it works on, and any slide or photo it looks at | The provider you chose |
@@ -20,6 +21,22 @@ everything that sends something out, and when.
 | Feybon Studio Desktop (not released yet) | An update check at each launch | GitHub |
 
 Everything else (writing, rendering, exporting) happens on your device and sends nothing.
+
+## Page counts
+
+feybon.com and feybon.studio count visits with Cloudflare Web Analytics, so we can see which pages
+people read. It sets no cookie and stores nothing in your browser.
+
+- **What Cloudflare gets:** the address of the page you opened and of the page you came from, each
+  cut at the first `?` or `#`; your browser, its version and your system's version; how fast the
+  page loaded, and how much memory it used. To say what was slow, it also gets the full address of the page's largest picture and
+  the names of the page parts behind the slowest paint, shift and tap. Your IP address reaches
+  Cloudflare with the request, as it does any server.
+- **What it never gets:** your decks, your keys or anything you type. The Studio keeps them out of
+  page addresses: the open deck's id goes after a `?`, and a gift key or a live link after a `#`.
+  Slides draw inside frames, which the counter does not measure.
+- **Where it does not run:** Feybon Studio Desktop, the command line, automated browsers, and any copy
+  of the site served from another address.
 
 ## Live sessions: who sees your IP address
 
@@ -139,5 +156,7 @@ signed in to GitHub, it is your account that posts.
   `docs/src/components/studio/ai/mastro-model.js` (chat) and `docs/src/playground/voice-model.js` (voice). The issue link: `docs/src/lib/feedback-issue.ts`.
 - Crash reports: `docs/src/components/studio/CrashReportSheet.tsx`. Feedback and the error log:
   `docs/src/components/site/FeedbackSheet.tsx` and `FeedbackAttachLog.tsx`.
+- Page counts: `docs/scripts/web-analytics.mjs` (which addresses start the counter, and with what settings), the
+  allowance `BEACONS` in `docs/scripts/csp.mjs`, and `engineering/decisions/2026-12-26-web-analytics.md`.
 - The desktop update check: `docs/src/lib/desktop-update.js` and the `updater` plugin in
   `desktop/src-tauri/tauri.conf.json`.

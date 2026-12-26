@@ -7,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { LIVE_RELAYS } from '../src/components/studio/live/live-relays.js';
-import { chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { BEACONS, chunkTraits, classify, evaluatesCode, exemption, IMPORTED_RUNTIMES, LINK_ONLY_ORIGINS, OPEN_ORIGINS, ORIGIN_DIRECTIVES, ownOriginsIn, PREVIEW_ORIGIN, policyFor, RUNTIME_ORIGINS, SHELL_FRAMED_CHUNKS, SOCKET_ORIGINS, selfOrigins, sha256, withPageSources, withPolicy, writesInlineFrameScript } from './csp.mjs';
+import { BEACON_SRC, LOADER_TAG, REPORT_ORIGIN } from './web-analytics.mjs';
 
 // The site's own origins, which every 'self' directive names beside it, as this run's environment builds them.
 const OWN = selfOrigins([]).join(' '); // as this run's environment builds it (a PR run in CI adds the preview project)
@@ -273,6 +274,20 @@ describe('exemption', () => {
 		expect(new Set(inCode)).toEqual(new Set(Object.keys(IMPORTED_RUNTIMES)));
 		for (const url of Object.keys(IMPORTED_RUNTIMES)) expect(url).toMatch(/@\d[^/]*\/\+esm$/);
 	});
+	it('gives the analytics loader the one pinned beacon file and the report origin, and nothing broader', () => {
+		const { exempt, allow } = classify(page(LOADER_TAG), reach({}));
+		expect(exempt).toBeNull();
+		expect(allow).toEqual({ 'script-src': [BEACON_SRC], 'connect-src': [REPORT_ORIGIN] });
+		expect(BEACON_SRC).toMatch(/^https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/v[0-9a-f]+$/);
+		expect(REPORT_ORIGIN).toBe('https://cloudflareinsights.com');
+		const p = policyFor(page(LOADER_TAG), allow);
+		// The exact file (a path with no trailing slash matches that file only): never the bare host, a folder or a wildcard.
+		expect(p.split('; ').find((d) => d.startsWith('script-src')).split(' ')).toContain(BEACON_SRC);
+		expect(p).not.toMatch(/https:\/\/static\.cloudflareinsights\.com[ ;]|beacon\.min\.js[ ;]|\*\.cloudflareinsights|cloudflareinsights\.com\/[^ ;]*\/[ ;]/);
+		expect(p.match(/cloudflareinsights/g)).toHaveLength(2);
+		// A page that does not carry the loader gets neither.
+		expect(policyFor(page(''), classify(page(''), reach({})).allow)).not.toMatch(/cloudflareinsights/);
+	});
 	it('names one source once in a directive, however many origins ask for it', () => {
 		const { allow } = classify(withApp, reach({ 'app.js': { origins: ['www.tiktok.com'], runtimes: Object.keys(IMPORTED_RUNTIMES) } }));
 		for (const list of Object.values(allow)) expect(new Set(list).size).toBe(list.length);
@@ -306,12 +321,13 @@ describe('the policy', () => {
 	it('lists every runtime and link-only origin once, in exactly one list', () => {
 		const all = [...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS, ...LINK_ONLY_ORIGINS];
 		expect(new Set(all).size).toBe(all.length);
-		expect(new Set(RUNTIME_ORIGINS)).toEqual(new Set([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS]));
+		expect(new Set(RUNTIME_ORIGINS)).toEqual(new Set([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS, 'static.cloudflareinsights.com']));
 	});
 	it('names only directives the policy writes, so an allowance cannot silently miss', () => {
 		const written = policyFor(page('')).split('; ').map((d) => d.split(' ')[0]);
 		for (const ds of Object.values(ORIGIN_DIRECTIVES)) for (const d of ds) expect(written).toContain(d);
 		for (const r of Object.values(IMPORTED_RUNTIMES)) for (const d of Object.keys(r)) expect(written).toContain(d);
+		for (const r of Object.values(BEACONS)) for (const d of Object.keys(r)) expect(written).toContain(d);
 	});
 	it('writes every measured runtime host as a full https source', () => {
 		for (const r of Object.values(IMPORTED_RUNTIMES)) for (const list of Object.values(r)) for (const src of list) expect(src).toMatch(/^https:\/\/(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?$/);

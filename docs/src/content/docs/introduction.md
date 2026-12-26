@@ -47,10 +47,11 @@ themable in any palette — see the [layout reference](/layouts/).
 - **Accessibility built in.** Every palette's text colors meet WCAG AA,
   checked on every change. Each night, the shipped decks that changed are
   checked against a list of known misses that can only shrink.
-- **No Feybon account, no telemetry.** Feybon runs in your browser tab,
+- **No Feybon account, no cookies.** Feybon runs in your browser tab,
   on your laptop or in your build system. The AI features use your own
   provider account. Once you have opened the Studio online, it keeps
-  working offline.
+  working offline. The website counts page visits and nothing more
+  ([privacy](/privacy/#page-counts)).
 
 ## A native vocabulary for every field
 

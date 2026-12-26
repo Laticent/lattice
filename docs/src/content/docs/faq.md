@@ -118,9 +118,11 @@ Not unless you turn on a feature that sends it. Each one, and where it sends dat
 - **A video** on a slide loads from its site (YouTube, Vimeo, Instagram or TikTok) when you play
   it.
 
-The Studio has no analytics and no telemetry, and it loads its fonts and code from this site. With
-these features off, you can check this yourself: your browser's Network tab shows the Studio
-talking only to this site. An image linked from another site is blocked, not fetched,
+The Studio counts visits with Cloudflare Web Analytics, which sets no cookie and never gets a deck
+or a key (the [privacy page](/privacy/#page-counts) lists what it does get). It has no other
+analytics and no telemetry, and it loads its fonts and code from this site. With these features off,
+you can check this yourself: your browser's Network tab shows the Studio talking only to this site
+and to Cloudflare's page counter. An image linked from another site is blocked, not fetched,
 until you choose **Import them**. The [privacy page](/privacy/) covers live sessions in full.
 
 ### What can I export?

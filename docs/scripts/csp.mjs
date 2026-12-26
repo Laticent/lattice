@@ -17,6 +17,7 @@
 // A page whose code calls a KNOWN outside origin gets the policy with that origin added to exactly
 // the directive the call needs (ORIGIN_DIRECTIVES), and a page that imports a MEASURED runtime gets
 // every host that runtime reaches (IMPORTED_RUNTIMES), rather than losing the policy.
+// A page that carries the analytics loader gets the one beacon file and its report origin (BEACONS).
 // Every page's outside origins are reviewed against RUNTIME_ORIGINS and LINK_ONLY_ORIGINS, and its
 // sockets against SOCKET_ORIGINS, an exempt page's too: one no list names fails the build whether or
 // not the page gets a policy. A redirect stub is reviewed the same way and then left without one.
@@ -67,6 +68,7 @@ import { PLAYER_FRAME_FILE } from '../../lib/export/player-frame-shell.mjs';
 import { IMAGE_FETCH_FILE } from '../../lib/packages/image-fetch-shell.mjs';
 import { SANDBOX_SHELL_FILE } from '../../lib/packages/sandbox-shell.mjs';
 import { LIVE_RELAYS } from '../src/components/studio/live/live-relays.js';
+import { BEACON_SRC, REPORT_ORIGIN } from './web-analytics.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // `--dist=<dir>` points the run at another built site (the tests' fixture site).
@@ -259,6 +261,15 @@ export const IMPORTED_RUNTIMES = Object.freeze({
 		'connect-src': [`${JSD}@huggingface/transformers@3.5.1/`, `${JSD}onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/`, ...HF],
 	}),
 });
+// BEACONS: a measurement script a page loads by its exact URL, with every source it reaches, per directive; the same
+// treatment as IMPORTED_RUNTIMES (a page whose code names the URL gets them). Cloudflare Web Analytics, the owner's call
+// of 2026-12-26 (engineering/decisions/2026-12-26-web-analytics.md; the loader is scripts/web-analytics.mjs): the beacon
+// file itself, pinned by version and loaded with SRI, and the origin it reports to. The exact FILE, never its host.
+export const BEACONS = Object.freeze({
+	[BEACON_SRC]: Object.freeze({ 'script-src': [BEACON_SRC], 'connect-src': [REPORT_ORIGIN] }),
+});
+/** Every URL a page loads that comes with measured sources: the CDN runtimes and the beacons. */
+const MEASURED = Object.freeze({ ...IMPORTED_RUNTIMES, ...BEACONS });
 // SOCKET_ORIGINS: a WebSocket (`wss:`) origin the page's code really opens, in `connect-src` as `wss://<host>`. They are
 // read from ONE list, the one Live itself joins (docs/src/components/studio/live/live-relays.js), so the policy and the
 // code cannot name different relays. Each is a Nostr relay that carries only Live's encrypted session offers (the room
@@ -273,7 +284,7 @@ export const SOCKET_ORIGINS = Object.freeze(LIVE_RELAYS.map((url) => new URL(url
 // pinned the three runtimes it imported from esm.run.
 export const OPEN_ORIGINS = Object.freeze([]);
 /** Every origin a page's code may call at run time (stage 1's name for the union). */
-export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS]);
+export const RUNTIME_ORIGINS = Object.freeze([...Object.keys(ORIGIN_DIRECTIVES), ...OPEN_ORIGINS, ...Object.keys(BEACONS).map((url) => new URL(url).hostname)]);
 export const LINK_ONLY_ORIGINS = Object.freeze([
 	'github.com', // repository and issue links
 	'react.dev', // React's own error-message links
@@ -452,7 +463,7 @@ export function chunkTraits(file, code) {
 		shell: [SANDBOX_SHELL_FILE, PLAYER_FRAME_FILE, CAPTURE_FRAME_FILE, IMAGE_FETCH_FILE].some((f) => code.includes(f)),
 		origins: [...code.matchAll(ORIGIN_RE)].map(([, o]) => o),
 		sockets: [...code.matchAll(SOCKET_RE)].map(([o]) => o),
-		runtimes: Object.keys(IMPORTED_RUNTIMES).filter((url) => code.includes(url)),
+		runtimes: Object.keys(MEASURED).filter((url) => code.includes(url)),
 	};
 }
 
@@ -529,12 +540,12 @@ export function classify(html, reach) {
 		if (evaluatesCode(code)) evals = true;
 		for (const [, o] of code.matchAll(ORIGIN_RE)) origins.add(o);
 		for (const [o] of code.matchAll(SOCKET_RE)) sockets.add(o);
-		for (const url of Object.keys(IMPORTED_RUNTIMES)) if (code.includes(url)) runtimes.add(url);
+		for (const url of Object.keys(MEASURED)) if (code.includes(url)) runtimes.add(url);
 	}
 	// Every outside origin and socket is reviewed on every page, exempt or not: a page that loses its
 	// policy must not also skip the review.
 	const unknown = [...origins].filter((o) => !RUNTIME_ORIGINS.includes(o) && !LINK_ONLY_ORIGINS.includes(o));
-	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
+	if (unknown.length) throw new Error(`code on this page names ${unknown.join(', ')}: add each to ORIGIN_DIRECTIVES, BEACONS, OPEN_ORIGINS or LINK_ONLY_ORIGINS in scripts/csp.mjs`);
 	const unknownSockets = [...sockets].filter((o) => !SOCKET_ORIGINS.includes(o));
 	if (unknownSockets.length) throw new Error(`code on this page opens ${unknownSockets.join(', ')}: a WebSocket origin is a policy decision; Live's relays live in docs/src/components/studio/live/live-relays.js (SOCKET_ORIGINS)`);
 	// A page that gets no policy has no allowance to compute. A redirect stub has no content to protect,
@@ -554,7 +565,7 @@ export function classify(html, reach) {
 		if (!list.includes(source)) list.push(source);
 	};
 	for (const o of [...origins].sort()) for (const d of ORIGIN_DIRECTIVES[o] ?? []) add(d, `https://${o}`);
-	for (const url of [...runtimes].sort()) for (const [d, sources] of Object.entries(IMPORTED_RUNTIMES[url])) for (const source of sources) add(d, source);
+	for (const url of [...runtimes].sort()) for (const [d, sources] of Object.entries(MEASURED[url])) for (const source of sources) add(d, source);
 	for (const o of [...sockets].sort()) add('connect-src', o);
 	const exempt = [...origins].some((o) => OPEN_ORIGINS.includes(o)) ? 'network' : null;
 	return { exempt, allow };
