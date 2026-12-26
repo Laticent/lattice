@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: ios-present-cover
 state: working
-updated: 2026-12-26T16:34:06Z
+updated: 2026-12-26T16:40:15Z
 budget: 0 agent runs (Opus)
 goal: the probes wait through Present's loading cover
 waits_on: platform-suites run 51973124407 (3 macOS jobs on 670b114)
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Cause found and fixed in the probes (no product change): the retry touch landed on StudioShell's "Cancel opening Present" Suspense cover. Linux repro: failing arm on main, green on the fix, never-clears arm returns at 151 s. Draft PR #4559 is open. macOS run 51973124407 is dispatched (lifecycle iPhone + iPad, keepalive).
+Run 51973124407 (3 macOS jobs, fix head 670b114) went green, but its details show the iOS loss is lost taps, not the cover. Element click = bare touchstart, next touch unseen. Added a scripted-click fallback (09e81d7); Linux arms hold. Next: the desk's OK for one more lifecycle dispatch.
 
 ## Open questions
 None.
