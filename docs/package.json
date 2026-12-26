@@ -101,7 +101,7 @@
     "cmdk": "^1.1.1",
     "codemirror": "^6.0.2",
     "detect-gpu": "5.0.70",
-    "dompurify": "^3.5.0",
+    "dompurify": "^3.5.2",
     "harfbuzzjs": "^1.6.4",
     "hast-util-from-html": "^2.0.3",
     "hast-util-select": "^7.0.0",
