@@ -9,7 +9,7 @@ Where Feybon runs: the Node.js version, the browsers, the platforms with their o
 suites, and what works without a network. Each guarantee below is a numbered requirement.
 Click an ID for its tests and the record that set it.
 
-6 requirements: 2 Gated, 3 Nightly, 1 Unverified. [How to read the labels](/reference/requirements/#how-to-read-this-page).
+6 requirements: 3 Gated, 2 Nightly, 1 Unverified. [How to read the labels](/reference/requirements/#how-to-read-this-page).
 
 ## Compatibility
 
@@ -44,14 +44,13 @@ Separate suites check specific export and Studio behaviors on macOS, Windows and
 
 Working without a network.
 
-### The website installs and works offline
+### The Studio installs, and the website works offline
 
-The website installs as an app. Pages try the network first, then a saved copy, then an offline page.
+The Studio installs as an app from its own address, feybon.studio; feybon.com offers no install. Pages try the network first, then a saved copy, then an offline page.
 
 - **ID:** [NFR-OFFL-001](/reference/requirements/#nfr-offl-001)
 - **Value:** Network first, then cache, then /offline/
-- **Enforced:** Nightly
-- **What is missing:** Runs nightly and reports. A failure does not block a merge.
+- **Enforced:** Gated
 
 ### The Studio works offline after one visit
 

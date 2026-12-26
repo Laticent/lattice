@@ -604,15 +604,17 @@ requirements:
 
   # ------------------------------------------------------------------ NFR-OFFL
   - id: NFR-OFFL-001
-    title: The website installs and works offline
-    guarantee: The website installs as an app. Pages try the network first, then a saved copy, then an offline page.
+    title: The Studio installs, and the website works offline
+    guarantee: The Studio installs as an app from its own address, feybon.studio; feybon.com offers no install. Pages try the network first, then a saved copy, then an offline page.
     value: Network first, then cache, then /offline/
     tests:
       - file: docs/e2e/pwa.spec.ts
-        name: manifest is linked from both page shells and parses
+        name: the site links no manifest from any page shell, and the manifest the Studio origin links parses
+      - file: docs/scripts/stage-studio-origin.test.mjs
+        name: stage() writes the Studio page to /index.html with only the manifest link added and drops every other page
       - file: docs/e2e/pwa.spec.ts
         name: service worker activates and serves navigation offline
-    sources: [docs/public/sw.js, engineering/decisions/2026-07-02-docs-pwa.md]
+    sources: [docs/public/sw.js, engineering/decisions/2026-07-02-docs-pwa.md, engineering/decisions/2026-07-03-pwa-studio-identity.md]
   - id: NFR-OFFL-002
     title: The Studio works offline after one visit
     guarantee: After one online session, the Studio's panels, editor and presenting open offline. On a device set to save data, or one the Studio rates as low-powered (or set to Lite), the panels are still saved, but presenting, the reading view and the heaviest tools are not.

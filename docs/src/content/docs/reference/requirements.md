@@ -44,9 +44,9 @@ each category by how it is enforced.
 | [Privacy](#nfr-priv-privacy) | 3 | 2 | 0 | 1 | 0 |
 | [Accessibility](#nfr-a11y-accessibility) | 6 | 4 | 2 | 0 | 0 |
 | [Compatibility](#nfr-compat-compatibility) | 3 | 2 | 0 | 0 | 1 |
-| [Offline](#nfr-offl-offline) | 3 | 0 | 3 | 0 | 0 |
+| [Offline](#nfr-offl-offline) | 3 | 1 | 2 | 0 | 0 |
 | [Reliability](#nfr-rel-reliability) | 3 | 2 | 1 | 0 | 0 |
-| **Total** | **55** | **42** | **9** | **3** | **1** |
+| **Total** | **55** | **43** | **8** | **3** | **1** |
 
 ## Functional requirements
 
@@ -576,17 +576,17 @@ Working without a network.
 
 | Requirement | Enforced |
 |---|---|
-| [NFR-OFFL-001](#nfr-offl-001) The website installs and works offline | Nightly |
+| [NFR-OFFL-001](#nfr-offl-001) The Studio installs, and the website works offline | Gated |
 | [NFR-OFFL-002](#nfr-offl-002) The Studio works offline after one visit | Nightly |
 | [NFR-OFFL-003](#nfr-offl-003) Offline image exports match online ones | Nightly |
 
-#### <span id="nfr-offl-001">NFR-OFFL-001</span> The website installs and works offline
+#### <span id="nfr-offl-001">NFR-OFFL-001</span> The Studio installs, and the website works offline
 
-The website installs as an app. Pages try the network first, then a saved copy, then an offline page.
+The Studio installs as an app from its own address, feybon.studio; feybon.com offers no install. Pages try the network first, then a saved copy, then an offline page.
 
 - **Value:** Network first, then cache, then /offline/
-- **Enforced:** Nightly
-- **Evidence:** Test (nightly): [pwa.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/pwa.spec.ts); Source: [sw.js](https://github.com/Laticent/feybon/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-02-docs-pwa.md)
+- **Enforced:** Gated
+- **Evidence:** Test (nightly): [pwa.spec.ts](https://github.com/Laticent/feybon/blob/main/docs/e2e/pwa.spec.ts); Test (`docs-test` job): [stage-studio-origin.test.mjs](https://github.com/Laticent/feybon/blob/main/docs/scripts/stage-studio-origin.test.mjs); Source: [sw.js](https://github.com/Laticent/feybon/blob/main/docs/public/sw.js); Source: [2026-07-02-docs-pwa.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-02-docs-pwa.md); Source: [2026-07-03-pwa-studio-identity.md](https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-03-pwa-studio-identity.md)
 
 #### <span id="nfr-offl-002">NFR-OFFL-002</span> The Studio works offline after one visit
 
@@ -654,7 +654,6 @@ Each says what is missing.
 | [NFR-A11Y-003](#nfr-a11y-003) | Nightly | Runs nightly and reports. The misses are real, so not every rendered slide meets AA today. |
 | [NFR-A11Y-006](#nfr-a11y-006) | Nightly | Runs nightly and reports. A failure does not block a merge. |
 | [NFR-COMPAT-003](#nfr-compat-003) | Unverified | The suites run only when someone starts them by hand. No scheduled or merge-blocking run on these platforms. |
-| [NFR-OFFL-001](#nfr-offl-001) | Nightly | Runs nightly and reports. A failure does not block a merge. |
 | [NFR-OFFL-002](#nfr-offl-002) | Nightly | Runs nightly and reports. A failure does not block a merge. |
 | [NFR-OFFL-003](#nfr-offl-003) | Nightly | Runs nightly and reports. A failure does not block a merge. |
 | [NFR-REL-002](#nfr-rel-002) | Nightly | Runs nightly and reports. It was taken out of merge checks because it was flaky. |
