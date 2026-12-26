@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-off-site
 state: working
-updated: 2026-12-26T18:32:48Z
+updated: 2026-12-26T19:16:29Z
 budget: 1 agent run (Opus)
 goal: feybon.com serves no Studio; links name feybon.studio
 waits_on: none
@@ -16,19 +16,19 @@ unblocks: none
 ---
 
 ## Where it stands
-Code pushed (1df8b57c+, PR #4563 draft). Local proof done: unit, gates, staged copy served Pages-style (old addresses 404, kept pages clean), Studio boots at / from the feybon.studio staging, live site check fails against today's feybon.com (failing arm).
+Checker findings fixed (619864e8): stage refuses a build that keeps the Studio entry, /studio/ head checks kept, live-check race and studio_url input, duplication and complexity gates clean. e2e, screenshots and live journeys done earlier.
 
 ## Open questions
-None.
+- Old-domain /studio/ bookmarks now end at a 404: owner decides on a Cloudflare rule or a reworded changeset.
 
 ## Next steps, in order
-1. **P1 · e2e + screenshots + live journeys**
-   - why: proof plan rows 6-9
-   - where: docs/e2e/home-studio-links, lessons, gift-link; npm run look
-   - done when: green at desktop/tablet/mobile; 1440/820/390 shots sent
-   - evidence: run logs, screenshots
-   - verify: run the three specs on a build:e2e build
-2. **P2 · checker review and card**
+1. **P1 · CI green and decision card**
+   - why: the merge ask needs green CI and the open call settled
+   - where: PR #4563
+   - done when: CI green; decision card posted
+   - evidence: check runs, the card
+   - verify: gh api check-runs on the head
+2. **P2 · grade and card**
    - why: the merge ask needs a graded card (#28)
    - where: PR #4563
    - done when: card posted, card ready line sent
