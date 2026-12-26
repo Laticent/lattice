@@ -19,7 +19,8 @@
 //
 // API: schedule() (frame-aligned, coalesced — the edit path); flush() (render NOW, still
 // backpressured — a host's first paint / eager one-shot that must not wait for a frame);
-// cancel() (drop a pending frame).
+// cancel() (drop a pending frame); dispose() (teardown: drop every timer, the in-flight render's
+// watchdog included, so nothing of a host outlives its unmount).
 //
 // See engineering/decisions/2026-07-15-frame-aligned-preview-render.md (single-slide) and
 // 2026-07-15-playground-frame-loop-decouple.md (filmstrip + the shared-kernel convergence).
@@ -60,8 +61,16 @@ export type FrameScheduler = {
 	 * already in flight it marks dirty and defers (same as schedule), so it never overlaps.
 	 */
 	flush: () => void;
-	/** Cancel a pending frame/timer (deck swap supersede, teardown). Does not abort an in-flight render. */
+	/** Cancel a pending frame/timer (deck swap supersede). Does not abort an in-flight render: its watchdog stays armed. */
 	cancel: () => void;
+	/**
+	 * Teardown, for a host's unmount: cancel, AND drop the in-flight render's watchdog, and ignore that render's settle.
+	 * After it, no timer of this scheduler is left. `cancel()` alone left the watchdog: a render still hung at unmount
+	 * fired it up to `watchdogMs` later, after the host and, in a test, its page were gone (merge-queue run 52006656654:
+	 * `window is not defined` from DeckPreview's trace). The scheduler stays usable, because StrictMode remounts the
+	 * same instance with the same refs.
+	 */
+	dispose: () => void;
 };
 
 /** How long a queued render waits for its animation frame before a timer commits it instead. Far past a frame on any
@@ -75,6 +84,8 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 	let inFlight = false; // a render is resolving right now
 	let lastHeavy = false; // was the last render a full write? → coalesce the next one
 	let heavyEndAt = 0; // when that heavy render settled (performance.now())
+	let watchdog = 0; // the in-flight render's watchdog timer
+	let generation = 0; // dispose() moves it on: a render from before then settles into nothing
 
 	const scheduleNext = (now?: boolean) => {
 		// One pending schedule at a time (dedup a burst → 1 render).
@@ -130,11 +141,13 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 		dirty = false;
 		inFlight = true;
 		let settled = false;
+		const born = generation;
 		const done = (heavy: boolean) => {
-			if (settled) return;
+			if (settled || born !== generation) return;
 			settled = true;
 			trace(`done heavy=${heavy} dirty=${dirty}`);
 			window.clearTimeout(watchdog);
+			watchdog = 0;
 			inFlight = false;
 			lastHeavy = heavy;
 			heavyEndAt = performance.now();
@@ -142,7 +155,8 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 		};
 		// If the render never settles (hung engine/theme load), unwedge on the backstop
 		// keeping the prior regime as the guess for the next schedule.
-		const watchdog = window.setTimeout(() => {
+		watchdog = window.setTimeout(() => {
+			watchdog = 0;
 			trace('watchdog');
 			done(lastHeavy);
 		}, watchdogMs);
@@ -153,6 +167,19 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			// storm on a big deck) so the next render coalesces instead of firing next-frame.
 			.then((r) => done(!!r?.heavy || performance.now() - t0 > heavyRenderMs))
 			.catch(() => done(false));
+	};
+
+	const cancel = () => {
+		trace('cancel');
+		if (raf) {
+			cancelAnimationFrame(raf);
+			raf = 0;
+		}
+		if (timer) {
+			window.clearTimeout(timer);
+			timer = 0;
+		}
+		dirty = false;
 	};
 
 	return {
@@ -166,17 +193,14 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 			// it marks dirty and bails, and that render's settle reschedules).
 			commit();
 		},
-		cancel() {
-			trace('cancel');
-			if (raf) {
-				cancelAnimationFrame(raf);
-				raf = 0;
-			}
-			if (timer) {
-				window.clearTimeout(timer);
-				timer = 0;
-			}
-			dirty = false;
+		cancel,
+		dispose() {
+			trace('dispose');
+			cancel();
+			window.clearTimeout(watchdog);
+			watchdog = 0;
+			generation += 1;
+			inFlight = false;
 		},
 	};
 }

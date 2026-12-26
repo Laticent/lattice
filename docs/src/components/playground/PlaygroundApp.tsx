@@ -1243,7 +1243,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	if (!schedulerRef.current) {
 		schedulerRef.current = createFrameScheduler({ render: () => renderRef.current(false) });
 	}
-	React.useEffect(() => () => schedulerRef.current?.cancel(), []);
+	React.useEffect(() => () => schedulerRef.current?.dispose(), []);
 
 	const scheduleRender = React.useCallback(() => {
 		schedulerRef.current?.schedule();

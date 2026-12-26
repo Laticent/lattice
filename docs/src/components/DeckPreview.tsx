@@ -1099,7 +1099,7 @@ export function DeckPreview({
 		settle();
 	}, [render, coalesce]);
 
-	// Cancel a pending frame/timer AND dispose the renderer on unmount (mount-once).
+	// Dispose the scheduler (its frame, timers and an in-flight render's watchdog) AND the renderer on unmount (mount-once).
 	// dispose() disconnects the host ResizeObserver + theme observer and drops the
 	// scaleTargets entry — without it every remount (HeroPreview tab flip, Slide
 	// Overview, Studio overlays) would leak this host's parsed ~560KB theme iframe.
@@ -1107,7 +1107,7 @@ export function DeckPreview({
 	// keeps the single scheduled frame rather than thrashing cancel/reschedule.
 	React.useEffect(
 		() => () => {
-			schedulerRef.current?.cancel();
+			schedulerRef.current?.dispose();
 			// #1186: an uncaught throw here (a React effect CLEANUP, part of the commit phase) is
 			// what let a bad live-host teardown reach all the way to React's root and blank the whole
 			// island — the docs-site had no error boundary anywhere to catch it. An ancestor
