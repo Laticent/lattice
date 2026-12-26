@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: docs-release-notes-1-0-facts
 state: working
-updated: 2026-12-26T19:41:07Z
+updated: 2026-12-26T19:42:28Z
 budget: 2 agent runs (Opus), prose-checker and checker
 goal: fix the 1.0.0 release-doc counts and carry the macOS and Windows Studio harness evidence
 waits_on: command center dispatch of platform-suites.yml harness=4566 (macos-26, then windows-2025)
@@ -23,12 +23,17 @@ None.
 
 ## Next steps, in order
 1. **P1 · Studio harness runs**
-   - why: release evidence that the real desktop app builds, installs, names itself Feybon and opens a deck
-   - where: PR #4566 comments; drafted blocks in the session scratchpad (h/mac.md, h/win.md)
-   - done when: screenshots of app started + deck open on macOS and Windows are in the PR body
+   - why: release evidence for the desktop app
+   - where: PR #4566 comments
+   - done when: both OS screenshots in the PR body
    - evidence: harness-<os> artifacts
    - verify: look at the PNGs
-2. **P2 · card**: checker code review + grade, handoff close, queue:precheck, npm run card, `card ready #4566 <sha>`
+2. **P2 · Pre-merge card**
+   - why: the merge ask
+   - where: PR #4566
+   - done when: card posted, card ready sent
+   - evidence: the card
+   - verify: npm run queue:precheck
 
 ## Gotchas met
 None.
