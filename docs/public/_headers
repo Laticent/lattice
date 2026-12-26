@@ -1,4 +1,4 @@
-# Cloudflare Pages, which serves the PR previews, reads this file; GitHub Pages (lattice.style)
+# Cloudflare Pages, which serves the PR previews, reads this file; GitHub Pages (feybon.com)
 # ignores it and sends max-age=600. docs/scripts/sync-playground-assets.mjs names the playground
 # folder by a hash of every file it writes there, so those files never change under their URL:
 # cache them for good. Only the folders that script writes are listed: `newcomer/` is baked into
@@ -6,8 +6,8 @@
 # Without this the previews send max-age=0, and every mark, theme and module revalidates per request.
 #
 # Keep every preview out of search results (#3207). Only Cloudflare reads this file, and Cloudflare serves
-# only the PR previews, so production (GitHub Pages) is unaffected. If production ever moves to Cloudflare,
-# this rule must move with a branch condition, or it de-indexes the real site.
+# only the PR previews and the Studio's own origin, so production (GitHub Pages) is unaffected. The Studio's
+# origin, feybon.studio, is production too: docs/scripts/stage-studio-origin.mjs drops this rule from its copy.
 /*
   X-Robots-Tag: noindex
 /playground/v/:hash/samples/*

@@ -105,8 +105,8 @@ async function joined(net: MemoryNetwork, h: Peer, name: string, extra: Partial<
 describe('link', () => {
 	it('round-trips a minted link through the fragment', () => {
 		const parts = mintLink(KEY.fingerprint);
-		const url = formatLink('https://laticent.github.io/lattice/studio/?x=1#old', parts);
-		expect(url.startsWith('https://laticent.github.io/lattice/studio/?x=1#live=')).toBe(true);
+		const url = formatLink('https://laticent.github.io/feybon/studio/?x=1#old', parts);
+		expect(url.startsWith('https://laticent.github.io/feybon/studio/?x=1#live=')).toBe(true);
 		expect(parseFragment(new URL(url).hash)).toEqual(parts);
 	});
 	it('rejects anything that is not exactly a Tavola fragment', () => {

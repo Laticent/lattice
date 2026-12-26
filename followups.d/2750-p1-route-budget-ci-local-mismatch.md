@@ -5,7 +5,7 @@ recorded: 2026-10-17
 area: infra
 severity: low
 swimlane: docs/route-budget.d/README.md
-source: https://github.com/Laticent/lattice/pull/2750
+source: https://github.com/Laticent/feybon/pull/2750
 ---
 
 # The route budget charges a PR bytes it does not add

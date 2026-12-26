@@ -6,7 +6,7 @@ area: diagram
 severity: low
 swimlane: engineering/decisions/2026-11-06-plugin-patterns.md §9
 deferred: large — slice 1 of 5 shipped (the CLI's locked page opens Mermaid's module-loaded frame, plugin-patterns.md §10). Slices 2 to 5 (a capture-page driver for Mermaid's pass, `--html`/`--fluid` written from the drawn page, the image-set look re-drawn through the host, then deleting `bake`) move export bytes together and need one owner sign-off; together they are a redesign of the export's diagram path, not a slice. Owner decision 2 (retire `bake` once Mermaid leaves it) stands.
-source: https://github.com/Laticent/lattice/pull/3052
+source: https://github.com/Laticent/feybon/pull/3052
 ---
 
 # Mermaid's export still inserts its pictures before the engine runs

@@ -2,7 +2,7 @@ $ claude --version
 2.1.340 (Claude Code)
 
 $ claude plugin validate dist/command-center-kit
-Validating plugin manifest: /home/user/lattice/dist/command-center-kit/.claude-plugin/plugin.json
+Validating plugin manifest: /home/user/feybon/dist/command-center-kit/.claude-plugin/plugin.json
 
 ‼ Found 1 warning:
 
@@ -51,7 +51,7 @@ Provides:
 
 Hosts not read for: skills (23)
 
-Plugin directory checks for /home/user/lattice/dist/command-center-kit. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
+Plugin directory checks for /home/user/feybon/dist/command-center-kit. The plugin directory is the catalog that plugins are submitted to; this is a subset of what it runs.
 
 ‼ Found 1 plugin directory warning:
 
@@ -65,7 +65,7 @@ The directory also runs a safety scan and a policy review that this command does
 √ Validation passed with warnings
 
 $ claude plugin validate dist/kit-repos/skills
-Validating marketplace manifest: /home/user/lattice/dist/kit-repos/skills/.claude-plugin/marketplace.json
+Validating marketplace manifest: /home/user/feybon/dist/kit-repos/skills/.claude-plugin/marketplace.json
 
 ‼ Found 2 warnings:
 
@@ -85,7 +85,7 @@ Installed plugins:
 
   > command-center@laticent
     Version: unknown
-    Read from: /home/user/lattice/dist/kit-repos/skills/plugins/command-center
+    Read from: /home/user/feybon/dist/kit-repos/skills/plugins/command-center
     Scope: user
     Status: √ enabled
 
@@ -109,7 +109,7 @@ $ claude -p "Load the command-center plugin's handoff skill. Run the done-check 
 Command run:
 
 ```
-node /home/user/lattice/dist/kit-repos/skills/plugins/command-center/scripts/done-check.mjs --no-fetch
+node /home/user/feybon/dist/kit-repos/skills/plugins/command-center/scripts/done-check.mjs --no-fetch
 ```
 
 Exit code: **1**

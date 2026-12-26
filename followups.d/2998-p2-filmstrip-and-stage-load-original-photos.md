@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-07-20-nacre-preview-loader.md
 deferred: off-path — PR 2998 changes how these two surfaces decode photos (through `lib/core/image-painting.js`), but not what size they load; giving them preview-sized copies is new work on two render paths separate from the Studio's (`deck-render.js`, the Stage window)
-source: https://github.com/Laticent/lattice/pull/2998
+source: https://github.com/Laticent/feybon/pull/2998
 ---
 
 # The Playground filmstrip and the Stage window still load full-size photos

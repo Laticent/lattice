@@ -6,7 +6,7 @@ area: docs
 severity: low
 deferred: large — needs an audit of shipped layouts before any rule is written; a design pass of its own
 swimlane: engineering/decisions/2026-12-02-design-kit.md
-source: https://github.com/Laticent/lattice/pull/3779
+source: https://github.com/Laticent/feybon/pull/3779
 ---
 
 # The design kit has no layout language: tables, cards, lift, calls to action, motion

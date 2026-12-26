@@ -6,7 +6,7 @@ area: website
 severity: medium
 deferred: blocked — the owner is collecting real-user proof (decision card D1, PR 2964)
 swimlane: engineering/decisions/2026-10-28-home-positioning-audit.md §16
-source: https://github.com/Laticent/lattice/pull/2956
+source: https://github.com/Laticent/feybon/pull/2956
 ---
 
 # Home page: real-user proof is the last gap to 9.5 (scores 7.5 visitor, 7.5 craft)

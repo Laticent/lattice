@@ -18,7 +18,7 @@ summary: Local-first storage with Google Drive sync, decided by the owner on 202
 > system. We need authentication us and we need to perhaps redesign the library. we also have things like ydoc storage
 > format and being more efficient when it comes to storage of files and not store everything in index db (i think this
 > was discussed before). I want the experience to be seamless. I set up the callback url to be
-> https//lattice.style/auth/callback and the official url to be https//lattice.style. Let's audit and then think about
+> https//feybon.com/auth/callback and the official url to be https//feybon.com. Let's audit and then think about
 > how this will all work."
 
 ## 1. The answer
@@ -128,10 +128,10 @@ free functions.
 
 ### 2.4 Deployment and the site's security headers
 
-- **Production `lattice.style` is GitHub Pages** (`docs/public/CNAME`, `.github/workflows/docs.yml`). Cloudflare Pages
+- **Production `feybon.com` is GitHub Pages** (`docs/public/CNAME`, `.github/workflows/docs.yml`). Cloudflare Pages
   serves only the PR previews (`.github/workflows/docs-preview.yml`). So a Cloudflare **Pages Function** would run on
   previews, not on production. A broker needs its own host: a Cloudflare Worker on a subdomain such as
-  `auth.lattice.style`.
+  `auth.feybon.com`.
 - There is no `functions/` directory and no `wrangler.toml`.
 - **There is no site-wide CSP** (Content Security Policy). Only the preview frames
   (`docs/src/playground/preview-csp.js`, which closes `connect-src`), the plugin sandbox and the exported player carry
@@ -200,30 +200,30 @@ uploads anything (§6.3, Account). Local saves never wait on a token, so nothing
 sits open overnight, on a phone. It keeps every property Route B protected: no accounts, no database, no user data on
 any server. It ships behind the same `getAccessToken()` seam, so no caller changes.
 
-**What the broker does** (`auth.lattice.style`, a Cloudflare Worker, about 100 lines):
+**What the broker does** (`auth.feybon.com`, a Cloudflare Worker, about 100 lines):
 
-1. `/auth/callback` on `lattice.style` is a static page. Google redirects there with `?code=…&state=…`. The page checks
-   `state` against the one it stored, then POSTs the code and its PKCE verifier to `auth.lattice.style/exchange`. PKCE
+1. `/auth/callback` on `feybon.com` is a static page. Google redirects there with `?code=…&state=…`. The page checks
+   `state` against the one it stored, then POSTs the code and its PKCE verifier to `auth.feybon.com/exchange`. PKCE
    still matters here: it binds the code to the tab that started the flow.
 2. The broker exchanges the code with the secret and gets an access token and a refresh token. It encrypts the refresh
    token (AES-GCM, with a key held as a Worker secret) into a cookie: `HttpOnly; Secure; SameSite=Strict;
-   Domain=auth.lattice.style; Path=/`. It returns only the access token and its expiry.
+   Domain=auth.feybon.com; Path=/`. It returns only the access token and its expiry.
 3. `POST /token` decrypts the cookie, refreshes with Google and returns a new access token. It checks that `Origin` is
-   exactly `https://lattice.style`, CORS allows only that origin with credentials, and it rate-limits per IP.
+   exactly `https://feybon.com`, CORS allows only that origin with credentials, and it rate-limits per IP.
 4. `POST /signout` revokes the refresh token at Google (`oauth2.googleapis.com/revoke`) and clears the cookie.
 
-`auth.lattice.style` and `lattice.style` are the same site, so `SameSite=Strict` cookies still travel. Safari's
+`auth.feybon.com` and `feybon.com` are the same site, so `SameSite=Strict` cookies still travel. Safari's
 third-party cookie blocking does not apply. The page keeps the access token **in memory only**, never in storage.
 
-**DNS, for (c) only:** `auth.lattice.style` must point at the Worker. A Worker custom domain needs the zone on
-Cloudflare; if `lattice.style`'s DNS lives elsewhere, the fallback is the Worker's `*.workers.dev` name. That name is
+**DNS, for (c) only:** `auth.feybon.com` must point at the Worker. A Worker custom domain needs the zone on
+Cloudflare; if `feybon.com`'s DNS lives elsewhere, the fallback is the Worker's `*.workers.dev` name. That name is
 cross-site, so the cookie becomes a third-party cookie that Safari blocks, and (c) then gives no gain over (a).
 
 ### 4.3 The secret, and what the owner sets up
 
 **The client ID (2026-12-11).** The owner gave the Web client
 `859215269273-lpdp7gstogrpegodj09p4skpttee68hq.apps.googleusercontent.com`, committed in
-`docs/src/lib/drive-auth/config.ts`. Whether its JavaScript origins hold `https://lattice.style` and
+`docs/src/lib/drive-auth/config.ts`. Whether its JavaScript origins hold `https://feybon.com` and
 `http://localhost:4321` is unconfirmed until a real sign-in; Google answers `origin_mismatch` with the page's exact
 origin if not, and that origin goes to the storage desk.
 
@@ -232,13 +232,13 @@ origin if not, and that origin goes to the storage desk.
   every doc. If the broker ever ships, the secret goes into GitHub Secrets and a deploy job pushes it into the Worker's
   secret store, never into the site build. Adding that deploy job is the owner's call (CLAUDE.md, second filter).
 - **The Google console, set by the owner for v1:**
-  - Add `https://lattice.style` and `http://localhost:4321` as **Authorized JavaScript origins**. The popup flow
+  - Add `https://feybon.com` and `http://localhost:4321` as **Authorized JavaScript origins**. The popup flow
     checks these. Cloudflare preview URLs change per PR, and Google does not accept wildcards, so **previews cannot
     sign in**.
-  - Confirm the redirect URI reads `https://lattice.style/auth/callback`, with the colon. The owner's note typed
+  - Confirm the redirect URI reads `https://feybon.com/auth/callback`, with the colon. The owner's note typed
     `https//`. The popup flow does not use the redirect; it stays for the later broker or an iOS redirect fallback.
-- **Before public launch:** verify `lattice.style` in Search Console, give the consent screen a home page and a
-  privacy policy on `lattice.style` (slice 5 writes the policy page), then **publish the app to "In production"**.
+- **Before public launch:** verify `feybon.com` in Search Console, give the consent screen a home page and a
+  privacy policy on `feybon.com` (slice 5 writes the policy page), then **publish the app to "In production"**.
   Publishing "In production" is a gate before slice 9 (the broker) or slice 10 (desktop).
 
 ### 4.4 Renewal without a server, and the broker as a later decision (2026-12-11)
@@ -262,7 +262,7 @@ friction. Rulings 9 and 11 are amended accordingly (§11, fourth rulings).
 **The broker, written up and not built.** Option (c) of §4.1, as §4.2 describes it, renews with no window at all:
 after a reload, while a tab sits open overnight, on a phone. Its cost is exactly what the owner ruled out for now:
 
-- a Cloudflare Worker on `auth.lattice.style`, with the zone on Cloudflare;
+- a Cloudflare Worker on `auth.feybon.com`, with the zone on Cloudflare;
 - the client secret in GitHub Secrets, plus a deploy job to push it into the Worker (a CI change, the owner's call);
 - an encrypted refresh-token cookie, and a host to keep patched and rate-limited.
 
@@ -738,6 +738,6 @@ Slices 4 and 6 absorb the former 4b and 7, so there is no slice 7.
 - Drive API quotas were not measured. §6.3 (Quotas and cost) estimates them from Google's published limits and the
   design's rates; slice 0 measures what each call costs on a test project, and slice 6 counts the units an hour of
   editing spends.
-- Where `lattice.style`'s DNS is hosted was not checked (§4.3).
+- Where `feybon.com`'s DNS is hosted was not checked (§4.3).
 - The adversarial trio ran on the picked Library design on 2026-11-22. Its findings are folded into §4.2, §6.3, §6.4,
   §9.2 and §10.

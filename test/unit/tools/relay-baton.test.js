@@ -6,6 +6,8 @@
  * #32); the readHead cases run git against a throwaway bare "origin" in a temp directory, never this
  * repo or the network.
  */
+// The fixtures name the project's repository; pin it, so the result does not depend on this checkout's remote.
+process.env.FEYBON_REPO = 'Laticent/feybon';
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
@@ -93,8 +95,8 @@ describe('tipHolder (a PR\'s commit list, for a reader with no checkout)', () =>
 
 describe('readHeadApi (status: the line from GitHub\'s compare API, no fetch)', () => {
   const c = (sha, parents, message, date = '2026-11-22T11:00:00Z') => ({ sha, parents: parents.map((p) => ({ sha: p })), commit: { message, committer: { date } } });
-  const COMPARE = 'repos/Laticent/lattice/compare/main...claude%2Fx?per_page=250';
-  const REF = 'repos/Laticent/lattice/git/ref/heads/claude%2Fx';
+  const COMPARE = 'repos/Laticent/feybon/compare/main...claude%2Fx?per_page=250';
+  const REF = 'repos/Laticent/feybon/git/ref/heads/claude%2Fx';
   const NOT_FOUND = () => new relay.RelayError('gh api GET … failed: gh: Not Found (HTTP 404)');
   // `replies` maps a path to a value or an Error; any other path fails the test.
   const apiFor = (replies) => (method, p) => {
@@ -464,7 +466,7 @@ describe('npm run baton -- rescue', () => {
     const code = run(['rescue'], { env: { FEYBON_SESSION: ME }, api, gitRun, now: T0, branchNow: () => 'claude/x', out: (x) => lines.push(x), err: (x) => lines.push(x) });
     assert.equal(code, 0);
     assert.equal(posts.length, 1);
-    assert.equal(posts[0].p, 'repos/Laticent/lattice/issues/3427/comments');
+    assert.equal(posts[0].p, 'repos/Laticent/feybon/issues/3427/comments');
     assert.match(posts[0].body, /^<!-- relay-rescue -->/);
     assert.match(posts[0].body, /relay-rescue\/claude\/x\/session_ME01.*2 commits/s);
   });
@@ -610,7 +612,7 @@ describe('npm run baton', () => {
   test('a loser at the same instant gets GitHub\'s ref-lock refusal: still exit 1, not 3 (the live race on #3482)', () => {
     // verbatim from the real race, 2026-11-23: the winner's claim landed while this push was in flight
     const stderr =
-      " ! [remote rejected]     be04ac3030d5a487953cccc1a480ae46be0e6573 -> claude/relay-sim-handover (cannot lock ref 'refs/heads/claude/relay-sim-handover': is at 4436dfb3231d437af057afc9374ca4969bbe69f3 but expected b4675b4cf2d77a5412b4ab63af97e692783a281c)\nerror: failed to push some refs to 'https://github.com/Laticent/lattice'";
+      " ! [remote rejected]     be04ac3030d5a487953cccc1a480ae46be0e6573 -> claude/relay-sim-handover (cannot lock ref 'refs/heads/claude/relay-sim-handover': is at 4436dfb3231d437af057afc9374ca4969bbe69f3 but expected b4675b4cf2d77a5412b4ab63af97e692783a281c)\nerror: failed to push some refs to 'https://github.com/Laticent/feybon'";
     const lost = go(['take', 'claude/x'], { comments: [RELEASED()], gitOpts: { push: { status: 1, stdout: '', stderr } } });
     assert.equal(lost.code, 1, lost.text);
     assert.match(lost.text, /Not taken: another session's push landed/);
@@ -683,7 +685,7 @@ describe('npm run baton', () => {
     assert.equal(r.code, 0, r.text);
     const patch = r.calls.filter((c) => c.method === 'PATCH');
     assert.equal(patch.length, 1);
-    assert.equal(patch[0].p, 'repos/Laticent/lattice/issues/comments/99');
+    assert.equal(patch[0].p, 'repos/Laticent/feybon/issues/comments/99');
     const parsed = relay.parseLiving(patch[0].body.body);
     assert.equal(parsed.released, true);
     assert.equal(parsed.head, TIP.slice(0, 7));

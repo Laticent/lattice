@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: blocked — which gate the first render stalls at is unknown: the three failures carry no evidence of it, and the instrumentation that will name it lands in #3615; the flake desk ruled no first-render timeout without that evidence (2026-11-21)
-source: https://github.com/Laticent/lattice/pull/3368
+source: https://github.com/Laticent/feybon/pull/3368
 ---
 
 # The Studio's first preview render can stall with no frame, no sample and no failure card

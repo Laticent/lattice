@@ -98,7 +98,7 @@ the guest path is open → "Ask to join".
 ### 4.1 The link
 
 ```
-https://laticent.github.io/lattice/studio#live=<room>.<secret>.<host>
+https://laticent.github.io/feybon/studio#live=<room>.<secret>.<host>
 ```
 
 - **`room`** — 128 random bits, base64url. It names the meeting place on the public

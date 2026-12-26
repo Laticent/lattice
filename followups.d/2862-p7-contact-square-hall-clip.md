@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-22-venue-conformance.md §6
-source: https://github.com/Laticent/lattice/pull/2862
+source: https://github.com/Laticent/feybon/pull/2862
 ---
 
 # `contact` venueProbe is marked clipped at hall on a square canvas

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: spec/PALETTE-1.0.md §4.1
 deferred: off-path — the owner made the rule MUST on #3877 (2026-12-06); measuring it is a new theme-gate check with its own cases
-source: https://github.com/Laticent/lattice/pull/3877
+source: https://github.com/Laticent/feybon/pull/3877
 ---
 
 # Nothing checks that a color-blind palette keeps its status fills apart

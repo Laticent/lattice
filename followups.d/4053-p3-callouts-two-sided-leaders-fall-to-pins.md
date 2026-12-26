@@ -6,7 +6,7 @@ area: imagery
 severity: low
 swimlane: engineering/decisions/2026-12-09-image-callouts.md
 deferred: off-path — present on main before PR #4053, which is already large; lane choice is a separate change
-source: https://github.com/Laticent/lattice/pull/4053
+source: https://github.com/Laticent/feybon/pull/4053
 ---
 
 # Callouts on both sides of a gallery picture fall back to pins instead of taking a lane each

@@ -79,7 +79,7 @@ Three observations:
   code. A spec moved into `spec/` takes that license with it, which is the right license for a
   document we want others to implement.
 - **Schema `$id`s use three domains**: `laticent.io/schema/…` for palettes,
-  `laticent.github.io/lattice/schemas/…` for FTT, and `feybon.laticent.io/…` for the rest. This
+  `laticent.github.io/feybon/schemas/…` for FTT, and `feybon.laticent.io/…` for the rest. This
   audit could not check whether any of them resolves (the sandbox's network policy refuses the
   host).
 - **Two more files arguably qualify**: `dist/docs/layouts.json` and `grammar.json`, which the

@@ -6,7 +6,7 @@ area: infra
 deferred: off-path — changing the shared cache actions goes past the owner-approved D (direct ci.yml cache steps) and needs its own CI OK; 0 bytes affected today
 severity: low
 swimlane: engineering/decisions/2026-11-29-ci-time-and-cost.md
-source: https://github.com/Laticent/lattice/issues/3656
+source: https://github.com/Laticent/feybon/issues/3656
 ---
 
 # The shared cache actions can still save from the merge queue

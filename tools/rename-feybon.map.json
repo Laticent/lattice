@@ -1,61 +1,12 @@
 {
-  "$comment": "The Feybon rename's rules (#4223, plan v2 §3; owner round 2, 2026-12-14). Run by tools/rename-feybon.mjs on the shared engine in tools/rename-vocabulary.mjs, in this order, longest match first. No pattern spells the old name as a literal: each writes it as l[a]ttice. `allow` lists the names that stay until the public move (S8), each with its reason: the repository and the forms that follow its name, the domain, the Cloudflare Pages project and the clone path, any case, a regex-escaped `\\/` or `\\.` included. `reword` hits are left for a hand: an HR platform's or another firm's name, or plain English, which the owner reworded rather than renamed.",
+  "$comment": "The Feybon rename's rules (#4223, plan v2 §3; owner round 2, 2026-12-14). Run by tools/rename-feybon.mjs on the shared engine in tools/rename-vocabulary.mjs, in this order, longest match first. No pattern spells the old name as a literal: each writes it as l[a]ttice. `allow` lists the names that stay, each with its reason; since the public move (#4552) it is empty, and a test fails if any name comes back. `reword` hits are left for a hand: an HR platform's or another firm's name, or plain English, which the owner reworded rather than renamed.",
   "text": "*",
   "keepMarker": null,
   "skip": [
     "dist/**",
     "**/node_modules/**"
   ],
-  "allow": [
-    {
-      "pattern": "(?<!@)laticent\\\\{0,2}/l[a]ttice(?![\\w-])",
-      "why": "The repository, until the public move (S8)."
-    },
-    {
-      "pattern": "l[a]ttice\\\\{0,2}\\.style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
-      "why": "The domain, until S8."
-    },
-    {
-      "pattern": "l[a]ttice\\\\{0,2}\\.dev(?![\\w-])",
-      "why": "The old .dev domain, its subdomains too: an origin fallback and the attribution header outside services see. Domains move with the owner's legal word (D6), in S8; nothing points an outside service at a domain we do not hold."
-    },
-    {
-      "pattern": "l[a]ttice(?=style(?![\\w-]))",
-      "why": "The Buttondown list the landing waitlist posts to: an outside account's name, which moves only when the owner renames the list (S8). A renamed URL posts to a list that does not exist."
-    },
-    {
-      "pattern": "(?<!\"name\":\\s*\")l[a]ttice-docs(?=-5ji\\b|[^\\w-]|$)",
-      "why": "The Cloudflare Pages project and its host, until S8; the docs package itself renames."
-    },
-    {
-      "pattern": "/home/user/l[a]ttice(?![\\w-])",
-      "why": "The clone path, until the repository renames (S8)."
-    },
-    {
-      "pattern": "/home/runner/work/l[a]ttice/l[a]ttice(?![\\w-])",
-      "why": "A GitHub Actions runner's checkout path, in a quoted CI log (an issue, a backlog.d copy of one): it follows the repository name until S8."
-    },
-    {
-      "pattern": "laticent\\\\{0,2}\\.github\\\\{0,2}\\.io\\\\{0,2}/l[a]ttice(?![\\w-])",
-      "why": "Retired GitHub Pages URLs of the repository: part of its name until S8, which removes or renames them."
-    },
-    {
-      "pattern": "(?<!@)SlideWright\\\\{0,2}/l[a]ttice(?![\\w-])",
-      "why": "The repository's earlier owner and name, an outside URL: S8 removes or renames it."
-    },
-    {
-      "pattern": "(?<=\\bcd )l[a]ttice(?![\\w./-])",
-      "why": "The folder a clone of the repository makes, right after the clone command: it follows the repository name until S8."
-    },
-    {
-      "pattern": "(?<=\\brepo['\"]?\\s*:\\s*['\"])l[a]ttice(?=['\"])",
-      "why": "The repository's name as a GitHub API field (`repo: '…'`), beside the `Laticent` owner: it moves with the repository in S8."
-    },
-    {
-      "pattern": "(?<=(?:Laticent|SlideWright)\\\\{0,2}/l[a]ttice[^'\"\\n]*['\"],\\s*['\"])l[a]ttice(?=['\"])",
-      "why": "The repository's short name passed right after one of its URLs (branch-prune's `linksTo`)."
-    }
-  ],
+  "allow": [],
   "sets": {},
   "rules": [
     {
@@ -66,6 +17,46 @@
       "flags": "i",
       "pattern": "crystal[ -]l[a]ttice|l[a]ttice the HR|l[a]ttice\\.com\\b|l[a]ttice semiconductor|@slidewright/l[a]ttice",
       "note": "Another firm's name or plain English: the owner of the file rewords it by hand."
+    },
+    {
+      "id": "domain-site",
+      "slice": "S8",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?<![\\w.-])((?:www\\\\{0,2}\\.)?)l[a]ttice(\\\\{0,2}\\.)style(?!\\\\{0,2}\\.[a-z])(?![\\w-])",
+      "replace": "$1feybon$2com",
+      "note": "The old domain is feybon.com since the public move (#4552), escaped forms too; never feybon.style, which we do not hold. Only a whole host matches (www. kept): a property such as `x.style.height`, `node.<name>.style` or `crystal<Name>.style` is not the domain. Spelled with a character class so this file never matches itself."
+    },
+    {
+      "id": "domain-dev",
+      "slice": "S8",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?<![\\w.-])(?:[a-z0-9-]+\\\\{0,2}\\.)*l[a]ttice(\\\\{0,2}\\.)dev(?![\\w-])",
+      "replace": "feybon$1com",
+      "note": "The old .dev domain and its subdomains were never ours: each whole host becomes feybon.com; a longer word ending in the name is not the host (owner decision 6, no .dev URL anywhere). Spelled with a character class so this file never matches itself."
+    },
+    {
+      "id": "pages-host",
+      "slice": "S8",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "l[a]ttice-docs-5ji(\\\\{0,2}\\.pages\\\\{0,2}\\.dev)",
+      "replace": "feybon-docs$1",
+      "note": "The old preview host becomes the feybon-docs Pages project's (PREVIEW_ORIGIN in docs/scripts/csp.mjs). Spelled with a character class so this file never matches itself."
+    },
+    {
+      "id": "earlier-owner",
+      "slice": "S8",
+      "kind": "regex",
+      "retired": true,
+      "flags": "i",
+      "pattern": "(?<!@)SlideWright(\\\\{0,2}/)l[a]ttice(?![\\w-])",
+      "replace": "Laticent$1feybon",
+      "note": "The repository's earlier owner and name: GitHub forwards it to Laticent, so it becomes Laticent/feybon. An npm scope (`@slidewright/…`) is not the repository and is left for a hand. Spelled with a character class so this file never matches itself."
     },
     {
       "id": "product-style",
@@ -197,7 +188,7 @@
         "from": "l[f]m",
         "to": "ffm"
       },
-      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FFM (Feybon-Flavored Markdown) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms for good: a published address never changes, so its redirect stays (published-routes.txt).",
       "exclude": [
         "**/vendor/**",
         "docs/src/lib/published-routes.txt",
@@ -226,7 +217,7 @@
         "from": "l[p]m",
         "to": "fpm"
       },
-      "note": "A spec acronym that took its L from the former name; the owner renamed it FPM (Feybon Plugin Model) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FPM (Feybon Plugin Model) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms for good: a published address never changes, so its redirect stays (published-routes.txt).",
       "exclude": [
         "**/vendor/**",
         "docs/src/lib/published-routes.txt",
@@ -255,7 +246,7 @@
         "from": "l[t]t",
         "to": "ftt"
       },
-      "note": "A spec acronym that took its L from the former name; the owner renamed it FTT (Feybon Timing Track) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms until the domain move (S8) retires them.",
+      "note": "A spec acronym that took its L from the former name; the owner renamed it FTT (Feybon Timing Track) everywhere, with no alias (2026-12-25, event c3d441a4). Whole tokens only: all capitals, all lower case, or a leading capital that starts a word or a camelCase part, so no other word holding the letters matches. Vendored code keeps its own identifiers. Spelled with a character class so this file never matches itself. Excluded: the routes ledger, its redirects and the changelog line that names them, which record addresses the site already published. They keep the old acronyms for good: a published address never changes, so its redirect stays (published-routes.txt).",
       "exclude": [
         "**/vendor/**",
         "docs/src/lib/published-routes.txt",

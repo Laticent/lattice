@@ -6,7 +6,7 @@ area: inventory
 severity: medium
 swimlane: engineering/decisions/2026-09-25-panes-two-components-one-slide.md
 deferred: off-path — the list manifest's `adapt.capacity` values; this PR only moved the calibration probe deck to `@meta{}` records
-source: https://github.com/Laticent/lattice/pull/3563
+source: https://github.com/Laticent/feybon/pull/3563
 ---
 
 # list declares adapt capacities above what the calibration measures

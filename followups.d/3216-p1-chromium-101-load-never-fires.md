@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-12-device-capability-tiers.md §6.2
 deferred: off-path — the landing page's hero preview in an old engine, not the old-browser notice; it hangs with the notice skipped too
-source: https://github.com/Laticent/lattice/pull/3216
+source: https://github.com/Laticent/feybon/pull/3216
 ---
 
 # In Chromium 101 a second navigation right after the landing page loads never fires `load`

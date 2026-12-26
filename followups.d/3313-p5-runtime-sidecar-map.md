@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §3 Phase 1
 deferred: off-path — a build change; #3313 is the plan and does not touch tools/build-runtime.js
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # Move feybon-runtime.js's inline source map to a sidecar file

@@ -5,7 +5,7 @@ recorded: 2026-12-01
 area: infra
 severity: low
 swimlane: engineering/decisions/2026-10-18-on-demand-styles.md
-source: https://github.com/Laticent/lattice/pull/3722
+source: https://github.com/Laticent/feybon/pull/3722
 deferred: off-path — the gate harness is not part of this change; each misread on PR 3722 was checked by hand against the HTML the frame scanned
 ---
 

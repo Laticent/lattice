@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/testing.md §A scratch git repo that stages the real one
 deferred: blocked — not reproducible: with GIT_DIR and GIT_WORK_TREE unset, no unit test or tool stages the real index; needs a second occurrence with its exact command and environment
-source: https://github.com/Laticent/lattice/pull/3805
+source: https://github.com/Laticent/feybon/pull/3805
 ---
 
 # A session's index came back fully staged with GIT_DIR unset

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-21-lente-code-complete-plan.md §2
 deferred: off-path — #4448 moves deck-lint onto Lente without changing what its callers pass (a stripped body); same count as main
-source: https://github.com/Laticent/lattice/pull/4448
+source: https://github.com/Laticent/feybon/pull/4448
 ---
 
 # The Studio's body readers read a byte-order mark after the front matter as the file's own

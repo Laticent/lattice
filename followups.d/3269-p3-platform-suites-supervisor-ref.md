@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow.md
 deferred: off-path — a pre-existing gap in a workflow #3269 does not touch, and changing a workflow's filing rule is a CI-contract change the owner decides (CLAUDE.md, second filter, row 2)
-source: https://github.com/Laticent/lattice/pull/3269
+source: https://github.com/Laticent/feybon/pull/3269
 ---
 
 # platform-suites supervisor files a branch run to the shared issue without naming the branch

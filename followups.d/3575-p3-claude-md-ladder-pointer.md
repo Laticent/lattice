@@ -6,7 +6,7 @@ area: docs
 severity: low
 swimlane: engineering/workflow/fleet.md §Desks
 deferred: blocked — a one-line CLAUDE.md row is a canonical-doc edit the owner has not answered (shown in rule-contradictions.md §F)
-source: https://github.com/Laticent/lattice/pull/3575
+source: https://github.com/Laticent/feybon/pull/3575
 ---
 
 # Point CLAUDE.md at the escalation ladder

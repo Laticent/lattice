@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-25-vetrina-delivery-presets.md
-source: https://github.com/Laticent/lattice/pull/2371
+source: https://github.com/Laticent/feybon/pull/2371
 ---
 
 # `_cues:` — an authored target that fires on a named word of the narration

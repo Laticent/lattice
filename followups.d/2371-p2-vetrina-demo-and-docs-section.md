@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-09-25-vetrina-delivery-presets.md
-source: https://github.com/Laticent/lattice/pull/2371
+source: https://github.com/Laticent/feybon/pull/2371
 ---
 
 # /vetrina showcases every capability, and a Vetrina docs section teaches it

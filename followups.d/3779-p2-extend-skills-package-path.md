@@ -6,7 +6,7 @@ area: docs
 severity: medium
 deferred: large — each of the five skills needs a worked package build and an import check in the Studio; its own PR
 swimlane: engineering/decisions/2026-12-02-design-kit.md
-source: https://github.com/Laticent/lattice/pull/3779
+source: https://github.com/Laticent/feybon/pull/3779
 ---
 
 # The five extending skills need a path that builds a portable package

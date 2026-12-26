@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: docs/src/lib/compose/pill-context.ts
 deferred: off-path — option B of the owner's A/B/C question; the command center asked for it as a follow-up, measured on a phone first
-source: https://github.com/Laticent/lattice/pull/4383
+source: https://github.com/Laticent/feybon/pull/4383
 ---
 
 # Compose knows a kpi pill's color only once the preview has shown its slide

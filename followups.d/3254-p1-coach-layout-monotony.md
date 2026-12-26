@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: design/editorial.md §Cadence variation between slides
 deferred: off-path — the Coach review rules (lib/authoring/review-core.js, scorecard.js); this PR changes only decks and docs
-source: https://github.com/Laticent/lattice/pull/3254
+source: https://github.com/Laticent/feybon/pull/3254
 ---
 
 # The Coach scores a deck 100 with six tables in a row

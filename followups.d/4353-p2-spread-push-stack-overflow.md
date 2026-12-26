@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/architecture.md
 deferred: large — about 200 spread pushes across lib/engine, lib/core, lint-core and the plugins, on the canonical render path
-source: https://github.com/Laticent/lattice/pull/4353
+source: https://github.com/Laticent/feybon/pull/4353
 ---
 
 # A slide with tens of thousands of tokens crashes the render with a stack overflow

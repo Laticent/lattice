@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/segno/README.md
     note: The notation, slots, every type, the grammar engine and the speed measurements.
   - label: Slots and schemas
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/segno/schema.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/segno/schema.ts
     note: How a word finds the one field that accepts it.
   - label: The parser bake-off
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-28-parser-library-bakeoff.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-28-parser-library-bakeoff.md
     note: Why we built our own engine, with the measurements against five others.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-28-segno-unified-inline-notation.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-28-segno-unified-inline-notation.md
     note: The design note — one notation instead of 27 hand-written ones.
 ---
 

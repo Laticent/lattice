@@ -822,8 +822,8 @@ describe('export-formats', () => {
     // below runs everywhere.
     // disabled: tried the control on macos-26 (harness on #3612): both poppler 26.11 and mupdf 1.28
     // read Chrome's step as 4, and origin/main fails the same way; evidence
-    // https://github.com/Laticent/lattice/actions/runs/46141278118 and
-    // https://github.com/Laticent/lattice/actions/runs/46137655665; re-enable when Chrome on macOS prints
+    // https://github.com/Laticent/feybon/actions/runs/46141278118 and
+    // https://github.com/Laticent/feybon/actions/runs/46137655665; re-enable when Chrome on macOS prints
     // the hard ellipse as vector shading again (the step reads > 20 there).
     if (process.platform === 'linux') assert.ok(maxStep(chrome) > 20, 'control: Chrome\'s print face draws the hard arc');
     assert.ok(maxStep(edge) > 20, `control: the measure sees a hard edge the writer draws, largest step ${maxStep(edge)}`);

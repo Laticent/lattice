@@ -12,7 +12,7 @@ summary: >
 # The Studio reaches plugins through the contract: one hosting spine, one plugin contract (2026-11-29)
 
 **Status:** approved by the owner 2026-11-29 and amended 2026-12-04 (§0). S1 and S2 shipped in #3804; S3 is built (§8.5). Line
-`studio-plugin-contract`, [#3666](https://github.com/Laticent/lattice/issues/3666). S5 is built (§8.7). The audit (§2) was read at `main`
+`studio-plugin-contract`, [#3666](https://github.com/Laticent/feybon/issues/3666). S5 is built (§8.7). The audit (§2) was read at `main`
 `0acb9ab9`; its cites that later slices build on were re-checked on `683489f` (§8.4). S6 is built (§8.9).
 
 **The owner's words (2026-11-29, command center):** "my expectation is they share a hosting spine. and that we have a

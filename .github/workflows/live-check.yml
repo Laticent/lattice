@@ -1,23 +1,24 @@
 name: Live check
 
 # The live check: the short core-journey subset (docs/e2e-live/journeys.ts) run against the DEPLOYED
-# site, https://lattice.style. The merge queue tests code built on a runner; this tests what users
+# site, https://feybon.com. The merge queue tests code built on a runner; this tests what users
 # load: hosting, caching, paths and every file the deploy shipped (owner's plan, 2026-12-14).
 #
-# WHEN. After each successful "Deploy docs site" run, daily, and by hand.
+# WHEN. After each successful "Deploy docs site" or "Publish the Studio (feybon.studio)" run, daily, and by
+# hand. Both deploy on the same push; feybon.com/studio/ forwards to feybon.studio, so the journeys need both.
 # ALERT. A failure on main opens or appends ONE rolling issue, titled below, the way the nightlies
 # do. The command center and the 📦 nightly desk read it from the issue list: no email, no page.
 # A later green run comments on the issue, so the alarm can be argued down; a person closes it.
 on:
   workflow_run:
-    workflows: ['Deploy docs site']
+    workflows: ['Deploy docs site', 'Publish the Studio (feybon.studio)']
     types: [completed]
   schedule:
     - cron: '17 15 * * *' # daily 15:17 UTC, clear of the 04:00-06:00 nightly cluster
   workflow_dispatch:
     inputs:
       url:
-        description: Site to check (default https://lattice.style)
+        description: Site to check (default https://feybon.com)
         required: false
         default: ''
 
@@ -38,7 +39,7 @@ jobs:
       contents: read
       issues: write
     env:
-      LIVE_URL: ${{ inputs.url || 'https://lattice.style' }}
+      LIVE_URL: ${{ inputs.url || 'https://feybon.com' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,15 +58,24 @@ jobs:
         with:
           browsers: chromium
 
+      # After the Studio's publish, Cloudflare Pages serves the new deployment as soon as the run succeeds: a 200 from
+      # feybon.studio is enough. After the docs deploy, GitHub Pages needs the wait below.
       # Pages answers 200 for the PREVIOUS build too, and its CDN caches HTML for 10 minutes. After a deploy, poll a
       # cache-busted Studio URL until its Last-Modified is later than the deploy run's start, at most 12 minutes; the
       # spec loads that same URL (LIVE_QUERY). On the daily and hand runs, any 200 will do.
       - name: Wait for the deployed build
         env:
           SINCE: ${{ github.event.workflow_run.created_at }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
           BUST: ${{ github.event.workflow_run.head_sha || github.run_id }}
         run: |
           echo "LIVE_QUERY=?livecheck=$BUST" >> "$GITHUB_ENV"
+          if [ "$WORKFLOW" = 'Publish the Studio (feybon.studio)' ]; then
+            code=$(curl -s -o /dev/null -w '%{http_code}' "https://feybon.studio/?livecheck=$BUST" || true)
+            [ "$code" = 200 ] && { echo "feybon.studio serves the new deployment"; exit 0; }
+            echo "::error::https://feybon.studio/ answered ${code:-nothing} after a successful publish"
+            exit 1
+          fi
           since=$( [ -n "$SINCE" ] && date -d "$SINCE" +%s || echo 0 )
           for i in $(seq 72); do
             hdr=$(curl -sI "$LIVE_URL/studio/?livecheck=$BUST" || true)

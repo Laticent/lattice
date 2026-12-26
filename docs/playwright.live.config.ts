@@ -1,10 +1,14 @@
 import { defineConfig } from '@playwright/test';
+import { STUDIO_ORIGIN } from './src/lib/studio-home.mjs';
 
 // The live check: the core-journey subset, run against the DEPLOYED site rather than a local build.
 // The merge queue tests code built on a runner; this tests what users load: hosting, caching, the
 // base path and every file the deploy shipped. No webServer, by design.
-// LIVE_URL picks the site (default https://lattice.style). Journeys: e2e-live/journeys.ts.
-export const LIVE_URL = (process.env.LIVE_URL || 'https://lattice.style').replace(/\/$/, '');
+// LIVE_URL picks the site (default https://feybon.com). Journeys: e2e-live/journeys.ts.
+export const LIVE_URL = (process.env.LIVE_URL || 'https://feybon.com').replace(/\/$/, '');
+// feybon.com/studio/ forwards to the Studio's own origin, so the journeys' storage is seeded there too.
+const SEED = [{ name: 'feybon-deck-storage', value: 'local' }, { name: 'feybon-notices', value: 'record' }];
+const SEEDED = [...new Set([LIVE_URL, STUDIO_ORIGIN])].map((origin) => ({ origin, localStorage: SEED }));
 
 export default defineConfig({
 	testDir: './e2e-live',
@@ -20,7 +24,7 @@ export default defineConfig({
 		baseURL: LIVE_URL,
 		storageState: {
 			cookies: [],
-			origins: [{ origin: LIVE_URL, localStorage: [{ name: 'feybon-deck-storage', value: 'local' }, { name: 'feybon-notices', value: 'record' }] }],
+			origins: SEEDED,
 		},
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',

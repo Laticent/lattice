@@ -73,4 +73,4 @@ An image-set export made in the Studio offline is byte-identical to one made onl
 
 ## Source
 
-Generated from [requirements.yml](https://github.com/Laticent/lattice/blob/main/engineering/requirements/requirements.yml), the same source as [Requirements](/reference/requirements/).
+Generated from [requirements.yml](https://github.com/Laticent/feybon/blob/main/engineering/requirements/requirements.yml), the same source as [Requirements](/reference/requirements/).

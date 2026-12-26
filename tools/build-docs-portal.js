@@ -170,12 +170,12 @@ const PICK_FILE = path.join(DOCS_DIR, 'layouts.pick.md');
 const GRAMMAR_FILE = path.join(DOCS_DIR, 'grammar.json');
 
 // The browsable HTML reference now lives at the docs-site components route.
-// lattice.style, NOT the github.io default: docs/public/CNAME points the Pages
+// feybon.com, NOT the github.io default: docs/public/CNAME points the Pages
 // deploy at the custom domain, so the github.io form is a redirect at best and
 // was the ONLY navigational URL the agent kit carried. The 2026-09 org rename
 // swapped slidewright.github.io -> laticent.github.io here; the domain itself
 // did not move, so the custom domain is still the right target.
-const PORTAL_URL = 'https://lattice.style/components/';
+const PORTAL_URL = 'https://feybon.com/components/';
 
 // Palette tokens resolved per palette / per mode for the landing-page token
 // CSS (tools/build-landing-tokens.js consumes paletteCss()). Everything else
@@ -1316,7 +1316,7 @@ function renderGrammarJson(manifests) {
     spec: 'FFM 1.0',
     // The registry's version (EXTENDING §3); test/unit/tools/registry-names.test.js holds 1.0's names.
     version: '1.0',
-    specHref: 'https://github.com/Laticent/lattice/blob/main/spec/FFM-1.0.md',
+    specHref: 'https://github.com/Laticent/feybon/blob/main/spec/FFM-1.0.md',
     // The slide record (FFM §2.3): how a slide names its layout and modifiers.
     slideRecord: '<!-- @meta{<name>, class="<modifier …>"} -->',
     stateMarkers: STATE_MARKERS,

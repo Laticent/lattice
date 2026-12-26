@@ -5,7 +5,7 @@ summary: The Studio paints a returning author's last slide from a saved copy bef
 
 # Studio: the saved slide first (#3644)
 
-**Date:** 2026-12-01 · **Status:** SHIPPED · Umbrella: [#3644](https://github.com/Laticent/lattice/issues/3644)
+**Date:** 2026-12-01 · **Status:** SHIPPED · Umbrella: [#3644](https://github.com/Laticent/feybon/issues/3644)
 
 ## The problem
 

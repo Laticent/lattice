@@ -16,16 +16,16 @@ facts:
   - { k: License, v: AGPL-3.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/lente/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/lente/README.md
     note: Tags, the settings block, approval and the full API.
   - label: The read path
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/lente/project.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/lente/project.ts
     note: The one function readers go through, and every reason it can say no.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-07-13-lente-reader-lenses.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-07-13-lente-reader-lenses.md
     note: The design note — including the automatic summaries it replaced.
   - label: Depth and nesting
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-08-25-lens-view-defaults-and-depth.md
     note: How a short view nests inside a longer one.
 ---
 

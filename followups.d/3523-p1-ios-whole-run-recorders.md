@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: docs/scripts/ios-safari/run.sh
 deferred: blocked — the owner put the recorders after 1.0 (2026-12-12, event 6cae255d, "After 1.0 (Rec.)"); #3523 closed with its branch kept as reference
-source: https://github.com/Laticent/lattice/pull/3523#issuecomment-7412563881
+source: https://github.com/Laticent/feybon/pull/3523#issuecomment-7412563881
 ---
 
 # Record host load and the simulator log for a whole iOS run

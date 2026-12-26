@@ -567,7 +567,7 @@ MORE
   feybon mcp           Reserved for the MCP server; not available in this version
 
   feybon --help all    Every option (image sets, captions, the player, plugins, …)
-  Guide:  https://lattice.style/guides/cli/
+  Guide:  https://feybon.com/guides/cli/
 
 EXAMPLES
   feybon deck.md deck.pdf
@@ -629,7 +629,7 @@ if (Object.hasOwn(CHILD_COMMANDS, process.argv[2])) {
 // lands: before this, `feybon mcp` read `mcp` as a deck file. It says so and exits 1, before the help
 // check, so `feybon mcp --help` says the same. A deck file named `mcp` still renders as `feybon ./mcp`.
 if (process.argv[2] === 'mcp') {
-  console.error('feybon mcp: the MCP server is not available in this version. See https://lattice.style/reference/cli/#feybon-mcp');
+  console.error('feybon mcp: the MCP server is not available in this version. See https://feybon.com/reference/cli/#feybon-mcp');
   process.exit(1);
 }
 

@@ -5,7 +5,7 @@ name: Docs PR preview (Cloudflare Pages)
 # preview, which is why PR previews vanished when the site moved off the
 # Cloudflare dashboard integration. This restores them IN-REPO: build the same
 # Astro site the production job builds, then push it to the existing
-# `lattice-docs` Cloudflare Pages project as a PREVIEW deployment (any branch
+# `feybon-docs` Cloudflare Pages project on the Laticent account as a PREVIEW deployment (any branch
 # other than the production `main` gets its own *.pages.dev URL). The URL is
 # posted back as a sticky PR comment.
 #
@@ -110,10 +110,10 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           # Not a secret — the account id is visible in the project's dashboard URL.
-          accountId: 6e1dd8d852d61410a91dd1c909404e63
+          accountId: 8545f0383e6ec803f5518a048f9ae266
           # --branch marks this a PREVIEW (non-production) deployment; the head
           # branch name also becomes the stable preview alias.
-          command: pages deploy docs/dist --project-name=lattice-docs --branch=${{ github.head_ref }}
+          command: pages deploy docs/dist --project-name=feybon-docs --branch=${{ github.head_ref }}
 
       - name: Post preview URL
         if: steps.deploy.outputs.deployment-url != ''

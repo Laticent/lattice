@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-08-dynamic-components.md §The measurement
 deferred: off-path — the topic eyebrow (lib/transformers/topic-track.js); #3096 changes the agenda, not the topic
-source: https://github.com/Laticent/lattice/pull/3096#issuecomment-6730760918
+source: https://github.com/Laticent/feybon/pull/3096#issuecomment-6730760918
 ---
 
 # A divider headed with # gives the topic eyebrow a number and no name

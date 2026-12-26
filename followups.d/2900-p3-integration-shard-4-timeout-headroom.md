@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/workflow.md
 deferred: blocked — the integration timeout is a number the owner set, and raising it is their call
-source: https://github.com/Laticent/lattice/pull/2900
+source: https://github.com/Laticent/feybon/pull/2900
 ---
 
 # Integration shard 4 hit its 25-minute cap on a slow runner

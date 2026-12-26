@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: .github/platform-suites.json (docs-scrollbars-windows serves the Linux build because of this)
 deferred: off-path — a pre-existing Windows build failure in a shared engine module, found by #3345's new Windows suite; #3345 changes neither the module nor the docs build
-source: https://github.com/Laticent/lattice/actions/runs/44853144110/job/136698181855
+source: https://github.com/Laticent/feybon/actions/runs/44853144110/job/136698181855
 ---
 # The docs site does not build on Windows
 

@@ -5,7 +5,7 @@ recorded: 2026-10-07
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-06-live-collaboration-roadmap.md
-source: https://github.com/Laticent/lattice/pull/2571
+source: https://github.com/Laticent/feybon/pull/2571
 ---
 
 # Build S5: video on the session's connections

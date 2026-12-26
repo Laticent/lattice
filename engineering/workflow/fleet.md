@@ -51,7 +51,7 @@ is the allowance. A feature PR that takes a route past its ceiling spends part o
 `docs/route-budget.d/<slug>.md`:
 
 ```
-plan: https://github.com/Laticent/lattice/pull/3650#issuecomment-123
+plan: https://github.com/Laticent/feybon/pull/3650#issuecomment-123
 allowance: studio +12000 of 20000
 studio: +12000
 The plan's second slice ships the Studio's tag reader eagerly.

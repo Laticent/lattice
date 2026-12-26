@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-11-studio-csp.md §4
 deferred: large — three heavy runtimes enter the docs build (web-llm alone is 6.0 MB of JavaScript, 2.1 MB gzipped), each a new npm dependency with its own build and offline story, and none of it can be verified past model load in this sandbox (WebGPU needs a real device, HARD RULE #23)
-source: https://github.com/Laticent/lattice/issues/3581
+source: https://github.com/Laticent/feybon/issues/3581
 ---
 
 # Self-host the on-device runtimes, so script-src stays 'self'

@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — PLAUSIBLE per #3670's checker, not reproduced; the CLI path is fixed in #3670
 swimlane: docs/src/components/studio/share-export.ts
-source: https://github.com/Laticent/lattice/pull/3670
+source: https://github.com/Laticent/feybon/pull/3670
 ---
 
 # The Studio's share-HTML may miss symbols the stylesheet draws

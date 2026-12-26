@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-22-canvas-ownership-declare-what-you-mean.md
-source: https://github.com/Laticent/lattice/pull/2331
+source: https://github.com/Laticent/feybon/pull/2331
 ---
 
 # The Studio compose editor's CSS carries the #2308 selector defect

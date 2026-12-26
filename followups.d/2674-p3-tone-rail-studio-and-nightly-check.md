@@ -5,7 +5,7 @@ recorded: 2026-10-14
 area: theme
 severity: low
 swimlane: engineering/decisions/2026-08-18-split-frame-edge-ownership.md
-source: https://github.com/Laticent/lattice/pull/2674
+source: https://github.com/Laticent/feybon/pull/2674
 ---
 
 # Confirm the split-page tone rail in Studio and across the 70 galleries the PR render cap skipped

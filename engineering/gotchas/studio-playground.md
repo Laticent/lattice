@@ -70,7 +70,7 @@ never turn "passed in headless" into "works on iOS."
 
 ## Playground/specimen previews 404 on the engine CSS + runtime
 
-- **Symptom:** On the *deployed* docs site (laticent.github.io/lattice),
+- **Symptom:** On the *deployed* docs site (laticent.github.io/feybon),
   every live preview — the Playground page and every component-page
   specimen — fails with a red status like `theme feybon (404)`. The
   rendered page references `…/playground/themes/feybon.css` and
@@ -739,7 +739,7 @@ never turn "passed in headless" into "works on iOS."
   feature it has not used this session (Foundry, an export, a `.feybon` import) and gets an
   error card or a toast blaming the deck, the file, or "an unexpected error". Reproducible on
   demand: 404 a not-yet-loaded `/_astro/*.js` chunk and click the feature.
-- **Cause:** the site serves only the CURRENT deployment (lattice.style is GitHub Pages;
+- **Cause:** the site serves only the CURRENT deployment (feybon.com is GitHub Pages;
   Cloudflare Pages is PR previews only), so a previous deploy's hashed asset is gone. A page
   that already loaded is fine — it runs the bundle it booted with — but a lazy `import()` for
   something never fetched resolves to a 404. On iOS this is the ordinary case, not an edge one:

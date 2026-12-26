@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/visual-review.md (the polish desk's visual sweeps of the docs site)
 deferred: off-path — found while screenshotting #3841's CLI reference and guide; both are site-wide styles, not this PR's text
-source: https://github.com/Laticent/lattice/pull/3841
+source: https://github.com/Laticent/feybon/pull/3841
 ---
 
 # Docs tables break a flag at its hyphen, and the copy button covers a long code line

@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: blocked — the save path has no pane rule (it loads lazily in the shell), and carrying it costs Studio eager bytes the route is already past its ceiling for (#4482 waits on #4403's +2 KB)
 swimlane: engineering/decisions/2026-12-11-lente-deck-state-machine.md
-source: https://github.com/Laticent/lattice/pull/4482
+source: https://github.com/Laticent/feybon/pull/4482
 ---
 
 # A panes deck's saved count can differ from its chip

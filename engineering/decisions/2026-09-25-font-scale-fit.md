@@ -16,7 +16,7 @@ builds-on: 2026-06-22-the-fit-spine.md, 2026-07-28-capacity-basis.md, 2026-07-29
 > `report` switches it off. The numbers below record the ladder as #2378 shipped it; on the
 > repro deck at scale-xl the two-size rule gives 40 slides at 1.3x and 24 at 1x, 0 clipped.
 > The frozen renders in `2026-09-25-font-scale-fit-renders/` are the ladder's. (Deleted at the rename, 2026-12-25, the
-> owner's call: they are kept in history [at 2ac09abf8](https://github.com/Laticent/lattice/tree/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-09-25-font-scale-fit-renders).)
+> owner's call: they are kept in history [at 2ac09abf8](https://github.com/Laticent/feybon/tree/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-09-25-font-scale-fit-renders).)
 >
 > **Amended again 2026-09-26 — one size per deck.** Two sizes still read as a deck that
 > changes size as you click. The owner chose one size: every slide that asked for a scale
@@ -226,7 +226,7 @@ scale, the tool checks the table rather than the manifest's designed-size `hard`
   `.html` does change bytes on every deck, because its embedded watcher now carries the kernel.
 - **Demo deck:** `examples/font-scale-fit.md` (`class: scale-xl`), rendered as
   `examples/font-scale-fit.pdf`. The dark and `scale-l` renders were frozen beside this
-  record, in `2026-09-25-font-scale-fit-renders/` (deleted at the rename; [kept in history at 2ac09abf8](https://github.com/Laticent/lattice/tree/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-09-25-font-scale-fit-renders)) (`scale-xl.dark.pdf`, `scale-l.light.pdf`,
+  record, in `2026-09-25-font-scale-fit-renders/` (deleted at the rename; [kept in history at 2ac09abf8](https://github.com/Laticent/feybon/tree/2ac09abf889429d1e7591712e91033b140a81c6a/engineering/decisions/2026-09-25-font-scale-fit-renders)) (`scale-xl.dark.pdf`, `scale-l.light.pdf`,
   `scale-l.dark.pdf`), made by
   swapping the front-matter `class:` line for `scale-xl dark`, `scale-l` or `scale-l dark`.
   At xl, pages 2, 6, 8 step to 1.15x and 4, 5 to 1x; at l, pages 4, 5 step to 1x.

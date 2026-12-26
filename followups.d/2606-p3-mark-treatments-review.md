@@ -5,7 +5,7 @@ recorded: 2026-10-08
 area: theme
 severity: low
 swimlane: engineering/treatments.md
-source: https://github.com/Laticent/lattice/pull/2606
+source: https://github.com/Laticent/feybon/pull/2606
 ---
 
 # The eleven `mark-*` treatments: look at each one closely and decide keep, change or drop

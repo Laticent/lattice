@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — the copy-and-go kit's palette registration; PR 3362 changes the coda and the kit's docs, not which palettes it ships
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
-source: https://github.com/Laticent/lattice/pull/3362
+source: https://github.com/Laticent/feybon/pull/3362
 ---
 
 # A kit deck that names a palette the kit does not ship renders unstyled, silently

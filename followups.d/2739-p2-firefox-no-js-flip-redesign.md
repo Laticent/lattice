@@ -5,7 +5,7 @@ recorded: 2026-10-16
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-16-player-as-library-audit.md §11.5
-source: https://github.com/Laticent/lattice/pull/2739
+source: https://github.com/Laticent/feybon/pull/2739
 ---
 
 # Redesign the player's no-JS dark-mode switch so Firefox opens a large player in under a second

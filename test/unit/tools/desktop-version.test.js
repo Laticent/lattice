@@ -90,7 +90,7 @@ test('the script stamps desktop/package.json, which tauri.conf.json reads', () =
 test('tauri.conf.json names the fixed release feed, never the repo-wide latest', async () => {
 	// The repo's "latest" GitHub Release is the npm package; the app reads a fixed release.
 	const conf = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop/src-tauri/tauri.conf.json'), 'utf8'));
-	assert.deepEqual(conf.plugins.updater.endpoints, ['https://github.com/Laticent/lattice/releases/download/feybon-studio-desktop-latest/latest.json']);
+	assert.deepEqual(conf.plugins.updater.endpoints, ['https://github.com/Laticent/feybon/releases/download/feybon-studio-desktop-latest/latest.json']);
 	const { updaterKeyProblem } = await load();
 	assert.match(updaterKeyProblem({}), /no plugins\.updater\.pubkey/);
 	assert.equal(updaterKeyProblem({ plugins: { updater: { pubkey: 'abc' } } }), null);

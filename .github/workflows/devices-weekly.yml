@@ -12,7 +12,7 @@ name: Devices weekly
 #                                   J7 import a deck and a picture; J8 build a PDF (journeys-probe.js)
 #   ios-safari-undo-iphone          iPhone: J3 undo and redo, before and after a reload
 #   ios-safari-present-landscape-iphone  iPhone: J9 present
-#   studio-journeys-edge-windows    Edge: the live journeys against lattice.style (J1, J2, J8), then every spec
+#   studio-journeys-edge-windows    Edge: the live journeys against feybon.com (J1, J2, J8), then every spec
 #                                   tagged @journey-1 to 5 and 7 to 9 against the built site (J3, J4, J5, J7, J9)
 # The Edge half needs the @journey tags of the merge-queue journeys (#4226); with no tagged spec, Playwright
 # fails with "No tests found" rather than passing on nothing.

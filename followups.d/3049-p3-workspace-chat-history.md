@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-skills-tools-and-chat-reach.md §5
 deferred: large — a storage migration of every deck's chat, per-conversation spend and target-deck apply
-source: https://github.com/Laticent/lattice/pull/3049
+source: https://github.com/Laticent/feybon/pull/3049
 ---
 
 # Make the chat one conversation for the workspace, not one per deck

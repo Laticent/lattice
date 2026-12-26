@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §5
 deferred: large — moving the Firefox arm back into the e2e job means proving the permission fix on the bare runner and retiring a nightly job, a CI change of its own
-source: https://github.com/Laticent/lattice/pull/2959
+source: https://github.com/Laticent/feybon/pull/2959
 ---
 
 # Run the Firefox live-session spec on the bare runner, not in a container

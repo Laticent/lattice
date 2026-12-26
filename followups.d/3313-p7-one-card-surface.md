@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §3 Phase 3
 deferred: large — a cross-layout refactor with its own decision note; D5 (2026-11-19) says no uniform look, every current look stays as token values
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # One shared card surface instead of 37 hand-built ones

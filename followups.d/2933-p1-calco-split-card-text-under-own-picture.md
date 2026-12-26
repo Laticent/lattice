@@ -5,7 +5,7 @@ recorded: 2026-10-27
 area: engine
 severity: low
 swimlane: docs/src/lib/calco/README.md
-source: https://github.com/Laticent/lattice/pull/2933
+source: https://github.com/Laticent/feybon/pull/2933
 ---
 
 # A card split by drawOrder can draw its text under its own later picture

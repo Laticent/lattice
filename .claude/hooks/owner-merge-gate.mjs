@@ -1425,7 +1425,7 @@ function createApprovalCore({ runtime, repo: REPO, ownerLogins, afkNever, afkHou
 // ── tools/cabina/gates/owner-merge-gate.mjs ──
 
 /** Feybon's settings for the core: the one repository, the owner's account, and afk's window and never-list. */
-export const DEFAULT_REPO = 'Laticent/lattice';
+export const DEFAULT_REPO = 'Laticent/feybon';
 export const OWNER_LOGINS = ['saden1'];
 /**
  * `afk` (owner, 2026-12-06, Workflow 1.0: "afk just means very high merge ... if anything requires my

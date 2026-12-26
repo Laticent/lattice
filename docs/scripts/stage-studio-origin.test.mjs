@@ -1,0 +1,109 @@
+// stage-studio-origin.mjs: the built site staged for the Studio's own origin, https://feybon.studio (#4223).
+// The pure halves on in-memory input, then one stage() over a tiny built tree in a temp folder.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { isPage, KEEP_PAGES, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest } from './stage-studio-origin.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(HERE, '..', 'public');
+
+describe('stage-studio-origin', () => {
+	it('a page is an index.html outside the engine tree; the engine tree\'s frames are files the Studio loads', () => {
+		expect(isPage('index.html')).toBe(true);
+		expect(isPage('overview/index.html')).toBe(true);
+		expect(isPage('playground/index.html')).toBe(true);
+		// The failing arm of the first draft: these are frames, never pages, and a 301 would break every preview.
+		expect(isPage('playground/v/abc123/feybon-sandbox.html')).toBe(false);
+		expect(isPage('playground/v/abc123/newcomer/dark/index.html')).toBe(false);
+		expect(isPage('404.html')).toBe(false);
+	});
+
+	it('every page 301s to the same path on feybon.com; /studio/ comes home to /; kept pages and assets never redirect', () => {
+		const lines = redirectLines([
+			'index.html',
+			'overview/index.html',
+			'studio/index.html',
+			'studio/component-catalog.json',
+			'offline/index.html',
+			'404.html',
+			'sw.js',
+			'_astro/x.js',
+			'playground/index.html',
+			'playground/v/abc123/feybon-sandbox.html',
+		]);
+		expect(lines).toEqual([
+			'/studio/ / 301',
+			'/studio / 301',
+			`/overview/ ${SITE_ORIGIN}/overview/ 301`,
+			`/playground/ ${SITE_ORIGIN}/playground/ 301`,
+		]);
+		expect(SITE_ORIGIN).toBe('https://feybon.com');
+		expect([...KEEP_PAGES].sort()).toEqual(['404.html', 'gift/index.html', 'offline/index.html']);
+	});
+
+	it('the real _headers loses only its noindex rule; every cache and CORS rule stays', () => {
+		const source = fs.readFileSync(path.join(PUBLIC, '_headers'), 'utf8');
+		expect(source).toMatch(/^\/\*\n\s+X-Robots-Tag: noindex$/m);
+		const out = studioHeaders(source);
+		expect(out).not.toMatch(/X-Robots-Tag/i);
+		const rules = (t) => t.split('\n').filter((l) => l && !l.startsWith('#'));
+		const kept = rules(source).filter((l) => !/^\/\*$/.test(l) && !/X-Robots-Tag/i.test(l));
+		expect(rules(out)).toEqual(kept);
+		expect(kept.length).toBeGreaterThan(5);
+	});
+
+	it('the manifest opens the app at / and sends the Docs shortcut to feybon.com', () => {
+		const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'site.webmanifest'), 'utf8'));
+		const out = studioManifest(manifest);
+		expect(out.start_url).toBe('/');
+		expect(out.scope).toBe('/');
+		for (const s of out.shortcuts) expect(s.url.startsWith('/studio/')).toBe(false);
+		expect(out.shortcuts.some((s) => s.url.startsWith(`${SITE_ORIGIN}/`))).toBe(true);
+		expect(out.shortcuts.some((s) => s.url.startsWith('/?'))).toBe(true);
+		expect(manifest.start_url).toBe('/studio/'); // the input is left alone
+	});
+
+	it('stage() writes the Studio page to /index.html byte for byte and drops every other page', () => {
+		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-studio-'));
+		const dist = path.join(tmp, 'dist');
+		const put = (f, text) => {
+			fs.mkdirSync(path.dirname(path.join(dist, f)), { recursive: true });
+			fs.writeFileSync(path.join(dist, f), text);
+		};
+		put('index.html', 'landing');
+		put('studio/index.html', '<meta http-equiv="Content-Security-Policy" content="x">studio');
+		put('studio/component-catalog.json', '{}');
+		put('overview/index.html', 'overview');
+		put('offline/index.html', 'offline');
+		put('playground/v/h/feybon-sandbox.html', 'frame');
+		put('gift/index.html', 'gift');
+		put('CNAME', 'feybon.com');
+		put('sitemap-index.xml', '<sitemapindex/>');
+		put('sitemap-0.xml', '<urlset/>');
+		put('robots.txt', 'User-agent: *\nSitemap: https://feybon.com/sitemap-index.xml\n');
+		put('_headers', '# Keep every preview out of search results (#3207). Only Cloudflare\n# reads this file.\n/*\n  X-Robots-Tag: noindex\n/x/*\n  Cache-Control: no-store\n');
+		put('site.webmanifest', JSON.stringify({ start_url: '/studio/', scope: '/', shortcuts: [{ url: '/overview/' }] }));
+		const out = path.join(tmp, 'out');
+		stage(dist, out);
+		const has = (f) => fs.existsSync(path.join(out, f));
+		expect(fs.readFileSync(path.join(out, 'index.html'), 'utf8')).toBe(fs.readFileSync(path.join(dist, 'studio/index.html'), 'utf8'));
+		expect(has('studio/index.html')).toBe(false);
+		expect(has('overview/index.html')).toBe(false);
+		expect(has('offline/index.html')).toBe(true);
+		expect(has('studio/component-catalog.json')).toBe(true);
+		expect(has('playground/v/h/feybon-sandbox.html')).toBe(true);
+		expect(fs.readFileSync(path.join(out, '_redirects'), 'utf8')).toBe(`/studio/ / 301\n/studio / 301\n/overview/ ${SITE_ORIGIN}/overview/ 301\n`);
+		expect(has('gift/index.html')).toBe(true);
+		for (const f of ['CNAME', 'sitemap-index.xml', 'sitemap-0.xml']) expect(has(f), f).toBe(false);
+		expect(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');
+		const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
+		expect(headers).not.toMatch(/X-Robots-Tag|Keep every preview|reads this file\./i);
+		expect(headers).toMatch(/\/x\/\*\n {2}Cache-Control: no-store/);
+		expect(has('index.html') && fs.readFileSync(path.join(dist, 'index.html'), 'utf8')).toBe('landing'); // dist is untouched
+		fs.rmSync(tmp, { recursive: true, force: true });
+	});
+});

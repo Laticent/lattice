@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-27-guide-in-the-exported-player.md
-source: https://github.com/Laticent/lattice/pull/2436
+source: https://github.com/Laticent/feybon/pull/2436
 ---
 
 # Play a narrated export's Guide on Safari/iOS, and a `feybon video` MP4 in PowerPoint and Keynote

@@ -5,7 +5,7 @@ summary: >
   PR #4052 (merged 2026-12-11) holds every formula to a math-only grammar before the plotting library sees it, in the
   one hydrate every surface runs. A formula outside the grammar now shows an error on the slide. We found the gap in
   our own review while putting the Studio under a strict content security policy; nobody reported it to us. The fix
-  was confirmed live on lattice.style on 2026-12-13. This note leaves out any working example on purpose.
+  was confirmed live on feybon.com on 2026-12-13. This note leaves out any working example on purpose.
 ---
 
 # Function-plot formulas: math only
@@ -62,7 +62,7 @@ could reach.
 
 ## What you need to do
 
-Nothing, on lattice.style. On 2026-12-13 the site served the fixed code, checked in the Studio's chunks and in the
+Nothing, on feybon.com. On 2026-12-13 the site served the fixed code, checked in the Studio's chunks and in the
 runtimes the in-page surfaces load. The command line gets the fix in its next release; no release includes it yet
 (the last is v1.0.0, from 2026-08-09). Until it ships, export only decks you trust with the command line, or run it
 from a checkout of `main`. A deck whose formula used a name outside the

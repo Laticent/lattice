@@ -419,7 +419,7 @@ Features, docs, process and refactors. P0-P2 only here; the rest are P3 in the t
 - `2355-p3-status-green-shared-by-three-words` (P2) — Does live take info family-wide (recommended), and does done get its own tone?
 - `2612-p2-ratify-and-publish-draft-specs` (P2) — Sign off FFM 1.1, THEME 1.0 and FEYBON-FILE 1.0 before or after this week's release?
 - #1928 (P2) — Keep CodeQL advisory for this release, or test on one low-stakes PR whether it reports on merge
-- #1931 (P2) — Can you confirm CLOUDFLARE_API_TOKEN and OPEN_ROUTER_KEY are set on Laticent/lattice, and appro
+- #1931 (P2) — Can you confirm CLOUDFLARE_API_TOKEN and OPEN_ROUTER_KEY are set on Laticent/feybon, and appro
 - #2604 (P2) — Which TURN default (relay or none) for Live calls, given same-hotel-wifi devices cannot connect
 - `2547-p2-decide-a-turn-default` (P2) — No TURN, or a named free TURN provider (it relays media while in use)?
 - `2494-p1-ci-gate-passes-a-timed-out-tier` (P2) — Should a PR-run tier killed by its own timeout fail the ci gate, read via the jobs API, accepti

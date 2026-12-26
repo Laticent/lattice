@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: docs/src/components/ui/SKILL.md
 deferred: off-path — new parts and cross-cutting fixes the ui-kit plan's next slices own (typography, then slice 5); none blocks building an app, which inbox round 2 did
-source: https://github.com/Laticent/lattice/pull/4421
+source: https://github.com/Laticent/feybon/pull/4421
 ---
 
 # Route the gaps inbox round 2 found that slice 4 did not fix

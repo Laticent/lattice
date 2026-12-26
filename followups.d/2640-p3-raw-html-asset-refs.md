@@ -5,7 +5,7 @@ recorded: 2026-10-12
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2640
+source: https://github.com/Laticent/feybon/pull/2640
 ---
 
 # `asset:` inside raw HTML (single-quoted `src`, `srcset`, `<video>`) is not resolved

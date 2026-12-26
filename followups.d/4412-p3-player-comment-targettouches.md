@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-08-10-preview-pinch-zoom.md
 deferred: blocked — the comment rides in the exported player bytes, so editing it needs the owner's export sign-off
-source: https://github.com/Laticent/lattice/pull/4412
+source: https://github.com/Laticent/feybon/pull/4412
 ---
 
 # Correct one stale sentence about Present in the exported player's swipe comment

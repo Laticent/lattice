@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-07-20-nacre-preview-loader.md
 deferred: large — needs a new pending state for `<img>`, which the `::before`/`::after` Underpainting cannot draw
-source: https://github.com/Laticent/lattice/pull/2998
+source: https://github.com/Laticent/feybon/pull/2998
 ---
 
 # A prose photo's first view in a session still decodes its original

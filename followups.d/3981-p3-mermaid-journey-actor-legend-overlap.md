@@ -6,7 +6,7 @@ area: diagram
 severity: low
 swimlane: engineering/mermaid.md
 deferred: off-path — the overlap is the same on main; #3981 changed label sizes, not the journey legend's layout
-source: https://github.com/Laticent/lattice/pull/3981
+source: https://github.com/Laticent/feybon/pull/3981
 ---
 
 # A journey's actor names print on top of each other

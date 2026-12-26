@@ -4,7 +4,7 @@ priority: P2
 recorded: 2026-12-19
 area: infra
 severity: medium
-source: https://github.com/Laticent/lattice/pull/4388
+source: https://github.com/Laticent/feybon/pull/4388
 swimlane: engineering/decisions/2026-11-04-ci-flake-audit.md
 deferred: off-path — a pre-existing player failure on main, outside #4388 (dev tools) and #4394 (title kernel)
 ---

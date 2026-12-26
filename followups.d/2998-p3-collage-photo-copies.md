@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-07-20-nacre-preview-loader.md
 deferred: large — needs the copy swap to stop re-rendering (and repacking) a collage mid-gesture: an in-place tile patch, or a swap deferred until the pointer is idle
-source: https://github.com/Laticent/lattice/pull/2998
+source: https://github.com/Laticent/feybon/pull/2998
 ---
 
 # Collage photos keep their full-size originals in the Studio preview

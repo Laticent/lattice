@@ -7,7 +7,7 @@
 // WHY A `File`, NOT A `Blob`. A `blob:` URL ends in a UUID. Name the file only with the
 // anchor's `download` attribute and any browser that drops that hint saves
 // `76f752a8-….html`: the UUID for a name, the extension guessed from the MIME type. The
-// owner hit exactly that on lattice.style in Firefox, for every export, while a clean
+// owner hit exactly that on feybon.com in Firefox, for every export, while a clean
 // Firefox 142 profile named the same exports correctly — so the hint is dropped by
 // something in the profile, which we cannot see or fix. A `blob:` URL made from a named
 // `File` carries the name itself: Firefox reports it as the download's filename even with

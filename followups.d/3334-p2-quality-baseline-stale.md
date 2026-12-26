@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/quality-assessment.md
 deferred: off-path — #3334 re-blessed only the dead-code rows; the other rows need their own look before any bless
-source: https://github.com/Laticent/lattice/pull/3334
+source: https://github.com/Laticent/feybon/pull/3334
 ---
 
 # The quality baseline's non-knip rows are far out of date

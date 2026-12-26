@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-17-meta-record.md
-source: https://github.com/Laticent/lattice/pull/2772
+source: https://github.com/Laticent/feybon/pull/2772
 deferred: off-path — neither gap reaches an author today: `meta` is embedded, so it is always among the resolved plugins, and `--meta-cut` is the cut's own switch (step 6)
 ---
 

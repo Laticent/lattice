@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/workflow.md
 deferred: off-path — the full-write path never checked for a newer render before this PR either, and guarding it changes first mounts and every palette switch
-source: https://github.com/Laticent/lattice/pull/2916
+source: https://github.com/Laticent/feybon/pull/2916
 ---
 
 # An older full write can land after a newer restyle in the Studio frame

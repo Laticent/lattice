@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: off-path — five other specs; none was seen failing, and each owes its own HARD RULE #34 runs
-source: https://github.com/Laticent/lattice/pull/3452
+source: https://github.com/Laticent/feybon/pull/3452
 ---
 
 # Five compose specs click into a slide and act before it is the active one

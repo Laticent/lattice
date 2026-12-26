@@ -6,12 +6,12 @@
   "author": "Sharmarke Aden (Laticent) <sharmarke.aden@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Laticent/lattice.git",
+    "url": "git+https://github.com/Laticent/feybon.git",
     "directory": "docs/src/lib/fluido"
   },
-  "homepage": "https://lattice.style/libraries/fluido/",
+  "homepage": "https://feybon.com/libraries/fluido/",
   "bugs": {
-    "url": "https://github.com/Laticent/lattice/issues"
+    "url": "https://github.com/Laticent/feybon/issues"
   },
   "type": "module",
   "sideEffects": false,

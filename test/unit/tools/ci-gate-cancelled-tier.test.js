@@ -28,7 +28,7 @@ function gate({ results = {}, event = 'pull_request', head = RUN_SHA, deps = 'fa
   const r = { changes: 'success', lint: 'success', unit: 'success', 'unit-build-check': 'success', 'unit-node24': 'skipped', integration: 'success', 'integration-venue': 'success', 'docs-build': 'success', 'docs-test': 'success', 'player-webkit': 'success', 'studio-journeys': 'success', 'closing-keywords': 'success', ...results };
   const values = {
     'github.event_name': event,
-    'github.repository': 'Laticent/lattice',
+    'github.repository': 'Laticent/feybon',
     'github.event.pull_request.number': '1',
     'github.event.pull_request.head.sha': RUN_SHA,
     'needs.changes.outputs.deps': deps,
@@ -230,7 +230,7 @@ test('the queue script itself: fails on a keyword naming an open PR, passes on a
         },
       },
     };
-    const context = { repo: { owner: 'laticent', repo: 'lattice' }, payload: { merge_group: { head_ref: ref } } };
+    const context = { repo: { owner: 'laticent', repo: 'feybon' }, payload: { merge_group: { head_ref: ref } } };
     const core = { setFailed: (m) => { out.failed = m; }, info: (m) => out.info.push(m) };
     process.env.GITHUB_WORKSPACE = ROOT;
     await new AsyncFunction('require', 'github', 'context', 'core', script)(require, github, context, core);
@@ -352,7 +352,7 @@ test('merge-eligible refuses a head pushed after a green run with no new signal'
   // check-runs are read per head SHA: the earlier green run sits on the previous head and is not in this list.
   const facts = {
     pr: 42, session: 'session_night01', state: 'open', draft: false, mergeableState: 'blocked', author: 'saden1',
-    headRepo: 'Laticent/lattice', headRef: 'claude/fix', headSha: 'abcdef1234567890', title: 'fix(tools): a fix', labels: [],
+    headRepo: 'Laticent/feybon', headRef: 'claude/fix', headSha: 'abcdef1234567890', title: 'fix(tools): a fix', labels: [],
     changedFiles: 1, files: [{ filename: 'tools/merge-order.mjs' }], breakingFragments: [],
     commitMessages: ['fix(tools): a fix\n\nClaude-Session: https://claude.ai/code/session_worker02'],
     checks: [{ name: 'ci', app: 'github-actions', status: 'completed', conclusion, startedAt: '2026-11-29T21:00:00Z' }],
@@ -412,7 +412,7 @@ test('any run that built nothing carries the head\'s finished green ci forward: 
 /** Run the cleanup step with a stub gh: `runs` are this head's failed runs, `changes` maps run id to its `changes` conclusion. */
 function cleanup({ runs = [], changes = {}, listFails = false }) {
   const s = ci.jobs['ci-clear-stale'].steps.find((x) => x.name === 'Clear a stale head-not-built run');
-  const values = { 'github.repository': 'Laticent/lattice', 'github.event.pull_request.head.sha': RUN_SHA, 'github.run_id': '900' };
+  const values = { 'github.repository': 'Laticent/feybon', 'github.event.pull_request.head.sha': RUN_SHA, 'github.run_id': '900' };
   const script = s.run.replace(/\$\{\{\s*([^}]+?)\s*\}\}/g, (_m, expr) => {
     if (!(expr in values)) throw new Error(`the step reads ${expr}, which this test does not fill in`);
     return values[expr];

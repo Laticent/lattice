@@ -5,7 +5,7 @@ recorded: 2026-11-19
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-19-deterministic-authoring-audit.md
-source: https://github.com/Laticent/lattice/pull/3321
+source: https://github.com/Laticent/feybon/pull/3321
 deferred: large — DECK_SETTINGS has 101 rows read by the engine, lint, the Studio and the front-matter reference page; moving it is its own PR
 ---
 

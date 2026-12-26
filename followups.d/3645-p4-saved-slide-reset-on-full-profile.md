@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-29-studio-startup-3644-findings.md
 deferred: off-path — a pre-existing boot-order race on main, outside the startup slices this PR changes
-source: https://github.com/Laticent/lattice/pull/3645
+source: https://github.com/Laticent/feybon/pull/3645
 ---
 
 # A cold visit on a full profile can reopen the saved deck at slide 1

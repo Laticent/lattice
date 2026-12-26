@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: off-path — the docs framework's inline-code wrapping on every page, and not a one-rule fix: a hyphen is a line-break opportunity in CSS, so only `white-space: nowrap` stops `--div-N` splitting, and that makes a long path overflow at 390px. Choosing the trade-off is site-wide design work
 swimlane: engineering/visual-review.md
-source: https://github.com/Laticent/lattice/pull/3828
+source: https://github.com/Laticent/feybon/pull/3828
 ---
 
 # Inline code on docs pages breaks in the middle of a token name

@@ -83,7 +83,7 @@ test('the CLI exits non-zero when a delete fails, and 2 on bad input', () => {
   const stub = path.join(__dirname, '..', '..', 'fixtures', 'github-fetch-stub.mjs');
   const run = (args, routes) => spawnSync(process.execPath, ['--import', stub, TOOL, ...args], {
     encoding: 'utf8',
-    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/lattice', GITHUB_STUB: JSON.stringify(routes) },
+    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/feybon', GITHUB_STUB: JSON.stringify(routes) },
   });
   const listed = { 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-x', ref: 'refs/heads/main' }] } };
   const failed = run(['apt-zsh-1'], { ...listed, 'actions/caches/7': null });
@@ -185,7 +185,7 @@ test('the CLI exits 1 and names the cause when a family is structural', () => {
   const fresh = new Date(Date.now() - 60_000).toISOString();
   const r = spawnSync(process.execPath, ['--import', stub, TOOL, 'apt-zsh-1'], {
     encoding: 'utf8',
-    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/lattice', GITHUB_OUTPUT: '', GITHUB_STUB: JSON.stringify({ 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-x', ref: 'refs/heads/main', created_at: fresh }] } }) },
+    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/feybon', GITHUB_OUTPUT: '', GITHUB_STUB: JSON.stringify({ 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-x', ref: 'refs/heads/main', created_at: fresh }] } }) },
   });
   assert.equal(r.status, 1, r.stderr);
   assert.match(r.stderr, /freshly saved set already misfits under apt-zsh-1-/);
@@ -239,7 +239,7 @@ test('the CLI writes deleted= even when a later step fails', () => {
   fs.writeFileSync(out, '');
   const r = spawnSync(process.execPath, ['--import', stub, TOOL, 'apt-zsh-1'], {
     encoding: 'utf8',
-    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/lattice', GITHUB_OUTPUT: out, GITHUB_STUB: JSON.stringify({ 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-a', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }, { id: 8, key: 'apt-zsh-1-b', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }] }, 'actions/caches/7': {}, 'actions/caches/8': null }) },
+    env: { ...process.env, GH_TOKEN: 't', GITHUB_REPOSITORY: 'Laticent/feybon', GITHUB_OUTPUT: out, GITHUB_STUB: JSON.stringify({ 'actions/caches?': { actions_caches: [{ id: 7, key: 'apt-zsh-1-a', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }, { id: 8, key: 'apt-zsh-1-b', ref: 'refs/heads/main', created_at: '2026-11-01T00:00:00Z' }] }, 'actions/caches/7': {}, 'actions/caches/8': null }) },
   });
   assert.equal(r.status, 1);
   assert.match(fs.readFileSync(out, 'utf8'), /^deleted=1$/m, 'one entry was deleted, so the warmer must still dispatch a fresh run');

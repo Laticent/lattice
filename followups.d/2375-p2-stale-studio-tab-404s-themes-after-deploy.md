@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: website
 severity: high
 swimlane: engineering/decisions/2026-09-15-playground-asset-retention.md
-source: https://github.com/Laticent/lattice/pull/2375
+source: https://github.com/Laticent/feybon/pull/2375
 ---
 
 # A Studio tab left open across a deploy 404s every palette it has not fetched yet

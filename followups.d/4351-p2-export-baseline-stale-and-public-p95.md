@@ -5,7 +5,7 @@ recorded: 2026-12-19
 area: engine
 severity: medium
 swimlane: engineering/workflow/performance.md
-source: https://github.com/Laticent/lattice/pull/4351
+source: https://github.com/Laticent/feybon/pull/4351
 deferred: blocked — any re-bless now waits on the owner's rule for public numbers (machine, condition, p95; command center event d3f0207f), which needs the bench and the requirements generator changed first
 ---
 

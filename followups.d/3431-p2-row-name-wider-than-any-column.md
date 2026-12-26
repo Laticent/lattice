@@ -6,7 +6,7 @@ area: chart
 severity: low
 swimlane: engineering/decisions/2026-11-22-tall-canvas-retired.md
 deferred: large — a single word wider than the widest row column needs a policy for breaking one word (hyphenate, ellipsize or shrink), which no chart kind has yet; PR 3431 leaves these names exactly as main draws them
-source: https://github.com/Laticent/lattice/pull/3431
+source: https://github.com/Laticent/feybon/pull/3431
 ---
 
 # A row name that is one word wider than any row column still starts left of the canvas

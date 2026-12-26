@@ -6,7 +6,7 @@ area: theme
 severity: medium
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
 deferred: off-path — an engine/preset fix; #3389 adds the gate that found it and changes no engine CSS
-source: https://github.com/Laticent/lattice/pull/3389
+source: https://github.com/Laticent/feybon/pull/3389
 ---
 
 # Brand-forward's running chrome falls below AA on its dark bookends

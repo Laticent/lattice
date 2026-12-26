@@ -13,10 +13,10 @@ facts:
   - { k: Loaded, v: By default; free until a deck uses one }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/function-plot/function-plot.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/function-plot/function-plot.docs.md
     note: The config, the colors, and what each surface shows.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/plugin-system-phase-b.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/plugin-system-phase-b.md
     note: Plots beside their equations, including what happens when one fails.
   - label: The math slide
     href: /layouts/math/math/

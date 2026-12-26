@@ -5,7 +5,7 @@ recorded: 2026-10-12
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2640
+source: https://github.com/Laticent/feybon/pull/2640
 ---
 
 # Make the sanitizer's blob: allowance opt-in, so the home page and Playground do not carry it

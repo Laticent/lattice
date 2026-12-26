@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/jank.md
 deferred: off-path — #4308 is "a pane never collapses"; this frame is a library layout lag that main has too, and fixing it means seeding the panes' px minimums after hydration
-source: https://github.com/Laticent/lattice/pull/4308
+source: https://github.com/Laticent/feybon/pull/4308
 ---
 
 # A window resize paints the split off its layout until the resize settles

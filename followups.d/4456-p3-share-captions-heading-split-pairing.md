@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-12-21-lente-code-complete-plan.md §2
 deferred: off-path — fixing it moves the Studio's caption export bytes, which PR 4 does not touch; the same class of drift PR 4 fixed in narration
-source: https://github.com/Laticent/lattice/pull/4456
+source: https://github.com/Laticent/feybon/pull/4456
 ---
 
 # The Studio's Captions export pairs section i with shown slide i, which drifts on a heading-split deck

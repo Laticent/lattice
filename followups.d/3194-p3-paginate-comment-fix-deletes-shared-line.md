@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-26-squadra-lint-library.md §6
 deferred: off-path — older than PR #3194 (closed); found by its maker-checker review. The lint-core rewrite (3194-p1) replaces this fix path, so fix it there or before
-source: https://github.com/Laticent/lattice/pull/3194
+source: https://github.com/Laticent/feybon/pull/3194
 ---
 
 # The `paginate-comment-retired` fix deletes a whole line that also holds another comment

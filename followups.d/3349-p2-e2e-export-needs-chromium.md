@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: docs/scripts/e2e-ensure-browsers.mjs
 deferred: off-path — met while driving #3349's WebKit and Firefox e2e; #3349 touched no test infrastructure
-source: https://github.com/Laticent/lattice/pull/3349
+source: https://github.com/Laticent/feybon/pull/3349
 ---
 
 # The docs e2e suite does not install Chromium when only WebKit or Firefox projects run

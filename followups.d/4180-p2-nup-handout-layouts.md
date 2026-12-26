@@ -6,7 +6,7 @@ area: docs
 severity: medium
 deferred: off-path — the owner ordered 2-up and 4-up handouts as their own PR after #4180 (2026-12-14)
 swimlane: engineering/decisions/2026-12-14-printed-handout.md
-source: https://github.com/Laticent/lattice/pull/4180
+source: https://github.com/Laticent/feybon/pull/4180
 ---
 
 # 2-up and 4-up handouts on the signed-off print grid

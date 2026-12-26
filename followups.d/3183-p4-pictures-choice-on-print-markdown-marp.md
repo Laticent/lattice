@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md §6
 deferred: blocked — Markdown and Marp would re-encode photos under Smaller file, which changes exported bytes and waits for the owner's sign-off
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # Print, Markdown and the Marp bundle have no Smaller file / Original quality choice

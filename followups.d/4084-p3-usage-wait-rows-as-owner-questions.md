@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/roles/command-center.md
 deferred: off-path — the owner-question sort is #4062's boot code, not this PR's snapshot builder; and raising the limit is a real owner question, so it needs folding, not dropping
-source: https://github.com/Laticent/lattice/pull/4084#issuecomment-7662574697
+source: https://github.com/Laticent/feybon/pull/4084#issuecomment-7662574697
 ---
 
 # cc:boot counts each "wait for the usage reset" session as its own owner question

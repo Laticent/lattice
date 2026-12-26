@@ -7,7 +7,7 @@ area: website
 severity: medium
 swimlane: engineering/development/docs-site.md §Studio e2e suite
 deferred: blocked — the one test left is #3307's, an open PR that edits it
-source: https://github.com/Laticent/lattice/pull/2959
+source: https://github.com/Laticent/feybon/pull/2959
 ---
 
 # One e2e test of the eleven that failed on main in the cloud sandbox is left

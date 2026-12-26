@@ -13,7 +13,7 @@ const { closingRefs, mergeClosingRefs, openPrRefs, queuePrNumber } = require(
   path.join(__dirname, '../../../.github/scripts/closing-keywords.js'),
 );
 
-const R = { owner: 'laticent', repo: 'lattice' };
+const R = { owner: 'laticent', repo: 'feybon' };
 // #4137 is an open PR, #4000 an open issue, #3900 a merged PR.
 const STATE = {
   4137: { isPr: true, state: 'open' },
@@ -32,7 +32,7 @@ describe('closingRefs', () => {
     assert.deepEqual(closingRefs('Fixes #1, #2 and #3', R), [1]);
   });
   test('same-repo long refs and URLs count; other repos do not', () => {
-    const t = 'fix Laticent/Lattice#5. closes https://github.com/laticent/lattice/pull/6. ' +
+    const t = 'fix Laticent/feybon#5. closes https://github.com/Laticent/feybon/pull/6. ' +
       'fixes other/repo#8. closes https://github.com/other/repo/issues/9';
     assert.deepEqual(closingRefs(t, R), [5, 6]);
   });

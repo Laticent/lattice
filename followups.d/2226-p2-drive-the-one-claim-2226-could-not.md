@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-09-15-playground-asset-retention.md
-source: https://github.com/Laticent/lattice/pull/2226#issuecomment-5673609887
+source: https://github.com/Laticent/feybon/pull/2226#issuecomment-5673609887
 ---
 
 # Drive the one claim #2226 could not

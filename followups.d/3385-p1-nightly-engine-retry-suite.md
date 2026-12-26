@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-10-18-platform-suites.md
 deferred: blocked — the suite runs `docs/scripts/ios-safari/engine-retry.mjs`, which reaches main only with #3385; the owner approved it as its own PR (2026-11-22)
-source: https://github.com/Laticent/lattice/pull/3385
+source: https://github.com/Laticent/feybon/pull/3385
 ---
 
 # A nightly iOS engine-retry suite, iPhone and iPad

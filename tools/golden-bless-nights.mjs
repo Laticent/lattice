@@ -37,7 +37,7 @@ const args = process.argv.slice(2);
 const since = args.includes('--since') ? args[args.indexOf('--since') + 1] : '';
 const asJson = args.includes('--json');
 
-const repo = process.env.GITHUB_REPOSITORY || 'Laticent/lattice';
+const repo = process.env.GITHUB_REPOSITORY || 'Laticent/feybon';
 const run = (cmd, a, opts = {}) => execFileSync(cmd, a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 << 20, ...opts });
 // `gh pr view` goes through GraphQL, which some environments refuse; the REST API is enough.
 const api = (path) => JSON.parse(run('gh', ['api', '--paginate', '--slurp', path])).flat();

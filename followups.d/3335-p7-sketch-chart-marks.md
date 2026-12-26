@@ -6,7 +6,7 @@ area: chart
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §4
 deferred: large — a new mark renderer for every chart kind
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # Hand-drawn chart marks for sketch mode

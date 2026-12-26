@@ -5,7 +5,7 @@ recorded: 2026-10-20
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-10-16-player-as-library-audit.md §11.9
-source: https://github.com/Laticent/lattice/issues/2758
+source: https://github.com/Laticent/feybon/issues/2758
 ---
 
 # A top-to-bottom Mermaid diagram inside a quote or a list item overflows the slide, in both hosts

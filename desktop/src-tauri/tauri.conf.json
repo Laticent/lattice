@@ -64,7 +64,7 @@
       }
     },
     "publisher": "Laticent",
-    "homepage": "https://lattice.style/studio/",
+    "homepage": "https://feybon.studio/",
     "license": "AGPL-3.0-only",
     "copyright": "© Laticent",
     "windows": {
@@ -80,7 +80,7 @@
     "updater": {
       "pubkey": "OWNER_PUBLIC_KEY_PENDING",
       "endpoints": [
-        "https://github.com/Laticent/lattice/releases/download/feybon-studio-desktop-latest/latest.json"
+        "https://github.com/Laticent/feybon/releases/download/feybon-studio-desktop-latest/latest.json"
       ]
     }
   }

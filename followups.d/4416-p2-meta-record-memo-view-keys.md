@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-12-11-lente-deck-state-machine.md §7
 deferred: off-path — #4416 fixed the same retention on Lente's keystroke path; this memo's fix moves the meta-memo bench tier's blessed copy count, so it needs its own bless
-source: https://github.com/Laticent/lattice/pull/4416
+source: https://github.com/Laticent/feybon/pull/4416
 ---
 
 # `meta-record`'s chunk memo keys by the caller's slice, so each entry can keep a whole deck alive

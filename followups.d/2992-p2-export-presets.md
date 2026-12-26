@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-01-icon-font.md
 deferred: large — a new feature with its own design round and PR (HARD RULE #17); the owner asked for it on PR 2992
-source: https://github.com/Laticent/lattice/pull/2992
+source: https://github.com/Laticent/feybon/pull/2992
 ---
 
 # Export presets: one "what is this file for?" dropdown, every setting behind an accordion

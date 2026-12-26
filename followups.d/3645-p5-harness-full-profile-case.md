@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-29-studio-startup-3644-findings.md
 deferred: blocked — lands in its own PR from main after PR 3662 (the startup harness) merges; its owner declined it in 3662 because new seeding code would restart that PR's evidence run
-source: https://github.com/Laticent/lattice/pull/3645#issuecomment-7266986591
+source: https://github.com/Laticent/feybon/pull/3645#issuecomment-7266986591
 ---
 
 # Add the full-profile case to the Studio startup harness

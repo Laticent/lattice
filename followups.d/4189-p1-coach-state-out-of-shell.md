@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: large — moving the Coach's state out of the 10,000-line StudioShell is a refactor across the shell, not a fix to a deck pick
-source: https://github.com/Laticent/lattice/pull/4189
+source: https://github.com/Laticent/feybon/pull/4189
 ---
 # The Coach's results re-render the whole Studio shell
 

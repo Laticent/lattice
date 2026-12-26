@@ -26,7 +26,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gateFromMain, sessionRows } from './arm-batch.mjs';
 
-export const DEFAULT_REPO = 'Laticent/lattice';
+export const DEFAULT_REPO = 'Laticent/feybon';
 
 export class RevertError extends Error {
   constructor(message, code) {

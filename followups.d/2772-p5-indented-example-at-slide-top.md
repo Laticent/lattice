@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-10-17-meta-record.md §9
 deferred: off-path — the same on main; the fix is in the shared deck splitter (docs/src/lib/deck-lint.ts `splitSlides`), which lint and every Studio reader use, not in the Compose code #3136 changes
-source: https://github.com/Laticent/lattice/pull/3136
+source: https://github.com/Laticent/feybon/pull/3136
 ---
 
 # A slide that starts with an indented example turns it on when Compose writes the slide

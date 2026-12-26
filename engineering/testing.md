@@ -186,7 +186,7 @@ shape.
 ### The live check
 
 Every tier above runs against code built on a runner. `live-check.yml` runs the short core-journey
-subset against the **deployed** site, `https://lattice.style`: after each successful "Deploy docs site"
+subset against the **deployed** site, `https://feybon.com`: after each successful "Deploy docs site"
 run, daily at 15:17 UTC, and by hand (`-f url=` checks another site and never files). It catches what
 only the deploy can break: hosting, caching, paths and a file the deploy left out.
 

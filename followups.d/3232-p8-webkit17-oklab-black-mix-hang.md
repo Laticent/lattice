@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/decisions/2026-11-16-status-triplets.md §4
 deferred: off-path — the hang is in hub-spoke's status label on onyx, outside the four guarded rules and the icon inks this PR fixes; the fix is either onyx's brand black or an engine-wide mix pattern, both larger than this PR
-source: https://github.com/Laticent/lattice/pull/3232
+source: https://github.com/Laticent/feybon/pull/3232
 ---
 
 # Safari 17.5-17.6 hangs on a hub-spoke `blocked` satellite under onyx's light face

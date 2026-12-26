@@ -6,7 +6,7 @@ area: infra
 severity: low
 deferred: large — about 300 lines of rules and their tests; the owner asked for the gate first, and nothing calls the rules now
 swimlane: engineering/workflow/merging.md §Merging
-source: https://github.com/Laticent/lattice/pull/3810
+source: https://github.com/Laticent/feybon/pull/3810
 ---
 
 # Trim tools/merge-eligible.mjs to the readers other tools still use

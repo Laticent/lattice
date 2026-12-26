@@ -101,7 +101,7 @@ describe('embedInPptxBytes', () => {
   test('picks a free relationship id', async () => {
     const out = await k.embedInPptxBytes(JSZip, await plainPptx('<Relationships><Relationship Id="rIdFeybon1" Type="x" Target="y"/></Relationships>'), new Uint8Array([1]));
     const rels = await (await JSZip.loadAsync(out)).file('_rels/.rels').async('string');
-    assert.match(rels, /Id="rIdFeybon2" Type="https:\/\/github\.com\/Laticent\/lattice\/relationships\/deck-source"/);
+    assert.match(rels, /Id="rIdFeybon2" Type="https:\/\/github\.com\/Laticent\/feybon\/relationships\/deck-source"/);
   });
 
   test('refuses a package it cannot extend rather than shipping one PowerPoint must repair', async () => {

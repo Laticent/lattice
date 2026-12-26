@@ -6,7 +6,7 @@ area: website
 severity: high
 swimlane: engineering/decisions/2026-09-24-feybon-studio-desktop.md
 deferred: blocked — the owner makes the updater key pair and sends only the public half (❓ card on #4024)
-source: https://github.com/Laticent/lattice/issues/4024#issuecomment-7677182883
+source: https://github.com/Laticent/feybon/issues/4024#issuecomment-7677182883
 ---
 
 # Put the owner's updater public key into the desktop app

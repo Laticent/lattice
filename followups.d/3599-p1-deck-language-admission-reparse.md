@@ -6,7 +6,7 @@ area: website
 severity: low
 deferred: off-path — the language has no door for a re-parse on a plugin change yet, and math nodes are unstyled, so the stale window (until the next keystroke) draws nothing different
 swimlane: engineering/decisions/2026-10-22-segno-deck-pipeline.md §P4b, step one: CodeMirror reads the model (2026-11-27)
-source: https://github.com/Laticent/lattice/pull/3599
+source: https://github.com/Laticent/feybon/pull/3599
 ---
 
 # Re-parse the deck editor's tree when plugin admission changes

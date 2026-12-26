@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-20-heatmap-table-authoring-label-sets.md
-source: https://github.com/Laticent/lattice/pull/2238#issuecomment-5752514215
+source: https://github.com/Laticent/feybon/pull/2238#issuecomment-5752514215
 ---
 
 # Confirm or drop the false "text too small" under a live Anima stage

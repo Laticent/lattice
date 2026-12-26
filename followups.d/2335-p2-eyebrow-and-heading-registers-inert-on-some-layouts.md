@@ -5,7 +5,7 @@ recorded: 2026-09-24
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-09-24-positional-class-completion.md
-source: https://github.com/Laticent/lattice/pull/2335
+source: https://github.com/Laticent/feybon/pull/2335
 ---
 
 # The eyebrow, heading and table registers do nothing on some layouts

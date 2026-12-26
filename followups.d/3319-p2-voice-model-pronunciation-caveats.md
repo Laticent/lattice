@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-11-16-terms-registry.md
 deferred: large — three pieces (a gotcha, a Studio warning, a listening audit of every curated voice model), and the audit needs paid keys and per-model runs
-source: https://github.com/Laticent/lattice/pull/3319
+source: https://github.com/Laticent/feybon/pull/3319
 ---
 
 # Say which voices misread words, document it, and warn when one is picked

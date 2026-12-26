@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: infra
 severity: medium
 swimlane: engineering/decisions/2026-09-24-chart-accessibility-contract.md
-source: https://github.com/Laticent/lattice/pull/2272#issuecomment-5762353273
+source: https://github.com/Laticent/feybon/pull/2272#issuecomment-5762353273
 ---
 
 # Assert the a11y tree in the integration tier

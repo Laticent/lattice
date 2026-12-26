@@ -1,9 +1,9 @@
-// Every JSON Schema Feybon publishes, by the path its `$id` names under https://lattice.style/schemas/,
+// Every JSON Schema Feybon publishes, by the path its `$id` names under https://feybon.com/schemas/,
 // mapped to the repo file that holds it. One origin for every `$id` (#3776): a validator that fetches a
 // schema by its id finds the file, because src/pages/schemas/[...name].ts serves each entry here.
 // published-schemas.test.ts holds this map, the files and their `$id`s to each other.
 
-export const SCHEMA_ORIGIN = 'https://lattice.style/schemas/';
+export const SCHEMA_ORIGIN = 'https://feybon.com/schemas/';
 
 /** Served path → repo path (from the repo root). `dist/` entries are built by the root `npm run build`. */
 export const PUBLISHED_SCHEMAS: Readonly<Record<string, string>> = Object.freeze({

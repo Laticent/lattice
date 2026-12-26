@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/jank.md
 deferred: off-path — Fix all's own implementation; #3366 changes only the test that clicks it
-source: https://github.com/Laticent/lattice/pull/3366
+source: https://github.com/Laticent/feybon/pull/3366
 ---
 
 # Fix all runs every fix synchronously in the click handler, blocking the page for seconds

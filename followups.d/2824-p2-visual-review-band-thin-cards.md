@@ -5,7 +5,7 @@ recorded: 2026-10-21
 area: imagery
 severity: low
 swimlane: lib/layouts/imagery/image/image.docs.md
-source: https://github.com/Laticent/lattice/pull/2824
+source: https://github.com/Laticent/feybon/pull/2824
 ---
 
 # A visual-review pass on the band and thin cards: a hazy `ink-dark` statement scrim edge and small full-bleed band body text.

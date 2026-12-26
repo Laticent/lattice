@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
 deferred: large — the WebKit and Gecko items each need their own investigation, and another session owns those projects
-source: https://github.com/Laticent/lattice/pull/3087
+source: https://github.com/Laticent/feybon/pull/3087
 updated: 2026-11-21, the Chromium flake triage (every Chromium item cleared or owned elsewhere; WebKit, Gecko and iOS stay)
 ---
 

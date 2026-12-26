@@ -12,7 +12,7 @@ import { byOrder } from '../../lib/catalog.mjs';
 
 const url = (p) => joinBase(import.meta.env.BASE_URL, p);
 const plugins = (await getCollection('catalog', (e) => e.data.kind === 'plugin')).sort(byOrder);
-const GH = 'https://github.com/Laticent/lattice/blob/main/';
+const GH = 'https://github.com/Laticent/feybon/blob/main/';
 // The heading counts the cards, so it cannot drift from them (it said "nine" over ten).
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
 const count = WORDS[plugins.length] ?? String(plugins.length);

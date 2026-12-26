@@ -5,7 +5,7 @@ recorded: 2026-09-25
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-20-narration-audit.md
-source: https://github.com/Laticent/lattice/pull/2356
+source: https://github.com/Laticent/feybon/pull/2356
 ---
 
 # Cadenza reads 2026 as "two thousand twenty-six", not "twenty twenty-six"

@@ -307,7 +307,7 @@ export function writeDist(kit, out = DIST) {
   writeFile(path.join(out, 'README.md'), readme(kit));
   writeFile(path.join(out, 'LICENSE'), fs.readFileSync(path.join(ROOT, LICENSE_SRC), 'utf8'));
   writeFile(path.join(out, 'NOTICE'), `${DISPLAY_NAME}\nCopyright 2026 Laticent.\n\nLicensed under the Apache License, Version 2.0: see LICENSE.\n`);
-  const manifest = { name: PLUGIN, description: kit.manifest.description, author: { name: 'Laticent' }, homepage: 'https://lattice.style', license: LICENSE_ID };
+  const manifest = { name: PLUGIN, description: kit.manifest.description, author: { name: 'Laticent' }, homepage: 'https://feybon.com', license: LICENSE_ID };
   writeFile(path.join(out, '.claude-plugin', 'plugin.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 

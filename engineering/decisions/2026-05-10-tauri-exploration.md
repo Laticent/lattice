@@ -270,7 +270,7 @@ license itself.
 
 ### Repository structure
 
-> **Superseded 2026-10-06 — the desktop app lives in `laticent/lattice`.** The plan
+> **Superseded 2026-10-06 — the desktop app lives in `Laticent/feybon`.** The plan
 > below gave it a repo of its own (`laticent/laticent`). That repo was never created,
 > and the owner ruled that the app is built in this repository instead. "The app repo"
 > below therefore means this one. Several later notes repeated the separate-repo plan
@@ -278,7 +278,7 @@ license itself.
 
 Separate repos under the `laticent/` GitHub organization (original plan, superseded above):
 
-- `laticent/lattice` — engine layer (this repo)
+- `Laticent/feybon` — engine layer (this repo)
 - `laticent/laticent` — desktop app
 - `laticent/themes` — palette packs (future)
 - First-party extensions — in-tree, in the app repo

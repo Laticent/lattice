@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — the owner scoped it out of portable-skills on 2026-12-05; a CLI feature of its own
 swimlane: engineering/decisions/2026-12-05-portable-skills.md
-source: https://github.com/Laticent/lattice/pull/3832
+source: https://github.com/Laticent/feybon/pull/3832
 ---
 
 # The CLI has no Marp export; three skills tell an outside user to run `npm run export:marp`

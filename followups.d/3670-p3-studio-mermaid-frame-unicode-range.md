@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: off-path — pre-existing for Noto Color Emoji; #3670's checker found it while reviewing the fallback
 swimlane: lib/plugins/mermaid/mermaid.draw-shim.mjs
-source: https://github.com/Laticent/lattice/pull/3670
+source: https://github.com/Laticent/feybon/pull/3670
 ---
 
 # The Studio's Mermaid draw frame drops `unicode-range` and `size-adjust`

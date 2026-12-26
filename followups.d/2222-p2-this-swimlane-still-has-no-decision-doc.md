@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: infra
 severity: low
 swimlane: engineering/workflow/post-merge.md §The handoff issue
-source: https://github.com/Laticent/lattice/pull/2222#issuecomment-5673131987
+source: https://github.com/Laticent/feybon/pull/2222#issuecomment-5673131987
 ---
 
 # This swimlane still has no decision doc.

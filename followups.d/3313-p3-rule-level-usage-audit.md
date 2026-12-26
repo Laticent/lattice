@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/decisions/2026-11-19-bundle-legibility-and-slimming.md §3 Phase 0
 deferred: large — extends the style-needs audit to rule level across every deck, with KaTeX and Mermaid rendering for real
-source: https://github.com/Laticent/lattice/pull/3313
+source: https://github.com/Laticent/feybon/pull/3313
 ---
 
 # Re-take the plan's numbers: a rule-level CSS usage audit on the real build

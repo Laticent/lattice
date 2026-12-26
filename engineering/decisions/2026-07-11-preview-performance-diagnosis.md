@@ -6,7 +6,7 @@ summary: Diagnosis + program for why the live PERFORMANCE overlay showed LCP/FRA
 # Preview performance — where the red needles actually come from
 
 **Date:** 2026-07-11 · **Status:** SHIPPED (#913/#917/#921/#924) — see the ledger below
-**Trigger:** the live PERFORMANCE overlay on `lattice.style` showed LCP, FRAME, and
+**Trigger:** the live PERFORMANCE overlay on `feybon.com` showed LCP, FRAME, and
 TOTAL in the red on mobile; "I'm not feeling the performance numbers."
 
 ## Status ledger — what's the current truth (read this first)
@@ -25,7 +25,7 @@ TOTAL in the red on mobile; "I'm not feeling the performance numbers."
 | **boot-last-active-deck + slide** (§A follow-up) | **SHIPPED** 2026-07-17 | closes the non-first-deck return BLANK (not just a flash); WebKit-verified. See §A follow-ups |
 | Follow-ups (gates/cleanups) | **OPEN** | #22-gate → `.astro`/snapshot sinks; scope captured CSS under `#studio-ssr-shell` |
 
-**Trigger:** the live PERFORMANCE overlay on `lattice.style` showed LCP, FRAME, and
+**Trigger:** the live PERFORMANCE overlay on `feybon.com` showed LCP, FRAME, and
 TOTAL in the red on mobile; "I'm not feeling the performance numbers."
 
 This note began as the *understanding* deliverable — what was measured, against the

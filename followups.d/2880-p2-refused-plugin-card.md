@@ -5,7 +5,7 @@ recorded: 2026-10-23
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-27-plugin-system.md
-source: https://github.com/Laticent/lattice/pull/2880
+source: https://github.com/Laticent/feybon/pull/2880
 deferred: off-path — found by the checker on #2880 and not reproduced; #2880 merged without touching the card text
 ---
 

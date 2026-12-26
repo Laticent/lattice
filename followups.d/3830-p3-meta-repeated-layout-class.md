@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: lib/core/meta-door.mjs
 deferred: off-path — #3830 is spec text; this is a linter coverage gap
-source: https://github.com/Laticent/lattice/pull/3830
+source: https://github.com/Laticent/feybon/pull/3830
 ---
 
 # A record that repeats `class` gets no `meta-record` finding

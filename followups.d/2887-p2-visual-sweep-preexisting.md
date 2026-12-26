@@ -5,7 +5,7 @@ recorded: 2026-10-25
 area: chart
 severity: medium
 swimlane: engineering/decisions/2026-10-24-status-is-one-system.md
-source: https://github.com/Laticent/lattice/pull/2887
+source: https://github.com/Laticent/feybon/pull/2887
 ---
 
 # Defects the #2887 visual sweep found that render the same on main

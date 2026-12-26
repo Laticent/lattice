@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/pipeline.md
 deferred: off-path — already on main, byte for byte; the fix changes exported PPTX bytes, so it needs the owner's export sign-off on its own branch from main (HARD RULES #17, #18)
-source: https://github.com/Laticent/lattice/pull/3415
+source: https://github.com/Laticent/feybon/pull/3415
 ---
 
 # Editable PPTX paints a chip's text white on a white highlight on a light-ink image card

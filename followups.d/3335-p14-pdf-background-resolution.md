@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §7
 deferred: blocked — a second change to export bytes, which needs the owner's dark and light export sign-off (Quality Bar); #3336 made the first
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # L9: what the PDF writer cannot draw still lands in the 1× page photo

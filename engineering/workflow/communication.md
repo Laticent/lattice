@@ -217,7 +217,7 @@ the 📦 deps desk). A content item goes straight to the worker who builds it.
    resend once, opening `If you already have this brief, reply "ack" and keep working; do not restart.` (a
    double copy is harmless, probe for #4036, 2026-12-11). No ack 2 minutes after that: report it stuck.
    Report it started only once it acked.
-4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/lattice`,
+4. **Every `create_session` names the repository**: `source_url: https://github.com/Laticent/feybon`,
    plus `source_revision: <branch>` to continue a pushed branch (rotation, takeover). Without it the
    session has no checkout or push access and its `add_repo` push attach is refused (the first 🔁
    Takeover · Near-Merge PRs, 2026-12-06): archive it and start again with it; nobody approves the

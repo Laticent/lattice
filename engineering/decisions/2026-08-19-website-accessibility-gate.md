@@ -1,7 +1,7 @@
 ---
 status: shipped
 summary: >
-  The deck shells have had an axe gate since #1740 (G10); the WEBSITE — `lattice.style`, the
+  The deck shells have had an axe gate since #1740 (G10); the WEBSITE — `feybon.com`, the
   layout reference, the Playground, the Studio — had no automated accessibility scan of any
   kind. The nearest thing, `check-shadcn-bridge-contrast.js`, grades TOKEN MATH and passed on
   every palette the whole time the layout reference rendered its ACTIVE nav item as `--accent`

@@ -5,7 +5,7 @@ recorded: 2026-09-28
 area: website
 severity: low
 swimlane: engineering/decisions/2026-09-27-voice-default-and-cheapest-toggle.md
-source: https://github.com/Laticent/lattice/pull/2443
+source: https://github.com/Laticent/feybon/pull/2443
 ---
 
 # Present's voice button says "Aria" for every cloud voice

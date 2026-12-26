@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: engineering/decisions/2026-10-13-compose-inline-notation-editors.md
 deferred: off-path — Compose's serializer (deck-doc.ts, the list node schema), which #3136's lift rules do not touch; it needs a marker attribute on both list nodes, parsed from the token and written back
-source: https://github.com/Laticent/lattice/pull/3136
+source: https://github.com/Laticent/feybon/pull/3136
 ---
 
 # Compose rewrites `*` and `1)` list markers, and two adjacent lists become one

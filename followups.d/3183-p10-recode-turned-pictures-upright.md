@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/pipeline.md §4a
 deferred: large — re-encoding a turned picture upright changes lastra's planRecode contract and the encoder in two hosts, and needs WebKit, Gecko and Chromium checks of createImageBitmap's turn
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # A turned phone photo goes into the PDF as a whole-slide picture, because the image policy never re-encodes it

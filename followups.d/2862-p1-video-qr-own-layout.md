@@ -5,7 +5,7 @@ recorded: 2026-10-22
 area: imagery
 severity: medium
 swimlane: engineering/decisions/2026-10-22-venue-conformance.md §6
-source: https://github.com/Laticent/lattice/pull/2862
+source: https://github.com/Laticent/feybon/pull/2862
 ---
 
 # video qr sits under the QR floor from huddle and clips its caption; it needs its own layout

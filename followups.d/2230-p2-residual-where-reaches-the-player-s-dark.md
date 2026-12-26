@@ -5,7 +5,7 @@ recorded: 2026-09-22
 area: engine
 severity: low
 swimlane: engineering/cascade.md
-source: https://github.com/Laticent/lattice/pull/2230#issuecomment-5679323232
+source: https://github.com/Laticent/feybon/pull/2230#issuecomment-5679323232
 ---
 
 # Residual `:where()` reaches the player's dark block via `hoistRuleLightDark`, where a non-parsing engine would freeze the declaration light.

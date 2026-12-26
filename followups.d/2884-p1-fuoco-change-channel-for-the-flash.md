@@ -5,7 +5,7 @@ recorded: 2026-10-24
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-21-compose-point-and-click.md
-source: https://github.com/Laticent/lattice/pull/2884
+source: https://github.com/Laticent/feybon/pull/2884
 ---
 
 # Fuoco: a change channel, so the Compose change flash stops diffing by hand

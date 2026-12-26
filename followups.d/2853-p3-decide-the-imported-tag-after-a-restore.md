@@ -5,7 +5,7 @@ recorded: 2026-10-21
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-12-library-media-assets.md
-source: https://github.com/Laticent/lattice/pull/2853
+source: https://github.com/Laticent/feybon/pull/2853
 ---
 
 # Decide whether the Imported tag survives a backup restore

@@ -6,7 +6,7 @@ area: engine
 severity: medium
 deferred: off-path — #3670 makes the glyphs deterministic; making them selectable text is a PDF-writer change
 swimlane: lib/core/pdf-compose/compose.mjs
-source: https://github.com/Laticent/lattice/pull/3670
+source: https://github.com/Laticent/feybon/pull/3670
 ---
 
 # A word holding a fallback glyph goes to the PDF's photo instead of staying text

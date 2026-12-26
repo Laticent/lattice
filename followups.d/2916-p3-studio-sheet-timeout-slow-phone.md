@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/workflow.md
 deferred: blocked — no slow device or throttled run here shows whether 2 s is too short, and the number is a latency tradeoff
-source: https://github.com/Laticent/lattice/pull/2916
+source: https://github.com/Laticent/feybon/pull/2916
 ---
 
 # The 2 s sheet-load timeout can let a slide body write before a slow phone parsed the sheet

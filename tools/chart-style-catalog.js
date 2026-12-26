@@ -27,7 +27,7 @@
  * legitimately dark) and refuses to print numbers if it does not come back as
  * the canvas. engineering/decisions/2026-09-07-chart-design-language/style-catalog.md
  */
-const puppeteer = require('/home/user/lattice/node_modules/puppeteer');
+const puppeteer = require('/home/user/feybon/node_modules/puppeteer');
 const lum=([r,g,b])=>{const f=(c)=>{c/=255;return c<=0.03928?c/12.92:((c+0.055)/1.055)**2.4;};return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);};
 const ratio=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+0.05)/(y+0.05);};
 const MARKS = {

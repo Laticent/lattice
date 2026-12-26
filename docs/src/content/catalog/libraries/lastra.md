@@ -16,16 +16,16 @@ facts:
   - { k: License, v: Apache-2.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/lastra/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/lastra/README.md
     note: Every function, what it refuses, and how it holds up against hostile files.
   - label: The decoders
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/lastra/decode/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/lastra/decode/README.md
     note: The PNG and JPEG decoders, their limits, and how they were measured against libjpeg-turbo.
   - label: The demo deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/lastra-image-reading.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/lastra-image-reading.md
     note: Three pictures Feybon's old header readers got wrong, rendered.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-11-13-image-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-11-13-image-library.md
     note: The design note, the fifteen helpers it replaces, and the slices still to come.
 ---
 

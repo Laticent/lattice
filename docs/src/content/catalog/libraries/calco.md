@@ -16,16 +16,16 @@ facts:
   - { k: License, v: AGPL-3.0 }
 reference:
   - label: The README
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/calco/README.md
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/calco/README.md
     note: What it reads, fonts and pinning, and its limits.
   - label: The deck types
-    href: https://github.com/Laticent/lattice/blob/main/docs/src/lib/calco/types.ts
+    href: https://github.com/Laticent/feybon/blob/main/docs/src/lib/calco/types.ts
     note: The plain data the writers take.
   - label: Feybon's host
-    href: https://github.com/Laticent/lattice/blob/main/lib/export/office-export.js
+    href: https://github.com/Laticent/feybon/blob/main/lib/export/office-export.js
     note: A complete, real integration — fonts, pinning and both writers.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-06-calco-office-export-library.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-06-calco-office-export-library.md
     note: The design note, with the measurements against the alternatives.
 ---
 

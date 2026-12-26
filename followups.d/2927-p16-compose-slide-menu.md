@@ -5,7 +5,7 @@ recorded: 2026-10-27
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-slide-structure-strip.md §11
-source: https://github.com/Laticent/lattice/pull/2927
+source: https://github.com/Laticent/feybon/pull/2927
 ---
 
 # Compose: the same verbs as the strip

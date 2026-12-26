@@ -6,7 +6,7 @@ area: infra
 severity: low
 deferred: off-path — the block this note first blamed on the merge method was a stale failed ci check, fixed in ci.yml (owner, 2026-12-02, "Go with A", event 55c9f46d); what is left is the method itself
 swimlane: engineering/workflow/merging.md §Merging
-source: https://github.com/Laticent/lattice/pull/3762
+source: https://github.com/Laticent/feybon/pull/3762
 ---
 
 # arm-batch can arm a PR with merge method "merge" instead of "squash"

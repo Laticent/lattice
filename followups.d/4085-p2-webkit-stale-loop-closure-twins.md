@@ -5,7 +5,7 @@ recorded: 2026-12-12
 area: engine
 severity: medium
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md
-source: https://github.com/Laticent/lattice/pull/4085
+source: https://github.com/Laticent/feybon/pull/4085
 deferred: off-path — five other export and storage paths, none on this red test's path; each needs its own surface's check, not this PR's
 ---
 

@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-06-flaky-tests.md §HARD RULES #33 and #34
 deferred: blocked — the stall has not happened again in 0 of 33 file runs and 600 hammered captures here; the test now reports Chrome's state when it trips, and the next CI failure is the evidence this needs
-source: https://github.com/Laticent/lattice/pull/3489
+source: https://github.com/Laticent/feybon/pull/3489
 ---
 
 # slide-camera.test.js: Chrome's element screenshot stalled 180 s on examples/print-mode.md

@@ -6,7 +6,7 @@ area: website
 severity: low
 swimlane: engineering/decisions/2026-11-20-slide-and-share-presets.md §4
 deferred: large — a new Share sheet flow; PR 3335 is design-only
-source: https://github.com/Laticent/lattice/pull/3335
+source: https://github.com/Laticent/feybon/pull/3335
 ---
 
 # Share asks for the purpose first

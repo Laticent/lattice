@@ -5,7 +5,7 @@ recorded: 2026-12-08
 area: engine
 severity: medium
 swimlane: engineering/mermaid.md
-source: https://github.com/Laticent/lattice/pull/3993
+source: https://github.com/Laticent/feybon/pull/3993
 deferred: off-path — two gantt palette keys Feybon never mapped; pre-existing, and 3993 is the bar colors, not the gantt's other marks
 ---
 

@@ -207,8 +207,8 @@ describe('rebaseline', () => {
 // the feature PR's own explanation file, let that PR raise its own ceiling. Each case has its
 // failing arm next to the passing one (HARD RULE #34).
 describe('plan allowance', () => {
-	const PLAN = 'https://github.com/Laticent/lattice/pull/3650#issuecomment-1';
-	const KEY = 'laticent/lattice#issuecomment-1';
+	const PLAN = 'https://github.com/Laticent/feybon/pull/3650#issuecomment-1';
+	const KEY = 'Laticent/feybon#issuecomment-1';
 	const file = (name, spent, total = 20_000, plan = PLAN) => ({
 		name,
 		text: `plan: ${plan}\nallowance: studio +${spent} of ${total}\nstudio: +${spent}\nThe plan's second slice ships the tag reader eagerly.`,
@@ -229,7 +229,7 @@ describe('plan allowance', () => {
 
 	// The checker's finding 3: a second spelling of one link must not start a second total.
 	it('keys a plan on its comment, so another spelling of the link cannot start a new total', () => {
-		for (const variant of [`${PLAN}/`, PLAN.replace('github.com', 'www.github.com'), PLAN.replace('#', '?x=1#'), 'https://github.com/Laticent/lattice/pull/3650']) {
+		for (const variant of [`${PLAN}/`, PLAN.replace('github.com', 'www.github.com'), PLAN.replace('#', '?x=1#'), 'https://github.com/Laticent/feybon/pull/3650']) {
 			expect(parseAllowance(`plan: ${variant}\nallowance: studio +5 of 10\nwhy`).problems.join(''), variant).toMatch(/is not `allowance:|needs a `plan:` line/);
 		}
 		expect(parseAllowance(`plan: ${PLAN.replace('Laticent', 'laticent')}\nallowance: studio +5 of 10\nwhy`).plan).toBe(KEY);
@@ -274,11 +274,11 @@ describe('plan allowance', () => {
 		const out = evaluatePlanAllowance([raise(5_001)], [file('b.md', 5_001)], earlier);
 		expect(out.problems.join('')).toMatch(/allowance ran out\. .* earlier PRs spent 15000, and this PR asks for 5001/);
 		// Another plan's spend is not this plan's.
-		const other = [file('x.md', 19_000, 20_000, 'https://github.com/Laticent/lattice/issues/1#issuecomment-2')];
+		const other = [file('x.md', 19_000, 20_000, 'https://github.com/Laticent/feybon/issues/1#issuecomment-2')];
 		expect(evaluatePlanAllowance([raise(5_001)], [file('b.md', 5_001)], other).problems).toEqual([]);
 		// One plan has one total, and one PR spends from one plan per route.
 		expect(evaluatePlanAllowance([raise(10)], [file('b.md', 10, 30_000)], earlier).problems.join('')).toMatch(/the plan has one total/);
-		const two = [file('b.md', 10), file('c.md', 10, 20_000, 'https://github.com/Laticent/lattice/issues/1#issuecomment-2')];
+		const two = [file('b.md', 10), file('c.md', 10, 20_000, 'https://github.com/Laticent/feybon/issues/1#issuecomment-2')];
 		expect(evaluatePlanAllowance([raise(20)], two).problems.join('')).toMatch(/name two allowances/);
 	});
 
@@ -292,7 +292,7 @@ describe('plan allowance', () => {
 		const reset = evaluatePlanAllowance([raise(100, 'soft')], [], [earlierFile], [{ status: 'D', ...earlierFile }]);
 		expect(reset.problems).toEqual([]);
 		// Allowed, and said aloud on the summary page.
-		expect(reset.notes.join('')).toMatch(/this reset closes plan laticent\/lattice#issuecomment-1 \(3601-first-slice\.md: 15000 of 20000 spent\)/);
+		expect(reset.notes.join('')).toMatch(/this reset closes plan Laticent\/feybon#issuecomment-1 \(3601-first-slice\.md: 15000 of 20000 spent\)/);
 		// A plain explanation file is not a plan's record; editing it is not this rule's business.
 		const plain = { status: 'D', name: 'p.md', text: 'studio: +5\nwhy' };
 		expect(evaluatePlanAllowance([], [], [plain], [plain]).problems).toEqual([]);

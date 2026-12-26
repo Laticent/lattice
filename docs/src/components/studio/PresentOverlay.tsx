@@ -842,7 +842,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// for a frame on every palette change, and the talk clock re-zeroed (stage-window.spec :372).
 	const [stageRewriting, setStageRewriting] = React.useState(false);
 	// WHEN THE STAGE DOCUMENT IS BUILT. Built whenever Present opened, it was the whole hang on a deck of
-	// photos on a phone: ~13 s of main thread and ~0.5 GB on lattice.style for 18 phone photos, enough for
+	// photos on a phone: ~13 s of main thread and ~0.5 GB on feybon.com for 18 phone photos, enough for
 	// iOS to kill the tab, for a window a phone cannot even offer (engineering/decisions/2026-11-11-deferred-asset-bytes.md).
 	// Now it is built while Present is open AND either a Stage window exists (`stageWanted`, from the press that
 	// opened it to the teardown that ends it, an `S` on a narrow window included) or the Stage launcher is offered

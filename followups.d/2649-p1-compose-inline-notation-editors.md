@@ -5,7 +5,7 @@ recorded: 2026-10-13
 area: website
 severity: medium
 swimlane: engineering/decisions/2026-07-18-compose-prosemirror.md
-source: https://github.com/Laticent/lattice/pull/2649
+source: https://github.com/Laticent/feybon/pull/2649
 ---
 
 # Compose inline notation editors, after pills and sparks: a chart series grid, avatars, and a diagram outline builder

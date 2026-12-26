@@ -6,7 +6,7 @@ area: website
 severity: high
 swimlane: engineering/decisions/2026-12-19-studio-lighthouse.md
 deferred: blocked — a real Android phone, outside the agent's reach (devices desk); the owner merged #4380 at HIGH with this follow-up (command center event 815f7d33)
-source: https://github.com/Laticent/lattice/pull/4380
+source: https://github.com/Laticent/feybon/pull/4380
 ---
 
 # Check #4380's Studio startup claims on a real Android phone

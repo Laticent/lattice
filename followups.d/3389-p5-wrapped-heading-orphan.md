@@ -5,7 +5,7 @@ recorded: 2026-11-21
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-20-deck-preset-study.md §8
-source: https://github.com/Laticent/lattice/pull/3389
+source: https://github.com/Laticent/feybon/pull/3389
 deferred: off-path — heading wrap is engine typography; #3389 adds the corpus that found it
 ---
 

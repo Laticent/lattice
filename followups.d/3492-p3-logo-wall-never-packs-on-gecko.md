@@ -6,7 +6,7 @@ area: inventory
 severity: low
 swimlane: lib/core/measure-kit.js
 deferred: off-path — a separate mechanism (how Firefox measures a mark's shape), found by #3492's gecko run; #3492 fixes the first-paint flash, which Firefox never shows
-source: https://github.com/Laticent/lattice/pull/3492
+source: https://github.com/Laticent/feybon/pull/3492
 ---
 
 # A logo wall never packs in Firefox's Studio preview: it goes straight to the fallback grid

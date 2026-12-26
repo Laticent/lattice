@@ -91,7 +91,7 @@ question nobody had asked.
 stats API:
 
 ```
-GET https://data.jsdelivr.com/v1/stats/packages/gh/Laticent/lattice?period=year
+GET https://data.jsdelivr.com/v1/stats/packages/gh/Laticent/feybon?period=year
   → {"hits": {"total": 2}}
 GET .../versions?period=year
   → [{"type":"commit","version":"471359d…","hits":{"total":2}}]
@@ -105,7 +105,7 @@ uncommitting could break: **zero**. Corroborating: 1 star, 0 forks, 0 subscriber
 > **"0 tags — no release has ever been cut, so `/gh/` has no version to resolve"**,
 > from `git tag | wc -l` returning 0. The local clone simply had no tags fetched.
 > A **`v1.0.0` tag exists on the remote, with a published GitHub Release carrying a
-> `feybon-v1.0.0.zip` asset**, and `cdn.jsdelivr.net/gh/laticent/lattice@v1.0.0/…`
+> `feybon-v1.0.0.zip` asset**, and `cdn.jsdelivr.net/gh/Laticent/feybon@v1.0.0/…`
 > resolves today. Running a command that returned 0 and believing it — without
 > asking whether the command could see what it was counting — is the same error
 > this note's §3 is about, committed inside the correction. The conclusion holds

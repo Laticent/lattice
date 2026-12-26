@@ -6,7 +6,7 @@ area: engine
 severity: high
 swimlane: engineering/pipeline.md §4a1
 deferred: large — the owner chose to clean (2026-11-15); building it touches every carrier of the source (player envelope, .feybon deck.md, --embed-source, the Marp bundle) in two hosts, plus a new workspace setting and how the author is told
-source: https://github.com/Laticent/lattice/pull/3183
+source: https://github.com/Laticent/feybon/pull/3183
 ---
 
 # A photo written inline in the deck as data: text keeps its GPS wherever the deck source travels

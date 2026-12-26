@@ -13,16 +13,16 @@ facts:
   - { k: Loaded, v: By default; free until a deck uses one }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/icons/icons.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/icons/icons.docs.md
     note: Every word, the full icon catalog by category, and the no-logos rule.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/icons/icons.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/icons/icons.fixtures.md
     note: Exactly what each spelling renders to.
   - label: Icons in charts
-    href: https://github.com/Laticent/lattice/blob/main/examples/chart-icons.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/chart-icons.md
     note: A sample deck with icons on flowchart, hub-and-spoke and state-chart nodes.
   - label: Why we built it
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-09-29-inline-icons.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-09-29-inline-icons.md
     note: The design note behind the set, the looks and the curation.
 examples:
   - key: inline

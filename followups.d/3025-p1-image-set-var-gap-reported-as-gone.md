@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-10-27-segno-reports-facts-callers-decide.md §R4: url() strings the exports missed
 deferred: off-path — logged from a session archive sweep; the export inliners are not touched by the PR that records it
-source: https://github.com/Laticent/lattice/pull/3025
+source: https://github.com/Laticent/feybon/pull/3025
 ---
 
 # An `image-set(var(--a))` address the export cannot embed is left out of its `gone` list

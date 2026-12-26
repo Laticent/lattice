@@ -6,7 +6,7 @@ area: chart
 severity: low
 swimlane: engineering/decisions/2026-10-28-fit-everywhere-model.md
 deferred: large — the sketch face is ~19px wider a label than the default face, and the type is already at the scale's floor (HARD RULE #4); the stylesheet's own note on the auto arm says closing it needs a type step below --fs-meta or a layout that is not a table
-source: https://github.com/Laticent/lattice/pull/3247
+source: https://github.com/Laticent/feybon/pull/3247
 ---
 
 # matrix-grid: the five-column stress slide still clips in `drawing: sketch` on a tall or phone box

@@ -6,7 +6,7 @@ area: infra
 severity: medium
 swimlane: engineering/workflow/relay.md §Relay
 deferred: blocked — the owner chose rules text now and the hook work after the 2026-11-29 usage reset
-source: https://github.com/Laticent/lattice/pull/3513
+source: https://github.com/Laticent/feybon/pull/3513
 ---
 
 # Make the command-center relay and the merge gate checkable by tools

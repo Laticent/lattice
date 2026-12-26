@@ -13,19 +13,19 @@ facts:
   - { k: Loaded, v: "Always. Part of every deck, so it has no off switch" }
 reference:
   - label: The plugin's reference
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/pills/pills.docs.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/pills/pills.docs.md
     note: The notation, the plugin's rules for layouts, and how it relates to the icons plugin.
   - label: The conformance cases
-    href: https://github.com/Laticent/lattice/blob/main/lib/plugins/pills/pills.fixtures.md
+    href: https://github.com/Laticent/feybon/blob/main/lib/plugins/pills/pills.fixtures.md
     note: Exactly what each spelling renders to.
   - label: A sample deck
-    href: https://github.com/Laticent/lattice/blob/main/examples/inline-pills.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/inline-pills.md
     note: Every shape, color and size, in a list, a heading and a sentence.
   - label: Pills inside layouts
-    href: https://github.com/Laticent/lattice/blob/main/examples/pills-plugin.md
+    href: https://github.com/Laticent/feybon/blob/main/examples/pills-plugin.md
     note: The same pill placed and tinted by cards, a KPI tile, an owner row, a legal update, a roadmap header and a glossary.
   - label: Why it is a plugin
-    href: https://github.com/Laticent/lattice/blob/main/engineering/decisions/2026-10-17-pills-plugin.md
+    href: https://github.com/Laticent/feybon/blob/main/engineering/decisions/2026-10-17-pills-plugin.md
     note: The design note, including why pills are always on and why layouts do not draw their own.
 examples:
   - key: status

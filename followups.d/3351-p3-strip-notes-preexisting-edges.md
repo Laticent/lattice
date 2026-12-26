@@ -6,7 +6,7 @@ area: engine
 severity: low
 swimlane: engineering/decisions/2026-11-20-four-notes.md §6
 deferred: off-path — each shape behaves the same on main before the four-notes change, which did not touch it
-source: https://github.com/Laticent/lattice/pull/3351
+source: https://github.com/Laticent/feybon/pull/3351
 ---
 
 # `--strip-notes` edges the independent checker found on main as well

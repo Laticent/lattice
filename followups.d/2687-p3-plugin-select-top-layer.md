@@ -5,7 +5,7 @@ recorded: 2026-10-26
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md
-source: https://github.com/Laticent/lattice/pull/2910
+source: https://github.com/Laticent/feybon/pull/2910
 ---
 
 # A plugin fence can still return a <select>, whose base-select picker opens in the top layer

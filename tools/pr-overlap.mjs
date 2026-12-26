@@ -33,7 +33,7 @@ const CONCURRENCY = 6;
 const CACHE_VERSION = 2;
 
 function parseArgs(argv) {
-  const o = { verbose: false, json: false, drafts: true, bots: false, cache: true, repo: 'Laticent/lattice', branch: null, files: null };
+  const o = { verbose: false, json: false, drafts: true, bots: false, cache: true, repo: 'Laticent/feybon', branch: null, files: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--verbose') o.verbose = true;

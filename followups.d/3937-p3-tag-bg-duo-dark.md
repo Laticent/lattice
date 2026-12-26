@@ -5,7 +5,7 @@ recorded: 2026-12-07
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-12-07-categorical-solid-fill.md
-source: https://github.com/Laticent/lattice/pull/3937
+source: https://github.com/Laticent/feybon/pull/3937
 deferred: off-path — a finish gradient (the CSS Desk's lane), not the solid fills #3937 fixes
 ---
 

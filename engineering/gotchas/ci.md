@@ -1074,9 +1074,9 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   asks for `add_repo` with push access, and Claude Code's permission check refuses that attach; its summary asks someone
   to allow `add_repo` or reassign the work.
 - **Cause:** `create_session` was called without `source_url`, so the session has no checkout and
-  no push credentials for `Laticent/lattice`. Seen 2026-12-06 on the first 🔁 Takeover · Near-Merge
+  no push credentials for `Laticent/feybon`. Seen 2026-12-06 on the first 🔁 Takeover · Near-Merge
   PRs (`session_01DPMMjJDF3zuUEVfKQGYQKr`).
-- **Fix:** archive it and start it again with `source_url: https://github.com/Laticent/lattice`
+- **Fix:** archive it and start it again with `source_url: https://github.com/Laticent/feybon`
   (plus `source_revision: <branch>` to continue a pushed branch). Don't approve the worker's own
   `add_repo` (`engineering/workflow/communication.md` §Briefs, rule 4).
 
@@ -1211,7 +1211,7 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
 - **Mitigation:** keep the `--since=2026-06-30`; check `git rev-parse --is-shallow-repository` and run
   `git fetch --unshallow origin main` before trusting either number. To read the field after anything
   arms auto-merge: `curl -sS -H "Authorization: Bearer $GITHUB_TOKEN"
-  https://api.github.com/repos/Laticent/lattice/pulls/<N> | python3 -c "import json,sys;
+  https://api.github.com/repos/Laticent/feybon/pulls/<N> | python3 -c "import json,sys;
   print(json.load(sys.stdin)['auto_merge'])"`. Read it, but do not act on it alone (`merging.md`
   §Merging, the `auto_merge` note).
 - **Triggered by:** auditing whether the merge queue squashes, or a PR whose `auto_merge.merge_method`
@@ -1236,7 +1236,7 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
 - **Cause:** the PR conflicts with `main`. GitHub cannot build the test merge commit, so it starts no
   `pull_request` workflow at all, not even a skipped one. Seen on #4158 (2026-12-13), whose pushes,
   `ready_for_review` and label all raised nothing until `main` was merged in.
-- **How to tell:** `gh api repos/Laticent/lattice/pulls/<N> --jq .mergeable_state` reads `dirty`.
+- **How to tell:** `gh api repos/Laticent/feybon/pulls/<N> --jq .mergeable_state` reads `dirty`.
 - **Fix:** resolve the conflict (merge `main` in, or rebase, under #16: this IS a conflict), push, then add
   `ci:run`.
 - **Removable when:** GitHub runs `pull_request` workflows on a conflicted PR.
@@ -1335,7 +1335,7 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
 - **What it is:** CI's runners are slower, and slower in a different way, than a throttled sandbox. A test that
   races a product timer, such as QuickScroll's 1.5 s `IDLE_MS`, only loses the race there.
 - **Mitigation:** reproduce on CI's runners with the Studio e2e nightly's filtered dispatch, once on main as the
-  failing arm and once on the branch: `gh api -X POST repos/Laticent/lattice/actions/workflows/studio-e2e-nightly.yml/dispatches
+  failing arm and once on the branch: `gh api -X POST repos/Laticent/feybon/actions/workflows/studio-e2e-nightly.yml/dispatches
   -f ref=<branch> -f 'inputs[spec]=e2e/<file>.spec.ts:<line>' -f 'inputs[repeat]=20' -f 'inputs[workers]=4'`. One
   dispatch costs about 100 runner-minutes and takes about 15 minutes, and a filtered run files nothing on the
   nightly's issue. Read each leg's `N failed` line, not the `Received:` lines: the log prints every failure twice.

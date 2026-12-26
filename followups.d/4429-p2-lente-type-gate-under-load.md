@@ -5,7 +5,7 @@ recorded: 2026-12-21
 area: engine
 severity: low
 swimlane: engineering/decisions/2026-12-11-lente-deck-state-machine.md §7
-source: https://github.com/Laticent/lattice/pull/4429
+source: https://github.com/Laticent/feybon/pull/4429
 deferred: off-path — the row is #4416's and its cost is the editor's rope flatten and the deck model; #4429 does not move it (A/B below)
 ---
 

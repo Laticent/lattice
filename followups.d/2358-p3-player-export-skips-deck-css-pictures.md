@@ -5,7 +5,7 @@ recorded: 2026-09-29
 area: website
 severity: low
 swimlane: engineering/decisions/2026-07-08-studio-html-player-export.md
-source: https://github.com/Laticent/lattice/pull/2358
+source: https://github.com/Laticent/feybon/pull/2358
 ---
 
 # The player export does not embed a picture named in the deck's own CSS

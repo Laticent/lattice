@@ -6,7 +6,7 @@ area: website
 severity: medium
 swimlane: docs/src/components/studio/reference-doc.ts
 deferred: large — a design note first, confirmed with the owner, then code; the owner asked for it after #3304 and #3356 merge
-source: https://github.com/Laticent/lattice/pull/3356#issuecomment-7070872119
+source: https://github.com/Laticent/feybon/pull/3356#issuecomment-7070872119
 ---
 # Chat attachments: a drop target, model-aware types, and published limits
 

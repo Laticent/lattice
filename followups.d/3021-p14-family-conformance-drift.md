@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/decisions/2026-11-03-responsive-tables.md
 deferred: off-path — the same months-long drift p11 found in check:family-tiers, in the tool's separate `--conformance` record; this PR neither causes nor worsens it, and each drifted cell needs its own look before a bless
-source: https://github.com/Laticent/lattice/pull/3021
+source: https://github.com/Laticent/feybon/pull/3021
 ---
 
 # check:family-conformance reports drift, and its record is stale

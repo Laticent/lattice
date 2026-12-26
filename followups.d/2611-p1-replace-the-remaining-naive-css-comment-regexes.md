@@ -5,7 +5,7 @@ recorded: 2026-10-08
 area: engine
 severity: low
 swimlane: lib/core/css-comments.js
-source: https://github.com/Laticent/lattice/pull/2611
+source: https://github.com/Laticent/feybon/pull/2611
 ---
 
 # Replace the remaining naive CSS-comment regexes

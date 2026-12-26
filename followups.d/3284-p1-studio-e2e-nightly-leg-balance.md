@@ -6,7 +6,7 @@ area: infra
 severity: low
 swimlane: engineering/development/docs-site.md §Studio e2e suite (Playwright) — and running it in the sandbox
 deferred: off-path — logged from a session archive sweep; the shard weights are not touched by the PR that records it, and a re-bless wants several scheduled runs, not one
-source: https://github.com/Laticent/lattice/pull/3284
+source: https://github.com/Laticent/feybon/pull/3284
 ---
 
 # The Studio E2E nightly's legs run just over the balance #3284 promised

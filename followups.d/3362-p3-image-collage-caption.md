@@ -6,7 +6,7 @@ area: engine
 severity: low
 deferred: blocked — the owner asked for a deeper assessment of image and collage before the caption rule reaches them (engineering/decisions/2026-11-20-coda-and-marp-parity.md, settled 2b)
 swimlane: engineering/decisions/2026-11-20-coda-and-marp-parity.md
-source: https://github.com/Laticent/lattice/pull/3362
+source: https://github.com/Laticent/feybon/pull/3362
 ---
 
 # Should an image or a collage caption its picture with the slide's note?

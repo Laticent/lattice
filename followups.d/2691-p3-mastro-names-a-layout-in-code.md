@@ -5,7 +5,7 @@ recorded: 2026-10-14
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-13-studio-chat-polish.md §4e
-source: https://github.com/Laticent/lattice/pull/2691
+source: https://github.com/Laticent/feybon/pull/2691
 ---
 
 # Mastro still names a layout in code ("a `video` slide") now and then

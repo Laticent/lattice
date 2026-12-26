@@ -5,7 +5,7 @@ recorded: 2026-10-19
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-18-on-demand-styles.md §11
-source: https://github.com/Laticent/lattice/pull/2794
+source: https://github.com/Laticent/feybon/pull/2794
 ---
 
 # Decide whether the Playground style loader becomes the default

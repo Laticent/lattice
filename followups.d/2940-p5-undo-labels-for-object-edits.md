@@ -5,7 +5,7 @@ recorded: 2026-10-28
 area: website
 severity: low
 swimlane: engineering/decisions/2026-10-27-filo-undo-history.md §3.4
-source: https://github.com/Laticent/lattice/pull/2940
+source: https://github.com/Laticent/feybon/pull/2940
 ---
 
 # A pill, image or raw-block edit undoes as "Typing", and the pane toast always reports success

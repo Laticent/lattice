@@ -6,7 +6,7 @@ area: engine
 severity: medium
 swimlane: engineering/decisions/2026-08-17-theme-css-is-a-preview-sink.md §5
 deferred: large — the fix touches the Studio's eager sanitizer and the engine, and the Studio's startup code had 7 bytes left under its ceiling when #4352 was graded
-source: https://github.com/Laticent/lattice/pull/4352
+source: https://github.com/Laticent/feybon/pull/4352
 ---
 
 # A MathML element's `href` slips past the four-kinds link rule
