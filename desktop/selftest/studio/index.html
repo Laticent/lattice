@@ -15,17 +15,18 @@
   li b { display: inline-block; width: 3.4em; }
   li.pass b { color: #176f2c; }
   li.fail b { color: #b3261e; }
-  #verdict { font-size: 32px; font-weight: 700; }
+  #verdict { margin-left: 16px; }
+  #verdict.pass { color: #176f2c; }
+  #verdict.fail { color: #b3261e; }
 </style>
 </head>
 <body>
-<h1>Feybon Studio Desktop: self-test</h1>
+<h1>Feybon Studio Desktop: self-test <span id="verdict">running…</span></h1>
 <p id="where"></p>
 <h2>The vault folder</h2>
 <ol id="steps"></ol>
 <h2>Save and export, through the Studio's seam (platform.js)</h2>
 <ol id="saves"></ol>
-<p id="verdict">running…</p>
 <script>
 const invoke = (cmd, args, options) => window.__TAURI_INTERNALS__.invoke(cmd, args, options);
 const enc = new TextEncoder();
@@ -207,7 +208,9 @@ async function saves() {
 run()
   .catch((err) => step('the run', false, String(err && err.message ? err.message : err)))
   .finally(async () => {
-    document.getElementById('verdict').textContent = ok ? 'PASSED' : 'FAILED';
+    const verdict = document.getElementById('verdict');
+    verdict.textContent = ok ? 'PASSED' : 'FAILED';
+    verdict.className = ok ? 'pass' : 'fail'; // the top line of every screenshot, whatever the screen's height
     await sleep(1500); // painted before the screenshot
     await invoke('selftest_done', { ok, log: log.join('\n') });
   });
