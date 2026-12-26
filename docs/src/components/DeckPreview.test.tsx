@@ -235,6 +235,26 @@ describe('DeckPreview — teardown (leak fix)', () => {
 		unmount();
 		expect(dispose, 'the rebuilt renderer is disposed on a real unmount').toHaveBeenCalledTimes(2);
 	});
+
+	it('a render started before a StrictMode remount stops: only the remount draws', async () => {
+		// The scheduler's dispose() lets the remount render at once and rebuild the renderer. The first mount's render,
+		// still waiting for the engine, must not resume and draw through that new renderer too (#4571: on the dev
+		// server it wrote the whole document, then the remount patched it).
+		let releaseFirst = () => {};
+		whenReady.mockImplementationOnce(() => new Promise<void>((r) => (releaseFirst = r)));
+		const { unmount } = render(
+			<StrictMode>
+				<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />
+			</StrictMode>,
+		);
+		await waitFor(() => expect(renderInto).toHaveBeenCalledTimes(1));
+		releaseFirst();
+		// The released render finishes on microtasks alone (every engine call here is a stub), and every microtask runs
+		// before the next setImmediate task: after it, the stale render has had its chance to draw.
+		await act(() => new Promise((r) => setImmediate(r)));
+		expect(renderInto, 'the first mount\'s render drew after the remount').toHaveBeenCalledTimes(1);
+		unmount();
+	});
 });
 
 describe('DeckPreview — first-render handoff (opacity reveal)', () => {

@@ -859,6 +859,11 @@ export function DeckPreview({
 	// reaches the current palette/mode. whenReady() may reject (bundle load) — the
 	// scheduler's own `.catch` swallows it, so no unhandled rejection.
 	const runRenderRef = React.useRef<() => Promise<{ heavy: boolean } | undefined>>(async () => undefined);
+	// Moves on at every unmount. The scheduler's dispose() lets a StrictMode remount of this same instance render at
+	// once, and that render rebuilds the renderer; a render from before the unmount, resuming after its await, would
+	// then draw through the NEW renderer too (measured on the dev server: a full write, then the remount's patch). It
+	// stops instead: only the mount that started a render may finish it.
+	const mountEpochRef = React.useRef(0);
 	// A module that never arrived, on a host a reload keeps whole: if this tab outlived a deploy, swap onto the live
 	// page now rather than leave the author a Reload button (chunk-load.ts `recoverStaleDeploy`). The card shows
 	// meanwhile, and stays when the tab is current, since then the failure is the network's.
@@ -869,6 +874,7 @@ export function DeckPreview({
 	};
 	const renderOnce = async (clock: number) => {
 		if (liveLayout) previewTrace(`renderOnce ${clock}`);
+		const epoch = mountEpochRef.current;
 		const host = stageRef.current as (HTMLElement & { __feybonCoalesce?: number }) | null;
 		if (host) host.__feybonCoalesce = coalesceRef.current || 1;
 		coalesceRef.current = 0;
@@ -901,6 +907,7 @@ export function DeckPreview({
 		try {
 			await engineRef.current?.whenReady();
 		} catch (err) {
+			if (epoch !== mountEpochRef.current) return undefined;
 			setSplitPage(null);
 			if (issuedRef.current) onSplitPageRef.current?.({ ...issuedRef.current, canSplit: false, page: null });
 			// The card says WHAT failed in words an author can act on; the browser's own message (a module URL, often
@@ -921,6 +928,10 @@ export function DeckPreview({
 			setReloadNeeded((was) => was || afterRetry || reloaded);
 			setFailed(true);
 			setFailedWhy('the slide engine did not load; check the connection, then Retry');
+			return undefined;
+		}
+		if (epoch !== mountEpochRef.current) {
+			if (liveLayout) previewTrace(`renderOnce ${clock} stale: the host unmounted`);
 			return undefined;
 		}
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
@@ -1107,6 +1118,7 @@ export function DeckPreview({
 	// keeps the single scheduled frame rather than thrashing cancel/reschedule.
 	React.useEffect(
 		() => () => {
+			mountEpochRef.current += 1;
 			schedulerRef.current?.dispose();
 			// #1186: an uncaught throw here (a React effect CLEANUP, part of the commit phase) is
 			// what let a bad live-host teardown reach all the way to React's root and blank the whole
