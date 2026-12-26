@@ -42,6 +42,9 @@ vi.mock('@/lib/playground-engine', () => ({
 		// Records the source of every render, for the cells that ask WHICH deck the preview was given.
 		renderInto: async (_frame: unknown, src: string) => {
 			(globalThis as { __pgRenders?: string[] }).__pgRenders?.push(src);
+			// A test that needs a render in flight sets this: each render then waits until the test calls what it pushed.
+			const hold = (globalThis as { __pgRenderHold?: Array<() => void> }).__pgRenderHold;
+			if (hold) await new Promise<void>((r) => hold.push(r));
 			// A test that needs a failed render sets this to the message the engine would report.
 			const fail = (globalThis as { __pgRenderError?: string }).__pgRenderError;
 			if (fail) return { status: 'error' as const, message: fail };
@@ -50,7 +53,8 @@ vi.mock('@/lib/playground-engine', () => ({
 			count: 3,
 			state: { frameSig: 'sig', lastSections: null },
 			geom: { w: 1280, h: 720 },
-			patched: true,
+			// A test that needs a full write (not a patch) sets this.
+			patched: !(globalThis as { __pgRenderFull?: boolean }).__pgRenderFull,
 			anchor: null,
 			index: async () => ({ pages: [], byFlat: [], unexplainedPages: [], unexplainedParts: [], slides: 0 }),
 			};
@@ -283,6 +287,31 @@ describe('PlaygroundApp — unmount', () => {
 			expect(document.documentElement.getAttribute('data-pg-bake')).toBe('next-mount');
 		} finally {
 			now.mockRestore();
+			document.documentElement.removeAttribute('data-pg-bake');
+		}
+	});
+
+	// The frame scheduler's dispose() lets a remount render at once (StrictMode remounts this same instance in dev), so a
+	// render awaiting the engine across the unmount must write nothing when it lands. A full write strips the bake flag
+	// off <html>, which the next mount may own.
+	it('a render that lands after unmount writes nothing', async () => {
+		const g = globalThis as { __pgRenderHold?: Array<() => void>; __pgRenderFull?: boolean };
+		const held: Array<() => void> = [];
+		g.__pgRenderHold = held;
+		g.__pgRenderFull = true;
+		try {
+			await mountPlayground();
+			await waitFor(() => expect(held.length).toBeGreaterThan(0)); // the first render is in flight
+			cleanup();
+			document.documentElement.setAttribute('data-pg-bake', 'next-mount');
+			for (const release of held.splice(0)) release();
+			// A released render finishes on microtasks alone (the engine stub does no I/O), and every microtask runs before
+			// the next setImmediate task: after it, the continuation has run, whatever the machine's load.
+			await new Promise((r) => setImmediate(r));
+			expect(document.documentElement.getAttribute('data-pg-bake')).toBe('next-mount');
+		} finally {
+			delete g.__pgRenderHold;
+			delete g.__pgRenderFull;
 			document.documentElement.removeAttribute('data-pg-bake');
 		}
 	});

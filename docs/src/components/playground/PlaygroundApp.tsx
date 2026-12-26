@@ -548,6 +548,10 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	if (engineRef.current === null) engineRef.current = createEngineBridge(themeBase, runtimeUrl, engineUrl, palettes, { dagreUrl }, { stylesBase: themeBase.replace(/palettes\/$/, 'styles/') });
 	const previewStateRef = React.useRef<PreviewState>({ frameSig: '', lastSections: null });
 	const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+	// Moves on at every unmount. A render awaiting the engine across an unmount (StrictMode remounts this same instance in
+	// dev) writes nothing when it lands: the frame scheduler's dispose() lets the remount render at once, so the abandoned
+	// render must not be the last to write the preview state.
+	const mountEpochRef = React.useRef(0);
 
 	// ── Instant-shell (anti cold-load flash) ────────────────────────────────────
 	// A returning visitor's real first slide, painted BEFORE hydration by the
@@ -1028,7 +1032,9 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 					window.FeybonDeckPreview?.attachVirtual?.(frame, () => previewStateRef.current, onVirtualChange);
 				} else root.removeAttribute('data-pg-bake');
 			}
+			const epoch = mountEpochRef.current;
 			const r = await engine.renderInto(frame, src, palette, mode, state, isFresh).finally(() => clearTimeout(slowStatus));
+			if (epoch !== mountEpochRef.current) return;
 			if (r.status === 'pending') {
 				// Single pending retry (see the !engine.ready() note above).
 				if (timerRef.current) clearTimeout(timerRef.current);
@@ -1243,7 +1249,13 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	if (!schedulerRef.current) {
 		schedulerRef.current = createFrameScheduler({ render: () => renderRef.current(false) });
 	}
-	React.useEffect(() => () => schedulerRef.current?.dispose(), []);
+	React.useEffect(
+		() => () => {
+			mountEpochRef.current += 1;
+			schedulerRef.current?.dispose();
+		},
+		[],
+	);
 
 	const scheduleRender = React.useCallback(() => {
 		schedulerRef.current?.schedule();
