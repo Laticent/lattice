@@ -325,8 +325,9 @@ export function digestMarkdown(part, rows, { renderedFrom = '', runUrl = '', pro
   const recorded = part.bless.filter((g) => !createdSet.has(g));
   const moved = recorded
     .map((g) => ({ g, f: byGolden.get(g)?.worstFraction ?? 0, shape: !!byGolden.get(g)?.pageShapeChanged }))
-    // A page added or removed is the biggest change a golden can make: it leads, whatever its pixels.
+    // A content-only change moved no page past the floor: it is listed under "Changed content only" alone.
     .filter((m) => !isContentOnly(byGolden.get(m.g)))
+    // A page added or removed is the biggest change a golden can make: it leads, whatever its pixels.
     .sort((a, b) => Number(b.shape) - Number(a.shape) || b.f - a.f)
     .slice(0, worst);
   const lines = [
