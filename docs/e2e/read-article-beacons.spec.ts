@@ -116,8 +116,11 @@ test('the Reading view fetches none of a deck’s web references until the reade
 // an `<a>`, nothing is fetched on render, and a click navigates. This drives the same link where a
 // reader meets it: the Studio's Reading view, which has no content-security policy. It asserts that
 // the address is not requested before the click (the diagram is held back until the reader allows
-// it, then drawn), that the click reaches it, and it pins WHERE the browser goes: the Studio's own
-// tab, not a new one. A host that started intercepting the click, or opening a tab, fails here.
+// it, then drawn), that the click reaches it, and it pins WHERE the browser goes: a NEW tab with no
+// opener and no referrer, while the Studio stays where it was. An SVG link carries none of the
+// `target="_blank"` an HTML link gets, so the Reading view routes the click through the one link rule
+// every surface uses (lib/core/link-open.mjs `openWebLinkClick`; owner, 2026-12-26: "diagram links yes").
+// A host that let the link take the Studio's own tab again fails here.
 //
 // The address is `https:` because a deck links only to a slide, an https page, an email or a phone
 // (content-policy.js `linkHrefKind`, #4352, owner decision 2026-12-18): an `http:` address draws as
@@ -125,10 +128,13 @@ test('the Reading view fetches none of a deck’s web references until the reade
 // page is this spec's own: the context answers the example host and logs each request, as
 // link-safety.spec.ts does, so nothing leaves the machine.
 const DIAGRAM_LINK = 'https://example.com/diagram-link';
-const diagramLinkNavigatesOnClick = async ({ page }: { page: import('@playwright/test').Page }) => {
+const diagramLinkOpensANewTab = async ({ page }: { page: import('@playwright/test').Page }) => {
 	const hits: string[] = [];
+	// No referrer reads as '' on every engine: WebKit sends an empty header, the others none (as link-safety.spec.ts reads it).
+	const referrers: string[] = [];
 	await page.context().route(/^https:\/\/example\.com\//, (route) => {
 		hits.push(new URL(route.request().url()).pathname.slice(1));
+		referrers.push(route.request().headers().referer ?? '');
 		return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>clicked</title><p>the diagram link landed here</p>' });
 	});
 	const deck = ['# A diagram with a link', '', '```mermaid', 'flowchart LR', '  A[Open the report] --> B[Done]', `  click A href "${DIAGRAM_LINK}"`, '```'].join('\n');
@@ -152,19 +158,51 @@ const diagramLinkNavigatesOnClick = async ({ page }: { page: import('@playwright
 	expect(hits, 'the diagram link was requested before anyone clicked it').toEqual([]);
 
 	const studioUrl = page.url();
+	const tab = page.context().waitForEvent('page', { timeout: 20_000 });
 	await link.click();
+	const opened = await tab;
 	await expect.poll(() => hits.includes('diagram-link'), { message: 'the click did not reach the link address', timeout: 20_000 }).toBe(true);
-	// A tab that made the request exists by the time the route saw it.
-	const opened = page.context().pages().find((p) => p !== page) ?? null;
-	expect(opened, `the click opened a new tab (${opened?.url()}); the bare-page measurement navigates the same tab`).toBeNull();
-	await expect(page).toHaveURL(DIAGRAM_LINK);
-	expect(page.url()).not.toBe(studioUrl);
-	// Named once the tab has landed: the route logs the hit before the navigation commits, so a read before
-	// `toHaveURL` could name a tab still on its way (followups.d/4542-p1 cites this line).
-	test.info().annotations.push({ type: 'a diagram link click goes to', description: `the same tab (${page.url()})` });
-	console.log(`diagram link click: the same tab (${page.url()})`);
+	await expect(opened).toHaveURL(DIAGRAM_LINK);
+	expect(await opened.evaluate(() => window.opener), 'the new tab can reach back into the Studio').toBeNull();
+	expect(referrers, 'the link address was sent the Studio as its referrer').toEqual(['']);
+	// The Studio stays where the reader was: same address, the article still open.
+	expect(page.url()).toBe(studioUrl);
+	await expect(article).toBeVisible();
+	test.info().annotations.push({ type: 'a diagram link click goes to', description: `a new tab (${opened.url()})` });
 	expect(hits.filter((h) => h === 'diagram-link')).toHaveLength(1);
 };
 
-test('a Mermaid click link in the Reading view fetches nothing until clicked, then navigates the same tab @gecko', diagramLinkNavigatesOnClick);
-test('a Mermaid click link in the Reading view fetches nothing until clicked, then navigates the same tab (WebKit) @webkit-tablet', diagramLinkNavigatesOnClick);
+test('a Mermaid click link in the Reading view fetches nothing until clicked, then opens a new tab @gecko', diagramLinkOpensANewTab);
+test('a Mermaid click link in the Reading view fetches nothing until clicked, then opens a new tab (WebKit) @webkit-tablet', diagramLinkOpensANewTab);
+
+// A Markdown link beside the diagram one: an HTML link already carried `target="_blank"`, and now the Reading view's
+// click rule takes it as well, so both kinds open the same way (lib/core/link-open.mjs `openWebLinkClick`).
+const TEXT_LINK = 'https://example.com/text-link';
+const textLinkOpensANewTab = async ({ page }: { page: import('@playwright/test').Page }) => {
+	const referrers: string[] = [];
+	await page.context().route(/^https:\/\/example\.com\//, (route) => {
+		referrers.push(route.request().headers().referer ?? '');
+		return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>clicked</title><p>the text link landed here</p>' });
+	});
+	await gotoStudio(page);
+	await setEditorContent(page, ['# A slide with a link', '', `Read [the report](${TEXT_LINK}) first.`].join('\n'));
+	// The deck is drawn before the posture changes, as read-placed-photo.spec.ts waits for it.
+	await expect(livePreview(page).getByRole('link', { name: 'the report' })).toBeVisible({ timeout: 60_000 });
+	await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
+	await page.getByRole('button', { name: CHROME.readArticle }).click();
+	const article = page.locator('article.st-read-article');
+	const link = article.getByRole('link', { name: 'the report' });
+	await expect(link).toBeVisible({ timeout: 60_000 });
+	const studioUrl = page.url();
+	const tab = page.context().waitForEvent('page', { timeout: 20_000 });
+	await link.click();
+	const opened = await tab;
+	await expect(opened).toHaveURL(TEXT_LINK);
+	expect(await opened.evaluate(() => window.opener), 'the new tab can reach back into the Studio').toBeNull();
+	expect(referrers, 'the link address was sent the Studio as its referrer').toEqual(['']);
+	expect(page.url()).toBe(studioUrl);
+	await expect(article).toBeVisible();
+};
+
+test('a Markdown link in the Reading view opens a new tab @gecko', textLinkOpensANewTab);
+test('a Markdown link in the Reading view opens a new tab (WebKit) @webkit-tablet', textLinkOpensANewTab);

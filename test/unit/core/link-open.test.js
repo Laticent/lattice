@@ -213,3 +213,64 @@ test('a frame whose page hosts the bubble shows the address there, at the page p
   p.runTimers(4000);
   assert.deepEqual(calls.at(-1), ['hide'], 'the page bubble goes after its time');
 });
+
+// The Reading view's form of the rule (openWebLinkClick): the site grants no unsafe-eval, so that page calls a function
+// instead of injecting the script. Owner, 2026-12-26 ("diagram links yes", event 6adc5936): a diagram link there opens
+// the way every deck link does. Run beside the script on the same clicks, so the two cannot drift apart.
+async function pageFn(body) {
+  const { JSDOM } = await import('jsdom');
+  const { openWebLinkClick } = await import('../../../lib/core/link-open.mjs');
+  const dom = new JSDOM(`<!doctype html><body>${body}</body>`);
+  const win = dom.window;
+  const opened = [];
+  const fake = { open: (...args) => opened.push(args) };
+  const took = [];
+  const on = (e) => took.push(openWebLinkClick(e, fake));
+  win.document.addEventListener('click', on, true);
+  win.document.addEventListener('auxclick', on, true);
+  const click = (selector, init = {}) => {
+    const type = init.button === 1 ? 'auxclick' : 'click';
+    const ev = new win.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init });
+    win.document.querySelector(selector).dispatchEvent(ev);
+    return { prevented: ev.defaultPrevented, took: took.at(-1) };
+  };
+  return { click, opened };
+}
+
+const PARITY_BODY =
+  '<a id="w" href=" https://example.com/a ">w</a>' +
+  '<svg><a id="sv" href="https://example.com/svg"><rect id="svr" width="9" height="9"/></a>' +
+  '<a id="xl" xlink:href="https://example.com/xlink" xmlns:xlink="http://www.w3.org/1999/xlink"><rect id="xlr" width="9" height="9"/></a>' +
+  '<a id="o" href="https://example.com/x"><g><a><rect id="r" width="9" height="9"/></a></g></a></svg>' +
+  '<a id="m" href="mailto:a@example.com">m</a><a id="t" href="tel:+15550100">t</a><a id="h" href="http://example.com">h</a>' +
+  '<a id="j" href="java&#9;script:alert(1)">j</a><span id="x">x</span>';
+
+test('the Reading view function opens and refuses exactly what the frame script does, on every click kind', async () => {
+  const targets = ['#w', '#svr', '#xlr', '#r', '#m', '#t', '#h', '#j', '#x'];
+  for (const init of [...KINDS, { button: 2 }]) {
+    for (const sel of targets) {
+      const script = await page(PARITY_BODY);
+      const fn = await pageFn(PARITY_BODY);
+      const a = script.click(sel, init);
+      const b = fn.click(sel, init);
+      const where = `${sel} ${JSON.stringify(init)}`;
+      assert.equal(b.prevented, a, where);
+      assert.deepEqual(fn.opened, script.opened, where);
+    }
+  }
+});
+
+test('the Reading view function leaves a slide link to the page, where the frame script asks the page to move', async () => {
+  const fn = await pageFn('<a id="s" href="#two">s</a>');
+  const r = fn.click('#s');
+  assert.equal(r.prevented, false);
+  assert.equal(r.took, false);
+  assert.deepEqual(fn.opened, []);
+});
+
+test('an SVG diagram link opens in a new tab with no opener and no referrer', async () => {
+  const fn = await pageFn('<svg><a href="https://example.com/diagram-link"><g><text id="label">Open the report</text></g></a></svg>');
+  const r = fn.click('#label');
+  assert.equal(r.prevented, true);
+  assert.deepEqual(fn.opened, [['https://example.com/diagram-link', '_blank', 'noopener,noreferrer']]);
+});
