@@ -12,7 +12,8 @@
 //      there for the PR previews.
 //   4. The web manifest opens the app at `/` and keeps only the Studio's shortcuts. The pages kept here link it.
 //
-//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--out docs/.studio-origin/dist]
+//   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--public docs/public] [--out docs/.studio-origin/dist]
+//   node docs/scripts/stage-studio-origin.mjs --check-frozen [--dist docs/dist] [--public docs/public]   (the guard alone)
 //
 // .github/workflows/studio-publish.yml runs it after the build and deploys --out.
 
@@ -111,11 +112,62 @@ export function walk(root, dir = '', out = []) {
 	return out;
 }
 
-export function stage(dist, out) {
+/** The path patterns `_headers` freezes: `immutable`, or a max-age of a day (86,400 s) or more. Pages syntax: `:name` is one path segment, `*` anything. PURE. */
+export function immutablePatterns(headersText) {
+	const out = [];
+	let pattern = null;
+	for (const l of headersText.split('\n')) {
+		if (!l || l.startsWith('#')) continue;
+		if (!/^\s/.test(l)) pattern = l;
+		else if (/^\s+Cache-Control:/i.test(l) && /\bimmutable\b|\bmax-age=(\d{6,}|[89]\d{4})\b/i.test(l)) out.push(pattern);
+	}
+	return out.map(patternRegExp);
+}
+
+/** A `_headers` path pattern as a RegExp. PURE. */
+export function patternRegExp(p) {
+	return new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:\w+/g, '[^/]+').replace(/\*/g, '.*')}$`);
+}
+
+/** An `/_astro/` name shaped like a content-hashed one: exactly 8 base64url characters after a dot (`name.HASH.ext`) or a
+ *  dash (workers and wasm: `name-HASH.ext`), or Expressive Code's 5 after `ec.`. A SHAPE check: it rejects a plain `name.js`
+ *  or `some-module.js`, but it cannot recompute Vite's hash, so `deck-searcher.js` (8 letters after a dash) would pass.
+ *  Requiring a digit or capital would reject a real all-lowercase hash, about 1 in 1,350 files, so it does not. */
+export const HASHED_ASTRO_NAME = /(?:[.-][\w-]{8}|^_astro\/ec\.[a-z0-9]{5})\.[a-z0-9]+$/;
+
+/** Every file `_headers` would freeze for a year that is NOT covered by its content hash: an `/_astro/` name without a
+ *  hash, or a `/playground/v/<hash>/` file that is missing from, or differs from, the hash's inputs (sync-playground-assets
+ *  writes them to docs/public/playground/v/<hash>/ and hashes exactly those). A file there that a later build step wrote
+ *  or rewrote would keep its URL with new bytes, and browsers would hold the old bytes for a year. */
+export function frozenUnhashed(dist, publicDir, files, headersText) {
+	const frozen = immutablePatterns(headersText);
+	const bad = [];
+	for (const f of files) {
+		if (!frozen.some((re) => re.test(`/${f}`))) continue;
+		if (f.startsWith('_astro/')) {
+			if (!HASHED_ASTRO_NAME.test(f)) bad.push(`${f}: no content hash in the name`);
+			continue;
+		}
+		if (!f.startsWith('playground/v/')) {
+			bad.push(`${f}: frozen, but neither an Astro build file nor a hashed playground file`);
+			continue;
+		}
+		const src = path.join(publicDir, f);
+		if (!fs.existsSync(src)) bad.push(`${f}: not among the hash's inputs (written after the hash)`);
+		else if (!fs.readFileSync(src).equals(fs.readFileSync(path.join(dist, f)))) bad.push(`${f}: bytes differ from the hash's input`);
+	}
+	return bad;
+}
+
+export function stage(dist, out, publicDir = path.join(dist, '../public')) {
 	if (!fs.existsSync(path.join(dist, 'studio/index.html'))) throw new Error(`${dist}/studio/index.html is missing: build the site first`);
 	fs.rmSync(out, { recursive: true, force: true });
 	fs.cpSync(dist, out, { recursive: true });
 	const files = walk(out);
+	const unhashed = frozenUnhashed(dist, publicDir, files, fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
+	if (unhashed.length) {
+		throw new Error(`_headers would cache ${unhashed.length} file(s) for a year that their URL's hash does not cover:\n  ${unhashed.slice(0, 20).join('\n  ')}\nNarrow the rule in docs/public/_headers, or hash the file.`);
+	}
 	for (const f of files) {
 		if ((isPage(f) && !KEEP_PAGES.has(f)) || DROP_FILES.test(f)) fs.rmSync(path.join(out, f));
 	}
@@ -141,7 +193,18 @@ export function flag(argv, name, dflt) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
 	const argv = process.argv.slice(2);
 	const dist = path.resolve(flag(argv, '--dist', path.join(HERE, '../dist')));
+	// `--check-frozen`: only the guard, on the built site, which the PR previews deploy as it is. The docs build runs it last.
+	if (argv.includes('--check-frozen')) {
+		const publicDir = path.resolve(flag(argv, '--public', path.join(dist, '../public')));
+		const bad = frozenUnhashed(dist, publicDir, walk(dist), fs.readFileSync(path.join(dist, '_headers'), 'utf8'));
+		if (bad.length) {
+			console.error(`stage-studio-origin --check-frozen: _headers would cache ${bad.length} file(s) for a year that their URL's hash does not cover:\n  ${bad.slice(0, 20).join('\n  ')}\nNarrow the rule in docs/public/_headers, or hash the file.`);
+			process.exit(1);
+		}
+		console.log('stage-studio-origin --check-frozen: every file _headers freezes is covered by its URL hash.');
+		process.exit(0);
+	}
 	const out = path.resolve(flag(argv, '--out', path.join(HERE, '../.studio-origin/dist')));
-	const { redirects, files } = stage(dist, out);
+	const { redirects, files } = stage(dist, out, path.resolve(flag(argv, '--public', path.join(dist, '../public'))));
 	console.log(`stage-studio-origin: ${files} files staged into ${path.relative(process.cwd(), out)}, ${redirects} redirects`);
 }
