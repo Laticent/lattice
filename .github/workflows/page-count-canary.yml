@@ -27,15 +27,18 @@ concurrency:
 
 jobs:
   check:
-    # After a deploy, only a successful one: a failed deploy left the old site up, and the daily run checks it.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # After a deploy, only a successful one of a push to main: a failed deploy left the old site up, and the daily run
+    # checks it.
+    if: >-
+      github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      # After a deploy, check the commit that deployed: main may have moved on with another loader.
+      # The default ref, always main: this job holds `issues: write` and runs `npm ci`, so it never checks out the
+      # triggering run's commit (CodeQL: untrusted checkout in a privileged workflow). The cost: when main moves on with
+      # another loader before a deploy's run, that run can fail once, and the next deploy's run closes the issue.
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -89,7 +92,7 @@ jobs:
           [ -f "$BODY" ] || echo '(the canary never reported: the install failed, the job timed out, or the script crashed)' > "$BODY"
           {
             echo ""
-            echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} · trigger \`${{ github.event_name }}\` · commit \`${{ github.event.workflow_run.head_sha || github.sha }}\`._"
+            echo "_Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} · trigger \`${{ github.event_name }}\` · commit \`${{ github.sha }}\`._"
           } >> "$BODY"
           # Find the rolling issue by its title MARKER, client-side (`--search "in:title …"` tokenizes the brackets away
           # and matches human issues; modulepreload-coverage-nightly.yml has the long form).
@@ -122,7 +125,7 @@ jobs:
             --jq "[.[] | select(.title | startswith(\"$MARKER \")) | select(.author.is_bot == true and (.author.login == \"app/github-actions\" or .author.login == \"github-actions\" or .author.login == \"github-actions[bot]\"))][0].number" || true)
           [ -n "${ISSUE:-}" ] && [ "$ISSUE" != "null" ] || exit 0
           {
-            echo "Recovered: every page-count check passed against the live sites (commit \`${{ github.event.workflow_run.head_sha || github.sha }}\`). Closing; a new failure opens a fresh thread."
+            echo "Recovered: every page-count check passed against the live sites (commit \`${{ github.sha }}\`). Closing; a new failure opens a fresh thread."
             echo ""
             echo "_Proved by run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}._"
           } > "$GITHUB_WORKSPACE/stand-down.md"
