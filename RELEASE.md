@@ -103,9 +103,9 @@ the root's `$puppeteer` override needs a root dependency of the same range
   own Laticent/cabina repository (`tools/build-kit-repos.mjs`, held back by
   `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
   fails if an internal fleet path reaches the packed file list. The
-  tarball is ~38 MB packed, ~128 MB unpacked, 2,724 files (measured 2026-12-26); the
-  bundled `dist/feybon.js` and `dist/feybon-runtime.js` are
-  the bulk of it.
+  tarball is ~27 MB packed, ~93 MB unpacked, 2,724 files (measured 2026-12-27); the
+  largest parts are the engine source, the built JavaScript, the Mermaid libraries and
+  the fonts. The same test fails when it passes 29 MB or a shipped file carries an inline source map.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
   (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
@@ -597,7 +597,7 @@ conflate them:
 
 | Artifact | Built by | For |
 |---|---|---|
-| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~38 MB packed. |
+| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~27 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
 | **`feybon-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 
