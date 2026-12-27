@@ -1276,6 +1276,7 @@
       "verdict": "unknown",
       "why": "recheck cannot model it: look-ahead assertion"
     },
+    "/\\\\|(?:file|blob|https?):/i": "safe",
     "/\\\\|^\\{\\d*,?\\d*\\}$|^\\{\\{/": "polynomial",
     "/\\]\\([^()\\s]*\\)/g": "safe",
     "/\\]\\]>/": "safe",

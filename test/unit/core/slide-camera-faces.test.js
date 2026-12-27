@@ -16,6 +16,15 @@ test('a unicode-range face is fetched only for a slide that shows a character in
   assert.deepEqual([...unusedRangeFaceUrls(css, '\u{1F1EB}\u{1F1F7} \u{2705}')], []);
 });
 
+test('the search for addresses skips a face whose data is inline, and reads every other rule', async () => {
+  const { addressableCss } = await import('../../../lib/core/slide-camera.mjs');
+  const inline = "@font-face{font-family:Outfit;src:url(data:font/woff2;base64,d09GMgABAAAAAblob+http/file)format('woff2')}";
+  const remote = "@font-face{font-family:Mono;src:url(HTTPS://x.test/mono.woff2)}";
+  const escaped = '@font-face{font-family:Serif;src:url(https\\3a //x.test/serif.woff2)}';
+  const rule = 'section{background:url(https://x.test/a.png)}';
+  assert.equal(addressableCss([inline, remote, inline, escaped, rule].join('')), [remote, escaped, rule].join(''));
+});
+
 test('withoutFontFaces drops every rule of the named family and keeps the rest', async () => {
   const { withoutFontFaces } = await import('../../../lib/core/slide-camera.mjs');
   const emoji = "@font-face{font-family:'Noto Color Emoji';src:url(https://x.test/e0.woff2) format('woff2');unicode-range:U+1f680}";
@@ -188,6 +197,7 @@ test('the sheet scanners stay linear on a stylesheet that carries megabytes of b
   const noFirstLine = css.replace('.b::first-line', '.b::after');
   assert.equal(assertLinearRegexes(() => camera.withoutHostFamilies(noFirstLine, face('Playfair Display', 400), () => true)).result.includes('Playfair'), false);
   assertLinearRegexes(() => camera.unusedRangeFaceUrls(css, 'plain text'));
+  assert.ok(assertLinearRegexes(() => camera.addressableCss(css)).result.length < 300, 'both inline faces are left out');
 });
 
 describe('the linear scanners answer as the regexes they replaced (seeded differential fuzz, seed 3045)', () => {
