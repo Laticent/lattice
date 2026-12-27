@@ -1032,6 +1032,33 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.y.toString()).toBe(on);
 	});
 
+	it("a write that brings back a co-editor's change is sent, also before its removal has rendered", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.doc.transact(() => t.y.insert(at, 'x'), 'peer');
+		const x = t.y.toString();
+		t.doc.transact(() => t.y.insert(at + 1, 'ON'), 'peer');
+		const on = t.y.toString();
+		t.feed(x); // late
+		t.doc.transact(() => t.y.delete(at + 1, 2), 'peer');
+		t.write(on);
+		t.feed(on);
+		expect(t.y.toString()).toBe(on);
+		expect(t.studio()).toBe(on);
+	});
+
+	it('a late render is not a write that brings its text back: nothing is typed twice', async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.doc.transact(() => t.y.insert(at, 'X'), 'peer');
+		const x = t.y.toString();
+		t.doc.transact(() => t.y.insert(at + 1, 'Y'), 'peer');
+		const xy = t.y.toString();
+		t.write(x); // a click that gives `x`, while the render of the co-editor's `x` is still to come
+		t.feed(x);
+		expect(t.y.toString()).toBe(xy);
+	});
+
 	it('with no session, the texts typed are not kept', async () => {
 		const t = await typingHost();
 		t.h.leaveNow();

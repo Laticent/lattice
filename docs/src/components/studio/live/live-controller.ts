@@ -1793,7 +1793,7 @@ export class LiveController {
 		// Studio → Y: an outside write becomes one edit to the shared text, rebased onto it.
 		const base = this.prevSource;
 		this.prevSource = deps.source;
-		if (r && this.bound && !this.takeRender(deps.source) && deps.source !== base) {
+		if (r && this.bound && !this.takeRender(deps.source, base) && deps.source !== base) {
 			const next = deps.source;
 			const cur = r.ytext.toString();
 			if (cur !== next) {
@@ -1996,8 +1996,10 @@ export class LiveController {
 	 * because every shared text reaches the Studio through `mirror`, an ordinary state update. They are forgotten also when the text
 	 * is the last one fed (typed, then deleted): a text still kept then would swallow a later write that brings it back.
 	 */
-	private takeRender(text: string): boolean {
+	private takeRender(text: string, base: string): boolean {
 		if (!this.fromY.has(text)) return false;
+		// The Studio had rendered the shared text, and now has another: a write that brings an earlier text back.
+		if (text !== base && text === this.host.currentSource?.() && base === this.rt?.ytext.toString()) return false;
 		for (const t of this.fromY) {
 			if (t === text) break;
 			this.fromY.delete(t);
