@@ -1998,8 +1998,6 @@ export class LiveController {
 	 */
 	private takeRender(text: string): boolean {
 		if (!this.fromY.has(text)) return false;
-		// The Studio's newest text, and not the shared one: a write that brings an earlier text back, not a late render.
-		if (text === this.host.currentSource?.() && text !== this.rt?.ytext.toString()) return false;
 		for (const t of this.fromY) {
 			if (t === text) break;
 			this.fromY.delete(t);
