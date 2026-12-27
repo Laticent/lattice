@@ -38,6 +38,13 @@ vi.mock('@/playground/single-slide-render', () => ({
 }));
 
 const opts = { themeBase: '', runtimeUrl: '', engineUrl: '' };
+// One host under StrictMode, which mounts, unmounts and remounts the same instance (the dev server's double mount).
+const renderStrict = () =>
+	render(
+		<StrictMode>
+			<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />
+		</StrictMode>,
+	);
 
 // Run every timer, animation frame and microtask the next `ms` of FAKE time would fire. The
 // absence checks below ("no second render yet") use it instead of a real sleep: under fake
@@ -225,15 +232,27 @@ describe('DeckPreview — teardown (leak fix)', () => {
 		// the first-paint effect before the render body can rebuild it. A host whose props never
 		// change afterwards (a pooled preview tile) then painted nothing on `astro dev`
 		// (followups.d/2391-p2). The render must reach a live renderer with no second React render.
-		const { unmount } = render(
-			<StrictMode>
-				<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />
-			</StrictMode>,
-		);
+		const { unmount } = renderStrict();
 		await waitFor(() => expect(renderInto).toHaveBeenCalled());
 		expect(dispose, 'StrictMode disposed the first renderer').toHaveBeenCalledTimes(1);
 		unmount();
 		expect(dispose, 'the rebuilt renderer is disposed on a real unmount').toHaveBeenCalledTimes(2);
+	});
+
+	it('a render started before a StrictMode remount stops: only the remount draws', async () => {
+		// The scheduler's dispose() lets the remount render at once and rebuild the renderer. The first mount's render,
+		// still waiting for the engine, must not resume and draw through that new renderer too (#4571: on the dev
+		// server it wrote the whole document, then the remount patched it).
+		let releaseFirst = () => {};
+		whenReady.mockImplementationOnce(() => new Promise<void>((r) => (releaseFirst = r)));
+		const { unmount } = renderStrict();
+		await waitFor(() => expect(renderInto).toHaveBeenCalledTimes(1));
+		releaseFirst();
+		// The released render finishes on microtasks alone (every engine call here is a stub), and every microtask runs
+		// before the next setImmediate task: after it, the stale render has had its chance to draw.
+		await act(() => new Promise((r) => setImmediate(r)));
+		expect(renderInto, 'the first mount\'s render drew after the remount').toHaveBeenCalledTimes(1);
+		unmount();
 	});
 });
 

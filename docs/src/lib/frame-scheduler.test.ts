@@ -230,6 +230,54 @@ describe('createFrameScheduler', () => {
 		expect(render).toHaveBeenCalledTimes(0);
 	});
 
+	// A host unmounted while its render hangs (an engine that never loads, as in jsdom) must leave nothing behind. `cancel()`
+	// alone left the watchdog, which fired after the page was gone: merge-queue run 52006656654 failed on `window is not
+	// defined` from DeckPreview's trace, four seconds after studio.present-loading-cover.test.tsx ended.
+	it('dispose() leaves no timer behind, the hung render\'s watchdog included', async () => {
+		const trace = vi.fn();
+		const render = vi.fn(() => new Promise<{ heavy: boolean }>(() => {}));
+		const s = createFrameScheduler({ render, trace });
+		s.flush();
+		s.schedule(); // a change queued behind the hung render
+		expect(vi.getTimerCount(), 'the watchdog, the frame and its backstop').toBe(3);
+		s.dispose();
+		expect(vi.getTimerCount()).toBe(0);
+		await tick(10_000);
+		expect(trace.mock.calls.map(([e]) => e)).not.toContain('watchdog');
+		expect(render).toHaveBeenCalledTimes(1);
+	});
+
+	it('cancel() keeps the hung render\'s watchdog, so a deck swap still unwedges', async () => {
+		const render = vi.fn(() => new Promise<{ heavy: boolean }>(() => {}));
+		const s = createFrameScheduler({ render, watchdogMs: 30 });
+		s.flush();
+		s.cancel();
+		expect(vi.getTimerCount()).toBe(1);
+		s.schedule();
+		await tick(70);
+		expect(render).toHaveBeenCalledTimes(2);
+	});
+
+	it('after dispose(), a remount renders at once, and the abandoned render settling late changes nothing (StrictMode)', async () => {
+		const settle: Array<(v: { heavy: boolean }) => void> = [];
+		const render = vi.fn(() => new Promise<{ heavy: boolean }>((r) => settle.push(r)));
+		const s = createFrameScheduler({ render });
+		s.flush();
+		s.schedule();
+		s.dispose();
+		// StrictMode remounts at once, while the first render still hangs.
+		s.flush();
+		expect(render, 'not held back by the abandoned render').toHaveBeenCalledTimes(2);
+		// The abandoned render settles now: it must not release the guard the remount's render holds.
+		settle[0]({ heavy: false });
+		s.schedule();
+		await tick(40);
+		expect(render, 'no overlap with the render in flight').toHaveBeenCalledTimes(2);
+		settle[1]({ heavy: false });
+		await tick(40);
+		expect(render, 'the queued change renders once the remount\'s render settles').toHaveBeenCalledTimes(3);
+	});
+
 	it('a rejected render clears the guard so later edits still render', async () => {
 		let fail = true;
 		const render = vi.fn(async () => {
