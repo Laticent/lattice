@@ -9,11 +9,11 @@ tags:
   - claim:test:studio-instant-shell-358
   - flaky-test
   - origin:desk-flaky
-line: fix-studio-preview-first-measure
+line: studio-first-measure
 state: working
-updated: 2026-12-27T18:39:14Z
+updated: 2026-12-27T18:42:18Z
 budget: 2 agent runs (Opus)
-goal: the Studio slide box lays out at its settled width the first time, so studio-instant-shell.spec.ts:358 cannot read 40 px
+goal: the slide box lays out at its settled width first time
 waits_on: none
 unblocks: none
 ---
@@ -28,7 +28,7 @@ None.
 1. **P1 · checker review, CI green, card**
    - why: #28: the merge ask needs a graded card on the PR
    - where: PR #4608
-   - done when: the 🚦 card is on the PR and the flake desk has `card ready #4608 <sha>`
+   - done when: the 🚦 card is on the PR and the desk has it
    - evidence: the checker's review and grade; CI checks
    - verify: `npm run queue:precheck` exits 0
 
