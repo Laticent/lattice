@@ -45,6 +45,13 @@ const DIST = distDir();
 const KEY = 'feybon-studio-saved-slide'; // saved-slide-core.ts SAVED_SLIDE_KEY
 const MODES = ['light', 'dark'];
 const STUDIO = fs.readFileSync(path.join(DIST, 'studio/index.html'), 'utf8');
+/**
+ * Kept in every cut font, set or not: the letters FreeType's light hinter measures a Latin font by (the "blue strings" in
+ * its afblue.dat). Most Linux desktops hint text this way, and a font without them is drawn at other heights: 1,707 pixels
+ * off on the CI runner, 0 where hinting is off.
+ */
+const HINT_LETTERS = 'THEZOCQSLUfijkdbhuvxzoescnrpqgjy';
+
 /** The built file a site URL path names. */
 const built = (pathname) => fs.readFileSync(path.join(DIST, pathname));
 
@@ -130,7 +137,7 @@ async function bake(browser, origin, mode, record, preloaded) {
 	for (const { url, text } of slim.used) {
 		const bytes = built(new URL(url).pathname);
 		const twin = preloaded.find((p) => p.bytes.equals(bytes));
-		const src = twin ? `${origin}${twin.href}` : `data:font/woff2;base64,${(await subsetFont(bytes, text, { targetFormat: 'woff2' })).toString('base64')}`;
+		const src = twin ? `${origin}${twin.href}` : `data:font/woff2;base64,${(await subsetFont(bytes, text + HINT_LETTERS, { targetFormat: 'woff2' })).toString('base64')}`;
 		html = html.replaceAll(url, src);
 	}
 	const done = portableSlide({ ...record, html }, origin); // again: what ships is held to the same contract as what was saved
