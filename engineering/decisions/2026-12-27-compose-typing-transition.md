@@ -101,7 +101,8 @@ very little for one author. It would free the thread sooner, which matters when 
   under a still mouse pointer 10 then 33 ms, compositor commits 19 then 30, paint 9 then 19, layout 5 then 12. Drawing only
   the slides near the screen is the fix for that, and is Perf 4's (issue 4591).
 - **Larger costs before the letter shows**, same run as above: the browser's style, layout and paint (45 ms), ProseMirror and
-  Compose (39 ms), the preview bridge (23 ms). Reading style rules in `pill-sheet.ts` averaged 18 ms a key; #4592 removes it.
+  Compose (39 ms), the preview bridge (23 ms). Reading style rules in `pill-sheet.ts` averaged 18 ms a
+  key, but removing it (#4592) did not move the median beyond noise, so a few keys pay it, not each one.
 
 ## How to time a letter
 
