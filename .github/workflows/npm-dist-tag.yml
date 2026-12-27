@@ -57,9 +57,11 @@ on:
         type: boolean
         default: false
 
-# The same group as the release workflows: never move a tag while a release publishes.
+# Its own group, NOT `release`: GitHub keeps one pending run per group, and a new one cancels the
+# pending one, so joining `release` could cancel a Release (publish) queued behind Release (prepare).
+# Running beside a publish is safe: this moves a tag only to a version already on npm.
 concurrency:
-  group: release
+  group: npm-dist-tag
   cancel-in-progress: false
 
 permissions:
@@ -105,9 +107,14 @@ jobs:
           TAG: ${{ inputs.tag }}
           DRY_RUN: ${{ inputs.dry_run }}
           ALLOW_DOWNGRADE: ${{ inputs.allow_downgrade }}
+        # The log keeps the ::error:: annotations; the summary gets the same lines, refusals included, fenced.
         run: |
-          set -euo pipefail
+          set -uo pipefail
           args=(--package "$PACKAGE" --version "$VERSION" --tag "$TAG")
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           if [ "$ALLOW_DOWNGRADE" = "true" ]; then args+=(--allow-downgrade); fi
-          node tools/npm-dist-tag.js "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          status=0
+          node tools/npm-dist-tag.js "${args[@]}" > dist-tag.log 2>&1 || status=$?
+          cat dist-tag.log
+          { echo '```'; cat dist-tag.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

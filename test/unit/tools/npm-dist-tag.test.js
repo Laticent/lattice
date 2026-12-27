@@ -152,6 +152,7 @@ test('the guards refuse before npm is called at all', () => {
     [{ pkg: ENGINE_GROUP, version: '^1.0.0' }, /not a semver version/],
     [{ pkg: ENGINE_GROUP, version: '1.0' }, /not a semver version/],
     [{ pkg: ENGINE_GROUP, version: '' }, /not a semver version/],
+    [{ pkg: ENGINE_GROUP, version: '1.0.0-rc.2+build.1' }, /build metadata/],
     [{ pkg: ENGINE_GROUP, version: RC2, tag: 'v1' }, /semver range/],
     [{ pkg: ENGINE_GROUP, version: RC2, tag: 'x' }, /semver range/],
     [{ pkg: ENGINE_GROUP, version: RC2, tag: '1.0.0' }, /must start with a letter/],
@@ -225,7 +226,19 @@ test('no tag the guard accepts is a semver range (checked against the real semve
   for (const tag of corpus) {
     if (tagProblem(tag) === null) assert.equal(semver.validRange(tag), null, `"${tag}" accepted but is a range`);
   }
-  for (const tag of ['x', 'X', 'v1', 'v1.0', 'x.x']) assert.notEqual(tagProblem(tag), null, tag);
+  // Every string of up to 5 characters over the characters ranges are made of, plus one plain letter.
+  const alphabet = ['x', 'X', 'v', 'V', '0', '1', '.', '-', '_', 'a', '*'];
+  let level = [''];
+  let checked = 0;
+  for (let len = 1; len <= 5; len++) {
+    level = level.flatMap((prefix) => alphabet.map((c) => prefix + c));
+    for (const tag of level) {
+      checked++;
+      if (tagProblem(tag) === null) assert.equal(semver.validRange(tag), null, `"${tag}" accepted but is a range`);
+    }
+  }
+  assert.ok(checked > 170000, `checked ${checked}`);
+  for (const tag of ['x', 'X', 'v1', 'v1.0', 'x.x', 'vx', 'vX', 'vv1', 'vx.x', 'VVV10']) assert.notEqual(tagProblem(tag), null, tag);
   for (const tag of ['latest', 'next', 'beta', 'legacy']) assert.equal(tagProblem(tag), null, tag);
 });
 

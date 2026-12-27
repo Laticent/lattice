@@ -5,7 +5,7 @@
  * set can't be left out of the button. The rest pins what makes the job safe: dispatch only, the
  * `automation` environment (the only place NPM_TOKEN lives), the token in one step's env, inputs
  * reaching the shell only through env, a dry run by default, the same npm pin as release-publish.yml,
- * the release concurrency group, and no `git push`.
+ * a concurrency group of its own, and no `git push`.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,9 +37,10 @@ test('dispatch only, with a dry run on by default', () => {
   assert.equal(INPUTS.version.required, true);
 });
 
-test('runs in the automation environment, in the release group, ready for OIDC', () => {
+test('runs in the automation environment, in its own group (never `release`), ready for OIDC', () => {
   assert.equal(JOB.environment, 'automation');
-  assert.deepEqual(DOC.concurrency, { group: 'release', 'cancel-in-progress': false });
+  // A pending run in `release` would be cancelled by a dispatch here (one pending run per group).
+  assert.deepEqual(DOC.concurrency, { group: 'npm-dist-tag', 'cancel-in-progress': false });
   assert.equal(DOC.permissions['id-token'], 'write');
   assert.equal(DOC.permissions.contents, 'read');
 });
@@ -69,8 +70,9 @@ test('inputs reach the shell only through env, never interpolated into a script'
   for (const [key, input] of [['PACKAGE', 'package'], ['VERSION', 'version'], ['TAG', 'tag'], ['DRY_RUN', 'dry_run'], ['ALLOW_DOWNGRADE', 'allow_downgrade']]) {
     assert.equal(step.env[key], expr(`inputs.${input}`));
   }
-  // The script's exit code must fail the step through the pipe to the summary.
-  assert.match(step.run, /set -euo pipefail/);
+  // The script's exit code must fail the step, after the summary is written.
+  assert.match(step.run, /node tools\/npm-dist-tag\.js "\$\{args\[@\]\}" > dist-tag\.log 2>&1 \|\| status=\$\?/);
+  assert.match(step.run, /exit "\$status"\s*$/);
   assert.match(step.run, /--dry-run/);
   assert.match(step.run, /--allow-downgrade/);
 });

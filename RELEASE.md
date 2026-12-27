@@ -436,7 +436,8 @@ to one is this explicit, separate step.
 3. Check from anywhere: `npm view @laticent/feybon dist-tags` (and `feybon`, `faybon`) shows the
    tag on the version, and `next` unchanged.
 
-**What it refuses, changing nothing:** a version that is not exact semver; a tag that is a semver
+**What it refuses, changing nothing:** a version that is not exact semver, or carries build
+metadata (`+…`, which npm ignores); a tag that is a semver
 range (npm refuses `1`, `v1` or `x` as a tag); a package outside the publish set; any target that
 does not have the version on npm (one missing target stops them all); and moving a tag to a lower
 version than it names now, unless `allow_downgrade` is on. A tag already on the version is reported
@@ -444,7 +445,10 @@ and skipped, so a second run is a no-op. After each add it reads the dist-tags b
 error if the tag does not point at the version.
 
 It runs in the `automation` environment with `NPM_TOKEN` and npm 11.21.3, as Release (publish) does,
-and in the same `release` concurrency group, so it never runs during a publish. It also holds
+in a concurrency group of its own. It does not join the `release` group: GitHub keeps one pending
+run per group, so a dispatch there would cancel a Release (publish) waiting behind Release
+(prepare). Running beside a publish is safe, since it only moves a tag to a version already on
+npm. It also holds
 `id-token: write` for later: npm 11.21+ can run `npm dist-tag` over OIDC once trusted publishing
 allows it, and then the token can go. The logic and the guards are in `tools/npm-dist-tag.js`, which
 runs locally too: `node tools/npm-dist-tag.js --package all-engine-group --version 1.0.0-rc.2 --dry-run`

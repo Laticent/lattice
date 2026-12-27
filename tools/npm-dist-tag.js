@@ -72,15 +72,17 @@ function compareVersions(a, b) {
 /**
  * Why a tag name is refused, or null when it is fine. npm refuses a tag that `semver.validRange`
  * accepts. Rather than ship semver into a job with no `npm ci`, this allows a narrow shape (a
- * letter, then letters, digits, `.`, `_`, `-`) and refuses the two shapes in it that are ranges:
- * `v` followed by a digit (`v1`, `v1.0`) and an x-range (`x`, `X`, `x.x`). The unit test checks
- * that no tag this accepts is a valid range, against the real semver.
+ * letter, then letters, digits, `.`, `_`, `-`) and refuses the shapes in it that are ranges: after
+ * any number of leading `v`s (semver skips them all), a digit (`v1`, `vv1.0`) or an x-range (`x`,
+ * `vx`, `X.x`). The unit test checks every short string over the risky characters against the real
+ * semver: none this accepts is a valid range.
  */
 function tagProblem(tag) {
   if (typeof tag !== 'string' || !/^[A-Za-z][A-Za-z0-9._-]{0,63}$/.test(tag)) {
     return `tag "${tag}" must start with a letter and hold only letters, digits, ".", "_" or "-" (at most 64)`;
   }
-  if (/^v\d/i.test(tag) || /^[xX](\.[xX\d*]+)*$/.test(tag)) {
+  const bare = tag.replace(/^v+/i, '');
+  if (/^\d/.test(bare) || /^[xX](\.[xX\d*]+)*$/.test(bare)) {
     return `tag "${tag}" is a semver range, which npm refuses as a tag name`;
   }
   return null;
@@ -152,6 +154,8 @@ function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = fa
   const already = [];
   try {
     if (!isVersion(version)) throw new Refusal(`version "${version}" is not a semver version (like 1.0.0-rc.2, no "v", no range)`);
+    // npm drops build metadata, so `npm view pkg@1.0.0+b` answers for 1.0.0 and the check would misreport.
+    if (version.includes('+')) throw new Refusal(`version "${version}" carries build metadata ("+..."), which npm ignores; give the version without it`);
     const problem = tagProblem(tag);
     if (problem) throw new Refusal(problem);
     const targets = targetsFor(pkg);
