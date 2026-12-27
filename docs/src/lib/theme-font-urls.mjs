@@ -28,8 +28,6 @@ export const PREPARED_SHEETS = Object.freeze({
 	[packedBase.PACKED_BASE]: { file: 'feybon.packed.css', packed: {} },
 	[packedBase.PACKED_PANE_BASE]: { file: 'feybon.packed-panes.css', packed: { panes: true } },
 });
-/** The newcomer bake's whole sheet (`composePreviewSheet`), its font URLs prepared the same way. */
-export const PREPARED_PREVIEW_FILE = 'cuoio.preview-default.css';
 
 // A PLUGIN'S FACES (the manifest's `assets.fonts`; lib/plugins/assets.generated.mjs): feybon.css bakes in the math plugin's
 // typesetter faces, 20 contiguous, self-delimited `@font-face{…}` rules, and theme-fetch.ts `withFaces` says why the
@@ -104,30 +102,13 @@ export function preparePackedBase({ packBase, EVERY_PANE }, preparedBase, { pane
 	return css;
 }
 
-/** Build time: a composed preview sheet may hold only prepared font URLs, data: URIs and fragments; any other
+/** Build time: a packed base may hold only prepared font URLs, data: URIs and fragments; any other
  *  relative URL would resolve against the wrong document once the sheet is embedded. @param {string} css */
 function checkPreparedUrls(css) {
 	rewriteCssUrls(css, (_raw, { value }) => {
 		if (value && !value.startsWith(BUILD_PREFIX) && !/^(?:data:|#)/i.test(value)) {
-			throw new Error(`theme-font-urls: unprepared URL ${value} in a prepared preview sheet`);
+			throw new Error(`theme-font-urls: unprepared URL ${value} in a packed base`);
 		}
 		return undefined;
 	});
-}
-
-/**
- * Build time: the newcomer bake's sheet, which is the one the page composes for the welcome deck in Cuoio, light. That deck holds
- * a pane slide, so it is the pane sheet (`cssFor`, `live: 'panes'`). Composed by the engine's own ThemeStore from exactly what the
- * Studio registers at runtime (the prepared base with every plugin's faces stripped, theme-fetch.ts `withFaces`,
- * and the staged palette), checked to hold only prepared URLs.
- * @param {new () => { add(name: string, css: string): unknown; cssFor(name: string, size?: string, scope?: object): string }} ThemeStore
- * @param {string} preparedBase `prepareThemeFontUrls(feybon-min.css)` @param {string} paletteCss the staged cuoio.css
- */
-export function composePreviewSheet(ThemeStore, preparedBase, paletteCss) {
-	const store = new ThemeStore();
-	store.add('feybon', stripPluginFaces(preparedBase));
-	store.add('cuoio', paletteCss);
-	const sheet = store.cssFor('cuoio', undefined, { live: 'panes' });
-	checkPreparedUrls(sheet);
-	return sheet;
 }

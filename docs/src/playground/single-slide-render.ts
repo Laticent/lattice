@@ -306,9 +306,9 @@ export type NewcomerBake = {
 	/** The renderer flags that shape the document's root element and runtime: they must match. */
 	flags: string;
 	runtimeUrl: string;
-	/** Present when `write.css` was left out because it is the build-composed preview sheet under this theme base
-	 *  (preview-sheet.ts), followed by `tail` (the dark twin's one rule). `takeNewcomerBake` fills it back in. */
-	sheet?: { themeBase: string; tail?: string };
+	/** Present when `write.css` was left out: it is `head`, the packed base with pane twins under this theme base, then `tail`.
+	 *  `takeNewcomerBake` puts it back together. */
+	sheet?: { themeBase: string; head: string; tail: string };
 	write: BakedWrite;
 	host: { frameSig: string; restyleSig: string; frameCss: { extraCss: string; themeCss: string }; shownSlide: { index: number; key: string | null } };
 };

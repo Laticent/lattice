@@ -3,8 +3,9 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
+import packedBase from '../../../lib/engine/packed-base.js';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
-import { absoluteThemeUrls, composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_SHEETS, PREPARED_THEME_FILE, preparePackedBase, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
+import { absoluteThemeUrls, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_SHEETS, PREPARED_THEME_FILE, preparePackedBase, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -492,6 +493,21 @@ describe('a live fetcher', () => {
 		expect(registered.get('feybon')).toContain('.whole{}');
 	});
 
+	it('takes the packed base the page’s head already started, and fetches it when that failed', async () => {
+		const file = PREPARED_SHEETS[packedBase.PACKED_PANE_BASE].file;
+		const asked = () => requested.filter((u) => u.endsWith(file)).length;
+		const text = "/*seeded*/@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/a.woff2')}";
+		const fetcher = createThemeFetcher(base, { live: true });
+		fetcher.prefetchLive('indaco', 'light', true, Promise.resolve(text));
+		expect(await fetcher.fetch(packedBase.PACKED_PANE_BASE)).toBe(materializeThemeFontUrls(text, base));
+		expect(asked()).toBe(0);
+		__resetThemeFetcherCache();
+		const again = createThemeFetcher(base, { live: true });
+		again.prefetchLive('indaco', 'light', true, Promise.resolve(null));
+		await again.fetch(packedBase.PACKED_PANE_BASE);
+		expect(asked()).toBe(1);
+	});
+
 	it('leaves an export its own base: the same page, a fetcher that is not live', async () => {
 		await createThemeFetcher(base, { live: true }).ensure('indaco', 'light');
 		await createThemeFetcher(base).ensure('indaco', 'light');
@@ -520,12 +536,13 @@ describe('the build-prepared sheets', async () => {
 		expect(stripPluginFaces(staged) === engineCss.packBase(stripPluginFaces(raw), opts)).toBe(true);
 	});
 
-	it('the newcomer bake’s sheet is the welcome deck’s, byte for byte', () => {
-		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(feybonMin), palette('cuoio')), base);
-		const runtime = new ThemeStore();
-		runtime.add('feybon', stripPluginFaces(rewriteThemeFontUrls(feybonMin, base)));
-		runtime.add('cuoio', palette('cuoio'));
-		expect(staged === runtime.cssFor('cuoio', undefined, { live: 'panes' })).toBe(true);
+	// The newcomer bake carries only the text around the base (scripts/bake-studio-newcomer.mjs), which needs the base in one piece.
+	it.each(['cuoio', 'cuoio-dark'])('the %s sheet of a deck with panes holds the packed base once, whole', (name) => {
+		const packed = stripPluginFaces(materializeThemeFontUrls(preparePackedBase(engineCss, prepareThemeFontUrls(feybonMin), { panes: true }), base));
+		const store = new ThemeStore();
+		store.add(packedBase.PACKED_PANE_BASE, packed);
+		for (const n of ['cuoio', 'cuoio-dark']) store.add(n, palette(n));
+		expect(store.cssFor(name, undefined, { live: 'panes' }).split(packed)).toHaveLength(2);
 	});
 
 	// `absoluteThemeUrls` rewrites one known path, so it is right only while a composed sheet holds no other relative URL.

@@ -30,7 +30,15 @@ describe('studio-boot-theme', () => {
 	it('a first visit warms the pane base: the welcome deck holds a pane slide', async () => {
 		await import('./studio-boot-theme');
 		expect(createThemeFetcher).toHaveBeenCalledWith('/p/palettes/', { live: true });
-		expect(prefetchLive.mock.calls).toEqual([['cuoio', 'light', true]]);
+		expect(prefetchLive.mock.calls).toEqual([['cuoio', 'light', true, undefined]]);
+	});
+
+	it('hands over the pane base the head seed started beside the newcomer bake', async () => {
+		const seeded = Promise.resolve('css');
+		window.__studioPackedBase = seeded;
+		await import('./studio-boot-theme');
+		window.__studioPackedBase = undefined;
+		expect(prefetchLive.mock.calls).toEqual([['cuoio', 'light', true, seeded]]);
 	});
 
 	it('a deck with no panes warms the plain base, in the page’s own palette and mode', async () => {
@@ -38,7 +46,7 @@ describe('studio-boot-theme', () => {
 		document.documentElement.dataset.palette = 'indaco';
 		document.documentElement.dataset.mode = 'dark';
 		await import('./studio-boot-theme');
-		expect(prefetchLive.mock.calls).toEqual([['indaco', 'dark', false]]);
+		expect(prefetchLive.mock.calls).toEqual([['indaco', 'dark', false, undefined]]);
 	});
 
 	it('fetches nothing when the page names no theme base, or one that is not a plain path', async () => {

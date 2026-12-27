@@ -323,9 +323,13 @@ The ready sheet served one case: a plain HD deck in Cuoio. Any other palette, a 
 `feybon.packed.css`, with a second file, `feybon.packed-panes.css`, for a deck that may hold panes. The page composes each
 sheet from it and the palette's own text, and gets the same bytes as before (`test/unit/engine/packed-base.test.js`).
 
-So the engine's prepared path and its dark twin, described above, are gone. `cuoio.preview-default.css` remains only for the
-bake, which paints before the engine can compose. The welcome deck holds a pane slide, so that file is now the pane sheet, and
-the renderer's own `splitModeRule` separates the dark bake's one rule.
+So the engine's prepared path and its dark twin, described above, are gone, and so is `cuoio.preview-default.css`. The bake
+carries only the few KB its sheet adds around the packed base, light and dark alike, and `takeNewcomerBake` puts the base back
+between. The welcome deck holds a pane slide, so that base is the pane one; the bake's build fails if it is not. The head seed
+fetches it (`window.__studioPackedBase`), and `studio-boot-theme.ts` hands that fetch to the preview's own fetcher.
+
+A first draft kept a whole sheet for the bake. A first visit then downloaded the pane styles twice, in that sheet and in the
+base, and on slow 4G (1.6 Mbit/s, 150 ms, 4x CPU, 12 alternated loads) its slide came 0.8 s later than on `main`.
 
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 

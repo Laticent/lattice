@@ -51,7 +51,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { composePreviewSheet, PREPARED_PREVIEW_FILE, PREPARED_SHEETS, preparePackedBase, prepareThemeFontUrls } from '../src/lib/theme-font-urls.mjs';
+import { PREPARED_SHEETS, preparePackedBase, prepareThemeFontUrls } from '../src/lib/theme-font-urls.mjs';
 import { collectGalleryAssets, loadExampleDecks, loadGalleries } from '../src/playground/galleries.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -356,13 +356,6 @@ const preparedBase = prepareThemeFontUrls(readFileSync(feybonCss, 'utf8'));
 const engineCss = createRequire(import.meta.url)('../../lib/engine/css.js');
 for (const { file, packed } of Object.values(PREPARED_SHEETS)) {
   generated.push([`palettes/${file}`, packed ? preparePackedBase(engineCss, preparedBase, packed) : preparedBase]);
-}
-// …and the welcome deck's whole sheet, which the newcomer bake names (newcomer-bake.ts): composed by the engine's own
-// ThemeStore from the base without the plugins' faces and the staged palette, so it is the sheet the preview composes.
-{
-  const { ThemeStore } = createRequire(import.meta.url)('../../lib/engine/themes.js');
-  const previewSheet = composePreviewSheet(ThemeStore, preparedBase, readFileSync(join(distThemesDir, 'cuoio-min.css'), 'utf8'));
-  generated.push(['palettes/' + PREPARED_PREVIEW_FILE, previewSheet]);
 }
 // The preview frames' agents (fit, font gate, link guard, the Stage's transport) as one same-origin
 // file beside the runtime. A frame inherits its page's script policy, which allows no inline script,

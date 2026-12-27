@@ -74,8 +74,8 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	const styles = opts.styles;
 	const fetched = state.fetched; // theme name → Promise<cssText>, SHARED across hosts of this themeBase
 
-	/** Fetch `<themeBase><name>.css` once; cache the Promise per name. */
-	function fetchTheme(name: string): Promise<string> {
+	/** Fetch `<themeBase><name>.css` once; cache the Promise per name. `started` is a fetch of the prepared file the page already has under way (null: it failed). */
+	function fetchTheme(name: string, started?: Promise<string | null>): Promise<string> {
 		if (!fetched[name]) {
 			const read = (file: string) =>
 				fetch(themeBase + file).then((r) => {
@@ -87,7 +87,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 			// produces, for a string replace instead of a tokenizer pass over ~560 KB. A host that did not
 			// stage the prepared copy, or a copy that fails to load, falls back to the original. A packed base
 			// has no original: its caller falls back to the whole one (`ensureLiveBase`).
-			const prepared = PREPARED_SHEETS[name] && read(PREPARED_SHEETS[name].file).then((css) => materializeThemeFontUrls(css, themeBase));
+			const prepared = PREPARED_SHEETS[name] && (started ?? Promise.resolve(null)).then((css) => css ?? read(PREPARED_SHEETS[name].file)).then((css) => materializeThemeFontUrls(css, themeBase));
 			fetched[name] = (prepared ? (PREPARED_SHEETS[name].packed ? prepared : prepared.catch(original)) : original())
 				// The cache is now SHARED across hosts (module-level), so a rejected promise would
 				// poison EVERY host on a TRANSIENT failure — drop the entry so the next host retries.
@@ -325,9 +325,11 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		return Promise.all(jobs).then(() => undefined);
 	}
 
-	/** Start the fetches a live `ensure` will wait on, without the engine. A failure is the render's to report. */
-	function prefetchLive(palette: string, mode: 'light' | 'dark', panes = false): void {
-		for (const name of [packedName(panes), palette, ...(mode === 'dark' ? [`${palette}-dark`] : [])]) void fetchTheme(name).catch(() => {});
+	/** Start the fetches a live `ensure` will wait on, without the engine; `base` is the packed base's when the page started it already.
+	 *  A failure is the render's to report. */
+	function prefetchLive(palette: string, mode: 'light' | 'dark', panes = false, base?: Promise<string | null>): void {
+		void fetchTheme(packedName(panes), base).catch(() => {});
+		for (const name of [palette, ...(mode === 'dark' ? [`${palette}-dark`] : [])]) void fetchTheme(name).catch(() => {});
 	}
 
 	return { fetch: fetchTheme, prefetchLive, ensure, ensureBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensurePluginFaces, pluginFacesActive, has };

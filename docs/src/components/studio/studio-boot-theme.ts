@@ -10,8 +10,17 @@ import { mayHavePanes } from '../../../../lib/core/pane-detect.js';
 import { bootUrl } from './studio-boot';
 import { deckSourceFor, loadBootDeck } from './studio-store';
 
+declare global {
+	interface Window {
+		/** studio.astro's head seed: the packed base with pane twins, fetched beside a newcomer's bake; null when it did not load. */
+		__studioPackedBase?: Promise<string | null>;
+	}
+}
+
 const themeBase = bootUrl('themeBase');
 if (themeBase) {
 	const { palette, mode } = document.documentElement.dataset;
-	createThemeFetcher(themeBase, { live: true }).prefetchLive(palette || 'cuoio', mode === 'dark' ? 'dark' : 'light', mayHavePanes(deckSourceFor(loadBootDeck())));
+	// The seed runs only for the welcome deck, which has a pane slide: the bake's build fails if it ever has none.
+	const seeded = window.__studioPackedBase;
+	createThemeFetcher(themeBase, { live: true }).prefetchLive(palette || 'cuoio', mode === 'dark' ? 'dark' : 'light', seeded ? true : mayHavePanes(deckSourceFor(loadBootDeck())), seeded);
 }
