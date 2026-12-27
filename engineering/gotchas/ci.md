@@ -796,6 +796,11 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   one, outside any retry. Use `git diff --no-renames` when only names are needed.
 - **How to prove a retry by hand:** set `GIT_NO_LAZY_FETCH: '1'` on the first attempt only. The
   fetch passes, `git checkout` fails on the first missing blob, and the retry recovers.
+- **Watched by:** `checkout-time-nightly.yml` runs `tools/checkout-time.mjs` at 04:13 UTC over 150
+  runs spread across the last day. It files or appends the rolling `[checkout-time]` issue when p95
+  is over 40 s or there are more than 3 stalls: a log with the abort and a retry, a step over 5
+  minutes, or a sparse retry that ran. It comments on a clean night and never closes the issue.
+  Dispatch it with `p95` set low for a dry run that files nothing.
 - **Triggered by:** GitHub's git service stalling; nothing in our workflows.
 - **Removable when:** actions/checkout retries its lazy blob fetch, or fetches blobs inside its
   retry.

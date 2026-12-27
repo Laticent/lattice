@@ -147,6 +147,9 @@ const COMMENTS_ONLY = {
   'perf-nightly.yml::watch':
     'differential — head against a base ~24h old, and it emits no harness-failure marker to ' +
     'discriminate on',
+  'checkout-time-nightly.yml::check':
+    'limit-scored — the p95 and stall limits are committed in tools/checkout-time.mjs, and raising ' +
+    'one turns a night green without making a checkout faster, the same shape as a re-bless',
 };
 
 /**
