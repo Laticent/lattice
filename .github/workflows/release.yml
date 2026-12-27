@@ -35,6 +35,12 @@ permissions:
   contents: write       # push the release branch
   pull-requests: write  # open the release PR
 
+env:
+  # A stalled checkout fetch aborts after 60 s under 1 KB/s and actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   # Publish to a throwaway local registry, install and render before any release PR opens: a
   # library npm will not publish, or a file the engine's `files` leaves out, stops the release

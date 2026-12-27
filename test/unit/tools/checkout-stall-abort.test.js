@@ -1,0 +1,88 @@
+/**
+ * EVERY WORKFLOW THAT CHECKS OUT ABORTS A STALLED FETCH.
+ *
+ * actions/checkout's `git fetch --depth=1` sometimes stalls on GitHub's side for about ten minutes
+ * with no byte sent, and nothing aborts it: integration shard 1/5 ejected #4580 (run 52115741486)
+ * and #4589 (run 52166239366) at its 25-minute cap on 2026-12-27. Git aborts a
+ * transfer that stays under GIT_HTTP_LOW_SPEED_LIMIT bytes/s for GIT_HTTP_LOW_SPEED_TIME seconds,
+ * and checkout runs the fetch inside its RetryHelper (3 tries, 10-20 s apart), so the stall costs
+ * about 75 s instead of ten minutes (engineering/gotchas/ci.md, "A checkout sits in Fetching the
+ * repository for ten minutes"; owner's call 2026-12-27).
+ *
+ * The values sit in each workflow's top-level `env:`. A new workflow with a checkout and no block,
+ * a loosened top-level value, or a job or step `env:` that overrides either key fails here.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const YAML = require('yaml');
+
+const WF_DIR = path.join(__dirname, '..', '..', '..', '.github', 'workflows');
+const WANT = { GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: 60 };
+
+/** The problems with one workflow's text: [] when it has no checkout or carries both values. */
+function stallAbortProblems(name, text) {
+  const doc = YAML.parse(text) || {};
+  const jobs = Object.entries(doc.jobs || {});
+  const checksOut = jobs.some(([, job]) =>
+    (job.steps || []).some((step) => /^actions\/checkout@/.test(String(step.uses || ''))),
+  );
+  if (!checksOut) return [];
+  const env = doc.env || {};
+  const problems = Object.entries(WANT)
+    .filter(([key, value]) => env[key] !== value)
+    .map(([key, value]) => `${name}: top-level env ${key} is ${env[key] ?? 'unset'}, want ${value}`);
+  // A job or step env wins over the top level, so any override that differs switches the abort off there.
+  for (const [jobId, job] of jobs) {
+    const scopes = [[`job ${jobId}`, job.env], ...(job.steps || []).map((step, i) => [`job ${jobId} step ${i + 1}`, step.env])];
+    for (const [where, scoped] of scopes) {
+      for (const [key, value] of Object.entries(WANT)) {
+        if (scoped && typeof scoped === 'object' && key in scoped && scoped[key] !== value) {
+          problems.push(`${name}: ${where} env sets ${key} to ${scoped[key]}, want ${value} or no override`);
+        }
+      }
+    }
+  }
+  return problems;
+}
+
+test('every workflow with a checkout sets the stall abort at the top level', () => {
+  const files = fs.readdirSync(WF_DIR).filter((f) => f.endsWith('.yml'));
+  const problems = files.flatMap((f) => stallAbortProblems(f, fs.readFileSync(path.join(WF_DIR, f), 'utf8')));
+  assert.deepEqual(problems, []);
+  // Guard against a vacuous pass: the walk must have seen the checkouts.
+  const withCheckout = files.filter((f) => fs.readFileSync(path.join(WF_DIR, f), 'utf8').includes('actions/checkout@'));
+  assert.ok(withCheckout.length >= 40, `saw ${withCheckout.length} workflows with a checkout`);
+});
+
+test('a checkout with no block, a loosened value, or a step-only block fails', () => {
+  const job = 'jobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v4\n';
+  assert.equal(stallAbortProblems('none.yml', job).length, 2);
+  assert.deepEqual(
+    stallAbortProblems('loose.yml', `env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 600\n${job}`),
+    ['loose.yml: top-level env GIT_HTTP_LOW_SPEED_TIME is 600, want 60'],
+  );
+  const stepOnly = `${job}        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: 1000\n          GIT_HTTP_LOW_SPEED_TIME: 60\n`;
+  assert.equal(stallAbortProblems('step.yml', stepOnly).length, 2);
+});
+
+test('a job or step env that overrides either key fails; one that repeats the value passes', () => {
+  const top = 'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 60\n';
+  const jobOff = `${top}jobs:\n  a:\n    env:\n      GIT_HTTP_LOW_SPEED_TIME: 0\n    steps:\n      - uses: actions/checkout@v4\n`;
+  assert.deepEqual(stallAbortProblems('job.yml', jobOff), [
+    'job.yml: job a env sets GIT_HTTP_LOW_SPEED_TIME to 0, want 60 or no override',
+  ]);
+  const stepOff = `${top}jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: 1\n`;
+  assert.deepEqual(stallAbortProblems('step.yml', stepOff), [
+    'step.yml: job a step 1 env sets GIT_HTTP_LOW_SPEED_LIMIT to 1, want 1000 or no override',
+  ]);
+  const same = `${top}jobs:\n  a:\n    env:\n      GIT_HTTP_LOW_SPEED_TIME: 60\n    steps:\n      - uses: actions/checkout@v4\n`;
+  assert.deepEqual(stallAbortProblems('same.yml', same), []);
+});
+
+test('a workflow with no checkout needs no block, and a full block passes', () => {
+  assert.deepEqual(stallAbortProblems('x.yml', 'jobs:\n  a:\n    steps:\n      - run: echo hi\n'), []);
+  const ok = 'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 60\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n';
+  assert.deepEqual(stallAbortProblems('ok.yml', ok), []);
+});
