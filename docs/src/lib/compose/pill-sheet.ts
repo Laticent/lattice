@@ -43,6 +43,11 @@ export interface ObjectCss {
 const ENGINE_SHEET_ID = 'feybon-sheet';
 const OUTGOING_SHEET_ID = 'feybon-sheet-outgoing';
 
+/** The id of the element a sheet came from. */
+function idOf(sheet: CSSStyleSheet): string | undefined {
+	return (sheet.ownerNode as Element | null)?.id;
+}
+
 /** Is this sheet in? A browser may list a `<link>` before it has loaded; reading its rules then throws. */
 function isLoaded(sheet: CSSStyleSheet | undefined): boolean {
 	try {
@@ -164,6 +169,18 @@ export function pillSheetReady(): boolean {
 	return adopted !== null;
 }
 
+/** What styles the inline objects in this deck: the rules, and the layouts that color a pill from its context. */
+function objectStyling(engine: ObjectCss, themeCss: string, sheets: readonly CSSStyleSheet[]): { rules: string[]; classes: Set<string> } {
+	// The theme's rules are composed into the engine sheet, so one that styles an object is read from there, engine and all.
+	const inTheme = [...engine.names, ...CONTEXT_PROPS].some((n) => themeCss.includes(n));
+	const known = inTheme ? { rules: [], contextClasses: [] } : engine;
+	const added = sheets.filter((s) => idOf(s) !== OUTGOING_SHEET_ID && (inTheme || idOf(s) !== ENGINE_SHEET_ID));
+	return {
+		rules: [...known.rules, ...collectPillRules(added, engine.names), PENDING_RULE],
+		classes: new Set([...known.contextClasses, ...collectContextClasses(added)]),
+	};
+}
+
 /**
  * Rebuild the sheet from the preview frame if what it was built from has changed. Cheap when it
  * has not (a few reads), so callers can ask often. Returns whether the sheet is ready, and calls
@@ -184,15 +201,9 @@ export function syncPillSheet(engine: ObjectCss, themeCss: string, onChange?: ()
 		// still parsing its <head> (single-slide-render.ts `srcdoc`).
 		if (doc.readyState === 'loading') return adopted !== null;
 		const sheets = Array.from(doc.styleSheets);
-		const idOf = (s: CSSStyleSheet) => (s.ownerNode as Element | null)?.id;
 		// While the engine sheet loads, the tokens below would be empty or the last palette's. ComposeView asks again.
 		if (!isLoaded(sheets.find((s) => idOf(s) === ENGINE_SHEET_ID))) return adopted !== null;
-		// The theme's rules are composed into the engine sheet, so one that styles an object is read from there, engine and all.
-		const inTheme = [...engine.names, ...CONTEXT_PROPS].some((n) => themeCss.includes(n));
-		const known = inTheme ? { rules: [], contextClasses: [] } : engine;
-		const added = sheets.filter((s) => idOf(s) !== OUTGOING_SHEET_ID && (inTheme || idOf(s) !== ENGINE_SHEET_ID));
-		const rules = [...known.rules, ...collectPillRules(added, engine.names), PENDING_RULE];
-		const classes = new Set([...known.contextClasses, ...collectContextClasses(added)]);
+		const { rules, classes } = objectStyling(engine, themeCss, sheets);
 		const cs = win.getComputedStyle(section);
 		const tokens: Record<string, string> = {};
 		for (const name of tokenNames(rules)) {
