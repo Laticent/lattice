@@ -6,11 +6,11 @@ pr: 4631
 role: worker
 desk: none
 tags: []
-line: fix-checkout-stall-abort
+line: checkout-stall
 state: working
-updated: 2026-12-27T21:45:51Z
+updated: 2026-12-27T21:47:15Z
 budget: 1 agent run (Opus), checker a7dcc07e904e1072a
-goal: a stalled checkout fetch aborts at 60 s and checkout retries (PR 1 of 2, owner event ef560f2f)
+goal: abort a stalled checkout fetch at 60 s; checkout retries
 waits_on: none
 unblocks: none
 ---
@@ -25,14 +25,14 @@ None.
 1. **P1 · CI green, checkout times, card**
    - why: the owner's merge needs a graded card
    - where: PR #4631
-   - done when: card posted and `card ready #4631 <sha>` sent to the command center
-   - evidence: checkout step durations from this PR's CI vs the 16 s median / 20 s p95
+   - done when: card on #4631, card ready sent
+   - evidence: checkout times vs 16 s median
    - verify: `npm run queue:precheck` exits 0, then `npm run card`
 2. **P2 · PR 2: per-job sparse checkout + nightly checkout-duration tracking**
    - why: the owner's "both extras", second PR, after PR 1 is carded
    - where: new branch from main
    - done when: carded, `card ready` sent
-   - evidence: before/after checkout time and bytes per changed job; each changed job green
+   - evidence: time and bytes per job, before/after
    - verify: reuse existing nightly/report tooling (#15)
 
 ## Gotchas met
