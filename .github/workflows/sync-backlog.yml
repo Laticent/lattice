@@ -132,7 +132,7 @@ jobs:
           # unmergeable forever.
           GH_TOKEN: ${{ secrets.AUTOMATION_PAT }}
           REPO: ${{ github.repository }}
-          # No repo hooks on this push (test/unit/tools/workflow-push-hooks.test.js): this job runs no `npm ci`
+          # No repo hooks on this push (test/unit/tools/workflow-push-identity.test.js): this job runs no `npm ci`
           # today, so no hooks are installed; the guard keeps it so if one is added.
           LEFTHOOK: '0'
         run: |

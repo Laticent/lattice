@@ -128,7 +128,7 @@ jobs:
         id: shots
         continue-on-error: true
         env:
-          # No repo hooks (test/unit/tools/workflow-push-hooks.test.js): `npm ci` installed lefthook, and a
+          # No repo hooks (test/unit/tools/workflow-push-identity.test.js): `npm ci` installed lefthook, and a
           # `git worktree` shares the checkout's hooks, so the commit and push below would run them with the
           # job's token in git config.
           LEFTHOOK: '0'

@@ -72,7 +72,7 @@ jobs:
           PR_READ_TOKEN: ${{ github.token }}
           IMAGES_REPO: ${{ github.repository_owner }}/ci-images
           DRY: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}
-          # No repo hooks on this push (test/unit/tools/workflow-push-hooks.test.js): it pushes
+          # No repo hooks on this push (test/unit/tools/workflow-push-identity.test.js): it pushes
           # from a fresh clone, which has no hooks; the guard keeps the rule exception-free.
           LEFTHOOK: '0'
         run: |

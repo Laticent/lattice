@@ -127,7 +127,7 @@ jobs:
           NEEDS_REVIEW: ${{ steps.cut.outputs.needs_review }}
           MAJORS: ${{ steps.cut.outputs.majors }}
           REPO: ${{ github.repository }}
-          # No repo hooks on this push (test/unit/tools/workflow-push-hooks.test.js): `npm ci` ran prepare, which
+          # No repo hooks on this push (test/unit/tools/workflow-push-identity.test.js): `npm ci` ran prepare, which
           # installed lefthook, so the pre-push hook would run repo code with the PAT set and the push URL in
           # hand, and fail: docs-typecheck needs docs/node_modules (`astro: not found`, run 52076868733). The
           # gate step above already ran lint, unit and build:check on this tree; hooks are a local backstop.
