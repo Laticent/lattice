@@ -1,7 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, waitForStudioPaint } from './studio-fixture';
-import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
+import { activeId, appendLine, deckEditorText, neverSaved, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
 
 // THE INVARIANT: text a person typed is never lost, whatever they do next. Each test types a known sentence into a
 // deck, waits until the vault holds it, does ONE risky thing (reload, delete another deck, delete the open deck,
@@ -187,6 +187,48 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await reload(a);
 		for (const said of [first, second, third]) await expect.poll(() => deckEditorText(a)).toContain(said);
 		await othersUnchanged(a, before, [id]);
+	});
+
+	// #4603: a deck that was never saved has no text in the vault or on a tab's shelf, so a tab must merge against the text
+	// it OPENED. The test above saves the deck before tab B opens, so it never met this.
+	async function twoTabsNeverSaved(profile: BrowserContext): Promise<{ a: Page; b: Page; shipped: string }> {
+		const a = await profile.newPage();
+		await open(a);
+		const b = await profile.newPage();
+		await open(b);
+		await neverSaved(a, 'welcome');
+		await neverSaved(b, 'welcome');
+		const shipped = (await deckEditorText(a)) as string;
+		expect(await deckEditorText(b)).toBe(shipped);
+		return { a, b, shipped };
+	}
+
+	test('when two tabs open a deck that was never saved, and each types', async ({ profile }) => {
+		const { a, b, shipped } = await twoTabsNeverSaved(profile);
+		const first = sentence('typed first, in tab A');
+		await appendLine(a, `\n- ${first}`);
+		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toBe(`${shipped}\n- ${first}`);
+		const second = sentence('typed second, in tab B');
+		await appendLine(b, `\n- ${second}`);
+		await expect.poll(() => deckEditorText(a), { timeout: 30_000 }).toBe(`${shipped}\n- ${first}\n- ${second}`);
+		await saved(a);
+		await reload(a);
+		await reload(b);
+		for (const tab of [a, b]) await expect.poll(() => deckEditorText(tab), { timeout: 30_000 }).toBe(`${shipped}\n- ${first}\n- ${second}`);
+	});
+
+	test('when two tabs type at once into a deck that was never saved', async ({ profile }) => {
+		const { a, b, shipped } = await twoTabsNeverSaved(profile);
+		const first = sentence('typed at once, in tab A');
+		const second = sentence('typed at once, in tab B');
+		await Promise.all([appendLine(a, `\n- ${first}`), appendLine(b, `\n- ${second}`)]);
+		// Each line once, in either order, and nothing the deck shipped with doubled or gone.
+		const both = (t: string | null) => t === `${shipped}\n- ${first}\n- ${second}` || t === `${shipped}\n- ${second}\n- ${first}`;
+		for (const tab of [a, b]) await expect.poll(async () => both(await deckEditorText(tab)), { timeout: 30_000 }).toBe(true);
+		await saved(a);
+		await reload(a);
+		await reload(b);
+		for (const tab of [a, b]) await expect.poll(async () => both(await deckEditorText(tab)), { timeout: 30_000 }).toBe(true);
 	});
 
 	test("when something opened the vault's database by name first, two tabs still share their saves", async ({ profile }) => {
