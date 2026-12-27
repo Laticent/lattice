@@ -212,7 +212,7 @@ nothing. On top of that a pre-release engine changes three things:
 
 - `changeset publish --tag next` for the whole run (the libraries ship with it).
 - The GitHub Release `v1.0.0-rc.1` is marked **pre-release** and never "Latest";
-  its notes open with a release-candidate line, then the curated `release-notes/1.0.0.md`.
+  its notes are the curated `release-notes/1.0.0.md`, with a release-candidate line under its title.
 - It needs no retired August tag: it never touches `v1.0.0`. Release-day step 3
   is due before the real `1.0.0`, not before the candidate.
 
