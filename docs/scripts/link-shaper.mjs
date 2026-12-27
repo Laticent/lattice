@@ -8,21 +8,39 @@ export async function shapeLink({ to, rttMs, bytesPerSec }) {
 	const sockets = new Set();
 	let busyUntil = 0; // when the shared downlink finishes what it has already accepted
 	const relay = (from, dest, transmitMs) => {
+		// One queue per direction, drained by one timer: a timer per chunk rounds each delay on its own and can deliver two
+		// chunks out of order, which corrupts the TLS stream. `null` is the end of the stream.
+		const queue = [];
+		let timer = null;
+		const drain = () => {
+			timer = null;
+			while (queue.length && queue[0].due <= performance.now()) {
+				const { chunk } = queue.shift();
+				if (chunk) dest.write(chunk);
+				else dest.end();
+			}
+			if (queue.length) timer = setTimeout(drain, Math.ceil(queue[0].due - performance.now()));
+		};
+		const push = (chunk, due) => {
+			queue.push({ chunk, due });
+			timer ??= setTimeout(drain, Math.ceil(due - performance.now()));
+		};
 		from.on('data', (chunk) => {
 			const now = performance.now();
 			const sent = transmitMs(chunk.length, now);
+			push(chunk, sent + rttMs / 2);
 			// Stop reading while more than a round trip of data is queued, so the server feels the link's back-pressure.
 			if (sent - now > rttMs) {
 				from.pause();
 				setTimeout(() => from.resume(), sent - now - rttMs);
 			}
-			setTimeout(() => dest.writable && dest.write(chunk), sent - now + rttMs / 2);
 		});
-		from.on('close', () => setTimeout(() => dest.destroy(), rttMs));
+		from.on('end', () => push(null, Math.max(performance.now(), queue.at(-1)?.due ?? 0) + rttMs / 2));
+		dest.on('close', () => from.destroy());
 		from.on('error', () => from.destroy());
 	};
-	const server = net.createServer({ noDelay: true }, (client) => {
-		const upstream = net.connect({ port: to, host: 'localhost', noDelay: true });
+	const server = net.createServer({ noDelay: true, allowHalfOpen: true }, (client) => {
+		const upstream = net.connect({ port: to, host: 'localhost', noDelay: true, allowHalfOpen: true });
 		for (const s of [client, upstream]) {
 			sockets.add(s);
 			s.on('close', () => sockets.delete(s));
