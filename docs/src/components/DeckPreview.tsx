@@ -948,11 +948,11 @@ export function DeckPreview({
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
 		const parked = !activeRef.current;
 		const status = await renderRef.current();
-		// Overtaken while it waited for a runtime part: it drew nothing, so its inputs are not on screen, and a parked host
-		// still owes the slide. Settled here, before the scheduler starts the render that overtook it.
+		// Overtaken while it waited for a runtime part: it drew nothing, so its inputs are not on screen, and a host that
+		// is parked, or was parked meanwhile, still owes the slide. Settled here, before the scheduler starts the render that overtook it.
 		if (status?.error === 'renderer disposed' && staleRef.current?.signal.aborted) {
 			issuedKeyRef.current = null;
-			if (parked) parkedOwedRef.current = true;
+			if (parked || (followWhenParked && !activeRef.current)) parkedOwedRef.current = true;
 		}
 		if (liveLayout) previewTrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
 		// #1164 — surface a definitive render FAILURE on a non-loader host (a loader host owns its

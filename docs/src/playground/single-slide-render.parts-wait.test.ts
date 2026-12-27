@@ -89,6 +89,19 @@ describe('a slide that waits for a runtime part', () => {
 		r.dispose();
 	});
 
+	it('keeps its own signal when a newer render has already put its own on the host', async () => {
+		const { r, host, asked, text } = await shown();
+		const stale = new AbortController();
+		host.__feybonStale = stale.signal;
+		const out = r.renderInto(host, '# photos', false);
+		host.__feybonStale = new AbortController().signal;
+		await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+		stale.abort();
+		expect(await out).toMatchObject({ ok: false, error: 'renderer disposed' });
+		expect(text()).toBe('# plain');
+		r.dispose();
+	});
+
 	it('still draws a slide that needs no part, whatever arrived meanwhile', async () => {
 		const { r, host, text, html } = await shown();
 		const stale = new AbortController();

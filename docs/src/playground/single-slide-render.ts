@@ -2244,6 +2244,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// render. Reset to 1 so a follow-up palette/rising-edge render (which doesn't
 		// go through the debounce) correctly reports "no coalescing".
 		const liveHost = host as LiveHost;
+		// This render's own signal: past the scheduler's watchdog, the host already carries a newer render's.
+		const stale = liveHost.__feybonStale;
 		// This render's turn on the host. The restyle path waits for a sheet to load; a newer render that
 		// starts meanwhile must win, so the older one checks this after its wait and stands down.
 		const renderGen = (liveHost.__feybonRenderGen = (liveHost.__feybonRenderGen ?? 0) + 1);
@@ -2983,7 +2985,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				const partsWait = live && !(host as LiveHost).__feybonPendingLoad && (host as LiveHost).__feybonRestyleSig === restyleSig ? partsBeforePatch(live.contentWindow, out.html) : null;
 				if (partsWait) {
 					// A newer change ends the wait: this slide is out of date, and holding on would keep the newer one from starting.
-					const overtaken = await overtakenWhile(partsWait, liveHost.__feybonStale);
+					const overtaken = await overtakenWhile(partsWait, stale);
 					if (overtaken || disposed || !host.isConnected || newerOwns()) return { ok: false, slides: 0, error: 'renderer disposed' };
 				}
 				// Skip the patch while a full-write srcdoc is still loading: its
