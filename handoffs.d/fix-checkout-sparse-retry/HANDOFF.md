@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: checkout-stall
 state: working
-updated: 2026-12-27T22:58:27Z
+updated: 2026-12-27T23:06:33Z
 budget: 1 agent runs (Opus)
 goal: "PR 2: sparse checkout + nightly tracking"
 waits_on: none
@@ -18,11 +18,11 @@ unblocks: none
 ---
 
 ## Where it stands
-P1 committed (c54546b0): 18 sparse checkouts each retried by an identical step gated on the first's
-failure; ci changes, pr-closing-keywords, triage-gate, dor-gate, apply-form-labels, platform-suites
-plan, labels and model-guard go sparse; sparse-checkout-tools.test.js pins the pair and the read
-closure; the nightly alarm contract exempts the exact pair. Proof plan reviewed by checker (stage 1,
-six misses folded in). Merge order: after #4631 (the low-speed abort is what makes a stall fail fast).
+P1 committed (c54546b0) and live: pr-closing-keywords checkout 3 s (was 16 s median), apt-cache-warm and
+apt-mirror-probe green with the retry pair (retry skipped). f68fa2b4 is a TEMPORARY seeded failure
+(GIT_NO_LAZY_FETCH=1 on pr-closing-keywords attempt 1) to prove the retry; revert it next.
+P2 tool tools/checkout-time.mjs drafted, untracked; live run: 150 of 685 runs, p95 19 s, 1 real stall (660 s).
+Merge order: after #4631.
 
 ## Open questions
 None.
