@@ -19,40 +19,34 @@ function fakeGitHub({ tags = { [OLD_TAG]: { type: 'commit', sha: AUGUST_SHA } },
     releases: { [RELEASE_ID]: { id: RELEASE_ID, tag_name: OLD_TAG, name: OLD_TAG, prerelease: false, ...release } },
     writes: [],
   };
+  const found = (x) => (x ? { status: 200, data: x } : { status: 404, data: null });
+  const routes = [
+    ['GET', /^\/git\/ref\/tags\/(.+)$/, (m) => found(state.tags[m[1]] && { object: state.tags[m[1]] })],
+    ['GET', /^\/git\/tags\/(.+)$/, (m) => found(tagObjects[m[1]] && { object: tagObjects[m[1]] })],
+    ['GET', /^\/releases\/tags\/(.+)$/, (m) => found(Object.values(state.releases).find((x) => x.tag_name === m[1]))],
+    ['GET', /^\/releases\/(\d+)$/, (m) => found(state.releases[m[1]])],
+    ['POST', /^\/git\/refs$/, (_m, body) => {
+      const name = body.ref.replace('refs/tags/', '');
+      if (state.tags[name]) return { status: 422, data: { message: 'Reference already exists' } };
+      state.tags[name] = { type: 'commit', sha: body.sha };
+      return { status: 201, data: {} };
+    }],
+    ['PATCH', /^\/releases\/(\d+)$/, (m, body) => {
+      Object.assign(state.releases[m[1]], { tag_name: body.tag_name, name: body.name, prerelease: body.prerelease });
+      return { status: 200, data: state.releases[m[1]] };
+    }],
+    ['DELETE', /^\/git\/refs\/tags\/(.+)$/, (m) => {
+      delete state.tags[m[1]];
+      return { status: 204, data: null };
+    }],
+  ];
   const gh = {
     async request(method, p, body) {
       if (method !== 'GET') state.writes.push(`${method} ${p}`);
       if (failOn && `${method} ${p}` === failOn) return { status: 500, data: { message: 'boom' } };
-      let m;
-      if (method === 'GET' && (m = p.match(/^\/git\/ref\/tags\/(.+)$/))) {
-        const t = state.tags[m[1]];
-        return t ? { status: 200, data: { object: t } } : { status: 404, data: { message: 'Not Found' } };
-      }
-      if (method === 'GET' && (m = p.match(/^\/git\/tags\/(.+)$/))) {
-        const o = tagObjects[m[1]];
-        return o ? { status: 200, data: { object: o } } : { status: 404, data: null };
-      }
-      if (method === 'GET' && (m = p.match(/^\/releases\/tags\/(.+)$/))) {
-        const r = Object.values(state.releases).find((x) => x.tag_name === m[1]);
-        return r ? { status: 200, data: r } : { status: 404, data: null };
-      }
-      if (method === 'GET' && (m = p.match(/^\/releases\/(\d+)$/))) {
-        const r = state.releases[m[1]];
-        return r ? { status: 200, data: r } : { status: 404, data: null };
-      }
-      if (method === 'POST' && p === '/git/refs') {
-        const name = body.ref.replace('refs/tags/', '');
-        if (state.tags[name]) return { status: 422, data: { message: 'Reference already exists' } };
-        state.tags[name] = { type: 'commit', sha: body.sha };
-        return { status: 201, data: {} };
-      }
-      if (method === 'PATCH' && (m = p.match(/^\/releases\/(\d+)$/))) {
-        Object.assign(state.releases[m[1]], { tag_name: body.tag_name, name: body.name, prerelease: body.prerelease });
-        return { status: 200, data: state.releases[m[1]] };
-      }
-      if (method === 'DELETE' && (m = p.match(/^\/git\/refs\/tags\/(.+)$/))) {
-        delete state.tags[m[1]];
-        return { status: 204, data: null };
+      for (const [verb, re, handle] of routes) {
+        const m = verb === method && p.match(re);
+        if (m) return handle(m, body);
       }
       throw new Error(`unexpected ${method} ${p}`);
     },
