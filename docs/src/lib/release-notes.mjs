@@ -14,7 +14,9 @@ import { join } from 'node:path';
 import { normalizeSourceText } from '../../../lib/core/slide-boundaries.mjs';
 import { renderCatalogMarkdown } from './catalog.mjs';
 
-/** The notes folder, from the docs package root (Astro builds with cwd = docs/). */
+/** The notes folder, from the docs package root. From cwd, not import.meta.url: Astro bundles the
+ *  page and this module into dist/, where import.meta.url no longer points into the repo (the
+ *  pattern CatalogLayout and index.astro use). The build, the scripts and vitest all run in docs/. */
 export const NOTES_DIR = join(process.cwd(), '..', 'release-notes');
 
 const NOTES_FILE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?\.md$/;
@@ -93,7 +95,7 @@ export function rehypeLocalizeNotes({ assets, url }) {
 				const src = String(node.properties.src ?? '');
 				const m = src.match(RAW_NOTES);
 				const asset = m && assets[m[1]];
-				if (!asset) throw new Error(`release notes: image ${src} is not a file under release-notes/ the site can serve`);
+				if (!asset) throw new Error(`release notes: image ${src} is not a file under release-notes/ the site can serve (expected https://raw.githubusercontent.com/Laticent/feybon/<ref>/release-notes/<file>)`);
 				Object.assign(node.properties, { src: asset.src, width: asset.width, height: asset.height, decoding: 'async' });
 				if (first) node.properties.fetchPriority = 'high';
 				else node.properties.loading = 'lazy';
