@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-first-slide
 state: working
-updated: 2026-12-27T17:43:39Z
+updated: 2026-12-27T18:39:16Z
 budget: 2 agent runs (Opus)
 goal: New visitors see the first slide at once
 waits_on: 1.0.0 to ship
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-The change is complete and proven on the emulated phone, desktop and three engines (PR body). Two reviews are done and every point is fixed. One instant-shell test (docked panel) is flaky on main too and is routed to the flake desk. The newcomer bake stays (measured). On slow 4G the live slide comes about 0.3 s later, stated in the PR for the owner. Full CI does not run on a draft here.
+The change is complete and proven on the emulated phone, desktop and three engines (PR body). Two reviews done, every point fixed. The page also preloads a stylesheet that came late (0.09 s). Waiting for 1.0.0, then rebase, rerun the proof, full CI (drafts skip it), card. Next slides: parked on proto/studio-next-slides. Next idea: a 13 KB critical sheet, 0.19 s, own PR.
 
 ## Open questions
 None.
