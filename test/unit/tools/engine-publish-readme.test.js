@@ -33,15 +33,21 @@ function npmPackageJson() {
   throw new Error(`no npm beside ${process.execPath}: looked in ${candidates.join(', ')}`);
 }
 
+/** A private copy of the engine's publish folder: its manifest and nothing staged yet. */
+function publishFolder(t) {
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-readme-'));
+  t.after(() => fs.rmSync(dest, { recursive: true, force: true }));
+  fs.copyFileSync(stager.MANIFEST, path.join(dest, 'package.json'));
+  return dest;
+}
+
 test('the postpack clean leaves the README npm reads when it re-reads the manifest to publish', async (t) => {
   const engine = JSON.parse(fs.readFileSync(stager.MANIFEST, 'utf8'));
   // The lifecycle this test mirrors: if either script changes, read publish.js again and update the test.
   assert.match(engine.scripts.prepack, /node tools\/stage-engine-package\.js$/);
   assert.equal(engine.scripts.postpack, 'node ../../tools/stage-engine-package.js --clean');
 
-  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-readme-'));
-  t.after(() => fs.rmSync(dest, { recursive: true, force: true }));
-  fs.copyFileSync(stager.MANIFEST, path.join(dest, 'package.json'));
+  const dest = publishFolder(t);
   const entries = stager.stagedEntries();
   // Stage only the top-level files: the README is the one prepare() looks for, and lib/ and dist/
   // cost seconds without changing what it reads.
@@ -55,9 +61,7 @@ test('the postpack clean leaves the README npm reads when it re-reads the manife
 });
 
 test('staging after a pack replaces the README left behind, and never writes through to the root README', (t) => {
-  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-readme-'));
-  t.after(() => fs.rmSync(dest, { recursive: true, force: true }));
-  fs.copyFileSync(stager.MANIFEST, path.join(dest, 'package.json'));
+  const dest = publishFolder(t);
   const root = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   // A pack, then another: the kept README may be a hard link to the root one.
   stager.stage(['README.md'], dest);

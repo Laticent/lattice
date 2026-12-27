@@ -6,12 +6,12 @@
  * @laticent/feybon whose `feybon` bin echoes what it got, so nothing is built and no registry is
  * reached (HARD RULE #32). That the real tarballs install and render is the PR's `npm pack` proof.
  */
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
+const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
-const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');
 

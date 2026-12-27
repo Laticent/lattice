@@ -162,9 +162,11 @@ function awaitsApproval(versions) {
 /**
  * Split the packages still missing after a `changeset publish` that exited 0 into those npm holds for
  * approval and those that really failed. A registry error counts as failed: the plain re-run advice
- * is right for it too.
+ * is right for it too. Only a publish that exited 0 can have left a package staged; after a failed one
+ * (`status` other than 0), every missing package is a failure to retry.
  */
-function splitStaged(missing, versionsOf) {
+function splitStaged(missing, versionsOf, status = 0) {
+  if (status !== 0) return { staged: [], failed: [...missing] };
   const staged = [];
   const failed = [];
   for (const m of missing) {
@@ -569,9 +571,7 @@ function publish({
   console.log(`\n${dry ? '[dry-run] would publish and tag' : 'Tagged'}: ${tags.join(', ') || 'nothing'}${push && !dry ? ' (pushed)' : ''}`);
   if (notesFile) console.log(`  notes: ${path.relative(root, notesFile)}`);
   if (missing.length) {
-    // Only a `changeset publish` that exited 0 can have left a package staged; after a failed one, every
-    // missing package is a failure to retry.
-    const { staged, failed } = status === 0 ? splitStaged(missing, versionsOf) : { staged: [], failed: missing };
+    const { staged, failed } = splitStaged(missing, versionsOf, status);
     throw new Error(missingMessage(status, staged, failed));
   }
   return { published: plan, tags, notesFile, engineReleased, distTag: prerelease ? PRERELEASE_DIST_TAG : null };
