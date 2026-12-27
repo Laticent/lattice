@@ -279,6 +279,11 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     }
     const plugins = spawnSync(process.execPath, [self, '--disable-plugin', 'mer'], { cwd: dir, encoding: 'utf8' });
     assert.equal(plugins.stdout, ':values\nmermaid\n', plugins.stderr);
+    // The bundle fallback reads lib/plugins/ for `layouts docs plugin/<name>`; a fixed `..` from dist/ found nothing there.
+    for (const argv of [[bin, '__complete', 'layouts', 'docs', 'plugin/'], [self, 'layouts', 'docs', 'plugin/']]) {
+      const docs = spawnSync(process.execPath, argv, { cwd: dir, encoding: 'utf8' });
+      assert.match(docs.stdout, /^plugin\/chart-family$/m, `${path.basename(argv[0])} completes no plugin docs:\n${docs.stdout}${docs.stderr}`);
+    }
   });
 
   // `feybon layouts` reads manifests and docs from the installed lib/, so every docs file it names must ship.
