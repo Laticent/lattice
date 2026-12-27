@@ -1009,15 +1009,26 @@ describe('what you share (2026-10-12)', () => {
 		};
 		let collided = 0;
 		const chars = Array.from({ length: 300 }, (_, i) => String.fromCodePoint(0x4e00 + i));
+		// Letters a person deletes: gone for good, whoever typed them, and never back.
+		const deleted = new Set<string>();
+		const edit = (p: (typeof people)[number], next: string) => {
+			const base = p.text;
+			p.text = next;
+			p.studio = next;
+			expect(p.c.typed(base, next), 'the session did not take an edit').toBe(true);
+			if (p.studio === next) p.renders.push(next);
+			else collided++; // merged with a change Compose had not shown
+		};
 		for (const ch of chars) {
 			const p = people[rnd(2)];
+			if (rnd(3) && p.text.length > 24) {
+				const from = 20 + rnd(3);
+				const to = from + 1 + rnd(2);
+				for (const c of p.text.slice(from, to)) deleted.add(c);
+				edit(p, p.text.slice(0, from) + p.text.slice(to));
+			}
 			const at = rnd(3) ? Math.min(p.text.length, 20 + rnd(6)) : rnd(p.text.length + 1); // mostly the same few letters
-			const base = p.text;
-			p.text = base.slice(0, at) + ch + base.slice(at);
-			p.studio = p.text;
-			expect(p.c.typed(base, p.text), 'the session did not take a key').toBe(true);
-			if (p.studio === p.text) p.renders.push(p.text);
-			else collided++; // merged with a change Compose had not shown
+			edit(p, p.text.slice(0, at) + ch + p.text.slice(at));
 			if (!rnd(3)) render(people[rnd(2)]);
 			// The shell also renders for other reasons (a co-editor's caret moves), with the text it last rendered.
 			if (!rnd(3)) p.c.update(deps(p.deck, { source: p.fed }));
@@ -1031,9 +1042,57 @@ describe('what you share (2026-10-12)', () => {
 		expect(people.map((p) => (p.c as any).typedPast.size), 'texts kept after the newest one rendered').toEqual([0, 0]);
 		expect(collided, 'the run never made the two collide, so it proves nothing').toBeGreaterThan(50);
 		expect(people.map((p) => p.refused), 'an edit was refused').toEqual([0, 0]);
-		expect(chars.filter((ch) => end.split(ch).length !== 2), 'characters lost or doubled').toEqual([]);
+		expect(chars.filter((ch) => end.split(ch).length !== (deleted.has(ch) ? 1 : 2)), 'characters lost, doubled or back after a delete').toEqual([]);
 		expect(people[1].y.toString()).toBe(end);
 		expect(people.map((p) => p.text), 'what each Compose shows').toEqual([end, end]);
+	});
+
+	it('an outside write after a late render of Source typing adds only itself', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const y = (h as any).rt.ytext as { toString(): string; insert(i: number, t: string): void; length: number };
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		let studio = y.toString();
+		hostShell.setSource = (s) => {
+			studio = s;
+		};
+		hostShell.currentSource = () => studio;
+		const type = (ch: string) => {
+			y.insert(y.length, ch);
+			studio = y.toString();
+			h.noteEditorWrite(studio);
+			return studio;
+		};
+		type('a');
+		const ab = type('b');
+		const abc = type('c');
+		h.update(deps('host-deck', { source: ab }));
+		studio = `Z${abc}`;
+		h.update(deps('host-deck', { source: studio }));
+		expect(y.toString()).toBe(`Z${abc}`);
+	});
+
+	it("deleting what a co-editor has just deleted keeps the rest of their change, and shows it", async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const y = (h as any).rt.ytext as { toString(): string; insert(i: number, t: string): void; delete(i: number, n: number): void; length: number };
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		let studio = y.toString();
+		hostShell.setSource = (s) => {
+			studio = s;
+		};
+		hostShell.currentSource = () => studio;
+		const start = y.toString();
+		y.insert(y.length, 'theirs');
+		y.delete(0, 5); // `# Q3 ` is gone, and no render has shown either change here
+		const want = y.toString();
+		studio = start.slice(1); // the author's own delete of the `#`, which is gone already
+		expect(h.typed(start, studio)).toBe(true);
+		h.update(deps('host-deck', { source: studio }));
+		expect(y.toString(), "the co-editor's change was undone").toBe(want);
+		expect(studio, 'the Studio was left on a text nobody shares').toBe(want);
 	});
 
 	it('typing while the link is down reaches the other side once when it is back, and undo takes back only your own', async () => {

@@ -61,6 +61,30 @@ describe('TypedTrail', () => {
 		expect(y.toString()).toBe('>>\r\none\r\ntwo!\r\n\r\nthree\r\n<<');
 	});
 
+	it('a slide moved past one a co-editor is writing in leaves their words where they typed them', () => {
+		const { y, type } = shared('# A\n\n---\n\n# Bee\n\n---\n\n# C\n');
+		y.insert(y.toString().indexOf('Bee') + 3, ' theirs');
+		expect(type('# A\n\n---\n\n# Bee\n\n---\n\n# C\n', '# Bee\n\n---\n\n# C\n\n---\n\n# A\n')).toBe(true);
+		expect(y.toString()).toBe('# Bee theirs\n\n---\n\n# C\n\n---\n\n# A\n');
+	});
+
+	it('bolding words a co-editor is changing keeps their change', () => {
+		const gone = shared('Say one two three now');
+		gone.y.delete(7, 4);
+		expect(gone.type('Say one two three now', 'Say **one two three** now')).toBe(true);
+		expect(gone.y.toString()).toBe('Say **one three** now');
+		const more = shared('Say one two three now');
+		more.y.insert(10, 'XX');
+		expect(more.type('Say one two three now', 'Say **one two three** now')).toBe(true);
+		expect(more.y.toString()).toBe('Say **one twXXo three** now');
+	});
+
+	it('an emoji replaced by its neighbor is replaced whole', () => {
+		const { y, type } = shared('Hi \u{1F600} there');
+		expect(type('Hi \u{1F600} there', 'Hi \u{1F601} there')).toBe(true);
+		expect(y.toString()).toBe('Hi \u{1F601} there');
+	});
+
 	it('a rendered text forgets the ones before it, and an unknown text has no place', () => {
 		const { y, trail, type } = shared('a');
 		y.insert(1, 'b');

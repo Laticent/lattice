@@ -9,11 +9,7 @@
  * (red-team round 2, finding 4).
  */
 export function rebase(base: string, next: string, cur: string): { from: number; to: number; insert: string } | null {
-	let p = 0;
-	const min = Math.min(base.length, next.length);
-	while (p < min && base.charCodeAt(p) === next.charCodeAt(p)) p++;
-	let s = 0;
-	while (s < min - p && base.charCodeAt(base.length - 1 - s) === next.charCodeAt(next.length - 1 - s)) s++;
+	const [p, s] = span(base, next);
 	const insert = next.slice(p, next.length - s);
 	const removed = base.slice(p, base.length - s);
 	if (cur === base) return { from: p, to: base.length - s, insert };
@@ -36,13 +32,18 @@ export function rebase(base: string, next: string, cur: string): { from: number;
 	return { from, to: from + removed.length, insert };
 }
 
-/** Where `a` and `b` differ, as one span: the common prefix length and the common suffix length (never overlapping). */
+/**
+ * Where `a` and `b` differ, as one span: the common prefix length and the common suffix length (never overlapping).
+ * Whole characters: an emoji and its neighbor share half their code, and an edit of the other half breaks both in Yjs.
+ */
 export function span(a: string, b: string): [number, number] {
 	let p = 0;
 	const min = Math.min(a.length, b.length);
 	while (p < min && a.charCodeAt(p) === b.charCodeAt(p)) p++;
 	let s = 0;
 	while (s < min - p && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) s++;
+	if (/[\uD800-\uDBFF]/.test(a.charAt(p - 1))) p--;
+	if (/[\uDC00-\uDFFF]/.test(a.charAt(a.length - s))) s--;
 	return [p, s];
 }
 

@@ -1,5 +1,6 @@
 // Where a Compose edit goes in a live session's shared text. Its own module, so the arithmetic is tested without a session.
 import { ChangeSet, Text } from '@codemirror/state';
+import { diffSplitBy } from 'lib0/diff/patience';
 import { span } from './text-rebase';
 
 /** One change to the shared text, as Yjs reports it (`YTextEvent.delta`). */
@@ -8,11 +9,36 @@ export type SharedDelta = ReadonlyArray<{ retain?: number; delete?: number; inse
 /** A change of `length` characters' text. The inserted string is kept whole: CodeMirror would rewrite a CR in it. */
 const replace = (from: number, to: number, insert: string, length: number) => ChangeSet.of({ from, to, insert: Text.of([insert]) }, length);
 
+/** Lines, each with its break; then words, spaces and single characters. */
+const LINES = /[^\n]*\n/g;
+const WORDS = /[\p{L}\p{N}]+|[^\p{L}\p{N}]/gu;
+
+/**
+ * The edit from `base` to `next` in its smallest parts. A slide moved, or a phrase made bold, changes two places; taken
+ * as one span it would rewrite everything between them, with a co-editor's words in it.
+ */
+function parts(base: string, next: string): ChangeSet {
+	const [head, tail] = span(base, next);
+	const [removed, added] = [base.slice(head, base.length - tail), next.slice(head, next.length - tail)];
+	const whole = replace(head, base.length - tail, added, base.length);
+	if (!removed || !added) return whole;
+	const fine = ChangeSet.of(
+		diffSplitBy(removed, added, LINES).flatMap((line) =>
+			diffSplitBy(line.remove, line.insert, WORDS).map((word) => {
+				const from = head + line.index + word.index;
+				return { from, to: from + word.remove.length, insert: Text.of([word.insert]) };
+			}),
+		),
+		base.length,
+	);
+	return fine.apply(Text.of([base])).toString() === next ? fine : whole;
+}
+
 /**
  * The shared text's recent states, oldest first, each with the change that led to the next. Compose shows one of them, or
  * one plus the keys typed since, and it can be behind: a co-editor's change is on screen only after a render. A key typed
  * in that gap is carried through the changes Compose has not shown, by position. Nothing is searched for, so an edit is
- * never refused or misplaced however close together two people type.
+ * never refused, however close together two people type.
  */
 export class TypedTrail {
 	private at: Array<{ text: string; step: ChangeSet | null }> = [];
@@ -53,10 +79,9 @@ export class TypedTrail {
 	place(base: string, next: string): { edits: Array<{ from: number; remove: number; insert: string }>; took: (text: string) => void } | null {
 		const i = this.find(base);
 		if (i < 0) return null;
-		const [head, tail] = span(base, next);
-		const typed = replace(head, base.length - tail, next.slice(head, next.length - tail), base.length);
 		let missed = ChangeSet.empty(base.length);
 		for (const { step } of this.at.slice(i)) if (step) missed = missed.compose(step);
+		const typed = parts(base, next);
 		const edits: Array<{ from: number; remove: number; insert: string }> = [];
 		// `fromB` is where a change lands once the ones before it are made, which is the order they are made in.
 		typed.map(missed).iterChanges((fromA, toA, fromB, _toB, insert) => edits.push({ from: fromB, remove: toA - fromA, insert: insert.toString() }), true);

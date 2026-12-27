@@ -561,7 +561,7 @@ export class LiveController {
 	private bound = false;
 	private systemLines: LiveChatLine[] = [];
 	private fromY = new Set<string>();
-	/** Texts Compose has typed past (`typed`), whose renders may still land: late, not edits. */
+	/** Texts the author has typed past (`typedPastTo`), whose renders may still land: late, not edits. */
 	private typedPast = new Set<string>();
 	private trail = new TypedTrail();
 	private prevSource: string;
@@ -1814,7 +1814,7 @@ export class LiveController {
 				this.typedPast.clear();
 				this.trail.rendered(next);
 			} else if (this.typedPast.has(next) && this.host.currentSource?.() !== next) {
-				// A render of a text Compose typed past. The next outside write still starts from the newest.
+				// A render of a text the author typed past. The next outside write still starts from the newest.
 				this.prevSource = base;
 			} else {
 				const cur = r.ytext.toString();
@@ -2008,8 +2008,23 @@ export class LiveController {
 		return !!s && s.isHost && s.stage === 'live' && s.members.length > 1;
 	}
 
+	/** Source's edit: its binding has put it in the shared text already. */
 	noteEditorWrite(next: string): void {
-		this.noteShared(next);
+		if (this.bound && this.landing === null && this.rt?.ytext.toString() === next) this.typedPastTo(next);
+		else this.noteShared(next);
+	}
+
+	/**
+	 * The author's typing brought the shared text to `now`, ahead of the renders. One of an older text, or of what the
+	 * Studio last rendered (it can render that again when a co-editor's caret moves), is late from here on, and the next
+	 * outside write starts from `now`.
+	 */
+	private typedPastTo(now: string): void {
+		for (const t of [this.prevSource, ...this.fromY]) this.typedPast.add(t);
+		this.typedPast.delete(now);
+		this.fromY.clear();
+		this.fromY.add(now);
+		this.prevSource = now;
 	}
 
 	/** The open deck is the session's from here on. */
@@ -2047,12 +2062,9 @@ export class LiveController {
 		if (isolate) r.um.stopCapturing();
 		const now = r.ytext.toString();
 		placed.took(now);
-		// What the Studio last rendered, too: it can render that again (a co-editor's caret moves) before this edit lands.
-		for (const t of [this.prevSource, ...this.fromY]) this.typedPast.add(t);
-		this.typedPast.delete(now);
-		this.fromY.clear();
-		this.fromY.add(now);
-		this.prevSource = now;
+		this.typedPastTo(now);
+		// An edit that changed nothing (they deleted the same letter first) raises no change to mirror, so the Studio is told here.
+		if (now !== (this.host.currentSource?.() ?? now)) this.host.setSource(now);
 		return true;
 	}
 
