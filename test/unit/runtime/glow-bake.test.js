@@ -422,9 +422,9 @@ test('bakeGlows: draws in the worker when one starts, and on the page when the w
 test('glowBakeAllowed: only a live, non-lite page on a screen under 2x with more than 2 GB of memory bakes', async () => {
   const { glowBakeAllowed: ok } = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   assert.equal(ok({ live: '', dpr: 1.25 }), true);
-  assert.equal(ok({ live: 'still', dpr: 1 }), false, 'a lite device');
   assert.equal(ok({ live: '', dpr: 1, deviceMemory: 8 }), true);
   assert.equal(ok({ live: null, dpr: 1 }), false, 'no live media: an export or a static page');
+  assert.equal(ok({ live: 'still', dpr: 1 }), false, 'a lite device');
   assert.equal(ok({ live: '', dpr: 2 }), false, 'a sharp screen: phones, tablets, Retina');
   assert.equal(ok({ live: '', dpr: 1, deviceMemory: 2 }), false, 'little memory');
 });

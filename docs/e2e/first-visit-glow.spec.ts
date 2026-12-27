@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { storagePin } from './storage-pin';
 import { expect, gotoStudio, livePreview, test } from './studio-fixture';
@@ -37,6 +38,23 @@ async function device(page: Page, { cores = 8, gpu = FAST_GPU, store = {} }: Fak
 const glowImages = (page: Page) => page.evaluate(() => (window as unknown as { __feybonGlowStore?: { pics: Map<string, unknown> } }).__feybonGlowStore?.pics.size ?? 0);
 const savedTier = (page: Page) => page.evaluate(() => localStorage.getItem('feybon-device-tier'));
 
+/** Every bake file the page asks for, from here on. */
+function bakeRequests(page: Page): string[] {
+	const urls: string[] = [];
+	page.on('request', (r) => {
+		if (/feybon-glow-bake/.test(r.url())) urls.push(r.url());
+	});
+	return urls;
+}
+
+/** The tier is saved just before the page answers the frame: wait for that answer too, or a wrong yes could bake later. */
+async function expectNoGlow(page: Page, bakeFiles: string[]) {
+	const mayBake = await page.evaluate(() => (window as unknown as { __feybonGlowGate?: () => boolean | Promise<boolean> }).__feybonGlowGate?.());
+	expect(bakeFiles).toEqual([]);
+	expect(await glowImages(page)).toBe(0);
+	expect(mayBake).toBe(false);
+}
+
 const LITE: [string, Fake][] = [
 	['few cores', { cores: 2 }],
 	['a slow graphics chip, known only once it is ranked', { gpu: SLOW_GPU }],
@@ -44,16 +62,12 @@ const LITE: [string, Fake][] = [
 ];
 for (const [why, fake] of LITE) {
 	test(`a first visit on a LITE device loads and builds no glow: ${why}`, async ({ page }) => {
-		const bakeFiles: string[] = [];
-		page.on('request', (r) => {
-			if (/feybon-glow-bake/.test(r.url())) bakeFiles.push(r.url());
-		});
+		const bakeFiles = bakeRequests(page);
 		await device(page, fake);
 		await gotoStudio(page);
 		await expect(livePreview(page).locator('section.finish > .finish-layer').first()).toBeAttached();
 		await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('lite');
-		expect(bakeFiles).toEqual([]);
-		expect(await glowImages(page)).toBe(0);
+		await expectNoGlow(page, bakeFiles);
 	});
 }
 
@@ -63,3 +77,17 @@ test('a first visit on a FULL device still builds its glows', async ({ page }) =
 	await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('full');
 	await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
 });
+
+// The Playground answers with the same gate (src/pages/playground.astro).
+const FINISH_DECK = readFileSync(new URL('../../examples/finish-glow-bake.md', import.meta.url), 'utf8');
+for (const [tier, fake] of [['lite', { cores: 2 }], ['full', {}]] as [string, Fake][]) {
+	test(`the Playground's first visit follows the same rule: ${tier}`, async ({ page }) => {
+		const bakeFiles = bakeRequests(page);
+		await device(page, { ...fake, store: { 'feybon-docs-pg-source': FINISH_DECK } });
+		await page.goto('/playground/?view=edit', { waitUntil: 'domcontentloaded' });
+		await expect(page.frameLocator('.pg-preview-wrap iframe').first().locator('section.finish > .finish-layer').first()).toBeAttached({ timeout: 30_000 });
+		await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe(tier);
+		if (tier === 'lite') await expectNoGlow(page, bakeFiles);
+		else await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
+	});
+}

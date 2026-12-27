@@ -109,7 +109,7 @@ describe('startDeviceGate', () => {
 		await vi.waitFor(() => expect(screen.showDecline).toHaveBeenCalledTimes(1));
 	});
 
-	it('with decide, applies a pin, else the saved tier, before the app runs; a value that is not a tier is ignored', () => {
+	it('with decide, applies a pin, else the saved tier, before the app runs; a value that is not a tier is ignored', async () => {
 		localStorage.setItem('feybon-device-tier', 'lite');
 		start({ decide: true });
 		expect(root.getAttribute('data-device-tier')).toBe('lite');
@@ -117,6 +117,8 @@ describe('startDeviceGate', () => {
 		localStorage.setItem('feybon-device-tier', 'turbo');
 		start({ decide: true });
 		expect(root.hasAttribute('data-device-tier')).toBe(false);
+		// Each gate then starts the decision once the page is idle. Seen here, so it cannot land in a later test.
+		await vi.waitFor(() => expect(ensure).toHaveBeenCalledTimes(2));
 	});
 
 	// The slide frames ask this before they bake a finish glow (lib/runtime/glow-bake-lazy.mjs `hostAllows`), #4590.
@@ -142,19 +144,17 @@ describe('startDeviceGate', () => {
 			return { ranked: ranked.then(() => root.setAttribute('data-device-tier', tier)) };
 		});
 		const probeAfter = () => Promise.resolve();
-		// This gate's calls only: a `decide` gate from an earlier test starts its own run once the page is idle.
-		const asked = () => ensure.mock.calls.filter(([, o]) => o?.probeAfter === probeAfter).length;
 		start({ firstSlide: new Promise<void>((r) => (slideShown = r)), probeAfter });
 		const answer = ask();
 		expect(answer).toBeInstanceOf(Promise);
-		expect(asked()).toBe(0);
+		expect(ensure).not.toHaveBeenCalled();
 		slideShown();
-		await vi.waitFor(() => expect(asked()).toBe(1));
+		await vi.waitFor(() => expect(ensure).toHaveBeenCalledWith(window, { probeAfter }));
 		expect(ask()).toBe(answer); // the interim FULL is not an answer
 		rank();
 		expect(await answer).toBe(may);
 		expect(ask()).toBe(may);
-		expect(asked()).toBe(1);
+		expect(ensure).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not take a tier another caller showed first as the answer: it is interim until the GPU rank is in', async () => {

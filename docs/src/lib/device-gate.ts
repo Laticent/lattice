@@ -6,8 +6,8 @@
 //
 // Owner's scope (§7.3): the Studio (and Present, which runs inside it) and the Playground; a missing FEATURE is now the
 // site-wide notice's to say on every route (§6.2), so this gate's screen is for the hardware floor. The Studio decides its tier in
-// its own warm-up after the first slide; on the Playground the gate also applies a pin or the saved tier before the app
-// runs, and starts the decision once the page is idle. Landing and docs pages carry no gate and serve everyone.
+// its own warm-up after the first slide, or a little sooner when a first visit's slide asks about its glows (`answerGlows`);
+// on the Playground the gate also applies a pin or the saved tier before the app runs, and starts the decision once the page is idle. Landing and docs pages carry no gate and serve everyone.
 //
 // Kept tiny on purpose: it is eager on both routes, so it reads two strings and loads everything else on demand.
 
@@ -54,6 +54,13 @@ const whenIdle = () =>
 		else setTimeout(resolve, 1500);
 	});
 
+/** Start the page's one tier run (or join it) after `when` and an idle moment. */
+const tierRun = (when: Promise<unknown>, probeAfter?: () => Promise<unknown>) =>
+	when
+		.then(whenIdle)
+		.then(() => import('./device-tier'))
+		.then((m) => m.ensureDeviceTier(window, { probeAfter }));
+
 export interface GateOptions {
 	/** Also apply the saved tier and start the decision (the Playground). */
 	decide?: boolean;
@@ -76,10 +83,8 @@ function answerGlows(root: HTMLElement, { firstSlide = pageLoaded(), probeAfter 
 	const isFull = () => root.getAttribute('data-device-tier') === 'full';
 	(window as GlowHost).__feybonGlowGate = () => {
 		if (known) return isFull();
-		deciding ??= firstSlide
-			.then(whenIdle)
-			.then(() => import('./device-tier'))
-			.then((m) => m.ensureDeviceTier(window, { probeAfter }).ranked)
+		deciding ??= tierRun(firstSlide, probeAfter)
+			.then((run) => run.ranked)
 			.then(
 				() => {
 					known = true;
@@ -131,12 +136,7 @@ export function startDeviceGate(options: GateOptions = {}): () => void {
 	watcher.observe(root, { attributes: true, attributeFilter: ['data-device-tier', 'data-old-browser'] });
 	document.addEventListener(OLD_BROWSER_CONTINUE_EVENT, check);
 	check();
-	if (decide) {
-		void pageLoaded()
-			.then(whenIdle)
-			.then(() => import('./device-tier'))
-			.then((m) => m.ensureDeviceTier(window));
-	}
+	if (decide) void tierRun(pageLoaded());
 	// The pages never stop the gate; a test does, so one test's gate cannot answer another's attribute or event.
 	return () => {
 		delete (window as GlowHost).__feybonGlowGate;

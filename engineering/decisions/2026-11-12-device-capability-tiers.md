@@ -180,9 +180,10 @@ ceiling is the owner's call, so the slice splits the work instead:
 - **The cost:** a device's FIRST visit paints FULL until the tier is decided, then switches if it is LITE. Every later
   visit paints the right tier from the first frame. One thing does not wait for that switch, because it cannot be undone
   cheaply: the baked finish glows, about 100 MB on the welcome slide (#4590). The slide frame asks the page before it bakes
-  (`hostAllows` in `lib/runtime/glow-bake-lazy.mjs`, the preview runtime only, answered by `device-gate.ts`). With no tier yet, the question
-  starts the decision right after the first slide, and the bake waits for the signals and the GPU rank. The CPU probe still
-  waits for the pause, so a device that is LITE by its CPU score alone bakes on its first visit. If the owner raises the Studio's HTML ceiling, a pre-paint WebGL read
+  (`hostAllows` in `lib/runtime/glow-bake-lazy.mjs`, the preview runtime only, answered by `device-gate.ts` in the Studio and the
+  Playground). With no tier yet, the question starts the decision right after the first slide, before `studio-warm.ts`
+  would, and the bake waits for the signals and the GPU rank. The CPU probe still waits for the pause and the boot probe for
+  its window, so a device that only one of those two finds LITE bakes on its first visit. If the owner raises the Studio's HTML ceiling, a pre-paint WebGL read
   can close the first-visit gap.
 
 ### 3.4 The GPU rank and the boot probe, as built (2026-11-13)

@@ -208,13 +208,7 @@ function apply(deps: TierDeps, signals: DeviceSignals, pinned: Tier | null, mode
 	return state;
 }
 
-/**
- * Decide the tier for this visit. Resolves once the tier from the synchronous signals is applied. Three measurements land
- * later and each applies again: the CPU probe when it has to run (the returned `probed` promise), the GPU rank and the boot
- * probe (`settled` waits for all three). See `apply` for the rules; in short, a measurement lowers the tier and never raises
- * it, except that the interim (saved) tier gives way once the CPU score and the GPU rank have answered. A drop from FULL to
- * LITE after the first paint calls `onDrop` (the toast).
- */
+/** One decision of the tier, and when each late measurement lands in it. */
 export interface TierRun {
 	state: TierState;
 	/** The CPU probe has answered. */
@@ -225,6 +219,13 @@ export interface TierRun {
 	settled: Promise<TierState>;
 }
 
+/**
+ * Decide the tier for this visit. Resolves once the tier from the synchronous signals is applied. Three measurements land
+ * later and each applies again: the CPU probe when it has to run (the returned `probed` promise), the GPU rank (`ranked`) and the boot
+ * probe (`settled` waits for all three). See `apply` for the rules; in short, a measurement lowers the tier and never raises
+ * it, except that the interim (saved) tier gives way once the CPU score and the GPU rank have answered. A drop from FULL to
+ * LITE after the first paint calls `onDrop` (the toast).
+ */
 export function startDeviceTier(deps: TierDeps): TierRun {
 	const pinned = pinnedTier(deps.win.location.search);
 	let signals = readSignals(browserEnv(deps.win));
