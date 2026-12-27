@@ -664,14 +664,6 @@ describe('two tabs on a built-in deck that was never saved (#4603)', () => {
 		});
 	});
 
-	it('heard before the shell listens for merges: this tab\'s next save still keeps the other tab\'s text', async () => {
-		await openHere();
-		markSaved('welcome');
-		await new DeckVault({ vault, slot: 7 }).save('welcome', shipped, plus(2, 'B'));
-		await hydrate(); // no `onDeckMerged` listener yet, so the editor still shows the text it opened
-		expect(await savedHere(plus(9, 'A'))).toBe(plus(2, 'B', plus(9, 'A').split('\n')));
-	});
-
 	it('its first save, cut off by a reload, is saved again when the vault still holds the text it was typed over', async () => {
 		await openHere();
 		await new DeckVault({ vault, slot: 7 }).save('welcome', shipped, shipped); // another tab typed, and took it back

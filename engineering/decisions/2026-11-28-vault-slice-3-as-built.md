@@ -173,8 +173,9 @@ hydration, which is harmless because a save from them is refused:
 **A built-in deck nothing has saved (#4603, 2026-12-27).** It has no shelf entry, so nothing named the text a tab's
 editor derives from. A tab took the other tab's first save as its own base, never showed it, and deleted it with its
 next save. `deckSourceFor` now records the text this tab opened (`openedText`), and the first save and the first text
-heard merge from it. It never records the stand-in shown for a saved deck this tab has not read, so the guard above
-still refuses that save.
+heard merge from it. It does not record the stand-in shown for a saved deck this tab has not read, so the guard above
+still refuses that save. When the vault turns out to hold no file for a marked deck, the stand-in on screen is the deck's
+text after all, and `hydrate` records it then.
 
 ## Storage desk D1: the one backup, refreshed
 
