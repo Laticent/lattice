@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-first-slide
 state: working
-updated: 2026-12-27T16:52:35Z
+updated: 2026-12-27T16:58:55Z
 budget: 2 agent runs (Opus)
 goal: New visitors see the first slide at once
 waits_on: 1.0.0 to ship
@@ -16,17 +16,17 @@ unblocks: none
 ---
 
 ## Where it stands
-The change is complete and proven on the emulated phone, desktop and three engines (PR body). Draft PR open; the code review by checker ab52cedb865e6224b is running.
+The change is complete and proven on the emulated phone, desktop and three engines (PR body). The code review is done and its six points are fixed. On slow 4G the live slide comes about 0.3 s later, stated in the PR for the owner. CI is running.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Fix what the code review and CI find**
+1. **P1 · Fix what CI finds**
    - why: a draft still has to be green
    - where: this branch
-   - done when: the review has no open finding and CI is green
-   - evidence: the PR's checks and the review reply
+   - done when: CI is green
+   - evidence: the PR's checks
    - verify: `gh api repos/laticent/feybon/commits/<sha>/check-runs`
 2. **P1 · After 1.0.0 ships, rebase on `main` and rerun the proof**
    - why: the owner holds every merge until 1.0 is out
