@@ -12,14 +12,14 @@ tags:
 line: release-notes-1.0
 state: working
 updated: 2026-12-27T13:21:16Z
-budget: 7 agent runs (Opus), 3 personas, prose-checker twice, 1 checker, 1 copy+launch review
+budget: 7 agent runs (Opus), 3 personas, prose-checker twice, 1 checker, 2 copy+launch reviews
 goal: rewrite release-notes/1.0.0.md for a first-time visitor, carded PR
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-PR #4581: owner round applied (2026-12-27). History removed, "The fine print" renamed, opening in the home page's protected words with AI second, new hero of four jobs. One copywriter-plus-launch review applied. Next: checker grade, then card.
+PR #4581: owner round applied (2026-12-27). History removed, "The fine print" renamed, opening in the home page's protected words with AI second, new hero of four jobs. Then the owner's load-bearing round: three ways in (Studio, CLI, desktop marked Coming) and exports as outcomes, one review applied. Next: checker grade, then card. After merge: /releases/<version>/ page PR (owner approved).
 
 ## Open questions
 None.
@@ -31,12 +31,12 @@ None.
    - done when: CI green, checker grade posted with `npm run card`
    - evidence: the card on the PR
    - verify: `npm run queue:precheck` exits 0
-2. **P2 · Propose a /releases/1.0.0/ page on feybon.com**
-   - why: feybon.com links to no release or notes today
-   - where: docs/src/pages, footer
-   - done when: the command center decides; its own PR if approved
-   - evidence: the reachability note in the PR body
-   - verify: the command center's reply
+2. **P1 · After #4581 merges: /releases/<version>/ page, its own PR from main**
+   - why: owner approved; feybon.com links to no release or notes today
+   - where: docs/src/pages, footer "What's new", renders release-notes/*.md
+   - done when: no startup JS added, route budgets held, hero served from our site, site tests, carded
+   - evidence: 390/820/1440 light and dark screenshots
+   - verify: the card
 
 ## Gotchas met
 - The pre-commit hook runs the full unit suite (about 14 minutes) when tools/ or release-notes/ change, and looks idle while it runs. Do not edit files during it.
