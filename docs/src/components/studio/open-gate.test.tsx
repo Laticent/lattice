@@ -4,10 +4,10 @@ import { loadStudioPanels } from '@/test/panels';
 
 // Every shell render calls `useOpenGate` once per gated overlay, so its calls are the shell's renders.
 const shellRenders = vi.hoisted(() => ({ gates: 0 }));
-const transitions = vi.hoisted(() => ({ count: 0 }));
+const transitions = vi.hoisted(() => ({ count: 0, held: null as (() => void)[] | null }));
 vi.mock('react', async (load) => {
 	const real = await load<typeof import('react')>();
-	return { ...real, startTransition: (fn: () => void) => { transitions.count++; real.startTransition(fn); } };
+	return { ...real, startTransition: (fn: () => void) => { transitions.count++; if (transitions.held) transitions.held.push(fn); else real.startTransition(fn); } };
 });
 vi.mock('./open-gate', async (load) => {
 	const real = await load<typeof import('./open-gate')>();
@@ -137,5 +137,36 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		act(() => button.click());
 		expect(transitions.count).toBe(1);
 		await waitFor(() => expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true'));
+	});
+
+	it('swaps one open pane for another in the transition alone', async () => {
+		render(<StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />);
+		await screen.findAllByTestId('deck-preview');
+		act(() => screen.getByRole('button', { name: 'Toggle Coach' }).click());
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Toggle Coach' })).toHaveAttribute('aria-pressed', 'true'));
+		// Held back, the transition leaves nothing behind it: any render now would be an urgent one.
+		transitions.held = [];
+		const before = shellRenders.gates;
+		act(() => screen.getByRole('button', { name: 'Toggle Chat' }).click());
+		expect(shellRenders.gates - before).toBe(0);
+		const held = transitions.held;
+		transitions.held = null;
+		act(() => { for (const fn of held) fn(); });
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Toggle Chat' })).toHaveAttribute('aria-pressed', 'true'));
+	});
+
+	// The reveal and the pane are one transition; Escape can come before it renders.
+	it('Escape right after a press drops the pane it was opening, for good', async () => {
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, onboarded: true, editMode: 'source', posture: 'write' }));
+		render(<StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />);
+		await screen.findAllByTestId('deck-preview');
+		act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })));
+		const row = await screen.findByRole('option', { name: /Coach — check this deck/ });
+		act(() => {
+			row.click();
+			window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		});
+		act(() => screen.getByRole('button', { name: 'Craft — every panel' }).click());
+		expect(await screen.findByRole('button', { name: 'Toggle Coach' })).toHaveAttribute('aria-pressed', 'false');
 	});
 });

@@ -12,6 +12,7 @@ import { buildStageDoc } from '@/components/studio/present/stage-window.js';
 import { A11Y_DEFS } from '@/playground/deck-preview.js';
 import { currentPaletteMode, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { getFrontMatter } from '../../lib/front-matter';
+import { liveMediaAttr } from '../../lib/live-media-attr';
 import { type ExtraTheme, liveDeckRender } from './deck-render';
 
 /** `#rrggbb` → [r,g,b]. The letterbox is ours and always a literal, so this is all it needs. */
@@ -48,7 +49,8 @@ export async function buildStageDocument(options: SingleSlideOptions, source: st
 	const bg = mode === 'dark' ? '#0c0c0c' : '#15110d';
 	const chromeDecls = stageChromeDecls(hexRgb(bg), resolveTokenColor(document.documentElement, '--accent')) + stageMotionDecls(document.documentElement);
 	// `render` stands for the deck, the look and the Library's photos: a change to any of them is a new render (`liveDeckRender`).
-	const from = [render, token, chromeDecls, webOrigins.join(' ')];
+	// The device tier can settle after the first build, and `buildStageDoc` writes it in.
+	const from = [render, token, chromeDecls, webOrigins.join(' '), liveMediaAttr()];
 	if (last && from.every((v, i) => v === last?.from[i])) return { doc: last.doc, total, bg };
 	const doc = buildStageDoc({
 		// The deck's declared language, like every other surface that builds a document from

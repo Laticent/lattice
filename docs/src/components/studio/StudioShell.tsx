@@ -980,6 +980,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [revealCraft, setRevealCraft] = React.useState(false);
 	const revealCraftRef = React.useRef(revealCraft);
 	revealCraftRef.current = revealCraft;
+	// A reveal asked for in a transition that has not rendered yet: Escape in that moment must still drop the pane it was
+	// for (`dropReveal`). Cleared once the reveal itself has rendered, or has receded.
+	const revealAskedRef = React.useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `revealCraft` is the trigger, not an input.
+	React.useEffect(() => {
+		revealAskedRef.current = false;
+	}, [revealCraft]);
 	const effectiveStop: Posture = revealCraft ? 'craft' : quietened ? 'write' : posture;
 	// Move the dial: clear any transient quiet and persist the stop. Panel open/close is
 	// ORTHOGONAL to posture (T2 §4.5) — the dial changes the chrome CEILING (Craft shows
@@ -989,6 +996,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the coach. (The mount + breakpoint-flip defaults still seed the arrangement.)
 	const changePosture = React.useCallback((p: Posture) => {
 		setQuietened(false);
+		revealAskedRef.current = false;
 		setRevealCraft(false);
 		setPosture(p);
 	}, [setPosture]);
@@ -1001,7 +1009,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// because the reveal only holds while a summoned panel is docked.
 	const revealCraftDock = React.useCallback(() => {
 		setQuietened(false);
-		if (postureRef.current !== 'craft') setRevealCraft(true);
+		if (postureRef.current === 'craft') return;
+		revealAskedRef.current = true;
+		setRevealCraft(true);
 	}, []);
 	// Panel state — ONE side pane at a time (engineering/decisions/2026-11-15-one-side-pane.md,
 	// which supersedes the two-slot model of 2026-07-06-studio-activity-bar.md). Every side pane —
@@ -5020,6 +5030,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// key ever writes the persisted `posture`: quieting the noise for a moment must
 	// not mutate a user's saved home (2026-07-17-studio-persona-dial.md, rule R2/R3).
 	React.useEffect(() => {
+		const dropReveal = () => {
+			if (revealCraftRef.current || revealAskedRef.current) { setActiveAssistant(null); setActiveSettings(null); }
+			revealAskedRef.current = false;
+			setRevealCraft(false);
+		};
 		const onKey = (e: KeyboardEvent) => {
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
 				e.preventDefault();
@@ -5039,7 +5054,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// and desync the suspend/restore (M4 red-team finding 2).
 				// ⌘. quiets to Write — the opposite of a Craft reveal, so drop any reveal first.
 				// If we're dismissing a TRANSIENT reveal, close its summoned panel(s) too (see Esc).
-				if (viewRef.current !== 'foundry') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft(false); setQuietened((v) => !v); }
+				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => !v); }
 			} else if (e.key === 'Escape' && !e.defaultPrevented && closeFocusedPaneRef.current()) {
 				// Esc inside a DOCKED pane closes that pane (2026-11-15-one-side-pane.md) and hands focus
 				// back to the rail button that opens it. Only when focus is in the pane and not in a text
@@ -5053,7 +5068,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// hidden and pop back on the next Craft visit (adversarial-trio R4). A panel opened at
 				// a PERSISTENT Craft stop (revealCraft already false) is untouched — its orthogonal
 				// preservation across a Craft↔Write dip is the documented, intended behavior.
-				if (viewRef.current !== 'foundry') { if (revealCraftRef.current) { setActiveAssistant(null); setActiveSettings(null); } setRevealCraft((v) => (v ? false : v)); setQuietened((v) => (v ? false : v)); }
+				if (viewRef.current !== 'foundry') { dropReveal(); setQuietened((v) => (v ? false : v)); }
 			}
 		};
 		window.addEventListener('keydown', onKey);
@@ -8944,8 +8959,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const activityBar = (
 		<ActivityRail
 			state={{ assistant: activeAssistant, settings: activeSettings, recent: lastPane }}
-			onAssistant={(id) => { notePane(); paneMove(() => setActiveAssistant((p) => (p === id ? null : id))); }}
-			onSettings={(id) => { notePane(); paneMove(() => setActiveSettings((p) => (p === id ? null : id))); }}
+			onAssistant={(id) => paneMove(() => { notePane(); setActiveAssistant((p) => (p === id ? null : id)); })}
+			onSettings={(id) => paneMove(() => { notePane(); setActiveSettings((p) => (p === id ? null : id)); })}
 			onWorkspace={() => setWorkspaceOpen(true)}
 		/>
 	);

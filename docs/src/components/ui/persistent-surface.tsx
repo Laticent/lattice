@@ -258,6 +258,8 @@ export function PersistentSurface({
     // locks the pointer on <body>. In this order those two are one restyle, in the frame that shows the surface.
     if (!box.contains(document.activeElement)) box.focus({ preventScroll: true })
     const others = inertOthers(root)
+    // A Radix modal still open below pulls focus back the moment it leaves, and `inert` then drops it on the page.
+    if (!box.contains(document.activeElement)) box.focus({ preventScroll: true })
     return () => {
       for (const el of others) el.removeAttribute("inert")
       if (hiddenBy !== null && root.isConnected) root.setAttribute("aria-hidden", hiddenBy)

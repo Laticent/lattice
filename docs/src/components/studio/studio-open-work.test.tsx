@@ -74,6 +74,16 @@ describe('the Stage document', () => {
 		expect(work.docs).toBe(3);
 	});
 
+	it('is rebuilt when the device tier settles after the first build', async () => {
+		const first = await build('# tier');
+		document.documentElement.setAttribute('data-device-tier', 'lite');
+		try {
+			expect((await build('# tier')).doc).not.toBe(first.doc);
+		} finally {
+			document.documentElement.removeAttribute('data-device-tier');
+		}
+	});
+
 	// Allowing a site allows its subdomains too, unless the deck names one the reader did not allow (subresource-csp.mjs).
 	it('reads the CSS a person wrote for refused web addresses, and not the engine sheet', async () => {
 		const policy = async (source: string, css: string) => {
