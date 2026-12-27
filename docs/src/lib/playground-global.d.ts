@@ -39,6 +39,8 @@ export interface FeybonPlaygroundEngine {
 	 *  engineering/decisions/2026-08-16-theme-identity-ownership.md. */
 	addThemes: (themes: Array<{ name: string; css: string } | string>) => void;
 	hasTheme: (name: string) => boolean;
+	/** Can a theme with this CSS be composed from a packed base (lib/engine/css.js)? One with broken CSS needs the base as written. */
+	packsApart?: (css: string) => boolean;
 	/** Every link reference definition's target, used or not (lib/core/reference-targets.js). */
 	referenceTargets?: (markdown: string) => string[];
 	/** A plugin's service as the host hands it, or null when the plugin is off or offers none (lib/core/plugin-services.js). */

@@ -512,6 +512,17 @@ describe('a live fetcher', () => {
 		expect(themes.pluginFacesActive(true), 'a frame drawn under the stand-in is told to take the new sheet').not.toBe(standIn);
 	});
 
+	it('brings the whole base beside the packed one for a saved theme with broken CSS, and never fails for it', async () => {
+		const themes = createThemeFetcher(base, { live: true });
+		await themes.ensureBase();
+		await themes.ensureWrittenBase();
+		expect(registered.get('feybon')).toContain('.whole{}');
+		expect(registered.get('feybon:packed')).toContain('.plain{}');
+		__resetThemeFetcherCache();
+		missing.add(PREPARED_THEME_FILE);
+		await expect(createThemeFetcher(base, { live: true }).ensureWrittenBase()).resolves.toBeUndefined();
+	});
+
 	it('still fails when no base was ever loaded', async () => {
 		missing = new Set(['feybon.packed.css', 'feybon.packed-panes.css', PREPARED_THEME_FILE]);
 		await expect(createThemeFetcher(base, { live: true }).ensure('indaco', 'light', true)).rejects.toThrow('404');

@@ -6,10 +6,11 @@ import { loadFramesOnWrite } from '@/test/frame-load';
 import { stubResizeObserver } from '@/test/single-slide-harness';
 
 const ensureBase = vi.fn(async (_panes?: boolean) => {});
+const ensureWrittenBase = vi.fn(async () => {});
 vi.mock('../lib/render-engine', async () => (await import('@/test/single-slide-harness')).renderEngineMock);
 vi.mock('../lib/theme-fetch', async () => {
 	const { themeFetchMock } = await import('@/test/single-slide-harness');
-	return { createThemeFetcher: () => ({ ...themeFetchMock.createThemeFetcher(), ensureBase: (panes?: boolean) => ensureBase(panes) }) };
+	return { createThemeFetcher: () => ({ ...themeFetchMock.createThemeFetcher(), ensureBase: (panes?: boolean) => ensureBase(panes), ensureWrittenBase }) };
 });
 vi.mock('./font-embed.js', async () => (await import('@/test/single-slide-harness')).fontEmbedMock);
 
@@ -62,4 +63,15 @@ it('a deck that may hold panes gets the pane sheet for a slide with none too', a
 it('a pane the source did not announce still gets the pane sheet', async () => {
 	expect(await sheetsFor('# One\n\n<!-- @meta{PANE=list} -->\n\n- a', PANE)).toEqual(['plain', 'panes']);
 	expect(ensureBase).toHaveBeenCalledWith(true);
+});
+
+it('a saved theme brings the base as written only when its CSS is broken', async () => {
+	mock.mockResolvedValue({ html: '<article class="feybon"><section>x</section></article>', css: '' });
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {}, packsApart: (css: string) => css !== 'broken{' };
+	const draw = (css: string) =>
+		createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' }).renderInto(document.body.appendChild(document.createElement('figure')), `# ${css}`, false, undefined, { name: 'mine', css });
+	await draw('.a{b:c}');
+	expect(ensureWrittenBase).not.toHaveBeenCalled();
+	await draw('broken{');
+	expect(ensureWrittenBase).toHaveBeenCalledTimes(1);
 });

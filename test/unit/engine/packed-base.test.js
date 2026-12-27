@@ -12,7 +12,7 @@ const path = require('node:path');
 
 const { ThemeStore } = require('../../../lib/engine/themes.js');
 const { createEngine } = require('../../../lib/engine/index.js');
-const { packBase, packTheme, composeCss, EVERY_PANE } = require('../../../lib/engine/css.js');
+const { packBase, packTheme, packsApart, composeCss, scaffold, resolveSize, geometryVarsCss, orientationCss, hoistImports, EVERY_PANE } = require('../../../lib/engine/css.js');
 const { PACKED_BASE, PACKED_PANE_BASE } = require('../../../lib/engine/packed-base.js');
 const { widenForPanes } = require('../../../lib/core/pane-css.js');
 const { mayHavePanes } = require('../../../lib/core/pane-detect.js');
@@ -74,6 +74,58 @@ describe('a sheet composed from the packed base', () => {
     }
     const wide = packTheme(widenForPanes(theme.replace("@import 'feybon';", base), ['kpi'], ['kpi']));
     assert.ok(composeCss({ themeCss: theme, baseFeybonCss: base, panes: ['kpi'], paneLayouts: ['kpi'] }).includes(wide));
+  });
+});
+
+describe('a saved theme with broken CSS', () => {
+  // Text that is not a run of finished statements runs on into the base or the rules after it, so packing it apart would change
+  // the slide and the exported file. The definition here is the sheet packed whole, written out.
+  const BASE_RULES = 'section.kpi > p{c:d}\nsection::after{content:"9"}\n@keyframes q{from{top:0}to{top:1px}}\n:root{--z:1}\n';
+  const whole = (theme, { flat = false, panes = null } = {}) => {
+    const g = resolveSize();
+    const inlined = theme.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '').split("@import 'feybon';").join(BASE_RULES);
+    const packedWhole = packTheme(panes ? widenForPanes(inlined, panes, panes) : inlined, { flat });
+    return hoistImports(`${scaffold(g)}\n\n${packedWhole}\n\n${geometryVarsCss(g)}\n\n${orientationCss(g)}`);
+  };
+  const GOOD = ':root{--accent:red}\nsection.kpi li{color:red}\n';
+  const I = "@import 'feybon';\n";
+  const BROKEN = {
+    'a missing brace before the import': `:root{--accent:red\n${I}${GOOD}`,
+    'a missing brace after it': `${I}:root{--accent:red\nsection.kpi li{color:red}`,
+    'an extra brace': `${GOOD}}\n${I}${GOOD}`,
+    'an open string': `section::after{content:"x}\n${I}${GOOD}`,
+    'an open url': `${I}section{background:url(a.png}\n${GOOD}`,
+    'a half-pasted rule at the end': `${I}${GOOD}section.kpi { color: `,
+    'half a selector': `section.a,\n${I}${GOOD}`,
+    'an import never ended': `${I}${GOOD}@import url(https://fonts.example/b.css)`,
+    'a stray @charset': `@charset utf-8\n${I}${GOOD}`,
+    'the import inside a rule': `@keyframes a{from{top:0}\n${I}to{top:1px}}\n${GOOD}`,
+    'a style tag pasted with it': `<style>\n${I}${GOOD}</style>`,
+    'a brace in a string': `section::after{content:"{"}\n${I}${GOOD}`,
+    'a stray word': `foo ${I}${GOOD}`,
+  };
+  for (const [name, theme] of Object.entries(BROKEN)) {
+    test(`composes as one text: ${name}`, () => {
+      assert.equal(packsApart(theme), false);
+      for (const o of [{}, { flat: true }, { panes: ['kpi'] }]) {
+        const args = { themeCss: theme, baseFeybonCss: BASE_RULES, ...o, paneLayouts: o.panes };
+        assert.equal(composeCss(args), whole(theme, o), JSON.stringify(o));
+        assert.equal(composeCss({ ...args, packedBase: '.PACKED{}' }), whole(theme, o), 'a live sheet, with the base at hand');
+      }
+      // The preview of a page that could not load the whole base still draws.
+      assert.ok(composeCss({ themeCss: theme, packedBase: '.PACKED{}' }).includes('.PACKED'));
+    });
+  }
+
+  test('an open comment ends where the text does, so it packs apart, to the same sheet', () => {
+    for (const theme of [`/* mine\n${I}${GOOD}`, `${I}${GOOD}/* todo\n${GOOD}`]) {
+      assert.equal(packsApart(theme), true);
+      assert.equal(composeCss({ themeCss: theme, baseFeybonCss: BASE_RULES }), whole(theme));
+    }
+  });
+
+  test('every shipped palette, and the saved themes above, pack apart', () => {
+    for (const { name, css } of THEMES) assert.ok(packsApart(css), name);
   });
 });
 

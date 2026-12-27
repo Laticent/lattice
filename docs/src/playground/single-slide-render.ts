@@ -2270,6 +2270,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// hasTheme() guard would silently keep rendering the stale CSS.
 					// Registered as written: an export composes from this same registration.
 					PG.addThemes([{ name: extra.name, css: extra.css }]);
+					// Broken CSS runs on into the base, so the engine needs that as written to draw what an export draws.
+					if (PG.packsApart?.(extra.css) === false) return themes.ensureWrittenBase();
 				})
 			: themes.ensure(palette, mode, panes);
 		return Promise.all([ensureTheme, facesReady])

@@ -175,6 +175,11 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		});
 	}
 
+	/** The whole base beside a live fetcher's packed one, for a saved theme with broken CSS. A failure leaves the packed one to draw it. */
+	function ensureWrittenBase(): Promise<void> {
+		return ensureFullBase().catch(() => {});
+	}
+
 	const packedName = (panes: boolean) => (panes ? PACKED_PANE_BASE : PACKED_BASE);
 
 	/**
@@ -352,7 +357,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		for (const name of [palette, ...(mode === 'dark' ? [`${palette}-dark`] : [])]) void fetchTheme(name).catch(() => {});
 	}
 
-	return { fetch: fetchTheme, prefetchLive, ensure, ensureBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensurePluginFaces, pluginFacesActive, has };
+	return { fetch: fetchTheme, prefetchLive, ensure, ensureBase, ensureWrittenBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensurePluginFaces, pluginFacesActive, has };
 }
 
 export type ThemeFetcher = ReturnType<typeof createThemeFetcher>;

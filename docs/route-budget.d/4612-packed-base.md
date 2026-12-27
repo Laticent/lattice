@@ -1,5 +1,5 @@
-studio: +262
-playground: +356
+studio: +302
+playground: +363
 home: +21
 
 The preview picks the packed base its deck needs (plain, or with pane twins), so it carries the check that asks whether a
