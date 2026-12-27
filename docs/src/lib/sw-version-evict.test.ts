@@ -63,7 +63,7 @@ function loadSw(site: string[] = []) {
 	const cachesMock = new MockCaches();
 	const fetchMock = (req: string | { url: string }) => {
 		const url = typeof req === 'string' ? req : req.url;
-		const res = { ok: true, clone: () => res, json: async () => site, _url: url };
+		const res = { ok: true, headers: new Headers({ date: 'Sun, 27 Dec 2026 12:00:00 GMT' }), clone: () => res, json: async () => site, _url: url };
 		return Promise.resolve(res);
 	};
 	const handlers = runSw(cachesMock, fetchMock, { origin: ORIGIN });
@@ -101,7 +101,7 @@ async function overCap(site: string[]) {
 	const sw = loadSw(site);
 	await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
 	const cache = sw.assetCache()!;
-	for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
+	for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, { headers: new Headers({ date: 'Sat, 26 Dec 2026 12:00:00 GMT' }) });
 	return sw;
 }
 

@@ -16,7 +16,8 @@ const engine = Array.from({ length: 80 }, (_, i) => `/playground/v/aaaaaaaa/esm/
 
 /** A worker on a site whose live deploy is `site.live` (every path it serves). `list` overrides what the list file answers. */
 function open(live: string[], list?: () => unknown) {
-	const site = { live, online: true };
+	/** `now`: the server's clock in seconds, a minute on at each load. `listAge`: for how long a CDN has held the list it answers with. */
+	const site = { live, online: true, now: 0, listAge: 0 };
 	const store = new Map<string, unknown>();
 	const cache = {
 		add: async () => {},
@@ -30,7 +31,8 @@ function open(live: string[], list?: () => unknown) {
 		if (!site.online) throw new TypeError('offline');
 		const path = (typeof req === 'string' ? req : req.url).replace(ORIGIN, '');
 		const answer = (ok: boolean, json?: () => unknown) => {
-			const res = { ok, json: async () => json?.(), clone: () => res };
+			const headers = new Headers({ date: new Date(site.now * 1000).toUTCString(), ...(json && site.listAge ? { age: String(site.listAge) } : {}) });
+			const res = { ok, headers, json: async () => json?.(), clone: () => res };
 			return res;
 		};
 		if (path === LIST) {
@@ -43,6 +45,7 @@ function open(live: string[], list?: () => unknown) {
 	const handlers = runSw({ open: async (name: string) => (name === ASSETS ? cache : empty), keys: async () => [ASSETS], match: cache.match }, fetchMock, { origin: ORIGIN });
 	/** One page asking for `paths`; returns those it could not get. */
 	const load = async (paths: string[]) => {
+		site.now += 60;
 		const work: Promise<unknown>[] = [];
 		const failed: string[] = [];
 		await Promise.all(
@@ -161,14 +164,27 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		expect(sw.stored()).toContain('/overview/');
 	});
 
-	it('does not trust the list of the deploy before, which a CDN can still hold, even when a sweep stored only a file both have', async () => {
-		const before = [...engine, '/logo.svg', ...files('app', 380)];
-		const after = [...engine, '/logo.svg', ...files('app', 380, 'v2')];
-		const sw = open(before, () => before.map((p) => p.slice(1)));
-		await sw.load(before);
+	it('takes nothing the new deploy brought for a leftover while a CDN still answers with the list from before it', async () => {
+		const panel = '/_astro/panel.same.js'; // no deploy changed it, and nobody opened it before
+		const before = [...engine, panel, '/logo.svg', ...files('app', 380)];
+		const after = [...engine, panel, '/logo.svg', ...files('app', 380, 'v2')];
+		let cached = true;
+		const sw = open(before, () => (cached ? before : after).map((p) => p.slice(1)));
+		await sw.load(before.filter((p) => p !== panel));
 		sw.site.live = after;
-		await sw.load(after);
+		// Each sweep stores something else: the new scripts, a file both deploys have, the panel. The list is older each time.
+		for (const paths of [after.filter((p) => p !== panel), ['/logo.svg'], [panel]]) {
+			sw.site.listAge += 60;
+			await sw.load(paths);
+		}
+		sw.site.online = false;
+		expect(await sw.load(after)).toEqual([]);
+
+		sw.site.online = true;
+		cached = false;
+		sw.site.listAge = 0;
 		await sw.load(['/logo.svg']);
+		expect(sw.stored().length, 'and the new list cleans up').toBeLessThanOrEqual(CAP);
 		sw.site.online = false;
 		expect(await sw.load(after)).toEqual([]);
 	});
@@ -209,7 +225,6 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		},
 		'is not a list of names': () => ({ files: 3 }),
 		'is empty': () => [],
-		'is of another deploy: it lacks a file just stored': () => [...files('old', 500), ...files('new', 399)].map((p) => p.slice(1)),
 	};
 	for (const [what, answer] of Object.entries(broken)) {
 		it(`evicts nothing while the list ${what}, and cleans up once it is right`, async () => {

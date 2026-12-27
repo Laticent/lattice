@@ -264,7 +264,7 @@ async function sweepEntries(cacheName, fresh) {
 
 	let excess = keys.length - (CAP[cacheName] || 100);
 	if (cacheName === ASSETS) {
-		if (excess > 0) await evictLeftovers(cache, keys, fresh, excess + ROOM);
+		if (excess > 0) await evictLeftovers(cache, keys, excess + ROOM);
 		return;
 	}
 	for (const key of keys) {
@@ -281,33 +281,36 @@ async function sweepEntries(cacheName, fresh) {
 /**
  * A full ASSETS evicts LEFTOVERS, oldest first: files the live site no longer has. First-stored-first-out evicted files still
  * in use: one that no deploy changed (a shared library, a font, an engine file) is as old as any leftover, and losing it
- * broke the Studio offline (#4607). So a file on the list is never evicted, even when the live files alone pass the cap, and
- * without a list to trust nothing is, up to CEILING: a later sweep tries again. Past it the first stored go, live or not.
+ * broke the Studio offline (#4607). So a file on the list is never evicted, even when the live files alone pass the cap.
+ *
+ * THE LIST SPEAKS ONLY FOR FILES OLDER THAN ITSELF. A CDN can answer with the last deploy's list for some minutes, and a file
+ * the new deploy brought is not on it. That file left the server after the list did, so it stays.
+ *
+ * NO LIST: nothing is evicted, up to CEILING, and a later sweep tries again. Past it the first stored go, live or not.
  */
-async function evictLeftovers(cache, keys, fresh, count) {
-	const held = keys.map((key) => key.url).filter((url) => isImmutable(new URL(url)));
-	const burst = new Set(fresh.map(({ url }) => url));
-	const live = await siteFiles(held.filter((url, i) => burst.has(url) || i === held.length - 1));
-	if (!live) count = keys.length - CEILING;
+async function evictLeftovers(cache, keys, count) {
+	const list = await siteFiles();
+	const isLeftover = async (key) => !list.files.has(siteFile(key.url)) && leftServerAt(await cache.match(key)) < list.at;
+	if (!list) count = keys.length - CEILING;
 	for (const key of keys) {
 		if (count <= 0) break;
-		if (live?.has(siteFile(key.url))) continue;
+		if (list && !(await isLeftover(key))) continue;
 		await forget(cache, key);
 		count--;
 	}
 }
-/**
- * The live site's files, or null when the list cannot be read or is another deploy's (a CDN can hold the last one for some
- * minutes): then it lacks one of `newest`, the content-hashed files stored last, whose names tell deploys apart.
- */
-async function siteFiles(newest) {
+/** The live site's files, and when that list left the server. Null when it cannot be read. */
+async function siteFiles() {
 	try {
-		const live = new Set(await (await fetch(SITE_FILES, { cache: 'no-cache' })).json());
-		return live.size && newest.every((url) => live.has(siteFile(url))) ? live : null;
+		const res = await fetch(SITE_FILES, { cache: 'no-cache' });
+		const files = new Set(await res.json());
+		return files.size ? { files, at: leftServerAt(res) } : null;
 	} catch {
 		return null;
 	}
 }
+/** When a response left the server, by the server's clock. A CDN's copy says in `Age` how long it was held. NaN when unsaid. */
+const leftServerAt = (res) => Date.parse(res?.headers.get('date')) - 1000 * (res?.headers.get('age') ?? 0);
 /** The file on the site a URL names, as the list spells it. */
 const siteFile = (url) => decodeURIComponent(new URL(url).pathname).slice(1).replace(/(^|\/)$/, '$1index.html');
 
@@ -442,9 +445,6 @@ async function cacheFirst(event, cacheName) {
 	return response;
 }
 
-/** A content-hashed file of ours: the hash is the version, so its bytes never change under one URL. */
-const isImmutable = (url) => url.origin === self.location.origin && (VERSIONED.test(url.pathname) || url.pathname.startsWith('/_astro/'));
-
 self.addEventListener('fetch', (event) => {
 	const { request } = event;
 	if (request.method !== 'GET') return;
@@ -493,7 +493,7 @@ self.addEventListener('fetch', (event) => {
 			event.respondWith(networkFirstData(event, ASSETS));
 			return;
 		}
-		if (isImmutable(url)) {
+		if (VERSIONED.test(url.pathname) || url.pathname.startsWith('/_astro/')) {
 			event.respondWith(cacheFirst(event, ASSETS));
 			return;
 		}

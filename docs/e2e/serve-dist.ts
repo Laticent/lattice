@@ -11,7 +11,7 @@ import { stage } from '../scripts/stage-studio-origin.mjs';
 // it passes while the network keeps serving; closing this server is a real connection
 // failure the worker must absorb. Shared by pwa.spec.ts and studio-warm-offline.spec.ts.
 
-const DIST = fileURLToPath(new URL('../dist', import.meta.url));
+export const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 
 const MIME: Record<string, string> = {
 	'.html': 'text/html; charset=utf-8',
