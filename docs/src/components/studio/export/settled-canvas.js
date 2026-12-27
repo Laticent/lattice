@@ -28,6 +28,8 @@
 // 512px PNG once and reads a pixel back. The PNG carries one random pixel, so the probe can never hit
 // the decode cache. On Chromium and Firefox the pixel is there, and `settleSlideDraw` is one plain draw.
 
+import { decodePicture } from '../../../../../lib/core/slide-camera.mjs';
+
 /** How long one slide may spend waiting for WebKit to decode its pictures before it ships anyway. */
 export const SETTLE_DEADLINE_MS = 5000;
 /** The pause between redraws. A timer, not `requestAnimationFrame`: a background tab never paints. */
@@ -190,12 +192,7 @@ export async function settle({ pictures, drawSlide, deadlineMs = SETTLE_DEADLINE
  */
 async function solo(url) {
 	try {
-		const probe = await new Promise((resolve, reject) => {
-			const img = new Image();
-			img.onload = () => img.decode().then(() => resolve(img), () => resolve(img));
-			img.onerror = reject;
-			img.src = url;
-		});
+		const probe = await decodePicture(url);
 		const w = probe.naturalWidth;
 		const h = probe.naturalHeight;
 		if (!(w > 0 && h > 0) || w * h <= SYNC_DECODE_PIXELS) return null;
