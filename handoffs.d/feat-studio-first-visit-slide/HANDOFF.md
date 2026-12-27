@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-first-slide
 state: working
-updated: 2026-12-27T21:09:24Z
+updated: 2026-12-27T21:42:19Z
 budget: 2 agent runs (Opus)
 goal: New visitors see the first slide at once
 waits_on: 1.0.0 to ship
