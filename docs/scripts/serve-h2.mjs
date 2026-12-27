@@ -29,7 +29,7 @@ import http2 from 'node:http2';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { immutablePatterns } from './stage-studio-origin.mjs';
+import { hostCacheControl } from './stage-studio-origin.mjs';
 
 const root = path.resolve(process.argv[2] || 'dist');
 const port = Number(process.argv[3] || 4430);
@@ -48,12 +48,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const COMPRESSIBLE = /text|json|svg|javascript|markdown|wasm|xml/;
 const cache = new Map();
 const headersFile = path.join(root, '_headers');
-const frozen = fs.existsSync(headersFile) ? immutablePatterns(fs.readFileSync(headersFile, 'utf8')) : [];
-function cacheControl(pathname, type) {
-	if (frozen.some((re) => re.test(pathname))) return 'public, max-age=31536000, immutable';
-	if (pathname === '/sw.js') return 'no-cache';
-	return type.startsWith('text/html') || pathname.endsWith('.webmanifest') ? 'public, max-age=0, must-revalidate' : 'public, max-age=14400, must-revalidate';
-}
+const cacheControl = hostCacheControl(fs.existsSync(headersFile) ? fs.readFileSync(headersFile, 'utf8') : '');
 
 const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert), allowHTTP1: false }, (req, res) => {
 	const url = new URL(req.url, 'https://localhost');
@@ -82,7 +77,7 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
 	// `access-control-allow-origin: *` on everything, as GitHub Pages sends it: the sandboxed (origin `null`) draw frame loads
 	// Mermaid's ES modules and the engine's fonts with CORS (docs/astro.config.mjs › drawFrameCors). Without it every diagram
 	// failed to draw under this server, so a bench measured a Studio whose diagrams errored out.
-	const common = { 'access-control-allow-origin': '*', 'cache-control': cacheControl(url.pathname, type), etag: body.etag };
+	const common = { 'access-control-allow-origin': '*', 'cache-control': cacheControl(url.pathname), etag: body.etag };
 	if (req.headers['if-none-match'] === body.etag) {
 		res.writeHead(304, common).end();
 		return;

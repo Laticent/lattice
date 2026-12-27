@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { frozenUnhashed, HASHED_ASTRO_NAME, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
+import { frozenUnhashed, HASHED_ASTRO_NAME, hostCacheControl, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -85,6 +85,14 @@ describe('stage-studio-origin', () => {
 			const hits = cc.filter(([q]) => re(q).test(example(p))).map(([q]) => q);
 			expect(hits, `${example(p)} matches ${hits.join(' and ')}`).toEqual([p]);
 		}
+	});
+
+	it('a local server caches like the host: hashed files for good, pages and the worker checked every time', () => {
+		const cc = hostCacheControl(fs.readFileSync(path.join(PUBLIC, '_headers'), 'utf8'));
+		for (const p of ['/_astro/a.12345678.js', '/playground/v/abc123/feybon-runtime.js', '/playground/v/abc123/palettes/cuoio.css']) expect(cc(p), p).toBe('public, max-age=31536000, immutable');
+		for (const p of ['/', '/studio/', '/gift', '/404.html', '/site.webmanifest', '/playground/v/abc123/home-bake/a.html']) expect(cc(p), p).toBe('public, max-age=0, must-revalidate');
+		expect(cc('/sw.js')).toBe('no-cache');
+		expect(cc('/favicon.ico')).toBe('public, max-age=14400, must-revalidate');
 	});
 
 	it('the manifest opens the app at / and keeps only shortcuts inside its own scope', () => {

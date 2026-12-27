@@ -280,17 +280,17 @@ async function visitSeries(_browser, arm, profileName, deckName) {
 	const base = { arm: arm.label, profile: profileName, deck: deckName, engine: ENGINE };
 	const link = P.latency ? await shapeLink({ to: Number(new URL(arm.url).port), rttMs: P.latency, bytesPerSec: P.down }) : null;
 	const url = link ? arm.url.replace(/:\d+\//, `:${link.port}/`) : arm.url;
-	const spki = spkiFor(arm.url);
+	const spki = ENGINE === 'chromium' && spkiFor(arm.url);
 	const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-visits-'));
 	const out = [];
 	try {
 		for (let v = 1; v <= VISITS; v++) {
-			const ctx = await chromium.launchPersistentContext(profileDir, {
-				executablePath: env.CHROME_PATH || undefined,
-				args: spki ? [`--ignore-certificate-errors-spki-list=${spki}`] : [],
+			const ctx = await { chromium, firefox, webkit }[ENGINE].launchPersistentContext(profileDir, {
+				...(ENGINE === 'chromium' ? { executablePath: env.CHROME_PATH || undefined, args: spki ? [`--ignore-certificate-errors-spki-list=${spki}`] : [] } : {}),
+				ignoreHTTPSErrors: /^https:\/\/localhost/.test(arm.url) && !spki,
 				viewport: P.viewport,
 				hasTouch: P.hasTouch,
-				isMobile: P.isMobile,
+				isMobile: ENGINE === 'firefox' ? undefined : P.isMobile,
 				serviceWorkers: env.SW === 'block' ? 'block' : 'allow',
 			});
 			try {
