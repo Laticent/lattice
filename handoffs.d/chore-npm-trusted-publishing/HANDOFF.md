@@ -6,9 +6,9 @@ pr: 4575
 role: worker
 desk: none
 tags: []
-line: npm-trusted-publishing
+line: npm-oidc
 state: working
-updated: 2026-12-27T01:36:38Z
+updated: 2026-12-27T01:38:28Z
 budget: 1 agent run (Opus), the checker, which also grades the card
 goal: npm 11.21.3 in the publish job, so OIDC can replace NPM_TOKEN
 waits_on: none
