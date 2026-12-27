@@ -35,6 +35,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 // The engine publishes from packages/feybon/ (the root is a private workspace root).
 const stager = require('../../../tools/stage-engine-package.js');
+const { GANTT, FM } = require('../../helpers/fit-grace-deck.js');
 const PKG = JSON.parse(fs.readFileSync(path.join(stager.PKG_DIR, 'package.json'), 'utf8'));
 const LIBS = Object.keys(PKG.dependencies).filter((n) => n.startsWith('@laticent/'));
 const TIMEOUT = 600000;
@@ -278,6 +279,11 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     }
     const plugins = spawnSync(process.execPath, [self, '--disable-plugin', 'mer'], { cwd: dir, encoding: 'utf8' });
     assert.equal(plugins.stdout, ':values\nmermaid\n', plugins.stderr);
+    // The bundle fallback reads lib/plugins/ for `layouts docs plugin/<name>`; a fixed `..` from dist/ found nothing there.
+    for (const argv of [[bin, '__complete', 'layouts', 'docs', 'plugin/'], [self, 'layouts', 'docs', 'plugin/']]) {
+      const docs = spawnSync(process.execPath, argv, { cwd: dir, encoding: 'utf8' });
+      assert.match(docs.stdout, /^plugin\/chart-family$/m, `${path.basename(argv[0])} completes no plugin docs:\n${docs.stdout}${docs.stderr}`);
+    }
   });
 
   // `feybon layouts` reads manifests and docs from the installed lib/, so every docs file it names must ship.
@@ -305,6 +311,22 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     assert.equal(r.status, 0, `the installed CLI failed:\n${r.stderr}`);
     assert.doesNotMatch(r.stderr, /Invalid manifest/, 'the installed CLI misread the layout catalog');
     assert.equal(fs.readFileSync(path.join(dir, 'deck.pdf')).subarray(0, 5).toString(), '%PDF-');
+  });
+
+  // Grace runs its trial renders through the CLI it finds from its own folder. In the bundle that folder is dist/, and a
+  // fixed `../..` from it left the package, so an installed CLI printed "grace: not checked" for every clipping slide
+  // while a source run gave the advice. Grace is off when CI is set (owner, D3 on #3362), which is why CI never saw it:
+  // the child runs with CI unset so this test exercises it there too.
+  test('a slide that clips gets the checked claim advice from the installed CLI', { timeout: TIMEOUT }, () => {
+    const clip = path.join(dir, 'clip.md');
+    fs.writeFileSync(clip, `${FM}${GANTT}\n`);
+    const r = spawnSync(
+      process.execPath,
+      [path.join(nm, '@laticent', 'feybon', PKG.bin.feybon), clip, path.join(dir, 'clip.html')],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, CI: '', FEYBON_FIT_GRACE: '' }, timeout: TIMEOUT },
+    );
+    assert.doesNotMatch(r.stderr, /grace: not checked/, `the installed CLI could not run its grace renders:\n${r.stderr}`);
+    assert.match(r.stderr, /↳ grace: slide 1 fits with `claim-hero`/, `no claim advice under the clip warning:\n${r.stderr}`);
   });
 
   test('without a declared library the engine fails, and the bundled CLI still renders (failing arm)', { timeout: TIMEOUT }, () => {
