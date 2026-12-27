@@ -12,13 +12,20 @@
  * The values sit in each workflow's top-level `env:`. A new workflow with a checkout and no block,
  * a loosened top-level value, or a job or step `env:` that overrides either key fails here.
  */
-const test = require('node:test');
+const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readdirSync, readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
 const YAML = require('yaml');
 
-const WF_DIR = path.join(__dirname, '..', '..', '..', '.github', 'workflows');
+/** Every workflow as [file name, text]. */
+function workflows() {
+  const dir = resolve(__dirname, '../../../.github/workflows');
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.yml'))
+    .map((f) => [f, readFileSync(resolve(dir, f), 'utf8')]);
+}
+
 const WANT = { GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: 60 };
 
 /** The problems with one workflow's text: [] when it has no checkout or carries both values. */
@@ -48,11 +55,10 @@ function stallAbortProblems(name, text) {
 }
 
 test('every workflow with a checkout sets the stall abort at the top level', () => {
-  const files = fs.readdirSync(WF_DIR).filter((f) => f.endsWith('.yml'));
-  const problems = files.flatMap((f) => stallAbortProblems(f, fs.readFileSync(path.join(WF_DIR, f), 'utf8')));
-  assert.deepEqual(problems, []);
+  const all = workflows();
+  assert.deepEqual(all.flatMap(([name, text]) => stallAbortProblems(name, text)), []);
   // Guard against a vacuous pass: the walk must have seen the checkouts.
-  const withCheckout = files.filter((f) => fs.readFileSync(path.join(WF_DIR, f), 'utf8').includes('actions/checkout@'));
+  const withCheckout = all.filter(([, text]) => text.includes('actions/checkout@'));
   assert.ok(withCheckout.length >= 40, `saw ${withCheckout.length} workflows with a checkout`);
 });
 
