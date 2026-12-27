@@ -16,9 +16,9 @@
 // production.
 //
 // THE CACHE HEADERS ARE THE STUDIO HOST'S (Cloudflare Pages, https://feybon.studio): `immutable` on what dist/_headers freezes,
-// `no-cache` on /sw.js, `max-age=0, must-revalidate` on a page and the web manifest, and Cloudflare's 4-hour default on the rest,
-// with an ETag and a 304 on a match. A repeat visit is decided by these: with one max-age on every file, as this server used to
-// send, a returning browser took the page itself from its cache and the bench never paid for the page's round trip.
+// `no-cache` on /sw.js, `max-age=0, must-revalidate` on the rest. As there, a file carries an ETag and a match gets a 304, but a
+// page carries none, so every visit downloads it whole. A repeat visit is decided by these: with one max-age on every file, as this
+// server used to send, a returning browser took the page itself from its cache and the bench never paid for the page's download.
 //
 // Usage:  node scripts/serve-h2.mjs [dist-dir=dist] [port=4430]
 //         URL=https://localhost:4430/studio/ npm run perf:startup
@@ -77,8 +77,8 @@ const server = http2.createSecureServer({ key: fs.readFileSync(key), cert: fs.re
 	// `access-control-allow-origin: *` on everything, as GitHub Pages sends it: the sandboxed (origin `null`) draw frame loads
 	// Mermaid's ES modules and the engine's fonts with CORS (docs/astro.config.mjs › drawFrameCors). Without it every diagram
 	// failed to draw under this server, so a bench measured a Studio whose diagrams errored out.
-	const common = { 'access-control-allow-origin': '*', 'cache-control': cacheControl(url.pathname), etag: body.etag };
-	if (req.headers['if-none-match'] === body.etag) {
+	const common = { 'access-control-allow-origin': '*', 'cache-control': cacheControl(url.pathname), ...(type.startsWith('text/html') ? {} : { etag: body.etag }) };
+	if (common.etag && req.headers['if-none-match'] === common.etag) {
 		res.writeHead(304, common).end();
 		return;
 	}

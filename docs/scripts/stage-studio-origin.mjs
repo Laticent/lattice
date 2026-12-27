@@ -124,15 +124,14 @@ export function immutablePatterns(headersText) {
 	return out.map(patternRegExp);
 }
 
-/** The Cache-Control the Studio's host sends for a path: `immutable` where `_headers` freezes it, `no-cache` on the worker,
- *  Cloudflare Pages' own defaults elsewhere (a page and the manifest revalidate every time, the rest after 4 hours). For a
- *  local server that must cache as production does (serve-h2.mjs). PURE. */
+/** The Cache-Control the Studio's host sends for a path: `immutable` where `_headers` freezes it, `no-cache` on the worker, and
+ *  Cloudflare Pages' `max-age=0, must-revalidate` on everything else (read from https://feybon.studio, 2026-12-27). For a local
+ *  server that must cache as production does (serve-h2.mjs). PURE. */
 export function hostCacheControl(headersText) {
 	const frozen = immutablePatterns(headersText);
 	return (pathname) => {
 		if (frozen.some((re) => re.test(pathname))) return 'public, max-age=31536000, immutable';
-		if (pathname === '/sw.js') return 'no-cache';
-		return /(?:\/|\.html|\.webmanifest)$/.test(pathname) || !/\.[^/]+$/.test(pathname) ? 'public, max-age=0, must-revalidate' : 'public, max-age=14400, must-revalidate';
+		return pathname === '/sw.js' ? 'no-cache' : 'public, max-age=0, must-revalidate';
 	};
 }
 

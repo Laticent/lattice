@@ -3,11 +3,14 @@
 // included; DevTools' throttling (Network.emulateNetworkConditions) is set per target and misses the worker.
 import net from 'node:net';
 
-/** @returns {Promise<{ port: number, close: () => void }>} a local port that relays to `to` over the shaped link */
+/** @returns {Promise<{ port: number, bytes: () => number, quietFor: () => number, close: () => void }>} a local port that relays to
+ *  localhost:`to` over the shaped link; `bytes` is what clients downloaded so far, `quietFor` the ms since the last of it */
 export async function shapeLink({ to, rttMs, bytesPerSec }) {
 	const sockets = new Set();
+	let downloaded = 0;
+	let lastByteAt = performance.now();
 	let busyUntil = 0; // when the shared downlink finishes what it has already accepted
-	const relay = (from, dest, transmitMs) => {
+	const relay = (from, dest, transmitMs, onDelivered) => {
 		// One queue per direction, drained by one timer: a timer per chunk rounds each delay on its own and can deliver two
 		// chunks out of order, which corrupts the TLS stream. `null` is the end of the stream.
 		const queue = [];
@@ -21,14 +24,17 @@ export async function shapeLink({ to, rttMs, bytesPerSec }) {
 			scheduled = false;
 			while (queue.length && queue[0].due <= performance.now()) {
 				const { chunk } = queue.shift();
-				if (chunk) dest.write(chunk);
+				if (chunk) {
+					dest.write(chunk);
+					onDelivered(chunk.length);
+				}
 				else dest.end();
 			}
 			schedule();
 		};
 		const push = (chunk, due) => {
 			queue.push({ chunk, due });
-			schedule();
+			if (!scheduled) drain(); // due already (no latency, idle link): sent at once, else the timer is set
 		};
 		from.on('data', (chunk) => {
 			const now = performance.now();
@@ -50,12 +56,22 @@ export async function shapeLink({ to, rttMs, bytesPerSec }) {
 			sockets.add(s);
 			s.on('close', () => sockets.delete(s));
 		}
-		relay(client, upstream, (_, now) => now);
-		relay(upstream, client, (bytes, now) => (busyUntil = Math.max(busyUntil, now) + (bytes / bytesPerSec) * 1000));
+		relay(client, upstream, (_, now) => now, () => (lastByteAt = performance.now()));
+		relay(
+			upstream,
+			client,
+			(bytes, now) => (busyUntil = Math.max(busyUntil, now) + (bytes / bytesPerSec) * 1000),
+			(bytes) => {
+				downloaded += bytes;
+				lastByteAt = performance.now();
+			},
+		);
 	});
 	await new Promise((resolve) => server.listen(0, 'localhost', resolve));
 	return {
 		port: server.address().port,
+		bytes: () => downloaded,
+		quietFor: () => performance.now() - lastByteAt,
 		close() {
 			server.close();
 			for (const s of sockets) s.destroy();

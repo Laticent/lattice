@@ -87,12 +87,11 @@ describe('stage-studio-origin', () => {
 		}
 	});
 
-	it('a local server caches like the host: hashed files for good, pages and the worker checked every time', () => {
+	it('a local server caches like the host: hashed files for good, everything else checked every time', () => {
 		const cc = hostCacheControl(fs.readFileSync(path.join(PUBLIC, '_headers'), 'utf8'));
 		for (const p of ['/_astro/a.12345678.js', '/playground/v/abc123/feybon-runtime.js', '/playground/v/abc123/palettes/cuoio.css']) expect(cc(p), p).toBe('public, max-age=31536000, immutable');
-		for (const p of ['/', '/studio/', '/gift', '/404.html', '/site.webmanifest', '/playground/v/abc123/home-bake/a.html']) expect(cc(p), p).toBe('public, max-age=0, must-revalidate');
+		for (const p of ['/', '/studio/', '/gift', '/404.html', '/site.webmanifest', '/favicon.ico', '/studio/component-catalog.json', '/playground/v/abc123/home-bake/a.html']) expect(cc(p), p).toBe('public, max-age=0, must-revalidate');
 		expect(cc('/sw.js')).toBe('no-cache');
-		expect(cc('/favicon.ico')).toBe('public, max-age=14400, must-revalidate');
 	});
 
 	it('the manifest opens the app at / and keeps only shortcuts inside its own scope', () => {

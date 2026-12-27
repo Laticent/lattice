@@ -22,7 +22,9 @@
 //               and V8's compiled code all carry over; a Playwright context keeps them in memory and dies with the browser.
 //               The phone's latency and bandwidth come from docs/scripts/link-shaper.mjs, a relay in front of the server:
 //               DevTools' network throttling reaches the page only, so the worker's own requests would run at full speed.
-//               The 4x CPU slowdown still reaches the page's main thread only: the worker's thread runs at full speed
+//               The link also charges the TCP and TLS round trips, so compare visits with visits, not with `cold` or `reload`.
+//               The 4x CPU slowdown still reaches the page's main thread only: the worker's thread runs at full speed.
+//               Chromium and serve-h2.mjs only: the other engines run no worker on its self-signed certificate
 // DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
 // author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load). `saved300` and
 // `saved1000` are the same deck at 300 and 1,000 slides, still saved at slide 10: how startup grows with deck size.
@@ -61,6 +63,7 @@ const PROFILE_NAMES = list(env.PROFILES || env.PROFILE, 'phone');
 const DECK_NAMES = list(env.DECKS, 'welcome');
 const CACHE = env.CACHE || (env.WARM === '1' ? 'reload' : 'cold');
 const VISITS = Number(env.VISITS || 5);
+const WORKER = env.SW !== 'block';
 const INPUT = env.INPUT !== '0';
 // SETTLE (ms): with CACHE=reload or sw, wait this long after the cold load before reloading, so work the first visit starts
 // in the background (a large saved deck's one-time move into the vault) finishes first and the reload times a later open.
@@ -273,46 +276,59 @@ const readTimings = (page) =>
 		};
 	});
 
-// One profile, VISITS launches. The browser is closed between them, so nothing in memory carries over.
+// One profile, VISITS launches. The browser is closed between them, so nothing in memory carries over. Everything goes through
+// the shaped link, on the desktop too (no delay, no cap there), so the bytes counted are the page's and the worker's together.
 async function visitSeries(_browser, arm, profileName, deckName) {
 	const P = PROFILES[profileName];
 	const deck = DECKS[deckName];
 	const base = { arm: arm.label, profile: profileName, deck: deckName, engine: ENGINE };
-	const link = P.latency ? await shapeLink({ to: Number(new URL(arm.url).port), rttMs: P.latency, bytesPerSec: P.down }) : null;
-	const url = link ? arm.url.replace(/:\d+\//, `:${link.port}/`) : arm.url;
-	const spki = ENGINE === 'chromium' && spkiFor(arm.url);
+	const link = await shapeLink({ to: Number(new URL(arm.url).port), rttMs: P.latency, bytesPerSec: P.down > 0 ? P.down : Infinity });
+	const url = arm.url.replace(/:\d+\//, `:${link.port}/`);
 	const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'feybon-visits-'));
 	const out = [];
+	const launch = async (rec, last) => {
+		const ctx = await chromium.launchPersistentContext(profileDir, {
+			executablePath: env.CHROME_PATH || undefined,
+			args: [`--ignore-certificate-errors-spki-list=${spkiFor(arm.url)}`],
+			viewport: P.viewport,
+			hasTouch: P.hasTouch,
+			isMobile: P.isMobile,
+			serviceWorkers: WORKER ? 'allow' : 'block',
+		});
+		try {
+			// The Studio asks for more files than the 250 Resource Timing keeps by default.
+			await ctx.addInitScript('performance.setResourceTimingBufferSize(5000)');
+			const { page, net } = await preparePage(ctx, profileName, deck, { shapeNetwork: false });
+			const before = link.bytes();
+			// `wireKiB` and `requests` watch the page alone; the link sees the worker too.
+			Object.assign(rec, await measureLoad(page, net, () => page.goto(url, { waitUntil: 'commit' })), { wireKiB: null, requests: null });
+			rec.linkKiB = Math.round((link.bytes() - before) / 1024);
+			Object.assign(rec, await readTimings(page));
+			// The input moves to the next slide, and the Studio reopens there: on the last visit only, or every later visit expects the wrong slide.
+			if (INPUT && last && rec.outcome === 'ok') rec.input = await measureInput(page, deck);
+			// The visit lasts until the link has gone quiet and the worker is installed: a user who opens the Studio stays a while.
+			await waitQuiet(page, link);
+			await page.waitForTimeout(SETTLE);
+			if (WORKER) await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active), null, { timeout: 15_000 });
+			rec.storageMiB = await page.evaluate(async () => Math.round(((await navigator.storage.estimate()).usage / 1048576) * 10) / 10);
+		} finally {
+			await ctx.close();
+		}
+	};
 	try {
 		for (let v = 1; v <= VISITS; v++) {
-			const ctx = await { chromium, firefox, webkit }[ENGINE].launchPersistentContext(profileDir, {
-				...(ENGINE === 'chromium' ? { executablePath: env.CHROME_PATH || undefined, args: spki ? [`--ignore-certificate-errors-spki-list=${spki}`] : [] } : {}),
-				ignoreHTTPSErrors: /^https:\/\/localhost/.test(arm.url) && !spki,
-				viewport: P.viewport,
-				hasTouch: P.hasTouch,
-				isMobile: ENGINE === 'firefox' ? undefined : P.isMobile,
-				serviceWorkers: env.SW === 'block' ? 'block' : 'allow',
-			});
+			const rec = { ...base, visit: `visit ${v}${WORKER ? '' : ' (worker blocked)'}` };
+			out.push(rec);
 			try {
-				const { page, net } = await preparePage(ctx, profileName, deck, { shapeNetwork: false });
-				const load = await measureLoad(page, net, () => page.goto(url, { waitUntil: 'commit' }));
-				const rec = { ...base, visit: `visit ${v}`, ...load, ...(await readTimings(page)) };
-				out.push(rec);
-				// The input moves to the next slide, and the Studio reopens there: on the last visit only, or every later visit expects the wrong slide.
-				if (INPUT && v === VISITS && load.outcome === 'ok') rec.input = await measureInput(page, deck);
-				// The visit lasts until the page has gone quiet, and the worker is installed: a user who opens the Studio stays a while.
-				await waitQuiet(page, net);
-				await page.waitForTimeout(SETTLE);
-				if (env.SW !== 'block') await page.evaluate(() => navigator.serviceWorker.ready.then(() => {}));
-				rec.storageMiB = await page.evaluate(async () => Math.round(((await navigator.storage.estimate()).usage / 1048576) * 10) / 10);
-			} finally {
-				await ctx.close();
+				await launch(rec, v === VISITS);
+			} catch (e) {
+				// A broken visit leaves the profile in an unknown state, so the series ends with it.
+				Object.assign(rec, { outcome: 'error', waitingOn: String(e.message || e).slice(0, 200) });
+				break;
 			}
 		}
-	} catch (e) {
-		out.push({ ...base, visit: `visit ${out.length + 1}`, outcome: 'error', waitingOn: String(e.message || e).slice(0, 200) });
 	} finally {
-		link?.close();
+		link.close();
 		fs.rmSync(profileDir, { recursive: true, force: true });
 	}
 	return out;
@@ -393,6 +409,7 @@ export function summarize(records) {
 		row.longestTaskAfterMs = med(okVals((r) => r.longestTaskAfterMs));
 		row.wireKiB = med(okVals((r) => r.wireKiB));
 		row.requests = med(okVals((r) => r.requests));
+		row.linkKiB = med(okVals((r) => r.linkKiB));
 		row.htmlMs = med(okVals((r) => r.nav?.responseStart));
 		row.workerMsPerFile = med(okVals((r) => r.workerMsPerFile));
 		row.storageMiB = med(okVals((r) => r.storageMiB));
@@ -414,9 +431,9 @@ function printRows(rows) {
 		console.log(`\n${r.key}   ${r.completed}/${r.n} completed${r.swControlled ? `, ${r.swControlled} served by the worker` : ''}`);
 		console.log('  milestone      p50 s (95% CI)        p90     p95     († = too few runs to bound it)');
 		for (const m of MILESTONES) console.log(`  ${m.padEnd(12)} ${(fmt(r[m].p50) + fmtCI(r[m].p50)).padEnd(22)} ${fmt(r[m].p90).padEnd(7)} ${fmt(r[m].p95)}`);
-		console.log(`  long tasks before ready ${r.longTaskMsBefore} ms · longest in the 1 s after ${r.longestTaskAfterMs} ms · wire ${r.wireKiB} KiB in ${r.requests} requests (medians)`);
+		console.log(`  long tasks before ready ${r.longTaskMsBefore} ms · longest in the 1 s after ${r.longestTaskAfterMs} ms${r.wireKiB == null ? '' : ` · wire ${r.wireKiB} KiB in ${r.requests} requests`} (medians)`);
 		if (r.input) console.log(`  first input (Next slide → next slide clear) p50 ${fmt(r.input.p50)} s, input delay ${r.input.delayP50} ms (${r.input.completed}/${r.input.n})`);
-		if (r.htmlMs != null) console.log(`  page's first byte ${r.htmlMs} ms · worker ${r.workerMsPerFile} ms per file · storage after ${r.storageMiB} MiB (medians)`);
+		if (r.htmlMs != null) console.log(`  page's first byte ${r.htmlMs} ms · worker ${r.workerMsPerFile} ms per file · downloaded ${r.linkKiB} KiB, page and worker · storage after ${r.storageMiB} MiB (medians)`);
 		if (r.waitingOn.length) console.log(`  not done: ${r.waitingOn.join(' | ')}`);
 		if (r.bakes.some((b) => b != null)) console.log(`  newcomer bake: ${r.bakes.join(', ')}`);
 	}
@@ -431,10 +448,11 @@ async function manifest(browser) {
 			return null;
 		}
 	};
-	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE };
+	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE, ...(CACHE === 'visits' ? { visits: VISITS, worker: WORKER } : {}) };
 }
 
 async function main() {
+	if (CACHE === 'visits' && !env.SUMMARY && (ENGINE !== 'chromium' || !ARMS.every((a) => spkiFor(a.url)))) throw new Error('CACHE=visits needs ENGINE=chromium and every URL served by scripts/serve-h2.mjs on https://localhost:<port>/');
 	if (env.SUMMARY) {
 		// SKIP_ROUNDS=0,1: leave out rounds a known disturbance overlapped (a build on the same machine), named in the write-up.
 		const skip = new Set(list(env.SKIP_ROUNDS, '').map(Number));
@@ -465,7 +483,7 @@ async function main() {
 						records.push(r);
 						out?.write(`${JSON.stringify(r)}\n`);
 					}
-					if (!env.JSON) process.stderr.write(`round ${round + 1}/${RUNS} ${arm.label} ${profile} ${deck}: ${rs.map((r) => `${r.visit} ${r.outcome === 'ok' ? r.marks.clear : r.outcome}`).join(', ')}\n`);
+					if (!env.JSON) process.stderr.write(`round ${round + 1}/${RUNS} ${arm.label} ${profile} ${deck}: ${rs.map((r) => `${r.visit} ${r.outcome === 'ok' ? r.marks.workspace : r.outcome}`).join(', ')}\n`);
 				}
 			}
 	}
