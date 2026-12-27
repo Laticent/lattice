@@ -11,15 +11,15 @@ tags:
   - pr:4644
 line: chore-npm-dist-tag-workflow
 state: working
-updated: 2026-12-27T23:34:23Z
+updated: 2026-12-27T23:51:24Z
 budget: 2 agent runs (Opus), plan checker and code-review checker (also grades)
-goal: a dispatch-only workflow that moves an npm dist-tag (latest -> 1.0.0-rc.2 first), owner-approved 2026-12-27
+goal: a dispatch-only workflow that moves an npm dist-tag
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-Commit 6e08af1f pushed; draft PR #4644 open with the proof plan. Unit tests, failing arms, lint, build:check, actionlint and the live dry run are done. The code-review checker is running.
+Commits 6e08af1f and 25504a33 (the code-review fixes). Unit tests, failing arms, actionlint and the live dry run (npm 10 and 11) are done. Next: CI green with `ci:run`, then the grade by the same checker.
 
 ## Open questions
 None.
@@ -27,14 +27,14 @@ None.
 ## Next steps, in order
 1. **P1 · Fix the checker's findings, drive CI green**
    - why: the merge gate needs a green head and a code review
-   - where: tools/npm-dist-tag.js, .github/workflows/npm-dist-tag.yml, the tests, RELEASE.md
+   - where: PR #4644 checks
    - done when: CI green on the head, checker findings fixed
    - evidence: PR checks, checker reply
    - verify: `node --test test/unit/tools/npm-dist-tag*.js`
 2. **P2 · Card**
    - why: HARD RULE #28
    - where: PR #4644
-   - done when: `npm run card` posts the card; the command center gets `card ready #4644 <sha>`
+   - done when: the card is posted and the command center has `card ready`
    - evidence: the card comment
    - verify: `npm run queue:precheck` exits 0
 
