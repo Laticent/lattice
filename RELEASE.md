@@ -58,7 +58,15 @@ else of the source moved: `feybon.js`, `lib/`, `palettes/` and the docs stay at
 the root. Its `prepack` runs `npm run build` at the root, then
 `tools/stage-engine-package.js`, which hard-links every `files` entry (and the
 `design/README.md` npm adds from a packed folder) into `packages/feybon/`;
-its `postpack` removes them again. The staged paths are gitignored. The folder
+its `postpack` removes them again, all but `README.md`. The staged paths are gitignored.
+The README stays because `npm publish` reads the manifest a second time AFTER
+`postpack` (npm's `lib/commands/publish.js`, through `@npmcli/package-json`
+`prepare()`) and sends that second read to the registry, whose `readme` field is
+the page npmjs.com shows. With the README removed, `1.0.0-rc.1` went out with no
+README on npmjs.com. The next `prepack` replaces the kept copy, so a publish never
+sends a stale one (`test/unit/tools/engine-publish-readme.test.js`). That README is
+the root `README.md`, so every image and link in it is absolute: a relative path
+resolves against npmjs.com and breaks. The folder
 exists so Changesets can version `@laticent/feybon` as a workspace
 (`engineering/decisions/2026-10-07-first-npm-release.md` §8, option A). The
 dev CLI and the installed one read the version through

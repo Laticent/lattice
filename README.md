@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/public/feybon-lockup-dark.svg">
-    <img alt="Feybon" src="docs/public/feybon-lockup.svg" width="440">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup-dark.svg">
+    <img alt="Feybon" src="https://raw.githubusercontent.com/Laticent/feybon/main/docs/public/feybon-lockup.svg" width="440">
   </picture>
 </p>
 
 # Feybon
 
-[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.studio/)
+[![build](https://img.shields.io/github/actions/workflow/status/Laticent/feybon/docs.yml?branch=main&event=push&label=build)](https://github.com/Laticent/feybon/actions/workflows/docs.yml?query=branch%3Amain) [![CodeQL](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/Laticent/feybon/actions/workflows/github-code-scanning/codeql) [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](https://github.com/Laticent/feybon/blob/main/LICENSING.md) [![Node ≥22.17](https://img.shields.io/badge/node-%E2%89%A522.17-339933)](#install) [![Open Feybon Studio](https://img.shields.io/badge/Open-Feybon%20Studio-8a5a14)](https://feybon.studio/)
 
 **Feybon** ([feybon.com](https://feybon.com/)) is the product, and **Laticent** is the company behind it.
 On npm it is `@laticent/feybon`; the command is `feybon`.
@@ -56,7 +56,7 @@ and what the name means — is at
 > [theming](https://feybon.com/guides/themes/) guides, and the interactive
 > [layout reference](https://feybon.com/components/)
 > (every layout, themable in any palette). Built from `docs/`; see
-> [`docs/README.md`](docs/README.md).
+> [`docs/README.md`](https://github.com/Laticent/feybon/blob/main/docs/README.md).
 
 ## What you get from the command line
 
@@ -88,10 +88,10 @@ and what the name means — is at
   [layout reference](https://feybon.com/components/).
 - **More than seventy layouts.** Title, divider, content, diagram, cards-grid,
   compare-prose, quote, timeline-list, big-number, split-panel, verdict-grid, more.
-  Each layout has an authoring contract documented in [design/skill.md](design/skill.md).
+  Each layout has an authoring contract documented in [design/skill.md](https://github.com/Laticent/feybon/blob/main/design/skill.md).
 - **Mermaid integration.** All 25 renderable Mermaid diagram types are
   themed to match the deck. Per-diagram CSS overrides for the nine that
-  ignore `themeVariables`. Documented in [design/theming.md](design/theming.md).
+  ignore `themeVariables`. Documented in [design/theming.md](https://github.com/Laticent/feybon/blob/main/design/theming.md).
 
 ## Install
 
@@ -115,16 +115,16 @@ engine renders every first-party path.
 
 ## Use as a package
 
-Distributed as `@laticent/feybon` (npm publishing is pending — see
-[RELEASE.md](RELEASE.md)). The bundled `feybon` bin renders through the owned
+Distributed on npm as `@laticent/feybon` (how a release ships:
+[RELEASE.md](https://github.com/Laticent/feybon/blob/main/RELEASE.md)). The bundled `feybon` bin renders through the owned
 engine — there is no Marp dependency or Marp render path:
 
 ```sh
 npm install @laticent/feybon
 
 # Render a deck. Inside your project, npx runs the local install; outside a
-# project, it fetches the package (once published). Either way it resolves
-# the engine and every theme relative to the package.
+# project, it fetches the package. Either way it resolves the engine and
+# every theme relative to the package.
 npx @laticent/feybon deck.md deck.pdf
 ```
 
@@ -313,7 +313,7 @@ SVG-rendered Mermaid, code highlighting); the 2× scale only affects the raster
 (PNG/PPTX) paths.
 
 The full pipeline (Mermaid pre-rendering, image conversion, PPTX
-assembly) lives in [engineering/pipeline.md](engineering/pipeline.md).
+assembly) lives in [engineering/pipeline.md](https://github.com/Laticent/feybon/blob/main/engineering/pipeline.md).
 
 ## Use a different palette
 
@@ -342,7 +342,7 @@ npx @laticent/feybon deck.md out.pdf <palette-name>
 The third positional argument names a file in `palettes/`. The default is
 `indaco`. To author a new palette, copy `palettes/indaco/indaco.css`, change its
 `@theme` directive to your name, and edit the tokens. See
-[design/theming.md](design/theming.md) for the variable contract and the per-diagram
+[design/theming.md](https://github.com/Laticent/feybon/blob/main/design/theming.md) for the variable contract and the per-diagram
 Mermaid override surface.
 
 ## Embed in a browser
@@ -438,12 +438,12 @@ indexed elsewhere; follow the pointers.
   by `npm install`; not committed): every folder, code part, plugin and workspace library, one
   line each.
 - **Which doc covers what** → the "Read the canonical doc before working in its
-  area" table in [`CLAUDE.md`](CLAUDE.md).
+  area" table in [`CLAUDE.md`](https://github.com/Laticent/feybon/blob/main/CLAUDE.md).
 - **Every script/tool that exists** → `grep -rni <term> dist/engineering/capabilities/`
   (`dist/engineering/capabilities.md` lists its pages; generated from `package.json` + `tools/` by `npm install`; not committed).
 - **The layout/palette/token catalog** → `dist/docs/layouts.pick.md` (pick a
   layout), `dist/docs/layouts.json` (the full machine record) and
-  [`design/design-system.md`](design/design-system.md). `dist/` is generated —
+  [`design/design-system.md`](https://github.com/Laticent/feybon/blob/main/design/design-system.md). `dist/` is generated —
   `npm install` builds it; without a clone, the same catalogs plus the authoring
   primer are published in [Laticent/kits](https://github.com/Laticent/kits/tree/main/ai) as `ai/`.
 
@@ -492,13 +492,13 @@ Feybon follows semantic versioning with one explicit contract: **layouts
 and palette tokens are stable.** A breaking change to either is a major
 version bump. New layouts and new palettes are additive minor versions.
 Mermaid CSS overrides are internal and may change in patch versions.
-See [CHANGELOG.md](CHANGELOG.md) for the per-version detail.
+See [CHANGELOG.md](https://github.com/Laticent/feybon/blob/main/CHANGELOG.md) for the per-version detail.
 
 ## License
 
 The engine is licensed under the GNU Affero General Public License v3.0
-(`AGPL-3.0-only`); see [LICENSE](LICENSE). Most of its libraries are licensed under
-Apache-2.0 instead, and the specifications under CC-BY-4.0; [LICENSING.md](LICENSING.md)
+(`AGPL-3.0-only`); see [LICENSE](https://github.com/Laticent/feybon/blob/main/LICENSE). Most of its libraries are licensed under
+Apache-2.0 instead, and the specifications under CC-BY-4.0; [LICENSING.md](https://github.com/Laticent/feybon/blob/main/LICENSING.md)
 says which part is which.
 Copyright © 2025–2026 Sharmarke Aden, doing business as Laticent.
 
@@ -510,7 +510,7 @@ exception.
 
 An HTML export is different: Feybon embeds the engine and palette CSS in it, and
 a fluid HTML export also inlines the runtime JavaScript. The [Feybon Output
-Exception](LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
+Exception](https://github.com/Laticent/feybon/blob/main/LICENSE-EXCEPTIONS) lets you convey those embedded assets as part of
 that deck, under terms of your choice: the AGPL does not extend to the deck as a
 whole, and you need not offer the assets' source. The same holds for an HTML
 deck that Marp CLI or Marp for VS Code renders from the Marp kit or an
@@ -535,4 +535,4 @@ same license. To embed Feybon in a closed-source product under different
 terms, contact Laticent about a commercial license: <sharmarke.aden@gmail.com>.
 
 The "Feybon" and "Laticent" names and logos are trademarks — the licenses
-do not grant them; forks must rename. See [TRADEMARKS.md](TRADEMARKS.md).
+do not grant them; forks must rename. See [TRADEMARKS.md](https://github.com/Laticent/feybon/blob/main/TRADEMARKS.md).
