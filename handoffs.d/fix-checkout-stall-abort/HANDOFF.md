@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: checkout-stall
 state: working
-updated: 2026-12-27T21:47:15Z
+updated: 2026-12-27T21:53:39Z
 budget: 1 agent run (Opus), checker a7dcc07e904e1072a
 goal: abort a stalled checkout fetch at 60 s; checkout retries
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-3f6d5a1c: GIT_HTTP_LOW_SPEED_LIMIT=1000 / TIME=60 in the top-level env of all 44 workflows with a checkout, a unit test guarding it, a gotcha entry. Forced-stall proof done locally (harness in the session scratchpad; outputs in the PR body). Checker reviewed the plan and diff; its 4 should-fix items are fixed. PR #4631 is ready and CI is running.
+3f6d5a1c adds the 60 s stall abort to all 44 workflows with a checkout, a guard test and a gotcha entry; the forced-stall proof is in the PR body. 6f003c47 fixes the CI lint quality gate (the test header was an 8-line clone). Next: ci:run on the head, then the card.
 
 ## Open questions
 None.
@@ -36,7 +36,8 @@ None.
    - verify: reuse existing nightly/report tooling (#15)
 
 ## Gotchas met
-None.
+- A push needs HANDOFF.md updated after each work commit (pre-push ownership guard): use npm run checkpoint, which pushes.
+- Drafts never build here; label ci:run only after the push returns.
 
 ## Do not
 - Push to a branch another session holds (HARD RULE #31).
