@@ -6157,15 +6157,37 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				linkPressRef.current?.hide();
 			},
 		});
+		// Whether this holder has committed a real size yet. Until it has, the box is on its `100%` fallback.
+		let sized = false;
 		const measure = (contentRect?: { width: number; height: number }) => {
-			// `entry.contentRect` is the CONTENT box (excludes padding/border) — the same box
-			// `100cqh` measured pre-fix. `clientWidth`/`clientHeight` are the PADDING box
-			// (checker-caught: reading them here over-sized the letterbox by 2× the holder's
-			// padding, eating into the intended gutter). Fall back to them only for the
-			// synchronous first call below, where no ResizeObserverEntry exists yet.
-			const w = contentRect ? contentRect.width : holder.clientWidth;
-			const h = contentRect ? contentRect.height : holder.clientHeight;
-			if (w > 0 && h > 0) setPreviewPaneSize({ w, h });
+			// The CONTENT box (excludes padding/border), the same box `100cqh` measured pre-fix.
+			// `entry.contentRect` is already that box. The synchronous first call below has no
+			// ResizeObserverEntry, so it takes `clientWidth`/`clientHeight` (the PADDING box) and
+			// subtracts the padding. Reading the padding box raw is a real defect, twice over: it
+			// over-sizes the letterbox by 2× the holder's padding, and it turns an EMPTY holder into
+			// a positive size the guard below lets through. On a desktop first visit the split
+			// panel is still 0 wide when this ref attaches (react-resizable-panels sizes it in a
+			// later commit), so `p-5` read as 40px, and the box laid out at 40px until the observer
+			// caught up (~0.5s at 4x CPU): an extra layout, and the red at
+			// e2e/studio-instant-shell.spec.ts "a rect measured with a docked panel open".
+			let w: number;
+			let h: number;
+			if (contentRect) {
+				w = contentRect.width;
+				h = contentRect.height;
+			} else {
+				const cs = getComputedStyle(holder);
+				w = holder.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+				h = holder.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+			}
+			if (!(w > 0 && h > 0)) return;
+			// The observer's FIRST size with both sides positive commits before the frame paints
+			// (an observer callback runs after layout, before paint), so on a first load the box's
+			// first painted width is its settled one. Later sizes (a split drag, a window resize) keep React's normal batching: a
+			// synchronous render of this whole shell on every drag frame would cost more than it buys.
+			if (!sized && contentRect) flushSync(() => setPreviewPaneSize({ w, h }));
+			else setPreviewPaneSize({ w, h });
+			sized = true;
 		};
 		measure();
 		const ro = new ResizeObserver(([entry]) => measure(entry?.contentRect));
@@ -8733,9 +8755,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					// pane's measured width and its height-derived width (paneH × ratio) — see
 					// `previewPaneSize` above for why this is JS-measured, not `cqh`. So it fits
 					// inside the pane on ANY shape: a portrait phone binds to width (letterboxed
-					// top/bottom), landscape binds to height. Pre-measurement (first paint) falls
-					// back to `100%` — the flex holder still centers a full-width box correctly,
-					// it's just not yet height-letterboxed for one frame.
+					// top/bottom), landscape binds to height. Before the first real measurement the
+					// box falls back to `100%`. On a first load that layout does not paint: the
+					// observer's first size with both sides positive commits before the frame does
+					// (see `measure` in `previewHolderRef`). A holder that is still 0 tall paints the
+					// fallback until it has a height; a remounted holder keeps the last size until its
+					// own first measurement lands.
 					// The live preview lives IN-FLOW inside this box (no hoisted host tracking it),
 					// so the box's own geometry IS the preview geometry — and the loading
 					// placeholder, which fills this same box, tracks the drag with it.
