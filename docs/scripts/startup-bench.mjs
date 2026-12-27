@@ -7,9 +7,10 @@
 //
 // WHAT IT TIMES. docs/scripts/startup-probe.mjs is injected before navigation and stamps each milestone in the page's own clock
 // (ms since navigation start): host, iframe, dom (any slide), correct (the expected slide, from the newest render), gate (the
-// font gate open), fonts (faces loaded), clear (visible and uncovered for two frames), workspace (editor and controls usable).
+// font gate open), fonts (faces loaded), clear (visible and uncovered for two frames), seen (the right slide is visible, drawn by
+// the app or as the copy the shell paints before it), workspace (editor and controls usable).
 // Then one input: `Next slide`, timed from the pointer event to the NEXT slide being clear. Read the probe's header for the exact
-// predicates. `dom` is the old "first slide"; compare builds on `clear` and `workspace`.
+// predicates. `dom` is the old "first slide"; compare builds on `seen`, `clear` and `workspace`.
 //
 // CASES (CACHE=):
 //   cold        one load in a fresh context, service worker blocked
@@ -393,7 +394,7 @@ async function iteration(browser, arm, profileName, deckName) {
 }
 
 // ── Summary ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const MILESTONES = ['host', 'iframe', 'dom', 'correct', 'gate', 'fonts', 'clear', 'workspace'];
+const MILESTONES = ['seen', 'host', 'iframe', 'dom', 'correct', 'gate', 'fonts', 'clear', 'workspace'];
 export function summarize(records) {
 	const groups = new Map();
 	for (const r of records) {
