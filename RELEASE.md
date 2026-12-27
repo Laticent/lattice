@@ -277,7 +277,41 @@ when its version moves, so attach each publisher no more than two days before a 
 publishes that package. A release PR's title and its `CHANGELOG.md` sections name the packages
 it publishes.
 
-**For each package** (do this once per package, all fourteen in the end):
+**All at once, from a terminal** (the quickest way):
+
+1. Work on your own machine. Run `npm whoami` to confirm you are logged in to npm, with an
+   account that can publish the packages and has two-factor authentication (2FA) turned on.
+2. Run `npm --version`. `npm trust` on your machine needs 11.15.0 or later (newer than the
+   11.5.1 the publish job needs). If it prints less, run `npm install --global npm@^11.15.0`.
+3. No more than two days before the release, run this loop. Cut the list to the packages the
+   release PR names; as written, it covers all fourteen. To see the calls without creating
+   anything, run it once with `--dry-run` added:
+
+   ```sh
+   for p in feybon battuta cadenza calco cartiglio fluido lastra lente mosaico ordito segno segno-languages squadra trama; do
+     npm trust github "@laticent/$p" \
+       --file release-publish.yml \
+       --repo Laticent/feybon \
+       --env automation \
+       --allow-publish \
+       --yes
+     sleep 2
+   done
+   ```
+
+   The first call asks for 2FA: in your browser, or as a code in the terminal, depending on
+   your account. In the browser, tick the option to skip 2FA for five minutes, and the
+   remaining calls go through without asking. The `sleep 2` follows npm's advice for avoiding
+   rate limits. Keep `--allow-publish`: the workflow runs `npm publish`, and only this flag
+   allows it. The loop does not stop on a failed call, so read its output for errors.
+4. Check each package with `npm trust list @laticent/<package>`. To fix a wrong entry, run
+   `npm trust revoke @laticent/<package> --id=<id>` with the id from the list, then run the
+   loop's `npm trust github` line again for that package.
+
+Then skip to step 5 of the website steps below, and do steps 5 and 6 there. Steps 1 to 4 do by
+hand what the loop just did.
+
+**Or on the website, one package at a time** (the fallback):
 
 1. On npmjs.com, open the package page → **Settings**.
 2. In **Trusted Publisher**, under **Select your publisher**, choose **GitHub Actions**.
@@ -319,8 +353,8 @@ publisher (step 5 done for each):
 2. npmjs.com: your avatar → **Access Tokens** → revoke the bootstrap token.
 
 Once the token is gone (deleted, expired or revoked), a package with no validated publisher
-fails its next publish with an auth error and is not tagged. Attach its publisher (steps 1
-to 4), then run **Actions → Release (publish) → Run workflow** on `main` within two days; the
+fails its next publish with an auth error and is not tagged. Attach its publisher (the terminal loop
+for that one package, or website steps 1 to 4), then run **Actions → Release (publish) → Run workflow** on `main` within two days; the
 run publishes only what is still missing.
 
 *Unverified until the first release after the publishers exist:* the OIDC path itself. No
