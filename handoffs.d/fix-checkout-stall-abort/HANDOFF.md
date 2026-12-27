@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: fix-checkout-stall-abort
 state: working
-updated: 2026-12-27T21:44:25Z
+updated: 2026-12-27T21:45:51Z
 budget: 1 agent run (Opus), checker a7dcc07e904e1072a
 goal: a stalled checkout fetch aborts at 60 s and checkout retries (PR 1 of 2, owner event ef560f2f)
 waits_on: none
