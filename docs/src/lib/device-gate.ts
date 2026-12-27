@@ -9,7 +9,7 @@
 // its own warm-up after the first slide, or a little sooner when a first visit's slide asks about its glows (`answerGlows`);
 // on the Playground the gate also applies a pin or the saved tier before the app runs, and starts the decision once the page is idle. Landing and docs pages carry no gate and serve everyone.
 //
-// Kept tiny on purpose: it is eager on both routes, so it reads two strings and loads everything else on demand.
+// Kept tiny on purpose: it is eager on both routes, so it reads a few stored strings and loads everything else on demand.
 
 import { CONTINUE_KEY, OVERRIDE_KEY, TIER_KEY } from './device-tier-keys';
 
@@ -75,7 +75,7 @@ export interface GateOptions {
 	decide?: boolean;
 	/** Resolves when a first visit may spend main-thread time on reading the device: the Studio's first slide. Default: the page's load. */
 	firstSlide?: Promise<unknown>;
-	/** Resolves when the CPU probe may run: the Studio's pause after the first slide. Default: an idle moment. */
+	/** Resolves when the CPU probe may run, when a glow's question starts the decision: the Studio's pause after the first slide. Default: an idle moment. */
 	probeAfter?: () => Promise<unknown>;
 }
 
@@ -87,7 +87,7 @@ export interface GateOptions {
  */
 function answerGlows(root: HTMLElement, { firstSlide = pageLoaded(), probeAfter = () => whenIdle() }: GateOptions): void {
 	// A tier on the page when the gate starts was saved or pinned. One that appears later is interim until the GPU rank is in.
-	// A saved tier can be older than the person's choice of Lite, which the decision reads.
+	// A saved tier can be older than the person's choice of Lite, which the decision reads (with any `?tier=` pin above it).
 	let known = root.hasAttribute('data-device-tier') && !choseLite();
 	let deciding: Promise<boolean> | null = null;
 	const isFull = () => root.getAttribute('data-device-tier') === 'full';

@@ -726,10 +726,15 @@ test('the preview loader asks the page before it loads the bake: yes loads, no n
   assert.deepEqual(gone.tags, []);
 
   // A device that drops to lite once the bake is here: its pass still runs, in the same task, to hold the glow on screen.
+  // So does the pass of a frame written after the drop, which shows the pictures this page drew before it.
   let may = true;
   const drops = await open(() => may);
   await drops.bake();
   may = false;
   drops.bake();
   assert.deepEqual(drops.calls, [true, true]);
+  const written = await open(() => false);
+  written.win.__feybonGlowStore = { pics: new Map() };
+  await written.bake();
+  assert.deepEqual(written.calls, [true]);
 });

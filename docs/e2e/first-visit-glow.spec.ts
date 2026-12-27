@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { framesPass, recorded, recordGlows } from './glow-recorder';
 import { storagePin } from './storage-pin';
 import { expect, gotoStudio, livePreview, test } from './studio-fixture';
 
@@ -77,11 +78,14 @@ for (const [why, fake] of LITE) {
 
 // Each engine asks: Safari has no idle callback, so its wait takes another path (device-gate.ts `whenIdle`).
 for (const tag of ['@gecko', '@webkit-tablet']) {
-	test(`${tag} a first visit on a FULL device still builds its glows`, async ({ page }) => {
+	test(`${tag} a first visit on a FULL device still builds its glows, and none changes on the slide on screen`, async ({ page }) => {
 		await device(page);
+		await page.addInitScript(recordGlows);
 		await gotoStudio(page);
 		await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('full');
 		await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
+		await framesPass(page, 30);
+		expect((await recorded(page)).violations).toEqual([]);
 	});
 }
 

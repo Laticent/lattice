@@ -173,6 +173,31 @@ describe('startDeviceGate', () => {
 		}
 	});
 
+	it('with no idle callback (Safari), a glow asks after 50 ms and the page decides on its own after 1.5 s', async () => {
+		vi.stubGlobal('requestIdleCallback', undefined);
+		vi.useFakeTimers({ toFake: ['setTimeout'] }); // by default it fakes an idle callback too
+		try {
+			ensure.mockImplementation(() => ({ ranked: Promise.resolve() }));
+			start({ firstSlide: Promise.resolve() });
+			void ask();
+			await vi.advanceTimersByTimeAsync(49);
+			expect(ensure).not.toHaveBeenCalled();
+			await vi.advanceTimersByTimeAsync(1);
+			await vi.dynamicImportSettled();
+			expect(ensure).toHaveBeenCalledTimes(1);
+
+			start({ decide: true });
+			await vi.advanceTimersByTimeAsync(1499);
+			await vi.dynamicImportSettled();
+			expect(ensure).toHaveBeenCalledTimes(1);
+			await vi.advanceTimersByTimeAsync(1);
+			await vi.dynamicImportSettled();
+			expect(ensure).toHaveBeenCalledTimes(2);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('does not take a tier another caller showed first as the answer: it is interim until the GPU rank is in', async () => {
 		ensure.mockImplementation(() => ({ ranked: Promise.resolve().then(() => root.setAttribute('data-device-tier', 'lite')) }));
 		start({ firstSlide: Promise.resolve() });

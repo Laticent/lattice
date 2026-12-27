@@ -479,13 +479,25 @@ describe('a run that a first visit’s glows wait on (device-gate.ts)', () => {
 		await run.settled;
 	});
 
-	it('holds the real CPU probe until `probeAfter`, and nothing else', async () => {
+	it('starts no CPU probe before `probeAfter`', async () => {
 		const { win } = fakeWin();
-		const held = vi.fn(() => new Promise<unknown>(() => {}));
-		const d = browserTierDeps(win, held);
-		expect(held).not.toHaveBeenCalled();
-		void d.probe();
-		expect(held).toHaveBeenCalledTimes(1);
-		await expect(d.gpu?.(null)).resolves.toBeNull();
+		const started = vi.fn();
+		vi.stubGlobal('Worker', function Worker() {
+			started();
+			throw new Error('no worker here');
+		});
+		Object.assign(win.document, { hidden: false, addEventListener: () => {}, removeEventListener: () => {} });
+		try {
+			let release = () => {};
+			const probed = browserTierDeps(win, () => new Promise<void>((r) => (release = r))).probe();
+			await Promise.resolve();
+			expect(started).not.toHaveBeenCalled();
+			release();
+			await expect(probed).resolves.toBeNull();
+			expect(started).toHaveBeenCalledTimes(1);
+		} finally {
+			vi.unstubAllGlobals();
+		}
 	});
+
 });
