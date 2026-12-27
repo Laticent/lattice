@@ -660,6 +660,9 @@
 }
 .cat-prose a {
 	color: var(--accent);
+	/* Underlined: a link in running text must not differ by color alone (axe link-in-text-block;
+	   the site-wide `a { text-decoration: none }` in landing.css took it away). */
+	text-decoration: underline;
 	text-underline-offset: 3px;
 }
 .cat-prose strong {
@@ -917,4 +920,35 @@
 	.cat-pager a.next {
 		grid-column: 1;
 	}
+}
+
+/* ── Release notes (/releases/<version>/) ─────────────────────────────────
+   The curated notes file in the Learn page's prose, without its chapter numbers: release notes
+   are a read, not a teaching order. The hero image spans the prose column. */
+.rel-body {
+	padding-block-end: clamp(48px, 7vw, 96px);
+}
+/* A code sample is copied as typed: no ligature may turn <!-- into an arrow. */
+.rel-prose code {
+	font-variant-ligatures: none;
+}
+.rel-prose h2::before {
+	content: none;
+}
+.rel-prose > p:first-child {
+	text-wrap: balance;
+}
+.rel-prose > p:first-child strong {
+	font-family: var(--font-display);
+	font-size: clamp(22px, 2.8vw, 30px);
+	font-weight: 600;
+	line-height: 1.25;
+}
+.rel-prose img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--bg-alt);
 }

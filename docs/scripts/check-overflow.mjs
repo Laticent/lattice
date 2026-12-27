@@ -51,6 +51,8 @@ const CASES = [
 		steps: [{ label: 'nav-drawer', find: () => [...document.querySelectorAll('button')].find((b) => /layouts|menu/i.test(b.getAttribute('aria-label') || b.textContent || '')) }],
 	},
 	{ name: 'component-page', path: '/feybon/layouts/comparison/verdict-grid/' },
+	// A release page: long notes prose, code samples and the hero image in the catalog shell.
+	{ name: 'release', path: '/feybon/releases/1.0.0/' },
 	{
 		name: 'playground',
 		path: '/feybon/playground/',

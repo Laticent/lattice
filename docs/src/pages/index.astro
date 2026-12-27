@@ -24,6 +24,7 @@ import { closeScreens } from '../components/landing/close-slides';
 import SlideExpand from '../components/landing/SlideExpand.tsx';
 import { assetBase, engineAsset } from '../playground/asset-version.mjs';
 import { joinBase } from '../lib/base-url.mjs';
+import { latestVersion, releasePath } from '../lib/release-notes.mjs';
 import { STUDIO_URL } from '../lib/studio-home.mjs';
 import ResourceHints from '../components/site/ResourceHints.astro';
 import SiteOverlays from '../components/site/SiteOverlays.astro';
@@ -213,6 +214,7 @@ const studioHref = STUDIO_URL;
 					<a href={url('comparison/')}>Comparison</a>
 					<a href={url('faq/')}>FAQ</a>
 					<a href={url('libraries/')}>Libraries</a>
+					<a href={url(releasePath(latestVersion()))}>What's new</a>
 					<a href="https://github.com/Laticent/feybon">GitHub</a>
 				</nav>
 				<span class="legal">Designed by humans. Refined with Claude. · Part of Laticent · AGPL-3.0-licensed</span>

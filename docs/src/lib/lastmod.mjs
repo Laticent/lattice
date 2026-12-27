@@ -81,6 +81,11 @@ export function contentSources(pathname, repoRoot) {
 		const src = first(`docs/src/content/catalog/${parts[0]}/${parts[1]}.md`);
 		return src ? [src] : null;
 	}
+	// A release page renders its notes file at the repo root (release-notes.mjs).
+	if (parts[0] === 'releases' && parts.length === 2) {
+		const src = first(`release-notes/${parts[1]}.md`);
+		return src ? [src] : null;
+	}
 	// A standalone route: its own page file.
 	const page = parts.length === 0 ? 'index' : parts.join('/');
 	const standalone = first(`docs/src/pages/${page}.astro`, `docs/src/pages/${page}/index.astro`);
