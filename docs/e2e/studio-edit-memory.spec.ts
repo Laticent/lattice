@@ -39,12 +39,14 @@ async function deckCopies(page: Page): Promise<number> {
 }
 
 /** `edit` run `EDITS` times to fill the bounded caches, then `EDITS` times more: how many decks that second half left behind. */
-async function decksKept(page: Page, edit: () => Promise<void>): Promise<number> {
+async function decksKept(page: Page, edit: () => Promise<void>, atRest: () => Promise<void> = async () => {}): Promise<number> {
 	for (let i = 0; i < EDITS; i++) await edit();
+	await atRest();
 	const before = await deckCopies(page);
 	// Something current always holds the text, so 0 means the count looked for the wrong thing.
 	expect(before).toBeGreaterThan(0);
 	for (let i = 0; i < EDITS; i++) await edit();
+	await atRest();
 	return (await deckCopies(page)) - before;
 }
 
@@ -67,11 +69,16 @@ for (const surface of ['Markdown source', 'Compose', 'Slide map open'] as const)
 			await page.locator('.ProseMirror p, .ProseMirror li').last().click();
 		} else await appendToEditor(page, 'y');
 		// One edit: a letter, then the wait for lint to answer for that text, so the two moments never fall in one render.
-		const kept = await decksKept(page, async () => {
+		const edit = async () => {
 			const before = await root.getAttribute('data-assessed-chars');
 			await page.keyboard.type('x');
 			await expect(root).not.toHaveAttribute('data-assessed-chars', before ?? '');
-		});
+		};
+		// The map takes its pictures once typing stops, and each one waiting holds the deck it is of: count when all are in.
+		const pictured = async () => {
+			if (surface === 'Slide map open') await expect(page.locator('[data-map-rail] button[data-shows="poster"]')).toHaveCount(3, { timeout: 30_000 });
+		};
+		const kept = await decksKept(page, edit, pictured);
 		expect(kept, `${kept} more decks are held after ${EDITS} more edits`).toBeLessThan(EDITS);
 	});
 }

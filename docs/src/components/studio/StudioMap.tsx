@@ -135,7 +135,7 @@ interface Look {
 	items: readonly Item[];
 }
 
-// These two are made OUT HERE because a closure keeps every value of the render that made it. The pictures' callbacks change
+// These two are made OUT HERE because a closure keeps every value that any closure of its render reads. The pictures' callbacks change
 // when typing pauses and the text's on every keystroke, so made in the component each kept the render holding the other's
 // last version, and every past deck stayed in memory (#4609).
 

@@ -1,7 +1,8 @@
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { applyPatch, composePatch, type Edit, hashText, invertPatch, mapPos, patchOf, patchSize, trimPatch } from './patch';
+import { applyPatch, composePatch, type Edit, hashText, invertPatch, mapPos, type Patch, patchOf, patchSize, trimPatch } from './patch';
+import { SessionTracker } from './session';
 
 /** Seeded PRNG (mulberry32) so a failure reproduces. */
 function rng(seed: number) {
@@ -176,22 +177,31 @@ describe('what a patch keeps in memory', () => {
 		return process.memoryUsage().heapUsed / 1e6;
 	};
 	const LINE = 'A line of the deck that says something. ';
-	/** A new flat 1 MB deck each time, as an editor hands over: it is garbage once the patch is made. */
-	const deck = (word: string) => Buffer.from(`${LINE.repeat(12_500)}${word}${LINE.repeat(12_500)}`).toString();
-	const at = LINE.length * 12_500;
+	/** A new flat 1 MB deck each time, as an editor hands over: it is garbage once the patch is made. Keep it under 1 MB:
+	 *  Node holds a larger one outside the heap this counts. */
+	const deck = (word: string) => Buffer.from(`${LINE.repeat(12_000)}${word}${LINE.repeat(12_000)}`).toString();
+	const at = LINE.length * 12_000;
 	const A = 'a phrase longer than the engine copies';
 	const B = 'another phrase, just as long as the first';
 
-	for (const [name, make] of [
-		['patchOf', () => patchOf(deck(A), [{ from: at, to: at + A.length, insert: deck(B).slice(at, at + B.length) }])],
-		['trimPatch', () => trimPatch(deck(A), deck(B))],
-		['composePatch', () => composePatch([{ from: at, to: at + 1, insert: 'a', deleted: 'x' }], [{ from: at + 30, to: at + 31, insert: 'zz', deleted: A[30] }], deck(A), deck(B))],
-	] as const) {
+	const session = () => {
+		const t = new SessionTracker();
+		t.apply([{ from: at, to: at + A.length, insert: 'new', deleted: A }], deck(A), true);
+		return t;
+	};
+
+	// The third column reads back the longest text each one keeps, which must be long enough for a slice of it to matter.
+	for (const [name, make, words] of [
+		['patchOf', () => patchOf(deck(A), [{ from: at, to: at + A.length, insert: deck(B).slice(at, at + B.length) }]), (p: Patch) => p[0].insert],
+		['trimPatch', () => trimPatch(deck(A), deck(B)), (p: Patch) => p[0].insert],
+		['composePatch', () => composePatch([{ from: at, to: at + 1, insert: 'a', deleted: 'x' }], [{ from: at + 30, to: at + 31, insert: 'zz', deleted: A[30] }], deck(A), deck(B)), (p: Patch) => p[0].insert],
+		['an edit session', session, (t: SessionTracker) => (t.revert(`${' '.repeat(at)}new`) as string).trim()],
+	] as [string, () => unknown, (kept: never) => string][]) {
 		it(`${name} keeps its own words, not the deck they were cut from`, () => {
 			const before = held();
 			const kept = Array.from({ length: 30 }, () => make());
-			expect(kept.every((p) => p.length === 1 && p[0].insert.length < 100)).toBe(true);
-			expect(held() - before).toBeLessThan(10); // MB: 30 decks are 30 MB or more
+			expect(kept.map((k) => words(k as never).length).every((n) => n > 12 && n < 100)).toBe(true);
+			expect(held() - before).toBeLessThan(10); // MB: 30 decks are 29 MB or more
 			expect(kept.length).toBe(30);
 		});
 	}
