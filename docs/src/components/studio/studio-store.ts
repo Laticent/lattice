@@ -586,6 +586,11 @@ type ShelfEntry = { text: string; base: string; fromSum?: string };
 const shelf = new Map<string, ShelfEntry>();
 /** The text this tab last knew the vault to hold, per deck: what the boot cache says its text was based on. */
 const vaultText = new Map<string, string>();
+/** The text this tab opened for a deck nothing had saved (a built-in, unedited): `deckSourceFor` records it, since such a
+ *  deck has no shelf entry to name it. It is the base of the first save here and of the first text heard from another tab;
+ *  without it, the next save here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this
+ *  tab has not read yet. Once the deck has a shelf entry, that entry's base is the one used. */
+const openedText = new Map<string, string>();
 /** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
 function fnv(text: string): string {
 	let h = 0x811c9dc5;
@@ -892,7 +897,7 @@ export const shelfInternals = {
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
-	shelf, vaultText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
@@ -929,16 +934,19 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
 	seedBoot();
 	const entry = shelf.get(id);
 	const isNew = !isVaultDeck(id);
-	if (!entry && !isNew) {
+	const opened = entry ? undefined : openedText.get(id);
+	if (!entry && !isNew && opened === undefined) {
 		// The guard: this tab has not read this deck's text from the vault, so whatever the caller holds is not based
-		// on it. Refused before anything is queued, so it never reaches the vault.
+		// on it. Refused before anything is queued, so it never reaches the vault. A deck this tab opened before anything
+		// saved it is not that case: another tab has saved it since, and this save merges from the text opened here.
 		console.warn('feybon: refused a save of a deck not loaded yet', id);
 		return false;
 	}
-	const base = entry ? (fromShell ? entry.base : entry.text) : '';
+	const base = entry ? (fromShell ? entry.base : entry.text) : (opened ?? '');
 	// The first unconfirmed save's base stays until the vault confirms it (deck-shelf-io `queueSave`).
-	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
+	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : opened === undefined ? undefined : fnv(opened);
 	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
+	openedText.delete(id);
 	if (isNew) markVault(id, true);
 	writeBootCache(id);
 	recordListTitles({ [id]: listEntry(JSON.stringify(source).length, normalizeSourceText(source), pages) });
@@ -951,6 +959,7 @@ function dropFromShelf(id: string, files = true, keep?: KeepText): void {
 	noteShelfDrop(id, files ? 'delete' : 'away or watch');
 	shelf.delete(id);
 	vaultText.delete(id);
+	openedText.delete(id);
 	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
@@ -961,6 +970,7 @@ function clearShelf(): void {
 	for (const id of shelf.keys()) noteShelfDrop(id, 'clear');
 	shelf.clear();
 	vaultText.clear();
+	openedText.clear();
 	dropBootSlots();
 	toIo((m) => m.clearDecks(ids));
 }
@@ -999,6 +1009,7 @@ export async function deckVaultSettled(): Promise<void> {
 export function resetShelfForTests(): void {
 	shelf.clear();
 	vaultText.clear();
+	openedText.clear();
 	unmarked.clear();
 	shelfVault = 'unknown';
 	bootSeeded = false;
@@ -1158,7 +1169,9 @@ export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
 	if (stored != null) return stored;
 	const entry = loadIndex().find((e) => e.id === deck.id);
-	return entry ? canonicalSource(entry) : deckSource(deck);
+	const text = entry ? canonicalSource(entry) : deckSource(deck);
+	if (deckLoaded(deck.id)) openedText.set(deck.id, text);
+	return text;
 }
 
 // One boot calls loadDeckList five times (the list, loadBootDeck twice, the checkpoints, and

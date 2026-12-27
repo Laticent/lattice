@@ -15,7 +15,7 @@ import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
+import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
 
 const mem = installMemoryStorage();
 
@@ -447,6 +447,169 @@ describe('another tab\'s saves read out of order: the newest read lands (typed-t
 		} finally {
 			await t.done();
 		}
+	});
+});
+
+describe('two tabs on a built-in deck that was never saved (#4603)', () => {
+	// Such a deck has no entry on this tab's shelf, so the text the tab OPENED is the only base a merge can use.
+	// Tab A is the real store; tab B is a second engine on the same vault, saving as a tab with this fix does.
+	const welcome = DECKS.find((d) => d.id === 'welcome') as (typeof DECKS)[number];
+	const shipped = deckSource(welcome);
+	const lines = shipped.split('\n');
+	/** The shipped text with one line added after line `n`, so two tabs' edits can sit apart. */
+	const plus = (n: number, line: string, from = lines) => [...from.slice(0, n), line, ...from.slice(n)].join('\n');
+	const markSaved = (id: string) => {
+		const index = JSON.parse(mem.get(INDEX) ?? JSON.stringify(DECKS.map((d) => ({ id: d.id, title: d.title, builtin: true })))) as { id: string; vault?: true }[];
+		mem.set(INDEX, JSON.stringify(index.map((e) => (e.id === id ? { ...e, vault: true } : e))));
+	};
+	/** This tab opens `deck` as the shell does, with the vault read and the deck never saved. */
+	async function openHere(deck = welcome): Promise<string> {
+		saveActiveDeck(deck.id, 0);
+		const shown = deckSourceFor(deck);
+		await decksReady();
+		return shown;
+	}
+	/** The other tab's save, through a second handle on this vault, marked in the shared index first as a real tab does. */
+	async function twoTabs(name: string, run: (tabB: DeckVault) => Promise<void>) {
+		const shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+		const ch = `${name}-${Math.trunc(performance.timeOrigin)}`;
+		vault = await openVault({ ...shared, channel: new BroadcastChannel(ch) });
+		const b = await openVault({ ...shared, channel: new BroadcastChannel(ch) });
+		pinStudioVault(vault as never);
+		reload();
+		const heard: { from: string; text: string }[] = [];
+		const stop = onDeckMerged((e) => heard.push({ from: e.from, text: e.text }));
+		heardHere = heard;
+		try {
+			await run(new DeckVault({ vault: b, slot: 1 }));
+			await deckVaultSettled();
+		} finally {
+			stop();
+			await vault.close?.();
+			await b.close?.();
+		}
+	}
+	let heardHere: { from: string; text: string }[] = [];
+
+	it.each(DECKS.map((d) => [d.id, d] as const))('%s: the other tab\'s first save reaches this tab as a change from the text it opened', async (id, deck) => {
+		await twoTabs(`never-heard-${id}`, async (tabB) => {
+			const shown = await openHere(deck);
+			expect(shown).toBe(deckSource(deck));
+			const theirs = `${shown}\n- from tab B\n`;
+			markSaved(id);
+			await tabB.save(id, shown, theirs);
+			await vi.waitFor(() => expect(loadSource(id)).toBe(theirs));
+			// `from` is what the editor shows, so the shell takes the change (deck-shelf-shell.ts).
+			expect(heardHere).toEqual([{ from: shown, text: theirs }]);
+			// Typed here before the change was taken: the save still merges against the text this tab opened.
+			expect(saveSource(id, `- from tab A\n${shown}`, { fromShell: true })).toBe(true);
+			await deckVaultSettled();
+			expect(await text(deckPath(id))).toBe(`- from tab A\n${theirs}`);
+		});
+	});
+
+	it('both tabs type at once: a save made before this tab heard the other keeps both edits', async () => {
+		await twoTabs('never-at-once', async (tabB) => {
+			await openHere();
+			await tabB.save('welcome', shipped, plus(2, 'B'));
+			// The other tab's mark is not in yet: to this tab the deck is still new.
+			expect(shelfInternals.isVaultDeck('welcome')).toBe(false);
+			expect(saveSource('welcome', plus(9, 'A'), { fromShell: true })).toBe(true);
+			await deckVaultSettled();
+			expect(await text(deckPath('welcome'))).toBe(plus(2, 'B', plus(9, 'A').split('\n')));
+		});
+	});
+
+	it('the other tab marked the deck saved, and this tab has not heard it: the save is taken, not refused', async () => {
+		await twoTabs('never-marked', async (tabB) => {
+			await openHere();
+			markSaved('welcome'); // the other tab marks the deck before its text reaches the vault
+			expect(saveSource('welcome', plus(9, 'A'), { fromShell: true })).toBe(true);
+			// One after the other: browser tabs share the deck's Web Lock, which two engines in Node do not.
+			await deckVaultSettled();
+			await tabB.save('welcome', shipped, plus(2, 'B'));
+			const both = plus(2, 'B', plus(9, 'A').split('\n'));
+			await vi.waitFor(() => expect(loadSource('welcome')).toBe(both));
+			expect(await text(deckPath('welcome'))).toBe(both);
+		});
+	});
+
+	it('a new version ships another welcome text: this tab merges from the text it opened', async () => {
+		await twoTabs('never-version', async (tabB) => {
+			await openHere();
+			const was = welcome.slides;
+			const next = ['# A newer welcome', ...was.slice(1)];
+			try {
+				// The other tab runs the newer version. This tab's list is read again with that text in place, as nothing in a
+				// real tab can do; the base still has to be the text on this tab's screen.
+				welcome.slides = next;
+				loadDeckList();
+				const newer = deckSource(welcome);
+				markSaved('welcome');
+				await tabB.save('welcome', newer, `${newer}\n- B`);
+				await vi.waitFor(() => expect(loadSource('welcome')).toBe(`${newer}\n- B`));
+				expect(heardHere[0].from).toBe(shipped);
+				saveSource('welcome', shipped.replace('## Where to start.', '## Where to start, A.'), { fromShell: true });
+				await deckVaultSettled();
+				expect(await text(deckPath('welcome'))).toBe(`${newer.replace('## Where to start.', '## Where to start, A.')}\n- B`);
+			} finally {
+				welcome.slides = was;
+			}
+		});
+	});
+
+	it('a saved deck this tab has not read yet is still refused: its built-in text is a stand-in, never a base', async () => {
+		markSaved('welcome');
+		await new DeckVault({ vault, slot: 7 }).save('welcome', '', '# My own words\n');
+		saveActiveDeck('welcome', 0);
+		expect(deckSourceFor(welcome)).toBe(shipped);
+		expect(saveSource('welcome', `${shipped}\n- typed on the stand-in`, { fromShell: true })).toBe(false);
+		const heard: string[] = [];
+		const stop = onDeckMerged((e) => heard.push(e.from));
+		await decksReady();
+		stop();
+		// Not from the stand-in: the shell would take that as an edit, and Undo would bring the stand-in back.
+		expect(heard).toEqual(['# My own words\n']);
+		expect(await text(deckPath('welcome'))).toBe('# My own words\n');
+	});
+
+	it('deleted and brought back by Undo, unsaved: the other tab\'s save and this tab\'s both stay', async () => {
+		await twoTabs('never-undo', async (tabB) => {
+			await openHere();
+			expect(stageDeckDelete('welcome')).toBe(true);
+			expect(restoreDeckDelete('welcome')).toBe(true);
+			saveActiveDeck('welcome', 0);
+			expect(deckSourceFor(welcome)).toBe(shipped); // the shell opens it again
+			markSaved('welcome');
+			await tabB.save('welcome', shipped, plus(2, 'B'));
+			await vi.waitFor(() => expect(loadSource('welcome')).toBe(plus(2, 'B')));
+			saveSource('welcome', plus(9, 'A'), { fromShell: true });
+			await deckVaultSettled();
+			expect(await text(deckPath('welcome'))).toBe(plus(2, 'B', plus(9, 'A').split('\n')));
+		});
+	});
+
+	it('deleted for good, then saved again elsewhere: the text opened before the delete is not a base any more', async () => {
+		await openHere();
+		expect(stageDeckDelete('welcome')).toBe(true);
+		expect(purgeDeckDelete('welcome')).toBe(true);
+		await deckVaultSettled();
+		// Another tab restored it with other words, and this tab has not read them: a save here is refused, as for any deck.
+		mem.set(INDEX, JSON.stringify([{ id: 'welcome', title: 'W', builtin: true, vault: true }]));
+		expect(saveSource('welcome', `${shipped}\n- stale`, { fromShell: true })).toBe(false);
+	});
+
+	it('its first save, cut off by a reload, is saved again when the vault still holds the text it was typed over', async () => {
+		await openHere();
+		await new DeckVault({ vault, slot: 7 }).save('welcome', shipped, shipped); // another tab typed, and took it back
+		const typed = plus(9, 'A');
+		const cached = await cutOffSave('welcome', typed);
+		expect(JSON.parse(cached)).toMatchObject({ id: 'welcome', text: typed, base: shelfInternals.fnv(shipped) });
+		mem.set(BOOT_SRC_LS, cached);
+		reload();
+		await decksReady();
+		await deckVaultSettled();
+		expect(await text(deckPath('welcome'))).toBe(typed);
 	});
 });
 
