@@ -1,5 +1,5 @@
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { cloneElement, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DeckPreview from './DeckPreview';
 
@@ -769,6 +769,28 @@ describe('DeckPreview — followWhenParked', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+	it.each([
+		['already parked', false],
+		['parked meanwhile', true],
+	])('a slide change overtaken while it waited for a runtime part is drawn by the next change: %s', async (_when, shownFirst) => {
+		// The renderer's side of the wait: the first render stands down when its host's signal aborts (parts-wait.ts).
+		renderInto.mockImplementationOnce(
+			(host) =>
+				new Promise((resolve) => {
+					const stale = (host as unknown as { __feybonStale: AbortSignal }).__feybonStale;
+					stale.addEventListener('abort', () => resolve({ ok: false, slides: 0, error: 'renderer disposed' }));
+				}),
+		);
+		const { rerender } = render(shownFirst ? cloneElement(deck(1), { active: true }) : deck(0));
+		await act(async () => {});
+		rerender(deck(1));
+		await waitFor(() => expect(renderInto).toHaveBeenCalledTimes(1));
+		rerender(deck(1, '# A edited'));
+		await waitFor(() => expect(renderInto).toHaveBeenCalledTimes(2));
+		expect(renderInto.mock.calls[1]?.[7]?.slideIndex).toBe(1);
+		// Paid: the next edit stays deferred again.
+		expect((renderInto.mock.calls[1]?.[0] as unknown as { __feybonStale: AbortSignal }).__feybonStale.aborted).toBe(false);
 	});
 	it('a parked host that does not follow never draws on a slide change', async () => {
 		const plain = (n: number) => <DeckPreview options={opts} sample="# A" slideIndex={n} slideCount={3} slideMarkdown="# A" deckId="d" drawn={false} active={false} aria-label="p" />;

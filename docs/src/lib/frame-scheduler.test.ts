@@ -72,6 +72,21 @@ describe('createFrameScheduler', () => {
 		expect(render).toHaveBeenCalledTimes(2);
 	});
 
+	it('tells the host when a change overtakes a render in flight, and never otherwise', async () => {
+		let release: () => void = () => {};
+		const onOvertaken = vi.fn(() => release());
+		const render = vi.fn(() => new Promise<{ heavy: boolean }>((res) => (release = () => res({ heavy: false }))));
+		const s = createFrameScheduler({ render, heavyRenderMs: 100000, onOvertaken });
+		s.schedule();
+		await tick(40);
+		expect(onOvertaken, 'the render itself overtakes nothing').not.toHaveBeenCalled();
+		s.schedule();
+		await tick(40);
+		expect(onOvertaken).toHaveBeenCalledTimes(1);
+		// The host ended the waiting render, so the change drew at once instead of after it.
+		expect(render).toHaveBeenCalledTimes(2);
+	});
+
 	it('adaptive: after a HEAVY render the next schedule coalesces on the timer, not the next frame', async () => {
 		const render = vi.fn(async () => ({ heavy: true }));
 		const s = createFrameScheduler({ render, heavyCoalesceMs: 80 });

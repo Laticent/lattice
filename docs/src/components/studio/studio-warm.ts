@@ -9,6 +9,7 @@ import iconFacesCore from '../../../../lib/fonts/icon-faces.js';
 import symbolFacesCore from '../../../../lib/fonts/symbol-faces.js';
 import textFacesCore from '../../../../lib/fonts/text-faces.js';
 import { drawnLibraryUrls } from '../../../../lib/plugins/drawn-library.mjs';
+import { PARTS, partFile } from '../../../../lib/runtime/parts/table.mjs';
 import type { Warmable } from './lazy-panel';
 
 // The Studio's idle warm-up queue. StudioShell loads this module with `import()` after mount, so
@@ -140,6 +141,20 @@ function shellWarmFor(themeBase: string): Warmable {
 	return warm;
 }
 
+// The preview runtime's parts a host sends ahead (lib/runtime/parts/table.mjs) and the layout engine a flowchart needs, for
+// the same offline reason: a first flowchart or collage typed offline draws from the cache, laid out as it is online. They
+// warm under Save-Data and on a LITE device too: every visit used to download this code inside the runtime, before its first
+// slide. AFTER the surfaces: ahead of them, on a slow link, the Compose editor waited behind code no slide had asked for.
+const SENT_PARTS = PARTS.filter((p) => p.marks.length).flatMap((p) => (p.engine ? [partFile(p.name), p.engine.file] : [partFile(p.name)]));
+let partsWarm: { base: string; warm: Warmable } | null = null;
+function partsWarmFor(themeBase: string): Warmable {
+	if (partsWarm?.base === themeBase) return partsWarm.warm;
+	const engine = new URL('../', new URL(themeBase, window.location.href));
+	const warm = warmable(() => Promise.all(SENT_PARTS.map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
+	partsWarm = { base: themeBase, warm };
+	return warm;
+}
+
 // The reading view renders the deck against the base sheet and the palette, fetched whole (share-export.ts
 // `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
 // (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
@@ -244,7 +259,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...(themeBase ? [partsWarmFor(themeBase)] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

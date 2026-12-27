@@ -47,6 +47,9 @@ export type FrameSchedulerOptions = {
 	heavyRenderMs?: number;
 	/** Backstop (ms) to clear a stuck in-flight guard if a render never settles. Default 4000. */
 	watchdogMs?: number;
+	/** Told that a change arrived while a render is in flight. The host may end that render's waiting early (a part of the
+	 *  preview runtime still on its way): it is out of date, and the newer one starts when it settles. */
+	onOvertaken?: () => void;
 	/** Told each decision (schedule, the frame or timer it picked, the frame backstop, commit, settle, watchdog) in a few words. The Studio's live preview passes its trace (DeckPreview.tsx `previewTrace`); every other host passes nothing. */
 	trace?: (e: string) => void;
 };
@@ -77,7 +80,7 @@ export type FrameScheduler = {
  *  machine that is painting (16 ms; about 100 ms on a loaded CI runner), so it fires only when frames have stopped. */
 export const RAF_BACKSTOP_MS = 250;
 
-export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRenderMs = 50, watchdogMs = 4000, trace = () => {} }: FrameSchedulerOptions): FrameScheduler {
+export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRenderMs = 50, watchdogMs = 4000, onOvertaken = () => {}, trace = () => {} }: FrameSchedulerOptions): FrameScheduler {
 	let raf = 0;
 	let timer = 0;
 	let dirty = false; // a change is waiting for a paint
@@ -135,6 +138,7 @@ export function createFrameScheduler({ render, heavyCoalesceMs = 120, heavyRende
 		if (inFlight) {
 			trace('commit:inflight→dirty');
 			dirty = true;
+			onOvertaken();
 			return;
 		}
 		trace('commit:render');

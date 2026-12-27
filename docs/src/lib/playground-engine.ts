@@ -9,10 +9,12 @@
 // Everything here touches window/fetch, so it lives outside the React tree and
 // the pure controller (playground-controller.ts). PlaygroundApp drives it.
 
+import { partsBeforePatch } from '../../../lib/runtime/parts/table.mjs';
 import type { DeckIndex } from './deck-outline';
 import { resolveDeckTheme } from './deck-theme';
 import { mayWantMeasuredSplit } from './fit-pack-wanted';
 import { ensureEngine } from './load-engine';
+import { overtakenWhile } from './parts-wait';
 import { renderSig, resolveThemeName } from './playground-controller';
 import { renderMarkdown } from './render-engine';
 import type { RenderedIndex } from './rendered-index';
@@ -40,7 +42,8 @@ export type RenderResult =
 	// returns the same promise.
 	| { status: 'rendered'; count: number; state: PreviewState; geom: { w: number; h: number }; patched: boolean; anchor: { index: number; frac: number; slide?: string } | null; index: () => Promise<RenderedIndex> }
 	| { status: 'error'; message: string }
-	| { status: 'pending' }; // engine not loaded yet — caller should retry
+	| { status: 'pending' } // engine not loaded yet — caller should retry
+	| { status: 'overtaken' }; // a newer render took over while this one waited: nothing was drawn, nothing to do
 
 /** Build the per-page engine bridge. `themeBase`/`runtimeUrl`/`engineUrl` come from pgData.
  *  `validPalettes` is the registered-theme vocabulary — it gates whether a deck's own
@@ -148,6 +151,9 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		if (mode === 'dark') void themes.fetch(palette + '-dark').catch(() => {});
 	}
 
+	/** The newest render's signal, aborted when a newer change arrives: a wait for a runtime part then ends (parts-wait.ts). */
+	let running = new AbortController();
+
 	/**
 	 * One render pass: ensure themes, run the engine, hand the output to the
 	 * shared filmstrip controller with the SAME args the inline controller used.
@@ -164,6 +170,9 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		const PGref = window.FeybonPlayground;
 		const DPref = window.FeybonDeckPreview;
 		if (!PGref || !DPref) return { status: 'pending' };
+		running.abort();
+		const mine = new AbortController();
+		running = mine;
 		try {
 			// The deck's own `palette:` wins over the site palette; the site palette is
 			// the fallback for an un-themed deck. A deck pin (`-dark` theme /
@@ -319,6 +328,14 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			} catch {
 				/* SSR / no DOM — fall through to the engine default */
 			}
+			// A live filmstrip that lacks a part of its runtime this edit needs loads it before the slides go in
+			// (lib/runtime/parts/table.mjs); null, and no wait, when it has them all. A deck that gains its first graph chart
+			// or drawn fence is written anew (`renderDeck`'s signature), and the new document brings its own parts.
+			const partsWait = fresh ? null : partsBeforePatch(frame.contentWindow, html, ['graph', 'drawn']);
+			if (partsWait) {
+				// Drawn after a newer render, this one would put the older deck back.
+				if (await overtakenWhile(partsWait, mine.signal)) return { status: 'overtaken' };
+			}
 			const r = DPref.renderDeck({
 				frame,
 				html,
@@ -362,7 +379,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		}
 	}
 
-	return { ready, ensure, prefetchTheme, renderInto };
+	return { ready, ensure, prefetchTheme, renderInto, overtake: () => running.abort() };
 }
 
 export type EngineBridge = ReturnType<typeof createEngineBridge>;

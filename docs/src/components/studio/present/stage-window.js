@@ -37,6 +37,7 @@ import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.m
 import { drawnLibraryPreload } from '../../../../../lib/plugins/drawn-library.mjs';
 import { markupHasDrawnFence } from '../../../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleLinks, pluginStyleUrls } from '../../../../../lib/plugins/plugin-assets.mjs';
+import { partTags } from '../../../../../lib/runtime/parts/table.mjs';
 import { liveMediaAttr } from '../../../lib/live-media-attr';
 import { sanitizeSlideHtml } from '../../../lib/sanitize-slide-html.js';
 import { previewDiagramsAttr } from '../../../playground/deck-preview.js';
@@ -226,6 +227,8 @@ export function buildStageDoc({ html, width, height, bg, css, runtimeUrl, dagreU
 		// runtime says so on the console.
 		(dagreUrl && (html.indexOf('data-sc-model') !== -1 || html.indexOf('data-fc-model') !== -1)
 			? '<scr' + 'ipt' + n + ' src="' + dagreUrl + '"></scr' + 'ipt>' : '') +
+		// The runtime's own parts this deck needs, ahead of it for the same reason (lib/runtime/parts/table.mjs).
+		partTags(html, rt, n) +
 		'<scr' + 'ipt' + n + ' src="' + rt + '"></scr' + 'ipt>' +
 		// The reveal waits for this document's OWN faces, not just for one frame.
 		// `#fey-stage` is `visibility:hidden` until the line below flips it, so the

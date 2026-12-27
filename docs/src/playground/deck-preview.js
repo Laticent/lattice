@@ -59,6 +59,7 @@ import { slideFrameFilter } from '../../../lib/core/slide-frame.mjs';
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { markupHasDrawnFence } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleLinks, pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
+import { partsForHtml, partTagsFor } from '../../../lib/runtime/parts/table.mjs';
 import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 import { texturePatternDefs } from './a11y-textures.generated.js';
 import { slideBox } from './frame-css.js';
@@ -330,7 +331,7 @@ export function buildSrcdoc({
 	// find no stylesheet, no renderer, or a policy that kept a wildcard it should have
 	// withheld. `{ assets, drawn, dagre, blocked }`, from the full render (`assets`: the plugins whose document stylesheets
 	// it needs, `pluginAssetsUsed`); null → read `html`.
-	deck = /** @type {{assets:string[],drawn:boolean,dagre:boolean,blocked:Array<{origin:string}>}|null} */ (null),
+	deck = /** @type {{assets:string[],drawn:boolean,dagre:boolean,parts?:string[],blocked:Array<{origin:string}>}|null} */ (null),
 }) {
 	// Strip script-bearing content before it reaches this same-origin srcdoc
 	// frame (#616 T-CONTENT). Covers buildSrcdoc's external caller too
@@ -408,6 +409,8 @@ export function buildSrcdoc({
 		// on its first draw. After the runtime tag the engine would arrive too late and
 		// every branching machine would paint as a numbered column.
 		(needsDagre && dagreUrl ? '<scr' + 'ipt src="' + dagreUrl + '"></scr' + 'ipt>' : '') +
+		// The runtime's own parts this deck needs, ahead of it for the same reason (lib/runtime/parts/table.mjs).
+		partTagsFor(deck?.parts ?? partsForHtml(html), runtimeUrl) +
 		'<scr' + 'ipt src="' + runtimeUrl + '"></scr' + 'ipt>' +
 		agentTag(agents, 'geom', { w: gw, h: gh, edge: !!slideEdge }) +
 		agentTag(agents, 'fit', { gap, clamp: !!clamp }) +

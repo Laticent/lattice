@@ -19,6 +19,7 @@ import { webPolicySig } from '../../../lib/core/subresource-csp.mjs';
 import { SWAP_REFLOW, sectionSwapKind } from '../../../lib/core/swap-kind.mjs';
 import { markupHasDrawnFence } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginAssetsUsed } from '../../../lib/plugins/plugin-assets.mjs';
+import { partsForHtml } from '../../../lib/runtime/parts/table.mjs';
 import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
 import { writeSrcdoc } from '../lib/srcdoc-write.js';
 import { windowFor } from '../lib/veduta/core.js';
@@ -608,7 +609,7 @@ export function renderDeck({ frame, html, css, mode, geom, sig, state, fresh = f
 			const w = windowRange(at, at + 1, sections.length, MOUNT_OVERSCAN);
 			// `data-lv` on the filmstrip marks the document virtual for its whole life.
 			docHtml = virtualHtml(html, (i) => i >= w.lo && i <= w.hi).replace(/(<[a-z]+)((?:\s[^>]*)?\sclass="(?:[^"]*\s)?feybon(?:\s[^"]*)?")/i, '$1 data-lv=""$2');
-			deck = { assets: assetsUsed, drawn: hasDrawn, dagre: hasDagre, blocked: web.blocked };
+			deck = { assets: assetsUsed, drawn: hasDrawn, dagre: hasDagre, parts: partsForHtml(html), blocked: web.blocked };
 		}
 		// `data-feybon-live-media`: the filmstrip is ON SCREEN, so a picture still loading shows the
 		// Underpainting (lib/core/image-painting.js). The export capture and Print build with

@@ -6,6 +6,17 @@ A PR may add up to 2KB of eager JS per route over `main` while the route stays a
 
 <!-- resets: newest first, below this line -->
 
+### 2026-12-27 — measured on the built tree at eafc8cd7
+
+The preview runtime loads its flowchart, callout, plugin-diagram, collage and sketch code from parts, on the first slide that needs one, instead of carrying all of it at startup (lib/runtime/parts/table.mjs).
+
+| Route | Metric | Soft before | Soft after | Change | Ceiling after |
+|---|---|---|---|---|---|
+| studio | engineJsGz | 713469 | 579739 | -133730 | 637713 |
+| playground | engineJsGz | 713469 | 579739 | -133730 | 637713 |
+| home | engineJsGz | 713469 | 579739 | -133730 | 637713 |
+| components | engineJsGz | 713469 | 579739 | -133730 | 637713 |
+
 ### 2026-12-23 — measured on the built tree at 6de1ed0f
 
 Recalibrate every soft target to main's measured size and every ceiling to 10% above it, so routine growth stops needing one-off raises. Owner, relayed by the command center (event 2dbf9b42-e71d-8338-851c-20c9ab4021de): "i think it is time to recalibrate rate the hard and soft ceilings so we don't have to keep doing raises"; and (event 698168c7-5d96-4276-b534-28df5c8abf9a) "10% above soft (Recommended)", to the option: one PR runs the rebaseline tool on today's main, soft = measured, each ceiling 10% above it; the 2 KB per-PR allowance and the plan allowance stay as designed; the pending one-off raises for #4352 (lint +1 KB) and #4437 (engine +1 KB) become unnecessary. Measured on main 6de1ed0f.
