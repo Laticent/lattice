@@ -85,6 +85,32 @@ switching off its head seed in the same build, 12 alternated rounds, paired medi
 
 The copy is what a visitor sees first. The bake is what makes the live slide, and so the working Studio, arrive sooner on a phone.
 
+## Where the last second goes
+
+Emulated phone (Fast 4G, 4x CPU), medians of 16 loads, from the start of the navigation:
+
+| At | What has happened |
+|---|---|
+| 0.09 s | the first byte of the page |
+| 0.13 s | the copy is requested |
+| 0.16 s | the page's HTML is in |
+| 0.38 s | the copy is in, and waits |
+| 0.62 s | the stylesheets are in and the parser reaches the slide's box |
+| 0.77 s | the copy is loaded in its frame |
+| 0.80 s | its fonts are in and the fade starts |
+| 0.98 s | fully visible, after the 0.18 s fade the owner asked for |
+
+The box used to arrive 0.09 s later. `DeckPreview.css` is 1 KB but sits behind an inline `<style>`, so it was requested only
+after the main stylesheet had finished. `hoist-stylesheets.mjs` now announces such a sheet with a preload. All paired over
+14 alternated rounds: slide seen 0.09 s sooner (0.07 to 0.13), and against `main` 4.58 s became 0.94 s with the workspace no
+later (−0.12 to +0.04 s).
+
+What is left to win is the wait for the 52 KB main stylesheet. A prototype that blocks only on the 13 KB the opening screen
+uses, and loads the full sheet in its own place without blocking, showed the slide another 0.19 s sooner (0.16 to 0.24; 16 of
+16 loads completed). Moving the full sheet to the end instead broke 5 of 10 loads, because it changed which rules win. It is a
+change to how the whole page is styled, so it is not in this PR. Tried and not worth it: dropping the monospace font's
+preload (0.01 s, inside the noise).
+
 ## Known limits
 
 - Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
