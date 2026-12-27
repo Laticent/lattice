@@ -180,3 +180,26 @@ test('the workflow: dispatch only, repo token with contents: write, hooks off, n
   const co = job.steps.find((s) => String(s.uses || '').startsWith('actions/checkout'));
   assert.equal(co.with['persist-credentials'], false);
 });
+
+test('the workflow keeps a copy of the release before the delete, for the same release id', () => {
+  const wf = YAML.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'retire-august-tag.yml'), 'utf8'));
+  const steps = wf.jobs.retire.steps;
+  const keep = steps.findIndex((s) => s.name === 'Keep a copy of the August release');
+  const upload = steps.findIndex((s) => String(s.uses || '').startsWith('actions/upload-artifact'));
+  const del = steps.findIndex((s) => /tools\/retire-august-tag\.js/.test(String(s.run || '')));
+  assert.ok(keep >= 0 && upload > keep && del > upload, `keep (${keep}) < upload (${upload}) < delete (${del})`);
+  assert.equal(String(steps[keep].env.RELEASE_ID), String(RELEASE_ID), 'the copy and the delete name the same release');
+  assert.equal(steps[upload].with['if-no-files-found'], 'error');
+});
+
+test('a release deleted by someone else between the plan and the write is not counted as this run\'s', async () => {
+  const { gh, state } = fakeGitHub();
+  const real = gh.request;
+  gh.request = async (method, p, body) => {
+    if (method === 'DELETE' && p.startsWith('/releases/')) delete state.releases[RELEASE_ID];
+    return real(method, p, body);
+  };
+  const { changed } = await run(gh, quiet);
+  assert.deepEqual(changed, ['deleteTag']);
+  assert.equal(state.tags[OLD_TAG], undefined);
+});

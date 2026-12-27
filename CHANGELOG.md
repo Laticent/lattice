@@ -23,7 +23,7 @@ npm tarball carries its own.
 > ## History before the first npm release is in [`changelog/pre-release-archive.md`](https://github.com/Laticent/feybon/blob/main/changelog/pre-release-archive.md)
 >
 > That file holds the pre-1.0 development log (#1735), the hand-written `## 1.0.0` section of the
-> August release (since relabeled `v0.9.0`), and the 1,674 fragments pending when Changesets took
+> August release (since deleted; its commit stays in history), and the 1,674 fragments pending when Changesets took
 > over. 1.0.0's own notes are [`release-notes/1.0.0.md`](https://github.com/Laticent/feybon/blob/main/release-notes/1.0.0.md).
 > The links are absolute because this file ships in the release zip, where a relative path would
 > dangle.

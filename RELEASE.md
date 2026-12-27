@@ -244,8 +244,10 @@ brand-new package's first version published under `next`; if it does, `npx
 3. Retire the August tag: **Actions → Retire the August tag → Run workflow** on
    `main` (`retire-august-tag.yml`; tick *dry run* first to see the plan). It
    deletes the August GitHub Release (367506518), then its tag `v1.0.0`, in that
-   order. No `v0.9.0` is kept (owner, 2026-12-27): GitHub refuses any bot token a
-   new tag on the August commit, and the commit stays in `main`'s history anyway.
+   order, after saving the release's JSON, body and asset as a run artifact (kept
+   90 days). No `v0.9.0` is kept (owner, 2026-12-27): GitHub refused both bot tokens
+   a new tag on the August commit, most likely because its workflow files differ
+   from `main`'s, and the commit stays in `main`'s history anyway.
    It refuses, changing nothing, if `v1.0.0` names another commit or the release
    is on another tag, and skips any step already done, so a second run is a no-op.
    It touches no other tag or release and nothing on npm.

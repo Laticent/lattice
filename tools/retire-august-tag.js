@@ -3,9 +3,11 @@
  * Retire the August `v1.0.0` tag (RELEASE.md, release-day step 3; issue #3449).
  *
  * The August release took the name `v1.0.0` before the first npm release. The owner ruled on
- * 2026-12-27 to delete it, with no rename: GitHub refuses any bot token a new tag on the August
- * commit, because its workflow files differ from main's. This deletes, in this order, so the
- * Release never points at a deleted tag:
+ * 2026-12-27 to delete it, with no rename: GitHub refused both the PAT and the repo token a new
+ * tag on the August commit (HTTP 403, runs 52121555797 and 52129497888), most likely because its
+ * workflow files differ from main's. The workflow keeps a copy of the release (JSON, body and
+ * asset) as a run artifact first. This deletes, in this order, so the Release never points at a
+ * deleted tag:
  *
  *   1. GitHub Release 367506518, which must still be on `v1.0.0`;
  *   2. tag `v1.0.0`, which must still name the August commit.
@@ -137,8 +139,9 @@ async function run(gh, { dryRun = false, log = console.log } = {}) {
 async function apply(gh, p, changed) {
   if (p.deleteRelease) {
     const res = await gh.request('DELETE', `/releases/${RELEASE_ID}`);
-    if (res.status !== 204 && res.status !== 404) throw fail(`delete release ${RELEASE_ID}`, res);
-    changed.push('deleteRelease');
+    // 404: someone else deleted it between the plan and this write. Safe, but not this run's change.
+    if (res.status === 204) changed.push('deleteRelease');
+    else if (res.status !== 404) throw fail(`delete release ${RELEASE_ID}`, res);
   }
   if (p.deleteTag) {
     // Delete the tag only when no release is on it, ours included: a release on a deleted tag is broken.

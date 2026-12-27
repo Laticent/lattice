@@ -2,9 +2,10 @@ name: Retire the August tag
 
 # One-off, dispatch only: RELEASE.md release-day step 3 (issue #3449). Deletes the August
 # release (GitHub Release 367506518) and then its tag v1.0.0, so `v1.0.0` is free for the first
-# npm release. The owner ruled on 2026-12-27 to delete it with no rename: GitHub refuses any bot
-# token a new tag on the August commit, because its workflow files differ from main's (runs
-# 52121555797 and 52129497888). tools/retire-august-tag.js holds every target as a constant,
+# npm release. The owner ruled on 2026-12-27 to delete it with no rename: GitHub refused both the
+# PAT and the repo token a new tag on the August commit (HTTP 403, runs 52121555797 and
+# 52129497888), most likely because its workflow files differ from main's. Before deleting, the
+# job saves the release's JSON, body and asset as a run artifact, the only copy kept. tools/retire-august-tag.js holds every target as a constant,
 # checks each one before any write, and skips a step that is already done, so a second dispatch
 # is a no-op.
 #
@@ -45,6 +46,45 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # The release's body and asset die with it, and no bot can re-create its tag, so keep the only
+      # copy first: the JSON, the body and every asset, as a run artifact. Skipped on a dry run, and
+      # when the release is already gone (a re-run). The id must match RELEASE_ID in the tool (a test
+      # checks it).
+      - name: Keep a copy of the August release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RELEASE_ID: '367506518'
+        run: |
+          set -euo pipefail
+          mkdir -p august-release
+          if ! gh api "repos/$REPO/releases/$RELEASE_ID" > august-release/release.json 2> err.txt; then
+            if grep -q 'HTTP 404' err.txt; then
+              echo "release $RELEASE_ID is already gone; nothing to keep"
+              rm -rf august-release
+              exit 0
+            fi
+            cat err.txt
+            exit 1
+          fi
+          jq -r '.body // ""' august-release/release.json > august-release/body.md
+          jq -r '.assets[] | "\(.id)\t\(.name)"' august-release/release.json |
+            while IFS=$'\t' read -r id name; do
+              gh api -H 'Accept: application/octet-stream' "repos/$REPO/releases/assets/$id" > "august-release/$name"
+            done
+          ls -l august-release
+          echo "Kept release $RELEASE_ID ($(jq -r .name august-release/release.json)) and $(jq '.assets | length' august-release/release.json) asset(s) as the august-release artifact." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the copy
+        if: ${{ !inputs.dry_run && hashFiles('august-release/release.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: august-release
+          path: august-release/
+          retention-days: 90
+          if-no-files-found: error
 
       - name: Retire v1.0.0 (delete the August release, then its tag)
         env:
