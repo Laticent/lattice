@@ -446,8 +446,8 @@ function publish({
   if (engine && !engine.onNpm && !releaseDue) {
     throw new Error(
       `${vtag} already tags ${git(['rev-list', '-n', '1', vtag], { cwd: root }).slice(0, 9)}, but ${engine.name}@${engine.version} ` +
-      'is not on npm. That is the August tag: retire it first (issue #3449, release-day step 3: tag its commit v0.9.0, ' +
-      `delete ${vtag}). Nothing was published.`,
+      'is not on npm. That is the August tag: retire it first (issue #3449, release-day step 3: run the Retire the August tag ' +
+      `workflow, which deletes ${vtag} and its Release). Nothing was published.`,
     );
   }
   // Only a release commit can unlock a publish: each package going to npm must carry its `## <version>`
