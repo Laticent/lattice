@@ -173,7 +173,7 @@ async function apply(gh, p, changed) {
 async function main() {
   const token = process.env.GH_TOKEN;
   const repo = process.env.GITHUB_REPOSITORY;
-  if (!token) throw new Refusal('GH_TOKEN is not set (the AUTOMATION_PAT secret in the automation environment)');
+  if (!token) throw new Refusal('GH_TOKEN is not set (the job passes its github.token)');
   if (!repo) throw new Refusal('GITHUB_REPOSITORY is not set');
   await run(restClient({ token, repo }), { dryRun: process.argv.includes('--dry-run') });
 }

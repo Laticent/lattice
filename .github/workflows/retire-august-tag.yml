@@ -11,9 +11,12 @@ name: Retire the August tag
 # release path forever for a job that runs once. A separate dispatch-only file is the smaller
 # change and touches neither. Delete this file after the 1.0.0 release.
 #
-# Writes go through the REST API with AUTOMATION_PAT, the token release.yml uses, from the
-# `automation` environment, which admits only `main`. No `git push`, no checkout of the
-# token into git config, no `npm ci`.
+# Writes go through the REST API with the job's own `github.token` and `contents: write`, as
+# release-publish.yml does for its tags and Release. The first dispatch used AUTOMATION_PAT and
+# failed safely at its first write with HTTP 403 (run 52121555797). The repo token suits this
+# job: nothing here must start another workflow, which is the only reason release.yml needs the
+# PAT. The `automation` environment stays as the gate: it admits only `main`. No `git push`, no
+# token in git config, no `npm ci`.
 on:
   workflow_dispatch:
     inputs:
@@ -28,7 +31,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write # create and delete the tags, edit the Release
 
 jobs:
   retire:
@@ -45,7 +48,7 @@ jobs:
 
       - name: Retire v1.0.0 (create v0.9.0, move the release, delete v1.0.0)
         env:
-          GH_TOKEN: ${{ secrets.AUTOMATION_PAT }}
+          GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
           # Moves refs over REST, not git push, so no hook could run; off anyway, per
           # test/unit/tools/workflow-push-identity.test.js, in case the step ever grows a push.
