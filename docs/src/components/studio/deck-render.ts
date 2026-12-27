@@ -62,6 +62,9 @@ export type DeckRender = {
 	 *  from `SingleSlideOptions.webOrigins`. The capture frame and the print document load
 	 *  those and export every other web image as the placeholder. */
 	webOrigins?: string[];
+	/** The part of `css` the deck's author wrote (its `style:`), for a reader that asks what the author's rules fetch and
+	 *  must not walk the engine's 1.5 MB to find out. */
+	authorCss?: string;
 };
 
 /** The bound `ensureTheme` puts its own waits under: none for the live surfaces, `exportStep` for an export. */
@@ -173,22 +176,43 @@ export async function buildDeckRender(
 		const text = sanitizeStyleText(PG.deckStyleCss?.(source, out.html, { scoped }) ?? '');
 		return text ? `\n/* front-matter style */\n${text}` : '';
 	};
+	const authorCss = deckPart(true);
 	return {
 		html: shown.html,
 		hidden: shown.hidden,
 		// Saved local-component CSS (extraCss) rides last so the deck's `.<name>`
 		// slides export with their styles — same composition as the live preview.
-		css: out.css + deckPart(true) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
+		css: out.css + authorCss + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : ''),
 		mode,
 		geom: { w: out.width || 1280, h: out.height || 720 },
 		runtimeUrl: options.runtimeUrl,
 		fontCss: previewFontFaceCss(),
 		dagreUrl: options.dagreUrl,
 		webOrigins: options.webOrigins ?? [],
+		authorCss,
 		...(out.flatCss !== undefined
 			? { flatCss: unwrapFlatSheet(out.flatCss) + deckPart(false) + (extraCss ? `\n/* studio-local-components */\n${withoutStampNonce(extraCss)}` : '') }
 			: {}),
 	};
+}
+
+let live: { key: readonly unknown[]; render: Promise<DeckRender> } | null = null;
+
+/**
+ * The whole deck rendered for a surface that stays in this tab (`'scoped'`, `'live'`), kept until one of its inputs
+ * changes. Present asks twice as it opens, for the Stage's document and for the narration, and again on every reopen;
+ * each render is one long task on a long deck (engineering/decisions/2026-12-27-studio-open-freezes.md).
+ * `extraCss` carries the Library's photo stamp, so a photo that changed under its name is a new key.
+ */
+export function liveDeckRender(options: SingleSlideOptions, source: string, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, extraCss?: string): Promise<DeckRender> {
+	const key = [options, source, palette, mode, extra?.name, extra?.css, extraCss];
+	if (live && key.every((v, i) => v === live?.key[i])) return live.render;
+	const render = buildDeckRender(options, source, palette, mode, extra, extraCss, 'scoped', 'live');
+	const mine = { key, render };
+	live = mine;
+	// A failed render is not an answer to keep: the next ask tries again.
+	render.catch(() => { if (live === mine) live = null; });
+	return render;
 }
 
 /** `buildDeckRender`'s one on-demand module. Exported so a surface's idle warm-up

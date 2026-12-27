@@ -18,10 +18,11 @@
 // same way the presenter stage doc does, for consistency.
 
 import { pages } from '@laticent/lente';
+import { mapInSlices } from '@/lib/in-slices';
 import { currentPaletteMode, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { withoutAutoGlossary } from '../../../../lib/core/glossary-auto.mjs';
 import { openDeck, pageRuns } from '../../../../lib/core/lente-host.mjs';
-import { buildDeckRender, type ExtraTheme, loadDeckRenderFonts } from './deck-render';
+import { type ExtraTheme, liveDeckRender, loadDeckRenderFonts } from './deck-render';
 import { paneRule } from './pane-pages';
 import type { SceneRef } from './present-guide';
 
@@ -88,7 +89,7 @@ export async function projectDeckScript(
 	const mode = modeOverride ?? docMode;
 	// `'live'`: the script is read off the markup's TEXT, and a photo's bytes are never part of it. Inline, an 18-photo
 	// deck sanitized a 32.8 MB document here every time Present opened (1.4 s of main thread, profiled).
-	const { html } = await buildDeckRender(options, source, palette, mode, extraTheme, extraCss, 'scoped', 'live');
+	const { html } = await liveDeckRender(options, source, palette, mode, extraTheme, extraCss);
 	const { splitSections } = (await loadDeckPreview()) as unknown as {
 		splitSections: (h: string) => string[];
 	};
@@ -215,7 +216,8 @@ export async function projectSectionsToScript(sectionHtmls: string[]): Promise<S
 	const sanitize = sanitizeMod.sanitizeSlideHtml;
 	const parser = new DOMParser();
 	const EMPTY: SlideScript = { text: '', emphasis: [] };
-	return sectionHtmls.map((secHtml) => {
+	// In slices: a long deck's sections are a fifth of a second of a slowed CPU, right after Present opens.
+	return mapInSlices(sectionHtmls, (secHtml) => {
 		try {
 			const doc = parser.parseFromString(sanitize(secHtml), 'text/html');
 			const section = doc.querySelector('section');

@@ -182,7 +182,7 @@ import { SlideRail } from './SlideRail';
 import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
-import { SettingsDock } from './settings-dock';
+import { createDockSlot, SettingsDock } from './settings-dock';
 import { SETTINGS_SECTION_EVENT } from './settings-map';
 import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, setCommentRelay } from './slide-comments';
 import { activeSlideCorners, SLIDE_CORNERS } from './slide-corners-catalog';
@@ -1037,6 +1037,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The group setters keep the old functional-update API. A non-null result TAKES the slot
 	// (replacing a pane of either group); a null result closes the slot only when this group
 	// holds it, so clearing one group never stomps the other (the restore path relies on that).
+	// A docked pane opens and closes as a TRANSITION where a person presses for it: building one renders the shell and the
+	// whole pane (a third of a second of a slowed CPU in one go), and React hands a transition's render back to the page
+	// every few milliseconds. The pane still appears in one commit, never half-built.
+	const paneMove = React.startTransition;
 	const setActiveAssistant = React.useCallback((next: AssistantPaneId | null | ((prev: AssistantPaneId | null) => AssistantPaneId | null)) => {
 		setActivePane((p) => {
 			const prev = isAssistantPane(p) ? p : null;
@@ -1617,12 +1621,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		} catch {}
 	}, []);
 	const toggleMap = React.useCallback(() => {
-		setMapOn((on) => {
+		React.startTransition(() => setMapOn((on) => {
 			try {
 				localStorage.setItem('feybon-studio-map', on ? '0' : '1');
 			} catch {}
 			return !on;
-		});
+		}));
 	}, []);
 	// Bumped on a tap over the iPhone-landscape cinema slide to re-reveal the whisper layer.
 	const [whisperReveal, setWhisperReveal] = React.useState(0);
@@ -8354,12 +8358,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 
 	// The docked settings (desktop, tablet): the column in the split is an empty slot, and this host
-	// draws the panel over it — mounted from the first open, hidden while there is no slot.
-	const [settingsSlot, setSettingsSlot] = React.useState<HTMLDivElement | null>(null);
+	// draws the panel over it — mounted from the first open, hidden while it is closed.
+	const [settingsSlot] = React.useState(createDockSlot);
 	const [mainEl, setMainEl] = React.useState<HTMLElement | null>(null);
-	const settingsDockEver = useEverTrue(!!settingsSlot);
+	const settingsDocked = settingsShown && !mobile;
+	const settingsDockEver = useEverTrue(settingsDocked);
 	const settingsDock = settingsDockEver ? (
-		<SettingsDock slot={settingsSlot} container={mainEl} className="bg-background">
+		<SettingsDock shown={settingsDocked} slot={settingsSlot} container={mainEl} className="bg-background">
 			{inspectorScopeContent}
 		</SettingsDock>
 	) : null;
@@ -8940,8 +8945,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const activityBar = (
 		<ActivityRail
 			state={{ assistant: activeAssistant, settings: activeSettings, recent: lastPane }}
-			onAssistant={(id) => { notePane(); setActiveAssistant((p) => (p === id ? null : id)); }}
-			onSettings={(id) => { notePane(); setActiveSettings((p) => (p === id ? null : id)); }}
+			onAssistant={(id) => { notePane(); paneMove(() => setActiveAssistant((p) => (p === id ? null : id))); }}
+			onSettings={(id) => { notePane(); paneMove(() => setActiveSettings((p) => (p === id ? null : id))); }}
 			onWorkspace={() => setWorkspaceOpen(true)}
 		/>
 	);
@@ -9095,12 +9100,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const menuRun: Partial<Record<StudioMenuRowId, () => void>> = {
 		present: openPresent,
 		share: () => setShareOpen(true),
-		coach: () => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')),
-		chat: () => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')),
-		inspector: () => setActiveSettings((p) => (p ? null : 'deck')),
+		coach: () => paneMove(() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))),
+		chat: () => paneMove(() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))),
+		inspector: () => paneMove(() => setActiveSettings((p) => (p ? null : 'deck'))),
 		// The desktop dock renders only at Craft, so reveal it first, as the palette and openLive do.
-		library: () => { if (desktop) revealCraftDock(); setLibraryOpen(true); },
-		lenses: () => { if (desktop) revealCraftDock(); setLensesOpen(true); },
+		library: () => paneMove(() => { if (desktop) revealCraftDock(); setLibraryOpen(true); }),
+		lenses: () => paneMove(() => { if (desktop) revealCraftDock(); setLensesOpen(true); }),
 		history: () => setHistoryOpen(true),
 		live: openLive,
 		shortcuts: () => setShortcutsOpen(true),
@@ -9841,9 +9846,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						{issues > 0 && <span id="mobile-issue-count" className="sr-only">{issues} unresolved {issues === 1 ? 'issue' : 'issues'}</span>}
 						<BarIcon variant="bar" label="Preview" hint="Preview" caption="Preview" active={effPane === 'preview'} demo="pane-preview" onClick={() => setMobilePane('preview')}><PreviewIcon className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
-						<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" variant="bar" active={coachOpen} onClick={() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach'))}><Gauge className="size-[17px]" /></BarIcon>
-						<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat'))}><ChatIcon className="size-[17px]" /></BarIcon>
-						<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => setActiveSettings((p) => (p ? null : 'deck'))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
+						<BarIcon label="Toggle Coach" hint="Coach — deterministic deck assessment" caption="Coach" variant="bar" active={coachOpen} onClick={() => paneMove(() => setActiveAssistant((p) => (p === 'coach' ? null : 'coach')))}><Gauge className="size-[17px]" /></BarIcon>
+						<BarIcon label="Toggle Chat" hint="Chat — AI conversation about your deck" caption="Chat" variant="bar" active={chatOpen} onClick={() => paneMove(() => setActiveAssistant((p) => (p === 'chat' ? null : 'chat')))}><ChatIcon className="size-[17px]" /></BarIcon>
+						<BarIcon label="Slide & deck" hint="Slide & deck settings" caption="Deck" variant="bar" active={inspectorOpen} onClick={() => paneMove(() => setActiveSettings((p) => (p ? null : 'deck')))}><SlidersHorizontal className="size-[17px]" /></BarIcon>
 						<span aria-hidden="true" className="my-2 w-px shrink-0 bg-border" />
 						<BarIcon label="Present" hint="Present" caption="Present" variant="bar" tone="solid" demo="present" onClick={openPresent}><Play className="size-[17px]" /></BarIcon>
 						<BarIcon label="Share" hint="Share" caption="Share" variant="bar" tone="outline" demo="share" onClick={() => setShareOpen(true)}><Share2 className="size-[17px]" /></BarIcon>
@@ -9912,7 +9917,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							<>
 								<ResizablePanel id="studio-settings" data-studio-pane="" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-r border-border bg-background">
 									{/* Empty: the settings are drawn over this box by `settingsDock`, which outlives it. */}
-									<div ref={setSettingsSlot} className="min-h-0 flex-1" />
+									<div ref={settingsSlot.ref} className="min-h-0 flex-1" />
 								</ResizablePanel>
 								<ResizableHandle aria-label="Resize settings panel" />
 							</>
@@ -9993,7 +9998,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 							<>
 								<ResizableHandle aria-label="Resize inspector panel" />
 								<ResizablePanel id="studio-tablet-inspector" minSize={DOCK.min} maxSize={DOCK.max} defaultSize={DOCK.default} className="overflow-hidden border-l border-border bg-background">
-									<div ref={setSettingsSlot} className="min-h-0 flex-1" />
+									<div ref={settingsSlot.ref} className="min-h-0 flex-1" />
 								</ResizablePanel>
 							</>
 						)}

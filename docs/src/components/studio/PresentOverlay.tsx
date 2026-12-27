@@ -5,9 +5,8 @@ import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-det
 import DeckPreview from '@/components/DeckPreview';
 import { slidesStep } from '@/components/studio/export-options';
 import { bindPresentMedia, setPresentPlaybackState } from '@/components/studio/present/present-media';
+import { ensurePresentStyles } from '@/components/studio/present/present-styles';
 import { buildPlanFromMetas, metasFromSource } from '@/components/studio/present/rehearsal.js';
-import { SMOKE_CSS } from '@/components/studio/present/smoke.js';
-import { STAGE_CHROME_CSS } from '@/components/studio/present/stage-chrome.js';
 import { createStageController } from '@/components/studio/present/stage-window.js';
 import { stepFrom } from '@/components/studio/present/step-from';
 import { useLensEligibility } from '@/components/studio/present/use-lens-eligibility';
@@ -17,6 +16,7 @@ import { voicePillLabel } from '@/components/studio/present/voice-pill-label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tip } from '@/components/ui/tooltip';
 import { type PaceName, slideBeatMs } from '@/lib/cadenza';
+import { mapInSlices } from '@/lib/in-slices';
 import { useLensPlaces, withPresentedPlaces } from '@/lib/lens-places';
 import { FULL_LENS_ID, type LensProjection, type LensRegistry } from '@/lib/lente-host';
 import { deckPluginsOff } from '@/lib/plugin-admission';
@@ -84,7 +84,6 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).p
 
 // Stable empty identities. Both feed memo/state comparisons that run on the audio thread —
 // a fresh `[]` each pass would defeat exactly the re-render narrowing they exist for.
-const EMPTY_SENTENCES: string[][] = [];
 /** Is this focus a KEYBOARD focus? jsdom and old engines that lack `:focus-visible` count every focus as one. */
 function focusVisible(target: EventTarget): boolean {
 	try {
@@ -247,9 +246,13 @@ function FillStageButton({ shown, mode, state, ready, onFill, onRefused }: { sho
 	);
 }
 
+ensurePresentStyles();
+
 export function PresentOverlay({ open, onClose, onReady, options, slides, frontMatter: deckFrontMatter = '', lensFrontMatter, registry, startIndex = 0, paletteOverride, extraTheme, modeOverride, extraCss, webOrigins, live }: { open: boolean; onClose: () => void; /** Fires once, on this component's actual first mount — StudioShell uses it to know when it's safe to keep this mounted across future close/reopen (see StudioShell.tsx's `presentEverOpened`). */ onReady?: () => void; options: SingleSlideOptions; slides: string[]; frontMatter?: string; /** The front matter as written, for the reader gate (default `frontMatter`): a previewed finish class is not an edit. */ lensFrontMatter?: string; registry?: LensRegistry; startIndex?: number; paletteOverride?: string; extraTheme?: { name: string; css: string }; modeOverride?: 'light' | 'dark'; extraCss?: string; /** Web origins the reader allowed this deck's images to load from (trio follow-up 11). */ webOrigins?: string[]; live?: PresentLive }) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: fire-once-on-mount by design; onReady is a stable callback.
 	React.useEffect(() => { onReady?.(); }, []);
+	// Already in the page since this file loaded; asked again in case something cleared it.
+	React.useInsertionEffect(ensurePresentStyles, []);
 	// THE VENUE SWITCH — change the room size for THIS showing without editing the deck (owner
 	// ruling 2026-09-27). The walk-in: the room is bigger than the deck was written for. It
 	// rewrites `venue:` in the front matter every Present surface renders from (this stage, the
@@ -1645,10 +1648,20 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// mounted for the whole Studio session, so ungated it ran a full buildTrack over every slide
 	// on every deck edit — an O(deck) pass on the EDITOR's typing path, for a readiness display
 	// nobody had open (Munger inversion, #1352). Present-only work belongs to Present.
-	const readinessSentences = React.useMemo(
-		() => (open ? spokenSentencesPerSlide(set.map((_, i) => narrationAt(i).text), { terms, lang }) : EMPTY_SENTENCES),
-		[open, set, narrationAt, terms, lang],
-	);
+	//
+	// ASKED, NOT BUILT. Splitting a 40-slide deck was a third of Present's opening task, and with Voice off (the default)
+	// nobody reads it. A slide is split the first time something asks for it, and kept until the deck's text changes.
+	const sentencesOf = React.useMemo(() => {
+		const known = new Map<number, string[]>();
+		return (i: number): string[] => {
+			let s = known.get(i);
+			if (!s) {
+				s = spokenSentencesPerSlide([narrationAt(i).text], { terms, lang })[0];
+				known.set(i, s);
+			}
+			return s;
+		};
+	}, [narrationAt, terms, lang]);
 	// The presenter answers a member's request for a sentence's clip from what it already holds. It names the
 	// run's sentences by hash, so a request for anything else (another deck's text) finds nothing (§7.3).
 	const serveClips = live?.serveClips;
@@ -1658,7 +1671,8 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const byHash = new Map<string, string>();
 		// Only the slides around where the presenter is: a request for a sentence far off (an attacker's walk
 		// through the deck) is not answered, and the clips a member needs are always inside this window.
-		const near = readinessSentences.slice(Math.max(0, clamped - 1), clamped + 5).flat();
+		const near: string[] = [];
+		for (let i = Math.max(0, clamped - 1); i < Math.min(set.length, clamped + 5); i++) near.push(...sentencesOf(i));
 		const ready = Promise.all(near.map(async (sentence) => void byHash.set(await sentenceHash(sentence), sentence)));
 		serveClips(async (hash) => {
 			await ready;
@@ -1667,7 +1681,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 			return sentence ? (await import('./narration-bake')).narrationClipForRoom(sentence) : null;
 		});
 		return () => serveClips(null);
-	}, [open, presentingToAll, muted, serveClips, readinessSentences, clamped]);
+	}, [open, presentingToAll, muted, serveClips, sentencesOf, set, clamped]);
 	const [readyFractions, setReadyFractions] = React.useState<number[]>([]);
 	// WINDOWED, from the playhead forward (#1392). The poll used to ask about every sentence in
 	// the deck, every 2s, on the same main thread as `decodeAudioData` — the surface a whole
@@ -1703,15 +1717,15 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// once-per-open cost is not worth bounding. A value outside the current window is the last
 	// measurement of that slide, which can only be stale toward over-reporting runway the viewer
 	// has not reached yet, and the window sweeps over it as they advance.
-	const { from: windowStart, to: windowEnd } = readinessWindow(clamped, readinessSentences.length, lookahead);
+	const { from: windowStart, to: windowEnd } = readinessWindow(clamped, open ? set.length : 0, lookahead);
 	// False until this deck has had its one full sweep. Reset by the effect below whenever the
 	// deck (or Present's openness) changes, so a new deck never inherits the previous one's
 	// readiness and never skips its own sweep.
 	const sweptRef = React.useRef(false);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `readinessSentences` IS the trigger — its identity changing means a different deck, whose sweep has not happened.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `sentencesOf` IS the trigger — its identity changing means a different deck, whose sweep has not happened.
 	React.useEffect(() => {
 		sweptRef.current = false;
-	}, [readinessSentences]);
+	}, [open, sentencesOf]);
 	React.useEffect(() => {
 		if (!open || muted) {
 			setReadyFractions([]);
@@ -1721,8 +1735,10 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		const refresh = () => {
 			const full = !sweptRef.current;
 			const from = full ? 0 : windowStart;
-			const to = full ? readinessSentences.length : windowEnd;
-			narrationReadiness(readinessSentences.slice(from, to))
+			const to = full ? set.length : windowEnd;
+			// The full sweep is the whole deck, so in slices: turning Voice on never freezes the page.
+			mapInSlices(set.slice(from, to), (_, k) => sentencesOf(from + k), () => !live)
+				.then((slides) => (live ? narrationReadiness(slides) : []))
 				.then((slice) => {
 					if (live && full) sweptRef.current = true;
 					if (live)
@@ -1731,7 +1747,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 						// tree — including the rail — on the same main thread as audio decode, for no
 						// visible change. Most polls report exactly what the last one did.
 						setReadyFractions((prev) => {
-							const r = mergeReadiness(prev, slice, from, readinessSentences.length);
+							const r = mergeReadiness(prev, slice, from, set.length);
 							return sameFractions(prev, r) ? prev : r;
 						});
 				})
@@ -1754,7 +1770,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		// without them the poll would keep asking about the slides around wherever Present was
 		// opened. Re-arming on navigation is also what refreshes the rail immediately on a jump
 		// rather than up to 2s later.
-	}, [open, muted, readinessSentences, windowStart, windowEnd]);
+	}, [open, muted, sentencesOf, set, windowStart, windowEnd]);
 
 	// ── THE GUIDE RUNG (#1397) ───────────────────────────────────────────────────────────────
 	//
@@ -2128,7 +2144,9 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// (drawing-board-rehearsal.js): metas → per-slide dwell targets, role-specific
 	// "why", and timed delivery beats. Pure (no engine). Two-pass: probe for the
 	// suggested length, then build the plan to it.
+	// Only while rehearsing: nothing else shows it, and it reads the whole deck.
 	const plan = React.useMemo<RehearsalPlan | null>(() => {
+		if (!rehearse) return null;
 		try {
 			const metas = metasFromSource(set.join(SLIDE_SEP));
 			if (!metas.length) return null;
@@ -2137,7 +2155,7 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 		} catch {
 			return null;
 		}
-	}, [set]);
+	}, [set, rehearse]);
 	const slidePlan = plan?.slides[clamped] ?? null;
 	// Target = the plan's total; "behind" once you run past the cumulative budget
 	// for where you are in the deck.
@@ -2990,26 +3008,6 @@ export function PresentOverlay({ open, onClose, onReady, options, slides, frontM
 	// to the z-100 backdrop's swipe/wake handlers; each control re-enables pointer events.
 	return (
 		<>
-			{/* The audience chrome's sheet, in THIS document. The Stage bakes the identical
-			    string into its own (buildStageDoc), which is what lets one PresentCaption and
-			    one PresentRail render correctly in either.
-
-			    A TEXT CHILD, not `dangerouslySetInnerHTML`. Both render the same stylesheet
-			    today — the content is a module constant — but they differ in what a FUTURE
-			    edit can do: `innerHTML` parses, so a `</style>` reaching it would end the
-			    element and turn the rest into markup, which is the exact channel HARD RULE
-			    #22's stylesheet arm exists for. A text child sets `textContent`, where that
-			    sequence is inert. Worth noting because no arm of #22 can see this sink: it
-			    assembles no whole document (`checkDocumentStyleSinks` keys on a doctype
-			    opener) and is no preview builder (`checkPreviewHtmlSinks` keys on the split
-			    runtime-`<script>` idiom), so the safety here is structural or it is nothing.
-
-			    And the wording above is deliberate: an earlier draft SPELLED the doctype
-			    opener out, which is the literal string `DOC_ASSEMBLER_MARKER` matches — so
-			    a comment explaining why the gate stays quiet was itself enough to make it
-			    fire. These gates are text matchers over the source; prose is source. */}
-			<style>{STAGE_CHROME_CSS}</style>
-			<style>{SMOKE_CSS}</style>
 			{/* THE PORTALS. Same-origin, so the room's caption crawl and progress rail are the
 			    console's own React subtree rendered into two empty hosts in the Stage document.
 			    They are torn down with the window: `stageHost` goes null on `{stage:'closed'}`,
