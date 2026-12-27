@@ -1,5 +1,7 @@
+import v8 from 'node:v8';
+import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { applyPatch, type Edit, hashText, invertPatch, mapPos, patchOf, patchSize, trimPatch } from './patch';
+import { applyPatch, composePatch, type Edit, hashText, invertPatch, mapPos, patchOf, patchSize, trimPatch } from './patch';
 
 /** Seeded PRNG (mulberry32) so a failure reproduces. */
 function rng(seed: number) {
@@ -164,4 +166,33 @@ describe('trimPatch on long texts', () => {
 			}
 		}
 	});
+});
+
+describe('what a patch keeps in memory', () => {
+	v8.setFlagsFromString('--expose-gc');
+	const gc = vm.runInNewContext('gc') as () => void;
+	const held = () => {
+		gc();
+		return process.memoryUsage().heapUsed / 1e6;
+	};
+	const LINE = 'A line of the deck that says something. ';
+	/** A new flat 1 MB deck each time, as an editor hands over: it is garbage once the patch is made. */
+	const deck = (word: string) => Buffer.from(`${LINE.repeat(12_500)}${word}${LINE.repeat(12_500)}`).toString();
+	const at = LINE.length * 12_500;
+	const A = 'a phrase longer than the engine copies';
+	const B = 'another phrase, just as long as the first';
+
+	for (const [name, make] of [
+		['patchOf', () => patchOf(deck(A), [{ from: at, to: at + A.length, insert: deck(B).slice(at, at + B.length) }])],
+		['trimPatch', () => trimPatch(deck(A), deck(B))],
+		['composePatch', () => composePatch([{ from: at, to: at + 1, insert: 'a', deleted: 'x' }], [{ from: at + 30, to: at + 31, insert: 'zz', deleted: A[30] }], deck(A), deck(B))],
+	] as const) {
+		it(`${name} keeps its own words, not the deck they were cut from`, () => {
+			const before = held();
+			const kept = Array.from({ length: 30 }, () => make());
+			expect(kept.every((p) => p.length === 1 && p[0].insert.length < 100)).toBe(true);
+			expect(held() - before).toBeLessThan(10); // MB: 30 decks are 30 MB or more
+			expect(kept.length).toBe(30);
+		});
+	}
 });

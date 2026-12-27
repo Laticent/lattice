@@ -1,12 +1,13 @@
 import type { Page } from '@playwright/test';
-import { appendToEditor, expect, gotoStudio, openCoach, test, toSourceIfCompose, typeDeck } from './studio-fixture';
+import { appendToEditor, expect, gotoStudio, openCoach, test, typeDeck } from './studio-fixture';
 
-// An edit must not keep what the Studio held before it. Two causes did, 0.6 MB for each edit on a large deck and never
-// released (#4609):
+// An edit must not keep what the Studio held before it. Three causes did, up to 0.6 MB for each edit on a large deck and
+// never released (#4609):
 //   1. two `useCallback`s in StudioShell.tsx that changed at different moments (the text on a keystroke, the findings when
 //      lint landed) each kept the render that held the other's last version, so every past render stayed;
 //   2. every lint pass an edit overtook waited on one shared promise that never settles (Editor.tsx `neverLint`), holding
-//      the editor state it had linted.
+//      the editor state it had linted;
+//   3. the same chain as 1 in StudioMap.tsx, between the callbacks that follow the text and those that follow the pictures.
 //
 // This counts OBJECTS, not megabytes: each render of the shell holds the deck's text as it was then, so the number of whole
 // decks in the heap after a forced collection is the number of past texts something still holds. A whole deck has the first
@@ -17,9 +18,8 @@ const MIDDLE = 'EDIT-MEMORY-MIDDLE-SLIDE';
 // Under 1,024 characters, all a heap snapshot keeps of a string.
 const deck = `---\nmarp: true\n---\n\n## ${FIRST}\n\n- One\n\n---\n\n## ${MIDDLE}\n\n- Two\n\n---\n\n## The last slide\n\n- Three\n`;
 const EDITS = 12;
-// The limit is what a leak is: one more deck for every edit. A few either way is not one: the last five documents
-// (Lente's `read`) and the work in flight sometimes hold a second copy of the same text (1 to 5 more in 9 runs, where
-// each leak alone added 19 to 31).
+// The limit is what a leak is: one more deck for every edit. A few either way is not one: the last six documents
+// (slide-boundaries.mjs `MEMO_MAX`) and the work in flight sometimes hold a second copy of the same text.
 
 /** How many strings in the page's heap hold the whole deck, after a full collection (a heap snapshot collects first). */
 async function deckCopies(page: Page): Promise<number> {
@@ -48,15 +48,21 @@ async function decksKept(page: Page, edit: () => Promise<void>): Promise<number>
 	return (await deckCopies(page)) - before;
 }
 
-for (const editor of ['Markdown source', 'Compose'] as const) {
-	test(`${editor}: past renders are released while editing`, async ({ page }) => {
+// Two heap snapshots and 24 waits for lint: 35 to 48 s on a busy 4-core machine, over the default 60 s with a slow first paint.
+test.describe.configure({ timeout: 150_000 });
+
+for (const surface of ['Markdown source', 'Compose', 'Slide map open'] as const) {
+	test(`${surface}: past renders are released while editing`, async ({ page }) => {
 		await gotoStudio(page);
-		await toSourceIfCompose(page);
 		await typeDeck(page, deck);
+		if (surface === 'Slide map open') {
+			await page.getByRole('button', { name: 'Slide map' }).click();
+			await expect(page.locator('[data-map-rail]')).toBeVisible();
+		}
 		await openCoach(page);
 		const root = page.locator('[data-studio-root]');
 		await expect(root).toHaveAttribute('data-assessed-chars', String(deck.length));
-		if (editor === 'Compose') {
+		if (surface === 'Compose') {
 			await page.getByRole('button', { name: 'Compose — rich editor' }).first().click();
 			await page.locator('.ProseMirror p, .ProseMirror li').last().click();
 		} else await appendToEditor(page, 'y');
@@ -84,7 +90,6 @@ test('Markdown source: a lint pass an edit overtakes is released', async ({ page
 		} as Worker['postMessage'];
 	});
 	await gotoStudio(page);
-	await toSourceIfCompose(page);
 	await typeDeck(page, deck);
 	await appendToEditor(page, 'y');
 	const kept = await decksKept(page, async () => {

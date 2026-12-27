@@ -3377,9 +3377,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// finish's baked layers — restraint strength/clearance and any other layer). Empty when
 	// absent. Only the DECK-WIDE active finish honors it; per-slide finishes render baked.
 	const finishOverride = React.useMemo(() => parseFinishOverride(source), [source]);
-	// The saved finishes this deck uses: the `finish-<slug>` class token as a whole word
-	// (front-matter value or a per-slide _class line), or the bare deck-wide slug (back-compat).
-	// The saved finishes a deck uses from a list, and their CSS. Two lists: what this browser RENDERS
+	// The saved finishes this deck uses, and their CSS, from two lists: what this browser RENDERS
 	// (its own plus a live session's) and its OWN, which is all an export carries.
 	const usedSavedFinishes = React.useMemo(() => finishesUsedFrom(renderFinishes, source, finish), [renderFinishes, source, finish]);
 	const ownUsedSavedFinishes = React.useMemo(() => (renderFinishes === savedFinishes ? usedSavedFinishes : finishesUsedFrom(savedFinishes, source, finish)), [renderFinishes, savedFinishes, usedSavedFinishes, source, finish]);
@@ -4836,10 +4834,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		return map;
 	}, [findings]);
-	// PLAIN FUNCTIONS from here to `applyAll`, and `refine` above, never `useCallback`: only inline handlers call them. A
+	// The handlers from here to `applyAll`, and `refine` above, are not `useCallback`: nothing memoized receives them, and a
 	// remembered callback keeps the whole render that made it. Two that change at different moments (the text on a keystroke,
 	// the findings when lint lands) each kept the render holding the other's last version, so every past render stayed in
-	// memory: 0.6 MB for each edit on a large deck (#4609).
+	// memory: 0.6 MB for each edit on a large deck (#4609). `discardFix` never changes, so it holds only the first.
 	const keyFor = (f: Finding): string => findingKeys.get(f) ?? `${f.slide ?? 0}:${f.rule}:${f.message}`;
 	// Re-lint housekeeping. A fix keyed by finding identity SURVIVES a re-lint — the
 	// "stay on Fix" contract — so we don't nuke the map; we only PRUNE entries whose

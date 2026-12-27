@@ -134,3 +134,23 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   contains a live iframe.
 - **Removable when** — never; it is the specified behavior.
 - **Commits** — `engineering/decisions/2026-09-13-gallery-preview-memory.md` §4c.
+
+## Memory grows with every edit, held by a `useCallback` or by a short slice of the deck
+
+- **Symptom** — the JavaScript heap climbs by about the deck's size, or more, for each edit and never comes back. A heap
+  snapshot shows many past texts of the deck, and the walk from one of them passes `closure ← Context ← closure ← Context`
+  many times over, or ends in a `sliced string`.
+- **Cause** — three ways to keep the past, all found in the Studio (#4609):
+  1. **Two remembered callbacks that change at different moments.** A closure keeps every value of the render that made it,
+     not only the ones it reads. If `a` changes with the text and `b` when lint lands, `a` keeps the render that holds the
+     last `b`, which keeps the render that holds the `a` before it, without end. Correct dependency lists do not help.
+  2. **One promise that never settles, shared.** Each `.then` on it stays for the life of the page, with all it holds.
+  3. **`text.slice(…)` kept in a cache or a history.** From 13 characters up, V8 keeps the whole string behind the slice.
+- **Mitigation** — (1) make one of the two hold nothing: a plain function when nothing memoized receives it, a function made
+  outside the component from the values it needs (`posterKeys`, StudioMap.tsx), or a stable callback that reads a ref.
+  (2) Make a new promise each time. (3) `structuredClone` the slice before you keep it (`own`, `lib/filo/patch.ts`).
+  `docs/e2e/studio-edit-memory.spec.ts` counts the whole decks in the heap after 12 more edits; add a case there for a new
+  surface that stays open while the author types.
+- **Triggered by** — `useCallback`s with different dependencies in one component that stays mounted while the deck changes.
+- **Removable when** — never; it is how closures and V8 strings work.
+- **Commits** — the fix for #4609.
