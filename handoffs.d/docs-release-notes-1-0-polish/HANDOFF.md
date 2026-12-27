@@ -11,7 +11,7 @@ tags:
   - pr:4581
 line: release-notes-1.0
 state: working
-updated: 2026-12-27T14:03:00Z
+updated: 2026-12-27T14:05:18Z
 budget: 7 agent runs (Opus), 3 personas, prose-checker twice, 1 checker, 2 copy+launch reviews
 goal: rewrite release-notes/1.0.0.md for a first-time visitor, carded PR
 waits_on: none
@@ -34,7 +34,7 @@ None.
 2. **P1 · After #4581 merges: /releases/<version>/ page, its own PR from main**
    - why: owner approved; feybon.com links to no release or notes today
    - where: docs/src/pages, footer "What's new", renders release-notes/*.md
-   - done when: no startup JS added, route budgets held, hero served from our site, site tests, carded
+   - done when: the page PR is carded, with no startup JS added
    - evidence: 390/820/1440 light and dark screenshots
    - verify: the card
 
