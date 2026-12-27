@@ -74,3 +74,25 @@ test('a tsc killed by spawnSync itself is reported as killed, not as never start
   const r = require('node:child_process').spawnSync(process.execPath, [SLEEP], { timeout: 300 });
   assert.match(describeExit(r), /^killed by SIGTERM \(ETIMEDOUT; free memory now /);
 });
+
+// Foreground steps print on stderr (their buffered output is never shown), so capture it.
+async function foreground(script) {
+  const lines = [];
+  const write = process.stderr.write;
+  process.stderr.write = (chunk, ...rest) => {
+    lines.push(String(chunk));
+    return write.call(process.stderr, chunk, ...rest);
+  };
+  try {
+    return { res: await runStep({ label: 'fake', script }, false), err: lines.join('') };
+  } finally {
+    process.stderr.write = write;
+  }
+}
+
+// ci-skip: a Windows process has no POSIX signals; every Linux unit shard runs this test.
+test('a foreground build step killed by a signal says so on stderr', { skip: process.platform === 'win32' && 'no POSIX signals on Windows' }, async () => {
+  const { res, err } = await foreground(SELF_KILL);
+  assert.equal(res.ok, false);
+  assert.match(err, /\[.*tsc-sigkill\.js\] killed by SIGKILL \(free memory now /);
+});
