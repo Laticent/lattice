@@ -939,20 +939,22 @@ bindShelf(shelfInternals);
 
 function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number): boolean {
 	seedBoot();
-	const entry = shelf.get(id);
+	// A deck this tab opened before anything saved it stands on the text it opened, as if the shelf held that text: another
+	// tab may have saved it since, and this save merges from there.
+	const held = shelf.get(id);
+	const opened = openedText.get(id);
+	const entry: ShelfEntry | undefined = held ?? (opened === undefined ? undefined : { text: opened, base: opened });
 	const isNew = !isVaultDeck(id);
-	const opened = entry ? undefined : openedText.get(id);
-	if (!entry && !isNew && opened === undefined) {
+	if (!entry && !isNew) {
 		// The guard: this tab has not read this deck's text from the vault, so whatever the caller holds is not based
-		// on it. Refused before anything is queued, so it never reaches the vault. A deck this tab opened before anything
-		// saved it is not that case: another tab has saved it since, and this save merges from the text opened here.
+		// on it. Refused before anything is queued, so it never reaches the vault.
 		console.warn('feybon: refused a save of a deck not loaded yet', id);
 		return false;
 	}
-	const base = entry ? (fromShell ? entry.base : entry.text) : (opened ?? '');
+	const base = entry ? (fromShell ? entry.base : entry.text) : '';
 	// The first unconfirmed save's base stays until the vault confirms it (deck-shelf-io `queueSave`).
-	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : opened === undefined ? undefined : fnv(opened);
-	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
+	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
+	shelf.set(id, { text: source, base: fromShell || !held ? source : held.base, ...(fromSum != null ? { fromSum } : {}) });
 	openedText.delete(id);
 	if (isNew) markVault(id, true);
 	writeBootCache(id);

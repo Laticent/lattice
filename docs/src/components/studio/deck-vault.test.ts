@@ -664,6 +664,14 @@ describe('two tabs on a built-in deck that was never saved (#4603)', () => {
 		});
 	});
 
+	it('its first save lands after a switch away: opened again, a line deleted from it stays deleted', async () => {
+		await openHere();
+		expect(saveSource('welcome', `${shipped}\n- x`)).toBe(true); // no longer the open deck: use-local-save's save for it
+		await deckVaultSettled();
+		expect(deckSourceFor(welcome)).toBe(`${shipped}\n- x`);
+		expect(await savedHere(shipped)).toBe(shipped);
+	});
+
 	it('its first save, cut off by a reload, is saved again when the vault still holds the text it was typed over', async () => {
 		await openHere();
 		await new DeckVault({ vault, slot: 7 }).save('welcome', shipped, shipped); // another tab typed, and took it back

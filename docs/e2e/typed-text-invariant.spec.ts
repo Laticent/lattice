@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { capQuotaAtUsage } from './storage-quota';
 import { deckSwitcher, expectNotice, waitForStudioPaint } from './studio-fixture';
 import { activeId, appendLine, deckEditorText, neverSaved, newDeck, openVaultStudio as open, saved, showEditor, storedDecks, test, type } from './vault-profile';
@@ -191,7 +191,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 
 	// #4603: a deck that was never saved has no text in the vault or on a tab's shelf, so a tab must merge against the text
 	// it OPENED. The test above saves the deck before tab B opens, so it never met this.
-	test('when two tabs open a deck that was never saved, and each types', async ({ profile }) => {
+	async function twoTabsNeverSaved(profile: BrowserContext): Promise<{ a: Page; b: Page; shipped: string }> {
 		const a = await profile.newPage();
 		await open(a);
 		const b = await profile.newPage();
@@ -200,6 +200,11 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		await neverSaved(b, 'welcome');
 		const shipped = (await deckEditorText(a)) as string;
 		expect(await deckEditorText(b)).toBe(shipped);
+		return { a, b, shipped };
+	}
+
+	test('when two tabs open a deck that was never saved, and each types', async ({ profile }) => {
+		const { a, b, shipped } = await twoTabsNeverSaved(profile);
 		const first = sentence('typed first, in tab A');
 		await appendLine(a, `\n- ${first}`);
 		await expect.poll(() => deckEditorText(b), { timeout: 30_000 }).toBe(`${shipped}\n- ${first}`);
@@ -213,13 +218,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 	});
 
 	test('when two tabs type at once into a deck that was never saved', async ({ profile }) => {
-		const a = await profile.newPage();
-		await open(a);
-		const b = await profile.newPage();
-		await open(b);
-		await neverSaved(a, 'welcome');
-		await neverSaved(b, 'welcome');
-		const shipped = (await deckEditorText(a)) as string;
+		const { a, b, shipped } = await twoTabsNeverSaved(profile);
 		const first = sentence('typed at once, in tab A');
 		const second = sentence('typed at once, in tab B');
 		await Promise.all([appendLine(a, `\n- ${first}`), appendLine(b, `\n- ${second}`)]);

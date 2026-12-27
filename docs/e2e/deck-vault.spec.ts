@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { DECKS } from '../src/components/studio/decks';
 import { capQuotaAtUsage } from './storage-quota';
-import { deckSwitcher, expectNotice, gotoStudio, reloadAsNewTab, waitForStudioPaint } from './studio-fixture';
+import { expectNotice, gotoStudio, reloadAsNewTab, waitForStudioPaint } from './studio-fixture';
 import { liveVaultRecord } from './vault-index';
-import { appendLine, deckEditorText, edit, neverSaved, onVault, openVaultStudio, saved, showEditor, test, type } from './vault-profile';
+import { appendLine, deckEditorText, edit, neverSaved, onVault, openVaultStudio, saved, showEditor, switchDeck, test, type } from './vault-profile';
 
 // Vault slice 3 on real engines: deck text moves from localStorage into the storage vault, survives a reload from
 // the vault alone, merges across two tabs, moves back on the undo path, and a full disk shows a notice
@@ -174,11 +174,7 @@ test.describe('a deck that was never saved, open in several tabs @crosswidth @we
 		for (let i = 0; i < n; i++) {
 			const page = await profile.newPage();
 			await openVaultStudio(page);
-			if (title) {
-				await deckSwitcher(page).click();
-				await page.getByRole('menu').getByRole('menuitem').filter({ hasText: title }).first().click();
-				await expect.poll(() => deckEditorText(page)).toContain(`# ${title}`);
-			}
+			if (title) await switchDeck(page, title);
 			await neverSaved(page, id);
 			tabs.push(page);
 		}
