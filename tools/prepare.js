@@ -16,6 +16,7 @@
  */
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { describeExit } = require('./lib/spawn-exit');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -28,5 +29,5 @@ try {
 if (lefthook) spawnSync(process.execPath, [lefthook, 'install'], { cwd: ROOT, stdio: 'inherit' });
 
 const build = spawnSync(process.execPath, [path.join(__dirname, 'build.js'), '--only-uncommitted'], { cwd: ROOT, stdio: 'inherit' });
-if (build.error) console.error(`prepare: the build did not start: ${build.error.message}`);
+if (build.status === null) console.error(`prepare: the build failed: ${describeExit(build)}`);
 process.exit(build.status ?? 1);

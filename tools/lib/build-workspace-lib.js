@@ -36,6 +36,7 @@ const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
 const os = require('node:os');
+const { describeExit } = require('./spawn-exit');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const TSC = require.resolve('typescript/bin/tsc');
@@ -141,6 +142,15 @@ function installStaging(staging, distDir) {
 }
 
 /**
+ * Run tsc with `args` (stdio inherited, so a TypeScript error prints itself) and throw on failure. The message names
+ * the cause tsc could not print: a signal (an OOM kill) or a failed start. `node` and `tsc` are seams for the tests.
+ */
+function emitDeclarations(args, { node = process.execPath, tsc = TSC } = {}) {
+  const r = spawnSync(node, [tsc, ...args], { cwd: ROOT, stdio: 'inherit' });
+  if (r.status !== 0) throw new Error(`tsc declaration emit failed: ${describeExit(r)}`);
+}
+
+/**
  * @param {object} spec
  * @param {string} spec.name       the folder under docs/src/lib/, e.g. 'tavola'
  * @param {{ entry: string, out: string }[]} spec.entries  source path (relative to the
@@ -227,21 +237,16 @@ function defineLibraryBuild(spec) {
   }
 
   function buildTypes(outDir) {
-    const r = spawnSync(
-      process.execPath,
-      [
-        TSC, '--declaration', '--emitDeclarationOnly', '--outDir', outDir, '--rootDir', LIB_DIR,
-        '--module', types.module, '--moduleResolution', types.moduleResolution, '--target', 'es2022',
-        // A sibling library resolves to its TypeScript source through the repo-only
-        // `@laticent/source` export condition, never through its built `types`, which a fresh
-        // checkout has not built yet (Cadenza reads @laticent/battuta before ftt's dist/ exists).
-        '--customConditions', '@laticent/source',
-        '--strict', '--skipLibCheck', ...(types.lib === null ? [] : ['--lib', types.lib ?? 'es2022,dom']),
-        ...sourceFiles(LIB_DIR).filter((f) => !(spec.exclude ?? []).includes(path.relative(LIB_DIR, f).split(path.sep).join('/'))),
-      ],
-      { cwd: ROOT, stdio: 'inherit' },
-    );
-    if (r.status !== 0) throw new Error('tsc declaration emit failed');
+    emitDeclarations([
+      '--declaration', '--emitDeclarationOnly', '--outDir', outDir, '--rootDir', LIB_DIR,
+      '--module', types.module, '--moduleResolution', types.moduleResolution, '--target', 'es2022',
+      // A sibling library resolves to its TypeScript source through the repo-only
+      // `@laticent/source` export condition, never through its built `types`, which a fresh
+      // checkout has not built yet (Cadenza reads @laticent/battuta before ftt's dist/ exists).
+      '--customConditions', '@laticent/source',
+      '--strict', '--skipLibCheck', ...(types.lib === null ? [] : ['--lib', types.lib ?? 'es2022,dom']),
+      ...sourceFiles(LIB_DIR).filter((f) => !(spec.exclude ?? []).includes(path.relative(LIB_DIR, f).split(path.sep).join('/'))),
+    ]);
   }
 
   async function buildInto(outDir) {
@@ -329,4 +334,4 @@ function defineLibraryBuild(spec) {
   };
 }
 
-module.exports = { defineLibraryBuild, diffTrees, readTree, installStaging };
+module.exports = { defineLibraryBuild, diffTrees, readTree, installStaging, emitDeclarations };

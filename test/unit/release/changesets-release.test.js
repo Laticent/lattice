@@ -258,14 +258,40 @@ describe('constraint 3: the publish phase', () => {
     assert.deepEqual(out.published, []);
   });
 
-  test('the GitHub Release notes are the curated file, then one line per package', (t) => {
+  test('the GitHub Release notes are the curated file, then the packages, one line per distinct entry', (t) => {
     const f = fixture(t);
     release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-27' });
     const plan = release.publishPlan(f.dir, { registry: () => false });
     const notes = release.releaseNotes(f.dir, '1.0.0', plan);
     assert.match(notes, /^# Feybon 1\.0\.0\n\n- Curated highlight\.\n\n## Packages in this release\n\n- `@laticent\/feybon` 1\.0\.0: First release on npm\./);
-    assert.match(notes, /^- `@laticent\/battuta` 0\.1\.0: First release on npm\.$/m);
-    assert.equal(notes.match(/^- `@laticent\//gm).length, PUBLISH_SET.length);
+    assert.doesNotMatch(notes, /^> /m, 'a final release carries no candidate banner');
+    // Every library's entry is the same line at the same version, so they share one bullet that names each.
+    const libs = PUBLISH_SET.filter((n) => n !== ENGINE);
+    const shared = notes.split('\n').filter((l) => l.startsWith('- ') && l.includes('@laticent/battuta'));
+    assert.equal(shared.length, 1);
+    assert.match(shared[0], /, each 0\.1\.0: First release on npm\.$/);
+    for (const name of libs) assert.ok(shared[0].includes(`\`${name}\``), `${name} is named on the shared line`);
+    assert.equal(notes.split('## Packages in this release')[1].match(/^- /gm).length, 2, 'the engine line and the one shared library line');
+  });
+
+  test('a package whose entry differs keeps its own line', (t) => {
+    const f = fixture(t);
+    release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-27' });
+    const file = path.join(f.dir, 'libs/battuta/CHANGELOG.md');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('- First release on npm.', '- First release on npm, with a schema.'));
+    const plan = release.publishPlan(f.dir, { registry: () => false });
+    const notes = release.releaseNotes(f.dir, '1.0.0', plan);
+    assert.match(notes, /^- `@laticent\/battuta` 0\.1\.0: First release on npm, with a schema\.$/m);
+    assert.doesNotMatch(notes.split('\n').find((l) => l.includes(', each 0.1.0')) || '', /battuta/);
+  });
+
+  test('a candidate whose notes have no title opens with the banner, then the notes', (t) => {
+    const f = fixture(t);
+    release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-27' });
+    fs.writeFileSync(path.join(f.dir, 'release-notes', '1.0.0.md'), '- Untitled highlight.\n');
+    const plan = release.publishPlan(f.dir, { registry: () => false });
+    const notes = release.releaseNotes(f.dir, '1.0.0-rc.1', plan);
+    assert.match(notes, /^> \*\*This is a release candidate\.\*\* .*\n\n- Untitled highlight\.\n\n## Packages in this release\n/);
   });
 });
 
@@ -331,8 +357,8 @@ describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner
     assert.match(outputs(), /^prerelease=true$/m);
     assert.ok(r.tags.includes(`v${RC}`) && r.tags.includes(`${ENGINE}@${RC}`), 'the candidate gets its own tags, not v1.0.0');
     const notes = fs.readFileSync(r.notesFile, 'utf8');
-    assert.match(notes, /^> \*\*Release candidate\.\*\* `1\.0\.0-rc\.1` is on npm under the `next` tag/);
-    assert.match(notes, /# Feybon 1\.0\.0\n\n- Curated highlight\./, 'it borrows the curated 1.0.0 notes');
+    // The banner sits under the curated title, never above it, and the curated body follows it.
+    assert.match(notes, /^# Feybon 1\.0\.0\n\n> \*\*This is a release candidate\.\*\* Until 1\.0\.0 ships, add `@next` to the package name in each command below.*`npx @laticent\/feybon@next deck\.md deck\.pdf`.*\n\n- Curated highlight\./);
   });
 
   test('a recovery run at the candidate\'s commit, with only a library left, still publishes to `next`', (t) => {
