@@ -101,6 +101,9 @@ export function lineDiff(a: string, b: string): LineOp[] {
  * client's items with those origins into one. So a device on the old code and one on this code still write
  * byte-identical bases, which sync merges as one. deck-doc.test.ts compares the bytes on random diffs; it would also
  * catch a Yjs upgrade that changed this.
+ *
+ * What goes in is a copy (`structuredClone`): the doc keeps the string it is given, and a line cut from a text keeps that
+ * whole text in memory, so each saved edit held one more deck for as long as the doc was open (#4609).
  */
 export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 	if (ytext.toString() !== from) throw new Error('applyLineDiff: the text is not at `from`');
@@ -114,7 +117,7 @@ export function applyLineDiff(ytext: Y.Text, from: string, to: string): void {
 	let run = '';
 	const flush = () => {
 		if (!run) return;
-		ytext.insert(pos, run);
+		ytext.insert(pos, structuredClone(run));
 		pos += run.length;
 		run = '';
 	};
@@ -145,7 +148,7 @@ export function spliceTo(ytext: Y.Text, to: string): void {
 	let q = 0;
 	while (q < cur.length - p && q < to.length - p && cur[cur.length - 1 - q] === to[to.length - 1 - q]) q++;
 	ytext.delete(p, cur.length - p - q);
-	ytext.insert(p, to.slice(p, to.length - q));
+	ytext.insert(p, structuredClone(to.slice(p, to.length - q)));
 }
 
 /**

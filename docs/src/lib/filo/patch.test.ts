@@ -1,6 +1,5 @@
-import v8 from 'node:v8';
-import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { flat, heapHeld } from '../heap-held.test-helper';
 import { applyPatch, composePatch, type Edit, hashText, invertPatch, mapPos, type Patch, patchOf, patchSize, trimPatch } from './patch';
 import { SessionTracker } from './session';
 
@@ -170,16 +169,9 @@ describe('trimPatch on long texts', () => {
 });
 
 describe('what a patch keeps in memory', () => {
-	v8.setFlagsFromString('--expose-gc');
-	const gc = vm.runInNewContext('gc') as () => void;
-	const held = () => {
-		gc();
-		return process.memoryUsage().heapUsed / 1e6;
-	};
 	const LINE = 'A line of the deck that says something. ';
-	/** A new flat 1 MB deck each time, as an editor hands over: it is garbage once the patch is made. Keep it under 1 MB:
-	 *  Node holds a larger one outside the heap this counts. */
-	const deck = (word: string) => Buffer.from(`${LINE.repeat(12_000)}${word}${LINE.repeat(12_000)}`).toString();
+	/** A new 1 MB deck each time: it is garbage once the patch is made. */
+	const deck = (word: string) => flat(`${LINE.repeat(12_000)}${word}${LINE.repeat(12_000)}`);
 	const at = LINE.length * 12_000;
 	const A = 'a phrase longer than the engine copies';
 	const B = 'another phrase, just as long as the first';
@@ -198,10 +190,10 @@ describe('what a patch keeps in memory', () => {
 		['an edit session', session, (t: SessionTracker) => (t.revert(`${' '.repeat(at)}new`) as string).trim()],
 	] as [string, () => unknown, (kept: never) => string][]) {
 		it(`${name} keeps its own words, not the deck they were cut from`, () => {
-			const before = held();
+			const before = heapHeld();
 			const kept = Array.from({ length: 30 }, () => make());
 			expect(kept.map((k) => words(k as never).length).every((n) => n > 12 && n < 100)).toBe(true);
-			expect(held() - before).toBeLessThan(10); // MB: 30 decks are 29 MB or more
+			expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 29 MB or more
 			expect(kept.length).toBe(30);
 		});
 	}
