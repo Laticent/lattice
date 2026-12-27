@@ -295,14 +295,20 @@ describe('MapRail', () => {
 		expect(document.activeElement?.getAttribute('data-unit')).toBe('199');
 	});
 
-	it('a new layout between the key and its step does not leave the focus on the old tile', () => {
-		const p = props({ count: 7, focus: 5 });
+	/** The rail with `ArrowDown` just pressed on its current tile, and a way to give it new props. */
+	const downOn = (count: number, focus: number) => {
+		const p = props({ count, focus });
 		const { rerender } = render(<MapRail {...p} />);
-		const tile = screen.getByRole('button', { name: 'Slide 6' });
+		const tile = screen.getByRole('button', { name: `Slide ${focus + 1}` });
 		tile.focus();
 		fireEvent.keyDown(tile, { key: 'ArrowDown' });
-		rerender(<MapRail {...p} count={20} />);
-		rerender(<MapRail {...p} count={20} focus={6} />);
+		return (next: Partial<typeof p>) => rerender(<MapRail {...p} {...next} />);
+	};
+
+	it('a new layout between the key and its step does not leave the focus on the old tile', () => {
+		const update = downOn(7, 5);
+		update({ count: 20 });
+		update({ count: 20, focus: 6 });
 		expect(document.activeElement?.getAttribute('data-unit')).toBe('6');
 	});
 
@@ -325,13 +331,11 @@ describe('MapRail', () => {
 	});
 
 	it('a key that moves nothing does not take the focus from a field the person clicked right after', () => {
-		const p = props({ count: 5, focus: 4 });
-		const { rerender } = render(<MapRail {...p} />);
+		const update = downOn(5, 4);
 		const field = document.createElement('textarea');
 		document.body.appendChild(field);
-		fireEvent.keyDown(screen.getByRole('button', { name: 'Slide 5' }), { key: 'ArrowDown' });
 		field.focus();
-		rerender(<MapRail {...p} focus={1} />);
+		update({ focus: 1 });
 		expect(document.activeElement).toBe(field);
 		field.remove();
 	});
