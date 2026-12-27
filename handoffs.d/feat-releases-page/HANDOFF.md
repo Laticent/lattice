@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: feat-releases-page
 state: working
-updated: 2026-12-27T16:23:26Z
+updated: 2026-12-27T16:25:37Z
 budget: 1 agent run (Opus), the checker
-goal: feybon.com renders each release-notes file at /releases/VERSION/, with a What's new footer link
+goal: a feybon.com page per release-notes file
 waits_on: none
 unblocks: none
 ---
@@ -24,9 +24,9 @@ None.
 ## Next steps, in order
 1. **P1 · verify and card #4600**
    - why: the owner asked for the page; the card is the merge ask
-   - where: feat/releases-page, docs/src/pages/releases, docs/src/lib/release-notes.mjs
-   - done when: CI green, axe clean after the `.cat-prose a` underline fix, checker grades the card
-   - evidence: look screenshots 390/820/1440 light+dark, axe output, check-overflow, build log
+   - where: docs/src/pages/releases
+   - done when: CI green, axe clean, card graded
+   - evidence: look shots, axe, overflow
    - verify: `npm run queue:precheck` exits 0, then `npm run card`
 
 ## Gotchas met
