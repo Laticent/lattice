@@ -773,10 +773,10 @@ index 000000000..187a69df7
 +}
 diff --git a/docs/src/components/studio/P9Core4.tsx b/docs/src/components/studio/P9Core4.tsx
 new file mode 100644
-index 000000000..8e8ce5abe
+index 000000000..d3cdd06fb
 --- /dev/null
 +++ b/docs/src/components/studio/P9Core4.tsx
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,111 @@
 +// SCRATCH PROTOTYPE: the first program keeps its preview frame and its editor; the shell adopts them.
 +import * as React from 'react';
 +import { core, usePublished } from './p9-adopt';
@@ -837,16 +837,18 @@ index 000000000..8e8ce5abe
 +		if (!compose || claimed.current) return; claimed.current = true;
 +		if (!typed.current) { adopted.current = true; mark('p9-adopted-compose'); return; }
 +		void (async () => {
-+			const [{ decksReady, loadSource }, { threeWayText }] = await Promise.all([import('./studio-store'), import('../../lib/vault/deck-doc')]);
++			const [{ decksReady, loadSource, saveSource }, { threeWayText }] = await Promise.all([import('./studio-store'), import('../../lib/vault/deck-doc')]);
 +			await decksReady().catch(() => {}); const c = pubC.current; if (!c) { claimed.current = false; return; }
 +			const theirs = loadSource(id) ?? c.props.source; const t = theirs === open.base ? own.current : threeWayText(open.base, own.current, theirs); if (theirs !== open.base) mark('p9-merged');
-+			adopted.current = true; mark('p9-adopted-compose'); own.current = t; if (t !== c.props.source) { setSource(t); pending.current = true; sent.current = new Set([theirs, t, c.props.source]); c.props.onChange(t, { label: 'Typing' }); }
++			adopted.current = true; mark('p9-adopted-compose'); own.current = t;
++			// Saved by the shell's own store and the early copy dropped in one step: a copy left behind would be put back twice.
++			if (t === theirs || saveSource(id, t, { fromShell: true })) release();
++			if (t !== c.props.source) { setSource(t); pending.current = true; sent.current = new Set([theirs, t, c.props.source]); c.props.onChange(t, { label: 'Typing' }); }
 +		})();
 +	}, [compose]);
-+	React.useEffect(() => { const t = setInterval(() => { if (adopted.current && release(id, own.current)) clearInterval(t); }, 300); return () => clearInterval(t); }, [id]);
 +	// A page that closed before the shell saved left its text: put it back as an edit.
 +	React.useEffect(() => { void orphans(id).then(async (os) => { for (const x of os) { const now = own.current; const next = x.base === now ? x.text : (await import('../../lib/vault/deck-doc')).threeWayText(x.base, x.text, now); if (next !== now) { mark('p9-recovered'); onChange(next); } localStorage.removeItem(x.key); } }); }, []);
-+	const onChange = React.useCallback((n: string, meta?: any) => { own.current = n; typed.current = true; keep(open, n); setSource(n); const c = pubC.current; if (c && adopted.current) { if (!pending.current) sent.current = new Set([c.props.source]); sent.current.add(n); pending.current = true; c.props.onChange(n, meta); } }, []);
++	const onChange = React.useCallback((n: string, meta?: any) => { own.current = n; typed.current = true; if (!adopted.current) keep(open, n); setSource(n); const c = pubC.current; if (c && adopted.current) { if (!pending.current) sent.current = new Set([c.props.source]); sent.current.add(n); pending.current = true; c.props.onChange(n, meta); } }, []);
 +	// Settled when the shell shows the newest text, or a text this editor never sent: another tab's, merged in.
 +	if (compose && (compose.props.source === own.current || !sent.current.has(compose.props.source))) pending.current = false;
 +	const text = compose && adopted.current && !pending.current ? compose.props.source : source;
@@ -1271,7 +1273,7 @@ index 000000000..32a227937
 +}
 diff --git a/docs/src/components/studio/p9-text.ts b/docs/src/components/studio/p9-text.ts
 new file mode 100644
-index 000000000..5fa61d854
+index 000000000..f2ffc2ca4
 --- /dev/null
 +++ b/docs/src/components/studio/p9-text.ts
 @@ -0,0 +1,35 @@
@@ -1303,7 +1305,7 @@ index 000000000..5fa61d854
 +/** Every key typed before the shell is here is on disk before the next one. The lock says this page is still alive. */
 +export function keep(o: Opened, text: string) { if (!key) { key = `${J}${o.id}:${page}`; void navigator.locks?.request(key, () => new Promise(() => {})); } try { localStorage.setItem(key, JSON.stringify({ id: o.id, base: o.base, text })); } catch {} }
 +/** The shell's own store has it: the early copy goes. */
-+export function release(id: string, text: string) { if (key && stored(id) === text) { try { localStorage.removeItem(key); } catch {} key = ''; return true; } return !key; }
++export function release() { if (key) { try { localStorage.removeItem(key); } catch {} } key = ''; }
 +/** Early copies whose page is gone, for this deck. */
 +export async function orphans(id: string) {
 +	const out: { key: string; base: string; text: string }[] = []; const held = new Set(((await navigator.locks?.query())?.held ?? []).map((l) => l.name));
