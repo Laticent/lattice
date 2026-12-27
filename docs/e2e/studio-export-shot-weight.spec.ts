@@ -6,8 +6,8 @@ import { expect, gotoStudio, railButtons, shareExport, test } from './studio-fix
 // WHY IT EXISTS. The shared slide camera (PR 2904) made the Studio's PDF export of a 52-slide photo deck 2.15x slower
 // (112 s against 52 s) and crashed an iPhone on it, and nothing caught it. A CPU profile put the cost in decoding each
 // slide's SVG: every shot carried the page's whole stylesheet with all 79 `@font-face` rules, about 1.7 MB of base64,
-// whether the slide drew with those faces or not. The fix (`onlyUsedFontFaces`, `withoutDuplicateFaces` and
-// `withoutHostFamilies` in lib/core/slide-camera.mjs) keeps only the faces a slide draws. Their unit tests
+// whether the slide drew with those faces or not. The fix (`onlyUsedFontFaces` and
+// `withoutDuplicateFaces` in lib/core/slide-camera.mjs) keeps only the faces a slide draws. Their unit tests
 // (test/unit/core/slide-camera-faces.test.js) check the functions; this checks that the Studio's export still calls them.
 //
 // HOW IT MEASURES. By counting work, not time (HARD RULE #32). An init script wraps `Blob`, the one door every shot

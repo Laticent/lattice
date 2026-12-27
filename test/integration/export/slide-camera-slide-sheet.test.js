@@ -6,7 +6,7 @@
  * byte into the slide's SVG: 123 MB over a 40-slide Studio export, 38 MB with the slides' own rules. The rules are chosen by
  * matching selectors on the picture, and a rule wrongly left out changes the picture. This holds the choice to the whole
  * sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz gallery (every chart kind), each in
- * light and dark, in the screen face and the export face, at scale 1; and two pages of their own CSS no gallery carries (HOSTILE, AT_RULES). The bar is no pixel different at
+ * light and dark, in the screen face and the export face, at scale 1; and three pages of their own CSS no gallery carries (HOSTILE, AT_RULES, AROUND). The bar is no pixel different at
  * all, because the two pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing. It
  * also counts the SVG's bytes, so a default that went back to the whole sheet fails here.
  *
@@ -154,7 +154,13 @@ ${MIXED}
 .scoped{font-weight:500} @scope (section:nth-of-type(2)){.scoped{font-weight:300}}
 @counter-style zed{system:cyclic;symbols:"Z";suffix:" "} li{font-family:Zed,serif;list-style:zed}
 </style></head><body><div class="feybon"><section data-feybon-slide><ul><li>one<li>two</ul></section><section data-feybon-slide><p class="scoped">Drawn at 500 in the picture alone</p></section></div></body></html>`;
-const PAGES = { HOSTILE, AT_RULES };
+// A container around the slide, wide on the page and the slide's own width in the picture.
+const AROUND = `<!doctype html><html><head><style>
+section{width:600px;height:300px;background:#eee;font:20px Mixed,serif}
+${MIXED}
+.feybon{container:deck / inline-size} .held{font-weight:500} @container deck (min-width:900px){.held{font-weight:900}} .unused{color:red}
+</style></head><body><div class="feybon"><section data-feybon-slide><p>Its own weight</p></section><section data-feybon-slide><p class="held">Drawn at 500 in the picture alone</p></section></div></body></html>`;
+const PAGES = { HOSTILE, AT_RULES, AROUND };
 
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
 // written to this test's own temporary folder, never beside the deck, where the deck walkers would race it (#32,

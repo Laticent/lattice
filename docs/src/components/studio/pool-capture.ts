@@ -67,18 +67,15 @@ export function slideTextOf(section: HTMLElement, pseudoText: (root: Element) =>
 
 /**
  * The font sheet for one slide: the text faces it draws, plus the icon faces and emoji slices it draws
- * (font-embed.js `buildFamilyFontCss`, which encodes each face once a page), and which font addresses are files we ship
- * (`vendored`, the camera's `hostFamilies`). NULL WHEN A FACE CANNOT BE HAD: a
+ * (font-embed.js `buildFamilyFontCss`, which encodes each face once a page). NULL WHEN A FACE CANNOT BE HAD: a
  * poster stays on screen and in storage (StudioMap.tsx), so one drawn in a fallback face after a failed fetch would be the
  * re-wrapped, overlapping picture this sheet exists to prevent, kept for good. No poster is the better answer: the
  * tile's live frame keeps drawing it, and a later capture tries again.
  */
-async function embedCssFor(section: HTMLElement): Promise<{ css: string; vendored: (url: string) => boolean } | null> {
+async function embedCssFor(section: HTMLElement): Promise<string | null> {
 	try {
-		const [{ buildFamilyFontCss, isVendoredFontUrl }, { pseudoContentText }] = await Promise.all([import('../../playground/font-embed.js'), import('../../../../lib/core/slide-camera.mjs')]);
-		const css = await buildFamilyFontCss(facesOf(section), slideTextOf(section, pseudoContentText));
-		const base = section.ownerDocument.baseURI;
-		return { css, vendored: (url: string) => isVendoredFontUrl(url, base) };
+		const [{ buildFamilyFontCss }, { pseudoContentText }] = await Promise.all([import('../../playground/font-embed.js'), import('../../../../lib/core/slide-camera.mjs')]);
+		return await buildFamilyFontCss(facesOf(section), slideTextOf(section, pseudoContentText));
 	} catch {
 		return null;
 	}
@@ -143,16 +140,14 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 			import('./export/studio-data-uri.js'),
 			import('./export/settled-canvas.js'),
 		]);
-		const fonts = await embedCssFor(section);
-		if (fonts === null) return null;
+		const fontCss = await embedCssFor(section);
+		if (fontCss === null) return null;
 		if (!quiet()) return SCROLLED;
 		// A `performance` entry per capture: its WALL time, from the clone to the JPEG, across awaits (picture inlining and
 		// the encode may run off the main thread). It bounds the main-thread cost; a long-task reading is what pins it down.
 		const t0 = performance.now();
 		const dpr = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
-		// `face: 'screen'`: the picture the live tile shows. `hostFamilies`: the sheet carries every face this slide draws,
-		// so the camera leaves out the page's vendored rules for those families, as the chat's one-slide look does
-		// (deck-export.js `rasterizeSlidePreview`). `settle`: WebKit decodes a picture nested in the slide's SVG only
+		// `face: 'screen'`: the picture the live tile shows. `settle`: WebKit decodes a picture nested in the slide's SVG only
 		// after the first draw (settled-canvas.js). The picture carries only the rules that can reach this slide, not the
 		// frame's whole engine sheet (about 1.5 MB), the camera's default: a poster took 172 to 180 ms in Chromium with the whole sheet and
 		// 35 to 43 ms with this, against 47 ms with html-to-image (#4067; the same picture on every gallery slide).
@@ -160,8 +155,7 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 		const canvas = await captureSlideCanvas(section, {
 			scale: (box.width * dpr) / w,
 			face: 'screen',
-			fontCss: fonts.css,
-			hostFamilies: fonts.vendored,
+			fontCss,
 			toDataUri: readDataUri,
 			onImageError: (url: string) => {
 				if (drawnBySlide(section, url)) missing = true;
