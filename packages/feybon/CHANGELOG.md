@@ -7,3 +7,7 @@ internal and may change in patch versions.
 
 `changeset version` writes each release's section below. The history before the first npm release
 is in [`changelog/pre-release-archive.md`](https://github.com/Laticent/feybon/blob/main/changelog/pre-release-archive.md).
+
+## 1.0.0-rc.1
+
+- Release candidate for 1.0.0, on npm under the `next` tag: `npm install @laticent/feybon@next`. What 1.0.0 does: [release notes](https://github.com/Laticent/feybon/blob/main/release-notes/1.0.0.md).
