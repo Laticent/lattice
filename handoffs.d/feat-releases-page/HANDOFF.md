@@ -8,15 +8,15 @@ desk: none
 tags: []
 line: feat-releases-page
 state: working
-updated: 2026-12-27T16:25:37Z
-budget: 1 agent run (Opus), the checker
+updated: 2026-12-27T16:32:12Z
+budget: 2 agent runs (Opus), the checker
 goal: a feybon.com page per release-notes file
 waits_on: none
 unblocks: none
 ---
 
 ## Where it stands
-One commit on #4600: the route, the rehype image swap, the footers, the gates (lastmod, check-discovery, route ledger, overflow, axe ROUTES), the docs-site.md section, the changeset; the followup is deleted. Docs build green. Proof plan reviewed by the checker. Claim 15 of #4581 confirmed and sent (`ok 15 #4581`).
+One commit on #4600: the route, the rehype image swap, the footers, the gates (lastmod, check-discovery, route ledger, overflow, axe ROUTES), the docs-site.md section, the changeset; the followup is deleted. Docs build green. Proof plan reviewed by the checker; its code review is addressed (0444bd8). axe clean on the page and two Learn pages. Claim 15 of #4581 confirmed and sent (`ok 15 #4581`).
 
 ## Open questions
 None.
