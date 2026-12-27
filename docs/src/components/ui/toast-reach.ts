@@ -63,6 +63,25 @@ function keepInView(el: Element | null): void {
 export const TOASTER_REGION = 'section[aria-label^="Notifications"]';
 
 /**
+ * How far the toasts rise over what sits at the bottom of the window (studio/toast-lift.ts measures it). It is set on the
+ * toaster's region, the only thing that reads it, never on <html>: there it is inherited by the whole app, and a sheet
+ * covering the slide strip takes the lift back, so every open and close restyled every element.
+ */
+export const TOAST_LIFT_VAR = '--studio-toast-lift';
+let toastLiftPx = 0;
+function applyToastLift(region: HTMLElement): void {
+	const value = toastLiftPx > 0 ? `${toastLiftPx}px` : '';
+	if (region.style.getPropertyValue(TOAST_LIFT_VAR) === value) return;
+	if (value) region.style.setProperty(TOAST_LIFT_VAR, value);
+	else region.style.removeProperty(TOAST_LIFT_VAR);
+}
+/** Set the lift, now and for a toaster that mounts later (`useToastReach` applies it). */
+export function setToastLift(px: number): void {
+	toastLiftPx = px;
+	for (const region of document.querySelectorAll<HTMLElement>(TOASTER_REGION)) applyToastLift(region);
+}
+
+/**
  * Publish `--toast-reach` on <html> while a toast stands at the bottom, and remove it when none does. An open sheet
  * pads its bottom by it (ui/panel.tsx `TOAST_ROOM`), so its rows and dock end above the toast instead of under it.
  * Read on a toast's arrival, leaving and resize (MutationObserver and ResizeObserver both run before paint, so the
@@ -73,8 +92,9 @@ export function useToastReach(): void {
 		if (typeof MutationObserver === 'undefined') return;
 		const root = document.documentElement;
 		// Sonner's region is mounted with the toaster, whose effects ran before this one, so it is here already.
-		const region = document.querySelector(TOASTER_REGION);
+		const region = document.querySelector<HTMLElement>(TOASTER_REGION);
 		if (!region) return;
+		applyToastLift(region);
 		let last = -1;
 		// The reach is measured against the fixed layer the toasts and sheets stand in, not `innerHeight`: the two can
 		// differ on a real iPhone, and the pad would then come up short by the gap.
@@ -92,12 +112,16 @@ export function useToastReach(): void {
 		};
 		document.addEventListener('pointerdown', press, { capture: true, passive: true });
 		const read = () => {
-			const reach = toastReach(toastBoxes(), layer.getBoundingClientRect().bottom);
+			// With no toast up there is nothing to measure, and reading the layer would force a layout on every write to <html>.
+			const boxes = toastBoxes();
+			const reach = boxes.length ? toastReach(boxes, layer.getBoundingClientRect().bottom) : 0;
 			if (reach === last) return;
 			const grew = reach > Math.max(last, 0);
 			last = reach;
 			if (reach > 0) root.style.setProperty(TOAST_REACH_VAR, `${reach}px`);
 			else root.style.removeProperty(TOAST_REACH_VAR);
+			// This write lands on `own` too, and moves no toast: answering it would restyle the page a second time.
+			own.takeRecords();
 			// Layout already has the new pad, so each check reads it.
 			if (!grew) return;
 			keepInView(document.activeElement);
@@ -115,12 +139,12 @@ export function useToastReach(): void {
 			read();
 		});
 		mo.observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-mounted', 'data-removed'] });
-		// The toaster's own offsets move the toasts with no toast changing: the lift (studio/toast-lift.ts) and the
-		// keyboard's top (`--vv-top`) are both written on <html>. Measured: a toast raised over the strip, then Share opened, hid the
-		// strip and dropped the toast 150 px, and a reach read before it left that much dead band in the sheet. This
-		// read's own write lands here too, and the `last` guard stops it there.
+		// The toaster's own offsets move the toasts with no toast changing: the lift is written on the region
+		// (`setToastLift`) and the keyboard's top (`--vv-top`) on <html>. Measured: a toast raised over the strip, then Share opened, hid the
+		// strip and dropped the toast 150 px, and a reach read before it left that much dead band in the sheet.
 		const own = new MutationObserver(read);
 		own.observe(root, { attributes: true, attributeFilter: ['style'] });
+		own.observe(region, { attributes: true, attributeFilter: ['style'] });
 		watch();
 		read();
 		window.addEventListener('resize', read);

@@ -58,10 +58,20 @@
 			// the Studio flashed its whole chrome unstyled on every reload (#1653). The read
 			// had nothing to offer that early anyway — the palette CSS is exactly the sheet
 			// that has not landed, which is why the static cold-load guess above exists.
+			//
+			// AND ONLY WHEN THE COLOR CAN HAVE CHANGED. The read resolves style for the whole page
+			// on the spot, and `style` on <html> is written for much else (a sheet's keyboard
+			// inset, a panel's width): each write used to buy a full restyle in the middle of the
+			// tap that caused it, about 45 ms on a slowed CPU, for a color that had not moved.
+			var root = document.documentElement;
+			var seen = null;
 			var sync = function () {
 				if (document.readyState === 'loading') return;
 				try {
-					var bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+					var key = [root.getAttribute('data-palette'), root.getAttribute('data-mode'), root.style.colorScheme, root.style.getPropertyValue('--bg')].join('|');
+					if (key === seen) return;
+					seen = key;
+					var bg = getComputedStyle(root).getPropertyValue('--bg').trim();
 					// `--bg` is `light-dark(...)` in source but computes to a single color;
 					// only accept something that reads as one, so a half-loaded stylesheet
 					// cannot write garbage into the toolbar.
@@ -80,14 +90,18 @@
 			// cost the flash; the DOMContentLoaded sync below reads the settled state anyway.
 			var arm = function () {
 				sync();
-				new MutationObserver(sync).observe(document.documentElement, {
+				new MutationObserver(sync).observe(root, {
 					attributes: true,
 					attributeFilter: ['data-palette', 'data-mode', 'style'],
 				});
 			};
 			if (document.readyState === 'loading') addEventListener('DOMContentLoaded', arm);
 			else arm();
-			addEventListener('load', sync);
+			// `load` reads again whatever was seen: a stylesheet can land after DOMContentLoaded.
+			addEventListener('load', function () {
+				seen = null;
+				sync();
+			});
 		} catch (e) {}
 	})();
 </script>

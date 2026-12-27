@@ -62,6 +62,14 @@
 	--vv-top: 0px;
 }
 
+/* Radix's scroll lock (react-remove-scroll-bar) sets this on <body> each time a modal opens. Unregistered it inherits, so
+   the browser restyled every element of the app for a value nothing reads: 40 to 80 ms per open on a slowed CPU, 5 with
+   this rule (engineering/decisions/2026-12-27-studio-open-freezes.md). */
+@property --removed-body-scroll-bar-size {
+	syntax: "*";
+	inherits: false;
+}
+
 /* ── The map: shadcn semantic color tokens → Feybon palette tokens ──────────
  * `inline` keeps each utility pointing at the live var(), so a palette/mode
  * switch on <html> re-resolves the Feybon token → re-themes the component.

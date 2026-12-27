@@ -253,9 +253,11 @@ export function PersistentSurface({
     // bookkeeping still balances when it closes.
     const hiddenBy = root.getAttribute("aria-hidden")
     if (hiddenBy !== null) root.removeAttribute("aria-hidden")
-    const others = inertOthers(root)
-    // Into the dialog, unless the caller already put focus somewhere inside it.
+    // Into the dialog, unless the caller already put focus somewhere inside it. BEFORE the rest goes inert: `focus()`
+    // resolves style on the spot, and after `inert` that is the whole app's, once here and again when the layer above
+    // locks the pointer on <body>. In this order those two are one restyle, in the frame that shows the surface.
     if (!box.contains(document.activeElement)) box.focus({ preventScroll: true })
+    const others = inertOthers(root)
     return () => {
       for (const el of others) el.removeAttribute("inert")
       if (hiddenBy !== null && root.isConnected) root.setAttribute("aria-hidden", hiddenBy)
