@@ -15,7 +15,8 @@ test.use({ storageState: storagePin({ tier: false }) });
 
 type Fake = { cores?: number; gpu?: string; store?: Record<string, string> };
 const FAST_GPU = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0)';
-const SLOW_GPU = 'ANGLE (Intel, Intel(R) HD Graphics 3000 Direct3D11 vs_5_0 ps_5_0)';
+// Ranked slow at every screen size; most old chips are ranked slow only on a large screen.
+const SLOW_GPU = 'ANGLE (Intel, Intel(R) HD Graphics 4000 Direct3D11 vs_5_0 ps_5_0)';
 
 async function device(page: Page, { cores = 8, gpu = FAST_GPU, store = {} }: Fake = {}) {
 	await page.addInitScript((f) => {
@@ -25,6 +26,8 @@ async function device(page: Page, { cores = 8, gpu = FAST_GPU, store = {} }: Fak
 		WebGLRenderingContext.prototype.getParameter = function (p: number) {
 			return p === 0x9246 || p === this.RENDERER ? f.gpu : real.call(this, p);
 		};
+		// No long tasks to read, as in Safari and Firefox: the boot probe would measure this machine.
+		Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', { get: () => [] });
 		// Fresh by the page's own clock: a fast CPU, already measured.
 		localStorage.setItem('feybon-device-cpu', JSON.stringify({ score: 200, at: Date.now() }));
 		for (const [k, v] of Object.entries(f.store)) localStorage.setItem(k, v);
@@ -48,7 +51,7 @@ for (const [why, fake] of LITE) {
 		await device(page, fake);
 		await gotoStudio(page);
 		await expect(livePreview(page).locator('section.finish > .finish-layer').first()).toBeAttached();
-		await expect.poll(() => savedTier(page), { timeout: 60_000 }).toBe('lite');
+		await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('lite');
 		expect(bakeFiles).toEqual([]);
 		expect(await glowImages(page)).toBe(0);
 	});
@@ -57,6 +60,6 @@ for (const [why, fake] of LITE) {
 test('a first visit on a FULL device still builds its glows', async ({ page }) => {
 	await device(page);
 	await gotoStudio(page);
-	await expect.poll(() => glowImages(page), { timeout: 60_000 }).toBeGreaterThan(0);
-	expect(await page.evaluate(() => document.documentElement.getAttribute('data-device-tier'))).toBe('full');
+	await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('full');
+	await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
 });
