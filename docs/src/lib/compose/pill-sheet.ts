@@ -21,7 +21,7 @@
 // `@scope`) `pillSheetReady()` is false and Compose keeps showing the grammar with the tag button,
 // which is the pill editor's first form. A missing sheet degrades the picture, never the editor.
 
-import { PENDING_ATTR } from './pill-context';
+import { CONTEXT_PROPS, PENDING_ATTR } from './pill-context';
 
 export const PILL_SCOPE = 'cs-pill-scope';
 
@@ -37,8 +37,19 @@ export interface ObjectCss {
 	readonly contextClasses: readonly string[];
 }
 
-/** The preview frame's element for the composed engine sheet (single-slide-render.ts `styleMarkup`). */
+/** The preview frame's element for the composed engine sheet, and its id while a new one replaces it
+ *  (single-slide-render.ts `styleMarkup`, `swapSharedSheet`). */
 const ENGINE_SHEET_ID = 'feybon-sheet';
+const OUTGOING_SHEET_ID = 'feybon-sheet-outgoing';
+
+/** Is this sheet in? A browser may list a `<link>` before it has loaded; reading its rules then throws. */
+function isLoaded(sheet: CSSStyleSheet | undefined): boolean {
+	try {
+		return !!sheet && sheet.cssRules.length > 0;
+	} catch {
+		return false;
+	}
+}
 
 /** The rules of `sheets` that style one of `names`, as CSS text, with their `@media`-style wrappers kept. */
 export function collectPillRules(sheets: Iterable<CSSStyleSheet>, names: readonly string[]): string[] {
@@ -72,7 +83,7 @@ function collectFrom(rules: CSSRuleList, names: readonly string[], out: string[]
 }
 
 /** The pill properties a layout may set from a pill's context (pill-context.ts `CONTEXT_PROPS`). */
-const CONTEXT_PROP = /--fey-pill-(?:bg|edge|ink)\s*:/;
+const CONTEXT_PROP = new RegExp(`(?:${CONTEXT_PROPS.join('|')})\\s*:`);
 
 /**
  * The classes of the layouts that color a pill from its CONTEXT: every `section.<class>` in a rule that sets a pill
@@ -172,9 +183,10 @@ export function syncPillSheet(engine: ObjectCss, onChange?: () => void): boolean
 		// still parsing its <head> (single-slide-render.ts `srcdoc`).
 		if (doc.readyState === 'loading') return adopted !== null;
 		const sheets = Array.from(doc.styleSheets);
-		const added = sheets.filter((s) => (s.ownerNode as Element | null)?.id !== ENGINE_SHEET_ID);
-		// The engine sheet is still loading (a `<link>` is listed once it is in): the tokens below would be empty.
-		if (added.length === sheets.length) return adopted !== null;
+		const idOf = (s: CSSStyleSheet) => (s.ownerNode as Element | null)?.id;
+		// While the engine sheet loads, the tokens below would be empty or the last palette's. ComposeView asks again.
+		if (!isLoaded(sheets.find((s) => idOf(s) === ENGINE_SHEET_ID))) return adopted !== null;
+		const added = sheets.filter((s) => idOf(s) !== ENGINE_SHEET_ID && idOf(s) !== OUTGOING_SHEET_ID);
 		const rules = [...engine.rules, ...collectPillRules(added, engine.names), PENDING_RULE];
 		const classes = new Set([...engine.contextClasses, ...collectContextClasses(added)]);
 		const cs = win.getComputedStyle(section);

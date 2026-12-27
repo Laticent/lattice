@@ -30,7 +30,8 @@ ProseMirror view and a layout of every slide.
   any, so `tools/inline-object-css.js` now picks them out of the engine's CSS when the site is built. They ship inside
   `esm/inline-editors.js`, which Compose must load before it can draw an object anyway (9 KB more, gzipped). The browser
   reads only what the deck adds in its own `style:`. Compared rule by rule with what the old walk copied from the live
-  frame, in 3 palettes, light and dark, in Chromium: identical.
+  frame, in 3 palettes, light and dark: identical in Chromium and Gecko. WebKit prints one rule with two extra empty
+  `-webkit-mask` lines; it is a `section.kpi` rule, and Compose draws an object under no such section.
   An earlier version cached the walk and cut it into 8 ms slices. That hid the cost instead of removing it, so it is gone.
 - **Layout** (`docs/src/lib/first-layout.ts`, `ComposeView.tsx`): framing the slide, the reading watch, the width anchor
   and the end room each read a box at mount. Deferring one only moved the layout to the next, so all of them now wait

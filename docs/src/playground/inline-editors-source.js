@@ -2,7 +2,8 @@
 // build beside `esm/lint.js` (tools/build-playground.js). Compose needs them at boot (a pill is drawn as an object only
 // once they are in), so they are their own load: through the lint core they cost its whole 256 KB on the main thread
 // at the Studio's boot, and on their own about 8 KB, since nearly every module they read is already in the engine's
-// chunks (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). Loaded from the engine's versioned directory,
+// chunks (engineering/decisions/2026-12-19-studio-lighthouse.md, task 4). The build adds `objectCss`, the engine's CSS for
+// the objects they draw, about 9 KB gzipped (tools/inline-object-css.js). Loaded from the engine's versioned directory,
 // so those chunks are the modules the page has already fetched and parsed.
 //
 // vitest swaps this file for inline-editors-source.vitest.js (docs/vitest.config.ts): the same module, from the source.

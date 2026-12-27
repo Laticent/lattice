@@ -8,5 +8,5 @@ import { createRequire } from 'node:module';
 const inlineEditors = createRequire(import.meta.url)('../../../lib/authoring/inline-editors.js');
 
 export async function loadInlineEditors() {
-	return inlineEditors;
+	return { ...inlineEditors, objectCss: { names: [], rules: [], contextClasses: [] } };
 }

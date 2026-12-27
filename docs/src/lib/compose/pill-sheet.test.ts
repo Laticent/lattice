@@ -151,9 +151,9 @@ describe('syncPillSheet and the frame\'s sheets', () => {
 
 	it('never reads the engine sheet, and adds what the deck\'s own style says', () => {
 		let reads = 0;
-		const engine = { get cssRules() { reads++; return []; } };
+		const walked = () => ({ cssRules: [{ get selectorText() { reads++; return '.fey-pill'; }, cssText: '.fey-pill{order:1}', style: { cssText: '' } }] });
 		const deck = { cssRules: [{ selectorText: '.fey-pill', cssText: '.fey-pill{order:7}', style: { cssText: 'order:7' } }] };
-		liveFrameWith({ id: 'feybon-sheet', sheet: engine }, { id: 'feybon-theme', sheet: deck });
+		liveFrameWith({ id: 'feybon-sheet-outgoing', sheet: walked() }, { id: 'feybon-sheet', sheet: walked() }, { id: 'feybon-theme', sheet: deck });
 		expect(syncPillSheet(ENGINE)).toBe(true);
 		expect(reads).toBe(0);
 		// The deck's rule comes after the engine's, as it does in the frame.
@@ -163,6 +163,10 @@ describe('syncPillSheet and the frame\'s sheets', () => {
 
 	it('waits while the engine sheet is still loading: its tokens would be empty', () => {
 		liveFrameWith({ id: 'feybon-theme', sheet: { cssRules: [] } });
+		expect(syncPillSheet(ENGINE)).toBe(false);
+		document.body.innerHTML = '';
+		// A browser that lists the sheet before it has loaded refuses to give its rules.
+		liveFrameWith({ id: 'feybon-sheet', sheet: { get cssRules() { throw new DOMException('loading', 'InvalidAccessError'); } } });
 		expect(syncPillSheet(ENGINE)).toBe(false);
 	});
 });

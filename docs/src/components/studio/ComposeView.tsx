@@ -1317,7 +1317,7 @@ class SlideView {
 		const collapsed = has('collapsed');
 		this.dom.classList.toggle('cs-collapsed', collapsed);
 		this.dom.classList.toggle('cs-slide-active', has('active'));
-		this.collapseBtn.innerHTML = lucideSvg(collapsed ? 'chevron-right' : 'chevron-down');
+		this.collapseBtn.replaceChildren(lucideNode(collapsed ? 'chevron-right' : 'chevron-down'));
 		this.collapseBtn.setAttribute('aria-label', collapsed ? 'Expand slide' : 'Collapse slide');
 		this.collapseBtn.title = collapsed ? 'Expand slide' : 'Collapse slide';
 		// Expose the disclosure state programmatically, not just via the flipped label/glyph (trio a11y).
@@ -1441,7 +1441,7 @@ class SlideView {
 		name.className = 'cs-lb-name';
 		const chev = document.createElement('span');
 		chev.className = 'cs-lb-chev';
-		chev.innerHTML = lucideSvg('chevron-down');
+		chev.append(lucideNode('chevron-down'));
 		b.append(name, chev);
 		b.addEventListener('mousedown', (e) => e.preventDefault(), { signal: this.ac.signal });
 		const ghost = cls.includes('cs-sb-ghost');
@@ -3242,7 +3242,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const r = last.getBoundingClientRect();
 		return { top: r.top, bottom: r.bottom };
 	}, []);
-	// Whether the pane is on screen, for work that waits when it is not (the pill sheet, the end room below).
+	// Whether the pane is on screen: the end room below waits for the browser's own layout when it is not. Not through
+	// `afterFirstLayout`, which waits once: a deck switched while the pane is hidden brings a new document to wait for.
 	const visibleRef = React.useRef(visible);
 	visibleRef.current = visible;
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
@@ -4098,7 +4099,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (css) syncPillSheet(css, repaint);
 		};
 		syncSheetRef.current = sync;
-		// The preview frame may not exist yet when Compose mounts: ask a bounded number of times.
+		// The preview frame may not exist yet when Compose mounts: ask a bounded number of times. The kernels, which bring
+		// the engine's rules, may not be in either: they ask again when they arrive.
 		const waitForFrame = () => {
 			if (!live || pillSheetReady() || tries++ >= 12) return;
 			sync();
@@ -4882,7 +4884,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const view = viewRef.current;
 		const host = hostRef.current;
 		if (!view || view.isDestroyed || !host || typeof ResizeObserver === 'undefined') return;
-		const stopAnchor = afterFirstLayout(host, visible, () => {
+		return afterFirstLayout(host, visible, () => {
 			const anchor = holdAcrossWidth(host, () => view.dom, () => {
 				const doc = view.state.doc;
 				const { $from } = view.state.selection;
@@ -4903,7 +4905,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				if (anchorRef.current === anchor) anchorRef.current = null;
 			};
 		});
-		return stopAnchor;
 	}, [resetKey, resyncFrom]);
 
 	// AN OUTSIDE CHANGE LANDS AT ONCE, IN PLACE, WITH THE CARET KEPT (#4264): another tab's edit, a co-editor's in a live
