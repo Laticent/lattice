@@ -1448,8 +1448,9 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   `test/unit/tools/checkout-stall-abort.test.js` fails on a workflow with a checkout and no block,
   a loosened value, or a job or step `env:` that overrides either key.
 - **Side effect:** the values reach every other git HTTP call in those workflows: the `git fetch`
-  and `git push` steps in ci, release, sync-backlog, golden-bless, publish-kits, branch-prune and
-  ci-images-prune. Those calls have no retry. A stall there now fails in 60 s instead of hanging,
+  and `git push` steps in ci, release, release-publish (`release.js --push`), sync-backlog,
+  golden-bless, publish-kits, branch-prune, ci-images-prune, matrix-merge and preview-e2e-nightly.
+  Those calls have no retry. A stall there now fails in 60 s instead of hanging,
   and a push whose server-side checks stay silent for over 60 s after the upload would fail too.
   If a push fails with `curl 28`, check whether the ref moved on GitHub before you push again.
 - **How to tell it from a real failure:** the log shows `Operation too slow` and then
