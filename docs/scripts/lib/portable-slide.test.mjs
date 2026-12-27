@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fillSlide, portableSlide } from './portable-slide.mjs';
+import { fillSlide, nameSlides, portableSlide } from './portable-slide.mjs';
 
 const ORIGIN = 'http://127.0.0.1:4391';
 const record = (over = {}) => ({
@@ -31,5 +31,26 @@ describe('portableSlide', () => {
 		['another local origin', '<img src="http://localhost:9/a.png">'],
 	])('refuses a record that still holds %s', (_what, left) => {
 		expect(() => portableSlide(record({ html: record().html.replace('<h1>', `${left}<h1>`) }), ORIGIN)).toThrow(/still carries/);
+	});
+});
+
+describe('nameSlides', () => {
+	const page = "x.open('GET','/v/studio-newcomer/'+m+'.%SLIDES%.slide.json')";
+
+	it('puts one key for both slides into the name the page asks for', () => {
+		const { key, html } = nameSlides(page, ['a', 'b']);
+		expect(key).toMatch(/^[0-9a-f]{12}$/);
+		expect(html).toBe(`x.open('GET','/v/studio-newcomer/'+m+'.${key}.slide.json')`);
+	});
+
+	it('gives a changed slide a new name, and the same slides the same one', () => {
+		const first = nameSlides(page, ['a', 'b']);
+		expect(nameSlides(page, ['a', 'c']).key).not.toBe(first.key);
+		expect(nameSlides(first.html, ['a', 'b'])).toEqual(first);
+		expect(nameSlides(first.html, ['a', 'c']).html).not.toContain(first.key);
+	});
+
+	it('refuses a page that asks for no slide', () => {
+		expect(() => nameSlides('<html></html>', ['a', 'b'])).toThrow(/no first slide/);
 	});
 });

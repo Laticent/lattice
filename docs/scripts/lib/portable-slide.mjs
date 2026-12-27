@@ -2,6 +2,8 @@
 // visitor's page. bake-studio-first-slide.mjs says why; `paintSavedSlide` fills `%O%` and `%K%` in. Pure, so the unit
 // tier can hold it to its contract.
 
+import { createHash } from 'node:crypto';
+
 const EDGE = /--slide-edge-k: [\d.]+/;
 
 /** The record without what belongs to its capture: the server's origin, the screen's size, the script nonce. */
@@ -19,3 +21,14 @@ export function portableSlide(record, origin) {
 
 /** The markup `paintSavedSlide` writes: the page's origin and the slide's on-screen width put back. */
 export const fillSlide = (html, origin, width) => html.replaceAll('%O%', origin).replace('%K%', String(100 / width));
+
+/**
+ * The page `html` with the slides' key in the name it asks for (`%SLIDES%`, studio.astro), and that key: a hash of the slide
+ * files' `texts`, so a slide that changed has a name no cache has seen. A page already named is named again.
+ */
+export function nameSlides(html, texts) {
+	const key = createHash('sha256').update(texts.join('\n')).digest('hex').slice(0, 12);
+	const named = html.replace(/\.(?:%SLIDES%|[0-9a-f]{12})\.slide\.json/, `.${key}.slide.json`);
+	if (!named.includes(`.${key}.slide.json`)) throw new Error('the page asks for no first slide');
+	return { key, html: named };
+}

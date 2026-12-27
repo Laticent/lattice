@@ -5972,10 +5972,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 	}, [cancelSavedSlide]);
 	// A copy the shell painted from another version of this deck (edited in another tab or on another device) fades back
-	// to the placeholder the moment the Studio knows the deck, instead of standing until the live slide replaces it.
+	// to the placeholder the moment the Studio knows the deck, instead of standing until the live slide replaces it. So does
+	// the copy of a slide the author leaves before the live one arrives.
 	React.useEffect(() => {
-		dropStaleSavedSlide(savedSlideSig);
-	}, [savedSlideSig]);
+		dropStaleSavedSlide(savedSlideSig, activeSlide);
+	}, [savedSlideSig, activeSlide]);
 	const onLivePreviewPaint = React.useCallback(() => {
 		for (const listener of previewPaintListeners.current) listener();
 		scheduleSavedSlide();

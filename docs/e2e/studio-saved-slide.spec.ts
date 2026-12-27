@@ -146,7 +146,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
 test('a first visit by a link to another deck never shows the welcome slide', async ({ page }) => {
 	const live = await holdLiveSlide(page);
-	const slide = page.waitForResponse(/studio-newcomer\/light\.slide\.json$/);
+	const slide = page.waitForResponse(/studio-newcomer\/light\.[0-9a-f]{12}\.slide\.json$/);
 	await page.goto('/studio/?deck=q3-board', { waitUntil: 'commit' });
 	await (await slide).finished();
 	// The head has handed the copy to the painter, before the app exists: a painter that ignored the address shows it here.
@@ -159,10 +159,14 @@ test('a first visit by a link to another deck never shows the welcome slide', as
 	live.release();
 });
 
-test('a first visitor who moves on before the live slide arrives gets the slide they asked for', async ({ page }) => {
+test('a first visitor who moves on before the live slide arrives stops seeing the old one, and gets the slide they asked for', async ({ page }) => {
 	const live = await openOnCopy(page);
 	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await page.getByRole('button', { name: 'Next slide' }).first().click();
+	// The engine is still held: the slide they left goes now, not when the live one arrives.
+	await expect(page.locator(COPY)).toHaveCount(0);
 	live.release();
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 	await expect(page.locator(LIVE).contentFrame().locator('h1, h2').first()).not.toHaveText('You tell the story. The room gets it.');

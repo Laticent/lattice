@@ -237,6 +237,7 @@ export function paintSavedSlide(key: string): void {
 			f.setAttribute('aria-hidden', 'true');
 			f.tabIndex = -1;
 			f.dataset.sig = c.sig;
+			f.dataset.slide = String(c.slideIndex);
 			f.style.cssText = `position:absolute;left:0;top:0;border:0;z-index:1;transform-origin:0 0;opacity:0;width:${c.w}px;height:${c.h}px;background:${c.bg || 'transparent'};transition:${still ? 'none' : 'opacity .18s ease-out'}`;
 			// The box's width comes from the seed's `--sb-w` (an inline custom property), then from the observer's own
 			// reading. Never from getBoundingClientRect here: a forced layout while the document is still parsing makes
@@ -249,7 +250,9 @@ export function paintSavedSlide(key: string): void {
 			f.addEventListener('load', () =>
 				requestAnimationFrame(() => {
 					const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
-					ready.then(() => requestAnimationFrame(() => (f.style.opacity = '1')));
+					ready.then(() => requestAnimationFrame(() => {
+						if (!('dropped' in f.dataset)) f.style.opacity = '1';
+					}));
 				}),
 			);
 			f.srcdoc = c.html;

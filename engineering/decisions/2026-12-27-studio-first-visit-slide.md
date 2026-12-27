@@ -20,8 +20,13 @@ The first visit gets the same thing, made at build time. There is no second mech
 - **The copy is the Studio's own record.** `docs/scripts/bake-studio-first-slide.mjs` opens the built Studio in headless
   Chrome as a first visit, once in light and once in dark, and keeps the record the app saves. What belongs to the
   capture comes out: its origin and the slide's on-screen width (both filled in by `paintSavedSlide`) and its script nonce.
-- **It is a separate file**, `studio-newcomer/<mode>.slide.json`, 24 KB gzipped, so the page's HTML stays small and a
-  returning visitor downloads nothing. It is not in localStorage: the visitor's own record replaces it from the second visit.
+- **It is a separate file**, `studio-newcomer/<mode>.<key>.slide.json`, 24 KB gzipped, so the page's HTML stays small and a
+  returning visitor downloads nothing. It is not in localStorage: a returning author
+  gets their own record, or the placeholder if they left before the app saved one.
+- **Its name carries a hash of both slides.** The folder's own hash does not cover them, and the service worker keeps what it
+  holds from that folder for good. Without the key, a changed welcome slide could have shown in its old form after a deploy.
+- **It leaves when the visitor does.** Pressing Next before the live slide arrives drops the copy at once
+  (`dropStaleSavedSlide`), for a returning author's copy too, which used to stay until the live slide replaced it.
 - **Its fonts are at hand.** The copy fades in once its fonts are ready. As saved, it waited 0.9 s for four font files
   queued behind the app's code. Two are the same bytes as fonts the page already preloads, so the copy names those URLs. The
   other two are cut to the characters they draw and carried inside the copy.

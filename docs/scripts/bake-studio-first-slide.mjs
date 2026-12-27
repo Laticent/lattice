@@ -19,7 +19,9 @@
 // bake's slack (lib/pixel-slack.mjs, 0.01% of the slide) FAILS THE BUILD, as any other failure here does. It compares the
 // copy with the app's save; e2e/studio-saved-slide.spec.ts compares it with the live slide. Needs Chrome (scripts/lib/chrome-path.mjs), as bake-home-slides.mjs does.
 //
-// Writes `studio-newcomer/<mode>.slide.json` beside the runtime, in the content-hashed `dist/playground/v/<hash>/`.
+// Writes `studio-newcomer/<mode>.<key>.slide.json` beside the runtime, in the content-hashed `dist/playground/v/<hash>/`, and
+// puts <key> where the page asks for it (`%SLIDES%`, studio.astro). <key> is a hash of both slides: that folder's hash does not
+// cover them, and the service worker keeps what it holds from there for good, so a slide that changed needs a new name.
 // Decision: engineering/decisions/2026-12-27-studio-first-visit-slide.md.
 //
 // Usage: node scripts/bake-studio-first-slide.mjs [--dist <dir>]
@@ -32,7 +34,7 @@ import { sanitizeStyleText } from '../../lib/core/sanitize-style-text.mjs';
 import { DOCS, distDir } from './lib/bake-harness.mjs';
 import { chromePath } from './lib/chrome-path.mjs';
 import { pixelsOff, withinSlack } from './lib/pixel-slack.mjs';
-import { fillSlide, portableSlide } from './lib/portable-slide.mjs';
+import { fillSlide, nameSlides, portableSlide } from './lib/portable-slide.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
 
 const require = createRequire(import.meta.url);
@@ -114,7 +116,7 @@ function slimInPage() {
 	return { css: style.textContent, html: `<!doctype html>${document.documentElement.outerHTML}`, faces: loaded.size, used };
 }
 
-async function bake(browser, origin, mode, record, preloaded, out) {
+async function bake(browser, origin, mode, record, preloaded) {
 	const page = await browser.newPage();
 	await page.setViewport({ width: record.w, height: record.h });
 	await page.goto(`${origin}/robots.txt`); // any page of the site: the copy's font policy names this origin
@@ -134,11 +136,19 @@ async function bake(browser, origin, mode, record, preloaded, out) {
 	const done = portableSlide({ ...record, html }, origin); // again: what ships is held to the same contract as what was saved
 	const off = pixelsOff(whole, await draw(page, fill(done.html)));
 	if (!withinSlack(off, record.w, record.h)) throw new Error(`${mode}: the slim copy is ${off} pixels off the slide the Studio saved`);
-	const file = path.join(out, `${mode}.slide.json`);
 	const text = JSON.stringify(done);
-	fs.writeFileSync(file, text);
 	await page.close();
-	console.log(`bake-studio-first-slide: ${path.relative(DOCS, file)}, ${(text.length / 1024).toFixed(1)}KB (saved as ${(record.html.length / 1024).toFixed(1)}KB), ${off} pixels off`);
+	console.log(`bake-studio-first-slide: ${mode}, ${(text.length / 1024).toFixed(1)}KB (saved as ${(record.html.length / 1024).toFixed(1)}KB), ${off} pixels off`);
+	return text;
+}
+
+/** Write the slides under a name that changes with them, and put that name into the page. */
+function publish(texts, out) {
+	const { key, html } = nameSlides(STUDIO, texts);
+	for (const f of fs.readdirSync(out)) if (f.endsWith('.slide.json')) fs.rmSync(path.join(out, f));
+	for (const [i, mode] of MODES.entries()) fs.writeFileSync(path.join(out, `${mode}.${key}.slide.json`), texts[i]);
+	fs.writeFileSync(path.join(DIST, 'studio/index.html'), html);
+	console.log(`bake-studio-first-slide: ${path.relative(DOCS, out)}/*.${key}.slide.json`);
 }
 
 async function main() {
@@ -156,7 +166,9 @@ async function main() {
 	try {
 		const records = await Promise.all(MODES.map(async (mode) => portableSlide(await savedRecord(browser, origin, mode), origin)));
 		// Drawn one at a time: Chrome gives a tab behind another no animation frames.
-		for (const [i, mode] of MODES.entries()) await bake(browser, origin, mode, records[i], preloaded, out);
+		const texts = [];
+		for (const [i, mode] of MODES.entries()) texts.push(await bake(browser, origin, mode, records[i], preloaded));
+		publish(texts, out);
 	} finally {
 		await browser.close();
 		server.close();
