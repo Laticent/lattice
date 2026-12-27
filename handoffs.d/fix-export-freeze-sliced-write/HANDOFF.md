@@ -10,7 +10,7 @@ tags:
   - line:perf-export-freeze
 line: fix-export-freeze-sliced-write
 state: working
-updated: 2026-12-27T15:23:18Z
+updated: 2026-12-27T16:29:00Z
 budget: 0 agent runs (Opus)
 goal: exporting a deck from the Studio no longer freezes the page for seconds, and the exported file is byte-for-byte the same
 waits_on: the 1.0.0 release, for merging only
@@ -18,24 +18,24 @@ unblocks: none
 ---
 
 ## Where it stands
-The capture document is written in slices (`docs/src/lib/capture-shell-open.js`), with unit tests and one new e2e arm. Not proven yet: exported bytes, full-export timings, WebKit and Firefox, a background tab.
+PR 4594 (draft) is built, with timings and byte results in its body. The existing export specs are still running on four browser setups.
 
 ## Open questions
-None.
+May this session build the two `lib/core` options (shrink pictures in a worker, pause between slides)? Sent to the command center.
 
 ## Next steps, in order
-1. **P1 · Run the proof plan**
-   - why: exported bytes must not change, and the total time must not grow
-   - where: the PR's `## Proof plan`, on a built `docs/dist` of `main` and of this branch
-   - done when: every row has a result
-   - evidence: byte hashes, alternated timings with their spread, e2e runs on three engines
-   - verify: `cd docs && npm run test:e2e -- studio-export-slow-capture.spec.ts`
-2. **P2 · Options for the second freeze**
-   - why: one 2 to 3 s task when the PDF writer reads the first slide is now the longest
-   - where: `lib/core/slide-camera.mjs`, `lib/core/pdf-compose/`
-   - done when: the command center has options with numbers
-   - evidence: a CPU profile of that task
-   - verify: read the PR's Performance section
+1. **P1 · Record the export spec results**
+   - why: the last open row of the proof plan
+   - where: the PR body, `## Tests`
+   - done when: every failure is explained or fixed
+   - evidence: the Playwright summary
+   - verify: rerun the named spec
+2. **P2 · After 1.0.0 ships, rebase and rerun the proof**
+   - why: the PR must not ride in 1.0.0
+   - where: this branch
+   - done when: bytes and timings are repeated
+   - evidence: the PR's tables, updated
+   - verify: the PR body
 
 ## Gotchas met
 - `docs/scripts/csp.mjs` reads a quoted script tag in a chunk as an inline-script writer and drops the Studio's policy without failing the build. After a build, check `docs/dist/studio/index.html` still has its Content-Security-Policy tag: without it the export takes the `srcdoc` path and proves nothing.
