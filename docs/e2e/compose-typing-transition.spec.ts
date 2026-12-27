@@ -34,7 +34,7 @@ async function typeThenPress(el: Element, text: string): Promise<void> {
 	document.execCommand('insertText', false, text);
 	await Promise.resolve();
 	const pending = (window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe();
-	if (!pending.source.includes(text)) throw new Error('the editor had not taken the text in: the race this pins was not set up');
+	if (!pending.source.includes(text) || pending.echoes === 0) throw new Error('the text is not in flight: the race this pins was not set up');
 	el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
 	el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
 	(el as HTMLElement).click();
@@ -91,30 +91,53 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 	test('a paste followed at once by typing keeps both, in order', async ({ page, browserName }) => {
 		await openDeckInCompose(page, DECK);
 		await caretInBody(page, 1);
+		// A real copy and a real paste, by keyboard. A made-up ClipboardEvent carries no data in Firefox.
+		await pressSettled(page, 'Shift+Home');
+		await page.keyboard.press('ControlOrMeta+c');
+		await pressSettled(page, 'End');
 		await throttled(page, browserName);
-		await page.evaluate(() => {
-			const data = new DataTransfer();
-			data.setData('text/plain', ' PASTED');
-			document.querySelector('.cs-host .ProseMirror')?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-		});
+		await page.keyboard.press('ControlOrMeta+v');
 		await page.keyboard.type(' then typed');
-		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(DECK.replace('Body two.', 'Body two. PASTED then typed'));
+		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(DECK.replace('Body two.', 'Body two.Body two. then typed'));
 	});
 
-	test('two edits typed back to back in two slides are two undo steps', async ({ page, browserName }) => {
+	test('two edits in two slides that reach the shell in one render are two undo steps', async ({ page }) => {
 		await openDeckInCompose(page, DECK);
 		await caretInBody(page, 1);
-		await throttled(page, browserName);
-		await page.keyboard.insertText(' SECOND');
-		await slides(page).nth(0).locator('p').last().click();
-		await editorFocusSettled(page);
-		await pressSettled(page, 'End');
-		await page.keyboard.insertText(' FIRST');
-		await expect(slides(page).nth(0)).toContainText('Body one. FIRST');
+		// One page task, and no press between the edits: a press would render the first one and hide what this pins.
+		const inFlight = await page.evaluate(async () => {
+			document.execCommand('insertText', false, ' SECOND');
+			await Promise.resolve();
+			const first = [...document.querySelectorAll('.cs-host .cs-slide')][0].querySelectorAll('p');
+			const p = first[first.length - 1];
+			getSelection()?.collapse(p, p.childNodes.length);
+			document.execCommand('insertText', false, ' FIRST');
+			await Promise.resolve();
+			return (window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe().echoes;
+		});
+		expect(inFlight, 'both edits are in flight together').toBe(2);
+		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(DECK.replace('Body two.', 'Body two. SECOND').replace('Body one.', 'Body one. FIRST'));
 		await studioUndo(page).click();
 		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(DECK.replace('Body two.', 'Body two. SECOND'));
 		await studioUndo(page).click();
 		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(DECK);
+	});
+
+	test('a note saved as a press takes its focus is rendered before the click', async ({ page }) => {
+		await openDeckInCompose(page, DECK.replace('Body two.', 'Body two.\n\n<!-- @note{a plain note.} -->'));
+		await page.locator('.cs-host .cs-comment', { hasText: 'note' }).click();
+		const field = page.getByRole('textbox', { name: 'note text' });
+		await field.fill('NEWNOTE');
+		// The press has already caught up when the blur saves the note, so the save itself must not trail.
+		const seen = await field.evaluate(async (el) => {
+			const shell = () => (window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe();
+			const before = shell().source.includes('NEWNOTE');
+			(el as HTMLElement).blur();
+			await Promise.resolve();
+			await Promise.resolve();
+			return { before, saved: shell().source.includes('NEWNOTE'), pending: shell().echoes };
+		});
+		expect(seen).toEqual({ before: false, saved: true, pending: 0 });
 	});
 
 	test('switching to Source right after typing carries the last keys', async ({ page }) => {

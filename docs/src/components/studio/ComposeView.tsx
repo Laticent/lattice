@@ -3216,7 +3216,10 @@ function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The host's newest text, which `source` can trail while a typing transition is pending (StudioShell `latestSource`; the Editor takes the same). */ latestValue?: () => string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, latestValue, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+/** What a change Compose emits says about itself. `typing`: a key's own edit, which the shell may render behind the next key. */
+export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string; typing?: boolean };
+
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The host's newest text, which `source` can trail while a typing transition is pending (StudioShell `latestSource`; the Editor takes the same). */ latestValue?: () => string; onChange: (next: string, meta?: ComposeChangeMeta) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, latestValue, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	const sourceNowRef = React.useRef(source);
@@ -3895,11 +3898,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	panelSessionRef.current = panelSession;
 	const panelOpenRef = React.useRef<{ label: string } | null>(null);
 	/** What an emitted change says about itself: a live-edit panel's write (origin `panel`), a step of its own (`close`, with
-	 *  its label and toast words), or nothing for ordinary typing. */
-	const emitMeta = (tr: Transaction): { close?: boolean; label?: string; undo?: string; origin?: string } | undefined => {
+	 *  its label and toast words), or `typing` when the text surface itself has the focus. A note or title field, a toolbar
+	 *  press and the plain-text fallback say nothing: their text must be rendered before the next event. */
+	const emitMeta = (tr: Transaction, view: EditorView): ComposeChangeMeta | undefined => {
 		const open = panelOpenRef.current;
 		if (open) return { label: open.label, origin: 'panel' };
-		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : undefined;
+		return closesFiloGroup(tr) ? { close: true, label: tr.getMeta(STEP_LABEL), undo: tr.getMeta(UNDO_NOTE) } : view.hasFocus() ? { typing: true } : undefined;
 	};
 	const beginPanel = React.useCallback((label: string): PanelEditSession | null => {
 		const s = panelSessionRef.current?.(label) ?? null;
@@ -4440,7 +4444,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 								hold.base = src;
 								pendingResyncRef.current = merged;
 								lastEmittedRef.current = merged;
-								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr));
+								(retiringRef.current ?? onChangeRef.current)(merged, emitMeta(tr, view));
 							}
 							// ProseMirror can end a composition without a `compositionend` (Android, on a timeout): settle on its last change.
 							if (!view.composing) setTimeout(() => settleHoldRef.current(), 0);
@@ -4449,7 +4453,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 							holdRef.current = null;
 							lastEmittedRef.current = src;
 							// `close`: this change is its own undo step (a pane pick), never joined to the typing before it.
-							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr));
+							(retiringRef.current ?? onChangeRef.current)(src, emitMeta(tr, view));
 						}
 					} else if (closesFiloGroup(tr)) {
 						// An object edit just committed: the next change starts a new undo step.

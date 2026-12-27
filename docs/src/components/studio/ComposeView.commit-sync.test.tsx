@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { EditorView } from 'prosemirror-view';
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,10 +7,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // a new text and WHICH view got it. (No other handle reaches the live view: see ComposeView.sync.test.tsx.)
 const views: EditorView[] = [];
 const updates: { view: number; text: string }[] = [];
+/** Makes the next views fail to build, which leaves Compose on its plain-text fallback. */
+const failBuild = { on: false };
 vi.mock('prosemirror-view', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('prosemirror-view')>();
 	class CapturingView extends actual.EditorView {
 		constructor(...args: ConstructorParameters<typeof actual.EditorView>) {
+			if (failBuild.on) throw new Error('no view');
 			super(...args);
 			views.push(this as unknown as EditorView);
 		}
@@ -37,6 +40,7 @@ function Probe({ seen }: { seen: string[] }) {
 beforeEach(() => {
 	views.length = 0;
 	updates.length = 0;
+	failBuild.on = false;
 });
 
 describe('Compose takes in an outside change inside the commit that brings it (filo-live.spec.ts, the IME test)', () => {
@@ -103,5 +107,36 @@ describe('Compose while `source` trails its typing', () => {
 	it('a view built while `source` trails starts from the newest text', () => {
 		render(<ComposeView source={deck('body two')} latestValue={() => deck('body two NEWEST')} onChange={() => {}} />);
 		expect(shown(), 'the view was seeded from the trailing render').toContain('NEWEST');
+	});
+});
+
+// The shell renders `typing` behind the next key, so only a key's own edit may say it: anything else can be followed at once
+// by a click that reads the rendered text (a note saved as a press takes its focus), or is a field React controls.
+describe('what Compose calls typing', () => {
+	const typed = () => {
+		const metas: (boolean | undefined)[] = [];
+		const texts: string[] = [];
+		render(<ComposeView source={deck('body two')} onChange={(s, meta) => { texts.push(s); metas.push(meta?.typing); }} />);
+		return { metas, texts, view: views.at(-1) };
+	};
+
+	it('an edit is typing only while the text surface has the focus', () => {
+		const { metas, view } = typed();
+		const v = view as EditorView;
+		const focus = vi.spyOn(v, 'hasFocus');
+		focus.mockReturnValue(true);
+		act(() => v.dispatch(v.state.tr.insertText('A', v.state.doc.content.size - 2)));
+		focus.mockReturnValue(false);
+		act(() => v.dispatch(v.state.tr.insertText('B', v.state.doc.content.size - 2)));
+		expect(metas).toEqual([true, undefined]);
+	});
+
+	it('the plain-text fallback never says typing: React puts a controlled field back to a value that trails it', () => {
+		failBuild.on = true;
+		const { metas, texts, view } = typed();
+		expect(view).toBeUndefined();
+		fireEvent.change(screen.getByRole('textbox', { name: 'Deck source' }), { target: { value: 'plain' } });
+		expect(texts).toEqual(['plain']);
+		expect(metas).toEqual([undefined]);
 	});
 });
