@@ -941,7 +941,7 @@ describe('captureOpened', () => {
 	beforeEach(() => { vi.useFakeTimers(); });
 	afterEach(() => { vi.useRealTimers(); });
 
-	const at = (s: number) => new Promise<void>((resolve) => { setTimeout(resolve, s * 1000); });
+	const at = (s: number) => new Promise<void>((resolve) => { setTimeout(resolve, s * 1000); }); // flaky-ok: fake clock (vi.useFakeTimers), so no real time passes
 	const never = new Promise<void>(() => {});
 	/** The second the wait ended at and what it said, with the deck in the frame from second `deckAt`. */
 	async function endOf({ open = never, slidesIn = never, deckAt = Infinity }: { open?: Promise<void>; slidesIn?: Promise<void>; deckAt?: number }) {
