@@ -21,8 +21,9 @@ name: Checkout time nightly (actions/checkout duration and stalls)
 # finding. A clean night COMMENTS and never closes: the limits are committed in the tool, so raising
 # one turns a night green without making a checkout faster, the same shape as a re-bless.
 #
-# COST. About 20 API pages to list a day's runs, 150 job reads, and a log read only for a suspect
-# step: under 200 calls of the token's hourly budget, about 2 minutes.
+# COST. One list call per hour of the window (one query stops at 1,000 runs, and a day here is about
+# 1,800), 150 job reads, and a log read only for a suspect step: about 200 calls of the token's
+# hourly budget, about 2 minutes.
 #
 # DRY RUN. Dispatch with `p95` set low (try 5): the tool flags the same day against a tighter limit,
 # the job summary shows the issue it would file, and nothing is filed.

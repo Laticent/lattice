@@ -59,25 +59,48 @@ const seconds = (s) => (new Date(s.completed_at) - new Date(s.started_at)) / 100
  * away by another checkout that ran. That second shape is the sparse retry pair, but the API cannot
  * tell it apart from a job that checks out two repositories (skillspector-nightly), and it reports the
  * failed first attempt as `success` (continue-on-error). So the log decides: a stall is STALL_LOG in
- * the log, or a step over HANG_S. PURE but for `logOf`.
+ * THAT STEP's part of the log (another step's retry lines say nothing about this checkout), or a step
+ * over HANG_S. PURE but for `logOf`.
  */
 export function checkoutSteps(job, logOf = () => '') {
   const all = job.steps || [];
   const ran = (s) => s && isCheckoutStep(s.name) && s.started_at && s.completed_at && s.conclusion !== 'skipped';
-  let log = null;
+  let sections = null;
   const out = [];
-  for (const s of all.filter(ran)) {
+  for (const [k, s] of all.filter(ran).entries()) {
     const secs = seconds(s);
     const next = all.find((n) => n.number === s.number + 1);
     const pair = Boolean(ran(next));
     let stalled = secs > HANG_S;
     if (!stalled && (secs > STALL_S || pair)) {
-      log ??= String(logOf(job.id) || '');
-      stalled = STALL_LOG.test(log);
+      sections ??= checkoutSections(String(logOf(job.id) || ''));
+      stalled = STALL_LOG.test(sections[k] || '');
     }
     out.push({ seconds: secs, retried: pair && stalled, stalled, job: job.name, url: job.html_url });
   }
   return out;
+}
+
+/**
+ * A job log cut into its checkout steps' parts, in order: each part runs from a
+ * `##[group]Run actions/checkout@…` line to the next step's `##[group]Run …` line (a checkout's own
+ * groups, "Fetching the repository" and the rest, do not start with `Run `). A skipped step writes no
+ * group, so the k-th part is the k-th checkout step that ran. PURE.
+ */
+export function checkoutSections(log) {
+  const parts = [];
+  let cur = null;
+  for (const line of log.split('\n')) {
+    const m = /##\[group\](Run .*)$/.exec(line);
+    if (m) {
+      cur = isCheckoutStep(m[1]) ? [] : null;
+      if (cur) parts.push(cur);
+      continue;
+    }
+    if (/##\[group\]Post /.test(line) || /^\S*\s*Post job cleanup\./.test(line)) cur = null;
+    if (cur) cur.push(line);
+  }
+  return parts.map((p) => p.join('\n'));
 }
 
 /** The q-quantile of sorted numbers, nearest rank. PURE. */
@@ -118,24 +141,46 @@ export function jobLog(repo, jobId) {
   return r.status === 0 ? r.stdout : '';
 }
 
+/** The API's runs list stops at this many results for one filter (a day here is about 1,800). */
+export const LIST_CAP = 1000;
+const iso = (t) => new Date(t).toISOString().replace(/\.\d+Z$/, 'Z');
+
 /**
- * Read the steps from the API. Lists every completed run in the window (cheap: 100 a page), drops
- * the skipped ones (no job ran), and reads the jobs of `sample` runs spread evenly across the rest.
+ * Read the steps from the API. Lists every completed run in the window one HOUR at a time, because a
+ * single `created>=` query stops at LIST_CAP results and would cover only the newest few hours. An
+ * hour that still hits the cap is reported, not hidden. Drops skipped runs (no job ran), reads the jobs
+ * of `sample` runs spread evenly across the rest, and skips (and counts) a run whose jobs it cannot
+ * read: one 5xx must not cost the night its verdict.
  */
 export function collect({ repo, hours = 24, sample = 150, api = ghApi, logOf = (id) => jobLog(repo, id), now = Date.now() }) {
-  const since = new Date(now - hours * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z');
   const runs = [];
-  for (let page = 1; page <= 50; page++) {
-    const got = api(`repos/${repo}/actions/runs?status=completed&created=%3E%3D${since}&per_page=100&page=${page}`)?.workflow_runs || [];
-    runs.push(...got.filter((r) => r.conclusion !== 'skipped'));
-    if (got.length < 100) break;
+  const capped = [];
+  for (let h = hours; h > 0; h--) {
+    const from = iso(now - h * 3600_000);
+    const to = iso(now - (h - 1) * 3600_000 - 1000);
+    let seen = 0;
+    for (let page = 1; page <= LIST_CAP / 100; page++) {
+      const got = api(`repos/${repo}/actions/runs?status=completed&created=${from}..${to}&per_page=100&page=${page}`)?.workflow_runs || [];
+      seen += got.length;
+      runs.push(...got.filter((r) => r.conclusion !== 'skipped'));
+      if (got.length < 100) break;
+    }
+    if (seen >= LIST_CAP) capped.push(from);
   }
   const picked = spread(runs, sample);
   const steps = [];
+  let unread = 0;
   for (const run of picked) {
-    for (const job of api(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`)?.jobs || []) steps.push(...checkoutSteps(job, logOf));
+    let jobs;
+    try {
+      jobs = api(`repos/${repo}/actions/runs/${run.id}/jobs?filter=latest&per_page=100`)?.jobs || [];
+    } catch {
+      unread++;
+      continue;
+    }
+    for (const job of jobs) steps.push(...checkoutSteps(job, logOf));
   }
-  return { steps, runs: picked.length, of: runs.length, since };
+  return { steps, runs: picked.length - unread, of: runs.length, unread, capped, since: iso(now - hours * 3600_000) };
 }
 
 /** The markdown report: the issue body on a regression, the job summary every night. PURE. */
@@ -181,7 +226,9 @@ function main(argv) {
     const hours = Number(arg(argv, '--hours', 24));
     const got = collect({ repo, hours, sample: Number(arg(argv, '--sample', 150)) });
     steps = got.steps;
-    window = `${got.runs} of the ${got.of} completed runs of ${repo} since ${got.since} (the last ${hours} h), spread evenly.`;
+    window = `${got.runs} of the ${got.of} completed runs of ${repo} since ${got.since} (the last ${hours} h, read hour by hour), spread evenly.`;
+    if (got.unread) window += ` ${got.unread} run(s) whose jobs could not be read were skipped.`;
+    if (got.capped.length) window += ` The hour(s) from ${got.capped.join(', ')} hit the API's ${LIST_CAP}-run cap and are only partly read.`;
   }
   const s = summarize(steps, opts);
   const md = report(s, { window });

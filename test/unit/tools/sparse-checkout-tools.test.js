@@ -66,10 +66,14 @@ function retryProblem(steps, i) {
   if (!isCheckout(retry)) return 'is not followed by its retry (the same checkout step again)';
   if (retry.uses !== first.uses) return `retry uses ${retry.uses}, not ${first.uses}`;
   if (JSON.stringify(retry.with) !== JSON.stringify(first.with)) return 'retry has a different `with:` than the first attempt';
+  // Exactly the failure test, after the first attempt's own `if:` when it has one: a substring
+  // match let `… == 'failure' || true` (always runs) and `… && false` (never runs) through.
   const want = `steps.${first.id}.outcome == 'failure'`;
-  const cond = String(retry.if || '').replace(/\s+/g, ' ');
+  const sp = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const cond = sp(retry.if);
   if (!cond.includes(want)) return `retry's \`if:\` does not read \`${want}\``;
-  if (first.if && !cond.includes(String(first.if).replace(/\s+/g, ' '))) return "retry's `if:` drops the first attempt's own condition";
+  if (first.if && !cond.includes(sp(first.if))) return "retry's `if:` drops the first attempt's own condition";
+  if (cond !== (first.if ? `${sp(first.if)} && ${want}` : want)) return `retry's \`if:\` must be exactly \`${first.if ? `${sp(first.if)} && ` : ''}${want}\``;
   if (retry['continue-on-error']) return 'retry is continue-on-error, so a second stall would pass silently';
   return null;
 }
@@ -181,6 +185,8 @@ test('the retry check fails on each wrong shape (failing arms)', () => {
   const gated = co({ id: 'checkout', 'continue-on-error': true, if: "github.event_name == 'merge_group'" });
   assert.match(retryProblem([gated, retry()], 0), /drops the first attempt's own condition/);
   assert.equal(retryProblem([gated, retry({ if: "github.event_name == 'merge_group' && steps.checkout.outcome == 'failure'" })], 0), null);
+  assert.match(retryProblem([first, retry({ if: "steps.checkout.outcome == 'failure' || true" })], 0), /must be exactly/);
+  assert.match(retryProblem([first, retry({ if: "steps.checkout.outcome == 'failure' && false" })], 0), /must be exactly/);
 });
 
 test('the read scan finds node entries, local actions and github-script reads', () => {

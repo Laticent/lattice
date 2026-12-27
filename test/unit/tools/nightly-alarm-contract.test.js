@@ -289,7 +289,8 @@ function retriedCheckout(steps, i) {
     isCo(retry) &&
     retry.uses === first.uses &&
     JSON.stringify(retry.with) === JSON.stringify(first.with) &&
-    norm(retry.if).includes(`steps.${first.id}.outcome == 'failure'`) &&
+    // Exactly the failure test (after the first attempt's own `if:`, if any): `|| true` or `&& false` is not a retry.
+    norm(retry.if) === (first.if ? `${norm(first.if)} && ` : '') + `steps.${first.id}.outcome == 'failure'` &&
     retry['continue-on-error'] !== true
   );
 }
@@ -630,6 +631,8 @@ test('nightly alarm contract', async (t) => {
     assert.equal(retriedCheckout([first, { run: 'true' }], 0), false, 'no retry after it: still guarded');
     assert.equal(retriedCheckout([first, co({ if: "steps.checkout.outcome == 'failure'", with: { 'sparse-checkout': '.github' } })], 0), false, 'a retry of a different checkout');
     assert.equal(retriedCheckout([first, co()], 0), false, 'a retry that runs every time');
+    assert.equal(retriedCheckout([first, co({ if: "steps.checkout.outcome == 'failure' || true" })], 0), false, 'a retry that always runs');
+    assert.equal(retriedCheckout([first, co({ if: "steps.checkout.outcome == 'failure' && false" })], 0), false, 'a retry that never runs');
     assert.equal(retriedCheckout([first, co({ if: "steps.checkout.outcome == 'failure'", 'continue-on-error': true })], 0), false, 'a retry that may itself fail quietly');
     assert.equal(retriedCheckout([{ ...first, uses: undefined, run: 'probe' }, retry], 0), false, 'only a checkout');
   });
