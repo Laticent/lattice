@@ -1,0 +1,59 @@
+name: Retire the August tag
+
+# One-off, dispatch only: RELEASE.md release-day step 3 (issue #3449). Relabels the August
+# release so `v1.0.0` is free for the first npm release: creates tag v0.9.0 at the August
+# commit, moves GitHub Release 367506518 onto it as a pre-release named v0.9.0, then deletes
+# tag v1.0.0. tools/retire-august-tag.js holds every target as a constant, checks each one
+# before any write, and skips a step that is already done, so a second dispatch is a no-op.
+#
+# Why its own workflow and not a step in release.yml or release-publish.yml: both of those run
+# on every release (and release-publish on pushes to main), so a step there would sit on the
+# release path forever for a job that runs once. A separate dispatch-only file is the smaller
+# change and touches neither. Delete this file after the 1.0.0 release.
+#
+# Writes go through the REST API with AUTOMATION_PAT, the token release.yml uses, from the
+# `automation` environment, which admits only `main`. No `git push`, no checkout of the
+# token into git config, no `npm ci`.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the plan and write nothing'
+        type: boolean
+        default: false
+
+# The same group as the two release workflows: never relabel while a release runs.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  retire:
+    runs-on: ubuntu-24.04
+    environment: automation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Retire v1.0.0 (create v0.9.0, move the release, delete v1.0.0)
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMATION_PAT }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          # Moves refs over REST, not git push, so no hook could run; off anyway, per
+          # test/unit/tools/workflow-push-identity.test.js, in case the step ever grows a push.
+          LEFTHOOK: '0'
+        run: |
+          set -euo pipefail
+          if [ "$DRY_RUN" = "true" ]; then
+            node tools/retire-august-tag.js --dry-run
+          else
+            node tools/retire-august-tag.js
+          fi
