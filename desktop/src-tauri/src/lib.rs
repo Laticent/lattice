@@ -18,6 +18,7 @@ use percent_encoding::percent_decode_str;
 use tauri::ipc::{InvokeBody, Request};
 use tauri::webview::NewWindowResponse;
 use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+#[cfg(not(feature = "selftest"))]
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -47,18 +48,32 @@ async fn save_file(app: tauri::AppHandle, window: tauri::Window, request: Reques
         .map(|v| percent_decode_str(v).decode_utf8_lossy().into_owned())
         .unwrap_or_else(|| "untitled".into());
 
+    let Some(path) = save_target(&app, &window, &name)? else {
+        return Ok(false);
+    };
+    std::fs::write(&path, bytes).map_err(|e| format!("could not write {}: {e}", path.display()))?;
+    Ok(true)
+}
+
+/// Where `save_file` writes: the file the user picks in the OS save dialog, or `None` when they dismiss it.
+#[cfg(not(feature = "selftest"))]
+fn save_target(app: &tauri::AppHandle, window: &tauri::Window, name: &str) -> Result<Option<PathBuf>, String> {
     // Owned by the window that asked: without an owner, Windows opened Save As behind the app
     // window (found on the windows-2025 runner, plan #4024 D1), where a person may never see it.
-    let mut dialog = app.dialog().file().set_parent(&window).set_file_name(safe_file_name(&name));
-    if let Some(ext) = extension_of(&name) {
+    let mut dialog = app.dialog().file().set_parent(window).set_file_name(safe_file_name(name));
+    if let Some(ext) = extension_of(name) {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext.as_str()]);
     }
     let Some(picked) = dialog.blocking_save_file() else {
-        return Ok(false);
+        return Ok(None);
     };
-    let path: PathBuf = picked.into_path().map_err(|e| e.to_string())?;
-    std::fs::write(&path, bytes).map_err(|e| format!("could not write {}: {e}", path.display()))?;
-    Ok(true)
+    picked.into_path().map(Some).map_err(|e| e.to_string())
+}
+
+/// The self-test build answers the dialog itself (no person is there to pick): `Saved/` in the vault folder.
+#[cfg(feature = "selftest")]
+fn save_target(app: &tauri::AppHandle, _window: &tauri::Window, name: &str) -> Result<Option<PathBuf>, String> {
+    selftest::save_target(app, &safe_file_name(name)).map(Some)
 }
 
 /// Open a PDF the Studio produced (its print PDF) in the system PDF viewer, where Print lives.
@@ -447,7 +462,7 @@ pub fn run() {
             let dev_url = if cfg!(debug_assertions) { app.config().build.dev_url.clone() } else { None };
             let nav_app = app.handle().clone();
             let popup_app = app.handle().clone();
-            let window = WebviewWindowBuilder::from_config(app.handle(), &config)?
+            let builder = WebviewWindowBuilder::from_config(app.handle(), &config)?
                 .on_navigation(move |url| {
                     if is_app_url(url, dev_url.as_ref()) {
                         return true;
@@ -466,8 +481,11 @@ pub fn run() {
                         let _ = popup_app.opener().open_url(url.as_str(), None::<&str>);
                     }
                     NewWindowResponse::Deny
-                })
-                .build()?;
+                });
+            // The self-test page drives the Studio's own seam module (docs/src/lib/platform.js), handed to it here.
+            #[cfg(feature = "selftest")]
+            let builder = builder.initialization_script(selftest::seam_script());
+            let window = builder.build()?;
             hide_the_engine(&window);
             #[cfg(feature = "selftest")]
             selftest::arm_deadline(app.handle().clone());

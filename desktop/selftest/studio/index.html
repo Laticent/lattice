@@ -2,35 +2,45 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Vault self-test</title>
-<!-- The vault self-test (desktop/src-tauri/src/selftest.rs): CI loads this page in place of the Studio in a
-     `selftest` build and it drives the real vault commands through the webview's IPC. Never shipped. -->
+<title>Desktop self-test</title>
+<!-- The desktop self-test (desktop/src-tauri/src/selftest.rs): CI loads this page in place of the Studio in a
+     `selftest` build and it drives the real vault commands through the webview's IPC, then the Studio's own save
+     seam (docs/src/lib/platform.js): a deck edit saved and read back, a Markdown download and a PDF export through
+     `save_file`. Never shipped. -->
 <style>
-  body { font: 18px/1.5 system-ui, sans-serif; margin: 32px; background: #fff; color: #111; }
-  h1 { font-size: 28px; }
-  li.pass::marker { content: "PASS  "; color: #176f2c; font-weight: 700; }
-  li.fail::marker { content: "FAIL  "; color: #b3261e; font-weight: 700; }
-  #verdict { font-size: 32px; font-weight: 700; }
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 24px 32px; background: #fff; color: #111; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 12px 0 0; }
+  ol { margin: 4px 0; }
+  li b { display: inline-block; width: 3.4em; }
+  li.pass b { color: #176f2c; }
+  li.fail b { color: #b3261e; }
+  #verdict { margin-left: 16px; }
+  #verdict.pass { color: #176f2c; }
+  #verdict.fail { color: #b3261e; }
 </style>
 </head>
 <body>
-<h1>Feybon Studio Desktop: vault self-test</h1>
+<h1>Feybon Studio Desktop: self-test <span id="verdict">running…</span></h1>
 <p id="where"></p>
+<h2>The vault folder</h2>
 <ol id="steps"></ol>
-<p id="verdict">running…</p>
+<h2>Save and export, through the Studio's seam (platform.js)</h2>
+<ol id="saves"></ol>
 <script>
 const invoke = (cmd, args, options) => window.__TAURI_INTERNALS__.invoke(cmd, args, options);
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const log = [];
 let ok = true;
+let list = 'steps';
 const step = (name, pass, detail = '') => {
   ok = ok && pass;
   log.push(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`);
   const li = document.createElement('li');
   li.className = pass ? 'pass' : 'fail';
-  li.textContent = `${name}${detail ? ` (${detail})` : ''}`;
-  document.getElementById('steps').append(li);
+  li.append(Object.assign(document.createElement('b'), { textContent: pass ? 'PASS' : 'FAIL' }), `${name}${detail ? ` (${detail})` : ''}`);
+  document.getElementById(list).append(li);
 };
 const asText = (v) => dec.decode(v instanceof Uint8Array ? v : new Uint8Array(v));
 const withPath = (path) => ({ headers: { 'x-feybon-path': encodeURIComponent(path) } });
@@ -46,7 +56,7 @@ async function run() {
   // The app writes; the file is on disk with those bytes.
   const P = 'Decks/ci-roundtrip.md';
   await invoke('vault_write', enc.encode('# From the app\n'), withPath(P));
-  const onDisk = await invoke('selftest_outside_read', { path: P });
+  const onDisk = asText(await invoke('selftest_outside_read', { path: P }));
   step('an edit in the app lands on disk', onDisk === '# From the app\n', JSON.stringify(onDisk));
 
   // Another program edits the file; the watcher tells the page, and the page reads the new bytes. First take the events
@@ -84,12 +94,123 @@ async function run() {
   // Confinement holds in the real IPC too.
   const refused = await invoke('vault_read', { path: '../outside.md' }).then(() => false, () => true);
   step('a path outside the folder is refused', refused);
+
+  list = 'saves';
+  await saves();
+}
+
+// The Studio's own seam module, as the app ships it (selftest.rs `seam_script` hands over its source): its one import
+// is pointed at host.js's own copy, so every call below runs platform.js's code, not a copy of it.
+async function seam() {
+  const src = window.__FEYBON_SEAM__;
+  if (!src) throw new Error('no seam source: this build lacks selftest.rs seam_script');
+  const url = (text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
+  const IMPORT = "from './host.js'";
+  if (src['platform.js'].split(IMPORT).length !== 2) throw new Error(`platform.js no longer imports host.js as ${IMPORT}`);
+  return import(url(src['platform.js'].replace(IMPORT, `from '${url(src['host.js'])}'`)));
+}
+
+// A PDF as the Studio's raster export builds one: each page a canvas, encoded JPEG by this engine, drawn full-page.
+// Written here because the Studio's own PDF writer needs the docs build, which this test does not have (selftest.rs).
+async function pdfOf(count) {
+  const W = 1920, H = 1080;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext('2d');
+  let seed = 0x5eed;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) >>> 0) >>> 16) & 255;
+  const jpegs = [];
+  for (let i = 0; i < count; i++) {
+    const img = g.createImageData(W, H);
+    for (let k = 0; k < img.data.length; k += 4) {
+      img.data[k] = rand(); img.data[k + 1] = rand(); img.data[k + 2] = rand(); img.data[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    g.fillStyle = '#fff';
+    g.fillRect(160, 380, 1600, 320);
+    g.fillStyle = '#111';
+    g.font = 'bold 96px system-ui, sans-serif';
+    g.fillText(`Self-test page ${i + 1} of ${count}`, 220, 580);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92));
+    jpegs.push(new Uint8Array(await blob.arrayBuffer()));
+  }
+  const parts = [];
+  const offsets = [];
+  let length = 0;
+  const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); length += b.length; };
+  const obj = (n, ...body) => { offsets[n] = length; put(`${n} 0 obj\n`); body.forEach(put); put('\nendobj\n'); };
+  put('%PDF-1.4\n');
+  put(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])); // the binary marker line
+  const PW = 960, PH = 540; // points, 16:9
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, `<< /Type /Pages /Kids [${jpegs.map((_, i) => `${3 + 3 * i} 0 R`).join(' ')}] /Count ${count} >>`);
+  jpegs.forEach((jpeg, i) => {
+    const [page, content, image] = [3 + 3 * i, 4 + 3 * i, 5 + 3 * i];
+    const draw = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
+    obj(page, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${image} 0 R >> >> /Contents ${content} 0 R >>`);
+    obj(content, `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`);
+    obj(image, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`, jpeg, '\nendstream');
+  });
+  const xref = length;
+  const size = 3 + 3 * count;
+  put(`xref\n0 ${size}\n0000000000 65535 f \n`);
+  for (let n = 1; n < size; n++) put(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
+  put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+// What a PDF reader first checks, read from the file on disk.
+function pdfFacts(bytes) {
+  const text = new TextDecoder('latin1').decode(bytes);
+  const pages = (text.match(/\/Type\s*\/Page(?![A-Za-z])/g) || []).length;
+  const count = Number((text.match(/\/Type\s*\/Pages\b[^>]*\/Count\s+(\d+)/) || [])[1] || 0);
+  return { header: text.startsWith('%PDF-'), eof: /%%EOF\s*$/.test(text), pages, count };
+}
+
+async function saves() {
+  const platform = await seam();
+  step('the Studio\'s seam module loads (platform.js)', platform.isDesktop() && typeof platform.saveFile === 'function');
+  const vault = platform.vaultHost();
+
+  // A deck edit, saved as the Studio's desktop vault saves it: a new deck, then an edit written over it.
+  const D = 'Decks/ci-edit.md';
+  const first = '---\ntitle: Board update\n---\n\n# Q4 at a glance\n';
+  const edited = `${first}\n- Revenue up 12%\n- Margin held at 41%\n`;
+  await vault.write(D, enc.encode(first), true);
+  const stat = await vault.write(D, enc.encode(edited), false);
+  const deckOnDisk = asText(await invoke('selftest_outside_read', { path: D }));
+  step('a deck edit saves over the deck on disk', deckOnDisk === edited && stat.bytes === enc.encode(edited).length, `${stat.bytes} bytes`);
+  step('the app reads the saved edit back', asText(await vault.read(D)) === edited);
+  const clobber = await vault.write(D, enc.encode('# new'), true).then(() => false, () => true);
+  step('a new deck never replaces one on disk', clobber && asText(await vault.read(D)) === edited);
+
+  // Download Markdown: the deck's text through saveFile, the save_file command.
+  const mdSaved = await platform.saveFile('Board update.md', new Blob([edited], { type: 'text/markdown' }));
+  const mdOnDisk = mdSaved === 'saved' ? asText(await invoke('selftest_outside_read', { path: 'Saved/Board update.md' })) : null;
+  step('Download Markdown writes the deck to disk (save_file)', mdOnDisk === edited, mdSaved);
+
+  // Export PDF: a multi-megabyte binary file through the same saveFile -> save_file channel. The name carries a ':'
+  // that Windows refuses, cleaned as the dialog's suggestion is.
+  const PAGES = 3;
+  const pdf = await pdfOf(PAGES);
+  const sent = hex(await crypto.subtle.digest('SHA-256', await pdf.arrayBuffer()));
+  const pdfSaved = await platform.saveFile('Board update: Q4.pdf', pdf);
+  step('Export PDF saves a multi-megabyte file (save_file)', pdfSaved === 'saved' && pdf.size > 3 * 1048576, `${pdfSaved}, ${(pdf.size / 1048576).toFixed(1)} MB`);
+  const disk = new Uint8Array(await invoke('selftest_outside_read', { path: 'Saved/Board update- Q4.pdf' }));
+  const facts = pdfFacts(disk);
+  const same = hex(await crypto.subtle.digest('SHA-256', disk)) === sent;
+  step('the PDF on disk is the exported bytes', same && disk.length === pdf.size, `${disk.length} bytes, SHA-256 ${same ? 'matches' : 'differs'}`);
+  step('the PDF on disk is a real PDF', facts.header && facts.eof && facts.pages === PAGES && facts.count === PAGES,
+    `%PDF- ${facts.header ? 'yes' : 'no'}, %%EOF ${facts.eof ? 'yes' : 'no'}, ${facts.pages} pages, /Count ${facts.count}`);
 }
 
 run()
   .catch((err) => step('the run', false, String(err && err.message ? err.message : err)))
   .finally(async () => {
-    document.getElementById('verdict').textContent = ok ? 'PASSED' : 'FAILED';
+    const verdict = document.getElementById('verdict');
+    verdict.textContent = ok ? 'PASSED' : 'FAILED';
+    verdict.className = ok ? 'pass' : 'fail'; // the top line of every screenshot, whatever the screen's height
     await sleep(1500); // painted before the screenshot
     await invoke('selftest_done', { ok, log: log.join('\n') });
   });
