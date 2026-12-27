@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: perf-startup-bytes
 state: working
-updated: 2026-12-27T20:25:20Z
+updated: 2026-12-27T20:50:01Z
 budget: 1 agent runs (Opus)
-goal: the preview's startup script carries only what every slide needs
+goal: a smaller preview startup script
 waits_on: none
 unblocks: none
 ---
