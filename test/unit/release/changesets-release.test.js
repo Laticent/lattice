@@ -574,7 +574,7 @@ describe('the next candidate: a hand-set 1.0.0-rc.<N+1> after rc.N shipped (owne
     assert.deepEqual(r.published.map((p) => `${p.name}@${p.version}`).sort(), ['@laticent/calco@0.1.1', `${ENGINE}@${RC2}`]);
     assert.equal(args(), 'publish --tag next');
     assert.ok(r.tags.includes(`v${RC2}`));
-    assert.match(fs.readFileSync(r.notesFile, 'utf8'), /^> \*\*Release candidate\.\*\* `1\.0\.0-rc\.2` is on npm under the `next` tag/);
+    assert.match(fs.readFileSync(r.notesFile, 'utf8'), /^# Feybon 1\.0\.0\n\n> \*\*This is a release candidate\.\*\* Until 1\.0\.0 ships, add `@next`/);
   });
 
   test('after rc.2 ships, the next engine changeset releases 1.0.0, as after rc.1 (real `changeset version`)', (t) => {
