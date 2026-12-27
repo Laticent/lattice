@@ -17,10 +17,16 @@ declare global {
 	}
 }
 
-const themeBase = bootUrl('themeBase');
-if (themeBase) {
-	const { palette, mode } = document.documentElement.dataset;
-	// The seed runs only for the welcome deck, which has a pane slide: the bake's build fails if it ever has none.
-	const seeded = window.__studioPackedBase;
-	createThemeFetcher(themeBase, { live: true }).prefetchLive(palette || 'cuoio', mode === 'dark' ? 'dark' : 'light', seeded ? true : mayHavePanes(deckSourceFor(loadBootDeck())), seeded);
+try {
+	const themeBase = bootUrl('themeBase');
+	if (themeBase) {
+		const { palette, mode } = document.documentElement.dataset;
+		// The seed runs only for the welcome deck, which has a pane slide: the bake's build fails if it ever has none.
+		const seeded = window.__studioPackedBase;
+		// The fetcher holds it from here: a global would keep its 1.5 MB of text for the life of the page.
+		window.__studioPackedBase = undefined;
+		createThemeFetcher(themeBase, { live: true }).prefetchLive(palette || 'cuoio', mode === 'dark' ? 'dark' : 'light', seeded ? true : mayHavePanes(deckSourceFor(loadBootDeck())), seeded);
+	}
+} catch {
+	// Saved data this cannot read is the shell's to report: a throw here would stop the island before its error card exists.
 }

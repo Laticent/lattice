@@ -64,7 +64,9 @@ test('switching palettes and modes fetches each palette once and packs nothing',
 	}
 	expect(new Set(Object.values(seen)).size, 'each palette showed its own colors').toBe(4);
 	const count = (file: string) => sheets.filter((f) => f === file).length;
-	for (const file of ['feybon.packed.css', 'indaco.css', 'onyx.css', 'a11y-deuteranopia.css']) expect(count(file), file).toBe(1);
+	// The welcome deck brought the pane base, which draws a deck without panes too: no second download.
+	for (const file of ['feybon.packed-panes.css', 'indaco.css', 'onyx.css', 'a11y-deuteranopia.css']) expect(count(file), file).toBe(1);
+	expect(count('feybon.packed.css')).toBe(0);
 });
 
 test('a second switch that lands while the first palette is still loading wins', async ({ page }) => {
@@ -91,22 +93,50 @@ test('a second switch that lands while the first palette is still loading wins',
 	expect((await shown(page, 'Back to it')).tokens).not.toBe(later.tokens);
 });
 
-for (const [name, front, body, base] of [
-	['another size', 'palette: indaco\nsize: 1:1', undefined, 'feybon.packed.css'],
-	['math, whose fonts load on demand', 'palette: indaco', 'Euler: $e^{x}$', 'feybon.packed.css'],
-	['panes', 'palette: indaco', '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two', 'feybon.packed-panes.css'],
+for (const [name, front, body] of [
+	['another size', 'palette: indaco\nsize: 1:1', undefined],
+	['math, whose fonts load on demand', 'palette: indaco', 'Euler: $e^{x}$'],
+	['panes', 'palette: indaco', '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two'],
 ] as const) {
 	test(`a deck previews from the packed base: ${name}`, async ({ page }) => {
 		const sheets = await open(page);
 		await paste(page, deck(front, 'Packed slide', body));
 		expect((await shown(page, 'Packed slide')).unpacked).toBe(false);
-		expect(sheets).toContain(base);
+		expect(sheets).toContain('feybon.packed-panes.css');
 	});
 }
 
-test('a packed base that does not load still previews, packed in the page', async ({ page }) => {
-	await page.route('**/feybon.packed.css', (route) => route.abort());
+test('a visit that opens a deck without panes loads the smaller base, and the pane one when a pane is written', async ({ page }) => {
+	await page.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
+	const sheets = await open(page);
+	expect((await shown(page, 'Stored slide')).unpacked).toBe(false);
+	expect(sheets).toContain('feybon.packed.css');
+	expect(sheets).not.toContain('feybon.packed-panes.css');
+	await paste(page, deck('palette: indaco', 'Pane slide', '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two'));
+	expect((await shown(page, 'Pane slide')).unpacked).toBe(false);
+	expect(sheets).toContain('feybon.packed-panes.css');
+});
+
+test('packed bases that do not load still preview, packed in the page', async ({ page }) => {
+	await page.route('**/feybon.packed*.css', (route) => route.abort());
 	await open(page);
 	await paste(page, deck('palette: indaco', 'Fallback slide'));
 	expect((await shown(page, 'Fallback slide')).unpacked).toBe(true);
+});
+
+test('a deck without panes still draws after the first slide when the engine folder is gone (offline, or a deploy)', async ({ page }) => {
+	await open(page);
+	await page.route('**/playground/v/**', (route) => route.fulfill({ status: 404, body: '' }));
+	await paste(page, deck('palette: cuoio', 'After the deploy'));
+	expect((await shown(page, 'After the deploy')).unpacked).toBe(false);
+});
+
+test('a pane written once the engine folder is gone still draws, from the plain base', async ({ page }) => {
+	await page.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
+	await page.route('**/feybon.font-paths.css', (route) => route.abort());
+	await open(page);
+	await shown(page, 'Stored slide');
+	await page.route('**/playground/v/**', (route) => route.fulfill({ status: 404, body: '' }));
+	await paste(page, deck('palette: indaco', 'Late pane', '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two'));
+	expect((await shown(page, 'Late pane')).unpacked).toBe(false);
 });

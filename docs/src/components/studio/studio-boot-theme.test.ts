@@ -37,7 +37,7 @@ describe('studio-boot-theme', () => {
 		const seeded = Promise.resolve('css');
 		window.__studioPackedBase = seeded;
 		await import('./studio-boot-theme');
-		window.__studioPackedBase = undefined;
+		expect(window.__studioPackedBase, 'the page keeps no second hold on the text').toBeUndefined();
 		expect(prefetchLive.mock.calls).toEqual([['cuoio', 'light', true, seeded]]);
 	});
 
@@ -47,6 +47,11 @@ describe('studio-boot-theme', () => {
 		document.documentElement.dataset.mode = 'dark';
 		await import('./studio-boot-theme');
 		expect(prefetchLive.mock.calls).toEqual([['indaco', 'dark', false, undefined]]);
+	});
+
+	it.each(['[null]', '"abc"', '{"length":1}'])('saved data it cannot read (%s) does not stop the island', async (index) => {
+		localStorage.setItem('feybon-studio-deck-index', index);
+		await expect(import('./studio-boot-theme')).resolves.toBeDefined();
 	});
 
 	it('fetches nothing when the page names no theme base, or one that is not a plain path', async () => {

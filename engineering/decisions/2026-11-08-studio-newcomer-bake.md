@@ -331,6 +331,11 @@ fetches it (`window.__studioPackedBase`), and `studio-boot-theme.ts` hands that 
 A first draft kept a whole sheet for the bake. A first visit then downloaded the pane styles twice, in that sheet and in the
 base, and on slow 4G (1.6 Mbit/s, 150 ms, 4x CPU, 12 alternated loads) its slide came 0.8 s later than on `main`.
 
+A page keeps the base it has. After a first visit that is the pane one, and it draws a deck without panes too
+(`docs/src/lib/live-panes.ts`): the extra rules match nothing outside a pane, so there is no second download and the slide still
+draws if the tab goes offline or outlives a deploy. The other way round, a page that holds only the plain base and can load
+nothing draws a pane from the plain one, short of that layout's own rules, until the pane base can be had.
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this

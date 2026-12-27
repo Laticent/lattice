@@ -493,6 +493,30 @@ describe('a live fetcher', () => {
 		expect(registered.get('feybon')).toContain('.whole{}');
 	});
 
+	it('draws a pane deck from the plain base when nothing else can load, and takes the real one when it can', async () => {
+		const themes = createThemeFetcher(base, { live: true });
+		await themes.ensure('indaco', 'light');
+		vi.stubGlobal('fetch', async () => {
+			throw new TypeError('offline');
+		});
+		await themes.ensure('indaco', 'light', true);
+		expect(registered.get('feybon:packed-panes')).toBe(registered.get('feybon:packed'));
+		const standIn = themes.pluginFacesActive(true);
+		// Asked again while still offline: nothing is registered again, so the engine keeps the sheets it composed.
+		registered.set('feybon:packed-panes', 'kept');
+		await themes.ensure('indaco', 'light', true);
+		expect(registered.get('feybon:packed-panes')).toBe('kept');
+		vi.stubGlobal('fetch', async (url: string) => new Response(FILES[url.split('/').pop() as string]));
+		await themes.ensure('indaco', 'light', true);
+		expect(registered.get('feybon:packed-panes')).toContain('.panes{}');
+		expect(themes.pluginFacesActive(true), 'a frame drawn under the stand-in is told to take the new sheet').not.toBe(standIn);
+	});
+
+	it('still fails when no base was ever loaded', async () => {
+		missing = new Set(['feybon.packed.css', 'feybon.packed-panes.css', PREPARED_THEME_FILE]);
+		await expect(createThemeFetcher(base, { live: true }).ensure('indaco', 'light', true)).rejects.toThrow('404');
+	});
+
 	it('takes the packed base the page’s head already started, and fetches it when that failed', async () => {
 		const file = PREPARED_SHEETS[packedBase.PACKED_PANE_BASE].file;
 		const asked = () => requested.filter((u) => u.endsWith(file)).length;

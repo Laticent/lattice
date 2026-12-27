@@ -56,6 +56,7 @@ import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
 import { pluginDataMissing } from '../lib/ensure-plugin-data';
 import { liveMediaAttr } from '../lib/live-media-attr';
+import { livePanes } from '../lib/live-panes';
 import { ensureEngine } from '../lib/load-engine';
 import { renderMarkdown } from '../lib/render-engine';
 import { hasRenderListeners, patchOverflow, type RenderStats, recordRenderSample } from '../lib/render-metrics';
@@ -2066,7 +2067,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', source = ''): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
-		themes.prefetchLive(palette, modeOverride ?? mode, mayHavePanes(source));
+		themes.prefetchLive(palette, modeOverride ?? mode, livePanes(window.FeybonPlayground, mayHavePanes(source)));
 	}
 
 	/**
@@ -2259,7 +2260,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		// ONE SHEET FOR THE WHOLE DECK: the deck, not the slide, says whether it carries the pane twins, so a slide swap never
 		// loads another sheet (lib/engine/themes.js `cssFor`, `live`).
-		const panes = mayHavePanes(scan);
+		const panes = livePanes(PG, mayHavePanes(scan));
 		const liveSheet = panes ? 'panes' : 'plain';
 		const facesReady = themes.ensurePluginFaces(facedUsed, panes);
 		const ensureTheme = extra
@@ -2380,7 +2381,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// The unmeasured retry (a failed measured split) draws as Present does, so it shares Present's cache entry.
 					const measuredKey = typeof opts?.caretText === 'string' && !opts?.unmeasured ? 'm' : 'u';
 					const key = typeof opts?.slideIndex === 'number'
-						? `${memoKey(renderSource, theme, mode, extraCss || '', extra?.css || '')}|${liveSheet}|${pluginKey}|${measuredKey}|${samplesBase}|${slicePage ? `${slicePage.offset}/${slicePage.total ?? ''}/${slicePage.at ?? ''}:${slicePage.of ?? ''}/${slicePage.deckSection ? `${slicePage.deckSection.index}of${slicePage.deckSection.total}` : ''}` : ''}`
+						? `${memoKey(renderSource, theme, mode, extraCss || '', extra?.css || '')}|${liveSheet}${themes.pluginFacesActive(panes)}|${pluginKey}|${measuredKey}|${samplesBase}|${slicePage ? `${slicePage.offset}/${slicePage.total ?? ''}/${slicePage.at ?? ''}:${slicePage.of ?? ''}/${slicePage.deckSection ? `${slicePage.deckSection.index}of${slicePage.deckSection.total}` : ''}` : ''}`
 						: null;
 					// Two caches, because the two paths cache different things: the whole-deck memo
 					// holds ONE un-narrowed deck render, the slice cache holds up to 24 single
