@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 97% (picard)
-updated: 2026-12-24T14:20:56Z
-budget: 12-26 2 of 4 sessions
+checkpoint: 25% (picard)
+updated: 2026-12-27T20:11:45Z
+budget: 12-27 2 of 4 sessions
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -117,6 +117,10 @@ Witness: quick-scroll:665 [webkit-tablet] 1 in 80 (51693489637), 0 in 400+ since
 Open for the desk: the 12-26 build hang's root cause (next deadline abort names the step); the Linux present-fill-stage self-test as-is arm red (a bug in the self-test; the Fullscreen API works); witnesses quick-scroll:665 and the quick-scroll webkit-phone setup stall.
 Handed to the devices desk: keepalive and lifecycle once on main; the real-iPhone cover check (UNVERIFIED).
 Fleet note: after the Laticent/feybon rename, sessions scoped to Laticent/lattice get 403 on the new name; add_repo Laticent/feybon fixes it (told to the command center).
+
+12-27 20:12Z, 25% checkpoint (new week). Nightlies 12-26 (13ad4d8) and 12-27 (926c178) green.
+Merged since: #4571 a69f382 (a preview's 4 s watchdog no longer outlives unmount; it was ejecting queue PRs via vitest "window is not defined"), #4582 4022f18 (a dead tsc or build step names its signal, start error and free memory; memory ruled out for the 12-27 Calco death), #4608 937e086 (Studio's preview box lays out at its settled width the first time; fixes studio-instant-shell:358, 25 of 40 red on main under load).
+Witness: checkout `git fetch` stall of 10 min on integration shard 1 (run 52115741486, GitHub-side; only lever is a CI checkout timeout or retry, the owner's call, not raised for 1x). Unknown causes, now self-naming: the 12-26 build hang (#4558) and the 12-27 Calco tsc death (#4582).
 
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
