@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { holdEngine } from './engine-glob';
+import { serveDist } from './serve-dist';
 import { expect, test } from './studio-fixture';
 
 // THE SAVED SLIDE (#3644, docs/src/components/studio/saved-slide.ts): a returning author's last slide, painted by the
@@ -269,17 +270,79 @@ test('a first visit under reduced motion shows the copy without a fade', async (
 	live.release();
 });
 
-test('a first visit whose copy is missing starts as it did before', async ({ page }) => {
-	const live = await holdLiveSlide(page);
-	await page.route(/\.slide\.json$/, (route) => route.fulfill({ status: 404, body: '' }));
-	const missing = page.waitForResponse(/\.slide\.json$/);
+for (const [what, answer] of [
+	['is missing', { status: 404, body: '' }],
+	['is cut short', { contentType: 'application/json', body: '{"html":' }],
+	['never arrives', null],
+] as const) {
+	test(`a first visit whose copy ${what} starts as it did before`, async ({ page }) => {
+		const live = await holdLiveSlide(page);
+		await page.route(/\.slide\.json$/, (route) => (answer ? route.fulfill(answer) : undefined));
+		const asked = page.waitForRequest(/\.slide\.json$/);
+		await page.goto('/studio/', { waitUntil: 'commit' });
+		await asked;
+		if (answer) expect(await page.evaluate(() => window.__studioFirstSlide)).toBeNull();
+		await expect(page.locator('#ssr-slidebox')).toBeVisible();
+		await expect(page.locator(COPY)).toHaveCount(0);
+		live.mount();
+		live.release();
+		await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
+		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	});
+}
+
+test('a first visit whose app never loads keeps the first slide on screen', async ({ page }) => {
+	const failed = page.waitForEvent('requestfailed', (r) => /\/StudioIsland\./.test(r.url()));
+	await page.route(/\/_astro\/StudioIsland\.[^/]*\.js$/, (route) => route.abort());
 	await page.goto('/studio/', { waitUntil: 'commit' });
-	expect((await missing).status()).toBe(404);
-	expect(await page.evaluate(() => window.__studioFirstSlide)).toBeNull();
+	await failed;
+	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
+	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
+});
+
+test('a returning author whose saved slide is unreadable gets their own slide, never the welcome copy', async ({ page }) => {
+	await page.goto('/studio/');
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await page.getByRole('button', { name: 'Next slide' }).first().click();
+	const own = page.locator(LIVE).contentFrame().locator('h1, h2').first();
+	await expect(own).not.toHaveText('You tell the story. The room gets it.');
+	const theirs = (await own.textContent()) as string;
+	// The record is written after the slide has painted; wait for it, then break it.
+	await page.waitForFunction(() => JSON.parse(localStorage.getItem('feybon-studio-saved-slide') || '{}').slideIndex === 1);
+	await page.evaluate(() => localStorage.setItem('feybon-studio-saved-slide', '{"v":1'));
+	const asked: string[] = [];
+	page.on('request', (r) => {
+		if (/\.slide\.json$/.test(r.url())) asked.push(r.url());
+	});
+	const live = await holdLiveSlide(page);
+	await page.reload({ waitUntil: 'commit' });
 	await expect(page.locator('#ssr-slidebox')).toBeVisible();
+	expect(await page.evaluate(() => window.__studioFirstSlide)).toBeUndefined();
 	await expect(page.locator(COPY)).toHaveCount(0);
 	live.mount();
 	live.release();
-	await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
-	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await expect(page.locator(LIVE).contentFrame().locator('h1, h2').first()).toHaveText(theirs, { timeout: 45_000 });
+	expect(asked).toEqual([]);
+});
+
+test.describe('with the site worker already in charge', () => {
+	test.use({ serviceWorkers: 'allow' });
+	test('a first Studio visit after the home page gets the copy, and the next visit does not ask for it', async ({ page }) => {
+		const { server, origin, hits } = await serveDist();
+		const asked = () => hits.filter((h) => h.endsWith('.slide.json')).length;
+		try {
+			await page.goto(`${origin}/`);
+			await page.waitForFunction(() => navigator.serviceWorker.controller);
+			await page.goto(`${origin}/studio/`, { waitUntil: 'commit' });
+			await expect.poll(asked).toBe(1);
+			await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
+			await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+			await page.reload();
+			await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
+			expect(await page.evaluate(() => window.__studioFirstSlide)).toBeUndefined();
+			expect(asked()).toBe(1);
+		} finally {
+			server.close();
+		}
+	});
 });
