@@ -12,6 +12,7 @@
 //   node scripts/open-bench.mjs                                       # desktop, 4x CPU, 40 list slides, 3 rounds
 //   ARMS=base=https://localhost:4430/studio/,new=https://localhost:4431/studio/ ROUNDS=5 node scripts/open-bench.mjs
 //   PROFILES=desktop,phone DECKS=list40,list120,mixed40 SURFACES=share,present OUT=open.jsonl node scripts/open-bench.mjs
+//   TIER=lite EDITOR_MODE=compose node scripts/open-bench.mjs           # the other device tier, the other editor
 //   TRACE=/tmp/share.json SURFACES=share ROUNDS=1 node scripts/open-bench.mjs     # a DevTools trace of the last open
 // Arms alternate inside a round, so drift on the machine lands on both.
 import fs from 'node:fs';
@@ -29,6 +30,10 @@ const DECKS = list(env.DECKS, 'list40');
 const ROUNDS = Number(env.ROUNDS || 3);
 const CPU = Number(env.CPU || 4);
 const QUIET = Number(env.QUIET || 1200);
+// The Studio picks its device tier itself, and a browser without a GPU can get `lite`: ask for one, and print what ran.
+const TIER = env.TIER || 'full';
+// The editor mounted beside the preview while the surface opens: `source` (Markdown) or `compose`.
+const EDITOR = env.EDITOR_MODE || 'source';
 const OUT = env.OUT || '';
 const TRACE = env.TRACE || '';
 
@@ -82,7 +87,7 @@ const browser = await chromium.launch({ executablePath: env.CHROME_PATH || undef
 async function openPage(arm, profile, deck) {
 	const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
 	const ctx = await browser.newContext({ ...(profile === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }), serviceWorkers: 'block' });
-	await ctx.addInitScript((md) => {
+	await ctx.addInitScript(({ md, editMode }) => {
 		if (window.top !== window) return;
 		if (!localStorage.getItem('bench-seeded')) {
 			localStorage.setItem('bench-seeded', '1');
@@ -90,7 +95,7 @@ async function openPage(arm, profile, deck) {
 			localStorage.setItem('feybon-studio-welcome-migrated', '1');
 			localStorage.setItem('feybon-studio-src-bench', JSON.stringify(md));
 			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'bench', slideIndex: 2 }));
-			localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
+			localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode }));
 			localStorage.setItem('feybon-studio-settings-tier', JSON.stringify('advanced'));
 		}
 		// Kept storage: a browser that refuses raises a one-time notice over the first seconds of the first visit.
@@ -110,15 +115,19 @@ async function openPage(arm, profile, deck) {
 		new PerformanceObserver((l) => {
 			for (const e of l.getEntries()) if (e.interactionId) window.__inputs.push({ start: e.startTime, dur: e.duration, wait: e.processingStart - e.startTime, name: e.name });
 		}).observe({ type: 'event', durationThreshold: 16 });
-	}, deckSource(deck));
+	}, { md: deckSource(deck), editMode: EDITOR });
 	const page = await ctx.newPage();
 	const cdp = await ctx.newCDPSession(page);
-	await page.goto(arm.url, { waitUntil: 'load' });
+	const url = new URL(arm.url);
+	url.searchParams.set('tier', TIER);
+	await page.goto(url.href, { waitUntil: 'load' });
 	await page.locator('[aria-label="Live deck preview"] iframe.live').first().waitFor({ state: 'attached', timeout: 120_000 });
 	// Boot runs unthrottled and is given time for the idle warm-ups: this measures an open on a settled page.
 	await page.waitForTimeout(Number(env.SETTLE || 5000));
 	if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
 	await page.waitForTimeout(500);
+	const tier = await page.evaluate(() => document.documentElement.dataset.deviceTier || 'none');
+	if (tier !== TIER) throw new Error(`asked for the ${TIER} tier, got ${tier}`);
 	return { ctx, page };
 }
 
@@ -209,7 +218,7 @@ await browser.close();
 
 const median = (v) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)];
 const cell = (v) => `${median(v)} (${Math.min(...v)}-${Math.max(...v)})`;
-console.log(`\nmedian (min-max) ms, ${ROUNDS} round(s), ${CPU}x CPU\n\n| profile | deck | surface | open | arm | input | longest | blocked |\n|---|---|---|---|---|---|---|---|`);
+console.log(`\nmedian (min-max) ms, ${ROUNDS} round(s), ${CPU}x CPU, ${TIER} tier, ${EDITOR} editor\n\n| profile | deck | surface | open | arm | input | longest | blocked |\n|---|---|---|---|---|---|---|---|`);
 const groups = Map.groupBy(rows, (r) => [r.profile, r.deck, r.surface, r.open, r.arm].join('|'));
 for (const [k, g] of [...groups].sort(([a], [b]) => a.localeCompare(b))) console.log(`| ${k.split('|').join(' | ')} | ${cell(g.map((r) => r.input))} | ${cell(g.map((r) => r.longest))} | ${cell(g.map((r) => r.blocked))} |`);
 if (failures) {
