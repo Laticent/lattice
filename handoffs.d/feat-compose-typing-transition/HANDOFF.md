@@ -2,13 +2,13 @@
 title: ⚡ Perf 3 · Compose typing off the urgent path
 owner: John Luke Picard · session_01DPMMjHqwdwUMvPFUfBshGM
 branch: feat/compose-typing-transition
-pr: none yet
+pr: 4604
 role: worker
 desk: none
 tags: []
 line: perf-compose-typing
 state: working
-updated: 2026-12-27T15:39:46Z
+updated: 2026-12-27T17:25:49Z
 budget: 1 agent run (Opus)
 goal: a key typed in Compose reaches the screen without waiting for the whole Studio to redraw, and no text, caret or undo step is lost
 waits_on: the 1.0.0 release, for merging only (the owner is releasing it now)
