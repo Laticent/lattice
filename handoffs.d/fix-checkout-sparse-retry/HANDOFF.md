@@ -2,7 +2,7 @@
 title: "🧪 CI checkout: sparse checkout + nightly tracking (PR 2)"
 owner: John Luke Picard · session_01DPMMjFVby9EeHcBriDj1gK
 branch: fix/checkout-sparse-retry
-pr: none yet
+pr: 4639
 role: worker
 desk: none
 tags:
@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: checkout-stall
 state: working
-updated: 2026-12-27T22:54:10Z
+updated: 2026-12-27T22:55:56Z
 budget: 1 agent runs (Opus)
 goal: "PR 2 of the checkout-stall line: sparse checkout per job with a retry, plus nightly checkout-time tracking"
 waits_on: none
