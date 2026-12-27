@@ -11,7 +11,7 @@ tags:
   - pr:4581
 line: release-notes-1.0
 state: working
-updated: 2026-12-27T13:16:42Z
+updated: 2026-12-27T13:21:16Z
 budget: 6 agent runs (Opus), 3 personas, prose-checker twice, 1 checker
 goal: rewrite release-notes/1.0.0.md for a first-time visitor, carded PR
 waits_on: tag rename v1.0.0 to v0.9.0 (another session) before merge
