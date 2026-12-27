@@ -137,7 +137,7 @@ const DESCRIPTIONS = {
     consume: '`@laticent/feybon/runtime`',
   },
   'feybon-runtime-min.js': {
-    purpose: 'Minified `feybon-runtime.js` — no inline source map. Production / CDN runtime drop-in.',
+    purpose: 'Minified `feybon-runtime.js`. Production / CDN runtime drop-in.',
     consume: '`@laticent/feybon/runtime/min`',
   },
   'THIRD-PARTY-LICENSES.txt': {
