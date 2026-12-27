@@ -251,7 +251,9 @@ carries (`1.0.0`, or a candidate `1.0.0-rc.N`; see below) and each library at it
 `1.0.0` or `1.0.0-rc.N`, npm returns 404 for that version, and no
 `@laticent/feybon@*` tag exists at all. Any other unpublished engine version is
 refused, because it means the previous release never finished, and so is a
-hand-set `1.0.0` or `1.0.0-rc.2` once any engine version has shipped.
+hand-set `1.0.0` once any engine version has shipped. The one hand-set version
+allowed after that is the next release candidate (see
+[Release candidates](#release-candidates-for-any-milestone)).
 
 For that release, Release (prepare) archives every pending fragment and
 changeset into `changelog/pre-release-archive.md` (1.0.0's notes are the curated
@@ -278,20 +280,96 @@ is optional (the curated notes say the August tag was renamed `v0.9.0`, so doing
 it on the day keeps them true); the release PR is `release: v1.0.0-rc.1` and the
 GitHub Release `v1.0.0-rc.1`; and step 6 runs `npx @laticent/feybon@next deck.md deck.pdf`.
 
-**After rc.1, the real 1.0.0.** Once `1.0.0-rc.1` is on npm, the next Release
-(prepare) is an ordinary version run: any pending engine changeset, `major`, `minor`
-or `patch`, takes `1.0.0-rc.1` to `1.0.0` (semver drops the pre-release before it
-bumps anything), and library changesets bump their libraries as usual. The renames
-carry `major` changesets, so they supply it. A library changeset alone cannot do
-it: when a library leaves the engine's `^0.1.0` range, Changesets patches the
-engine, and the patch of `1.0.0-rc.1` is `1.0.0`. `tools/release.js` refuses that
-run, so the real `1.0.0` only ever ships on an engine changeset.
-`1.0.0` publishes under `latest`, and its publish still refuses until the August
-`v1.0.0` tag is retired. npm also points `latest` at a brand-new package's first
-version, even when it is published under `next`: after rc.1, `npm view <name> dist-tags`
-shows `latest` = `next` = the rc.1 version for the engine and all thirteen libraries. So
-`npx @laticent/feybon` resolves to the candidate until `1.0.0` ships, and the first
-publish of `feybon` and `faybon` sets their `latest` the same way.
+### Release candidates, for any milestone
+
+Release candidates are a standing practice, not a one-off for 1.0 (the owner,
+2026-12-27). Any milestone (1.0.0 now, a later 2.0.0, or a minor with a story) can
+go out as `X.Y.Z-rc.1`, `-rc.2`, … under npm's `next` tag, as many rounds as it
+needs, and is then promoted to `X.Y.Z` under `latest`. Routine releases stay as they
+are, with no candidate. The first use after rc.1 is `1.0.0-rc.2`, to try the new npm
+README and the unscoped `feybon` and `faybon` packages on npm before `1.0.0`.
+
+**Why hand-set, not Changesets pre mode.** Changesets cannot produce the next
+candidate by itself: any bump of `1.0.0-rc.1` is `1.0.0`. Its pre mode
+(`changeset pre enter rc`) can, but it puts every package it bumps on the pre line
+(a `0.1.0` library with a patch becomes `0.1.1-rc.0`), it refuses `changeset
+publish --tag` and publishes under the pre tag (`rc`, not `next`), and while
+`.changeset/pre.json` is on `main` every release is a pre-release, the routine ones
+included. A hand-set candidate touches only the engine and its fixed group.
+
+**Cut a candidate.** A PR sets `packages/feybon/package.json` to the candidate,
+with `package-lock.json` and every exact dependency on the engine moved to match
+(Changesets refuses an exact internal dependency that misses the current version):
+
+- the next round of an open line: `X.Y.Z-rc.<N+1>`, where `X.Y.Z-rc.N` is the
+  newest candidate of `X.Y.Z` on npm;
+- a new line: `X.Y.Z-rc.1`, where `X.Y.Z` is above every release that shipped.
+
+Once it merges, the normal **Release (prepare)** dispatch cuts
+`release: vX.Y.Z-rc.N`. `releaseMode` reads it as **CANDIDATE** when the engine
+version is not on npm and not tagged, and the rules above hold. Then:
+
+- `changeset version` versions the libraries exactly as in any release (a library
+  changeset bumps its library, with no `-rc` suffix; Changesets patches its
+  dependents).
+- The engine's `fixed` group in `.changeset/config.json` (the engine alone, or the
+  engine with `feybon` and `faybon`) is pinned back to the candidate: each member's
+  version, every dependency on a member (its `^` or `~` kept), and the `## <version>`
+  heading Changesets wrote, which becomes `## X.Y.Z-rc.N`, with its dependency lines.
+  The engine's pending changesets are consumed into that section. A member whose
+  section would carry no entry of its own (no changeset moved it, or Changesets
+  wrote only "Updated dependencies") gets one written line, which reads "First
+  release on npm" on a package's first release.
+- A candidate with nothing pending still releases: the engine moved by hand.
+- Publish: `changeset publish --tag next` for the whole run, and the GitHub Release
+  `vX.Y.Z-rc.N` marked pre-release, with the release-candidate banner over the
+  curated `release-notes/X.Y.Z.md` when it exists.
+
+It refuses a skip (rc.3 after rc.1, or a new line that does not start at rc.1), a
+candidate at or below the newest tagged one, a candidate for a version at or below a
+shipped release, a candidate for a version below a candidate line already on
+`next` (the tag never moves backwards), a candidate on top of a release that never
+reached npm (the newest version in the engine's CHANGELOG is not tagged and on npm), a candidate whose release commit already landed (its
+`## <candidate>` section is in the engine's CHANGELOG: run Release (publish)
+instead) and a candidate on top of an `rc.N` that is tagged but not on npm (finish
+that release with a Release (publish) dispatch first). `npm run release:dry` on the
+PR's branch prints `CANDIDATE X.Y.Z-rc.N`, the pinned group and each library's
+declared bump.
+
+While a hand-set candidate sits on `main`, the next Release (prepare) is the
+candidate's: no other release can be cut until it ships. Once it is on npm, a
+libraries-only release works as usual, but any engine changeset promotes the
+candidate (below), so hold engine changesets back while a line is open, or promote.
+
+**Promote to the release.** Once the last candidate is on npm, a PR adds an engine
+changeset with a one-line release note, and the next Release (prepare) dispatch
+cuts `release: vX.Y.Z` (`feybon` and `faybon` move with the engine, being in its
+fixed group). A `patch` always promotes `X.Y.Z-rc.N` to `X.Y.Z`; a `minor` does when
+`Z` is 0, and a `major` when `Y` and `Z` are. `tools/release.js` refuses a bump that
+would pass the target (a `major` on `1.3.0-rc.2` is `2.0.0`). A candidate consumes
+the engine changesets pending when it was cut, so the promotion always needs a new
+one. A library changeset alone cannot promote: when a library leaves the engine's
+range, Changesets patches the engine, and `tools/release.js` refuses that run, so a
+release only ever ships on an engine changeset. `X.Y.Z` publishes under `latest`.
+
+**The candidate's release-day steps** are rc.1's list below with these changes:
+step 1's `release:dry` prints `CANDIDATE X.Y.Z-rc.N`, not `BOOTSTRAP`; step 3 is
+not needed (rc.1 already published past the August tag; the real `1.0.0` still
+needs it); the release PR is `release: vX.Y.Z-rc.N`; step 5 publishes only the
+packages whose version is not on npm yet (the engine, any library a changeset
+bumped, and a new package on its first publish); step 6 runs
+`npx @laticent/feybon@next deck.md deck.pdf`. A package's FIRST publish still needs
+`NPM_TOKEN`: npm attaches a trusted publisher only to a package that already
+exists, so `feybon` and `faybon` cannot publish with OIDC alone (step 7).
+
+**`latest` on a first publish.** *Verified 2026-12-27:* npm points `latest` at a
+brand-new package's first version even when it publishes under `next`
+(`npm view @laticent/feybon dist-tags` shows `latest` and `next` both at
+`1.0.0-rc.1`). So `npx @laticent/feybon` resolves to rc.1 until `1.0.0` ships, and a
+later candidate under `next` does not move `latest`: `npx @laticent/feybon@next`
+gets rc.2. A brand-new package's first candidate, `feybon` and `faybon` included,
+becomes its `latest` until the release ships. The real `1.0.0` also still refuses
+to publish until the August `v1.0.0` tag is retired.
 
 **Release-day steps (issue #3449):**
 

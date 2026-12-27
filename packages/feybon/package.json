@@ -1,6 +1,6 @@
 {
   "name": "@laticent/feybon",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "description": "Feybon, by Laticent: a slide-deck engine that renders boardroom-quality PDF, HTML, PowerPoint and PNG decks from plain Markdown, with charts, Mermaid diagrams, KaTeX math, roadmaps, legal layouts and WCAG AA themes.",
   "keywords": [
     "slides",
