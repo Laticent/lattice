@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// Bake the STUDIO'S FIRST SLIDE, READY TO PAINT: the saved-slide record (src/components/studio/saved-slide.ts) a visitor
+// would have if they had been here before, made at build time for the one deck a first visit opens (the welcome deck,
+// slide 1, cuoio). studio.astro's head fetches it on a first visit, and `paintSavedSlide` paints it in the shell's
+// placeholder box before the app's code loads, with the same fade, guards and hand-off as a returning author's copy.
+//
+// IT IS THE STUDIO'S OWN RECORD, not a second model of one: this opens the built Studio in headless Chrome as a first
+// visit, once per mode, waits for the app to save its slide, and keeps what it saved. Then two things happen to it:
+//
+//   1. PORTABLE (lib/portable-slide.mjs). The capture server's origin becomes `%O%` and the slide's on-screen width in
+//      `--slide-edge-k` (100 / width, lib/core/slide-frame.mjs) becomes `%K%`; `paintSavedSlide` puts the visitor's own
+//      in. The capture's script nonce goes: the copy has no scripts and its frame's sandbox allows none.
+//   2. SLIM. The copy fades in once its fonts are in, and on a phone link four font files queued behind the app's code
+//      for 0.9 s. So a face the page already preloads (FontPreloads.astro) is read from that URL, any other face the
+//      slide uses is cut to the slide's characters and carried inside the copy, and a face it does not use goes.
+//      The hidden accessibility-texture drawings, which this slide does not use, go too, with the rules only they matched.
+//
+// THE GATE: the slim copy and the record as saved are drawn side by side in the same browser, and one differing pixel
+// FAILS THE BUILD, as any other failure here does. Needs Chrome (scripts/lib/chrome-path.mjs), as bake-home-slides.mjs does.
+//
+// Writes `studio-newcomer/<mode>.slide.json` beside the runtime, in the content-hashed `dist/playground/v/<hash>/`.
+// Decision: engineering/decisions/2026-12-27-studio-first-visit-slide.md.
+//
+// Usage: node scripts/bake-studio-first-slide.mjs [--dist <dir>]
+
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { DOCS, distDir } from './lib/bake-harness.mjs';
+import { chromePath } from './lib/chrome-path.mjs';
+import { pixelsOff } from './lib/pixel-slack.mjs';
+import { fillSlide, portableSlide } from './lib/portable-slide.mjs';
+import { serveDist } from './lib/serve-dist.mjs';
+
+const require = createRequire(import.meta.url);
+const { PNG } = require('pngjs');
+const subsetFont = require('subset-font');
+
+const DIST = distDir();
+const KEY = 'feybon-studio-saved-slide'; // saved-slide-core.ts SAVED_SLIDE_KEY
+const MODES = ['light', 'dark'];
+const STUDIO = fs.readFileSync(path.join(DIST, 'studio/index.html'), 'utf8');
+/** The built file a site URL path names. */
+const built = (pathname) => fs.readFileSync(path.join(DIST, pathname));
+
+/** The app's own save, on a first visit in `mode`. */
+async function savedRecord(browser, origin, mode) {
+	const page = await (await browser.createBrowserContext()).newPage();
+	await page.setViewport({ width: 1440, height: 900 });
+	await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: mode }]);
+	await page.goto(`${origin}/studio/`);
+	const saved = await page.waitForFunction((key) => localStorage.getItem(key), { timeout: 90_000 }, KEY);
+	return JSON.parse(await saved.jsonValue());
+}
+
+/** Draw `html` at its own size, wait for its fonts, and return its pixels. */
+async function draw(page, html) {
+	await page.setContent(html, { waitUntil: 'load' });
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => document.fonts.ready.then(() => requestAnimationFrame(r)))));
+	return PNG.sync.read(Buffer.from(await page.screenshot()));
+}
+
+/**
+ * Runs in the drawn copy. Takes out the hidden texture drawings with the rules only they matched, and the font faces the
+ * slide did not load. Returns the document, the loaded faces' URLs and the slide's characters.
+ */
+function slimInPage() {
+	const matches = (selector) => {
+		try {
+			return !!document.querySelector(selector);
+		} catch {
+			return true; // a selector this browser cannot parse is kept, as saved-slide.ts `ruleApplies` keeps it
+		}
+	};
+	const faceKey = (family, style, weight, range) => [family.replace(/["']/g, ''), style || 'normal', weight || '400', range || 'U+0-10FFFF'].join('|').toLowerCase();
+	const loaded = new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => faceKey(f.family, f.style, f.weight, f.unicodeRange)));
+	const style = [...document.querySelectorAll('style')].sort((a, b) => b.textContent.length - a.textContent.length)[0];
+	const defs = document.querySelector('svg.fey-a11y-defs');
+	const rules = [...style.sheet.cssRules].map((rule) => ({ rule, matched: !!rule.selectorText && matches(rule.selectorText) }));
+	defs?.remove();
+	const urls = [];
+	style.textContent = rules
+		.filter(({ rule, matched }) => {
+			if (rule instanceof CSSFontFaceRule) {
+				const get = (p) => rule.style.getPropertyValue(p);
+				if (!loaded.has(faceKey(get('font-family'), get('font-style'), get('font-weight'), get('unicode-range')))) return false;
+				urls.push(/url\("([^"]+)"\)/.exec(rule.cssText)[1]);
+				return true;
+			}
+			return !matched || matches(rule.selectorText);
+		})
+		.map(({ rule }) => rule.cssText)
+		.join('\n');
+	const text = [...document.querySelectorAll('.feybon *')].map((el) => ['::before', '::after'].map((p) => getComputedStyle(el, p).content).join('')).join('') + document.querySelector('.feybon').textContent;
+	return { html: `<!doctype html>${document.documentElement.outerHTML}`, faces: loaded.size, urls, text: text + text.toUpperCase() + text.toLowerCase() };
+}
+
+async function bake(browser, origin, mode, record, preloaded, out) {
+	const page = await browser.newPage();
+	await page.setViewport({ width: record.w, height: record.h });
+	await page.goto(`${origin}/robots.txt`); // any page of the site: the copy's font policy names this origin
+	const fill = (html) => fillSlide(html, origin, record.w);
+	const whole = await draw(page, fill(record.html));
+	const slim = await page.evaluate(slimInPage);
+	if (!slim.faces || slim.urls.length !== slim.faces) throw new Error(`${mode}: the slide loaded ${slim.faces} faces and ${slim.urls.length} were found in its styles`);
+	let html = slim.html;
+	for (const url of new Set(slim.urls)) {
+		const bytes = built(new URL(url).pathname);
+		const twin = preloaded.find((p) => p.bytes.equals(bytes));
+		const src = twin ? `${origin}${twin.href}` : `data:font/woff2;base64,${(await subsetFont(bytes, slim.text, { targetFormat: 'woff2' })).toString('base64')}`;
+		html = html.replaceAll(url, src);
+	}
+	const done = { ...record, html: html.replaceAll(origin, '%O%').replace(/--slide-edge-k: [\d.]+/, '--slide-edge-k: %K%') };
+	const off = pixelsOff(whole, await draw(page, fill(done.html)));
+	if (off !== 0) throw new Error(`${mode}: the slim copy is ${off} pixels off the slide the Studio saved`);
+	const file = path.join(out, `${mode}.slide.json`);
+	const text = JSON.stringify(done);
+	fs.writeFileSync(file, text);
+	await page.close();
+	console.log(`bake-studio-first-slide: ${path.relative(DOCS, file)}, ${(text.length / 1024).toFixed(1)}KB (saved as ${(record.html.length / 1024).toFixed(1)}KB), 0 pixels off`);
+}
+
+async function main() {
+	// `dist/playground/v/<hash>/studio-newcomer/`, the folder bake-studio-newcomer.mjs wrote for this build's page.
+	const hash = /\/playground\/v\/([0-9a-f]+)\/feybon-runtime\.js/.exec(STUDIO)?.[1];
+	if (!hash) throw new Error('dist/studio/index.html names no runtime');
+	const out = path.join(DIST, 'playground/v', hash, 'studio-newcomer');
+	const preloaded = [...STUDIO.matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map(([, href]) => ({ href, bytes: built(href) }));
+	const server = serveDist(DIST, 0);
+	if (!server.listening) await new Promise((resolve) => server.once('listening', resolve));
+	const origin = `http://127.0.0.1:${server.address().port}`;
+	const browser = await puppeteer.launch({ executablePath: chromePath(), headless: true, args: ['--no-sandbox'] });
+	try {
+		const records = await Promise.all(MODES.map(async (mode) => portableSlide(await savedRecord(browser, origin, mode), origin)));
+		// Drawn one at a time: Chrome gives a tab behind another no animation frames.
+		for (const [i, mode] of MODES.entries()) await bake(browser, origin, mode, records[i], preloaded, out);
+	} finally {
+		await browser.close();
+		server.close();
+	}
+}
+
+main().then(
+	() => process.exit(0),
+	(e) => {
+		console.error(`bake-studio-first-slide FAILED: ${e?.stack || e}`);
+		process.exit(1);
+	},
+);

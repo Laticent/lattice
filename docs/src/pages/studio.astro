@@ -78,7 +78,14 @@ const pg = assetBase();
 // seed the sheet starts later, from studio-boot.ts, and a first visit's slide on Fast 4G came 1.5 s later (8.1 s
 // against 6.7 s, 12 boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
 // `credentials` is left out because 'same-origin' is fetch's default.
-const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_PREVIEW_FILE, palette: 'cuoio', deck: 'welcome' };
+const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_PREVIEW_FILE };
+
+// THE FIRST VISIT'S SLIDE (scripts/bake-studio-first-slide.mjs): the copy a returning author would have in storage, made at
+// build time and painted by the same `paintSavedSlide`. This script holds THE GATE above for it and for the bake (the
+// seed asks `__studioFirstSlide`), and it runs ABOVE the stylesheets: an inline script below one waits for it, which on
+// a phone link asked for the slide 0.3 s later. An XMLHttpRequest, because Firefox holds a `fetch` result back while the
+// page loads: the file was in at 0.27 s and handed over at 0.93 s, after the app had mounted. Decision: engineering/decisions/2026-12-27-studio-first-visit-slide.md.
+const FIRST_VISIT_SEED = `(function(){try{var l=localStorage,c=navigator.connection||{},g=function(k){return l.getItem('feybon-studio-'+k)},p=g('palette'),m=l.getItem('feybon-docs-mode');if(c.saveData!==true&&!/^(slow-2g|2g|3g)$/.test(c.effectiveType||'')&&!location.hash&&!location.search.replace(/(^|[?&])deck=[^&]*/,'').replace(/^[?&]+/,'')&&(!p||p==='cuoio')&&g('active')===null&&g('deck-index')===null&&g('src-welcome')===null){if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';window.__studioFirstSlide=new Promise(function(f){var x=new XMLHttpRequest;x.open('GET','${STUDIO_BAKE.base}'+m+'.slide.json');x.responseType='json';x.onload=function(){f(x.status===200?x.response:null)};x.onerror=function(){f(null)};x.send()})}}catch(e){}})();`;
 
 const options = {
 	themeBase: url(pg + 'palettes/'),
@@ -557,6 +564,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		    chunks that no longer exist, and the island would never mount. */}
 		<StaleDeployRecovery island="StudioIsland" />
 		<ResourceHints />
+		<script is:inline set:html={FIRST_VISIT_SEED}></script>
 		{/* The font preloads are NOT here any more: `font-display: optional` made them decide
 		    whether a page gets its typeface at all, not just when, so they moved to
 		    site/FontPreloads.astro and are mounted on every page (via <ResourceHints> above,
@@ -672,14 +680,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 						if (boot && typeof DECK_CAPTIONS[boot] === 'string' && !cVault && !localStorage.getItem('feybon-studio-src-' + boot)) r.setAttribute('data-ssr-caption', DECK_CAPTIONS[boot]);
 						else r.setAttribute('data-ssr-caption-unknown', '');
 					} catch (e6) { r.setAttribute('data-ssr-caption-unknown', ''); }
-					// NEWCOMER BAKE: see STUDIO_BAKE in the frontmatter.
-					try {
-						var bconn = navigator.connection || {};
-						var bslow = bconn.saveData === true || /^(slow-2g|2g|3g)$/.test(bconn.effectiveType || '');
-						if (!bslow && !otherQuery && !location.hash && palette === STUDIO_BAKE.palette && localStorage.getItem('feybon-studio-active') === null && localStorage.getItem('feybon-studio-deck-index') === null && localStorage.getItem('feybon-studio-src-' + STUDIO_BAKE.deck) === null) {
-							var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');window.__studioPreparedSheet=bf(STUDIO_BAKE.sheet,'text');
-						}
-					} catch (e8) {}
+					// NEWCOMER BAKE: see STUDIO_BAKE in the frontmatter. FIRST_VISIT_SEED, above the stylesheets, decided it.
+					if (window.__studioFirstSlide) {
+						var bf=function(u,k){return fetch(STUDIO_BAKE.base+u,{priority:'high'}).then(function(r){return r.ok?r[k]():null}).catch(function(){return null})};window.__studioBake=bf(mode+'.json','json');window.__studioPreparedSheet=bf(STUDIO_BAKE.sheet,'text');
+					}
 					// RATIO SEED — the fallback box (a visitor with no persisted rect: a newcomer, or
 					// the one transitional reload right after this ships) must match the AUTHOR-CHOSEN
 					// size of the deck they boot into, never an assumed 16:9. Resolve it from the deck
@@ -1120,7 +1124,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 		<SkipLink />
 		{/* Pre-hydration INSTANT SHELL — Nacre-only skeleton, one contained 16:9 box, shown
 		    to every visitor and dismissed by the app once its own (identical) Nacre is up.
-		    No baked slide, no snapshot replay — one surface, no seam. */}
+		    One surface, no seam: a copy of the slide, where there is one, is painted INSIDE that box (paintSavedSlide). */}
 		<!-- `inert` is load-bearing now that the chrome is REAL controls: a <button> inside an
 		     aria-hidden subtree is still tabbable, so a keyboard user would land on buttons that
 		     do nothing while the app boots. `inert` takes them out of the tab order AND the a11y
@@ -1159,8 +1163,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					</span>
 				</div>
 				{/* The saved slide (#3644): the slide this browser showed last, painted in the shell's own box before any
-				    module loads and faded in over the placeholder. It leaves with the shell. saved-slide.ts says why. */}
-				<script is:inline set:html={`(${paintSavedSlide.toString()})(${JSON.stringify(SAVED_SLIDE_KEY)});`}></script>
+				    module loads and faded in over the placeholder. It leaves with the shell. saved-slide.ts says why. A first
+				    visit has none, and paints the build's copy (FIRST_VISIT_SEED). */}
+				<script is:inline set:html={`(${paintSavedSlide.toString().replace(/^\t+/gm, '')})(${JSON.stringify(SAVED_SLIDE_KEY)});`}></script>
 			</div>
 		</div>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both

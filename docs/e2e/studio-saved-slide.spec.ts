@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { holdEngine } from './engine-glob';
+import { ENGINE_GLOB, holdEngine } from './engine-glob';
 import { expect, test } from './studio-fixture';
 
 // THE SAVED SLIDE (#3644, docs/src/components/studio/saved-slide.ts): a returning author's last slide, painted by the
@@ -89,4 +89,137 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 		await expect(page.locator(COPY)).toHaveCount(0);
 		engine.release();
 	});
+});
+
+// A FIRST VISIT has no copy of its own, so the shell paints the one the build made (scripts/bake-studio-first-slide.mjs).
+// The app's code is held until the copy shows: the shell takes no copy once the app has mounted, and on a fast local link
+// the app can win. The engine and the newcomer bake (`<mode>.json`, which the app paints) stay out, so only the copy can show.
+async function holdLiveSlide(page: import('@playwright/test').Page) {
+	let release: () => void = () => {};
+	const gate = new Promise<void>((r) => {
+		release = r;
+	});
+	let mount: () => void = () => {};
+	const app = new Promise<void>((r) => {
+		mount = r;
+	});
+	await page.route(/\/_astro\/StudioIsland\.[^/]*\.js$/, async (route) => {
+		await app;
+		await route.continue();
+	});
+	await page.route(/studio-newcomer\/(light|dark)\.json$/, (route) => route.abort());
+	await page.route(ENGINE_GLOB, async (route) => {
+		await gate;
+		await route.continue();
+	});
+	return { mount, release };
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		const live = await holdLiveSlide(page);
+		await page.goto('/studio/', { waitUntil: 'commit' });
+		await page.waitForFunction((sel) => {
+			const f = document.querySelector(sel);
+			return !!f && getComputedStyle(f).opacity === '1';
+		}, COPY);
+		await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
+		expect(await page.evaluate(() => 'FeybonPlayground' in window), 'the engine was not held').toBe(false);
+		live.mount();
+		// The app mounts around the copy, which stays on top of the app's own placeholder, in the box of the app's preview.
+		await page.locator('[aria-label="Live deck preview"]').waitFor({ state: 'attached' });
+		await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+		await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
+		const box = (await page.locator('#ssr-slidebox').boundingBox()) as { x: number; y: number; width: number; height: number };
+		const clip = { x: Math.ceil(box.x) + 2, y: Math.ceil(box.y) + 2, width: Math.floor(box.width) - 4, height: Math.floor(box.height) - 4 };
+		const copy = await page.screenshot({ clip });
+
+		live.release();
+		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+		const after = (await page.evaluate(liveBox)) as number[];
+		for (const [i, v] of [box.x, box.y, box.width, box.height].entries()) expect(Math.abs(after[i] - v), `the live slide is off the copy's box on axis ${i}`).toBeLessThanOrEqual(2);
+		expect(await differs(copy, await page.screenshot({ clip })), 'the live slide does not look like the copy it replaced').toBeLessThan(0.002);
+	});
+}
+
+test('a first visit by a link to another deck never shows the welcome slide', async ({ page }) => {
+	const live = await holdLiveSlide(page);
+	const slide = page.waitForResponse(/studio-newcomer\/light\.slide\.json$/);
+	await page.goto('/studio/?deck=q3-board', { waitUntil: 'commit' });
+	await (await slide).finished();
+	// The head has handed the copy to the painter, before the app exists: a painter that ignored the address shows it here.
+	await page.evaluate(() => window.__studioFirstSlide);
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+	await expect(page.locator(COPY)).toHaveCount(0);
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	await expect(page.locator(COPY)).toHaveCount(0);
+	live.release();
+});
+
+/** A first visit with only the build's copy on screen: the app, the engine and the newcomer bake are held. */
+async function openOnCopy(page: import('@playwright/test').Page) {
+	const live = await holdLiveSlide(page);
+	await page.goto('/studio/', { waitUntil: 'commit' });
+	await page.waitForFunction((sel) => {
+		const f = document.querySelector(sel);
+		return !!f && getComputedStyle(f).opacity === '1';
+	}, COPY);
+	return live;
+}
+
+test('a first visitor who moves on before the live slide arrives gets the slide they asked for', async ({ page }) => {
+	const live = await openOnCopy(page);
+	live.mount();
+	await page.getByRole('button', { name: 'Next slide' }).first().click();
+	live.release();
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await expect(page.locator(LIVE).contentFrame().locator('h1, h2').first()).not.toHaveText('You tell the story. The room gets it.');
+});
+
+test('a first visitor whose system turns dark before the live slide arrives does not keep the light copy', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	const live = await openOnCopy(page);
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await expect(page.locator(COPY)).toHaveCount(0);
+	live.release();
+	await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
+});
+
+test('a first visit resized during the load keeps the copy filling its box', async ({ page }) => {
+	const live = await openOnCopy(page);
+	const before = (await page.locator('#ssr-slidebox').boundingBox())?.width as number;
+	await page.setViewportSize({ width: 1180, height: 820 });
+	await page.waitForFunction((w) => document.getElementById('ssr-slidebox')?.getBoundingClientRect().width !== w, before);
+	await expect
+		.poll(() =>
+			page.evaluate((sel) => {
+				const copy = document.querySelector(sel)?.getBoundingClientRect() as DOMRect;
+				const box = document.getElementById('ssr-slidebox')?.getBoundingClientRect() as DOMRect;
+				return Math.max(Math.abs(copy.x - box.x), Math.abs(copy.y - box.y), Math.abs(copy.width - box.width), Math.abs(copy.height - box.height));
+			}, COPY),
+		)
+		.toBeLessThanOrEqual(1);
+	live.mount();
+	live.release();
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+});
+
+test('a first visit under reduced motion shows the copy without a fade', async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: 'reduce' });
+	const live = await openOnCopy(page);
+	await expect(page.locator(COPY)).toHaveCSS('transition-property', 'none');
+	live.mount();
+	live.release();
+});
+
+test('a first visit whose copy is missing starts as it did before', async ({ page }) => {
+	await page.route(/\.slide\.json$/, (route) => route.fulfill({ status: 404, body: '' }));
+	await page.goto('/studio/', { waitUntil: 'commit' });
+	await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await expect(page.locator(COPY)).toHaveCount(0);
 });

@@ -29,6 +29,13 @@ import { SAVED_SLIDE_KEY, SAVED_SLIDE_MAX, type SavedSlide } from './saved-slide
 
 export * from './saved-slide-core';
 
+declare global {
+	interface Window {
+		/** The build's copy of the first slide, fetched by studio.astro's head on a first visit. */
+		__studioFirstSlide?: Promise<SavedSlide | null>;
+	}
+}
+
 // Pseudo-classes that depend on interaction or state the copy never has, and pseudo-elements, which querySelector
 // cannot match: removed before a selector is tested, so a rule like `a:hover` is kept when `a` is on the slide.
 // Structural ones (:is, :where, :not, :has, :nth-child) stay: querySelector understands them, and dropping them would
@@ -218,34 +225,49 @@ export function paintSavedSlide(key: string): void {
 		const stored = (s: Storage, k: string) => JSON.parse(s.getItem(k) || 'null');
 		// The deck this tab boots on: its own (a reload), else the deck last used in any tab (studio-store loadBootDeck).
 		const active = stored(sessionStorage, 'feybon-studio-tab-deck') || stored(localStorage, 'feybon-studio-active');
-		const c = stored(localStorage, key);
-		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex || !addressOpens(c.deckId)) return;
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const f = document.createElement('iframe');
-		f.className = 'ssr-saved-slide';
-		f.setAttribute('sandbox', 'allow-same-origin');
-		f.setAttribute('aria-hidden', 'true');
-		f.tabIndex = -1;
-		f.dataset.sig = c.sig;
-		f.style.cssText = `position:absolute;left:0;top:0;border:0;z-index:1;transform-origin:0 0;opacity:0;width:${c.w}px;height:${c.h}px;background:${c.bg || 'transparent'};transition:${still ? 'none' : 'opacity .18s ease-out'}`;
-		// The box's width comes from the seed's `--sb-w` (an inline custom property), then from the observer's own
-		// reading. Never from getBoundingClientRect here: a forced layout while the document is still parsing makes
-		// Firefox paint the raw, unstyled DOM (ColorSchemeSeed.astro, #1653).
-		const scaleTo = (w: number) => {
-			if (w > 0) f.style.transform = `scale(${w / c.w})`;
+		const paint = (c: SavedSlide) => {
+			const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const f = document.createElement('iframe');
+			f.className = 'ssr-saved-slide';
+			f.setAttribute('sandbox', 'allow-same-origin');
+			f.setAttribute('aria-hidden', 'true');
+			f.tabIndex = -1;
+			f.dataset.sig = c.sig;
+			f.style.cssText = `position:absolute;left:0;top:0;border:0;z-index:1;transform-origin:0 0;opacity:0;width:${c.w}px;height:${c.h}px;background:${c.bg || 'transparent'};transition:${still ? 'none' : 'opacity .18s ease-out'}`;
+			// The box's width comes from the seed's `--sb-w` (an inline custom property), then from the observer's own
+			// reading. Never from getBoundingClientRect here: a forced layout while the document is still parsing makes
+			// Firefox paint the raw, unstyled DOM (ColorSchemeSeed.astro, #1653).
+			const scaleTo = (w: number) => {
+				if (w > 0) f.style.transform = `scale(${w / c.w})`;
+			};
+			// Fade in once the copy's fonts are in. `fonts.ready` read at `load` can resolve before layout has asked for any
+			// face, so it is read a frame later, after the copy has been laid out.
+			f.addEventListener('load', () =>
+				requestAnimationFrame(() => {
+					const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
+					ready.then(() => requestAnimationFrame(() => (f.style.opacity = '1')));
+				}),
+			);
+			f.srcdoc = c.html;
+			box.appendChild(f);
+			scaleTo(Number.parseFloat(root.style.getPropertyValue('--sb-w')));
+			if (window.ResizeObserver) new ResizeObserver((entries) => scaleTo(entries[0].contentRect.width)).observe(box);
+			root.setAttribute('data-ssr-saved-slide', '');
 		};
-		// Fade in once the copy's fonts are in. `fonts.ready` read at `load` can resolve before layout has asked for any
-		// face, so it is read a frame later, after the copy has been laid out.
-		f.addEventListener('load', () =>
-			requestAnimationFrame(() => {
-				const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
-				ready.then(() => requestAnimationFrame(() => (f.style.opacity = '1')));
-			}),
-		);
-		f.srcdoc = c.html;
-		box.appendChild(f);
-		scaleTo(Number.parseFloat(root.style.getPropertyValue('--sb-w')));
-		if (window.ResizeObserver) new ResizeObserver((entries) => scaleTo(entries[0].contentRect.width)).observe(box);
-		root.setAttribute('data-ssr-saved-slide', '');
+		if (active) {
+			const c = stored(localStorage, key);
+			if (c && c.v === 1 && c.deckId === active.deckId && c.slideIndex === active.slideIndex && addressOpens(c.deckId)) paint(c);
+			return;
+		}
+		// A FIRST VISIT has no copy of its own, so the head fetches the build's (scripts/bake-studio-first-slide.mjs), which
+		// leaves this page's origin and the slide's on-screen width to fill in. Once the app has mounted
+		// (`data-handoff`, StudioShell) it owns the box, and a copy still on the wire then stays unpainted.
+		window.__studioFirstSlide
+			?.then((c) => {
+				if (!c || !addressOpens(c.deckId) || !box.isConnected || document.getElementById('studio-ssr-shell')?.dataset.handoff) return;
+				const width = Number.parseFloat(root.style.getPropertyValue('--sb-w'));
+				paint({ ...c, html: c.html.replaceAll('%O%', location.origin).replace('%K%', String(100 / width)) });
+			})
+			.catch(() => {});
 	} catch {}
 }

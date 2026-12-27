@@ -86,7 +86,8 @@ copy) or the startup probe's `clear` mark (without it).
 The copy matched the live slide to within 0.03% of pixel channels on five slides on desktop, and to within 0.06% at
 phone width in WebKit, in the same box to the pixel. The owner's own recording of the prototype on an iPhone showed the
 slide on every reload with no seam. A first visit ever, a new device, a cleared site and a link to another deck or
-slide get no copy and start as before.
+slide get no copy and start as before. (Since 2026-12-27 a first visit gets one made
+at build time: `2026-12-27-studio-first-visit-slide.md`.)
 
 ## Rejected along the way
 

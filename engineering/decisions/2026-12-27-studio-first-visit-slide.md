@@ -1,0 +1,81 @@
+---
+status: in-progress
+summary: A first-time Studio visitor sees the real first slide from a build-time copy, painted by the saved-slide code before the app loads. The build opens the finished Studio in headless Chrome and keeps the record the app saves itself; the page fetches that file only on a first visit.
+---
+
+# Studio: the first visit gets a saved slide too
+
+**Date:** 2026-12-27 · **Status:** IN PROGRESS · Builds on `2026-12-01-studio-saved-slide-first.md`
+
+## The problem
+
+A returning author's last slide paints from a saved copy before the app's code loads. That note says a first visit ever
+gets "no copy and start as before", so on a phone a new visitor looked at the placeholder for more than four seconds.
+The newcomer bake (`2026-11-08-studio-newcomer-bake.md`) does not help until StudioShell mounts, about 3 s in.
+
+## What ships
+
+The first visit gets the same thing, made at build time. There is no second mechanism.
+
+- **The copy is the Studio's own record.** `docs/scripts/bake-studio-first-slide.mjs` opens the built Studio in headless
+  Chrome as a first visit, once in light and once in dark, and keeps the record the app saves. What belongs to the
+  capture comes out: its origin and the slide's on-screen width (both filled in by `paintSavedSlide`) and its script nonce.
+- **It is a separate file**, `studio-newcomer/<mode>.slide.json`, 30 KB gzipped, so the page's HTML stays small and a
+  returning visitor downloads nothing. It is not in localStorage: the visitor's own record replaces it from the second visit.
+- **Its fonts are at hand.** The copy fades in once its fonts are ready. As saved, it waited 0.9 s for four font files
+  queued behind the app's code. Two are the same bytes as fonts the page already preloads, so the copy names those URLs. The
+  other two are cut to the slide's characters and carried inside the copy.
+- **The build checks the picture.** The trimmed copy and the record as saved are drawn in the same browser, and one
+  differing pixel fails the build.
+- **The request starts above the stylesheets** (`FIRST_VISIT_SEED`, studio.astro). An inline script below a stylesheet waits for
+  it, which cost 0.3 s. This script now holds the one first-visit gate, for the copy and for the newcomer bake.
+- **It is requested by XMLHttpRequest, not `fetch`.** Firefox holds a `fetch` result back while the page is still loading:
+  the file was in at 270 ms and reached the script at 929 ms, after the app had mounted. The same request by XHR arrived at 555 ms.
+- **The shell's phone action bar is 49.4 px, not 49** (`preview-rect.ts` `mobileBarH`). The missing 0.4 px put the copy one
+  device pixel above the live slide on a 3x phone. Under a placeholder nobody could see it.
+- **The hand-off is the saved slide's**, unchanged. `paintSavedSlide` paints nothing for a link to another deck, and nothing
+  once the app has mounted.
+
+## Why this is not the July seam, nor the page-owned frame
+
+`2026-07-21-studio-preview-one-skeleton.md` removed a build-time welcome slide for two reasons. It sat in a second
+coordinate system, and its dismissal hung on a signal iOS drops. The copy sits inside the shell's own box, at the rect
+the app will use, and it leaves with the shell: when the live slide has faded in (a wait of at most 1 s), when the two boxes
+disagree, or at the 8 s backstop.
+
+On 2026-11-09 the owner declined a page-owned preview frame (option B in the newcomer bake note). This is not one: the
+app still creates and owns its live frame, and the copy is a picture that is thrown away.
+
+## Measured
+
+Two production builds, `main` 2b990f84 and this change, served side by side over HTTP/2 and alternated each round on one
+machine. Chromium; the phone is emulated (390 px, 4x CPU, 80 ms, 6 Mbit/s). Medians in seconds, 95% interval in brackets.
+
+| First visit | `main` | With the copy |
+|---|---|---|
+| Phone: slide seen (12 rounds) | 5.40 (5.01–5.67) | 1.17 (1.14–1.23) |
+| Phone: workspace ready | 5.50 (5.09–5.76) | 5.44 (5.33–5.77) |
+| Desktop: slide seen (15 rounds) | 1.34 (1.25–1.40) | 0.55 (0.50–0.72) |
+| Desktop: workspace ready | 1.40 (1.30–1.46) | 1.43 (1.31–1.51) |
+| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (14 rounds) | 11.67 | 2.10 |
+| Slow 4G phone: workspace ready | 11.74 | 11.83 |
+
+A returning visitor (40-slide deck, 15 rounds) is unchanged: the paired differences on a cold load and on a reload all
+straddle zero. The slide cannot appear at the 0.7 s first hoped for: that is when the shell itself first paints, and the
+copy then waits for its fonts and the 0.18 s fade.
+
+At the hand-off at most 0.04% of pixel channels differ, and the boxes agree within 0.02 px, in light and dark at 390, 820
+and 1440 px in Chromium, WebKit and Firefox.
+
+`startup-bench.mjs` gained the `seen` milestone, and its `workspace` milestone was corrected: it looked for "Next slide" by
+label and found the shell's inert stand-in first, so it waited for the shell to leave. A real click already reached the
+app's own button. The error made the copy look 0.1 s slower on desktop.
+
+## Known limits
+
+- Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
+- On slow 4G the app mounts about 0.2 s later in the median (8.24 to 8.43 s), inside the run-to-run spread.
+- A `?deck=` link downloads the copy and does not paint it.
+- Chromium reports a layout shift of 0.02 at 820 px and 0.08 at 1440 px on a first visit, the same as `main`: the app's
+  own preview box growing under the shell, where nobody sees it.
+- Not checked on a real phone.

@@ -264,6 +264,52 @@ describe('paintSavedSlide (the head part)', () => {
 			history.replaceState(null, '', location.pathname);
 		}
 	});
+	describe('on a first visit, with no deck of its own', () => {
+		const first: SavedSlide = { ...record, deckId: 'welcome', slideIndex: 0, sig: 'first', html: '<!doctype html><html style="--slide-edge-k: %K%;"><body><img src="%O%/a.png"><h1>Welcome</h1></body></html>' };
+		// The painter listens on this promise before the test does, so its work is done once this resolves.
+		const settle = async () => void (await window.__studioFirstSlide);
+		beforeEach(() => {
+			sessionStorage.clear();
+			document.body.innerHTML = '<div id="studio-ssr-shell"><div id="ssr-slidebox"></div></div>';
+			window.__studioFirstSlide = Promise.resolve(first);
+		});
+		afterEach(() => {
+			window.__studioFirstSlide = undefined;
+			history.replaceState(null, '', location.pathname);
+		});
+		it("paints the build's copy, with this page's origin and the slide's own width filled in", async () => {
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			await settle();
+			expect(painted()?.dataset.sig).toBe('first');
+			expect(painted()?.style.opacity).toBe('0');
+			expect(painted()?.srcdoc).toContain(`src="${location.origin}/a.png"`);
+			expect(painted()?.srcdoc, '100 / the 640px box').toContain('--slide-edge-k: 0.15625;');
+		});
+		it('paints nothing for a link to another deck', async () => {
+			history.replaceState(null, '', `${location.pathname}?deck=gallery`);
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			await settle();
+			expect(painted()).toBeNull();
+		});
+		it('paints nothing once the app has mounted, or once its shell is gone', async () => {
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			(document.getElementById('studio-ssr-shell') as HTMLElement).dataset.handoff = 'chrome';
+			await settle();
+			expect(painted(), 'the app has mounted').toBeNull();
+			delete (document.getElementById('studio-ssr-shell') as HTMLElement).dataset.handoff;
+			const box = document.getElementById('ssr-slidebox') as HTMLElement;
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			box.remove();
+			await settle();
+			expect(box.childElementCount, 'the shell is gone').toBe(0);
+		});
+		it('never paints it for a visitor with a deck of their own, whose copy may be missing', async () => {
+			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'welcome', slideIndex: 0 }));
+			paintSavedSlide(SAVED_SLIDE_KEY);
+			await settle();
+			expect(painted()).toBeNull();
+		});
+	});
 	it('runs from its own source text, as the page head runs it', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));

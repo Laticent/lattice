@@ -1,0 +1,9 @@
+---
+"@laticent/feybon": minor
+---
+
+The first time you open Feybon Studio, the opening slide now appears almost at once, before the app has finished loading.
+
+The build saves a copy of the first slide in light and in dark. A first visit paints it through the saved-slide code a
+returning author already uses, and hands over to the live slide in the same box. The instant shell's model of the phone's
+action bar is also corrected from 49px to 49.4px, which put the slide one device pixel too high on a 3x screen.
