@@ -331,6 +331,10 @@ fetches it (`window.__studioPackedBase`), and `studio-boot-theme.ts` hands that 
 A first draft kept a whole sheet for the bake. A first visit then downloaded the pane styles twice, in that sheet and in the
 base, and on slow 4G (1.6 Mbit/s, 150 ms, 4x CPU, 12 alternated loads) its slide came 0.8 s later than on `main`.
 
+Present's Stage window, narration and Mastro's fit check show the deck in this tab too, so they compose from the same bases
+(`docs/src/lib/live-render.ts`). Exports and the Reading view do not: an export's sheet carries only the panes its deck uses,
+and the Reading view needs the flat pack.
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this
