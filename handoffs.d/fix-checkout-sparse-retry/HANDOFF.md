@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: checkout-stall
 state: working
-updated: 2026-12-27T23:25:55Z
+updated: 2026-12-27T23:46:25Z
 budget: 1 agent runs (Opus)
 goal: "PR 2: sparse checkout + nightly tracking"
 waits_on: none
@@ -22,7 +22,7 @@ P1 (c54546b0) live: pr-closing-keywords checkout 3 s (was 16 s), apt-cache-warm 
 green with the pair. Retry proved on a runner: seeded GIT_NO_LAZY_FETCH (f68fa2b4, reverted e538db6e),
 run 52185814992 job 161373732595: attempt 1 failed on the promisor fetch, the retry recreated the repo.
 P2 (90281c9c): tools/checkout-time.mjs + checkout-time-nightly.yml, comments-only alarm; live run
-150 of 685 runs, p95 19 s, one real 660 s stall. Next: checker code review, dispatches, card.
+checker review fixed (a88cb5a5): hourly listing (1,324 runs live), per-step log scope. Next: ci:run, card.
 Merge order: after #4631.
 
 ## Open questions
