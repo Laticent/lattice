@@ -1,5 +1,5 @@
 ---
-title: ⚡ Perf 10 · opening anything in the Studio never freezes the page
+title: ⚡ Perf 10 · opening never freezes
 owner: John Luke Picard · session_01DPMMjFFe5itXRo2VagPzfm
 branch: fix/studio-open-freezes
 pr: 4605
@@ -12,8 +12,8 @@ state: working
 checkpoint: 25% (picard)
 updated: 2026-12-27T20:17:59Z
 budget: 1 agent run (one checker, reused)
-goal: No Studio surface blocks the page for over 100 ms when opened (4x CPU slowdown), or the PR says which one does and why
-waits_on: "#4612 (Perf 1, prepared sheets) and #4597 (Perf 8, slide camera) for three first opens; #4609 (Perf 6) lands before this"
+goal: No Studio open blocks the page over 100 ms (4x CPU)
+waits_on: "#4612, #4597 (three first opens); #4609 first"
 unblocks: none
 ---
 
