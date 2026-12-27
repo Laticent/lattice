@@ -70,6 +70,38 @@ test('from the second launch on, the store answers every startup script itself',
 	}
 });
 
+// The class the route could break: a script answered past the worker that nobody reports, such as one a preview frame or a
+// background worker loads. So this asks the server, which sees every download whoever made it.
+const PAGES = [
+	{ path: '/', name: 'the Studio', open: waitForStudioPaint, warm: [/^\/_astro\/ShareSheet\./, /^\/_astro\/PresentOverlay\./] },
+	{ path: '/gift/', name: 'the gift page', open: async (page: Page) => void (await expect(page.locator('.gift-card')).toBeVisible()), warm: [/^\/_astro\/gift\./] },
+];
+for (const target of PAGES) {
+	test(`every file ${target.name} downloads is stored for offline use, whoever asked for it`, async ({ page }) => {
+		test.setTimeout(180_000);
+		const { server, origin, hits } = await serveDist(root);
+		const visit = async () => {
+			await page.goto(`${origin}${target.path}`, { waitUntil: 'domcontentloaded' });
+			await target.open(page);
+			// The last things the page loads on its own, in the background.
+			await expect.poll(async () => { const have = await stored(page); return target.warm.filter((re) => !have.some((p) => re.test(p))).length; }, { timeout: 60_000 }).toBe(0);
+		};
+		try {
+			await visit();
+			// Only from here on: a first visit's frames load before any worker is in control, today too.
+			hits.length = 0;
+			await visit();
+			await expect.poll(() => notStored(page, [...new Set(hits)].filter((p) => /^\/(_astro|playground\/v)\//.test(p))), { timeout: 60_000, message: 'downloaded, never stored' }).toEqual([]);
+			await cut(server);
+			await page.goto(`${origin}${target.path}`);
+			await target.open(page);
+		} finally {
+			server.closeAllConnections();
+			server.close();
+		}
+	});
+}
+
 test('a panel never opened online opens offline, and its script came straight from the store', async ({ page }) => {
 	test.setTimeout(180_000);
 	const { server, origin } = await serveDist(root);

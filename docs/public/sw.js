@@ -96,7 +96,7 @@ const sameHashDir = (a, b) => a.match(HASH_DIR)?.[1] === b.match(HASH_DIR)?.[1];
 // DIRECT ANSWERS, ON THE STUDIO'S ORIGIN (Chromium's static routing). A page's own scripts, `/_astro/<file>`, are most of
 // what a launch loads, and each one used to wait for this worker's thread. With this route the browser reads them from
 // ASSETS itself. A file that is not there yet goes to the network without this worker hearing of it, so the Studio
-// reports what it loaded and `storeReported` stores it (src/components/studio/report-loaded.ts has the other half).
+// reports what it loaded and `storeReported` stores it (src/lib/report-loaded.ts has the other half).
 //
 // ONE FOLDER DEEP, SCRIPTS ONLY, because a page can report only what it loads itself. What a preview frame loads (the
 // runtime, the fonts) and what a worker loads (`/_astro/worker/`, astro.config.mjs) stay with the fetch handler below.

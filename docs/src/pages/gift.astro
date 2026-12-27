@@ -105,6 +105,9 @@ const url = (p) => joinBase(base, p);
 		<script>
 			import { decodeGift, extractGiftToken, GiftLinkError, inspectGiftToken } from '../../../lib/core/gift-link.mjs';
 			import { loadOpenRouterKey, readOpenRouterKey, writeOpenRouterKey, writeOpenRouterVia } from '../lib/openrouter-key.js';
+			import { reportLoadedScripts } from '../lib/report-loaded';
+
+			reportLoadedScripts((report) => addEventListener('load', () => requestIdleCallback(report)));
 
 			const card = document.querySelector<HTMLElement>('.gift-card')!;
 			const show = (state: string) => card.setAttribute('data-gift-state', state);

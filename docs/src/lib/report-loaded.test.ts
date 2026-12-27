@@ -1,15 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The Studio's half of the worker's direct route: which scripts it reports, and when.
-let pause: () => void = () => {};
-vi.mock('./first-slide', () => ({
-	afterFirstSlideAndPause: (fn: () => void) => {
-		pause = fn;
-		return () => {};
-	},
-}));
-
+// A page's half of the worker's direct route: which scripts it reports, and when.
 import { reportLoadedScripts } from './report-loaded';
+
+let pause: () => void = () => {};
+const whenQuiet = (report: () => void) => {
+	pause = report;
+};
 
 const url = (path: string) => location.origin + path;
 type Entry = { name: string; workerFinalRouterSource: string; workerStart: number };
@@ -45,7 +42,7 @@ afterEach(() => {
 
 describe('reportLoadedScripts', () => {
 	it('reports what the store missed and what loaded before the worker, once the first slide is up and the user pauses', () => {
-		reportLoadedScripts();
+		reportLoadedScripts(whenQuiet);
 		load(missed('/_astro/new.1.js'), beforeWorker('/_astro/first.1.js'));
 		expect(posted, 'nothing competes with startup').toEqual([]);
 		pause();
@@ -53,7 +50,7 @@ describe('reportLoadedScripts', () => {
 	});
 
 	it('sends nothing on a repeat launch: every script came from the store or through the worker', () => {
-		reportLoadedScripts();
+		reportLoadedScripts(whenQuiet);
 		load(fromStore('/_astro/a.1.js'), throughWorker('/_astro/site.1.css'), { ...missed('/studio/component-catalog.json') }, { ...missed('/_astro/x.js'), name: 'https://elsewhere.test/_astro/x.js' });
 		pause();
 		window.dispatchEvent(new Event('pagehide'));
@@ -61,14 +58,14 @@ describe('reportLoadedScripts', () => {
 	});
 
 	it('reports a panel opened later as it loads', () => {
-		reportLoadedScripts();
+		reportLoadedScripts(whenQuiet);
 		pause();
 		load(missed('/_astro/ShareSheet.1.js'));
 		expect(posted).toEqual([['/_astro/ShareSheet.1.js']]);
 	});
 
 	it('sends what it has when the page closes before that pause, and not twice', () => {
-		reportLoadedScripts();
+		reportLoadedScripts(whenQuiet);
 		load(missed('/_astro/new.1.js'));
 		window.dispatchEvent(new Event('pagehide'));
 		pause();
@@ -78,7 +75,7 @@ describe('reportLoadedScripts', () => {
 	it('on a first visit, waits for the worker to take control', () => {
 		const { controller } = sw;
 		sw.controller = null;
-		reportLoadedScripts();
+		reportLoadedScripts(whenQuiet);
 		load(beforeWorker('/_astro/first.1.js'));
 		pause();
 		expect(posted).toEqual([]);
@@ -93,7 +90,7 @@ describe('reportLoadedScripts', () => {
 			throw new Error('observed anyway');
 		};
 		pause = () => {};
-		reportLoadedScripts();
+		reportLoadedScripts(whenQuiet);
 		pause();
 		expect(posted).toEqual([]);
 	});

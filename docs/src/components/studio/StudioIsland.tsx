@@ -2,9 +2,10 @@ import './studio-boot';
 import { type ComponentProps, StrictMode, useMemo } from 'react';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
+import { reportLoadedScripts } from '@/lib/report-loaded';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
+import { afterFirstSlideAndPause } from './first-slide';
 import { withUnpackedNames } from './lint-vocab-names';
-import { reportLoadedScripts } from './report-loaded';
 import StudioShell from './StudioShell.tsx';
 
 // Astro mounts this wrapper — not StudioShell directly — so StrictMode is an
@@ -21,7 +22,7 @@ import StudioShell from './StudioShell.tsx';
 // decides the tier.
 if (typeof document !== 'undefined') {
 	startDeviceGate();
-	reportLoadedScripts();
+	reportLoadedScripts(afterFirstSlideAndPause);
 }
 
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
