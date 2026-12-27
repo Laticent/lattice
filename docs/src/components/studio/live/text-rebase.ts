@@ -37,7 +37,7 @@ export function rebase(base: string, next: string, cur: string): { from: number;
 }
 
 /** Where `a` and `b` differ, as one span: the common prefix length and the common suffix length (never overlapping). */
-function span(a: string, b: string): [number, number] {
+export function span(a: string, b: string): [number, number] {
 	let p = 0;
 	const min = Math.min(a.length, b.length);
 	while (p < min && a.charCodeAt(p) === b.charCodeAt(p)) p++;

@@ -936,6 +936,158 @@ describe('what you share (2026-10-12)', () => {
 		expect(yOf(h).toString()).toBe(withPeer);
 	});
 
+	it('Source typing whose renders land late reaches the shared text once', async () => {
+		// Typing renders as a transition, so the feed can be one text behind, twice in a row: the render of `ab` is fed after
+		// `abc` was typed, and the render of `abc` after `abcd`. The first feed used to forget that `abc` was shared, and the
+		// second then took it for a new edit and typed the `c` again.
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const y = (h as any).rt.ytext as { toString(): string; insert(i: number, t: string): void; length: number };
+		// biome-ignore lint/suspicious/noExplicitAny: the shell keeps the newest text in a ref, ahead of its renders.
+		const shell = (h as any).host as LiveHost;
+		let studio = y.toString();
+		shell.setSource = (s) => {
+			studio = s;
+		};
+		shell.currentSource = () => studio;
+		const type = (ch: string) => {
+			y.insert(y.length, ch); // the editor's binding writes the shared text
+			studio = y.toString();
+			h.noteEditorWrite(studio);
+			return studio;
+		};
+		type('a');
+		const ab = type('b');
+		const abc = type('c');
+		h.update(deps('host-deck', { source: ab }));
+		const abcd = type('d');
+		h.update(deps('host-deck', { source: abc }));
+		h.update(deps('host-deck', { source: studio }));
+		expect(y.toString()).toBe(abcd);
+	});
+
+	it.each([1, 2, 3])('Compose typing with a co-editor at the same few letters loses, doubles and refuses nothing (run %i)', async (run) => {
+		// Two Studios on one deck, each a Compose that types at random places while its renders, its feeds and the other
+		// person's changes land at random moments. Every key is a character of its own, so a lost or doubled one shows.
+		let seed = run;
+		const rnd = (n: number) => {
+			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
+			let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+			return ((t ^ (t >>> 14)) >>> 0) % n;
+		};
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		const people = [
+			{ c: h, deck: 'host-deck' },
+			{ c: g, deck: 'shared-deck' },
+		].map(({ c, deck }) => {
+			// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+			const y = (c as any).rt.ytext as { toString(): string };
+			// `text` is what Compose shows; `studio` the shell's newest text; `queued` a write waiting for its render.
+			const p = { c, deck, y, text: y.toString(), studio: y.toString(), fed: y.toString(), renders: [] as string[], refused: 0 };
+			// biome-ignore lint/suspicious/noExplicitAny: the shell, as StudioShell keeps it.
+			const shell = (c as any).host as LiveHost;
+			shell.currentSource = () => p.studio;
+			shell.setSource = (s) => {
+				p.studio = s;
+				p.renders = [s]; // a write that is not typing renders at once, and drops the typing still in flight
+			};
+			shell.notify = (m) => {
+				if (m.includes('clashed')) p.refused++;
+			};
+			c.update(deps(deck, { source: p.text }));
+			return p;
+		});
+		const render = (p: (typeof people)[number]) => {
+			const s = p.renders.shift();
+			if (s === undefined) return;
+			if (s === p.studio) p.text = s; // Compose applies a render of the newest text, and skips one it typed past
+			p.fed = s;
+			p.c.update(deps(p.deck, { source: s }));
+		};
+		let collided = 0;
+		const chars = Array.from({ length: 300 }, (_, i) => String.fromCodePoint(0x4e00 + i));
+		for (const ch of chars) {
+			const p = people[rnd(2)];
+			const at = rnd(3) ? Math.min(p.text.length, 20 + rnd(6)) : rnd(p.text.length + 1); // mostly the same few letters
+			const base = p.text;
+			p.text = base.slice(0, at) + ch + base.slice(at);
+			p.studio = p.text;
+			expect(p.c.typed(base, p.text), 'the session did not take a key').toBe(true);
+			if (p.studio === p.text) p.renders.push(p.text);
+			else collided++; // merged with a change Compose had not shown
+			if (!rnd(3)) render(people[rnd(2)]);
+			// The shell also renders for other reasons (a co-editor's caret moves), with the text it last rendered.
+			if (!rnd(3)) p.c.update(deps(p.deck, { source: p.fed }));
+			if (!rnd(4)) await settle(h, g); // the network delivers what was typed so far
+		}
+		await until(() => people[0].y.toString() === people[1].y.toString(), h, g);
+		for (const p of people) while (p.renders.length) render(p);
+		await settle(h, g);
+		const end = people[0].y.toString();
+		// biome-ignore lint/suspicious/noExplicitAny: the texts a session holds on to, each the size of the deck.
+		expect(people.map((p) => (p.c as any).typedPast.size), 'texts kept after the newest one rendered').toEqual([0, 0]);
+		expect(collided, 'the run never made the two collide, so it proves nothing').toBeGreaterThan(50);
+		expect(people.map((p) => p.refused), 'an edit was refused').toEqual([0, 0]);
+		expect(chars.filter((ch) => end.split(ch).length !== 2), 'characters lost or doubled').toEqual([]);
+		expect(people[1].y.toString()).toBe(end);
+		expect(people.map((p) => p.text), 'what each Compose shows').toEqual([end, end]);
+	});
+
+	it('typing while the link is down reaches the other side once when it is back, and undo takes back only your own', async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime.
+		const rt = (c: Ctl) => (c as any).rt as { ytext: { toString(): string }; um: { undo(): unknown }; session: { getState(): { selfId: string } } };
+		const text = (c: Ctl) => rt(c).ytext.toString();
+		const start = text(h);
+		g.update(deps('shared-deck', { source: start }));
+		const link = [h, g].map((c) => rt(c).session.getState().selfId) as [string, string];
+		net.current?.cut(...link);
+		await until(() => h.view().people.some((p) => p.name === 'Amina' && p.away), h, g);
+		expect(g.typed(start, `${start}guest`)).toBe(true);
+		expect(h.typed(start, `host${start}`)).toBe(true);
+		await settle(h, g);
+		expect(text(h), 'the link was not down').toBe(`host${start}`);
+		net.current?.heal(...link);
+		await until(() => text(h) === `host${start}guest` && text(g) === text(h), h, g);
+		rt(g).um.undo();
+		await until(() => text(h) === `host${start}`, h, g);
+		rt(h).um.undo();
+		await until(() => text(g) === start, h, g);
+	});
+
+	it('a guest who joins in the middle of a word has the whole word', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const text = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const start = text(h);
+		let shown = start;
+		const type = (word: string) => {
+			for (const ch of word) {
+				expect(h.typed(shown, shown + ch)).toBe(true);
+				shown += ch;
+			}
+		};
+		type('extra');
+		const { g } = await guestOf(h, 'Amina');
+		type('ordinary');
+		await until(() => text(g) === `${start}extraordinary`, h, g);
+		expect(text(h)).toBe(`${start}extraordinary`);
+	});
+
+	it('an edit made on a text the session never had is left to the render', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const y = (h as any).rt.ytext as { toString(): string };
+		const start = y.toString();
+		expect(h.typed(`${start}typed before the session`, `${start}typed before the session!`)).toBe(false);
+		expect(y.toString()).toBe(start);
+	});
+
 	it('turning typing off still protects you from being moved while you type (checker, 2026-10-13)', async () => {
 		const { h } = await hostSession();
 		const { g, notes } = await guestOf(h, 'Amina');
