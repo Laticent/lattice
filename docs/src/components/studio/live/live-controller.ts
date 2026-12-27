@@ -1794,8 +1794,9 @@ export class LiveController {
 		const base = this.prevSource;
 		this.prevSource = deps.source;
 		if (r && this.bound && this.fromY.has(deps.source)) {
-			// Forget only what was shared BEFORE it. A render can trail the typing, and the texts shared since have renders
-			// of their own to come: forgotten, the next one read as a new edit and typed its letters again (#4614).
+			// Forget only what was shared BEFORE it. A render can trail the typing, and the texts shared since may have renders
+			// of their own to come: forgotten, the next one read as a new edit and typed its letters again (#4614). An older text
+			// cannot render again, because every shared text reaches the Studio through `mirror`, an ordinary state update.
 			// Also when the text is the last one fed (typed, then deleted): a text still kept then would swallow a later write
 			// that brings it back.
 			for (const t of this.fromY) {
