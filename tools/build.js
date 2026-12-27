@@ -61,6 +61,7 @@
  */
 
 const { spawn, spawnSync } = require('node:child_process');
+const { describeExit } = require('./lib/spawn-exit');
 const fs = require('node:fs');
 const path = require('node:path');
 const { descendants } = require('./shard-tests.js');
@@ -557,11 +558,19 @@ function runStep(step, check, { background = false } = {}) {
         () => process.exit(1),
       );
     }, STEP_DEADLINE_S * 1000);
-    child.on('error', (err) => {
-      run.out += `${err.message}\n`;
+    // A step that never started or died by a signal prints nothing itself: say so, in its buffered output when it ran in
+    // the background, on stderr when it ran in the foreground (whose `out` nobody prints).
+    const tell = (r) => {
+      const line = `[${step.script}] ${describeExit(r)}\n`;
+      if (background) run.out += line;
+      else process.stderr.write(line);
+    };
+    child.on('error', (error) => {
+      tell({ error });
       settle(false);
     });
-    child.on('exit', (code) => {
+    child.on('exit', (code, signal) => {
+      if (signal && !aborting) tell({ status: code, signal }); // an abort's own kills are already reported
       // The step has exited, so it is not hung, and its pid may be reused: no deadline and no kill from here on.
       clearTimeout(deadline);
       running.delete(child);
