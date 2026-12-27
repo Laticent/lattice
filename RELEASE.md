@@ -277,7 +277,32 @@ when its version moves, so attach each publisher no more than two days before a 
 publishes that package. A release PR's title and its `CHANGELOG.md` sections name the packages
 it publishes.
 
-**For each package** (do this once per package, all fourteen in the end):
+**All at once, from a terminal** (the quickest way). On your own machine, logged in to npm
+(`npm whoami`) with an account that can publish the packages and has 2FA on:
+
+1. Check `npm --version` prints 11.15.0 or later; `npm trust` needs it. If not, run
+   `npm install --global npm@^11.15.0`.
+2. Run the loop for the packages the coming release publishes, no more than two days before
+   it (the two-day limit above). For all fourteen:
+
+   ```sh
+   for p in feybon battuta cadenza calco cartiglio fluido lastra lente mosaico ordito segno segno-languages squadra trama; do
+     npm trust github "@laticent/$p" --file release-publish.yml --repo Laticent/feybon --env automation --allow-publish --yes
+     sleep 2
+   done
+   ```
+
+   The first call asks for 2FA in the browser. Tick the option there to skip 2FA for the next
+   5 minutes, and the other calls go through without asking; npm says that window covers about
+   80 packages. The `sleep 2` is npm's advice against rate limits. `--repo` takes
+   `owner/repo`, and `--file` takes the file name only, not a path. `--allow-publish` is
+   required: without it the publisher can only stage.
+3. Check each package with `npm trust list @laticent/<package>`. To remove a wrong entry, run
+   `npm trust revoke @laticent/<package> --id=<id>`, with the id from the list.
+
+Then go on from step 5 below. The web steps do the same thing one package at a time.
+
+**For each package, on the website** (the fallback; once per package, all fourteen in the end):
 
 1. On npmjs.com, open the package page → **Settings**.
 2. In **Trusted Publisher**, under **Select your publisher**, choose **GitHub Actions**.
