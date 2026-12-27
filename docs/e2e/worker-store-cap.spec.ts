@@ -2,7 +2,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { walk } from '../scripts/site-files.mjs';
-import { DIST, serveDist, stageStudio } from './serve-dist';
+import { cutNetwork, DIST, serveDist, stageStudio, workerInControl } from './serve-dist';
 import { waitForStudioPaint } from './studio-fixture';
 
 // A full file store evicts old deploys' leftovers, never a file the page still needs (public/sw.js, `evictLeftovers`; #4607).
@@ -36,14 +36,9 @@ for (const site of SITES) {
 		test.setTimeout(180_000);
 		const root = site.stage();
 		const { server, origin, hits } = await serveDist(root);
-		const cut = async () => {
-			server.closeAllConnections();
-			await new Promise<void>((resolve) => server.close(() => resolve()));
-		};
 		try {
 			await page.goto(`${origin}/`);
-			await page.evaluate(() => navigator.serviceWorker.ready);
-			await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+			await workerInControl(page);
 			// The second visit goes through the worker, so it stores the page and everything the page loads.
 			await page.reload();
 			await site.ready(page);
@@ -82,7 +77,7 @@ for (const site of SITES) {
 			if (site.noList) expect(await evicted(), 'evicted without a list').toEqual([]);
 			expect(await assets(page)).toContain(extra);
 
-			await cut();
+			await cutNetwork(server);
 			await page.reload();
 			await site.ready(page);
 		} finally {

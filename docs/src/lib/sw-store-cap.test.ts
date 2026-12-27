@@ -67,7 +67,19 @@ function open(live: string[], list?: () => unknown) {
 		}
 		return failed;
 	};
-	return { site, load, lists, stored: () => [...store.keys()].map((url) => url.replace(ORIGIN, '')) };
+	/** The site deploys `live`, and one page loads all of it. */
+	const deploy = (live: string[]) => {
+		site.live = live;
+		return load(live);
+	};
+	/** The live files one launch without a network could not get. */
+	const missingOffline = async () => {
+		site.online = false;
+		const missing = await load(site.live);
+		site.online = true;
+		return missing;
+	};
+	return { site, load, deploy, missingOffline, lists, stored: () => [...store.keys()].map((url) => url.replace(ORIGIN, '')) };
 }
 
 describe('sw.js: a full store evicts leftovers, never a file still in use', () => {
@@ -78,10 +90,8 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		const after = [...engine, ...kept, ...files('app', 380, 'v2')];
 		const sw = open(before);
 		await sw.load(before);
-		sw.site.live = after;
-		await sw.load(after);
-		sw.site.online = false;
-		expect(await sw.load(after)).toEqual([]);
+		await sw.deploy(after);
+		expect(await sw.missingOffline()).toEqual([]);
 	});
 
 	it('opens offline after each of 40 small deploys, and the store stays under its cap', async () => {
@@ -91,11 +101,8 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		for (let deploy = 2; deploy <= 41; deploy++) {
 			// 20 scripts change each time, always the same ones: the usual shape, and what leaves the most behind.
 			for (let i = 0; i < 20; i++) names[i] = `/_astro/app${i}.v${deploy}.js`;
-			sw.site.live = [...engine, ...kept, ...names];
-			await sw.load(sw.site.live);
-			sw.site.online = false;
-			expect(await sw.load(sw.site.live), `offline after deploy ${deploy}`).toEqual([]);
-			sw.site.online = true;
+			await sw.deploy([...engine, ...kept, ...names]);
+			expect(await sw.missingOffline(), `offline after deploy ${deploy}`).toEqual([]);
 			expect(sw.stored().length).toBeLessThanOrEqual(CAP);
 		}
 		expect(sw.lists.length, 'the list is fetched when the store is full, not on every launch').toBeLessThan(10);
@@ -104,14 +111,10 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 	it('evicts the oldest leftovers first: a tab still open on the deploy before keeps what that deploy changed', async () => {
 		const sw = open([...engine, ...kept, ...files('app', 300, 'v1')]);
 		await sw.load(sw.site.live);
-		for (const v of ['v2', 'v3']) {
-			sw.site.live = [...engine, ...kept, ...files('app', 300, v)];
-			await sw.load(sw.site.live);
-		}
+		for (const v of ['v2', 'v3']) await sw.deploy([...engine, ...kept, ...files('app', 300, v)]);
 		// The tab on v2 opens a panel: its files are gone from the site, so only the store can answer.
 		expect(await sw.load(files('app', 300, 'v2').slice(-50))).toEqual([]);
-		sw.site.online = false;
-		expect(await sw.load(sw.site.live), 'and the new deploy lost nothing').toEqual([]);
+		expect(await sw.missingOffline(), 'and the new deploy lost nothing').toEqual([]);
 	});
 
 	it('serves two tabs that straddle a deploy: the new one evicts nothing it needs itself', async () => {
@@ -121,8 +124,7 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		await sw.load(v1);
 		sw.site.live = v2;
 		await Promise.all([sw.load(v2), sw.load(v1.slice(-20))]);
-		sw.site.online = false;
-		expect(await sw.load(v2)).toEqual([]);
+		expect(await sw.missingOffline()).toEqual([]);
 	});
 
 	it('repairs a store the old rule damaged on the next online launch', async () => {
@@ -131,11 +133,8 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		const sw = open([...app, ...leftovers]);
 		await sw.load(app);
 		await sw.load(leftovers); // full: the app's own files are the oldest, and the engine and shared files are gone
-		const live = [...engine, ...kept, ...app];
-		sw.site.live = live;
-		await sw.load(live);
-		sw.site.online = false;
-		expect(await sw.load(live)).toEqual([]);
+		await sw.deploy([...engine, ...kept, ...app]);
+		expect(await sw.missingOffline()).toEqual([]);
 	});
 
 	it('evicts nothing when the live files alone pass the cap', async () => {
@@ -149,8 +148,7 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		const clips = (v: string) => Array.from({ length: 50 }, (_, i) => `/lesson-voice/a/${v}clip${i}.mp3`);
 		const sw = open([...engine, ...clips('v1')]);
 		for (let deploy = 1; deploy <= 30; deploy++) {
-			sw.site.live = [...engine, ...clips(`v${deploy}`)];
-			await sw.load(sw.site.live);
+			await sw.deploy([...engine, ...clips(`v${deploy}`)]);
 			expect(sw.stored().length).toBeLessThanOrEqual(CAP);
 		}
 	});
@@ -159,8 +157,7 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		const before = ['/overview/', ...files('app', 500)];
 		const sw = open(before);
 		await sw.load(before);
-		sw.site.live = ['/overview/', ...files('app', 500, 'v2')];
-		await sw.load(sw.site.live);
+		await sw.deploy(['/overview/', ...files('app', 500, 'v2')]);
 		expect(sw.stored()).toContain('/overview/');
 	});
 
@@ -177,26 +174,20 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 			sw.site.listAge += 60;
 			await sw.load(paths);
 		}
-		sw.site.online = false;
-		expect(await sw.load(after)).toEqual([]);
+		expect(await sw.missingOffline()).toEqual([]);
 
-		sw.site.online = true;
 		cached = false;
 		sw.site.listAge = 0;
 		await sw.load(['/logo.svg']);
 		expect(sw.stored().length, 'and the new list cleans up').toBeLessThanOrEqual(CAP);
-		sw.site.online = false;
-		expect(await sw.load(after)).toEqual([]);
+		expect(await sw.missingOffline()).toEqual([]);
 	});
 
 	it('still cleans up when the site answers for an address that is not on the list', async () => {
 		const sw = open([]);
 		for (let deploy = 1; deploy <= 6; deploy++) {
-			sw.site.live = [...engine, ...files('app', 380, `v${deploy}`), '/no-slash'];
-			await sw.load(sw.site.live);
-			sw.site.online = false;
-			expect(await sw.load([...engine, ...files('app', 380, `v${deploy}`)])).toEqual([]);
-			sw.site.online = true;
+			await sw.deploy([...engine, ...files('app', 380, `v${deploy}`), '/no-slash']);
+			expect((await sw.missingOffline()).filter((p) => p !== '/no-slash')).toEqual([]);
 			expect(sw.stored().length).toBeLessThanOrEqual(CAP);
 		}
 	});
@@ -207,28 +198,22 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		};
 		const sw = open([], () => (list ? list() : sw.site.live.map((p) => p.slice(1))));
 		for (let deploy = 1; deploy <= 15; deploy++) {
-			sw.site.live = [...engine, ...files('app', 380, `v${deploy}`)];
-			await sw.load(sw.site.live);
+			await sw.deploy([...engine, ...files('app', 380, `v${deploy}`)]);
 			expect(sw.stored().length).toBeLessThanOrEqual(CEILING);
 		}
 		list = null;
-		sw.site.live = [...engine, ...files('app', 380, 'v16')];
-		await sw.load(sw.site.live);
+		await sw.deploy([...engine, ...files('app', 380, 'v16')]);
 		expect(sw.stored()).toHaveLength(CAP - 100);
-		sw.site.online = false;
-		expect(await sw.load(sw.site.live)).toEqual([]);
+		expect(await sw.missingOffline()).toEqual([]);
 	});
 
 	it('stays under its ceiling when the list never says when it left the server, and still keeps every live file', async () => {
 		const sw = open([]);
 		sw.site.listAge = Number.NaN;
 		for (let deploy = 1; deploy <= 15; deploy++) {
-			sw.site.live = [...engine, ...files('app', 380, `v${deploy}`)];
-			await sw.load(sw.site.live);
+			await sw.deploy([...engine, ...files('app', 380, `v${deploy}`)]);
 			expect(sw.stored().length).toBeLessThanOrEqual(CEILING);
-			sw.site.online = false;
-			expect(await sw.load(sw.site.live), `offline after deploy ${deploy}`).toEqual([]);
-			sw.site.online = true;
+			expect(await sw.missingOffline(), `offline after deploy ${deploy}`).toEqual([]);
 		}
 	});
 

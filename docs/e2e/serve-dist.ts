@@ -4,6 +4,7 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { expect, type Page } from '@playwright/test';
 import { stage } from '../scripts/stage-studio-origin.mjs';
 
 // A throwaway static server over the built site, for specs that need a REAL network cut.
@@ -84,4 +85,17 @@ export function stageStudio(): string {
 	const out = mkdtempSync(join(tmpdir(), 'feybon-studio-origin-'));
 	stage(DIST, out);
 	return out;
+}
+
+/** Wait until the page's service worker is running and controls it. The load before that was not the worker's to store. */
+export async function workerInControl(page: Page): Promise<void> {
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	// clients.claim() races the assertion: poll until this page is controlled.
+	await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+}
+
+/** Cut the network for real: no server at all. */
+export async function cutNetwork(server: Server): Promise<void> {
+	server.closeAllConnections();
+	await new Promise<void>((resolve) => server.close(() => resolve()));
 }
