@@ -1,9 +1,10 @@
 /**
- * Which `@laticent/*` packages a release publishes, and the checks that hold that list true.
+ * Which packages a release publishes, and the checks that hold that list true.
  *
  * The owner set the 1.0.0 publish list on 2026-11-23 (issue #3449): the engine plus twelve
  * libraries, each on its own version line; Cartiglio joined on 2026-12-09 (PR #4011), so it is
- * thirteen libraries today. Six more libraries exist and must NOT publish yet;
+ * thirteen libraries today. The unscoped `feybon` and `faybon` names joined on 2026-12-27: each
+ * forwards to the engine's CLI at the engine's exact version. Six more libraries exist and must NOT publish yet;
  * `.changeset/config.json` `ignore` holds them back, and each joins a later weekly release by
  * moving from `IGNORED` here and from `ignore` there, in one reviewed PR.
  *
@@ -48,7 +49,19 @@ const PUBLISH_SET = Object.freeze([
   '@laticent/segno-languages',
   '@laticent/squadra',
   '@laticent/trama',
+  // The unscoped names (owner, 2026-12-27, for rc.2): `feybon` runs the engine's CLI so `npx feybon` works,
+  // and `faybon` guards the typo. Both forward to @laticent/feybon at its exact version, and
+  // `.changeset/config.json` `fixed` releases the three together.
+  'feybon',
+  'faybon',
 ]);
+
+/**
+ * Packages that release in lockstep with the engine: always its exact version, and each depends on
+ * the package it forwards to at exactly that version. `.changeset/config.json` `fixed` must hold them
+ * with the engine as one group, so `changeset version` moves all of them together.
+ */
+const LOCKSTEP = Object.freeze({ feybon: ENGINE, faybon: 'feybon' });
 
 /** Public libraries that wait for a later weekly release. Must equal `.changeset/config.json` `ignore`. */
 const IGNORED = Object.freeze([
@@ -138,9 +151,32 @@ function publishSetProblems({ strict = false, root = ROOT, configPath = path.joi
       }
     }
   }
+  problems.push(...lockstepProblems(config, byName));
   for (const name of PUBLISH_SET) {
     if (!byName.has(name) && (strict || !PENDING.includes(name))) {
       problems.push(`${name} is in PUBLISH_SET but no workspace declares it.`);
+    }
+  }
+  return problems;
+}
+
+/** LOCKSTEP broken: no `fixed` group, a version that differs from the engine's, or a forwarding dependency that is not exact. */
+function lockstepProblems(config, byName) {
+  const problems = [];
+  const engine = byName.get(ENGINE);
+  if (!engine) return problems;
+  const group = [ENGINE, ...Object.keys(LOCKSTEP)].sort();
+  if (!(config.fixed || []).some((g) => JSON.stringify([...g].sort()) === JSON.stringify(group))) {
+    problems.push(`.changeset/config.json \`fixed\` has no group of exactly ${group.join(', ')}, so a release could move one without the others.`);
+  }
+  for (const [name, target] of Object.entries(LOCKSTEP)) {
+    const p = byName.get(name);
+    if (!p) continue; // PUBLISH_SET's own check reports a missing package
+    if (p.version !== engine.version) problems.push(`${name} is ${p.version} but ${ENGINE} is ${engine.version}; they release at one version.`);
+    const pkg = JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8'));
+    const range = pkg.dependencies?.[target];
+    if (range !== engine.version) {
+      problems.push(`${name} must depend on ${target} at exactly ${engine.version} (found ${range === undefined ? 'no dependency' : `"${range}"`}), so it never runs another version.`);
     }
   }
   return problems;
@@ -153,4 +189,4 @@ function publishable(root = ROOT) {
     .sort((a, b) => (a.name === ENGINE) - (b.name === ENGINE) || a.name.localeCompare(b.name));
 }
 
-module.exports = { ROOT, ENGINE, PUBLISH_SET, IGNORED, PENDING, PENDING_RENAMES, workspacePackages, publishSetProblems, publishable };
+module.exports = { LOCKSTEP, ROOT, ENGINE, PUBLISH_SET, IGNORED, PENDING, PENDING_RENAMES, workspacePackages, publishSetProblems, publishable };
