@@ -3,7 +3,7 @@
 // test/unit/core/slide-camera-resample.test.js; these pin the filter itself.
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { lanczosResize, lanczosWeights } from './resize.js';
+import { lanczosResize, lanczosResizeAsync, lanczosWeights } from './resize.js';
 
 test('lanczosResize: a flat color stays exactly that color, at the size asked for', () => {
   const sw = 97;
@@ -52,6 +52,43 @@ test('lanczosResize: read in strips, it writes the same bytes as from the whole 
   );
   assert.deepEqual([...strips], [...whole]);
   assert.ok(reads >= Math.ceil(sh / 16), 'the source was read in strips');
+});
+
+test('lanczosResizeAsync: the same bytes, with a turn of the event loop between any two strips', async () => {
+  const sw = 90;
+  const sh = 200;
+  const src = Uint8ClampedArray.from({ length: sw * sh * 4 }, (_, i) => (i % 4 === 3 ? 255 : (i * 7919) % 256));
+  let turn = 0;
+  let running = true;
+  const count = () => {
+    turn++;
+    if (running) setImmediate(count);
+  };
+  setImmediate(count);
+  const readIn: number[] = [];
+  const reused = new Uint8ClampedArray(16 * sw * 4); // a reader may fill the same array every time
+  const read = (y: number, n: number) => {
+    readIn.push(turn);
+    reused.set(src.subarray(y * sw * 4, (y + n) * sw * 4));
+    return reused;
+  };
+  // 200 rows into 5: one output row spans several strips, so a turn per output row would not be enough.
+  const out = await lanczosResizeAsync(read, sw, sh, 9, 5, { strip: 16 });
+  running = false;
+  assert.deepEqual([...out], [...lanczosResize(src, sw, sh, 9, 5)]);
+  assert.ok(readIn.length >= Math.ceil(sh / 16));
+  assert.equal(new Set(readIn).size, readIn.length, 'no two strips were read in one turn');
+});
+
+test('lanczosResizeAsync: an aborted signal stops it with the reason', async () => {
+  const stop = new AbortController();
+  let reads = 0;
+  const read = (_y: number, n: number) => {
+    if (++reads === 2) stop.abort(new Error('enough'));
+    return new Uint8ClampedArray(n * 10 * 4);
+  };
+  await assert.rejects(lanczosResizeAsync(read, 10, 100, 5, 50, { strip: 10, signal: stop.signal }), /enough/);
+  assert.equal(reads, 2);
 });
 
 test('lanczosResize: a fine stripe pattern averages out instead of aliasing', () => {

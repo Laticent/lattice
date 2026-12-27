@@ -25,4 +25,4 @@ export { isLastraError, LastraError, type LastraErrorCode } from './errors.js';
 export { createJpegEncoder, encodeJpeg, type JpegEncoder, type JpegOptions } from './jpeg.js';
 export { crc32, encodeIndexedPng, encodePng, type IndexRowReader, PNG_BAND, type PngRowReader, rgbPngIdat } from './png.js';
 export { displaySize, IMAGE_MIME, type ImageFormat, type ImageInfo, imageFormat, jpegQuality, orientationAgreed, readImage, tiffOrientation } from './read.js';
-export { type LanczosTap, lanczosResize, lanczosWeights, type Pixels, type RowReader } from './resize.js';
+export { type LanczosTap, lanczosResize, lanczosResizeAsync, lanczosWeights, type Pixels, type RowReader } from './resize.js';

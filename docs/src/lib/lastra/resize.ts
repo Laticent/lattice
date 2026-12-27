@@ -13,6 +13,8 @@
 // Pure: RGBA bytes in, RGBA bytes out, no DOM. Colors are weighted by alpha, so a transparent pixel lends no color to its
 // neighbors (no dark halo at a transparent edge).
 
+import { type AbortSignalLike, runSteps, runStepsSync } from './decode/steps.js';
+
 /** RGBA bytes, 4 a pixel, row after row. */
 export type Pixels = Uint8ClampedArray | Uint8Array;
 /** Returns source rows `y` to `y + n - 1`: `n * width * 4` RGBA bytes. */
@@ -65,6 +67,18 @@ export function lanczosWeights(srcLen: number, dstLen: number): LanczosTap[] {
  * @returns {Uint8ClampedArray}  RGBA, `dw * dh * 4` bytes
  */
 export function lanczosResize(src: Pixels | RowReader, sw: number, sh: number, dw: number, dh: number, strip = 64): Uint8ClampedArray {
+	return runStepsSync(lanczosSteps(src, sw, sh, dw, dh, strip));
+}
+
+/**
+ * `lanczosResize` for a page: the same bytes, giving the event loop a turn after every strip it reads, so a large photo
+ * never holds the page. Rejects with `signal.reason` once the signal aborts.
+ */
+export function lanczosResizeAsync(src: Pixels | RowReader, sw: number, sh: number, dw: number, dh: number, opts?: { strip?: number; signal?: AbortSignalLike }): Promise<Uint8ClampedArray> {
+	return runSteps(() => lanczosSteps(src, sw, sh, dw, dh, opts?.strip ?? 64), opts?.signal);
+}
+
+function* lanczosSteps(src: Pixels | RowReader, sw: number, sh: number, dw: number, dh: number, strip: number): Generator<void, Uint8ClampedArray> {
 	const readRows: RowReader = typeof src === 'function' ? src : (y, n) => src.subarray(y * sw * 4, (y + n) * sw * 4);
 	const hx = lanczosWeights(sw, dw);
 	const vy = lanczosWeights(sh, dh);
@@ -73,6 +87,7 @@ export function lanczosResize(src: Pixels | RowReader, sw: number, sh: number, d
 	let block: Pixels | null = null;
 	let blockY = 0;
 	let blockN = 0;
+	let reads = 0;
 	const across = (y: number): Float32Array => {
 		let row = rows.get(y);
 		if (row) return row;
@@ -80,6 +95,7 @@ export function lanczosResize(src: Pixels | RowReader, sw: number, sh: number, d
 			blockY = y;
 			blockN = Math.min(strip, sh - y);
 			block = readRows(blockY, blockN);
+			reads++;
 		}
 		const base = (y - blockY) * sw * 4;
 		row = new Float32Array(dw * 4);
@@ -110,7 +126,12 @@ export function lanczosResize(src: Pixels | RowReader, sw: number, sh: number, d
 	for (let y = 0; y < dh; y++) {
 		const { first, w } = vy[y];
 		for (const k of rows.keys()) if (k < first) rows.delete(k);
-		const src0 = Array.from(w, (_v, k) => across(first + k));
+		const src0: Float32Array[] = [];
+		for (let k = 0; k < w.length; k++) {
+			const before = reads;
+			src0.push(across(first + k));
+			if (reads > before) yield;
+		}
 		const o0 = y * dw * 4;
 		for (let x = 0; x < dw * 4; x += 4) {
 			let r = 0;
