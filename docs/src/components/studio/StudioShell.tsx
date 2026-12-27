@@ -669,6 +669,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The texts the editor has emitted that the shell's `source` may still trail (see setSourceFromEditor). Any
 	// other writer clears them: from then on a value equal to one of them is that writer's, not an echo.
 	const editorEchoesRef = React.useRef<string[]>([]);
+	/** Whether the deck's text is a live session's, set once the session exists further down (`liveShared`). */
+	const liveSharedRef = React.useRef(false);
 	/** Filo's commit, set once it exists further down (the editor's typing commits through it at once). */
 	const filoCommitRef = React.useRef<(text: string) => void>(() => {});
 	const clearEditorEchoes = React.useCallback(() => {
@@ -712,7 +714,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	React.useEffect(() => {
 		const onPointer = () => catchUpEditor();
 		const onKey = (e: KeyboardEvent) => {
-			const inEditor = e.target instanceof Element && !!e.target.closest('.cm-editor');
+			// Compose's own surface is typing too, but only the surface: its note fields and node buttons are targets of their own.
+			const inEditor = e.target instanceof Element && (!!e.target.closest('.cm-editor') || e.target.matches('.ProseMirror'));
 			if (!inEditor) return catchUpEditor();
 			// In the editor only a SHORTCUT catches up. AltGr (reported as Ctrl+Alt on Windows and Linux) and Option on a
 			// Mac are how many layouts type `[ ] { } @ |`: that is typing, and a sync render per bracket would undo the gain.
@@ -773,13 +776,22 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		[stampIntent],
 	);
-	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. */
+	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. `typing`: an ordinary edit,
+	 *  taken as a transition exactly as `setSourceFromEditor` takes one, and for its reasons. Not a step of its own (a
+	 *  delete, a pane pick, a panel's write): its Undo notice compares itself with the rendered `source`. Not in a live
+	 *  session: Compose's text reaches the shared text from a render, so a co-editor's change landing before it would drop it. */
 	const setSourceFromCompose = React.useCallback(
-		(text: string, label = 'Typing', origin = 'compose') => {
-			clearEditorEchoes();
+		(text: string, label = 'Typing', origin = 'compose', typing = false) => {
 			sourceRef.current = text;
 			stampIntent({ label, origin }, text);
-			setSourceRaw(text);
+			if (!typing || liveSharedRef.current) {
+				clearEditorEchoes();
+				setSourceRaw(text);
+				return;
+			}
+			editorEchoesRef.current.push(text);
+			filoCommitRef.current(text);
+			React.startTransition(() => setSourceRaw(text));
 		},
 		[stampIntent, clearEditorEchoes],
 	);
@@ -2838,7 +2850,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const deckOptions = React.useMemo(() => ({ ...options, webOrigins: webAllowed }), [options, webAllowedKey]);
 
 	// The open deck's local save: guarded write, 400 ms autosave, flush, page exit, reload (use-local-save.ts, #4278).
-	// `liveSharedRef` is declared further down, so it is read through a stable getter at write time.
+	// Read at write time through a stable getter: the session, and so this ref's value, comes further down.
 	const liveSharedNow = React.useCallback(() => liveSharedRef.current, []);
 	// Which deck `sourceRef` holds the text of: set with every `setDeck` that switches decks, in the same statement
 	// that moves `sourceRef`, so it never trails it (use-local-save.ts `flushActiveDeck`).
@@ -4066,7 +4078,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			hub.update(src, { by: 'compose' });
 			// A change that is its own step (a pane pick, a Refine) closes the step before it.
 			if (meta?.close) closeGroupRef.current();
-			setSourceFromCompose(src, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), meta?.origin);
+			setSourceFromCompose(src, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), meta?.origin, !meta);
 			// A step that acted without asking (a slide delete) says what it did, with Undo (design/editorial.md).
 			if (meta?.undo) showUndo(meta.undo, '', src);
 		},
@@ -5486,7 +5498,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	React.useEffect(() => {
 		setStripNote((p) => (p && p.undo !== null ? { ...p, undo: null } : p));
 	}, [liveShared]);
-	const liveSharedRef = React.useRef(liveShared);
 	liveSharedRef.current = liveShared;
 	const liveCollabRef = React.useRef(live.collab);
 	liveCollabRef.current = live.collab;
@@ -8534,7 +8545,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} latestValue={latestSource} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>
