@@ -23,13 +23,14 @@
  *          at its own (0.1.0). Pending fragments and changesets are archived into
  *          changelog/pre-release-archive.md, because the curated release-notes/1.0.0.md covers
  *          1.0.0 and its candidates. Each package's CHANGELOG.md gets its first section.
- *        - CANDIDATE (the engine is hand-set to 1.0.0-rc.<N+1>, where 1.0.0-rc.N is the highest engine
- *          version shipped and is on npm): the next release candidate. `changeset version` versions the
+ *        - CANDIDATE (the engine is hand-set to X.Y.Z-rc.<N+1>, where X.Y.Z-rc.N is the newest candidate of
+ *          X.Y.Z shipped and is on npm, or to X.Y.Z-rc.1 for a version above every release shipped): a release
+ *          candidate. Any milestone can take as many rounds as it needs (RELEASE.md § Release candidates). `changeset version` versions the
  *          libraries as usual, then the engine's `fixed` group is pinned back to the candidate (versions,
  *          internal dependency ranges, the new CHANGELOG heading). A skip (rc.N+2) or a candidate at or
  *          below what shipped is refused.
- *        - A release candidate already on npm (1.0.0-rc.N) versions like any other release: any
- *          pending engine changeset, whatever its bump, takes 1.0.0-rc.N to 1.0.0.
+ *        - A release candidate already on npm (X.Y.Z-rc.N) versions like any other release: a pending engine
+ *          changeset promotes it to X.Y.Z (a `patch` always does; a bump that would pass X.Y.Z is refused).
  *        - Otherwise the engine's version must already be on npm; an unpublished one means the
  *          previous release never finished, and the fix is a Release (publish) run, not a bump.
  *     3. Convert every pending changelog.d/ fragment into a changeset for the engine
@@ -222,9 +223,26 @@ function releaseNotes(root, version, items) {
 
 // ── prepare ──────────────────────────────────────────────────────────────────
 
-/** The N of `1.0.0-rc.N`, or NaN for any other version. */
+/** A release candidate of any version: `X.Y.Z-rc.N`, N from 1, no leading zeros. */
+const RC = /^(\d+\.\d+\.\d+)-rc\.([1-9]\d*)$/;
+
+/** The N of `X.Y.Z-rc.N`, or NaN for any other version. */
 function rcNumber(version) {
-  return BOOTSTRAP_RC.test(String(version)) ? Number(String(version).split('.').pop()) : Number.NaN;
+  const m = RC.exec(String(version));
+  return m ? Number(m[2]) : Number.NaN;
+}
+
+/** The version a candidate leads to: `2.0.0-rc.3` → `2.0.0`. Null for anything that is not a candidate. */
+function rcTarget(version) {
+  const m = RC.exec(String(version));
+  return m ? m[1] : null;
+}
+
+/** Compare two plain `X.Y.Z` versions numerically. Kept local: the publish gate loads this file before `npm ci`. */
+function compareCore(a, b) {
+  const x = a.split('.').map(Number);
+  const y = b.split('.').map(Number);
+  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 }
 
 /**
@@ -244,14 +262,14 @@ function releaseMode(root, {
   // release". 1.0.0 comes from `changeset version` instead. A hand-set NEXT candidate is the one exception.
   const shipped = engineTags();
   if (!published && !tagged && isBootstrapVersion(engine.version) && !shipped.length) return { mode: 'bootstrap', engine };
-  if (!published && !tagged && shipped.length && BOOTSTRAP_RC.test(engine.version)) {
+  if (!published && !tagged && shipped.length && RC.test(engine.version)) {
     return { mode: 'candidate', engine: candidateCheck(engine, shipped, registry) };
   }
   if (!published) {
     if (!tagged && shipped.length && isBootstrapVersion(engine.version)) {
       throw new Error(
         `${engine.name}@${engine.version} is not on npm, but ${shipped.join(', ')} already shipped, so this is not the first release. ` +
-        'Set the engine back to the version npm has and let a changeset move it (RELEASE.md § After the candidates, the real 1.0.0).',
+        'Set the engine back to the version npm has and let a changeset move it (RELEASE.md § Release candidates).',
       );
     }
     throw new Error(
@@ -276,29 +294,52 @@ function candidateCheck(engine, shipped, registry) {
     );
   }
   const versions = shipped.map((t) => t.slice(`${rp.ENGINE}@`.length));
-  const final = versions.filter((v) => !BOOTSTRAP_RC.test(v));
-  if (final.length) {
+  const target = rcTarget(engine.version);
+  // A candidate leads to a version above every release that shipped: 1.1.0-rc.1 after 1.0.0, never 1.0.0-rc.3.
+  const finals = versions.filter((v) => /^\d+\.\d+\.\d+$/.test(v));
+  const passed = finals.filter((v) => compareCore(v, target) >= 0);
+  if (passed.length) {
     throw new Error(
-      `${engine.name}@${engine.version} is a release candidate, but ${final.map((v) => `${rp.ENGINE}@${v}`).join(', ')} already shipped. ` +
-      'A candidate comes before 1.0.0, never after it. Set the engine back to the version npm has and let a changeset move it.',
+      `${engine.name}@${engine.version} is a candidate for ${target}, but ${passed.map((v) => `${rp.ENGINE}@${v}`).join(', ')} already shipped. ` +
+      'A candidate comes before the release it leads to, never after it. Pick a higher target, or let a changeset move the engine.',
     );
   }
-  const highest = Math.max(...versions.map(rcNumber));
-  const want = `${BOOTSTRAP_VERSION}-rc.${highest + 1}`;
+  // `next` never moves backwards: no candidate for 1.1.0 once a 2.0.0 candidate shipped.
+  const higher = versions.filter((v) => rcTarget(v) && compareCore(rcTarget(v), target) > 0);
+  if (higher.length) {
+    throw new Error(
+      `${engine.name}@${engine.version} is a candidate for ${target}, but ${higher.map((v) => `${rp.ENGINE}@${v}`).join(', ')} already shipped under \`${PRERELEASE_DIST_TAG}\`, ` +
+      'so it would move that tag backwards. Pick a target at or above the newest candidate line.',
+    );
+  }
+  const line = versions.filter((v) => rcTarget(v) === target);
+  const highest = line.length ? Math.max(...line.map(rcNumber)) : 0;
+  const want = `${target}-rc.${highest + 1}`;
   const n = rcNumber(engine.version);
   if (n <= highest) {
-    throw new Error(
-      `${engine.name}@${engine.version} is at or below ${BOOTSTRAP_VERSION}-rc.${highest}, which already shipped. ` +
-      `The next candidate is ${want}.`,
-    );
+    throw new Error(`${engine.name}@${engine.version} is at or below ${target}-rc.${highest}, which already shipped. The next candidate is ${want}.`);
   }
   if (n > highest + 1) {
-    throw new Error(`${engine.name}@${engine.version} skips a candidate: ${BOOTSTRAP_VERSION}-rc.${highest} shipped last, so the next is ${want}.`);
-  }
-  if (!registry(engine.name, `${BOOTSTRAP_VERSION}-rc.${highest}`)) {
     throw new Error(
-      `${rp.ENGINE}@${BOOTSTRAP_VERSION}-rc.${highest} is tagged but not on npm, so that release never finished. ` +
+      `${engine.name}@${engine.version} skips a candidate: ${highest ? `${target}-rc.${highest} shipped last` : `no candidate of ${target} shipped yet`}, so the next is ${want}.`,
+    );
+  }
+  if (highest && !registry(engine.name, `${target}-rc.${highest}`)) {
+    throw new Error(
+      `${rp.ENGINE}@${target}-rc.${highest} is tagged but not on npm, so that release never finished. ` +
       'Run Release (publish) on main (workflow_dispatch) first; do not cut another candidate on top.',
+    );
+  }
+  // The release before this one must have finished: its CHANGELOG section is written, so its version must be tagged and
+  // on npm (a `release: v1.0.1` commit whose publish failed, say). Otherwise its changes would ship only under `next`.
+  const log = path.join(engine.dir, 'CHANGELOG.md');
+  const prior = fs.existsSync(log)
+    ? (fs.readFileSync(log, 'utf8').match(/^## (\d+\.\d+\.\d+\S*)[ \t]*$/gm) || []).map((h) => h.slice(3).trim()).find((v) => v !== engine.version)
+    : null;
+  if (prior && (!versions.includes(prior) || !registry(engine.name, prior))) {
+    throw new Error(
+      `${rp.ENGINE}@${prior}, the newest version in the engine's CHANGELOG, is not tagged and on npm, so that release never finished. ` +
+      'Run Release (publish) on main (workflow_dispatch) first; do not cut a candidate on top.',
     );
   }
   return engine;
@@ -369,6 +410,7 @@ function declaredBumps(changesets, fragments) {
  */
 function pinCandidate(root, candidate, group, before) {
   const n = rcNumber(candidate);
+  const target = rcTarget(candidate);
   for (const p of rp.workspacePackages(root)) {
     const file = path.join(p.dir, 'package.json');
     const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -403,8 +445,8 @@ function pinCandidate(root, candidate, group, before) {
     const first = !fs.existsSync(log) || !/^#{1,6}\s+\d+\.\d+/m.test(fs.readFileSync(log, 'utf8'))
       || (changelogHasVersion(log, candidate) && countVersionSections(log) === 1);
     const line = p.name === rp.ENGINE
-      ? `- Release candidate ${n} for ${BOOTSTRAP_VERSION}, on npm under the \`${PRERELEASE_DIST_TAG}\` tag: \`npm install ${rp.ENGINE}@${PRERELEASE_DIST_TAG}\`.`
-      : `- ${first ? 'First release on npm' : `Release candidate ${n} for ${BOOTSTRAP_VERSION}`}, under the \`${PRERELEASE_DIST_TAG}\` tag with ${rp.ENGINE} ${candidate}.`;
+      ? `- Release candidate ${n} for ${target}, on npm under the \`${PRERELEASE_DIST_TAG}\` tag: \`npm install ${rp.ENGINE}@${PRERELEASE_DIST_TAG}\`.`
+      : `- ${first ? 'First release on npm' : `Release candidate ${n} for ${target}`}, under the \`${PRERELEASE_DIST_TAG}\` tag with ${rp.ENGINE} ${candidate}.`;
     if (!changelogHasVersion(log, candidate)) prependChangelogSection(log, p.name, candidate, line);
     else if (!changelogFirstLines(log, candidate).length) {
       // Changesets wrote only "Updated dependencies", which the release notes skip: lead the section with the line.
@@ -472,6 +514,15 @@ function versionPrepare(root, { dry, date, engine, lock = true, candidate = null
       `this release would move ${rp.ENGINE} ${engine.version} → ${after.version} although no pending changeset names the engine ` +
       '(a library bump left the engine\'s dependency range). The real release needs its own engine changeset; add one, or hold the ' +
       'library bump. Discard this working tree: nothing was committed.',
+    );
+  }
+  // Promoting a candidate lands on the version it leads to, never past it: semver's major of 1.3.0-rc.2 is 2.0.0.
+  const target = rcTarget(engine.version);
+  if (!candidate && target && !isPrerelease(after.version) && after.version !== target) {
+    throw new Error(
+      `this release would move ${rp.ENGINE} ${engine.version} → ${after.version}, past ${target}, the version the candidate leads to. ` +
+      `Promote it with a \`patch\` engine changeset, which always lands on ${target} (RELEASE.md § Release candidates). ` +
+      'Discard this working tree: nothing was committed.',
     );
   }
   const majors = afterAll.filter((p) => crossesMajor(before.get(p.name), p.version)).map((p) => `${p.name} ${before.get(p.name)} → ${p.version}`);
@@ -699,6 +750,7 @@ module.exports = {
   PRERELEASE_DIST_TAG,
   isBootstrapVersion,
   isPrerelease,
+  rcTarget,
   notesVersion,
   npmHasVersion,
   prependChangelogSection,

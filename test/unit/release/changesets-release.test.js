@@ -472,7 +472,7 @@ describe('the next candidate: a hand-set 1.0.0-rc.<N+1> after rc.N shipped (owne
   test('a candidate after 1.0.0 shipped is refused', (t) => {
     const f = afterRc1(t, RC2);
     f.git('tag', `${ENGINE}@1.0.0`);
-    assert.throws(() => release.releaseMode(f.dir, { registry: npmAfterRc1 }), /A candidate comes before 1\.0\.0, never after it/);
+    assert.throws(() => release.releaseMode(f.dir, { registry: npmAfterRc1 }), /candidate for 1\.0\.0, but @laticent\/feybon@1\.0\.0 already shipped\. A candidate comes before the release it leads to/);
   });
 
   test('the candidate versions the libraries as usual and pins the engine group at rc.2 (real `changeset version`)', (t) => {
@@ -556,6 +556,89 @@ describe('the next candidate: a hand-set 1.0.0-rc.<N+1> after rc.N shipped (owne
     const out = release.versionPrepare(f.dir, { dry: false, date: '2026-12-30', engine: { version: RC2 }, lock: false });
     assert.equal(f.version(ENGINE), '1.0.0');
     assert.equal(out.name, 'v1.0.0');
+  });
+});
+
+describe('release candidates for any milestone, not only 1.0.0 (owner, 2026-12-27)', () => {
+  /** A tree whose engine is hand-set to `engineVersion`, with `tags` already shipped and on npm. */
+  function shipped(t, engineVersion, tags) {
+    const f = fixture(t, { engineVersion });
+    for (const v of tags) f.git('tag', `${ENGINE}@${v}`);
+    const onNpm = (name, version) => name !== ENGINE || tags.includes(version);
+    return { f, onNpm };
+  }
+
+  test('1.1.0-rc.1 after 1.0.0 shipped opens a new candidate line', (t) => {
+    const { f, onNpm } = shipped(t, '1.1.0-rc.1', ['1.0.0-rc.1', '1.0.0-rc.2', '1.0.0']);
+    assert.equal(release.releaseMode(f.dir, { registry: onNpm }).mode, 'candidate');
+  });
+
+  test('2.0.0-rc.3 after 2.0.0-rc.2 is the next round of that line', (t) => {
+    const { f, onNpm } = shipped(t, '2.0.0-rc.3', ['1.0.0', '1.4.0', '2.0.0-rc.1', '2.0.0-rc.2']);
+    assert.equal(release.releaseMode(f.dir, { registry: onNpm }).mode, 'candidate');
+  });
+
+  test('a new line starts at rc.1: 1.1.0-rc.2 with no 1.1.0 candidate shipped is refused', (t) => {
+    const { f, onNpm } = shipped(t, '1.1.0-rc.2', ['1.0.0']);
+    assert.throws(() => release.releaseMode(f.dir, { registry: onNpm }), /skips a candidate: no candidate of 1\.1\.0 shipped yet, so the next is 1\.1\.0-rc\.1/);
+  });
+
+  test('a candidate for a version at or below a shipped release is refused', (t) => {
+    for (const v of ['1.0.0-rc.3', '0.9.0-rc.1', '1.2.0-rc.1']) {
+      const { f, onNpm } = shipped(t, v, ['1.0.0', '1.2.0']);
+      assert.throws(() => release.releaseMode(f.dir, { registry: onNpm }), /A candidate comes before the release it leads to/, v);
+    }
+  });
+
+  test('a new line on top of a release that never reached npm is refused: finish that release first', (t) => {
+    const { f, onNpm } = shipped(t, '1.1.0-rc.1', ['1.0.0']);
+    // The `release: v1.0.1` commit landed (its CHANGELOG section is written), then its publish failed.
+    f.write('packages/feybon/CHANGELOG.md', '# @laticent/feybon\n\n## 1.0.1\n\n- A fix.\n\n## 1.0.0\n\n- First.\n');
+    assert.throws(() => release.releaseMode(f.dir, { registry: onNpm }), /@laticent\/feybon@1\.0\.1, the newest version in the engine's CHANGELOG, is not tagged and on npm/);
+    f.git('tag', `${ENGINE}@1.0.1`);
+    assert.equal(release.releaseMode(f.dir, { registry: (n, v) => onNpm(n, v) || v === '1.0.1' }).mode, 'candidate', 'once 1.0.1 shipped, the line opens');
+  });
+
+  test('`next` never moves backwards: a 1.1.0 candidate after a 2.0.0 candidate shipped is refused', (t) => {
+    const { f, onNpm } = shipped(t, '1.1.0-rc.1', ['1.0.0', '2.0.0-rc.1']);
+    assert.throws(() => release.releaseMode(f.dir, { registry: onNpm }), /would move that tag backwards/);
+  });
+
+  test('the candidate line names its own target in the changelog', (t) => {
+    const { f } = shipped(t, '1.1.0-rc.1', ['1.0.0']);
+    release.versionPrepare(f.dir, { dry: false, date: '2026-12-28', engine: { version: '1.1.0-rc.1' }, lock: false, candidate: '1.1.0-rc.1' });
+    assert.match(f.read('packages/feybon/CHANGELOG.md'), /^## 1\.1\.0-rc\.1\n\n- Release candidate 1 for 1\.1\.0, on npm under the `next` tag/m);
+  });
+
+  test('promotion lands on the target: a patch changeset takes 1.3.0-rc.2 to 1.3.0 (real `changeset version`)', (t) => {
+    const f = fixture(t, { engineVersion: '1.3.0-rc.2' });
+    f.write('.changeset/promote.md', `---\n"${ENGINE}": patch\n---\n\nFeybon 1.3.0 is out.\n`);
+    const out = release.versionPrepare(f.dir, { dry: false, date: '2026-12-30', engine: { version: '1.3.0-rc.2' }, lock: false });
+    assert.equal(f.version(ENGINE), '1.3.0');
+    assert.equal(out.name, 'v1.3.0');
+  });
+
+  test('promotion never passes the target: a major changeset on 1.3.0-rc.2 (semver: 2.0.0) is refused', (t) => {
+    const f = fixture(t, { engineVersion: '1.3.0-rc.2' });
+    f.write('.changeset/promote.md', `---\n"${ENGINE}": major\n---\n\nFeybon 1.3.0 is out.\n`);
+    assert.throws(
+      () => release.versionPrepare(f.dir, { dry: false, date: '2026-12-30', engine: { version: '1.3.0-rc.2' }, lock: false }),
+      /would move @laticent\/feybon 1\.3\.0-rc\.2 → 2\.0\.0, past 1\.3\.0/,
+    );
+  });
+
+  test('a major changeset promotes 2.0.0-rc.1 to 2.0.0, its own target (real `changeset version`)', (t) => {
+    const f = fixture(t, { engineVersion: '2.0.0-rc.1' });
+    f.write('.changeset/promote.md', `---\n"${ENGINE}": major\n---\n\nFeybon 2.0.0 is out.\n`);
+    release.versionPrepare(f.dir, { dry: false, date: '2026-12-30', engine: { version: '2.0.0-rc.1' }, lock: false });
+    assert.equal(f.version(ENGINE), '2.0.0');
+  });
+
+  test('rcTarget reads the version a candidate leads to', () => {
+    assert.equal(release.rcTarget('2.0.0-rc.3'), '2.0.0');
+    assert.equal(release.rcTarget('1.0.0'), null);
+    assert.equal(release.rcTarget('1.0.0-beta.1'), null);
+    assert.equal(release.rcTarget('1.0.0-rc.01'), null);
   });
 });
 

@@ -416,4 +416,11 @@ candidate once rc.1 was tagged, and `changeset version` turns any bump of `1.0.0
 The cost of (b): the pin rewrites what Changesets wrote for the engine group, so its tests run the
 real `changeset version` (test/unit/release/changesets-release.test.js, "the next candidate"). A
 candidate consumes the engine changesets pending when it is cut, so `1.0.0` needs a fresh engine
-changeset afterwards. RELEASE.md § The next candidate holds the steps.
+changeset afterwards.
+
+**Generalized the same day.** The owner asked that release candidates be a standing practice, not
+a 1.0 one-off. The candidate mode now takes any `X.Y.Z-rc.N`: the next round of an open line, or
+rc.1 of a version above every release shipped. Promotion is an engine changeset, refused when its
+bump would pass `X.Y.Z`. Pre mode stays rejected for the reasons in the table, the third weighing
+heavier now: with `.changeset/pre.json` on `main`, every routine release would be a pre-release too.
+RELEASE.md § Release candidates holds the steps.
