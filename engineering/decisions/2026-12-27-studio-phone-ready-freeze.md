@@ -58,41 +58,49 @@ the probe ships with the shared test tools (#4591), not here.
   the hidden editor, and allows none. The base build fails it with 14 layout reads.
 - `pill-sheet.test.ts`: the engine sheet is read only for a saved theme that styles an object. `inline-object-css.test.js`:
   what the build picks, and that no built-in palette styles an object. `first-layout.test.ts` covers the wait.
+- The same e2e spec counts window errors while the hidden pane starts. A `ResizeObserver` callback that observes an element no
+  deeper than the one just delivered makes the browser raise "ResizeObserver loop completed with undelivered notifications",
+  which the Studio's crash counter records. `first-layout.ts` observes the parent too, so the readers' own observers are deeper.
 - `docs/e2e/compose-saved-theme.spec.ts`: a pill styled by a saved theme looks the same in Compose as on the slide. It
   fails when the Studio does not hand Compose the theme's CSS.
 - `ComposeView.notes-row.test.tsx`: 12 slides parse each icon once (4 parses; 48 before).
 
 ## 5. Before and after
 
-Emulated phone (390x844, touch, 4x CPU, 80 ms, 6 Mbit/s) in Chromium, one machine, builds alternated, 6 runs a cell, median
-[lowest-highest] ms. No real device was used.
+Emulated phone (390x844, touch, 4x CPU, 80 ms, 6 Mbit/s) in Chromium, one machine, builds alternated, base `2b990f84`
+against `aa0970d3`, 8 runs a cell, median [lowest-highest] ms. No real device was used.
 
 | Deck | Visit | Edit tap | Longest task after ready | Tap to working editor |
 |---|---|---|---|---|
-| welcome | cold | at ready | 751 [601-1179] → 360 [312-464] | 1405 [1179-2047] → 984 [857-1237] |
-| welcome | cold | 1.5 s later | 621 [550-852] → 239 [192-256] | 391 [234-540] → 251 [226-282] |
-| welcome | reload | at ready | 593 [522-668] → 304 [188-420] | 978 [918-1219] → 688 [529-1087] |
-| welcome | reload | 1.5 s later | 503 [483-862] → 196 [172-354] | 287 [218-607] → 262 [241-483] |
-| 40 slides | cold | at ready | 1003 [939-1439] → 628 [578-869] | 2033 [1969-2501] → 1524 [1407-2024] |
-| 40 slides | cold | 1.5 s later | 833 [804-1540] → 642 [593-1147] | 939 [855-1035] → 772 [672-1626] |
-| 40 slides | reload | at ready | 853 [793-981] → 495 [457-512] | 1537 [1424-1661] → 996 [928-1008] |
-| 40 slides | reload | 1.5 s later | 692 [661-1278] → 553 [491-846] | 650 [593-743] → 666 [584-954] |
+| welcome | cold | at ready | 780 [612-962] → 413 [337-624] | 1396 [1349-1523] → 1209 [862-1329] |
+| welcome | cold | 1.5 s later | 682 [557-924] → 250 [198-456] | 379 [264-657] → 286 [237-496] |
+| welcome | reload | at ready | 574 [491-655] → 220 [203-346] | 985 [864-1033] → 657 [519-966] |
+| welcome | reload | 1.5 s later | 527 [467-788] → 194 [182-347] | 272 [217-470] → 271 [224-413] |
+| 40 slides | cold | at ready | 1245 [997-1494] → 755 [686-1029] | 2523 [2026-2973] → 1736 [1544-2109] |
+| 40 slides | cold | 1.5 s later | 964 [871-1035] → 664 [587-860] | 1049 [864-1387] → 866 [675-1129] |
+| 40 slides | reload | at ready | 884 [743-1123] → 537 [437-878] | 1635 [1377-2009] → 1096 [965-1805] |
+| 40 slides | reload | 1.5 s later | 881 [690-1383] → 576 [501-974] | 670 [597-1613] → 657 [585-1098] |
 
-The last row's editor time is inside the noise, and so is the welcome deck's.
+A tap at ready gains; 1.5 s later the editor time is inside the noise, except perhaps with 40 slides cold, where the ranges
+still overlap.
 
-First tap on Next, 40 slides, tap to the next slide shown (8 runs; 20 for the second row):
+First tap on Next, 40 slides, tap to the next slide shown, 10 runs a cell:
 
 | Visit | Next tap | Before → after |
 |---|---|---|
-| cold | at ready | 338 [302-559] → 342 [259-727] |
-| cold | 0.4 s later | 1628 [322-2355] → 1046 [350-1696] |
-| reload | at ready | 1474 [1201-1630] → 821 [731-1093] |
-| reload | 0.4 s later | 614 [509-673] → 610 [457-699] |
+| cold | at ready | 340 [267-461] → 343 [263-648] |
+| cold | 0.4 s later | 428 [268-2213] → 695 [298-1739] |
+| cold | 1.5 s later | 668 [602-1032] → 448 [243-660] |
+| reload | at ready | 1499 [1198-2281] → 864 [721-1078] |
+| reload | 0.4 s later | 566 [477-627] → 553 [465-695] |
+| reload | 1.5 s later | 399 [306-899] → 350 [290-415] |
 
-The second row splits in two: a tap that beats the editor build takes about 0.4 s, one that waits behind it 1.6-2.4 s
-before and 1.0-1.7 s now, 10 of 20 runs each way on both builds. The first 8 runs split 1 against 4, by chance.
+The second row is inconclusive. A tap there either beats the editor build (0.3-0.45 s) or waits behind it: 1.6-2.2 s before,
+1.0-1.7 s now. The wait is shorter, and 4 of 10 base taps hit it against 5 of 10 now, so the median says which side of the
+split the middle run fell on, not how long a tap takes. The means are 924 and 829 ms.
 
-Desktop (1440x900, not throttled, 10 runs): the slide shows as fast as before, and the 65-76 ms task after it is gone.
+Desktop (1440x900, not throttled, 8 runs): the slide shows as fast as before, inside the noise, and the 69-82 ms task after it
+is gone.
 
 ## 6. What is left
 
