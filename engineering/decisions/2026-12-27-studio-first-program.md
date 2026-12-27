@@ -32,6 +32,9 @@ Medians of 5 loads per arm, alternated on one machine; the range is in brackets.
 Perf 1 now carries (it was PR 1 here). **The later rows are the price.** They are not acceptable in what ships, and *The controls that come later* says
 what each needs.
 
+**On slow 4G** (150 ms, 1.6 Mbit/s, 5 loads per arm) controls respond at 2.11 s (2.09-2.24) against 8.15 s (7.78-8.83) today, and Next shows its slide at 6.01 s (5.84-6.12) against 9.60 s (9.22-10.39).
+Today's build showed slide 1 for a moment after the tap in 3 of 5 loads ([#4610](https://github.com/Laticent/feybon/issues/4610)); the prototype in 0 of 5.
+
 **This is not 10x.** Ten times sooner would be a tap answered at about 0.3 s, before the page's own style sheet has arrived.
 
 ## How it works
@@ -104,8 +107,11 @@ The rows about typed text check that each text is there **exactly once**, after 
 Under heavy load (four busy processes on four cores, Chromium, 10 loads each), two tabs on a never-saved deck and another tab saving mid-start also passed 10 of 10.
 
 **The cause of the failure under load is not established.** In 3 of the 6 failures one tab's text was missing from both tabs. In the other 3 the text saved on an earlier visit was not there exactly once.
-Today's build shows both of these too, even without load, plus doubled blocks: it failed 5 of 5 completed loads under load (a sixth crashed). On `main` at `2e5d60c53`, two tabs opened together and typed in within
-5 seconds doubled or lost text in 11 of 11 runs, and in 0 of 3 after waiting 20 seconds ([#4618](https://github.com/Laticent/feybon/issues/4618)). So a shared cause is possible, but nobody has traced it. **PR 2 must pass this case under load before anything else is built on it.**
+Today's build shows both of these too, even without load, plus doubled blocks: it failed 5 of 5 completed loads under load (a sixth crashed). On `main` at `2e5d60c53`, served as the live site is, on 4G speeds and with the files already cached,
+two tabs opened together and typed in at once at 1440 px doubled text in 13 of 18 completed runs ([#4618](https://github.com/Laticent/feybon/issues/4618)). Typing 2 seconds later was right in 10 of 10.
+
+**The doubling is explained.** The store's merge (`threeWayText`) replays both sides' edits, so an edit both sides already hold goes in twice. Counting a shared edit once, in a test build, gave 20 of 20 right where today's build doubled.
+The missing text is a second defect, not explained yet, and the test build still showed it. The prototype uses the same merge, so both probably reach it too; that has not been tested. **PR 2 must pass this case under load before anything else is built on it.**
 
 **Four mistakes the build must not repeat.** Earlier versions of this prototype made each one, and my first tests missed the first two because they only asked whether the text was present:
 1. The handover ran again on every redraw, and merged text went in up to 7 times. Hand over once.
@@ -252,6 +258,10 @@ has nothing to take over without 4.
 
 **Making Next faster still.** [Perf 2](https://claude.ai/code/session_01DPMMjFCDi1CX4DbtBRjmJR) has one 44 KB file with painted copies of slides 2 to 6, each identical to the live slide (its measurement). We agree on the design: fetched at low priority, shown by one call,
 a later tap cancels an earlier picture, and the copy stays until the live slide is the one asked for. With the first program it must beat 2.9 s without making the live slide later. That is not measured. It helps the welcome deck only.
+It is parked on `proto/studio-next-slides` until the early controls are approved. Still to test there: the file failing to load, fast repeated taps, and other browsers.
+
+**The wrong slide after a tap ([#4610](https://github.com/Laticent/feybon/issues/4610)).** In the prototype the tap usually comes before the live slide is drawn, so the asked-for slide is the first one drawn. A tap that lands while slide 1 is being drawn is not covered by that, so PR 4 needs a rule:
+the placeholder stays until the live slide is the one the counter names. That rule may also work alone in today's Studio, before this plan. Nobody has traced the cause or tried it.
 
 ## Splitting the shell ([#4277](https://github.com/Laticent/feybon/issues/4277), second wave)
 
@@ -273,6 +283,9 @@ through one function, and Perf 3 counts 196 lines that read the deck's text, 28 
 **S0 comes first, and it is small:** one module that says what a piece may read (the deck's text and current slide from PR 2, the settings, open and close) and do (edit the text, go to a slide,
 show a notice). Without it each piece would take its values as 18 to 54 separate settings, and every session would edit the same lines.
 
+**Do not carry the memory leak along.** Remembered callbacks in `StudioShell.tsx` that hold each other keep every past render alive ([#4609](https://github.com/Laticent/feybon/issues/4609)). S0's actions must read the current text when called, not hold a copy of it,
+and each piece must pass that issue's test.
+
 **Then S1 to S4 can be built side by side.** Each deletes a different part of `StudioShell.tsx` and adds its own file. Each has the same test: the piece opens from the first program, opens no later than today, looks
 the same pixel for pixel, and the shell still opens it. The fleet rule allows two sessions at once, so: S3 with S1, then S2 with S4.
 
@@ -282,6 +295,7 @@ the same pixel for pixel, and the shell still opens it. The fleet rule allows tw
 
 - **[Perf 2](https://claude.ai/code/session_01DPMMjFCDi1CX4DbtBRjmJR)** paints a copy of the first slide at about 1.0 s (its number). With design C the controls
   under that copy would be live at about the same time. Neither replaces the other. It owns the prepared slide.
+  Two of its findings bind PR 4: app files requested earlier can crowd out that copy on slow 4G (seen at 1.89 to 4.81 s), so time a first visit with [#4601](https://github.com/Laticent/feybon/pull/4601) merged in; and a top-level `await` in `studio-boot.ts` made the bundler add 120 preloads.
 - **[Perf 1](https://claude.ai/code/session_01DPMMjFLBC2nxaeZexYiU7B)** is replacing the prepared sheet and found the same wasted second read. Its version stops that read, so PR 1 drops out.
 - **[Perf 3](https://claude.ai/code/session_01DPMMjHqwdwUMvPFUfBshGM)** plans to take the deck's text out of the shell's render. PR 2 is the same move and should be one piece of work. I sent it the conditions its
   version must meet.

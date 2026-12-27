@@ -1,0 +1,13 @@
+sample Next slide p1 {"tap":7780,"count":7897,"done":9219} 
+sample Next slide c4d {"tap":2187,"done":6120,"count":6205} 
+sample Next slide c4d {"tap":2106,"done":6010,"count":6045} 
+sample Next slide p1 {"tap":8152,"count":8270,"done":9600} 
+sample Next slide p1 {"tap":8828,"count":8954,"wrong":10220,"wrongEnd":10255,"done":10393} 
+sample Next slide c4d {"tap":2103,"done":5839,"count":5921} 
+sample Next slide c4d {"tap":2086,"done":6017,"count":6084} 
+sample Next slide p1 {"tap":8287,"count":8405,"wrong":9422,"wrongEnd":9502,"done":9614} 
+sample Next slide p1 {"tap":8058,"count":8169,"wrong":9277,"wrongEnd":9342,"done":9497} 
+sample Next slide c4d {"tap":2243,"done":5883,"count":5960} 
+Next slide  tap    p1: 8152 (7780-8828)           c4d: 2106 (2086-2243)         
+Next slide  count  p1: 8270 (7897-8954)           c4d: 6045 (5921-6205)         
+Next slide  done   p1: 9600 (9219-10393)          c4d: 6010 (5839-6120)         
