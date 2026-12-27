@@ -1,5 +1,5 @@
 // The slide camera's `sheet: 'slide'` (lib/core/slide-camera.mjs `slideCss`): the rules of the page's sheet that can reach
-// one slide, cut from the source text and copied byte for byte. The picture-level oracle is
+// one slide's picture, cut from the source text and copied byte for byte. The picture-level oracle is
 // test/integration/export/slide-camera-slide-sheet.test.js; these hold each rule of the cut, in jsdom.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,13 +7,14 @@ const { JSDOM } = require('jsdom');
 
 // A page with one <style> holding `css` and the slide `slide` inside `.feybon`; the slide is the second section, so a rule
 // for the first one only must be left out.
-function pageWith(css, slide = '<h2>Title</h2><ul><li>One</li></ul>') {
-	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style>${css}</style></head><body><div class="feybon"><section class="title">Cover</section><section class="cards">${slide}</section></div></body></html>`);
+function pageWith(css, slide = '<h2>Title</h2><ul><li>One</li></ul>', beside = '') {
+	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style>${css}</style></head><body><div class="feybon"><section class="title">Cover</section><section class="cards">${slide}</section></div>${beside}</body></html>`);
 	return dom.window.document.querySelectorAll('.feybon > section')[1];
 }
-const cut = async (css, slide) => {
-	const { slideCss } = await import('../../../lib/core/slide-camera.mjs');
-	return slideCss(pageWith(css, slide));
+const cut = async (css, slide, beside) => {
+	const { pictureOf, slideCss } = await import('../../../lib/core/slide-camera.mjs');
+	const section = pageWith(css, slide, beside);
+	return slideCss(section.ownerDocument, pictureOf(section, section.cloneNode(true)).picture);
 };
 
 test('keeps the rules that reach the slide, as written, and leaves out the rest', async () => {
@@ -82,20 +83,41 @@ test('keeps a rule whose selector it cannot read', async () => {
 	assert.ok(out.includes(':unknown-state(1) li{color:red}'));
 });
 
-test('gives the page sheet back (null) for a slide with a <canvas> or <video>, which the picture swaps for an <img>', async () => {
-	assert.equal(await cut('img{width:1px}', '<canvas></canvas>'), null);
-	assert.equal(await cut('img{width:1px}', '<video></video>'), null);
+test('matches the picture, not the live slide: the clone is an only child', async () => {
+	// The whole sheet is matched on that same picture, so these are the rules it applies there. On the page, .cards is the last
+	// child of two and has a sibling before it.
+	const out = await cut('section:first-child h2{color:red}\nsection:only-of-type h2{color:blue}\nsection:nth-child(2) h2{color:gold}\nsection.title + section h2{color:green}');
+	assert.ok(out.includes('section:first-child h2'));
+	assert.ok(out.includes('section:only-of-type h2'));
+	assert.ok(!out.includes(':nth-child(2)'));
+	assert.ok(!out.includes('section.title + section'));
+});
+
+test('keeps the rules of a page-level drawing the slide points at, which sits outside the slide', async () => {
+	const beside = '<svg><defs><pattern id="px"><rect class="texr"/></pattern></defs></svg><svg class="loose"><rect/></svg>';
+	const out = await cut('.texr{fill:#f00}\n.loose rect{fill:blue}', '<i></i>', beside);
+	assert.ok(out.includes('.texr{fill:#f00}'));
+	assert.ok(!out.includes('.loose'), 'a drawing with no <defs> is not carried');
+});
+
+test('keeps a selector whose answer in the picture is not known here', async () => {
+	const css = [
+		'section.cards a:not(:link){color:red}', // inside an image a link is no link
+		'section.cards input:checked{color:red}',
+		'section.cards img[src$=".svg"]{width:1px}', // the camera writes `src` after the rules are chosen
+		'section.cards [style*="url("]{height:1px}',
+	];
+	const out = await cut(css.join('\n'));
+	for (const rule of css) assert.ok(out.includes(rule), rule);
 });
 
 test('the class key skips only a part that names a class no element carries', async () => {
 	const css = [
-		'section.title + section.cards h2{color:red}', // .title is on the slide before: in the document, so matched and kept
 		'section.cards .no-such-class li{color:blue}', // no element carries it: skipped
 		'.no-such-class, section.cards li{color:green}', // one part can match: kept
 		'section.cards:not(.no-such-class) li{color:gold}', // inside :not(), not a key: matched and kept
 	].join('\n');
 	const out = await cut(css);
-	assert.ok(out.includes('section.title + section.cards h2'), "a sibling selector whose class sits on another slide is kept");
 	assert.ok(!out.includes('.no-such-class li{color:blue}'));
 	assert.ok(out.includes('.no-such-class, section.cards li{color:green}'));
 	assert.ok(out.includes(':not(.no-such-class) li{color:gold}'));

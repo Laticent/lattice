@@ -6,7 +6,7 @@
  * byte into the slide's SVG: 123 MB over a 40-slide Studio export, 38 MB with the slides' own rules. The rules are chosen by
  * matching selectors on the live slide, and a rule wrongly left out changes the picture. This holds the choice to the whole
  * sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz gallery (every chart kind), each in
- * light and dark, in the screen face and the export face, at scale 1. The bar is no pixel different at all, because the two
+ * light and dark, in the screen face and the export face, at scale 1; and a page of its own CSS no gallery carries (HOSTILE). The bar is no pixel different at all, because the two
  * pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing. It
  * also counts the SVG's bytes, so a default that went back to the whole sheet fails here.
  *
@@ -28,8 +28,6 @@ const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-
 // Runs in the page: one shot with each sheet, compared in the page (a 4K slide is 33 MB of pixels a shot, so the pictures
 // never leave it). Answers how many pixels are more than 8 levels apart, and how long each shot took.
 const TAKE = `window.compareSheets = async (el, face) => {
-  // Both hosts' PDF paths put the export face's class on the live slide before they photograph it, so this does too.
-  el.classList.toggle('feybon-exporting', face === 'export');
   const read = async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
   // The SVG's bytes, read off the blob the camera encodes: the slide sheet must carry less than the page sheet, or the shot
   // fell back to the page sheet and this compared it with itself.
@@ -50,8 +48,7 @@ const TAKE = `window.compareSheets = async (el, face) => {
   };
   const page = await shot('page');
   const slide = await shot(); // the default every export takes
-  const swapped = !!el.querySelector('canvas, video'); // the camera takes the page sheet for these, by design
-  const less = { page: page.bytes, slide: slide.bytes, swapped };
+  const less = { page: page.bytes, slide: slide.bytes };
   if (page.px.length !== slide.px.length) return { off: -1, page: page.ms, slide: slide.ms, less };
   let off = 0;
   for (let i = 0; i < page.px.length; i += 4) {
@@ -86,6 +83,30 @@ window.linkTheSheet = async () => {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-slide-sheet-'));
 after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 
+// A deck's own CSS, of the kinds that ask about more than the slide's own elements: a class inside a page-level pattern, the
+// slide's place among its siblings (the picture's slide is an only child), an element the camera swaps for another, the class
+// it adds, an attribute it rewrites, links, an open layer, nesting. Each must draw as the whole sheet draws it.
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAPAAAP8AAAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+const HOSTILE = `<!doctype html><html class="mode-dark"><head><style>
+@layer deck, over;
+section{width:600px;height:300px;background:#eee;position:relative;font:20px sans-serif}
+.texr{fill:#f00}
+svg{color:#070} svg:has(> foreignObject){letter-spacing:3px}
+section:first-of-type h1{color:#c00} section:last-child h1{text-decoration:underline} section:nth-of-type(2) h1{font-size:60px}
+section:not(:only-child) h1{background:#ff0} section + section h1{border:4px solid blue} .feybon:has(.other) h1{margin-left:40px}
+img.swap{outline:6px solid #090} canvas.swap{outline:6px solid #900} video.swap{border:5px dotted #00f}
+section.feybon-exporting p{color:#909} html.mode-dark p{background:#cfc} body p{padding:4px} :root{--k:#036}
+img[src^="data:"]{border:3px solid #06f} [style*="color"]{font-style:italic}
+a:not(:link){border-bottom:5px solid #f0f} a:any-link{color:#0a0}
+@layer over{h2{color:var(--k)}} @layer deck{h2{color:#fff}}
+ul{& li:nth-child(odd){color:#a50} &:has(li + li)::before{content:"list"}}
+@media (min-width:10px){@supports (display:grid){p::after{content:" after"}}}
+</style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern></defs></svg><div class="feybon">
+<section data-feybon-slide><h1>One</h1><svg width="200" height="100"><rect width="200" height="100" fill="url(#px)"/></svg></section>
+<section data-feybon-slide class="other"><h1>Two</h1><canvas class="swap" width="80" height="40"></canvas><video class="swap" width="80" height="40" poster="${PIXEL}"></video></section>
+<section data-feybon-slide><h1>Three</h1><h2>Sub</h2><p style="color:#333">Text <a href="https://example.com/">link</a></p><picture><source srcset="${PIXEL}"><img src="${PIXEL}" width="30" height="30"></picture><ul><li>a<li>b<li>c</ul></section>
+</div></body></html>`;
+
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
 // written to this test's own temporary folder, never beside the deck, where the deck walkers would race it (#32,
 // engineering/testing.md). Neither gallery names a picture by a relative path, and both shots read the same page either way.
@@ -107,14 +128,15 @@ const ARMS = DECKS.flatMap((deck) => [
 	{ deck, mode: 'light', linked: false },
 	{ deck, mode: 'dark', linked: false },
 	{ deck, mode: 'light', linked: true },
-]);
+]).concat({ deck: 'HOSTILE', mode: 'light', linked: false });
 
 for (const { deck, mode, linked } of ARMS) {
 	{
 		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}${linked ? ', linked sheet' : ''}`, { timeout: 600_000 }, async () => {
 			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 			const puppeteer = require('puppeteer');
-			const html = render(deck, mode);
+			const html = deck === 'HOSTILE' ? path.join(tmp, 'hostile.html') : render(deck, mode);
+			if (deck === 'HOSTILE') fs.writeFileSync(html, HOSTILE);
 			const launch = { headless: 'new', protocolTimeout: 120_000, args: ['--no-sandbox', '--allow-file-access-from-files'] };
 			if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
 			const browser = await puppeteer.launch(launch);
@@ -130,7 +152,7 @@ for (const { deck, mode, linked } of ARMS) {
 				await page.addScriptTag({ content: TAKE });
 				if (linked) await page.evaluate(() => linkTheSheet());
 				const handles = await page.$$('section[data-feybon-slide]');
-				assert.ok(handles.length > 20, `the deck rendered its slides (${handles.length})`);
+				assert.ok(handles.length > (deck === 'HOSTILE' ? 2 : 20), `the deck rendered its slides (${handles.length})`);
 				// The first shot reads the linked sheet; every later one is served from the read-once cache.
 				const first = linked ? await handles[0].evaluate((el) => pageSvgText(el)) : null;
 				const wrong = [];
@@ -143,7 +165,7 @@ for (const { deck, mode, linked } of ARMS) {
 						ms.page += got.page / 2;
 						ms.slide += got.slide / 2;
 						if (got.off !== 0) wrong.push(`slide ${i + 1}, ${face} face: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
-						if (!got.less.swapped && !(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} bytes, page ${got.less.page}`);
+						if (!(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} bytes, page ${got.less.page}`);
 					}
 				}
 				if (linked) {
