@@ -422,9 +422,9 @@ test('bakeGlows: draws in the worker when one starts, and on the page when the w
 test('glowBakeAllowed: only a live, non-lite page on a screen under 2x with more than 2 GB of memory bakes', async () => {
   const { glowBakeAllowed: ok } = await import(path.join(__dirname, '../../../lib/runtime/glow-apply.mjs'));
   assert.equal(ok({ live: '', dpr: 1.25 }), true);
+  assert.equal(ok({ live: 'still', dpr: 1 }), false, 'a lite device');
   assert.equal(ok({ live: '', dpr: 1, deviceMemory: 8 }), true);
   assert.equal(ok({ live: null, dpr: 1 }), false, 'no live media: an export or a static page');
-  assert.equal(ok({ live: 'still', dpr: 1 }), false, 'a lite device');
   assert.equal(ok({ live: '', dpr: 2 }), false, 'a sharp screen: phones, tablets, Retina');
   assert.equal(ok({ live: '', dpr: 1, deviceMemory: 2 }), false, 'little memory');
 });
@@ -673,4 +673,40 @@ test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime U
   // With the runtime's own URL, the bake file beside it is also the worker's script.
   await lazy.bakeGlows(doc, { src: 'https://site.test/playground/v/1/feybon-runtime.js' });
   assert.equal(calls[1][1].workerSrc, 'https://site.test/playground/v/1/feybon-glow-bake.js');
+});
+
+test('the preview loader asks the page before it loads the bake: yes at once, no never, undecided when it answers', async () => {
+  const lazy = await import(path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs'));
+  const ran = (gate) => {
+    const win = { ...(gate && { __feybonGlowGate: gate }) };
+    win.top = win;
+    const calls = [];
+    win.FeybonGlowBake = { bakeGlows: (_doc, o) => calls.push(o.inPlace) };
+    const doc = { defaultView: win };
+    return { calls, doc, done: lazy.bakeGlows(doc, { inPlace: true }) };
+  };
+  assert.deepEqual(ran().calls, [true], 'a page with no gate: in the same task');
+  assert.deepEqual(ran(() => true).calls, [true], 'a known yes: in the same task');
+  const crossOrigin = ran(() => {
+    throw new Error('SecurityError');
+  });
+  assert.deepEqual(crossOrigin.calls, [true], 'a page that cannot be asked: as if it had no gate');
+  const no = ran(() => false);
+  await no.done;
+  assert.deepEqual(no.calls, [], 'a lite device');
+  for (const [answer, want] of [[true, [false]], [false, []]]) {
+    let decide;
+    const { calls, done } = ran(() => new Promise((r) => (decide = r)));
+    await null;
+    assert.deepEqual(calls, [], 'undecided: nothing yet');
+    decide(answer);
+    await done;
+    assert.deepEqual(calls, want, 'a late yes is not part of the edit it followed');
+  }
+  let late;
+  const gone = ran(() => new Promise((r) => (late = r)));
+  gone.doc.defaultView = null; // the frame was rewritten while the page decided
+  late(true);
+  await gone.done;
+  assert.deepEqual(gone.calls, []);
 });

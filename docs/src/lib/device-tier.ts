@@ -215,7 +215,17 @@ function apply(deps: TierDeps, signals: DeviceSignals, pinned: Tier | null, mode
  * it, except that the interim (saved) tier gives way once the CPU score and the GPU rank have answered. A drop from FULL to
  * LITE after the first paint calls `onDrop` (the toast).
  */
-export function startDeviceTier(deps: TierDeps): { state: TierState; probed: Promise<TierState>; settled: Promise<TierState> } {
+export interface TierRun {
+	state: TierState;
+	/** The CPU probe has answered. */
+	probed: Promise<TierState>;
+	/** The GPU rank has answered (it does not wait for the CPU probe). */
+	ranked: Promise<TierState>;
+	/** All three late measurements have. */
+	settled: Promise<TierState>;
+}
+
+export function startDeviceTier(deps: TierDeps): TierRun {
 	const pinned = pinnedTier(deps.win.location.search);
 	let signals = readSignals(browserEnv(deps.win));
 	const cached = deps.store ? readCachedCpu(deps.store, deps.now()) : null;
@@ -264,9 +274,9 @@ export function startDeviceTier(deps: TierDeps): { state: TierState; probed: Pro
 					gpuPending = false;
 					gpuRank = tier === null ? 'unknown' : 'ranked';
 					if (tier !== null) signals = { ...signals, gpuTier: tier };
-					reapply();
+					return reapply();
 				})
-		: Promise.resolve();
+		: Promise.resolve(first);
 	const booted = (deps.boot ? deps.boot() : Promise.resolve(null))
 		.then((slow) => {
 			if (slow !== true) return;
@@ -275,18 +285,19 @@ export function startDeviceTier(deps: TierDeps): { state: TierState; probed: Pro
 		})
 		.catch(() => {});
 	const settled = Promise.all([probed, ranked, booted]).then(() => state ?? first);
-	return { state: first, probed, settled };
+	return { state: first, probed, ranked, settled };
 }
 
 let rerun: (() => TierState) | null = null;
-let started: { state: TierState; probed: Promise<TierState>; settled: Promise<TierState> } | null = null;
+let started: TierRun | null = null;
 
 /**
- * Start the tier once per page, whoever asks first: the Studio's warm-up, the Playground's gate, or the decline screen when
- * a saved decline paints before either. Later calls get the same run.
+ * Start the tier once per page, whoever asks first: a first visit's glow bake (device-gate.ts), the Studio's warm-up, the
+ * Playground's gate, or the decline screen when a saved decline paints before any of them. Later calls get the same run.
+ * `probeAfter` holds only the CPU probe: a run started early must not time a browser that is still starting up.
  */
-export function ensureDeviceTier(win: Window & typeof globalThis = window): { state: TierState; probed: Promise<TierState>; settled: Promise<TierState> } {
-	started ??= startDeviceTier(browserTierDeps(win));
+export function ensureDeviceTier(win: Window & typeof globalThis = window, { probeAfter }: { probeAfter?: () => Promise<unknown> } = {}): TierRun {
+	started ??= startDeviceTier(browserTierDeps(win, probeAfter));
 	return started;
 }
 
@@ -356,7 +367,7 @@ export function probeAllowed(nav: { connection?: { saveData?: boolean } }): bool
 }
 
 /** The real dependencies: localStorage (when it can be read), the wall clock, and the probe in a module worker. */
-export function browserTierDeps(win: Window & typeof globalThis): TierDeps {
+export function browserTierDeps(win: Window & typeof globalThis, probeAfter: () => Promise<unknown> = () => Promise.resolve()): TierDeps {
 	let store: KeyStore | null = null;
 	try {
 		store = win.localStorage;
@@ -379,7 +390,7 @@ export function browserTierDeps(win: Window & typeof globalThis): TierDeps {
 		now: () => Date.now(),
 		probe: () => {
 			if (!allowed()) return Promise.resolve(null);
-			return probeWhileVisible(win.document, runWorkerProbe(win));
+			return probeAfter().then(() => probeWhileVisible(win.document, runWorkerProbe(win)));
 		},
 		// The GPU rank fetches one 2-14 KB table from our own origin; Save-Data skips it like the CPU probe, and the GPU stays
 		// ranked by our own software-renderer test alone. With no WebGL there is nothing to rank, so not even the library loads.

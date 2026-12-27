@@ -43,8 +43,60 @@ function noticeOwnsIt(root: HTMLElement): boolean {
 	return mark !== null && mark !== 'failed';
 }
 
-/** Watch the tier and show or hide the decline. `decide`: also apply the saved tier and start the decision (the Playground). */
-export function startDeviceGate({ decide = false }: { decide?: boolean } = {}): () => void {
+type GlowHost = Window & { __feybonGlowGate?: () => boolean | Promise<boolean> };
+
+const pageLoaded = () => new Promise<unknown>((resolve) => (document.readyState === 'complete' ? resolve(null) : addEventListener('load', resolve, { once: true })));
+
+const whenIdle = () =>
+	new Promise<void>((resolve) => {
+		const idle = (window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+		if (idle) idle(() => resolve(), { timeout: 4000 });
+		else setTimeout(resolve, 1500);
+	});
+
+export interface GateOptions {
+	/** Also apply the saved tier and start the decision (the Playground). */
+	decide?: boolean;
+	/** Resolves when a first visit may spend main-thread time on reading the device: the Studio's first slide. Default: the page's load. */
+	firstSlide?: Promise<unknown>;
+	/** Resolves when the CPU probe may run: the Studio's pause after the first slide. */
+	probeAfter?: () => Promise<unknown>;
+}
+
+/**
+ * Answer the slide frames' question "may I bake finish glows?" (lib/runtime/glow-bake-lazy.mjs `hostAllows`): each
+ * picture is about 8 MB unpacked, so only FULL does. With a tier on the page the answer is ready. A first visit has none,
+ * so the first frame that asks starts the decision, and waits for the signals and the GPU rank. It does not wait for the
+ * CPU probe, which runs only after a pause.
+ */
+function answerGlows(root: HTMLElement, { firstSlide = pageLoaded(), probeAfter }: GateOptions): void {
+	// A tier on the page when the gate starts was saved or pinned. One that appears later is interim until the GPU rank is in.
+	let known = root.hasAttribute('data-device-tier');
+	let deciding: Promise<boolean> | null = null;
+	const isFull = () => root.getAttribute('data-device-tier') === 'full';
+	(window as GlowHost).__feybonGlowGate = () => {
+		if (known) return isFull();
+		deciding ??= firstSlide
+			.then(whenIdle)
+			.then(() => import('./device-tier'))
+			.then((m) => m.ensureDeviceTier(window, { probeAfter }).ranked)
+			.then(
+				() => {
+					known = true;
+					return isFull();
+				},
+				(e) => {
+					deciding = null; // the module did not load: the slide keeps its CSS glow, and the next one asks again
+					throw e;
+				},
+			);
+		return deciding;
+	};
+}
+
+/** Watch the tier and show or hide the decline, and answer for the glow bake. */
+export function startDeviceGate(options: GateOptions = {}): () => void {
+	const { decide = false } = options;
 	const root = document.documentElement;
 	if (decide && !root.hasAttribute('data-device-tier')) {
 		try {
@@ -53,6 +105,7 @@ export function startDeviceGate({ decide = false }: { decide?: boolean } = {}): 
 			if (t && TIERS.test(t)) root.setAttribute('data-device-tier', t);
 		} catch {}
 	}
+	answerGlows(root, options);
 	let shown = false;
 	const check = () => {
 		const tier = root.getAttribute('data-device-tier');
@@ -79,14 +132,14 @@ export function startDeviceGate({ decide = false }: { decide?: boolean } = {}): 
 	document.addEventListener(OLD_BROWSER_CONTINUE_EVENT, check);
 	check();
 	if (decide) {
-		const run = () => void import('./device-tier').then((m) => m.ensureDeviceTier(window));
-		const idle = (window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
-		const later = () => (idle ? idle(run, { timeout: 4000 }) : setTimeout(run, 1500));
-		if (document.readyState === 'complete') later();
-		else addEventListener('load', later, { once: true });
+		void pageLoaded()
+			.then(whenIdle)
+			.then(() => import('./device-tier'))
+			.then((m) => m.ensureDeviceTier(window));
 	}
 	// The pages never stop the gate; a test does, so one test's gate cannot answer another's attribute or event.
 	return () => {
+		delete (window as GlowHost).__feybonGlowGate;
 		watcher.disconnect();
 		document.removeEventListener(OLD_BROWSER_CONTINUE_EVENT, check);
 	};

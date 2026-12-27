@@ -12,14 +12,16 @@ const { startDeviceGate } = await import('./device-gate');
 const root = document.documentElement;
 
 beforeEach(() => {
+	// jsdom has no idle callback; the gate's fallback is a 1.5 s timer.
+	vi.stubGlobal('requestIdleCallback', (fn: () => void) => fn());
 	root.removeAttribute('data-device-tier');
 	sessionStorage.clear();
 	localStorage.clear();
-	for (const f of Object.values(screen)) f.mockReset();
+	for (const f of [...Object.values(screen), ensure]) f.mockReset();
 });
 /** Every gate a test starts, stopped after it, so none answers a later test's attribute or event. */
 const gates: (() => void)[] = [];
-const start = (o?: { decide?: boolean }) => {
+const start = (o?: Parameters<typeof startDeviceGate>[0]) => {
 	const stop = startDeviceGate(o);
 	gates.push(stop);
 	return stop;
@@ -115,5 +117,60 @@ describe('startDeviceGate', () => {
 		localStorage.setItem('feybon-device-tier', 'turbo');
 		start({ decide: true });
 		expect(root.hasAttribute('data-device-tier')).toBe(false);
+	});
+
+	// The slide frames ask this before they bake a finish glow (lib/runtime/glow-bake-lazy.mjs `hostAllows`), #4590.
+	const ask = () => (window as unknown as { __feybonGlowGate: () => boolean | Promise<boolean> }).__feybonGlowGate();
+
+	it('answers the glow bake at once from a tier on the page before the gate: FULL only, and a later drop to LITE counts', () => {
+		root.setAttribute('data-device-tier', 'full');
+		start();
+		for (const [tier, may] of [['full', true], ['lite', false]] as const) {
+			root.setAttribute('data-device-tier', tier);
+			expect(ask()).toBe(may);
+		}
+		expect(ensure).not.toHaveBeenCalled();
+	});
+
+	it.each([['lite', false], ['full', true]] as const)('on a first visit the glow bake waits for the first slide, then for the GPU rank: %s', async (tier, may) => {
+		let slideShown = () => {};
+		let rank = () => {};
+		const ranked = new Promise<void>((r) => (rank = r));
+		// As the real run does: FULL from the signals at once, the final tier once the rank is in.
+		ensure.mockImplementation(() => {
+			root.setAttribute('data-device-tier', 'full');
+			return { ranked: ranked.then(() => root.setAttribute('data-device-tier', tier)) };
+		});
+		const probeAfter = () => Promise.resolve();
+		// This gate's calls only: a `decide` gate from an earlier test starts its own run once the page is idle.
+		const asked = () => ensure.mock.calls.filter(([, o]) => o?.probeAfter === probeAfter).length;
+		start({ firstSlide: new Promise<void>((r) => (slideShown = r)), probeAfter });
+		const answer = ask();
+		expect(answer).toBeInstanceOf(Promise);
+		expect(asked()).toBe(0);
+		slideShown();
+		await vi.waitFor(() => expect(asked()).toBe(1));
+		expect(ask()).toBe(answer); // the interim FULL is not an answer
+		rank();
+		expect(await answer).toBe(may);
+		expect(ask()).toBe(may);
+		expect(asked()).toBe(1);
+	});
+
+	it('does not take a tier another caller showed first as the answer: it is interim until the GPU rank is in', async () => {
+		ensure.mockImplementation(() => ({ ranked: Promise.resolve().then(() => root.setAttribute('data-device-tier', 'lite')) }));
+		start({ firstSlide: Promise.resolve() });
+		root.setAttribute('data-device-tier', 'full');
+		expect(await ask()).toBe(false);
+	});
+
+	it('a decision that fails to load bakes nothing, and the next slide asks again', async () => {
+		ensure.mockImplementationOnce(() => {
+			throw new Error('chunk');
+		});
+		start({ firstSlide: Promise.resolve() });
+		await expect(ask()).rejects.toThrow('chunk');
+		ensure.mockImplementation(() => ({ ranked: Promise.resolve().then(() => root.setAttribute('data-device-tier', 'full')) }));
+		expect(await ask()).toBe(true);
 	});
 });

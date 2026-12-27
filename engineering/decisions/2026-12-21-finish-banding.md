@@ -315,6 +315,10 @@ the swap kind not passed it fails in Firefox and WebKit. Unit tests pin each rul
 with it undone; the Present e2e (warm, cold and an in-place edit, one copy per engine) passes 33 of 33 at three repeats
 under CPU load in Chromium, Firefox and WebKit.
 
+**A first visit (2026-12-27, #4590).** The lite tier's "bakes nothing" held only once a tier was saved: a first visit wrote
+its slide before the tier was known, so a lite device baked anyway (measured: 376 MB against 275 MB). The page now answers
+before a frame loads or draws the bake: `2026-11-12-device-capability-tiers.md` §3.3.
+
 ## 10. Next
 
 The owner checks the grain build in Present and Stage on the laptop. PR 2 decides exports separately: grain in a PDF or
