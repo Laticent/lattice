@@ -29,15 +29,15 @@ None.
 1. **P1 · Measure base against branch**
    - why: the PR has no final numbers
    - where: `docs/scripts/open-bench.mjs`
-   - done when: 3 alternated rounds, desktop and phone, three decks, both tiers, both editors
+   - done when: every table has 3 alternated rounds
    - evidence: the tables in the PR body
-   - verify: serve both builds with `npm run preview:h2` and run the script with `ARMS=`
+   - verify: run the script with `ARMS=` on two builds
 2. **P1 · Run the browser suites**
    - why: a draft's CI skips them
-   - where: `docs/e2e`: Present, map, sheets, panes, search, toasts, select, plus the WebKit and Gecko projects
+   - where: `docs/e2e`, WebKit and Gecko included
    - done when: green, or each failure shown to fail on main too
    - evidence: the run's summary in the PR body
-   - verify: `npm run build:e2e`, then `E2E_PREBUILT=1 npx playwright test --trace off`
+   - verify: `npx playwright test --trace off`
 3. **P2 · Fill in the PR body, then the checker's grade**
    - why: the proof plan's rows need their evidence
    - where: PR #4605
@@ -47,7 +47,7 @@ None.
 4. **P2 · Rebase after #4609**
    - why: both change `StudioShell.tsx`
    - where: the fix functions (`refine` to `applyAll`)
-   - done when: their plain functions are kept, without `useCallback`, and our one-line edits sit inside them
+   - done when: theirs stay plain functions, with our edits inside
    - evidence: `open-gate.test.tsx` and their memory test are green
    - verify: `cd docs && npx vitest run src/components/studio`
 
