@@ -365,3 +365,28 @@ test.describe('on a phone', () => {
 		}
 	});
 });
+
+// THE DECK'S PALETTE, not the site's. The preview draws a shipped palette from its prepared sheet, so nothing the preview needs
+// puts the palette's own file in the cache; the reading view needs it, and renders with no theme without it. The preview
+// fetches it on the side (single-slide-render.ts `preparedRenderers`), in dark with the `-dark` twin.
+for (const [palette, mode, files] of [
+	['indaco', 'dark', ['indaco', 'indaco-dark']],
+	['a11y-deuteranopia', 'light', ['a11y-deuteranopia', 'a11y-base', 'onyx']],
+] as const) {
+	test(`the reading view opens offline in the deck's own palette (${palette}, ${mode})`, async ({ page }) => {
+		test.setTimeout(180_000);
+		const { server, origin } = await serveDist();
+		try {
+			const deck = `---\npalette: ${palette}\ncolor-mode: ${mode}\n---\n\n# Offline palette\n\n- one\n- two\n`;
+			await warmOnline(page, origin, ['ReadArticle', 'player-core\\.generated', 'player-prune\\.generated', /\/palettes\/feybon\.font-paths\.css$/, ...files.map((f) => new RegExp(`/palettes/${f}\\.css$`))], { deck });
+			await goOffline(page, server);
+			await page.getByRole('button', { name: CHROME.postureStops[0] }).click();
+			await page.getByRole('button', { name: CHROME.readArticle }).click();
+			await expect(page.locator('article.st-read-article h1, article.st-read-article h2').first()).toBeVisible({ timeout: 30_000 });
+			await expect(page.getByText('This deck could not be turned into an article')).toHaveCount(0);
+		} finally {
+			server.closeAllConnections();
+			server.close();
+		}
+	});
+}
