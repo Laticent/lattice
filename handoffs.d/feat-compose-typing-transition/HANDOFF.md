@@ -8,15 +8,15 @@ desk: none
 tags: []
 line: perf-compose-typing
 state: working
-updated: 2026-12-27T15:02:54Z
-budget: 0 agent runs (Opus)
+updated: 2026-12-27T15:39:46Z
+budget: 1 agent run (Opus)
 goal: a key typed in Compose reaches the screen without waiting for the whole Studio to redraw, and no text, caret or undo step is lost
 waits_on: the 1.0.0 release, for merging only (the owner is releasing it now)
 unblocks: none
 ---
 
 ## Where it stands
-The small fix is written, with its guard. Compose typing reaches the shell as a transition (`setSourceFromCompose`). At 40 slides and 4x CPU the letter's median went from about 160 to about 103 ms. The profile does not support the larger second commit. The note: `engineering/decisions/2026-12-27-compose-typing-transition.md`.
+Step one is written, with its guard. Compose typing reaches the shell as a transition (`setSourceFromCompose`). At 40 slides and 4x CPU the letter's median went from about 160 to about 103 ms, measured before the review fixes. A checker read the diff and found three text-loss paths; all three are fixed with tests, and the ten guard tests pass in Chromium. Step two (the deck text out of the shell's render) is not built: Perf 9 designs the shell's new structure first (issue 4591). The note: `engineering/decisions/2026-12-27-compose-typing-transition.md`.
 
 ## Open questions
 None.
