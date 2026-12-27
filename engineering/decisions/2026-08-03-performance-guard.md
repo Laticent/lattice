@@ -138,8 +138,9 @@ rolling-issue pattern with its own marker.
   `@font-face` rule on the page, about 1.7 MB of base64. #2925 first guarded it with a score (export seconds over a
   calibration's seconds), which HARD RULE #32 counts as a stopwatch assertion (shape F1), so the owner chose to count
   instead (2026-11-21). The spec reads each shot's SVG as it passes through `Blob` and asserts its `@font-face` rule
-  count and bytes. On its 6-slide deck the healthy reading is at most 25 rules and 727 KB per shot; with
-  `onlyUsedFontFaces` switched off it is 49 rules and 1.61 MB, and the spec fails. Ceilings: 36 rules, 1.1 MB. Chromium,
+  count and bytes. On its 6-slide deck the healthy reading is 7 rules and 327 KB per shot (since 2026-12-27, when a shot
+  stopped carrying the weights it does not draw; 25 rules and 727 KB before); with `onlyUsedFontFaces` switched off it is 49
+  rules and 1.61 MB, and the spec fails. Ceilings: 10 rules, 450 KB. Chromium,
   WebKit and Firefox read the same counts. It runs in the Studio e2e suite (desktop, mobile, `webkit-tablet`, `gecko`), not
   `perf-nightly.yml`, and prints the export's seconds without asserting them. It does not
   see the other half of 2904's cost, the PNG encoder's three whole-picture copies: that is native memory a page cannot

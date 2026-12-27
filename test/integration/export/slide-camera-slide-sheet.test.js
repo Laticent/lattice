@@ -87,6 +87,20 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 // slide's place among its siblings (the picture's slide is an only child), an element the camera swaps for another, the class
 // it adds, an attribute it rewrites, links, an open layer, nesting. Each must draw as the whole sheet draws it.
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAPAAAP8AAAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
+// A family whose every weight and style is a DIFFERENT typeface, so a shot carrying the wrong one, or none, shows. The slide's sheet
+// carries only the faces the slide draws, and the last slides ask for one in each way a computed style on the page does not show:
+// a pseudo-element's own weight (typed, by a custom property set on its element, by a list marker), and a rule that matches the
+// picture but not the page (there the slide is an only child).
+const MIXED = [
+	['300', 'normal', 'caveat-400'],
+	['400', 'normal', 'outfit-400'],
+	['500', 'normal', 'jetbrains-500'],
+	['700', 'normal', 'playfair-700'],
+	['900', 'normal', 'caveat-700'],
+	['400', 'italic', 'jetbrains-400'],
+]
+	.map(([weight, style, file]) => `@font-face{font-family:Mixed;font-weight:${weight};font-style:${style};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'assets', 'fonts', `${file}.woff2`), 'base64')}) format('woff2')}`)
+	.join('\n');
 const HOSTILE = `<!doctype html><html class="mode-dark"><head><style>
 @layer deck, over;
 section{width:600px;height:300px;background:#eee;position:relative;font:20px sans-serif}
@@ -105,11 +119,18 @@ ul{& li:nth-child(odd){color:#a50} &:has(li + li)::before{content:"list"}}
 .feybon{--from-deck:#808} body{--from-body:7px} .uses{color:var(--from-deck);letter-spacing:var(--from-body)}
 .box{container:box / inline-size;width:300px} @container box (max-width:400px){.inbox{background:#fc0}} @container (min-width:900px){.inbox{color:#f00}}
 ol:has(> li:nth-child(3)) > li:nth-last-child(2){background:#0cf} .feybon > :nth-child(3) .uses{border-left:9px solid #333}
+${MIXED}
+.mixed{font-family:Mixed,serif} .typed::before{content:"typed ";font-weight:500} .by-var{--w:900} .by-var::before{content:"by var ";font-weight:var(--w)}
+.marks li::marker{font-weight:300} .slant::after{content:" slanted";font-style:italic} .up::before{content:"bolder ";font-weight:bolder}
+section:only-child .alone{font-weight:700}
 </style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern><pattern id="outer" class="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="url(#inner)"/></pattern><pattern id="inner" width="8" height="8" patternUnits="userSpaceOnUse"><circle class="dot" cx="4" cy="4" r="3"/></pattern></defs></svg><div class="feybon">
 <section data-feybon-slide><h1>One</h1><svg width="200" height="100"><rect width="200" height="100" fill="url(#px)"/></svg></section>
 <section data-feybon-slide class="other"><h1>Two</h1><canvas class="swap" width="80" height="40"></canvas><video class="swap" width="80" height="40" poster="${PIXEL}"></video></section>
 <section data-feybon-slide><h1>Three</h1><h2>Sub</h2><p style="color:#333">Text <a href="https://example.com/">link</a></p><picture><source srcset="${PIXEL}"><img src="${PIXEL}" width="30" height="30"></picture><ul><li>a<li>b<li>c</ul></section>
 <section data-feybon-slide><svg width="200" height="100"><rect width="200" height="100" fill="url(#outer)"/></svg><p class="uses">Deck colors</p><div class="box"><p class="inbox">In a box</p></div><ol><li>a<li>b<li>c</ol></section>
+<section data-feybon-slide class="mixed"><p class="typed">word</p><p class="by-var">word</p><p class="up">word</p></section>
+<section data-feybon-slide class="mixed"><ol class="marks"><li>one<li>two</ol><p class="slant">word</p><b>bold</b></section>
+<section data-feybon-slide class="mixed"><p class="alone">Drawn at 700 in the picture alone</p></section>
 </div></body></html>`;
 
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is

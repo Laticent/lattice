@@ -106,9 +106,13 @@ test('keeps a selector whose answer in the picture is not known here', async () 
 		'section.cards input:checked{color:red}',
 		'section.cards img[src$=".svg"]{width:1px}', // the camera writes `src` after the rules are chosen
 		'section.cards [style*="url("]{height:1px}',
+		'section.cards [xlink\\:href^="data:"]{height:2px}',
+		'section.cards [ *|href^="data:"]{height:3px}',
 	];
 	const out = await cut(css.join('\n'));
 	for (const rule of css) assert.ok(out.includes(rule), rule);
+	// An attribute only NAMED like one the camera writes is the markup's own, so its answer is known.
+	assert.ok(!(await cut('section[data-focus-style=ring] li{color:red}')).includes('ring'), 'data-focus-style');
 });
 
 test('the class key skips only a part that names a class no element carries', async () => {

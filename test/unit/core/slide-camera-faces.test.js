@@ -4,16 +4,25 @@ const { describe } = test;
 const { mulberry32 } = require('../../helpers/regex-differential');
 const { assertLinearRegexes } = require('../../helpers/regex-trace');
 
-test('a unicode-range face is fetched only for a slide that shows a character in its range', async () => {
-  const { unusedRangeFaceUrls } = await import('../../../lib/core/slide-camera.mjs');
-  const css = [
-    "@font-face{font-family:'Noto Color Emoji';src:url(https://x.test/fonts/e0.woff2) format('woff2');unicode-range:U+1f1e6-1f1ff}",
-    "@font-face{font-family:'Noto Color Emoji';src:url(https://x.test/fonts/e1.woff2) format('woff2');unicode-range:U+1f680, U+2705}",
-    "@font-face{font-family:Outfit;src:url(https://x.test/fonts/o.woff2) format('woff2')}",
-  ].join('\n');
-  assert.deepEqual([...unusedRangeFaceUrls(css, 'plain text')].sort(), ['https://x.test/fonts/e0.woff2', 'https://x.test/fonts/e1.woff2']);
-  assert.deepEqual([...unusedRangeFaceUrls(css, 'go \u{1F680}')], ['https://x.test/fonts/e0.woff2']);
-  assert.deepEqual([...unusedRangeFaceUrls(css, '\u{1F1EB}\u{1F1F7} \u{2705}')], []);
+test('a unicode-range face is carried only for a slide that shows a character in its range, fetched or inline', async () => {
+  const { withoutUnusedRanges } = await import('../../../lib/core/slide-camera.mjs');
+  const flags = "@font-face{font-family:'Noto Color Emoji';src:url(https://x.test/fonts/e0.woff2) format('woff2');unicode-range:U+1f1e6-1f1ff}";
+  const rocket = "@font-face{font-family:'Noto Color Emoji';src:url(data:font/woff2;base64,AAAA) format('woff2');unicode-range:U+1f680, U+2705}";
+  const wild = '@font-face{font-family:Wild;src:url(w.woff2);unicode-range:U+4??}';
+  const outfit = "@font-face{font-family:Outfit;src:url(https://x.test/fonts/o.woff2) format('woff2')}";
+  const css = `${flags}${rocket}${wild}${outfit}p{color:red}`;
+  assert.equal(withoutUnusedRanges(css, 'plain text'), `${outfit}p{color:red}`);
+  assert.equal(withoutUnusedRanges(css, 'go \u{1F680}'), `${rocket}${outfit}p{color:red}`);
+  assert.equal(withoutUnusedRanges(css, '\u{1F1EB}\u{1F1F7} \u{2705} \u{4ff}'), css);
+});
+
+test('the characters a slide can show include the ones the browser adds', async () => {
+  const { charactersDrawn } = await import('../../../lib/core/slide-camera.mjs');
+  const has = (chars, text, contents = []) => [...chars].every((c) => charactersDrawn(text, contents).includes(c));
+  assert.ok(has('\u0178\u00FF', '\u00FF'), 'text-transform: uppercase');
+  assert.ok(has('\u2026\u2010\u201C\u2022', 'plain'), 'an ellipsis, a hyphen, a quote and a bullet');
+  assert.ok(has('07', 'plain', ['normal']) && has('07', 'plain', ['counter(step)']), 'a list or a counter numbers');
+  assert.ok(!has('0', 'plain', ['"word"']), 'nothing numbers: no digit');
 });
 
 test('the search for addresses skips a face whose data is inline, and reads every other rule', async () => {
@@ -44,8 +53,37 @@ test('onlyUsedFontFaces keeps the faces of the families a slide draws with and d
   const emoji = "@font-face{font-family:\"Noto Color Emoji\";src:url(data:font/woff2;base64,CCCC);unicode-range:U+1f680}";
   const nameless = '@font-face{src:url(data:font/woff2;base64,DDDD)}';
   const css = `${outfit}\n${caveat}\n${emoji}\n${nameless}\nsection{color:red}`;
-  assert.equal(onlyUsedFontFaces(css, new Set(['outfit', 'noto color emoji'])), `${outfit}\n\n${emoji}\n${nameless}\nsection{color:red}`);
-  assert.equal(onlyUsedFontFaces(css, new Set()).includes('Outfit'), false, 'no family used: every named face goes');
+  assert.equal(onlyUsedFontFaces(css, new Map([['outfit', null], ['noto color emoji', null]])), `${outfit}\n\n${emoji}\n${nameless}\nsection{color:red}`);
+  assert.equal(onlyUsedFontFaces(css, new Map()).includes('Outfit'), false, 'no family used: every named face goes');
+});
+
+test('facesMatching picks the face a browser picks, for each weight and style asked (CSS Fonts 4, font matching)', async () => {
+  const { facesMatching } = await import('../../../lib/core/slide-camera.mjs');
+  const face = (weight, style = 'normal', more = '') => `@font-face{font-family:X;font-weight:${weight};font-style:${style};${more}src:url()}`;
+  const pick = (faces, weight, style = 'normal') => [...facesMatching(faces, [{ weight, style }])];
+  const five = [300, 400, 500, 600, 700].map((w) => face(w));
+  assert.deepEqual([300, 400, 500, 600, 700].flatMap((w) => pick(five, w)), [0, 1, 2, 3, 4], 'an exact weight');
+  assert.deepEqual(pick([face(300), face(500)], 400), [1], '400 looks up to 500 first');
+  assert.deepEqual(pick([face(300), face(600)], 400), [0], 'then lighter');
+  assert.deepEqual(pick([face(400), face(600)], 500), [0], '500 looks lighter before heavier');
+  assert.deepEqual(pick([face(400), face(900)], 600), [1], 'above 500, heavier first');
+  assert.deepEqual(pick([face(100), face(400)], 200), [0], 'below 400, lighter first');
+  assert.deepEqual(pick([face(500), face(700)], 200), [0], 'and then the nearest heavier');
+  assert.deepEqual(pick([face('100 900'), face(700)], 650), [0], 'a variable face covers its range');
+  assert.deepEqual(pick([face('normal'), face('bold')], 700), [1], 'keywords');
+  assert.deepEqual(pick([face(700), face(400, 'italic')], 700, 'italic'), [1], 'style is chosen before weight');
+  assert.deepEqual(pick([face(400), face(700)], 700, 'italic'), [1], 'no italic face: the upright one, slanted');
+  assert.deepEqual(pick([face(400, 'normal', 'unicode-range:U+41;'), face(400, 'normal', 'unicode-range:U+42;'), face(700)], 400), [0, 1], 'one face split by range stays whole');
+  assert.deepEqual([...facesMatching(five, [{ weight: 400, style: 'normal' }, { weight: 700, style: 'normal' }])], [1, 4], 'every ask adds its face');
+  assert.equal(facesMatching([face(400, 'normal', 'font-stretch:75%;')], [{ weight: 400, style: 'normal' }]), null, 'a width: keep them all');
+  assert.equal(facesMatching([face('var(--w)')], [{ weight: 400, style: 'normal' }]), null, 'an unreadable weight: keep them all');
+});
+
+test('onlyUsedFontFaces keeps the weights a slide draws with, whatever the size of the font data', async () => {
+  const { onlyUsedFontFaces } = await import('../../../lib/core/slide-camera.mjs');
+  const face = (weight) => `@font-face{font-family:'Outfit';src:url(data:font/woff2;base64,${'Ab+/'.repeat(5000)}==);font-weight:${weight};font-style:normal}`;
+  const css = `${face(300)}\n${face(400)}\n${face(700)}\np{color:red}`;
+  assert.equal(onlyUsedFontFaces(css, new Map([['outfit', [{ weight: 400, style: 'normal' }]]])), `\n${face(400)}\n\np{color:red}`);
 });
 
 test('onlyUsedFontFaces with no family list keeps every face', async () => {
@@ -189,14 +227,14 @@ test('the sheet scanners stay linear on a stylesheet that carries megabytes of b
   // The `@font-face` and `var()` patterns that used to run here are polynomial; fontFaceRules and replaceVarRefs replaced them.
   const { result: pseudo } = assertLinearRegexes(() => camera.pseudoElementFamilies(css, () => 'Q'));
   assert.deepEqual(pseudo.families.map((f) => f.trim()), ['Icons', 'Q', 'Hand']);
-  assert.equal(assertLinearRegexes(() => camera.onlyUsedFontFaces(css, new Set(['outfit']))).result.length, css.length - face('Playfair Display', 700).length);
+  assert.equal(assertLinearRegexes(() => camera.onlyUsedFontFaces(css, new Map([['outfit', [{ weight: 400, style: 'normal' }]]]))).result.length, css.length - face('Playfair Display', 700).length);
   assert.equal(assertLinearRegexes(() => camera.withoutDuplicateFaces(css, face('Outfit', 400))).result.includes("font-family:'Outfit'"), false);
   assert.equal(assertLinearRegexes(() => camera.withoutFontFaces(css, ['Playfair Display'])).result.includes('Playfair'), false);
   // This sheet has a `::first-line` rule, so the by-family drop backs off and the 700 face stays; without the rule it goes.
   assert.equal(assertLinearRegexes(() => camera.withoutHostFamilies(css, face('Playfair Display', 400), () => true)).result.includes('Playfair'), true);
   const noFirstLine = css.replace('.b::first-line', '.b::after');
   assert.equal(assertLinearRegexes(() => camera.withoutHostFamilies(noFirstLine, face('Playfair Display', 400), () => true)).result.includes('Playfair'), false);
-  assertLinearRegexes(() => camera.unusedRangeFaceUrls(css, 'plain text'));
+  assertLinearRegexes(() => camera.withoutUnusedRanges(css, 'plain text'));
   assert.ok(assertLinearRegexes(() => camera.addressableCss(css)).result.length < 300, 'both inline faces are left out');
 });
 
