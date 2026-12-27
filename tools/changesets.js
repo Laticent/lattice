@@ -101,6 +101,12 @@ function changesetProblems(dir = CHANGESET_DIR, publishSet = PUBLISH_SET, versio
       problems.push(`${at}: is not a .md file. Changesets reads \`.changeset/*.md\` only, so this entry would never release.`);
       continue;
     }
+    // `@changesets/read` skips these names (README.md in any case, AGENTS.md, CLAUDE.md, GEMINI.md), so the entry
+    // would count here and never release.
+    if (/^readme\.md$/i.test(c.name) || ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].includes(c.name)) {
+      problems.push(`${at}: Changesets skips a file with this name, so this entry would never release. Rename it.`);
+      continue;
+    }
     if (/\r/.test(c.text)) problems.push(`${at}: carries CR line endings — changesets are LF-only.`);
     if (c.text.charCodeAt(0) === 0xfeff) problems.push(`${at}: starts with a BOM — changesets are plain LF UTF-8.`);
     if (c.text.split('\n').some((l) => /^(<{7}|={7}|>{7})(\s|$)/.test(l))) problems.push(`${at}: carries merge-conflict markers.`);

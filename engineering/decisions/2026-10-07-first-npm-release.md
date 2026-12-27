@@ -400,3 +400,20 @@ index that takes no entries. The archive gained the August section and the 1,674
   tags without one. Slice F decides whether weekly library releases need their own.
 
 Status stays `proposed` until slice E, the first publish, lands. Slices D and E happen on release day (#3449).
+
+## 12. A second candidate: 1.0.0-rc.2 (2026-12-27)
+
+The owner called for `1.0.0-rc.2` before `1.0.0`, to try the new npm README and the unscoped
+`feybon` and `faybon` packages first. As built, rc.2 had no path: `releaseMode` refused a hand-set
+candidate once rc.1 was tagged, and `changeset version` turns any bump of `1.0.0-rc.1` into `1.0.0`.
+
+| Option | Verdict |
+|---|---|
+| (a) Changesets pre mode, `.changeset/pre.json` | Rejected. Pre mode puts every package it bumps on the pre line, so a library `0.1.0` with a patch becomes `0.1.1-rc.0`; `changeset publish` in pre mode refuses `--tag` and publishes under the pre tag (`rc`), not `next`; and exiting pre mode is one more owner step. |
+| (b) A hand-set next candidate that `tools/release.js` accepts | **Built.** `releaseMode` returns `candidate` for an unpublished, untagged `1.0.0-rc.<N+1>` when `rc.N` is the newest tagged engine version, all tagged versions are candidates and npm has `rc.N`. `changeset version` runs as usual; the engine's `fixed` group is then pinned back to the candidate (versions, dependency ranges, the new CHANGELOG heading). |
+| (c) Smaller | None found. A temporary `ignore` for the engine leaves its dependency ranges stale when a library leaves them, and rewriting changeset bumps to `none` loses the engine's notes. |
+
+The cost of (b): the pin rewrites what Changesets wrote for the engine group, so its tests run the
+real `changeset version` (test/unit/release/changesets-release.test.js, "the next candidate"). A
+candidate consumes the engine changesets pending when it is cut, so `1.0.0` needs a fresh engine
+changeset afterwards. RELEASE.md § The next candidate holds the steps.

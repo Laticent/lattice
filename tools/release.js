@@ -23,7 +23,12 @@
  *          at its own (0.1.0). Pending fragments and changesets are archived into
  *          changelog/pre-release-archive.md, because the curated release-notes/1.0.0.md covers
  *          1.0.0 and its candidates. Each package's CHANGELOG.md gets its first section.
- *        - A release candidate already on npm (1.0.0-rc.1) versions like any other release: any
+ *        - CANDIDATE (the engine is hand-set to 1.0.0-rc.<N+1>, where 1.0.0-rc.N is the highest engine
+ *          version shipped and is on npm): the next release candidate. `changeset version` versions the
+ *          libraries as usual, then the engine's `fixed` group is pinned back to the candidate (versions,
+ *          internal dependency ranges, the new CHANGELOG heading). A skip (rc.N+2) or a candidate at or
+ *          below what shipped is refused.
+ *        - A release candidate already on npm (1.0.0-rc.N) versions like any other release: any
  *          pending engine changeset, whatever its bump, takes 1.0.0-rc.N to 1.0.0.
  *        - Otherwise the engine's version must already be on npm; an unpublished one means the
  *          previous release never finished, and the fix is a Release (publish) run, not a bump.
@@ -72,8 +77,8 @@ const BOOTSTRAP_VERSION = '1.0.0';
 /** A release candidate of the bootstrap version: `1.0.0-rc.1`, `1.0.0-rc.2`, … (issue #3518, owner answer 1). */
 const BOOTSTRAP_RC = /^1\.0\.0-rc\.[1-9]\d*$/;
 /**
- * The npm dist-tag a pre-release publishes under. We never point `latest` at a candidate ourselves; whether the
- * registry sets `latest` on a brand-new package's first publish anyway is unverified (RELEASE.md).
+ * The npm dist-tag a pre-release publishes under. We never point `latest` at a candidate ourselves, but the registry
+ * sets `latest` on a brand-new package's first publish anyway (verified on rc.1, RELEASE.md).
  */
 const PRERELEASE_DIST_TAG = 'next';
 const REPO_URL = 'https://github.com/Laticent/feybon';
@@ -217,9 +222,14 @@ function releaseNotes(root, version, items) {
 
 // ── prepare ──────────────────────────────────────────────────────────────────
 
+/** The N of `1.0.0-rc.N`, or NaN for any other version. */
+function rcNumber(version) {
+  return BOOTSTRAP_RC.test(String(version)) ? Number(String(version).split('.').pop()) : Number.NaN;
+}
+
 /**
  * Decide what this release is. Pure apart from `registry` and the tag lookup, both injectable.
- * @returns {{ mode: 'bootstrap'|'version', engine: object }}
+ * @returns {{ mode: 'bootstrap'|'candidate'|'version', engine: object }}
  */
 function releaseMode(root, {
   registry = npmHasVersion, hasTag = (t) => tagExists(t, root),
@@ -230,15 +240,18 @@ function releaseMode(root, {
   const published = registry(engine.name, engine.version);
   const tagged = hasTag(`${engine.name}@${engine.version}`);
   // The bootstrap is the FIRST release only. Once any engine version is tagged (1.0.0-rc.1, say), a hand-set
-  // 1.0.0 or rc.2 must not re-run it: it would archive the pending changesets unbumped and call 1.0.0 a
-  // "first release". Those versions come from `changeset version` instead.
+  // 1.0.0 must not re-run it: it would archive the pending changesets unbumped and call 1.0.0 a "first
+  // release". 1.0.0 comes from `changeset version` instead. A hand-set NEXT candidate is the one exception.
   const shipped = engineTags();
   if (!published && !tagged && isBootstrapVersion(engine.version) && !shipped.length) return { mode: 'bootstrap', engine };
+  if (!published && !tagged && shipped.length && BOOTSTRAP_RC.test(engine.version)) {
+    return { mode: 'candidate', engine: candidateCheck(engine, shipped, registry) };
+  }
   if (!published) {
     if (!tagged && shipped.length && isBootstrapVersion(engine.version)) {
       throw new Error(
         `${engine.name}@${engine.version} is not on npm, but ${shipped.join(', ')} already shipped, so this is not the first release. ` +
-        'Set the engine back to the version npm has and let a changeset move it (RELEASE.md § After rc.1).',
+        'Set the engine back to the version npm has and let a changeset move it (RELEASE.md § After the candidates, the real 1.0.0).',
       );
     }
     throw new Error(
@@ -247,6 +260,48 @@ function releaseMode(root, {
     );
   }
   return { mode: 'version', engine };
+}
+
+/**
+ * A hand-set candidate must be exactly the next one: 1.0.0-rc.<N+1>, where rc.N is the highest engine version
+ * tagged, every engine version tagged so far is a candidate (1.0.0 has not shipped), and npm has rc.N.
+ */
+function candidateCheck(engine, shipped, registry) {
+  // The candidate's release commit already landed and its publish never finished: cutting it again would stack a
+  // second `## <candidate>` section on the first. The fix is a Release (publish) run.
+  if (changelogHasVersion(path.join(engine.dir, 'CHANGELOG.md'), engine.version)) {
+    throw new Error(
+      `${engine.name}@${engine.version} already has its CHANGELOG section, so its release commit landed but never reached npm. ` +
+      'Run Release (publish) on main (workflow_dispatch) to publish it; do not cut it again.',
+    );
+  }
+  const versions = shipped.map((t) => t.slice(`${rp.ENGINE}@`.length));
+  const final = versions.filter((v) => !BOOTSTRAP_RC.test(v));
+  if (final.length) {
+    throw new Error(
+      `${engine.name}@${engine.version} is a release candidate, but ${final.map((v) => `${rp.ENGINE}@${v}`).join(', ')} already shipped. ` +
+      'A candidate comes before 1.0.0, never after it. Set the engine back to the version npm has and let a changeset move it.',
+    );
+  }
+  const highest = Math.max(...versions.map(rcNumber));
+  const want = `${BOOTSTRAP_VERSION}-rc.${highest + 1}`;
+  const n = rcNumber(engine.version);
+  if (n <= highest) {
+    throw new Error(
+      `${engine.name}@${engine.version} is at or below ${BOOTSTRAP_VERSION}-rc.${highest}, which already shipped. ` +
+      `The next candidate is ${want}.`,
+    );
+  }
+  if (n > highest + 1) {
+    throw new Error(`${engine.name}@${engine.version} skips a candidate: ${BOOTSTRAP_VERSION}-rc.${highest} shipped last, so the next is ${want}.`);
+  }
+  if (!registry(engine.name, `${BOOTSTRAP_VERSION}-rc.${highest}`)) {
+    throw new Error(
+      `${rp.ENGINE}@${BOOTSTRAP_VERSION}-rc.${highest} is tagged but not on npm, so that release never finished. ` +
+      'Run Release (publish) on main (workflow_dispatch) first; do not cut another candidate on top.',
+    );
+  }
+  return engine;
 }
 
 function bootstrapPrepare(root, { dry, date }) {
@@ -289,11 +344,90 @@ function bootstrapPrepare(root, { dry, date }) {
   return { name: `v${version}` };
 }
 
-function versionPrepare(root, { dry, date, engine, lock = true }) {
+/** The engine's `fixed` group in .changeset/config.json (the engine alone when it has none). Exact names only. */
+function engineGroup(root) {
+  const config = JSON.parse(fs.readFileSync(path.join(root, cs.CHANGESET_DIRNAME, 'config.json'), 'utf8'));
+  return (config.fixed || []).find((g) => g.includes(rp.ENGINE)) || [rp.ENGINE];
+}
+
+/** Each package's highest bump across the pending changesets and fragments, as the changesets declare it. */
+function declaredBumps(changesets, fragments) {
+  const rank = { none: 0, patch: 1, minor: 2, major: 3 };
+  const bumps = new Map();
+  const add = (name, type) => { if ((rank[type] || 0) > (rank[bumps.get(name)] || 0)) bumps.set(name, type); };
+  for (const c of changesets) for (const r of cs.parseChangeset(c.text).releases || []) add(r.name, r.type);
+  for (const f of fragments) add(rp.ENGINE, cs.fragmentBump(f));
+  return bumps;
+}
+
+/**
+ * Pin the engine's fixed group at the hand-set candidate after `changeset version` ran. Changesets cannot produce
+ * 1.0.0-rc.<N+1> itself: any bump of a pre-release drops the suffix (1.0.0-rc.2 + patch is 1.0.0), and its pre
+ * mode would also make every bumped 0.1.0 library a 0.1.1-rc.0. So it versions as usual and this undoes its move
+ * on the group only: each member's version, every internal dependency on a member (its range prefix kept), and the
+ * `## <version>` heading it wrote, which becomes `## <candidate>`. A member no changeset moved gets a written line.
+ */
+function pinCandidate(root, candidate, group, before) {
+  const n = rcNumber(candidate);
+  for (const p of rp.workspacePackages(root)) {
+    const file = path.join(p.dir, 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    let changed = false;
+    if (group.includes(pkg.name) && pkg.version !== candidate) { pkg.version = candidate; changed = true; }
+    for (const field of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+      for (const dep of group) {
+        const spec = pkg[field]?.[dep];
+        const m = typeof spec === 'string' && spec.match(/^(\^|~|>=|=)?\d\S*$/);
+        if (m && spec !== `${m[1] || ''}${candidate}`) { pkg[field][dep] = `${m[1] || ''}${candidate}`; changed = true; }
+      }
+    }
+    if (changed) fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+    if (!group.includes(p.name)) continue;
+    const log = path.join(p.dir, 'CHANGELOG.md');
+    const moved = p.version !== before.get(p.name) && p.version !== candidate ? p.version : null;
+    if (moved && changelogHasVersion(log, moved)) {
+      // Only the section Changesets just wrote, the first `## <moved>`: older sections stay as they shipped.
+      const text = fs.readFileSync(log, 'utf8');
+      const head = new RegExp(`^## ${escapeRe(moved)}[ \\t]*$`, 'm').exec(text);
+      const start = head.index;
+      const rest = text.slice(start + head[0].length);
+      const nextAt = rest.search(/^## /m);
+      const end = nextAt >= 0 ? start + head[0].length + nextAt : text.length;
+      // Its "Updated dependencies" lines name the group's members at the version Changesets picked: exact lines only.
+      let section = `## ${candidate}${text.slice(start + head[0].length, end)}`;
+      for (const dep of group) {
+        section = section.replace(new RegExp(`^(\\s+- )${escapeRe(dep)}@${escapeRe(moved)}$`, 'gm'), `$1${dep}@${candidate}`);
+      }
+      fs.writeFileSync(log, `${text.slice(0, start)}${section}${text.slice(end)}`);
+    }
+    const first = !fs.existsSync(log) || !/^#{1,6}\s+\d+\.\d+/m.test(fs.readFileSync(log, 'utf8'))
+      || (changelogHasVersion(log, candidate) && countVersionSections(log) === 1);
+    const line = p.name === rp.ENGINE
+      ? `- Release candidate ${n} for ${BOOTSTRAP_VERSION}, on npm under the \`${PRERELEASE_DIST_TAG}\` tag: \`npm install ${rp.ENGINE}@${PRERELEASE_DIST_TAG}\`.`
+      : `- ${first ? 'First release on npm' : `Release candidate ${n} for ${BOOTSTRAP_VERSION}`}, under the \`${PRERELEASE_DIST_TAG}\` tag with ${rp.ENGINE} ${candidate}.`;
+    if (!changelogHasVersion(log, candidate)) prependChangelogSection(log, p.name, candidate, line);
+    else if (!changelogFirstLines(log, candidate).length) {
+      // Changesets wrote only "Updated dependencies", which the release notes skip: lead the section with the line.
+      const text = fs.readFileSync(log, 'utf8');
+      fs.writeFileSync(log, text.replace(new RegExp(`^## ${escapeRe(candidate)}[ \\t]*\\n`, 'm'), (h) => `${h}\n${line}\n`));
+    }
+  }
+}
+
+function escapeRe(v) {
+  return String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function countVersionSections(file) {
+  return (fs.readFileSync(file, 'utf8').match(/^## \d+\.\d+/gm) || []).length;
+}
+
+function versionPrepare(root, { dry, date, engine, lock = true, candidate = null }) {
   const fragments = cl.readFragments(path.join(root, cl.FRAGMENT_DIRNAME)).filter((f) => f.body.trim());
   const changesets = cs.readChangesets(path.join(root, cs.CHANGESET_DIRNAME))
     .filter((c) => (cs.parseChangeset(c.text).releases || []).length);
-  if (!fragments.length && !changesets.length) {
+  // A candidate always has something to release: the engine itself, moved by hand.
+  if (!fragments.length && !changesets.length && !candidate) {
     throw new Error('nothing to release: no pending changeset in .changeset/ and no fragment in changelog.d/.');
   }
   // A release candidate becomes the release only on purpose. A library changeset alone can still move the
@@ -304,16 +438,32 @@ function versionPrepare(root, { dry, date, engine, lock = true }) {
     || changesets.some((c) => (cs.parseChangeset(c.text).releases || []).some((r) => r.name === rp.ENGINE));
   const tally = {};
   for (const f of fragments) tally[cs.fragmentBump(f)] = (tally[cs.fragmentBump(f)] || 0) + 1;
-  console.log('Release plan: version with Changesets.');
+  const group = candidate ? engineGroup(root) : [];
+  if (candidate) {
+    console.log(`Release plan: CANDIDATE ${candidate}, the next release candidate. Everything publishes under the npm \`${PRERELEASE_DIST_TAG}\` tag.`);
+    console.log(`  pinned at ${candidate}: ${group.join(', ')}`);
+  } else {
+    console.log('Release plan: version with Changesets.');
+  }
   console.log(`  changesets: ${changesets.length} pending`);
   console.log(`  fragments:  ${fragments.length} to convert into ${rp.ENGINE} changesets ${JSON.stringify(tally)}`);
+  if (candidate) {
+    const bumps = declaredBumps(changesets, fragments);
+    const libs = rp.publishable(root).filter((p) => !group.includes(p.name));
+    const moving = libs.filter((p) => bumps.has(p.name));
+    for (const p of moving) console.log(`  ${p.name}@${p.version}: ${bumps.get(p.name)} bump`);
+    console.log(moving.length
+      ? `  every other library (${libs.length - moving.length}) stays at its version, unless Changesets patches it as a dependent`
+      : `  libraries: none pending, so all ${libs.length} stay at their versions (already on npm; not republished)`);
+  }
   if (dry) {
     console.log('  (dry run: `changeset version` would run next; `npx changeset status --verbose` previews the bumps)');
-    return { name: '(dry run)' };
+    return { name: candidate ? `v${candidate}` : '(dry run)' };
   }
   const before = new Map(rp.workspacePackages(root).map((p) => [p.name, p.version]));
   cs.convertFragments({ fragmentDir: path.join(root, cl.FRAGMENT_DIRNAME), changesetDir: path.join(root, cs.CHANGESET_DIRNAME) });
-  run(CHANGESET_BIN, ['version'], { cwd: root });
+  if (fragments.length || changesets.length) run(CHANGESET_BIN, ['version'], { cwd: root });
+  if (candidate) pinCandidate(root, candidate, group, before);
   if (lock) run('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: root });
   const afterAll = rp.workspacePackages(root);
   const after = afterAll.find((p) => p.name === rp.ENGINE);
@@ -325,6 +475,7 @@ function versionPrepare(root, { dry, date, engine, lock = true }) {
     );
   }
   const majors = afterAll.filter((p) => crossesMajor(before.get(p.name), p.version)).map((p) => `${p.name} ${before.get(p.name)} → ${p.version}`);
+  if (candidate) return { name: `v${candidate}`, majors };
   return { name: after.version !== engine.version ? `v${after.version}` : `libraries-${date}`, majors };
 }
 
@@ -350,7 +501,9 @@ function prepare({ root = ROOT, dry = false, skipChecks = false, registry, hasTa
   }
   const date = new Date().toISOString().slice(0, 10);
   const { mode, engine } = releaseMode(root, { registry, hasTag });
-  const { name, majors = [] } = mode === 'bootstrap' ? bootstrapPrepare(root, { dry, date }) : versionPrepare(root, { dry, date, engine });
+  const { name, majors = [] } = mode === 'bootstrap'
+    ? bootstrapPrepare(root, { dry, date })
+    : versionPrepare(root, { dry, date, engine, candidate: mode === 'candidate' ? engine.version : null });
   if (dry) {
     console.log('\n[dry-run] no files changed.');
     return { mode, name };
@@ -556,6 +709,8 @@ module.exports = {
   settledOnNpm,
   bootstrapPrepare,
   versionPrepare,
+  pinCandidate,
+  engineGroup,
   prepare,
   publishPlan,
   planCommand,
