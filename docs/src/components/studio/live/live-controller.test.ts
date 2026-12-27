@@ -1032,6 +1032,18 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.y.toString()).toBe(on);
 	});
 
+	it("a write that brings back a co-editor's change they took back is sent, also before that has rendered", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.doc.transact(() => t.y.insert(at, 'ON'), 'peer');
+		const on = t.y.toString();
+		t.doc.transact(() => t.y.delete(at, 2), 'peer');
+		t.write(on);
+		t.feed(on);
+		expect(t.y.toString()).toBe(on);
+		expect(t.studio()).toBe(on);
+	});
+
 	it('with no session, the texts typed are not kept', async () => {
 		const t = await typingHost();
 		t.h.leaveNow();
