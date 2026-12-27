@@ -70,7 +70,7 @@ test('the Studio PDF export carries only the fonts each slide draws in its pictu
 	// Wait for the IMPORT, by its own notice: StudioShell `openImportedDeck` posts it once this deck is the open one. The rail's
 	// count is no signal here, because the welcome deck the Studio opens on also has six slides. Waiting on the count alone, a
 	// slow import (under load) let the test export the welcome deck, which pages to 7 pictures.
-	await expectNotice(page, /^Imported “/, { timeout: 60_000 });
+	await expectNotice(page, /^Imported “Export shot weight”/, { timeout: 60_000 });
 	await expect(railButtons(page)).toHaveCount(SLIDES, { timeout: 60_000 });
 
 	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
