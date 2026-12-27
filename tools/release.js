@@ -254,28 +254,45 @@ function changelogFirstLines(file, version) {
 
 /**
  * The GitHub Release body for an engine release: the curated release-notes/<version>.md when it
- * exists, then one line per package published with it, built from the first line of each entry.
+ * exists (a candidate's banner goes under its `# ` title), then the packages published with it, built
+ * from the first line of each entry; packages with the same one-line entry at one version share a line.
  */
 function releaseNotes(root, version, items) {
   // A candidate's own curated notes win; without them it borrows the notes of the version it leads to.
   const own = path.join(root, NOTES_DIR, `${version}.md`);
   const curated = fs.existsSync(own) ? own : path.join(root, NOTES_DIR, `${notesVersion(version)}.md`);
   const out = [];
+  const notes = fs.existsSync(curated) ? fs.readFileSync(curated, 'utf8').trim() : '';
+  // A candidate's banner sits under the notes' own `# ` title, so the page opens with the product's name and
+  // the banner reads as a note on it, not as a line floating above it.
+  const [title, ...rest] = /^# /.test(notes) ? notes.split('\n') : ['', ...notes.split('\n')];
+  if (title) out.push(title, '');
   if (isPrerelease(version)) {
     out.push(
-      `> **Release candidate.** \`${version}\` is on npm under the \`${PRERELEASE_DIST_TAG}\` tag: ` +
-      `\`npm install @laticent/feybon@${PRERELEASE_DIST_TAG}\`. The notes below describe ${notesVersion(version)}, which follows it.`,
+      `> **This is a release candidate.** Until ${notesVersion(version)} ships, add \`@${PRERELEASE_DIST_TAG}\` to the package name ` +
+      `in each command below, for example \`npx @laticent/feybon@${PRERELEASE_DIST_TAG} deck.md deck.pdf\` or ` +
+      `\`npm install -g @laticent/feybon@${PRERELEASE_DIST_TAG}\`. These notes describe the final ${notesVersion(version)}.`,
       '',
     );
   }
-  if (fs.existsSync(curated)) out.push(fs.readFileSync(curated, 'utf8').trim(), '');
+  const body = rest.join('\n').trim();
+  if (body) out.push(body, '');
   const engineFirst = [...items].sort((a, b) => (b.name === rp.ENGINE) - (a.name === rp.ENGINE) || a.name.localeCompare(b.name));
   out.push('## Packages in this release', '');
+  // Packages whose whole entry is the same one line at the same version share one bullet, so a first release
+  // of thirteen libraries reads as one line, not the same sentence thirteen times.
+  const groups = new Map();
   for (const p of engineFirst) {
     const lines = changelogFirstLines(path.join(p.dir, 'CHANGELOG.md'), p.version);
-    const label = `\`${p.name}\` ${p.version}`;
-    if (lines.length === 1) out.push(`- ${label}: ${lines[0]}`);
-    else out.push(`- ${label}`, ...lines.map((l) => `  - ${l}`));
+    const key = lines.length === 1 && p.name !== rp.ENGINE ? `${p.version}\n${lines[0]}` : `\0${p.name}`;
+    if (!groups.has(key)) groups.set(key, { version: p.version, lines, names: [] });
+    groups.get(key).names.push(p.name);
+  }
+  for (const g of groups.values()) {
+    const names = g.names.map((n) => `\`${n}\``);
+    const label = names.length === 1 ? `${names[0]} ${g.version}` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}, each ${g.version}`;
+    if (g.lines.length === 1) out.push(`- ${label}: ${g.lines[0]}`);
+    else out.push(`- ${label}`, ...g.lines.map((l) => `  - ${l}`));
   }
   const fitted = cl.fitReleaseBody(`${out.join('\n')}\n`, version);
   return fitted.body;

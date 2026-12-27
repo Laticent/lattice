@@ -269,7 +269,7 @@ nothing. On top of that a pre-release engine changes three things:
 
 - `changeset publish --tag next` for the whole run (the libraries ship with it).
 - The GitHub Release `v1.0.0-rc.1` is marked **pre-release** and never "Latest";
-  its notes open with a release-candidate line, then the curated `release-notes/1.0.0.md`.
+  its notes are the curated `release-notes/1.0.0.md`, with a release-candidate line under its title.
 - It needs no retired August tag: it never touches `v1.0.0`. Release-day step 3
   is due before the real `1.0.0`, not before the candidate.
 
@@ -301,8 +301,13 @@ publish of `feybon` and `faybon` sets their `latest` the same way.
    rename has not merged.)
 2. `NPM_TOKEN` is listed under Settings → Environments → `automation`. Never read
    or print it.
-3. Owner: retire the August tag. Tag its commit `v0.9.0`, mark that GitHub
-   Release as a pre-release, delete `v1.0.0`.
+3. Retire the August tag: **Actions → Retire the August tag → Run workflow** on
+   `main` (`retire-august-tag.yml`; tick *dry run* first to see the plan). It
+   creates tag `v0.9.0` at the August commit, moves GitHub Release 367506518 onto
+   it as a pre-release named `v0.9.0`, then deletes `v1.0.0`, in that order. It
+   refuses, changing nothing, if either tag sits at another commit or the release
+   is on another tag, and skips any step already done, so a second run is a no-op.
+   It touches no other tag and nothing on npm.
 4. **Actions → Release (prepare) → Run workflow** on `main`. The release PR
    (`release: v1.0.0`) auto-merges through the queue. Between step 3 and this PR
    merging, nothing else publishes: Release (publish) runs on a push only for a

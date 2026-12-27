@@ -10,6 +10,7 @@
  */
 
 const { spawnSync } = require('node:child_process');
+const { describeExit } = require('./spawn-exit');
 // One forward scan; an unclosed `<!--` hides the rest, as GitHub renders a PR body.
 const { withoutComments } = require('../../lib/export/marp-bundle-html');
 
@@ -171,7 +172,7 @@ const ghExec = (args) => spawnSync('gh', args, { encoding: 'utf8', timeout: 20_0
 function readPrBody(repo, n, exec = ghExec) {
   const slug = String(repo).replace(/^https:\/\/github\.com\//, '');
   const r = exec(['api', `repos/${slug}/pulls/${n}`, '--jq', '{body: (.body // ""), createdAt: .created_at}']);
-  if (r.status !== 0 || !r.stdout) return { error: r.error?.code || String(r.stderr || '').trim().split('\n')[0] || `gh exited ${r.status}` };
+  if (r.status !== 0 || !r.stdout) return { error: r.error?.code || String(r.stderr || '').trim().split('\n')[0] || `gh ${describeExit(r)}` };
   try {
     return JSON.parse(r.stdout);
   } catch {
