@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: perf-startup-bytes
 state: working
-updated: 2026-12-27T20:23:07Z
+updated: 2026-12-27T20:25:20Z
 budget: 1 agent runs (Opus)
-goal: the preview's startup script carries only what every slide needs, and the rest loads on first need
+goal: the preview's startup script carries only what every slide needs
 waits_on: none
 unblocks: none
 ---
@@ -23,7 +23,7 @@ compressed; the first slide on an emulated phone overlaps `main`. Record: `engin
 None.
 
 ## Next steps, in order
-1. **P1 · Green CI on the draft PR**
+1. **P1 · CI, once the desk allows a build (drafts never build)**
    - why: WebKit and the full suites run only there
    - where: PR 4624
    - done when: every check passes
