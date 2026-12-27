@@ -14,12 +14,14 @@ describe('contentSources', () => {
 		expect(contentSources('/layouts/chart/bar/', REPO)).toEqual(['lib/plugins/chart-family/kinds/bar']);
 		expect(contentSources('/plugins/math/learn/', REPO)).toEqual(['docs/src/content/catalog/plugins/math.md']);
 		expect(contentSources('/libraries/filo/learn/', REPO)).toEqual(['docs/src/content/catalog/libraries/filo.md']);
+		expect(contentSources('/releases/1.0.0/', REPO)).toEqual(['release-notes/1.0.0.md']);
 		expect(contentSources('/getting-started/', REPO)?.[0]).toMatch(/^docs\/src\/content\/docs\/getting-started\.mdx?$/);
 	});
 
 	it('returns null for a route it does not know, so the gate asks for a mapping', () => {
 		expect(contentSources('/no-such-page/', REPO)).toBeNull();
 		expect(contentSources('/plugins/no-such-plugin/', REPO)).toBeNull();
+		expect(contentSources('/releases/0.0.1/', REPO)).toBeNull();
 		expect(contentSources('/layouts/statement/no-such-component/', REPO)).toBeNull();
 	});
 });
