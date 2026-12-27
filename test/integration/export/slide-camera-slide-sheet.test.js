@@ -1,13 +1,14 @@
 /**
- * Integration: the slide camera's `sheet: 'slide'` (lib/core/slide-camera.mjs `slideCss`) takes the same picture as the
- * page's whole sheet, on every slide of every layout.
+ * Integration: the slide camera's own-rules sheet (lib/core/slide-camera.mjs `slideCss`), the default every export and the
+ * Studio's slide map take, draws the same picture as the page's whole sheet, on every slide of every layout.
  *
- * Why this exists. The page's sheet is the whole engine, about 1.5 MB and 6,300 rules, and a shot carries every byte of it
- * into the slide's SVG, so a Studio map poster cost about 125 ms in Chromium; the slide's own rules are about a tenth of the
- * work. The rules are chosen by matching selectors on the live slide, and a rule wrongly left out changes the picture. This
- * holds the choice to the whole sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz
- * gallery (every chart kind), each in light and dark, at scale 1. The bar is no pixel more than 8 levels apart, because the
- * two pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing.
+ * Why this exists. The page's sheet is the whole engine, about 1.5 MB and 6,300 rules, and a shot that carries it puts every
+ * byte into the slide's SVG: 123 MB over a 40-slide Studio export, 38 MB with the slides' own rules. The rules are chosen by
+ * matching selectors on the live slide, and a rule wrongly left out changes the picture. This holds the choice to the whole
+ * sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz gallery (every chart kind), each in
+ * light and dark, in the screen face and the export face, at scale 1. The bar is no pixel different at all, because the two
+ * pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing. It
+ * also counts the SVG's bytes, so a default that went back to the whole sheet fails here.
  *
  * Needs Chromium and the camera bundle (`npm run build`).
  */
@@ -26,7 +27,9 @@ const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-
 
 // Runs in the page: one shot with each sheet, compared in the page (a 4K slide is 33 MB of pixels a shot, so the pictures
 // never leave it). Answers how many pixels are more than 8 levels apart, and how long each shot took.
-const TAKE = `window.compareSheets = async (el) => {
+const TAKE = `window.compareSheets = async (el, face) => {
+  // Both hosts' PDF paths put the export face's class on the live slide before they photograph it, so this does too.
+  el.classList.toggle('feybon-exporting', face === 'export');
   const read = async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
   // The SVG's bytes, read off the blob the camera encodes: the slide sheet must carry less than the page sheet, or the shot
   // fell back to the page sheet and this compared it with itself.
@@ -36,7 +39,7 @@ const TAKE = `window.compareSheets = async (el) => {
     FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') bytes += blob.size; return encode.call(this, blob); };
     const t0 = performance.now();
     try {
-      const c = await globalThis.FeybonPdfCompose.captureSlideCanvas(el, { scale: 1, sheet, toDataUri: read });
+      const c = await globalThis.FeybonPdfCompose.captureSlideCanvas(el, { scale: 1, face, ...(sheet ? { sheet } : {}), toDataUri: read });
       const ms = performance.now() - t0;
       const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       c.width = 0;
@@ -46,14 +49,13 @@ const TAKE = `window.compareSheets = async (el) => {
     }
   };
   const page = await shot('page');
-  const slide = await shot('slide');
+  const slide = await shot(); // the default every export takes
   const swapped = !!el.querySelector('canvas, video'); // the camera takes the page sheet for these, by design
   const less = { page: page.bytes, slide: slide.bytes, swapped };
   if (page.px.length !== slide.px.length) return { off: -1, page: page.ms, slide: slide.ms, less };
   let off = 0;
   for (let i = 0; i < page.px.length; i += 4) {
-    const d = Math.max(Math.abs(page.px[i] - slide.px[i]), Math.abs(page.px[i + 1] - slide.px[i + 1]), Math.abs(page.px[i + 2] - slide.px[i + 2]), Math.abs(page.px[i + 3] - slide.px[i + 3]));
-    if (d > 8) off++;
+    if (page.px[i] !== slide.px[i] || page.px[i + 1] !== slide.px[i + 1] || page.px[i + 2] !== slide.px[i + 2] || page.px[i + 3] !== slide.px[i + 3]) off++;
   }
   return { off, page: page.ms, slide: slide.ms, less };
 };
@@ -136,11 +138,13 @@ for (const { deck, mode, linked } of ARMS) {
 				const ms = { page: 0, slide: 0 };
 				for (const [i, h] of handles.entries()) {
 					await h.evaluate((el) => el.scrollIntoView());
-					const got = await h.evaluate((el) => compareSheets(el));
-					ms.page += got.page;
-					ms.slide += got.slide;
-					if (got.off !== 0) wrong.push(`slide ${i + 1}: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
-					if (!got.less.swapped && !(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}: ${got.less.slide} bytes, page ${got.less.page}`);
+					for (const face of ['export', 'screen']) {
+						const got = await h.evaluate((el, f) => compareSheets(el, f), face);
+						ms.page += got.page / 2;
+						ms.slide += got.slide / 2;
+						if (got.off !== 0) wrong.push(`slide ${i + 1}, ${face} face: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
+						if (!got.less.swapped && !(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} bytes, page ${got.less.page}`);
+					}
 				}
 				if (linked) {
 					const again = await handles[0].evaluate((el) => pageSvgText(el));
