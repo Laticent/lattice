@@ -284,7 +284,9 @@ every slide for good. Time to ready hid three costs, found on real exports befor
 
 So slice L skips far slides **only while the page opens** (`lib/export/offscreen-layout.js`). A slide is laid out when it
 comes near the view, or in an idle moment after load; the overflow check then reads that one slide; and when the last
-slide is out, the rule and its attributes are removed. The opened page is the page it was.
+slide is out, the rule and its attributes are removed. The opened page is the page it was. Until its turn, a skipped
+slide is `aria-hidden`: the browser has no styles for it, so a screen reader would hear what the CSS hides. (CSS cannot do
+this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.)
 
 ### 2.10 The Studio (measured)
 

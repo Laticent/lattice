@@ -156,10 +156,53 @@ test('an opened page is the page without the rule: markup, overflow marks and wh
   await plain.close();
 });
 
-test('a slide skipped so far is still in the accessibility tree', { skip }, async () => {
+test('while it opens, a screen reader is given only what the opened page gives it: no note, no hidden text', { skip }, async () => {
   const page = await open();
-  assert.equal(await laidOut(page, SLIDES), false, 'witness: the slide is skipped');
+  const during = (await axTree(page)).split('\n');
+  assert.equal(await laidOut(page, SLIDES), false, 'witness: the last slide is skipped');
+  assert.ok(during.some((l) => l.includes('zebra1end')), 'the first slide is missing');
+  await finish(page);
+  const left = (await axTree(page)).split('\n');
+  assert.ok(left.some((l) => l.includes(`zebra${SLIDES}end`)), 'the last slide never arrives');
+  // Each line heard early is one the opened page has too, as often.
+  const wrong = during.filter((l) => {
+    const at = left.indexOf(l);
+    if (at >= 0) left.splice(at, 1);
+    return at < 0;
+  });
+  assert.deepEqual(wrong, []);
+  await page.close();
+});
+
+test('a page saved while it opened gives a screen reader every slide when it is opened again', { skip }, async () => {
+  const opening = await open();
+  const saved = path.join(tmp, 'saved-again.html');
+  fs.writeFileSync(saved, await opening.evaluate(() => document.documentElement.outerHTML));
+  await opening.close();
+  const page = await open(saved);
+  await finish(page);
   assert.ok((await axTree(page)).includes(`zebra${SLIDES}end`));
+  assert.equal(await page.evaluate((s) => document.querySelectorAll(`${s}[aria-hidden]`).length, SLIDE), 0);
+  await page.close();
+});
+
+test('a deck script that moves slides, or hides one itself, has the last word', { skip }, async () => {
+  const page = await open();
+  await page.evaluate((s) => {
+    const slides = [...document.querySelectorAll(s)];
+    window.away = slides[15];
+    window.away.remove(); // out of the page while it finishes opening, and back afterwards
+    const box = document.createElement('div');
+    slides[10].before(box);
+    box.append(slides[10]);
+    slides[12].setAttribute('aria-hidden', 'true');
+  }, SLIDE);
+  await finish(page);
+  const hidden = await page.evaluate(() => {
+    document.getElementById('deck').append(window.away);
+    return [...document.querySelectorAll('section[data-feybon-slide][aria-hidden]')].map((s) => s.querySelector('h2').textContent);
+  });
+  assert.deepEqual(hidden, ['Slide 13']);
   await page.close();
 });
 
@@ -182,28 +225,48 @@ test('printing while it opens marks the slides that spill, and ends the opening'
   await page.close();
 });
 
-test('an image that never arrives does not hold the opening up', { skip }, async (t) => {
-  // Served, not opened from disk: the page's own policy only lets images load from where the page came from.
-  const html = fs.readFileSync(file, 'utf8').replace('</main>', () => '<img src="/never.png"></main>');
-  const server = require('node:http').createServer((req, res) => {
-    if (req.url === '/') res.setHeader('content-type', 'text/html; charset=utf-8').end(html); // the image gets no answer
+for (const [what, tag] of [['an image', '<img src="/never.png">'], ['a script', '<script src="/never.js"></script>']]) {
+  test(`${what} that never arrives does not hold the slides up`, { skip }, async (t) => {
+    // Served, not opened from disk: the page's own policy only loads from where the page came from.
+    const html = fs.readFileSync(file, 'utf8').replace('</main>', () => `</main>${tag}`);
+    const server = require('node:http').createServer((req, res) => {
+      if (req.url === '/') res.setHeader('content-type', 'text/html; charset=utf-8').end(html); // the rest gets no answer
+    });
+    t.after(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    await new Promise((go) => server.listen(0, '127.0.0.1', go));
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 720 });
+    page.goto(`http://127.0.0.1:${server.address().port}/`).catch(() => {}); // it never finishes loading
+    await page.waitForFunction((s, n) => {
+      const slides = [...document.querySelectorAll(s)];
+      return slides.length === n && slides.every((x) => !x.hasAttribute('aria-hidden') && getComputedStyle(x).contentVisibility === 'visible');
+    }, { polling: 50 }, SLIDE, SLIDES);
+    assert.notEqual(await page.evaluate(() => document.readyState), 'complete', 'witness: the page never finished loading');
+    await page.close();
   });
-  t.after(() => {
-    server.closeAllConnections();
-    server.close();
-  });
-  await new Promise((go) => server.listen(0, '127.0.0.1', go));
-  const page = await open(`http://127.0.0.1:${server.address().port}/`, 1, 'domcontentloaded');
-  await finish(page);
-  assert.equal(await page.evaluate(() => document.readyState), 'interactive', 'witness: the page never finished loading');
-  await page.close();
-});
+}
 
 test('a page that is never idle still opens: each step has a time limit', { skip }, async () => {
   const page = await open();
   await page.waitForFunction(() => 'idleTimeout' in window, { polling: 50 });
   assert.equal(await page.evaluate(() => window.idleTimeout), 100);
   await page.close();
+});
+
+test('a tab opened behind another one finishes opening there', { skip }, async (t) => {
+  // Without these three switches, which puppeteer sets, a covered tab is hidden and slowed down as it is for a reader.
+  const real = await require('puppeteer').launch({ executablePath: chrome, args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    ignoreDefaultArgs: ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] });
+  t.after(() => real.close());
+  const page = await real.newPage();
+  await (await real.newPage()).bringToFront();
+  await page.goto(pathToFileURL(file).href);
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), { polling: 50 });
+  assert.equal(await page.evaluate(() => document.visibilityState), 'hidden', 'witness: the tab was never shown');
+  assert.equal(await laidOut(page, SLIDES), true);
 });
 
 test('only the plain page carries the rule: not the player, --fluid, --read, or an untrimmed export', { skip }, () => {
