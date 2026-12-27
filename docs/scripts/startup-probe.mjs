@@ -19,7 +19,8 @@
 //              itself (no loader, shell or panel over it). Held for two consecutive animation frames at the same box
 //   seen       a reader can see the expected slide, whoever drew it: the live frame (`clear`), or the copy the shell paints
 //              before the app loads (`#ssr-slidebox iframe.ssr-saved-slide`, saved-slide.ts), by the same visibility
-//              chain, fully faded in. Read off styles, not a hit test: the shell is `inert`, which hit tests skip
+//              chain, fully faded in. Read off styles, not a hit test: the shell is `inert`, which hit tests skip.
+//              For the copy, the slide is known by its title, and neither its fonts nor a panel over it is checked
 //   workspace  ...and the editor takes input and the controls are hit-testable (desktop: the active editor, Next slide,
 //              Present, Share; phone: the Preview and Compose buttons in the bottom bar)
 //

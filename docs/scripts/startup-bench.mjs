@@ -29,7 +29,8 @@
 // TIER=full|lite: the Studio's device tier, through its own setting. Not `?tier=`: an address with a query never shows the copy
 // saved by the last visit, so `seen` would time another launch. Unset, the page decides, and saves that for the next visit: a
 // headless browser without a GPU can come out as `lite`, which loads and prefetches less, so a "desktop" run may not be a normal
-// desktop. Each record names the `tier` the page ended on, and a comparison whose arms differ in it is refused (exit code 1).
+// desktop. Each record names the `tier` the page was on about 1 s after `workspace` (empty: not
+// decided yet). The summary leaves out a case whose arms differ in it, and names it (exit code 1).
 // DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
 // author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load). `saved300` and
 // `saved1000` are the same deck at 300 and 1,000 slides, still saved at slide 10: how startup grows with deck size.
@@ -175,6 +176,7 @@ async function measureLoad(page, net, nav) {
 		const bake = document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-feybon-bake') ?? null;
 		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: st.swAtStart, tier: document.documentElement.getAttribute('data-device-tier') };
 	});
+	if (TIER && s.tier && s.tier !== TIER) throw new Error(`TIER=${TIER} was asked for, but the page ran on ${s.tier}`);
 	const end = s.marks.workspace ?? s.marks.clear ?? null;
 	const before = end ?? GIVE_UP;
 	return {
@@ -418,9 +420,11 @@ export function summarize(records) {
 		const ok = rs.filter((r) => r.outcome === 'ok');
 		// Every attempt counts; a timeout or an error is slower than any completed load.
 		// A timed-out load still counts the milestones it reached; the ones it never reached are slower than any that did.
-		const ms = (m) => rs.map((r) => r.marks?.[m] ?? Infinity);
+		// A completed load without a milestone was saved before the bench recorded it: no reading, not a slow one.
+		const ms = (m) => rs.filter((r) => r.outcome !== 'ok' || r.marks?.[m] != null).map((r) => r.marks?.[m] ?? Infinity);
+		const unrecorded = (m) => ok.length > 0 && ok.every((r) => r.marks?.[m] == null);
 		const row = { key, n, completed: ok.length };
-		for (const m of MILESTONES) row[m] = { p50: stat(ms(m), 0.5), p90: stat(ms(m), 0.9), p95: stat(ms(m), 0.95) };
+		for (const m of MILESTONES) row[m] = { p50: stat(unrecorded(m) ? [] : ms(m), 0.5), p90: stat(unrecorded(m) ? [] : ms(m), 0.9), p95: stat(unrecorded(m) ? [] : ms(m), 0.95) };
 		const okVals = (f) => ok.map(f).filter((v) => v != null);
 		const med = (xs) => (xs.length ? sorted(xs)[qIndex(xs.length, 0.5)] : null);
 		row.longTaskMsBefore = med(okVals((r) => r.longTaskMsBefore));
@@ -442,33 +446,35 @@ export function summarize(records) {
 	return rows;
 }
 
-/** The cells (profile, deck, visit) whose arms ran on different device tiers: comparing them would measure the tier. PURE. */
+const cellOf = (r) => [r.profile, r.deck, r.visit].join(' · ');
+/**
+ * The cells (profile, deck, visit) where the arms ran on more than one device tier, each with who ran on what: comparing
+ * them would measure the tier. A timed-out load counts, since the summary compares it too. A load whose tier is empty does
+ * not: the Studio decides after the first slide, and that load was read before it had. One arm alone compares nothing. PURE.
+ */
 export function tierMismatches(records) {
 	const cells = new Map();
 	for (const r of records) {
-		if (r.outcome !== 'ok' || r.tier === undefined) continue; // saved before the tier was recorded, or never got that far
-		const cell = [r.profile, r.deck, r.visit].join(' · ');
+		const cell = cellOf(r);
 		if (!cells.has(cell)) cells.set(cell, new Map());
 		const arms = cells.get(cell);
 		if (!arms.has(r.arm)) arms.set(r.arm, new Set());
-		arms.get(r.arm).add(r.tier);
+		if (r.tier) arms.get(r.arm).add(r.tier);
 	}
-	const out = [];
-	for (const [cell, arms] of cells) {
-		if (new Set([...arms.values()].flatMap((t) => [...t])).size > 1) out.push(`${cell}: ${[...arms].map(([arm, t]) => `${arm} ${[...t].join('/')}`).join(', ')}`);
-	}
-	return out;
+	const mixed = [...cells].filter(([, arms]) => arms.size > 1 && new Set([...arms.values()].flatMap((t) => [...t])).size > 1);
+	return new Map(mixed.map(([cell, arms]) => [cell, [...arms].map(([arm, t]) => `${arm} ${[...t].join('/') || 'undecided'}`).join(', ')]));
 }
+/** Print the summary, without the cells whose arms ran on different tiers: those are named, and the exit code is 1. */
 function report(records) {
 	const mixed = tierMismatches(records);
-	if (mixed.length) {
-		console.error(`startup-bench: not comparing runs on different device tiers. Pin one with TIER=full or TIER=lite.\n  ${mixed.join('\n  ')}`);
-		process.exitCode = 1;
-		return;
-	}
-	const rows = summarize(records);
+	const rows = summarize(records.filter((r) => !mixed.has(cellOf(r))));
 	if (env.JSON) console.log(JSON.stringify(rows));
 	else printRows(rows);
+	if (!mixed.size) return;
+	const said = `startup-bench: left out of the summary, because the arms ran on different device tiers. Pin one with TIER=full or TIER=lite.\n${[...mixed].map(([cell, who]) => `  ${cell}: ${who}`).join('\n')}`;
+	console.error(said);
+	if (!env.JSON) console.log(`\n${said}`); // the workflow's job page shows only stdout
+	process.exitCode = 1;
 }
 
 // A value the sample cannot support (see quantileCI / supported) prints with a dagger; the header says so.

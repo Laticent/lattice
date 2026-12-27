@@ -37,6 +37,12 @@ describe('summarize', () => {
 		expect(row.workspace.p50.v).toBe(420);
 		expect(row.workspace.p90.v).toBe(Infinity);
 	});
+
+	it('gives no value for a milestone saved before the bench recorded it, instead of a timeout', () => {
+		const [row] = summarize([run('ok', { clear: 300 }), run('ok', { clear: 320 }), run('timeout', {})]);
+		expect(row.seen.p50.v).toBeNull();
+		expect(row.clear.p50.v).toBe(320);
+	});
 });
 
 describe('savedDeck', () => {
@@ -63,14 +69,23 @@ describe('tierMismatches', () => {
 
 	it('names a cell whose arms ran on different device tiers, and only that cell', () => {
 		const rs = [run('base', 'visit 1', 'full'), run('head', 'visit 1', 'full'), run('base', 'visit 2', 'full'), run('head', 'visit 2', 'lite')];
-		expect(tierMismatches(rs)).toEqual(['desktop · welcome · visit 2: base full, head lite']);
+		expect([...tierMismatches(rs)]).toEqual([['desktop · welcome · visit 2', 'base full, head lite']]);
 	});
 
-	it('names a cell whose rounds disagree: one arm can change tier from run to run', () => {
-		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 1', 'lite')])).toHaveLength(1);
+	it('names a cell where one arm changed tier from round to round', () => {
+		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 1', 'lite'), run('head', 'visit 1', 'full')]).size).toBe(1);
 	});
 
-	it('lets a tier change from one visit to the next, and ignores failed loads and records without a tier', () => {
-		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 2', 'lite'), run('head', 'visit 1', null, 'error'), run('head', 'visit 2', undefined)])).toEqual([]);
+	it('counts a timed-out load, which the summary compares too', () => {
+		expect(tierMismatches([run('base', 'visit 1', 'full'), run('head', 'visit 1', 'lite', 'timeout')]).size).toBe(1);
+	});
+
+	it('takes a tier the page had not decided yet for no answer, and has nothing to compare in one arm', () => {
+		expect(tierMismatches([run('base', 'visit 1', null), run('base', 'visit 1', 'lite'), run('head', 'visit 1', 'lite')]).size).toBe(0);
+		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 1', 'lite')]).size).toBe(0);
+	});
+
+	it('lets a tier change from one visit to the next, and ignores records saved without a tier', () => {
+		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 2', 'lite'), run('head', 'visit 1', 'full'), run('head', 'visit 2', undefined)]).size).toBe(0);
 	});
 });
