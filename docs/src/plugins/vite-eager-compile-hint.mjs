@@ -20,8 +20,7 @@ export const EAGER_COMPILE_HINT = '//# allFunctionsCalledOnLoad';
  * WHY THREE HOOKS. Only `renderChunk` sees every file and its imports. `augmentChunkHash` counts the hint toward the file's
  * name, so an immutable URL never changes its bytes. `generateBundle` writes it, last: the minifier would strip it, and
  * Vite puts a table of preloads at the top of some files, while Chromium reads the hint only above the first code.
- */
-/**
+ *
  * @param {string[]} entries  path suffixes of the modules that start the app. Each must have a file in the client build.
  * @returns {import('vite').Plugin}
  */
