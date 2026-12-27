@@ -124,5 +124,17 @@ test('shrunkPicture: two captures that want one picture share one shrink, and a 
     await assert.rejects(shrunkPicture('two', {}, NW, NH, 100, 67), /no canvas/);
     globalThis.document.createElement = make;
     assert.equal(await shrunkPicture('two', {}, NW, NH, 100, 67), a);
+
+    // One that fails after the memo dropped it leaves alone the newer shrink of the same picture.
+    globalThis.document.createElement = () => {
+      throw new Error('no canvas');
+    };
+    const dropped = shrunkPicture('three', {}, NW, NH, 100, 67);
+    globalThis.document.createElement = make;
+    const others = Array.from({ length: 6 }, (_, i) => shrunkPicture(`other ${i}`, {}, NW, NH, 100, 67));
+    const newer = shrunkPicture('three', {}, NW, NH, 100, 67);
+    await assert.rejects(dropped, /no canvas/);
+    assert.equal(shrunkPicture('three', {}, NW, NH, 100, 67), newer, 'still in the memo');
+    await Promise.all([...others, newer]);
   });
 });
