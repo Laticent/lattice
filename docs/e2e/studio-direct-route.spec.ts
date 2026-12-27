@@ -79,6 +79,10 @@ const PAGES = [
 for (const target of PAGES) {
 	test(`every file ${target.name} downloads is stored for offline use, whoever asked for it`, async ({ page }) => {
 		test.setTimeout(180_000);
+		// The Studio's own Full setting: this browser would run as Lite, which leaves Present to its first use.
+		await page.addInitScript(() => {
+			for (const key of ['feybon-device-tier', 'feybon-device-tier-override']) localStorage.setItem(key, 'full');
+		});
 		const { server, origin, hits } = await serveDist(root);
 		const visit = async () => {
 			await page.goto(`${origin}${target.path}`, { waitUntil: 'domcontentloaded' });
