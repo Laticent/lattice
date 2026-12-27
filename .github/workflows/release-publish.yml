@@ -9,7 +9,7 @@ name: Release (publish)
 # never reaches main. Tagging after the merge is also what makes the tags
 # honest — they name a tree the required `ci` check passed on.
 #
-# What publishes: tools/release-packages.js PUBLISH_SET (the engine and twelve
+# What publishes: tools/release-packages.js PUBLISH_SET (the engine and thirteen
 # libraries). `changeset publish` publishes them in dependency order, the engine
 # last. Tags: `<name>@<version>` per package (Changesets' own shape) plus
 # `v<version>` for the engine, which names its GitHub Release.
@@ -126,7 +126,8 @@ jobs:
       # matching this repository, workflow file and environment, the OIDC token replaces NPM_TOKEN
       # for that publish. When it has none (before the owner attaches them, release-day step 7),
       # the exchange fails quietly and npm publishes with NPM_TOKEN. So this step works before and
-      # after the publishers exist, and NPM_TOKEN can be deleted once all fourteen have one.
+      # after the publishers exist. NPM_TOKEN can go once all fourteen have published through theirs
+      # (RELEASE.md, release-day step 7).
       - name: Publish to npm, tag, push the tags
         id: publish
         if: steps.gate.outputs.release == 'true'
@@ -135,7 +136,7 @@ jobs:
           NPM_CONFIG_PROVENANCE: 'true'
         run: |
           if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::notice::NPM_TOKEN is not set, so every package publishes through its npm trusted publisher. A package without one fails with ENEEDAUTH and is not tagged; attach its publisher (RELEASE.md, release-day step 7) and re-run."
+            echo "::notice::NPM_TOKEN is not set, so every package publishes through its npm trusted publisher. A package without one fails with an auth error (ENEEDAUTH or E401) and is not tagged; attach its publisher (RELEASE.md, release-day step 7) and re-run."
           else
             # Prove the token authenticates before anything publishes: prints the npm user name, never the token.
             # It checks the token only: npm's docs say whoami is not a check of trusted publishing.

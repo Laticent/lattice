@@ -9,8 +9,9 @@ deferred: off-path — the findings sit in 13 workflows this PR does not touch, 
 ---
 # Clear actionlint's shellcheck findings in 13 workflows, then decide whether CI runs actionlint
 
-why now   — actionlint 1.7.12 with shellcheck reports 17 findings in 13 workflows on main (none in
-            release-publish.yml): SC2086 unquoted expansions, SC2016, SC2155, SC2129, SC2034, SC2336.
+why now   — actionlint 1.7.12 with shellcheck reports 16 findings in 13 workflows on main (none in
+            release-publish.yml): SC2086 unquoted expansions, SC2012, SC2016, SC2001, SC2155, SC2129,
+            SC2034, SC2336.
             Nothing runs actionlint today, so a broken workflow shows up only when it runs.
 where     — branch-prune, ci-images-prune, ci (2), dependabot-arm, golden-bless, integration-nightly,
             live-check (2), matrix-merge (2), perf-nightly, platform-suites, preview-e2e-nightly,

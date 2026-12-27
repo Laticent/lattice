@@ -290,8 +290,16 @@ it publishes.
      `npm dist-tag` off: the workflow never runs it.)
 4. Save. npm does not check the fields when you save; a wrong one shows up only as an
    `ENEEDAUTH` failure at the next publish.
-5. After the package's next release, check its version page on npmjs.com: the provenance
-   section names `release-publish.yml`. The publisher is now validated and no longer expires.
+5. After the package's next release, check that the publisher, not the token, published it:
+
+   ```sh
+   npm view @laticent/<package>@<version> _npmUser
+   ```
+
+   A trusted publish names `GitHub Actions <npm-oidc-no-reply@github.com>` and carries a
+   `trustedPublisher` entry. A token publish names your npm account. Provenance does not tell
+   them apart: the job signs provenance with its id-token whichever credential publishes. Once
+   the check passes, the publisher is validated and no longer expires.
 6. Optional, recommended, and only after step 5: **Settings → Publishing access →
    "Require two-factor authentication and disallow tokens"** → **Update Package Settings**.
    From then on only the trusted publisher (and a person with 2FA) can publish the package.
@@ -310,15 +318,14 @@ publisher (step 5 done for each):
    and a revoked token would stop the run there.
 2. npmjs.com: your avatar → **Access Tokens** → revoke the bootstrap token.
 
-npm has announced that it revokes tokens that publish without 2FA in January 2027, so if a package has not
-released by then, its next release fails with `ENEEDAUTH` and tags nothing. Attach its
-publisher (steps 1 to 4), then run **Actions → Release (publish) → Run workflow** on `main`
-within two days; the run publishes only what is still missing.
+Once the token is gone (deleted, expired or revoked), a package with no validated publisher
+fails its next publish with an auth error and is not tagged. Attach its publisher (steps 1
+to 4), then run **Actions → Release (publish) → Run workflow** on `main` within two days; the
+run publishes only what is still missing.
 
 *Unverified until the first release after the publishers exist:* the OIDC path itself. No
 publish can run from a pull request, so the first release that publishes a package with a
-publisher is the test. Its log shows no `ENEEDAUTH`, and the package's provenance names
-`release-publish.yml`.
+publisher is the test, and step 5's `npm view … _npmUser` check is its evidence.
 
 ## Before a release: the agent-pack check on a capable model
 
