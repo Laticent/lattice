@@ -12,7 +12,8 @@ import { expect, gotoStudio, livePreview, test } from './studio-fixture';
 // HARD RULE #32: the runner's machine never decides. Each test fakes the signals the tier reads. The LITE arm waits for the
 // saved tier, which lands only after every measurement, so "no glow" is read after the moment the bake was wrongly run.
 
-test.use({ storageState: storagePin({ tier: false }) });
+// At 1x: a sharper screen never bakes, and the tablet project is one.
+test.use({ deviceScaleFactor: 1, storageState: storagePin({ tier: false }) });
 
 type Fake = { cores?: number; gpu?: string; store?: Record<string, string> };
 const FAST_GPU = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3080 Direct3D11 vs_5_0 ps_5_0)';
@@ -23,10 +24,12 @@ async function device(page: Page, { cores = 8, gpu = FAST_GPU, store = {} }: Fak
 	await page.addInitScript((f) => {
 		Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => f.cores });
 		Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => 8 });
-		const real = WebGLRenderingContext.prototype.getParameter;
-		WebGLRenderingContext.prototype.getParameter = function (p: number) {
-			return p === 0x9246 || p === this.RENDERER ? f.gpu : real.call(this, p);
-		};
+		// The whole context, not only its name: Firefox on a runner has no WebGL at all.
+		const gl = { getParameter: () => f.gpu, getExtension: (n: string) => (n === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: 0x9246 } : null) };
+		const real = HTMLCanvasElement.prototype.getContext as (...a: unknown[]) => unknown;
+		HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
+			return a[0] === 'webgl' ? gl : real.apply(this, a);
+		} as typeof HTMLCanvasElement.prototype.getContext;
 		// No long tasks to read, as in Safari and Firefox: the boot probe would measure this machine.
 		Object.defineProperty(PerformanceObserver, 'supportedEntryTypes', { get: () => [] });
 		// Fresh by the page's own clock: a fast CPU, already measured.
@@ -56,8 +59,9 @@ async function expectNoGlow(page: Page, bakeFiles: string[]) {
 }
 
 const LITE: [string, Fake][] = [
-	['few cores', { cores: 2 }],
-	['a slow graphics chip, known only once it is ranked', { gpu: SLOW_GPU }],
+	['few cores', { cores: 2 }], // not in Safari, which reports a fixed count
+	['@gecko a slow graphics chip, known only once it is ranked', { gpu: SLOW_GPU }],
+	['@webkit-tablet a slow graphics chip, known only once it is ranked', { gpu: SLOW_GPU }],
 	['the person chose Lite', { store: { 'feybon-device-tier-override': 'lite' } }],
 ];
 for (const [why, fake] of LITE) {
@@ -71,12 +75,15 @@ for (const [why, fake] of LITE) {
 	});
 }
 
-test('a first visit on a FULL device still builds its glows', async ({ page }) => {
-	await device(page);
-	await gotoStudio(page);
-	await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('full');
-	await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
-});
+// Each engine asks: Safari has no idle callback, so its wait takes another path (device-gate.ts `whenIdle`).
+for (const tag of ['@gecko', '@webkit-tablet']) {
+	test(`${tag} a first visit on a FULL device still builds its glows`, async ({ page }) => {
+		await device(page);
+		await gotoStudio(page);
+		await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('full');
+		await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
+	});
+}
 
 // The Playground answers with the same gate (src/pages/playground.astro).
 const FINISH_DECK = readFileSync(new URL('../../examples/finish-glow-bake.md', import.meta.url), 'utf8');

@@ -9,6 +9,7 @@ const ensure = vi.fn();
 vi.mock('./device-tier', () => ({ ensureDeviceTier: ensure }));
 
 const { startDeviceGate } = await import('./device-gate');
+const { OVERRIDE_KEY } = await import('./device-tier-keys');
 const root = document.documentElement;
 
 beforeEach(() => {
@@ -155,6 +156,21 @@ describe('startDeviceGate', () => {
 		expect(await answer).toBe(may);
 		expect(ask()).toBe(may);
 		expect(ensure).toHaveBeenCalledTimes(1);
+	});
+
+	it('a choice of Lite newer than the saved tier waits for the decision, which reads it', async () => {
+		localStorage.setItem(OVERRIDE_KEY, 'lite');
+		try {
+			root.setAttribute('data-device-tier', 'full');
+			ensure.mockImplementation(() => {
+				root.setAttribute('data-device-tier', 'lite');
+				return { ranked: Promise.resolve() };
+			});
+			start({ firstSlide: Promise.resolve() });
+			expect(await ask()).toBe(false);
+		} finally {
+			localStorage.removeItem(OVERRIDE_KEY);
+		}
 	});
 
 	it('does not take a tier another caller showed first as the answer: it is interim until the GPU rank is in', async () => {

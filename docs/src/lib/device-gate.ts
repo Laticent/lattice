@@ -11,7 +11,7 @@
 //
 // Kept tiny on purpose: it is eager on both routes, so it reads two strings and loads everything else on demand.
 
-import { CONTINUE_KEY, TIER_KEY } from './device-tier-keys';
+import { CONTINUE_KEY, OVERRIDE_KEY, TIER_KEY } from './device-tier-keys';
 
 const TIERS = /^(full|lite|unsupported)$/;
 
@@ -43,21 +43,30 @@ function noticeOwnsIt(root: HTMLElement): boolean {
 	return mark !== null && mark !== 'failed';
 }
 
+function choseLite(): boolean {
+	try {
+		return localStorage.getItem(OVERRIDE_KEY) === 'lite';
+	} catch {
+		return false;
+	}
+}
+
 type GlowHost = Window & { __feybonGlowGate?: () => boolean | Promise<boolean> };
 
 const pageLoaded = () => new Promise<unknown>((resolve) => (document.readyState === 'complete' ? resolve(null) : addEventListener('load', resolve, { once: true })));
 
-const whenIdle = () =>
+/** An idle moment; `fallback` is the wait in ms where the browser cannot tell (Safari). */
+const whenIdle = (fallback = 1500) =>
 	new Promise<void>((resolve) => {
 		const idle = (window as Window & { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
 		if (idle) idle(() => resolve(), { timeout: 4000 });
-		else setTimeout(resolve, 1500);
+		else setTimeout(resolve, fallback);
 	});
 
 /** Start the page's one tier run (or join it) after `when` and an idle moment. */
-const tierRun = (when: Promise<unknown>, probeAfter?: () => Promise<unknown>) =>
+const tierRun = (when: Promise<unknown>, probeAfter?: () => Promise<unknown>, fallback?: number) =>
 	when
-		.then(whenIdle)
+		.then(() => whenIdle(fallback))
 		.then(() => import('./device-tier'))
 		.then((m) => m.ensureDeviceTier(window, { probeAfter }));
 
@@ -66,7 +75,7 @@ export interface GateOptions {
 	decide?: boolean;
 	/** Resolves when a first visit may spend main-thread time on reading the device: the Studio's first slide. Default: the page's load. */
 	firstSlide?: Promise<unknown>;
-	/** Resolves when the CPU probe may run: the Studio's pause after the first slide. */
+	/** Resolves when the CPU probe may run: the Studio's pause after the first slide. Default: an idle moment. */
 	probeAfter?: () => Promise<unknown>;
 }
 
@@ -76,14 +85,16 @@ export interface GateOptions {
  * so the first frame that asks starts the decision, and waits for the signals and the GPU rank. It does not wait for the
  * CPU probe, which runs only after a pause.
  */
-function answerGlows(root: HTMLElement, { firstSlide = pageLoaded(), probeAfter }: GateOptions): void {
+function answerGlows(root: HTMLElement, { firstSlide = pageLoaded(), probeAfter = () => whenIdle() }: GateOptions): void {
 	// A tier on the page when the gate starts was saved or pinned. One that appears later is interim until the GPU rank is in.
-	let known = root.hasAttribute('data-device-tier');
+	// A saved tier can be older than the person's choice of Lite, which the decision reads.
+	let known = root.hasAttribute('data-device-tier') && !choseLite();
 	let deciding: Promise<boolean> | null = null;
 	const isFull = () => root.getAttribute('data-device-tier') === 'full';
 	(window as GlowHost).__feybonGlowGate = () => {
 		if (known) return isFull();
-		deciding ??= tierRun(firstSlide, probeAfter)
+		// 50 ms is the bake's own wait where the browser has no idle signal, so a glow is not held up by more.
+		deciding ??= tierRun(firstSlide, probeAfter, 50)
 			.then((run) => run.ranked)
 			.then(
 				() => {

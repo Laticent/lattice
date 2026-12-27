@@ -675,38 +675,61 @@ test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime U
   assert.equal(calls[1][1].workerSrc, 'https://site.test/playground/v/1/feybon-glow-bake.js');
 });
 
-test('the preview loader asks the page before it loads the bake: yes at once, no never, undecided when it answers', async () => {
-  const lazy = await import(path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs'));
-  const ran = (gate) => {
+test('the preview loader asks the page before it loads the bake: yes loads, no never, undecided when it answers', async () => {
+  let fresh = 0;
+  const open = async (gate) => {
+    // One module per page, as each frame has its own runtime.
+    const lazy = await import(`${path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs')}?page=${fresh++}`);
     const win = { ...(gate && { __feybonGlowGate: gate }) };
     win.top = win;
     const calls = [];
-    win.FeybonGlowBake = { bakeGlows: (_doc, o) => calls.push(o.inPlace) };
-    const doc = { defaultView: win };
-    return { calls, doc, done: lazy.bakeGlows(doc, { inPlace: true }) };
+    const tags = [];
+    const head = {
+      appendChild: (tag) => {
+        tags.push(tag.src);
+        win.FeybonGlowBake = { bakeGlows: (_doc, o) => calls.push(o.inPlace) };
+        tag.onload();
+      },
+    };
+    const doc = { defaultView: win, head, createElement: () => ({}) };
+    return { win, calls, tags, doc, bake: () => lazy.bakeGlows(doc, { inPlace: true, src: 'https://x.test/feybon-runtime.js' }) };
   };
-  assert.deepEqual(ran().calls, [true], 'a page with no gate: in the same task');
-  assert.deepEqual(ran(() => true).calls, [true], 'a known yes: in the same task');
-  const crossOrigin = ran(() => {
+  const throws = () => {
     throw new Error('SecurityError');
-  });
-  assert.deepEqual(crossOrigin.calls, [true], 'a page that cannot be asked: as if it had no gate');
-  const no = ran(() => false);
-  await no.done;
-  assert.deepEqual(no.calls, [], 'a lite device');
+  };
+  for (const [gate, why] of [[undefined, 'a page with no gate'], [() => true, 'a known yes'], [throws, 'a page that cannot be asked: as if it had no gate']]) {
+    const page = await open(gate);
+    const done = page.bake();
+    assert.equal(page.tags.length, 1, `${why}: loads in the same task`);
+    await done;
+    assert.deepEqual(page.calls, [true], why);
+  }
+  const no = await open(() => false);
+  await no.bake();
+  assert.deepEqual([no.tags, no.calls], [[], []], 'a lite device');
   for (const [answer, want] of [[true, [false]], [false, []]]) {
     let decide;
-    const { calls, done } = ran(() => new Promise((r) => (decide = r)));
+    const page = await open(() => new Promise((r) => (decide = r)));
+    const done = page.bake();
     await null;
-    assert.deepEqual(calls, [], 'undecided: nothing yet');
+    assert.deepEqual(page.tags, [], 'undecided: nothing yet');
     decide(answer);
     await done;
-    assert.deepEqual(calls, want, 'a late yes is not part of the edit it followed');
+    assert.deepEqual(page.calls, want, 'a late yes is not part of the edit it followed');
   }
   let late;
-  const gone = ran(() => new Promise((r) => (late = r)));
+  const gone = await open(() => new Promise((r) => (late = r)));
+  const done = gone.bake();
   gone.doc.defaultView = null; // the frame was rewritten while the page decided
   late(true);
-  await gone.done;
-  assert.deepEqual(gone.calls, []);
+  await done;
+  assert.deepEqual(gone.tags, []);
+
+  // A device that drops to lite once the bake is here: its pass still runs, in the same task, to hold the glow on screen.
+  let may = true;
+  const drops = await open(() => may);
+  await drops.bake();
+  may = false;
+  drops.bake();
+  assert.deepEqual(drops.calls, [true, true]);
 });

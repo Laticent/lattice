@@ -108,6 +108,9 @@ const presentDecodedAll = (page: Page) =>
 		const urls = [...store.pics].filter(([k]) => k.includes(`|${accent}|`)).flatMap(([, p]) => [p.glow, p.edge]).filter(Boolean);
 		return urls.length > 0 && urls.every((u) => win.__feybonGlowLocal?.decoded.has(u));
 	});
+// Pictures the editor preview has decoded, so it can show them.
+const previewDecoded = (page: Page) =>
+	page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null)?.__feybonGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW);
 const presentBaked = (page: Page) => presentFrame(page).locator('section.finish > .finish-layer[data-glow-baked]');
 
 /** Open the Studio with the recorder running, type the test deck, and wait until the preview has drawn its pictures. */
@@ -176,9 +179,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		// The preview shows the last slide (the caret ends there) with the CSS glow, before any picture exists.
 		await recordDeckDrawn(page);
 		// Its picture is drawn and decoded in the preview: the slide on screen holds its CSS glow until it leaves view.
-		await expect
-			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null)?.__feybonGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
-			.toBeGreaterThan(0);
+		await expect.poll(() => previewDecoded(page), { timeout: 30_000 }).toBeGreaterThan(0);
 		const layer = livePreview(page).locator('section.finish > .finish-layer');
 		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
 		// Type into that slide: the host swaps it in place, and the replacement finish layer must not take the picture in view.
@@ -186,6 +187,27 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await expect(livePreview(page).locator('section.finish')).toContainText('Still held.', { timeout: 20_000 });
 		await framesPass(page, 30);
 		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
+		expect((await recorded(page)).violations).toEqual([]);
+	});
+
+	test(`${tag} a drop to Lite keeps the grain on the slide being edited`, async ({ page }) => {
+		await recordDeckDrawn(page);
+		await expect.poll(() => previewDecoded(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(SLIDES);
+		// Away and back: the slide is written again with its picture ready, so it shows the grain.
+		const slide = livePreview(page).locator('section.finish');
+		const title = (await slide.locator('h1').textContent()) ?? '';
+		await page.keyboard.press('ControlOrMeta+Home');
+		await expect(slide.locator('h1')).not.toHaveText(title, { timeout: 20_000 });
+		await page.keyboard.press('ControlOrMeta+End');
+		await expect(slide.locator('h1')).toHaveText(title, { timeout: 20_000 });
+		const layer = slide.locator('> .finish-layer');
+		await expect(layer).toHaveAttribute('data-glow-baked', /./, { timeout: 20_000 });
+		// What a late measurement or the person's choice does (src/lib/device-tier.ts `apply`).
+		await page.evaluate(() => document.documentElement.setAttribute('data-device-tier', 'lite'));
+		await page.keyboard.type(' Still grained.');
+		await expect(slide).toContainText('Still grained.', { timeout: 20_000 });
+		await framesPass(page, 30);
+		await expect(layer).toHaveAttribute('data-glow-baked', /./);
 		expect((await recorded(page)).violations).toEqual([]);
 	});
 
