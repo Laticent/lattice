@@ -169,7 +169,7 @@ test('v1.0.0 is kept when the release move reports success but did not happen', 
   assert.ok(!state.writes.some((w) => w.startsWith('DELETE')));
 });
 
-test('the workflow: dispatch only, automation token, hooks off, no git push', () => {
+test('the workflow: dispatch only, repo token with contents: write, hooks off, no git push', () => {
   const wf = YAML.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', '.github', 'workflows', 'retire-august-tag.yml'), 'utf8'));
   assert.deepEqual(Object.keys(wf.on), ['workflow_dispatch']);
   assert.equal(wf.concurrency.group, 'release', 'never runs beside a release');
@@ -177,7 +177,9 @@ test('the workflow: dispatch only, automation token, hooks off, no git push', ()
   assert.equal(job.environment, 'automation');
   const step = job.steps.find((s) => /tools\/retire-august-tag\.js/.test(String(s.run || '')));
   assert.ok(step, 'a step runs the tool');
-  assert.match(step.env.GH_TOKEN, /^\$\{\{ secrets\.AUTOMATION_PAT \}\}$/);
+  // The repo token, as release-publish.yml uses: AUTOMATION_PAT got HTTP 403 on the first write (run 52121555797).
+  assert.match(step.env.GH_TOKEN, /^\$\{\{ github\.token \}\}$/);
+  assert.equal(wf.permissions.contents, 'write', 'the repo token needs contents: write for refs and the Release');
   assert.equal(String(step.env.LEFTHOOK), '0');
   for (const s of job.steps) assert.doesNotMatch(String(s.run || ''), /git\b.*\bpush/);
   const co = job.steps.find((s) => String(s.uses || '').startsWith('actions/checkout'));
