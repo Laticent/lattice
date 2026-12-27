@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import remoteRef from '../../../../../lib/core/remote-ref.js';
-import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeckSections, computedUrlSpans, createImageFailureLog, handoutWords, missingImageReason, rasterizeDeckImages, recordUnreachableAssets, recordUnreachableImages, refusedWebAddress, unhideMeasuringLists, valueWithoutWebUrls, waitForDiagrams, waitForMeasuring } from './deck-export.js';
+import { allowCaptureWebOrigins, assembleSheetPdf, backgroundImageUrls, bakeDeckSections, captureOpened, computedUrlSpans, createImageFailureLog, handoutWords, missingImageReason, rasterizeDeckImages, recordUnreachableAssets, recordUnreachableImages, refusedWebAddress, unhideMeasuringLists, valueWithoutWebUrls, waitForDiagrams, waitForMeasuring } from './deck-export.js';
 
 // The rasterize → assemble split (item 1 of 2026-06-14-deck-print-styling.md).
 // `rasterizeDeckImages` needs a real browser rasterizer (html-to-image), so it is
@@ -933,5 +933,41 @@ describe('computed url() reading, on the spine', () => {
 		] as const) {
 			expect(computedUrlSpans(value).map((s) => s.value)).toEqual(want);
 		}
+	});
+});
+
+// How long an export waits for its capture document. The clock is fake, so each case names the second it is about.
+describe('captureOpened', () => {
+	beforeEach(() => { vi.useFakeTimers(); });
+	afterEach(() => { vi.useRealTimers(); });
+
+	const at = (s: number) => new Promise<void>((resolve) => { setTimeout(resolve, s * 1000); });
+	const never = new Promise<void>(() => {});
+	/** The second the wait ended at and what it said, with the deck in the frame from second `deckAt`. */
+	async function endOf({ open = never, slidesIn = never, deckAt = Infinity }: { open?: Promise<void>; slidesIn?: Promise<void>; deckAt?: number }) {
+		const start = Date.now();
+		const second = () => (Date.now() - start) / 1000;
+		const ended = captureOpened({ open, slidesIn }, () => second() >= deckAt, 60_000).then((ok) => ({ ok, second: second() }));
+		await vi.advanceTimersByTimeAsync(61_000);
+		return ended;
+	}
+
+	it('waits for the runtime when the slides alone took most of 10 s', async () => {
+		expect(await endOf({ slidesIn: at(9), deckAt: 1, open: at(12) })).toEqual({ ok: true, second: 12 });
+	});
+	it('goes on 10 s after the slides are in when a script never arrives', async () => {
+		expect(await endOf({ slidesIn: at(3), deckAt: 1 })).toEqual({ ok: true, second: 13 });
+	});
+	it('never goes on with only some of the slides', async () => {
+		expect(await endOf({ deckAt: 1 })).toEqual({ ok: false, second: 60 });
+		expect(await endOf({ slidesIn: at(20), deckAt: 1, open: at(21) })).toEqual({ ok: true, second: 21 });
+	});
+	it('gives a srcdoc 10 s, then waits on while its deck is not there', async () => {
+		expect(await endOf({ slidesIn: Promise.resolve(), deckAt: 2 })).toEqual({ ok: true, second: 10 });
+		expect(await endOf({ slidesIn: Promise.resolve(), deckAt: 15, open: at(16) })).toEqual({ ok: true, second: 16 });
+		expect(await endOf({ slidesIn: Promise.resolve() })).toEqual({ ok: false, second: 60 });
+	});
+	it('takes a deck whose slides came in just before the budget ran out', async () => {
+		expect(await endOf({ slidesIn: at(55), deckAt: 1 })).toEqual({ ok: true, second: 60 });
 	});
 });

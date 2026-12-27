@@ -69,8 +69,8 @@ test('a PDF export whose capture shell never loads says so and makes no file @cr
 });
 
 // The middle arm: the shell answered and the deck is HALF written. The document goes into the frame a slice at a time
-// (docs/src/lib/capture-shell-open.js), so the frame has a slide root long before it has every slide, and the export goes
-// on at 10 s once it finds the deck in the frame. The writer takes its turns from a MessageChannel; the page's own is
+// (docs/src/lib/capture-shell-open.js), so the frame has a slide root long before it has every slide, and an export
+// that only looked for one after 10 s would photograph a short deck. The writer takes its turns from a MessageChannel; the page's own is
 // wrapped to hold one turn, once, with the first slide in and the second not.
 const SLICE_HOLD_MS = 13_000;
 

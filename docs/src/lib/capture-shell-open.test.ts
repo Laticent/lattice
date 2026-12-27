@@ -1,11 +1,11 @@
 // writeIntoCaptureShell (docs/src/lib/capture-shell-open.js): the export's document goes into the capture shell one slice
-// per task, and until the last slide is in the frame says it is still being written, so no export photographs half a deck.
+// per task, and it says when the last slide is in, so no export photographs half a deck.
 // jsdom loads no frame, so a stand-in document records what was written and when; real engines are pinned by
 // docs/e2e/studio-export-slow-capture.spec.ts.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAPTURE_FRAME_CSP } from '../../../lib/export/capture-frame-shell.mjs';
-import { captureDocumentSlices, captureShellWriting, writeIntoCaptureShell } from './capture-shell-open.js';
+import { captureDocumentSlices, writeIntoCaptureShell } from './capture-shell-open.js';
 
 const HEAD = '<!doctype html><html><head><meta charset="utf-8"><style>/* </head><body> <section> */</style><script src="feybon-frame-agents.js" data-agent="fontgate"></script></head><body>';
 const slide = (n: number) => `<section id="s${n}"><img alt="a <script src=x> tag">Slide ${n}</section>`;
@@ -85,7 +85,7 @@ describe('writeIntoCaptureShell', () => {
 		expect(ready).toHaveBeenCalledTimes(1);
 	});
 
-	it('is never ready, and says so, while a slide is held', async () => {
+	it('is never ready, nor says the slides are in, while a slide is held', async () => {
 		const { frame, writes } = standIn();
 		const release: (() => void)[] = [];
 		vi.stubGlobal('MessageChannel', class {
@@ -93,7 +93,8 @@ describe('writeIntoCaptureShell', () => {
 			port2 = { postMessage: () => { release.push(() => this.port1.onmessage?.()); } };
 		});
 		const ready = vi.fn();
-		writeIntoCaptureShell(frame, 'shell.html', doc(4), ready, vi.fn());
+		const slidesIn = vi.fn();
+		writeIntoCaptureShell(frame, 'shell.html', doc(4), ready, vi.fn()).then(slidesIn);
 		const done = frame.onload();
 		const next = async () => {
 			await vi.waitFor(() => expect(release).toHaveLength(1));
@@ -103,13 +104,13 @@ describe('writeIntoCaptureShell', () => {
 		while (writes.length < 4) await next();
 		// Half the slides are in.
 		expect(writes.map((w) => w.text).join('')).toContain(slide(2));
-		expect(captureShellWriting(frame)).toBe(true);
+		expect(slidesIn).not.toHaveBeenCalled();
 		expect(ready).not.toHaveBeenCalled();
 		while (writes.length < 7) await next(); // the head, the wrapper, four slides, the runtime
 		await next(); // the agents
 		await next(); // the close
 		await done;
-		expect(captureShellWriting(frame)).toBe(false);
+		expect(slidesIn).toHaveBeenCalledTimes(1);
 		expect(ready).toHaveBeenCalledTimes(1);
 	});
 
@@ -139,10 +140,10 @@ describe('writeIntoCaptureShell', () => {
 	it('holds the rest for a script still loading, with every slide in, and goes on when it lands', async () => {
 		const { frame, written, writes, fire } = standIn({ stalled: 'runtime.js' });
 		const ready = vi.fn();
-		writeIntoCaptureShell(frame, 'shell.html', doc(2), ready, vi.fn());
+		const slidesIn = writeIntoCaptureShell(frame, 'shell.html', doc(2), ready, vi.fn());
 		const done = frame.onload();
 		await vi.waitFor(() => expect(writes.at(-1)?.text).toContain('runtime.js'));
-		expect(captureShellWriting(frame), 'the slides are in, so the export may go on without the file').toBe(false);
+		await slidesIn; // the slides are in, so the export may go on without the file
 		expect(frame.style.display).toBe('');
 		fire('load', { localName: 'img' }); // a picture landing is not the script
 		await new Promise((r) => setTimeout(r));

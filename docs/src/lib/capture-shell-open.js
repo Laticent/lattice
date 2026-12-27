@@ -26,23 +26,12 @@ export function captureShellFor(runtimeUrl) {
 	}
 }
 
-/** Frames whose slides are still being written (`writeIntoCaptureShell`). */
-const writing = new WeakSet();
-
-/**
- * True while `frame` holds only some of its deck's slides. The first slide already gives it a slide root, so a capture that
- * only looked for one would export the deck short.
- * @param {HTMLIFrameElement} frame
- */
-export function captureShellWriting(frame) {
-	return writing.has(frame);
-}
-
 /**
  * The document in the pieces it is written in: `head` up to `<body>`, `slides` one at a time, and the closing `scripts`: the
  * runtime, then the frame agents together. A cut falls only beside a tag, so the parser builds the DOM one write would.
- * The LAST `</head><body` is the builder's (a deck's stylesheet may hold one in a comment), and the closing scripts are
- * what follows the last slide, so a script tag quoted in a slide's text is never taken for one.
+ * The cut is at the LAST `</head><body`, because a deck's stylesheet may hold one in a comment. A slide that holds one in an
+ * attribute only makes `head` longer: nothing is lost. The closing scripts are what follows the last slide, so a script tag
+ * quoted in a slide's text is never taken for one.
  * @param {string} doc
  * @returns {{ head: string, slides: string[], scripts: string[] }}
  */
@@ -98,8 +87,8 @@ function writeScripts(written, slice) {
  * Each slice goes in a task of its own: one `write()` of a whole deck, with its scripts cached, parsed every slide, ran the
  * runtime and fitted the deck in a single task that froze the Studio for seconds. The agents share a task, because a font
  * landing between two of them lays the whole deck out again. The frame stays out of layout until its slides are in, so a
- * half-written deck is never laid out, and until then `captureShellWriting(frame)` is true. A script that never arrives
- * holds the rest of the document, as it holds the parser. A frame taken out of the page stops the writing.
+ * half-written deck is never laid out. A script that never arrives holds the rest of the document, as it holds the parser.
+ * A frame taken out of the page stops the writing.
  *
  * What loaded must BE the shell: offline, before the shell was ever cached, the service worker answers the frame's
  * navigation with the offline page (docs/public/sw.js `networkFirst`), which carries the site's own policy, and a
@@ -111,14 +100,19 @@ function writeScripts(written, slice) {
  * @param {string} doc
  * @param {() => void} ready
  * @param {() => void} fallback
+ * @returns {Promise<void>}  resolves once every slide is in the frame (or `fallback` has run), whatever the scripts do. The
+ *   first slide already gives the frame a slide root, so a capture that only looked for one would export the deck short.
  */
 export function writeIntoCaptureShell(frame, shell, doc, ready, fallback) {
+	let slidesIn;
+	const allIn = new Promise((resolve) => { slidesIn = resolve; });
 	frame.onload = async () => {
 		frame.onload = null;
 		const written = frame.contentDocument;
 		const policy = written?.querySelector('meta[http-equiv="Content-Security-Policy" i]')?.getAttribute('content');
 		if (!written || policy !== CAPTURE_FRAME_CSP) {
 			fallback();
+			slidesIn();
 			return;
 		}
 		let done = false;
@@ -134,7 +128,6 @@ export function writeIntoCaptureShell(frame, shell, doc, ready, fallback) {
 			await nextTask();
 			return frame.contentDocument === written;
 		};
-		writing.add(frame);
 		written.open();
 		written.addEventListener('readystatechange', finish);
 		written.write(head);
@@ -145,7 +138,7 @@ export function writeIntoCaptureShell(frame, shell, doc, ready, fallback) {
 			written.write(slide);
 		}
 		frame.style.display = '';
-		writing.delete(frame);
+		slidesIn();
 		for (const script of scripts) {
 			if (!(await turn())) return;
 			await writeScripts(written, script);
@@ -155,4 +148,5 @@ export function writeIntoCaptureShell(frame, shell, doc, ready, fallback) {
 		finish();
 	};
 	frame.src = shell;
+	return allIn;
 }
