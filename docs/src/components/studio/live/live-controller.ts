@@ -1252,7 +1252,7 @@ export class LiveController {
 		const mirror = () => {
 			if (!this.bound) return;
 			const next = ytext.toString();
-			this.fromY.add(next);
+			this.noteShared(next);
 			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
 			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
 			// change, so the Studio and the session drifted apart for good (filo-live.spec.ts, the rejoin case).
@@ -1796,8 +1796,12 @@ export class LiveController {
 		if (r && this.bound && deps.source !== base) {
 			const next = deps.source;
 			if (this.fromY.has(next)) {
-				this.fromY.clear();
-				this.fromY.add(next);
+				// Forget only what was shared BEFORE it. A render can trail the typing, and the texts shared since have renders
+				// of their own to come: forgotten, the next one read as a new edit and typed its letters again (#4614).
+				for (const t of this.fromY) {
+					if (t === next) break;
+					this.fromY.delete(t);
+				}
 			} else {
 				const cur = r.ytext.toString();
 				if (cur !== next) {
@@ -1990,7 +1994,13 @@ export class LiveController {
 	}
 
 	noteEditorWrite(next: string): void {
-		this.fromY.add(next);
+		this.noteShared(next);
+	}
+
+	/** Record a shared text, newest last (a Set keeps a text it already holds where it was). */
+	private noteShared(text: string): void {
+		this.fromY.delete(text);
+		this.fromY.add(text);
 	}
 
 	collab(): LiveCollab | null {

@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as Y from 'yjs';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
 import type { Transport } from '@/lib/tavola/types';
 import { followBus } from './follow-bus';
@@ -934,6 +935,118 @@ describe('what you share (2026-10-12)', () => {
 		h.update(deps('host-deck', { source: withPeer })); // its Undo: the text from before
 		await until(() => yOf(g).toString() === withPeer, h, g);
 		expect(yOf(h).toString()).toBe(withPeer);
+	});
+
+	/** A host whose Studio is kept as the shell keeps it: the newest text in a ref, and renders that reach the session late. */
+	async function typingHost() {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const { ytext: y, doc } = (h as any).rt as { ytext: Y.Text; doc: Y.Doc };
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (h as any).host as LiveHost;
+		let studio = y.toString();
+		hostShell.setSource = (s) => {
+			studio = s;
+		};
+		hostShell.currentSource = () => studio;
+		const feed = (source: string) => h.update(deps('host-deck', { source }));
+		return {
+			y,
+			doc,
+			feed,
+			studio: () => studio,
+			/** A letter typed in Source: the editor writes the shared text, then says so. */
+			type(at: number, ch: string) {
+				y.insert(at, ch);
+				studio = y.toString();
+				h.noteEditorWrite(studio);
+				return studio;
+			},
+			/** A write from outside the editor: a settings row, an undo notice. */
+			write(text: string) {
+				studio = text;
+				feed(text);
+			},
+		};
+	}
+
+	it('Source typing whose renders land late reaches the shared text once', async () => {
+		// The render of `ab` is fed after `abc` was typed, and the render of `abc` after `abcd`. The first used to make the
+		// session forget that `abc` was shared, and the second then read as a new edit and typed the `c` again (#4614).
+		const t = await typingHost();
+		t.type(t.y.length, 'a');
+		const ab = t.type(t.y.length, 'b');
+		const abc = t.type(t.y.length, 'c');
+		t.feed(ab);
+		const abcd = t.type(t.y.length, 'd');
+		t.feed(abc);
+		t.feed(abcd);
+		expect(t.y.toString()).toBe(abcd);
+	});
+
+	it('a write that brings back a text just typed is an edit, not a late render, and typing goes on after it', async () => {
+		const t = await typingHost();
+		const a = t.type(t.y.length, 'a');
+		const ab = t.type(t.y.length, 'b');
+		const abc = t.type(t.y.length, 'c');
+		t.feed(a); // a late render: `ab` and `abc` stay known
+		t.feed(abc); // the shell renders the newest text before a click or a shortcut acts (`catchUpEditor`)
+		t.write(ab);
+		expect(t.y.toString(), 'the write was taken for a late render and dropped').toBe(ab);
+		const abd = t.type(t.y.length, 'd');
+		t.feed(abd);
+		expect(t.y.toString()).toBe(abd);
+	});
+
+	it('two people typing in Source while renders land late lose and double nothing, over many random orders', async () => {
+		let seed = 1;
+		const rnd = (n: number) => {
+			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
+			let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+			x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+			return ((x ^ (x >>> 14)) >>> 0) % n;
+		};
+		const t = await typingHost();
+		// The co-editor's copy, synced by hand, so its letters arrive between any two steps of ours.
+		const theirs = new Y.Doc();
+		const sync = () => {
+			Y.applyUpdate(theirs, Y.encodeStateAsUpdate(t.doc, Y.encodeStateVector(theirs)));
+			Y.applyUpdate(t.doc, Y.encodeStateAsUpdate(theirs, Y.encodeStateVector(t.doc)), 'peer');
+		};
+		sync();
+		const yt = theirs.getText('source');
+		const wrong: string[] = [];
+		for (let run = 0; run < 300; run++) {
+			const letters = Array.from({ length: 12 }, (_, i) => String.fromCodePoint(0x4e00 + i));
+			// React commits a render, runs its effects (the feed) a little later, and always before the next render starts.
+			let rendering: string | null = null;
+			let committed: string | null = null;
+			const effects = () => {
+				if (committed !== null) t.feed(committed);
+				committed = null;
+			};
+			const react = () => {
+				if (committed !== null) effects();
+				else if (rendering !== null) [committed, rendering] = [rendering, null];
+				else rendering = t.studio();
+			};
+			for (const ch of letters) {
+				if (rnd(3)) t.type(rnd(t.y.length + 1), ch);
+				else yt.insert(rnd(yt.length + 1), ch);
+				if (!rnd(3)) sync();
+				for (let i = rnd(3); i > 0; i--) react();
+			}
+			sync();
+			for (let i = 0; i < 6; i++) react();
+			sync();
+			const end = t.y.toString();
+			if (letters.some((ch) => end.split(ch).length !== 2) || t.studio() !== end || yt.toString() !== end) wrong.push(`run ${run}`);
+			t.y.delete(0, t.y.length); // the next run starts clean
+			t.y.insert(0, '# Deck');
+			t.write(t.y.toString());
+			sync();
+		}
+		expect(wrong).toEqual([]);
 	});
 
 	it('turning typing off still protects you from being moved while you type (checker, 2026-10-13)', async () => {
