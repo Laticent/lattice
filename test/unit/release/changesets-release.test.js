@@ -284,6 +284,15 @@ describe('constraint 3: the publish phase', () => {
     assert.match(notes, /^- `@laticent\/battuta` 0\.1\.0: First release on npm, with a schema\.$/m);
     assert.doesNotMatch(notes.split('\n').find((l) => l.includes(', each 0.1.0')) || '', /battuta/);
   });
+
+  test('a candidate whose notes have no title opens with the banner, then the notes', (t) => {
+    const f = fixture(t);
+    release.bootstrapPrepare(f.dir, { dry: false, date: '2026-11-27' });
+    fs.writeFileSync(path.join(f.dir, 'release-notes', '1.0.0.md'), '- Untitled highlight.\n');
+    const plan = release.publishPlan(f.dir, { registry: () => false });
+    const notes = release.releaseNotes(f.dir, '1.0.0-rc.1', plan);
+    assert.match(notes, /^> \*\*This is a release candidate\.\*\* .*\n\n- Untitled highlight\.\n\n## Packages in this release\n/);
+  });
 });
 
 describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner answer 1)', () => {
