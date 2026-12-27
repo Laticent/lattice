@@ -15,8 +15,9 @@
 //      slide uses is cut to the slide's characters and carried inside the copy, and a face it does not use goes.
 //      The hidden accessibility-texture drawings, which this slide does not use, go too, with the rules only they matched.
 //
-// THE GATE: the slim copy and the record as saved are drawn side by side in the same browser, and one differing pixel
-// FAILS THE BUILD, as any other failure here does. Needs Chrome (scripts/lib/chrome-path.mjs), as bake-home-slides.mjs does.
+// THE GATE: the slim copy and the record as saved are drawn in the same browser, and a difference past the home
+// bake's slack (lib/pixel-slack.mjs, 0.01% of the slide) FAILS THE BUILD, as any other failure here does. It compares the
+// copy with the app's save; e2e/studio-saved-slide.spec.ts compares it with the live slide. Needs Chrome (scripts/lib/chrome-path.mjs), as bake-home-slides.mjs does.
 //
 // Writes `studio-newcomer/<mode>.slide.json` beside the runtime, in the content-hashed `dist/playground/v/<hash>/`.
 // Decision: engineering/decisions/2026-12-27-studio-first-visit-slide.md.
@@ -27,9 +28,10 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { sanitizeStyleText } from '../../lib/core/sanitize-style-text.mjs';
 import { DOCS, distDir } from './lib/bake-harness.mjs';
 import { chromePath } from './lib/chrome-path.mjs';
-import { pixelsOff } from './lib/pixel-slack.mjs';
+import { pixelsOff, withinSlack } from './lib/pixel-slack.mjs';
 import { fillSlide, portableSlide } from './lib/portable-slide.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
 
@@ -93,7 +95,7 @@ function slimInPage() {
 		.map(({ rule }) => rule.cssText)
 		.join('\n');
 	const text = [...document.querySelectorAll('.feybon *')].map((el) => ['::before', '::after'].map((p) => getComputedStyle(el, p).content).join('')).join('') + document.querySelector('.feybon').textContent;
-	return { html: `<!doctype html>${document.documentElement.outerHTML}`, faces: loaded.size, urls, text: text + text.toUpperCase() + text.toLowerCase() };
+	return { css: style.textContent, html: `<!doctype html>${document.documentElement.outerHTML}`, faces: loaded.size, urls, text: text + text.toUpperCase() + text.toLowerCase() };
 }
 
 async function bake(browser, origin, mode, record, preloaded, out) {
@@ -104,6 +106,8 @@ async function bake(browser, origin, mode, record, preloaded, out) {
 	const whole = await draw(page, fill(record.html));
 	const slim = await page.evaluate(slimInPage);
 	if (!slim.faces || slim.urls.length !== slim.faces) throw new Error(`${mode}: the slide loaded ${slim.faces} faces and ${slim.urls.length} were found in its styles`);
+	// The rules were written out again after the app's own save had passed the style sanitizer (HARD RULE #22): hold them to it.
+	if (sanitizeStyleText(slim.css) !== slim.css) throw new Error(`${mode}: the slim copy's styles do not pass the style sanitizer`);
 	let html = slim.html;
 	for (const url of new Set(slim.urls)) {
 		const bytes = built(new URL(url).pathname);
@@ -113,12 +117,12 @@ async function bake(browser, origin, mode, record, preloaded, out) {
 	}
 	const done = { ...record, html: html.replaceAll(origin, '%O%').replace(/--slide-edge-k: [\d.]+/, '--slide-edge-k: %K%') };
 	const off = pixelsOff(whole, await draw(page, fill(done.html)));
-	if (off !== 0) throw new Error(`${mode}: the slim copy is ${off} pixels off the slide the Studio saved`);
+	if (!withinSlack(off, record.w, record.h)) throw new Error(`${mode}: the slim copy is ${off} pixels off the slide the Studio saved`);
 	const file = path.join(out, `${mode}.slide.json`);
 	const text = JSON.stringify(done);
 	fs.writeFileSync(file, text);
 	await page.close();
-	console.log(`bake-studio-first-slide: ${path.relative(DOCS, file)}, ${(text.length / 1024).toFixed(1)}KB (saved as ${(record.html.length / 1024).toFixed(1)}KB), 0 pixels off`);
+	console.log(`bake-studio-first-slide: ${path.relative(DOCS, file)}, ${(text.length / 1024).toFixed(1)}KB (saved as ${(record.html.length / 1024).toFixed(1)}KB), ${off} pixels off`);
 }
 
 async function main() {

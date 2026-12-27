@@ -208,6 +208,70 @@ test('a first visit resized during the load keeps the copy filling its box', asy
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 });
 
+test('a first visitor who types before the live slide arrives does not keep the old copy', async ({ page }) => {
+	const live = await openOnCopy(page);
+	live.mount();
+	const title = page.locator('#studio-pane-editor .cs-host .ProseMirror h1').first();
+	await title.click();
+	await page.keyboard.press('End');
+	await page.keyboard.type(' Today');
+	await expect(page.locator(COPY)).toHaveCount(0);
+	live.release();
+	await expect(page.locator(LIVE).contentFrame().locator('h1')).toContainText('Today', { timeout: 45_000 });
+});
+
+test('a first visit rotated during the load keeps the copy in its box, and the live slide takes that box @webkit-phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const live = await openOnCopy(page);
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	const upright = await page.evaluate(() => document.getElementById('ssr-slidebox')?.getBoundingClientRect().width);
+	await page.setViewportSize({ width: 844, height: 390 });
+	const boxes = () =>
+		page.evaluate((sel) => {
+			const r = (e: Element | null | undefined) => {
+				const b = e?.getBoundingClientRect();
+				return b ? [b.x, b.y, b.width, b.height] : null;
+			};
+			return { copy: r(document.querySelector(sel)), app: r(document.querySelector('[aria-label="Live deck preview"]')) };
+		}, COPY);
+	// The app's own box and the copy settle on the same place, or the copy has left: never a slide in the wrong box.
+	await expect
+		.poll(async () => {
+			const { copy, app } = await boxes();
+			if (!copy) return true;
+			return !!app && copy[2] !== upright && copy.every((v, i) => Math.abs(v - app[i]) <= 2);
+		})
+		.toBe(true);
+	live.release();
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
+});
+
+for (const [what, search, blocked] of [
+	['by a lesson link', '?lesson=intro', false],
+	['with storage blocked', '', true],
+] as const) {
+	test(`a first visit ${what} never asks for the copy and still gets a working Studio`, async ({ page }) => {
+		const asked: string[] = [];
+		page.on('request', (r) => {
+			if (/\.slide\.json$/.test(r.url())) asked.push(r.url());
+		});
+		if (blocked)
+			await page.addInitScript(() =>
+				Object.defineProperty(window, 'localStorage', {
+					get() {
+						throw new DOMException('blocked', 'SecurityError');
+					},
+				}),
+			);
+		await page.goto(`/studio/${search}`, { waitUntil: 'commit' });
+		await expect(page.locator(LIVE).contentFrame().locator('h1, h2').first()).toBeVisible({ timeout: 45_000 });
+		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+		expect(asked).toEqual([]);
+	});
+}
+
 test('a first visit under reduced motion shows the copy without a fade', async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
 	const live = await openOnCopy(page);

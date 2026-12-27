@@ -24,4 +24,12 @@ describe('portableSlide', () => {
 		expect(() => portableSlide(record({ html: '<h1>Hi</h1>' }), ORIGIN)).toThrow(/slide-edge-k/);
 		expect(() => portableSlide(record(), 'http://127.0.0.1:1')).toThrow(/still carries/);
 	});
+	it.each([
+		['a script nonce', '<style nonce="nonce-abc"></style>'],
+		['a script', '<script>1</script>'],
+		['a blob URL', '<img src="blob:null/1">'],
+		['another local origin', '<img src="http://localhost:9/a.png">'],
+	])('refuses a record that still holds %s', (_what, left) => {
+		expect(() => portableSlide(record({ html: record().html.replace('<h1>', `${left}<h1>`) }), ORIGIN)).toThrow(/still carries/);
+	});
 });

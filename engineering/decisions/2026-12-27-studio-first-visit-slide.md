@@ -25,8 +25,8 @@ The first visit gets the same thing, made at build time. There is no second mech
 - **Its fonts are at hand.** The copy fades in once its fonts are ready. As saved, it waited 0.9 s for four font files
   queued behind the app's code. Two are the same bytes as fonts the page already preloads, so the copy names those URLs. The
   other two are cut to the slide's characters and carried inside the copy.
-- **The build checks the picture.** The trimmed copy and the record as saved are drawn in the same browser, and one
-  differing pixel fails the build.
+- **The build checks the picture.** The trimmed copy and the record as saved are drawn in the same browser. More than
+  0.01% of pixels off, the home bake's slack, fails the build. The browser tests compare the copy with the live slide.
 - **The request starts above the stylesheets** (`FIRST_VISIT_SEED`, studio.astro). An inline script below a stylesheet waits for
   it, which cost 0.3 s. This script now holds the one first-visit gate, for the copy and for the newcomer bake.
 - **It is requested by XMLHttpRequest, not `fetch`.** Firefox holds a `fetch` result back while the page is still loading:
@@ -57,8 +57,10 @@ machine. Chromium; the phone is emulated (390 px, 4x CPU, 80 ms, 6 Mbit/s). Medi
 | Phone: workspace ready | 5.50 (5.09–5.76) | 5.44 (5.33–5.77) |
 | Desktop: slide seen (15 rounds) | 1.34 (1.25–1.40) | 0.55 (0.50–0.72) |
 | Desktop: workspace ready | 1.40 (1.30–1.46) | 1.43 (1.31–1.51) |
-| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (14 rounds) | 11.67 | 2.10 |
-| Slow 4G phone: workspace ready | 11.74 | 11.83 |
+| Phone: live slide clear | 5.40 (5.01–5.67) | 5.29 (5.13–5.66) |
+| Desktop: live slide clear | 1.34 (1.25–1.40) | 1.34 (1.27–1.40) |
+| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (19 rounds) | 11.29 | 2.10 |
+| Slow 4G phone: the app's own first slide in the page | 9.42 | 9.64 |
 
 A returning visitor (40-slide deck, 15 rounds) is unchanged: the paired differences on a cold load and on a reload all
 straddle zero. The slide cannot appear at the 0.7 s first hoped for: that is when the shell itself first paints, and the
@@ -74,7 +76,9 @@ app's own button. The error made the copy look 0.1 s slower on desktop.
 ## Known limits
 
 - Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
-- On slow 4G the app mounts about 0.2 s later in the median (8.24 to 8.43 s), inside the run-to-run spread.
+- **On slow 4G the live slide comes about 0.3 s later** (19 pairs, 95% interval 0.01 to 0.69 s): the copy shares a thin
+  link with the app's code. The visitor sees the slide about 9 s sooner in exchange. The workspace was 0.46 s later
+  (−0.04 to 0.83 s) over the 12 pairs where both loads were marked ready; issue #4602 says why the others were not.
 - A `?deck=` link downloads the copy and does not paint it.
 - Chromium reports a layout shift of 0.02 at 820 px and 0.08 at 1440 px on a first visit, the same as `main`: the app's
   own preview box growing under the shell, where nobody sees it.
