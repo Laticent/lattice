@@ -34,6 +34,7 @@ import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_
 import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
+import { adoptRootAttrs } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
@@ -4178,6 +4179,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		for (let i = 0; i < slide; i++) slideOffset += doc.child(i).nodeSize;
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
+		adoptRootAttrs(view, doc);
 		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
 		// A rebuild is new text the preview has not drawn (an edit in Source or another tab), and it bypasses
 		// `dispatchTransaction`, so it counts as an edit here (see `editSeq`).
@@ -4370,6 +4372,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
+					adoptRootAttrs(view, next.doc);
 					view.updateState(next);
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
