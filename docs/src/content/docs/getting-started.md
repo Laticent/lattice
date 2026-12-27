@@ -137,6 +137,37 @@ show as plain Markdown (`dist/marp-kit/README.md`).
 Every render option — palettes, handouts, the shareable player, speaker notes,
 image sets, packages — is a recipe in [Using the command line](/guides/cli/).
 
+### Use the engine from code
+
+`@laticent/feybon` is an ES module. `import { render } from '@laticent/feybon'`
+works, and so does `import feybon from '@laticent/feybon'`.
+`require('@laticent/feybon')` also works and returns the same engine object.
+
+```js
+import { render } from '@laticent/feybon';
+
+const { html, css } = render('# Hello, Feybon');
+```
+
+Four limits to know:
+
+- **Load the package one way at a time.** If a `require` of the package runs
+  while an `import` of it is still loading, Node can throw: on Node 24 even in
+  the same tick (`ERR_REQUIRE_ESM_RACE_CONDITION`), and on Node 22 through
+  `Promise.all`. Await the import first, or use one form.
+- **A CommonJS file bundled with esbuild gets the module namespace,** not the
+  engine object, so its properties are read-only. Use its `default`, or
+  `import`. Rolldown 1.3 (Vite 8's bundler) and webpack 5 give it the engine
+  object. Rollup 4 gives it an object with the same six names plus `default`
+  and `'module.exports'`, so code that lists its keys sees eight, not six.
+- **Deleting the package from `require.cache` does not reload it.** Call
+  `createEngine()` for a fresh engine.
+- **Jest cannot load the package,** in either module mode. In CommonJS mode it
+  refuses an ES module (Jest 29: `Cannot use import statement outside a module`;
+  Jest 30: `Must use import to load ES Module`). In ES-module mode it fails
+  inside the engine, which loads ES-only libraries with `require`. Use Node's
+  own test runner, or mock the package in Jest.
+
 ## What to read next
 
 - [Using the command line](/guides/cli/) — copy-and-paste commands for
