@@ -277,32 +277,39 @@ when its version moves, so attach each publisher no more than two days before a 
 publishes that package. A release PR's title and its `CHANGELOG.md` sections name the packages
 it publishes.
 
-**All at once, from a terminal** (the quickest way). On your own machine, logged in to npm
-(`npm whoami`) with an account that can publish the packages and has 2FA on:
+**All at once, from a terminal** (the quickest way):
 
-1. Check `npm --version` prints 11.15.0 or later; `npm trust` needs it. If not, run
-   `npm install --global npm@^11.15.0`.
-2. Run the loop for the packages the coming release publishes, no more than two days before
-   it (the two-day limit above). For all fourteen:
+1. Work on your own machine. Run `npm whoami` to confirm you are logged in to npm, with an
+   account that can publish the packages and has two-factor authentication (2FA) turned on.
+2. Run `npm --version`. `npm trust` on your machine needs 11.15.0 or later (newer than the
+   11.5.1 the publish job needs). If it prints less, run `npm install --global npm@^11.15.0`.
+3. No more than two days before the release, run this loop. Cut the list to the packages the
+   release PR names; as written, it covers all fourteen:
 
    ```sh
    for p in feybon battuta cadenza calco cartiglio fluido lastra lente mosaico ordito segno segno-languages squadra trama; do
-     npm trust github "@laticent/$p" --file release-publish.yml --repo Laticent/feybon --env automation --allow-publish --yes
+     npm trust github "@laticent/$p" \
+       --file release-publish.yml \
+       --repo Laticent/feybon \
+       --env automation \
+       --allow-publish \
+       --yes
      sleep 2
    done
    ```
 
-   The first call asks for 2FA in the browser. Tick the option there to skip 2FA for the next
-   5 minutes, and the other calls go through without asking; npm says that window covers about
-   80 packages. The `sleep 2` is npm's advice against rate limits. `--repo` takes
-   `owner/repo`, and `--file` takes the file name only, not a path. `--allow-publish` is
-   required: without it the publisher can only stage.
-3. Check each package with `npm trust list @laticent/<package>`. To remove a wrong entry, run
-   `npm trust revoke @laticent/<package> --id=<id>`, with the id from the list.
+   The first call opens a 2FA prompt in your browser. Tick the option to skip 2FA for five
+   minutes, and the remaining calls go through without asking. The `sleep 2` follows npm's
+   advice for avoiding rate limits. Keep `--allow-publish`: without it, the publisher can run
+   only `npm stage publish`.
+4. Check each package with `npm trust list @laticent/<package>`. To fix a wrong entry, run
+   `npm trust revoke @laticent/<package> --id=<id>` with the id from the list, then run the
+   loop's `npm trust github` line again for that package.
 
-Then go on from step 5 below. The web steps do the same thing one package at a time.
+Then skip to step 5 of the website steps below, and do steps 5 and 6 there. Steps 1 to 4 do by
+hand what the loop just did.
 
-**For each package, on the website** (the fallback; once per package, all fourteen in the end):
+**Or on the website, one package at a time** (the fallback):
 
 1. On npmjs.com, open the package page → **Settings**.
 2. In **Trusted Publisher**, under **Select your publisher**, choose **GitHub Actions**.
@@ -344,8 +351,8 @@ publisher (step 5 done for each):
 2. npmjs.com: your avatar → **Access Tokens** → revoke the bootstrap token.
 
 Once the token is gone (deleted, expired or revoked), a package with no validated publisher
-fails its next publish with an auth error and is not tagged. Attach its publisher (steps 1
-to 4), then run **Actions → Release (publish) → Run workflow** on `main` within two days; the
+fails its next publish with an auth error and is not tagged. Attach its publisher (the terminal loop
+for that one package, or website steps 1 to 4), then run **Actions → Release (publish) → Run workflow** on `main` within two days; the
 run publishes only what is still missing.
 
 *Unverified until the first release after the publishers exist:* the OIDC path itself. No
