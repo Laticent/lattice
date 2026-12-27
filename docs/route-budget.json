@@ -13,8 +13,8 @@
         "hard": 276488
       },
       "engineJsGz": {
-        "soft": 713469,
-        "hard": 784816
+        "soft": 579739,
+        "hard": 637713
       },
       "chartKernelGz": {
         "soft": 85096,
@@ -40,8 +40,8 @@
         "hard": 570896
       },
       "engineJsGz": {
-        "soft": 713469,
-        "hard": 784816
+        "soft": 579739,
+        "hard": 637713
       }
     },
     "home": {
@@ -55,8 +55,8 @@
         "hard": 85141
       },
       "engineJsGz": {
-        "soft": 713469,
-        "hard": 784816
+        "soft": 579739,
+        "hard": 637713
       }
     },
     "components": {
@@ -70,8 +70,8 @@
         "hard": 708795
       },
       "engineJsGz": {
-        "soft": 713469,
-        "hard": 784816
+        "soft": 579739,
+        "hard": 637713
       }
     },
     "getting-started": {

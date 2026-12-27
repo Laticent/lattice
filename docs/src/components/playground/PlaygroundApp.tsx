@@ -1034,7 +1034,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 			}
 			const epoch = mountEpochRef.current;
 			const r = await engine.renderInto(frame, src, palette, mode, state, isFresh).finally(() => clearTimeout(slowStatus));
-			if (epoch !== mountEpochRef.current) return;
+			if (epoch !== mountEpochRef.current || r.status === 'overtaken') return;
 			if (r.status === 'pending') {
 				// Single pending retry (see the !engine.ready() note above).
 				if (timerRef.current) clearTimeout(timerRef.current);
@@ -1247,7 +1247,7 @@ export function PlaygroundApp({ data }: { data: PlaygroundData }) {
 	// once; drives render(false), the edit/patch path.
 	const schedulerRef = React.useRef<ReturnType<typeof createFrameScheduler> | null>(null);
 	if (!schedulerRef.current) {
-		schedulerRef.current = createFrameScheduler({ render: () => renderRef.current(false) });
+		schedulerRef.current = createFrameScheduler({ render: () => renderRef.current(false), onOvertaken: () => engineRef.current?.overtake() });
 	}
 	React.useEffect(
 		() => () => {

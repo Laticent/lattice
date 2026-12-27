@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { serveDist } from './serve-dist';
-import { CHROME, openSettings, waitForStudioPaint } from './studio-fixture';
+import { CHROME, controlReady, openSettings, waitForStudioPaint } from './studio-fixture';
 
 // Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
 // opened them. They are React.lazy, and the service worker caches a /_astro/ chunk only once it has been
@@ -242,6 +242,36 @@ const diagramDrawsOffline = async ({ page }: { page: Page }) => {
 };
 test('a diagram never rendered online draws offline, for a browser that has shown one before @gecko', diagramDrawsOffline);
 test('a diagram never rendered online draws offline, for a browser that has shown one before (WebKit) @webkit-tablet', diagramDrawsOffline);
+
+// The same promise for what the preview runtime loads on first need (lib/runtime/parts/table.mjs). The flowchart sits past the
+// first slide, so the preview never drew it online: only the warm-up can have cached its drawing code and its layout engine.
+const FLOWCHART_DECK = '# Offline flowchart\n\nThe flowchart is next.\n\n---\n\n<!-- @meta{layout=flowchart} -->\n\n## The flow\n\n- Draft => Review => Ship\n';
+test('a flowchart never shown online draws offline, laid out by the layout engine', async ({ page }) => {
+	test.setTimeout(180_000);
+	const { server, origin } = await serveDist();
+	try {
+		const file = (path: string) => new RegExp(`^/playground/v/[0-9a-f]+/${path}\\.js$`);
+		const parts = ['graph', 'callouts', 'drawn', 'tiles', 'ink'].map((n) => file(`feybon-part-${n}`));
+		await warmOnline(page, origin, [...parts, file('feybon-dagre'), file('esm/chart-flowchart')], { deck: FLOWCHART_DECK });
+		await goOffline(page, server);
+
+		// The keyboard, not the mouse: see the Gecko note above.
+		const next = page.locator('[aria-label="Next slide"]:visible').first();
+		await controlReady(next);
+		await next.press('Enter');
+		const drawn = () =>
+			page.evaluate(() => {
+				const f = document.querySelector<HTMLIFrameElement>('[aria-label="Live deck preview"] iframe.live');
+				const figure = f?.contentDocument?.querySelector('.flowchart-figure');
+				const layout = !!(f?.contentWindow as { __feybonDagre?: unknown } | null)?.__feybonDagre;
+				return `drawn=${figure?.getAttribute('data-fc-drawn') ?? 'none'} layout engine=${layout}`;
+			});
+		await expect.poll(drawn, { timeout: 30_000, message: 'the flowchart did not draw offline' }).toBe('drawn=1 layout engine=true');
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+});
 
 test('under Save-Data the warm-up fetches the six panels but not Present or the reading view', async ({ page }) => {
 	test.setTimeout(180_000);

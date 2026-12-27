@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import {
 	createSingleSlideRenderer,
 	type NewcomerBake,
+	type OvertakenHost,
 	type SingleSlideOptions,
 	type SingleSlideRenderer,
 } from '@/playground/single-slide-render';
@@ -1063,7 +1064,7 @@ export function DeckPreview({
 	// convergence.
 	const schedulerRef = React.useRef<ReturnType<typeof createFrameScheduler> | null>(null);
 	if (!schedulerRef.current) {
-		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), trace: liveLayout ? (e) => previewTrace(`sched ${e}`) : undefined });
+		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), onOvertaken: () => (stageRef.current as OvertakenHost | null)?.__feybonOvertaken?.(), trace: liveLayout ? (e) => previewTrace(`sched ${e}`) : undefined });
 	}
 	// Draw what is new, or say the frame already shows it (its paint re-arms the shell's saved slide).
 	const toDrawRef = React.useRef(toDraw);

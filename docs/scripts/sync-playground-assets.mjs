@@ -51,6 +51,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { PARTS, partFile } from '../../lib/runtime/parts/table.mjs';
 import { composePreviewSheet, PREPARED_PREVIEW_FILE, PREPARED_THEME_FILE, prepareThemeFontUrls } from '../src/lib/theme-font-urls.mjs';
 import { collectGalleryAssets, loadExampleDecks, loadGalleries } from '../src/playground/galleries.mjs';
 
@@ -91,6 +92,8 @@ const assets = [
   ['feybon-runtime.js', runtimeJs],
   ['feybon-dagre.js', dagreJs],
   ['feybon-glow-bake.js', glowBakeJs],
+  // The preview runtime's parts: code only some slides need, loaded from beside it (lib/runtime/parts/table.mjs).
+  ...PARTS.map((p) => [partFile(p.name), join(repoRoot, 'dist', `feybon-part-${p.name}-min.js`)]),
   // Each browser-drawn plugin's library (function-plot today), DERIVED from the plugin registry
   // (lib/plugins/hydrate.generated.js), so a new plugin's library is staged without an edit here.
   // The SAME build the CLI emulator injects (the version package-lock.json locks). Staged as a

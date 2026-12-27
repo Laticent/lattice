@@ -247,14 +247,16 @@ describe('warmable', () => {
 		expect(after).toHaveBeenCalledTimes(1);
 	});
 
-	it('warms the export shells beside the engine, even under Save-Data, so an offline export finds them cached', async () => {
+	it('warms the export shells and the runtime parts beside the engine, even under Save-Data, so an offline export finds them cached', async () => {
 		const fetch = vi.fn(async (_url: string | URL) => new Response('<!doctype html>'));
 		vi.stubGlobal('fetch', fetch);
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
 		const queue = queueFor({ themeBase: '/playground/v/sh1/palettes/' });
 		await queue[2].load();
 		const urls = fetch.mock.calls.map(([u]) => String(u));
-		expect(urls).toEqual([`${location.origin}/playground/v/sh1/${CAPTURE_FRAME_FILE}`, `${location.origin}/playground/v/sh1/${PLAYER_FRAME_FILE}`]);
+		// And the preview runtime's parts a host sends ahead, by name: a first flowchart typed offline draws from the cache.
+		const files = [CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE, 'feybon-part-graph.js', 'feybon-dagre.js', 'feybon-part-callouts.js', 'feybon-part-drawn.js', 'feybon-part-tiles.js', 'feybon-part-ink.js'];
+		expect(urls).toEqual(files.map((f) => `${location.origin}/playground/v/sh1/${f}`));
 	});
 });
 

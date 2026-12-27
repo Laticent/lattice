@@ -9,6 +9,7 @@ import iconFacesCore from '../../../../lib/fonts/icon-faces.js';
 import symbolFacesCore from '../../../../lib/fonts/symbol-faces.js';
 import textFacesCore from '../../../../lib/fonts/text-faces.js';
 import { drawnLibraryUrls } from '../../../../lib/plugins/drawn-library.mjs';
+import { PARTS, partFile } from '../../../../lib/runtime/parts/table.mjs';
 import type { Warmable } from './lazy-panel';
 
 // The Studio's idle warm-up queue. StudioShell loads this module with `import()` after mount, so
@@ -131,11 +132,15 @@ let diagramLibWarm: Warmable | null = null;
 // only once loaded, so offline, before an export ever ran, the frame got the offline page instead
 // (lib/export/capture-frame-shell.mjs). A fetch from the page lands them in the worker's cache, where the offline
 // navigation's `caches.match` finds them. Under 1 KB each, so they warm even under Save-Data, like the clip notice.
+// With them, for the same reason, the preview runtime's parts a host sends ahead (lib/runtime/parts/table.mjs) and the layout
+// engine a flowchart needs: a first flowchart or collage typed offline draws from the cache, laid out as it is online. They warm under Save-Data and on a LITE device too: every
+// visit used to download this code inside the runtime, before its first slide.
+const SENT_PARTS = PARTS.filter((p) => p.marks.length).flatMap((p) => (p.engine ? [partFile(p.name), p.engine.file] : [partFile(p.name)]));
 let shellWarm: { base: string; warm: Warmable } | null = null;
 function shellWarmFor(themeBase: string): Warmable {
 	if (shellWarm?.base === themeBase) return shellWarm.warm;
 	const engine = new URL('../', new URL(themeBase, window.location.href));
-	const warm = warmable(() => Promise.all([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE].map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
+	const warm = warmable(() => Promise.all([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE, ...SENT_PARTS].map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
 	shellWarm = { base: themeBase, warm };
 	return warm;
 }
