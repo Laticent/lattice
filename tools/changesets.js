@@ -87,6 +87,17 @@ function readChangesets(dir = CHANGESET_DIR) {
  * `changeset version` on release day, after the queue had landed every PR, so the gate reads
  * each one when it lands instead.
  */
+/** Why Changesets would never read a file of this name, or null. */
+function nameProblem(name) {
+  if (!name.endsWith('.md')) return 'is not a .md file. Changesets reads `.changeset/*.md` only, so this entry would never release.';
+  // `@changesets/read` skips these names (README.md in any case, AGENTS.md, CLAUDE.md, GEMINI.md), so the entry would
+  // count here and never release.
+  if (/^readme\.md$/i.test(name) || ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].includes(name)) {
+    return 'Changesets skips a file with this name, so this entry would never release. Rename it.';
+  }
+  return null;
+}
+
 function changesetProblems(dir = CHANGESET_DIR, publishSet = PUBLISH_SET, versions = currentVersions()) {
   const problems = [];
   if (!fs.existsSync(path.join(dir, 'config.json'))) {
@@ -97,14 +108,9 @@ function changesetProblems(dir = CHANGESET_DIR, publishSet = PUBLISH_SET, versio
   }
   for (const c of readChangesets(dir)) {
     const at = `${CHANGESET_DIRNAME}/${c.name}`;
-    if (!c.name.endsWith('.md')) {
-      problems.push(`${at}: is not a .md file. Changesets reads \`.changeset/*.md\` only, so this entry would never release.`);
-      continue;
-    }
-    // `@changesets/read` skips these names (README.md in any case, AGENTS.md, CLAUDE.md, GEMINI.md), so the entry
-    // would count here and never release.
-    if (/^readme\.md$/i.test(c.name) || ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'].includes(c.name)) {
-      problems.push(`${at}: Changesets skips a file with this name, so this entry would never release. Rename it.`);
+    const misnamed = nameProblem(c.name);
+    if (misnamed) {
+      problems.push(`${at}: ${misnamed}`);
       continue;
     }
     if (/\r/.test(c.text)) problems.push(`${at}: carries CR line endings — changesets are LF-only.`);

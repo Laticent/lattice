@@ -269,6 +269,16 @@ describe('constraint 3: the publish phase', () => {
   });
 });
 
+/** A stand-in `changeset` that records its arguments (no registry is reached, HARD RULE #32), in a folder removed after the test. */
+function stubChangeset(t) {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rc-publish-'));
+  t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+  const argsFile = path.join(scratch, 'args');
+  const bin = path.join(scratch, 'changeset.sh');
+  fs.writeFileSync(bin, `#!/bin/sh\necho "$@" > '${argsFile}'\n`, { mode: 0o755 });
+  return { scratch, bin, args: () => fs.readFileSync(argsFile, 'utf8').trim() };
+}
+
 describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner answer 1)', () => {
   const RC = '1.0.0-rc.1';
   // Restore what the process started with, not what the previous call set: a test that calls releaseCommit twice
@@ -287,15 +297,11 @@ describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner
     fs.writeFileSync(path.join(f.dir, 'tools', 'build-release-zip.js'), '');
     f.git('add', '-A');
     f.git('commit', '-q', '-m', `release: v${engineVersion}`);
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rc-publish-'));
-    t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
-    const argsFile = path.join(scratch, 'args');
-    const bin = path.join(scratch, 'changeset.sh');
-    fs.writeFileSync(bin, `#!/bin/sh\necho "$@" > '${argsFile}'\n`, { mode: 0o755 });
+    const { scratch, bin, args } = stubChangeset(t);
     const out = path.join(scratch, 'github-output');
     process.env.GITHUB_OUTPUT = out;
     t.after(() => { if (ORIGINAL_OUTPUT === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = ORIGINAL_OUTPUT; });
-    return { f, bin, args: () => fs.readFileSync(argsFile, 'utf8').trim(), outputs: () => fs.readFileSync(out, 'utf8') };
+    return { f, bin, args, outputs: () => fs.readFileSync(out, 'utf8') };
   }
 
   test('a candidate of 1.0.0, not on npm and untagged, is the bootstrap; any other pre-release is refused', (t) => {
@@ -436,6 +442,13 @@ describe('the next candidate: a hand-set 1.0.0-rc.<N+1> after rc.N shipped (owne
     return f;
   }
 
+  /** Cut rc.2's release commit, as Release (prepare) does. */
+  function cutRc2(f) {
+    release.versionPrepare(f.dir, { dry: false, date: '2026-12-28', engine: { version: RC2 }, lock: false, candidate: RC2 });
+    f.git('add', '-A');
+    f.git('commit', '-q', '-m', `release: v${RC2}`);
+  }
+
   test('rc.2, hand-set after rc.1 shipped, is a candidate: not a bootstrap, not refused', (t) => {
     const f = afterRc1(t, RC2);
     assert.equal(release.releaseMode(f.dir, { registry: npmAfterRc1 }).mode, 'candidate');
@@ -510,9 +523,7 @@ describe('the next candidate: a hand-set 1.0.0-rc.<N+1> after rc.N shipped (owne
 
   test('a candidate whose release commit already landed is refused: publish it, do not cut it again', (t) => {
     const f = afterRc1(t, RC2);
-    release.versionPrepare(f.dir, { dry: false, date: '2026-12-28', engine: { version: RC2 }, lock: false, candidate: RC2 });
-    f.git('add', '-A');
-    f.git('commit', '-q', '-m', `release: v${RC2}`);
+    cutRc2(f);
     assert.throws(() => release.releaseMode(f.dir, { registry: npmAfterRc1 }), /already has its CHANGELOG section, so its release commit landed but never reached npm/);
   });
 
@@ -532,23 +543,17 @@ describe('the next candidate: a hand-set 1.0.0-rc.<N+1> after rc.N shipped (owne
     fs.writeFileSync(path.join(f.dir, 'tools', 'build-release-zip.js'), '');
     f.git('add', '-A');
     f.git('commit', '-q', '-m', `release: v${RC2}`);
-    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rc2-publish-'));
-    t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
-    const argsFile = path.join(scratch, 'args');
-    const bin = path.join(scratch, 'changeset.sh');
-    fs.writeFileSync(bin, `#!/bin/sh\necho "$@" > '${argsFile}'\n`, { mode: 0o755 });
+    const { bin, args } = stubChangeset(t);
     const r = release.publish({ root: f.dir, dry: true, skipChecks: true, changesetBin: bin, registry: npmAfterRc1 });
     assert.deepEqual(r.published.map((p) => `${p.name}@${p.version}`).sort(), ['@laticent/calco@0.1.1', `${ENGINE}@${RC2}`]);
-    assert.equal(fs.readFileSync(argsFile, 'utf8').trim(), 'publish --tag next');
+    assert.equal(args(), 'publish --tag next');
     assert.ok(r.tags.includes(`v${RC2}`));
     assert.match(fs.readFileSync(r.notesFile, 'utf8'), /^> \*\*Release candidate\.\*\* `1\.0\.0-rc\.2` is on npm under the `next` tag/);
   });
 
   test('after rc.2 ships, the next engine changeset releases 1.0.0, as after rc.1 (real `changeset version`)', (t) => {
     const f = afterRc1(t, RC2);
-    release.versionPrepare(f.dir, { dry: false, date: '2026-12-28', engine: { version: RC2 }, lock: false, candidate: RC2 });
-    f.git('add', '-A');
-    f.git('commit', '-q', '-m', `release: v${RC2}`);
+    cutRc2(f);
     f.git('tag', `${ENGINE}@${RC2}`);
     const npmAfterRc2 = (name, version) => (name === ENGINE ? [RC1, RC2].includes(version) : version === '0.1.0');
     assert.equal(release.releaseMode(f.dir, { registry: npmAfterRc2 }).mode, 'version');
