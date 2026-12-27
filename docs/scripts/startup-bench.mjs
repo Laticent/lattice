@@ -506,18 +506,26 @@ async function manifest(browser) {
 	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, tier: TIER, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE, ...(CACHE === 'visits' ? { visits: VISITS, worker: WORKER } : {}) };
 }
 
+/** The loads saved by earlier runs, from the SUMMARY files. */
+function savedRecords() {
+	// SKIP_ROUNDS=0,1: leave out rounds a known disturbance overlapped (a build on the same machine), named in the write-up.
+	const skip = new Set(list(env.SKIP_ROUNDS, '').map(Number));
+	return list(env.SUMMARY).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind !== 'manifest' && !skip.has(r.round)));
+}
+
+/** Open the browser under test. Chromium trusts the certificates of the local servers behind these arms. */
+function launch(arms) {
+	if (ENGINE !== 'chromium') return { firefox, webkit }[ENGINE].launch();
+	const spki = [...new Set(arms.map((a) => spkiFor(a.url)).filter(Boolean))];
+	return chromium.launch({ executablePath: env.CHROME_PATH || undefined, args: spki.length ? [`--ignore-certificate-errors-spki-list=${spki.join(',')}`] : [] });
+}
+
 async function main() {
 	if (CACHE === 'visits' && !env.SUMMARY && (ENGINE !== 'chromium' || !ARMS.every((a) => spkiFor(a.url)))) throw new Error('CACHE=visits needs ENGINE=chromium and every URL served by scripts/serve-h2.mjs on https://localhost:<port>/');
-	if (env.SUMMARY) {
-		// SKIP_ROUNDS=0,1: leave out rounds a known disturbance overlapped (a build on the same machine), named in the write-up.
-		const skip = new Set(list(env.SKIP_ROUNDS, '').map(Number));
-		const records = list(env.SUMMARY).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind !== 'manifest' && !skip.has(r.round)));
-		return report(records);
-	}
+	if (env.SUMMARY) return report(savedRecords());
 	if (env.FRAME) return legacy();
-	const spki = ENGINE === 'chromium' ? [...new Set(ARMS.map((a) => spkiFor(a.url)).filter(Boolean))] : [];
 	for (const a of ARMS) if (/^https:\/\/localhost/.test(a.url) && ENGINE === 'chromium' && !spkiFor(a.url)) console.warn(`startup-bench: no SPKI for ${a.url}; ignoring the certificate instead, which turns the HTTP cache off and overstates the load`);
-	const browser = await { chromium, firefox, webkit }[ENGINE].launch(ENGINE === 'chromium' ? { executablePath: env.CHROME_PATH || undefined, args: spki.length ? [`--ignore-certificate-errors-spki-list=${spki.join(',')}`] : [] } : {});
+	const browser = await launch(ARMS);
 	const out = env.OUT ? fs.createWriteStream(env.OUT, { flags: 'a' }) : null;
 	out?.write(`${JSON.stringify(await manifest(browser))}\n`);
 	const records = [];
@@ -556,7 +564,7 @@ async function legacy() {
 		const m = s.length >> 1;
 		return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 	};
-	const browser = await { chromium, firefox, webkit }[ENGINE].launch(ENGINE === 'chromium' ? { executablePath: env.CHROME_PATH || undefined, args: SPKI ? [`--ignore-certificate-errors-spki-list=${SPKI}`] : [] } : {});
+	const browser = await launch(ARMS.slice(0, 1));
 	const poll = async (page, deadline, fn, arg) => {
 		while (Date.now() < deadline) {
 			if (await page.evaluate(fn, arg).catch(() => false)) return true;
