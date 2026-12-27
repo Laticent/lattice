@@ -37,7 +37,7 @@ None.
    - where: `docs/e2e`: Present, map, sheets, panes, search, toasts, select, plus the WebKit and Gecko projects
    - done when: green, or each failure shown to fail on main too
    - evidence: the run's summary in the PR body
-   - verify: `npm run build:e2e`, then `E2E_PREBUILT=1 npx playwright test <specs> --trace off`
+   - verify: `npm run build:e2e`, then `E2E_PREBUILT=1 npx playwright test --trace off`
 3. **P2 · Fill in the PR body, then the checker's grade**
    - why: the proof plan's rows need their evidence
    - where: PR #4605
