@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: studio-first-slide
 state: working
-updated: 2026-12-27T16:58:55Z
+updated: 2026-12-27T17:22:54Z
 budget: 2 agent runs (Opus)
 goal: New visitors see the first slide at once
 waits_on: 1.0.0 to ship
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-The change is complete and proven on the emulated phone, desktop and three engines (PR body). The code review is done and its six points are fixed. On slow 4G the live slide comes about 0.3 s later, stated in the PR for the owner. CI is running.
+The change is complete and proven on the emulated phone, desktop and three engines (PR body). Review one is done; a fresh review for shortcuts is running. The newcomer bake stays (measured). On slow 4G the live slide comes about 0.3 s later, stated in the PR for the owner. Full CI does not run on a draft here.
 
 ## Open questions
 None.
