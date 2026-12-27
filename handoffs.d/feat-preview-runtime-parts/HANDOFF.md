@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: perf-startup-bytes
 state: working
-updated: 2026-12-27T21:44:23Z
+updated: 2026-12-27T23:01:12Z
 budget: 1 agent runs (Opus)
 goal: a smaller preview startup script
 waits_on: none
@@ -24,16 +24,24 @@ Built, reviewed, tested in Chromium; CI has not built it (drafts never build). R
 None.
 
 ## Next steps, in order
-1. **P1 · Trace the 2.2 s the preview freezes a phone during startup**
-   - why: it is outside this script, and larger than anything the split could save
-   - where: PR 4624's session, on a new branch from `main`
-   - done when: the desk has a ranked list
-   - evidence: a CPU trace by share
+1. **P2 · Pick up the startup freeze from the ranked list**
+   - why: the freeze is larger than the split could save
+   - where: issue 4591, the Perf 11 comment, point 4
+   - done when: the desk picks an item, or drops the list
+   - evidence: the trace shares in that comment
    - verify: repeat the trace on `main`
+2. **P3 · Settle branch `perf/first-visit-sheet`**
+   - why: #4612 removes the same double read
+   - where: the branch has no PR
+   - done when: #4612 lands and the branch is deleted, or the branch gets a PR
+   - evidence: 28 rounds in the same comment
+   - verify: `npx vitest run newcomer-bake adopt-bake` in `docs/`
 
 ## Gotchas met
 - Never name a part after a plugin: Mermaid's pass takes a script tag with its name in it for the host's own library.
 - Do not edit sources while a docs build runs: it reads them throughout.
+- Chrome's own network throttling can stall a load for good on a busy machine. Use `link-shaper.mjs` from #4593.
+- Two docs builds at once collide on port 4391.
 
 ## Do not
 - Merge or mark ready before 1.0.0 is out and the owner says so.
