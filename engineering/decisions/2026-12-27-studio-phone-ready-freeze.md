@@ -39,7 +39,8 @@ ProseMirror view and a layout of every slide.
   for the browser's own layout when the pane is hidden.
 - **The toaster** (`docs/src/components/ui/sonner.tsx`): without a `dir` prop, Sonner calls `getComputedStyle(<html>)` on
   every render, which forces the pending layout. It now gets the direction from the attribute.
-- **Icons**: each toolbar icon is parsed once and cloned (880 HTML parses for 40 slides before).
+- **Icons**: each icon in a slide's bar, title and "+ note" row is parsed once and cloned (about 1,200 HTML parses for
+  40 slides before).
 
 The mount still happens when it did, so this does not repeat `2026-11-08-studio-phone-editor-after-pause.md`, which moved
 the build later and made the Edit tap slower.

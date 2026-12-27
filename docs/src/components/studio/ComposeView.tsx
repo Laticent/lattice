@@ -575,21 +575,22 @@ const LUCIDE_PATHS: Record<string, string> = {
 	// The insert-pill door.
 	tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
 };
-function lucideSvg(name: keyof typeof LUCIDE_PATHS): string {
-	return `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${LUCIDE_PATHS[name]}</svg>`;
-}
-// The same icon as a node. Parsed once per name and cloned after: a deck's build makes 22 of these a slide, and 880 HTML
-// parses for 40 slides sat in the task a phone runs just after it looks ready.
-const lucideNodes = new Map<string, Node>();
-function lucideNode(name: keyof typeof LUCIDE_PATHS): Node {
-	let n = lucideNodes.get(name);
+// One icon's node, from its `<svg>` markup: parsed once and cloned after. Every slide draws the same 26 or so icons (its
+// bar, its title, its "+ note" row), and about 1,200 HTML parses for 40 slides were a third of the task a phone runs just
+// after it looks ready (engineering/decisions/2026-12-27-studio-phone-ready-freeze.md).
+const iconNodes = new Map<string, Node>();
+function iconNode(svg: string): Node {
+	let n = iconNodes.get(svg);
 	if (!n) {
 		const t = document.createElement('template');
-		t.innerHTML = lucideSvg(name);
+		t.innerHTML = svg;
 		n = document.importNode(t.content, true).firstChild as Node;
-		lucideNodes.set(name, n);
+		iconNodes.set(svg, n);
 	}
 	return n.cloneNode(true);
+}
+function lucideNode(name: keyof typeof LUCIDE_PATHS): Node {
+	return iconNode(`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${LUCIDE_PATHS[name]}</svg>`);
 }
 
 // ── Pane slides: what each pane holds, and its `###` title as a field ────────────────────────────
@@ -2747,7 +2748,7 @@ function notesRowButtons(view: EditorView, getPos: () => number | undefined, mis
 		const b = document.createElement('button');
 		b.type = 'button';
 		b.className = 'cs-notes-add-btn';
-		b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`;
+		b.append(iconNode(`<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`));
 		// The word is drawn from an attribute, not written as text: the row sits inside the slide's content, and text there would read as the slide's
 		// own words to anything that reads them (a copy of the slide's text, a test that the slide is empty: studio-smoke on #3965).
 		b.dataset.label = `+ ${KIND_LABEL[kind]}`;
