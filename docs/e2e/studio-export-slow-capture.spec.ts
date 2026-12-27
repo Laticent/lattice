@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
+import type { Page } from '@playwright/test';
 import { expectNotice, noNotice } from './notices';
-import { expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from './studio-fixture';
+import { downloadShareExport, expect, gotoStudio, persistedSource, shareExport, test, typeDeck } from './studio-fixture';
 
 // A SLOW CAPTURE DOCUMENT IS WAITED FOR, NEVER EXPORTED EMPTY.
 //
@@ -17,6 +18,17 @@ const DECK = '---\npalette: indaco\n---\n\n# Slow shell\n\nThe first slide.\n\n-
 // sometimes landed in time: the intermittency the probe saw. 25 s is past every old wait, and well inside the new budget.
 const HOLD_MS = 25_000;
 
+async function openDeck(page: Page): Promise<void> {
+	await gotoStudio(page);
+	await typeDeck(page, DECK);
+	await expect.poll(() => persistedSource(page)).toContain('# Second');
+}
+
+// pdfinfo (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
+function expectBothPages(file: string): void {
+	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+}
+
 test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	test.setTimeout(240_000);
 	let held = 0;
@@ -25,16 +37,10 @@ test('a PDF export waits for a capture shell slower than 10 s @crosswidth @webki
 		await new Promise((r) => setTimeout(r, HOLD_MS)); // flaky-ok: the hold IS the stimulus (a slow shell), not a wait; the oracle is the download
 		await route.continue();
 	});
-	await gotoStudio(page);
-	await typeDeck(page, DECK);
-	await expect.poll(() => persistedSource(page)).toContain('# Second');
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const download = page.waitForEvent('download', { timeout: 200_000 });
-	await shareExport(page, 'pdf');
-	const file = await (await download).path();
+	await openDeck(page);
+	const file = await downloadShareExport(page, 'pdf', 'pdf');
 	expect(held, 'the export loaded the capture shell, so the hold applied').toBeGreaterThan(0);
-	// pdfinfo (poppler-utils) is required, as in every PDF spec: a missing tool is installed, never skipped (HARD RULE #33).
-	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+	expectBothPages(file);
 });
 
 // The other arm: a shell that never answers. The export waits its budget (deck-export.js `captureOpenBudget`), then
@@ -53,9 +59,7 @@ test('a PDF export whose capture shell never loads says so and makes no file @cr
 	await page.route('**/feybon-capture-frame.html*', () => { held++; });
 	let downloads = 0;
 	page.on('download', () => { downloads++; });
-	await gotoStudio(page);
-	await typeDeck(page, DECK);
-	await expect.poll(() => persistedSource(page)).toContain('# Second');
+	await openDeck(page);
 	await page.getByRole('button', { name: 'Share', exact: true }).click();
 	await shareExport(page, 'pdf');
 	await expectNotice(page, /The export render did not load/, { timeout: 60_000 });
@@ -84,13 +88,8 @@ test('a PDF export never captures a deck that is still being written @crosswidth
 			setTimeout(send, ms); // flaky-ok: the hold IS the stimulus (a writer stalled past the 10 s first wait); the oracle is the download
 		} as typeof post;
 	}, SLICE_HOLD_MS);
-	await gotoStudio(page);
-	await typeDeck(page, DECK);
-	await expect.poll(() => persistedSource(page)).toContain('# Second');
-	await page.getByRole('button', { name: 'Share', exact: true }).click();
-	const download = page.waitForEvent('download', { timeout: 200_000 });
-	await shareExport(page, 'pdf');
-	const file = await (await download).path();
+	await openDeck(page);
+	const file = await downloadShareExport(page, 'pdf', 'pdf');
 	expect(await page.evaluate(() => (window as unknown as { __heldAt?: number }).__heldAt), 'the writer was held with one slide in').toBe(1);
-	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+	expectBothPages(file);
 });
