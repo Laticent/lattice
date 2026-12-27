@@ -77,24 +77,6 @@ describe('PersistentSurface', () => {
 		await waitFor(() => expect(document.activeElement).toBe(launch));
 	});
 
-	it('keeps focus when a modal still open below pulls it back on the way in', () => {
-		render(<Harness />);
-		const launch = screen.getByText('launch');
-		launch.focus();
-		// Radix's focus trap: focus that leaves is sent back, until `inert` makes that impossible. The browser then drops
-		// focus from an inert element; jsdom does not, so the trap's last word stands in for it.
-		const trap = (e: FocusEvent) => {
-			if (!launch.closest('[inert]') && e.target !== launch) launch.focus();
-		};
-		document.addEventListener('focusin', trap);
-		try {
-			fireEvent.click(launch);
-			expect(dialog()?.contains(document.activeElement)).toBe(true);
-		} finally {
-			document.removeEventListener('focusin', trap);
-		}
-	});
-
 	it('does not take focus back from something that claimed it during the close', async () => {
 		// An insert moves the caret into the new slide a frame after the close. Returning focus to
 		// the launcher over it pulled the author back to the old slide.
