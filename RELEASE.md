@@ -263,7 +263,7 @@ before anything reaches npm.
 
 The owner's ruling (#3518, answer 1) puts a candidate first: the engine at
 `1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. We never point
-`latest` at the candidate ourselves (see the unverified note below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
+`latest` at the candidate ourselves; npm does it for a package's first version (see below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
 `tools/release.js` treats `1.0.0-rc.N` exactly like `1.0.0`: a bootstrap that bumps
 nothing. On top of that a pre-release engine changes three things:
 
@@ -287,9 +287,11 @@ it: when a library leaves the engine's `^0.1.0` range, Changesets patches the
 engine, and the patch of `1.0.0-rc.1` is `1.0.0`. `tools/release.js` refuses that
 run, so the real `1.0.0` only ever ships on an engine changeset.
 `1.0.0` publishes under `latest`, and its publish still refuses until the August
-`v1.0.0` tag is retired. *Unverified:* whether npm also points `latest` at a
-brand-new package's first version published under `next`; if it does, `npx
-@laticent/feybon` resolves to the candidate until `1.0.0` ships.
+`v1.0.0` tag is retired. npm also points `latest` at a brand-new package's first
+version, even when it is published under `next`: after rc.1, `npm view <name> dist-tags`
+shows `latest` = `next` = the rc.1 version for the engine and all thirteen libraries. So
+`npx @laticent/feybon` resolves to the candidate until `1.0.0` ships, and the first
+publish of `feybon` and `faybon` sets their `latest` the same way.
 
 **Release-day steps (issue #3449):**
 

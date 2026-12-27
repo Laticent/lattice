@@ -591,4 +591,34 @@ describe('the unscoped names release in lockstep with the engine', () => {
     assert.match(problems(), /faybon must depend on feybon at exactly 1\.0\.0 \(found "\^1\.0\.0"\)/);
     assert.match(problems(), /`fixed` has no group of exactly/);
   });
+  test('the first release after rc.1 plans the unscoped names, which npm has never seen, and refuses nothing', (t) => {
+    const RC = '1.0.0-rc.1';
+    const f = fixture(t, { engineVersion: RC });
+    release.bootstrapPrepare(f.dir, { dry: false, date: '2026-12-20' });
+    fs.mkdirSync(path.join(f.dir, 'tools'));
+    fs.writeFileSync(path.join(f.dir, 'tools', 'build-release-zip.js'), '');
+    f.git('add', '-A');
+    f.git('commit', '-q', '-m', `release: v${RC}`);
+    // rc.1 shipped without the unscoped names: no tag, and nothing on npm at any version.
+    for (const name of PUBLISH_SET) if (!LOCKSTEP[name]) f.git('tag', `${name}@${f.version(name)}`);
+    assert.equal(release.releaseMode(f.dir, { registry: (n) => !LOCKSTEP[n] }).mode, 'version', 'an alias missing from npm is not "the previous release never finished"');
+
+    f.write('.changeset/fix.md', `---\n"${ENGINE}": patch\n---\n\nA fix.\n`);
+    release.versionPrepare(f.dir, { dry: false, date: '2026-12-28', engine: { version: RC }, lock: false });
+    for (const name of Object.keys(LOCKSTEP)) assert.equal(f.version(name), f.version(ENGINE), `${name} moved with the engine`);
+    f.git('add', '-A');
+    f.git('commit', '-q', '-m', 'release: next');
+
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'alias-publish-'));
+    t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+    const bin = path.join(scratch, 'changeset.sh');
+    fs.writeFileSync(bin, '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    const prior = process.env.GITHUB_OUTPUT;
+    process.env.GITHUB_OUTPUT = path.join(scratch, 'github-output');
+    t.after(() => { if (prior === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = prior; });
+    const r = release.publish({ root: f.dir, dry: true, skipChecks: true, changesetBin: bin, registry: () => false });
+    const planned = r.published.map((p) => p.name);
+    for (const name of Object.keys(LOCKSTEP)) assert.ok(planned.includes(name), `${name} is planned`);
+    assert.ok(r.tags.includes(`feybon@${f.version(ENGINE)}`) && r.tags.includes(`faybon@${f.version(ENGINE)}`));
+  });
 });
