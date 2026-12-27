@@ -1,8 +1,8 @@
 import { mkdtempSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { basename, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stage } from '../scripts/stage-studio-origin.mjs';
 
@@ -28,24 +28,32 @@ const MIME: Record<string, string> = {
 };
 
 /** Minimal static server over the built site — just enough for the worker to install.
- *  `root`: the built site, or the Studio's own origin staged from it (`stageStudio`).
  *  `hits` records every request path so a test can PROVE a strategy (cache-first serves
  *  with zero server hits; SWR fires a background revalidation that DOES hit). Responses
  *  are `no-store` so the browser's own HTTP cache can't mask a real network fetch —
  *  Cache Storage ignores Cache-Control, so the service worker still caches + serves.
  *  `probes` records only the requests that carry `PROBE_HEADER`: a test's own fetches, and any network fetch the
  *  worker makes FOR one (it re-sends the page's request, header and all). A page load never sends the header, so a
- *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading. */
+ *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading.
+ *  `root`: the built site, or the Studio's own origin staged from it (`stageStudio`).
+ *  `deploy` publishes the site again with a new name for every page script, as if each content hash had changed: pages,
+ *  scripts and the build's file list name the new files (`…${DEPLOYED}`), and the old names are gone (404), as on both real hosts. */
 export const PROBE_HEADER = 'x-feybon-probe';
-export function serveDist(root = DIST): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
+export const DEPLOYED = '-redeployed.js';
+export function serveDist(root = DIST): Promise<{ server: Server; origin: string; hits: string[]; probes: string[]; deploy: () => Promise<void> }> {
 	const hits: string[] = [];
 	const probes: string[] = [];
+	let renamed = new Set<string>();
+	const deploy = async () => {
+		renamed = new Set((await readdir(join(root, '_astro'))).filter((name) => name.endsWith('.js')));
+	};
 	const server = createServer(async (req, res) => {
 		try {
 			const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
 			hits.push(pathname);
 			if (req.headers[PROBE_HEADER]) probes.push(pathname);
-			const rel = normalize(pathname).replace(/^([/\\.])+/, '');
+			if (renamed.has(basename(pathname))) throw new Error('gone since the deploy');
+			const rel = normalize(pathname.replace(DEPLOYED, '.js')).replace(/^([/\\.])+/, '');
 			let file = join(root, rel);
 			if (pathname.endsWith('/')) file = join(file, 'index.html');
 			let body: Buffer;
@@ -55,6 +63,7 @@ export function serveDist(root = DIST): Promise<{ server: Server; origin: string
 				body = await readFile(join(root, rel, 'index.html')); // extensionless route
 				file = 'index.html';
 			}
+			if (renamed.size && /\.(html|js)$|_site-files\.json$/.test(file)) body = Buffer.from(body.toString('utf8').replace(/[\w.-]+\.js/g, (name) => (renamed.has(name) ? name.replace(/\.js$/, DEPLOYED) : name)));
 			// `access-control-allow-origin: *` as the real host sends it (GitHub Pages on everything; docs/public/_headers,
 			// preview-e2e.mjs and serve-h2.mjs match it). The sandboxed draw frame has origin `null` and imports Mermaid's
 			// module graph from `frames/`, so without the header no diagram draws here even online.
@@ -74,7 +83,7 @@ export function serveDist(root = DIST): Promise<{ server: Server; origin: string
 		server.listen(0, 'localhost', () => {
 			const address = server.address();
 			if (typeof address === 'string' || address === null) return reject(new Error('no port assigned'));
-			resolve({ server, origin: `http://localhost:${address.port}`, hits, probes });
+			resolve({ server, origin: `http://localhost:${address.port}`, hits, probes, deploy });
 		});
 	});
 }

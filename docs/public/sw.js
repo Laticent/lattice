@@ -93,7 +93,26 @@ const isEngineChunk = (suffix) => /^esm\/chunk-[A-Za-z0-9_-]+\.js$/.test(suffix)
 const HASH_DIR = /\/playground\/v\/([0-9a-f]{8,})\//;
 const sameHashDir = (a, b) => a.match(HASH_DIR)?.[1] === b.match(HASH_DIR)?.[1];
 
+// DIRECT ANSWERS, ON THE STUDIO'S ORIGIN (Chromium's static routing). A page's own scripts, `/_astro/<file>`, are most of
+// what a launch loads, and each one used to wait for this worker's thread. With this route the browser reads them from
+// ASSETS itself. A file that is not there yet goes to the network without this worker hearing of it, so the Studio
+// reports what it loaded and `storeReported` stores it (src/components/studio/report-loaded.ts has the other half).
+//
+// ONE FOLDER DEEP, SCRIPTS ONLY, because a page can report only what it loads itself. What a preview frame loads (the
+// runtime, the fonts) and what a worker loads (`/_astro/worker/`, astro.config.mjs) stay with the fetch handler below.
+//
+// OFF UNLESS a page reports and the browser has both features: `workerFinalRouterSource` is how the page tells a file the
+// store lacked from one it answered. Off, there is no route and every request reaches the fetch handler. feybon.com's
+// pages do not report, so scripts/stage-studio-origin.mjs turns this on in feybon.studio's copy alone.
+// Numbers and the options turned down: engineering/decisions/2026-12-27-studio-repeat-launches.md.
+const PAGES_REPORT = false;
+const DIRECT = PAGES_REPORT && typeof InstallEvent === 'function' && 'addRoutes' in InstallEvent.prototype && 'workerFinalRouterSource' in PerformanceResourceTiming.prototype;
+
 self.addEventListener('install', (event) => {
+	if (DIRECT) {
+		const urlPattern = new URLPattern({ pathname: '/_astro/:file', baseURL: self.location.origin });
+		event.waitUntil(event.addRoutes({ condition: { urlPattern, requestDestination: 'script' }, source: { cacheName: ASSETS } }));
+	}
 	event.waitUntil(
 		caches.open(PAGES).then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()),
 	);
@@ -441,6 +460,19 @@ async function cacheFirst(event, cacheName) {
 	event.waitUntil(coldPut(cacheName, event.request, response.clone()));
 	return response;
 }
+
+/** Store what a page loaded past the direct route. The browser's own cache still holds these, so they are not downloaded again. */
+async function storeReported(urls) {
+	// Asked of the store, not of `storedHere`: the page saw these missing, and the browser may have evicted them since this worker's listing.
+	const held = new Set((await (await caches.open(ASSETS)).keys()).map((key) => key.url));
+	const missing = urls.filter((url) => isImmutable(new URL(url)) && !held.has(url));
+	// Together, so they share a sweep. One that fails is reported again the next time a page loads it.
+	await Promise.allSettled(missing.map(async (url) => coldPut(ASSETS, url, await fetch(url, { priority: 'low' }))));
+}
+
+self.addEventListener('message', (event) => {
+	if (DIRECT && Array.isArray(event.data?.loaded)) event.waitUntil(storeReported(event.data.loaded));
+});
 
 /** A content-hashed file of ours: the hash is the version, so its bytes never change under one URL. */
 const isImmutable = (url) => url.origin === self.location.origin && (VERSIONED.test(url.pathname) || url.pathname.startsWith('/_astro/'));

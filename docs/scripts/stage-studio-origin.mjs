@@ -2,7 +2,7 @@
 // Stage the built site for the Studio's own origin, https://feybon.studio (#4223, owner decision 2).
 //
 // The site builds once (`npm run build` → docs/dist), and GitHub Pages serves that tree at https://feybon.com. The Studio's
-// Cloudflare Pages project serves the SAME tree, staged here into docs/.studio-origin/dist with four changes:
+// Cloudflare Pages project serves the SAME tree, staged here into docs/.studio-origin/dist with five changes:
 //   1. `/index.html` is the Studio page: studio/index.html with only the manifest link added (no script changes, so the
 //      CSP's script hashes still hold). The site's build links no manifest; the Studio's origin is the one installable app.
 //   2. Every other page 301s to the same path on https://feybon.com (`_redirects`), and `/studio/` 301s to `/`. Every
@@ -11,6 +11,7 @@
 //   3. `_headers` keeps every cache and CORS rule of docs/public/_headers and drops only the `noindex` rule, which is
 //      there for the PR previews.
 //   4. The web manifest opens the app at `/` and keeps only the Studio's shortcuts. The pages kept here link it.
+//   5. The service worker's direct route is on (docs/public/sw.js, DIRECT): the Studio reports what it loads, the site does not.
 //
 //   node docs/scripts/stage-studio-origin.mjs [--dist docs/dist] [--public docs/public] [--out docs/.studio-origin/dist]
 //   node docs/scripts/stage-studio-origin.mjs --check-frozen [--dist docs/dist] [--public docs/public]   (the guard alone)
@@ -93,6 +94,13 @@ export function withManifestLink(html, { required = false } = {}) {
 	return html.slice(0, at) + MANIFEST_LINK + html.slice(at);
 }
 
+/** The service worker for the Studio's origin: docs/public/sw.js with its direct route turned on. PURE. */
+export function studioWorker(text) {
+	const off = 'const PAGES_REPORT = false;';
+	if (text.split(off).length !== 2) throw new Error(`sw.js must say \`${off}\` exactly once: the Studio's origin turns it on`);
+	return text.replace(off, 'const PAGES_REPORT = true;');
+}
+
 /** The web manifest for the Studio's origin: open at `/`, Studio shortcuts only. A shortcut to feybon.com would be out
  *  of the manifest's scope, which browsers ignore (Chromium: "property 'url' ignored"). PURE. */
 export function studioManifest(manifest) {
@@ -171,6 +179,7 @@ export function stage(dist, out, publicDir = path.join(dist, '../public')) {
 	const redirects = redirectLines(files);
 	fs.writeFileSync(path.join(out, '_redirects'), `${redirects.join('\n')}\n`);
 	fs.writeFileSync(path.join(out, '_headers'), `${studioHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'))}\n`);
+	fs.writeFileSync(path.join(out, 'sw.js'), studioWorker(fs.readFileSync(path.join(dist, 'sw.js'), 'utf8')));
 	const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'site.webmanifest'), 'utf8'));
 	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify(studioManifest(manifest), null, 2)}\n`);
 	writeSiteFiles(out);

@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { frozenUnhashed, HASHED_ASTRO_NAME, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
+import { frozenUnhashed, HASHED_ASTRO_NAME, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, studioWorker, withManifestLink } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -145,6 +145,10 @@ describe('stage-studio-origin', () => {
 		expect(frozen.map(String)).toEqual([String(patternRegExp('/a/*')), String(patternRegExp('/b/*'))]);
 	});
 
+	it('refuses a worker whose switch is gone, rather than shipping the route off', () => {
+		expect(() => studioWorker('const DIRECT = true;')).toThrow(/exactly once/);
+	});
+
 	it('stage() writes the Studio page to /index.html with only the manifest link added and drops every other page', () => {
 		const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'stage-studio-'));
 		const dist = path.join(tmp, 'dist');
@@ -160,6 +164,7 @@ describe('stage-studio-origin', () => {
 		put('offline/index.html', 'offline');
 		put('playground/v/h/feybon-sandbox.html', 'frame');
 		put('gift/index.html', `${ICON}gift`);
+		put('sw.js', fs.readFileSync(path.join(PUBLIC, 'sw.js'), 'utf8'));
 		put('CNAME', 'feybon.com');
 		put('sitemap-index.xml', '<sitemapindex/>');
 		put('sitemap-0.xml', '<urlset/>');
@@ -183,6 +188,10 @@ describe('stage-studio-origin', () => {
 		const listed = JSON.parse(fs.readFileSync(path.join(out, '_site-files.json'), 'utf8'));
 		expect(listed).toEqual(expect.arrayContaining(['index.html', 'gift/index.html', 'robots.txt']));
 		expect(listed).not.toContain('overview/index.html');
+		// The worker's direct route is on here and off on feybon.com, and nothing else in the worker differs.
+		const [siteWorker, worker] = [dist, out].map((d) => fs.readFileSync(path.join(d, 'sw.js'), 'utf8'));
+		expect(siteWorker).toContain('const PAGES_REPORT = false;');
+		expect(worker).toBe(siteWorker.replace('const PAGES_REPORT = false;', 'const PAGES_REPORT = true;'));
 		for (const f of ['CNAME', 'sitemap-index.xml', 'sitemap-0.xml']) expect(has(f), f).toBe(false);
 		expect(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');
 		const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');

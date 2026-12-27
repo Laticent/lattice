@@ -17,6 +17,7 @@ import { oldBrowserCheck } from './src/plugins/old-browser-check.mjs';
 import rehypeScrollableTables from './src/plugins/rehype-scrollable-tables.mjs';
 import viteCjsLibDev from './src/plugins/vite-cjs-lib-dev.mjs';
 import drawFrameCors from './src/plugins/vite-draw-frame-cors.mjs';
+import eagerCompileHint from './src/plugins/vite-eager-compile-hint.mjs';
 import vitePublicEsmDev from './src/plugins/vite-public-esm-dev.mjs';
 
 // Emits dist/chunk-graph.json: for every CLIENT-environment JS chunk, its
@@ -168,7 +169,10 @@ export default defineConfig({
 		// refuses under IIFE. Every browser that has OffscreenCanvas (the worker
 		// path's feature gate) also has module workers, and the main thread falls
 		// back to the in-thread build elsewhere.
-		worker: { format: 'es' },
+		// In a folder of their own: the service worker lets Chromium answer a page's `/_astro/<file>` straight from its
+		// store, and only a page can report a file that store lacks (public/sw.js, DIRECT). What a worker loads must
+		// therefore keep going through the service worker, which stores it on the way.
+		worker: { format: 'es', rolldownOptions: { output: { entryFileNames: '_astro/worker/[name]-[hash].js', chunkFileNames: '_astro/worker/[name]-[hash].js' } } },
 		// Tailwind v4 via its first-party Vite plugin. The entry stylesheet
 		// (src/styles/tailwind.css) imports only the theme + utilities layers —
 		// Preflight is OFF on purpose (see that file's header + the migration
@@ -177,6 +181,8 @@ export default defineConfig({
 			drawFrameCors(),
 			tailwindcss(),
 			chunkGraphPlugin(),
+			// The Studio's startup scripts: its island, and the renderer that mounts it.
+			eagerCompileHint(['/src/components/studio/StudioIsland.tsx', '/@astrojs/react/dist/client.js']),
 			viteCjsLibDev(path.resolve(import.meta.dirname, '..')),
 			// Dev only: serves the engine staged under public/ to the site's runtime `import()`,
 			// which the dev server otherwise refuses with a 500. See the plugin's header.

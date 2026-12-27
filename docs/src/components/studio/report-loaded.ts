@@ -1,0 +1,42 @@
+// THE STUDIO'S HALF OF THE WORKER'S DIRECT ROUTE (docs/public/sw.js, DIRECT). Chromium answers this page's own scripts from
+// the worker's store without asking the worker, so a script the store lacked is one only this page knows about. This
+// tells the worker, which stores it for offline use: what the store missed, and what loaded before a worker was in
+// control. A normal repeat launch has neither, so it sends nothing.
+//
+// WHEN. After the first slide and a pause, like the warm-ups, because storing must not compete with startup. From then on,
+// as each script loads. Closing the page sends what is left; if even that is lost, the next launch misses the same files
+// and reports them again.
+//
+// Started from StudioIsland, as the app's code first runs: the browser keeps only a page's first 250 files for an observer
+// that starts late, and the Studio loads more.
+import { afterFirstSlideAndPause } from './first-slide';
+
+/** `workerFinalRouterSource`: who answered a request the route matched ('cache' or 'network'), else empty. */
+type Loaded = PerformanceResourceTiming & { workerFinalRouterSource: string };
+
+export function reportLoadedScripts(): void {
+	const sw = navigator.serviceWorker;
+	if (!sw || typeof PerformanceResourceTiming === 'undefined' || !('workerFinalRouterSource' in PerformanceResourceTiming.prototype)) return;
+	const ours = `${location.origin}/_astro/`;
+	const loaded: string[] = [];
+	let started = false;
+	const send = () => {
+		if (sw.controller && loaded.length) sw.controller.postMessage({ loaded: loaded.splice(0) });
+	};
+	const sendIfStarted = () => {
+		if (started) send();
+	};
+	new PerformanceObserver((list) => {
+		for (const e of list.getEntries() as Loaded[]) {
+			const missed = e.workerFinalRouterSource ? e.workerFinalRouterSource === 'network' : !e.workerStart;
+			if (missed && e.name.startsWith(ours)) loaded.push(e.name);
+		}
+		sendIfStarted();
+	}).observe({ type: 'resource', buffered: true });
+	afterFirstSlideAndPause(() => {
+		started = true;
+		send();
+	});
+	sw.addEventListener('controllerchange', sendIfStarted);
+	window.addEventListener('pagehide', send);
+}

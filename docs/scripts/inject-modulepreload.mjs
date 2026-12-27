@@ -31,6 +31,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findEntryChunk, resolveTransitiveDeps } from '../src/plugins/chunk-graph.mjs';
+import { EAGER_COMPILE_HINT } from '../src/plugins/vite-eager-compile-hint.mjs';
 
 const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(DOCS, 'dist');
@@ -49,6 +51,7 @@ const ENTRIES = [
 		// whose static closure we preload; it statically imports StudioShell, so
 		// the shell + its deps are still fully covered.
 		sourceSuffix: 'src/components/studio/StudioIsland.tsx',
+		eagerCompile: true, // src/plugins/vite-eager-compile-hint.mjs writes the hint; processEntry checks it
 		// The lint core (authoring-core) was preloaded here as "eager in practice" until 2026-10-14.
 		// It now loads after first paint through the lint door, so it is listed in lazyOnlySuffixes
 		// below instead (engineering/decisions/2026-10-14-engine-spine.md §5).
@@ -84,94 +87,6 @@ function loadGraph() {
 		throw new Error(`${GRAPH_PATH} not found — did astro build run with chunkGraphPlugin active?`);
 	}
 	return JSON.parse(fs.readFileSync(GRAPH_PATH, 'utf8'));
-}
-
-/** True if a chunk's facadeModuleId ends with `sourceSuffix` (normalized for Windows paths). */
-function chunkMatchesSuffix(chunk, sourceSuffix) {
-	return Boolean(chunk.facadeModuleId?.replace(/\\/g, '/').endsWith(sourceSuffix));
-}
-
-/** Find the chunk fileName whose facadeModuleId ends with `sourceSuffix`. */
-function findEntryChunk(graph, sourceSuffix) {
-	for (const [fileName, chunk] of Object.entries(graph)) {
-		if (chunkMatchesSuffix(chunk, sourceSuffix)) return fileName;
-	}
-	return null;
-}
-
-/** BFS over a single chunk's STATIC `imports`, merging into the given sets (mutates them). */
-function walkStaticClosure(graph, startFileName, jsChunks, cssFiles) {
-	const queue = [startFileName];
-	const seen = new Set([...jsChunks, startFileName]);
-	jsChunks.add(startFileName);
-	while (queue.length > 0) {
-		const fileName = queue.shift();
-		const chunk = graph[fileName];
-		// A fileName can be added to jsChunks (below/by a caller) before we get
-		// here to look it up — if `graph` never had a matching entry (shouldn't
-		// happen: it's built from the same Rollup bundle these references come
-		// from), degrade gracefully rather than mirroring findEntryChunk's throw:
-		// aborting the WHOLE island's optimization over one stray reference is
-		// worse than a slightly-incomplete preload set. processEntry's own
-		// integrity check still catches it if that fileName ends up injected
-		// as an href with no file on disk.
-		if (!chunk) continue;
-		for (const css of chunk.css) cssFiles.add(css);
-		for (const dep of chunk.imports) {
-			if (seen.has(dep)) continue;
-			seen.add(dep);
-			jsChunks.add(dep);
-			queue.push(dep);
-		}
-	}
-}
-
-/**
- * Resolves an entry's transitive STATIC-import closure — INCLUDING the entry
- * itself: it's the one chunk the astro-island's runtime discovers only via
- * the opaque `component-url` attribute (a dynamic import() from inline
- * hydration bootstrap code Vite can't see either), so without it the single
- * highest-value hint — start fetching the entry the instant <head> parses,
- * instead of waiting for the custom element's connectedCallback to even run
- * — would be missing.
- *
- * `eagerDynamicImportSuffixes` (optional): dynamic-import targets, reached
- * from ANY chunk in the static closure, whose facadeModuleId matches one of
- * these suffixes are ALSO walked (their own static closure merged in) —
- * despite being reached via `import()` — because they're known to load
- * automatically in practice, not gated by user action (see ENTRIES' comment
- * for the concrete case). Every other dynamicImport is left alone, so
- * genuinely-conditional code (a lazy tab) stays lazy.
- */
-function resolveTransitiveDeps(graph, entryFileName, eagerDynamicImportSuffixes = []) {
-	const jsChunks = new Set();
-	const cssFiles = new Set();
-	walkStaticClosure(graph, entryFileName, jsChunks, cssFiles);
-
-	if (eagerDynamicImportSuffixes.length > 0) {
-		// Fixed-point loop: an eager chunk's own static closure could itself
-		// dynamic-import another eager-allowlisted chunk. jsChunks.size only
-		// ever grows here (walkStaticClosure is additive), so this terminates.
-		let grew = true;
-		while (grew) {
-			grew = false;
-			for (const fileName of [...jsChunks]) {
-				const chunk = graph[fileName];
-				if (!chunk) continue;
-				for (const dynDep of chunk.dynamicImports) {
-					if (jsChunks.has(dynDep)) continue;
-					const dynChunk = graph[dynDep];
-					if (!dynChunk) continue;
-					if (eagerDynamicImportSuffixes.some((suffix) => chunkMatchesSuffix(dynChunk, suffix))) {
-						walkStaticClosure(graph, dynDep, jsChunks, cssFiles);
-						grew = true;
-					}
-				}
-			}
-		}
-	}
-
-	return { jsChunks: [...jsChunks], cssFiles: [...cssFiles] };
 }
 
 function injectIntoPage(pagePath, jsChunks, cssFiles, distDir = DIST) {
@@ -253,6 +168,10 @@ function processEntry(graph, entry, distDir = DIST) {
 			throw new Error(`inject-modulepreload: injected href for ${entry.page} references ${f}, which doesn't exist in ${distDir} — chunk-graph.json and dist/ have drifted apart`);
 		}
 	}
+	if (entry.eagerCompile) {
+		const bare = jsChunks.filter((f) => !fs.readFileSync(path.join(distDir, f), 'utf8').startsWith(`${EAGER_COMPILE_HINT}\n`));
+		if (bare.length) throw new Error(`inject-modulepreload: ${bare.length} startup file(s) of ${entry.page} do not open with ${EAGER_COMPILE_HINT}, so Chromium compiles their functions again on every launch: ${bare.slice(0, 5).join(', ')}. Something wrote above the hint (src/plugins/vite-eager-compile-hint.mjs).`);
+	}
 	console.log(`inject-modulepreload: ${entry.page} ← ${jsChunks.length} chunk(s), ${cssFiles.length} css`);
 	return count;
 }
@@ -271,7 +190,7 @@ function main() {
 }
 
 // Export pure helpers for unit tests; only run main() as a CLI.
-export { ENTRIES, findEntryChunk, findLazyOnlyLeaks, injectIntoPage, MARKER, processEntry, resolveTransitiveDeps };
+export { ENTRIES, findLazyOnlyLeaks, injectIntoPage, MARKER, processEntry };
 
 if (import.meta.url === `file://${process.argv[1]}`) {
 	main();

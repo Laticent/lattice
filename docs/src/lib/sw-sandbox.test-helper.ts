@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const SW_SRC = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'sw.js'), 'utf8');
 
-/** `globals`: anything else the worker should see by name (a stub `Response`, say). */
-export function runSw(caches: unknown, fetch: unknown, opts: { origin?: string; globals?: Record<string, unknown> } = {}): Record<string, (e: unknown) => void> {
+/** `globals`: anything else the worker should see by name (a stub `Response`, say). `edit`: the worker as another origin serves it. */
+export function runSw(caches: unknown, fetch: unknown, opts: { origin?: string; globals?: Record<string, unknown>; edit?: (text: string) => string } = {}): Record<string, (e: unknown) => void> {
 	const handlers: Record<string, (e: unknown) => void> = {};
 	const self = {
 		location: { origin: opts.origin ?? 'https://feybon.test' },
@@ -20,6 +20,6 @@ export function runSw(caches: unknown, fetch: unknown, opts: { origin?: string; 
 	};
 	const extra = Object.entries(opts.globals ?? {});
 	// eslint-disable-next-line no-new-func
-	new Function('self', 'caches', 'fetch', ...extra.map(([k]) => k), SW_SRC)(self, caches, fetch, ...extra.map(([, v]) => v));
+	new Function('self', 'caches', 'fetch', ...extra.map(([k]) => k), opts.edit ? opts.edit(SW_SRC) : SW_SRC)(self, caches, fetch, ...extra.map(([, v]) => v));
 	return handlers;
 }

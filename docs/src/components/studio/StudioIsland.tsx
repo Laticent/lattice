@@ -4,6 +4,7 @@ import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
 import { withUnpackedNames } from './lint-vocab-names';
+import { reportLoadedScripts } from './report-loaded';
 import StudioShell from './StudioShell.tsx';
 
 // Astro mounts this wrapper — not StudioShell directly — so StrictMode is an
@@ -18,7 +19,10 @@ import StudioShell from './StudioShell.tsx';
 // The device gate (device-capability-tiers §6): shows the decline screen over the Studio and Present when the tier reads
 // "unsupported". Started here, at the island's module load, so it adds no tag to the Studio's HTML; the Studio's warm-up
 // decides the tier.
-if (typeof document !== 'undefined') startDeviceGate();
+if (typeof document !== 'undefined') {
+	startDeviceGate();
+	reportLoadedScripts();
+}
 
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
 	// The page ships the lint vocab's value lists packed into one string (HTML budget —
