@@ -5,11 +5,10 @@ import { pixelsOff, withinSlack } from '../scripts/lib/pixel-slack.mjs';
 
 // THE OPENING SHEET (scripts/split-opening-css.mjs, engineering/decisions/2026-12-27-studio-opening-stylesheet.md). The
 // Studio's first paint waits for the part of its stylesheet the opening screen uses; the whole sheet follows without
-// blocking, and the app waits for that one. The build proves the two look the same in Chrome, element by element. These
+// blocking, and the app waits for that one (StudioIsland.test.tsx). The build proves the two look the same in Chrome, element by element. These
 // tests hold the order of events, and the picture in every engine.
 const WHOLE = /\/_astro\/landing\.[^/]*\.css$/;
 const APP = /\/_astro\/StudioIsland\.[^/]*\.js$/;
-const ENGINE = /\/esm\/[^/]*engine[^/]*\.js$/;
 
 /** Hold every request `pattern` matches until the returned function runs. */
 async function hold(page: Page, pattern: RegExp): Promise<() => void> {
@@ -24,19 +23,13 @@ async function hold(page: Page, pattern: RegExp): Promise<() => void> {
 	return release;
 }
 
-const shell = (page: Page) => page.locator('#studio-ssr-shell');
 const mounted = (page: Page) => page.locator('[aria-label="Live deck preview"] iframe.live');
 
-test('the opening screen is on screen while the whole sheet is still loading, and the app waits for it @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+test('the opening screen is painted while the whole sheet is still loading, and the app starts once it is in @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
 	const release = await hold(page, WHOLE);
-	// The app's first module starts the engine download, then waits for the sheet: this request says the app's code is in.
-	const appIsIn = page.waitForRequest(ENGINE);
 	await page.goto('/studio/', { waitUntil: 'commit' });
 	await expect(page.locator('#ssr-slidebox')).toBeVisible();
 	await expect.poll(() => page.evaluate(() => performance.getEntriesByName('first-contentful-paint').length)).toBe(1);
-	await appIsIn;
-	await expect(shell(page)).not.toHaveAttribute('data-handoff', 'chrome');
-	await expect(mounted(page)).toHaveCount(0);
 	expect(await page.evaluate(() => document.querySelector<HTMLLinkElement>('#studio-sheet')?.media)).toBe('print');
 	release();
 	await expect(mounted(page)).toBeVisible({ timeout: 45_000 });

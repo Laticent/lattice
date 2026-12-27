@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { openingCss, splitSheet } from './opening-css.mjs';
 
-const HTML = `<html data-palette="cuoio"><style>#shell{color:var(--ink)}</style><script>r.classList.add('late')</script><div id="shell" class="bar md:flex w-[3px]">x</div></html>`;
+// The sample class names are none of Tailwind's: it reads this file too, and would ship a rule for each one it knew.
+
+const HTML = `<html data-palette="cuoio"><style>#shell{color:var(--ink)}</style><script>r.classList.add('late')</script><div id="shell" class="bar md:zed zz-[3px]">x</div></html>`;
 const keep = (css, html = HTML) => openingCss(css, html);
 
 describe('openingCss', () => {
@@ -11,15 +13,15 @@ describe('openingCss', () => {
 	});
 
 	it('keeps an escaped class name, an id, and a class only a script adds', () => {
-		expect(keep('.md\\:flex{top:0}')).toContain('flex');
-		expect(keep('.w-\\[3px\\]{top:0}')).toContain('3px');
+		expect(keep('.md\\:zed{top:0}')).toContain('zed');
+		expect(keep('.zz-\\[3px\\]{top:0}')).toContain('3px');
 		expect(keep('#shell{top:0}.late{top:0}')).toBe('#shell{top:0}.late{top:0}');
 	});
 
 	it('keeps a class whose name holds a quote, a bracket or an escaped character', () => {
-		const html = `<i class="a [&amp;&gt;svg]:size-4 before:content-['x']"></i>`;
-		expect(keep('.\\[\\&\\>svg\\]\\:size-4>svg{top:0}', html)).toContain('size-4');
-		expect(keep(".before\\:content-\\[\\'x\\'\\]:before{top:0}", html)).toContain('content');
+		const html = `<i class="a [&amp;&gt;svg]:zz-4 before:zz-['x']"></i>`;
+		expect(keep('.\\[\\&\\>svg\\]\\:zz-4>svg{top:0}', html)).toContain('zz-4');
+		expect(keep(".before\\:zz-\\[\\'x\\'\\]:before{top:0}", html)).toContain('zz');
 	});
 
 	it('never drops a rule for a condition it cannot answer', () => {

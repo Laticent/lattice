@@ -19,10 +19,10 @@ const nameOf = (at) => csstree.generate(at.prelude).trim();
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'" };
 const decode = (text) => text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name) => ENTITIES[name]);
 
-/** Every word of `text`, split loosely (`md:flex`) and strictly, so a name a script holds is found however it is quoted. */
+/** Every word of `text`, split loosely (`md:bar`) and strictly, so a name a script holds is found however it is quoted. */
 const wordsOf = (text) => [...text.split(/[\s"'`<>=]+/), ...text.split(/[^\w-]+/)];
 
-/** Every word of the page that could be a class, an id or a name. A class attribute is read whole (`[&>svg]:size-4`). */
+/** Every word of the page that could be a class, an id or a name. A class attribute is read whole (`[&>svg]:zz-4`). */
 function pageWords(html) {
 	const classes = [...html.matchAll(/\sclass="([^"]*)"/g)].flatMap(([, value]) => decode(value).split(/\s+/));
 	return new Set([...classes, ...decode(html).split(/[\s"'`]+/), ...wordsOf(html)]);
