@@ -22,9 +22,10 @@
  *
  * Usage:
  *   node tools/stage-engine-package.js           stage (replaces any earlier staging)
- *   node tools/stage-engine-package.js --clean   remove the staged entries; package.json stays
+ *   node tools/stage-engine-package.js --clean   remove the staged entries but README.md (the postpack);
+ *                                                package.json stays
  *
- * The staged entries are gitignored (`/packages/feybon/*` in .gitignore, package.json kept).
+ * The staged entries are gitignored (listed one by one in .gitignore, package.json kept).
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -39,6 +40,14 @@ const MANIFEST = path.join(PKG_DIR, 'package.json');
  * root CHANGELOG.md is an index of all fourteen packages' changelogs and does not ship.
  */
 const NATIVE = new Set(['CHANGELOG.md']);
+/**
+ * Staged entries the postpack `--clean` leaves in place. `npm publish` re-reads the manifest AFTER
+ * postpack (npm lib/commands/publish.js, through @npmcli/package-json `prepare()`) and sends that read
+ * to the registry; `prepare()` fills `readme` from the README beside package.json. Removing it in
+ * postpack published 1.0.0-rc.1 with no README on npmjs.com. The copy stays gitignored, and the next
+ * `stage()` removes and re-places it, so a publish never sends a stale one.
+ */
+const KEPT_AFTER_PACK = new Set(['README.md']);
 /** The names npm packs from any folder it walks (npm-packlist's always-included set). */
 const ALWAYS_PACKED = /^(readme|license|licence|copying)(\.[^.]*)?$/i;
 
@@ -95,9 +104,13 @@ function stageTree(from, to) {
   else place(from, to);
 }
 
-/** Remove the staged entries from `dest`; its package.json stays. */
-function clean(entries, dest = PKG_DIR) {
+/**
+ * Remove the staged entries from `dest`; its package.json stays. The postpack pass keeps
+ * KEPT_AFTER_PACK (`{ keep: KEPT_AFTER_PACK }`); every other caller removes everything.
+ */
+function clean(entries, dest = PKG_DIR, { keep = new Set() } = {}) {
   for (const e of entries) {
+    if (keep.has(e)) continue;
     // Every entry roots at its first segment (`design/skill.md` stages under `design/`).
     fs.rmSync(path.join(dest, e.split('/')[0]), { recursive: true, force: true });
   }
@@ -109,6 +122,7 @@ function clean(entries, dest = PKG_DIR) {
  * `packages/feybon/package.json` copied in.
  */
 function stage(entries, dest = PKG_DIR) {
+  // Remove everything, the README the last postpack kept included, so nothing stale survives.
   clean(entries, dest);
   const missing = entries.filter((e) => !fs.existsSync(path.join(ROOT, e)));
   if (missing.length) {
@@ -130,15 +144,19 @@ function stage(entries, dest = PKG_DIR) {
   }
 }
 
+/** The postpack: `--clean`, which keeps KEPT_AFTER_PACK for npm's second manifest read. */
+function postpack(dest = PKG_DIR) {
+  clean(stagedEntries(), dest, { keep: KEPT_AFTER_PACK });
+}
+
 if (require.main === module) {
   try {
-    const entries = stagedEntries();
-    if (process.argv.includes('--clean')) clean(entries);
-    else stage(entries);
+    if (process.argv.includes('--clean')) postpack();
+    else stage(stagedEntries());
   } catch (e) {
     console.error(e.message);
     process.exit(1);
   }
 }
 
-module.exports = { PKG_DIR, MANIFEST, NATIVE, stagedEntries, stage, clean };
+module.exports = { PKG_DIR, MANIFEST, NATIVE, KEPT_AFTER_PACK, stagedEntries, stage, clean, postpack };
