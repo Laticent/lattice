@@ -11,7 +11,7 @@ source: https://github.com/Laticent/feybon/pull/4575
 # Move all fourteen packages to trusted publishing, then retire NPM_TOKEN
 
 why now   — release-publish.yml now upgrades npm to 11.21.3 (PR #4575), so OIDC can publish. The bootstrap
-            token is a 90-day granular token that publishes without 2FA; until each package has a
+            token is a granular token with an expiry that publishes without 2FA; until each package has a
             validated publisher, losing the token breaks that package's next release.
 where     — npmjs.com (the owner, per package), the `automation` environment's NPM_TOKEN.
 done when — `npm view @laticent/<pkg>@<version> _npmUser` shows a `trustedPublisher` entry for a release
