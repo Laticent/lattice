@@ -8,26 +8,8 @@ const assert = require('node:assert/strict');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome');
 const { plan, withClaim, deckParts } = require('../../../lib/cli/fit-grace.js');
 
-const GANTT = `<!-- @meta{layout=gantt} -->
-
-\`[{Timeline, 2026 Q1 .. 2026 Q4, today=Q3}]\`
-
-## General availability depends on one contested decision.
-
-- Framework
-  - Signal taxonomy \`Q1..Q2\` \`done\`
-  - Scoring model v2 \`Q2..Q3\` \`live\` \`after=Signal taxonomy\`
-  - Per-team weighting \`Q3..Q4\` \`at-risk\` \`after=Scoring model v2\`
-- Adoption
-  - Pilot onboarding \`Q1..Q2\` \`done\`
-  - Org-wide rollout \`Q3..Q4\` \`after=Per-team weighting\`
-  - GA \`Q4\` \`milestone\` \`after=Org-wide rollout\`
-
-> If the weighting decision slips past October, GA moves to Q1.
-
-GA also needs SOC 2 sign-off, expected 20 November.`;
+const { GANTT, FM } = require('../../helpers/fit-grace-deck.js');
 const LIST = '<!-- @meta{layout=list} -->\n\n## A short list fits.\n\n- One\n- Two';
-const FM = '---\npalette: indaco\nheader: "Header"\nfooter: "Footer"\npagination: true\n---\n\n';
 
 describe('fit-grace renders and checks', { skip: skipWithoutChrome(resolveChrome()) }, () => {
   const deck = `${FM}${LIST}\n\n---\n\n${GANTT}\n`;
