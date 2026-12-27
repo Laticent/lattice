@@ -93,6 +93,15 @@ async function plan(gh) {
   if (release.tag_name !== OLD_TAG && release.tag_name !== NEW_TAG) {
     throw new Refusal(`GitHub Release ${RELEASE_ID} is on tag ${release.tag_name}, not ${OLD_TAG} or ${NEW_TAG}`);
   }
+  if (oldAt) {
+    // GitHub allows one published release per tag, so a release on v1.0.0 other than ours would
+    // block the delete. Refuse now, before any write, rather than after the move.
+    const other = await gh.request('GET', `/releases/tags/${OLD_TAG}`);
+    if (other.status === 200 && other.data.id !== RELEASE_ID) {
+      throw new Refusal(`release ${other.data.id} is also on ${OLD_TAG}, so it cannot be deleted`);
+    }
+    if (other.status !== 200 && other.status !== 404) throw fail(`check releases on ${OLD_TAG}`, other);
+  }
   const releaseDone = release.tag_name === NEW_TAG && release.name === NEW_TAG && release.prerelease === true;
   return {
     createTag: !newAt,

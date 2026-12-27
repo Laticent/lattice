@@ -150,11 +150,29 @@ test('a failure moving the release keeps v1.0.0, and names what was done', async
   assert.ok(!state.writes.some((w) => w.startsWith('DELETE')));
 });
 
-test('v1.0.0 is kept while any release is still on it', async () => {
-  const { gh, state } = fakeGitHub();
+test('another release on v1.0.0 is refused before any write', async () => {
+  const { gh, state } = fakeGitHub({ release: { tag_name: NEW_TAG, name: NEW_TAG, prerelease: true }, tags: { [OLD_TAG]: { type: 'commit', sha: AUGUST_SHA }, [NEW_TAG]: { type: 'commit', sha: AUGUST_SHA } } });
   state.releases[999] = { id: 999, tag_name: OLD_TAG, name: 'stray', prerelease: false };
-  await assert.rejects(run(gh, quiet), /release 999 is on v1\.0\.0/);
+  await assert.rejects(run(gh, quiet), /release 999 is also on v1\.0\.0/);
+  assert.deepEqual(state.writes, []);
   assert.ok(state.tags[OLD_TAG]);
+});
+
+test('v1.0.0 is kept when the release move reports success but did not happen', async () => {
+  const { gh, state } = fakeGitHub();
+  const real = gh.request;
+  gh.request = async (method, p, body) => {
+    if (method === 'PATCH') {
+      state.writes.push(`${method} ${p}`);
+      return { status: 200, data: state.releases[RELEASE_ID] };
+    }
+    return real(method, p, body);
+  };
+  const err = await run(gh, quiet).then(() => null, (e) => e);
+  assert.match(err.message, /still on v1\.0\.0/);
+  assert.deepEqual(err.changed, ['createTag', 'moveRelease']);
+  assert.ok(state.tags[OLD_TAG]);
+  assert.ok(!state.writes.some((w) => w.startsWith('DELETE')));
 });
 
 test('the workflow: dispatch only, automation token, hooks off, no git push', () => {
