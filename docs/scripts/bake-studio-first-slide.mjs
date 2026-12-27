@@ -12,7 +12,7 @@
 //      in. The capture's script nonce goes: the copy has no scripts and its frame's sandbox allows none.
 //   2. SLIM. The copy fades in once its fonts are in, and on a phone link four font files queued behind the app's code
 //      for 0.9 s. So a face the page already preloads (FontPreloads.astro) is read from that URL, any other face the
-//      slide uses is cut to the slide's characters and carried inside the copy, and a face it does not use goes.
+//      slide uses is cut to the characters it draws and carried inside the copy, and a face it does not use goes.
 //      The hidden accessibility-texture drawings, which this slide does not use, go too, with the rules only they matched.
 //
 // THE GATE: the slim copy and the record as saved are drawn in the same browser, and a difference past the home
@@ -65,7 +65,7 @@ async function draw(page, html) {
 
 /**
  * Runs in the drawn copy. Takes out the hidden texture drawings with the rules only they matched, and the font faces the
- * slide did not load. Returns the document, the loaded faces' URLs and the slide's characters.
+ * slide did not load. Returns the document and, for each loaded face, its URL and the characters set in its family and style.
  */
 function slimInPage() {
 	const matches = (selector) => {
@@ -81,21 +81,31 @@ function slimInPage() {
 	const defs = document.querySelector('svg.fey-a11y-defs');
 	const rules = [...style.sheet.cssRules].map((rule) => ({ rule, matched: !!rule.selectorText && matches(rule.selectorText) }));
 	defs?.remove();
-	const urls = [];
+	// The characters each family and style sets, in both cases for `text-transform`. `''` is the element itself.
+	const typeOf = (family, style) => `${family.split(',')[0].replace(/["']/g, '').trim()}|${style || 'normal'}`.toLowerCase();
+	const texts = {};
+	for (const el of document.querySelectorAll('.feybon, .feybon *')) {
+		for (const part of ['', '::before', '::after']) {
+			const cs = getComputedStyle(el, part || null);
+			const text = part ? cs.content : [...el.childNodes].map((n) => (n.nodeType === 3 ? n.data : '')).join('');
+			const type = typeOf(cs.fontFamily, cs.fontStyle);
+			texts[type] = (texts[type] || '') + text + text.toUpperCase() + text.toLowerCase();
+		}
+	}
+	const used = [];
 	style.textContent = rules
 		.filter(({ rule, matched }) => {
 			if (rule instanceof CSSFontFaceRule) {
 				const get = (p) => rule.style.getPropertyValue(p);
 				if (!loaded.has(faceKey(get('font-family'), get('font-style'), get('font-weight'), get('unicode-range')))) return false;
-				urls.push(/url\("([^"]+)"\)/.exec(rule.cssText)[1]);
+				used.push({ url: /url\("([^"]+)"\)/.exec(rule.cssText)[1], text: texts[typeOf(get('font-family'), get('font-style'))] || '' });
 				return true;
 			}
 			return !matched || matches(rule.selectorText);
 		})
 		.map(({ rule }) => rule.cssText)
 		.join('\n');
-	const text = [...document.querySelectorAll('.feybon *')].map((el) => ['::before', '::after'].map((p) => getComputedStyle(el, p).content).join('')).join('') + document.querySelector('.feybon').textContent;
-	return { css: style.textContent, html: `<!doctype html>${document.documentElement.outerHTML}`, faces: loaded.size, urls, text: text + text.toUpperCase() + text.toLowerCase() };
+	return { css: style.textContent, html: `<!doctype html>${document.documentElement.outerHTML}`, faces: loaded.size, used };
 }
 
 async function bake(browser, origin, mode, record, preloaded, out) {
@@ -105,14 +115,14 @@ async function bake(browser, origin, mode, record, preloaded, out) {
 	const fill = (html) => fillSlide(html, origin, record.w);
 	const whole = await draw(page, fill(record.html));
 	const slim = await page.evaluate(slimInPage);
-	if (!slim.faces || slim.urls.length !== slim.faces) throw new Error(`${mode}: the slide loaded ${slim.faces} faces and ${slim.urls.length} were found in its styles`);
+	if (!slim.faces || slim.used.length !== slim.faces) throw new Error(`${mode}: the slide loaded ${slim.faces} faces and ${slim.used.length} were found in its styles`);
 	// The rules were written out again after the app's own save had passed the style sanitizer (HARD RULE #22): hold them to it.
 	if (sanitizeStyleText(slim.css) !== slim.css) throw new Error(`${mode}: the slim copy's styles do not pass the style sanitizer`);
 	let html = slim.html;
-	for (const url of new Set(slim.urls)) {
+	for (const { url, text } of slim.used) {
 		const bytes = built(new URL(url).pathname);
 		const twin = preloaded.find((p) => p.bytes.equals(bytes));
-		const src = twin ? `${origin}${twin.href}` : `data:font/woff2;base64,${(await subsetFont(bytes, slim.text, { targetFormat: 'woff2' })).toString('base64')}`;
+		const src = twin ? `${origin}${twin.href}` : `data:font/woff2;base64,${(await subsetFont(bytes, text, { targetFormat: 'woff2' })).toString('base64')}`;
 		html = html.replaceAll(url, src);
 	}
 	const done = { ...record, html: html.replaceAll(origin, '%O%').replace(/--slide-edge-k: [\d.]+/, '--slide-edge-k: %K%') };

@@ -17,9 +17,6 @@
 //   clear      ...and a reader can SEE it: the frame and every ancestor, in both documents, are visible with an opacity
 //              product of at least 0.99, the frame sits in the viewport, and a hit test at five points finds the frame
 //              itself (no loader, shell or panel over it). Held for two consecutive animation frames at the same box
-//   seen       a reader can see the expected slide, whoever drew it: the live frame (`clear`), or the copy the shell paints
-//              before the app loads (`#ssr-slidebox iframe.ssr-saved-slide`, saved-slide.ts), by the same visibility
-//              chain, fully faded in. Read off styles, not a hit test: the shell is `inert`, which hit tests skip
 //   workspace  ...and the editor takes input and the controls are hit-testable (desktop: the active editor, Next slide,
 //              Present, Share; phone: the Preview and Compose buttons in the bottom bar)
 //
@@ -162,17 +159,6 @@ export function installStartupProbe(cfg) {
 	}
 	window.__feybonPreviewReady = previewReady;
 
-	// The copy the shell paints before the app loads: the expected slide, fully faded in, in the viewport. No hit test: the
-	// shell is `inert`, which a hit test skips, so one could never pass, and its forced style pass on every frame of the
-	// wait slowed the app it was timing by 2.4 s on the phone profile.
-	function copySeen(c) {
-		const fr = document.querySelector('#ssr-slidebox iframe.ssr-saved-slide');
-		if (!fr || !shownChain(fr, window).ok) return false;
-		const text = (fr.contentDocument?.querySelector('.feybon section')?.textContent || '').replace(/\s+/g, ' ');
-		const r = fr.getBoundingClientRect();
-		return !!text && (!c.title || text.includes(c.title)) && r.width >= 8 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
-	}
-
 	// '' when the workspace is usable, else what is not yet.
 	function workspaceReady(c) {
 		if (c.editor) {
@@ -180,8 +166,7 @@ export function installStartupProbe(cfg) {
 			if (!ed || !usable(ed)) return 'editor not usable';
 		}
 		for (const name of c.controls || []) {
-			// Never the shell's inert stand-in, which comes first in the page: a click already reaches the app's own button.
-			const el = [...document.querySelectorAll('[aria-label="' + name + '"]')].find((e) => !e.closest('#studio-ssr-shell') && e.getBoundingClientRect().width > 0);
+			const el = [...document.querySelectorAll('[aria-label="' + name + '"]')].find((e) => e.getBoundingClientRect().width > 0);
 			if (!usable(el)) return name + ' not usable';
 		}
 		return '';
@@ -205,9 +190,6 @@ export function installStartupProbe(cfg) {
 	const mark = (k, t) => {
 		if (state.marks[k] == null) state.marks[k] = Math.round(t);
 	};
-	const markSeen = (now) => {
-		if (state.marks.seen == null && (state.marks.clear != null || copySeen(cfg))) mark('seen', state.marks.clear ?? now);
-	};
 	let pending = null; // [time, rect] of the first frame of a would-be `clear`
 	const tick = () => {
 		const now = performance.now();
@@ -219,7 +201,6 @@ export function installStartupProbe(cfg) {
 				if (pending && pending[1] === r.rect) mark('clear', pending[0]);
 				else pending = [now, r.rect];
 			} else pending = null;
-			markSeen(now);
 			if (state.marks.clear != null) {
 				const ws = workspaceReady(cfg);
 				if (ws) state.why = ws;

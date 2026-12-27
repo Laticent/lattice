@@ -296,7 +296,7 @@ async function iteration(browser, arm, profileName, deckName) {
 }
 
 // ── Summary ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const MILESTONES = ['seen', 'host', 'iframe', 'dom', 'correct', 'gate', 'fonts', 'clear', 'workspace'];
+const MILESTONES = ['host', 'iframe', 'dom', 'correct', 'gate', 'fonts', 'clear', 'workspace'];
 export function summarize(records) {
 	const groups = new Map();
 	for (const r of records) {

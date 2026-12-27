@@ -122,25 +122,6 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
     });
   }
 
-  test('the shell\'s copy of the slide counts as seen once it is fully faded in, before the live frame does', async () => {
-    await probe(`document.querySelector('iframe.live').style.opacity = '0';
-      document.body.insertAdjacentHTML('beforeend', '<div id="ssr-slidebox" style="position:absolute;left:0;top:0;width:200px;height:100px"><iframe class="ssr-saved-slide" style="width:200px;height:100px;border:0;opacity:0.5"></iframe></div>');
-      document.querySelector('.ssr-saved-slide').contentDocument.body.innerHTML = '<div class="feybon"><section>' + ${JSON.stringify(TITLE)} + '</section></div>'`);
-    await page.evaluate(`(${installer})(${JSON.stringify({ title: TITLE, slideIndex: 9, afterMs: 0 })})`);
-    await page.waitForFunction(() => window.__feybonStartup.marks.fonts != null);
-    assert.equal(await page.evaluate(() => window.__feybonStartup.marks.seen), undefined, 'a half-faded copy counted as seen');
-    await page.evaluate(() => { document.querySelector('.ssr-saved-slide').style.opacity = '1'; });
-    await page.waitForFunction(() => window.__feybonStartup.marks.seen != null);
-    assert.equal(await page.evaluate(() => window.__feybonStartup.marks.clear), undefined, 'the live frame is still hidden');
-  });
-
-  test("the app's own control counts, not the shell's inert stand-in that comes before it in the page", async () => {
-    await probe(`document.body.insertAdjacentHTML('afterbegin', '<div id="studio-ssr-shell" inert style="pointer-events:none"><button aria-label="Next slide" style="position:absolute;left:700px;top:20px">Next</button></div>')`);
-    assert.equal(await page.evaluate(() => window.__feybonWorkspaceReady({ controls: ['Next slide'] })), '');
-    await page.evaluate(() => document.querySelector('body > [aria-label="Next slide"]').remove());
-    assert.equal(await page.evaluate(() => window.__feybonWorkspaceReady({ controls: ['Next slide'] })), 'Next slide not usable', 'the stand-in alone counted as the control');
-  });
-
   test('the loop stamps clear only after the cover lifts, and workspace only once the control is usable', async () => {
     await probe(`document.querySelector('figure').insertAdjacentHTML('beforeend', '<div id="cover"></div>'); document.querySelector('[aria-label="Next slide"]').disabled = true`);
     // Start the loop on the covered state, let it see several frames of it, then lift the cover.

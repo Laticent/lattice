@@ -20,11 +20,11 @@ The first visit gets the same thing, made at build time. There is no second mech
 - **The copy is the Studio's own record.** `docs/scripts/bake-studio-first-slide.mjs` opens the built Studio in headless
   Chrome as a first visit, once in light and once in dark, and keeps the record the app saves. What belongs to the
   capture comes out: its origin and the slide's on-screen width (both filled in by `paintSavedSlide`) and its script nonce.
-- **It is a separate file**, `studio-newcomer/<mode>.slide.json`, 30 KB gzipped, so the page's HTML stays small and a
+- **It is a separate file**, `studio-newcomer/<mode>.slide.json`, 24 KB gzipped, so the page's HTML stays small and a
   returning visitor downloads nothing. It is not in localStorage: the visitor's own record replaces it from the second visit.
 - **Its fonts are at hand.** The copy fades in once its fonts are ready. As saved, it waited 0.9 s for four font files
   queued behind the app's code. Two are the same bytes as fonts the page already preloads, so the copy names those URLs. The
-  other two are cut to the slide's characters and carried inside the copy.
+  other two are cut to the characters they draw and carried inside the copy.
 - **The build checks the picture.** The trimmed copy and the record as saved are drawn in the same browser. More than
   0.01% of pixels off, the home bake's slack, fails the build. The browser tests compare the copy with the live slide.
 - **The request starts above the stylesheets** (`FIRST_VISIT_SEED`, studio.astro). An inline script below a stylesheet waits for
@@ -69,16 +69,28 @@ copy then waits for its fonts and the 0.18 s fade.
 At the hand-off at most 0.04% of pixel channels differ, and the boxes agree within 0.02 px, in light and dark at 390, 820
 and 1440 px in Chromium, WebKit and Firefox.
 
-`startup-bench.mjs` gained the `seen` milestone, and its `workspace` milestone was corrected: it looked for "Next slide" by
-label and found the shell's inert stand-in first, so it waited for the shell to leave. A real click already reached the
-app's own button. The error made the copy look 0.1 s slower on desktop.
+The `seen` milestone and the corrected `workspace` milestone are in the shared test tools (#4593). The old `workspace`
+waited for the shell to leave, because it found the shell's inert "Next slide" button first.
+
+## The newcomer bake stays
+
+With this copy in place, does the older bake (`2026-11-08-studio-newcomer-bake.md`) still earn its place? Measured by
+switching off its head seed in the same build, 12 alternated rounds, paired medians with 95% intervals. Without the bake:
+
+| | Workspace ready | Slide seen |
+|---|---|---|
+| Phone | 0.35 s later (0.04 to 0.46) | no difference |
+| Slow 4G phone | 2.84 s later (2.48 to 3.04) | no difference |
+| Desktop | 0.06 s sooner (−0.07 to 0.00) | 0.16 s sooner |
+
+The copy is what a visitor sees first. The bake is what makes the live slide, and so the working Studio, arrive sooner on a phone.
 
 ## Known limits
 
 - Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
-- **On slow 4G the live slide comes about 0.3 s later** (19 pairs, 95% interval 0.01 to 0.69 s): the copy shares a thin
-  link with the app's code. The visitor sees the slide about 9 s sooner in exchange. The workspace was 0.46 s later
-  (−0.04 to 0.83 s) over the 12 pairs where both loads were marked ready; issue #4602 says why the others were not.
+- **On slow 4G the live slide comes about 0.3 s later**: the copy shares a thin link with the app's code. The visitor
+  sees the slide about 9 s sooner in exchange. Cutting the copy from 30 to 24 KB did not measurably change it: 0.31 s
+  (0.18 to 1.17) before and 0.39 s (0.04 to 0.56) after, for the workspace, over the same 12 rounds.
 - A `?deck=` link downloads the copy and does not paint it.
 - Chromium reports a layout shift of 0.02 at 820 px and 0.08 at 1440 px on a first visit, the same as `main`: the app's
   own preview box growing under the shell, where nobody sees it.
