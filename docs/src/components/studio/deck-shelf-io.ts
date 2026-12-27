@@ -492,6 +492,19 @@ async function waitForOther(dv: DeckVault, id: string, text: string, by: string)
 		borrowed.delete(id);
 	}
 }
+/** The boot deck's last save never reached the vault (a reload cut it off, or the tab it came from is still saving it):
+ *  save it again from the vault's text, and make any save typed since diff from there too, so the cut-off lines are not
+ *  read as deleted. */
+function replayCutOff(dv: DeckVault, id: string, text: string, mine: string, live: Set<string>): void {
+	shelfOf().vaultText.set(id, text);
+	const from = shelfOf().seededFrom.get(id);
+	// Another live tab's own unsaved text (#4618): it is saved there, so here only what was typed over it is.
+	const other = from?.by && from.by !== tabLock && live.has(from.by) && from.base === shelfOf().fnv(text) ? from.by : undefined;
+	if (!other) failedBase.set(id, text);
+	else if (!borrowed.has(id)) borrowed.set(id, waitForOther(dv, id, text, other));
+	// A save of it queued here already carries this text: a second one would add it again (#4618).
+	if (!chains.has(id)) void queueSave(id, other ? normalizeSourceText(from?.text as string) : text, mine, true);
+}
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
@@ -593,16 +606,7 @@ export async function hydrate(): Promise<void> {
 		const mine = shelfOf().shelf.get(id)?.text;
 		const cache = caches.find((c) => c?.id === id);
 		if (cache && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
-			// The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text,
-			// and make any save typed since diff from there too, so the cut-off lines are not read as deleted.
-			shelfOf().vaultText.set(id, text);
-			const from = shelfOf().seededFrom.get(id);
-			// Another live tab's own unsaved text (#4618): it is saved there, so here only what was typed over it is.
-			const theirs = from?.by && from.by !== tabLock && held.has(from.by) && from.base === cache.base ? from : undefined;
-			if (theirs && !borrowed.has(id)) borrowed.set(id, waitForOther(dv, id, text, theirs.by as string));
-			else if (!theirs) failedBase.set(id, text);
-			// A save of it queued here already carries this text: a second one would add it again (#4618).
-			if (!chains.has(id)) void queueSave(id, theirs ? normalizeSourceText(theirs.text as string) : text, mine, true);
+			replayCutOff(dv, id, text, mine, held);
 			continue;
 		}
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled
