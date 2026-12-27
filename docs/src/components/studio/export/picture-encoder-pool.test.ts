@@ -63,7 +63,6 @@ describe('createPictureEncoder', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const { createPictureEncoder } = await import('./picture-encoder-pool.js');
 		const pool = createPictureEncoder({ size: 1 });
-		vi.stubGlobal('OffscreenCanvas', undefined);
 		const jpg = await pool.encode(canvas() as never, { type: 'jpeg', quality: 80 });
 		expect(sent).toEqual([{ type: 'jpeg', quality: 80 }]);
 		expect([...jpg.slice(0, 2), ...jpg.slice(-2)]).toEqual([0xff, 0xd8, 0xff, 0xd9]);

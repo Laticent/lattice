@@ -14,7 +14,7 @@ function pageWith(css, slide = '<h2>Title</h2><ul><li>One</li></ul>', beside = '
 const cut = async (css, slide, beside) => {
 	const { pictureOf, slideCss } = await import('../../../lib/core/slide-camera.mjs');
 	const section = pageWith(css, slide, beside);
-	return slideCss(section.ownerDocument, pictureOf(section, section.cloneNode(true)).picture);
+	return (await slideCss(section.ownerDocument, pictureOf(section, section.cloneNode(true)).picture))?.css;
 };
 
 test('keeps the rules that reach the slide, as written, and leaves out the rest', async () => {
@@ -142,4 +142,26 @@ test('a pseudo-element spelled inside a string is not stripped', async () => {
 test('keeps a last rule left open at the end of the text, as the browser does', async () => {
 	const out = await cut('section.cards ul{gap:2px}\nsection.cards li{color:red');
 	assert.ok(out.includes('section.cards li{color:red'));
+});
+
+test('a sheet read in slices, wherever one ends, is the sheet read whole', async () => {
+	const { ruleTreeSteps } = await import('../../../lib/core/slide-camera.mjs');
+	const css = [
+		'@layer base, deck; @import url("a}b.css");',
+		'/* a } in a comment { */ section h1 /* and one; here */ > b{color:red;content:"} { \\" ;"}',
+		"@media (min-width:1px){@supports (display:grid){li::after{content:'}'} .a{b:url(x}y.png)}} .c{d:e}} .f{g:h}",
+		`@font-face{font-family:X;src:url(data:font/woff2;base64,${'Ab+/'.repeat(60)})}`,
+		'@layer deck{.p{& .q{r:s} &:hover{t:u}}} .stray{a:b}',
+		'.open{color:red; /* never closed',
+	].join('\n');
+	const whole = ruleTreeSteps(css, css.length).next();
+	assert.ok(whole.done && whole.value.length === 9, `one slice reads it all (${whole.value?.length} rules)`);
+	for (let slice = 1; slice < css.length; slice++) {
+		const steps = ruleTreeSteps(css, slice);
+		let turns = 0;
+		let step = steps.next();
+		while (!step.done && turns++ < 5000) step = steps.next();
+		assert.deepEqual(step.value, whole.value, `slices of ${slice}`);
+		if (slice < 100) assert.ok(turns > 3, `slices of ${slice} give the page a turn between them`);
+	}
 });

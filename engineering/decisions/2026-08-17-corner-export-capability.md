@@ -113,8 +113,7 @@ import it — while the emulator `require()`s the `.mjs` exactly as it already r
 **Unknown targets square.** The failure directions are not symmetric: squaring an
 alpha-capable format loses a corner the deck asked for; rounding a flat one ships the
 artifact this rule exists to prevent. A new format opts IN with its measurement. This
-default earned itself during implementation — it caught an unwired call site
-(`rasterizeSectionToBlob`) by squaring instead of shipping a wrong corner.
+default earned itself during implementation — it caught an unwired call site by squaring instead of shipping a wrong corner.
 
 **Eviction, not undo.** Both surfaces remove the `corners-rounded` token before the
 capture rather than neutralizing the clip afterwards. The CLI does it in-page via

@@ -4,10 +4,10 @@
  *
  * Why this exists. The page's sheet is the whole engine, about 1.5 MB and 6,300 rules, and a shot that carries it puts every
  * byte into the slide's SVG: 123 MB over a 40-slide Studio export, 38 MB with the slides' own rules. The rules are chosen by
- * matching selectors on the live slide, and a rule wrongly left out changes the picture. This holds the choice to the whole
+ * matching selectors on the picture, and a rule wrongly left out changes the picture. This holds the choice to the whole
  * sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz gallery (every chart kind), each in
- * light and dark, in the screen face and the export face, at scale 1; and a page of its own CSS no gallery carries (HOSTILE). The bar is no pixel different at all, because the two
- * pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing. It
+ * light and dark, in the screen face and the export face, at scale 1; and two pages of their own CSS no gallery carries (HOSTILE, AT_RULES). The bar is no pixel different at
+ * all, because the two pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing. It
  * also counts the SVG's bytes, so a default that went back to the whole sheet fails here.
  *
  * Needs Chromium and the camera bundle (`npm run build`).
@@ -26,21 +26,22 @@ const BUNDLE = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
 const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-gallery.md'];
 
 // Runs in the page: one shot with each sheet, compared in the page (a 4K slide is 33 MB of pixels a shot, so the pictures
-// never leave it). Answers how many pixels are more than 8 levels apart, and how long each shot took.
+// never leave it). Answers how many pixels differ, and how long each shot took.
 const TAKE = `window.compareSheets = async (el, face) => {
   const read = async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
-  // The SVG's bytes, read off the blob the camera encodes: the slide sheet must carry less than the page sheet, or the shot
-  // fell back to the page sheet and this compared it with itself.
+  // The SVG's characters, read off the blob the camera encodes, but for its font faces (a slide's own sheet may keep more of them):
+  // the slide sheet must carry less than the page sheet, or the shot fell back to the page sheet and this compared it with itself.
   const shot = async (sheet) => {
-    let bytes = 0;
+    let svg = null;
     const encode = FileReader.prototype.readAsDataURL;
-    FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') bytes += blob.size; return encode.call(this, blob); };
+    FileReader.prototype.readAsDataURL = function (blob) { if (blob.type === 'image/svg+xml') svg = blob.text(); return encode.call(this, blob); };
     const t0 = performance.now();
     try {
       const c = await globalThis.FeybonPdfCompose.captureSlideCanvas(el, { scale: 1, face, ...(sheet ? { sheet } : {}), toDataUri: read });
       const ms = performance.now() - t0;
       const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       c.width = 0;
+      const bytes = (await svg).replace(/@font-face\\s*\\{[^}]*\\}/g, '').length;
       return { px, ms, bytes };
     } finally {
       FileReader.prototype.readAsDataURL = encode;
@@ -89,8 +90,10 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAPAAAP8AAAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
 // A family whose every weight and style is a DIFFERENT typeface, so a shot carrying the wrong one, or none, shows. The slide's sheet
 // carries only the faces the slide draws, and the last slides ask for one in each way a computed style on the page does not show:
-// a pseudo-element's own weight (typed, by a custom property set on its element, by a list marker), and a rule that matches the
-// picture but not the page (there the slide is an only child).
+// a pseudo-element's own weight (typed, by a custom property set on its element, by a list marker), a rule that answers differently in
+// the picture (there the slide is an only child, in a window its own size), and characters only a rule or an attribute names.
+const fontData = (file) => `data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'assets', 'fonts', `${file}.woff2`), 'base64')}`;
+const CAVEAT = fontData('caveat-400');
 const MIXED = [
 	['300', 'normal', 'caveat-400'],
 	['400', 'normal', 'outfit-400'],
@@ -99,7 +102,7 @@ const MIXED = [
 	['900', 'normal', 'caveat-700'],
 	['400', 'italic', 'jetbrains-400'],
 ]
-	.map(([weight, style, file]) => `@font-face{font-family:Mixed;font-weight:${weight};font-style:${style};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'assets', 'fonts', `${file}.woff2`), 'base64')}) format('woff2')}`)
+	.map(([weight, style, file]) => `@font-face{font-family:Mixed;font-weight:${weight};font-style:${style};src:url(${fontData(file)}) format('woff2')}`)
 	.join('\n');
 const HOSTILE = `<!doctype html><html class="mode-dark"><head><style>
 @layer deck, over;
@@ -110,7 +113,7 @@ section:first-of-type h1{color:#c00} section:last-child h1{text-decoration:under
 section:not(:only-child) h1{background:#ff0} section + section h1{border:4px solid blue} .feybon:has(.other) h1{margin-left:40px}
 img.swap{outline:6px solid #090} canvas.swap{outline:6px solid #900} video.swap{border:5px dotted #00f}
 section.feybon-exporting p{color:#909} html.mode-dark p{background:#cfc} body p{padding:4px} :root{--k:#036}
-img[src^="data:"]{border:3px solid #06f} [style*="color"]{font-style:italic}
+img[src^="data:"]{border:3px solid #06f} [style*="color"]{text-transform:uppercase}
 a:not(:link){border-bottom:5px solid #f0f} a:any-link{color:#0a0}
 @layer over{h2{color:var(--k)}} @layer deck{h2{color:#fff}}
 ul{& li:nth-child(odd){color:#a50} &:has(li + li)::before{content:"list"}}
@@ -123,6 +126,11 @@ ${MIXED}
 .mixed{font-family:Mixed,serif} .typed::before{content:"typed ";font-weight:500} .by-var{--w:900} .by-var::before{content:"by var ";font-weight:var(--w)}
 .marks li::marker{font-weight:300} .slant::after{content:" slanted";font-style:italic} .up::before{content:"bolder ";font-weight:bolder}
 section:only-child .alone{font-weight:700}
+.under{font-weight:500} section:not(:only-child) .under{font-weight:300} .wide{font-weight:700} @media (max-width:700px){.wide{font-weight:900}}
+.back{font-weight:500} section:only-child .back{font-weight:revert}
+@font-face{font-family:Zed;font-weight:400;unicode-range:U+005A;src:url(${CAVEAT}) format('woff2')}
+.zed{font-family:Zed,serif;font-weight:400} .quoted{quotes:"Z" "Z"} .quoted::before{content:open-quote} .dotted{text-emphasis:"Z"} .printed::before{content:attr(data-z)}
+.typo{color:red}} .after-typo{color:#0a0}
 </style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern><pattern id="outer" class="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="url(#inner)"/></pattern><pattern id="inner" width="8" height="8" patternUnits="userSpaceOnUse"><circle class="dot" cx="4" cy="4" r="3"/></pattern></defs></svg><div class="feybon">
 <section data-feybon-slide><h1>One</h1><svg width="200" height="100"><rect width="200" height="100" fill="url(#px)"/></svg></section>
 <section data-feybon-slide class="other"><h1>Two</h1><canvas class="swap" width="80" height="40"></canvas><video class="swap" width="80" height="40" poster="${PIXEL}"></video></section>
@@ -131,7 +139,22 @@ section:only-child .alone{font-weight:700}
 <section data-feybon-slide class="mixed"><p class="typed">word</p><p class="by-var">word</p><p class="up">word</p></section>
 <section data-feybon-slide class="mixed"><ol class="marks"><li>one<li>two</ol><p class="slant">word</p><b>bold</b></section>
 <section data-feybon-slide class="mixed"><p class="alone">Drawn at 700 in the picture alone</p></section>
+<section data-feybon-slide class="mixed"><p class="under">Drawn at 500 in the picture alone</p></section>
+<section data-feybon-slide class="mixed"><p class="wide">Drawn at 900 in the picture alone</p></section>
+<section data-feybon-slide class="mixed"><h1 class="back">Drawn at 700 in the picture alone</h1></section>
+<section data-feybon-slide class="zed"><p class="quoted">a rule's quote</p><p class="dotted">a rule's mark</p></section>
+<section data-feybon-slide class="zed"><p class="printed" data-z="Z">an attribute</p></section>
+<section data-feybon-slide><p class="after-typo">After a stray brace</p></section>
 </div></body></html>`;
+// At-rules the camera carries whole and does not read. One is enough to make every slide of its page carry every face, so they have their own.
+const AT_RULES = `<!doctype html><html><head><style>
+section{width:600px;height:300px;background:#eee;font:20px Mixed,serif}
+${MIXED}
+@font-face{font-family:Zed;unicode-range:U+005A;src:url(${CAVEAT}) format('woff2')}
+.scoped{font-weight:500} @scope (section:nth-of-type(2)){.scoped{font-weight:300}}
+@counter-style zed{system:cyclic;symbols:"Z";suffix:" "} li{font-family:Zed,serif;list-style:zed}
+</style></head><body><div class="feybon"><section data-feybon-slide><ul><li>one<li>two</ul></section><section data-feybon-slide><p class="scoped">Drawn at 500 in the picture alone</p></section></div></body></html>`;
+const PAGES = { HOSTILE, AT_RULES };
 
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
 // written to this test's own temporary folder, never beside the deck, where the deck walkers would race it (#32,
@@ -154,15 +177,15 @@ const ARMS = DECKS.flatMap((deck) => [
 	{ deck, mode: 'light', linked: false },
 	{ deck, mode: 'dark', linked: false },
 	{ deck, mode: 'light', linked: true },
-]).concat({ deck: 'HOSTILE', mode: 'light', linked: false });
+]).concat(Object.keys(PAGES).map((deck) => ({ deck, mode: 'light', linked: false })));
 
 for (const { deck, mode, linked } of ARMS) {
 	{
 		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}${linked ? ', linked sheet' : ''}`, { timeout: 600_000 }, async () => {
 			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 			const puppeteer = require('puppeteer');
-			const html = deck === 'HOSTILE' ? path.join(tmp, 'hostile.html') : render(deck, mode);
-			if (deck === 'HOSTILE') fs.writeFileSync(html, HOSTILE);
+			const html = PAGES[deck] ? path.join(tmp, `${deck}.html`) : render(deck, mode);
+			if (PAGES[deck]) fs.writeFileSync(html, PAGES[deck]);
 			const launch = { headless: 'new', protocolTimeout: 120_000, args: ['--no-sandbox', '--allow-file-access-from-files'] };
 			if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
 			const browser = await puppeteer.launch(launch);
@@ -178,7 +201,7 @@ for (const { deck, mode, linked } of ARMS) {
 				await page.addScriptTag({ content: TAKE });
 				if (linked) await page.evaluate(() => linkTheSheet());
 				const handles = await page.$$('section[data-feybon-slide]');
-				assert.ok(handles.length > (deck === 'HOSTILE' ? 2 : 20), `the deck rendered its slides (${handles.length})`);
+				assert.ok(handles.length > (PAGES[deck] ? 1 : 20), `the deck rendered its slides (${handles.length})`);
 				// The first shot reads the linked sheet; every later one is served from the read-once cache.
 				const first = linked ? await handles[0].evaluate((el) => pageSvgText(el)) : null;
 				const wrong = [];
@@ -191,7 +214,7 @@ for (const { deck, mode, linked } of ARMS) {
 						ms.page += got.page / 2;
 						ms.slide += got.slide / 2;
 						if (got.off !== 0) wrong.push(`slide ${i + 1}, ${face} face: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
-						if (!(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} bytes, page ${got.less.page}`);
+						if (!(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} characters, page ${got.less.page}`);
 					}
 				}
 				if (linked) {

@@ -18,11 +18,32 @@ test('a unicode-range face is carried only for a slide that shows a character in
 
 test('the characters a slide can show include the ones the browser adds', async () => {
   const { charactersDrawn } = await import('../../../lib/core/slide-camera.mjs');
-  const has = (chars, text, contents = []) => [...chars].every((c) => charactersDrawn(text, contents).includes(c));
+  const drawn = (text, content = '', list = '', css = '', attribute) => charactersDrawn(text, [{ content, list }], css, attribute);
+  const has = (chars, ...slide) => [...chars].every((c) => drawn(...slide).includes(c));
   assert.ok(has('\u0178\u00FF', '\u00FF'), 'text-transform: uppercase');
-  assert.ok(has('\u2026\u2010\u201C\u2022', 'plain'), 'an ellipsis, a hyphen, a quote and a bullet');
-  assert.ok(has('07', 'plain', ['normal']) && has('07', 'plain', ['counter(step)']), 'a list or a counter numbers');
-  assert.ok(!has('0', 'plain', ['"word"']), 'nothing numbers: no digit');
+  assert.ok(has('\u2026\u201C', 'plain'), 'an ellipsis and a quote');
+  assert.ok(has('07', 'plain', '', 'decimal') && has('07', 'plain', 'counter(step)'), 'a list or a counter numbers');
+  assert.ok(has('\u25B8', 'plain', '', '"\u25B8 "'), "a list's own marker string");
+  assert.ok(!has('0', 'plain', '"word"') && !has('0', 'plain', '', 'disc'), 'nothing numbers: no digit');
+  assert.ok(has('\u2605\u25B8Z', 'plain', '', '', '.a{quotes:"\\2605" "\u25B8"} .b{text-emphasis:\'Z\'}'), "the strings a slide's rules hold, escapes read");
+  assert.ok(!has('Q', 'plain', '', '', '/* "Q" */ .a{background:url("data:image/png;base64,Q")}'), 'not a comment, nor an address');
+  assert.ok(has('Q', 'plain', '', '', 'p::before{content:attr(data-g)}', (name) => (name === 'data-g' ? 'Q' : '')), 'an attribute a rule prints');
+  assert.equal(drawn('plain', '', 'lower-greek'), null, 'a list numbered in another script: any character');
+  assert.equal(drawn('plain', 'counter(step, hebrew) "."'), null, 'and a counter');
+  assert.equal(drawn('plain', '', '', '@counter-style ck{symbols:Z}'), null, "and a deck's own numbering");
+});
+
+test('a font face is read as a browser reads it: comments out, the last of a repeated descriptor, nothing assumed of an unreadable one', async () => {
+  const { withoutUnusedRanges, onlyUsedFontFaces } = await import('../../../lib/core/slide-camera.mjs');
+  const kept = (face, weight) => onlyUsedFontFaces(`${face}@font-face{font-family:Two;font-weight:600;src:url(data:b)}`, new Map([['two', [{ weight, style: 'normal' }]]])).startsWith(face);
+  assert.ok(kept('@font-face{font-family:Two;/* font-weight:400; */font-weight:700;src:url(data:a)}', 700), 'a commented-out weight');
+  assert.ok(kept('@font-face{font-family:Two;font-weight:400;font-weight:700;src:url(data:a)}', 700), 'a repeated weight');
+  const ranged = (range) => `@font-face{font-family:R;unicode-range:${range};src:url(data:a)}`;
+  assert.equal(withoutUnusedRanges(ranged('/* latin */U+0000-00FF'), 'a'), ranged('/* latin */U+0000-00FF'), 'a comment in the range');
+  assert.equal(withoutUnusedRanges(ranged('latin'), 'a'), ranged('latin'), 'a range the browser ignores');
+  assert.equal(withoutUnusedRanges(ranged('U+0370-03FF'), 'a'), '', 'control: a range the text is not in');
+  assert.equal(withoutUnusedRanges(ranged('U+0370-03FF'), null), ranged('U+0370-03FF'), 'any character may be drawn');
+  assert.equal(withoutUnusedRanges(ranged('U+0370-03FF'), 'a', { fetchedOnly: true }), ranged('U+0370-03FF'), "the page's sheet keeps its inline faces");
 });
 
 test('the search for addresses skips a face whose data is inline, and reads every other rule', async () => {
