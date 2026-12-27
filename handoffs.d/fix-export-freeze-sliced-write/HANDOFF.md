@@ -8,20 +8,20 @@ desk: none
 tags:
   - area:export
   - line:perf-export-freeze
-line: fix-export-freeze-sliced-write
+line: export-freeze
 state: working
-updated: 2026-12-27T16:29:00Z
+updated: 2026-12-27T17:19:34Z
 budget: 0 agent runs (Opus)
-goal: exporting a deck from the Studio no longer freezes the page for seconds, and the exported file is byte-for-byte the same
+goal: a Studio export opens without a long freeze, same bytes
 waits_on: the 1.0.0 release, for merging only
 unblocks: none
 ---
 
 ## Where it stands
-PR 4594 (draft) is built, with timings and byte results in its body. The existing export specs are still running on four browser setups.
+The writer has no timer now. Bytes match `main`; the opening freeze is 2.9 s to 1.6 s. Export specs are running on it.
 
 ## Open questions
-May this session build the two `lib/core` options (shrink pictures in a worker, pause between slides)? Sent to the command center.
+None.
 
 ## Next steps, in order
 1. **P1 · Record the export spec results**
@@ -30,7 +30,13 @@ May this session build the two `lib/core` options (shrink pictures in a worker, 
    - done when: every failure is explained or fixed
    - evidence: the Playwright summary
    - verify: rerun the named spec
-2. **P2 · After 1.0.0 ships, rebase and rerun the proof**
+2. **P2 · Open the photo-shrink PR**
+   - why: it is the longest freeze of an export
+   - where: branch `perf/photo-shrink-steps`, not pushed yet
+   - done when: a draft PR is up with byte and freeze proof
+   - evidence: the PR body
+   - verify: the camera and resize unit tests
+3. **P3 · After 1.0.0 ships, rebase and rerun the proof**
    - why: the PR must not ride in 1.0.0
    - where: this branch
    - done when: bytes and timings are repeated
