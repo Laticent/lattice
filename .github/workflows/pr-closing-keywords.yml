@@ -34,8 +34,6 @@ jobs:
       - uses: actions/checkout@v4 # for .github/scripts/*.js
         id: checkout
         continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
-        env:
-          GIT_NO_LAZY_FETCH: '1' # TEMPORARY, reverted next commit: seeds a failed lazy blob fetch to prove the retry (#4639 claim 4)
         with:
           sparse-checkout: .github/scripts
       - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
