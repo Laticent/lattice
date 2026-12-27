@@ -31,7 +31,7 @@ import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, typ
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
 import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
-import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet, warmPillSheet } from '@/lib/compose/pill-sheet';
+import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
@@ -4060,6 +4060,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				if (!live) return;
 				const kernels = m as InlineKernels;
 				kernelsRef.current = kernels;
+				syncSheetRef.current();
 				// Text that is an object becomes one now that the engine can say which spans those are.
 				const v = viewRef.current;
 				if (v) normalizeDeck(v, kernels, kernels.isLiteralFromSource(sourceRef.current));
@@ -4074,16 +4075,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		};
 	}, []);
 
-	// THE PILL SHEET — the engine's pill rules and the deck's tokens, copied from the live preview
-	// frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
+	// THE PILL SHEET — the engine's pill rules, which come with the kernels, and the deck's tokens, read from the live
+	// preview frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
 	// when what it was built from changes: the site palette or mode, the preview frame reloading, or
 	// the deck's own front matter (a `palette:` edit restyles the preview without touching either of
 	// those). `syncPillSheet` is cheap when nothing changed, so every trigger just asks.
 	const syncSheetRef = React.useRef<() => void>(() => {});
-	// The pane opens before the sheet is in: finish it now, before the pane paints.
-	React.useLayoutEffect(() => {
-		if (visible && !pillSheetReady()) syncSheetRef.current();
-	}, [visible]);
 	React.useEffect(() => {
 		let live = true;
 		let tries = 0;
@@ -4096,23 +4093,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			forgetPaintRef.current();
 			repaintObjects();
 		};
-		// The first read of a frame's sheet walks thousands of rules, so it is spread over short tasks (`warmPillSheet`); one
-		// already read is answered at once. Only an editor on screen without its sheet reads it in one go: its objects would
-		// show as text meanwhile.
-		let cancelWarm: (() => void) | null = null;
 		const sync = () => {
-			if (visibleRef.current && !pillSheetReady()) {
-				syncPillSheet(repaint);
-				return;
-			}
-			if (cancelWarm) return; // the run in progress ends on the frame's newest sheets
-			let ended = false;
-			const cancel = warmPillSheet(() => {
-				ended = true;
-				cancelWarm = null;
-				if (live) syncPillSheet(repaint);
-			});
-			if (!ended) cancelWarm = cancel;
+			const css = kernelsRef.current?.objectCss;
+			if (css) syncPillSheet(css, repaint);
 		};
 		syncSheetRef.current = sync;
 		// The preview frame may not exist yet when Compose mounts: ask a bounded number of times.
@@ -4139,7 +4122,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		document.addEventListener('load', onFrameLoad, true);
 		return () => {
 			live = false;
-			cancelWarm?.();
 			window.clearTimeout(retry);
 			for (const t of debounce) window.clearTimeout(t);
 			mo.disconnect();

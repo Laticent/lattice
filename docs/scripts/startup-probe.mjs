@@ -166,9 +166,7 @@ export function installStartupProbe(cfg) {
 			if (!ed || !usable(ed)) return 'editor not usable';
 		}
 		for (const name of c.controls || []) {
-			// Never the painted shell's copy: it is drawn before hydration, transparent and inert, and stays in the DOM over the
-			// app's own controls until the live slide has faded in. Matching it read a working phone bar as dead for a second.
-			const el = [...document.querySelectorAll('[aria-label="' + name + '"]')].find((e) => !e.closest('#studio-ssr-shell') && e.getBoundingClientRect().width > 0);
+			const el = [...document.querySelectorAll('[aria-label="' + name + '"]')].find((e) => e.getBoundingClientRect().width > 0);
 			if (!usable(el)) return name + ' not usable';
 		}
 		return '';
