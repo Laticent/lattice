@@ -165,8 +165,8 @@ test('a first visitor who moves on before the live slide arrives stops seeing th
 	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
 	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await page.getByRole('button', { name: 'Next slide' }).first().click();
-	// The engine is still held: the slide they left goes now, not when the live one arrives.
-	await expect(page.locator(COPY)).toHaveCount(0);
+	// The engine is still held: the slide they left goes now, with the shell still up, not when the backstop clears both.
+	await expect(page.locator('#studio-ssr-shell #ssr-slidebox:not(:has(iframe.ssr-saved-slide))')).toBeVisible();
 	live.release();
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
 	await expect(page.locator(LIVE).contentFrame().locator('h1, h2').first()).not.toHaveText('You tell the story. The room gets it.');

@@ -1,11 +1,11 @@
 ---
-status: in-progress
+status: shipped
 summary: A first-time Studio visitor sees the real first slide from a build-time copy, painted by the saved-slide code before the app loads. The build opens the finished Studio in headless Chrome and keeps the record the app saves itself; the page fetches that file only on a first visit.
 ---
 
 # Studio: the first visit gets a saved slide too
 
-**Date:** 2026-12-27 · **Status:** IN PROGRESS · Builds on `2026-12-01-studio-saved-slide-first.md`
+**Date:** 2026-12-27 · **Status:** SHIPPED · Builds on `2026-12-01-studio-saved-slide-first.md`
 
 ## The problem
 
@@ -53,23 +53,26 @@ app still creates and owns its live frame, and the copy is a picture that is thr
 
 ## Measured
 
-Two production builds, `main` 2b990f84 and this change, served side by side over HTTP/2 and alternated each round on one
-machine. Chromium; the phone is emulated (390 px, 4x CPU, 80 ms, 6 Mbit/s). Medians in seconds, 95% interval in brackets.
+Two production builds, `main` 8b8526f0 with and without this change, served side by side over HTTP/2 and alternated each
+round on one machine. Chromium; the phone is emulated (390 px, 4x CPU, 80 ms, 6 Mbit/s). Medians in seconds; the last
+column is the paired difference with its 95% interval.
 
-| First visit | `main` | With the copy |
-|---|---|---|
-| Phone: slide seen (12 rounds) | 5.40 (5.01–5.67) | 1.17 (1.14–1.23) |
-| Phone: workspace ready | 5.50 (5.09–5.76) | 5.44 (5.33–5.77) |
-| Desktop: slide seen (15 rounds) | 1.34 (1.25–1.40) | 0.55 (0.50–0.72) |
-| Desktop: workspace ready | 1.40 (1.30–1.46) | 1.43 (1.31–1.51) |
-| Phone: live slide clear | 5.40 (5.01–5.67) | 5.29 (5.13–5.66) |
-| Desktop: live slide clear | 1.34 (1.25–1.40) | 1.34 (1.27–1.40) |
-| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (19 rounds) | 11.29 | 2.10 |
-| Slow 4G phone: the app's own first slide in the page | 9.42 | 9.64 |
+| First visit | `main` | With the copy | Difference |
+|---|---|---|---|
+| Phone: slide seen (14 rounds) | 4.68 | 0.97 | −3.73 (−3.77 to −3.63) |
+| Phone: live slide clear | 4.68 | 4.74 | +0.08 (−0.08 to +0.15) |
+| Phone: workspace ready | 4.78 | 4.83 | +0.08 (−0.06 to +0.17) |
+| Desktop: slide seen (12 rounds) | 1.25 | 0.66 | −0.73 (−1.06 to −0.53) |
+| Desktop: workspace ready | 1.29 | 1.26 | +0.00 (−0.04 to +0.07) |
+| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (12 rounds) | 11.07 | 1.83 | −9.18 (−9.28 to −9.01) |
+| Slow 4G phone: workspace ready | 11.14 | 11.10 | +0.25 (−0.34 to +0.42) |
 
-A returning visitor (40-slide deck, 15 rounds) is unchanged: the paired differences on a cold load and on a reload all
-straddle zero. The slide cannot appear at the 0.7 s first hoped for: that is when the shell itself first paints, and the
-copy then waits for its fonts and the 0.18 s fade.
+**On slow 4G the Studio may be ready about 0.3 s later**, because the copy shares a thin link with the app's code. An
+earlier run of 19 pairs measured 0.3 s (0.01 to 0.69); this one cannot tell it from zero.
+
+A returning visitor (40-slide deck, 12 rounds, phone and desktop) is unchanged: every paired difference on a cold load and
+on a reload straddles zero. The slide cannot appear at the 0.7 s first hoped for: that is when the shell itself first
+paints, and the copy then waits for its fonts and the 0.18 s fade.
 
 At the hand-off at most 0.04% of pixel channels differ, and the boxes agree within 0.02 px, in light and dark at 390, 820
 and 1440 px in Chromium, WebKit and Firefox.
@@ -106,7 +109,9 @@ Emulated phone (Fast 4G, 4x CPU), medians of 16 loads, from the start of the nav
 | 0.98 s | fully visible, after the 0.18 s fade the owner asked for |
 
 The box used to arrive 0.09 s later. `DeckPreview.css` is 1 KB but sits behind an inline `<style>`, so it was requested only
-after the main stylesheet had finished. `hoist-stylesheets.mjs` now announces such a sheet with a preload. All paired over
+after the main stylesheet had finished. `hoist-stylesheets.mjs` now announces such a sheet with a preload, on every page that
+has one: 35 pages, 33 of them for this sheet and two for sheets of their own. First paint came sooner on every page timed (16
+alternated rounds, emulated phone, fast 4G): home 0.03 s, Playground, an inline guide, typography and a concepts page 0.10 to 0.11 s. All paired over
 14 alternated rounds: slide seen 0.09 s sooner (0.07 to 0.13), and against `main` 4.58 s became 0.94 s with the workspace no
 later (−0.12 to +0.04 s).
 
