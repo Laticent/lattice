@@ -67,6 +67,51 @@ test('Shift+F10 opens the menu from the keyboard, and Escape hands focus back to
 	await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-unit'))).toBe('1');
 });
 
+// THE FOCUS COMES BACK AFTER AN ACTION TOO, not only after Escape. Duplicate and Delete move the current slide, so the ⋯ the menu
+// hangs from is unmounted before the menu lets go of the focus; it used to end on the page body, and the next key did nothing.
+const focusedSlide = (page: import('@playwright/test').Page, strip: string) =>
+	page.evaluate((s) => {
+		const a = document.activeElement;
+		return a?.closest('[data-strip]')?.getAttribute('data-strip') === s && a.getAttribute('aria-current') === 'true' ? a.getAttribute('data-unit') : `outside: ${a?.tagName}`;
+	}, strip);
+for (const [strip, by] of [['pills', 'Enter on the ⋯'], ['map', 'Shift+F10']] as const)
+	test(`${strip}: an action chosen by keyboard (${by}) leaves the focus on the current slide @crosswidth @webkit-tablet @gecko`, async ({ page, isMobile }) => {
+		test.skip(isMobile, 'a keyboard arm; the wide projects cover it');
+		if (strip === 'map') await page.getByRole('button', { name: 'Slide map' }).first().click();
+		const box = page.locator(`[data-strip="${strip}"]`);
+		// Reach slide 2 with the arrows, which keep the focus in the strip. Enter on a slide would send it to the editor a moment
+		// later, and under load that landed after the ⋯ had been focused (1 of 30 runs).
+		await box.locator('button[data-unit="3"]').focus();
+		for (const n of [3, 2]) {
+			await page.keyboard.press('ArrowLeft');
+			await expect(counter(page)).toHaveText(`Slide ${n} / 4`);
+			await expect.poll(() => focusedSlide(page, strip)).toBe(String(n - 1));
+		}
+		const pick = async (from: number, id: string) => {
+			if (by === 'Shift+F10') await page.keyboard.press('Shift+F10');
+			else {
+				await box.locator('li', { has: page.locator(`button[data-unit="${from}"]`) }).getByRole('button', { name: 'Slide actions' }).focus();
+				await page.keyboard.press('Enter');
+			}
+			await expect(item(page, 'new-after')).toBeFocused();
+			await item(page, id).focus();
+			await page.keyboard.press('Enter');
+			await expect(menu(page)).toBeHidden();
+		};
+		await pick(1, 'duplicate');
+		await expect.poll(() => order(page)).toBe('Alpha Bravo Bravo Charlie Delta');
+		await expect.poll(() => focusedSlide(page, strip)).toBe('2');
+		await pick(2, 'move-after');
+		await expect.poll(() => order(page)).toBe('Alpha Bravo Charlie Bravo Delta');
+		await expect.poll(() => focusedSlide(page, strip)).toBe('3');
+		await pick(3, 'delete');
+		await expect.poll(() => order(page)).toBe('Alpha Bravo Charlie Delta');
+		await expect.poll(() => focusedSlide(page, strip)).toBe('3');
+		// The strip answers the next key: the focus is really there.
+		await page.keyboard.press('ArrowLeft');
+		await expect(counter(page)).toHaveText('Slide 3 / 4');
+	});
+
 test('the slide map carries the same menu', async ({ page, isMobile }) => {
 	test.skip(isMobile, 'the map toggle lives in the desktop preview bar');
 	await page.getByRole('button', { name: 'Slide map' }).first().click();

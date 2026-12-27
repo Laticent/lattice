@@ -295,6 +295,17 @@ describe('MapRail', () => {
 		expect(document.activeElement?.getAttribute('data-unit')).toBe('199');
 	});
 
+	it('a new layout between the key and its step does not leave the focus on the old tile', () => {
+		const p = props({ count: 7, focus: 5 });
+		const { rerender } = render(<MapRail {...p} />);
+		const tile = screen.getByRole('button', { name: 'Slide 6' });
+		tile.focus();
+		fireEvent.keyDown(tile, { key: 'ArrowDown' });
+		rerender(<MapRail {...p} count={20} />);
+		rerender(<MapRail {...p} count={20} focus={6} />);
+		expect(document.activeElement?.getAttribute('data-unit')).toBe('6');
+	});
+
 	it('a key that moves nothing cannot take keyboard focus later', () => {
 		vi.useFakeTimers();
 		try {
