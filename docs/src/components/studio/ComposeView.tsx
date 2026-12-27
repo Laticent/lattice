@@ -34,7 +34,7 @@ import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_
 import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
-import { adoptRootAttrs } from '@/lib/compose/root-attrs';
+import { updateKeepingSlides } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
@@ -4371,9 +4371,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
-					const kept = adoptRootAttrs(view, next.doc);
-					view.updateState(next);
-					if (kept) repaintPillsRef.current();
+					updateKeepingSlides(view, next, repaintPillsRef.current);
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);

@@ -3,6 +3,7 @@
 // the deck's front matter and the bytes around its slides, so a finish, palette or color-mode change rebuilt every slide's
 // editor to show no difference.
 import type { Node as PMNode } from 'prosemirror-model';
+import type { EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import frontMatterGroups from '../../../../lib/core/front-matter-groups.js';
 
@@ -20,8 +21,7 @@ function drawnFrom(frontMatter: unknown): string {
 }
 
 /** Tell the view its root already has `doc`'s attributes, when they differ only in settings the editor draws nothing from, so
- *  the update that follows compares only the slides. Call it right before `view.updateState`. True when it did: the redraw it
- *  saves also repainted the pills a layout colors, so the caller asks for that.
+ *  the update that follows compares only the slides. Call it right before `view.updateState`. True when it did.
  *
  *  `docView` is internal to prosemirror-view (1.44.4). No public hook reaches it: `docViewDesc` builds the root itself and never
  *  asks `nodeViews`. If an upgrade moves the field, this does nothing, the editor redraws as it did before, and
@@ -34,4 +34,12 @@ export function adoptRootAttrs(view: EditorView, doc: PMNode): boolean {
 	if (drawnFrom(drawn.attrs.frontMatter) !== drawnFrom(doc.attrs.frontMatter)) return false;
 	root.node = doc.type.create(doc.attrs, drawn.content, drawn.marks);
 	return true;
+}
+
+/** `view.updateState`, leaving the slides in place when only such settings changed. The redraw that saves also repainted the
+ *  pills a layout colors, so `onKept` asks for that. */
+export function updateKeepingSlides(view: EditorView, next: EditorState, onKept: () => void): void {
+	const kept = adoptRootAttrs(view, next.doc);
+	view.updateState(next);
+	if (kept) onKept();
 }
