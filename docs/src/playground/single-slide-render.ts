@@ -56,9 +56,8 @@ import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
 import { pluginDataMissing } from '../lib/ensure-plugin-data';
 import { liveMediaAttr } from '../lib/live-media-attr';
-import { renderLiveMarkdown } from '../lib/live-render';
 import { ensureEngine } from '../lib/load-engine';
-import type { RenderMarkdownOpts } from '../lib/render-engine';
+import { renderMarkdown } from '../lib/render-engine';
 import { hasRenderListeners, patchOverflow, type RenderStats, recordRenderSample } from '../lib/render-metrics';
 import { samplesBaseFor } from '../lib/samples-base';
 import { sanitizeSlideHtml } from '../lib/sanitize-slide-html.js';
@@ -2261,6 +2260,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// ONE SHEET FOR THE WHOLE DECK: the deck, not the slide, says whether it carries the pane twins, so a slide swap never
 		// loads another sheet (lib/engine/themes.js `cssFor`, `live`).
 		const panes = mayHavePanes(scan);
+		const liveSheet = panes ? 'panes' : 'plain';
 		const facesReady = themes.ensurePluginFaces(facedUsed, panes);
 		const ensureTheme = extra
 			? themes.ensureBase(panes).then(() => {
@@ -2277,7 +2277,14 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// flight — don't spend an engine render on a torn-down preview.
 				if (disposed || !host.isConnected) return { ok: false, slides: 0, error: 'renderer disposed' };
 				const theme = extra ? extra.name : mode === 'dark' && PG.hasTheme(palette + '-dark') ? palette + '-dark' : palette;
-				const renderLive = (source: string, o: RenderMarkdownOpts) => renderLiveMarkdown(PG, themes, source, theme, panes, o);
+				const renderLive = async (source: string, o: NonNullable<Parameters<typeof renderMarkdown>[3]>) => {
+					const out = await renderMarkdown(PG, source, theme, { ...o, liveSheet });
+					if (panes || !out.html.includes('<fey-pane')) return out;
+					// `mayHavePanes` reads the source as typed, and only the engine knows what it draws: a pane spelled in a way
+					// that reader does not know, written as HTML, or drawn by a plugin. Such a slide still gets the pane sheet.
+					await themes.ensureBase(true);
+					return renderMarkdown(PG, source, theme, { ...o, liveSheet: 'panes' });
+				};
 				let out: { html: string; css: string; width?: number; height?: number; stats?: RenderStats };
 				let engineMs = 0;
 				// GATE the whole-deck render on whether this deck actually needs one (see
@@ -2373,7 +2380,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 					// The unmeasured retry (a failed measured split) draws as Present does, so it shares Present's cache entry.
 					const measuredKey = typeof opts?.caretText === 'string' && !opts?.unmeasured ? 'm' : 'u';
 					const key = typeof opts?.slideIndex === 'number'
-						? `${memoKey(renderSource, theme, mode, extraCss || '', extra?.css || '')}|${panes}|${pluginKey}|${measuredKey}|${samplesBase}|${slicePage ? `${slicePage.offset}/${slicePage.total ?? ''}/${slicePage.at ?? ''}:${slicePage.of ?? ''}/${slicePage.deckSection ? `${slicePage.deckSection.index}of${slicePage.deckSection.total}` : ''}` : ''}`
+						? `${memoKey(renderSource, theme, mode, extraCss || '', extra?.css || '')}|${liveSheet}|${pluginKey}|${measuredKey}|${samplesBase}|${slicePage ? `${slicePage.offset}/${slicePage.total ?? ''}/${slicePage.at ?? ''}:${slicePage.of ?? ''}/${slicePage.deckSection ? `${slicePage.deckSection.index}of${slicePage.deckSection.total}` : ''}` : ''}`
 						: null;
 					// Two caches, because the two paths cache different things: the whole-deck memo
 					// holds ONE un-narrowed deck render, the slice cache holds up to 24 single
@@ -2860,13 +2867,13 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				// subdomain reference takes that host's wildcard away, and the resident <head> can only
 				// change on a full write (lib/core/subresource-csp.mjs `webPolicySig`).
 				const webSig = webPolicySig(allow, webBlocked);
-				// What decides the pane sheet: whether the deck carries the pane twins (`panes`), and the pane classes on
+				// What decides the pane sheet: whether the deck carries the pane twins (`liveSheet`), and the pane classes on
 				// the slide (playground/pane-sheet-sig.js), which matter only for a saved layout the engine does not ship. A
 				// change takes the restyle path, which swaps the sheet only when its bytes differ (`swapSharedSheet` returns
 				// null for the same href) and otherwise just rewrites the style and body in one task. Not in `restyleSig`:
 				// nothing about the frame box changes.
 				const paneSig = paneLayoutsSig([out.html]);
-				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(authorCss)}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive(panes)}|W:${webSig}|P:${panes}:${paneSig}`;
+				const sig = `${theme}|${mode}|${geom.width}x${geom.height}|${drawn ? 'M' : ''}|${hashString(authorCss)}|${hashString(extra?.css || '')}|F:${themes.pluginFacesActive(panes)}|W:${webSig}|P:${liveSheet}:${paneSig}`;
 				// IS THIS RENDER THE SAME SLIDE AS THE LAST ONE, EDITED? The one fact the frame
 				// cannot work out for itself, and the one `patchSlideBody` hands the runtime.
 				// The answer is derived in the kernel, shared with the Playground's filmstrip

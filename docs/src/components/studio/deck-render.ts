@@ -4,9 +4,7 @@
 // refuses. share-export.ts re-exports the public half, so its callers are unchanged.
 
 import { splitSections } from '@laticent/ordito';
-import { renderLiveMarkdown } from '@/lib/live-render';
 import { ensureEngine } from '@/lib/load-engine';
-import { analysisText } from '@/lib/payload-elision';
 import type { FeybonPlaygroundEngine } from '@/lib/playground-global';
 import { pluginsUsed } from '@/lib/plugin-use';
 import { renderMarkdown } from '@/lib/render-engine';
@@ -14,7 +12,6 @@ import { createThemeFetcher } from '@/lib/theme-fetch';
 import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
 import * as hiddenSlides from '../../../../lib/core/hidden-slides.mjs';
-import { mayHavePanes } from '../../../../lib/core/pane-detect.js';
 import { sanitizeStyleText } from '../../../../lib/core/sanitize-style-text.mjs';
 import { unwrapFlatSheet } from '../../../../lib/export/unwrap-flat-sheet.mjs';
 import { samplesBaseFor } from '../../lib/samples-base';
@@ -91,7 +88,7 @@ export type ExtraTheme = { name: string; css: string };
  * (`extra`) has no on-disk CSS, so we register the raw CSS into the engine; a
  * built-in palette is fetched (+ its dark companion) by name as before.
  */
-export async function ensureTheme(options: SingleSlideOptions, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, source?: string, step: StepBound = unbounded, themes = createThemeFetcher(options.themeBase), panes = false): Promise<string> {
+export async function ensureTheme(options: SingleSlideOptions, palette: string, mode: 'light' | 'dark', extra?: ExtraTheme, source?: string, step: StepBound = unbounded): Promise<string> {
 	const PG = pg();
 	// A plugin's faces (the math plugin's) are stripped from the registered base until something asks for them
 	// (2026-08-17 loading audit §9.6). The EXPORT path composes from that same registered
@@ -101,21 +98,21 @@ export async function ensureTheme(options: SingleSlideOptions, palette: string, 
 	// so it must not depend on a live preview having happened to warm the faces first.
 	// Each plugin's own `detect`, as the render's library gate asks it (plugin-use.ts).
 	const faced = source ? pluginsUsed(source, FACED_PLUGINS) : [];
-	// `themes` is by default the export's fetcher: the preview registers only the packed base, so an export loads the whole
-	// one it composes from. A live surface passes a live fetcher, and `panes` picks its packed base.
+	// The preview registers only the packed base, so an export loads the whole one it composes from.
+	const themes = createThemeFetcher(options.themeBase);
 	if (faced.length) {
 		// A fetch that FAILS is swallowed, as before (the output falls back); one that never answers ends under the bound.
-		await step('load the math fonts', () => themes.ensurePluginFaces(faced, panes).catch(() => {}));
+		await step('load the math fonts', () => themes.ensurePluginFaces(faced).catch(() => {}));
 	}
 	if (extra) {
 		// ALWAYS (re-)register so an edited theme re-saved under the same name
 		// exports with the current CSS (addThemes overwrites by name); a hasTheme
 		// guard would silently export the stale theme.
-		await step('load the theme', () => themes.ensureBase(panes));
+		await step('load the theme', () => themes.ensureBase());
 		if (PG) PG.addThemes([{ name: extra.name, css: extra.css }]);
 		return extra.name;
 	}
-	await step('load the theme', () => themes.ensure(palette, mode, panes));
+	await step('load the theme', () => themes.ensure(palette, mode));
 	return mode === 'dark' && PG?.hasTheme(`${palette}-dark`) ? `${palette}-dark` : palette;
 }
 
@@ -162,14 +159,8 @@ export async function buildDeckRender(
 	photos: DeckPhotos = 'inline',
 ): Promise<DeckRender> {
 	const PG = await ensureReady(options);
-	// A surface that stays in this tab shows the same slides under the preview's sheet, which needs no re-scoping of the
-	// whole base. The flat pack has no packed form, so the Reading view keeps the full one.
-	const live = photos === 'live' && styles === 'scoped';
-	const themes = createThemeFetcher(options.themeBase, { live });
-	const panes = live && mayHavePanes(analysisText(source));
-	const theme = await ensureTheme(options, palette, mode, extra, source, unbounded, themes, panes);
-	const renderOpts = { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}) };
-	const out = live ? await renderLiveMarkdown(PG, themes, source, theme, panes, renderOpts) : await renderMarkdown(PG, source, theme, renderOpts);
+	const theme = await ensureTheme(options, palette, mode, extra, source);
+	const out = await renderMarkdown(PG, source, theme, { samplesUrl: samplesBaseFor(options.themeBase), ...(photos === 'inline' ? await assetOpts(source) : {}), ...(styles === 'flat' ? { styles } : {}) });
 	const { previewFontFaceCss } = await loadDeckRenderFonts();
 	// Every surface built from this render is a reader's view (an export, the print panel, the Article, narration), so a
 	// hidden slide leaves here, once, off the engine's own mark.
