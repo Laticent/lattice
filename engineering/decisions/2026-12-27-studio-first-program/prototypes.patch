@@ -11,7 +11,7 @@ index c2e8d76cd..7bdb5c49e 100644
  		// The preview server serves only the built `dist`, which is public; its CORS is the one-line `server.headers` above, so Vite's is off here.
  		preview: { cors: false },
 diff --git a/docs/scripts/inject-modulepreload.mjs b/docs/scripts/inject-modulepreload.mjs
-index 49d588d6d..735ac249d 100644
+index 49d588d6d..670f1a79b 100644
 --- a/docs/scripts/inject-modulepreload.mjs
 +++ b/docs/scripts/inject-modulepreload.mjs
 @@ -43,12 +43,12 @@ const GRAPH_PATH = path.join(DIST, 'chunk-graph.json');
@@ -25,7 +25,7 @@ index 49d588d6d..735ac249d 100644
  		// whose static closure we preload; it statically imports StudioShell, so
  		// the shell + its deps are still fully covered.
 -		sourceSuffix: 'src/components/studio/StudioIsland.tsx',
-+		sourceSuffix: `src/components/studio/${{ core2: 'P9Core2', replay: 'StudioIsland' }[process.env.P9_VARIANT] ?? 'P9Core'}.tsx`,
++		sourceSuffix: `src/components/studio/${{ core2: 'P9Core2', core3: 'P9Core3', replay: 'StudioIsland' }[process.env.P9_VARIANT] ?? 'P9Core'}.tsx`,
  		// The lint core (authoring-core) was preloaded here as "eager in practice" until 2026-10-14.
  		// It now loads after first paint through the lint door, so it is listed in lazyOnlySuffixes
  		// below instead (engineering/decisions/2026-10-14-engine-spine.md §5).
@@ -33,7 +33,7 @@ index 49d588d6d..735ac249d 100644
  			`inject-modulepreload: ${entry.page} now loads ${leaks.join(', ')} at startup. These load on first open (see lazyOnlySuffixes in this file); find the eager module that imports one of them statically and make it a type-only or dynamic import.`,
  		);
  	}
-+	if (process.env.P9_VARIANT === 'core2' && entry.p9) { const st = resolveTransitiveDeps(graph, findEntryChunk(graph, 'src/components/studio/p9-stage.tsx')); for (const f of st.jsChunks) if (!jsChunks.includes(f)) jsChunks.push(f); }
++	if (['core2', 'core3'].includes(process.env.P9_VARIANT) && entry.p9) { const st = resolveTransitiveDeps(graph, findEntryChunk(graph, 'src/components/studio/p9-stage.tsx')); for (const f of st.jsChunks) if (!jsChunks.includes(f)) jsChunks.push(f); }
 +	if (entry.p9 && process.env.P9_VARIANT !== 'replay') {
 +		const shell = resolveTransitiveDeps(graph, findEntryChunk(graph, 'src/components/studio/StudioIsland.tsx'));
 +		const rest = shell.jsChunks.filter((f) => !jsChunks.includes(f)).map((f) => '/' + f);
@@ -70,6 +70,141 @@ index 000000000..ba1dc89fd
 +const z=Object.entries(pk).filter(([,v])=>v[1]<v[0]*.05); console.log('\nmodules/packages with <5% executed:',z.length,'KB',(z.reduce((a,[,v])=>a+v[0],0)/1024)|0);
 +console.log('\nlazy before slide:'); for(const [k,v] of Object.entries(lazy).sort((a,b)=>b[1][0]-a[1][0]).slice(0,22)) console.log((v[0]/1024).toFixed(1).padStart(7),(v[1]/1024).toFixed(1).padStart(7),k);
 +fs.writeFileSync('../.scratch/p9/coverage.json',JSON.stringify(mods));
+diff --git a/docs/scripts/p9-flicker.mjs b/docs/scripts/p9-flicker.mjs
+new file mode 100644
+index 000000000..1b117ec10
+--- /dev/null
++++ b/docs/scripts/p9-flicker.mjs
+@@ -0,0 +1,22 @@
++// Record every painted frame across the handover and compare the SLIDE's own pixels (or the editor's) from one to the next.
++import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
++const req = createRequire(import.meta.url); const { chromium } = req('playwright'); const sharp = req('sharp');
++const url = process.env.ARMS.split('=').slice(1).join('='); const RUNS = +(process.env.RUNS || 1); const pane = process.env.PANE || 'preview';
++const spki = fs.readFileSync(path.join(os.tmpdir(), `feybon-h2-spki-${/:(\d+)/.exec(url)[1]}`), 'utf8').trim();
++const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: [`--ignore-certificate-errors-spki-list=${spki}`] });
++for (let r = 0; r < RUNS; r++) {
++	const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const page = await ctx.newPage(); const cdp = await ctx.newCDPSession(page);
++	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 786432, uploadThroughput: 786432 });
++	await page.addInitScript((edit) => { if (window.top !== window) return; window.__g = []; const tick = () => { const q = edit ? [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length) : document.querySelector('[aria-label="Live deck preview"] iframe.live'); if (edit && !window.__t) { const c = document.querySelector('#p9-core [aria-label^="Compose"]'); if (c) { window.__t = 1; c.click(); } } if (q) { const x = (edit ? q.parentElement : q).getBoundingClientRect(); const k = [x.left, x.top, x.width, x.height].map((v) => +v.toFixed(2)).join(); if (window.__g.at(-1)?.[1] !== k) window.__g.push([Math.round(performance.now()), k]); } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, pane === 'edit');
++	const shots = []; cdp.on('Page.screencastFrame', (e) => { shots.push([e.metadata.timestamp, e.data]); void cdp.send('Page.screencastFrameAck', { sessionId: e.sessionId }).catch(() => {}); });
++	await page.goto(url, { waitUntil: 'commit' }); const org = await page.evaluate(() => performance.timeOrigin); await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
++	const has = (n) => page.evaluate((x) => performance.getEntriesByName(x)[0]?.startTime ?? null, n); const end = Date.now() + 20000; let at = null; while ((at = await has('p9-adopted-preview')) == null && Date.now() < end) await new Promise((f) => setTimeout(f, 60)); await new Promise((f) => setTimeout(f, 2500)); await cdp.send('Page.stopScreencast');
++	const geo = await page.evaluate(() => window.__g); const slide = await has('p9-slide'); const rect = geo.at(-1)[1].split(',').map(Number);
++	const crop = { left: Math.ceil(Math.max(0, rect[0])) + 3, top: Math.ceil(rect[1]) + 3, width: Math.floor(Math.min(390, rect[2])) - 6, height: Math.floor(Math.min(rect[3], 844 - rect[1])) - 6 };
++	const px = []; for (const [t, d] of shots) { const ms = Math.round(t * 1000 - org); if (ms < at - 700) continue; px.push([ms, await sharp(Buffer.from(d, 'base64')).extract(crop).removeAlpha().raw().toBuffer()]); }
++	const last = px.at(-1)[1]; const diff = (a, c) => { let n = 0; for (let i = 0; i < a.length; i += 3) if (Math.abs(a[i] - c[i]) > 12 || Math.abs(a[i + 1] - c[i + 1]) > 12 || Math.abs(a[i + 2] - c[i + 2]) > 12) n++; return +((n * 300) / a.length).toFixed(2); };
++	console.log(JSON.stringify({ pane, slide: Math.round(slide), adopted: Math.round(at), frames: px.length, afterAdoption: px.filter((x) => x[0] >= at - 100).length, boxMoves: geo.slice(-4), pctFromFinal: px.map(([t, p], i) => [t, diff(p, last), i ? diff(p, px[i - 1][1]) : 0]).filter((x) => x[1] || x[2]).slice(-14) }));
++	if (process.env.SHOT) { const near = shots.map((s) => [Math.round(s[0] * 1000 - org), s[1]]).filter((s) => s[0] > at - 400).slice(0, 30); for (const [i, s] of near.entries()) fs.writeFileSync(`${process.env.SHOT}.${pane}.${i}.${s[0]}.png`, Buffer.from(s[1], 'base64')); }
++	await ctx.close();
++}
++await b.close();
+diff --git a/docs/scripts/p9-hand.mjs b/docs/scripts/p9-hand.mjs
+new file mode 100644
+index 000000000..51c82692b
+--- /dev/null
++++ b/docs/scripts/p9-hand.mjs
+@@ -0,0 +1,59 @@
++// The handover: open Compose as early as it answers, type one character every KEY ms until 2 s after the shell is live,
++// then undo and reload. Does the frame, the editor and every character survive, and how long do keys wait?
++import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
++const { chromium } = createRequire(import.meta.url)('playwright');
++const arms = process.env.ARMS.split(',').map((a) => a.split(/=(.*)/).slice(0, 2)); const RUNS = +(process.env.RUNS || 1); const KEY = +(process.env.KEY || 150);
++const keys = arms.map(([, u]) => fs.readFileSync(path.join(os.tmpdir(), `feybon-h2-spki-${/:(\d+)/.exec(u)[1]}`), 'utf8').trim());
++const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: [`--ignore-certificate-errors-spki-list=${keys.join(',')}`] });
++const inPage = () => {
++	const m = (window.__h = { lat: [], lts: [], frames: 0, docs: 0, eds: 0 }); const t = () => Math.round(performance.now());
++	new PerformanceObserver((l) => { for (const e of l.getEntries()) m.lts.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ type: 'longtask', buffered: true });
++	const hit = (label) => { for (const e of document.querySelectorAll(`[aria-label="${label}"]`)) { const r = e.getBoundingClientRect(); if (!r.width) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (h && e.contains(h)) return e; } return null; };
++	let F, D, E;
++	document.addEventListener('beforeinput', (e) => { const at = e.timeStamp; requestAnimationFrame(() => m.lat.push([Math.round(at), Math.round(performance.now() - at)])); }, true);
++	const tick = () => {
++		const now = t(); const f = document.querySelector('[aria-label="Live deck preview"] iframe.live'); const d = f?.contentDocument?.querySelector('.feybon section') ? f.contentDocument : null;
++		if (f && f !== F) { F = f; m.frames++; } if (d && d !== D) { D = d; m.docs++; m.first ??= now; }
++		if (m.tap == null) { const c = hit('Compose — rich editor'); if (c) { m.tap = now; c.click(); } }
++		const pm = [...document.querySelectorAll('.ProseMirror[contenteditable="true"]')].find((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible');
++		if (pm && pm !== E) { E = pm; m.eds++; if (m.ed == null) { m.ed = now; const p = pm.querySelector('h1,h2,p') || pm; pm.focus(); const s = getSelection(); s.selectAllChildren(p); s.collapseToEnd(); } }
++		if (m.ed != null) { const a = document.activeElement; if (a !== E) (m.lostFocus ??= []).length < 8 && m.lostFocus.push([now, a?.tagName + '.' + String(a?.className).slice(0, 30)]); }
++		if (m.shell == null && document.readyState !== 'loading') { const el = document.getElementById('studio-ssr-shell'); if (!el || el.dataset.handoff) m.shell = now; }
++		requestAnimationFrame(tick);
++	};
++	requestAnimationFrame(tick);
++};
++const text = () => { const p = [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length); return (p?.querySelector('h1,h2,p') || p)?.textContent ?? null; };
++const frameText = () => document.querySelector('[aria-label="Live deck preview"] iframe.live')?.contentDocument?.querySelector('.feybon section h1, .feybon section h2')?.textContent ?? null;
++const all = {};
++for (let r = 0; r < RUNS; r++) for (const [name, url] of r % 2 ? [...arms].reverse() : arms) {
++	const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const page = await ctx.newPage(); const errs = [];
++	page.on('pageerror', (e) => errs.push(e.message.slice(0, 200))); page.on('console', (c) => c.type() === 'error' && errs.push('console ' + c.text().slice(0, 160)));
++	const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 786432, uploadThroughput: 786432 });
++	await page.addInitScript(`if (window.top === window) (${inPage})()`); await page.goto(url, { waitUntil: 'commit' });
++	const nap = (ms) => new Promise((f) => setTimeout(f, ms)); const st = () => page.evaluate(() => ({ ed: window.__h?.ed, shell: window.__h?.shell })).catch(() => ({}));
++	const end = Date.now() + 15000; while ((await st()).ed == null && Date.now() < end) await nap(40);
++	const before = await page.evaluate(text); const abc = 'abcdefghijklmnopqrstuvwxyz'; let sent = ''; let stop = Infinity; const sends = [];
++	while (Date.now() < Math.min(stop, end + 8000)) { const ch = abc[sent.length % 26]; sent += ch; const t0 = Date.now(); sends.push(cdp.send('Input.insertText', { text: ch }).then(() => Date.now() - t0)); await nap(KEY); if (stop === Infinity) void st().then((s) => { if (s.shell != null && s.ed != null && stop === Infinity) stop = Date.now() + 2000; }); }
++	const wait = await Promise.all(sends); await nap(1200);
++	const o = await page.evaluate(() => window.__h); o.kept = (await page.evaluate(text)) === before + sent; if (!o.kept) o.got = await page.evaluate(text); o.sent = sent.length; o.waitMax = Math.max(...wait); o.waits = wait.filter((x) => x > 100).length;
++	o.preview = ((await page.evaluate(frameText)) || '').endsWith(sent.slice(-6));
++	const T = o.lts.filter((x) => x[0] + x[1] > o.ed); o.maxTask = Math.max(0, ...T.map((x) => x[1])); o.blocked = T.reduce((a, x) => a + x[1] - 50, 0);
++	o.marks = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType('mark').filter((x) => x.name.startsWith('p9')).map((x) => [x.name, Math.round(x.startTime)])));
++	if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}.${name}.png` });
++	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await nap(600);
++	const ft = () => page.evaluate(() => (document.querySelector('[aria-label="Live deck preview"] iframe.live')?.contentDocument?.body?.innerText ?? '').replace(/\s+/g, ''));
++	const press = async (l) => { const b = await page.evaluate((l) => { for (const e of document.querySelectorAll(`[aria-label="${l}"]`)) { const r = e.getBoundingClientRect(); if (r.width) { const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (e.contains(h)) return [r.left + r.width / 2, r.top + r.height / 2]; } } return null; }, l); if (b) await page.touchscreen.tap(...b); return !!b; };
++	o.tapPreview = await press('Preview'); await nap(900); const f1 = await ft(); o.preview = f1.includes(sent.slice(-6)); if (!o.preview) o.f1 = f1.slice(0, 120);
++	if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}.${name}.pv.png` });
++	o.next = await press('Next slide'); await nap(1200); o.slide2 = (await ft()).includes('Spendtheevening');
++	await press('Previous slide'); await nap(700); await press('Compose — rich editor'); await nap(700); await page.evaluate(() => [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length)?.focus());
++	let n = 0; for (; n < 12; n++) { await page.keyboard.press('Control+z'); await nap(250); if ((await page.evaluate(text)) === before) break; } o.undo = (await page.evaluate(text)) === before; o.undoSteps = n + 1; await page.keyboard.press('Control+Shift+z'); for (let i = 0; i < n; i++) { await nap(150); await page.keyboard.press('Control+Shift+z'); } await nap(900); o.redo = (await page.evaluate(text)) === before + sent;
++	o.sameFrame = await page.evaluate(() => window.__h.frames) === 1 && (await page.evaluate(() => window.__h.eds)) === 1;
++	await page.reload({ waitUntil: 'commit' }); await nap(5000); o.saved = await page.evaluate((s) => Object.keys(localStorage).some((k) => localStorage.getItem(k).includes(s)), sent.slice(-12));
++	 o.reloaded = (await ft()).includes(sent.slice(-12)) || (await page.evaluate(() => document.body.textContent)).includes(sent.slice(-12));
++	(all[name] ??= []).push(o); const { lts, lat, ...show } = o; if (process.env.V) console.log(name, JSON.stringify(show), errs.slice(0, 4).join(' | ')); await ctx.close();
++}
++await browser.close(); const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return `${s[s.length >> 1]} (${s[0]}-${s[s.length - 1]})`; };
++for (const k of ['ed', 'shell', 'frames', 'docs', 'eds', 'sent', 'waitMax', 'waits', 'maxTask', 'blocked', 'undoSteps']) console.log(k.padEnd(9), arms.map(([n]) => `${n}: ${med(all[n].map((o) => o[k] ?? -1))}`.padEnd(30)).join(' '));
++for (const k of ['kept', 'preview', 'slide2', 'undo', 'redo', 'sameFrame', 'saved', 'reloaded']) console.log(k.padEnd(9), arms.map(([n]) => `${n}: ${all[n].filter((o) => o[k]).length}/${all[n].length}`.padEnd(30)).join(' '));
+diff --git a/docs/scripts/p9-open.mjs b/docs/scripts/p9-open.mjs
+new file mode 100644
+index 000000000..9fc03c697
+--- /dev/null
++++ b/docs/scripts/p9-open.mjs
+@@ -0,0 +1,36 @@
++// Tap ONE control as early as it answers; when is its RESULT on screen? ACT=Present | Share | Next slide
++import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
++const { chromium } = createRequire(import.meta.url)('playwright');
++const arms = process.env.ARMS.split(',').map((a) => a.split(/=(.*)/).slice(0, 2)); const RUNS = +(process.env.RUNS || 1); const acts = (process.env.ACT || 'Present,Share,Next slide').split(',');
++const keys = arms.map(([, u]) => fs.readFileSync(path.join(os.tmpdir(), `feybon-h2-spki-${/:(\d+)/.exec(u)[1]}`), 'utf8').trim());
++const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: [`--ignore-certificate-errors-spki-list=${keys.join(',')}`] });
++const inPage = (act) => {
++	const m = (window.__o = {}); const t = () => Math.round(performance.now());
++	const vis = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility === 'visible';
++	const count = () => [...document.querySelectorAll('[data-shell-unknowable="slide-counter"]')].filter((e) => !e.closest('[inert]') && !e.closest('#studio-ssr-shell') && vis(e)).some((e) => /\b2 \/ /.test(e.textContent));
++	const seen = (f) => { if (!f || !vis(f)) return false; let o = 1; for (let n = f; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o > 0.98 && f.contentWindow?.__feybonFontsSettled !== false; };
++	const frame = (sel, re) => seen(document.querySelector(sel)) && re.test((document.querySelector(sel)?.contentDocument?.querySelector('.feybon section')?.textContent ?? '').replace(/\s+/g, ' '));
++	const tick = () => {
++		const now = t();
++		if (m.tap == null) for (const e of document.querySelectorAll(`[aria-label="${act}"]`)) { const r = e.getBoundingClientRect(); if (!r.width) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (h && e.contains(h) && !e.closest('#studio-ssr-shell') && e.tagName === 'BUTTON') { m.tap = now; e.click(); break; } }
++		if (m.tap != null) {
++			if (act === 'Present' && frame('[aria-label="Presented slide"] iframe.live', /You tell the story/)) m.done ??= now;
++			if (act === 'Share') { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => vis(x) && x.querySelectorAll('button').length > 3); if (d) m.done ??= now; }
++			if (act === 'Next slide') { if (count()) m.count ??= now; if (frame('[aria-label="Live deck preview"] iframe.live', /Spend the evening/)) m.done ??= now; }
++		}
++		requestAnimationFrame(tick);
++	};
++	requestAnimationFrame(tick);
++};
++const med = (xs) => { const s = xs.map((x) => x ?? Infinity).sort((a, b) => a - b); return `${s[s.length >> 1]} (${s[0]}-${s[s.length - 1]})`; };
++for (const act of acts) { const all = {};
++	for (let r = 0; r < RUNS; r++) for (const [name, url] of r % 2 ? [...arms].reverse() : arms) {
++		const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); const page = await ctx.newPage(); const errs = []; page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
++		const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 786432, uploadThroughput: 786432 });
++		await page.addInitScript(`if (window.top === window) (${inPage})(${JSON.stringify(act)})`); await page.goto(url, { waitUntil: 'commit' });
++		const end = Date.now() + 15000; let o = {}; while (Date.now() < end) { o = await page.evaluate(() => window.__o ?? {}).catch(() => ({})); if (o.done != null && (act !== 'Next slide' || o.count != null)) break; await new Promise((f) => setTimeout(f, 60)); }
++		if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}.${name}.${act.split(' ')[0]}.png` }); (all[name] ??= []).push(o); console.log(`sample ${act} ${name} ${JSON.stringify(o)} ${errs.join('|')}`); await ctx.close();
++	}
++	for (const k of ['tap', 'count', 'done']) if (k !== 'count' || act === 'Next slide') console.log(act.padEnd(11), k.padEnd(6), arms.map(([n]) => `${n}: ${med(all[n].map((o) => o[k]))}`.padEnd(30)).join(' '));
++}
++await browser.close();
 diff --git a/docs/scripts/p9-profile.mjs b/docs/scripts/p9-profile.mjs
 new file mode 100644
 index 000000000..3f877a39a
@@ -320,6 +455,26 @@ index 000000000..625bdbc62
 +await p.goto(url, { waitUntil: 'commit' }); await new Promise((r) => setTimeout(r, +cut + 1500));
 +const l = Object.values(R).filter((r) => r.e && r.s * 1000 < +cut && r.b > 3000).sort((a, b) => a.e - b.e); for (const r of l) console.log(r.s.toFixed(2), r.e.toFixed(2), String(Math.round(r.b / 1024)).padStart(4) + 'K', r.p.padEnd(8), r.u);
 +console.log(await p.evaluate(() => performance.getEntriesByType('mark').filter((m) => m.name.startsWith('p9')).map((m) => m.name + ' ' + Math.round(m.startTime)).join(', '))); await b.close();
+diff --git a/docs/src/components/studio/FocusedPreview.tsx b/docs/src/components/studio/FocusedPreview.tsx
+index 5e1e17836..3e2a3ae30 100644
+--- a/docs/src/components/studio/FocusedPreview.tsx
++++ b/docs/src/components/studio/FocusedPreview.tsx
+@@ -32,6 +32,7 @@ import { useFocus } from '@/lib/fuoco/react';
+ import { frontMatterBlock } from '../../lib/front-matter';
+ import { SLIDE_SEP } from './deck-ops';
+ import { mayHavePaneSlides } from './pane-probe';
++import { AdoptedPreview, core } from './p9-adopt';
+ import { hasDrawnFence } from './slide-thumb';
+ import { slideRendered } from './studio-store';
+ 
+@@ -140,5 +141,6 @@ export function FocusedPreview({ hub, index, viewChunks, viewIndex, paneMod, sli
+ 		[hub, index, viewChunks, deckRuns, fm, ahead, counts, rest.deckId],
+ 	);
+ 
+-	return <DeckPreview {...rest} lead={ahead} sample={sample} slideIndex={viewIndex} caretText={line} panePage={panePage} pageIndex={pageIndex} runIsSlides={sections > 1} onSplitPage={onSplitPage} />;
++	const Host = (core.on ? AdoptedPreview : DeckPreview) as typeof DeckPreview;
++	return <Host {...rest} lead={ahead} sample={sample} slideIndex={viewIndex} caretText={line} panePage={panePage} pageIndex={pageIndex} runIsSlides={sections > 1} onSplitPage={onSplitPage} />;
+ }
 diff --git a/docs/src/components/studio/P9Core.tsx b/docs/src/components/studio/P9Core.tsx
 new file mode 100644
 index 000000000..bde463be0
@@ -424,6 +579,113 @@ index 000000000..f94db4f22
 +		</div>
 +	);
 +}
+diff --git a/docs/src/components/studio/P9Core3.tsx b/docs/src/components/studio/P9Core3.tsx
+new file mode 100644
+index 000000000..187a69df7
+--- /dev/null
++++ b/docs/src/components/studio/P9Core3.tsx
+@@ -0,0 +1,62 @@
++// SCRATCH PROTOTYPE: the first program keeps its preview frame and its editor; the shell adopts them.
++import * as React from 'react';
++import { core, usePublished } from './p9-adopt';
++import { mark, startShell } from './p9-start';
++const Stage = React.lazy(() => import('./p9-stage'));
++const loadCompose = () => import('./ComposeView');
++const Compose = React.lazy(async () => ({ default: (await loadCompose()).ComposeView }));
++const Present = React.lazy(() => import('./p9-present'));
++const Share = React.lazy(async () => ({ default: (await import('./ShareSheet')).ShareSheet }));
++core.on = true;
++const Btn = ({ label, on, onClick }: { label: string; on?: boolean; onClick?: () => void }) => <button type="button" aria-label={label} aria-pressed={on} onClick={onClick} className="grid min-h-11 flex-1 place-items-center border border-border bg-card text-[12px] font-semibold" style={on ? { background: 'var(--accent)' } : undefined}>{label.split(' ')[0]}</button>;
++const setHandle = (h: any) => { core.handle = h; };
++// Glues `node` to the shell's slot (a stand-in for the layout the real design would share).
++function useGlue(ref: React.RefObject<HTMLDivElement | null>, slot: HTMLElement | null | undefined) {
++	React.useLayoutEffect(() => {
++		if (!slot) return;
++		let raf = 0; let last = '';
++		const f = () => { const n = ref.current; if (n) { const r = slot.getBoundingClientRect(); const v = r.width ? getComputedStyle(slot).visibility : 'hidden'; const k = [r.left, r.top, r.width, r.height, v].join(); if (k !== last) { last = k; Object.assign(n.style, { inset: 'auto', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, visibility: v, pointerEvents: v === 'visible' ? 'auto' : 'none' }); } } raf = requestAnimationFrame(f); };
++		f(); return () => cancelAnimationFrame(raf);
++	}, [slot, ref]);
++}
++export default function P9Core3({ options, source: src0, id, total, rules }: { rules: any; options: any; source: string; id: string; total: number }) {
++	const [source, setSource] = React.useState(src0);
++	const [at, setAt] = React.useState(0);
++	const [pane, setPane] = React.useState<'preview' | 'edit'>('preview');
++	const [over, setOver] = React.useState<'present' | 'share' | null>(null);
++	const [shown, setShown] = React.useState(0);
++	const onShown = React.useCallback(() => { const i = (document.querySelector('#p9-core [aria-label="Live deck preview"]') as any)?.__feybonShownSlide?.index; if (typeof i === 'number') setShown(i); }, []);
++	const [first, setFirst] = React.useState(false);
++	const box = React.useMemo(() => document.getElementById('ssr-slidebox')?.getBoundingClientRect(), []);
++	const { preview, compose } = usePublished();
++	core.at = at; core.pane = pane;
++	const pubC = React.useRef(compose); pubC.current = compose;
++	const own = React.useRef(source); const pending = React.useRef(false); const typed = React.useRef(false);
++	React.useEffect(() => { mark('p9-live'); }, []);
++	const onFirst = React.useCallback(() => { mark('p9-slide'); setFirst(true); void loadCompose(); setTimeout(startShell, 0); }, []);
++	// The shell now has a preview: tell it the slide is up, which it would otherwise wait for.
++	const told = React.useRef(false);
++	React.useEffect(() => { if (preview && first && !told.current) { told.current = true; mark('p9-adopted-preview'); preview.props.onFirstRender?.(); } }, [preview, first]);
++	// The shell now has a Compose: hand it what was typed, as an ordinary edit of the text it opened.
++	const adopted = React.useRef(false);
++	React.useEffect(() => { if (compose && !adopted.current) { adopted.current = true; mark('p9-adopted-compose'); if (typed.current && own.current !== compose.props.source) { pending.current = true; compose.props.onChange(own.current, { label: 'Typing' }); } } }, [compose]);
++	const onChange = React.useCallback((n: string, meta?: any) => { own.current = n; typed.current = true; setSource(n); const c = pubC.current; if (c && adopted.current) { pending.current = true; c.props.onChange(n, meta); } }, []);
++	if (compose && compose.props.source === own.current) pending.current = false;
++	const text = compose && adopted.current && !pending.current ? compose.props.source : source;
++	if (compose && adopted.current && !pending.current) own.current = compose.props.source;
++	const stageRef = React.useRef<HTMLDivElement>(null); const editRef = React.useRef<HTMLDivElement>(null);
++	useGlue(stageRef, preview?.el); useGlue(editRef, compose?.el);
++	const go = (d: number) => setAt((i) => Math.max(0, Math.min(total - 1, i + d)));
++	const shell = !!preview;
++	const showEdit = pane === 'edit' || !!compose;
++	return (
++		<div id="p9-core" style={{ position: 'fixed', inset: 0, zIndex: 12, pointerEvents: 'none' }}>
++			<div ref={stageRef} style={{ position: 'fixed', left: box?.left, top: box?.top, width: box?.width, height: box?.height, pointerEvents: 'auto' }}><React.Suspense fallback={null}><Stage options={options} source={source} at={at} id={id} onFirst={onFirst} onShown={onShown} over={preview?.props} /></React.Suspense></div>
++			{showEdit && <div ref={editRef} className="cs-pane flex flex-col bg-background" style={{ position: 'fixed', inset: '103.39px 0 0 0', pointerEvents: 'auto' }}><React.Suspense fallback={null}><Compose className="flex-1" visible {...rules} {...(compose?.props ?? {})} ref={setHandle} source={text} onChange={onChange} resetKey={id} /></React.Suspense></div>}
++			{!shell && <div className="flex bg-background" style={{ position: 'fixed', top: 54, left: 0, right: 0, pointerEvents: 'auto' }}><Btn label="Preview" on={pane === 'preview'} onClick={() => setPane('preview')} /><Btn label="Compose — rich editor" on={pane === 'edit'} onClick={() => setPane('edit')} /><Btn label="Markdown source" /><Btn label="Present" on={over === 'present'} onClick={() => setOver('present')} /><Btn label="Share" on={over === 'share'} onClick={() => setOver('share')} /></div>}
++			{!shell && pane === 'preview' && <div className="flex bg-background" style={{ position: 'fixed', bottom: 40, left: 90, right: 90, pointerEvents: 'auto' }}><Btn label="Previous slide" onClick={() => go(-1)} /><span data-shell-unknowable="slide-counter" className="grid flex-1 place-items-center">{shown + 1} / {total}</span><Btn label="Next slide" on={at !== shown} onClick={() => go(1)} /></div>}
++			{over === 'present' && <React.Suspense fallback={null}><Present source={source} options={options} startIndex={at} onClose={() => setOver(null)} /></React.Suspense>}
++			{over === 'share' && <React.Suspense fallback={null}><Share open onOpenChange={(v: boolean) => { if (!v) setOver(null); }} deckTitle="Welcome" source={source} deckId={id} options={options} palette="cuoio" mode="light" onPresent={() => setOver('present')} /></React.Suspense>}
++		</div>
++	);
++}
+diff --git a/docs/src/components/studio/StudioShell.tsx b/docs/src/components/studio/StudioShell.tsx
+index d13846b2e..36b218556 100644
+--- a/docs/src/components/studio/StudioShell.tsx
++++ b/docs/src/components/studio/StudioShell.tsx
+@@ -126,6 +126,7 @@ import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
+ import { FeybonMark } from './FeybonMark';
+ import { finishSelectGroups, finishSwatchFor, type SavedFinishMenuEntry } from './FinishPicker';
+ import { FocusedPreview } from './FocusedPreview';
++import { AdoptedCompose, core as p9core } from './p9-adopt';
+ import type { FoundrySeed } from './Foundry';
+ import type { FeybonImport } from './feybon-file';
+ import { activeFinish } from './finish-catalog';
+@@ -313,7 +314,7 @@ const Editor = React.lazy(() => import('./Editor').then((m) => ({ default: m.Edi
+ // Foundry and Editor splits were. A React.lazy over a
+ // forwardRef component still forwards `ref` in React 19, so `composeRef` reaches its
+ // useImperativeHandle. See engineering/decisions/2026-08-17-studio-dynamic-loading-audit.md §9.4.
+-const ComposeView = React.lazy(() => import('./ComposeView').then((m) => ({ default: m.ComposeView })));
++const ComposeView = (p9core.on ? AdoptedCompose : React.lazy(() => import('./ComposeView').then((m) => ({ default: m.ComposeView })))) as unknown as React.LazyExoticComponent<typeof import('./ComposeView').ComposeView>;
+ 
+ // Split out of the #1751 StudioShell-coupling spike — full measurement (-23.8KB gz, -2
+ // chunks, 29 real e2e tests green) in
+@@ -1604,7 +1605,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+ 	// opens in Compose, a deck with slides in Preview. The pre-paint seed draws the same pane, so nothing flips.
+ 	// A reload of the same deck returns to the pane the author left (`readPhonePane`; the owner's answer "B").
+ 	const bootPaneRemembered = React.useRef(readPhonePane(deck.id));
+-	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => bootPaneRemembered.current ?? bootPhonePane(deckLoaded(deck.id) ? source : null));
++	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => (p9core.on ? p9core.pane : null) ?? bootPaneRemembered.current ?? bootPhonePane(deckLoaded(deck.id) ? source : null));
+ 	// The slide map: the thumbnail picker, in the slide strip in place of the pills (one picker at a
+ 	// time, at every width, so the map never takes width beside the slide). Off by default and
+ 	// remembered; read after hydration so the server and the client agree.
+@@ -2872,7 +2873,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+ 	// Read on the FIRST render, before any effect could write the key; applied once at mount,
+ 	// when the index exists (the render above fed the hub).
+ 	const bootSlideRef = React.useRef<number | null>(null);
+-	bootSlideRef.current ??= loadBootSlide();
++	bootSlideRef.current ??= p9core.on ? p9core.at : loadBootSlide();
+ 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per mount, by design.
+ 	React.useEffect(() => {
+ 		// The caret's line comes back with the slide (saved on leaving, `flushActiveDeck`); with a real keyboard the editor takes
 diff --git a/docs/src/components/studio/newcomer-bake.ts b/docs/src/components/studio/newcomer-bake.ts
 index 299729339..1c707ae94 100644
 --- a/docs/src/components/studio/newcomer-bake.ts
@@ -437,6 +699,34 @@ index 299729339..1c707ae94 100644
  			})
  		: null;
  	return taken;
+diff --git a/docs/src/components/studio/p9-adopt.tsx b/docs/src/components/studio/p9-adopt.tsx
+new file mode 100644
+index 000000000..a57ea3957
+--- /dev/null
++++ b/docs/src/components/studio/p9-adopt.tsx
+@@ -0,0 +1,22 @@
++// SCRATCH: the shell hands its preview and Compose PROPS to the instances the first program already mounted.
++import * as React from 'react';
++type Pub = { props: any; el: HTMLElement } | null;
++const state: { preview: Pub; compose: Pub } = { preview: null, compose: null };
++const subs = new Set<() => void>();
++let ver = 0;
++export const core = { on: false, handle: null as any, at: 0, pane: 'preview' as 'preview' | 'edit' };
++const emit = () => { ver++; for (const f of [...subs]) f(); };
++export const publish = (k: 'preview' | 'compose', v: Pub) => { state[k] = v; emit(); };
++export function usePublished() { React.useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => ver); return state; }
++function useSlot(k: 'preview' | 'compose', props: any) {
++	const ref = React.useRef<HTMLDivElement>(null);
++	React.useLayoutEffect(() => { if (ref.current) publish(k, { props, el: ref.current }); });
++	React.useLayoutEffect(() => () => publish(k, null), [k]);
++	return ref;
++}
++export function AdoptedPreview(props: any) { const ref = useSlot('preview', props); return <div ref={ref} data-p9-slot="preview" className="size-full" />; }
++export const AdoptedCompose = React.forwardRef<any, any>(function AdoptedCompose(props, fwd) {
++	const ref = useSlot('compose', props);
++	React.useImperativeHandle(fwd, () => new Proxy({}, { get: (_, p) => (...a: any[]) => core.handle?.[p]?.(...a) }), []);
++	return <div ref={ref} data-p9-slot="compose" className="min-h-0 flex-1" />;
++});
 diff --git a/docs/src/components/studio/p9-icons.ts b/docs/src/components/studio/p9-icons.ts
 new file mode 100644
 index 000000000..dbc769f11
@@ -444,9 +734,20 @@ index 000000000..dbc769f11
 +++ b/docs/src/components/studio/p9-icons.ts
 @@ -0,0 +1 @@
 +export { Eye, FileText, PencilLine as Editing } from 'lucide-react';
+diff --git a/docs/src/components/studio/p9-present.tsx b/docs/src/components/studio/p9-present.tsx
+new file mode 100644
+index 000000000..bb78a8b21
+--- /dev/null
++++ b/docs/src/components/studio/p9-present.tsx
+@@ -0,0 +1,5 @@
++// SCRATCH: Present, opened without the shell.
++import { splitSlides } from '../../lib/deck-lint';
++import { frontMatterBlock, stripFrontMatter } from '../../lib/front-matter';
++import { PresentOverlay } from './PresentOverlay';
++export default function P9Present({ source, ...p }: any) { return <PresentOverlay open slides={splitSlides(stripFrontMatter(source))} frontMatter={frontMatterBlock(source)} {...p} />; }
 diff --git a/docs/src/components/studio/p9-stage.tsx b/docs/src/components/studio/p9-stage.tsx
 new file mode 100644
-index 000000000..50db78713
+index 000000000..d3aef5114
 --- /dev/null
 +++ b/docs/src/components/studio/p9-stage.tsx
 @@ -0,0 +1,13 @@
@@ -456,12 +757,12 @@ index 000000000..50db78713
 +import DeckPreview from '@/components/DeckPreview';
 +import { takeNewcomerBake } from './newcomer-bake';
 +import { splitSlides } from '../../lib/deck-lint';
-+import { frontMatterBlock } from '../../lib/front-matter';
-+export default function Stage({ options, source, at, id, onFirst }: { options: any; source: string; at: number; id: string; onFirst: () => void }) {
++import { frontMatterBlock, stripFrontMatter } from '../../lib/front-matter';
++export default function Stage({ options, source, at, id, onFirst, onShown, over }: { onShown?: () => void; over?: any; options: any; source: string; at: number; id: string; onFirst: () => void }) {
 +	const [bake] = React.useState(takeNewcomerBake);
 +	const fm = React.useMemo(() => frontMatterBlock(source), [source]);
-+	const slides = React.useMemo(() => splitSlides(source), [source]);
-+	return <DeckPreview focused options={options} sample={source} slideIndex={at} slideCount={slides.length} slideMarkdown={`${fm}\n${slides[at] ?? ''}`} drawn={false} deckId={id} coalesce className="size-full" aria-label="Live deck preview" onFirstRender={onFirst} loader bake={bake} liveLayout />;
++	const slides = React.useMemo(() => splitSlides(stripFrontMatter(source)), [source]);
++	return <DeckPreview focused options={options} sample={source} slideIndex={at} slideCount={slides.length} slideMarkdown={`${fm}\n${slides[at] ?? ''}`} drawn={false} deckId={id} coalesce className="size-full" aria-label="Live deck preview" onFirstRender={onFirst} onPaint={onShown} loader bake={bake} liveLayout {...(over ? { ...over, options, bake, className: 'size-full', deckId: id } : {})} />;
 +}
 diff --git a/docs/src/components/studio/p9-start.ts b/docs/src/components/studio/p9-start.ts
 new file mode 100644
@@ -481,27 +782,29 @@ index 000000000..a003b6842
 +	if (t) t.replaceWith(document.importNode(t.content, true));
 +}
 diff --git a/docs/src/pages/studio.astro b/docs/src/pages/studio.astro
-index 02314979e..7363a7834 100644
+index 02314979e..bce43c67f 100644
 --- a/docs/src/pages/studio.astro
 +++ b/docs/src/pages/studio.astro
-@@ -20,6 +20,10 @@
+@@ -20,6 +20,11 @@
  import '../styles/landing.css';
  import { slideFrameShadow } from '../../../lib/core/slide-frame.mjs';
  import StudioIsland from '../components/studio/StudioIsland.tsx';
 +import P9Core from '../components/studio/P9Core.tsx';
++import P9Core3 from '../components/studio/P9Core3.tsx';
 +import P9Core2 from '../components/studio/P9Core2.tsx';
 +const P9 = process.env.P9_VARIANT ?? 'core';
 +const P9_REPLAY = `(function(){var sh=document.getElementById('studio-ssr-shell');if(!sh)return;var q=[];sh.style.pointerEvents='auto';sh.querySelectorAll('[inert]').forEach(function(e){e.removeAttribute('inert')});sh.removeAttribute('inert');sh.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var l=b.getAttribute('aria-label');q.push(l);if(l==='Next slide'){var c=sh.querySelector('[data-shell-unknowable=slide-counter]');if(c)c.textContent='2 / 6'}else b.setAttribute('aria-pressed','true')});new MutationObserver(function(m,o){if(!sh.dataset.handoff)return;o.disconnect();sh.style.pointerEvents='none';q.forEach(function(l){var b=[].find.call(document.querySelectorAll('[aria-label="'+l+'"]'),function(x){return !sh.contains(x)&&x.getClientRects().length});if(b)b.click()})}).observe(sh,{attributes:true})})()`;
  import { packVocabNames } from '../components/studio/lint-vocab-names';
  import { StudioActivityRailSkeleton, StudioChromeSkeleton, StudioEditorPaneSkeleton, StudioPreviewBarSkeleton, StudioPreviewFooterSkeleton } from '../components/studio/StudioChromeSkeleton.tsx';
  import CrashSentinel from '../components/studio/CrashSentinel.astro';
-@@ -1168,7 +1172,10 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
+@@ -1168,7 +1173,11 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
  		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>
  		<!-- client:only — the Studio is a browser app surface (no SSR/SEO need),
  		     so it never server-renders; this also sidesteps Browser-API-on-server. -->
 -		<StudioIsland client:only="react" options={options} layoutNames={layoutNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} />
 +		{P9 === 'core' && <P9Core client:only="react" options={options} source={deckSource(firstDeck)} id={firstDeck.id} />}
 +		{P9 === 'core2' && <P9Core2 client:only="react" options={options} source={deckSource(firstDeck)} id={firstDeck.id} total={firstDeck.slides.length} />}
++		{P9 === 'core3' && <P9Core3 client:only="react" rules={{ slideHeadings, slideBlocks, slideFences }} options={options} source={deckSource(firstDeck)} id={firstDeck.id} total={firstDeck.slides.length} />}
 +		{P9 === 'replay' && <script is:inline set:html={P9_REPLAY}></script>}
 +		{P9 === 'replay' ? <StudioIsland client:only="react" options={options} layoutNames={layoutNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} /> : <template id="p9-later"><StudioIsland client:only="react" options={options} layoutNames={layoutNames} catalogUrl={url('studio/component-catalog.json')} lintVocab={lintVocab} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} /></template>}
  		{/* Live viz diagnostics — renders nothing until the Workspace → Diagnostics

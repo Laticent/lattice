@@ -1,0 +1,10 @@
+sample Next slide p1 {"tap":2835,"count":2931,"done":3989} 
+sample Next slide c3q {"tap":806,"count":2948,"done":2948} 
+sample Next slide c3q {"tap":859,"done":2835,"count":2844} 
+sample Next slide p1 {"tap":3063,"count":3136,"done":4266} 
+sample Next slide p1 {"tap":2937,"count":3033,"done":4239} 
+sample Next slide c3q {"tap":842,"done":2944,"count":3007} 
+sample Next slide c3q {"tap":872,"done":2997,"count":3059} 
+sample Next slide p1 {"tap":3067,"count":3165,"done":4253} 
+sample Next slide p1 {"tap":2955,"count":3054,"done":4172} 
+sample Next slide c3q {"tap":822,"done":2891,"count":2996} 
