@@ -20,6 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walk, writeSiteFiles } from './site-files.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SITE_ORIGIN = 'https://feybon.com';
@@ -100,16 +101,6 @@ export function studioManifest(manifest) {
 	m.scope = '/';
 	m.shortcuts = (m.shortcuts ?? []).filter((s) => String(s.url).startsWith('/studio/')).map((s) => ({ ...s, url: `/${String(s.url).slice('/studio/'.length)}` }));
 	return m;
-}
-
-/** Every file under `root`, as paths relative to it, `/`-separated. stage-site-origin.mjs reads the same tree. */
-export function walk(root, dir = '', out = []) {
-	for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-		const rel = dir ? `${dir}/${e.name}` : e.name;
-		if (e.isDirectory()) walk(root, rel, out);
-		else out.push(rel);
-	}
-	return out;
 }
 
 /** The path patterns `_headers` freezes: `immutable`, or a max-age of a day (86,400 s) or more. Pages syntax: `:name` is one path segment, `*` anything. PURE. */
@@ -193,6 +184,7 @@ export function stage(dist, out, publicDir = path.join(dist, '../public')) {
 	fs.writeFileSync(path.join(out, '_headers'), `${studioHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'))}\n`);
 	const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'site.webmanifest'), 'utf8'));
 	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify(studioManifest(manifest), null, 2)}\n`);
+	writeSiteFiles(out);
 	return { redirects: redirects.length, files: files.length };
 }
 
