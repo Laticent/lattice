@@ -27,7 +27,8 @@ Who loads a part, in order:
 1. A host that writes a document puts the part's `<script>` ahead of the runtime's (`partTags`).
 2. A host that patches a slide into a live document waits for the part first (`partsBeforePatch`), with the old slide still
    up. A flowchart also waits for its layout engine. The wait ends after 3 seconds, or the moment a newer change arrives
-   (`onOvertaken` in `docs/src/lib/frame-scheduler.ts`), and the older render then draws nothing.
+   (`docs/src/lib/parts-wait.ts`), and the older render then draws nothing. Each render has a signal that remembers the
+   change, so one that arrives before the wait starts counts too.
 3. The runtime loads what a host missed, then runs its pass again. A load that fails is asked for again by itself, four
    times, and once more when the network comes back.
 4. The Studio's warm-up fetches every part after the first slide, so the next need reads the cache, offline too.
@@ -43,6 +44,9 @@ Who loads a part, in order:
 
 - **A wait inside a render holds up the next one.** The frame scheduler runs one render at a time, so a slow part would have
   frozen navigation, and a deck swap that skips the scheduler would have been drawn over. A review caught both.
+
+- **A first flowchart is still painted undrawn for about 50 ms**, because its slide is a new document. `main` does the same,
+  and then paints the fallback grid too, which this change removes.
 
 ## The guards
 

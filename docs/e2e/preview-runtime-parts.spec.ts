@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { routeHolds } from './route-hold';
 import { LIVE_PREVIEW, railButtons, writeDeck } from './studio-fixture';
 
@@ -12,7 +12,25 @@ test.use({ serviceWorkers: 'block' });
 
 const DECK = '# Before the chart\n\nA plain slide.\n\n---\n\n<!-- @meta{layout=flowchart} -->\n\n## The flow\n\n- Alert => Severity?\n- Severity? `diamond`\n  - =SEV1=> Page\n  - -SEV2-> Ticket -> Fix\n- Page => Fix\n';
 
+/** Two clocks end a wait that nothing else ended: the preview's 3 seconds for a file (parts-lazy.js PATCH_WAIT_MS) and the
+ *  Studio's 4-second watchdog on a render (frame-scheduler.ts `watchdogMs`). Hold both until `window.__capHeld` is false: a
+ *  slow machine cannot run them out under a test, and neither can hide that the wait did not end by itself. */
+const holdTheCap = (page: Page) =>
+	page.addInitScript(() => {
+		const top = window.top as unknown as { __capHeld?: boolean };
+		const inPreview = window !== window.top;
+		if (!inPreview) top.__capHeld = true;
+		const later = window.setTimeout;
+		const held = inPreview ? 3000 : 4000;
+		window.setTimeout = ((fn: TimerHandler, ms?: number, ...a: unknown[]) => (top.__capHeld && ms === held ? 0 : later(fn, ms, ...a))) as typeof window.setTimeout;
+		if (!inPreview) return;
+		const now = Date.now;
+		const at = now();
+		Date.now = () => (top.__capHeld ? at : now());
+	});
+
 test('the slide before a first flowchart stays up until the flowchart can draw, and it appears laid out, once', async ({ page }) => {
+	await holdTheCap(page);
 	const asked: string[] = [];
 	const files = routeHolds();
 	await page.route(/feybon-(?:part-graph|dagre)\.js/, async (route) => {
@@ -58,7 +76,8 @@ test('the slide before a first flowchart stays up until the flowchart can draw, 
 	expect(states.filter((s) => s.startsWith('M')), 'one layout, the final one').toHaveLength(1);
 });
 
-test('a slide whose part never arrives still shows, and its files on the way do not hold up the slide clicked next', async ({ page }) => {
+test('files on their way do not hold up the slide clicked next, and a slide whose files never come still shows', async ({ page }) => {
+	await holdTheCap(page);
 	const files = routeHolds();
 	await page.route(/feybon-(?:part-graph|dagre)\.js/, async (route) => {
 		await files.hold();
@@ -69,12 +88,16 @@ test('a slide whose part never arrives still shows, and its files on the way do 
 	await railButtons(page).first().click();
 	await expect(slide).toContainText('A plain slide.');
 
+	// The cap is off, so only the newer click can end the flowchart's wait.
 	await railButtons(page).nth(1).click();
 	await files.held();
 	await railButtons(page).nth(2).click();
 	await expect(slide).toContainText('Another plain slide.');
 
-	// Held for good: the wait runs out and the slide shows with its own words.
+	// The cap is back: the slide shows with its own words, though its files are still held.
+	await page.evaluate(() => {
+		(window as unknown as { __capHeld: boolean }).__capHeld = false;
+	});
 	await railButtons(page).nth(1).click();
 	await expect(slide).toContainText('The flow');
 	files.releaseAll();

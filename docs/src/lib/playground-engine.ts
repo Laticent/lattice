@@ -14,6 +14,7 @@ import type { DeckIndex } from './deck-outline';
 import { resolveDeckTheme } from './deck-theme';
 import { mayWantMeasuredSplit } from './fit-pack-wanted';
 import { ensureEngine } from './load-engine';
+import { overtakenWhile } from './parts-wait';
 import { renderSig, resolveThemeName } from './playground-controller';
 import { renderMarkdown } from './render-engine';
 import type { RenderedIndex } from './rendered-index';
@@ -150,8 +151,8 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		if (mode === 'dark') void themes.fetch(palette + '-dark').catch(() => {});
 	}
 
-	/** End the wait of a render that is out of date (below). It then draws nothing. */
-	let overtake = () => {};
+	/** The newest render's signal, aborted when a newer change arrives: a wait for a runtime part then ends (parts-wait.ts). */
+	let running = new AbortController();
 
 	/**
 	 * One render pass: ensure themes, run the engine, hand the output to the
@@ -169,7 +170,9 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		const PGref = window.FeybonPlayground;
 		const DPref = window.FeybonDeckPreview;
 		if (!PGref || !DPref) return { status: 'pending' };
-		overtake();
+		running.abort();
+		const mine = new AbortController();
+		running = mine;
 		try {
 			// The deck's own `palette:` wins over the site palette; the site palette is
 			// the fallback for an un-themed deck. A deck pin (`-dark` theme /
@@ -330,19 +333,8 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 			// or drawn fence is written anew (`renderDeck`'s signature), and the new document brings its own parts.
 			const partsWait = fresh ? null : partsBeforePatch(frame.contentWindow, html, ['graph', 'drawn']);
 			if (partsWait) {
-				// A newer render ends the wait: drawn after it, this one would put the older deck back.
-				let overtaken = false;
-				await Promise.race([
-					partsWait,
-					new Promise<void>((resolve) => {
-						overtake = () => {
-							overtaken = true;
-							resolve();
-						};
-					}),
-				]);
-				if (overtaken) return { status: 'overtaken' };
-				overtake = () => {};
+				// Drawn after a newer render, this one would put the older deck back.
+				if (await overtakenWhile(partsWait, mine.signal)) return { status: 'overtaken' };
 			}
 			const r = DPref.renderDeck({
 				frame,
@@ -387,7 +379,7 @@ styles = createStyleLoader(options.stylesBase, { indexName: options.stylesIndex,
 		}
 	}
 
-	return { ready, ensure, prefetchTheme, renderInto, overtake: () => overtake() };
+	return { ready, ensure, prefetchTheme, renderInto, overtake: () => running.abort() };
 }
 
 export type EngineBridge = ReturnType<typeof createEngineBridge>;

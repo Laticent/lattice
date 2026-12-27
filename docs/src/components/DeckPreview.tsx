@@ -9,9 +9,9 @@ import { cn } from '@/lib/utils';
 import {
 	createSingleSlideRenderer,
 	type NewcomerBake,
-	type OvertakenHost,
 	type SingleSlideOptions,
 	type SingleSlideRenderer,
+	type StaleHost,
 } from '@/playground/single-slide-render';
 // The Nacre loader's CSS. Imported here beside the loader markup it styles (below). NOTE: this
 // does NOT gate payload by consumer — Vite co-locates it into a shared chunk (resolve-narration,
@@ -468,6 +468,8 @@ export function DeckPreview({
 	activeRef.current = active;
 	// One parked render is owed after a slide change (`followWhenParked`); the render guard spends it.
 	const parkedOwedRef = React.useRef(false);
+	// Aborted when a change arrives while a render is in flight: a render waiting for a runtime part then draws nothing.
+	const staleRef = React.useRef<AbortController | null>(null);
 	// One-shot first-render signal (SSG instant-shell dismissal). Held in refs so
 	// firing it never enters `render`'s dependency list.
 	const onFirstRenderRef = React.useRef(onFirstRender);
@@ -746,6 +748,8 @@ export function DeckPreview({
 		if (held) return;
 		issuedKeyRef.current = key;
 		parkedOwedRef.current = false;
+		staleRef.current = new AbortController();
+		(host as StaleHost).__feybonStale = staleRef.current.signal;
 		// The deck-context opts travel as one object, passed only when `slideIndex` is set, so an
 		// omitting host hands the renderer no opts at all — byte-identical to the pre-deck-context call.
 		const done = engineRef.current?.renderInto(host, src, dr, paletteOverride, extraTheme, modeOverride, extraCss, slideIndex === undefined ? (allowWeb?.length ? { webOrigins: allowWeb } : undefined) : { slideIndex, slideCount, slideMarkdown: md, deckId, focused, caretText: caretRef.current, pageIndex, ...(paneCounts ? { paneCounts, panePage } : {}), webOrigins: allowWeb });
@@ -942,7 +946,14 @@ export function DeckPreview({
 		}
 		if (outlived(epoch, clock)) return undefined;
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
+		const parked = !activeRef.current;
 		const status = await renderRef.current();
+		// Overtaken while it waited for a runtime part: it drew nothing, so its inputs are not on screen, and a parked host
+		// still owes the slide. Settled here, before the scheduler starts the render that overtook it.
+		if (status?.error === 'renderer disposed' && staleRef.current?.signal.aborted) {
+			issuedKeyRef.current = null;
+			if (parked) parkedOwedRef.current = true;
+		}
 		if (liveLayout) previewTrace(`renderOnce ${clock} status=${status ? `${status.ok}/${status.writePath}/${status.error}` : 'undefined'}`);
 		// #1164 — surface a definitive render FAILURE on a non-loader host (a loader host owns its
 		// own spinning affordance, unchanged here). `ok:false` is the engine/theme error signal; the
@@ -1064,7 +1075,7 @@ export function DeckPreview({
 	// convergence.
 	const schedulerRef = React.useRef<ReturnType<typeof createFrameScheduler> | null>(null);
 	if (!schedulerRef.current) {
-		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), onOvertaken: () => (stageRef.current as OvertakenHost | null)?.__feybonOvertaken?.(), trace: liveLayout ? (e) => previewTrace(`sched ${e}`) : undefined });
+		schedulerRef.current = createFrameScheduler({ render: () => runRenderRef.current(), onOvertaken: () => staleRef.current?.abort(), trace: liveLayout ? (e) => previewTrace(`sched ${e}`) : undefined });
 	}
 	// Draw what is new, or say the frame already shows it (its paint re-arms the shell's saved slide).
 	const toDrawRef = React.useRef(toDraw);

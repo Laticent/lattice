@@ -11,7 +11,7 @@ vi.mock('../lib/theme-fetch', () => ({
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
-import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer, type OvertakenHost } from './single-slide-render';
+import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer, type StaleHost } from './single-slide-render';
 
 beforeEach(() => {
 	vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -28,7 +28,7 @@ afterEach(() => {
 /** A renderer whose frame shows a plain slide, and whose runtime says every collage slide waits for `land`. */
 async function shown() {
 	const r = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
-	const host = document.createElement('figure') as OvertakenHost;
+	const host = document.createElement('figure') as StaleHost;
 	document.body.appendChild(host);
 	await r.renderInto(host, '# plain', false);
 	const fr = host.querySelector('iframe.live') as HTMLIFrameElement;
@@ -67,12 +67,36 @@ describe('a slide that waits for a runtime part', () => {
 	it('stands down the moment a newer change arrives, without drawing', async () => {
 		const { r, host, asked, text, html } = await shown();
 		const before = html();
+		const stale = new AbortController();
+		host.__feybonStale = stale.signal;
 		const out = r.renderInto(host, '# photos', false);
 		await vi.waitFor(() => expect(asked).toHaveBeenCalled());
-		host.__feybonOvertaken?.();
+		stale.abort();
 		expect(await out).toMatchObject({ ok: false, error: 'renderer disposed' });
 		expect(text()).toBe('# plain');
 		expect(html()).toBe(before);
+		r.dispose();
+	});
+
+	it('never starts to wait when the newer change arrived while it was still in the engine', async () => {
+		const { r, host, text } = await shown();
+		const stale = new AbortController();
+		host.__feybonStale = stale.signal;
+		const out = r.renderInto(host, '# photos', false);
+		stale.abort();
+		expect(await out).toMatchObject({ ok: false, error: 'renderer disposed' });
+		expect(text()).toBe('# plain');
+		r.dispose();
+	});
+
+	it('still draws a slide that needs no part, whatever arrived meanwhile', async () => {
+		const { r, host, text, html } = await shown();
+		const stale = new AbortController();
+		host.__feybonStale = stale.signal;
+		const out = r.renderInto(host, '# typing', false);
+		stale.abort();
+		expect((await out).ok).toBe(true);
+		expect(text() + html()).toContain('# typing');
 		r.dispose();
 	});
 });

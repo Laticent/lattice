@@ -57,6 +57,7 @@ import { partsBeforePatch, partTags } from '../../../lib/runtime/parts/table.mjs
 import { pluginDataMissing } from '../lib/ensure-plugin-data';
 import { liveMediaAttr } from '../lib/live-media-attr';
 import { ensureEngine } from '../lib/load-engine';
+import { overtakenWhile } from '../lib/parts-wait';
 import { renderMarkdown } from '../lib/render-engine';
 import { hasRenderListeners, patchOverflow, type RenderStats, recordRenderSample } from '../lib/render-metrics';
 import { samplesBaseFor } from '../lib/samples-base';
@@ -366,9 +367,9 @@ export function currentPaletteMode(paletteOverride?: string): { palette: string;
 // unchanged sig means the next render can PATCH the section in place; plus a
 // pending-load flag so a same-sig render can't patch an outgoing (still-loading)
 // full-write document.
-/** What the frame scheduler calls when a change arrives mid-render (DeckPreview.tsx): it ends a wait for a runtime part. */
-export type OvertakenHost = HTMLElement & { __feybonOvertaken?: () => void };
-type LiveHost = OvertakenHost & { __feybonGeom?: Geom; __feybonCoalesce?: number; __feybonFrameSig?: string; __feybonFrameCss?: { extraCss: string; themeCss: string }; __feybonRestyleSig?: string; __feybonShownSlide?: { index: number; key: string | null }; __feybonShownGen?: number; __feybonPendingLoad?: boolean; __feybonRenderGen?: number; __feybonOwnerGen?: number; __feybonRevealPoll?: ReturnType<typeof setInterval>; __feybonFontWake?: Promise<void>; __feybonDocLoad?: Promise<void>; __feybonDocSettle?: () => void; __feybonScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __feybonCanvasCall?: number; __feybonWriteGen?: number; __feybonStaleRewrites?: number };
+/** The running render's signal (DeckPreview.tsx), aborted when a newer change arrives. A render that starts again keeps it. */
+export type StaleHost = HTMLElement & { __feybonStale?: AbortSignal };
+type LiveHost = StaleHost & { __feybonGeom?: Geom; __feybonCoalesce?: number; __feybonFrameSig?: string; __feybonFrameCss?: { extraCss: string; themeCss: string }; __feybonRestyleSig?: string; __feybonShownSlide?: { index: number; key: string | null }; __feybonShownGen?: number; __feybonPendingLoad?: boolean; __feybonRenderGen?: number; __feybonOwnerGen?: number; __feybonRevealPoll?: ReturnType<typeof setInterval>; __feybonFontWake?: Promise<void>; __feybonDocLoad?: Promise<void>; __feybonDocSettle?: () => void; __feybonScreenCanvas?: { deckSize: string; canvas: 'hd' | null; rerender: () => void; pending?: boolean }; __feybonCanvasCall?: number; __feybonWriteGen?: number; __feybonStaleRewrites?: number };
 
 /** lib/core/sizes.js `withSize`, loaded only when a 4K deck is first shown small (see THE SCREEN CANVAS in renderInto). */
 let withSizeCore: ((source: string, name: string) => string) | null = null;
@@ -2982,16 +2983,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				const partsWait = live && !(host as LiveHost).__feybonPendingLoad && (host as LiveHost).__feybonRestyleSig === restyleSig ? partsBeforePatch(live.contentWindow, out.html) : null;
 				if (partsWait) {
 					// A newer change ends the wait: this slide is out of date, and holding on would keep the newer one from starting.
-					let overtaken = false;
-					await Promise.race([
-						partsWait,
-						new Promise<void>((resolve) => {
-							liveHost.__feybonOvertaken = () => {
-								overtaken = true;
-								resolve();
-							};
-						}),
-					]);
+					const overtaken = await overtakenWhile(partsWait, liveHost.__feybonStale);
 					if (overtaken || disposed || !host.isConnected || newerOwns()) return { ok: false, slides: 0, error: 'renderer disposed' };
 				}
 				// Skip the patch while a full-write srcdoc is still loading: its

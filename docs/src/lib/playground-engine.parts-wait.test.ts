@@ -70,4 +70,15 @@ describe('a filmstrip render waiting for a runtime part', () => {
 		expect((await out).status).toBe('overtaken');
 		expect(drawn).toEqual([]);
 	});
+
+	it('draws nothing when the newer render started before this one had anything to wait for', async () => {
+		const { bridge, frame, drawn, land } = setup();
+		const older = bridge.renderInto(frame, 'first', 'cuoio', 'light', state, false);
+		const newer = bridge.renderInto(frame, 'another deck', 'cuoio', 'light', state, true);
+		expect((await newer).status).toBe('rendered');
+		land();
+		expect((await older).status).toBe('overtaken');
+		expect(drawn).toHaveLength(1);
+		expect(drawn[0]).toContain('another deck');
+	});
 });
