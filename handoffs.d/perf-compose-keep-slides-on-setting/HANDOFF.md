@@ -6,11 +6,11 @@ pr: 4637
 role: worker
 desk: none
 tags: []
-line: perf-editing-journeys
+line: perf-editing
 state: working
-updated: 2026-12-27T23:00:51Z
+updated: 2026-12-27T23:03:02Z
 budget: 1 agent run (Opus)
-goal: Common deck edits in the Studio answer quickly, with the same result
+goal: Common Studio edits answer quickly
 waits_on: owner
 unblocks: none
 ---
@@ -19,7 +19,8 @@ unblocks: none
 - #4637 (this branch): built, tested and reviewed twice. The reviewer's last finding, a test that did not test a first setting, is fixed. It is a draft and full CI has not run.
 - #4632 (lost keyboard focus): reviewed at 1d1681dc, a draft. The owner was asked whether it may leave draft and has not answered.
 - Issues logged: #4633 (the deck switcher closes at once) and #4640 (undoing a finish throws the editor to slide 1).
-- The ranked table of what is left, and notes on the freeze that remains, are in the Perf 13 comment on #4591.
+- Order for what is left: switch deck, the gallery (agree with Perf 10 first), then duplicate, move, hide, delete and undo.
+- The ranked table, and notes on the freeze that remains, are in the Perf 13 comment on #4591.
 - The optimization desk paused this session to save usage.
 
 ## Open questions
@@ -40,8 +41,8 @@ unblocks: none
    - evidence: the timing table in the PR
    - verify: `ComposeView.root-attrs.test.tsx`
 3. **P3 · What is left, after 1.0.0**
-   - why: opening the gallery and switching decks still freeze for about 800 ms
-   - where: the ranked table on #4591: switch deck, the gallery (agree with Perf 10 first), then duplicate, move, hide, delete and undo
+   - why: the gallery and deck switch still freeze
+   - where: the ranked table on #4591
    - done when: each has a traced cause and a measured fix
    - evidence: ten alternated rounds each
    - verify: the same journeys on `main` and the fix
