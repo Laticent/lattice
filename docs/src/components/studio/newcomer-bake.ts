@@ -33,7 +33,7 @@ export function takeNewcomerBake(): Promise<NewcomerBake | null> | null {
 		? seeded.then(async (bake) => {
 				if (!bake?.sheet) return bake;
 				const sheet = await preparePreviewCss(bake.sheet.themeBase);
-				return sheet ? { ...bake, write: { ...bake.write, css: sheet.css + (bake.sheet.tail ?? '') } } : null;
+				return sheet ? { ...bake, absoluteCss: sheet.absoluteCss, write: { ...bake.write, css: sheet.css + (bake.sheet.tail ?? '') } } : null;
 			})
 		: null;
 	return taken;

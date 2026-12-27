@@ -105,6 +105,59 @@ describe('adoptBake', () => {
 		}
 	});
 
+	describe('the shared stylesheet of an adopted bake', () => {
+		const RULE = 'article.feybon > :where(section):not([\\20 root]){color-scheme:dark}';
+		const sheet = (base: string) => `@font-face{font-family:A;src:url('${base}fonts/a.woff2')}`;
+		const ROOT = '/playground/v/abc/palettes/';
+		const texts: string[] = [];
+		beforeEach(() => {
+			texts.length = 0;
+			vi.stubGlobal(
+				'Blob',
+				class {
+					constructor(parts: string[]) {
+						texts.push(parts.join(''));
+					}
+				},
+			);
+			Object.assign(URL, { createObjectURL: () => `blob:sheet-${texts.length}`, revokeObjectURL: () => {} });
+		});
+		afterEach(() => {
+			vi.unstubAllGlobals();
+			Reflect.deleteProperty(URL, 'createObjectURL');
+			Reflect.deleteProperty(URL, 'revokeObjectURL');
+		});
+		/** Adopt `bake` with `css` and `absoluteCss`, and give the stylesheet texts the renderer served. */
+		const served = async (css: string, absoluteCss?: string) => {
+			const bake = await makeBake();
+			texts.length = 0;
+			const r = createSingleSlideRenderer(opts);
+			try {
+				const host = mountHost();
+				expect(r.adoptBake(host, { ...bake, absoluteCss, write: { ...bake.write, css } }, { markdown: DECK, slideIndex: 0 })).toBe(true);
+				expect(host.querySelector<HTMLIFrameElement>('iframe.live')?.srcdoc).toContain('blob:sheet-1');
+				return [...texts];
+			} finally {
+				r.dispose();
+			}
+		};
+
+		// The marker is in the ready text only, so a renderer that built its own from `css` would not serve it.
+		it('is the ready text the take handed over, not the sheet read again', async () => {
+			const ready = `${sheet(location.origin + ROOT)}/* ready light */`;
+			expect(await served(`${sheet(ROOT)}/* light */`, ready)).toEqual([ready]);
+		});
+
+		it('is the ready text for a dark bake too: its one rule goes in the mode element', async () => {
+			const ready = `${sheet(location.origin + ROOT)}/* ready dark */`;
+			expect(await served(`${sheet(ROOT)}/* dark */${RULE}`, ready)).toEqual([ready]);
+		});
+
+		it('is made from the sheet when a bake carries its own and no ready text came', async () => {
+			expect(await served(`${sheet(ROOT)}/* own */`)).toEqual([`${sheet(location.origin + ROOT)}/* own */`]);
+		});
+	});
+
 	it.each([
 		['runtime', (b: NewcomerBake) => ({ ...b, runtimeUrl: 'https://x/other.js' })],
 		['flags', (b: NewcomerBake) => ({ ...b, flags: 'I' })],

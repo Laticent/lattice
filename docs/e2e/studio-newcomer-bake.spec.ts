@@ -119,6 +119,39 @@ for (const colorScheme of ['light', 'dark'] as const) {
 	});
 }
 
+// The baked slide's stylesheet is handed over with its addresses ready (`absoluteCss`). It must be the text the renderer
+// makes for itself: an address that is not absolute cannot load from a blob: stylesheet, and the slide would show, without
+// any error, in fallback faces.
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`a first visit (${colorScheme}) serves the baked slide a sheet whose fonts load`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		await page.addInitScript(() => {
+			const w = window as unknown as { __sheets: Blob[] };
+			w.__sheets = [];
+			const make = URL.createObjectURL;
+			URL.createObjectURL = (o: Blob | MediaSource) => {
+				if (o instanceof Blob && o.type === 'text/css') w.__sheets.push(o);
+				return make.call(URL, o);
+			};
+		});
+		await page.route(ENGINE_GLOB, async (route) => {
+			await page.locator('[data-feybon-bake="adopted"]').waitFor({ state: 'attached', timeout: 30_000 });
+			await route.continue();
+		});
+		await page.goto('/studio/', { waitUntil: 'domcontentloaded' });
+		await expect(page.locator(LIVE_PREVIEW)).toHaveAttribute('style', /opacity: 1/, { timeout: 45_000 });
+		const urls = await page.evaluate(async () => {
+			const css = await (window as unknown as { __sheets: Blob[] }).__sheets[0].text();
+			return [...css.matchAll(/url\(\s*['"]?([^'")]+)/g)].map((m) => m[1]);
+		});
+		expect(urls.length).toBeGreaterThan(20);
+		expect(urls.filter((u) => !/^(?:https?:|data:|blob:|#)/.test(u)), 'addresses a blob: stylesheet cannot load').toEqual([]);
+		const faces = () => page.frameLocator(LIVE_PREVIEW).locator('body').evaluate((b) => b.ownerDocument.fonts.ready.then(() => [...b.ownerDocument.fonts].filter((f) => f.status !== 'unloaded').map((f) => f.status)));
+		await expect.poll(async () => (await faces()).filter((s) => s === 'loaded').length).toBeGreaterThan(0);
+		expect((await faces()).filter((s) => s === 'error')).toEqual([]);
+	});
+}
+
 test('a returning visitor never fetches the bake', async ({ page }) => {
 	const fetched: string[] = [];
 	page.on('request', (r) => {

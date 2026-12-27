@@ -12,6 +12,8 @@ const SHEET_URL = `${THEME_BASE}cuoio.preview-default.css`;
 // A prepared template names its fonts under the build's prefix; the sheet puts this theme base in its place.
 const TEMPLATE = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/a.woff2')}";
 const SHEET = materializeThemeFontUrls(TEMPLATE, THEME_BASE);
+// The same sheet with its addresses absolute, which the renderer's shared Blob stylesheet needs.
+const ABSOLUTE = materializeThemeFontUrls(TEMPLATE, `${location.origin}${THEME_BASE}`);
 const NETWORK = "@font-face{src:url('/__feybon_theme_font_build__/palettes/fonts/net.woff2')}";
 
 const bake = (extra: Partial<NewcomerBake> = {}): NewcomerBake =>
@@ -65,6 +67,7 @@ describe('the light newcomer bake and its seeded sheet', () => {
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE } }));
 		const got = await (await take());
 		expect(got?.write.css).toBe(SHEET);
+		expect(got?.absoluteCss, 'the renderer would read the whole sheet again to make this').toBe(ABSOLUTE);
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
@@ -74,6 +77,7 @@ describe('the light newcomer bake and its seeded sheet', () => {
 		window.__studioBake = Promise.resolve(bake({ sheet: { themeBase: THEME_BASE, tail: RULE }, write: { ...bake().write, mode: 'dark' } as NewcomerBake['write'] }));
 		const got = await (await take());
 		expect(got?.write.css).toBe(SHEET + RULE);
+		expect(got?.absoluteCss).toBe(ABSOLUTE);
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 

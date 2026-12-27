@@ -307,6 +307,9 @@ export type NewcomerBake = {
 	/** Present when `write.css` was left out because it is the build-composed preview sheet under this theme base
 	 *  (preview-sheet.ts), followed by `tail` (the dark twin's one rule). `takeNewcomerBake` fills it back in. */
 	sheet?: { themeBase: string; tail?: string };
+	/** That sheet with its URLs absolute, for the shared Blob stylesheet: filled in with `write.css`, never baked. Without it
+	 *  the write reads the whole sheet to make the same text, about 350 ms on a phone before the first slide. */
+	absoluteCss?: string;
 	write: BakedWrite;
 	host: { frameSig: string; restyleSig: string; frameCss: { extraCss: string; themeCss: string }; shownSlide: { index: number; key: string | null } };
 };
@@ -1895,7 +1898,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 			// Stamped like a full write (`stampWrite`), so a render that writes while this bake still loads knows the bake
 			// for the older document if it commits late.
 			const bakeGen = (liveHost.__feybonWriteGen = (liveHost.__feybonWriteGen ?? 0) + 1);
-			writeSrcdoc(fr, stampWrite(docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss)), bakeGen), frameSlot(host));
+			writeSrcdoc(fr, stampWrite(docOrMount(fr, host, () => srcdoc(write.html, write.css, mode, write.drawn, geom, write.extraCss, bake.absoluteCss)), bakeGen), frameSlot(host));
 			scaleFrame(host);
 			// The same content-driven reveal poll a full write arms, for the same reason: iOS drops srcdoc `onload`.
 			let ticks = 0;
