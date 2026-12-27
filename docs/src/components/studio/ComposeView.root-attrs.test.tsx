@@ -20,7 +20,7 @@ import { ComposeView } from './ComposeView';
 
 // A setting the editor draws nothing from leaves every slide's DOM in place; one it does draw from still redraws.
 const body = '# One\n\n![a photo](asset:harbor)\n\n---\n\n# Two\n\nbody two\n\n---\n\n# Three\n\nbody three\n';
-const deck = (fm: string) => (fm === 'none' ? body : `---\nmarp: true\n${fm}---\n\n${body}`);
+const deck = (fm: string) => `---\nmarp: true\n${fm}---\n\n${body}`;
 function change(from: string, to: string) {
 	const onChange = vi.fn();
 	const ui = (source: string) => <ComposeView source={source} onChange={onChange} />;
@@ -41,13 +41,22 @@ describe('a front-matter change in Compose', () => {
 		['chart-finish', 'chart-finish: flat\n', 'chart-finish: glass\n'],
 		['palette', 'palette: cuoio\n', 'palette: indaco\n'],
 		['color-mode', '', 'color-mode: dark\n'],
-		['a first setting', 'finish: atrium\n', 'palette: indaco\nfinish: atrium\n'],
+		['the front matter\'s first key', 'finish: atrium\n', 'palette: indaco\nfinish: atrium\n'],
 	])('%s keeps every slide in place, with the caret, and emits nothing', (_key, from, to) => {
 		const r = change(from, to);
 		expect(r.v.state.doc.attrs.frontMatter).toContain(to);
 		expect(r.kept).toBe(true);
 		expect(r.caret).toBe(r.before.caret);
 		expect(r.onChange).not.toHaveBeenCalled();
+	});
+
+	it('a deck with no front matter keeps its slides when it gets a first setting', () => {
+		// The editor writes the block with only the setting in it.
+		const { container, rerender } = render(<ComposeView source={body} onChange={() => {}} />);
+		const slides = [...container.querySelectorAll('.cs-slide')];
+		rerender(<ComposeView source={`---\nfinish: atrium\n---\n\n${body}`} onChange={() => {}} />);
+		expect((live as EditorView).state.doc.attrs.frontMatter).toContain('finish: atrium');
+		expect([...container.querySelectorAll('.cs-slide')].every((s, i) => s === slides[i])).toBe(true);
 	});
 
 	it.each([['class: bleed\n'], ['split: rule\n'], ['backgroundImage: url(a.png)\n'], ['title: New\n'], ['finish: atrium\n  split: rule\n']])('%j still redraws', (to) => {
