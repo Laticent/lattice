@@ -2,7 +2,7 @@
 title: ⚡ Perf 5 · split the export's longest freeze
 owner: John Luke Picard · session_01DPMMjH3E2XiYH4yUVHXyXo
 branch: fix/export-freeze-sliced-write
-pr: none yet
+pr: 4594
 role: worker
 desk: none
 tags:
@@ -10,7 +10,7 @@ tags:
   - line:perf-export-freeze
 line: fix-export-freeze-sliced-write
 state: working
-updated: 2026-12-27T15:07:07Z
+updated: 2026-12-27T15:23:18Z
 budget: 0 agent runs (Opus)
 goal: exporting a deck from the Studio no longer freezes the page for seconds, and the exported file is byte-for-byte the same
 waits_on: the 1.0.0 release, for merging only
@@ -38,6 +38,7 @@ None.
    - verify: read the PR's Performance section
 
 ## Gotchas met
+- `docs/scripts/csp.mjs` reads a quoted script tag in a chunk as an inline-script writer and drops the Studio's policy without failing the build. After a build, check `docs/dist/studio/index.html` still has its Content-Security-Policy tag: without it the export takes the `srcdoc` path and proves nothing.
 - PDF bytes carry the date: fix the page clock before comparing them.
 - `docs/scripts/serve-h2.mjs` caches files in memory: restart it after a rebuild.
 
