@@ -79,13 +79,15 @@ const pg = assetBase();
 // against 6.7 s, 12 boots each). Written tight: the page's raw HTML sits at its route-budget ceiling.
 // `credentials` is left out because 'same-origin' is fetch's default.
 const STUDIO_BAKE = { base: url(pg + 'studio-newcomer/'), sheet: '../palettes/' + PREPARED_PREVIEW_FILE };
+// What a first visit opens: the palette and the deck both build-time files were made for.
+const FIRST_VISIT = { palette: 'cuoio', deck: 'welcome' };
 
 // THE FIRST VISIT'S SLIDE (scripts/bake-studio-first-slide.mjs): the copy a returning author would have in storage, made at
 // build time and painted by the same `paintSavedSlide`. This script holds THE GATE above for it and for the bake (the
 // seed asks `__studioFirstSlide`), and it runs ABOVE the stylesheets: an inline script below one waits for it, which on
 // a phone link asked for the slide 0.3 s later. An XMLHttpRequest, because Firefox holds a `fetch` result back while the
 // page loads: the file was in at 0.27 s and handed over at 0.93 s, after the app had mounted. Decision: engineering/decisions/2026-12-27-studio-first-visit-slide.md.
-const FIRST_VISIT_SEED = `(function(){try{var l=localStorage,c=navigator.connection||{},g=function(k){return l.getItem('feybon-studio-'+k)},p=g('palette'),m=l.getItem('feybon-docs-mode');if(c.saveData!==true&&!/^(slow-2g|2g|3g)$/.test(c.effectiveType||'')&&!location.hash&&!location.search.replace(/(^|[?&])deck=[^&]*/,'').replace(/^[?&]+/,'')&&(!p||p==='cuoio')&&g('active')===null&&g('deck-index')===null&&g('src-welcome')===null){if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';window.__studioFirstSlide=new Promise(function(f){var x=new XMLHttpRequest;x.open('GET','${STUDIO_BAKE.base}'+m+'.slide.json');x.responseType='json';x.onload=function(){f(x.status===200?x.response:null)};x.onerror=function(){f(null)};x.send()})}}catch(e){}})();`;
+const FIRST_VISIT_SEED = `(function(){try{var l=localStorage,c=navigator.connection||{},g=function(k){return l.getItem('feybon-studio-'+k)},p=g('palette'),m=l.getItem('feybon-docs-mode');if(c.saveData!==true&&!/^(slow-2g|2g|3g)$/.test(c.effectiveType||'')&&!location.hash&&!location.search.replace(/(^|[?&])deck=[^&]*/,'').replace(/^[?&]+/,'')&&(!p||p==='${FIRST_VISIT.palette}')&&g('active')===null&&g('deck-index')===null&&g('src-${FIRST_VISIT.deck}')===null){if(m!=='light'&&m!=='dark')m=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';window.__studioFirstSlide=new Promise(function(f){var x=new XMLHttpRequest;x.open('GET','${STUDIO_BAKE.base}'+m+'.slide.json');x.responseType='json';x.onload=function(){f(x.status===200?x.response:null)};x.onerror=function(){f(null)};x.send()})}}catch(e){}})();`;
 
 const options = {
 	themeBase: url(pg + 'palettes/'),
@@ -634,8 +636,6 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 					}
 					return own || last;
 				};
-				// The address's other params: `?deck=` alone names this tab's own deck, so it is no query (a lesson, a shared deck).
-				var otherQuery = location.search.replace(/(^|[?&])deck=[^&]*/, '').replace(/^[?&]+/, '');
 				try{var T=/^(full|lite|unsupported)$/,dt=new URLSearchParams(location.search).get('tier');if(!T.test(dt))dt=localStorage.getItem('feybon-device-tier');if(T.test(dt))r.setAttribute('data-device-tier',dt)}catch(e){}
 				// Declared and DEFAULTED before the storage reads below, because the geometry seed
 				// closes over it: if a blocked-storage throw skipped the assignment, `rr` would be
@@ -1165,6 +1165,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 				{/* The saved slide (#3644): the slide this browser showed last, painted in the shell's own box before any
 				    module loads and faded in over the placeholder. It leaves with the shell. saved-slide.ts says why. A first
 				    visit has none, and paints the build's copy (FIRST_VISIT_SEED). */}
+				{/* The leading tabs go to save bytes: the page's HTML is at its route-budget target. */}
 				<script is:inline set:html={`(${paintSavedSlide.toString().replace(/^\t+/gm, '')})(${JSON.stringify(SAVED_SLIDE_KEY)});`}></script>
 			</div>
 		</div>

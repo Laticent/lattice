@@ -150,15 +150,11 @@ const STATUS_H = 30.6;
 
 export const PREVIEW_CHROME = {
 	topbarH: 54, // the studio topbar (StudioShell `header` h-[54px])
-	// Mobile only: the eight-cell deck-actions bar below the topbar (pane starts at 103.4).
-	// Was 53 — the number the PANE-TOGGLE bar measured before the eight-cell redesign
-	// (2026-07-26-studio-mobile-eight-cell-bar.md) reshaped that row and never re-measured
-	// here. Re-measured 2026-08-09 on the built site at 320/360/390/393/430/600/699: 49px,
-	// flat across every mobile width. The 4px was invisible while the shell only PLACED a
-	// box with it; it is not invisible now that the shell DRAWS the band.
-	// 49.4, not 49: the caption is 9px on a 1.6 line, 14.4px (2026-12-27, Chromium, WebKit and Firefox). The missing
-	// 0.4 put the shell's slide one device pixel above the app's on a 3x phone, which shows now that the shell's slide
-	// is a real one (engineering/decisions/2026-12-27-studio-first-visit-slide.md).
+	// Mobile only: the eight-cell deck-actions bar below the topbar (pane starts at 103.4). Its caption is 9px on a 1.6
+	// line, 14.4px, which makes the bar 49.4px in Chromium, WebKit and Firefox at 320/390/393/430 (2026-12-27). It was 53,
+	// the pane-toggle bar it replaced (2026-07-26-studio-mobile-eight-cell-bar.md), then 49. A fraction matters: the
+	// missing 0.4 put the shell's slide one device pixel above the app's on a 3x phone, which shows now that a real slide
+	// is painted there (engineering/decisions/2026-12-27-studio-first-visit-slide.md).
 	mobileBarH: 49.4,
 	padDesktop: 20, // holder `sm:p-5` (viewport >= 640px)
 	padMobile: 16, // holder `p-4` (viewport < 640px)

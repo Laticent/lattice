@@ -49,10 +49,16 @@ const built = (pathname) => fs.readFileSync(path.join(DIST, pathname));
 /** The app's own save, on a first visit in `mode`. */
 async function savedRecord(browser, origin, mode) {
 	const page = await (await browser.createBrowserContext()).newPage();
+	const trouble = []; // quoted when the wait runs out: a bare timeout hides the cause
+	page.on('pageerror', (e) => trouble.push(String(e?.message ?? e).split('\n')[0]));
+	page.on('requestfailed', (r) => trouble.push(`${r.url()} (${r.failure()?.errorText ?? 'no reason'})`));
+	page.on('response', (r) => r.status() >= 400 && trouble.push(`HTTP ${r.status()}: ${r.url()}`));
 	await page.setViewport({ width: 1440, height: 900 });
 	await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: mode }]);
 	await page.goto(`${origin}/studio/`);
-	const saved = await page.waitForFunction((key) => localStorage.getItem(key), { timeout: 90_000 }, KEY);
+	const saved = await page.waitForFunction((key) => localStorage.getItem(key), { timeout: 90_000 }, KEY).catch((e) => {
+		throw new Error(`${mode}: the Studio saved no slide (${e.message}). On the page: ${trouble.join('; ') || 'no errors'}`);
+	});
 	return JSON.parse(await saved.jsonValue());
 }
 
@@ -125,7 +131,7 @@ async function bake(browser, origin, mode, record, preloaded, out) {
 		const src = twin ? `${origin}${twin.href}` : `data:font/woff2;base64,${(await subsetFont(bytes, text, { targetFormat: 'woff2' })).toString('base64')}`;
 		html = html.replaceAll(url, src);
 	}
-	const done = { ...record, html: html.replaceAll(origin, '%O%').replace(/--slide-edge-k: [\d.]+/, '--slide-edge-k: %K%') };
+	const done = portableSlide({ ...record, html }, origin); // again: what ships is held to the same contract as what was saved
 	const off = pixelsOff(whole, await draw(page, fill(done.html)));
 	if (!withinSlack(off, record.w, record.h)) throw new Error(`${mode}: the slim copy is ${off} pixels off the slide the Studio saved`);
 	const file = path.join(out, `${mode}.slide.json`);
@@ -141,10 +147,12 @@ async function main() {
 	if (!hash) throw new Error('dist/studio/index.html names no runtime');
 	const out = path.join(DIST, 'playground/v', hash, 'studio-newcomer');
 	const preloaded = [...STUDIO.matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map(([, href]) => ({ href, bytes: built(href) }));
+	const executablePath = chromePath();
+	if (!executablePath) throw new Error('no Chrome found: set CHROME_PATH or install Playwright Chromium');
 	const server = serveDist(DIST, 0);
 	if (!server.listening) await new Promise((resolve) => server.once('listening', resolve));
 	const origin = `http://127.0.0.1:${server.address().port}`;
-	const browser = await puppeteer.launch({ executablePath: chromePath(), headless: true, args: ['--no-sandbox'] });
+	const browser = await puppeteer.launch({ executablePath, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 	try {
 		const records = await Promise.all(MODES.map(async (mode) => portableSlide(await savedRecord(browser, origin, mode), origin)));
 		// Drawn one at a time: Chrome gives a tab behind another no animation frames.
@@ -155,10 +163,7 @@ async function main() {
 	}
 }
 
-main().then(
-	() => process.exit(0),
-	(e) => {
-		console.error(`bake-studio-first-slide FAILED: ${e?.stack || e}`);
-		process.exit(1);
-	},
-);
+main().catch((e) => {
+	console.error(`bake-studio-first-slide FAILED: ${e?.stack || e}`);
+	process.exit(1);
+});

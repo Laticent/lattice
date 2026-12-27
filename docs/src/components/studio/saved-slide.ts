@@ -7,6 +7,9 @@
 // over the placeholder as soon as it is ready, and the live slide fades in over the copy when the engine has rendered.
 // Measured on desktop Chromium: the correct slide fully in at about 0.6 s, against 1.0 s without it.
 //
+// A FIRST VISIT has nothing in localStorage, so the build makes its copy (scripts/bake-studio-first-slide.mjs) and the page
+// head fetches it (engineering/decisions/2026-12-27-studio-first-visit-slide.md). The painting and the hand-over are the same.
+//
 // THE OWNER'S RULE (2026-12-01, engineering/decisions/2026-12-01-studio-saved-slide-first.md): the shell appears
 // first, nothing moves, and everything is revealed as it is ready with a slight fade. It replaces the July rule
 // "only one picture in the slide box" (2026-07-21-studio-preview-one-skeleton.md) with a narrower one: only one
@@ -16,7 +19,8 @@
 // disagree (a collapsed pane, another posture), and after its 8 s backstop.
 //
 // THREE PARTS:
-//   paintSavedSlide   runs in the page head, before any module: reads the record, paints it, fades it in. It is
+//   paintSavedSlide   runs in the page head, before any module: takes the stored record, or the build's on a first
+//                     visit, paints it, fades it in. It is
 //                     serialized into studio.astro with toString(), so it closes over nothing.
 //   saveSavedSlide    runs in the Studio after a slide is shown: copies the live frame and trims its stylesheet in
 //                     small idle slices (trimming the 1.4 MB preview sheet takes 80-100 ms on desktop in one go).
@@ -208,8 +212,8 @@ export function saveSavedSlide(frame: HTMLIFrameElement, meta: { deckId: string;
 /**
  * THE HEAD PART, serialized into studio.astro (so it must close over nothing and use no imports). Paints the saved
  * slide in the shell's slide box when the shell placed that box at the app's own stored rect (`data-ssr-rect`), the
- * record is for the deck and slide the Studio will open, and there is no query string (a link to another deck or
- * slide). The copy fades in over the placeholder once its fonts are ready; it never moves.
+ * record is for the deck and slide the Studio will open, and the address names no other deck or slide. A visitor with no
+ * deck of their own gets the build's record instead (`__studioFirstSlide`). The copy fades in over the placeholder once its fonts are ready; it never moves.
  */
 export function paintSavedSlide(key: string): void {
 	try {
