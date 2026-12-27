@@ -74,7 +74,7 @@ const CAP = { [PAGES]: 60, [ASSETS]: 800, [FONTS]: 40 };
 // full ASSETS is cleaned, so that the next leftover does not mean the next fetch of the list.
 const SITE_FILES = '/_site-files.json';
 const ROOM = 100;
-// The most ASSETS may hold while no list can be read (a network that blocks it, a broken deploy). The browser's own eviction
+// The most ASSETS may hold while no list says what is old (a network that blocks it, a broken deploy). The browser's own eviction
 // is no backstop for that: short of space, it deletes a whole site's storage at once, the person's decks too. About 70 MB
 // at the 21 KB a stored file averages, and several deploys that rename every script.
 const CEILING = 3200;
@@ -284,19 +284,23 @@ async function sweepEntries(cacheName, fresh) {
  * broke the Studio offline (#4607). So a file on the list is never evicted, even when the live files alone pass the cap.
  *
  * THE LIST SPEAKS ONLY FOR FILES OLDER THAN ITSELF. A CDN can answer with the last deploy's list for some minutes, and a file
- * the new deploy brought is not on it. That file left the server after the list did, so it stays.
+ * the new deploy brought is not on it. That file left the server after the list did, so it stays. One case gets past this:
+ * a revert brings back old files, whose stored copies are older than the reverted deploy's list, until the CDN lets it go.
  *
- * NO LIST: nothing is evicted, up to CEILING, and a later sweep tries again. Past it the first stored go, live or not.
+ * NO LIST, or one that says nothing about a file's age: nothing is evicted, up to CEILING, and a later sweep tries again.
+ * Past it the first stored go: with a list, those not on it; without one, live or not.
  */
 async function evictLeftovers(cache, keys, count) {
 	const list = await siteFiles();
-	const isLeftover = async (key) => !list.files.has(siteFile(key.url)) && leftServerAt(await cache.match(key)) < list.at;
-	if (!list) count = keys.length - CEILING;
+	let overCeiling = keys.length - CEILING;
 	for (const key of keys) {
 		if (count <= 0) break;
-		if (list && !(await isLeftover(key))) continue;
+		if (list?.files.has(siteFile(key.url))) continue;
+		const leftover = list && leftServerAt(await cache.match(key)) < list.at;
+		if (!leftover && overCeiling <= 0) continue;
 		await forget(cache, key);
 		count--;
+		overCeiling--;
 	}
 }
 /** The live site's files, and when that list left the server. Null when it cannot be read. */

@@ -16,7 +16,7 @@ const engine = Array.from({ length: 80 }, (_, i) => `/playground/v/aaaaaaaa/esm/
 
 /** A worker on a site whose live deploy is `site.live` (every path it serves). `list` overrides what the list file answers. */
 function open(live: string[], list?: () => unknown) {
-	/** `now`: the server's clock in seconds, a minute on at each load. `listAge`: for how long a CDN has held the list it answers with. */
+	/** `now`: the server's clock in seconds, a minute on at each load. `listAge`: for how long a CDN has held the list it answers with; NaN when it does not say. */
 	const site = { live, online: true, now: 0, listAge: 0 };
 	const store = new Map<string, unknown>();
 	const cache = {
@@ -31,7 +31,7 @@ function open(live: string[], list?: () => unknown) {
 		if (!site.online) throw new TypeError('offline');
 		const path = (typeof req === 'string' ? req : req.url).replace(ORIGIN, '');
 		const answer = (ok: boolean, json?: () => unknown) => {
-			const headers = new Headers({ date: new Date(site.now * 1000).toUTCString(), ...(json && site.listAge ? { age: String(site.listAge) } : {}) });
+			const headers = new Headers({ date: new Date(site.now * 1000).toUTCString(), ...(json && site.listAge !== 0 ? { age: String(site.listAge) } : {}) });
 			const res = { ok, headers, json: async () => json?.(), clone: () => res };
 			return res;
 		};
@@ -217,6 +217,19 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 		expect(sw.stored()).toHaveLength(CAP - 100);
 		sw.site.online = false;
 		expect(await sw.load(sw.site.live)).toEqual([]);
+	});
+
+	it('stays under its ceiling when the list never says when it left the server, and still keeps every live file', async () => {
+		const sw = open([]);
+		sw.site.listAge = Number.NaN;
+		for (let deploy = 1; deploy <= 15; deploy++) {
+			sw.site.live = [...engine, ...files('app', 380, `v${deploy}`)];
+			await sw.load(sw.site.live);
+			expect(sw.stored().length).toBeLessThanOrEqual(CEILING);
+			sw.site.online = false;
+			expect(await sw.load(sw.site.live), `offline after deploy ${deploy}`).toEqual([]);
+			sw.site.online = true;
+		}
 	});
 
 	const broken: Record<string, () => unknown> = {
