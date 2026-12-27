@@ -44,8 +44,18 @@ const closed = () => false;
 
 /** Renders the overlay from its first open on (`useLatch`), so its state and its close animation survive the close. */
 export function Gate({ of, children }: { of: OpenGate; children: (open: boolean) => React.ReactNode }) {
-	const open = React.useSyncExternalStore(of.subscribe, of.get, closed);
+	const open = useGateOpen(of);
 	return useLatch(open) ? children(open) : null;
+}
+
+/** Whether the gate is open, for the one small part that draws it. */
+export function useGateOpen(gate: OpenGate): boolean {
+	return React.useSyncExternalStore(gate.subscribe, gate.get, closed);
+}
+
+/** Renders for either state of the gate, without the latch: for a part that has something to show while shut. */
+export function GateOpen({ of, children }: { of: OpenGate; children: (open: boolean) => React.ReactNode }) {
+	return children(useGateOpen(of));
 }
 
 /** Runs `onChange` with the gate's state after each open and close, without rendering the caller. */

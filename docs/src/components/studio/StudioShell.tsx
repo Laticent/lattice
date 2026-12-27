@@ -163,7 +163,7 @@ import { seedStatus } from './mastro-seed';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
-import { Gate, useGateChange, useOpenGate, WhenShut } from './open-gate';
+import { Gate, GateOpen, useGateChange, useOpenGate, WhenShut } from './open-gate';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { previewPageRuns, useDeckPages } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
@@ -182,6 +182,7 @@ import { SlideRail } from './SlideRail';
 import { StudioMenuBody } from './StudioMenuBody';
 import { listStudioScenes, type StudioScene } from './scene-library';
 import { ScrollFade } from './scroll-fade';
+import { SearchBar, WhileSearching } from './search-bar';
 import { createDockSlot, SettingsDock } from './settings-dock';
 import { SETTINGS_SECTION_EVENT } from './settings-map';
 import { COMMENTS_EVENT, importComments, listComments, mergeSessionComments, setCommentRelay } from './slide-comments';
@@ -1503,7 +1504,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			document.removeEventListener('visibilitychange', onVisibility);
 		};
 	}, [presentOpen]);
-	const [cmdOpen, setCmdOpen] = React.useState(false);
+	const cmdGate = useOpenGate(); // search (⌘K)
+	const setCmdOpen = cmdGate.set;
 	const [moreOpen, setMoreOpen] = React.useState(false); // the compact "⋯ More" overflow menu
 	const [shortcutsOpen, setShortcutsOpen] = React.useState(false); // the "?" list of keyboard shortcuts
 	const [insertOpen, setInsertOpen] = React.useState(false);
@@ -1538,8 +1540,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
 	// re-springs the drawer on top of it the moment it opens. So does the crash report, which Settings opens
 	// as it closes (Advanced › Crash reports › View).
-	const drawerChildOpen = lensesOpen || libraryOpen || cmdOpen || insertOpen || iconsOpen || liveOpen || crashOpen;
-	const drawerChildGates = React.useMemo(() => [feedbackGate, historyGate, workspaceGate], [feedbackGate, historyGate, workspaceGate]);
+	const drawerChildOpen = lensesOpen || libraryOpen || insertOpen || iconsOpen || liveOpen || crashOpen;
+	const drawerChildGates = React.useMemo(() => [feedbackGate, historyGate, workspaceGate, cmdGate], [feedbackGate, historyGate, workspaceGate, cmdGate]);
 	// Deck Inspector sections as pill-tabs (ordered by reach): Look leads; the
 	// read-aloud groups (Pace, Delivery, Terms) fold into one Speech tab so the panel
 	// isn't a wall of five stacked groups. (Supersedes 2026-07-03-slide-settings-pill-tabs
@@ -4372,9 +4374,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, [coachOpen, slideSettingsOpen, lessonActive, demoActive, startLesson]);
 	// Search is where lessons are found, so opening it fetches the lesson voice. Ready by the pick,
 	// the narrator is built inside that click and iOS lets it play (use-studio-lesson.ts §THE VOICE).
-	React.useEffect(() => {
-		if (cmdOpen) warmLessons();
-	}, [cmdOpen, warmLessons]);
+	useGateChange(cmdGate, (open) => { if (open) warmLessons(); });
 	// ── First-run welcome (2026-10-20-first-run-onboarding.md) ─────────────
 	// A first-time visitor on the production site gets the start card once, a moment after the Studio
 	// settles. It is the click that unlocks audio and the place to test sound before anything speaks.
@@ -5058,7 +5058,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [setActiveAssistant, setActiveSettings, setWorkspaceOpen]);
+	}, [setActiveAssistant, setActiveSettings, setWorkspaceOpen, setCmdOpen]);
 	// Foundry is its own full-screen surface; never sit quietened OR craft-revealed
 	// behind it, but SUSPEND-and-RESTORE either transient so exiting Foundry returns
 	// you to the exact surface you left — not a posture you didn't choose (R5). Present
@@ -6866,7 +6866,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (!open) setPaneReq(null);
 	};
 	const drawerMounted = useLatch(moreOpen);
-	const cmdMounted = useLatch(cmdOpen);
 	const coachMounted = useLatch(coachOpen);
 	const chatSheetMounted = useLatch(chatOpen);
 	const liveSheetMounted = useLatch(liveOpen);
@@ -9064,7 +9063,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *             carries there (Library, Lenses) — because the row hides that ⋯ too, so
 	 *             everything reachable THROUGH it is also displaced.
 	 * `bp === 'tablet'` rather than `compact`, matching the gates on the controls this
-	 * stands in for; `searchExpanded` is already `!mobile`, so no phone branch is owed.
+	 * stands in for; `WhileSearching` answers false on a phone, so no phone branch is owed.
 	 *
 	 * NOT the "Search / commands" row the tablet ⋯ carries. It opens the very field this
 	 * menu only exists underneath.
@@ -9082,7 +9081,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		setCmdOpen(false);
 		fn();
 	};
-	const searchExpanded = cmdOpen && !mobile;
 	/**
 	 * A MENU ROW IS VISIBLE EXACTLY WHEN ITS INLINE TWIN IS NOT — otherwise the same action
 	 * has two homes at the same moment, which is the duplication this row keeps removing
@@ -9090,10 +9088,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	 *
 	 * Two things decide it. The WIDTH LADDER is CSS (`Present` is `md:inline-flex`, so its
 	 * menu row is `md:hidden`), and it has to stay CSS so the pre-paint skeleton can mirror
-	 * it. Whether the SEARCH has taken the row is React state, and when it has, every inline
+	 * it. Whether the SEARCH has taken the row is `cmdGate`'s, and when it has, every inline
 	 * control is gone at every width — so the menu shows everything again.
 	 */
-	const twin = (atWidth: string) => (searchExpanded ? undefined : atWidth);
 	// The ☰ menu at tablet and desktop width. Its body (StudioMenuBody.tsx: the rows `studioMenu` names,
 	// with Theme, Light / dark and Show me drilling in) ships with the shell; see `overflowMenu`. The handlers
 	// live here, where the state is.
@@ -9114,10 +9111,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	};
 	const menuRunWrapped = Object.fromEntries(Object.entries(menuRun).map(([k, fn]) => [k, fromOverflow(fn as () => void)])) as typeof menuRun;
 	// Present and Share are inline from `md` up; their rows hide there (CSS, so the skeleton can match).
-	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? twin('md:hidden') : undefined);
+	const menuTwin = (id: StudioMenuRowId) => (id === 'present' || id === 'share' ? 'md:hidden' : undefined);
+	const noTwin = () => undefined;
 	// The rows ship with the shell, so ☰ opens full on the first tap, even during startup. As a lazy chunk they queued
 	// behind the Studio's startup, and on a cold iPad a tap showed nothing for 15 to over 30 s (#4169).
-	const overflowMenu = (
+	const overflowMenu = (searching: boolean) => (
 		<DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
 			<DropdownMenuTrigger asChild>
 				<Button variant="ghost" size="icon-sm" aria-label="More controls" data-demo="menu" data-inline-search-keep-open="" className="shrink-0"><MenuIcon className="size-[18px]" /></Button>
@@ -9129,7 +9127,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						tours={TOURS}
 						toursOn={toursOn && !demoActive}
 						run={menuRunWrapped}
-						twin={menuTwin}
+						twin={searching ? noTwin : menuTwin}
 						mode={mode === 'dark' ? 'dark' : 'light'}
 						onPickMode={(m) => { if (m !== mode) fromOverflow(toggleMode)(); }}
 						onStartTour={(id) => fromOverflow(() => showMe(id))()}
@@ -9351,12 +9349,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A search waits for this open's sync, so one typed before the shelf hydrated still sees every deck: the palette
 	// asks once per keystroke and would otherwise keep an empty answer until the next one.
 	const deckSyncRef = React.useRef<Promise<void>>(Promise.resolve());
-	React.useEffect(() => {
-		if (!cmdOpen) return;
+	useGateChange(cmdGate, (open) => {
+		if (!open) return;
 		deckSyncRef.current = Promise.all([decksReady(), import('@/lib/deck-search-client')])
 			.then(([, m]) => m.studioDeckSearch().sync(deckListRef.current.map((d) => ({ id: d.id, title: d.title, text: deckTextRef.current(d) }))))
 			.catch(() => {});
-	}, [cmdOpen]);
+	});
 	const deckSearch = React.useMemo(
 		() => ({
 			search: (q: string) =>
@@ -9368,7 +9366,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		[],
 	);
 	const cmdProps = {
-				open: cmdOpen,
 				onOpenChange: setCmdOpen,
 				// Running a command is a deliberate departure, not a dismissal: the drawer
 				// must not follow you to wherever the command took you. Without this, all
@@ -9394,8 +9391,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// 834 — so `idlePill` is off there and the ⋯ menu's "Search / commands" row plus ⌘K stay
 	// the way in. Phones keep the sheet: its bottom-docked field is a solved keyboard problem
 	// (reported from a real device), not a stylistic difference.
-	const cmdInline = !mobile ? <CommandPalette inline {...cmdProps} /> : null;
-	const cmdPalette = mobile && cmdMounted ? <CommandPalette {...cmdProps} /> : null;
+	const cmdInline = !mobile ? <GateOpen of={cmdGate}>{(open) => <CommandPalette inline open={open} {...cmdProps} />}</GateOpen> : null;
+	const cmdPalette = mobile ? <Gate of={cmdGate}>{(open) => <CommandPalette open={open} {...cmdProps} />}</Gate> : null;
 	/**
 	 * THE ROW YIELDS ITS RIGHT-HAND SIDE WHILE THE FIELD IS OPEN (owner's call, 2026-08-17:
 	 * "we should reclaim space by hiding everything to the right").
@@ -9481,7 +9478,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			    The cinema morph (iPhone landscape) shows NO header — the slide is the whole
 			    screen. Every other width/stop keeps this one. */}
 			{!landscapePhone && (
-			<header className={cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
+			<SearchBar search={cmdGate} mobile={mobile} className={(searching) => cn('flex h-[54px] shrink-0 items-center gap-1.5 border-b border-border bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2.5 transition-[opacity,translate] duration-200 ease-out',
 				// THE CLIP LIFTS WHILE SEARCH IS OPEN — one of the TWO clips the inline dropdown
 				// has to clear, and the less interesting one. `overflow-x-auto` is this row's
 				// overflow survival valve (#1381), and `overflow-x: auto` computes
@@ -9493,7 +9490,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// it is neutralized in CommandPalette.tsx, and that note is the one to read before
 				// touching this, because lifting either clip ALONE paints nothing and invites the
 				// wrong conclusion. The scroll valve is KEPT: it never had to be traded away.
-				searchExpanded ? 'relative z-30 overflow-visible' : 'overflow-x-auto overscroll-x-contain', compact ? 'sm:gap-1.5 sm:px-2.5' : 'sm:gap-3 sm:px-3.5', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
+				searching ? 'relative z-30 overflow-visible' : 'overflow-x-auto overscroll-x-contain', compact ? 'sm:gap-1.5 sm:px-2.5' : 'sm:gap-3 sm:px-3.5', chromeCollapsed && 'pointer-events-none max-h-0 -translate-y-1 overflow-hidden border-b-0 opacity-0')}>
 				{/* SCROLLABLE WHEN IT OVERFLOWS — the failure mode, made survivable. Everything
 				    above is about making the row FIT; this is about what happens the day it
 				    doesn't. Today the tail simply leaves the screen, silently, and on a tablet
@@ -9613,7 +9610,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				    you are not using while searching are the right ones to spend.
 				    Idle is untouched, so `studio-shell-parity` and the SSR skeleton do not
 				    move; the open state is guarded by `studio-header-fit`'s open-state test. */}
-				{searchExpanded ? overflowMenu : (<>
+				<WhileSearching search={cmdGate} mobile={mobile} instead={overflowMenu(true)}>
 
 				{/* NO RULE HERE ANY MORE. Search, appearance and tours are ONE band — utilities —
 				    and a rule inside a band is what made the row's banding read as arbitrary
@@ -9715,12 +9712,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						)}
 					</PanelLoader>
 				)}
-				{!mobile && overflowMenu}</>)}
+				{!mobile && overflowMenu(false)}</WhileSearching>
 
 				{/* Library + Workspace + account — on DESKTOP these live in the left activity
 				    bar's Globals group; on compact they're in the ⋯ overflow (above). So the
 				    top bar carries neither here. */}
-			</header>
+			</SearchBar>
 			)}
 
 			{/* ── Body ─────────────────────────────────────────────────── */}

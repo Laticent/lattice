@@ -108,6 +108,25 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		expect(before).toBeGreaterThan(0);
 	});
 
+	it('search opens in the header and closes again; the toolbar yields to it', async () => {
+		const studio = <StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />;
+		const { rerender } = render(studio);
+		await screen.findAllByTestId('deck-preview');
+		rerender(studio);
+		const chord = () => act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })));
+		const share = () => screen.queryAllByRole('button', { name: /^Share/ }).length;
+		expect(share()).toBeGreaterThan(0);
+		const before = shellRenders.gates;
+		chord();
+		expect(screen.getByRole('combobox', { name: /search or run/i })).toBeTruthy();
+		expect(share()).toBe(0);
+		expect(screen.getByRole('button', { name: 'More controls' })).toBeTruthy();
+		chord();
+		expect(share()).toBeGreaterThan(0);
+		expect(shellRenders.gates - before).toBe(0);
+		expect(before).toBeGreaterThan(0);
+	});
+
 	// A docked pane does render the Studio. As a transition React cuts that render into short pieces; as an urgent update
 	// it is one long task, and the press is not painted until it ends.
 	it.each(['Deck scope', 'Toggle Coach', 'Toggle Chat'])('%s opens its pane in a transition', async (name) => {

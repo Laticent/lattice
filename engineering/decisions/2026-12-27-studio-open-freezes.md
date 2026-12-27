@@ -1,5 +1,5 @@
 ---
-summary: Why each door in the Studio froze the page, what fixed it, and the four habits that brought it back each time.
+summary: Why each door in the Studio froze the page, what fixed it, and the five habits that keep it gone.
 status: in-progress
 ---
 
@@ -17,7 +17,7 @@ slowdown on the 40-slide list deck.
 |---|---|---|
 | An inherited custom property written on `<html>` restyles every element | every panel | write it only when it changes; the scroll-lock one is registered as not inherited (`ui/tokens.css`) |
 | `inert`, then a focus move, each forced its own restyle | every sheet | focus first, then `inert`, so the two share one (`persistent-surface.tsx`) |
-| An open flag in the Studio shell's state renders the whole shell | Share, Settings, History, Feedback | the flag lives in a small store the shell does not read (`open-gate.tsx`) |
+| An open flag in the Studio shell's state renders the whole shell | Share, Settings, History, Feedback, search | the flag lives in a small store the shell does not read (`open-gate.tsx`) |
 | A docked pane has to render the shell, as one urgent update | Coach, Chat, Deck scope, Library, Lenses, the map | the press is a React transition, which React cuts into short pieces |
 | The settings dock learned its column through state, so it rendered twice, the second time inside the commit | Deck scope | the column reaches it through a ref (`settings-dock.tsx`) |
 | A closed list mounted every row to show one label, also inside the commit | Deck scope: a dozen lists, 280 ms | an untouched list draws its chosen row and nothing else (`ui/select.tsx`) |
@@ -45,3 +45,13 @@ the code and not on a slow machine.
 `style:`, a Library theme, and the saved component CSS. The slide preview has always asked it that way
 (`single-slide-render.ts`, `webBlocked`). The engine's sheet is ours and names no web address. Slide markup, with any
 `<style>` inside it, is read separately, as before.
+
+## 4. What is left, and where it belongs
+
+These are the first open after a page load. A second open does none of this work.
+
+| Cause | Cost, 4x CPU, traced | Whose code |
+|---|---|---|
+| Deck scope and Present each compose the whole theme sheet in the browser | about 730 ms | the prepared palette sheets (`feat/prepared-palette-sheets`) compose it at build time |
+| The map's first picture splits the 1.5 MB sheet into rules, in one go | about 510 ms | `lib/core/slide-camera.mjs`, under change in [#4597](https://github.com/Laticent/feybon/pull/4597) |
+| A sheet's first style and layout, and making the rest of the page `inert` | 50 to 110 ms | the browser: the elements are new, so nothing can be reused |
