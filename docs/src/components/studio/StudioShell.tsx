@@ -6181,9 +6181,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				h = holder.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
 			}
 			if (!(w > 0 && h > 0)) return;
-			// The observer's FIRST real size commits before the frame paints (an observer callback
-			// runs after layout, before paint), so the box's first painted width is its settled
-			// one. Later sizes (a split drag, a window resize) keep React's normal batching: a
+			// The observer's FIRST size with both sides positive commits before the frame paints
+			// (an observer callback runs after layout, before paint), so on a first load the box's
+			// first painted width is its settled one. Later sizes (a split drag, a window resize) keep React's normal batching: a
 			// synchronous render of this whole shell on every drag frame would cost more than it buys.
 			if (!sized && contentRect) flushSync(() => setPreviewPaneSize({ w, h }));
 			else setPreviewPaneSize({ w, h });
@@ -8756,8 +8756,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					// `previewPaneSize` above for why this is JS-measured, not `cqh`. So it fits
 					// inside the pane on ANY shape: a portrait phone binds to width (letterboxed
 					// top/bottom), landscape binds to height. Before the first real measurement the
-					// box falls back to `100%`; that layout never paints, because the observer's first
-					// size commits before the frame does (see `measure` in `previewHolderRef`).
+					// box falls back to `100%`. On a first load that layout does not paint: the
+					// observer's first size with both sides positive commits before the frame does
+					// (see `measure` in `previewHolderRef`). A holder that is still 0 tall paints the
+					// fallback until it has a height; a remounted holder keeps the last size until its
+					// own first measurement lands.
 					// The live preview lives IN-FLOW inside this box (no hoisted host tracking it),
 					// so the box's own geometry IS the preview geometry — and the loading
 					// placeholder, which fills this same box, tracks the drag with it.

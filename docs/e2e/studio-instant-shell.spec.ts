@@ -362,7 +362,8 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 		} catch {
 			/* storage blocked — the app falls back to its default stop and the shell to the same */
 		}
-		// Every pixel width the app COMMITS to the slide box, in order. The box's first measured
+		// The slide box's pixel width at each microtask checkpoint, in order (two commits inside one
+		// task show as the later one, and such a pair never paints). The box's first measured
 		// width must be its settled one: a read taken before the split sized the pane once
 		// committed 40px (the holder's padding around a 0-wide pane), and `boot` below raced it.
 		const widths: string[] = [];
@@ -371,13 +372,15 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 		const note = (el: HTMLElement) => {
 			if (el.style.width.endsWith('px') && widths[widths.length - 1] !== el.style.width) widths.push(el.style.width);
 		};
-		new MutationObserver(() => {
+		const find = new MutationObserver(() => {
 			const el = document.querySelector('[aria-label="Live deck preview"]')?.closest<HTMLElement>('[style*="aspect-ratio"]');
 			if (!el || el === box) return;
 			box = el;
+			find.disconnect(); // the first box is the one `boot` reads; stop scanning every mutation
 			note(el);
 			new MutationObserver(() => note(el)).observe(el, { attributes: true, attributeFilter: ['style'] });
-		}).observe(document, { childList: true, subtree: true });
+		});
+		find.observe(document, { childList: true, subtree: true });
 	});
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/studio/', { waitUntil: 'commit' });
