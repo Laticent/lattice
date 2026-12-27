@@ -109,8 +109,8 @@ jobs:
       - name: Cut the release commit
         id: cut
         env:
-          # No repo hooks on the release commit either: the gate step above is this job's check, and a
-          # pre-commit hook here runs the unit suite again (run 52076868733) or fails on an install CI lacks.
+          # No repo hooks on the release commit either: the gate step above is this job's check. Pre-commit's
+          # affected-tests can fall back to the full unit suite, and a hook can fail on an install CI lacks.
           LEFTHOOK: '0'
         run: node tools/release.js --prepare --skip-checks
 

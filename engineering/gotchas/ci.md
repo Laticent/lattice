@@ -1422,8 +1422,8 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   lefthook.yml. Those hooks need installs a CI job skips (`docs/node_modules`), and they run repo code
   while the step's token is in the environment and the push URL is in hand.
 - **Fix:** set `LEFTHOOK: '0'` in the env of every step that pushes (and of a step that commits after
-  `npm ci`, such as release.yml's cut). `test/unit/tools/workflow-push-identity.test.js` fails on a push
-  step without it. This is not HARD RULE #14's `--no-verify`: no hook failed on a change. Hooks are a
+  `npm ci`, such as release.yml's cut). `test/unit/tools/workflow-push-identity.test.js` fails on a step
+  that runs `git push`, or calls a repo tool the way that makes it push (`release.js --push`), without it. This is not HARD RULE #14's `--no-verify`: no hook failed on a change. Hooks are a
   local backstop, and the job's own gate steps are its checks.
 - **Triggered by:** a workflow that runs `npm ci` (with scripts) and then commits or pushes.
 - **Removable when:** tools/prepare.js stops installing hooks in CI, and no workflow needs the guard.

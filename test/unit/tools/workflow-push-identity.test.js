@@ -186,8 +186,23 @@ test('a workflow that pushes with its own credentials keeps them', async (t) => 
  * hooks today, but the guard costs one line and the rule stays true when a job's install changes.
  */
 
-// A `git … push` on one line, or a repo tool that pushes for the step (branch-prune's delete).
-const PUSHES = /\bgit\b[^\n]*\spush\b|tools\/branch-prune\.mjs push\b/;
+// Repo tools that run `git push` themselves, each with the call shape that makes it push. A step
+// with that call is a push step: release.js pushes tags under `--push`, branch-prune.mjs deletes
+// branches under `push`. A tool no workflow calls to push has `null`. The last test below fails when a
+// tool under tools/ starts pushing and is not named here.
+const PUSHING_TOOLS = {
+  'baton.js': null,
+  'branch-prune.mjs': /tools\/branch-prune\.mjs push\b/,
+  'handoff.js': null,
+  'release.js': /tools\/release\.js\b[^\n]*\s--push\b/,
+  'revert.mjs': null,
+};
+const TOOLS_DIR = path.join(__dirname, '..', '..', '..', 'tools');
+
+// A `git … push` on one line, or a repo tool called the way that makes it push.
+const PUSHES = new RegExp(
+  [String.raw`\bgit\b[^\n]*\spush\b`, ...Object.values(PUSHING_TOOLS).filter(Boolean).map((r) => r.source)].join('|'),
+);
 
 const lefthookOff = (...envs) => envs.some((env) => env && String(env.LEFTHOOK) === '0');
 
@@ -208,7 +223,7 @@ function pushSteps() {
 test('every workflow step that pushes sets LEFTHOOK=0', () => {
   const steps = pushSteps();
   // The finder must see the known push sites, or an empty result would pass vacuously.
-  for (const file of ['release.yml', 'golden-bless.yml', 'sync-backlog.yml']) {
+  for (const file of ['release.yml', 'release-publish.yml', 'golden-bless.yml', 'sync-backlog.yml']) {
     assert.ok(
       steps.some((s) => s.id.startsWith(`${file}::`)),
       `found no push step in ${file}: the pattern no longer matches it`,
@@ -223,10 +238,20 @@ test('every workflow step that pushes sets LEFTHOOK=0', () => {
 });
 
 test('the push pattern matches the shapes in use and nothing else', () => {
-  for (const s of ['git push -q origin main', 'git push --force "https://x" \\', 'git -C "$w" push origin HEAD', 'node tools/branch-prune.mjs push --plan p']) {
+  for (const s of ['git push -q origin main', 'git push --force "https://x" \\', 'git -C "$w" push origin HEAD', 'node tools/branch-prune.mjs push --plan p', 'node tools/release.js --publish --push']) {
     assert.ok(PUSHES.test(s), s);
   }
-  for (const s of ['git pull', 'echo pushed', 'gh api repos/x/git/refs', 'git commit -m "push it"x']) {
+  for (const s of ['git pull', 'echo pushed', 'gh api repos/x/git/refs', 'git commit -m "push it"x', 'node tools/release.js --prepare --skip-checks', 'node tools/branch-prune.mjs list']) {
     assert.ok(!PUSHES.test(s), s);
   }
+});
+
+test('every repo tool that runs git push is named in PUSHING_TOOLS', () => {
+  // A git argument list that starts with push: `spawnSync('git', ['push', …])`, `gitRun(['push', …])`.
+  const spawnsPush = /\[\s*['"]push['"]\s*,/;
+  const found = fs
+    .readdirSync(TOOLS_DIR)
+    .filter((f) => /\.(?:c|m)?js$/.test(f) && spawnsPush.test(fs.readFileSync(path.join(TOOLS_DIR, f), 'utf8')))
+    .sort();
+  assert.deepEqual(found, Object.keys(PUSHING_TOOLS).sort(), 'a tool under tools/ runs `git push`: name it in PUSHING_TOOLS, so a step that calls it needs LEFTHOOK=0');
 });
