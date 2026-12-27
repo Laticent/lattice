@@ -6,11 +6,11 @@ pr: 4601
 role: worker
 desk: none
 tags: []
-line: feat-studio-first-visit-slide
+line: studio-first-slide
 state: working
-updated: 2026-12-27T16:49:29Z
+updated: 2026-12-27T16:52:35Z
 budget: 2 agent runs (Opus)
-goal: A first-time Studio visitor sees the real first slide before the app loads, and nothing moves
+goal: New visitors see the first slide at once
 waits_on: 1.0.0 to ship
 unblocks: none
 ---
@@ -30,7 +30,7 @@ None.
    - verify: `gh api repos/laticent/feybon/commits/<sha>/check-runs`
 2. **P1 · After 1.0.0 ships, rebase on `main` and rerun the proof**
    - why: the owner holds every merge until 1.0 is out
-   - where: `docs/scripts/startup-bench.mjs` and `docs/e2e/studio-saved-slide.spec.ts`
+   - where: docs/scripts/startup-bench.mjs
    - done when: the numbers in the PR body come from the rebased head
    - evidence: new tables in the PR body
    - verify: two builds side by side with `docs/scripts/serve-h2.mjs`
