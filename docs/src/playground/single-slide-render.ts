@@ -1252,12 +1252,11 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 // point at. The preview CSP leaves `blob:` open by design and declares no `default-src`, so
 // nothing there needs changing (docs/src/playground/preview-csp.js).
 //
-// KEYED BY CONTENT, AND THE FULL STRING IS COMPARED, not just its hash. `hashString` collisions
-// are a live concern in this file — `single-slide-render.cache-keys.test.ts` exists because one
-// silently served a stale sheet — and serving the wrong 640KB of CSS is a worse failure than a
-// cache miss. The retained strings are the ones `theme-fetch` already holds, so keeping them
-// here costs a reference, not a copy.
-const sheetCache = new Map<string, { url: string; ident: string }>();
+// KEYED BY THE WHOLE TEXT, never a hash of it. `hashString` collisions are a live concern in this
+// file — `single-slide-render.cache-keys.test.ts` exists because one silently served a stale
+// sheet — and serving the wrong 2MB of CSS is a worse failure than a cache miss. `splitModeRule`
+// already holds the text, so keeping it here costs a reference, not a copy.
+const sheetCache = new Map<string, string>();
 /** Enough for the working set a Studio session actually has — a theme, its dark twin, and a
  *  couple mid-edit — without holding blobs for sheets nothing is pointing at any more. */
 const SHEET_CACHE_MAX = 6;
@@ -1380,17 +1379,12 @@ function sharedSheetHref(css: string, themeBase: string, savedCss = ''): string 
 	// Keyed and compared on the sheet's identity (`splitModeRule`), so a palette and its dark twin, which differ only
 	// in the rule the mode element carries and in blank lines, share one url: a mode toggle then swaps no sheet.
 	const { sheet, ident } = splitModeRule(css);
-	const key = `${ident.length}:${hashString(ident)}`;
-	const hit = sheetCache.get(key);
+	// The text itself is the key: a hash would read all of it here, 60 ms at 4x CPU, and could serve another theme's sheet.
+	const hit = sheetCache.get(ident);
 	if (hit) {
-		// Compare the BYTES, never just the key — a collision here serves another theme's sheet.
-		if (hit.ident === ident) {
-			sheetCache.delete(key); // re-insert at the tail: this is the most recently wanted sheet
-			sheetCache.set(key, hit);
-			return hit.url;
-		}
-		sheetCache.delete(key);
-		URL.revokeObjectURL(hit.url);
+		sheetCache.delete(ident); // re-insert at the tail: this is the most recently wanted sheet
+		sheetCache.set(ident, hit);
+		return hit;
 	}
 	try {
 		// Every URL in a shipped sheet sits under `themeBase`. A saved theme (`savedCss`) may hold others; the whole sheet is
@@ -1398,7 +1392,7 @@ function sharedSheetHref(css: string, themeBase: string, savedCss = ''): string 
 		const shipped = absoluteThemeUrls(sheet, themeBase, document.baseURI);
 		const text = absolutizeUrls(savedCss) === savedCss ? shipped : absolutizeUrls(shipped);
 		const url = URL.createObjectURL(new Blob([text], { type: 'text/css' }));
-		sheetCache.set(key, { url, ident });
+		sheetCache.set(ident, url);
 		while (sheetCache.size > SHEET_CACHE_MAX) {
 			const oldest = sheetCache.keys().next().value as string | undefined;
 			if (oldest === undefined) break;
@@ -1411,7 +1405,7 @@ function sharedSheetHref(css: string, themeBase: string, savedCss = ''): string 
 			// sheets in flight to reach here at all (a fast theme-cycle), so the window is small and
 			// so is the insurance — hold the blob a few seconds past eviction and let the pending
 			// load win. Worst case is one stale blob alive for that long.
-			if (drop) setTimeout(() => URL.revokeObjectURL(drop.url), 10_000);
+			if (drop) setTimeout(() => URL.revokeObjectURL(drop), 10_000);
 		}
 		return url;
 	} catch {

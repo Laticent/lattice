@@ -4,8 +4,8 @@
   "tolerancePct": 12,
   "calibration": {
     "probe": "calibration (markdown-it)",
-    "ms": 4.76,
-    "rmePct": 4.14
+    "ms": 3.73,
+    "rmePct": 2.48
   },
   "blessedOn": {
     "node": "v22",
@@ -16,66 +16,66 @@
   "datasets": {
     "normal (jargon)": {
       "slides": 58,
-      "index": 30.24,
-      "ms": 144.04,
-      "slidesPerSec": 403,
-      "rmePct": 6.01
+      "index": 15.46,
+      "ms": 57.72,
+      "slidesPerSec": 1005,
+      "rmePct": 2.24
     },
     "charts": {
       "slides": 29,
-      "index": 31.13,
-      "ms": 148.26,
-      "slidesPerSec": 196,
-      "rmePct": 7.44
+      "index": 16.16,
+      "ms": 60.35,
+      "slidesPerSec": 481,
+      "rmePct": 4.11
     },
     "math": {
       "slides": 16,
-      "index": 40.79,
-      "ms": 194.29,
-      "slidesPerSec": 82,
-      "rmePct": 7.42
+      "index": 30.33,
+      "ms": 113.25,
+      "slidesPerSec": 141,
+      "rmePct": 5.43
     },
     "stress (jargon x6)": {
       "slides": 348,
-      "index": 85.68,
-      "ms": 408.12,
-      "slidesPerSec": 853,
-      "rmePct": 3.88
+      "index": 84.63,
+      "ms": 315.96,
+      "slidesPerSec": 1101,
+      "rmePct": 2.61
     },
     "hub-spoke (gallery + tiered x3)": {
       "slides": 17,
-      "index": 28.4,
-      "ms": 135.3,
-      "slidesPerSec": 126,
-      "rmePct": 3.32
+      "index": 14.84,
+      "ms": 55.43,
+      "slidesPerSec": 307,
+      "rmePct": 3.56
     },
     "unclosed html (div x8000)": {
       "slides": 1,
-      "index": 20.57,
-      "ms": 97.97,
-      "slidesPerSec": 10,
-      "rmePct": 8.27
+      "index": 4,
+      "ms": 14.92,
+      "slidesPerSec": 67,
+      "rmePct": 3.36
     },
     "records (jargon, every directive a record)": {
       "slides": 58,
-      "index": 28.14,
-      "ms": 134.03,
-      "slidesPerSec": 433,
-      "rmePct": 7.71
+      "index": 15.72,
+      "ms": 58.7,
+      "slidesPerSec": 988,
+      "rmePct": 3.45
     },
-    "preview: cuoio-dark, prepared sheet": {
+    "preview: first slide in a palette": {
       "slides": 58,
-      "index": 10.5,
-      "ms": 50,
-      "slidesPerSec": 1160,
-      "rmePct": 3.72
+      "index": 14.5,
+      "ms": 54.13,
+      "slidesPerSec": 1071,
+      "rmePct": 2.76
     },
-    "preview: cuoio-dark, composed": {
-      "slides": 58,
-      "index": 27.09,
-      "ms": 129.04,
-      "slidesPerSec": 449,
-      "rmePct": 5.53
+    "pack the base sheet": {
+      "slides": 0,
+      "index": 27.54,
+      "ms": 102.83,
+      "slidesPerSec": 0,
+      "rmePct": 10.66
     }
   },
   "publicRun": {
@@ -233,84 +233,84 @@
       "slides": 58,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 48.67,
+      "ms": 52.45,
       "scanMs": 0.02,
-      "burstMs": 690.59,
+      "burstMs": 660.4,
       "parses": 1,
-      "parseMs": 1.43,
+      "parseMs": 0.9,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 1.23,
-      "drawerMs": 0.59
+      "metaMs": 0.61,
+      "drawerMs": 0.3
     },
     "edit · charts": {
       "slides": 29,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 53.24,
+      "ms": 53.2,
       "scanMs": 0.01,
-      "burstMs": 649.1,
+      "burstMs": 669.21,
       "parses": 1,
-      "parseMs": 0.44,
+      "parseMs": 0.43,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.27,
-      "drawerMs": 0.15
+      "metaMs": 0.3,
+      "drawerMs": 0.19
     },
     "edit · math": {
       "slides": 16,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 21.66,
+      "ms": 20.9,
       "scanMs": 0.01,
-      "burstMs": 309.05,
+      "burstMs": 246.11,
       "parses": 1,
-      "parseMs": 0.66,
+      "parseMs": 0.48,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.37,
-      "drawerMs": 0.33
+      "metaMs": 0.23,
+      "drawerMs": 0.18
     },
     "edit · hub-spoke (gallery + tiered x3)": {
       "slides": 17,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 49.95,
+      "ms": 48.9,
       "scanMs": 0.01,
-      "burstMs": 632.79,
+      "burstMs": 590.67,
       "parses": 1,
-      "parseMs": 0.57,
+      "parseMs": 0.38,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.44,
-      "drawerMs": 0.14
+      "metaMs": 0.34,
+      "drawerMs": 0.09
     },
     "edit · unclosed html (div x8000)": {
       "slides": 1,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 18.93,
+      "ms": 18.38,
       "scanMs": 0.01,
-      "burstMs": 229.29,
+      "burstMs": 217.33,
       "parses": 0,
-      "parseMs": 0.98,
+      "parseMs": 1.12,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.8,
-      "drawerMs": 0.16
+      "metaMs": 0.78,
+      "drawerMs": 0.15
     },
     "edit · records (jargon, every directive a record)": {
       "slides": 58,
       "typesets": 0,
       "burstTypesets": 0,
-      "ms": 51.65,
+      "ms": 53.49,
       "scanMs": 0.01,
-      "burstMs": 585.4,
+      "burstMs": 651.23,
       "parses": 0,
-      "parseMs": 0.88,
+      "parseMs": 0.71,
       "deckParses": 0,
       "extraLines": 0,
-      "metaMs": 0.49,
+      "metaMs": 0.5,
       "drawerMs": 0.1
     }
   },
@@ -320,28 +320,28 @@
       "routed": 12,
       "bounded": 41,
       "hits": 1,
-      "ms": 146.52
+      "ms": 145.22
     },
     "flowchart · same calls, no cache": {
       "calls": 10,
       "routed": 14,
       "bounded": 44,
       "hits": 0,
-      "ms": 150.88
+      "ms": 161.79
     },
     "state chart · stress deck page (17 calls)": {
       "calls": 17,
       "routed": 23,
       "bounded": 70,
       "hits": 0,
-      "ms": 760.21
+      "ms": 857.56
     },
     "state chart · same calls, no cache": {
       "calls": 17,
       "routed": 23,
       "bounded": 70,
       "hits": 0,
-      "ms": 803.98
+      "ms": 832.9
     }
   },
   "calloutDatasets": {
@@ -383,29 +383,29 @@
       "photos": 4,
       "arrangements": 52,
       "scored": 5,
-      "ms": 0.14,
-      "p95": 0.45
+      "ms": 0.2,
+      "p95": 0.74
     },
     "collage pack · 5 photos, free": {
       "photos": 5,
       "arrangements": 472,
       "scored": 13,
-      "ms": 0.55,
-      "p95": 0.94
+      "ms": 0.61,
+      "p95": 1.56
     },
     "collage pack · 6 photos, free": {
       "photos": 6,
       "arrangements": 5484,
       "scored": 1114,
-      "ms": 10.56,
-      "p95": 18.44
+      "ms": 9.03,
+      "p95": 15.23
     },
     "collage pack · 6 photos, ordered": {
       "photos": 6,
       "arrangements": 394,
       "scored": 62,
-      "ms": 0.39,
-      "p95": 1.64
+      "ms": 0.47,
+      "p95": 1.36
     }
   },
   "splitDatasets": {
@@ -413,152 +413,152 @@
       "slides": 120,
       "split": 66,
       "pages": 361,
-      "ms": 84.71,
-      "p95": 109.44
+      "ms": 96.87,
+      "p95": 137.99
     },
     "split · gallery @portrait": {
       "slides": 120,
       "split": 67,
       "pages": 364,
-      "ms": 86.64,
-      "p95": 116.27
+      "ms": 92.27,
+      "p95": 130.64
     },
     "split · gallery @mobile": {
       "slides": 120,
       "split": 65,
       "pages": 357,
-      "ms": 79.89,
-      "p95": 116.29
+      "ms": 87.88,
+      "p95": 99.91
     }
   },
   "themeDatasets": {
     "theme · light · spectrum": {
       "colors": 38950,
       "tokens": 148,
-      "ms": 162.31,
-      "p95": 186.75
+      "ms": 180.32,
+      "p95": 189.4
     },
     "theme · light · analogous": {
       "colors": 39540,
       "tokens": 148,
-      "ms": 311.1,
-      "p95": 319.62
+      "ms": 261.86,
+      "p95": 312.29
     },
     "theme · light · triad": {
       "colors": 38956,
       "tokens": 148,
-      "ms": 156.13,
-      "p95": 158.84
+      "ms": 181.92,
+      "p95": 187.92
     },
     "theme · light · complementary": {
       "colors": 38922,
       "tokens": 148,
-      "ms": 153.95,
-      "p95": 309.46
+      "ms": 261.21,
+      "p95": 266.6
     },
     "theme · light · brand-mono": {
       "colors": 39248,
       "tokens": 148,
-      "ms": 163.5,
-      "p95": 183.42
+      "ms": 186.64,
+      "p95": 228.94
     },
     "theme · dark · spectrum": {
       "colors": 34033,
       "tokens": 148,
-      "ms": 152.82,
-      "p95": 197.63
+      "ms": 194.3,
+      "p95": 249.36
     },
     "theme · dark · analogous": {
       "colors": 34455,
       "tokens": 148,
-      "ms": 154.95,
-      "p95": 187.82
+      "ms": 173.36,
+      "p95": 181.62
     },
     "theme · dark · triad": {
       "colors": 34005,
       "tokens": 148,
-      "ms": 143.09,
-      "p95": 146.59
+      "ms": 171.8,
+      "p95": 250.39
     },
     "theme · dark · complementary": {
       "colors": 34123,
       "tokens": 148,
-      "ms": 153.04,
-      "p95": 196.38
+      "ms": 170.4,
+      "p95": 171.56
     },
     "theme · dark · brand-mono": {
       "colors": 34548,
       "tokens": 148,
-      "ms": 148.3,
-      "p95": 164.68
+      "ms": 165.96,
+      "p95": 214.4
     }
   },
   "filoDatasets": {
     "filo · type 200 characters": {
       "steps": 1,
-      "ms": 0.09,
-      "p95": 0.1
+      "ms": 0.14,
+      "p95": 0.17
     },
     "filo · AI apply (two distant slides)": {
       "storedChars": 213420,
-      "ms": 0.03,
-      "p95": 0.13
+      "ms": 0.04,
+      "p95": 0.08
     },
     "filo · undo + redo of it": {
       "steps": 1,
-      "ms": 0.17,
-      "p95": 0.25
+      "ms": 0.25,
+      "p95": 0.32
     },
     "filo · snapshot (100 steps)": {
       "steps": 90,
       "bytes": 2209140,
-      "ms": 0.3,
-      "p95": 0.38
+      "ms": 0.57,
+      "p95": 0.62
     },
     "filo · verify after reload (worker)": {
       "steps": 90,
-      "ms": 10.99,
-      "p95": 12.2
+      "ms": 14.43,
+      "p95": 15.21
     },
     "filo · restore after reload (main thread)": {
       "steps": 90,
-      "ms": 0.2,
-      "p95": 0.25
+      "ms": 0.36,
+      "p95": 0.5
     },
     "filo · restore, verifying in place (no worker)": {
       "steps": 90,
-      "ms": 11.45,
-      "p95": 30.86
+      "ms": 14.65,
+      "p95": 41.51
     },
     "filo · narrow broad steps (worker)": {
       "bytes": 2209140,
       "narrowedBytes": 282960,
-      "ms": 24.74,
-      "p95": 71.04
+      "ms": 24.78,
+      "p95": 33.86
     },
     "filo · compose undo + redo (an early slide)": {
       "slidesReplaced": 2,
       "scannedChars": 3743,
       "deckChars": 136092,
-      "ms": 2.78,
-      "p95": 4.01
+      "ms": 2.16,
+      "p95": 3.52
     },
     "filo · compose undo + redo (the middle slide)": {
       "slidesReplaced": 2,
       "scannedChars": 4453,
       "deckChars": 136092,
-      "ms": 2.78,
-      "p95": 3.53
+      "ms": 2.13,
+      "p95": 3.18
     },
     "filo · studio commit: typed word": {
       "storedChars": 23,
-      "ms": 0.13,
-      "p95": 0.26
+      "ms": 0.17,
+      "p95": 0.32
     },
     "filo · studio commit: settings write": {
       "storedChars": 53,
-      "ms": 0.06,
-      "p95": 0.13
+      "ms": 0.07,
+      "p95": 0.14
     },
     "filo · studio commit: whole-deck replace": {
       "storedChars": 136117,
@@ -571,21 +571,21 @@
       "copiedPerKey": 125,
       "cutsPerKey": 1,
       "blocksHeldChars": 693,
-      "ms": 66.47,
-      "p95": 86.59
+      "ms": 67.24,
+      "p95": 91.48
     },
     "payload skip · 3 phone-photo slides": {
-      "lintChars": 3369,
-      "reviewChars": 3369,
-      "renderChars": 3369,
-      "ms": 214.09,
-      "p95": 247.05
+      "lintChars": 3366,
+      "reviewChars": 3366,
+      "renderChars": 3366,
+      "ms": 289.42,
+      "p95": 305.44
     },
     "picture shortcut · 3 described phone photos": {
-      "recordChars": 225,
+      "recordChars": 222,
       "renderChars": 10500320,
-      "ms": 1520.25,
-      "p95": 1618.27
+      "ms": 1635.01,
+      "p95": 1716.76
     }
   },
   "titlesDatasets": {
@@ -594,32 +594,32 @@
       "runs": 2253,
       "scanned": 190,
       "steps": 8685,
-      "ms": 5.08,
-      "p95": 11.8
+      "ms": 6.47,
+      "p95": 9.59
     },
     "titles · one hostile 10k-character title": {
       "titles": 1,
       "runs": 1334,
       "scanned": 1,
       "steps": 9166,
-      "ms": 0.92,
-      "p95": 3.64
+      "ms": 1.59,
+      "p95": 4.25
     },
     "titles · one 10k-character nest of open brackets": {
       "titles": 1,
       "runs": 1,
       "scanned": 1,
       "steps": 12502,
-      "ms": 0.9,
-      "p95": 2.64
+      "ms": 1.58,
+      "p95": 3.58
     }
   },
   "bootDatasets": {
     "boot · engine import (lib/playground)": {
-      "modules": 489,
+      "modules": 491,
       "intl": 0,
-      "ms": 221.36,
-      "p95": 247.93
+      "ms": 236.91,
+      "p95": 251.11
     }
   },
   "squadraDatasets": {
@@ -628,108 +628,108 @@
       "applied": 50,
       "findings": 0,
       "ops": 0,
-      "ms": 1.709,
-      "p95": 9.02
+      "ms": 1.935,
+      "p95": 9.324
     },
     "squadra · lint · 1 MB one token": {
       "passes": 0,
       "applied": 0,
       "findings": 1001,
       "ops": 3004,
-      "ms": 46.878,
-      "p95": 52.022
+      "ms": 51.989,
+      "p95": 63.91
     },
     "squadra · select · depth 1000": {
       "passes": 0,
       "applied": 0,
       "findings": 1,
       "ops": 5503,
-      "ms": 1.756,
-      "p95": 6.541
+      "ms": 1.958,
+      "p95": 6.25
     },
     "squadra · compile · per rule": {
       "passes": 0,
       "applied": 0,
       "findings": 50,
       "ops": 0,
-      "ms": 0.047,
-      "p95": 0.11
+      "ms": 0.059,
+      "p95": 0.106
     }
   },
   "cssCheckDatasets": {
     "css · gateCss · chart-family": {
       "findings": 435,
-      "ms": 34.66,
-      "p95": 41.36
+      "ms": 40.35,
+      "p95": 67.36
     },
     "css · untrusted · chart-family": {
       "findings": 396,
-      "ms": 33,
-      "p95": 73.44
+      "ms": 33.74,
+      "p95": 41.71
     },
     "css · trusted · chart-family": {
       "findings": 0,
-      "ms": 5.6,
-      "p95": 11.89
+      "ms": 5.28,
+      "p95": 12.28
     },
     "css · gateThemeCss · indaco": {
       "findings": 3,
-      "ms": 4.38,
-      "p95": 8.31
+      "ms": 5.95,
+      "p95": 9.68
     },
     "css · untrusted · 171 sheets": {
       "findings": 121,
-      "ms": 524.21,
-      "p95": 578.27
+      "ms": 508.28,
+      "p95": 612.99
     },
     "css · trusted · 171 sheets": {
       "findings": 0,
-      "ms": 143.99,
-      "p95": 151.44
+      "ms": 166.61,
+      "p95": 182.18
     },
     "css · untrusted · :is( x 20,000": {
       "findings": 2,
-      "ms": 30.69,
-      "p95": 38.84
+      "ms": 32.47,
+      "p95": 47.59
     },
     "css · trusted · :is( x 20,000": {
       "findings": 1,
-      "ms": 11.66,
-      "p95": 57.09
+      "ms": 16.31,
+      "p95": 26.51
     },
     "css · untrusted · filler 1 MB": {
       "findings": 0,
-      "ms": 424.38,
-      "p95": 499.4
+      "ms": 415.1,
+      "p95": 513.03
     },
     "css · trusted · filler 1 MB": {
       "findings": 0,
-      "ms": 158.69,
-      "p95": 202.4
+      "ms": 147.87,
+      "p95": 197.58
     },
     "css · untrusted · nesting budget": {
       "findings": 1,
-      "ms": 66.09,
-      "p95": 101.83
+      "ms": 82.09,
+      "p95": 100.27
     },
     "css · trusted · nesting budget": {
       "findings": 0,
-      "ms": 1.77,
-      "p95": 11.01
+      "ms": 1.56,
+      "p95": 6.86
     }
   },
   "inlineDatasets": {
     "inline · ordinary code / retired kernel": {
       "spans": 4961,
-      "ratio": 4.289,
-      "shippedNs": 63.46,
-      "kernelNs": 14.48
+      "ratio": 4.641,
+      "shippedNs": 53.24,
+      "kernelNs": 11.49
     },
     "inline · directives / retired kernel": {
       "spans": 353,
-      "ratio": 38.722,
-      "shippedNs": 1870.61,
-      "kernelNs": 52.4
+      "ratio": 44.062,
+      "shippedNs": 3587.72,
+      "kernelNs": 78.63
     }
   },
   "positionalDatasets": {
@@ -737,22 +737,22 @@
       "rules": 200,
       "predicates": 68,
       "stamped": 0,
-      "ms": 7.23,
-      "p95": 10.54
+      "ms": 5.17,
+      "p95": 7.17
     },
     "positional · gallery render, no rule": {
       "rules": 0,
       "predicates": 0,
       "stamped": 0,
-      "ms": 114.51,
-      "p95": 138
+      "ms": 117.01,
+      "p95": 144.04
     },
     "positional · gallery render, two rules": {
       "rules": 2,
       "predicates": 2,
       "stamped": 41,
-      "ms": 117.68,
-      "p95": 138.86
+      "ms": 122.24,
+      "p95": 150.09
     }
   }
 }
