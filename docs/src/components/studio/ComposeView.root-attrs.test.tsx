@@ -15,11 +15,12 @@ vi.mock('prosemirror-view', async (importOriginal) => {
 	return { ...actual, EditorView: CapturingView };
 });
 
+import { adoptRootAttrs } from '@/lib/compose/root-attrs';
 import { ComposeView } from './ComposeView';
 
 // A setting the editor draws nothing from leaves every slide's DOM in place; one it does draw from still redraws.
 const body = '# One\n\n![a photo](asset:harbor)\n\n---\n\n# Two\n\nbody two\n\n---\n\n# Three\n\nbody three\n';
-const deck = (fm: string) => `---\nmarp: true\n${fm}---\n\n${body}`;
+const deck = (fm: string) => (fm === 'none' ? body : `---\nmarp: true\n${fm}---\n\n${body}`);
 function change(from: string, to: string) {
 	const onChange = vi.fn();
 	const ui = (source: string) => <ComposeView source={source} onChange={onChange} />;
@@ -40,12 +41,24 @@ describe('a front-matter change in Compose', () => {
 		['chart-finish', 'chart-finish: flat\n', 'chart-finish: glass\n'],
 		['palette', 'palette: cuoio\n', 'palette: indaco\n'],
 		['color-mode', '', 'color-mode: dark\n'],
+		['a first setting', 'finish: atrium\n', 'palette: indaco\nfinish: atrium\n'],
 	])('%s keeps every slide in place, with the caret, and emits nothing', (_key, from, to) => {
 		const r = change(from, to);
 		expect(r.v.state.doc.attrs.frontMatter).toContain(to);
 		expect(r.kept).toBe(true);
 		expect(r.caret).toBe(r.before.caret);
 		expect(r.onChange).not.toHaveBeenCalled();
+	});
+
+	it.each([['class: bleed\n'], ['split: rule\n'], ['backgroundImage: url(a.png)\n'], ['title: New\n'], ['finish: atrium\n  split: rule\n']])('%j still redraws', (to) => {
+		expect(change('', to).kept).toBe(false);
+	});
+
+	it('without the library field it does nothing, so the editor redraws as it always did', () => {
+		const { v } = change('', '');
+		const doc = v.state.doc.type.create({ ...v.state.doc.attrs, frontMatter: '---\nfinish: atrium\n---\n\n' }, v.state.doc.content);
+		expect(adoptRootAttrs({} as EditorView, doc)).toBe(false);
+		expect(adoptRootAttrs({ docView: {} } as unknown as EditorView, doc)).toBe(false);
 	});
 
 	it('a deck class the picture badge reads still redraws it', () => {

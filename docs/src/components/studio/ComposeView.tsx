@@ -4179,7 +4179,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		for (let i = 0; i < slide; i++) slideOffset += doc.child(i).nodeSize;
 		const keep = slide >= 0 && !foldedAt.has(slideOffset);
 		if (keep) lastSlideRef.current = slide;
-		adoptRootAttrs(view, doc);
 		view.updateState(EditorState.create({ doc, selection: keep ? selectionAtFocus(doc, slide, caretLine, caretCol) : startSelection(doc, foldedAt), plugins: view.state.plugins }));
 		// A rebuild is new text the preview has not drawn (an edit in Source or another tab), and it bypasses
 		// `dispatchTransaction`, so it counts as an edit here (see `editSeq`).
@@ -4372,8 +4371,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
-					adoptRootAttrs(view, next.doc);
+					const kept = adoptRootAttrs(view, next.doc);
 					view.updateState(next);
+					if (kept) repaintPillsRef.current();
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
@@ -4741,6 +4741,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	const readSoonRef = React.useRef(() => {
 		for (const t of readSoonTimers.current) window.clearTimeout(t);
 		readSoonTimers.current = [150, 400, 1000, 2000].map((ms) => window.setTimeout(() => readPaintRef.current(), ms));
+	});
+	/** A deck setting changed and the pills kept their DOM: the paint they hold belongs to the old setting. */
+	const repaintPillsRef = React.useRef(() => {
+		repaintAllRef.current();
+		readSoonRef.current();
 	});
 	const caretSlide = React.useRef(-1);
 	/** After a transaction: an edit repaints the changed slides; a caret that moved to another slide reads again. */
