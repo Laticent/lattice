@@ -32,3 +32,4 @@ npm run dev      # http://localhost:4321/
 on every push to `main` that touches `docs/` or the generated
 portal. The repo's Pages source must be set to **GitHub Actions**
 (Settings → Pages → Build and deployment → Source).
+
