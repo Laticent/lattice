@@ -49,14 +49,14 @@ describe('the light newcomer bake and its seeded sheet', () => {
 	it('takes the seed fetch once, and fetches nothing else', async () => {
 		window.__studioPreparedSheet = Promise.resolve(TEMPLATE);
 		const first = await preparePreviewCss(THEME_BASE);
-		expect(first?.css).toBe(SHEET);
+		expect(first).toBe(SHEET);
 		expect(fetchSpy).not.toHaveBeenCalled();
 		expect(window.__studioPreparedSheet).toBeUndefined();
 	});
 
 	it('fetches the sheet itself when the head seeded none', async () => {
 		const sheet = await preparePreviewCss(THEME_BASE);
-		expect(sheet?.css).toBe(materializeThemeFontUrls(NETWORK, THEME_BASE));
+		expect(sheet).toBe(materializeThemeFontUrls(NETWORK, THEME_BASE));
 		expect(fetchSpy).toHaveBeenCalledWith(SHEET_URL);
 	});
 

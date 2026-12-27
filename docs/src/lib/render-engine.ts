@@ -78,14 +78,10 @@ export type RenderMarkdownOpts = {
 	/** The default plugin set for THIS render (engine `render(…, { pluginDefaults })`). A slide
 	 *  rendered alone passes the whole deck's admission (`PG.pluginAdmission`): it is deck-wide. */
 	pluginDefaults?: string[];
-	/** Compose the pane sheet for EVERY pane layout, not only those on this slide, so it is the same
-	 *  for all of a deck's slides (lib/core/pane-css.js `stablePaneScope`). Set by the single-slide frame
-	 *  only; an export leaves it unset and keeps the exact-classes sheet. */
-	stablePaneSheet?: boolean;
-	/** A shipped palette's build-composed preview sheet (preview-sheet.ts) and the palette it is for: the
-	 *  engine uses it in place of composing one, and only for a preview render of an HD deck in that palette
-	 *  with no panes while neither `feybon` nor the palette is registered (lib/engine/index.js). */
-	preparedPreviewCss?: { css: string; palette?: string };
+	/** Return the sheet that is the same for every slide of the deck (lib/engine/themes.js `cssFor`, `live`): `'panes'` for a deck
+	 *  that may hold panes, else `'plain'`. Set by the single-slide frame only; an export leaves it unset and gets the sheet for
+	 *  exactly its panes. */
+	liveSheet?: 'plain' | 'panes';
 	/** Will this render be split by measurement (lib/engine/index.js `activeMeasured`)? Unset: the deck's `fit:` decides.
 	 *  `false` for a surface that shows a slide unsplit (the Studio's Present and slide overview), so a chart on a phone
 	 *  page keeps the room its key insight takes there instead of being drawn for a page the insight has left. */

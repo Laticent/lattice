@@ -98,18 +98,20 @@ export async function ensureTheme(options: SingleSlideOptions, palette: string, 
 	// so it must not depend on a live preview having happened to warm the faces first.
 	// Each plugin's own `detect`, as the render's library gate asks it (plugin-use.ts).
 	const faced = source ? pluginsUsed(source, FACED_PLUGINS) : [];
+	// The preview registers only the packed base, so an export loads the whole one it composes from.
+	const themes = createThemeFetcher(options.themeBase);
 	if (faced.length) {
 		// A fetch that FAILS is swallowed, as before (the output falls back); one that never answers ends under the bound.
-		await step('load the math fonts', () => createThemeFetcher(options.themeBase).ensurePluginFaces(faced).catch(() => {}));
+		await step('load the math fonts', () => themes.ensurePluginFaces(faced).catch(() => {}));
 	}
 	if (extra) {
 		// ALWAYS (re-)register so an edited theme re-saved under the same name
 		// exports with the current CSS (addThemes overwrites by name); a hasTheme
 		// guard would silently export the stale theme.
+		await step('load the theme', () => themes.ensureBase());
 		if (PG) PG.addThemes([{ name: extra.name, css: extra.css }]);
 		return extra.name;
 	}
-	const themes = createThemeFetcher(options.themeBase);
 	await step('load the theme', () => themes.ensure(palette, mode));
 	return mode === 'dark' && PG?.hasTheme(`${palette}-dark`) ? `${palette}-dark` : palette;
 }

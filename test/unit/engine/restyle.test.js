@@ -26,7 +26,7 @@ const SMALL = ':root{--x:1}section{color:red}';
 const DECK = '---\npalette: indaco\n---\n\n# One\n\n---\n\n<!-- _class: cols-2 -->\n\n## Two\n\n- a\n- b\n';
 const PANES = '---\npalette: indaco\n---\n\n<!-- _class: panes -->\n\n## Panes\n\n<fey-pane>\n\nleft\n\n</fey-pane>\n\n<fey-pane>\n\nright\n\n</fey-pane>\n';
 // Panes holding layouts (a table, a list), as test/unit/core/pane-preview-sheet.test.js writes them: the deck the
-// stable pane sheet widens for.
+// live pane sheet widens for.
 const LAYOUT_PANES = ['---', 'palette: indaco', '---', '', '<!-- @meta{layout=columns} -->', '', '## Two panes', '', '<!-- @meta{pane=table} -->', '', '| A | B |', '|---|---|', '| 1 | 2 |', '', '<!-- @meta{pane=list} -->', '', '- One', '- Two', ''].join('\n');
 
 function freshEngine(base) {
@@ -48,14 +48,13 @@ describe('render().restyle()', { skip }, () => {
     });
   }
 
-  test('a deck with panes rendered for a stable pane sheet: equals a fresh render with the same option', () => {
-    // The Studio's slide renderer asks for `stablePaneSheet` (single-slide-render.ts), and the engine then
-    // composes from the pane scope it widens (`paneCss.stablePaneScope`), not the deck's own panes. The hook must
-    // recompose that same sheet.
+  test('a deck with panes rendered for a live sheet: equals a fresh render with the same option', () => {
+    // The Studio's slide renderer asks for `liveSheet: 'panes'` (single-slide-render.ts), and the engine then twins every
+    // pane layout, not the deck's own panes. The hook must recompose that same sheet.
     const engine = freshEngine(SMALL);
-    const first = engine.render(LAYOUT_PANES, 'indaco', { stablePaneSheet: true });
+    const first = engine.render(LAYOUT_PANES, 'indaco', { liveSheet: 'panes' });
     engine.addThemes([{ name: 'feybon', css: LAYOUT }]);
-    const fresh = engine.render(LAYOUT_PANES, 'indaco', { stablePaneSheet: true }).css;
+    const fresh = engine.render(LAYOUT_PANES, 'indaco', { liveSheet: 'panes' }).css;
     assert.notEqual(fresh, engine.render(LAYOUT_PANES, 'indaco').css, 'the option must change the sheet, or this case proves nothing');
     assert.equal(first.restyle(), fresh);
   });

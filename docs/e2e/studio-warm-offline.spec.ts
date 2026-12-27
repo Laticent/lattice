@@ -366,15 +366,16 @@ test.describe('on a phone', () => {
 	});
 });
 
-// THE DECK'S PALETTE, not the site's. The preview draws a shipped palette from its prepared sheet, so nothing the preview needs
-// puts the palette's own file in the cache; the reading view needs it, and renders with no theme without it. The preview
-// fetches it on the side (single-slide-render.ts `preparedRenderers`), in dark with the `-dark` twin.
-for (const [palette, mode, files] of [
+// THE DECK'S PALETTE, not the site's. The preview fetches the deck's palette, in dark with its `-dark` twin, which puts it in the cache
+// (theme-fetch.ts); the reading view renders with no theme without it. The whole base it also needs comes from the warm-up.
+for (const [palette, mode, files, site] of [
 	['indaco', 'dark', ['indaco', 'indaco-dark']],
 	['a11y-deuteranopia', 'light', ['a11y-deuteranopia', 'a11y-base', 'onyx']],
+	['cuoio', 'light', ['cuoio'], 'indaco'],
 ] as const) {
-	test(`the reading view opens offline in the deck's own palette (${palette}, ${mode})`, async ({ page }) => {
+	test(`the reading view opens offline in the deck's own palette (${palette}, ${mode}${site ? `, on a site in ${site}` : ''})`, async ({ page }) => {
 		test.setTimeout(180_000);
+		if (site) await page.addInitScript((p) => localStorage.setItem('feybon-docs-palette', p), site);
 		const { server, origin } = await serveDist();
 		try {
 			const deck = `---\npalette: ${palette}\ncolor-mode: ${mode}\n---\n\n# Offline palette\n\n- one\n- two\n`;

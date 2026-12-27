@@ -316,6 +316,17 @@ a dark visit's engine was still downloading `feybon.font-paths.css` while the ba
 free; now its first live render comes as early as light's. Settled screenshots at 1440, 820 and 390, light and dark: 0
 slide pixels differ (the editor's blinking caret, 2 px wide, differs in one light frame).
 
+### Every deck composes from one packed base (2026-12-27)
+
+The ready sheet served one case: a plain HD deck in Cuoio. Any other palette, a 4:3 deck or a deck with math still packed the
+1.3 MB base in the page. Now the docs build packs the base once (`packBase`, `lib/engine/css.js`) and stages it as
+`feybon.packed.css`, with a second file, `feybon.packed-panes.css`, for a deck that may hold panes. The page composes each
+sheet from it and the palette's own text, and gets the same bytes as before (`test/unit/engine/packed-base.test.js`).
+
+So the engine's prepared path and its dark twin, described above, are gone. `cuoio.preview-default.css` remains only for the
+bake, which paints before the engine can compose. The welcome deck holds a pane slide, so that file is now the pane sheet, and
+the renderer's own `splitModeRule` separates the dark bake's one rule.
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this

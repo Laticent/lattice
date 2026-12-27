@@ -207,8 +207,6 @@ describe('startStudioWarmUp — fonts', () => {
 			const urls = fetch.mock.calls.map(([u]) => u);
 			expect(urls).toContain(`/playground/v/s1/palettes/${PREPARED_THEME_FILE}`);
 			expect(urls).toContain('/playground/v/s1/palettes/onyx.css');
-			// A deck whose own front matter names Cuoio previews from the precomposed sheet whatever the site palette.
-			expect(urls).toContain('/playground/v/s1/palettes/cuoio.css');
 		} finally {
 			document.documentElement.removeAttribute('data-palette');
 		}

@@ -56,7 +56,7 @@ async function main() {
 	await importEngine(DIST, options.engineUrl, win);
 	const vite = await bakeVite();
 	try {
-		const { createSingleSlideRenderer, bakeSourceKey } = await vite.ssrLoadModule('/src/playground/single-slide-render.ts');
+		const { createSingleSlideRenderer, bakeSourceKey, splitModeRule } = await vite.ssrLoadModule('/src/playground/single-slide-render.ts');
 		const { DECKS, deckSource } = await vite.ssrLoadModule('/src/components/studio/decks.ts');
 		const { splitSlides } = await vite.ssrLoadModule('/src/lib/deck-lint.ts');
 		const { frontMatterBlock } = await vite.ssrLoadModule('/src/lib/front-matter.ts');
@@ -94,15 +94,14 @@ async function main() {
 			host.remove();
 			if (!r.ok || r.writePath !== 'write' || !write) throw new Error(`bake-studio: render failed (${mode}): ${r.error || r.writePath}`);
 			if (write.html.includes(ORIGIN) || write.css.includes(ORIGIN)) throw new Error(`bake-studio: the write names the build's stand-in origin (${ORIGIN}) — a relative asset was resolved against it`);
-			// THE SHEET, ONCE ON THE WIRE. The write's sheet is the build-composed preview sheet the renderer fetches anyway
-			// (preview-sheet.ts): exactly that file in light, and that file with the engine's one dark rule after it in
-			// dark (lib/engine/index.js "THE DARK TWIN"). So the bake names the file and keeps only what follows it (`tail`)
-			// instead of carrying a 1.4 MB copy. The head seed fetches the file beside the bake, and `takeNewcomerBake` puts
-			// the text back before the renderer sees the bake. A write whose sheet is not that file FAILS THE BUILD: the
-			// renderer's prepared path would be off too.
+			// THE SHEET, ONCE ON THE WIRE. The write's sheet is a file the docs build stages (preview-sheet.ts), so the bake
+			// names it instead of carrying a copy of close to 2 MB. In dark it is the same sheet plus one rule, which the
+			// renderer keeps apart from the sheet (`splitModeRule`); the bake carries that rule as its `tail`. The head seed
+			// fetches the file beside the bake, and `takeNewcomerBake` puts the text back before the renderer sees the bake.
+			// A write whose sheet is not that file FAILS THE BUILD: the page would load a second sheet over the first.
 			const prepared = materializeThemeFontUrls(fs.readFileSync(path.join(DIST, new URL(options.themeBase + PREPARED_PREVIEW_FILE, `${ORIGIN}/`).pathname), 'utf8'), options.themeBase);
-			if (!write.css.startsWith(prepared)) throw new Error(`bake-studio: the ${mode} write's sheet is not ${PREPARED_PREVIEW_FILE} — the preview sheet and the renderer disagree`);
-			const tail = write.css.slice(prepared.length);
+			const { ident, mode: tail } = splitModeRule(write.css);
+			if (ident !== splitModeRule(prepared).ident) throw new Error(`bake-studio: the ${mode} write's sheet is not ${PREPARED_PREVIEW_FILE} — the preview sheet and the renderer disagree`);
 			const sheet = { themeBase: options.themeBase, ...(tail ? { tail } : {}) };
 			const bake = {
 				v: 1,

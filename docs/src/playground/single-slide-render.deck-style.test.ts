@@ -12,7 +12,6 @@ import { loadFramesOnWrite } from '@/test/frame-load';
 import { stubResizeObserver } from '@/test/single-slide-harness';
 
 vi.mock('../lib/render-engine', async () => (await import('@/test/single-slide-harness')).renderEngineMock);
-vi.mock('../lib/preview-sheet', async () => (await import('@/test/single-slide-harness')).previewSheetMock);
 vi.mock('../lib/theme-fetch', async () => (await import('@/test/single-slide-harness')).themeFetchMock);
 vi.mock('./font-embed.js', async () => (await import('@/test/single-slide-harness')).fontEmbedMock);
 

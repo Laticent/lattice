@@ -2,8 +2,9 @@
 // This file touches no DOM. Under the suite default it paid for a jsdom window it
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
-import { composePreviewSheets, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
+import { absoluteThemeUrls, composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_SHEETS, PREPARED_THEME_FILE, preparePackedBase, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -414,22 +415,143 @@ describe('build-prepared theme font paths', () => {
 	});
 });
 
-// The staged preview sheet (sync-playground-assets.mjs `composePreviewSheets`) must be the sheet the runtime
-// would compose from what it registers: the materialized base with KaTeX's faces stripped, and the palette
-// with its font URLs rewritten (theme-fetch.ts `ensure`). Real dist/ bytes, the engine's own ThemeStore.
-describe('the build-composed default preview sheet', () => {
-	it('equals the runtime composition of the default deck, byte for byte', async () => {
-		const { readFileSync } = await import('node:fs');
-		const { createRequire } = await import('node:module');
-		const { ThemeStore } = createRequire(import.meta.url)('../../../lib/engine/themes.js');
-		const root = new URL('../../../dist/', import.meta.url);
-		const feybonMin = readFileSync(new URL('feybon-min.css', root), 'utf8');
-		const min = (name: string) => readFileSync(new URL(`palettes-min/${name}-min.css`, root), 'utf8');
-		const base = '/playground/v/0123456789ab/palettes/';
-		const staged = materializeThemeFontUrls(composePreviewSheets(ThemeStore, prepareThemeFontUrls(feybonMin), min).sheet, base);
+// The live preview (single-slide-render.ts) composes from the packed base the docs build stages, never from the whole one.
+describe('a live fetcher', () => {
+	const base = '/playground/v/test/palettes/';
+	const RAW = '@font-face{src:url(fonts/body.woff2)}@font-face{src:url(fonts/KaTeX_Main.woff2)}section{color:red}';
+	const packed = (tag: string) => prepareThemeFontUrls(`${RAW}.${tag}{}`);
+	const FILES: Record<string, string> = {
+		'feybon.packed.css': packed('plain'),
+		'feybon.packed-panes.css': packed('panes'),
+		[PREPARED_THEME_FILE]: packed('whole'),
+		'indaco.css': "@import'feybon';:root{--accent:#36c}",
+		'indaco-dark.css': "@import'indaco';:root{color-scheme:dark}",
+		'ardesia.css': "@import'feybon';:root{--accent:#111}",
+	};
+	let registered: Map<string, string>;
+	let requested: string[];
+	let missing: Set<string>;
+
+	beforeEach(() => {
+		__resetThemeFetcherCache();
+		registered = new Map();
+		requested = [];
+		missing = new Set();
+		(globalThis as unknown as { window: unknown }).window = {
+			FeybonPlayground: {
+				addThemes: (list: Array<{ name: string; css: string }>) => {
+					for (const t of list) registered.set(t.name, t.css);
+				},
+				hasTheme: (name: string) => registered.has(name),
+			},
+		};
+		vi.stubGlobal('fetch', async (url: string) => {
+			const file = url.split('/').pop() as string;
+			requested.push(file);
+			return FILES[file] === undefined || missing.has(file) ? new Response('', { status: 404 }) : new Response(FILES[file]);
+		});
+	});
+	afterEach(() => vi.unstubAllGlobals());
+
+	it('registers the packed base and the palette, and never asks for the whole base', async () => {
+		await createThemeFetcher(base, { live: true }).ensure('indaco', 'dark');
+		expect([...registered.keys()].sort()).toEqual(['feybon:packed', 'indaco', 'indaco-dark']);
+		expect(requested.sort()).toEqual(['feybon.packed.css', 'indaco-dark.css', 'indaco.css']);
+		expect(registered.get('feybon:packed')).toContain(`url(${base}fonts/body.woff2)`);
+	});
+
+	it('registers the pane base for a deck that may hold panes, and only that one', async () => {
+		await createThemeFetcher(base, { live: true }).ensure('indaco', 'light', true);
+		expect(registered.get('feybon:packed-panes')).toContain('.panes{}');
+		expect(registered.has('feybon:packed')).toBe(false);
+	});
+
+	it('a second palette fetches its own file and nothing else', async () => {
+		const themes = createThemeFetcher(base, { live: true });
+		await themes.ensure('indaco', 'light');
+		requested = [];
+		await themes.ensure('ardesia', 'light');
+		expect(requested).toEqual(['ardesia.css']);
+	});
+
+	it('adds a plugin’s faces to the packed base, and says so only once they are registered', async () => {
+		const themes = createThemeFetcher(base, { live: true });
+		await themes.ensure('indaco', 'light');
+		expect(registered.get('feybon:packed')).not.toContain('KaTeX');
+		const pending = themes.ensurePluginFaces(FACED_PLUGINS);
+		expect(themes.pluginFacesActive()).toBe('');
+		await pending;
+		expect(registered.get('feybon:packed')).toContain('/playground/v/test/katex/fonts/KaTeX_Main.woff2');
+		expect(themes.pluginFacesActive()).toBe(FACED_PLUGINS.join(','));
+		expect(registered.has('feybon')).toBe(false);
+	});
+
+	it('falls back to the whole base when the packed one cannot load', async () => {
+		missing.add('feybon.packed.css');
+		await createThemeFetcher(base, { live: true }).ensure('indaco', 'light');
+		expect(registered.get('feybon')).toContain('.whole{}');
+	});
+
+	it('leaves an export its own base: the same page, a fetcher that is not live', async () => {
+		await createThemeFetcher(base, { live: true }).ensure('indaco', 'light');
+		await createThemeFetcher(base).ensure('indaco', 'light');
+		expect(registered.get('feybon')).toContain('.whole{}');
+	});
+});
+
+// The sheets the build stages (sync-playground-assets.mjs) must be the ones the page would make for itself from what it
+// registers. Real dist/ bytes, the engine's own code.
+describe('the build-prepared sheets', async () => {
+	const { readFileSync, readdirSync } = await import('node:fs');
+	const { createRequire } = await import('node:module');
+	const require = createRequire(import.meta.url);
+	const { ThemeStore } = require('../../../lib/engine/themes.js');
+	const engineCss = require('../../../lib/engine/css.js');
+	const root = new URL('../../../dist/', import.meta.url);
+	const feybonMin = readFileSync(new URL('feybon-min.css', root), 'utf8');
+	const palette = (name: string) => readFileSync(new URL(`palettes-min/${name}-min.css`, root), 'utf8');
+	const base = '/playground/v/0123456789ab/palettes/';
+
+	it.each(Object.entries(PREPARED_SHEETS).filter(([, s]) => s.packed))('%s is the base packed, with or without a plugin’s faces', (_name, { packed }) => {
+		const staged = materializeThemeFontUrls(preparePackedBase(engineCss, prepareThemeFontUrls(feybonMin), packed as object), base);
+		const opts = { panes: packed?.panes ? engineCss.EVERY_PANE : null };
+		const raw = rewriteThemeFontUrls(feybonMin, base);
+		expect(staged === engineCss.packBase(raw, opts)).toBe(true);
+		expect(stripPluginFaces(staged) === engineCss.packBase(stripPluginFaces(raw), opts)).toBe(true);
+	});
+
+	it('the newcomer bake’s sheet is the welcome deck’s, byte for byte', () => {
+		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(feybonMin), palette('cuoio')), base);
 		const runtime = new ThemeStore();
 		runtime.add('feybon', stripPluginFaces(rewriteThemeFontUrls(feybonMin, base)));
-		runtime.add('cuoio', rewriteThemeFontUrls(min('cuoio'), base));
-		expect(staged).toBe(runtime.cssFor('cuoio', undefined));
+		runtime.add('cuoio', palette('cuoio'));
+		expect(staged === runtime.cssFor('cuoio', undefined, { live: 'panes' })).toBe(true);
+	});
+
+	// `absoluteThemeUrls` rewrites one known path, so it is right only while a composed sheet holds no other relative URL.
+	it('absoluteThemeUrls leaves no relative URL in any shipped palette’s sheet, and changes nothing else', () => {
+		const page = 'https://studio.test/studio/';
+		const names = readdirSync(new URL('palettes-min/', root)).filter((f) => f.endsWith('-min.css')).map((f) => f.slice(0, -8));
+		const store = new ThemeStore();
+		store.add('feybon', rewriteThemeFontUrls(feybonMin, base));
+		for (const n of names) store.add(n, palette(n));
+		const urls = (css: string) => cssTokensLib.cssUrls(css).map((u: { value: string }) => u.value);
+		expect(names.length).toBeGreaterThanOrEqual(30);
+		for (const n of names) expect(urls(palette(n)).filter((u: string) => !/^(?:data:|#)/i.test(u)), n).toEqual([]);
+		const sheet = store.cssFor('a11y-deuteranopia', undefined);
+		const out = absoluteThemeUrls(sheet, base, page);
+		expect(urls(out)).toEqual(urls(sheet).map((u: string) => (/^(?:data:|#)/i.test(u) ? u : new URL(u, page).href)));
+		expect(out.replaceAll('https://studio.test/', '/') === sheet).toBe(true);
+	});
+
+	it.each(['palettes/', '/palettes/', '//cdn.test/palettes/'])('absoluteThemeUrls refuses the theme base %s, whose root would match other text', (themeBase) => {
+		expect(() => absoluteThemeUrls('a{color:var(--x);b:url(//cdn/x)}', themeBase, 'https://x.test/a/')).toThrow('not an absolute path');
+	});
+
+	it('absoluteThemeUrls leaves a theme base that is absolute already, and text that only looks like a URL', () => {
+		const css = `a{b:url(${base}fonts/x.woff2);c:url("${base}fonts/y.woff2");content:"see ${base}fonts/x.woff2"}`;
+		expect(absoluteThemeUrls(css, base, 'https://x.test/a/')).toBe(`a{b:url(https://x.test${base}fonts/x.woff2);c:url("https://x.test${base}fonts/y.woff2");content:"see ${base}fonts/x.woff2"}`);
+		const absolute = `https://cdn.test${base}`;
+		expect(absoluteThemeUrls(`a{b:url(${absolute}fonts/x.woff2)}`, absolute, 'https://x.test/')).toBe(`a{b:url(${absolute}fonts/x.woff2)}`);
 	});
 });

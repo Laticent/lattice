@@ -12,9 +12,8 @@ vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn(async () => ({ ht
 // `ensure` is a spy: renderInto fetches the theme after the screen-canvas block, so a render that never asks for it
 // stood down at renderInto's entry latch, before any other work.
 const ensure = vi.fn(async () => {});
-vi.mock('../lib/preview-sheet', () => ({ preparePreviewCss: async () => undefined, previewRenderer: async () => undefined }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', prefetchLive: () => {}, fetch: async () => {} }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
