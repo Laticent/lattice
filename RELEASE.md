@@ -276,8 +276,7 @@ nothing. On top of that a pre-release engine changes three things:
   is due before the real `1.0.0`, not before the candidate.
 
 The candidate's release-day steps are the list below with three changes: step 3
-is optional (the curated notes say the August tag was renamed `v0.9.0`, so doing
-it on the day keeps them true); the release PR is `release: v1.0.0-rc.1` and the
+is optional; the release PR is `release: v1.0.0-rc.1` and the
 GitHub Release `v1.0.0-rc.1`; and step 6 runs `npx @laticent/feybon@next deck.md deck.pdf`.
 
 ### Release candidates, for any milestone
@@ -381,11 +380,14 @@ to publish until the August `v1.0.0` tag is retired.
    or print it.
 3. Retire the August tag: **Actions → Retire the August tag → Run workflow** on
    `main` (`retire-august-tag.yml`; tick *dry run* first to see the plan). It
-   creates tag `v0.9.0` at the August commit, moves GitHub Release 367506518 onto
-   it as a pre-release named `v0.9.0`, then deletes `v1.0.0`, in that order. It
-   refuses, changing nothing, if either tag sits at another commit or the release
+   deletes the August GitHub Release (367506518), then its tag `v1.0.0`, in that
+   order, after saving the release's JSON, body and asset as a run artifact (kept
+   90 days). No `v0.9.0` is kept (owner, 2026-12-27): GitHub refused both bot tokens
+   a new tag on the August commit, most likely because its workflow files differ
+   from `main`'s, and the commit stays in `main`'s history anyway.
+   It refuses, changing nothing, if `v1.0.0` names another commit or the release
    is on another tag, and skips any step already done, so a second run is a no-op.
-   It touches no other tag and nothing on npm.
+   It touches no other tag or release and nothing on npm.
 4. **Actions → Release (prepare) → Run workflow** on `main`. The release PR
    (`release: v1.0.0`) auto-merges through the queue. Between step 3 and this PR
    merging, nothing else publishes: Release (publish) runs on a push only for a
