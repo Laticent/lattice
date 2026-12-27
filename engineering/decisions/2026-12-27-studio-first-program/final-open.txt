@@ -1,0 +1,73 @@
+sample Next slide p1 {"tap":2942,"count":3048,"done":4184} 
+sample Next slide c4d {"tap":824,"done":2800,"count":2818} 
+sample Next slide c4d {"tap":871,"done":2873,"count":2929} 
+sample Next slide p1 {"tap":2908,"count":2995,"done":4048} 
+sample Next slide p1 {"tap":3074,"count":3179,"done":4308} 
+sample Next slide c4d {"tap":830,"done":2904,"count":2915} 
+sample Next slide c4d {"tap":833,"done":2879,"count":2897} 
+sample Next slide p1 {"tap":2972,"count":3089,"done":4210} 
+sample Next slide p1 {"tap":2925,"count":3029,"done":4174} 
+sample Next slide c4d {"tap":825,"done":2865,"count":2882} 
+Next slide  tap    p1: 2942 (2908-3074)           c4d: 830 (824-871)            
+Next slide  count  p1: 3048 (2995-3179)           c4d: 2897 (2818-2929)         
+Next slide  done   p1: 4184 (4048-4308)           c4d: 2873 (2800-2904)         
+sample Toggle Coach p1 {"tap":2876,"done":3194,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach c4d {"tap":829,"done":4033,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach c4d {"tap":819,"done":4082,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach p1 {"tap":2989,"done":3315,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach p1 {"tap":3110,"done":3453,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach c4d {"tap":829,"done":4194,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach c4d {"tap":848,"done":4132,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach p1 {"tap":2943,"done":3292,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach p1 {"tap":2974,"done":3307,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+sample Toggle Coach c4d {"tap":818,"done":4085,"len":247,"head":"Deck\nCoach\nINFO\nDeck read\n\nAdd a slide or two and I’ll asses"} 
+Toggle Coach tap    p1: 2974 (2876-3110)           c4d: 829 (818-848)            
+Toggle Coach done   p1: 3307 (3194-3453)           c4d: 4085 (4033-4194)         
+sample Toggle Chat p1 {"tap":2994,"done":3361,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat c4d {"tap":831,"done":4124,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat c4d {"tap":830,"done":4061,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat p1 {"tap":3049,"done":3400,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat p1 {"tap":2980,"done":3339,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat c4d {"tap":836,"done":4388,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat c4d {"tap":838,"done":4173,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat p1 {"tap":3019,"done":3402,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat p1 {"tap":2911,"done":3279,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+sample Toggle Chat c4d {"tap":883,"done":4396,"len":193,"head":"Deck\nChat\nAsk Mastro to tighten a slide, reshape the deck, o"} 
+Toggle Chat tap    p1: 2994 (2911-3049)           c4d: 836 (830-883)            
+Toggle Chat done   p1: 3361 (3279-3402)           c4d: 4173 (4061-4396)         
+sample Slide & deck p1 {"tap":2959,"done":3422,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck c4d {"tap":844,"done":4373,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck c4d {"tap":864,"done":4466,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck p1 {"tap":3094,"done":3609,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck p1 {"tap":2952,"done":3443,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck c4d {"tap":854,"done":4949,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck c4d {"tap":903,"done":4870,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck p1 {"tap":3310,"done":3799,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck p1 {"tap":3303,"done":3768,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+sample Slide & deck c4d {"tap":825,"done":4298,"len":635,"head":"Deck\nSettings\nSlide\nDeck\nSet it once — all 6 slides follow\nS"} 
+Slide & deck tap    p1: 3094 (2952-3310)           c4d: 854 (825-903)            
+Slide & deck done   p1: 3609 (3422-3799)           c4d: 4466 (4298-4949)         
+sample Menu p1 {"tap":2864,"done":3436,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu c4d {"tap":814,"done":1332,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu c4d {"tap":805,"done":1391,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu p1 {"tap":2974,"done":3601,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu p1 {"tap":2991,"done":3566,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu c4d {"tap":803,"done":1350,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu c4d {"tap":863,"done":1400,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu p1 {"tap":3032,"done":3755,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu p1 {"tap":3061,"done":3710,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+sample Menu c4d {"tap":872,"done":1709,"len":133,"head":"Deck\nMenu\nSearch / commands\nDeck\nLibrary\nVersion history\nRea"} 
+Menu        tap    p1: 2991 (2864-3061)           c4d: 814 (803-872)            
+Menu        done   p1: 3601 (3436-3755)           c4d: 1391 (1332-1709)         
+sample Share p1 {"tap":3072,"done":3492} 
+sample Share c4d {"tap":846,"done":2973} 
+sample Share c4d {"tap":884,"done":3223} 
+sample Share p1 {"tap":3120,"done":3510} 
+sample Share p1 {"tap":3060,"done":3417} 
+sample Share c4d {"tap":833,"done":3392} 
+sample Share c4d {"tap":947,"done":3431} 
+sample Share p1 {"tap":3176,"done":3654} 
+sample Share p1 {"tap":2949,"done":3320} 
+sample Share c4d {"tap":823,"done":3160} 
+Share       tap    p1: 3072 (2949-3176)           c4d: 846 (823-947)            
+Share       done   p1: 3492 (3320-3654)           c4d: 3223 (2973-3431)         

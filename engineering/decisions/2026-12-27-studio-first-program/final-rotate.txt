@@ -1,0 +1,3 @@
+{"B":"chromium","arm":"p1","up":{"box":"16,352,358,201","slide":true,"frames":1,"h":844},"side":{"box":"97,12,650,366","slide":true,"frames":2,"h":390},"back":{"box":"16,352,358,201","slide":true,"frames":3,"h":844},"editor":true,"errs":[]}
+{"B":"chromium","arm":"c4d","up":{"box":"16,352,358,201","slide":true,"frames":1,"h":844},"side":{"box":"97,12,650,366","slide":true,"frames":1,"h":390},"back":{"box":"16,352,358,201","slide":true,"frames":1,"h":844},"editor":true,"errs":[]}
+{"B":"webkit","arm":"c4d","up":{"box":"16,352,358,201","slide":true,"frames":1,"h":844},"side":{"box":"97,12,650,366","slide":true,"frames":1,"h":390},"back":{"box":"16,352,358,201","slide":true,"frames":1,"h":844},"editor":true,"errs":[]}

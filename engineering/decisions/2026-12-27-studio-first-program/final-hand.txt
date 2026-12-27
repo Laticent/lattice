@@ -1,0 +1,19 @@
+ed        p1: 4234 (4025-4341)           c4d: 2805 (2606-3098)         
+shell     p1: 3003 (2945-3064)           c4d: 6322 (5581-8230)         
+frames    p1: 1 (1-1)                    c4d: 1 (1-1)                  
+docs      p1: 1 (1-1)                    c4d: 1 (1-1)                  
+eds       p1: 1 (1-1)                    c4d: 1 (1-1)                  
+sent      p1: 18 (16-19)                 c4d: 36 (31-47)               
+waitMax   p1: 299 (174-377)              c4d: 252 (240-313)            
+waits     p1: 7 (3-10)                   c4d: 6 (5-9)                  
+maxTask   p1: 259 (251-317)              c4d: 270 (246-297)            
+blocked   p1: 914 (873-1329)             c4d: 1149 (1021-1398)         
+undoSteps p1: 1 (1-1)                    c4d: 1 (1-1)                  
+kept      p1: 5/5                        c4d: 5/5                      
+preview   p1: 5/5                        c4d: 5/5                      
+slide2    p1: 5/5                        c4d: 5/5                      
+undo      p1: 5/5                        c4d: 5/5                      
+redo      p1: 5/5                        c4d: 5/5                      
+sameFrame p1: 5/5                        c4d: 5/5                      
+saved     p1: 5/5                        c4d: 5/5                      
+reloaded  p1: 5/5                        c4d: 5/5                      

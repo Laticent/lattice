@@ -1,0 +1,6 @@
+{"B":"chromium","arm":"p1","case":"twoTabsSaved","before":[true,true],"ok":false,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"p1","case":"twoTabsSaved","before":[true,true],"ok":false,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"p1","case":"twoTabsSaved","before":[true,true],"ok":false,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"p1","case":"twoTabsSaved","before":[true,true],"ok":false,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"p1","case":"twoTabsSaved","before":[true,true],"ok":false,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"p1","case":"twoTabsSaved","ok":false,"threw":"page.evaluate: Target page, context or browser has been closed","errs":[]}

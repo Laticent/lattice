@@ -1,0 +1,8 @@
+{"wait":0,"row":"Library","early":true,"head":"Menu Library Loading the Library…","errs":[]}
+{"wait":0,"row":"Version history","early":true,"head":"Menu Version history History Deleted No saved versions yet S","errs":[]}
+{"wait":0,"row":"Settings","early":true,"head":"Menu Settings AI OpenRouter Not connected Models Other provi","errs":[]}
+{"wait":0,"row":"Search / commands","early":true,"head":null,"errs":[]}
+{"wait":6000,"row":"Library","early":true,"head":"Menu Library No saved assets yet Foundry a palette or a layo","errs":[]}
+{"wait":6000,"row":"Version history","early":true,"head":"Menu Version history History Deleted No saved versions yet S","errs":[]}
+{"wait":6000,"row":"Settings","early":true,"head":"Menu Settings AI OpenRouter Not connected Models Other provi","errs":[]}
+{"wait":6000,"row":"Search / commands","early":true,"head":null,"errs":[]}
