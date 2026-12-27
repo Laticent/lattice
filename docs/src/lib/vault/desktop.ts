@@ -27,7 +27,7 @@
 import { type BlobStore, defaultLocks, type Locks } from './backing';
 import { openVault, VAULT_LOCK } from './core';
 import { type MemoryIndexStore, memoryIndex } from './memory';
-import { normalizePath, sha256 } from './path';
+import { isTextPath, normalizePath, sha256, toBytes } from './path';
 import { type Change, type JournalRecord, type Rec, VaultError, type VaultHandle } from './types';
 
 /** One file in the folder: its vault path, length and modification time (ms since the epoch). */
@@ -162,13 +162,47 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 	const staged = new Map<string, Uint8Array>();
 	/** Paths whose new bytes `reconcile` read from disk: the commit records them without writing them back. */
 	const adopting = new Map<string, Seen>();
+	/** For an adopting path whose bytes store as other bytes (CRLF or a BOM, stored LF): the sha they store as. Only a
+	 *  record with that sha may replace the person's file, never another write that reaches the path meanwhile. */
+	const adoptingAs = new Map<string, string>();
 	let stashed: Set<string> | null = null;
 	const stash = async () => (stashed ??= new Set(await cmd.stashNames()));
 
-	/** A live path whose file on disk holds `sha`, if the index knows of one. */
-	const liveWith = (sha: string): string | undefined => {
-		for (const r of live.values()) if (isLive(r) && r.sha256 === sha && disk.get(r.path)?.sha === sha) return r.path;
-		return undefined;
+	/** Every live path whose file on disk holds `sha`, as the index last saw the folder. One may be gone since: a file
+	 *  moved inside the folder keeps its old path live through the delete grace (followups.d/4566-p2), so a reader tries
+	 *  each in turn. */
+	const livePaths = (sha: string): string[] => {
+		const out: string[] = [];
+		for (const r of live.values()) if (isLive(r) && r.sha256 === sha && disk.get(r.path)?.sha === sha) out.push(r.path);
+		return out;
+	};
+	/** The bytes of the first of `livePaths(sha)` that still reads, or null. */
+	const readLive = async (sha: string): Promise<Uint8Array | null> => {
+		for (const at of livePaths(sha)) {
+			try {
+				return await cmd.read(at);
+			} catch {
+				/* gone from disk since: try the next */
+			}
+		}
+		return null;
+	};
+	/** True while the file at `path` still has the size and mtime reconcile read it at. */
+	const unchanged = async (path: string, seen: Seen): Promise<boolean> => {
+		const now = (await cmd.list(path.slice(0, Math.max(0, path.lastIndexOf('/'))))).find((f) => f.path === path);
+		return !!now && now.bytes === seen.bytes && now.mtime === seen.mtime;
+	};
+
+	/** An adopted file whose bytes store as other bytes (a text file with CRLF or a BOM, stored LF: path.ts `toBytes`):
+	 *  the person's file is known now, so its stored copy replaces it, unless it changed again since reconcile read it:
+	 *  then the next pass reads it again. False when `r` is not that record. */
+	const rewriteStored = async (r: Rec, took: Seen | undefined): Promise<boolean> => {
+		const bytes = staged.get(r.sha256);
+		if (!took || !bytes || adoptingAs.get(r.path) !== r.sha256) return false;
+		if (!(await unchanged(r.path, took))) throw new VaultError('conflict', `vault: ${r.path} changed outside the app`);
+		const st = await cmd.write(r.path, bytes, false).catch(asConflict(r.path));
+		disk.set(r.path, { sha: r.sha256, bytes: st.bytes, mtime: st.mtime });
+		return true;
 	};
 
 	/** The bytes for live record `r` that are not on disk at its path yet, put there: staged bytes, a file its own
@@ -186,9 +220,9 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			return st;
 		}
 		if ((await stash()).has(sha)) return cmd.unstash(sha, r.path).catch(asConflict(r.path));
-		const from = liveWith(sha);
+		const from = await readLive(sha);
 		if (!from) throw new VaultError('damaged', `vault: no bytes for ${r.path}`);
-		return cmd.write(r.path, await cmd.read(from), fresh).catch(asConflict(r.path));
+		return cmd.write(r.path, from, fresh).catch(asConflict(r.path));
 	};
 
 	/** Take tombstone `r`'s file out of the folder: to the stash (the Trash), erased (the Studio's own bookkeeping), or
@@ -214,6 +248,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 			if (r.deleted) continue;
 			const took = adopting.get(r.path);
 			if (took?.sha === r.sha256) disk.set(r.path, took);
+			else if (await rewriteStored(r, took)) continue;
 			else if (disk.get(r.path)?.sha !== r.sha256) {
 				const st = await place(r, puts, moved);
 				disk.set(r.path, { sha: r.sha256, bytes: st.bytes, mtime: st.mtime });
@@ -269,14 +304,8 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		async get(sha) {
 			const s = staged.get(sha);
 			if (s) return blobOf(s);
-			const at = liveWith(sha);
-			if (at) {
-				try {
-					return blobOf(await cmd.read(at));
-				} catch {
-					/* gone from disk since: try the stash */
-				}
-			}
+			const at = await readLive(sha);
+			if (at) return blobOf(at);
 			if ((await stash()).has(sha)) return blobOf(await cmd.stashRead(sha));
 			return null;
 		},
@@ -358,6 +387,10 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 		let removed = 0;
 		for (const w of plan.writes) {
 			adopting.set(w.path, w.seen);
+			if (isTextPath(w.path)) {
+				const stored = await sha256(await toBytes(w.path, w.bytes));
+				if (stored !== w.seen.sha) adoptingAs.set(w.path, stored);
+			}
 			outside.add(w.path);
 			try {
 				await adoptOne(w);
@@ -367,6 +400,7 @@ export async function openDesktopVault(opts: DesktopOpenOptions): Promise<Deskto
 				if (codeOf(err) !== 'conflict' && codeOf(err) !== 'exists') console.warn('[vault] could not adopt', w.path, err);
 			} finally {
 				adopting.delete(w.path);
+				adoptingAs.delete(w.path);
 				outside.delete(w.path);
 			}
 		}
