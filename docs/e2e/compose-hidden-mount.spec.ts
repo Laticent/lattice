@@ -14,7 +14,7 @@ import { expect, test, waitForStudioPaint } from './studio-fixture';
 
 declare global {
 	interface Window {
-		__mount: { started: boolean; ended: boolean; layout: string[]; rules: number };
+		__mount: { started: boolean; ended: boolean; layout: string[]; rules: number; errors: string[] };
 	}
 }
 
@@ -43,8 +43,10 @@ async function openSaved(page: Page): Promise<void> {
 			localStorage.setItem('feybon-studio-src-d12', JSON.stringify(md));
 			localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd12', slideIndex: 5 }));
 		}
-		const m: Window['__mount'] = { started: false, ended: false, layout: [], rules: 0 };
+		const m: Window['__mount'] = { started: false, ended: false, layout: [], rules: 0, errors: [] };
 		window.__mount = m;
+		// A ResizeObserver loop reaches only the window's `error` event, not Playwright's `pageerror`.
+		window.addEventListener('error', (e) => m.errors.push(e.message));
 		const note = (what: string) => {
 			if (m.started && !m.ended) m.layout.push(`${what} ${(new Error().stack ?? '').split('\n').slice(3, 6).join(' < ')}`);
 		};
@@ -98,6 +100,13 @@ test('@mobile the hidden Compose is built without forcing a layout or reading th
 	expect(m.ended).toBe(true);
 	expect.soft(m.layout, 'read inside the task that builds the hidden editor').toEqual([]);
 	expect(m.rules, 'CSS rules of the preview read inside the task that builds the hidden editor').toBe(0);
+});
+
+test('@mobile @webkit-phone what waits for the hidden pane\'s layout raises no window error', async ({ page }) => {
+	await openSaved(page);
+	// Two frames: the waiting work runs in the first one's ResizeObserver step, and an undelivered loop is reported by its end.
+	await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))));
+	expect(await page.evaluate(() => window.__mount.errors)).toEqual([]);
 });
 
 test('@mobile @webkit-phone the first tap on Compose shows the slide the Studio is on, also after a pick while it was hidden', async ({ page }) => {

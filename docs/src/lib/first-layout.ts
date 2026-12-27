@@ -7,6 +7,10 @@
  * after the browser's own layout, before that frame paints. Observers are called in the order they were made, so two
  * callers keep their order. Where there is no ResizeObserver, `start` runs at once.
  *
+ * The parent is watched too, because `start` may observe `el` itself. Inside a delivery the browser takes on only
+ * elements deeper than the shallowest one delivered; anything else waits a frame and raises the window error
+ * "ResizeObserver loop completed with undelivered notifications", which the crash report counts.
+ *
  * `start` returns its own stop; so does this, before or after it has run.
  */
 export function afterFirstLayout(el: Element, onScreen: boolean, start: () => () => void): () => void {
@@ -16,6 +20,7 @@ export function afterFirstLayout(el: Element, onScreen: boolean, start: () => ()
 		ro.disconnect();
 		stop ??= start();
 	});
+	if (el.parentElement) ro.observe(el.parentElement);
 	ro.observe(el);
 	return () => {
 		ro.disconnect();

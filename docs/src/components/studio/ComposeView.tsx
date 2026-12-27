@@ -4134,11 +4134,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			releasePillSheet();
 		};
 	}, []);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `source` is the trigger (a front-matter theme edit restyles the preview); the body reads the frame.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `source` and `themeCss` are the triggers (a front-matter theme edit, or an edited saved theme, restyles the preview); the body reads the frame.
 	React.useEffect(() => {
 		const t = window.setTimeout(() => syncSheetRef.current(), 600);
 		return () => window.clearTimeout(t);
-	}, [source]);
+	}, [source, themeCss]);
 	const onInsertBelowRef = React.useRef(onInsertBelow);
 	onInsertBelowRef.current = onInsertBelow;
 	const [chromeRevealed, setChromeRevealed] = React.useState(true);
