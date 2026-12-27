@@ -3,7 +3,7 @@
 // never used; see engineering/decisions/2026-09-20-dom-library-bakeoff.md.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetThemeFetcherCache, createThemeFetcher } from './theme-fetch';
-import { composePreviewSheet, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
+import { composePreviewSheets, FACED_PLUGINS, materializeThemeFontUrls, PREPARED_THEME_FILE, prepareThemeFontUrls, rewriteThemeFontUrls, stripPluginFaces } from './theme-font-urls.mjs';
 
 // Regression guard for the multi-level theme @import closure. The engine's
 // resolveThemeImports only inlines an import whose target is already REGISTERED,
@@ -414,7 +414,7 @@ describe('build-prepared theme font paths', () => {
 	});
 });
 
-// The staged preview sheet (sync-playground-assets.mjs `composePreviewSheet`) must be the sheet the runtime
+// The staged preview sheet (sync-playground-assets.mjs `composePreviewSheets`) must be the sheet the runtime
 // would compose from what it registers: the materialized base with KaTeX's faces stripped, and the palette
 // with its font URLs rewritten (theme-fetch.ts `ensure`). Real dist/ bytes, the engine's own ThemeStore.
 describe('the build-composed default preview sheet', () => {
@@ -424,12 +424,12 @@ describe('the build-composed default preview sheet', () => {
 		const { ThemeStore } = createRequire(import.meta.url)('../../../lib/engine/themes.js');
 		const root = new URL('../../../dist/', import.meta.url);
 		const feybonMin = readFileSync(new URL('feybon-min.css', root), 'utf8');
-		const cuoioMin = readFileSync(new URL('palettes-min/cuoio-min.css', root), 'utf8');
+		const min = (name: string) => readFileSync(new URL(`palettes-min/${name}-min.css`, root), 'utf8');
 		const base = '/playground/v/0123456789ab/palettes/';
-		const staged = materializeThemeFontUrls(composePreviewSheet(ThemeStore, prepareThemeFontUrls(feybonMin), cuoioMin), base);
+		const staged = materializeThemeFontUrls(composePreviewSheets(ThemeStore, prepareThemeFontUrls(feybonMin), min).sheet, base);
 		const runtime = new ThemeStore();
 		runtime.add('feybon', stripPluginFaces(rewriteThemeFontUrls(feybonMin, base)));
-		runtime.add('cuoio', rewriteThemeFontUrls(cuoioMin, base));
+		runtime.add('cuoio', rewriteThemeFontUrls(min('cuoio'), base));
 		expect(staged).toBe(runtime.cssFor('cuoio', undefined));
 	});
 });

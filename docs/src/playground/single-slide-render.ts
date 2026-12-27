@@ -28,7 +28,7 @@ import { isChunkLoadError } from '@/lib/chunk-load';
 import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
 import { pluginsUsed } from '@/lib/plugin-use';
-import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
+import { FACED_PLUGINS, hasPreparedSheet, PREPARED_PREVIEW_PALETTE, preparedThemeFor } from '@/lib/theme-font-urls.mjs';
 import { paneLayoutsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
@@ -50,6 +50,8 @@ import {
 	sectionsOf,
 	supplyablePosition,
 } from '../../../lib/diagnostics/slice-equivalence-core.mjs';
+import { themeChain } from '../../../lib/palette/chain.mjs';
+import { THEME_EDGES } from '../../../lib/palette/edges.generated.mjs';
 import { drawnLibraryPreload } from '../../../lib/plugins/drawn-library.mjs';
 import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
@@ -1517,11 +1519,11 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	// takes this path, not only the first. Re-issuing the dynamic import and building a new renderer per render made
 	// each one wait before the engine started: 20 to 60 ms per rail click at 4x CPU, against a 6 ms engine render,
 	// measured with timing probes (studio-preview-perf.spec.ts, prose deck navigation; the regression bisected to
-	// PR #3645). One per MODE: the `primary` gate fixes the rest (Cuoio, no saved theme), so what a render captures is
-	// its mode's theme (`cuoio` or the dark twin `cuoio-dark`, which the engine serves from the same sheet) and
-	// `themes.ensure('cuoio', mode)`; the engine is the page's one FeybonPlayground.
+	// PR #3645). One per palette and MODE: the `primary` gate fixes the rest (a shipped palette, no saved theme), so what a
+	// render captures is its theme (`cuoio` or the dark twin `cuoio-dark`, which the engine serves from the same sheet) and
+	// `themes.ensure(palette, mode)`; the engine is the page's one FeybonPlayground.
 	const preparedRenderers: Partial<
-		Record<'light' | 'dark', Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>>
+		Record<string, Promise<((source: string, o: Parameters<typeof renderMarkdown>[3]) => Promise<Awaited<ReturnType<typeof renderMarkdown>> & { absoluteCss?: string }>) | undefined>>
 	> = {};
 
 	// Teardown bookkeeping — everything THIS renderer instance creates that would
@@ -2071,6 +2073,12 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		}
 	}
 
+	/** Can a prepared sheet serve this deck? It is composed for HD and without any plugin's fonts, so another size or a deck
+	 *  that uses such a plugin renders the normal way, and asking for the sheet would only delay that. */
+	const sheetFits = (source: string, faced = pluginsUsed(analysisText(source), FACED_PLUGINS, { outsideCode: true })): boolean => !faced.length && /^(hd)?$/.test(deckSizeOf(source));
+	/** What `prefetchTheme` has already asked for: it runs before every render, and only its first call for a theme has work to do. */
+	const prefetched = new Set<string>();
+
 	/** True once the engine bundle has loaded. */
 	function ready(): boolean {
 		return Boolean(window.FeybonPlayground);
@@ -2085,12 +2093,15 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 * Best-effort only: a network error here is swallowed — `renderInto`'s own
 	 * `ensure()` still surfaces it through the normal render-failure path.
 	 */
-	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', focused?: boolean): void {
+	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', focused?: boolean, source = ''): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
-		// The focused preview of a default deck, light or dark, renders from the build-precomposed sheet
-		// (renderInto below), so warm that one file instead of feybon.css and the palette.
-		if (focused && palette === 'cuoio') {
-			void sheetModule().then((m) => m.preparePreviewCss(themeBase)).catch(() => {});
+		const asked = `${palette} ${modeOverride ?? mode}`;
+		if (prefetched.has(asked)) return;
+		prefetched.add(asked);
+		// The focused preview of a deck in a shipped palette, light or dark, renders from its build-composed sheet
+		// (renderInto below), so warm that instead of feybon.css and the palette.
+		if (focused && hasPreparedSheet(palette) && sheetFits(source)) {
+			void sheetModule().then((m) => m.preparePaletteCss(themeBase, palette)).catch(() => {});
 			return;
 		}
 		void themes.fetch('feybon').catch(() => {});
@@ -2287,8 +2298,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// fallback-font flash.
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		const facesReady = facedUsed.length ? themes.ensurePluginFaces(facedUsed) : Promise.resolve();
-		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a default deck (Cuoio, light or dark, no
-		// saved theme, no plugin faces to add) renders from one build-composed file instead of
+		// THE PRECOMPOSED PREVIEW SHEET (#3644): the focused preview of a deck in a shipped palette (light or dark, no
+		// saved theme, no plugin faces to add) renders from a build-composed sheet instead of
 		// fetching, registering and composing feybon.css plus the palette. The engine decides whether the
 		// deck qualifies (lib/engine/index.js); a render it declines runs again the normal way below.
 		// Only while neither theme is registered: after that the engine declines the sheet, and asking would
@@ -2296,7 +2307,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// Author CSS (`extraCss`: saved layouts, a finish, the photo and code stamps) does not bar it: it is
 		// appended after the theme as its own sheet and never changes the theme CSS the engine composes, so a deck
 		// with one photo or one code block keeps the fast path (measured on the full-profile harness, #3645).
-		const primary = !!(opts?.focused && palette === 'cuoio' && !extra && !facedUsed.length && !PG.hasTheme('feybon') && !PG.hasTheme('cuoio') && !PG.hasTheme('cuoio-dark'));
+		const primary = !!(opts?.focused && hasPreparedSheet(palette) && !extra && sheetFits(markdown, facedUsed) && !PG.hasTheme('feybon') && !PG.hasTheme(palette) && !PG.hasTheme(`${palette}-dark`));
 		const ensureTheme = () => extra
 			? themes.ensureBase().then(() => {
 					// ALWAYS (re-)register — addThemes overwrites by name, so an edited
@@ -2306,8 +2317,15 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				})
 			: themes.ensure(palette, mode);
 		const preparedReady = primary
-			? (preparedRenderers[mode] ??= sheetModule()
-					.then((m) => m.previewRenderer(themeBase, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, mode === 'dark' ? `${palette}-dark` : palette, o), ensureTheme))
+			? (preparedRenderers[`${palette} ${mode}`] ??= sheetModule()
+					.then((m) => m.previewRenderer(themeBase, palette, (src: string, o: Parameters<typeof renderMarkdown>[3]) => renderMarkdown(PG, src, preparedThemeFor(palette, mode), o), ensureTheme))
+					.then((render) => {
+						// The palette's own files, fetched and not registered: the reading view and the exports read them, and offline
+						// they come from the cache a fetch leaves (studio-warm.ts fetches the base and Cuoio). The composed path fetched
+						// them as it registered them.
+						if (render && palette !== PREPARED_PREVIEW_PALETTE) for (const n of new Set([...themeChain(palette, THEME_EDGES), preparedThemeFor(palette, mode)])) void themes.fetch(n).catch(() => {});
+						return render;
+					})
 					.catch(() => undefined))
 			: undefined;
 		return Promise.all([primary ? undefined : ensureTheme(), facesReady, preparedReady])

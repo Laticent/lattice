@@ -82,10 +82,10 @@ export type RenderMarkdownOpts = {
 	 *  for all of a deck's slides (lib/core/pane-css.js `stablePaneScope`). Set by the single-slide frame
 	 *  only; an export leaves it unset and keeps the exact-classes sheet. */
 	stablePaneSheet?: boolean;
-	/** The build-precomposed default preview sheet (theme-font-urls.mjs `PREPARED_PREVIEW_FILE`): the
-	 *  engine uses it in place of composing one, and only for a preview render of the default `cuoio`
-	 *  HD deck with no panes while neither `feybon` nor `cuoio` is registered (lib/engine/index.js). */
-	preparedPreviewCss?: { css: string };
+	/** A shipped palette's build-composed preview sheet (preview-sheet.ts) and the palette it is for: the
+	 *  engine uses it in place of composing one, and only for a preview render of an HD deck in that palette
+	 *  with no panes while neither `feybon` nor the palette is registered (lib/engine/index.js). */
+	preparedPreviewCss?: { css: string; palette?: string };
 	/** Will this render be split by measurement (lib/engine/index.js `activeMeasured`)? Unset: the deck's `fit:` decides.
 	 *  `false` for a surface that shows a slide unsplit (the Studio's Present and slide overview), so a chart on a phone
 	 *  page keeps the room its key insight takes there instead of being drawn for a page the insight has left. */

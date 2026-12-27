@@ -126,3 +126,66 @@ describe('preparedPreviewCss for the dark twin', () => {
     assert.notEqual(e.render(DECK, 'cuoio-dark', { preview: true, preparedPreviewCss: { css: SENTINEL } }).css.slice(0, SENTINEL.length), SENTINEL);
   });
 });
+
+// EVERY SHIPPED PALETTE (theme-font-urls.mjs `composePreviewSheets`): the build stages Cuoio's sheet whole and, for each
+// other palette, only the end that differs. What must hold for each, light and dark: the joined sheet is the one a
+// registered engine composes (runs of blank lines aside, and in dark the mode rule set aside), and the html is the same.
+describe('preparedPreviewCss for every shipped palette', async () => {
+  const urls = await import('../../../docs/src/lib/theme-font-urls.mjs');
+  const min = (name) => fs.readFileSync(path.join(ROOT, 'dist', 'palettes-min', `${name}-min.css`), 'utf8');
+  const shipped = fs.readdirSync(path.join(ROOT, 'dist', 'palettes-min')).filter((n) => n.endsWith('-min.css')).map((n) => n.slice(0, -'-min.css'.length));
+  const base = urls.prepareThemeFontUrls(BASE);
+  const { sheet, tails } = urls.composePreviewSheets(ThemeStore, base, min);
+  const registered = createEngine();
+  registered.addThemes([{ name: 'feybon', css: urls.stripPluginFaces(base) }, ...shipped.map((name) => ({ name, css: min(name) }))]);
+  const squash = (css) => css.replace(/(?<!\\)\n{2,}/g, '\n');
+  const sheetOf = (name) => (name === urls.PREPARED_PREVIEW_PALETTE ? sheet : urls.joinPreviewTail(sheet, tails.get(name)));
+
+  test('covers every palette the build ships, so none is left on the slow path', () => {
+    assert.deepEqual([...urls.PREPARED_PALETTES], shipped.filter((n) => !n.endsWith('-dark')).sort());
+    assert.deepEqual([...tails.keys()].sort(), urls.PREPARED_PALETTES.filter((n) => n !== urls.PREPARED_PREVIEW_PALETTE));
+  });
+
+  const slides = (md) => md.replace(/^(---\n[\s\S]*?)^(palette|size|color-mode):.*\n/gm, '$1');
+  const GALLERY = slides(fs.readFileSync(path.join(ROOT, 'test/integration/baseline-decks/gallery.md'), 'utf8'));
+  for (const name of urls.PREPARED_PALETTES) {
+    for (const mode of ['light', 'dark']) {
+      const theme = urls.preparedThemeFor(name, mode);
+      if (mode === 'dark' && theme === name) continue; // no dark twin ships: dark renders the palette itself
+      test(`${theme}: the sheet and the html a registered engine renders`, () => {
+        const css = sheetOf(name);
+        for (const md of [slides(DECK), GALLERY]) {
+          const fresh = createEngine().render(md, theme, { preview: true, preparedPreviewCss: { css, palette: name } });
+          const want = registered.render(md, theme, { preview: true });
+          assert.equal(fresh.html, want.html);
+          assert.ok(fresh.css.startsWith(css), 'served from the prepared sheet');
+          if (mode === 'light') assert.ok(squash(fresh.css) === squash(want.css), 'the composed sheet');
+          else {
+            assert.ok(withoutDark(fresh.css) === withoutDark(want.css), 'the composed sheet, the mode rule aside');
+            for (const out of [fresh.css, want.css]) {
+              const rules = [...out.matchAll(DARK_RULE)];
+              assert.equal(rules.length, 1);
+              assert.ok(!out.includes('color-scheme', rules[0].index + rules[0][0].length), 'the mode rule is the last color-scheme');
+            }
+          }
+        }
+      });
+    }
+  }
+
+  test('a sheet serves only the palette it is for', () => {
+    const opts = { preview: true, preparedPreviewCss: { css: SENTINEL, palette: 'indaco' } };
+    assert.equal(createEngine().render(slides(DECK), 'indaco', opts).css, SENTINEL);
+    for (const other of ['cuoio', 'cuoio-dark', 'onyx']) assert.ok(!createEngine().render(slides(DECK), other, opts).css.startsWith(SENTINEL), other);
+    const e = createEngine();
+    e.addThemes([{ name: 'indaco', css: min('indaco') }]);
+    assert.ok(!e.render(slides(DECK), 'indaco', opts).css.startsWith(SENTINEL), 'a registered indaco wins');
+  });
+
+  test('a palette that cannot share the base fails the build, and a file that is not a tail never joins', () => {
+    const withFont = (name) => (name === 'indaco' ? `${min(name)}\n@font-face{font-family:x;src:url(fonts/x.woff2)}` : min(name));
+    assert.throws(() => urls.composePreviewSheets(ThemeStore, base, (n) => (n === 'indaco' ? `@import url("https://x/y.css");${min(n)}` : min(n))), /preview/);
+    assert.throws(() => urls.composePreviewSheets(ThemeStore, base, withFont), /unprepared URL/);
+    assert.throws(() => urls.joinPreviewTail(sheet, '<!doctype html>'), /not a preview tail/);
+  });
+});

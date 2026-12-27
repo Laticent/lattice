@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const ensureEngine = vi.fn(() => Promise.resolve());
 const fetchTheme = vi.fn(() => Promise.resolve(''));
 vi.mock('@/lib/load-engine', () => ({ ensureEngine }));
-const preparePreviewCss = vi.fn(() => Promise.resolve(undefined));
+const preparePaletteCss = vi.fn(() => Promise.resolve(undefined));
 vi.mock('@/lib/theme-fetch', () => ({ createThemeFetcher: () => ({ fetch: fetchTheme }) }));
-vi.mock('@/lib/preview-sheet', () => ({ preparePreviewCss }));
+vi.mock('@/lib/preview-sheet', () => ({ preparePaletteCss }));
 
 function seed(json: string | null) {
 	document.head.innerHTML = '';
@@ -17,7 +17,7 @@ describe('studio-boot', () => {
 		vi.resetModules();
 		ensureEngine.mockClear();
 		fetchTheme.mockClear();
-		preparePreviewCss.mockClear();
+		preparePaletteCss.mockClear();
 	});
 	afterEach(() => {
 		delete document.documentElement.dataset.palette;
@@ -36,25 +36,25 @@ describe('studio-boot', () => {
 		expect(link.getAttribute('as')).toBe('script');
 	});
 
-	it('warms the precomposed preview sheet instead of feybon.css for the default Cuoio deck, light or dark (#3644)', async () => {
-		for (const mode of ['light', 'dark']) {
+	it('warms the precomposed preview sheet instead of feybon.css for a shipped palette, light or dark (#3644)', async () => {
+		for (const [palette, mode] of [['cuoio', 'light'], ['cuoio', 'dark'], ['indaco', 'dark'], ['a11y-base', 'light']]) {
 			vi.resetModules();
-			preparePreviewCss.mockClear();
-			document.documentElement.dataset.palette = 'cuoio';
+			preparePaletteCss.mockClear();
+			document.documentElement.dataset.palette = palette;
 			document.documentElement.dataset.mode = mode;
 			seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/"}');
 			await import('./studio-boot');
-			expect(preparePreviewCss, mode).toHaveBeenCalledTimes(1);
+			expect(preparePaletteCss.mock.calls, palette).toEqual([['/p/palettes/', palette]]);
 			expect(fetchTheme, mode).not.toHaveBeenCalled();
 		}
 	});
 
-	it('warms feybon.css for any other palette', async () => {
-		document.documentElement.dataset.palette = 'indaco';
+	it('warms feybon.css for a palette nobody ships', async () => {
+		document.documentElement.dataset.palette = 'my-theme';
 		document.documentElement.dataset.mode = 'dark';
 		seed('{"engineUrl":"/p/esm/engine.js","themeBase":"/p/palettes/"}');
 		await import('./studio-boot');
-		expect(preparePreviewCss).not.toHaveBeenCalled();
+		expect(preparePaletteCss).not.toHaveBeenCalled();
 		expect(fetchTheme).toHaveBeenCalledWith('feybon');
 	});
 

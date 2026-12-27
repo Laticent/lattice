@@ -7,9 +7,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const ensure = vi.fn(async () => {});
+const themeFetch = vi.fn(async (_name: string) => '');
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
 vi.mock('../lib/theme-fetch', () => ({
-	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: async () => {} }),
+	createThemeFetcher: () => ({ ensure, ensureBase: async () => {}, ensurePluginFaces: async () => {}, pluginFacesActive: () => '', fetch: themeFetch }),
 }));
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 // A pass-through spy: the real renderer, counted, so a test can say how many times a host built one.
@@ -47,6 +48,7 @@ beforeEach(() => {
 	(previewRenderer as unknown as ReturnType<typeof vi.fn>).mockClear();
 	vi.stubGlobal('fetch', sheetFetch);
 	ensure.mockClear();
+	themeFetch.mockClear();
 	engine().mockReset();
 	clearDeckMemo();
 	clearSliceCache();
@@ -171,5 +173,86 @@ describe('the precomposed preview sheet', () => {
 		expect(sheetRequests()).toBe(1);
 		// One renderer per mode, built once each: not one per render.
 		expect(previewRenderer).toHaveBeenCalledTimes(2);
+	});
+
+	describe('any other shipped palette', () => {
+		const TAIL = '/*@fey-tail 0*/\n.indaco{}';
+		const JOINED = `${SHEET_CSS}.indaco{}`;
+		const tailUrl = `${opts.themeBase}indaco.preview-tail.css`;
+		const serveTail = (ok: boolean) => sheetFetch.mockImplementation(async (url: string) =>
+			url === opts.themeBase + PREPARED_PREVIEW_FILE ? new Response(TEMPLATE) : ok && url === tailUrl ? new Response(TAIL) : new Response('', { status: 404 }));
+
+		it('renders from the shared sheet with its own end, with no theme registration, and fetches its own files for the readers', async () => {
+			document.documentElement.setAttribute('data-palette', 'indaco');
+			serveTail(true);
+			engine().mockImplementation(accepting);
+			expect((await render(true)).ok).toBe(true);
+			expect(engine()).toHaveBeenCalledTimes(1);
+			expect(engine().mock.calls[0][2]).toBe('indaco');
+			expect(engine().mock.calls[0][3]).toMatchObject({ preparedPreviewCss: { css: JOINED, palette: 'indaco' } });
+			expect(ensure).not.toHaveBeenCalled();
+			expect(sheetFetch.mock.calls.map(([u]) => u).sort()).toEqual([opts.themeBase + PREPARED_PREVIEW_FILE, tailUrl]);
+			expect(themeFetch.mock.calls.map(([n]) => n)).toEqual(['indaco']);
+		});
+
+		it('switches palettes in one renderer, each with its own sheet', async () => {
+			serveTail(true);
+			engine().mockImplementation(accepting);
+			const renderer = createSingleSlideRenderer(opts);
+			for (const palette of ['cuoio', 'indaco', 'cuoio']) {
+				document.documentElement.setAttribute('data-palette', palette);
+				const host = document.createElement('figure');
+				document.body.appendChild(host);
+				expect((await renderer.renderInto(host, DECK, false, undefined, undefined, undefined, undefined, { slideIndex: 0, slideCount: 1, slideMarkdown: DECK, focused: true })).ok).toBe(true);
+			}
+			const sheets = engine().mock.calls.map((c) => c[3].preparedPreviewCss.css);
+			expect(new Set(sheets)).toEqual(new Set([SHEET_CSS, JOINED]));
+			expect(sheetRequests()).toBe(1);
+		});
+
+		it('renders the normal way when its end cannot load', async () => {
+			document.documentElement.setAttribute('data-palette', 'indaco');
+			serveTail(false);
+			engine().mockImplementation(accepting);
+			await render(true);
+			expect(ensure).toHaveBeenCalledTimes(1);
+			expect(engine().mock.calls[0][3]).not.toHaveProperty('preparedPreviewCss');
+		});
+
+		it('renders dark as today where no dark twin ships (the a11y palettes): the palette itself, never a made-up `-dark` name', async () => {
+			document.documentElement.setAttribute('data-mode', 'dark');
+			engine().mockImplementation(accepting);
+			sheetFetch.mockImplementation(async (url: string) => (url.endsWith(PREPARED_PREVIEW_FILE) ? new Response(TEMPLATE) : new Response(TAIL)));
+			for (const [palette, theme] of [['a11y-deuteranopia', 'a11y-deuteranopia'], ['indaco', 'indaco-dark']]) {
+				document.documentElement.setAttribute('data-palette', palette);
+				await render(true);
+				expect(engine().mock.lastCall?.[2]).toBe(theme);
+			}
+			expect(themeFetch.mock.calls.map(([n]) => n)).toEqual(['onyx', 'a11y-base', 'a11y-deuteranopia', 'indaco', 'indaco-dark']);
+		});
+
+		it('is not asked for by a deck it cannot serve: another size, or a plugin with its own fonts', async () => {
+			engine().mockImplementation(accepting);
+			serveTail(true);
+			for (const source of ['---\nsize: 4:3\n---\n\n# One\n', '# One\n\n$$x^2$$\n']) {
+				const host = document.createElement('figure');
+				document.body.appendChild(host);
+				const renderer = createSingleSlideRenderer(opts);
+				renderer.prefetchTheme('indaco', 'light', true, source);
+				await renderer.renderInto(host, source, false, 'indaco', undefined, undefined, undefined, { slideIndex: 0, slideCount: 1, slideMarkdown: source, focused: true });
+			}
+			expect(sheetFetch).not.toHaveBeenCalled();
+			expect(themeFetch.mock.calls.map(([n]) => n)).toEqual(expect.arrayContaining(['feybon', 'indaco']));
+		});
+
+		it('is not asked for a palette nobody ships', async () => {
+			for (const palette of ['my-saved-theme', 'constructor', 'indaco-dark']) {
+				document.documentElement.setAttribute('data-palette', palette);
+				engine().mockImplementation(accepting);
+				await render(true);
+			}
+			expect(sheetFetch).not.toHaveBeenCalled();
+			expect(ensure).toHaveBeenCalledTimes(3);
+		});
 	});
 });

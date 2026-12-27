@@ -141,7 +141,7 @@ function shellWarmFor(themeBase: string): Warmable {
 }
 
 // The reading view renders the deck against the base sheet and the palette, fetched whole (share-export.ts
-// `ensureTheme`). The preview of a default Cuoio light deck fetches neither: it draws from the build-precomposed sheet
+// `ensureTheme`). The preview of a deck in a shipped palette needs neither: it draws from the build-composed sheet
 // (#3645, single-slide-render.ts `prefetchTheme`). So nothing put them in the service worker's cache, and offline the
 // reading view had no theme to render with ("This deck could not be turned into an article"). This fetches them
 // through the same theme fetcher the view uses, so it reads the same files (feybon.css's build-prepared copy first)
@@ -156,8 +156,8 @@ function articleThemeWarmFor(themeBase: string, after: Promise<unknown>, quiet: 
 		const { palette, mode } = currentPaletteMode();
 		const themes = createThemeFetcher(themeBase);
 		// The site's palette, and Cuoio: a deck's own `palette: cuoio` previews from the precomposed sheet too, whatever
-		// the site palette is, so it is the one palette the preview never fetches. Any other deck palette is fetched
-		// online by the preview itself. Not every palette ships a dark companion; `ensure` swallows that 404 the same way.
+		// the site palette is, and it is the one palette the preview never fetches. Any other deck palette is fetched
+		// online by the preview itself (single-slide-render.ts `preparedRenderers`). Not every palette ships a dark companion; `ensure` swallows that 404 the same way.
 		const names = [...new Set(['feybon', palette, 'cuoio'])];
 		await Promise.all([...names.map((n) => themes.fetch(n)), mode === 'dark' ? themes.fetch(`${palette}-dark`).catch(() => {}) : null]);
 	});
