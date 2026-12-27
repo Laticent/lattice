@@ -58,6 +58,17 @@ export function lastCommitDates(repoRoot) {
 }
 
 /**
+ * The one Markdown file a collection page renders, or undefined for a page outside the collections:
+ * a catalog entry (/plugins/<slug>/…, /libraries/<slug>/…) or a release (/releases/<version>/,
+ * release-notes.mjs).
+ */
+function collectionEntry(parts) {
+	if ((parts[0] === 'plugins' || parts[0] === 'libraries') && parts.length >= 2) return `docs/src/content/catalog/${parts[0]}/${parts[1]}.md`;
+	if (parts[0] === 'releases' && parts.length === 2) return `release-notes/${parts[1]}.md`;
+	return undefined;
+}
+
+/**
  * The repo paths (files or folders) holding a page's main content, or null when the route
  * is not one this map knows — check-discovery fails on that, so a new kind of page gets a
  * deliberate answer instead of a silent missing date.
@@ -77,8 +88,9 @@ export function contentSources(pathname, repoRoot) {
 		// null, not []: an empty list is truthy, and the gate would read a missing folder as mapped.
 		return dir ? [dir] : null;
 	}
-	if ((parts[0] === 'plugins' || parts[0] === 'libraries') && parts.length >= 2) {
-		const src = first(`docs/src/content/catalog/${parts[0]}/${parts[1]}.md`);
+	const entry = collectionEntry(parts);
+	if (entry) {
+		const src = first(entry);
 		return src ? [src] : null;
 	}
 	// A standalone route: its own page file.

@@ -5,6 +5,7 @@
  * `exec` is injectable so tests run without a network.
  */
 const { spawnSync } = require('node:child_process');
+const { describeExit } = require('./spawn-exit');
 
 const ghExec = (args) => spawnSync('gh', args, { encoding: 'utf8', timeout: 20_000 });
 
@@ -21,7 +22,7 @@ function prStates(card, repo, exec = ghExec) {
   for (const n of numbers) {
     const r = exec(['api', `repos/${slug(repo)}/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv']);
     if (r.status !== 0 || !r.stdout) {
-      out[n] = { error: r.error?.code || String(r.stderr || '').trim().split('\n')[0] || `gh exited ${r.status}` };
+      out[n] = { error: r.error?.code || String(r.stderr || '').trim().split('\n')[0] || `gh ${describeExit(r)}` };
       continue;
     }
     const [state, merged] = r.stdout.trim().split('\t');

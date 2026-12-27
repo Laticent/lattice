@@ -1427,3 +1427,34 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   local backstop, and the job's own gate steps are its checks.
 - **Triggered by:** a workflow that runs `npm ci` (with scripts) and then commits or pushes.
 - **Removable when:** tools/prepare.js stops installing hooks in CI, and no workflow needs the guard.
+
+## A checkout sits in "Fetching the repository" for ten minutes
+
+- **Symptom:** a job's `actions/checkout` step prints `git -c protocol.version=2 fetch ... --depth=1`,
+  then nothing for about ten minutes, then succeeds. On a capped job the cap ejects the PR: integration
+  shard 1/5 ejected #4580 (run 52115741486, 10m08s) and #4589 (run 52166239366, job
+  161310648536, 10m15s) on 2026-12-27. Over 204 jobs the healthy checkout took 16 s at the median, 20 s
+  at p95. Settings are the same on every job, so any job can stall.
+- **Cause:** the fetch stalls on GitHub's side with no byte sent. Git has no transfer timeout by
+  default, so it waits until the server lets go.
+- **Fix:** every workflow with a checkout sets `GIT_HTTP_LOW_SPEED_LIMIT: 1000` and
+  `GIT_HTTP_LOW_SPEED_TIME: 60` in its top-level `env:`. Git then aborts with
+  `RPC failed; curl 28 Operation too slow` after 60 s under 1 KB/s. actions/checkout v4 (v4.4.0,
+  `11d5960`) runs the fetch inside its `RetryHelper`: 3 tries, 10 to 20 s apart, each git process
+  inheriting the step's env. One stall now costs about 75 s; two cost about 150 s. This was proved
+  against the real checkout bundle and a local git server that stops sending, either mid-pack or
+  before the first byte. A healthy full-history fetch of this repo starts sending its pack 1.4 s
+  after the request and runs at 35 to 40 MiB/s, so the limit leaves wide headroom.
+  `test/unit/tools/checkout-stall-abort.test.js` fails on a workflow with a checkout and no block,
+  a loosened value, or a job or step `env:` that overrides either key.
+- **Side effect:** the values reach every other git HTTP call in those workflows: the `git fetch`
+  and `git push` steps in ci, release, release-publish (`release.js --push`), sync-backlog,
+  golden-bless, publish-kits, branch-prune, ci-images-prune, matrix-merge and preview-e2e-nightly.
+  Those calls have no retry. A stall there now fails in 60 s instead of hanging,
+  and a push whose server-side checks stay silent for over 60 s after the upload would fail too.
+  If a push fails with `curl 28`, check whether the ref moved on GitHub before you push again.
+- **How to tell it from a real failure:** the log shows `Operation too slow` and then
+  `Waiting N seconds before trying again`, and the next try succeeds. Three stalls in a row fail
+  the step with the same message.
+- **Triggered by:** GitHub's git service; nothing in our workflows.
+- **Removable when:** actions/checkout aborts a stalled fetch on its own.
