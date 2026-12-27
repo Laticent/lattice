@@ -284,7 +284,8 @@ it publishes.
 2. Run `npm --version`. `npm trust` on your machine needs 11.15.0 or later (newer than the
    11.5.1 the publish job needs). If it prints less, run `npm install --global npm@^11.15.0`.
 3. No more than two days before the release, run this loop. Cut the list to the packages the
-   release PR names; as written, it covers all fourteen:
+   release PR names; as written, it covers all fourteen. To see the calls without creating
+   anything, run it once with `--dry-run` added:
 
    ```sh
    for p in feybon battuta cadenza calco cartiglio fluido lastra lente mosaico ordito segno segno-languages squadra trama; do
@@ -298,10 +299,11 @@ it publishes.
    done
    ```
 
-   The first call opens a 2FA prompt in your browser. Tick the option to skip 2FA for five
-   minutes, and the remaining calls go through without asking. The `sleep 2` follows npm's
-   advice for avoiding rate limits. Keep `--allow-publish`: without it, the publisher can run
-   only `npm stage publish`.
+   The first call asks for 2FA: in your browser, or as a code in the terminal, depending on
+   your account. In the browser, tick the option to skip 2FA for five minutes, and the
+   remaining calls go through without asking. The `sleep 2` follows npm's advice for avoiding
+   rate limits. Keep `--allow-publish`: the workflow runs `npm publish`, and only this flag
+   allows it. The loop does not stop on a failed call, so read its output for errors.
 4. Check each package with `npm trust list @laticent/<package>`. To fix a wrong entry, run
    `npm trust revoke @laticent/<package> --id=<id>` with the id from the list, then run the
    loop's `npm trust github` line again for that package.
