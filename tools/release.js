@@ -46,7 +46,8 @@
  *        NPM_CONFIG_PROVENANCE, which release-publish.yml sets.
  *     5. Tag each package npm now has, plus `v<version>` for the engine; with --push, push only
  *        those tags. A package still missing from npm fails the run after the tags for the rest
- *        are pushed, so a re-run publishes only what is left.
+ *        are pushed, so a re-run publishes only what is left. A new package npm holds in staged
+ *        publishing (no version yet but 0.0.0-stage) gets the owner's approval step instead.
  *
  *   --plan      the publish gate: print the plan and write `release=true|false` to $GITHUB_OUTPUT.
  *
@@ -127,6 +128,68 @@ function npmHasVersion(name, version) {
   if (r.status === 0) return r.stdout.trim().length > 0;
   if (/E404|404 Not Found|is not in this registry/.test(`${r.stdout}${r.stderr}`)) return false;
   throw new Error(`npm view ${name}@${version} failed (exit ${r.status}): ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' ')}`);
+}
+
+/**
+ * The version npm shows for a package whose first publish is held in staged publishing: until a
+ * maintainer approves it on npmjs.com (with 2FA), the registry lists only this placeholder, and
+ * `changeset publish` still exits 0. 1.0.0-rc.1 met it (2026-12).
+ */
+const STAGE_PLACEHOLDER = '0.0.0-stage';
+
+/**
+ * Every version npm lists for `name`, `[]` when it has none (E404). Anything else throws, as in
+ * npmHasVersion.
+ */
+function npmVersions(name) {
+  const r = spawnSync('npm', ['view', name, 'versions', '--json'], { encoding: 'utf8' });
+  if (r.status === 0) {
+    const out = r.stdout.trim();
+    if (!out) return [];
+    const v = JSON.parse(out);
+    return Array.isArray(v) ? v : [v];
+  }
+  if (/E404|404 Not Found|is not in this registry/.test(`${r.stdout}${r.stderr}`)) return [];
+  throw new Error(`npm view ${name} versions failed (exit ${r.status}): ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' ')}`);
+}
+
+/** A package with no real version yet (none, or only the staging placeholder) waits on the owner's approval. */
+function awaitsApproval(versions) {
+  return versions.every((v) => v === STAGE_PLACEHOLDER);
+}
+
+/**
+ * Split the packages still missing after a `changeset publish` that exited 0 into those npm holds for
+ * approval and those that really failed. A registry error counts as failed: the plain re-run advice
+ * is right for it too.
+ */
+function splitStaged(missing, versionsOf) {
+  const staged = [];
+  const failed = [];
+  for (const m of missing) {
+    let held = false;
+    try {
+      held = awaitsApproval(versionsOf(m.name));
+    } catch {
+      held = false;
+    }
+    (held ? staged : failed).push(m);
+  }
+  return { staged, failed };
+}
+
+/** The error a publish run ends with when packages are missing: an owner step for a staged one, a re-run for the rest. */
+function missingMessage(status, staged, failed) {
+  const id = (m) => `${m.name}@${m.version}`;
+  const lines = [];
+  if (staged.length) {
+    lines.push(`npm is holding ${staged.length === 1 ? 'a first publish' : 'first publishes'} for approval (staged publishing: the registry lists no version, or only ${STAGE_PLACEHOLDER}).`);
+    for (const m of staged) lines.push(`  Owner step: approve ${id(m)} on npmjs.com → Staged Packages, then re-run Release (publish).`);
+  }
+  if (failed.length) {
+    lines.push(`not on npm after \`changeset publish\` (exit ${status}): ${failed.map(id).join(', ')}. Re-run Release (publish) to retry only these.`);
+  }
+  return lines.join('\n');
 }
 
 function requireCleanTree(cwd = ROOT) {
@@ -420,7 +483,7 @@ function settledOnNpm(registry, name, version, retryMs, tries = 4) {
 
 function publish({
   root = ROOT, dry = false, push = false, skipChecks = false, registry = npmHasVersion, hasTag, retryMs = 15000,
-  changesetBin = CHANGESET_BIN,
+  changesetBin = CHANGESET_BIN, versionsOf = npmVersions,
 } = {}) {
   hasTag = hasTag || ((t) => tagExists(t, root));
   if (!dry) requireCleanTree(root);
@@ -492,12 +555,12 @@ function publish({
   const missing = [];
   for (const p of plan) {
     const onNpm = p.onNpm || (dry ? status === 0 : settledOnNpm(registry, p.name, p.version, retryMs));
-    if (!onNpm) { missing.push(`${p.name}@${p.version}`); continue; }
+    if (!onNpm) { missing.push(p); continue; }
     const t = `${p.name}@${p.version}`;
     if (!hasTag(t)) git(['tag', t], { cwd: root });
     tags.push(t);
   }
-  const engineReleased = releaseDue && !missing.includes(`${engine.name}@${engine.version}`);
+  const engineReleased = releaseDue && !missing.some((m) => m.name === engine.name);
   if (engineReleased && !hasTag(vtag)) { git(['tag', vtag], { cwd: root }); tags.push(vtag); }
   if (push && !dry && tags.length) run('git', ['push', 'origin', ...tags.map((t) => `refs/tags/${t}`)], { cwd: root });
 
@@ -505,7 +568,10 @@ function publish({
   console.log(`\n${dry ? '[dry-run] would publish and tag' : 'Tagged'}: ${tags.join(', ') || 'nothing'}${push && !dry ? ' (pushed)' : ''}`);
   if (notesFile) console.log(`  notes: ${path.relative(root, notesFile)}`);
   if (missing.length) {
-    throw new Error(`not on npm after \`changeset publish\` (exit ${status}): ${missing.join(', ')}. Re-run Release (publish) to retry only these.`);
+    // Only a `changeset publish` that exited 0 can have left a package staged; after a failed one, every
+    // missing package is a failure to retry.
+    const { staged, failed } = status === 0 ? splitStaged(missing, versionsOf) : { staged: [], failed: missing };
+    throw new Error(missingMessage(status, staged, failed));
   }
   return { published: plan, tags, notesFile, engineReleased, distTag: prerelease ? PRERELEASE_DIST_TAG : null };
 }
@@ -548,6 +614,11 @@ module.exports = {
   isPrerelease,
   notesVersion,
   npmHasVersion,
+  npmVersions,
+  STAGE_PLACEHOLDER,
+  awaitsApproval,
+  splitStaged,
+  missingMessage,
   prependChangelogSection,
   changelogFirstLines,
   releaseNotes,

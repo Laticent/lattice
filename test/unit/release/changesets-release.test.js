@@ -494,3 +494,73 @@ describe('the publish set', () => {
     assert.match(problems, /bullet\.md: the first line .* is a heading, bullet or quote/);
   });
 });
+
+describe('staged publishing: a first publish npm holds for approval (rc.1, 2026-12)', () => {
+  const RC = '1.0.0-rc.2';
+
+  test('a package with no version, or only 0.0.0-stage, awaits approval; one with a real version does not', () => {
+    assert.equal(release.awaitsApproval([]), true);
+    assert.equal(release.awaitsApproval([release.STAGE_PLACEHOLDER]), true);
+    assert.equal(release.awaitsApproval([release.STAGE_PLACEHOLDER, '1.0.0-rc.1']), false);
+    assert.equal(release.awaitsApproval(['0.1.0']), false);
+  });
+
+  test('a registry error is a failure to retry, never a staged package', () => {
+    const { staged, failed } = release.splitStaged(
+      [{ name: 'a', version: '1.0.0' }, { name: 'b', version: '1.0.0' }],
+      (n) => { if (n === 'b') throw new Error('ETIMEDOUT'); return [release.STAGE_PLACEHOLDER]; },
+    );
+    assert.deepEqual(staged.map((m) => m.name), ['a']);
+    assert.deepEqual(failed.map((m) => m.name), ['b']);
+  });
+
+  /** A release commit whose `changeset publish` exits `code`, run for real (not dry), with tags kept local. */
+  function run(t, { code, onNpm, versionsOf }) {
+    const f = fixture(t, { engineVersion: RC });
+    for (const name of PUBLISH_SET) if (name !== ENGINE) f.git('tag', `${name}@${f.version(name)}`);
+    f.git('tag', `${ENGINE}@1.0.0-rc.1`);
+    for (const name of PUBLISH_SET) f.write(`${dirOf(name)}/CHANGELOG.md`, `# ${name}\n\n## ${f.version(name)}\n\n- x\n`);
+    fs.mkdirSync(path.join(f.dir, 'tools'));
+    fs.writeFileSync(path.join(f.dir, 'tools', 'build-release-zip.js'), '');
+    fs.mkdirSync(path.join(f.dir, 'release-notes'), { recursive: true });
+    f.write('.gitignore', 'release/\n');
+    f.git('add', '-A');
+    f.git('commit', '-q', '-m', `release: v${RC}`);
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'staged-publish-'));
+    t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+    const bin = path.join(scratch, 'changeset.sh');
+    fs.writeFileSync(bin, `#!/bin/sh\nexit ${code}\n`, { mode: 0o755 });
+    const prior = process.env.GITHUB_OUTPUT;
+    process.env.GITHUB_OUTPUT = path.join(scratch, 'out');
+    t.after(() => { if (prior === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = prior; });
+    let looked = 0;
+    const err = (() => {
+      try {
+        release.publish({ root: f.dir, skipChecks: true, changesetBin: bin, retryMs: 0, registry: onNpm, versionsOf: (n) => { looked++; return versionsOf(n); } });
+      } catch (e) {
+        return e;
+      }
+      return null;
+    })();
+    return { err, looked: () => looked };
+  }
+
+  test('changeset publish exits 0 but npm lists only 0.0.0-stage: the run ends with the owner\'s approval step', (t) => {
+    const { err } = run(t, { code: 0, onNpm: (n) => n !== ENGINE, versionsOf: () => [release.STAGE_PLACEHOLDER] });
+    assert.ok(err, 'a missing package must still fail the run');
+    assert.match(err.message, new RegExp(`approve ${ENGINE.replace('/', '\\/')}@1\\.0\\.0-rc\\.2 on npmjs\\.com → Staged Packages, then re-run Release \\(publish\\)`));
+    assert.doesNotMatch(err.message, /not on npm after/, 'a staged package is not a failure to retry');
+  });
+
+  test('a package npm already lists with real versions is still a failure to retry', (t) => {
+    const { err } = run(t, { code: 0, onNpm: (n) => n !== ENGINE, versionsOf: () => ['1.0.0-rc.1'] });
+    assert.match(err.message, /not on npm after `changeset publish` \(exit 0\): @laticent\/feybon@1\.0\.0-rc\.2\. Re-run Release \(publish\)/);
+    assert.doesNotMatch(err.message, /Staged Packages/);
+  });
+
+  test('after a failed changeset publish, nothing is read as staged and npm is not asked', (t) => {
+    const { err, looked } = run(t, { code: 1, onNpm: (n) => n !== ENGINE, versionsOf: () => [] });
+    assert.match(err.message, /not on npm after `changeset publish` \(exit 1\)/);
+    assert.equal(looked(), 0);
+  });
+});

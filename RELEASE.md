@@ -369,6 +369,14 @@ run publishes only what is still missing.
 publish can run from a pull request, so the first release that publishes a package with a
 publisher is the test, and step 5's `npm view … _npmUser` check is its evidence.
 
+**A first publish npm holds for approval (staged publishing).** npm can hold a new
+package's first version until a maintainer approves it with 2FA: the registry then lists
+only a `0.0.0-stage` placeholder, while `changeset publish` still exits 0 (seen on
+`1.0.0-rc.1`). `tools/release.js` recognizes a package with no version, or only
+`0.0.0-stage`, and ends the run with your step instead of a retry: approve
+`<name>@<version>` on npmjs.com → **Staged Packages**, then run **Release (publish)** again.
+The re-run finds it on npm and pushes its tag.
+
 ## Before a release: the agent-pack check on a capable model
 
 The nightly agent-pack eval runs small models (Haiku 5.5 and DeepSeek V4.1 Flash, one a night).
