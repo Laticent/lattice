@@ -3760,109 +3760,121 @@ ${ENGINE_SCRIPT_OPEN}
   // (No backticks in this comment -- it is injected into a template literal.)
   var berth = ${BERTH_SRC};
   var settleFonts = ${SETTLE_FONTS_SRC};
+  function checkSlide(s){
+    // Cell-aware probe — a clipping content cell hides its overflow from the
+    // section, so probe the cells too (lib/core/overflow-probe.js).
+    var probed = probeSectionOverflow(s, CLIP_CELL_SELECTOR, TOL, IGNORED_CLIP_SELECTOR);
+    var over = probed.over;
+    s.classList.toggle('overflow', over);
+    if (s.getAttribute('data-feybon-overflow-marker') !== MARKER_LEVEL) {
+      s.setAttribute('data-feybon-overflow-marker', MARKER_LEVEL);
+    }
+    // WHAT THE READER IS TOLD is a narrower question than what the author is shown.
+    // "author" keeps pure geometry: an over-subscribed box is a defect to fix whether
+    // or not today's copy happens to fit inside the spill. "reader" asks whether the
+    // clip actually CUT something readable or visible, because the pill makes a claim
+    // to a recipient and a recipient can only check it by looking. On the shipped
+    // corpus 18 bare-kpi slides overflow by 282-416px of pure padding with every
+    // glyph inside the frame -- a "Content clipped" tag there is not true.
+    // (lib/core/overflow-probe.js probeContentClipped.)
+    // OVERPRINT counts as lost content even though it crosses no box edge: a
+    // flex-shrunk child paints over its next sibling, so a reader gets text on top
+    // of text. probeContentClipped cannot see it (no rect leaves a clip box), so
+    // ask the geometry probe, which already measures it, for the number.
+    // ...and the content probe is no longer GATED BEHIND the geometry probe, which is
+    // the #1299 design question answered. It used to read "over AND (... OR cut)", so a
+    // geometry blind spot was load-bearing for all three registers at once: the content
+    // probe could never rescue a slide geometry missed, and #1299 shipped 24 cut text
+    // rects at over:false because of it. clipSuspect is the cheap, over-eager
+    // "is any clip box hiding anything at all" from the same probe, so the expensive
+    // walk still stays off the slides where nothing clips -- it just no longer needs
+    // the GEOMETRY to have been right first.
+    // (No backticks in this comment -- it is injected into a template literal.)
+    var isAuthor = MARKER_LEVEL === 'author';
+    var clip = (over || probed.clipSuspect)
+      ? probeContentClipped(s, IGNORED_CLIP_SELECTOR, TOL, IGNORED_BEARER_SELECTOR)
+      : { cut: false, first: null, chromeOnly: false };
+    // DETECTION is general; TREATMENT is not. Every cut counts for the author -- the
+    // running footer's included, which is why there is no exemption in the probe. A cut
+    // ENTIRELY inside the footer band is not shown to a READER: the reader pill lives in
+    // that band, so it painted an opaque capsule over the confidentiality line it was
+    // reporting, on every page of any deck with an ordinary footer. See the climb in
+    // lib/core/overflow-probe.js. Must match lib/runtime/index.js exactly (HARD RULE #1)
+    // or a --fluid export disagrees with the PDF beside it.
+    // (No backticks in this comment -- it is injected into a template literal.)
+    var tell = isAuthor
+      ? (over || clip.cut)
+      : ((over && probed.squeezed > TOL) || (clip.cut && !clip.chromeOnly));
+    // The overflow tab. The ring is color-only (WCAG 1.4.1), so the condition is
+    // named in text -- and the text differs by level AND by condition. "Overflows" is
+    // the geometry word and was wrong on the population this change added: an ellipsed
+    // label has over:false, so the author got a red OVERFLOWS flag with no ring beside
+    // it and went hunting for a spill that was correctly absent.
+    // The "off" level draws none; the strip pass below clears the class too.
+    // FILLS a berth the markup already carries (lib/core/fit-berth.js); it does
+    // not create or remove one. That is what makes this watcher and the browser
+    // runtime's produce the same DOM for the same level -- a --fluid export runs
+    // BOTH, and while they each minted their own tab the two could disagree about
+    // wording, about whether one existed at "off", and about which of them won.
+    // Empty text is the "no marker" state; the CSS already hides an unmarked tab.
+    // (No backticks in this comment -- it is injected into a template literal.)
+    var oTab = berth(s, 'overflow-tab');
+    var tabWord = (MARKER_LEVEL !== 'off' && tell) ? overflowTabText(isAuthor, isAuthor && !over) : '';
+    if (oTab && oTab.textContent !== tabWord) oTab.textContent = tabWord;
+    // ONE class, orthogonal to the geometric .overflow: clip-marked IS tell. It
+    // replaced two conjunction classes that between them left a slide which BOTH
+    // overflows and cuts carrying neither, and let CSS un-hide a population by one
+    // class while styling it by the other. Never stamped under the off level, which
+    // promises to leave nothing -- the sweep clears once at boot and this watcher
+    // re-stamps on every settle, so an unguarded toggle loses that race.
+    // (No backticks in this comment -- it is injected into a template literal.)
+    s.classList.toggle('clip-marked', MARKER_LEVEL !== 'off' && tell);
+    // §8 rule 8 — a viewBox figure NEVER overflows its box; it shrinks its own text instead,
+    // so the probe above is blind to it by construction. Ring it separately when the figure's
+    // rendered type falls below the deck's own smallest size.
+    // AUTHOR-ONLY, matching the overflow branch above and the runtime's own gate
+    // (lib/runtime/index.js). A reader cannot resize a figure, so "Text too
+    // small · 3pt" is a QA diagnostic in front of an audience. Ungated, it rode
+    // into the exported .html -- which is written BEFORE the level-aware strip
+    // runs, so nothing cleaned it up there.
+    var leg = MARKER_LEVEL === 'author' ? probeFigureLegibility(s, ${FIGURE_TEXT_FLOOR_RATIO}) : null;
+    var under = !!(leg && leg.under);
+    s.classList.toggle('illegible', under);
+    // The labeled tab — the ring is color-only (WCAG 1.4.1), so name the condition in text,
+    // and name it with the NUMBERS, since "too small" is only actionable next to the floor it
+    // missed. Presence-guarded; position:absolute, so it never changes the measured height.
+    var tab = berth(s, 'illegible-tab');
+    var legWord = under ? legibilityTabText(leg) : '';
+    if (tab && tab.textContent !== legWord) tab.textContent = legWord;
+    // The hint the label has no room for, in the title attribute -- same carrier the
+    // runtime uses, filled from the same kernel. Cleared when the slide stops being
+    // illegible, so a re-measure never leaves a passing slide holding stale advice.
+    // (No backticks in here: this comment lives INSIDE the injected template literal,
+    // so one would close the string and take the rest of the watcher with it.)
+    if (tab) {
+      var legHint = under ? legibilityTabHint(leg) : '';
+      if (legHint) {
+        if (tab.getAttribute('title') !== legHint) tab.setAttribute('title', legHint);
+      } else if (tab.hasAttribute('title')) {
+        tab.removeAttribute('title');
+      }
+    }
+  }
+  // A plain .html skips far slides while it opens (lib/export/offscreen-layout.js), and measuring a skipped slide
+  // lays it out on the spot: checked together, 120 slides froze the page for 3.8 s at 4x CPU. So a slide still
+  // waiting is left alone here and checked when the opener shows it.
+  var settled = false;
   function check(){
-    var sections = Array.prototype.slice.call(document.querySelectorAll('section[data-feybon-slide]'));
-    sections.forEach(function(s){
-      // Cell-aware probe — a clipping content cell hides its overflow from the
-      // section, so probe the cells too (lib/core/overflow-probe.js).
-      var probed = probeSectionOverflow(s, CLIP_CELL_SELECTOR, TOL, IGNORED_CLIP_SELECTOR);
-      var over = probed.over;
-      s.classList.toggle('overflow', over);
-      if (s.getAttribute('data-feybon-overflow-marker') !== MARKER_LEVEL) {
-        s.setAttribute('data-feybon-overflow-marker', MARKER_LEVEL);
-      }
-      // WHAT THE READER IS TOLD is a narrower question than what the author is shown.
-      // "author" keeps pure geometry: an over-subscribed box is a defect to fix whether
-      // or not today's copy happens to fit inside the spill. "reader" asks whether the
-      // clip actually CUT something readable or visible, because the pill makes a claim
-      // to a recipient and a recipient can only check it by looking. On the shipped
-      // corpus 18 bare-kpi slides overflow by 282-416px of pure padding with every
-      // glyph inside the frame -- a "Content clipped" tag there is not true.
-      // (lib/core/overflow-probe.js probeContentClipped.)
-      // OVERPRINT counts as lost content even though it crosses no box edge: a
-      // flex-shrunk child paints over its next sibling, so a reader gets text on top
-      // of text. probeContentClipped cannot see it (no rect leaves a clip box), so
-      // ask the geometry probe, which already measures it, for the number.
-      // ...and the content probe is no longer GATED BEHIND the geometry probe, which is
-      // the #1299 design question answered. It used to read "over AND (... OR cut)", so a
-      // geometry blind spot was load-bearing for all three registers at once: the content
-      // probe could never rescue a slide geometry missed, and #1299 shipped 24 cut text
-      // rects at over:false because of it. clipSuspect is the cheap, over-eager
-      // "is any clip box hiding anything at all" from the same probe, so the expensive
-      // walk still stays off the slides where nothing clips -- it just no longer needs
-      // the GEOMETRY to have been right first.
-      // (No backticks in this comment -- it is injected into a template literal.)
-      var isAuthor = MARKER_LEVEL === 'author';
-      var clip = (over || probed.clipSuspect)
-        ? probeContentClipped(s, IGNORED_CLIP_SELECTOR, TOL, IGNORED_BEARER_SELECTOR)
-        : { cut: false, first: null, chromeOnly: false };
-      // DETECTION is general; TREATMENT is not. Every cut counts for the author -- the
-      // running footer's included, which is why there is no exemption in the probe. A cut
-      // ENTIRELY inside the footer band is not shown to a READER: the reader pill lives in
-      // that band, so it painted an opaque capsule over the confidentiality line it was
-      // reporting, on every page of any deck with an ordinary footer. See the climb in
-      // lib/core/overflow-probe.js. Must match lib/runtime/index.js exactly (HARD RULE #1)
-      // or a --fluid export disagrees with the PDF beside it.
-      // (No backticks in this comment -- it is injected into a template literal.)
-      var tell = isAuthor
-        ? (over || clip.cut)
-        : ((over && probed.squeezed > TOL) || (clip.cut && !clip.chromeOnly));
-      // The overflow tab. The ring is color-only (WCAG 1.4.1), so the condition is
-      // named in text -- and the text differs by level AND by condition. "Overflows" is
-      // the geometry word and was wrong on the population this change added: an ellipsed
-      // label has over:false, so the author got a red OVERFLOWS flag with no ring beside
-      // it and went hunting for a spill that was correctly absent.
-      // The "off" level draws none; the strip pass below clears the class too.
-      // FILLS a berth the markup already carries (lib/core/fit-berth.js); it does
-      // not create or remove one. That is what makes this watcher and the browser
-      // runtime's produce the same DOM for the same level -- a --fluid export runs
-      // BOTH, and while they each minted their own tab the two could disagree about
-      // wording, about whether one existed at "off", and about which of them won.
-      // Empty text is the "no marker" state; the CSS already hides an unmarked tab.
-      // (No backticks in this comment -- it is injected into a template literal.)
-      var oTab = berth(s, 'overflow-tab');
-      var tabWord = (MARKER_LEVEL !== 'off' && tell) ? overflowTabText(isAuthor, isAuthor && !over) : '';
-      if (oTab && oTab.textContent !== tabWord) oTab.textContent = tabWord;
-      // ONE class, orthogonal to the geometric .overflow: clip-marked IS tell. It
-      // replaced two conjunction classes that between them left a slide which BOTH
-      // overflows and cuts carrying neither, and let CSS un-hide a population by one
-      // class while styling it by the other. Never stamped under the off level, which
-      // promises to leave nothing -- the sweep clears once at boot and this watcher
-      // re-stamps on every settle, so an unguarded toggle loses that race.
-      // (No backticks in this comment -- it is injected into a template literal.)
-      s.classList.toggle('clip-marked', MARKER_LEVEL !== 'off' && tell);
-      // §8 rule 8 — a viewBox figure NEVER overflows its box; it shrinks its own text instead,
-      // so the probe above is blind to it by construction. Ring it separately when the figure's
-      // rendered type falls below the deck's own smallest size.
-      // AUTHOR-ONLY, matching the overflow branch above and the runtime's own gate
-      // (lib/runtime/index.js). A reader cannot resize a figure, so "Text too
-      // small · 3pt" is a QA diagnostic in front of an audience. Ungated, it rode
-      // into the exported .html -- which is written BEFORE the level-aware strip
-      // runs, so nothing cleaned it up there.
-      var leg = MARKER_LEVEL === 'author' ? probeFigureLegibility(s, ${FIGURE_TEXT_FLOOR_RATIO}) : null;
-      var under = !!(leg && leg.under);
-      s.classList.toggle('illegible', under);
-      // The labeled tab — the ring is color-only (WCAG 1.4.1), so name the condition in text,
-      // and name it with the NUMBERS, since "too small" is only actionable next to the floor it
-      // missed. Presence-guarded; position:absolute, so it never changes the measured height.
-      var tab = berth(s, 'illegible-tab');
-      var legWord = under ? legibilityTabText(leg) : '';
-      if (tab && tab.textContent !== legWord) tab.textContent = legWord;
-      // The hint the label has no room for, in the title attribute -- same carrier the
-      // runtime uses, filled from the same kernel. Cleared when the slide stops being
-      // illegible, so a re-measure never leaves a passing slide holding stale advice.
-      // (No backticks in here: this comment lives INSIDE the injected template literal,
-      // so one would close the string and take the rest of the watcher with it.)
-      if (tab) {
-        var legHint = under ? legibilityTabHint(leg) : '';
-        if (legHint) {
-          if (tab.getAttribute('title') !== legHint) tab.setAttribute('title', legHint);
-        } else if (tab.hasAttribute('title')) {
-          tab.removeAttribute('title');
-        }
-      }
+    settled = true;
+    Array.prototype.forEach.call(document.querySelectorAll('section[data-feybon-slide]'), function(s){
+      if (!s.closest('[data-fey-opening] main#deck>section:not([data-fey-shown])')) checkSlide(s);
     });
   }
+  addEventListener('fey-slide-shown', function(e){
+    if (!settled) return;
+    checkSlide(e.target);
+    Array.prototype.forEach.call(e.target.querySelectorAll('section[data-feybon-slide]'), checkSlide);
+  });
   // Force every declared @font-face to load before the FIRST measurement —
   // Marp's template lazy-loads fonts per active slide, so a bare
   // document.fonts.ready can resolve "loaded" before a font a not-yet-
@@ -6742,7 +6754,10 @@ async function applyFontPolicyToHtml(file) {
   // faces. The player cuts inside its own assembly, where its policy hashes are written, so it is left alone here.
   // The plain page carries only its deck's rules. Not the player (it prunes inside its own assembly), and not
   // `--fluid` or `--read`, whose runtime or article markup the probe does not see.
-  if (OUT_FORMAT === 'html' && !PLAYER && !FLUID_VIEW && !READ_VIEW && CSS_TRIM) await prunePlainHtml(outFile);
+  if (OUT_FORMAT === 'html' && !PLAYER && !FLUID_VIEW && !READ_VIEW && CSS_TRIM) {
+    await prunePlainHtml(outFile);
+    fs.writeFileSync(outFile, require('./lib/export/offscreen-layout').skipOffscreenLayout(fs.readFileSync(outFile, 'utf8')));
+  }
   if (OUT_FORMAT === 'html' && !PLAYER) await applyFontPolicyToHtml(outFile);
   // Only here, on a fully successful render: the raster has been captured from the sidecar
   // and any viewer rewrite is done, so a byproduct `.html` can go (see removeSidecarHtml).

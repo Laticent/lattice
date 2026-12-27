@@ -272,6 +272,20 @@ its layout phase still drops 13%, but the ready time does not move. The control 
 `data-viz-gallery` (under 1.5%) and wider on `gallery` (5% on ready, 9% on layout), which still leaves its −27% well
 clear. So slice L is worth it for long decks in the CLI HTML export (§10 item 1), and only there.
 
+**A skip that stays on is the wrong rule (2026-12-27).** Both tables above measure `content-visibility: auto` left on
+every slide for good. Time to ready hid three costs, found on real exports before the slice was built:
+
+- **One long freeze.** The export's overflow check measures every slide in one task, which makes each skipped slide lay
+  out there and then. The gallery's longest freeze at 4× went from 0.5–0.9 s to 3.8 s, and `data-viz-gallery`'s from
+  about 0.75 s to 1.7 s (one round each). That is also why `data-viz-gallery` showed no gain at 4×.
+- **Hidden text read aloud.** Chrome's accessibility tree held text the CSS hides, speaker notes included.
+- **Edge pixels.** 16 of the gallery's 120 slides changed by a few edge pixels, because the property implies
+  `contain: paint`. Two loads of the same page differ on none. The computed-style comparison above could not see this.
+
+So slice L skips far slides **only while the page opens** (`lib/export/offscreen-layout.js`). A slide is laid out when it
+comes near the view, or in an idle moment after load; the overflow check then reads that one slide; and when the last
+slide is out, the rule and its attributes are removed. The opened page is the page it was.
+
 ### 2.10 The Studio (measured)
 
 The Studio already mounts only the slides in view (the virtual filmstrip, `docs/src/playground/virtual-window.js`), so
@@ -484,7 +498,7 @@ Each slice is one branch and one PR (HARD RULE #17), and each passes §5.
 | S1 | census and selector ranking (§2.7, §2.8) | done | none | none |
 | **S1.5** | the cross-commit gate and the interleaved A/B bench (§5) | both run on a no-op change: 0 differences, gain within noise | none | none: it makes every later claim checkable |
 | S2 | this note through the adversarial trio and the owner | owner confirms §4 and §9 | none | none |
-| L | **layout:** `content-visibility: auto` on slides in the hosts that show many slides at once (CLI HTML, Studio's deck view, the player's scroll view), with print, PDF, fit checks, screenshots and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
+| L | **layout:** the CLI's plain HTML export skips far slides while it opens, then drops the rule (§2.9: a skip that stays on is wrong), with print, PDF, fit checks, screenshots, screen readers and scrolling verified | gate 0 diffs; A/B gain | every host that scrolls slides | time to ready −8% to −41% (§2.9) |
 | S2b | **the export's scope prefix** to a `data-fey-top` marker (exact, §2.9), and `::highlight(fey-said)` out of the slide pack | gate 0 diffs; A/B gain | CLI HTML and PDF (export bytes) | parse −5–8%; gallery css −7% |
 | S3 | the CSS desk and a `css-architect` roster agent on Opus | desk listed in `engineering/fleet/desks.json` | none | none |
 | S4 | spike: a pie and a bar on §4.1 (kernel classes, fallback chain, finish slots, textures, `@supports`), measured for looks and speed; fixes the standalone-export defect on its path | gate 0 diffs under every finish and an accessibility palette; A/B within noise or better | every host | none required |
