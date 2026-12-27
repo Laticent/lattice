@@ -88,6 +88,8 @@ function* lanczosSteps(src: Pixels | RowReader, sw: number, sh: number, dw: numb
 	let blockY = 0;
 	let blockN = 0;
 	let reads = 0;
+	// Hand this loop pixels from ONE window. Every iframe has a `Uint8ClampedArray` type of its own, and once V8 has met five
+	// of them here it stops optimizing the reads below, for good: the same photo then took 1.31 s instead of 0.32 s.
 	const across = (y: number): Float32Array => {
 		let row = rows.get(y);
 		if (row) return row;
