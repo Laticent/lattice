@@ -1,0 +1,105 @@
+import { act, render, screen } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadStudioPanels } from '@/test/panels';
+
+// Every shell render calls `useOpenGate` once per gated overlay, so its calls are the shell's renders.
+const shellRenders = vi.hoisted(() => ({ gates: 0 }));
+vi.mock('./open-gate', async (load) => {
+	const real = await load<typeof import('./open-gate')>();
+	return { ...real, useOpenGate: () => { shellRenders.gates++; return real.useOpenGate(); } };
+});
+vi.mock('@/components/DeckPreview', () => ({ default: () => <div data-testid="deck-preview" /> }));
+
+const { createOpenGate, Gate, useGateChange, WhenShut } = await import('./open-gate');
+const { default: StudioShell } = await import('./StudioShell');
+
+describe('open-gate', () => {
+	it('mounts its overlay at the first open and keeps it after the close', () => {
+		const gate = createOpenGate();
+		render(<Gate of={gate}>{(open) => <p>{open ? 'open' : 'shut'}</p>}</Gate>);
+		expect(screen.queryByText(/open|shut/)).toBeNull();
+		act(() => gate.set(true));
+		expect(screen.getByText('open')).toBeTruthy();
+		act(() => gate.set((was) => !was));
+		expect(screen.getByText('shut')).toBeTruthy();
+	});
+
+	it('shows an open that came before it mounted', () => {
+		const gate = createOpenGate();
+		gate.set(true);
+		render(<Gate of={gate}>{(open) => <p>{open ? 'open' : 'shut'}</p>}</Gate>);
+		expect(screen.getByText('open')).toBeTruthy();
+	});
+
+	it('gives an open overlay the props of the newest render of its owner', () => {
+		const gate = createOpenGate();
+		const Owner = ({ title }: { title: string }) => <Gate of={gate}>{() => <p>{title}</p>}</Gate>;
+		const { rerender } = render(<Owner title="one" />);
+		act(() => gate.set(true));
+		rerender(<Owner title="two" />);
+		expect(screen.getByText('two')).toBeTruthy();
+	});
+
+	it('tells useGateChange of each change once, without rendering its owner', () => {
+		const gate = createOpenGate();
+		const seen: boolean[] = [];
+		let renders = 0;
+		const Owner = () => {
+			renders++;
+			useGateChange(gate, (open) => seen.push(open));
+			return null;
+		};
+		render(<Owner />);
+		act(() => { gate.set(true); gate.set(true); gate.set(false); });
+		expect(seen).toEqual([true, false]);
+		expect(renders).toBe(1);
+	});
+});
+
+describe('WhenShut', () => {
+	it('waits for the last gate, and sees a tap that shuts one overlay and opens another as one change', () => {
+		const [a, b] = [createOpenGate(), createOpenGate()];
+		const gates = [a, b];
+		const onShut = vi.fn();
+		a.set(true);
+		render(<WhenShut gates={gates} onShut={onShut} />);
+		act(() => { a.set(false); b.set(true); });
+		expect(onShut).not.toHaveBeenCalled();
+		act(() => b.set(false));
+		expect(onShut).toHaveBeenCalledTimes(1);
+	});
+
+	it('fires at once when nothing is open', () => {
+		const onShut = vi.fn();
+		render(<WhenShut gates={[createOpenGate()]} onShut={onShut} />);
+		expect(onShut).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('opening a sheet that covers the Studio does not render the Studio', () => {
+	beforeAll(() => loadStudioPanels(), 30_000);
+	beforeEach(() => {
+		localStorage.clear();
+		localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id: 'q3-board', title: 'Q3 Board Review', builtin: true }]));
+		localStorage.setItem('feybon-studio-settings', JSON.stringify({ validation: true, onboarded: true, editMode: 'source' }));
+	});
+
+	// Settings opens by its chord; Share and History by their buttons.
+	const press = (name: RegExp) => () => screen.getAllByRole('button', { name })[0].click();
+	it.each([
+		['Share', press(/^Share/)],
+		['Version history', press(/^Version history/)],
+		['Settings', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true }))],
+	])('%s', async (_name, open) => {
+		const studio = <StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />;
+		const { rerender } = render(studio);
+		await screen.findAllByTestId('deck-preview');
+		// One synchronous act: every render the open causes happens inside it, and nothing of the Studio's own boot can.
+		rerender(studio); // carries out the renders the boot had queued
+		const before = shellRenders.gates;
+		act(() => open());
+		expect(screen.getByRole('dialog')).toBeTruthy();
+		expect(shellRenders.gates - before).toBe(0);
+		expect(before).toBeGreaterThan(0);
+	});
+});

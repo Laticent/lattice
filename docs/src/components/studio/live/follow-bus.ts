@@ -174,6 +174,12 @@ export function useViewKey<K extends BusKey>(key: K, value: LocalValues[K] | nul
 	React.useEffect(() => release, [release]);
 }
 
+/** `useViewKey` for a value the shell does not render: what is open behind a gate (studio/open-gate.tsx). */
+export function ViewKey<K extends BusKey>({ name, value }: { name: K; value: LocalValues[K] | null }): null {
+	useViewKey(name, value);
+	return null;
+}
+
 /** Be moved when the session applies a value for `key`. `handler` should be cheap and idempotent. */
 export function useAppliedKey<K extends ApplyKey>(key: K, handler: (value: AppliedValues[K] | null) => void) {
 	const ref = React.useRef(handler);

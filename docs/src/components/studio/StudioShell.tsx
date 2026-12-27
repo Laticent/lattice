@@ -35,7 +35,6 @@ import { Toaster } from '@/components/ui/sonner';
 import { Switch } from '@/components/ui/switch';
 import { toolbarClass } from '@/components/ui/toolbar';
 import { Tip } from '@/components/ui/tooltip';
-import { useIsomorphicLayoutEffect } from '@/components/ui/use-isomorphic-layout-effect';
 import { type SplitSide, useResizableSplit } from '@/components/ui/use-resizable-split';
 import { Announce } from '@/lib/announce';
 import { messageForFailure } from '@/lib/chunk-load';
@@ -148,7 +147,7 @@ import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
 import { LESSONS } from './lessons/catalog';
 import { doneLessons, markOffered, wasOffered } from './lessons/progress';
 import { RESERVED_LAYOUT_NAMES, RESERVED_PALETTE_NAMES } from './library/reserved-names';
-import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey } from './live/follow-bus';
+import { followBus, type PresentPlace, rowIdOf, useAppliedKey, useFollowRow, useViewKey, ViewKey } from './live/follow-bus';
 import { FOLLOW_GHOST, FollowChip } from './live/follow-ui';
 import { LeaveLiveDialog } from './live/LeaveLiveDialog';
 import { afterLeaveAsk, type LeaveAsk } from './live/leave-ask';
@@ -164,6 +163,7 @@ import { seedStatus } from './mastro-seed';
 import { readTargets, setSlideMotionOff } from './motion-sheet';
 import { NewSlideButton, type NewSlideSide } from './NewSlideButton';
 import { takeNewcomerBake } from './newcomer-bake';
+import { Gate, useGateChange, useOpenGate, WhenShut } from './open-gate';
 import { DEFAULT_STAMP_SHAPE, DEFAULT_STATUS_SHAPE, glyphs, imageGlyph, logoGlyph, optionGlyph, SizeChip, tagGlyph } from './option-glyphs';
 import { previewPageRuns, useDeckPages } from './page-runs';
 import { mayHavePaneSlides } from './pane-probe';
@@ -1155,24 +1155,26 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		setActiveSettings((prev) => ((typeof v === 'function' ? v(prev !== null) : v) ? prev ?? 'slide' : null));
 	}, [setActiveSettings]);
 	const setInspectorScope = React.useCallback((s: 'slide' | 'deck') => setActiveSettings(s), [setActiveSettings]);
-	const [historyOpen, setHistoryOpen] = React.useState(false); // Version-history sheet (an action, not a deck setting — lives outside the inspector)
+	// Version-history sheet (an action, not a deck setting — lives outside the inspector). Overlays that cover the Studio
+	// without moving it keep their open flag in a gate, so opening one does not render the shell (open-gate.tsx).
+	const historyGate = useOpenGate();
 	// Its two tabs: History (the open deck's saved versions) and Deleted (every deck and photo in the vault's Trash).
 	const [historyTab, setHistoryTab] = React.useState<'history' | 'deleted'>('history');
 	// Every way in opens History (the top bar, its overflow, ⌘K, the editor) except the Deleted ones, which ask for it:
 	// the tab is chosen as the sheet opens, so a visit to Deleted is not where the next History button lands.
-	const wantDeletedRef = React.useRef(false);
+	const historyTabRef = React.useRef(historyTab);
+	historyTabRef.current = historyTab;
+	const setHistoryOpen = React.useCallback((open: boolean) => {
+		// Asked first: setting a state to the value it has can still render the shell once.
+		if (open && historyTabRef.current !== 'history') setHistoryTab('history');
+		historyGate.set(open);
+	}, [historyGate]);
 	const removeDeckRef = React.useRef<(id: string) => void>(() => {});
 	const purgeStagedDeckRef = React.useRef<(id: string) => boolean>(() => false);
 	const openDeleted = React.useCallback(() => {
-		wantDeletedRef.current = true;
 		setHistoryTab('deleted');
-		setHistoryOpen(true);
-	}, []);
-	useIsomorphicLayoutEffect(() => {
-		if (!historyOpen) return;
-		setHistoryTab(wantDeletedRef.current ? 'deleted' : 'history');
-		wantDeletedRef.current = false;
-	}, [historyOpen]);
+		historyGate.set(true);
+	}, [historyGate]);
 	const [deckMenuOpen, setDeckMenuOpen] = React.useState(false); // deck switcher — controlled so the demo can open it
 	// The switcher's menu holds Deleted: its code loads as the menu opens, so the list is ready when it is picked.
 	React.useEffect(() => {
@@ -1224,14 +1226,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, []);
 	const viewRef = React.useRef(view);
 	viewRef.current = view;
-	const [shareOpen, setShareOpen] = React.useState(false);
+	const shareGate = useOpenGate();
+	const setShareOpen = shareGate.set;
 	// Which step the Share sheet opens on. "Export as PDF…" opens it straight on the PDF step;
 	// every other opener gets the menu, so this falls back to 'menu' whenever the sheet closes.
 	const [shareStart, setShareStart] = React.useState<'menu' | 'pdf'>('menu');
-	React.useEffect(() => {
-		if (!shareOpen) setShareStart('menu');
-	}, [shareOpen]);
-	const [feedbackOpen, setFeedbackOpen] = React.useState(false);
+	useGateChange(shareGate, (open) => { if (!open) setShareStart('menu'); });
+	const feedbackGate = useOpenGate();
+	const setFeedbackOpen = feedbackGate.set;
 	// What the popup starts from when the chat opens it (`/feedback <text>`); the menu's Send feedback starts it blank.
 	const [feedbackPrefill, setFeedbackPrefill] = React.useState('');
 	React.useEffect(() => {
@@ -1241,8 +1243,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 		addEventListener(OPEN_FEEDBACK_EVENT, heard);
 		return () => removeEventListener(OPEN_FEEDBACK_EVENT, heard);
-	}, []);
-	const [workspaceOpen, setWorkspaceOpen] = React.useState(false);
+	}, [setFeedbackOpen]);
+	const workspaceGate = useOpenGate();
+	const setWorkspaceOpen = workspaceGate.set;
 	// The tablet and desktop ☰. Controlled so it opens only once its lazy body is loaded: an open menu never
 	// shows an empty box that then fills in (see `openMenu`).
 	const [menuOpen, setMenuOpen] = React.useState(false);
@@ -1252,13 +1255,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const open = () => setWorkspaceOpen(true);
 		addEventListener(SETTINGS_SECTION_EVENT, open);
 		return () => removeEventListener(SETTINGS_SECTION_EVENT, open);
-	}, []);
-	const shareMounted = useLatch(shareOpen);
+	}, [setWorkspaceOpen]);
 	// Where Slide settings' loading shell records the slide as it was when the panel opened, so
 	// the pane's reset reverts to that even when the panel's code arrives after an edit (panel-shells.tsx).
 	const slideBaseline = React.useRef<SlideBaseline | null>(null);
 	const libraryMounted = useLatch(libraryOpen);
-	const workspaceMounted = useLatch(workspaceOpen);
 	// Sessions that ended without a clean unload — the crash sentinel's harvest
 	// (lib/crash-sentinel.ts). Collected once on mount, BEFORE anything else can
 	// write to storage.
@@ -1533,12 +1534,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Settings and Live count too: the drawer's rows open them (studio-menu.ts), and a surface missing here
 	// re-springs the drawer on top of it the moment it opens. So does the crash report, which Settings opens
 	// as it closes (Advanced › Crash reports › View).
-	const drawerChildOpen = lensesOpen || libraryOpen || feedbackOpen || historyOpen || cmdOpen || insertOpen || iconsOpen || workspaceOpen || liveOpen || crashOpen;
-	React.useEffect(() => {
-		if (!drawerPendingReturn || drawerChildOpen) return;
-		setDrawerPendingReturn(false);
-		setMoreOpen(true);
-	}, [drawerPendingReturn, drawerChildOpen]);
+	const drawerChildOpen = lensesOpen || libraryOpen || cmdOpen || insertOpen || iconsOpen || liveOpen || crashOpen;
+	const drawerChildGates = React.useMemo(() => [feedbackGate, historyGate, workspaceGate], [feedbackGate, historyGate, workspaceGate]);
 	// Deck Inspector sections as pill-tabs (ordered by reach): Look leads; the
 	// read-aloud groups (Pace, Delivery, Terms) fold into one Speech tab so the panel
 	// isn't a wall of five stacked groups. (Supersedes 2026-07-03-slide-settings-pill-tabs
@@ -1547,7 +1544,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Live: say which settings panel and section are open, and open the ones a person we follow is in.
 	// The Live session decides when (one typing gate); these only decide how.
 	const deckSectionIdsRef = React.useRef<string[]>([]);
-	useViewKey('shown', workspaceOpen ? 'setup' : null);
 	useAppliedKey('inspector', (v) => {
 		if (v === null) return;
 		if (v === 'deck' || v === 'slide') revealCraftDock();
@@ -4651,7 +4647,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				if (line) notifyAction(line, { label: 'Back up', onClick: () => setWorkspaceOpen(true) });
 			});
 		}
-	}, []);
+	}, [setWorkspaceOpen]);
 	// The browser refused to keep this site's storage (storage-durability.ts): say what that means, in words a
 	// person can act on, with the backup one tap away in Workspace → General. Cancelling the event marks it told,
 	// once ever. Not over an open dialog, where a toast sits above the dialog and takes its button's clicks: left
@@ -4668,7 +4664,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 		window.addEventListener(STORAGE_REFUSED_EVENT, onRefused);
 		return () => window.removeEventListener(STORAGE_REFUSED_EVENT, onRefused);
-	}, []);
+	}, [setWorkspaceOpen]);
 	// NOTE: the standalone "Rewrite lead" AI action (runMastroAction) was removed with
 	// the Coach reframe — the deterministic chips + per-finding AI fix + the chat now cover
 	// deck edits, so a single static rewrite chip is redundant (succession doc §2, P2a).
@@ -4714,7 +4710,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				setRefineBusy(false);
 			}
 		},
-		[refineBusy, source, deck.id, showUndo],
+		[refineBusy, source, deck.id, showUndo, setWorkspaceOpen],
 	);
 
 	// Recompute the deck-wide findings list whenever the source (or the known-name
@@ -4897,7 +4893,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			}
 			return false;
 		},
-		[fixStates, source, components, stopFixTimer],
+		[fixStates, source, components, stopFixTimer, setWorkspaceOpen],
 	);
 	const fixFinding = React.useCallback((finding: Finding, key: string) => void draftFix(finding, key), [draftFix]);
 	const discardFix = React.useCallback(
@@ -5058,7 +5054,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [setActiveAssistant, setActiveSettings]);
+	}, [setActiveAssistant, setActiveSettings, setWorkspaceOpen]);
 	// Foundry is its own full-screen surface; never sit quietened OR craft-revealed
 	// behind it, but SUSPEND-and-RESTORE either transient so exiting Foundry returns
 	// you to the exact surface you left — not a posture you didn't choose (R5). Present
@@ -6865,8 +6861,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const changePaneOpen = (open: boolean) => {
 		if (!open) setPaneReq(null);
 	};
-	const feedbackMounted = useLatch(feedbackOpen);
-	const historyMounted = useLatch(historyOpen);
 	const drawerMounted = useLatch(moreOpen);
 	const cmdMounted = useLatch(cmdOpen);
 	const coachMounted = useLatch(coachOpen);
@@ -10091,27 +10085,29 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 
 			{/* ── Overlays ─────────────────────────────────────────────── */}
-			{shareMounted && (
+			{drawerPendingReturn && !drawerChildOpen && <WhenShut gates={drawerChildGates} onShut={() => { setDrawerPendingReturn(false); setMoreOpen(true); }} />}
+			<Gate of={shareGate}>{(shareOpen) => (
 				<PanelLoader panel={sharePanel} sheet open={shareOpen} shell={(body) => <ShareShell open={shareOpen} onOpenChange={setShareOpen} deckTitle={deckTitle}>{body}</ShareShell>}>
 					{(ShareSheet) => <ShareSheet open={shareOpen} onOpenChange={setShareOpen} initialView={shareStart} deckTitle={deckTitle} source={source} deckId={deck.id} finishClass={ownFinishClass} finishExtraCss={ownFinishExtraCss} localLayouts={usedLocalLayouts} deckPackages={deckPackages} options={deckOptions} palette={ownPreview.paletteOverride ?? palette} mode={ownPreview.modeOverride ?? (mode === 'dark' ? 'dark' : 'light')} extraTheme={ownPreview.extraTheme} extraCss={exportExtraCss} onPresent={openPresent} onCollaborate={openLive} onWrite={outsideWrite} />}
 				</PanelLoader>
-			)}
-			{feedbackMounted && <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}
+			)}</Gate>
+			<Gate of={feedbackGate}>{(feedbackOpen) => <FeedbackSheet open={feedbackOpen} onOpenChange={(v) => { setFeedbackOpen(v); if (!v) setFeedbackPrefill(''); }} prefill={feedbackPrefill} errorLog={loadErrorLog} area="Studio" context={{ Deck: deckTitle, Theme: `${palette} · ${mode}` }} />}</Gate>
 			{/* The crash report — mounted only once there IS one, so a healthy session
 			    pays nothing for it. Opened from the boot toast, and from Workspace →
 			    Diagnostics via the `feybon:open-crash-report` event. */}
 			{aiStatusWanted && <PanelLoader panel={mastroStatusPanel} shell={() => null}>{(Probe) => <Probe onStatus={setAi} />}</PanelLoader>}
 			{crashReports.length > 0 && <PanelLoader panel={crashReportPanel} shell={(body) => <LoadFailedShell open={crashOpen} onOpenChange={setCrashOpen} title="Crash report">{body}</LoadFailedShell>}>{(CrashReportSheet) => <CrashReportSheet open={crashOpen} onOpenChange={setCrashOpen} reports={crashReports} onDismiss={dismissCrash} />}</PanelLoader>}
-			{workspaceMounted && (
+			<Gate of={workspaceGate}>{(workspaceOpen) => (<>
+				<ViewKey name="shown" value={workspaceOpen ? 'setup' : null} />
 				<PanelLoader panel={workspacePanel} sheet open={workspaceOpen} shell={(body) => <WorkspaceShell open={workspaceOpen} onOpenChange={setWorkspaceOpen}>{body}</WorkspaceShell>}>
 					{(WorkspaceSheet) => <WorkspaceSheet open={workspaceOpen} onOpenChange={setWorkspaceOpen} appearance={{ palette, mode, saved: savedMenu, onPalette: applyPalette, onMode: toggleMode }} onOpenShortcuts={() => setShortcutsOpen(true)} onOpenFeedback={() => setFeedbackOpen(true)} />}
 				</PanelLoader>
-			)}
+			</>)}</Gate>
 			{/* Version history — an ACTION (save/restore snapshots), not a deck setting,
 			    so it lives in its own sheet off the top bar rather than in the inspector
 			    (which is now settings-only). Restore stays always-visible (not hover-only)
 			    so it works on touch. */}
-			{historyMounted && (
+			<Gate of={historyGate}>{(historyOpen) => (
 			<PanelSheet open={historyOpen} onOpenChange={setHistoryOpen} side="right" width="sm">
 				<PanelHeader
 					icon={<History />}
@@ -10169,7 +10165,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					)}
 				</HistoryOrDeleted>
 			</PanelSheet>
-			)}
+			)}</Gate>
 			{/* Compact (tablet/mobile): Library is the right Sheet. Desktop-Craft renders it
 			    docked in the assistant slot instead (above), so the sheet is compact-only.
 			    Gated on the compose view like its Mastro/Lenses sheet peers, so it never
