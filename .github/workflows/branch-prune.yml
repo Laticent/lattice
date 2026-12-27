@@ -126,6 +126,9 @@ jobs:
       - name: Delete (a lease per branch), comment, remove the label and close the issue
         env:
           GH_TOKEN: ${{ github.token }}
+          # No repo hooks on this push (test/unit/tools/workflow-push-hooks.test.js): this job
+          # runs no `npm ci`, so no hooks are installed; the guard keeps it so if one is added.
+          LEFTHOOK: '0'
         run: |
           set -o pipefail
           node tools/branch-prune.mjs push --plan "$RUNNER_TEMP/prune/plan.json" | tee -a "$GITHUB_STEP_SUMMARY"

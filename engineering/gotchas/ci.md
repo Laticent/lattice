@@ -1410,3 +1410,20 @@ requests that touch `desktop/`. It is advisory, so the `ci` gate stays green, bu
   (HARD RULE #14).
 - **Triggered by:** any rename that edits text inside a regex literal under `lib/`.
 - **Removable when:** the census carries a verdict across a literal whose shape did not change.
+
+## A workflow's `git push` fails in a repo hook: `sh: 1: astro: not found`, then `broken pipe`
+
+- **Symptom:** a workflow step that pushes prints `› lefthook · pre-push`, then `docs-typecheck`
+  fails with `sh: 1: astro: not found` and `integration-tests · broken pipe`, and git says
+  `failed to push some refs`. Seen in Release (prepare) run 52076868733, 2026-12-27: rc.1 was cut,
+  never pushed, nothing published.
+- **Cause:** `npm ci` runs the root `prepare` script (tools/prepare.js), which runs `lefthook install`.
+  Every later `git commit` or `git push` from the checkout, or from a `git worktree` of it, runs
+  lefthook.yml. Those hooks need installs a CI job skips (`docs/node_modules`), and they run repo code
+  while the step's token is in the environment and the push URL is in hand.
+- **Fix:** set `LEFTHOOK: '0'` in the env of every step that pushes (and of a step that commits after
+  `npm ci`, such as release.yml's cut). `test/unit/tools/workflow-push-hooks.test.js` fails on a push
+  step without it. This is not HARD RULE #14's `--no-verify`: no hook failed on a change. Hooks are a
+  local backstop, and the job's own gate steps are its checks.
+- **Triggered by:** a workflow that runs `npm ci` (with scripts) and then commits or pushes.
+- **Removable when:** tools/prepare.js stops installing hooks in CI, and no workflow needs the guard.
