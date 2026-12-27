@@ -8,13 +8,14 @@
  * need to know what the number is made of, and how it grows with the deck. This drives the production-built Studio,
  * types one character at a time inside a slide in the middle of a deck of N slides, and reports, per key:
  *
- *   key → editor       keydown (the event's own timestamp, so input queueing counts) to CodeMirror's DOM write;
+ *   key → editor       keydown (the event's own timestamp, so input queueing counts) to the editor's DOM write;
  *   key → patch        keydown to the preview frame's first DOM change for that key (the 24 ms point);
  *   key → runtime pass keydown to the frame's last DOM change within 250 ms of the patch (the runtime's 150 ms debounce, then its pass);
  *   key → settled      keydown to the frame's last DOM change before the next key (later runtime waves included);
  *   key → next frame   keydown to the first animation frame after the patch (about when it is painted);
- *   key → painted      keydown to the first task after the next frame: the wait the author feels for the letter itself;
- *   event timing       the browser's own Event Timing duration for the key (Chromium and Firefox only).
+ *   event timing       the browser's own Event Timing duration for the key, to the frame that shows it (Chromium and Firefox
+ *                      only): the wait the author feels for the letter. Never time it with a task posted after the frame:
+ *                      on a saturated thread input and frames run first, and that task waited 3 s for a frame shown in 0.5.
  *
  * In Chromium it also records a CPU profile (CDP Profiler, 100 µs sampling) and splits each key's [key, patch] and
  * [patch, settled] windows into stages by the source file and function each sample's stack ran in, resolved through
@@ -122,7 +123,7 @@ const browser = await pw[ENGINE].launch(launchOpts);
 const page = await studioPage(browser);
 await page.addInitScript((surface) => {
   const now = () => performance.now();
-  const R = (window.__census = { rec: false, keys: [], paint: [], cm: [], fr: [], raf: [], ev: [], lt: [], rs: [] });
+  const R = (window.__census = { rec: false, keys: [], cm: [], fr: [], raf: [], ev: [], lt: [], rs: [] });
   let lastSample = null;
   // The frame's visible letters. Text inside <style> is left out: the runtime adds and removes <style> elements in the
   // body, and their CSS text is not the slide's.
@@ -136,12 +137,7 @@ await page.addInitScript((surface) => {
     }
     return n;
   };
-  window.addEventListener('keydown', (e) => { 
-    if (!R.rec) return;
-    const i = R.keys.push({ t: e.timeStamp, seen: now(), key: e.key }) - 1;
-    // The first task after the next frame's callbacks: that frame's style, layout and paint are done by then.
-    requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = () => { R.paint[i] = now(); }; c.port2.postMessage(0); });
-  }, true);
+  window.addEventListener('keydown', (e) => { if (R.rec) R.keys.push({ t: e.timeStamp, seen: now(), key: e.key }); }, true);
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (R.rec && /^key|^input|^beforeinput/.test(e.name)) R.ev.push({ t: e.startTime, d: e.duration, name: e.name }); })
       .observe({ type: 'event', buffered: true, durationThreshold: 16 });
@@ -249,7 +245,7 @@ if (PROFILE) {
 
 /** One scenario: KEYS characters at GAP ms, returns the raw in-page record and (Chromium) the profile. */
 async function scenario(gap, profiled) {
-  await page.evaluate(() => { const R = window.__census; for (const k of ['keys', 'paint', 'cm', 'fr', 'raf', 'ev', 'lt', 'rs']) R[k] = []; R.base = R.letters(); R.rec = true; });
+  await page.evaluate(() => { const R = window.__census; for (const k of ['keys', 'cm', 'fr', 'raf', 'ev', 'lt', 'rs']) R[k] = []; R.base = R.letters(); R.rec = true; });
   if (profiled) await cdp.send('Profiler.start');
   // Calibration: a named busy loop whose in-page time we know, to line the profile's clock up with performance.now().
   const cal = profiled ? await page.evaluate(() => {
@@ -299,12 +295,12 @@ function perKey(rec, horizon) {
     // The runtime's first pass: its trailing 150 ms debounce, then the content transforms (the 2026-10-23 note's 175 ms).
     const pass = patch !== undefined ? rec.fr.filter((x) => x.t >= patch && x.t < Math.min(until, patch + 250)).at(-1)?.t : undefined;
     // An Event Timing entry starts at the key's own timestamp; ±4 ms allows for rounding. Misses are counted below.
-    const ev = rec.ev.filter((e) => Math.abs(e.t - t) < 4).reduce((m, e) => Math.max(m, e.d), Number.NaN);
+    const evs = rec.ev.filter((e) => Math.abs(e.t - t) < 4);
+    const ev = evs.length ? Math.max(...evs.map((e) => e.d)) : Number.NaN;
     const rs = (patch !== undefined && rec.rs.find((x) => x.t >= patch - 1 && x.t < until)) || {};
     out.push({
       t,
       editor: cm[0] - t,
-      painted: rec.paint[i] - t,
       patch: patch - t,
       settled: settled - t,
       runtimePass: pass - t,
@@ -433,7 +429,7 @@ async function split(profile, cal, keys) {
 }
 
 const LATENCY_ROWS = [
-  ['key → editor', 'editor'], ['key → painted', 'painted'], ['key → patch', 'patch'], ['key → next frame', 'frame'], ['key → runtime pass', 'runtimePass'],
+  ['key → editor', 'editor'], ['key → patch', 'patch'], ['key → next frame', 'frame'], ['key → runtime pass', 'runtimePass'],
   ['key → settled', 'settled'], ['event timing', 'event'], ['keydown seen lag', 'seenLag'], ['renderer: engine', 'engine'],
   ['renderer: sanitize', 'sanitize'], ['renderer: total', 'renderTotal'],
 ];
@@ -498,7 +494,7 @@ for (const [name, gap, profiled] of RUNS) {
   if (profile && !stages) console.warn('warning: the calibration mark was not sampled; no stage split');
   RESULTS.scenarios[name] = summarize(name, rows, stages);
   RESULTS.scenarios[name].longTasks = { count: rec.lt.length, totalMs: r1(rec.lt.reduce((s, x) => s + x.d, 0)) };
-  RESULTS.scenarios[name].raw = { base: rec.base, keys: rec.keys, paint: rec.paint, cm: rec.cm, fr: rec.fr, rs: rec.rs, cal };
+  RESULTS.scenarios[name].raw = { base: rec.base, keys: rec.keys, cm: rec.cm, fr: rec.fr, rs: rec.rs, cal };
   RESULTS.scenarios[name].rows = rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? r1(v) : v])));
 }
 RESULTS.heapEndMB = r1(await heap());

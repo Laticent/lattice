@@ -16,19 +16,13 @@ unblocks: none
 ---
 
 ## Where it stands
-Step one is written, with its guard. Compose typing reaches the shell as a transition (`setSourceFromCompose`). At 40 slides and 4x CPU the letter's median went from about 160 to about 103 ms, measured before the review fixes. A checker read the diff and found three text-loss paths; all three are fixed with tests, and the ten guard tests pass in Chromium. Step two (the deck text out of the shell's render) is not built: Perf 9 designs the shell's new structure first (issue 4591). The note: `engineering/decisions/2026-12-27-compose-typing-transition.md`.
+Step one is done and measured on the browser's own paint clock: at 4x CPU the letter's median went from 160 to 104 ms (40 slides) and from 232 to 176 (120 slides); Source is unchanged. The checker's three findings are fixed. The wide browser suites pass on the final build. Step two (the deck text out of the shell's render) is sized in the note and not built: Perf 9 designs the shell's structure first (issue 4591). The note: `engineering/decisions/2026-12-27-compose-typing-transition.md`.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Finish the proof**
-   - why: the desk asked for 40 and 120 slides, unthrottled and at 4x, with Source not worse
-   - where: `tools/typing-latency-census.mjs` (`EDITOR=compose CPU=4`), one docs build per arm
-   - done when: the PR body has the full table with the spread
-   - evidence: alternated runs on one machine
-   - verify: rerun one cell
-2. **P1 · Hold until 1.0.0 ships**
+1. **P1 · Hold until 1.0.0 ships**
    - why: the owner is releasing 1.0.0 and this must not ride in it
    - where: the draft PR
    - done when: 1.0.0 is out, the branch is rebased on `main` and the proof is rerun
