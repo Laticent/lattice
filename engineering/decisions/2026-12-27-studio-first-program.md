@@ -4,8 +4,8 @@ summary: >
   Plan, not built. On an emulated phone nothing in the Studio answers a tap until 3 s, because about 600 KB of code must
   arrive and mount as one program. A small first program makes the page's own drawn controls work at 0.8 s, with the preview,
   the editors and the menu as separate files and today's shell arriving behind it. The shell takes over the same slide frame and
-  the same editor, in Chromium and WebKit, with no lost keystroke. Coach, Chat and Deck settings open later than today until
-  they get their own files. The owner approved the groundwork, on conditions; the visible change needs a second yes.
+  the same editor, in Chromium and WebKit, with no lost keystroke in one tab. Two tabs typing in the same saved deck still fail under heavy load. Coach, Chat and Deck settings open later than today until
+  they get their own files. The owner said yes to the groundwork for after 1.0; the desk added that the takeover test must pass. The visible change needs a second yes.
 ---
 
 # A small first program for the Studio
@@ -41,7 +41,7 @@ The first program makes those same buttons work. There is no second set of butto
 the same spots. In one pictured load the top two bars looked the same before and after the switch, and the slide area changed by 0.16% of its pixels. What appears then is the slide names in the bottom strip and the New slide button.
 
 **One layout, shared.** The first program makes the boxes from the page down to the slide frame and the editor, once. The shell later writes its
-sizes and styles onto those boxes and puts its own parts around them. Nothing is moved or measured, so there is nothing to drift. It
+sizes and styles onto those boxes and puts its own parts around them. Nothing is moved at the switch. The prototype uses fixed heights for the bars and measures the slide box once; the build must draw those boxes from the shell's own sizes, or test that they agree. It
 needs no new browser feature.
 
 **One preview and one editor.** Where the shell would draw its own, it draws nothing and passes its settings to the one already running. Typed text goes to the shell
@@ -54,17 +54,18 @@ as one ordinary edit, so saving and undo work unchanged.
 
 ## The takeover test
 
-The open question was whether the shell can take over a preview and an editor that are already in use. **In emulated Chromium and WebKit, it can**, apart from the two-tab case under load below. The desk decides whether that meets the owner's
+The open question was whether the shell can take over a preview and an editor that are already in use. **In emulated Chromium and WebKit, it can**, apart from the two-tab case under load below. The desk decides whether that meets its
 condition; real phones are still untested.
 
-| Check, 5 loads per arm unless said | Result |
+| Check, 5 loads per arm unless said. Undo, saving and freezes: Chromium only | Result |
 |---|---|
-| Same slide frame, same editor, focus kept | 5 of 5, and 15 of 15 in the layout test in each browser |
+| Same slide frame | 5 of 5 in Chromium, and 15 of 15 in the layout test in each browser |
+| Same editor (Chromium); focus kept (layout test) | 5 of 5; 10 of 10 in each browser |
 | Every character kept, in order | 5 of 5 |
 | Undo takes the typing back in one step, redo returns it, as today | 5 of 5 |
 | The text is saved and survives a reload | 5 of 5 |
 | The frame and the editor stay where they are: switching while idle, while scrolling, and as the screen shrinks by a keyboard's height | Never moved more than half a pixel, 15 of 15 in Chromium and 15 of 15 in WebKit |
-| Turning the phone sideways and back (a slightly earlier build) | Same place and size as today, 1 load per browser |
+| Turning the phone sideways and back (a slightly earlier build) | Same place and size as today in Chromium, 1 load. In WebKit it kept its place, 1 load, not compared with today |
 | Longest freeze after the editor opens | 270 ms (246-297); today 259 ms (251-317) |
 | Slowest key | 252 ms (240-313); today 299 ms (174-377) |
 | Total freezing after the editor opens, over a longer typing window | **1,149 ms (1,021-1,398); today 914 ms (873-1,329)** |
@@ -84,9 +85,11 @@ Source editor, an actual live session (only that the first program steps aside f
 ## Work that could be lost
 
 Each typed change goes to disk at once, in a slot that belongs to this page. When the deck store is ready, the first program merges its text with the store's, saves
-through the store, and drops its own copy, all in one step. If the page dies before that, the next visit puts the text back as an edit.
+through the store, and drops its own copy once that save is queued, all in one step. If the page dies before that, the next visit puts the text back as an edit.
 
-Every result below checks that each text is there **exactly once**, after a reload, and counts only loads where the typing really came before the shell.
+The rows about typed text check that each text is there **exactly once**, after a reload. In the "early" rows the typing began before the shell arrived, in every load.
+
+**Not tested:** closing the page just after the handover, before the queued save reaches the vault; and a vault that fails to open, where the prototype hands over anyway.
 
 | Case, 5 loads each in Chromium and in WebKit | Result |
 |---|---|
@@ -94,14 +97,15 @@ Every result below checks that each text is there **exactly once**, after a relo
 | A saved deck, typed into early; undo takes back only the new text | 10 of 10 |
 | Two tabs type early on a deck never saved | Both texts kept, 10 of 10 |
 | Two tabs type early on a saved deck | Both texts kept, 10 of 10. **Under heavy load, Chromium: 4 of 10.** See below |
-| Two tabs type after startup on a deck never saved | Both texts kept, 10 of 10 |
+| Two tabs type after startup, one after the other, on a deck never saved | Both texts kept, 10 of 10 |
 | Another tab saves while this one starts | All three texts kept, 10 of 10 |
-| Joining or hosting a live session, or a deck only in the vault | Steps aside, 30 of 30 |
+| Joining or hosting a live session, or a deck only in the vault | Steps aside, 30 of 30. In WebKit, hosting logged a failed script load in 4 of 5 loads; that test reloads the page mid-load, which may be why |
 
 Under heavy load (four busy processes on four cores, Chromium, 10 loads each), two tabs on a never-saved deck and another tab saving mid-start also passed 10 of 10.
 
-**The failure under load is probably today's defect.** Today's build failed the same case under the same load in 5 of 5 loads. It also fails without load: on `main` at `2e5d60c53`, two tabs opened together
-and typed in within 5 seconds doubled or lost text in 11 of 11 runs ([#4618](https://github.com/Laticent/feybon/issues/4618)). I have not proven that the prototype's failures have the same cause. **PR 2 must pass this case under load before anything else is built on it.**
+**The cause of the failure under load is not established.** In 3 of the 6 failures one tab's text was missing from both tabs. In the other 3 the text saved on an earlier visit was not there exactly once.
+Today's build shows both of these too, even without load, plus doubled blocks: it failed 5 of 5 completed loads under load (a sixth crashed). On `main` at `2e5d60c53`, two tabs opened together and typed in within
+5 seconds doubled or lost text in 11 of 11 runs, and in 0 of 3 after waiting 20 seconds ([#4618](https://github.com/Laticent/feybon/issues/4618)). So a shared cause is possible, but nobody has traced it. **PR 2 must pass this case under load before anything else is built on it.**
 
 **Four mistakes the build must not repeat.** Earlier versions of this prototype made each one, and my first tests missed the first two because they only asked whether the text was present:
 1. The handover ran again on every redraw, and merged text went in up to 7 times. Hand over once.
@@ -117,8 +121,9 @@ A tap on any control is answered at about 0.83 s. The button lights up and the p
 
 | Control | Opens without the shell? | Prototype against today |
 |---|---|---|
-| Next, Previous, Compose, Present, Share | Yes | Sooner, or about the same |
-| Menu | Yes | 2.2 s sooner. Library, Version history, Settings and Search each opened from it, before and after the shell arrived |
+| Next, Compose, Share | Yes | Sooner; Share's ranges overlap. The prototype's Share works only for the untouched welcome deck |
+| Previous, Present | Yes | Previous was not timed. Present was timed only on an older build |
+| Menu | Yes | 2.2 s sooner. Library, Version history, and Settings opened from it, at once and 6 seconds later. Search opened in one look by eye; the test could not confirm it |
 | Coach, Chat, Deck settings | No | 0.8 to 0.9 s later |
 | Source, deck switcher, slide map, reader views | No | The tap starts the shell, then presses the real control. Not tested one by one |
 
@@ -136,8 +141,8 @@ Read from the source, and tested on the welcome deck and a saved deck.
 |---|---|---|
 | Saving | `useLocalSave` treats the first text it sees as already saved, so typed but unsaved text is never written until another edit | One owner holds the text and its unsaved flag before and after the shell arrives |
 | Two tabs | The first save also starts the deck store. If nobody listens for a merge yet, the next save can delete the other tab's edit | The owner registers the merge listener before its first save, and the store knows the text a never-saved deck opened with |
-| The handover | Keys typed between the shell reading the text and the first editor leaving are lost | No handover of text: the shell reads the same owner |
-| Undo | The shell starts a fresh history at the text it finds. An adopted history would skip opening its stored past | Hand the typing to the shell as one edit. The test shows one undo step, as today |
+| The handover | Keys typed between the shell reading the text and the first editor leaving are lost | The shell reads the same owner. **The prototype does not do this:** it hands over one edit, and that is what the tests passed on. PR 2 must run the takeover and text tests again |
+| Undo | The shell starts a fresh history at the text it finds. An adopted history would skip opening its stored past | The early typing must appear in the shell's history as one edit. The test shows one undo step, as today |
 | Live sessions | A guest's deck is replaced, and a host seeds the session from the shell's text, so early typing can diverge | The first program steps aside |
 
 **The deck store cannot be in the first program.** `studio-store.ts` alone bundles to about 205 KB compressed. The first program reads the small copy of the open deck that the Studio already keeps for a fast start.
@@ -145,13 +150,14 @@ Read from the source, and tested on the welcome deck and a saved deck.
 ## How it was measured
 
 - Commit `2b990f844`, production-shaped builds, served over HTTP/2 with a trusted certificate (`docs/scripts/serve-h2.mjs`).
-- Phone: Chromium at 390x844, processor slowed 4x, 80 ms delay, 6 Mbit/s, empty cache, the welcome deck.
+- Phone, for every time in this document: Chromium at 390x844, processor slowed 4x, 80 ms delay, 6 Mbit/s, empty cache, the welcome deck.
+- The work-loss, layout and rotation tests ran without the slowed processor or network, with a fixed delay per file (120 ms for work loss, 40 ms for layout).
 - **Real iPhones and Android phones: UNVERIFIED.** So are Firefox, tablets and repeat visits on the prototype. WebKit was used for the layout, rotation and work-loss tests,
   never for times.
 - Chromium here has no graphics card, so the Studio may have picked its low-memory setting. Both arms ran the same way.
 - **The clock:** every time is read at the start of an animation frame, by looking at the page itself, never from a timer or message queued
   after one. "Visible" means faded in, with its fonts loaded. "In the page" means present but perhaps not yet faded in.
-- The time breakdown, code sizes and coverage below were read off the tools and have no raw sample in the folder.
+- The time breakdown, code sizes, coverage, the 0.16% picture comparison and the early-fetch test were read off the tools and have no raw sample in the folder.
 - The test server ignores request priorities. A server that honors them may order the files differently, so the gain on
   the live site is also unverified.
 - The prototypes and probes are in `2026-12-27-studio-first-program/`: `prototypes.patch`, `order-hints.py` (the load order) and the raw samples. In the `final-` samples `p1` is today and `c4d` is the
@@ -178,7 +184,7 @@ Three things the brief asked about:
 - **The slide sanitizer and the video overlay cost about 25 ms.** Their names appear in the profile because shared
   style-sheet code landed in those files. The real cost is that a first visit re-reads the whole prepared sheet to make its
   links absolute, although the build already did it: `takeNewcomerBake` keeps the finished text and drops the absolute one.
-  This work need not run at all (PR 1).
+  This work need not run at all; Perf 1's version stops it.
 - **StudioIsland is a thin wrapper.** Its cost is the shell it imports.
 - **Half the code never runs before the slide.** 783 of 1,598 KB ran.
 
@@ -233,9 +239,9 @@ Each leaves the Studio working. PRs 4 to 6 stay behind a switch until all of the
 |---|---|---|---|---|
 | 1 | ~~Keep the prepared sheet's absolute text in the first-visit bake~~ | Long-task time before the slide falls 0.4 s (1.82 to 1.42 s); shell 0.24 s sooner, ranges overlap | **Dropped:** Perf 1's new version stops the second read (its word, from the code; not timed) | None |
 | 2 | Move the deck's text, unsaved flag, timers and merge listener out of the shell into one plain module. [#4278](https://github.com/Laticent/feybon/issues/4278) (closed) moved saving into a hook; this moves the ownership out of React | None by itself | Existing save tests, plus: text typed before the shell mounts is on disk after a page close | Medium. Perf 3 builds it |
-| 3 | Move the undo history and the focus hub into that module | None by itself | Type, mount the shell, undo: the text returns, and older stored steps still follow | **Probably not needed.** Decide after PR 2, with a deck that has stored history |
+| 3 | Move the undo history and the focus hub into that module | None by itself | Type, mount the shell, undo: the text returns, and older stored steps still follow | **Probably not needed.** Undo did not reach back into an earlier visit on today's build either (0 of 6 loads; the prototype did in 3 of 11). Decide after PR 2 |
 | 4 | The first program: the drawn controls made live, preview, menu, Share and Present, phone only, with the step-aside rules | The first table, except Compose | A list of modules allowed in the first program, a 90 KB budget for the chrome and a separate one for the preview, the tap probe, and **no control later than today** | Large |
-| 5 | Open Compose and Source without the shell | First keystroke 4.7 s to about 2.6 s | A keystroke probe; early typing survives reload, undo and a second tab | Medium |
+| 5 | Open Compose and Source without the shell | Compose ready to type in: 4.2 s to 2.8 s | A keystroke probe; early typing survives reload, undo and a second tab | Medium |
 | 6 | The shared layout and the takeover | No second preview or editor | The takeover and work-loss tests above as browser specs, in Chromium and WebKit | Large |
 | 7 | Coach, Chat and Deck settings open without the shell (pieces S0 to S4 below) | Those three no later than today | The same module list, one per piece | One small PR, then one per piece |
 
@@ -275,7 +281,7 @@ the same pixel for pixel, and the shell still opens it. The fleet rule allows tw
 ## How this fits the other startup work
 
 - **[Perf 2](https://claude.ai/code/session_01DPMMjFCDi1CX4DbtBRjmJR)** paints a copy of the first slide at about 1.0 s (its number). With design C the controls
-  under that copy would be live at about the same time. Neither replaces the other. It owns the bake that PR 1 changes.
+  under that copy would be live at about the same time. Neither replaces the other. It owns the prepared slide.
 - **[Perf 1](https://claude.ai/code/session_01DPMMjFLBC2nxaeZexYiU7B)** is replacing the prepared sheet and found the same wasted second read. Its version stops that read, so PR 1 drops out.
 - **[Perf 3](https://claude.ai/code/session_01DPMMjHqwdwUMvPFUfBshGM)** plans to take the deck's text out of the shell's render. PR 2 is the same move and should be one piece of work. I sent it the conditions its
   version must meet.
@@ -289,8 +295,8 @@ the same pixel for pixel, and the shell still opens it. The fleet rule allows tw
 |---|---|---|
 | First tap | About 0.7 s, with almost no code | The HTML, the 52 KB style sheet and 100 KB of fonts |
 | The next live slide, visible | About 2.9 s | The engine, its 345 KB runtime and the 162 KB style sheet |
-| First keystroke | About 2.6 to 2.8 s | Compose is 460 to 520 KB with everything it shares, depending on the build |
-| Coach, Chat, settings | Later than today until PR 7 | The shell is still one 9,700-line component |
+| Compose ready to type in | About 2.8 s | Compose is 460 to 520 KB with everything it shares, depending on the build |
+| Coach, Chat, settings | Later than today until PR 7 | The shell is still one component of about 9,900 lines |
 
 **Which parts could leave.** Measured by which functions ran on the welcome deck. These are ceilings that no real split reaches. Compressed KB, unused of total:
 
@@ -318,7 +324,7 @@ October put the ceiling for the chart split at 0.2 s, so prototype before planni
 **2026-12-27, the owner, in the optimization desk's session** (event `79acbf6b-0334-8a69-b665-c83eee7d9860`, read at its source). Asked:
 "Approve the three groundwork changes for the new startup design, to be built after 1.0?" Answer, verbatim: **"yes"**.
 
-The desk asked the same thing in its message with a condition, "provided the takeover test passes". So:
+The desk asked the same thing in its message with a condition, "provided the takeover test passes". I read "three groundwork changes" as PRs 1 to 3, the numbering the plan had then. So:
 
 - **PRs 1 to 3 are approved** once 1.0.0 is out and the takeover test has passed. PR 1 has since dropped out. The desk
   called the earlier result a partial pass because the shared layout was missing. It is now prototyped, with the results above. **The desk decides whether the condition is met.**
