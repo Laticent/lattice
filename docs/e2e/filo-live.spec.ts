@@ -359,6 +359,63 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expect(guest.locator('.cs-host .cs-slide').nth(2), "the guest's Compose shows the host's edit").toContainText('HOSTFIRST');
 	});
 
+	// Both people typing at the same moment, letter by letter. A key goes into the shared text as it is typed, on a text the
+	// other person may just have changed, so every letter must arrive once and each person's letters stay in their order.
+	test('two people typing at once in Compose, in one paragraph and then in two slides, lose and double nothing', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await openCompose(host);
+		await openCompose(guest);
+		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
+		const typed = (s: string, slide: number, letters: string) => {
+			const line = s.split('\n\n---\n\n')[slide]?.split('\n').at(-1) ?? '';
+			const added = line.slice(line.indexOf('.') + 1);
+			return [...added].filter((c) => letters.includes(c)).join('');
+		};
+		await caretInCompose(host, 0);
+		await caretInCompose(guest, 0);
+		await Promise.all([host.keyboard.type(upper, { delay: 25 }), guest.keyboard.type(lower, { delay: 25 })]);
+		await bothHold(pair, (s) => typed(s, 0, upper) === upper && typed(s, 0, lower) === lower, 'one paragraph: a letter was lost, doubled or moved');
+
+		await caretInCompose(host, 1);
+		await caretInCompose(guest, 2);
+		await Promise.all([host.keyboard.type(upper, { delay: 25 }), guest.keyboard.type(lower, { delay: 25 })]);
+		await bothHold(pair, (s) => s.includes(`Body two.${upper}`) && s.includes(`Body three.${lower}`), 'two slides: a letter was lost, doubled or moved');
+
+		// Each person's undo takes their own letters, from both places, and never the other's.
+		for (let i = 0; i < 12 && (await sourceOf(host)).match(/[A-Z]{3}/); i++) await undoChord(host);
+		await bothHold(pair, (s) => typed(s, 0, upper) === '' && typed(s, 0, lower) === lower && s.includes(`Body three.${lower}`), "the host's undo took the wrong letters");
+	});
+
+	// One person deletes most of the paragraph's first word while the other types at its end: those letters go, every typed letter stays.
+	// Then the guest types in Source, which writes the shared text itself, while the host types in Compose.
+	test('deleting beside a co-editor who is typing, and Compose beside Source, lose and double nothing', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: DECK.replace('Body one.', 'Extraordinary start.') });
+		const { host, guest } = pair;
+		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
+		await openCompose(host);
+		await openCompose(guest);
+		await caretInCompose(guest, 0);
+		await caretInCompose(host, 0);
+		await pressSettled(host, 'Home');
+		const erase = async () => {
+			for (let i = 0; i < 'Extraordinar'.length; i++) await host.keyboard.press('Delete', { delay: 40 });
+		};
+		await Promise.all([erase(), guest.keyboard.type(lower, { delay: 25 })]);
+		await bothHold(pair, (s) => s.includes(`# Live deck\n\ny start.${lower}\n\n---`), 'a deleted letter came back, or a typed one was lost');
+
+		await guest.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await guest.locator('.cm-line', { hasText: 'Body two.' }).click();
+		await guest.keyboard.press('End');
+		await caretInCompose(host, 1);
+		await Promise.all([host.keyboard.type(upper, { delay: 25 }), guest.keyboard.type(lower, { delay: 25 })]);
+		const kept = (s: string, letters: string) => {
+			const line = s.split('\n').find((l) => l.startsWith('Body two.')) ?? '';
+			return [...line.slice('Body two.'.length)].filter((c) => letters.includes(c)).join('');
+		};
+		await bothHold(pair, (s) => kept(s, upper) === upper && kept(s, lower) === lower, 'Compose beside Source: a letter was lost, doubled or moved');
+	});
+
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
 	// document then, so it holds the host's change, and the composed text used to replace it when the composition ended.
 	// Chromium only: the composition is driven through CDP (`Input.imeSetComposition`), which WebKit and Gecko do not offer.

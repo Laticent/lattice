@@ -67,4 +67,15 @@ describe('Compose takes in an outside change inside the commit that brings it (f
 		).toEqual([]);
 		expect(views[1].state.doc.textContent).toContain('BETA');
 	});
+
+	it("the first edit after a deck switch says it was made on the new deck's text", () => {
+		// A live session takes an edit only on a text it knows: made on the old deck's, a guest's first key was refused.
+		const onChange = vi.fn();
+		const { rerender } = render(<ComposeView source={deck('ALPHA')} resetKey="alpha" onChange={onChange} />);
+		rerender(<ComposeView source={deck('BETA')} resetKey="beta" onChange={onChange} />);
+		const { state } = views[1];
+		views[1].dispatch(state.tr.insertText('x', state.doc.content.size - 3));
+		expect(onChange).toHaveBeenCalledTimes(1);
+		expect(onChange.mock.calls[0][2]).toBe(deck('BETA'));
+	});
 });

@@ -96,7 +96,7 @@ import { AutoIcon, autoHeadLabel } from './auto-mark';
 import { bootPhonePane, type PhonePane, readPhonePane, readStartTop, START_TOP_FALLBACK, writePhonePane, writeStartTop } from './boot-pane';
 import { AUTO_VALUE, autoSelected, type CatalogGroup, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
 import { CommandPalette } from './CommandPalette';
-import type { ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
+import type { ComposeChangeMeta, ComposeHandle, EmptyState, LayoutRequest, PaneRequest } from './ComposeView';
 import { CARD_TAG_ROWS, cardTagOptionLabel } from './card-tag-rows';
 import type { ChatApplyOpts, ChatDraft } from './change-card-types';
 import { activeChartFinish, CHART_FINISHES, DEFAULT_CHART_FINISH } from './chart-finish-catalog';
@@ -671,6 +671,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const editorEchoesRef = React.useRef<string[]>([]);
 	/** Filo's commit, set once it exists further down (the editor's typing commits through it at once). */
 	const filoCommitRef = React.useRef<(text: string) => void>(() => {});
+	/** The live session's `typed`, set where the session is made, further down. */
+	const liveTypedRef = React.useRef<(base: string, next: string) => boolean>(() => false);
 	const clearEditorEchoes = React.useCallback(() => {
 		editorEchoesRef.current = [];
 	}, []);
@@ -773,13 +775,18 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		[stampIntent],
 	);
-	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. */
+	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. A live session's shared
+	 *  text takes the edit here, at the key: `base` is the text Compose made it on, which a co-editor's change may have
+	 *  left behind. An edit it does not take (view-only, or the session is still starting) goes in from its render. */
 	const setSourceFromCompose = React.useCallback(
-		(text: string, label = 'Typing', origin = 'compose') => {
+		(text: string, base: string, label = 'Typing', origin = 'compose') => {
 			clearEditorEchoes();
 			sourceRef.current = text;
 			stampIntent({ label, origin }, text);
-			setSourceRaw(text);
+			// A practice deck's edits stay out: the shared text is the author's own deck.
+			if (!practiceRef.current) liveTypedRef.current(base, text);
+			// Merged with a co-editor's change Compose had not shown yet: the session has set the merged text.
+			if (sourceRef.current === text) setSourceRaw(text);
 		},
 		[stampIntent, clearEditorEchoes],
 	);
@@ -4062,11 +4069,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the text here, first, and the caret report that follows resolves against it rather than the
 	// index of the text before the edit.
 	const onComposeChange = React.useCallback(
-		(src: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => {
+		(src: string, meta: ComposeChangeMeta | undefined, base: string) => {
 			hub.update(src, { by: 'compose' });
 			// A change that is its own step (a pane pick, a Refine) closes the step before it.
 			if (meta?.close) closeGroupRef.current();
-			setSourceFromCompose(src, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), meta?.origin);
+			setSourceFromCompose(src, base, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), meta?.origin);
 			// A step that acted without asking (a slide delete) says what it did, with Undo (design/editorial.md).
 			if (meta?.undo) showUndo(meta.undo, '', src);
 		},
@@ -5297,6 +5304,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			return d.id;
 		},
 	});
+	liveTypedRef.current = live.typed;
 	liveLeaveRef.current = () => !live.leaveQuestion();
 	const liveRecordsIn = live.collab?.records ?? NO_RECORDS;
 	React.useEffect(() => setSessionRecords(liveRecordsIn), [liveRecordsIn]);
@@ -8556,7 +8564,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id) => (id === deckIdRef.current ? onComposeChange(src) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id, base) => (id === deckIdRef.current ? onComposeChange(src, undefined, base) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>

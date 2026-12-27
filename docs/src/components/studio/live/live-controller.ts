@@ -22,6 +22,7 @@ import { clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
 import { rebase } from './text-rebase';
+import { TypedTrail } from './typed-trail';
 
 // The Studio's side of a live session, loaded only when a session starts or a link is opened
 // (use-live-session.ts holds the tiny always-loaded half). It turns a Tavola session plus a Yjs
@@ -560,6 +561,9 @@ export class LiveController {
 	private bound = false;
 	private systemLines: LiveChatLine[] = [];
 	private fromY = new Set<string>();
+	/** Texts the author has typed past (`typedPastTo`), whose renders may still land: late, not edits. */
+	private typedPast = new Set<string>();
+	private trail = new TypedTrail();
 	private prevSource: string;
 	private boundDeck: string | null = null;
 	/** A guest's bind that no render has shown yet: `deck` is the shared deck it opened, `from` the deck the Studio
@@ -946,7 +950,7 @@ export class LiveController {
 				this.seq = this.chat.reduce((m, l) => Math.max(m, l.seq), 0);
 				this.sidOwner = new Map((opened.sids ?? []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && typeof e[1] === 'string'));
 				this.wire({ room: hosting.room, secret: opened.secret, key, host: { name: hosting.name, tokens: opened.tokens, doc: hosting.doc, succession: opened.succession, selfToken: opened.selfToken, look: 'look' in hosting ? cleanLook(hosting.look, (n) => n === opened.lookTheme?.name) : undefined, shared: opened.shared ?? [], lookTheme: opened.lookTheme ?? null }, startedAt: hosting.startedAt, release });
-				this.bound = true;
+				this.bind();
 				this.boundDeck = hosting.deckId;
 				this.host.notify('Your live session is back.');
 			} catch {
@@ -1249,10 +1253,11 @@ export class LiveController {
 		aw.on('change', onAw);
 		r.disposers.push(() => aw.off('change', onAw));
 		// Y → Studio: mirror every shared change into React state (the preview, Coach, lint…).
-		const mirror = () => {
+		const mirror = (e: Y.YTextEvent) => {
 			if (!this.bound) return;
 			const next = ytext.toString();
 			this.noteShared(next);
+			this.trail.changed(e.delta, next);
 			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
 			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
 			// change, so the Studio and the session drifted apart for good (filo-live.spec.ts, the rejoin case).
@@ -1330,6 +1335,8 @@ export class LiveController {
 		this.rt = null;
 		this.systemLines = [];
 		this.fromY.clear();
+		this.typedPast.clear();
+		this.trail.reset();
 		this.chat = [];
 		this.cmts.clear();
 		this.cmtQueue = [];
@@ -1745,7 +1752,7 @@ export class LiveController {
 		this.boundDeck = deckId;
 		this.landing = { deck: deckId, from: this.deps.deckId };
 		this.lobbyOpen = false;
-		this.bound = true;
+		this.bind();
 		this.host.notify(`You joined ${s.invite?.hostName ?? 'the host'}'s session.`);
 		this.host.rerender();
 	}
@@ -1984,26 +1991,54 @@ export class LiveController {
 		return !!s && s.isHost && s.stage === 'live' && s.members.length > 1;
 	}
 
+	/** Source's edit: its binding has put it in the shared text already. */
 	noteEditorWrite(next: string): void {
 		// With no session bound nothing is shared: kept, the text would read as shared once one starts.
-		if (this.bound) this.noteShared(next);
+		if (this.bound) this.typedPastTo(next);
 	}
 
 	/**
-	 * The Studio rendered `text`. True when it is a shared text, so there is nothing to send. Only what was shared BEFORE it
-	 * is forgotten: a render can trail the typing, and the texts shared since may have renders of their own to come.
-	 * Forgotten, the next one read as a new edit and typed its letters again (#4614). An older text cannot render again,
-	 * because every shared text reaches the Studio through `mirror`, an ordinary state update. They are forgotten also when the text
-	 * is the last one fed (typed, then deleted): a text still kept then would swallow a later write that brings it back.
+	 * The author's typing brought the shared text to `now`, ahead of the renders. One of an older text, or of what the
+	 * Studio last rendered (it can render that again when a co-editor's caret moves), is late from here on, and the next
+	 * outside write starts from `now`.
+	 */
+	private typedPastTo(now: string): void {
+		for (const t of [this.prevSource, ...this.fromY]) this.typedPast.add(t);
+		this.typedPast.delete(now);
+		this.fromY.clear();
+		this.fromY.add(now);
+		this.prevSource = now;
+	}
+
+	/** The open deck is the session's from here on. */
+	private bind(): void {
+		this.bound = true;
+		this.trail.reset(this.rt?.ytext.toString());
+	}
+
+	/**
+	 * The Studio rendered `text`, after `base`. True when it is a text the session has, so there is nothing to send. Only
+	 * what was shared BEFORE it is forgotten: a render can trail the typing, and the texts shared since may have renders of
+	 * their own to come. Forgotten, the next one read as a new edit and typed its letters again (#4614). They are forgotten
+	 * also when the text is the last one fed (typed, then deleted): a text still kept then would swallow a later write that
+	 * brings it back.
 	 */
 	private takeRender(text: string, base: string): boolean {
-		if (!this.fromY.has(text)) return false;
-		// The Studio had rendered the shared text, and now has another: a write that brings an earlier text back.
-		if (text !== base && text === this.host.currentSource?.() && base === this.rt?.ytext.toString()) return false;
-		for (const t of this.fromY) {
-			if (t === text) break;
-			this.fromY.delete(t);
+		if (this.fromY.has(text)) {
+			// The Studio had rendered the shared text, and now has another: a write that brings an earlier text back.
+			if (text !== base && text === this.host.currentSource?.() && base === this.rt?.ytext.toString()) return false;
+			for (const t of this.fromY) {
+				if (t === text) break;
+				this.fromY.delete(t);
+			}
+			this.typedPast.clear();
+			this.trail.rendered(text);
+			return true;
 		}
+		// The Studio's newest text is a write that brings an earlier text back, not a late render.
+		if (!this.typedPast.has(text) || text === this.host.currentSource?.()) return false;
+		// A render of a text the author typed past. The next outside write still starts from the newest.
+		this.prevSource = base;
 		return true;
 	}
 
@@ -2011,6 +2046,31 @@ export class LiveController {
 	private noteShared(text: string): void {
 		this.fromY.delete(text);
 		this.fromY.add(text);
+	}
+
+	/**
+	 * Compose's edit, at the key: `base` is the text its editor held, `next` the text it holds now. Its render comes later
+	 * and may trail, so nothing about the edit waits for one. `false`: this session does not take it here (none bound, the
+	 * Studio not yet on the shared text, a view-only member, or a `base` the session never had, as when the author typed
+	 * while the session was starting), and `update()` settles it from the render.
+	 */
+	typed(base: string, next: string): boolean {
+		const r = this.rt;
+		if (!r || !this.bound || this.landing !== null || r.session.getState().me?.role === 'view') return false;
+		const placed = this.trail.place(base, next);
+		if (!placed) return false;
+		r.doc.transact(() => {
+			for (const e of placed.edits) {
+				if (e.remove) r.ytext.delete(e.from, e.remove);
+				if (e.insert) r.ytext.insert(e.from, e.insert);
+			}
+		});
+		const now = r.ytext.toString();
+		placed.took(now);
+		this.typedPastTo(now);
+		// An edit that changed nothing (they deleted the same letter first) raises no change to mirror, so the Studio is told here.
+		if (now !== (this.host.currentSource?.() ?? now)) this.host.setSource(now);
+		return true;
 	}
 
 	collab(): LiveCollab | null {
@@ -3026,7 +3086,7 @@ export class LiveController {
 				// From here the session is live, whatever storage does: a storage failure costs only
 				// surviving a reload, and says so (checker round 2, finding 4).
 				this.wire({ room: parts.room, secret: parts.secret, key, host: { name: n }, release });
-				this.bound = true;
+				this.bind();
 				// A saved theme stays in this browser's Library, so the session's look falls back to the
 				// default for everyone, this browser included. Say so once, where the host can act on it.
 				if (this.rt) this.offerSiteTheme();

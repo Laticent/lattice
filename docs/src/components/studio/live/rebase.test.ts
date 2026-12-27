@@ -17,6 +17,15 @@ describe('rebase', () => {
 		expect(apply(base, rebase(base, next, base))).toBe(next);
 	});
 
+	it('never splits a character, and never takes a neighbor with it', () => {
+		// The first pair share their first half, the second pair their second half.
+		for (const [a, b] of [['\u{1F600}', '\u{1F601}'], ['\u{1F600}', '\u{1FA00}']]) {
+			expect(rebase(`x${a}y`, `x${b}y`, `x${a}y`)).toEqual({ from: 1, to: 3, insert: b });
+			expect(rebase(`x${a}y`, `x${b}${a}y`, `x${a}y`)?.insert).toBe(b);
+			expect(rebase(`x${a}y`, `x${a}${b}y`, `x${a}y`)?.insert).toBe(b);
+		}
+	});
+
 	it('keeps a remote insert that landed BEFORE the local change', () => {
 		const base = '# Title\n\nbody one\n\nbody two\n';
 		const next = '# Title\n\nbody one\n\nbody TWO\n';

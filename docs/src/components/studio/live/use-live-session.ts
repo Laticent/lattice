@@ -180,8 +180,9 @@ export function useLiveSession(deps: LiveDeps & ShellCallbacks) {
 	};
 	const lobbyActions: LobbyActions = ctl?.lobbyActions ?? { setName: NOOP, knock: NOOP, cancel: NOOP, retry: NOOP };
 	const noteEditorWrite = React.useCallback((next: string) => ctl?.noteEditorWrite(next), [ctl]);
+	const typed = React.useCallback((base: string, next: string) => ctl?.typed(base, next) ?? false, [ctl]);
 	const leaveQuestion = React.useCallback(() => ctl?.leaveQuestion() ?? null, [ctl]);
 	const leaveNow = React.useCallback(() => ctl?.leaveNow(), [ctl]);
 	const collab: LiveCollab | null = ctl?.collab() ?? null;
-	return { pointers: ctl?.pointerSource ?? null, view: ctl?.view() ?? IDLE_VIEW, actions, lobby: ctl?.lobby() ?? null, lobbyActions, now: ctl?.now ?? Date.now(), collab, noteEditorWrite, leaveQuestion, leaveNow };
+	return { pointers: ctl?.pointerSource ?? null, view: ctl?.view() ?? IDLE_VIEW, actions, lobby: ctl?.lobby() ?? null, lobbyActions, now: ctl?.now ?? Date.now(), collab, noteEditorWrite, typed, leaveQuestion, leaveNow };
 }

@@ -287,6 +287,17 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+/** A repeatable random run (mulberry32): `rnd(n)` is a whole number below `n`. */
+function seeded(seed: number): (n: number) => number {
+	let s = seed;
+	return (n) => {
+		s = (s + 0x6d2b79f5) | 0;
+		let x = Math.imul(s ^ (s >>> 15), 1 | s);
+		x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+		return ((x ^ (x >>> 14)) >>> 0) % n;
+	};
+}
+
 describe('LiveController (second-round trio)', () => {
 	it('End reaches the guest: the transport leaves a beat later, and the host gets only its own toast', async () => {
 		const { h, notes } = await hostSession();
@@ -938,6 +949,13 @@ describe('what you share (2026-10-12)', () => {
 	});
 
 	/** A host whose Studio is kept as the shell keeps it: the newest text in a ref, and renders that reach the session late. */
+	async function joined() {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => notes.some((n) => n.startsWith('You joined')), h, g);
+		return { h, g };
+	}
+
 	async function typingHost() {
 		const { h } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
@@ -962,6 +980,11 @@ describe('what you share (2026-10-12)', () => {
 				studio = y.toString();
 				h.noteEditorWrite(studio);
 				return studio;
+			},
+			/** An edit in Compose, made on `base`. */
+			compose(base: string, next: string) {
+				studio = next;
+				return h.typed(base, next);
 			},
 			/** Text deleted in Source. */
 			erase(at: number, n: number) {
@@ -1067,14 +1090,22 @@ describe('what you share (2026-10-12)', () => {
 		expect((t.h as any).fromY.size).toBe(0);
 	});
 
+	it('a co-editor typing for a long time, or the end of the session, leaves no old texts behind', async () => {
+		const t = await typingHost();
+		// biome-ignore lint/suspicious/noExplicitAny: the texts a session holds on to, each the size of the deck.
+		const kept = () => [(t.h as any).trail.at.length, (t.h as any).typedPast.size, (t.h as any).fromY.size];
+		for (let i = 0; i < 20; i++) {
+			t.doc.transact(() => t.y.insert(0, 'p'), 'peer');
+			t.feed(t.studio());
+		}
+		expect(kept()).toEqual([1, 0, 1]);
+		expect(t.compose(t.studio(), `${t.studio()}x`)).toBe(true);
+		t.h.leaveNow();
+		expect(kept()).toEqual([0, 0, 0]);
+	});
+
 	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, and a later write is sent', async () => {
-		let seed = 1;
-		const rnd = (n: number) => {
-			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
-			let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-			x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-			return ((x ^ (x >>> 14)) >>> 0) % n;
-		};
+		const rnd = seeded(1);
 		const t = await typingHost();
 		// The co-editor's copy, synced by hand, so its letters arrive between any two steps of ours. Fixed ids: Yjs orders
 		// letters typed at one place by them.
@@ -1129,6 +1160,190 @@ describe('what you share (2026-10-12)', () => {
 			if (t.y.toString() !== back) wrong.push(`run ${run}: a write was dropped`);
 		}
 		expect(wrong).toEqual([]);
+	});
+
+	it.each([
+		[1, 'Compose', 'Compose'],
+		[2, 'Compose', 'Compose'],
+		[3, 'Compose', 'Source'],
+		[4, 'Source', 'Compose'],
+	])('two people typing and deleting at the same few letters lose, double and refuse nothing (run %i, %s and %s)', async (run, ...views) => {
+		// Two Studios on one deck, each typing at random places while its renders, its feeds and the other
+		// person's changes land at random moments. Every key is a character of its own, so a lost or doubled one shows.
+		const rnd = seeded(run);
+		const { h, g } = await joined();
+		const people = [
+			{ c: h, deck: 'host-deck' },
+			{ c: g, deck: 'shared-deck' },
+		].map(({ c, deck }, i) => {
+			// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+			const y = (c as any).rt.ytext as { toString(): string; insert(i: number, t: string): void; delete(i: number, n: number): void };
+			// `text` is what Compose shows; `studio` the shell's newest text; `queued` a write waiting for its render.
+			const p = { c, deck, y, view: views[i], text: y.toString(), studio: y.toString(), fed: y.toString(), renders: [] as string[], refused: 0 };
+			// biome-ignore lint/suspicious/noExplicitAny: the shell, as StudioShell keeps it.
+			const shell = (c as any).host as LiveHost;
+			shell.currentSource = () => p.studio;
+			shell.setSource = (s) => {
+				p.studio = s;
+				p.renders = [s]; // a write that is not typing renders at once, and drops the typing still in flight
+			};
+			shell.notify = (m) => {
+				if (m.includes('clashed')) p.refused++;
+			};
+			c.update(deps(deck, { source: p.text }));
+			return p;
+		});
+		const render = (p: (typeof people)[number]) => {
+			const s = p.renders.shift();
+			if (s === undefined) return;
+			if (s === p.studio && p.view === 'Compose') p.text = s; // Compose applies a render of the newest text, and skips one it typed past
+			p.fed = s;
+			p.c.update(deps(p.deck, { source: s }));
+		};
+		let collided = 0;
+		const chars = Array.from({ length: 300 }, (_, i) => String.fromCodePoint(0x4e00 + i));
+		// Letters a person deletes: gone for good, whoever typed them, and never back.
+		const deleted = new Set<string>();
+		const edit = (p: (typeof people)[number], at: number, remove: number, add: string) => {
+			if (p.view === 'Source') {
+				if (remove) p.y.delete(at, remove); // the editor's binding writes the shared text
+				if (add) p.y.insert(at, add);
+				p.studio = p.y.toString();
+				p.c.noteEditorWrite(p.studio);
+				p.renders.push(p.studio);
+				return;
+			}
+			const base = p.text;
+			const next = base.slice(0, at) + add + base.slice(at + remove);
+			p.text = next;
+			p.studio = next;
+			expect(p.c.typed(base, next), 'the session did not take an edit').toBe(true);
+			if (p.studio === next) p.renders.push(next);
+			else collided++; // merged with a change Compose had not shown
+		};
+		for (const ch of chars) {
+			const p = people[rnd(2)];
+			const shown = () => (p.view === 'Source' ? p.y.toString() : p.text);
+			if (rnd(3) && shown().length > 24) {
+				const from = 20 + rnd(3);
+				const n = 1 + rnd(2);
+				for (const c of shown().slice(from, from + n)) deleted.add(c);
+				edit(p, from, n, '');
+			}
+			const at = rnd(3) ? Math.min(shown().length, 20 + rnd(6)) : rnd(shown().length + 1); // mostly the same few letters
+			edit(p, at, 0, ch);
+			if (!rnd(3)) render(people[rnd(2)]);
+			// The shell also renders for other reasons (a co-editor's caret moves), with the text it last rendered.
+			if (!rnd(3)) p.c.update(deps(p.deck, { source: p.fed }));
+			if (!rnd(4)) await settle(h, g); // the network delivers what was typed so far
+		}
+		await until(() => people[0].y.toString() === people[1].y.toString(), h, g);
+		for (const p of people) while (p.renders.length) render(p);
+		await settle(h, g);
+		const end = people[0].y.toString();
+		// biome-ignore lint/suspicious/noExplicitAny: the texts a session holds on to, each the size of the deck.
+		expect(people.map((p) => (p.c as any).typedPast.size), 'texts kept after the newest one rendered').toEqual([0, 0]);
+		expect(collided, 'the run never made the two collide, so it proves nothing').toBeGreaterThan(40);
+		expect(people.map((p) => p.refused), 'an edit was refused').toEqual([0, 0]);
+		expect(chars.filter((ch) => end.split(ch).length !== (deleted.has(ch) ? 1 : 2)), 'characters lost, doubled or back after a delete').toEqual([]);
+		expect(people[1].y.toString()).toBe(end);
+		expect(people.map((p) => (p.view === 'Source' ? p.studio : p.text)), 'what each person sees').toEqual([end, end]);
+	});
+
+	it('an outside write after a late render of Source typing adds only itself', async () => {
+		const t = await typingHost();
+		const a = t.type(t.y.length, 'a');
+		const ab = t.type(t.y.length, 'b');
+		t.feed(a); // late
+		t.write(`Z${ab}`);
+		expect(t.y.toString()).toBe(`Z${ab}`);
+	});
+
+	it('an outside write that brings back a text typed past is sent', async () => {
+		const t = await typingHost();
+		const a = t.type(t.y.length, 'a');
+		const ab = t.type(t.y.length, 'b');
+		t.type(t.y.length, 'c');
+		t.feed(a); // late
+		t.write(ab);
+		expect(t.y.toString()).toBe(ab);
+	});
+
+	it('deleting what a co-editor has just deleted keeps the rest of their change, and shows it', async () => {
+		const t = await typingHost();
+		const start = t.y.toString();
+		t.y.insert(t.y.length, 'theirs');
+		t.y.delete(0, 5); // `# Q3 ` is gone, and no render has shown either change here
+		const want = t.y.toString();
+		expect(t.compose(start, start.slice(1)), "the author's own delete of the `#`, which is gone already").toBe(true);
+		t.feed(t.studio());
+		expect(t.y.toString(), "the co-editor's change was undone").toBe(want);
+		expect(t.studio(), 'the Studio was left on a text nobody shares').toBe(want);
+	});
+
+	it('typing while the link is down reaches the other side once when it is back, and undo takes back only your own', async () => {
+		const { h, g } = await joined();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime.
+		const rt = (c: Ctl) => (c as any).rt as { ytext: { toString(): string }; um: { undo(): unknown }; session: { getState(): { selfId: string } } };
+		const text = (c: Ctl) => rt(c).ytext.toString();
+		const start = text(h);
+		g.update(deps('shared-deck', { source: start }));
+		const link = [h, g].map((c) => rt(c).session.getState().selfId) as [string, string];
+		net.current?.cut(...link);
+		await until(() => h.view().people.some((p) => p.name === 'Amina' && p.away), h, g);
+		expect(g.typed(start, `${start}guest`)).toBe(true);
+		expect(h.typed(start, `host${start}`)).toBe(true);
+		await settle(h, g);
+		expect(text(h), 'the link was not down').toBe(`host${start}`);
+		net.current?.heal(...link);
+		await until(() => text(h) === `host${start}guest` && text(g) === text(h), h, g);
+		rt(g).um.undo();
+		await until(() => text(h) === `host${start}`, h, g);
+		rt(h).um.undo();
+		await until(() => text(g) === start, h, g);
+	});
+
+	it('a guest who joins in the middle of a word has the whole word', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const text = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const start = text(h);
+		let shown = start;
+		const type = (word: string) => {
+			for (const ch of word) {
+				expect(h.typed(shown, shown + ch)).toBe(true);
+				shown += ch;
+			}
+		};
+		type('extra');
+		const { g } = await guestOf(h, 'Amina');
+		type('ordinary');
+		await until(() => text(g) === `${start}extraordinary`, h, g);
+		expect(text(h)).toBe(`${start}extraordinary`);
+	});
+
+	it('a Compose edit is not taken from a guest who may only view, or before the shared deck is on screen', async () => {
+		const { h, g } = await joined();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const text = (c: Ctl) => (c as any).rt.ytext.toString() as string;
+		const start = text(h);
+		expect(g.typed(start, `${start}x`), 'before the shared deck is on screen').toBe(false);
+		g.update(deps('shared-deck', { source: start }));
+		const amina = h.view().people.find((p) => p.name === 'Amina');
+		if (amina) h.actions.setRole(amina.id, 'view');
+		// biome-ignore lint/suspicious/noExplicitAny: the guest's own role, as its session knows it.
+		await until(() => (g as any).rt.session.getState().me?.role === 'view', h, g);
+		expect(g.typed(start, `${start}x`), 'view-only').toBe(false);
+		expect(text(g)).toBe(start);
+	});
+
+	it('an edit made on a text the session never had is left to the render', async () => {
+		const { h } = await hostSession();
+		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
+		const y = (h as any).rt.ytext as { toString(): string };
+		const start = y.toString();
+		expect(h.typed(`${start}typed before the session`, `${start}typed before the session!`)).toBe(false);
+		expect(y.toString()).toBe(start);
 	});
 
 	it('turning typing off still protects you from being moved while you type (checker, 2026-10-13)', async () => {
