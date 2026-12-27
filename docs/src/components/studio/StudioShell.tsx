@@ -8427,7 +8427,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<span className="flex-1" />
 				{issues > 0 && (
 					<Tip label={issueHint}>
-						<button type="button" onClick={() => { revealCraftDock(); setActiveAssistant('coach'); }} aria-label={`${issues} issue${issues > 1 ? 's' : ''}: ${issueHint}`} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold normal-case tracking-normal text-[var(--warn)] transition-colors hover:bg-[color-mix(in_srgb,var(--warn)_16%,transparent)]" data-out={EDIT_FIT.c}><AlertTriangle className="size-3" /><span data-out={EDIT_FIT.issueLong}>{issues} issue{issues > 1 ? 's' : ''}</span><span data-in="1">{issues}</span></button>
+						<button type="button" onClick={() => paneMove(() => { revealCraftDock(); setActiveAssistant('coach'); })} aria-label={`${issues} issue${issues > 1 ? 's' : ''}: ${issueHint}`} className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--warn)_35%,transparent)] bg-[color-mix(in_srgb,var(--warn)_8%,transparent)] px-2 py-0.5 font-sans text-[11px] font-semibold normal-case tracking-normal text-[var(--warn)] transition-colors hover:bg-[color-mix(in_srgb,var(--warn)_16%,transparent)]" data-out={EDIT_FIT.c}><AlertTriangle className="size-3" /><span data-out={EDIT_FIT.issueLong}>{issues} issue{issues > 1 ? 's' : ''}</span><span data-in="1">{issues}</span></button>
 					</Tip>
 				)}
 				{hasSelection && (
@@ -8474,7 +8474,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				{/* Slide-settings launcher — on DESKTOP the activity bar's Slide icon owns this
 				    (a duplicate here would break the e2e strict 'Slide settings' locator); on
 				    tablet/mobile the editor header is the opener. */}
-				{compact && <Tip label="Slide settings — look, status, chrome, notes"><Button variant="ghost" size="icon-sm" onClick={() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }} aria-label="Slide settings" data-out={EDIT_FIT.a}><FileSliders className="size-[18px]" /></Button></Tip>}
+				{compact && <Tip label="Slide settings — look, status, chrome, notes"><Button variant="ghost" size="icon-sm" onClick={() => paneMove(() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); })} aria-label="Slide settings" data-out={EDIT_FIT.a}><FileSliders className="size-[18px]" /></Button></Tip>}
 				{/* MORE: what the row has moved out to fit its pane (EDIT_FIT), in the row's own order. Shown from step 2 by CSS; its
 				    items are read from the row's step when it opens, so it lists exactly what the row is not showing. */}
 				<DropdownMenu
@@ -8502,11 +8502,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						}}
 					>
 						{moreFit >= 5 && <DropdownMenuItem onSelect={openFind} className="gap-2"><TextSearch className="size-4" />Find and replace</DropdownMenuItem>}
-						{moreFit >= 5 && issues > 0 && <DropdownMenuItem onSelect={() => { revealCraftDock(); setActiveAssistant('coach'); }} className="gap-2"><AlertTriangle className="size-4 text-[var(--warn)]" />{issues} issue{issues > 1 ? 's' : ''}: open the Coach</DropdownMenuItem>}
+						{moreFit >= 5 && issues > 0 && <DropdownMenuItem onSelect={() => paneMove(() => { revealCraftDock(); setActiveAssistant('coach'); })} className="gap-2"><AlertTriangle className="size-4 text-[var(--warn)]" />{issues} issue{issues > 1 ? 's' : ''}: open the Coach</DropdownMenuItem>}
 						{moreFit >= 3 && <DropdownMenuItem disabled={reshapeVariants.length === 0} onSelect={() => { moreOpensPopoverRef.current = document.querySelector('#studio-pane-editor [aria-label="More editor actions"]') as HTMLElement | null; }} className="gap-2"><Shapes className="size-4" />Reshape slide…</DropdownMenuItem>}
 						{moreFit >= 3 && <DropdownMenuItem disabled={!fixableIssues} onSelect={fixAllIssues} className="gap-2"><ListChecks className="size-4" />Fix all issues</DropdownMenuItem>}
 						{moreFit >= 2 && <DropdownMenuItem onSelect={() => setHistoryOpen(true)} className="gap-2"><History className="size-4" />Version history</DropdownMenuItem>}
-						{moreFit >= 2 && compact && <DropdownMenuItem onSelect={() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }} className="gap-2"><FileSliders className="size-4" />Slide settings</DropdownMenuItem>}
+						{moreFit >= 2 && compact && <DropdownMenuItem onSelect={() => paneMove(() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); })} className="gap-2"><FileSliders className="size-4" />Slide settings</DropdownMenuItem>}
 					</DropdownMenuContent>
 				</DropdownMenu>
 				{splitUsable && (
@@ -9291,7 +9291,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				setShareOpen(true);
 			},
 		},
-		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => { revealCraftDock(); setLensesOpen(true); } },
+		{ id: 'reshape', group: 'actions', label: 'Reshape for a reader', icon: Sparkles, run: () => paneMove(() => { revealCraftDock(); setLensesOpen(true); }) },
 		...(insertLayouts.length > 0 ? [{ id: 'insert', group: 'actions', label: 'New slide…', icon: Plus, keywords: ['add', 'add slide', 'insert', 'layout'], run: () => { setInsertTarget(null); setInsertOpen(true); } } satisfies StudioCommand] : []),
 		// The slide menu's actions, for the slide in view (2026-10-27-slide-structure-strip.md §11): only where the strip
 		// edits, and each only while it would do something.
@@ -9315,18 +9315,18 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Coach, Fix all, light/dark and slide settings each had a button and no row: a learner who
 		// searched "check", "fix", "dark" or "notes" found nothing, and their lessons had no verb to
 		// do the step with (2026-10-05-studio-lessons.md §Building and Polish).
-		{ id: 'coach', group: 'actions', label: 'Coach — check this deck', icon: Gauge, keywords: ['check', 'lint', 'issues', 'problems', 'review'], run: () => { revealCraftDock(); setActiveAssistant('coach'); } },
+		{ id: 'coach', group: 'actions', label: 'Coach — check this deck', icon: Gauge, keywords: ['check', 'lint', 'issues', 'problems', 'review'], run: () => paneMove(() => { revealCraftDock(); setActiveAssistant('coach'); }) },
 		...(fixableIssues > 0 ? [{ id: 'fix-all', group: 'actions', label: 'Fix all issues', icon: ListChecks, keywords: ['fix', 'repair', 'clean up'], run: fixAllIssues } satisfies StudioCommand] : []),
 		// Formatting is an authoring step (lib/authoring/code-format/): it rewrites the source in the
 		// editor, so the row is offered only while the deck has a fenced block to format.
 		...(/^\s{0,3}(?:```|~~~)/m.test(source) ? [{ id: 'format-code', group: 'actions', label: 'Format code blocks', icon: Braces, keywords: ['format', 'prettier', 'pretty print', 'indent', 'code'], run: () => runFormatCode(editorRef.current, notify) } satisfies StudioCommand] : []),
 		{ id: 'toggle-mode', group: 'actions', label: 'Switch light / dark mode', icon: SunMoon, keywords: ['dark', 'light', 'night', 'mode'], run: toggleMode },
-		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); } },
+		{ id: 'slide-settings', group: 'actions', label: 'Slide settings — look, notes', icon: FileSliders, keywords: ['speaker notes', 'notes', 'slide options'], run: () => paneMove(() => { revealCraftDock(); setInspectorScope('slide'); setInspectorOpen(true); }) },
 		{ id: 'foundry', group: 'actions', label: 'Foundry — Palette & Layout Studio', icon: PencilRuler, run: () => setView('foundry') },
 		// Read-only: the article is a way to read the deck, so it is offered on the reading surface
 		// alone — the same place its bar button lives.
 		...(effectiveStop === 'read' ? [{ id: 'read-article', group: 'actions', label: 'Read as an article', icon: FileText, run: () => setView('article') } satisfies StudioCommand] : []),
-		{ id: 'library', group: 'actions', label: 'Library — saved palettes & layouts', icon: FileBox, run: () => { revealCraftDock(); setLibraryOpen(true); } },
+		{ id: 'library', group: 'actions', label: 'Library — saved palettes & layouts', icon: FileBox, run: () => paneMove(() => { revealCraftDock(); setLibraryOpen(true); }) },
 		{ id: 'workspace', group: 'actions', label: 'Settings', icon: SettingsCog, keywords: ['workspace', 'preferences', 'options'], run: () => setWorkspaceOpen(true) },
 		{ id: 'shortcuts', group: 'actions', label: 'Keyboard shortcuts', icon: Keyboard, keywords: ['keys', 'hotkeys', 'help', '?'], run: () => setShortcutsOpen(true) },
 		{ id: 'watch-demo', group: 'actions', label: 'Watch demo — the Studio drives itself', icon: MonitorPlay, run: () => showMe() },

@@ -1,9 +1,14 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadStudioPanels } from '@/test/panels';
 
 // Every shell render calls `useOpenGate` once per gated overlay, so its calls are the shell's renders.
 const shellRenders = vi.hoisted(() => ({ gates: 0 }));
+const transitions = vi.hoisted(() => ({ count: 0 }));
+vi.mock('react', async (load) => {
+	const real = await load<typeof import('react')>();
+	return { ...real, startTransition: (fn: () => void) => { transitions.count++; real.startTransition(fn); } };
+});
 vi.mock('./open-gate', async (load) => {
 	const real = await load<typeof import('./open-gate')>();
 	return { ...real, useOpenGate: () => { shellRenders.gates++; return real.useOpenGate(); } };
@@ -101,5 +106,17 @@ describe('opening a sheet that covers the Studio does not render the Studio', ()
 		expect(screen.getByRole('dialog')).toBeTruthy();
 		expect(shellRenders.gates - before).toBe(0);
 		expect(before).toBeGreaterThan(0);
+	});
+
+	// A docked pane does render the Studio. As a transition React cuts that render into short pieces; as an urgent update
+	// it is one long task, and the press is not painted until it ends.
+	it.each(['Deck scope', 'Toggle Coach', 'Toggle Chat'])('%s opens its pane in a transition', async (name) => {
+		render(<StudioShell options={{ themeBase: '', runtimeUrl: '', engineUrl: '' }} />);
+		await screen.findAllByTestId('deck-preview');
+		const button = screen.getByRole('button', { name });
+		transitions.count = 0;
+		act(() => button.click());
+		expect(transitions.count).toBe(1);
+		await waitFor(() => expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true'));
 	});
 });

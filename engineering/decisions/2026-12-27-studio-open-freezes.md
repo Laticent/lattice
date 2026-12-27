@@ -1,0 +1,48 @@
+---
+title: Opening anything in the Studio, without a freeze
+summary: Why each door in the Studio froze the page, what fixed it, and the four habits that brought it back each time.
+status: accepted
+---
+
+# Opening anything in the Studio, without a freeze
+
+2026-12-27. Part of [#4591](https://github.com/Laticent/feybon/issues/4591). The numbers, base against new, are in
+[#4605](https://github.com/Laticent/feybon/pull/4605); `docs/scripts/open-bench.mjs` measures them again.
+
+A freeze here is one long task: while it runs, a press, a key and a scroll all wait. Every number below is at 4x CPU
+slowdown on the 40-slide list deck.
+
+## 1. What froze, and what fixed it
+
+| Cause | Where it showed | Fix |
+|---|---|---|
+| An inherited custom property written on `<html>` restyles every element | every panel | write it only when it changes; the scroll-lock one is registered as not inherited (`ui/tokens.css`) |
+| `inert`, then a focus move, each forced its own restyle | every sheet | focus first, then `inert`, so the two share one (`persistent-surface.tsx`) |
+| An open flag in the Studio shell's state renders the whole shell | Share, Settings, History, Feedback | the flag lives in a small store the shell does not read (`open-gate.tsx`) |
+| A docked pane has to render the shell, as one urgent update | Coach, Chat, Deck scope, Library, Lenses, the map | the press is a React transition, which React cuts into short pieces |
+| The settings dock learned its column through state, so it rendered twice, the second time inside the commit | Deck scope | the column reaches it through a ref (`settings-dock.tsx`) |
+| A closed list mounted every row to show one label, also inside the commit | Deck scope: a dozen lists, 280 ms | an untouched list draws its chosen row and nothing else (`ui/select.tsx`) |
+| Present added and removed two sheets, one matching a bare attribute | Present, open and close, 65-75 ms each | one element, put in the page once (`present/present-styles.ts`) |
+| Present split the whole deck into sentences and planned its rehearsal | Present, 277 ms | a slide is split when something asks for it; the plan is made in rehearsal |
+| Present rendered the deck twice, and scanned 1.5 MB of our own CSS for web addresses | Present, 356 ms for the scan | one kept render (`liveDeckRender`); the scan reads only the CSS a person can write |
+| Whole-deck work paused by a count of items, not by the clock | narration, the saved slide | `lib/in-slices.ts`: a turn for the page every 8 ms |
+
+## 2. The habits to keep
+
+1. **Never write a style on `<html>` or `<body>` to open something.** If it must be there, register the property as not
+   inherited, or write it only when the value changes.
+2. **A surface that covers the Studio does not live in the Studio's state.** Give it a gate.
+3. **A pane inside the Studio opens in a transition,** and everything its press changes changes in the same one.
+4. **Nothing sets state from a layout effect while a pane opens.** React carries that render out at once, inside the
+   commit, where a transition cannot cut it. That is where most of Deck scope's freeze was.
+5. **Slice by the clock.** A count that is quick on a desktop is a freeze on a phone.
+
+`studio-open-work.test.tsx`, `open-gate.test.tsx` and `select.test.tsx` count the work, never the time, so they fail on
+the code and not on a slow machine.
+
+## 3. What the frame policy scan gave up
+
+`buildStageDoc` used to look for web addresses in all of its CSS. It now looks in what a person can write: the deck's
+`style:`, a Library theme, and the saved component CSS. The slide preview has always asked it that way
+(`single-slide-render.ts`, `webBlocked`). The engine's sheet is ours and names no web address. Slide markup, with any
+`<style>` inside it, is read separately, as before.
