@@ -253,10 +253,72 @@ brand-new package's first version published under `next`; if it does, `npx
    then the engine), fifteen tags (one `<name>@<version>` per package, plus
    `v1.0.0`) and the `v1.0.0` GitHub Release.
 6. From a clean folder: `npx @laticent/feybon deck.md deck.pdf` renders.
-7. Attach a trusted publisher to each of the fourteen packages on npmjs.com. Keep
-   `NPM_TOKEN` until the publish job upgrades npm: trusted publishing needs npm
-   11.5.1 or later, Node 22 ships 10.9, and that upgrade step is slice F's PR. Revoke
-   the token once it has merged.
+7. Move the packages to trusted publishing, then retire `NPM_TOKEN`. Follow
+   [Trusted publishing: the owner's npmjs.com steps](#trusted-publishing-the-owners-npmjscom-steps).
+   The publish job already upgrades npm, so the token can go once every package has a
+   publisher that has published once.
+
+### Trusted publishing: the owner's npmjs.com steps
+
+Trusted publishing lets Release (publish) publish with no stored token: npm trades the job's
+GitHub OIDC token for a short-lived publish token. It needs npm 11.5.1 or later, which the
+job's "Upgrade npm for trusted publishing" step installs (Node 22 ships 10.9). npm can attach
+a publisher only to a package that is already on npmjs.com, so this follows the first publish.
+
+How the job picks a credential, per package: npm tries OIDC first. If the package has a
+trusted publisher that matches, npm publishes with the OIDC token and ignores `NPM_TOKEN`.
+If it has none, the exchange fails quietly and npm publishes with `NPM_TOKEN`. So a release
+works with any mix of packages that have a publisher and packages that don't, as long as the
+token is still there.
+
+**Mind the two-day limit.** npm expires a new publisher that has not published within two
+days, and an expired one can't be fixed: delete it and add it again. A package publishes only
+when its version moves, so attach each publisher no more than two days before a release that
+publishes that package. A release PR's title and its `CHANGELOG.md` sections name the packages
+it publishes.
+
+**For each package** (do this once per package, all fourteen in the end):
+
+1. On npmjs.com, open the package page → **Settings**.
+2. In **Trusted Publisher**, under **Select your publisher**, choose **GitHub Actions**.
+3. Fill in the fields exactly; they are case-sensitive:
+   - **Organization or user:** `Laticent`
+   - **Repository:** `feybon`
+   - **Workflow filename:** `release-publish.yml`
+   - **Environment name:** `automation`
+   - **Allowed actions:** tick `npm publish`. (`npm stage publish` is always allowed. Leave
+     `npm dist-tag` off: the workflow never runs it.)
+4. Save. npm does not check the fields when you save; a wrong one shows up only as an
+   `ENEEDAUTH` failure at the next publish.
+5. After the package's next release, check its version page on npmjs.com: the provenance
+   section names `release-publish.yml`. The publisher is now validated and no longer expires.
+6. Optional, recommended, and only after step 5: **Settings → Publishing access →
+   "Require two-factor authentication and disallow tokens"** → **Update Package Settings**.
+   From then on only the trusted publisher (and a person with 2FA) can publish the package.
+
+The fourteen packages (`tools/release-packages.js` `PUBLISH_SET`): `@laticent/feybon`,
+`@laticent/battuta`, `@laticent/cadenza`, `@laticent/calco`, `@laticent/cartiglio`,
+`@laticent/fluido`, `@laticent/lastra`, `@laticent/lente`, `@laticent/mosaico`,
+`@laticent/ordito`, `@laticent/segno`, `@laticent/segno-languages`, `@laticent/squadra`,
+`@laticent/trama`.
+
+**Then retire the token**, in this order, once all fourteen have published through their
+publisher (step 5 done for each):
+
+1. GitHub: **Settings → Environments → `automation`** → delete the `NPM_TOKEN` secret.
+   Delete it before revoking it: while the secret is set, the job runs `npm whoami` with it,
+   and a revoked token would stop the run there.
+2. npmjs.com: your avatar → **Access Tokens** → revoke the bootstrap token.
+
+npm has announced that it revokes tokens that publish without 2FA in January 2027, so if a package has not
+released by then, its next release fails with `ENEEDAUTH` and tags nothing. Attach its
+publisher (steps 1 to 4), then run **Actions → Release (publish) → Run workflow** on `main`
+within two days; the run publishes only what is still missing.
+
+*Unverified until the first release after the publishers exist:* the OIDC path itself. No
+publish can run from a pull request, so the first release that publishes a package with a
+publisher is the test. Its log shows no `ENEEDAUTH`, and the package's provenance names
+`release-publish.yml`.
 
 ## Before a release: the agent-pack check on a capable model
 
@@ -414,9 +476,12 @@ when the commit's title starts `release: `; plus `workflow_dispatch` for recover
    `v<version>` when the engine is due (the August release owns `v1.0.0` until step 3).
    `--publish` also refuses a package whose `CHANGELOG.md` has no section for its
    version: only a release commit can publish.
-4. `npm whoami` when the token is set, so a bad token stops the run before anything
+4. Upgrade npm to a pinned 11.x (trusted publishing needs 11.5.1 or later; Node 22
+   ships 10.9). `changeset publish` runs whichever `npm` is on `PATH`, so it uses this one.
+   Then `npm whoami` when the token is set, so a bad token stops the run before anything
    publishes; then `node tools/release.js --publish --push`, with `NODE_AUTH_TOKEN`
-   (the `NPM_TOKEN` secret) and `NPM_CONFIG_PROVENANCE=true`. It asks npm up to four
+   (the `NPM_TOKEN` secret, if set) and `NPM_CONFIG_PROVENANCE=true`. Per package, npm
+   publishes with the trusted publisher's OIDC token when one matches, otherwise with the token. It asks npm up to four
    times, 15 s apart, before calling a just-published package missing. Changesets publishes in
    dependency rounds (`@pnpm/deps.graph-sequencer`); within a round, in parallel.
    A failure stops before the next round, so the engine, which depends on the
@@ -438,12 +503,13 @@ Prerequisites:
   cannot read it; both release jobs therefore declare `environment: automation`.
 - The jobs declare the permissions they need: `contents: write` +
   `pull-requests: write` for phase 1, `contents: write` + `id-token: write` for
-  phase 2 (`id-token` for npm provenance, and later for trusted publishing).
-- **`NPM_TOKEN`, in the `automation` environment, for the first publish only.**
+  phase 2 (`id-token` for trusted publishing and npm provenance).
+- **`NPM_TOKEN`, in the `automation` environment, until trusted publishing takes over.**
   npm can attach a trusted publisher only to a package that already exists, so
   the bootstrap publish uses a short-lived granular token; once each package has
-  a trusted publisher, the token is revoked (release-day step 7). Without a token
-  and without trusted publishers, npm refuses the publish and nothing is tagged.
+  published through its trusted publisher, the token is deleted and revoked
+  (release-day step 7). A package with neither a token nor a matching publisher
+  fails with `ENEEDAUTH` and is not tagged.
 
 ### The release notes
 

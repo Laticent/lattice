@@ -36,7 +36,7 @@ concurrency:
 
 permissions:
   contents: write # push the tag, create the GitHub Release
-  id-token: write # npm provenance, when publishing
+  id-token: write # trusted publishing (npm trades this job's OIDC token for a publish token) and provenance
 
 jobs:
   publish:
@@ -56,7 +56,9 @@ jobs:
     # repo: stored here rather than repo-wide, it is unreadable from a PR branch,
     # so nothing a PR can run is able to publish to the registry. Repo- and
     # org-level secrets stay available to a job with an environment, so this
-    # narrows access without taking anything away.
+    # narrows access without taking anything away. Each package's trusted publisher
+    # on npmjs.com names this environment too (RELEASE.md, release-day step 7), so
+    # renaming it, or this file, breaks publishing until every publisher is redone.
     environment: automation
     steps:
       - uses: actions/checkout@v4
@@ -106,13 +108,25 @@ jobs:
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+      # Trusted publishing (npm trades this job's OIDC id-token for a short-lived publish token, so no
+      # NPM_TOKEN is needed) requires npm 11.5.1 or later, and Node 22 ships npm 10.9. The pin is exact
+      # and was at least two weeks old when chosen; 11.21.0+ also lets OIDC run `npm dist-tag`. It goes
+      # on PATH in place of the bundled npm, and `changeset publish` runs whichever `npm` PATH finds.
+      - name: Upgrade npm for trusted publishing
+        if: steps.gate.outputs.release == 'true'
+        run: |
+          npm install --global npm@11.21.3
+          npm --version
+
       # tools/release.js --publish: build:check, the strict publish-set check, the
       # engine's release notes and zip (before anything reaches npm), `changeset
       # publish` in dependency order, then the tags for what npm now has, pushed.
-      # NPM_TOKEN is the bootstrap credential (issue #3449, B7). Trusted publishing
-      # (npm authenticating with this job's id-token, no token) needs npm 11.5.1+, and
-      # Node 22 ships npm 10.9: a step that upgrades npm must land BEFORE the token
-      # is revoked. That is slice F's PR, not this one.
+      #
+      # Credentials, per package: npm tries OIDC first. When the package has a trusted publisher
+      # matching this repository, workflow file and environment, the OIDC token replaces NPM_TOKEN
+      # for that publish. When it has none (before the owner attaches them, release-day step 7),
+      # the exchange fails quietly and npm publishes with NPM_TOKEN. So this step works before and
+      # after the publishers exist, and NPM_TOKEN can be deleted once all fourteen have one.
       - name: Publish to npm, tag, push the tags
         id: publish
         if: steps.gate.outputs.release == 'true'
@@ -121,9 +135,10 @@ jobs:
           NPM_CONFIG_PROVENANCE: 'true'
         run: |
           if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::warning::NPM_TOKEN is not set. Without it npm refuses the publish and nothing is tagged (trusted publishing also needs an npm 11.5.1+ upgrade step this job does not have yet)."
+            echo "::notice::NPM_TOKEN is not set, so every package publishes through its npm trusted publisher. A package without one fails with ENEEDAUTH and is not tagged; attach its publisher (RELEASE.md, release-day step 7) and re-run."
           else
             # Prove the token authenticates before anything publishes: prints the npm user name, never the token.
+            # It checks the token only: npm's docs say whoami is not a check of trusted publishing.
             npm whoami
           fi
           node tools/release.js --publish --push
