@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: checkout-stall
 state: working
-updated: 2026-12-27T23:06:33Z
+updated: 2026-12-27T23:25:55Z
 budget: 1 agent runs (Opus)
 goal: "PR 2: sparse checkout + nightly tracking"
 waits_on: none
@@ -18,22 +18,23 @@ unblocks: none
 ---
 
 ## Where it stands
-P1 committed (c54546b0) and live: pr-closing-keywords checkout 3 s (was 16 s median), apt-cache-warm and
-apt-mirror-probe green with the retry pair (retry skipped). f68fa2b4 is a TEMPORARY seeded failure
-(GIT_NO_LAZY_FETCH=1 on pr-closing-keywords attempt 1) to prove the retry; revert it next.
-P2 tool tools/checkout-time.mjs drafted, untracked; live run: 150 of 685 runs, p95 19 s, 1 real stall (660 s).
+P1 (c54546b0) live: pr-closing-keywords checkout 3 s (was 16 s), apt-cache-warm and apt-mirror-probe
+green with the pair. Retry proved on a runner: seeded GIT_NO_LAZY_FETCH (f68fa2b4, reverted e538db6e),
+run 52185814992 job 161373732595: attempt 1 failed on the promisor fetch, the retry recreated the repo.
+P2 (90281c9c): tools/checkout-time.mjs + checkout-time-nightly.yml, comments-only alarm; live run
+150 of 685 runs, p95 19 s, one real 660 s stall. Next: checker code review, dispatches, card.
 Merge order: after #4631.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 live proof of the retry**
-   - why: the retry must recover a failed lazy fetch
-   - where: temp commit, pr-closing-keywords
-   - done when: retry green, then reverted
-   - evidence: run and job links in the PR body
-   - verify: log shows the promisor failure
+1. **Checker code review, then the card**
+   - why: blast radius needs one checker
+   - where: PR #4639
+   - done when: card posted, card ready sent
+   - evidence: dispatch runs, PR body
+   - verify: npm run queue:precheck
 2. **P2 · nightly checkout-time tracking**
    - why: a slow checkout should raise an alarm
    - where: tools/checkout-time.mjs + a nightly
