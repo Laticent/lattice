@@ -383,7 +383,11 @@ describe('compaction (§6.4): one lossless base, never a pending update', () => 
 });
 
 describe('what an open deck doc keeps in memory', () => {
-	it('keeps the lines each save changed, not the deck each save came from', () => {
+	// `applyLineDiff` ends in `spliceTo` only for a trailing-line edge case, so each is measured on its own.
+	it.each([
+		['applyLineDiff', applyLineDiff],
+		['spliceTo', (ytext: Y.Text, _from: string, to: string) => spliceTo(ytext, to)],
+	] as const)('%s keeps the lines each save changed, not the deck each save came from', (_name, write) => {
 		const lines = Array.from({ length: 20_000 }, (_, i) => `- point ${i}, which says something at length`);
 		const d = withText(1, lines.join('\n'));
 		const ytext = d.getText(DECK_TEXT);
@@ -391,7 +395,7 @@ describe('what an open deck doc keeps in memory', () => {
 		for (let k = 0; k < 30; k++) {
 			const from = ytext.toString();
 			lines[k * 600] = `- point ${k}, which now says something else`;
-			applyLineDiff(ytext, from, flat(lines.join('\n')));
+			write(ytext, from, flat(lines.join('\n')));
 		}
 		expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 25 MB or more
 		expect(ytext.toString()).toBe(lines.join('\n'));

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flat, heapHeld } from '@/lib/heap-held.test-helper';
 import { rebase } from './live-controller';
 import { applyOnto } from './text-rebase';
 
@@ -15,6 +16,14 @@ describe('rebase', () => {
 		const base = '# Title\n\nbody\n';
 		const next = '# Title\n\nnew body\n';
 		expect(apply(base, rebase(base, next, base))).toBe(next);
+	});
+
+	it('hands over the insert, not the deck it was cut from: the shared text keeps it all session', () => {
+		const base = flat('- one more point\n'.repeat(56_000)); // 952 kB
+		const before = heapHeld();
+		const kept = Array.from({ length: 30 }, (_, k) => rebase(base, flat(`${base}\n## Slide ${k}, added in one go\n`), base)?.insert);
+		expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 28 MB or more
+		expect(kept[29]).toContain('Slide 29');
 	});
 
 	it('keeps a remote insert that landed BEFORE the local change', () => {

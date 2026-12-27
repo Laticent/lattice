@@ -1,12 +1,14 @@
 // One edit, moved onto a text that has changed since. Its own module so Compose can merge a co-editor's change into its
 // emit (ComposeView.tsx) without loading the live session's transport.
 
+import { unsliced } from '@/lib/filo/patch';
+
 /**
  * The edit that turns `base` into `next`, located in `cur` (which may have moved on since `base`).
  * The changed span is found by the unchanged text on either side of it. When that text is gone the
  * edit is refused (null) rather than guessed: a guessed delete removes text the writer never saw, a
  * guessed replace doubles it, and a guessed insert lands mid-sentence in a co-author's line
- * (red-team round 2, finding 4).
+ * (red-team round 2, finding 4). The shared text keeps the insert for the whole session, so it is `unsliced`.
  */
 export function rebase(base: string, next: string, cur: string): { from: number; to: number; insert: string } | null {
 	let p = 0;
@@ -14,7 +16,7 @@ export function rebase(base: string, next: string, cur: string): { from: number;
 	while (p < min && base.charCodeAt(p) === next.charCodeAt(p)) p++;
 	let s = 0;
 	while (s < min - p && base.charCodeAt(base.length - 1 - s) === next.charCodeAt(next.length - 1 - s)) s++;
-	const insert = next.slice(p, next.length - s);
+	const insert = unsliced(next.slice(p, next.length - s));
 	const removed = base.slice(p, base.length - s);
 	if (cur === base) return { from: p, to: base.length - s, insert };
 	const ANCHOR = 24;

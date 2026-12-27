@@ -193,7 +193,7 @@ describe('what a patch keeps in memory', () => {
 			const before = heapHeld();
 			const kept = Array.from({ length: 30 }, () => make());
 			expect(kept.map((k) => words(k as never).length).every((n) => n > 12 && n < 100)).toBe(true);
-			expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 29 MB or more
+			expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 28 MB or more
 			expect(kept.length).toBe(30);
 		});
 	}

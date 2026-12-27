@@ -10,6 +10,6 @@ export function heapHeld(): number {
 	return process.memoryUsage().heapUsed / 1e6;
 }
 
-/** A string of its own, as an editor hands over: not a join of pieces, which would share their memory. Keep it under 1 MB:
+/** `s` as one flat string, not a join of pieces, which would share their memory. Keep it under 1 MB:
  *  Node holds a larger one outside the heap `heapHeld` counts. */
 export const flat = (s: string): string => Buffer.from(s).toString();

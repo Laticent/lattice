@@ -13,13 +13,17 @@ import { appendToEditor, expect, gotoStudio, openCoach, test, typeDeck } from '.
 // decks in the heap after a forced collection is the number of past texts something still holds. A whole deck has the first
 // slide AND a middle one. The renderer keeps its last 24 slides by design (single-slide-render.ts `SLICE_CACHE_MAX`), each
 // cut free of its deck, and those do not count.
+//
+// Letters typed one at a time into a deck kept in the browser: this cannot see a leak in undo steps or in the vault's
+// shared document, which need longer inserts. Those are measured in lib/filo/patch.test.ts and lib/vault/deck-doc.test.ts.
 const FIRST = 'EDIT-MEMORY-FIRST-SLIDE';
 const MIDDLE = 'EDIT-MEMORY-MIDDLE-SLIDE';
 // Under 1,024 characters, all a heap snapshot keeps of a string.
 const deck = `---\nmarp: true\n---\n\n## ${FIRST}\n\n- One\n\n---\n\n## ${MIDDLE}\n\n- Two\n\n---\n\n## The last slide\n\n- Three\n`;
-const EDITS = 12;
-// The limit is what a leak is: one more deck for every edit. A few either way is not one: the last six documents
+const EDITS = 24;
+// Half of the smallest leak there is, one more deck for every edit. The count itself moves by up to 5: the last six documents
 // (slide-boundaries.mjs `MEMO_MAX`) and the work in flight sometimes hold a second copy of the same text.
+const LIMIT = EDITS / 2;
 
 /** How many strings in the page's heap hold the whole deck, after a full collection (a heap snapshot collects first). */
 async function deckCopies(page: Page): Promise<number> {
@@ -50,8 +54,8 @@ async function decksKept(page: Page, edit: () => Promise<void>, atRest: () => Pr
 	return (await deckCopies(page)) - before;
 }
 
-// Two heap snapshots and 24 waits for lint: 35 to 48 s on a busy 4-core machine, over the default 60 s with a slow first paint.
-test.describe.configure({ timeout: 150_000 });
+// Two heap snapshots and 48 waits for lint: over the default 60 s on a busy machine.
+test.describe.configure({ timeout: 240_000 });
 
 for (const surface of ['Markdown source', 'Compose', 'Slide map open'] as const) {
 	test(`${surface}: past renders are released while editing`, async ({ page }) => {
@@ -79,7 +83,7 @@ for (const surface of ['Markdown source', 'Compose', 'Slide map open'] as const)
 			if (surface === 'Slide map open') await expect(page.locator('[data-map-rail] button[data-shows="poster"]')).toHaveCount(3, { timeout: 30_000 });
 		};
 		const kept = await decksKept(page, edit, pictured);
-		expect(kept, `${kept} more decks are held after ${EDITS} more edits`).toBeLessThan(EDITS);
+		expect(kept, `${kept} more decks are held after ${EDITS} more edits`).toBeLessThan(LIMIT);
 	});
 }
 
@@ -104,5 +108,5 @@ test('Markdown source: a lint pass an edit overtakes is released', async ({ page
 		await page.keyboard.type('x');
 		await page.evaluate(() => (window as unknown as { __heldLint?: () => void }).__heldLint?.());
 	});
-	expect(kept, `${kept} more decks are held after ${EDITS} more overtaken passes`).toBeLessThan(EDITS);
+	expect(kept, `${kept} more decks are held after ${EDITS} more overtaken passes`).toBeLessThan(LIMIT);
 });

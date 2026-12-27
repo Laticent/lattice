@@ -23,7 +23,7 @@ export interface Edit {
 }
 
 /** `s` as a string of its own. A slice of a deck keeps the WHOLE deck in memory for as long as the slice lives, so 100 small
- *  undo steps in a 1 MB deck held 99 MB under a 2 MB cap (#4609). The clone copies only the slice. */
+ *  undo steps in a 1 MB deck held 99 MB under a 2 MB cap (#4609). In V8 the clone copies only the slice's own characters. */
 export const unsliced = (s: string): string => structuredClone(s);
 
 /** Build a patch from edits against `text`, recording what each one deletes. Throws on edits
