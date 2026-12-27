@@ -13,43 +13,43 @@ checkpoint: 25% (picard)
 updated: 2026-12-27T23:08:21Z
 budget: 1 agent run (one checker, reused)
 goal: No Studio open blocks the page over 100 ms (4x CPU)
-waits_on: "#4612, #4597 (three first opens); #4609 first"
+waits_on: "after 1.0.0; #4609 fix, #4612, #4597"
 unblocks: none
 ---
 
 ## Where it stands
-The code is written, pushed and unit-tested, and one checker has read the diff; its four findings are fixed. The causes, the
-fixes and what is left are in `engineering/decisions/2026-12-27-studio-open-freezes.md`. The full timing run is going. The
-browser suites have not run on this code: CI skips them on a draft.
+Paused by the desk until after 1.0.0. The code is written, reviewed and timed, and the browser suites have run on it; the
+numbers and the misses are in the PR body. The causes and the fixes are in
+`engineering/decisions/2026-12-27-studio-open-freezes.md`. Full CI has not run: the PR is a draft.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · Measure base against branch**
-   - why: the PR has no final numbers
-   - where: `docs/scripts/open-bench.mjs`
-   - done when: every table has 3 alternated rounds
-   - evidence: the tables in the PR body
-   - verify: run the script with `ARMS=` on two builds
-2. **P1 · Run the browser suites**
-   - why: a draft's CI skips them
-   - where: `docs/e2e`, WebKit and Gecko included
-   - done when: green, or each failure shown to fail on main too
-   - evidence: the run's summary in the PR body
-   - verify: `npx playwright test --trace off`
-3. **P2 · Fill in the PR body, then the checker's grade**
-   - why: the proof plan's rows need their evidence
-   - where: PR #4605
-   - done when: every row has an artifact or says UNVERIFIED
-   - evidence: the card
-   - verify: `npm run queue:precheck`
-4. **P2 · Rebase after #4609**
-   - why: both change `StudioShell.tsx`
+1. **P1 · Rebase after the #4609 fix, #4612 and #4597**
+   - why: `fix/studio-edit-memory` conflicts in `StudioShell.tsx`; the other two shorten three first opens
    - where: the fix functions (`refine` to `applyAll`)
    - done when: theirs stay plain functions, with our edits inside
    - evidence: `open-gate.test.tsx` and their memory test are green
    - verify: `cd docs && npx vitest run src/components/studio`
+2. **P1 · Time it again, `main` against the rebased branch**
+   - why: today's numbers predate those three changes
+   - where: `docs/scripts/open-bench.mjs`
+   - done when: every table in the PR body has 3 alternated rounds, 10 where the gain is small or the ranges overlap
+   - evidence: the tables in the PR body
+   - verify: build both, serve each, then `ARMS=base=<url>,new=<url> ROUNDS=3 node scripts/open-bench.mjs`
+3. **P1 · Full CI, then the same checker's grade and the card**
+   - why: the first grade was MEDIUM; its points are closed but not graded again
+   - where: PR #4605, marked ready only on the desk's word
+   - done when: CI is green and the card is posted
+   - evidence: the card
+   - verify: `npm run queue:precheck`
+4. **P2 · iPhone Simulator run**
+   - why: the keyboard is only simulated here
+   - where: Share, Feedback and Chat, upright and sideways, keyboard up and closed
+   - done when: each stands on the keyboard and drops back
+   - evidence: the run's link on the card
+   - verify: `platform-suites.yml`
 
 ## Gotchas met
 - A headless browser can get the `lite` device tier: the bench now asks for one and prints it.
