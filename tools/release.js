@@ -203,9 +203,9 @@ function releaseNotes(root, version, items) {
   if (title) out.push(title, '');
   if (isPrerelease(version)) {
     out.push(
-      `> **This is a release candidate.** \`${version}\` is on npm under the \`${PRERELEASE_DIST_TAG}\` tag, so add ` +
-      `\`@${PRERELEASE_DIST_TAG}\` to try it: \`npx @laticent/feybon@${PRERELEASE_DIST_TAG} deck.md deck.pdf\`. ` +
-      `These notes describe ${notesVersion(version)}, which follows it.`,
+      `> **This is a release candidate.** Until ${notesVersion(version)} ships, add \`@${PRERELEASE_DIST_TAG}\` to the package name ` +
+      `in each command below, for example \`npx @laticent/feybon@${PRERELEASE_DIST_TAG} deck.md deck.pdf\` or ` +
+      `\`npm install -g @laticent/feybon@${PRERELEASE_DIST_TAG}\`. These notes describe the final ${notesVersion(version)}.`,
       '',
     );
   }

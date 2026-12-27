@@ -341,7 +341,7 @@ describe('the release candidate: 1.0.0-rc.1 under npm `next` (issue #3518, owner
     assert.ok(r.tags.includes(`v${RC}`) && r.tags.includes(`${ENGINE}@${RC}`), 'the candidate gets its own tags, not v1.0.0');
     const notes = fs.readFileSync(r.notesFile, 'utf8');
     // The banner sits under the curated title, never above it, and the curated body follows it.
-    assert.match(notes, /^# Feybon 1\.0\.0\n\n> \*\*This is a release candidate\.\*\* `1\.0\.0-rc\.1` is on npm under the `next` tag.*`npx @laticent\/feybon@next deck\.md deck\.pdf`.*\n\n- Curated highlight\./);
+    assert.match(notes, /^# Feybon 1\.0\.0\n\n> \*\*This is a release candidate\.\*\* Until 1\.0\.0 ships, add `@next` to the package name in each command below.*`npx @laticent\/feybon@next deck\.md deck\.pdf`.*\n\n- Curated highlight\./);
   });
 
   test('a recovery run at the candidate\'s commit, with only a library left, still publishes to `next`', (t) => {
