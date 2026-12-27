@@ -114,6 +114,19 @@ describe('writeIntoCaptureShell', () => {
 		expect(ready).toHaveBeenCalledTimes(1);
 	});
 
+	it('writes nothing into a page that is not the shell, and says so once the fallback has run', async () => {
+		const { frame, written, writes } = standIn();
+		written.querySelector = () => ({ getAttribute: () => "default-src 'self'" }); // the offline page's own policy
+		const order: string[] = [];
+		const ready = vi.fn();
+		const slidesIn = writeIntoCaptureShell(frame, 'shell.html', doc(2), ready, () => order.push('fallback')).then(() => order.push('slides in'));
+		await frame.onload();
+		await slidesIn;
+		expect(order).toEqual(['fallback', 'slides in']);
+		expect(writes).toEqual([]);
+		expect(ready).not.toHaveBeenCalled();
+	});
+
 	it('stops when the frame leaves the page', async () => {
 		const { frame, written, writes } = standIn();
 		const ready = vi.fn();
