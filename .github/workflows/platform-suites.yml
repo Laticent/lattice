@@ -98,7 +98,19 @@ jobs:
       count: ${{ steps.plan.outputs.count }}
       docs_site: ${{ steps.plan.outputs.docs_site }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4 # tools/platform-suites-plan.js and .github/platform-suites.json
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            tools
+            .github
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
+        with:
+          sparse-checkout: |
+            tools
+            .github
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -317,6 +329,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: tools
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: tools
       - name: Download the suites' artifacts (the no-session marks)

@@ -269,6 +269,28 @@ function issueWriters() {
   return out;
 }
 
+/**
+ * A SPARSE CHECKOUT AND ITS RETRY. Every sparse checkout is `continue-on-error: true` and is
+ * followed by the identical checkout, run only on its failure (sparse-checkout-tools.test.js,
+ * engineering/gotchas/ci.md "A sparse checkout"). The first attempt's death cannot read as a
+ * measured green: either the retry checks out and the job measures as normal, or the retry
+ * fails, the job fails, and the measuring step never runs, which the stand-down's outcome guard
+ * on that step already reads. Only that exact shape is exempt from the guard below.
+ */
+function retriedCheckout(steps, i) {
+  const first = steps[i];
+  const retry = steps[i + 1];
+  const isCo = (s) => /^actions\/checkout@/.test(s?.uses || '');
+  return (
+    isCo(first) &&
+    isCo(retry) &&
+    retry.uses === first.uses &&
+    JSON.stringify(retry.with) === JSON.stringify(first.with) &&
+    norm(retry.if).includes(`steps.${first.id}.outcome == 'failure'`) &&
+    retry['continue-on-error'] !== true
+  );
+}
+
 /** Every SCHEDULED job that files a rolling issue. */
 function alarmJobs() {
   const out = [];
@@ -597,6 +619,18 @@ test('nightly alarm contract', async (t) => {
     }
   });
 
+  await t.test('a retried sparse checkout is exempt from the outcome guard, and only an exact retry is (failing arms)', () => {
+    const co = (extra = {}) => ({ uses: 'actions/checkout@v4', with: { 'sparse-checkout': 'tools' }, ...extra });
+    const first = co({ id: 'checkout', 'continue-on-error': true });
+    const retry = co({ if: "steps.checkout.outcome == 'failure'" });
+    assert.equal(retriedCheckout([first, retry], 0), true);
+    assert.equal(retriedCheckout([first, { run: 'true' }], 0), false, 'no retry after it: still guarded');
+    assert.equal(retriedCheckout([first, co({ if: "steps.checkout.outcome == 'failure'", with: { 'sparse-checkout': '.github' } })], 0), false, 'a retry of a different checkout');
+    assert.equal(retriedCheckout([first, co()], 0), false, 'a retry that runs every time');
+    assert.equal(retriedCheckout([first, co({ if: "steps.checkout.outcome == 'failure'", 'continue-on-error': true })], 0), false, 'a retry that may itself fail quietly');
+    assert.equal(retriedCheckout([{ ...first, uses: undefined, run: 'probe' }, retry], 0), false, 'only a checkout');
+  });
+
   await t.test('every step that may fail quietly is outcome-guarded by the stand-down', () => {
     // The arm above pairs an outcome guard to every step whose OUTPUT the
     // condition reads. That is not the whole rule, and the gap was real: in
@@ -624,6 +658,7 @@ test('nightly alarm contract', async (t) => {
       for (const [i, step] of steps.entries()) {
         if (step['continue-on-error'] !== true || !step.id) continue;
         if (i > lastMeasured) continue; // runs after the verdict — cannot corrupt it
+        if (retriedCheckout(steps, i)) continue; // its retry fails the job instead (below)
         checked++;
         assert.ok(
           new RegExp(`steps\\.${step.id}\\.outcome\\s*==\\s*'success'`).test(cond),

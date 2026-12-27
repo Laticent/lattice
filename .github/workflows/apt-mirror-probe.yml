@@ -37,6 +37,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            tools/apt-mirror-probe.mjs
+            .github/actions/apt-cached/apt-setup.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: |
             tools/apt-mirror-probe.mjs

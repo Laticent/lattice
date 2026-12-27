@@ -23,7 +23,19 @@ jobs:
   sync:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4 # tools/sync-labels.js and .github/labels.json
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            tools
+            .github
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
+        with:
+          sparse-checkout: |
+            tools
+            .github
       - uses: actions/setup-node@v4
         with:
           node-version: 22

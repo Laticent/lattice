@@ -166,6 +166,16 @@ jobs:
     steps:
       # The join needs only the pure ratchet module and the committed baseline: no npm ci.
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            tools/fit-ratchet-join.js
+            tools/lib/fit-harness/ratchet.js
+            test/fit/baseline.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: |
             tools/fit-ratchet-join.js
