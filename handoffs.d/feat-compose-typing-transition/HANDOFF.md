@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: perf-compose-typing
 state: working
-updated: 2026-12-27T18:50:03Z
+updated: 2026-12-27T19:22:20Z
 budget: 2 agent runs (Opus)
 goal: a letter typed in Compose shows at once, and nothing typed is lost
 waits_on: the 1.0.0 release, to merge
