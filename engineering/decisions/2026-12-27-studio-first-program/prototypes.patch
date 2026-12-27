@@ -196,12 +196,29 @@ index 000000000..29aee054c
 +	console.log(JSON.stringify({ B, mode, arm, early, ...o, text: undefined, errs: errs.slice(0, 3) })); await ctx.close(); s.close();
 +}
 +await b.close();
+diff --git a/docs/scripts/p9-look.mjs b/docs/scripts/p9-look.mjs
+new file mode 100644
+index 000000000..3cb0c3027
+--- /dev/null
++++ b/docs/scripts/p9-look.mjs
+@@ -0,0 +1,11 @@
++// SCRATCH: pictures of the bars before, at and after the switch, on a slowed phone, plus what each drawn control does.
++import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
++const arm = process.env.ARM, out = process.env.OUT; const srv = spawn('node', ['/home/user/feybon/docs/scripts/serve-h2.mjs', `/home/user/feybon/.scratch/p9/arms/${arm}`, '4470']); await new Promise((f) => setTimeout(f, 2000));
++const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: [`--ignore-certificate-errors-spki-list=${fs.readFileSync(path.join(os.tmpdir(), 'feybon-h2-spki-4470'), 'utf8').trim()}`] }); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
++const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200))); const c = await ctx.newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await c.send('Network.enable'); await c.send('Network.emulateNetworkConditions', { offline: false, latency: 80, downloadThroughput: 750000, uploadThroughput: 375000 });
++await p.goto('https://localhost:4470/studio/', { waitUntil: 'commit' }); await p.waitForFunction(() => performance.getEntriesByName('p9-live').length); await p.screenshot({ path: `${out}-1live.png` });
++if (process.env.NEXT) { await p.locator('.ssr-panehdr [aria-label="Next slide"]').click(); await p.screenshot({ path: `${out}-1b-next.png` }); }
++if (process.env.EDIT) { await p.locator('.ssr-actionbar [aria-label^="Compose"]').click(); }
++await p.waitForFunction(() => performance.getEntriesByName('p9-slide').length, null, { timeout: 20000 }); await new Promise((f) => setTimeout(f, 300)); await p.screenshot({ path: `${out}-2slide.png` });
++await p.waitForFunction(() => performance.getEntriesByName('p9-spine-taken').length, null, { timeout: 20000 }); await p.screenshot({ path: `${out}-3taken.png` }); await new Promise((f) => setTimeout(f, 4000)); await p.screenshot({ path: `${out}-4settled.png` });
++console.log(await p.evaluate(() => JSON.stringify({ marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('p9')).map((m) => [m.name, Math.round(m.startTime)]), shell: !!document.getElementById('studio-ssr-shell') })), errs); await b.close(); srv.kill();
 diff --git a/docs/scripts/p9-loss.mjs b/docs/scripts/p9-loss.mjs
 new file mode 100644
-index 000000000..364b4ebdb
+index 000000000..f3e2832ee
 --- /dev/null
 +++ b/docs/scripts/p9-loss.mjs
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,27 @@
 +// The ways typed text could be lost at the switch. Each case is a fresh browser profile; text is checked in the page AND after a reload.
 +import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 +const pw = createRequire(import.meta.url)('playwright'); const B = process.env.BROWSER || 'chromium'; const RUNS = +(process.env.RUNS || 1); const ARM = process.env.ARM || 'c4q'; const LAG = +(process.env.LAG || 120); const dir = `/home/user/feybon/.scratch/p9/arms/${ARM}`;
@@ -212,27 +229,48 @@ index 000000000..364b4ebdb
 +const ctxNew = () => b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 +const open = async (ctx, u = U) => { const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message.slice(0, 140))); await p.goto(u, { waitUntil: 'commit' }); return p; };
 +const mark = (p, n) => p.evaluate((n) => performance.getEntriesByName(n).length > 0, n); const live = (p) => until(() => p.evaluate(() => { const e = document.getElementById('studio-ssr-shell'); return document.readyState !== 'loading' && (!e || !!e.dataset.handoff); }));
-+const editor = async (p, nth) => { await until(() => p.evaluate(() => { const vis = [...document.querySelectorAll('.ProseMirror')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'); if (vis) return true; const c = [...document.querySelectorAll('[aria-label="Compose — rich editor"]')].find((e) => e.getClientRects().length && !e.closest('#studio-ssr-shell')); c?.click(); return false; })); await p.evaluate((n) => { const pm = [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'); pm.focus(); const s = getSelection(); s.selectAllChildren(pm.querySelectorAll('h1,h2')[n]); s.collapseToEnd(); }, nth); };
++const editor = async (p, nth) => { await until(() => p.evaluate(() => { const vis = [...document.querySelectorAll('.ProseMirror')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'); if (vis) return true; const c = [...document.querySelectorAll('[aria-label="Compose — rich editor"]')].find((e) => e.getClientRects().length && !e.closest('[inert]')); c?.click(); return false; })); await p.evaluate((n) => { const pm = [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'); pm.focus(); const s = getSelection(); s.selectAllChildren(pm.querySelectorAll('h1,h2')[n]); s.collapseToEnd(); }, nth); };
 +const text = (p) => p.evaluate(() => [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length)?.textContent ?? ''); const early = (p) => p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('feybon-studio-early:')).length);
 +const reread = async (ctx) => { const p = await open(ctx); await live(p); await editor(p, 0); await nap(700); const t = await text(p); await p.close(); return t; };
++const once = (t, w) => t.split(w).length === 2; // present, and not twice
 +const CASES = {
-+	async close(ctx) { const p = await open(ctx); await editor(p, 0); await p.keyboard.type(' KEPTONE'); const before = !(await mark(p, 'p9-spine-taken')); await p.close(); const t = await reread(ctx); const q = await open(ctx); await live(q); await nap(2500); const left = await early(q); return { before, ok: t.includes('KEPTONE') && t.split('KEPTONE').length === 2, left }; },
-+	async savedDeck(ctx) { const a = await open(ctx); await live(a); await editor(a, 0); await a.keyboard.type(' SAVEDONE'); await nap(1800); await a.close(); const p = await open(ctx); let n = 0; await editor(p, 0); const before = !(await mark(p, 'p9-spine-taken')); const opened = (await text(p)).includes('SAVEDONE'); await p.keyboard.type(' LATERTWO'); await until(() => mark(p, 'p9-adopted-compose')); await live(p); await nap(1500); const both = await text(p); for (; n < 6; n++) { await p.keyboard.press('Control+z'); await nap(300); if (!(await text(p)).includes('LATERTWO')) break; } const undone = (await text(p)).includes('SAVEDONE'); await p.keyboard.press('Control+z'); await nap(400); const older = !(await text(p)).includes('SAVEDONE'); await p.keyboard.press('Control+Shift+z'); await nap(250); for (let i = 0; i <= n; i++) { await p.keyboard.press('Control+Shift+z'); await nap(250); } await nap(1500); await p.close(); const t = await reread(ctx); return { before, opened, undone, older, steps: n + 1, ok: both.includes('SAVEDONE') && both.includes('LATERTWO') && t.includes('SAVEDONE') && t.includes('LATERTWO') }; },
-+	async twoTabs(ctx) { const [p, q] = await Promise.all([open(ctx), open(ctx)]); await editor(p, 0); await p.keyboard.type(' TABONE'); await editor(q, 1); await q.keyboard.type(' TABTWO'); const before = [!(await mark(p, 'p9-spine-taken')), !(await mark(q, 'p9-spine-taken'))]; await Promise.all([live(p), live(q)]); await nap(+(process.env.WAIT || 4000)); const [x, y] = [await text(p), await text(q)]; await p.close(); await q.close(); const t = await reread(ctx); return { before, ok: t.includes('TABONE') && t.includes('TABTWO'), tab1: [x.includes('TABONE'), x.includes('TABTWO')], tab2: [y.includes('TABONE'), y.includes('TABTWO')] }; },
-+	async twoTabsSaved(ctx) { const a = await open(ctx); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(2500); await a.close(); const o = await CASES.twoTabs(ctx); const t = await reread(ctx); return { ...o, seed: t.includes('SEED') }; },
-+	async otherTabSaves(ctx) { const a = await open(ctx); await live(a); await editor(a, 1); await a.keyboard.type(' FIRST'); await nap(1500); const p = await open(ctx); await editor(p, 0); await p.keyboard.type(' EARLY'); const before = !(await mark(p, 'p9-spine-taken')); await a.bringToFront(); await a.keyboard.type(' MEANWHILE'); await until(() => mark(p, 'p9-adopted-compose')); await live(p); await nap(3500); const merged = await mark(p, 'p9-merged'); await a.close(); await p.close(); const t = await reread(ctx); return { before, merged, ok: ['FIRST', 'EARLY', 'MEANWHILE'].every((w) => t.includes(w)), has: ['FIRST', 'EARLY', 'MEANWHILE'].map((w) => t.includes(w)) }; },
++	async close(ctx) { const p = await open(ctx); await editor(p, 0); await p.keyboard.type(' KEPTONE'); const before = !(await mark(p, 'p9-spine-taken')); await p.close(); const t = await reread(ctx); const q = await open(ctx); await live(q); await nap(2500); const left = await early(q); return { before, ok: once(t, 'KEPTONE') && t.split('KEPTONE').length === 2, left }; },
++	async savedDeck(ctx) { const a = await open(ctx); await live(a); await editor(a, 0); await a.keyboard.type(' SAVEDONE'); await nap(1800); await a.close(); const p = await open(ctx); let n = 0; await editor(p, 0); const before = !(await mark(p, 'p9-spine-taken')); const opened = (await text(p)).includes('SAVEDONE'); await p.keyboard.type(' LATERTWO'); await until(() => mark(p, 'p9-adopted-compose')); await live(p); await nap(1500); const both = await text(p); for (; n < 6; n++) { await p.keyboard.press('Control+z'); await nap(300); if (!(await text(p)).includes('LATERTWO')) break; } const undone = (await text(p)).includes('SAVEDONE'); await p.keyboard.press('Control+z'); await nap(400); const older = !(await text(p)).includes('SAVEDONE'); await p.keyboard.press('Control+Shift+z'); await nap(250); for (let i = 0; i <= n; i++) { await p.keyboard.press('Control+Shift+z'); await nap(250); } await nap(1500); await p.close(); const t = await reread(ctx); return { before, opened, undone, older, steps: n + 1, ok: both.includes('SAVEDONE') && both.includes('LATERTWO') && once(t, 'SAVEDONE') && once(t, 'LATERTWO') }; },
++	async twoTabs(ctx) { const [p, q] = await Promise.all([open(ctx), open(ctx)]); await editor(p, 0); await p.keyboard.type(' TABONE'); await editor(q, 1); await q.keyboard.type(' TABTWO'); const before = [!(await mark(p, 'p9-spine-taken')), !(await mark(q, 'p9-spine-taken'))]; await Promise.all([live(p), live(q)]); await nap(+(process.env.WAIT || 4000)); const [x, y] = [await text(p), await text(q)]; const lg = async (p) => { const v = await p.evaluate(() => window.__log); return v; }; if (process.env.DBG && !(x.includes('TABTWO') && y.includes('TABONE'))) console.log('LOG1', JSON.stringify(await lg(p)), '\nLOG2', JSON.stringify(await lg(q))); await p.close(); await q.close(); const t = await reread(ctx); return { before, ok: once(t, 'TABONE') && once(t, 'TABTWO'), tab1: [x.includes('TABONE'), x.includes('TABTWO')], tab2: [y.includes('TABONE'), y.includes('TABTWO')] }; },
++	async twoTabsSaved(ctx) { const a = await open(ctx); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(2500); await a.close(); const o = await CASES.twoTabs(ctx); const t = await reread(ctx); return { ...o, seed: once(t, 'SEED') }; },
++	async twoTabsSettled(ctx) { const a = await open(ctx); await live(a); await nap(3000); const c = await open(ctx); await live(c); await nap(3000); await a.bringToFront(); await editor(a, 0); await a.keyboard.type(' TABONE'); await nap(3000); await c.bringToFront(); await editor(c, 1); await until(async () => (await text(c)).includes('TABONE'), 6000); const saw = (await text(c)).includes('TABONE'); await c.keyboard.type(' TABTWO'); await nap(5000); await a.close(); await c.close(); const t = await reread(ctx); return { saw, ok: once(t, 'TABONE') && once(t, 'TABTWO') }; },
++	async otherTabSaves(ctx) { const a = await open(ctx); await live(a); await editor(a, 1); await a.keyboard.type(' FIRST'); await nap(1500); const p = await open(ctx); await editor(p, 0); await p.keyboard.type(' EARLY'); const before = !(await mark(p, 'p9-spine-taken')); await a.bringToFront(); await a.keyboard.type(' MEANWHILE'); await until(() => mark(p, 'p9-adopted-compose')); await live(p); await nap(3500); const merged = await mark(p, 'p9-merged'); await a.close(); await p.close(); const t = await reread(ctx); return { before, merged, ok: ['FIRST', 'EARLY', 'MEANWHILE'].every((w) => once(t, w)), has: ['FIRST', 'EARLY', 'MEANWHILE'].map((w) => once(t, w)) }; },
 +	async liveLink(ctx) { const p = await open(ctx, `${U}#live=abc`); await live(p); await nap(500); const o = await p.evaluate(() => ({ aside: performance.getEntriesByName('p9-aside').length > 0, spine: !!document.querySelector('[data-spine]'), shellUp: !!document.querySelector('[data-studio-root]') })); return { ...o, ok: o.aside && !o.spine && o.shellUp }; },
 +	async hosting(ctx) { const a = await open(ctx); await live(a); await a.evaluate(() => sessionStorage.setItem('feybon-live-host', '"x"')); await a.reload({ waitUntil: 'commit' }); await live(a); const o = await a.evaluate(() => ({ aside: performance.getEntriesByName('p9-aside').length > 0, spine: !!document.querySelector('[data-spine]') })); return { ...o, ok: o.aside && !o.spine }; },
-+	async vaultOnly(ctx) { const a = await open(ctx); await live(a); await editor(a, 0); await a.keyboard.type(' INVAULT'); await nap(2500); await a.close(); const z = await ctx.newPage(); await z.goto(U + 'component-catalog.json').catch(() => {}); const had = await z.evaluate(() => { const v = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').some((e) => e.vault); localStorage.removeItem('feybon-studio-boot-src'); return v; }); await z.close(); const p = await open(ctx); await live(p); const aside = await mark(p, 'p9-aside'); await editor(p, 0); await until(async () => (await text(p)).includes('INVAULT'), 9000); const t = await text(p); return { had, aside, head: t.slice(0, 60), src: await p.evaluate(() => Object.keys(localStorage).filter((k) => /src|index/.test(k)).map((k) => k + '=' + localStorage.getItem(k).length)), ok: t.includes('INVAULT') }; },
++	async vaultOnly(ctx) { const a = await open(ctx); await live(a); await editor(a, 0); await a.keyboard.type(' INVAULT'); await nap(2500); await a.close(); const z = await ctx.newPage(); await z.goto(U + 'component-catalog.json').catch(() => {}); const had = await z.evaluate(() => { const v = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').some((e) => e.vault); localStorage.removeItem('feybon-studio-boot-src'); return v; }); await z.close(); const p = await open(ctx); await live(p); const aside = await mark(p, 'p9-aside'); await editor(p, 0); await until(async () => (await text(p)).includes('INVAULT'), 9000); const t = await text(p); return { had, aside, head: t.slice(0, 60), src: await p.evaluate(() => Object.keys(localStorage).filter((k) => /src|index/.test(k)).map((k) => k + '=' + localStorage.getItem(k).length)), ok: once(t, 'INVAULT') }; },
 +};
 +for (const c of (process.env.CASES || Object.keys(CASES).join()).split(',')) for (let r = 0; r < RUNS; r++) { const ctx = await ctxNew(); let o; try { o = await CASES[c](ctx); } catch (e) { o = { ok: false, threw: e.message.slice(0, 160) }; } console.log(JSON.stringify({ B, arm: ARM, case: c, ...o, errs: ctx.pages().flatMap((p) => p.errs ?? []).slice(0, 2) })); await ctx.close(); }
 +await b.close(); s.close();
+diff --git a/docs/scripts/p9-menu.mjs b/docs/scripts/p9-menu.mjs
+new file mode 100644
+index 000000000..85a13a970
+--- /dev/null
++++ b/docs/scripts/p9-menu.mjs
+@@ -0,0 +1,13 @@
++// SCRATCH: open the menu before the shell, tap a row, and see its panel arrive. Then the same row after the shell is up with the first program's menu still open.
++import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
++const { chromium } = createRequire('/home/user/feybon/docs/')('playwright'); const dir = `/home/user/feybon/.scratch/p9/arms/${process.env.ARM}`; const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
++const s = http.createServer((q, r) => { let f = path.join(dir, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }); r.end(e ? '' : d); }); }); await new Promise((f) => s.listen(0, 'localhost', f));
++const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
++for (const wait of [0, 6000]) for (const row of ['Library', 'Version history', 'Settings', 'Search / commands']) {
++	const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 160))); const c = await ctx.newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 });
++	await p.goto(`http://localhost:${s.address().port}/studio/`, { waitUntil: 'commit' }); await p.waitForFunction(() => performance.getEntriesByName('p9-live').length); await p.locator('.ssr-topbar [aria-label="Menu"]:visible').click();
++	await p.getByRole('dialog').first().waitFor(); const early = !(await p.evaluate(() => performance.getEntriesByName('p9-spine-taken').length)); await p.waitForTimeout(wait);
++	await p.getByRole('dialog').getByRole('button', { name: row }).first().click(); let head = null; for (let i = 0; i < 80 && !head; i++) { await p.waitForTimeout(100); head = await p.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].filter((e) => e.getClientRects().length && e.dataset.state !== 'closed'); const t = d.at(-1)?.innerText.replace(/\s+/g, ' ').slice(0, 60); return t && !t.includes('Search / commands') ? t : null; }); }
++	console.log(JSON.stringify({ wait, row, early, head, errs })); if (row === 'Library' && !wait) await p.screenshot({ path: '/home/user/feybon/.scratch/p9/menu.png' }); await ctx.close();
++}
++await b.close(); s.close();
 diff --git a/docs/scripts/p9-open.mjs b/docs/scripts/p9-open.mjs
 new file mode 100644
-index 000000000..9fc03c697
+index 000000000..3c6a56a96
 --- /dev/null
 +++ b/docs/scripts/p9-open.mjs
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,37 @@
 +// Tap ONE control as early as it answers; when is its RESULT on screen? ACT=Present | Share | Next slide
 +import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { createRequire } from 'node:module';
 +const { chromium } = createRequire(import.meta.url)('playwright');
@@ -242,15 +280,16 @@ index 000000000..9fc03c697
 +const inPage = (act) => {
 +	const m = (window.__o = {}); const t = () => Math.round(performance.now());
 +	const vis = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility === 'visible';
-+	const count = () => [...document.querySelectorAll('[data-shell-unknowable="slide-counter"]')].filter((e) => !e.closest('[inert]') && !e.closest('#studio-ssr-shell') && vis(e)).some((e) => /\b2 \/ /.test(e.textContent));
++	const count = () => [...document.querySelectorAll('[data-shell-unknowable="slide-counter"]')].filter((e) => !e.closest('[inert]') && vis(e)).some((e) => /\b2 \/ /.test(e.textContent));
 +	const seen = (f) => { if (!f || !vis(f)) return false; let o = 1; for (let n = f; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o > 0.98 && f.contentWindow?.__feybonFontsSettled !== false; };
 +	const frame = (sel, re) => seen(document.querySelector(sel)) && re.test((document.querySelector(sel)?.contentDocument?.querySelector('.feybon section')?.textContent ?? '').replace(/\s+/g, ' '));
 +	const tick = () => {
 +		const now = t();
-+		if (m.tap == null) for (const e of document.querySelectorAll(`[aria-label="${act}"]`)) { const r = e.getBoundingClientRect(); if (!r.width) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (h && e.contains(h) && !e.closest('#studio-ssr-shell') && e.tagName === 'BUTTON') { m.tap = now; e.click(); break; } }
++		if (m.tap == null) for (const e of document.querySelectorAll(`[aria-label="${act}"]`)) { const r = e.getBoundingClientRect(); if (!r.width) continue; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (h && e.contains(h) && !e.closest('[inert]') && e.tagName === 'BUTTON') { m.tap = now; e.click(); break; } }
 +		if (m.tap != null) {
 +			if (act === 'Present' && frame('[aria-label="Presented slide"] iframe.live', /You tell the story/)) m.done ??= now;
 +			if (act === 'Share') { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => vis(x) && x.querySelectorAll('button').length > 3); if (d) m.done ??= now; }
++			const T = { 'Toggle Coach': /Coach/, 'Toggle Chat': /Chat/, 'Slide & deck': /deck|slide/i, Menu: /Library|Decks|Foundry|History/ }[act]; if (T) { const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => vis(x) && T.test(x.innerText) && x.innerText.length > 80 && x.getBoundingClientRect().left > -5 && x.getBoundingClientRect().right < 395); if (d) { m.done ??= now; m.len ??= d.innerText.length; m.head ??= d.innerText.slice(0, 60); } }
 +			if (act === 'Next slide') { if (count()) m.count ??= now; if (frame('[aria-label="Live deck preview"] iframe.live', /Spend the evening/)) m.done ??= now; }
 +		}
 +		requestAnimationFrame(tick);
@@ -322,6 +361,27 @@ index 000000000..3f877a39a
 +const med=(a)=>a.sort((x,y)=>x-y)[a.length>>1];
 +console.log('at',all.map(a=>Math.round(a.at)).join(' '));
 +for(const t of MODE==='cpu'?['mod','incl','fn','evals']:['mod']){ const keys=new Set(all.flatMap(a=>Object.keys(a[t]))); const rows=[...keys].map(k=>[k,med(all.map(a=>a[t][k]||0))]).sort((a,b)=>b[1]-a[1]).slice(0,+(process.env.TOP||45)); console.log('\n## '+t); for(const [k,v] of rows) console.log(v.toFixed(0).padStart(6),k.slice(0,140)); }
+diff --git a/docs/scripts/p9-rotate.mjs b/docs/scripts/p9-rotate.mjs
+new file mode 100644
+index 000000000..aa03fc798
+--- /dev/null
++++ b/docs/scripts/p9-rotate.mjs
+@@ -0,0 +1,15 @@
++// Turn the phone sideways and back, after the switch: does the slide stay on screen, in how many frames, and does the text survive?
++import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
++const pw = createRequire(import.meta.url)('playwright'); const B = process.env.BROWSER || 'chromium'; const dir = '/home/user/feybon/.scratch/p9/arms/';
++const T = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
++const b = await pw[B].launch(B === 'chromium' ? { executablePath: process.env.CHROME_PATH } : {}); const nap = (ms) => new Promise((f) => setTimeout(f, ms));
++for (const arm of process.env.ARMSET.split(',')) {
++	const s = http.createServer((q, r) => { let f = path.join(dir, arm, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html'; fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] ?? 'application/octet-stream' }); r.end(e ? '' : d); }); }); await new Promise((f) => s.listen(0, 'localhost', f));
++	const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
++	await p.addInitScript(() => { if (window.top !== window) return; const m = (window.__r = { frames: 0 }); let F; const t = () => { const f = [...document.querySelectorAll('[aria-label="Live deck preview"] iframe.live')].find((e) => e.getClientRects().length); if (f && f !== F) { F = f; m.frames++; } requestAnimationFrame(t); }; requestAnimationFrame(t); });
++	await p.goto(`http://localhost:${s.address().port}/studio/`); await nap(6000);
++	const look = () => p.evaluate(() => { const f = [...document.querySelectorAll('[aria-label="Live deck preview"] iframe.live')].find((e) => e.getClientRects().length); const r = f?.getBoundingClientRect(); return { box: r && [r.x, r.y, r.width, r.height].map((v) => +v.toFixed(0)).join(), slide: !!f?.contentDocument?.querySelector('.feybon section'), frames: window.__r.frames, h: document.documentElement.scrollHeight }; });
++	const o = { B, arm, up: await look() }; await p.setViewportSize({ width: 844, height: 390 }); await nap(2500); o.side = await look(); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}.${B}.${arm}.png` }); await p.setViewportSize({ width: 390, height: 844 }); await nap(2500); o.back = await look();
++	await p.evaluate(() => [...document.querySelectorAll('[aria-label="Compose — rich editor"]')].find((e) => e.getClientRects().length)?.click()); await nap(2000); o.editor = await p.evaluate(() => [...document.querySelectorAll('.ProseMirror')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible' && e.textContent.length > 200)); console.log(JSON.stringify({ ...o, errs: errs.slice(0, 2) })); await ctx.close(); s.close();
++}
++await b.close();
 diff --git a/docs/scripts/p9-strip.mjs b/docs/scripts/p9-strip.mjs
 new file mode 100644
 index 000000000..e072c0055
@@ -713,24 +773,24 @@ index 000000000..187a69df7
 +}
 diff --git a/docs/src/components/studio/P9Core4.tsx b/docs/src/components/studio/P9Core4.tsx
 new file mode 100644
-index 000000000..f91f24945
+index 000000000..8e8ce5abe
 --- /dev/null
 +++ b/docs/src/components/studio/P9Core4.tsx
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,109 @@
 +// SCRATCH PROTOTYPE: the first program keeps its preview frame and its editor; the shell adopts them.
 +import * as React from 'react';
 +import { core, usePublished } from './p9-adopt';
 +import { createPortal } from 'react-dom';
 +import { makeSpine, spine } from './p9-spine';
 +import { keep, openText, orphans, release } from './p9-text';
-+import { mark, startShell } from './p9-start';
++import { mark, preShell, startShell } from './p9-start';
 +const Stage = React.lazy(() => import('./p9-stage'));
 +const loadCompose = () => import('./ComposeView');
 +const Compose = React.lazy(async () => ({ default: (await loadCompose()).ComposeView }));
 +const Present = React.lazy(() => import('./p9-present'));
 +const Share = React.lazy(async () => ({ default: (await import('./ShareSheet')).ShareSheet }));
++const Drawer = React.lazy(async () => { const [d, t] = await Promise.all([import('./StudioDrawer'), import('./tours')]); return { default: (p: any) => <d.StudioDrawer {...p} tours={t.TOURS.filter((x: any) => !x.desktopOnly)} /> }; });
 +core.on = true;
-+const Btn = ({ label, on, onClick }: { label: string; on?: boolean; onClick?: () => void }) => <button type="button" aria-label={label} aria-pressed={on} onClick={onClick} className="grid min-h-11 flex-1 place-items-center border border-border bg-card text-[12px] font-semibold" style={on ? { background: 'var(--accent)' } : undefined}>{label.split(' ')[0]}</button>;
 +const setHandle = (h: any) => { core.handle = h; };
 +export default function P9Core4(p: { rules: any; options: any; source: string; id: string; total: number }) {
 +	const [o] = React.useState(() => { const v = openText({ id: p.id, text: p.source }); if (!v) { core.on = false; mark('p9-aside'); startShell(); } return v; });
@@ -745,6 +805,9 @@ index 000000000..f91f24945
 +	const [over, setOver] = React.useState<'present' | 'share' | null>(null);
 +	const [shown, setShown] = React.useState(open.at);
 +	const onShown = React.useCallback(() => { const i = (document.querySelector('[data-spine="frame"] [aria-label="Live deck preview"]') as any)?.__feybonShownSlide?.index; if (typeof i === 'number') setShown(i); }, []);
++	const [want, setWant] = React.useState(''); const ask = (w: string) => { core.want = w; setWant(w); startShell(true); };
++	// The menu is its own file: it opens without the shell. A row needs the shell, so it waits for it.
++	const [menu, setMenu] = React.useState<boolean | null>(null); const row = (r: string) => { if (core.run) core.run(r); else ask(`row:${r}`); };
 +	const [first, setFirst] = React.useState(false);
 +	// The permanent boxes, laid out as the shell lays them out, with spacers where its bars will stand.
 +	React.useState(() => {
@@ -760,43 +823,71 @@ index 000000000..f91f24945
 +	core.at = at; core.pane = pane;
 +	const pubC = React.useRef(compose); pubC.current = compose;
 +	const own = React.useRef(source); const pending = React.useRef(false); const typed = React.useRef(false);
-+	React.useEffect(() => { mark('p9-live'); }, []);
++	React.useEffect(() => { mark('p9-live'); if (document.documentElement.dataset.p9Pre) preShell(); }, []);
 +	const onFirst = React.useCallback(() => { mark('p9-slide'); setFirst(true); void loadCompose(); setTimeout(startShell, 0); }, []);
 +	// The shell now has a preview: tell it the slide is up, which it would otherwise wait for.
 +	const told = React.useRef(false);
 +	React.useEffect(() => { if (preview && first && !told.current) { told.current = true; mark('p9-adopted-preview'); preview.props.onFirstRender?.(); } }, [preview, first]);
 +	// The shell now has a Compose: hand it what was typed, as an ordinary edit of the text it opened.
-+	const adopted = React.useRef(false);
-+	React.useEffect(() => { if (!compose || adopted.current) return; const theirs = compose.props.source; const hand = (t: string) => { adopted.current = true; mark('p9-adopted-compose'); own.current = t; if (t !== theirs) { setSource(t); pending.current = true; compose.props.onChange(t, { label: 'Typing' }); } };
++	// What the shell last drew can be a moment behind the store, so the store is what this merges with.
++	// Once, and only when the deck store has read the vault: before that, a deck never saved goes to one shared slot where the
++	// last tab wins (#4603). Until then every key is in this page's own early slot (`keep`).
++	const adopted = React.useRef(false); const claimed = React.useRef(false); const sent = React.useRef(new Set<string>());
++	React.useEffect(() => {
++		if (!compose || claimed.current) return; claimed.current = true;
 +		if (!typed.current) { adopted.current = true; mark('p9-adopted-compose'); return; }
-+		// Another tab saved while this one was starting: both edits stand.
-+		if (theirs !== open.base) { mark('p9-merged'); void import('../../lib/vault/deck-doc').then((m) => hand(m.threeWayText(open.base, own.current, theirs))); } else hand(own.current);
++		void (async () => {
++			const [{ decksReady, loadSource }, { threeWayText }] = await Promise.all([import('./studio-store'), import('../../lib/vault/deck-doc')]);
++			await decksReady().catch(() => {}); const c = pubC.current; if (!c) { claimed.current = false; return; }
++			const theirs = loadSource(id) ?? c.props.source; const t = theirs === open.base ? own.current : threeWayText(open.base, own.current, theirs); if (theirs !== open.base) mark('p9-merged');
++			adopted.current = true; mark('p9-adopted-compose'); own.current = t; if (t !== c.props.source) { setSource(t); pending.current = true; sent.current = new Set([theirs, t, c.props.source]); c.props.onChange(t, { label: 'Typing' }); }
++		})();
 +	}, [compose]);
 +	React.useEffect(() => { const t = setInterval(() => { if (adopted.current && release(id, own.current)) clearInterval(t); }, 300); return () => clearInterval(t); }, [id]);
 +	// A page that closed before the shell saved left its text: put it back as an edit.
 +	React.useEffect(() => { void orphans(id).then(async (os) => { for (const x of os) { const now = own.current; const next = x.base === now ? x.text : (await import('../../lib/vault/deck-doc')).threeWayText(x.base, x.text, now); if (next !== now) { mark('p9-recovered'); onChange(next); } localStorage.removeItem(x.key); } }); }, []);
-+	const onChange = React.useCallback((n: string, meta?: any) => { own.current = n; typed.current = true; keep(open, n); setSource(n); const c = pubC.current; if (c && adopted.current) { pending.current = true; c.props.onChange(n, meta); } }, []);
-+	if (compose && compose.props.source === own.current) pending.current = false;
++	const onChange = React.useCallback((n: string, meta?: any) => { own.current = n; typed.current = true; keep(open, n); setSource(n); const c = pubC.current; if (c && adopted.current) { if (!pending.current) sent.current = new Set([c.props.source]); sent.current.add(n); pending.current = true; c.props.onChange(n, meta); } }, []);
++	// Settled when the shell shows the newest text, or a text this editor never sent: another tab's, merged in.
++	if (compose && (compose.props.source === own.current || !sent.current.has(compose.props.source))) pending.current = false;
 +	const text = compose && adopted.current && !pending.current ? compose.props.source : source;
 +	if (compose && adopted.current && !pending.current) own.current = compose.props.source;
 +	React.useLayoutEffect(() => { if (spine.taken) return; const e = pane === 'edit'; spine.n.editWrap.el.className = `absolute inset-0 flex ${e ? 'z-10 bg-background pointer-events-auto' : 'invisible'}`; spine.n.viewWrap.el.className = `absolute inset-0 flex ${e ? 'invisible' : 'z-10'}`; }, [pane]);
 +	const gone = spine.taken && !compose; React.useLayoutEffect(() => { spine.n.compose.el.style.display = gone ? 'none' : 'contents'; }, [gone]);
 +	const go = (d: number) => setAt((i) => Math.max(0, Math.min(total - 1, i + d)));
-+	const shell = !!preview;
++	// The controls are the ones the page already drew (StudioChromeSkeleton, the app's own components), made live here: no
++	// second set of buttons, no extra code, and the shell's bars land on the same boxes.
++	const act = React.useRef((_: string) => {}); act.current = (l) => {
++		if (l === 'Preview') setPane('preview'); else if (l.startsWith('Compose')) setPane('edit'); else if (l === 'Present') setOver('present'); else if (l === 'Share') setOver('share');
++		else if (l === 'Menu') setMenu(true); else if (l === 'Next slide') go(1); else if (l === 'Previous slide') go(-1); else ask(({ 'Toggle Coach': 'coach', 'Toggle Chat': 'chat', 'Slide & deck': 'deck' } as Record<string, string>)[l] ?? `click:${l}`); };
++	const live = !!preview || spine.taken; const drawn = React.useRef<HTMLElement | null>(null);
++	React.useLayoutEffect(() => {
++		const el = (drawn.current = document.getElementById('studio-ssr-shell')); if (!el) return;
++		el.inert = false; el.removeAttribute('aria-hidden'); el.dataset.p9Live = ''; el.querySelector('.ssr-stage')?.classList.add('bg-card');
++		const st = document.createElement('style'); st.textContent = '#studio-ssr-shell[data-p9-live] :is(.ssr-topbar,.ssr-actionbar,.ssr-panehdr) :is(button,a){pointer-events:auto}#studio-ssr-shell[data-p9-live] [data-p9-wait]{background:var(--accent-soft)!important;color:var(--accent)!important}#studio-ssr-shell[data-p9-live] :is(.ssr-chrome,.ssr-panehdr,.ssr-paneftr){opacity:1;background:var(--bg)}#studio-ssr-shell[data-p9-live] '; document.head.append(st);
++		const click = (e: Event) => { const b = (e.target as Element).closest('button'); const l = b?.getAttribute('aria-label'); if (l) act.current(l); }; el.addEventListener('click', click);
++		// The shell's own bars are here: the drawn ones go quiet, and focus moves to the same control.
++		const taken = () => { const f = el.contains(document.activeElement) ? document.activeElement!.getAttribute('aria-label') : null; el.removeEventListener('click', click); delete el.dataset.p9Live; el.inert = true; el.setAttribute('aria-hidden', 'true'); if (f) requestAnimationFrame(() => [...document.querySelectorAll<HTMLElement>(`[data-spine] [aria-label="${CSS.escape(f)}"]`)].find((x) => x.getClientRects().length)?.focus()); };
++		window.addEventListener('p9-spine', taken, { once: true });
++	}, []);
++	React.useLayoutEffect(() => { if (live) return; const el = drawn.current; if (!el) return; const r = document.documentElement;
++		if (pane === 'edit') r.setAttribute('data-ssr-pane', 'edit'); else r.removeAttribute('data-ssr-pane');
++		const c = [...el.querySelectorAll<HTMLElement>('.ssr-panehdr [data-shell-unknowable="slide-counter"]')][0]; if (c) c.textContent = `${shown + 1} / ${total}`;
++		const names: Record<string, string> = { coach: 'Toggle Coach', chat: 'Toggle Chat', deck: 'Slide & deck' }; const waiting = new Set([want && (names[want] ?? (want.startsWith('row:') ? 'Menu' : want.replace('click:', ''))), at > shown ? 'Next slide' : at < shown ? 'Previous slide' : '', over === 'present' ? 'Present' : over === 'share' ? 'Share' : '']);
++		for (const b of el.querySelectorAll<HTMLElement>('button[aria-label]')) { const l = b.getAttribute('aria-label')!; b.toggleAttribute('data-p9-wait', waiting.has(l)); if (l === 'Preview') b.setAttribute('aria-pressed', String(pane === 'preview')); }
++	});
 +	const showEdit = pane === 'edit' || !!compose;
 +	return (
 +		<div id="p9-core" style={{ position: 'fixed', inset: 0, zIndex: 12, pointerEvents: 'none' }}>
 +			{createPortal(<React.Suspense fallback={null}><Stage saved={id !== builtin || src0 !== (window as any).__p9builtin} onTotal={setTotal} options={options} source={source} at={at} id={id} onFirst={onFirst} onShown={onShown} over={preview?.props} /></React.Suspense>, spine.n.frame.el)}
 +			{showEdit && createPortal(<React.Suspense fallback={null}><Compose className="flex-1" visible {...rules} {...(compose?.props ?? {})} ref={setHandle} source={text} onChange={onChange} resetKey={id} /></React.Suspense>, spine.n.compose.el)}
-+			{!shell && <div className="flex bg-background" style={{ position: 'fixed', top: 54, left: 0, right: 0, pointerEvents: 'auto' }}><Btn label="Preview" on={pane === 'preview'} onClick={() => setPane('preview')} /><Btn label="Compose — rich editor" on={pane === 'edit'} onClick={() => setPane('edit')} /><Btn label="Markdown source" /><Btn label="Present" on={over === 'present'} onClick={() => setOver('present')} /><Btn label="Share" on={over === 'share'} onClick={() => setOver('share')} /></div>}
-+			{!shell && pane === 'preview' && <div className="flex bg-background" style={{ position: 'fixed', bottom: 40, left: 90, right: 90, pointerEvents: 'auto' }}><Btn label="Previous slide" onClick={() => go(-1)} /><span data-shell-unknowable="slide-counter" className="grid flex-1 place-items-center">{shown + 1} / {total}</span><Btn label="Next slide" on={at !== shown} onClick={() => go(1)} /></div>}
 +			{over === 'present' && <React.Suspense fallback={null}><Present source={source} options={options} startIndex={at} onClose={() => setOver(null)} /></React.Suspense>}
++			{menu !== null && <React.Suspense fallback={null}><Drawer open={menu} onOpenChange={setMenu} hostLabel="Deck" onNavigate={(f: () => void) => { setMenu(false); f(); }} effPane={pane} issues={0} fixableIssues={0} onFixAll={() => {}} onVersionHistory={() => row('history')} onFind={() => row('find')} onLenses={() => row('lenses')} onLive={() => row('live')} demoActive={false} onStartDemo={(id: string) => row(`demo:${id}`)} onLibrary={() => row('library')} onSearch={() => row('search')} onFeedback={() => row('feedback')} mode={document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light'} onSetMode={(m: string) => row(`mode:${m}`)} onSettings={() => row('settings')} /></React.Suspense>}
 +			{over === 'share' && <React.Suspense fallback={null}><Share open onOpenChange={(v: boolean) => { if (!v) setOver(null); }} deckTitle="Welcome" source={source} deckId={id} options={options} palette="cuoio" mode="light" onPresent={() => setOver('present')} /></React.Suspense>}
 +		</div>
 +	);
 +}
 diff --git a/docs/src/components/studio/StudioShell.tsx b/docs/src/components/studio/StudioShell.tsx
-index d13846b2e..d805aae68 100644
+index d13846b2e..b9d0752f8 100644
 --- a/docs/src/components/studio/StudioShell.tsx
 +++ b/docs/src/components/studio/StudioShell.tsx
 @@ -126,6 +126,8 @@ import { activeEyebrow, EYEBROWS } from './eyebrow-catalog';
@@ -817,7 +908,15 @@ index d13846b2e..d805aae68 100644
  
  // Split out of the #1751 StudioShell-coupling spike — full measurement (-23.8KB gz, -2
  // chunks, 29 real e2e tests green) in
-@@ -1604,7 +1606,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -1011,6 +1013,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+ 	// panels start closed at every stop; Craft shows the activity-bar launcher, panels open on
+ 	// demand (T2 §4.5 orthogonality — posture never force-opens a panel). PM-4: preview is sacred.
+ 	const [activePane, setActivePane] = React.useState<StudioPaneId | null>(null);
++	React.useEffect(() => { const w = p9core.want; if (!w) return; const t = setTimeout(() => { p9core.want = ''; performance.mark('p9-want'); if (w.startsWith('row:')) p9core.run?.(w.slice(4)); else if (w.startsWith('click:')) [...document.querySelectorAll<HTMLElement>(`[data-spine] [aria-label="${CSS.escape(w.slice(6))}"]`)].find((x) => x.getClientRects().length)?.click(); else setActivePane(w as StudioPaneId); }, 0); return () => clearTimeout(t); }, []);
+ 	// The pane the AUTHOR last had open — the rail marks it, so getting back is one click they
+ 	// choose rather than something X does to them. Moved only by the author's own swaps (`notePane`,
+ 	// called from the rail, Esc and a pane's own close), never by a tour or by following someone in
+@@ -1604,7 +1607,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  	// opens in Compose, a deck with slides in Preview. The pre-paint seed draws the same pane, so nothing flips.
  	// A reload of the same deck returns to the pane the author left (`readPhonePane`; the owner's answer "B").
  	const bootPaneRemembered = React.useRef(readPhonePane(deck.id));
@@ -826,7 +925,7 @@ index d13846b2e..d805aae68 100644
  	// The slide map: the thumbnail picker, in the slide strip in place of the pills (one picker at a
  	// time, at every width, so the map never takes width beside the slide). Off by default and
  	// remembered; read after hydration so the server and the client agree.
-@@ -2872,7 +2874,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -2872,7 +2875,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  	// Read on the FIRST render, before any effect could write the key; applied once at mount,
  	// when the index exists (the render above fed the hub).
  	const bootSlideRef = React.useRef<number | null>(null);
@@ -835,7 +934,16 @@ index d13846b2e..d805aae68 100644
  	// biome-ignore lint/correctness/useExhaustiveDependencies: once per mount, by design.
  	React.useEffect(() => {
  		// The caret's line comes back with the slide (saved on leaving, `flushActiveDeck`); with a real keyboard the editor takes
-@@ -8400,7 +8402,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -6868,6 +6871,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+ 	const feedbackMounted = useLatch(feedbackOpen);
+ 	const historyMounted = useLatch(historyOpen);
+ 	const drawerMounted = useLatch(moreOpen);
++	// SCRATCH: the rows of the menu the first program opened.
++	React.useEffect(() => { p9core.run = (r) => { const go = { history: () => setHistoryOpen(true), find: () => openFind(), lenses: () => setLensesOpen(true), live: () => openLive(), library: () => setLibraryOpen(true), search: () => setCmdOpen(true), feedback: () => setFeedbackOpen(true), settings: () => setWorkspaceOpen(true) }[r]; if (go) closeDrawerAndOpen(go); else if (r.startsWith('demo:')) showMe(r.slice(5)); else if (r.startsWith('mode:') && r.slice(5) !== mode) toggleMode(); }; });
+ 	const cmdMounted = useLatch(cmdOpen);
+ 	const coachMounted = useLatch(coachOpen);
+ 	const chatSheetMounted = useLatch(chatOpen);
+@@ -8400,7 +8405,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  		</>
  	);
  	const editorPane = (
@@ -844,7 +952,7 @@ index d13846b2e..d805aae68 100644
  			ref={editPaneRef}
  			id="studio-pane-editor"
  			// Non-interactive whenever the editor is collapsed to 0px — the split's
-@@ -8530,7 +8532,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8530,7 +8535,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  					/>
  				</React.Suspense>
  			)}
@@ -853,7 +961,7 @@ index d13846b2e..d805aae68 100644
  				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
  				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
  				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-@@ -8543,7 +8545,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8543,7 +8548,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  					    editor is on screen (the desktop split, or the phone's edit pane) it mounts at once. */}
  					{holdEditor ? <EditorSkeleton /> : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleEditorEcho} onChange={live.collab && !practice ? onLiveEditorChange : setSourceFromEditor} collab={practice ? null : live.collab} knownLayouts={validation ? knownWithLocal : NO_KNOWN} completionLayouts={insertLayouts} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraLayoutNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
  				</React.Suspense>
@@ -862,7 +970,7 @@ index d13846b2e..d805aae68 100644
  			{/* THE START GRID, hosted here rather than in Compose so it survives Compose unmounting (Source, Read, a lens): see
  			    `startGridMounted`. Hidden is display:none, so its tiles have no box and the pool parks their frames, and a phone's
  			    Preview tab, which only covers this pane with `invisible`, does not keep them live (the checker on #3273). A tap where
-@@ -8586,7 +8588,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8586,7 +8591,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  			    a phone is when the keyboard is up: CodeMirror marks itself `.cm-focused`, ProseMirror
  			    `.ProseMirror-focused`. */}
  			{newSlideShown && mobile && effPane === 'edit' && <NewSlideButton variant="fab" onChoose={opAddSlide} onSplit={slidePickerPanel.load} confirmation={addedNote} className="absolute right-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-20 group-has-[.cm-focused,.ProseMirror-focused]/editpane:hidden" />}
@@ -871,7 +979,7 @@ index d13846b2e..d805aae68 100644
  	);
  
  	// ── Preview pane (live engine render) — shared by all breakpoints ────────
-@@ -8598,7 +8600,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8598,7 +8603,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  	// branch below), where the slide fills the frame and swipe is the only verb.
  	const previewChromeless = effectiveStop === 'read' || landscapePhone;
  	const previewPane = (
@@ -880,7 +988,7 @@ index d13846b2e..d805aae68 100644
  			id="studio-pane-preview"
  			inert={!mobile && split.collapsed === 'b' && effectiveStop !== 'read' ? true : undefined}
  			// [container-type:inline-size]: make the pane a size container so its header
-@@ -8703,7 +8705,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8703,7 +8708,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  			    NOT as React props, whose synthetic touch/wheel listeners are passive and
  			    so cannot preventDefault the browser's own page zoom. The card's aspect
  			    ratio follows the deck's selected Size, not a fixed 16:9. */}
@@ -889,7 +997,7 @@ index d13846b2e..d805aae68 100644
  				<PreviewOverlays where="pane" chatDraft={chatDraft} lensFile={lensFile} source={source} chatSheet={mobile} fileSheet={compact} render={overlayRender} frameStyle={overlayFrame} onCloseChat={closeChatDraft} onCloseFile={closeLensFile} />
  				{/* pointer-events-none so a swipe over the slide (an engine iframe, which
  				    would otherwise swallow the touch) reaches the swipe container. The debug
-@@ -8728,7 +8730,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8728,7 +8733,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  				    radius back fixed that but needed a timing backoff and reached two of a dozen
  				    hosts. On an iPhone in landscape the slide is the whole show, so the frame
  				    drops to nothing. */}
@@ -898,7 +1006,7 @@ index d13846b2e..d805aae68 100644
  					// CONTAIN to a clean deck-ratio (usually 16:9) box. Width = the SMALLER of the
  					// pane's measured width and its height-derived width (paneH × ratio) — see
  					// `previewPaneSize` above for why this is JS-measured, not `cqh`. So it fits
-@@ -8761,9 +8763,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8761,9 +8766,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  					{/* onError feeds the crash sentinel: a React fault is contained here and never
  					    reaches `window`, so without this hand-off the trail would show the preview
  					    going quiet with no reason recorded. */}
@@ -910,7 +1018,7 @@ index d13846b2e..d805aae68 100644
  					{/* AN EMPTY DECK previews as empty, not as a blank slide numbered 1 (2026-11-17-compose-empty-deck.md). The
  					    preview stays mounted and warm under it, so the first slide paints without a cold start. */}
  					{deckBlank && (
-@@ -8772,8 +8774,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8772,8 +8777,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  							<span className="text-[13px] text-[var(--text-body)]">Your first slide shows here.</span>
  						</div>
  					)}
@@ -921,7 +1029,7 @@ index d13846b2e..d805aae68 100644
  			{/* THE STRIP STACK: whatever stands on the strip (the clip notice) and the strip itself, in one box. The
  			    New slide door and the strip's action note float ABOVE this box, not above the strip row, so a notice
  			    that appears on the strip pushes them up with it. Anchored to the row, the door sat on the notice's
-@@ -8895,7 +8897,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -8895,7 +8900,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  				<span className="flex-1" /><span className="hidden shrink-0 @[20rem]:inline">{deckCaption(previewRatio, pages.inView)}</span>
  			</div>
  			)}
@@ -930,7 +1038,7 @@ index d13846b2e..d805aae68 100644
  	);
  
  	// The collapsed-pane restore rails + the divider. The rail lives INSIDE its
-@@ -9437,7 +9439,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -9437,7 +9442,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  			// "‹ Menu" chevron still step back one level; that is what back means.
  			onLeave={disarmDrawerReturn}
  		>
@@ -939,7 +1047,33 @@ index d13846b2e..d805aae68 100644
  			{/* The drop sign. `pointer-events-none` is load-bearing, as on the Library's: an
  			    overlay that took the pointer would take the `dragleave` too, and stick. */}
  			{deckDrop.over && (
-@@ -9808,7 +9810,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -9777,7 +9782,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+ 				   visible area); it was the slide fitting by WIDTH. The fix is forcing fit-by-height
+ 				   for the landscape phone (see the previewBox className above). Note: `svh` is NOT a
+ 				   reliable "always-visible" height here — some mobile browsers report `svh > dvh`. */
+-				<main id="main-content" tabIndex={-1} data-cinema-stage onTouchEnd={() => setWhisperReveal((n) => n + 1)} className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-muted">
++				<Sp k="main" as="main" id="main-content" tabIndex={-1} data-cinema-stage onTouchEnd={() => setWhisperReveal((n) => n + 1)} className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-muted">
+ 					{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
+ 					    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
+ 					    screen-reader user landing here got a heading outline that started at the deck's own
+@@ -9785,14 +9790,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+ 					    surface deliberately has no room for a title bar. Inside <main> on purpose: outside it
+ 					    the heading would be page content sitting in no landmark. */}
+ 					<h1 className="sr-only">Feybon Studio</h1>
+-					{previewPane}
++					{p9core.on ? <Sp k="area" className="flex min-h-0 flex-1 flex-col"><Sp k="viewWrap" className="flex min-h-0 flex-1 flex-col">{previewPane}</Sp></Sp> : previewPane}
+ 					<LandscapeWhisper current={viewFlat + 1} total={viewFlatTotal} revealKey={whisperReveal} />
+ 						{/* Screen-reader nav + live position. Cinema is swipe-only for sighted users, but VoiceOver/TalkBack intercept one-finger swipes, so these give AT users an intro, real controls, and an announced position (the visible counter is aria-hidden). */}
+ 						<p className="sr-only">Slide deck. Swipe, or use the previous and next buttons below, to move through slides. Rotate the phone upright to edit.</p>
+ 						<button type="button" className="sr-only" onClick={() => stepDeck('prev')} disabled={viewFlat <= 0 && !(editorSlotVisible && runShown > 0)}>Previous slide</button>
+ 						<button type="button" className="sr-only" onClick={() => stepDeck('next')} disabled={viewFlat >= viewFlatTotal - 1 && !(editorSlotVisible && runShown < runCount - 1)}>Next slide</button>
+ 						<div className="sr-only" aria-live="polite">Slide {viewFlat + 1} of {viewFlatTotal}</div>
+-				</main>
++				</Sp>
+ 			) : mobile ? (
+ 				/* Mobile: one swappable Edit/Preview pane; panels live in sheets. THE EIGHT-CELL
+ 				   BAR (2026-07-26-studio-mobile-eight-cell-bar.md, round 2 of the mobile-toolbar
+@@ -9808,7 +9813,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  				   can hold. Present/Share/Coach/Chat/Settings/the pane toggle are never in the
  				   drawer — HARD RULE per the round-1 postmortem: those six stay one tap, inline,
  				   always, full stop. */
@@ -948,7 +1082,7 @@ index d13846b2e..d805aae68 100644
  					{/* The page's one H1. The Studio is a full-page app whose visible top-level label is the
  					    branded site header, not a heading — so every shell shipped with NO h1 at all, and a
  					    screen-reader user landing here got a heading outline that started at the deck's own
-@@ -9859,11 +9861,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -9859,11 +9864,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  					    INSTANT: no iframe remount, no reload, no blank flash (the pane jank that made
  					    the demo — and normal editing — feel laborious on a phone). Editor state + the
  					    preview frame both persist across swaps. */}
@@ -965,7 +1099,7 @@ index d13846b2e..d805aae68 100644
  			) : (
  				/* Unified compose spine (M2 spine hoist + M3 Read, 2026-07-17-studio-persona-dial.md).
  				   Read, Write and Craft share ONE structure so editor + preview mount ONCE and
-@@ -10290,7 +10292,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
+@@ -10290,7 +10295,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
  				</React.Suspense>
  			)}
  			<Toaster offset={LIFTED_OFFSET} mobileOffset={LIFTED_MOBILE_OFFSET} />
@@ -974,6 +1108,19 @@ index d13846b2e..d805aae68 100644
  		</PanelNav>
  	);
  }
+diff --git a/docs/src/components/studio/deck-shelf-io.ts b/docs/src/components/studio/deck-shelf-io.ts
+index 44abe2cc9..a36e0edc5 100644
+--- a/docs/src/components/studio/deck-shelf-io.ts
++++ b/docs/src/components/studio/deck-shelf-io.ts
+@@ -348,7 +348,7 @@ function heardDeck(id: string, text: string, from?: string): void {
+ 		if (!chains.has(id)) delete e.fromSum;
+ 		return;
+ 	}
+-	const base = from ?? e?.base ?? text;
++	const base = from ?? e?.base ?? shelfOf().builtinText(id) ?? text;
+ 	// THIS tab's open deck, never the shared "last used" key: another tab's switch must not make this tab's deck look closed.
+ 	const active = shelfOf().openDeckId() === id;
+ 	shelfOf().shelf.set(id, { text, base: active && shelfOf().mergedListeners.size ? base : text });
 diff --git a/docs/src/components/studio/newcomer-bake.ts b/docs/src/components/studio/newcomer-bake.ts
 index 299729339..1c707ae94 100644
 --- a/docs/src/components/studio/newcomer-bake.ts
@@ -989,7 +1136,7 @@ index 299729339..1c707ae94 100644
  	return taken;
 diff --git a/docs/src/components/studio/p9-adopt.tsx b/docs/src/components/studio/p9-adopt.tsx
 new file mode 100644
-index 000000000..d5079394d
+index 000000000..ae85672e5
 --- /dev/null
 +++ b/docs/src/components/studio/p9-adopt.tsx
 @@ -0,0 +1,24 @@
@@ -1000,7 +1147,7 @@ index 000000000..d5079394d
 +const state: { preview: Pub; compose: Pub } = { preview: null, compose: null };
 +const subs = new Set<() => void>();
 +let ver = 0;
-+export const core = { on: false, handle: null as any, at: 0, pane: 'preview' as 'preview' | 'edit' };
++export const core = { on: false, want: '', run: null as null | ((row: string) => void), handle: null as any, at: 0, pane: 'preview' as 'preview' | 'edit' };
 +const emit = () => { ver++; for (const f of [...subs]) f(); };
 +export const publish = (k: 'preview' | 'compose', v: Pub) => { state[k] = v; emit(); };
 +export function usePublished() { React.useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => ver); return state; }
@@ -1037,10 +1184,10 @@ index 000000000..bb78a8b21
 +export default function P9Present({ source, ...p }: any) { return <PresentOverlay open slides={splitSlides(stripFrontMatter(source))} frontMatter={frontMatterBlock(source)} {...p} />; }
 diff --git a/docs/src/components/studio/p9-spine.tsx b/docs/src/components/studio/p9-spine.tsx
 new file mode 100644
-index 000000000..9a7a642fc
+index 000000000..c47ab2283
 --- /dev/null
 +++ b/docs/src/components/studio/p9-spine.tsx
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,40 @@
 +// SCRATCH: THE SHARED LAYOUT. The boxes between the page and the frame (and the editor) are permanent elements the first
 +// program makes once. The shell's <Sp k> takes one over: it writes the shell's class, style and attributes on it and portals
 +// the shell's other children into plain `display: contents` holders around it. Nothing is ever moved, measured or positioned.
@@ -1069,6 +1216,8 @@ index 000000000..9a7a642fc
 +		const s = props.style ?? {}; for (const p of new Set([...Object.keys(last.current.style ?? {}), ...Object.keys(s)])) (el.style as any)[p] = s[p] ?? '';
 +		last.current = { style: s, ...props };
 +	});
++	// A box no branch renders right now is hidden, never removed.
++	React.useInsertionEffect(() => { if (!node) return; node.el.hidden = false; return () => { node.el.hidden = true; }; }, [node]);
 +	const on = React.useRef(props); on.current = props;
 +	React.useLayoutEffect(() => { if (!node) return; const names = Object.keys(on.current).filter((p) => /^on[A-Z]/.test(p)); const fs = names.map((p) => { const f = (e: any) => on.current[p]?.(e); node.el.addEventListener(p.slice(2).toLowerCase(), f); return [p.slice(2).toLowerCase(), f] as const; }); return () => { for (const [n, f] of fs) node.el.removeEventListener(n, f); }; }, [node]);
 +	React.useLayoutEffect(() => { if (!node || !ref) return; if (typeof ref === 'function') { ref(node.el); return () => ref(null); } ref.current = node.el; return () => { ref.current = null; }; }, [node, ref]);
@@ -1101,37 +1250,41 @@ index 000000000..0dacab1bd
 +}
 diff --git a/docs/src/components/studio/p9-start.ts b/docs/src/components/studio/p9-start.ts
 new file mode 100644
-index 000000000..a003b6842
+index 000000000..32a227937
 --- /dev/null
 +++ b/docs/src/components/studio/p9-start.ts
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,15 @@
 +export const mark = (n: string) => { try { performance.mark(n); } catch {} };
-+let started = false;
-+export function startShell() {
++let started = false; let pre = false;
++/** Fetch the shell's files without running them. */
++export function preShell(pri: 'low' | 'high' = 'low') {
++	if (pre && pri === 'low') return; pre = true; const f = document.createDocumentFragment();
++	for (const h of JSON.parse(document.getElementById('p9-rest')?.textContent ?? '[]') as string[]) { const l = document.createElement('link'); l.setAttribute('rel', 'modulepreload'); l.setAttribute('href', h); l.setAttribute('fetchpriority', pri); f.append(l); }
++	document.head.append(f);
++}
++export function startShell(now?: unknown) {
 +	if (started) return; started = true;
 +	mark('p9-shell-start');
-+	const f = document.createDocumentFragment();
-+	for (const h of JSON.parse(document.getElementById('p9-rest')?.textContent ?? '[]') as string[]) { const l = document.createElement('link'); l.setAttribute('rel', 'modulepreload'); l.setAttribute('href', h); l.setAttribute('fetchpriority', 'low'); f.append(l); }
-+	document.head.append(f);
++	if (!pre) preShell(now === true ? 'high' : 'low');
 +	const t = document.getElementById('p9-later') as HTMLTemplateElement | null;
 +	if (t) t.replaceWith(document.importNode(t.content, true));
 +}
 diff --git a/docs/src/components/studio/p9-text.ts b/docs/src/components/studio/p9-text.ts
 new file mode 100644
-index 000000000..6d0db8b4b
+index 000000000..5fa61d854
 --- /dev/null
 +++ b/docs/src/components/studio/p9-text.ts
 @@ -0,0 +1,35 @@
 +// SCRATCH: what the first program may open, and where typed text lives until the shell's own save has it.
 +// Reads the slots the shell already keeps for boot. Anything it cannot open safely, it steps aside for: today's startup.
++import { normalizeSourceText } from '../../lib/normalize-source-text';
 +const J = 'feybon-studio-early:'; // + deckId + ':' + page
 +const get = (s: Storage, k: string) => { try { return JSON.parse(s.getItem(k) ?? 'null'); } catch { return null; } };
-+const norm = (t: string) => t.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
 +export type Opened = { id: string; base: string; text: string; at: number; pane: 'preview' | 'edit'; recovered: boolean };
 +/** What the shell's own stores hold for `id` right now, null when unknown. */
 +export function stored(id: string): string | null {
-+	const own = get(localStorage, `feybon-studio-src-${id}`); if (typeof own === 'string') return norm(own);
-+	for (const c of [get(sessionStorage, 'feybon-studio-tab-boot-src'), get(localStorage, 'feybon-studio-boot-src')]) if (c?.id === id && typeof c.text === 'string') return norm(c.text);
++	const own = get(localStorage, `feybon-studio-src-${id}`); if (typeof own === 'string') return normalizeSourceText(own);
++	for (const c of [get(sessionStorage, 'feybon-studio-tab-boot-src'), get(localStorage, 'feybon-studio-boot-src')]) if (c?.id === id && typeof c.text === 'string') return normalizeSourceText(c.text);
 +	return null;
 +}
 +export function openText(builtin: { id: string; text: string }): Opened | null {
@@ -1157,6 +1310,36 @@ index 000000000..6d0db8b4b
 +	for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) as string; if (!k.startsWith(`${J}${id}:`) || held.has(k)) continue; const v = get(localStorage, k); if (v) out.push({ key: k, base: v.base, text: v.text }); }
 +	return out;
 +}
+diff --git a/docs/src/components/studio/studio-store.ts b/docs/src/components/studio/studio-store.ts
+index 47c85a478..a259c1fd5 100644
+--- a/docs/src/components/studio/studio-store.ts
++++ b/docs/src/components/studio/studio-store.ts
+@@ -884,6 +884,7 @@ export function purgeAwayDecks(now = Date.now()): string[] {
+ }
+ /** Internals the vault side (deck-shelf-io.ts) works on. Not for anything else. */
+ export const shelfInternals = {
++	builtinText,
+ 	noteShelfDrop,
+ 	lastShelfDrop: (id: string) => shelfDrops.get(id),
+ 	announceDeckList,
+@@ -925,6 +926,8 @@ export const shelfInternals = {
+ };
+ bindShelf(shelfInternals);
+ 
++/** SCRATCH (#4603): the text a never-saved built-in deck opened on, so its first save, and another tab's, have a base. */
++function builtinText(id: string): string | undefined { const d = DECKS.find((x) => x.id === id); return d && normalizeSourceText(deckSource(d)); }
+ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: number): boolean {
+ 	seedBoot();
+ 	const entry = shelf.get(id);
+@@ -935,7 +938,7 @@ function saveToShelf(id: string, source: string, fromShell: boolean, pages?: num
+ 		console.warn('feybon: refused a save of a deck not loaded yet', id);
+ 		return false;
+ 	}
+-	const base = entry ? (fromShell ? entry.base : entry.text) : '';
++	const base = entry ? (fromShell ? entry.base : entry.text) : (builtinText(id) ?? '');
+ 	// The first unconfirmed save's base stays until the vault confirms it (deck-shelf-io `queueSave`).
+ 	const fromSum = entry ? (entry.fromSum ?? fnv(base)) : undefined;
+ 	shelf.set(id, { text: source, base: fromShell || !entry ? source : entry.base, ...(fromSum != null ? { fromSum } : {}) });
 diff --git a/docs/src/pages/studio.astro b/docs/src/pages/studio.astro
 index 02314979e..2dd09d37f 100644
 --- a/docs/src/pages/studio.astro
