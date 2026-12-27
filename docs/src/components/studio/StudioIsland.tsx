@@ -1,5 +1,5 @@
 import './studio-boot';
-import { type ComponentProps, StrictMode, useMemo } from 'react';
+import { type ComponentProps, StrictMode, useEffect, useMemo, useState } from 'react';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
@@ -20,7 +20,24 @@ import StudioShell from './StudioShell.tsx';
 // decides the tier.
 if (typeof document !== 'undefined') startDeviceGate();
 
+declare global {
+	interface Window {
+		/** Settles once the page's whole stylesheet is in, or has failed (scripts/lib/opening-css.mjs). */
+		__studioSheet?: Promise<void>;
+	}
+}
+
+// THE APP WAITS FOR THE PAGE'S WHOLE STYLESHEET. The page paints on the part of it the opening screen uses, and the rest
+// follows without blocking (scripts/split-opening-css.mjs), so it can still be on the wire when the app's code is in. Until
+// then the opening screen stays. A sheet that fails counts as in, and a page that was not split never waits. The wait is here
+// and not an `await` in studio-boot.ts: that one made the bundler cut the app into 276 more files.
+const awaitsSheet = () => window.__studioSheet !== undefined && document.querySelector<HTMLLinkElement>('#studio-sheet')?.media === 'print';
+
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
+	const [waiting, setWaiting] = useState(awaitsSheet);
+	useEffect(() => {
+		if (waiting) void window.__studioSheet?.then(() => setWaiting(false));
+	}, [waiting]);
 	// The page ships the lint vocab's value lists packed into one string (HTML budget —
 	// lint-vocab-names.ts); every consumer below reads arrays. Memoized so the shell sees
 	// ONE vocab object for the island's life, as it did when the prop arrived as-is.
@@ -37,7 +54,7 @@ export default function StudioIsland(props: ComponentProps<typeof StudioShell>) 
 			    the whole shell had just come down — and this is the fault most likely
 			    to precede the user reloading. */}
 			<ErrorBoundary label="Feybon Studio" onError={(err) => noteError(err, 'studio boundary')}>
-				<StudioShell {...props} lintVocab={lintVocab} />
+				{waiting ? null : <StudioShell {...props} lintVocab={lintVocab} />}
 			</ErrorBoundary>
 		</StrictMode>
 	);

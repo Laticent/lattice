@@ -66,8 +66,10 @@ async function sample(page, url) {
 	return page.evaluate(() => {
 		const fcp = performance.getEntriesByType('paint').find((e) => e.name === 'first-contentful-paint');
 		// The LAST stylesheet to apply is the one that gates a correct paint; a page with
-		// several is only fully styled once all of them are in.
-		const sheets = performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'link' && /\.css(?:$|\?)/.test(e.name));
+		// several is only fully styled once all of them are in. The Studio's whole sheet is not one of them: its opening
+		// screen is painted from a proven part of it (split-opening-css.mjs), and the rest follows without blocking.
+		const late = document.getElementById('studio-sheet')?.href;
+		const sheets = performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'link' && /\.css(?:$|\?)/.test(e.name) && e.name !== late);
 		return {
 			fcp: fcp ? Math.round(fcp.startTime) : null,
 			sheet: sheets.length ? Math.round(Math.max(...sheets.map((s) => s.responseEnd))) : null,
