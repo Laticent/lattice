@@ -100,6 +100,16 @@ const GROUPS = [
     consume: 'Copy `dist/agent-kit/` wholesale; see its own `README.md`. Not in the npm package: take it from a repo build, the release zip, or Laticent/kits (`ai/`).',
   },
   {
+    prefix: 'ui-kit/site/',
+    purpose: 'The demo site for the React ui kit, from `tools/build-ui-kit.mjs`.',
+    consume: 'Not in the npm package: the site is published from Laticent/kits.',
+  },
+  {
+    prefix: 'ui-kit/ui/',
+    purpose: 'The React ui kit to copy into an app: components, helpers and tokens.',
+    consume: 'Read its own `README.md`.',
+  },
+  {
     prefix: 'design-kit/',
     purpose:
       'The Laticent design kit: Feybon\'s design system as Claude Code skills. A medium-neutral core '
@@ -151,6 +161,38 @@ const DESCRIPTIONS = {
   'feybon.js': {
     purpose: 'Feybon\'s own engine, bundled as a CLI — renders PDF, PPTX, and PNG directly (no Marp involved); the local engine graph inlined, node_modules deps left external. This is the package `bin`; it is not an import path (the root import `@laticent/feybon` is the engine, `lib/engine/index.js`).',
     consume: '`feybon` bin',
+  },
+  'feybon-runtime-preview-min.js': {
+    purpose: 'The minified runtime as the website\'s slide preview loads it.',
+    consume: 'Not in the npm package: the website build reads it.',
+  },
+  'feybon-glow-bake-min.js': {
+    purpose: 'The part of the website\'s preview runtime that draws glows, loaded on demand.',
+    consume: 'Not in the npm package: the website build reads it.',
+  },
+  'feybon-marp-min.css': {
+    purpose: '`feybon-min.css` prepared for a Marp bundle.',
+    consume: 'Not in the npm package: Export to Marp reads it.',
+  },
+  'feybon-marp-min.json': {
+    purpose: 'The font files `feybon-marp-min.css` asks for, and checksums that show whether it is stale.',
+    consume: 'Not in the npm package: Export to Marp reads it.',
+  },
+  'feybon-vscode-min.css': {
+    purpose: 'The engine and every palette, shaped the way the VS Code Marp preview shapes them.',
+    consume: 'Not in the npm package: the Marp kit carries it.',
+  },
+  'feybon-vscode-stub.css': {
+    purpose: 'The theme name and slide sizes VS Code registers for the Marp kit.',
+    consume: 'Not in the npm package: the Marp kit carries it.',
+  },
+  'feybon-vscode-bundle-min.css': {
+    purpose: '`feybon-vscode-min.css` for an Export-to-Marp bundle.',
+    consume: 'Not in the npm package: Export to Marp carries it.',
+  },
+  'feybon-vscode-bundle-stub.css': {
+    purpose: '`feybon-vscode-stub.css` for an Export-to-Marp bundle.',
+    consume: 'Not in the npm package: Export to Marp carries it.',
   },
   'feybon-min.js': {
     purpose: 'Minified `feybon.js` — the same CLI bundle compressed, shebang + executable bit preserved. Leaner install footprint; the bin stays the unminified file. Not exported: run it directly.',

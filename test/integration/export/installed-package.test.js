@@ -55,7 +55,7 @@ function packed(dir) {
  * source maps, and nothing noticed. The room above today's size is for ordinary growth. If this fails, find what
  * grew (`npm pack --dry-run` in packages/feybon lists every file) before you raise the number.
  */
-const MAX_PACKED_BYTES = 29_000_000;
+const MAX_PACKED_BYTES = 27_200_000;
 /** An inline source map, the way every bundler writes one. */
 const INLINE_MAP = /[#@] sourceMappingURL=data:/;
 
@@ -83,6 +83,19 @@ const INTERNAL_FLEET = [
   /^(handoffs|followups)\.d\//,
   /^\.claude\//,
   /(^|\/)cabina\//, // at any depth on purpose: Cabina is the fleet's kit wherever it sits
+];
+/**
+ * Build output that only this repository reads, so an install would download it for nothing (#4586): the website's
+ * preview runtime and glow bake (docs/scripts/sync-playground-assets.mjs), the ui kit's demo site (it ships through
+ * Laticent/kits; the kit itself, dist/ui-kit/ui/, stays), and the sheets the Marp kit and Export to Marp are built from (tools/build-marp-kit.js,
+ * tools/export-marp.js, the Studio). Nothing the package runs opens them.
+ */
+const REPO_ONLY_BUILD = [
+  /^dist\/ui-kit\/site\//,
+  /^dist\/feybon-vscode[^/]*$/,
+  /^dist\/feybon-marp-min\.(css|json)$/,
+  /^dist\/feybon-runtime-preview-min\.js$/,
+  /^dist\/feybon-glow-bake-min\.js$/,
 ];
 const internalFleetPaths = (files) => files.filter((f) => INTERNAL_FLEET.some((re) => re.test(f)));
 
@@ -139,6 +152,14 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     [path.join(nm, '@laticent', 'feybon', PKG.bin.feybon), deck(), path.join(dir, out), '--quiet'],
     { cwd: dir, encoding: 'utf8', env: { ...process.env }, timeout: TIMEOUT },
   );
+
+  test('the tarball ships no build output that only the repository reads', { timeout: TIMEOUT }, () => {
+    assert.ok(engineFiles.includes('dist/feybon.js'), 'the packed list is empty or wrong, so this check would pass vacuously');
+    const built = fs.readdirSync(path.join(ROOT, 'dist'), { recursive: true }).map((f) => `dist/${f.split(path.sep).join('/')}`);
+    for (const re of REPO_ONLY_BUILD) assert.ok(built.some((f) => re.test(f)), `${re} matches nothing in dist/: run \`npm run build\`, or drop the pattern if the build no longer writes it`);
+    const shipped = engineFiles.filter((f) => REPO_ONLY_BUILD.some((re) => re.test(f)));
+    assert.deepEqual(shipped, [], 'the npm tarball carries files only the repository reads: add a negated entry to packages/feybon/package.json "files"');
+  });
 
   test('the tarball ships no internal fleet path', { timeout: TIMEOUT }, () => {
     // The probe proves the filter can fail: a real kit path is caught, an engine path is not.

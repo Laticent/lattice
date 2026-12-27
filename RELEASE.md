@@ -101,11 +101,13 @@ the root's `$puppeteer` override needs a root dependency of the same range
   ship in the Laticent/kits repository and in the release zip instead, and
   `dist/command-center-kit/`, the fleet's process kit, which is bound for its
   own Laticent/cabina repository (`tools/build-kit-repos.mjs`, held back by
-  `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
-  fails if an internal fleet path reaches the packed file list. The
-  tarball is ~27 MB packed, ~93 MB unpacked, 2,724 files (measured 2026-12-27); the
+  `CABINA_PUBLISHED`). Build output that only the website and the kits read stays
+  out too: the ui kit's demo site, the VS Code and Marp source sheets, and the
+  website's preview runtime. `test/integration/export/installed-package.test.js`
+  fails if an internal fleet path or one of those files reaches the packed file list. The
+  tarball is ~26 MB packed, ~81 MB unpacked, 2,488 files (measured 2026-12-28); the
   largest parts are the engine source, the built JavaScript, the Mermaid libraries and
-  the fonts. The same test fails when it passes 29 MB or a shipped file carries an inline source map.
+  the fonts. The same test fails when it passes 27.2 MB or a shipped file carries an inline source map.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
   (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
@@ -597,7 +599,7 @@ conflate them:
 
 | Artifact | Built by | For |
 |---|---|---|
-| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~27 MB packed. |
+| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~26 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
 | **`feybon-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 

@@ -133,7 +133,7 @@ Tab completion for bash, zsh, fish and PowerShell is one line, for example
 lists the line for each shell.
 
 Need a portable bundle for someone who renders with Marp? The docs-site
-**Studio**'s **Export to Marp** (also available via `npm run export:marp`)
+**Studio**'s **Export to Marp** (or `npm run export:marp` in a clone of this repository)
 produces a self-contained `.zip`. That bundle
 is the only Marp interop surface; Feybon itself never renders through Marp.
 
@@ -371,8 +371,8 @@ placed after the runtime arrives too late. Omitting `feybon-dagre-min.js` is the
 quiet one: a state chart still draws, but one that BRANCHES falls back to the
 reading-order grid a chain uses, drawing each branch as a skip — which looks like a
 deliberate layout rather than a missing asset.
-The runtime says so on the console. Decks exported by Feybon (`--format marp`, the
-marp kit) carry all three automatically.
+The runtime says so on the console. The Studio's Export to Marp and
+the Marp kit carry all three automatically.
 
 Both engines are vendored, not fetched: this snippet used to point Mermaid at
 jsdelivr, which is the CDN dependency
