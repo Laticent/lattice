@@ -126,6 +126,9 @@ npm install @laticent/feybon
 # project, it fetches the package. Either way it resolves the engine and
 # every theme relative to the package.
 npx @laticent/feybon deck.md deck.pdf
+
+# The unscoped `feybon` package forwards to the same CLI, at the same version.
+npx feybon deck.md deck.pdf
 ```
 
 Tab completion for bash, zsh, fish and PowerShell is one line, for example
