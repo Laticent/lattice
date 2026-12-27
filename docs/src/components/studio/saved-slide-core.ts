@@ -52,10 +52,11 @@ export function paintedSavedSlide(): HTMLIFrameElement | null {
 	return document.querySelector<HTMLIFrameElement>('#ssr-slidebox iframe.ssr-saved-slide');
 }
 
-/** Fade the painted copy out if it shows another version of the deck, or a slide the author has left. Returns whether it did. */
-export function dropStaleSavedSlide(sig: string, slideIndex: number): boolean {
+/** Fade the painted copy out if it shows another version of the deck, or a slide the author has left (`slideIndex`, when the app
+ *  knows which slide it is on). Returns whether it did. */
+export function dropStaleSavedSlide(sig: string, slideIndex?: number): boolean {
 	const copy = paintedSavedSlide();
-	if (!copy || (copy.dataset.sig === sig && copy.dataset.slide === String(slideIndex))) return false;
+	if (!copy || (copy.dataset.sig === sig && (slideIndex === undefined || copy.dataset.slide === String(slideIndex)))) return false;
 	copy.dataset.dropped = ''; // a copy still waiting for its fonts must not show after this
 	copy.style.opacity = '0';
 	// Without the copy the shell is the plain placeholder again: back to its own layer (studio.astro), under the app.

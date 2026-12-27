@@ -321,6 +321,7 @@ describe('paintSavedSlide (the head part)', () => {
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		expect(dropStaleSavedSlide('abc', 2)).toBe(false);
+		expect(dropStaleSavedSlide('abc'), 'the app does not know its slide yet').toBe(false);
 		expect(painted()?.style.opacity).toBe('0');
 		expect(dropStaleSavedSlide('changed', 2)).toBe(true);
 		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);

@@ -8,7 +8,7 @@ import { ENGINE_FILE } from '../src/lib/engine-file.mjs';
 export const ENGINE_GLOB = `**/${ENGINE_FILE}`;
 
 /** The two files a first visit fetches, beside the runtime: the newcomer bake (`…/v/<hash>/studio-newcomer/<mode>.json`) and
- *  the copy the shell paints (`<mode>.slide.json`). */
+ *  the copy the shell paints (`<mode>.<key>.slide.json`). */
 export const NEWCOMER_BAKE_GLOB = '**/studio-newcomer/**';
 
 /**

@@ -304,6 +304,22 @@ test('a first visit whose app never loads keeps the first slide on screen', asyn
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
 
+test('a returning author on slide 2 keeps their slide on screen while the app mounts @crosswidth @webkit-phone @gecko', async ({ page }) => {
+	await page.goto('/studio/');
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await page.getByRole('button', { name: 'Next slide' }).first().click();
+	await page.waitForFunction(() => JSON.parse(localStorage.getItem('feybon-studio-saved-slide') || '{}').slideIndex === 1);
+	const live = await holdLiveSlide(page);
+	await page.reload({ waitUntil: 'commit' });
+	await expect(page.locator(COPY)).toBeAttached();
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	// The app starts with no slide and then moves to theirs. Once it is there, every chance to drop the copy has passed.
+	await expect(page.getByText(/^2\s*\/\s*\d+$/).first()).toBeAttached();
+	await expect(page.locator('#studio-ssr-shell #ssr-slidebox iframe.ssr-saved-slide:not([data-dropped])')).toBeAttached();
+	live.release();
+});
+
 test('a returning author whose saved slide is unreadable gets their own slide, never the welcome copy', async ({ page }) => {
 	await page.goto('/studio/');
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
