@@ -794,7 +794,7 @@ describe('the publish set', () => {
 
 describe('staged publishing: npm holds a version for the owner\'s approval (rc.1 and rc.2, 2026-12)', () => {
   const RC = '1.0.0-rc.2';
-  const held = (name) => new RegExp(`${name.replace(/[/.]/g, '\\$&')}@1\\.0\\.0-rc\\.2 is probably held in npm's staged publishing: approve it on npmjs\\.com → ${name.replace(/[/.]/g, '\\$&')} → Staged Packages \\(2FA\\), then re-run Release \\(publish\\)\\.`);
+  const held = (name) => `${name}@${RC} is probably held in npm's staged publishing: approve it on npmjs.com → ${name} → Staged Packages (2FA), then re-run Release (publish).`;
 
   /**
    * The rc.2 release commit: every library on npm and tagged, the engine and the unscoped names new. Its
@@ -840,7 +840,7 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     // The engine has 1.0.0-rc.1 live; rc.2 sits in staging. The rc.1-era detector saw real versions and said "re-run".
     const { err } = run(t, { code: 0, registry: (n) => n !== ENGINE });
     assert.ok(err, 'a missing package must still fail the run');
-    assert.match(err.message, held(ENGINE));
+    assert.ok(err.message.split('\n').includes(held(ENGINE)), err.message);
     assert.doesNotMatch(err.message, /not on npm after/, 'a held package is not a failure to retry');
   });
 
@@ -857,7 +857,7 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
 
   test('every package still missing gets its own approval line, in the order the owner must approve them', (t) => {
     const { err } = run(t, { code: 0, registry: () => false });
-    for (const name of [ENGINE, 'feybon', 'faybon']) assert.match(err.message, held(name));
+    for (const name of [ENGINE, 'feybon', 'faybon']) assert.ok(err.message.split('\n').includes(held(name)), err.message);
     assert.match(err.message, /Approve them in this order: @laticent\/feybon, feybon, faybon\./);
     const lines = err.message.split('\n');
     assert.ok(lines.findIndex((l) => l.startsWith(`${ENGINE}@`)) < lines.findIndex((l) => l.startsWith('feybon@')), 'the engine first');
