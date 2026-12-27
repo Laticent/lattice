@@ -6,11 +6,11 @@ pr: 4575
 role: worker
 desk: none
 tags: []
-line: chore-npm-trusted-publishing
+line: npm-trusted-publishing
 state: working
-updated: 2026-12-27T01:34:50Z
+updated: 2026-12-27T01:36:38Z
 budget: 1 agent run (Opus), the checker, which also grades the card
-goal: release-publish.yml upgrades npm to 11.21.3 so trusted publishing can replace NPM_TOKEN after rc.1, with the owner's npmjs.com steps in RELEASE.md
+goal: npm 11.21.3 in the publish job, so OIDC can replace NPM_TOKEN
 waits_on: none
 unblocks: none
 ---
@@ -23,9 +23,9 @@ None.
 
 ## Next steps, in order
 1. **P1 · Checker review, then the 🚦 card**
-   - why: a CI change needs one checker (#25) and a card (#28) before the owner's merge question
+   - why: a CI change needs a checker and a card
    - where: PR #4575, branch chore/npm-trusted-publishing
-   - done when: the card is on the PR and the command center has `card ready #4575 <sha>`
+   - done when: card on PR, `card ready` sent
    - evidence: the checker's report, actionlint, lint, unit tests
    - verify: npm run queue:precheck exits 0
 
