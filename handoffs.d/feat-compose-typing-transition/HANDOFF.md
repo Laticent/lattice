@@ -8,10 +8,10 @@ desk: none
 tags: []
 line: perf-compose-typing
 state: working
-updated: 2026-12-27T17:25:49Z
+updated: 2026-12-27T17:27:53Z
 budget: 1 agent run (Opus)
-goal: a key typed in Compose reaches the screen without waiting for the whole Studio to redraw, and no text, caret or undo step is lost
-waits_on: the 1.0.0 release, for merging only (the owner is releasing it now)
+goal: a letter typed in Compose shows at once, and nothing typed is lost
+waits_on: the 1.0.0 release, to merge
 unblocks: none
 ---
 
@@ -25,7 +25,7 @@ None.
 1. **P1 · Hold until 1.0.0 ships**
    - why: the owner is releasing 1.0.0 and this must not ride in it
    - where: the draft PR
-   - done when: 1.0.0 is out, the branch is rebased on `main` and the proof is rerun
+   - done when: rebased after 1.0.0, proof rerun
    - evidence: the rerun table
    - verify: `npm run queue:precheck`
 
