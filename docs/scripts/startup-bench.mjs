@@ -262,8 +262,9 @@ async function measureInput(page, deck) {
 	return { outcome: 'ok', inputToClearMs: Math.round(r.clearAt - r.downAt), inputDelayMs: ev?.delay ?? null };
 }
 
-// How the browser itself saw the navigation, and what the worker added to each file it served (Resource Timing: `workerStart`
-// is 0 for a request no worker handled). `nav` is ms since navigation start.
+// How the browser itself saw the navigation, and how long each file the worker answered took from the worker's start on it to
+// its first byte, the worker's own network fetch included when its cache missed, as on the visit that fills it (Resource
+// Timing: `workerStart` is 0 for a request no worker handled). `nav` is ms since navigation start.
 const readTimings = (page) =>
 	page.evaluate(() => {
 		const n = performance.getEntriesByType('navigation')[0];
@@ -309,22 +310,28 @@ async function visitSeries(_browser, arm, profileName, deckName) {
 			// The visit lasts until the link has gone quiet and the worker is installed: a user who opens the Studio stays a while.
 			await waitQuiet(page, link);
 			await page.waitForTimeout(SETTLE);
-			if (WORKER) await page.waitForFunction(() => navigator.serviceWorker.getRegistration().then((r) => !!r?.active), null, { timeout: 15_000 });
+			if (WORKER) await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => {}), new Promise((_, no) => setTimeout(() => no(new Error('no active service worker after 15 s')), 15_000))]));
 			rec.storageMiB = await page.evaluate(async () => Math.round(((await navigator.storage.estimate()).usage / 1048576) * 10) / 10);
 		} finally {
 			await ctx.close();
 		}
 	};
 	try {
+		let broken = null;
 		for (let v = 1; v <= VISITS; v++) {
 			const rec = { ...base, visit: `visit ${v}${WORKER ? '' : ' (worker blocked)'}` };
 			out.push(rec);
+			// A broken visit leaves the profile in an unknown state, so the visits after it are recorded as errors, not skipped.
+			if (broken) {
+				Object.assign(rec, { outcome: 'error', waitingOn: `visit ${broken} failed` });
+				continue;
+			}
 			try {
 				await launch(rec, v === VISITS);
+				if (WORKER && v > 1 && !rec.swControlled) throw new Error('the worker did not control the page');
 			} catch (e) {
-				// A broken visit leaves the profile in an unknown state, so the series ends with it.
 				Object.assign(rec, { outcome: 'error', waitingOn: String(e.message || e).slice(0, 200) });
-				break;
+				broken = v;
 			}
 		}
 	} finally {
@@ -433,7 +440,7 @@ function printRows(rows) {
 		for (const m of MILESTONES) console.log(`  ${m.padEnd(12)} ${(fmt(r[m].p50) + fmtCI(r[m].p50)).padEnd(22)} ${fmt(r[m].p90).padEnd(7)} ${fmt(r[m].p95)}`);
 		console.log(`  long tasks before ready ${r.longTaskMsBefore} ms · longest in the 1 s after ${r.longestTaskAfterMs} ms${r.wireKiB == null ? '' : ` · wire ${r.wireKiB} KiB in ${r.requests} requests`} (medians)`);
 		if (r.input) console.log(`  first input (Next slide → next slide clear) p50 ${fmt(r.input.p50)} s, input delay ${r.input.delayP50} ms (${r.input.completed}/${r.input.n})`);
-		if (r.htmlMs != null) console.log(`  page's first byte ${r.htmlMs} ms · worker ${r.workerMsPerFile} ms per file · downloaded ${r.linkKiB} KiB, page and worker · storage after ${r.storageMiB} MiB (medians)`);
+		if (r.htmlMs != null) console.log(`  page's first byte ${r.htmlMs} ms · worker ${r.workerMsPerFile} ms per file · downloaded ${r.linkKiB} KiB by 1 s after ready, page and worker · storage after ${r.storageMiB} MiB (medians)`);
 		if (r.waitingOn.length) console.log(`  not done: ${r.waitingOn.join(' | ')}`);
 		if (r.bakes.some((b) => b != null)) console.log(`  newcomer bake: ${r.bakes.join(', ')}`);
 	}
