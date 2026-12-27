@@ -31,7 +31,7 @@ import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, typ
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
 import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
-import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
+import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet, warmPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
@@ -41,6 +41,7 @@ import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
+import { afterFirstLayout } from '@/lib/first-layout';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
@@ -576,6 +577,19 @@ const LUCIDE_PATHS: Record<string, string> = {
 };
 function lucideSvg(name: keyof typeof LUCIDE_PATHS): string {
 	return `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${LUCIDE_PATHS[name]}</svg>`;
+}
+// The same icon as a node. Parsed once per name and cloned after: a deck's build makes 22 of these a slide, and 880 HTML
+// parses for 40 slides sat in the task a phone runs just after it looks ready.
+const lucideNodes = new Map<string, Node>();
+function lucideNode(name: keyof typeof LUCIDE_PATHS): Node {
+	let n = lucideNodes.get(name);
+	if (!n) {
+		const t = document.createElement('template');
+		t.innerHTML = lucideSvg(name);
+		n = document.importNode(t.content, true).firstChild as Node;
+		lucideNodes.set(name, n);
+	}
+	return n.cloneNode(true);
 }
 
 // ── Pane slides: what each pane holds, and its `###` title as a field ────────────────────────────
@@ -1171,7 +1185,7 @@ class SlideView {
 		b.className = cls;
 		b.title = label;
 		b.setAttribute('aria-label', label);
-		b.innerHTML = lucideSvg(icon);
+		b.append(lucideNode(icon));
 		b.addEventListener('mousedown', (e) => e.preventDefault(), { signal: this.ac.signal });
 		b.addEventListener('click', (e) => {
 			e.preventDefault();
@@ -3228,6 +3242,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const r = last.getBoundingClientRect();
 		return { top: r.top, bottom: r.bottom };
 	}, []);
+	// Whether the pane is on screen, for work that waits when it is not (the pill sheet, the end room below).
+	const visibleRef = React.useRef(visible);
+	visibleRef.current = visible;
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
 	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
 	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
@@ -3255,6 +3272,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			host.style.setProperty('--cs-end-room', `${r}px`);
 		};
 		const measure = () => {
+			// A hidden pane waits for the observer's own first call with a slide in it, after the browser has laid the deck out.
+			// The frame below would read before that layout, write, and lay the whole deck out a second time in one task.
+			let taken = false;
 			const nextPm = host.querySelector(':scope > .ProseMirror');
 			if (nextPm !== pm) {
 				if (pm) {
@@ -3264,6 +3284,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				}
 				pm = nextPm;
 				if (pm) {
+					taken = true;
 					ro.observe(pm);
 					mo.observe(pm, { childList: true });
 				}
@@ -3275,6 +3296,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				last = nextLast;
 				if (last) ro.observe(last);
 			}
+			if (!visibleRef.current && (taken || !last)) return;
 			if (!frame) frame = requestAnimationFrame(write);
 		};
 		const ro = new ResizeObserver(measure);
@@ -4058,6 +4080,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// the deck's own front matter (a `palette:` edit restyles the preview without touching either of
 	// those). `syncPillSheet` is cheap when nothing changed, so every trigger just asks.
 	const syncSheetRef = React.useRef<() => void>(() => {});
+	// The pane opens before the sheet is in: finish it now, before the pane paints.
+	React.useLayoutEffect(() => {
+		if (visible && !pillSheetReady()) syncSheetRef.current();
+	}, [visible]);
 	React.useEffect(() => {
 		let live = true;
 		let tries = 0;
@@ -4070,8 +4096,23 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			forgetPaintRef.current();
 			repaintObjects();
 		};
+		// The first read of a frame's sheet walks thousands of rules, so it is spread over short tasks (`warmPillSheet`); one
+		// already read is answered at once. Only an editor on screen without its sheet reads it in one go: its objects would
+		// show as text meanwhile.
+		let cancelWarm: (() => void) | null = null;
 		const sync = () => {
-			syncPillSheet(repaint);
+			if (visibleRef.current && !pillSheetReady()) {
+				syncPillSheet(repaint);
+				return;
+			}
+			if (cancelWarm) return; // the run in progress ends on the frame's newest sheets
+			let ended = false;
+			const cancel = warmPillSheet(() => {
+				ended = true;
+				cancelWarm = null;
+				if (live) syncPillSheet(repaint);
+			});
+			if (!ended) cancelWarm = cancel;
 		};
 		syncSheetRef.current = sync;
 		// The preview frame may not exist yet when Compose mounts: ask a bounded number of times.
@@ -4098,6 +4139,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		document.addEventListener('load', onFrameLoad, true);
 		return () => {
 			live = false;
+			cancelWarm?.();
 			window.clearTimeout(retry);
 			for (const t of debounce) window.clearTimeout(t);
 			mo.disconnect();
@@ -4545,13 +4587,17 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// size yet (a desktop split collapsed to the preview hides it with `display: none`) is framed the first time it gets
 		// a height, or it would show the right slide's caret scrolled to the top of the deck.
 		let frameObserver: ResizeObserver | null = null;
+		const observed = typeof ResizeObserver !== 'undefined';
 		{
 			const at = mountAt;
 			const host = hostRef.current;
 			if (at && at.slide >= 0 && (at.slide > 0 || !!at.line) && at.slide < view.state.doc.childCount && host) {
 				const frame = () => {
+					// The slide the caret is on NOW, not the one at the mount: a pick, an edit above it or a rebuild may have moved
+					// the caret before a hidden or collapsed pane is framed.
+					const slide = view.state.selection.$from.index(0);
 					let pos = 0;
-					for (let i = 0; i < at.slide && i < view.state.doc.childCount; i++) pos += view.state.doc.child(i).nodeSize;
+					for (let i = 0; i < slide && i < view.state.doc.childCount; i++) pos += view.state.doc.child(i).nodeSize;
 					const node = view.nodeDOM(pos) as HTMLElement | null;
 					const box = host.getBoundingClientRect();
 					if (!node?.getBoundingClientRect || !box.height) return false;
@@ -4567,7 +4613,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 					return true;
 				};
-				if (!frame() && typeof ResizeObserver !== 'undefined') {
+				// A HIDDEN PANE NEVER FORCES LAYOUT HERE. On a phone this view is built behind the preview, just after the Studio
+				// looks ready, and measuring a deck nobody can see laid out every slide inside the same task as the build. The
+				// observer's first call comes after the browser's own layout, before that frame paints, so nothing shows unframed.
+				// The reading watch and the width anchor below wait the same way (`afterFirstLayout`).
+				if ((!visible && observed) || (!frame() && observed)) {
 					frameObserver = new ResizeObserver(() => {
 						if (frame()) frameObserver?.disconnect();
 					});
@@ -4591,8 +4641,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		host?.addEventListener('scroll', onScroll, { passive: true });
 		// A READER'S SCROLL MOVES THE FOCUS: the shell reports the slide at the reading line to the hub. Each slide is a
 		// top-level node, so its box is where it starts.
-		const stopReading = host && followReadingRef.current
-			? followReadingRef.current(host, (units) => {
+		const follow = followReadingRef.current;
+		const stopReading = host && follow
+			? afterFirstLayout(host, visible, () => follow(host, (units) => {
 					if (view.isDestroyed || !host.isConnected) return null;
 					const doc = view.state.doc;
 					// The editor must show the text the hub counts: not while an outside change waits to be applied here, and
@@ -4609,7 +4660,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 					readAwayRef.current = true;
 					return { tops, level: 'unit' };
-				})
+				}))
 			: null;
 		return () => {
 			stopReading?.();
@@ -4849,25 +4900,28 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const view = viewRef.current;
 		const host = hostRef.current;
 		if (!view || view.isDestroyed || !host || typeof ResizeObserver === 'undefined') return;
-		const anchor = holdAcrossWidth(host, () => view.dom, () => {
-			const doc = view.state.doc;
-			const { $from } = view.state.selection;
-			const hub = focusSlideRef.current?.() ?? -1;
-			const at = hub >= 0 ? hub : $from.depth >= 1 ? $from.index(0) : -1;
-			let focused: Element | null = null;
-			if (at >= 0 && at < doc.childCount) {
-				let pos = 0;
-				for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
-				focused = view.nodeDOM(pos) as Element | null;
-			}
-			const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
-			return pickAnchor(host, view.dom.children, focused, caret);
+		const stopAnchor = afterFirstLayout(host, visible, () => {
+			const anchor = holdAcrossWidth(host, () => view.dom, () => {
+				const doc = view.state.doc;
+				const { $from } = view.state.selection;
+				const hub = focusSlideRef.current?.() ?? -1;
+				const at = hub >= 0 ? hub : $from.depth >= 1 ? $from.index(0) : -1;
+				let focused: Element | null = null;
+				if (at >= 0 && at < doc.childCount) {
+					let pos = 0;
+					for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
+					focused = view.nodeDOM(pos) as Element | null;
+				}
+				const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
+				return pickAnchor(host, view.dom.children, focused, caret);
+			});
+			anchorRef.current = anchor;
+			return () => {
+				anchor.stop();
+				if (anchorRef.current === anchor) anchorRef.current = null;
+			};
 		});
-		anchorRef.current = anchor;
-		return () => {
-			anchor.stop();
-			if (anchorRef.current === anchor) anchorRef.current = null;
-		};
+		return stopAnchor;
 	}, [resetKey, resyncFrom]);
 
 	// AN OUTSIDE CHANGE LANDS AT ONCE, IN PLACE, WITH THE CARET KEPT (#4264): another tab's edit, a co-editor's in a live

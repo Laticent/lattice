@@ -28,39 +28,83 @@ const VAR = /var\(\s*(--[\w-]+)/g;
 /** The class names whose rules Compose copies: the inline objects it draws. */
 const OBJECT_CLASSES = ['fey-pill', 'fey-spark', 'fey-avatar', 'fey-icon', 'fey-media', 'video-embed', 'video-poster', 'video-play', 'video-provider', 'video-aside'];
 
-/** The rules of `sheets` that style a pill, spark, avatar or icon, as CSS text, with their `@media`-style wrappers kept. */
-export function collectPillRules(sheets: Iterable<CSSStyleSheet>): string[] {
-	const out: string[] = [];
-	for (const sheet of sheets) {
-		let rules: CSSRuleList;
-		try {
-			rules = sheet.cssRules;
-		} catch {
-			continue; // a cross-origin sheet: not ours to read
-		}
-		collectFrom(rules, out);
-	}
-	return out;
+/** The pill properties a layout may set from a pill's context (pill-context.ts `CONTEXT_PROPS`). */
+const CONTEXT_PROPERTIES = ['--fey-pill-bg', '--fey-pill-edge', '--fey-pill-ink'];
+
+/** What one pass over a sheet finds: the object rules' text, and the context classes (`collectContextClasses`). */
+interface Scan {
+	rules: string[];
+	classes: string[];
 }
 
-function collectFrom(rules: CSSRuleList, out: string[]): void {
+/**
+ * ONE PASS over a rule list, yielding after every rule so a caller can spread it over several tasks.
+ *
+ * THE WALK ITSELF IS THE COST. The preview frame's sheet holds about 6,450 rules, and touching each one makes the browser
+ * build an object and serialize a selector. Done in one go, twice, with the text of whole `@layer` blocks read on the way,
+ * it was about 0.4 s of the freeze a phone had just after the Studio looked ready
+ * (engineering/decisions/2026-12-27-studio-phone-ready-freeze.md). So: one pass, the cheapest question first, and `cssText`
+ * read only for a rule that is kept.
+ */
+function* scanRules(rules: CSSRuleList, out: string[], classes: Set<string>, keep: boolean): Generator<void> {
 	for (const rule of Array.from(rules)) {
+		yield;
 		// Duck-typed: the preview frame is another realm, so `instanceof CSSStyleRule` is false for its rules.
 		if ('selectorText' in rule) {
-			if (OBJECT_CLASSES.some((c) => (rule as CSSStyleRule).selectorText.includes(c))) out.push(rule.cssText);
+			const r = rule as CSSStyleRule;
+			const selector = r.selectorText;
+			if (keep && OBJECT_CLASSES.some((c) => selector.includes(c))) out.push(r.cssText);
+			// A pill's CONTEXT: a rule that names a layout, not the pill, and sets a pill color. Asked by property name, never by
+			// `style.cssText`, which serializes every declaration.
+			if (selector.includes('section.') && !selector.includes('fey-pill') && CONTEXT_PROPERTIES.some((p) => r.style.getPropertyValue(p) !== ''))
+				for (const m of selector.matchAll(/section((?:\.[\w-]+)+)/g)) for (const c of m[1].split('.').filter(Boolean)) classes.add(c);
 			continue;
 		}
-		const inner = (rule as CSSGroupingRule).cssRules;
-		const text = rule.cssText;
-		if (!inner || !/^@(media|supports|container)\b/.test(text)) continue;
+		const inner = (rule as unknown as CSSGroupingRule).cssRules;
+		if (!inner) continue;
+		// Object rules are kept from `@media`, `@supports` and `@container` (they have a `conditionText`), and from no other
+		// at-rule (`@layer`, `@scope`); the context classes are read everywhere.
 		const nested: string[] = [];
-		collectFrom(inner, nested);
-		if (nested.length) out.push(`${text.slice(0, text.indexOf('{'))}{${nested.join('\n')}}`);
+		yield* scanRules(inner, nested, classes, keep && 'conditionText' in rule);
+		if (!nested.length) continue;
+		const text = rule.cssText;
+		if (/^@(media|supports|container)\b/.test(text)) out.push(`${text.slice(0, text.indexOf('{'))}{${nested.join('\n')}}`);
 	}
 }
 
-/** The pill properties a layout may set from a pill's context (pill-context.ts `CONTEXT_PROPS`). */
-const CONTEXT_PROP = /--fey-pill-(?:bg|edge|ink)\s*:/;
+/** What each sheet held when it was last scanned. A frame's `<style>` that changes gets a new sheet object; `size` catches
+ *  a rule inserted into the old one. */
+const scans = new WeakMap<CSSStyleSheet, Scan & { size: number }>();
+
+function* scanSheet(sheet: CSSStyleSheet): Generator<void, Scan> {
+	let rules: CSSRuleList;
+	try {
+		rules = sheet.cssRules;
+	} catch {
+		return { rules: [], classes: [] }; // a cross-origin sheet: not ours to read
+	}
+	const size = rules.length;
+	const known = scans.get(sheet);
+	if (known?.size === size) return known;
+	const out: string[] = [];
+	const classes = new Set<string>();
+	yield* scanRules(rules, out, classes, true);
+	const scan = { rules: out, classes: [...classes], size };
+	scans.set(sheet, scan);
+	return scan;
+}
+
+/** Run a scan to its end now. */
+function finish(scan: Generator<void, Scan>): Scan {
+	let step = scan.next();
+	while (!step.done) step = scan.next();
+	return step.value;
+}
+
+/** The rules of `sheets` that style a pill, spark, avatar or icon, as CSS text, with their `@media`-style wrappers kept. */
+export function collectPillRules(sheets: Iterable<CSSStyleSheet>): string[] {
+	return Array.from(sheets).flatMap((s) => finish(scanSheet(s)).rules);
+}
 
 /**
  * The classes of the layouts that color a pill from its CONTEXT: every `section.<class>` in a rule that sets a pill
@@ -68,30 +112,56 @@ const CONTEXT_PROP = /--fey-pill-(?:bg|edge|ink)\s*:/;
  * one of these classes shows its pills as a neutral filled chip until the preview has shown it (pill-context.ts).
  */
 export function collectContextClasses(sheets: Iterable<CSSStyleSheet>): Set<string> {
-	const out = new Set<string>();
-	const walk = (rules: CSSRuleList) => {
-		for (const rule of Array.from(rules)) {
-			if ('selectorText' in rule) {
-				const r = rule as CSSStyleRule;
-				if (!r.selectorText.includes('fey-pill') && CONTEXT_PROP.test(r.style.cssText)) {
-					for (const m of r.selectorText.matchAll(/section((?:\.[\w-]+)+)/g)) for (const c of m[1].split('.').filter(Boolean)) out.add(c);
-				}
-				continue;
-			}
-			const inner = (rule as CSSGroupingRule).cssRules;
-			if (inner) walk(inner);
-		}
-	};
-	for (const sheet of sheets) {
-		try {
-			walk(sheet.cssRules);
-		} catch {
-			/* a cross-origin sheet: not ours to read */
-		}
-	}
-	return out;
+	return new Set(Array.from(sheets).flatMap((s) => finish(scanSheet(s)).classes));
 }
 
+/** The longest a slice of `warmPillSheet` holds the main thread, in ms. */
+const SLICE_MS = 8;
+
+/**
+ * Scan the preview frame's sheets in short slices, then call `done`, when `syncPillSheet` has only its cached answer to
+ * read. For a caller nobody is waiting on: a Compose pane that is hidden, or a frame that has just reloaded. Calls `done`
+ * at once when there is nothing to scan. Returns a cancel.
+ */
+export function warmPillSheet(done: () => void): () => void {
+	let timer = 0;
+	let work: Generator<void, Scan> | null = null;
+	// Asked again after each sheet: the frame may have reloaded between two slices.
+	const next = () => {
+		const doc = liveFrame()?.contentDocument;
+		return doc && doc.readyState !== 'loading' ? Array.from(doc.styleSheets).find((s) => !isScanned(s)) : undefined;
+	};
+	const slice = () => {
+		const until = performance.now() + SLICE_MS;
+		for (;;) {
+			if (!work) {
+				const sheet = next();
+				if (!sheet) return done();
+				work = scanSheet(sheet);
+			}
+			for (let i = 0; i < 32; i++) {
+				if (work.next().done) {
+					work = null;
+					break;
+				}
+			}
+			if (performance.now() >= until) break;
+		}
+		timer = window.setTimeout(slice, 0);
+	};
+	// Never in the caller's own task, which is building the editor.
+	if (next()) timer = window.setTimeout(slice, 0);
+	else done();
+	return () => window.clearTimeout(timer);
+}
+
+function isScanned(sheet: CSSStyleSheet): boolean {
+	try {
+		return scans.get(sheet)?.size === sheet.cssRules.length;
+	} catch {
+		return true; // a cross-origin sheet: nothing to scan
+	}
+}
 
 /** The neutral filled chip such a pill wears meanwhile: the deck's own tokens, so it reads as a chip in every theme. */
 export const PENDING_RULE = `.fey-pill[data-shape][${PENDING_ATTR}]{--fey-pill-bg:var(--bg-alt);--fey-pill-edge:var(--border);--fey-pill-ink:var(--text-body)}`;

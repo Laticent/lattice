@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { buildSheetText, collectContextClasses, collectPillRules, PILL_SCOPE, pillSheetReady, releasePillSheet, syncPillSheet, tokenNames } from './pill-sheet';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildSheetText, collectContextClasses, collectPillRules, PILL_SCOPE, pillSheetReady, releasePillSheet, syncPillSheet, tokenNames, warmPillSheet } from './pill-sheet';
 
 function sheetFrom(css: string): CSSStyleSheet {
 	const style = document.createElement('style');
@@ -128,5 +128,99 @@ describe('collectContextClasses', () => {
 			@media (min-width: 1px) { section.ops > ol > li { --fey-pill-ink: x; } }
 		`);
 		expect([...collectContextClasses([sheet])].sort()).toEqual(['attention', 'kpi', 'ops']);
+	});
+});
+
+// THE SCAN IS SPREAD OUT AND DONE ONCE. Read in one go while a phone built its hidden Compose, the frame's 6,450 rules were
+// about 0.4 s of a freeze just after the Studio looked ready (2026-12-27-studio-phone-ready-freeze.md).
+describe('the scan', () => {
+	/** A stand-in sheet that counts what is read from it. */
+	function countingSheet(n: number) {
+		const reads = { selectors: 0, layerText: 0 };
+		const style = { getPropertyValue: () => '' };
+		const rule = (i: number) => ({
+			get selectorText() {
+				reads.selectors++;
+				return i % 50 ? `section.a${i} p` : '.fey-pill';
+			},
+			cssText: `.fey-pill{order:${i}}`,
+			style,
+		});
+		const layer = {
+			cssRules: Array.from({ length: n }, (_, i) => rule(i)),
+			get cssText() {
+				reads.layerText++;
+				return '@layer x{}';
+			},
+		};
+		return { sheet: { cssRules: [layer, rule(0)] } as unknown as CSSStyleSheet, reads };
+	}
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+		document.body.innerHTML = '';
+	});
+
+	it('reads a sheet once, and never serializes a block it does not keep', () => {
+		const { sheet, reads } = countingSheet(500);
+		expect(collectPillRules([sheet])).toEqual(['.fey-pill{order:0}']);
+		collectContextClasses([sheet]);
+		collectPillRules([sheet]);
+		// `in` does not read the getter, so this is one read per rule.
+		expect(reads.selectors).toBe(501);
+		expect(reads.layerText).toBe(0);
+	});
+
+	it('reads again when the sheet gained a rule', () => {
+		const el = document.createElement('style');
+		el.textContent = '.fey-pill{color:red}';
+		document.head.append(el);
+		const sheet = el.sheet as CSSStyleSheet;
+		expect(collectPillRules([sheet])).toHaveLength(1);
+		sheet.insertRule('.fey-icon{color:blue}');
+		expect(collectPillRules([sheet])).toHaveLength(2);
+	});
+
+	it('warms in short tasks, none of them the caller\'s, then calls back once', () => {
+		vi.useFakeTimers();
+		const { sheet, reads } = countingSheet(2000);
+		const frame = document.createElement('iframe');
+		frame.className = 'live';
+		document.body.append(frame);
+		Object.defineProperty(frame, 'contentDocument', { value: { readyState: 'complete', styleSheets: [sheet] } });
+		// A clock that only the rules move: each read costs 0.1 ms, so 2,000 rules are 200 ms of work.
+		vi.spyOn(performance, 'now').mockImplementation(() => reads.selectors * 0.1);
+		const done = vi.fn();
+		warmPillSheet(done);
+		expect(reads.selectors).toBe(0);
+		let longest = 0;
+		let tasks = 0;
+		while (!done.mock.calls.length && tasks < 1000) {
+			const before = reads.selectors;
+			vi.advanceTimersToNextTimer();
+			longest = Math.max(longest, reads.selectors - before);
+			tasks++;
+		}
+		expect(reads.selectors).toBe(2001);
+		expect(longest).toBeLessThan(150);
+		expect(done).toHaveBeenCalledTimes(1);
+		// Everything is cached now, so the next ask is answered at once.
+		const again = vi.fn();
+		warmPillSheet(again);
+		expect(again).toHaveBeenCalledTimes(1);
+	});
+
+	it('stops when it is cancelled', () => {
+		vi.useFakeTimers();
+		const { sheet, reads } = countingSheet(100);
+		const frame = document.createElement('iframe');
+		frame.className = 'live';
+		document.body.append(frame);
+		Object.defineProperty(frame, 'contentDocument', { value: { readyState: 'complete', styleSheets: [sheet] } });
+		const done = vi.fn();
+		warmPillSheet(done)();
+		vi.runAllTimers();
+		expect(done).not.toHaveBeenCalled();
+		expect(reads.selectors).toBe(0);
 	});
 });

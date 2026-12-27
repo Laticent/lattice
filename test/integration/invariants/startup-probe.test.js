@@ -122,6 +122,16 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
     });
   }
 
+  // The painted shell draws the same controls before hydration and stays in the DOM, transparent and inert, until the live
+  // slide has faded in. The first match by name was that copy, so a phone reload read a working bar as dead for about 1 s.
+  test('a control is the app\'s own, never the painted shell\'s copy of it', async () => {
+    await probe(`document.body.insertAdjacentHTML('afterbegin', '<div id="studio-ssr-shell" inert style="position:fixed;inset:0;opacity:0;pointer-events:none"><button aria-label="Next slide" style="position:absolute;left:700px;top:20px">Next</button></div>')`);
+    const ready = () => page.evaluate(() => window.__feybonWorkspaceReady({ controls: ['Next slide'] }));
+    assert.equal(await ready(), '', 'the app control works, but the probe judged the shell copy');
+    await page.evaluate(() => { document.querySelector('body > button').remove(); });
+    assert.match(await ready(), /Next slide not usable/, 'the shell copy alone must not count as a usable control');
+  });
+
   test('the loop stamps clear only after the cover lifts, and workspace only once the control is usable', async () => {
     await probe(`document.querySelector('figure').insertAdjacentHTML('beforeend', '<div id="cover"></div>'); document.querySelector('[aria-label="Next slide"]').disabled = true`);
     // Start the loop on the covered state, let it see several frames of it, then lift the cover.
