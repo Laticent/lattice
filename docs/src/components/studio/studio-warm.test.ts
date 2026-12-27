@@ -106,8 +106,8 @@ describe('startStudioWarmUp', () => {
 		expect(queueFor({ foundryUsed: true })).toHaveLength(3);
 	});
 
-	it('on a LITE device keeps only the clip notice, Hide/Show and the export shells: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
-		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(3);
+	it('on a LITE device keeps only the clip notice, Hide/Show, the export shells and the runtime parts: no surfaces, no Foundry, no fonts (device-capability-tiers §4)', () => {
+		expect(queueFor({ lite: true, source: '$x$', diagramRuntimeUrl: '/feybon-runtime.js', foundryUsed: true, themeBase: '/palettes/' })).toHaveLength(4);
 		expect(queueFor({ lite: false, foundryUsed: true, themeBase: '/palettes/' }).length).toBeGreaterThan(7);
 	});
 });
@@ -135,8 +135,8 @@ describe('startStudioWarmUp — fonts', () => {
 	it('appends one step per font, after every other warm-up, fetching the frame\'s own URL at low priority', async () => {
 		const fetch = fetchStub();
 		const queue = queueFor({ themeBase: '/playground/v/f1/palettes/' });
-		expect(queue).toHaveLength(8 + WARM_FONT_FILES.length);
-		await queue[8].load();
+		expect(queue).toHaveLength(9 + WARM_FONT_FILES.length);
+		await queue[9].load();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		expect(fetch.mock.calls[0][0]).toBe(`/playground/v/f1/palettes/fonts/${WARM_FONT_FILES[0]}.woff2`);
 		expect(fetch.mock.calls[0][1]).toMatchObject({ priority: 'low' });
@@ -149,7 +149,7 @@ describe('startStudioWarmUp — fonts', () => {
 			show = r;
 		});
 		const queue = queueFor({ themeBase: '/playground/v/f2/palettes/', firstSlide });
-		const loading = Promise.all(queue.slice(8).map((w) => w.load()));
+		const loading = Promise.all(queue.slice(9).map((w) => w.load()));
 		// Drain the microtasks the loaders queued: none may reach fetch while the slide is still pending.
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(fetch).not.toHaveBeenCalled();
@@ -180,7 +180,7 @@ describe('startStudioWarmUp — fonts', () => {
 			quiet,
 			lite: () => false,
 		});
-		const loading = queue[8].load();
+		const loading = queue[9].load();
 		for (let i = 0; i < 10; i++) await Promise.resolve();
 		expect(quiet).toHaveBeenCalledTimes(1);
 		expect(fetch).not.toHaveBeenCalled();
@@ -199,7 +199,7 @@ describe('startStudioWarmUp — fonts', () => {
 				show = r;
 			});
 			const queue = queueFor({ themeBase: '/playground/v/s1/palettes/', firstSlide });
-			const loading = queue[7].load();
+			const loading = queue[8].load();
 			for (let i = 0; i < 10; i++) await Promise.resolve();
 			expect(fetch).not.toHaveBeenCalled();
 			show();
@@ -219,14 +219,14 @@ describe('startStudioWarmUp — fonts', () => {
 		recordEngineUrl('/playground/v/s2/feybon-playground.js');
 		const queue = queueFor({ themeBase: '/playground/v/s2/palettes/', source: '$x$', foundryUsed: true });
 		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, then one step per font.
-		expect(queue).toHaveLength(10 + WARM_FONT_FILES.length);
-		await queue[9].load();
+		expect(queue).toHaveLength(11 + WARM_FONT_FILES.length);
+		await queue[10].load();
 		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/palettes/${PREPARED_THEME_FILE}`);
 	});
 
 	it('warms no font under Save-Data', () => {
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		expect(queueFor({ themeBase: '/playground/v/f3/palettes/' })).toHaveLength(3);
+		expect(queueFor({ themeBase: '/playground/v/f3/palettes/' })).toHaveLength(4);
 	});
 
 	it('warms no font without a themeBase', () => {
@@ -247,16 +247,32 @@ describe('warmable', () => {
 		expect(after).toHaveBeenCalledTimes(1);
 	});
 
-	it('warms the export shells and the runtime parts beside the engine, even under Save-Data, so an offline export finds them cached', async () => {
+	it('warms the export shells beside the engine, even under Save-Data, so an offline export finds them cached', async () => {
 		const fetch = vi.fn(async (_url: string | URL) => new Response('<!doctype html>'));
 		vi.stubGlobal('fetch', fetch);
 		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
-		const queue = queueFor({ themeBase: '/playground/v/sh1/palettes/' });
+		await queueFor({ themeBase: '/playground/v/sh1/palettes/' })[2].load();
+		expect(fetch.mock.calls.map(([u]) => String(u))).toEqual([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE].map((f) => `${location.origin}/playground/v/sh1/${f}`));
+	});
+
+	it('warms the runtime parts a host sends ahead, even under Save-Data, so a first flowchart typed offline draws', async () => {
+		const fetch = vi.fn(async (_url: string | URL) => new Response(''));
+		vi.stubGlobal('fetch', fetch);
+		Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+		await queueFor({ themeBase: '/playground/v/sh2/palettes/' })[3].load();
+		const files = ['feybon-part-graph.js', 'feybon-dagre.js', 'feybon-part-callouts.js', 'feybon-part-drawn.js', 'feybon-part-tiles.js', 'feybon-part-ink.js'];
+		expect(fetch.mock.calls.map(([u]) => String(u))).toEqual(files.map((f) => `${location.origin}/playground/v/sh2/${f}`));
+	});
+
+	it('fetches no runtime part before the surfaces: on a slow link the Compose editor waited behind them', async () => {
+		const fetch = vi.fn(async (_url: string | URL) => new Response(''));
+		vi.stubGlobal('fetch', fetch);
+		const bare = queueFor({}).length;
+		const queue = queueFor({ themeBase: '/playground/v/sh3/palettes/' });
+		// The export shells are the one step a theme base adds ahead of the surfaces.
 		await queue[2].load();
-		const urls = fetch.mock.calls.map(([u]) => String(u));
-		// And the preview runtime's parts a host sends ahead, by name: a first flowchart typed offline draws from the cache.
-		const files = [CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE, 'feybon-part-graph.js', 'feybon-dagre.js', 'feybon-part-callouts.js', 'feybon-part-drawn.js', 'feybon-part-tiles.js', 'feybon-part-ink.js'];
-		expect(urls).toEqual(files.map((f) => `${location.origin}/playground/v/sh1/${f}`));
+		expect(fetch.mock.calls.filter(([u]) => String(u).includes('feybon-part-'))).toEqual([]);
+		await queue[bare + 1].load();
+		expect(fetch.mock.calls.filter(([u]) => String(u).includes('feybon-part-'))).toHaveLength(5);
 	});
 });
-

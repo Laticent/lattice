@@ -132,16 +132,26 @@ let diagramLibWarm: Warmable | null = null;
 // only once loaded, so offline, before an export ever ran, the frame got the offline page instead
 // (lib/export/capture-frame-shell.mjs). A fetch from the page lands them in the worker's cache, where the offline
 // navigation's `caches.match` finds them. Under 1 KB each, so they warm even under Save-Data, like the clip notice.
-// With them, for the same reason, the preview runtime's parts a host sends ahead (lib/runtime/parts/table.mjs) and the layout
-// engine a flowchart needs: a first flowchart or collage typed offline draws from the cache, laid out as it is online. They warm under Save-Data and on a LITE device too: every
-// visit used to download this code inside the runtime, before its first slide.
-const SENT_PARTS = PARTS.filter((p) => p.marks.length).flatMap((p) => (p.engine ? [partFile(p.name), p.engine.file] : [partFile(p.name)]));
 let shellWarm: { base: string; warm: Warmable } | null = null;
 function shellWarmFor(themeBase: string): Warmable {
 	if (shellWarm?.base === themeBase) return shellWarm.warm;
 	const engine = new URL('../', new URL(themeBase, window.location.href));
-	const warm = warmable(() => Promise.all([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE, ...SENT_PARTS].map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
+	const warm = warmable(() => Promise.all([CAPTURE_FRAME_FILE, PLAYER_FRAME_FILE].map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
 	shellWarm = { base: themeBase, warm };
+	return warm;
+}
+
+// The preview runtime's parts a host sends ahead (lib/runtime/parts/table.mjs) and the layout engine a flowchart needs, for
+// the same offline reason: a first flowchart or collage typed offline draws from the cache, laid out as it is online. They
+// warm under Save-Data and on a LITE device too: every visit used to download this code inside the runtime, before its first
+// slide. AFTER the surfaces: ahead of them, on a slow link, the Compose editor waited behind code no slide had asked for.
+const SENT_PARTS = PARTS.filter((p) => p.marks.length).flatMap((p) => (p.engine ? [partFile(p.name), p.engine.file] : [partFile(p.name)]));
+let partsWarm: { base: string; warm: Warmable } | null = null;
+function partsWarmFor(themeBase: string): Warmable {
+	if (partsWarm?.base === themeBase) return partsWarm.warm;
+	const engine = new URL('../', new URL(themeBase, window.location.href));
+	const warm = warmable(() => Promise.all(SENT_PARTS.map((file) => fetch(new URL(file, engine)).then((r) => r.text()))));
+	partsWarm = { base: themeBase, warm };
 	return warm;
 }
 
@@ -249,7 +259,7 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...(themeBase ? [partsWarmFor(themeBase)] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

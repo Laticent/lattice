@@ -48,6 +48,17 @@ Who loads a part, in order:
 - **A first flowchart is still painted undrawn for about 50 ms**, because its slide is a new document. `main` does the same,
   and then paints the fallback grid too, which this change removes.
 
+## What it is worth: smaller, not faster
+
+The startup file drops from 351 to 213 KB compressed. On an emulated phone nobody sees that. On slow 4G (1.6 Mbit/s, 150 ms, 4 times
+slower CPU, full tier, first visit, 12 alternated rounds), the median paired change against `main` was -0.02 s for the first
+live slide and -0.20 s for the first key in Compose, sooner in 8 of 12 rounds each. On top of the early first slide (#4601)
+it was +0.06 s and +0.08 s, sooner in 6 of 12. Every range crosses zero. Pull request #4624 is parked on that result:
+six more files and their loading rules need a gain a person can feel.
+
+**Warm the parts last.** The first version warmed them ahead of the Compose editor. In a single slow round the editor took
+0.7 to 0.8 s longer to open; with the parts after it, that is gone.
+
 ## The guards
 
 `test/unit/runtime/runtime-parts.test.js` holds the startup module list, a compressed-size ceiling that only goes down, no
