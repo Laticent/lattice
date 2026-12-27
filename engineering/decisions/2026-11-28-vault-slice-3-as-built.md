@@ -177,6 +177,25 @@ heard merge from it. It does not record the stand-in shown for a saved deck this
 still refuses that save. When the vault turns out to hold no file for a marked deck, the stand-in on screen is the deck's
 text after all, and `hydrate` records it then.
 
+**A tab that closes before its save lands (#4617, 2026-12-27).** Its text was only in the boot cache, which every tab
+shares: a tab already open never reads it, and its next save overwrote it. Now a page that hides or closes with a save in
+flight also writes `feybon-studio-left-<its Web Lock>` (`leaveText`, called from `onLeave`; localStorage only, so #4314's
+rule holds). One record per tab, so two tabs closing together never overwrite each other's. The browser frees the lock when
+the tab is gone. A tab still open then takes the record on the deck's own queue, and a new page takes free records before
+it reads the decks (`takeLeft`, one tab at a time under the lock `feybon-left`).
+
+- The deck still holds the text the closed tab started from, or already holds its text: an ordinary save. The second case
+  matters because a save writes the deck's history first and `deck.md` after, and a close can fall between the two.
+- The deck changed since: the text goes to Version history as "Text from a closed tab". The record holds a hash of its
+  base, not the base, so nothing can say which lines the closed tab typed. Merging both needs the base text in the same
+  record; that is #4617's later half.
+- Bounds: 16 records, each no longer than the boot cache's limit (512 KB of text), and one nothing could use goes after
+  7 days. A record of a deleted deck goes at once, and "Delete everything" clears them all.
+- Still lost, as before: no room in localStorage, no Web Locks, a deck past the limit, or a crash that fires no hide event.
+
+`closing-tab.test.ts` runs two tabs typing and closing in 60 seeded orders: every line ends in the deck or in Version
+history, and never twice in the deck.
+
 ## Storage desk D1: the one backup, refreshed
 
 Slice 2 wrote ONE backup, `.feybon/backups/before-vault.zip`, and it holds the decks as they were when the photos
