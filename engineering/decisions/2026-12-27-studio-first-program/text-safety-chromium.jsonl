@@ -1,0 +1,21 @@
+{"B":"chromium","arm":"c4q","case":"close","before":true,"ok":true,"left":0,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"close","before":true,"ok":true,"left":0,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"close","before":true,"ok":true,"left":0,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"savedDeck","before":true,"opened":true,"undone":true,"older":false,"steps":1,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"savedDeck","before":true,"opened":true,"undone":true,"older":false,"steps":1,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"savedDeck","before":true,"opened":true,"undone":true,"older":false,"steps":1,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"otherTabSaves","before":true,"merged":true,"ok":true,"has":[true,true,true],"errs":[]}
+{"B":"chromium","arm":"c4q","case":"otherTabSaves","before":true,"merged":true,"ok":true,"has":[true,true,true],"errs":[]}
+{"B":"chromium","arm":"c4q","case":"otherTabSaves","before":true,"merged":true,"ok":true,"has":[true,true,true],"errs":[]}
+{"B":"chromium","arm":"c4q","case":"twoTabsSaved","before":[true,true],"ok":true,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"twoTabsSaved","before":[true,true],"ok":true,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"twoTabsSaved","before":[true,true],"ok":true,"tab1":[true,true],"tab2":[true,true],"seed":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"liveLink","aside":true,"spine":false,"shellUp":true,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"liveLink","aside":true,"spine":false,"shellUp":true,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"liveLink","aside":true,"spine":false,"shellUp":true,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"hosting","aside":true,"spine":false,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"hosting","aside":true,"spine":false,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"hosting","aside":true,"spine":false,"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"vaultOnly","had":true,"aside":true,"head":"titleH1H2·e··s·❦—titleYou tell the story. The room gets it. ","src":["feybon-studio-boot-src=2255","feybon-studio-facts-index=246","feybon-studio-deck-index=366"],"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"vaultOnly","had":true,"aside":true,"head":"titleH1H2·e··s·❦—titleYou tell the story. The room gets it. ","src":["feybon-studio-boot-src=2255","feybon-studio-facts-index=246","feybon-studio-deck-index=366"],"ok":true,"errs":[]}
+{"B":"chromium","arm":"c4q","case":"vaultOnly","had":true,"aside":true,"head":"titleH1H2·e··s·❦—titleYou tell the story. The room gets it. ","src":["feybon-studio-boot-src=2255","feybon-studio-facts-index=246","feybon-studio-deck-index=366"],"ok":true,"errs":[]}
