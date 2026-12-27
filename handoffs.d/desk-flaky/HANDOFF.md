@@ -152,6 +152,7 @@ Witness: checkout `git fetch` stall of 10 min on integration shard 1 (run 521157
 - 2026-12-24, command-center event f2f079c0-ec55-4682-b0e7-9d6bc23a6abf: "freeze merges. Anything critical can go in though with the understanding of what if any renames it needs to do."
 - 2026-12-26, command-center event 6adc5936-8417-8d5a-8710-66ba9c620ffb: "diagram links yes". A Mermaid link in the Reading view opens in a new tab through the shared opener; its own branch from main after #4534. Relayed to session_01DPMMjFcE6LGbpFhgkPqTmk.
 - Standing (command-center event e71c6eb2): "i am no longer willing to participate as a tester... use ci, use ios emulator". Cards never carry owner device steps: use the iOS Simulator (platform-suites / harness), else UNVERIFIED with the reason.
+- 2026-12-27 ~21:06Z, via command center (event id pending): checkout stall, "A plus both extras": "Abort-and-retry in every workflow, smaller downloads per job, and nightly tracking. One small PR for A first (proven with a forced stall), then the extras as a second PR." Fix: session_01DPMMjEgeiHhhTr4iwV6E6R.
 
 ## Open questions
 None of the desk's own.
