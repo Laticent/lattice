@@ -68,12 +68,16 @@ const SKIP_EXTENSIONS = /\.(pdf|pptx|zip)$/i;
 // Per-cache entry caps. PAGES and FONTS trim first stored, first out. ASSETS evicts only files the live site no longer has
 // (`evictLeftovers`), so its cap says when to clean up, not how much a user may keep. A Studio user holds about 460 files
 // (measured 2026-12-27) and a crawl of every page 217 (2026-09-26), so 800 leaves room for a few hundred leftovers, which a
-// tab still open on an older deploy may need. The browser's own storage-pressure eviction is the real backstop.
+// tab still open on an older deploy may need.
 const CAP = { [PAGES]: 60, [ASSETS]: 800, [FONTS]: 40 };
 // Every file the live site has, written into each published copy by scripts/site-files.mjs. ROOM: how far under its cap a
 // full ASSETS is cleaned, so that the next leftover does not mean the next fetch of the list.
 const SITE_FILES = '/_site-files.json';
 const ROOM = 100;
+// The most ASSETS may hold while no list can be read (a network that blocks it, a broken deploy). The browser's own eviction
+// is no backstop for that: short of space, it deletes a whole site's storage at once, the person's decks too. About 70 MB
+// at the 21 KB a stored file averages, and several deploys that rename every script.
+const CEILING = 3200;
 // Content-hashed asset path: `/…/playground/v/<hash>/<suffix>`. The engine
 // bundle, runtime, every theme CSS, fonts, KaTeX and Mermaid all live here
 // (asset-version.mjs). Capture <suffix> so a fresh-hash copy can evict every
@@ -278,15 +282,16 @@ async function sweepEntries(cacheName, fresh) {
  * A full ASSETS evicts LEFTOVERS, oldest first: files the live site no longer has. First-stored-first-out evicted files still
  * in use: one that no deploy changed (a shared library, a font, an engine file) is as old as any leftover, and losing it
  * broke the Studio offline (#4607). So a file on the list is never evicted, even when the live files alone pass the cap, and
- * without a list to trust nothing is: a later sweep tries again.
+ * without a list to trust nothing is, up to CEILING: a later sweep tries again. Past it the first stored go, live or not.
  */
 async function evictLeftovers(cache, keys, fresh, count) {
 	const held = keys.map((key) => key.url).filter((url) => isImmutable(new URL(url)));
 	const burst = new Set(fresh.map(({ url }) => url));
 	const live = await siteFiles(held.filter((url, i) => burst.has(url) || i === held.length - 1));
-	for (const key of live ? keys : []) {
+	if (!live) count = keys.length - CEILING;
+	for (const key of keys) {
 		if (count <= 0) break;
-		if (live.has(siteFile(key.url))) continue;
+		if (live?.has(siteFile(key.url))) continue;
 		await forget(cache, key);
 		count--;
 	}

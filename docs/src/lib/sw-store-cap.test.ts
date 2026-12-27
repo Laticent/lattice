@@ -9,6 +9,7 @@ import { runSw } from './sw-sandbox.test-helper';
 const ORIGIN = 'https://feybon.test';
 const ASSETS = 'feybon-v1-assets';
 const CAP = 800;
+const CEILING = 3200;
 const LIST = '/_site-files.json';
 const files = (stem: string, n: number, version = 'v1') => Array.from({ length: n }, (_, i) => `/_astro/${stem}${i}.${version}.js`);
 const engine = Array.from({ length: 80 }, (_, i) => `/playground/v/aaaaaaaa/esm/part${i}.js`);
@@ -182,6 +183,24 @@ describe('sw.js: a full store evicts leftovers, never a file still in use', () =
 			sw.site.online = true;
 			expect(sw.stored().length).toBeLessThanOrEqual(CAP);
 		}
+	});
+
+	it('stays under its ceiling when no list can be read for many deploys, then cleans up at the first list', async () => {
+		let list: (() => unknown) | null = () => {
+			throw new TypeError('blocked');
+		};
+		const sw = open([], () => (list ? list() : sw.site.live.map((p) => p.slice(1))));
+		for (let deploy = 1; deploy <= 15; deploy++) {
+			sw.site.live = [...engine, ...files('app', 380, `v${deploy}`)];
+			await sw.load(sw.site.live);
+			expect(sw.stored().length).toBeLessThanOrEqual(CEILING);
+		}
+		list = null;
+		sw.site.live = [...engine, ...files('app', 380, 'v16')];
+		await sw.load(sw.site.live);
+		expect(sw.stored()).toHaveLength(CAP - 100);
+		sw.site.online = false;
+		expect(await sw.load(sw.site.live)).toEqual([]);
 	});
 
 	const broken: Record<string, () => unknown> = {

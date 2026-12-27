@@ -6,7 +6,7 @@ import { waitForStudioPaint } from './studio-fixture';
 // A full file store evicts old deploys' leftovers, never a file the page still needs (public/sw.js, `evictLeftovers`; #4607).
 // It used to evict whatever was stored first: a file that no deploy had changed is among the oldest, so the page stopped
 // opening offline. The rule's cases are in src/lib/sw-store-cap.test.ts; this is the browser's own store and the real
-// list file, on the built site and on feybon.studio's copy of it.
+// list file, on the built site and on feybon.studio's copy of it, in the three engines.
 test.use({ serviceWorkers: 'allow' });
 
 const assets = (page: Page): Promise<string[]> =>
@@ -20,7 +20,7 @@ const SITES = [
 	{ name: 'feybon.studio', stage: stageStudio, ready: waitForStudioPaint },
 ];
 for (const site of SITES) {
-	test(`${site.name} still opens offline after its store fills up with old deploys' files`, async ({ page }) => {
+	test(`@crosswidth @webkit-phone @gecko ${site.name} still opens offline after its store fills up with old deploys' files`, async ({ page }) => {
 		test.setTimeout(180_000);
 		const root = site.stage();
 		const { server, origin } = await serveDist(root);
