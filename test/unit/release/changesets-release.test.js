@@ -225,17 +225,36 @@ describe('constraint 3: the publish phase', () => {
 
   test('a package npm reports missing right after publishing is asked again before it is called missing', () => {
     let calls = 0;
+    const waits = [];
     const lagging = () => ++calls >= 3; // a 404 twice, then found: a brand-new package's edge cache catching up
-    assert.equal(release.settledOnNpm(lagging, '@laticent/battuta', '0.1.0', 0), true);
+    const item = [{ name: '@laticent/battuta', version: '0.1.0' }];
+    assert.deepEqual([...release.awaitOnNpm(lagging, item, { wait: (ms) => waits.push(ms) }).seen], ['@laticent/battuta']);
     assert.equal(calls, 3);
-    assert.equal(release.settledOnNpm(() => false, '@laticent/battuta', '0.1.0', 0, 4), false, 'still missing after every try');
+    assert.deepEqual(waits, [20000, 20000], 'it waits between rounds, and stops once npm serves it');
+    waits.length = 0;
+    assert.equal(release.awaitOnNpm(() => false, item, { wait: (ms) => waits.push(ms) }).seen.size, 0, 'still missing after every round');
+    assert.deepEqual(waits, [20000, 20000, 20000, 20000], 'five checks over 80 s, no wait after the last');
   });
 
   test('a registry error after publishing is retried, never thrown past the tag push', () => {
     let calls = 0;
     const flaky = () => { calls++; if (calls === 1) throw new Error('npm view failed (exit 1): ETIMEDOUT'); return true; };
-    assert.equal(release.settledOnNpm(flaky, '@laticent/battuta', '0.1.0', 0), true);
-    assert.equal(release.settledOnNpm(() => { throw new Error('ETIMEDOUT'); }, '@laticent/battuta', '0.1.0', 0, 3), false, 'reported missing, not thrown');
+    const item = [{ name: '@laticent/battuta', version: '0.1.0' }];
+    const recovered = release.awaitOnNpm(flaky, item, { wait: () => {} });
+    assert.equal(recovered.seen.size, 1);
+    assert.equal(recovered.errored.size, 0, 'an error followed by an answer is forgotten');
+    const down = release.awaitOnNpm(() => { throw new Error('ETIMEDOUT'); }, item, { wait: () => {} });
+    assert.equal(down.seen.size, 0, 'reported missing, not thrown');
+    assert.deepEqual([...down.errored], ['@laticent/battuta'], 'and named as never answered');
+  });
+
+  test('one round asks about every missing package, so the wait does not grow with their number', () => {
+    const asked = [];
+    const waits = [];
+    const items = ['a', 'b', 'c'].map((name) => ({ name, version: '1.0.0' }));
+    release.awaitOnNpm((n) => { asked.push(n); return false; }, items, { wait: (ms) => waits.push(ms) });
+    assert.equal(waits.length, 4, 'four waits for three packages, not twelve');
+    assert.deepEqual(asked.slice(0, 3), ['a', 'b', 'c']);
   });
 
   test('a version with RegExp characters is matched literally in a changelog', (t) => {
@@ -773,29 +792,18 @@ describe('the publish set', () => {
   });
 });
 
-describe('staged publishing: a first publish npm holds for approval (rc.1, 2026-12)', () => {
+describe('staged publishing: npm holds a version for the owner\'s approval (rc.1 and rc.2, 2026-12)', () => {
   const RC = '1.0.0-rc.2';
+  const held = (name) => new RegExp(`${name.replace(/[/.]/g, '\\$&')}@1\\.0\\.0-rc\\.2 is probably held in npm's staged publishing: approve it on npmjs\\.com → ${name.replace(/[/.]/g, '\\$&')} → Staged Packages \\(2FA\\), then re-run Release \\(publish\\)\\.`);
 
-  test('a package with no version, or only 0.0.0-stage, awaits approval; one with a real version does not', () => {
-    assert.equal(release.awaitsApproval([]), true);
-    assert.equal(release.awaitsApproval([release.STAGE_PLACEHOLDER]), true);
-    assert.equal(release.awaitsApproval([release.STAGE_PLACEHOLDER, '1.0.0-rc.1']), false);
-    assert.equal(release.awaitsApproval(['0.1.0']), false);
-  });
-
-  test('a registry error is a failure to retry, never a staged package', () => {
-    const { staged, failed } = release.splitStaged(
-      [{ name: 'a', version: '1.0.0' }, { name: 'b', version: '1.0.0' }],
-      (n) => { if (n === 'b') throw new Error('ETIMEDOUT'); return [release.STAGE_PLACEHOLDER]; },
-    );
-    assert.deepEqual(staged.map((m) => m.name), ['a']);
-    assert.deepEqual(failed.map((m) => m.name), ['b']);
-  });
-
-  /** A release commit whose `changeset publish` exits `code`, run for real (not dry), with tags kept local. */
-  function run(t, { code, onNpm, versionsOf }) {
+  /**
+   * The rc.2 release commit: every library on npm and tagged, the engine and the unscoped names new. Its
+   * `changeset publish` exits `code`, run for real (not dry), with tags kept local. `registry(name, check)` is
+   * npm's answer on the check-th lookup of that package after the publish (the plan's own lookup is check 0).
+   */
+  function run(t, { code, registry }) {
     const f = fixture(t, { engineVersion: RC });
-    for (const name of PUBLISH_SET) if (name !== ENGINE) f.git('tag', `${name}@${f.version(name)}`);
+    for (const name of PUBLISH_SET) if (name !== ENGINE && !LOCKSTEP[name]) f.git('tag', `${name}@${f.version(name)}`);
     f.git('tag', `${ENGINE}@1.0.0-rc.1`);
     for (const name of PUBLISH_SET) f.write(`${dirOf(name)}/CHANGELOG.md`, `# ${name}\n\n## ${f.version(name)}\n\n- x\n`);
     fs.mkdirSync(path.join(f.dir, 'tools'));
@@ -811,35 +819,83 @@ describe('staged publishing: a first publish npm holds for approval (rc.1, 2026-
     const prior = process.env.GITHUB_OUTPUT;
     process.env.GITHUB_OUTPUT = path.join(scratch, 'out');
     t.after(() => { if (prior === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = prior; });
-    let looked = 0;
-    const err = (() => {
-      try {
-        release.publish({ root: f.dir, skipChecks: true, changesetBin: bin, retryMs: 0, registry: onNpm, versionsOf: (n) => { looked++; return versionsOf(n); } });
-      } catch (e) {
-        return e;
-      }
-      return null;
-    })();
-    return { err, looked: () => looked };
+    const checks = new Map();
+    const lookup = (name) => {
+      const n = checks.get(name) ?? 0;
+      checks.set(name, n + 1);
+      return !(name === ENGINE || LOCKSTEP[name]) || registry(name, n);
+    };
+    const waits = [];
+    let result = null;
+    let err = null;
+    try {
+      result = release.publish({ root: f.dir, skipChecks: true, changesetBin: bin, registry: lookup, wait: (ms) => waits.push(ms) });
+    } catch (e) {
+      err = e;
+    }
+    return { f, err, result, waits, checks };
   }
 
-  test('changeset publish exits 0 but npm lists only 0.0.0-stage: the run ends with the owner\'s approval step', (t) => {
-    const { err } = run(t, { code: 0, onNpm: (n) => n !== ENGINE, versionsOf: () => [release.STAGE_PLACEHOLDER] });
+  test('an existing package whose new version npm holds gets the owner\'s approval step, not a retry', (t) => {
+    // The engine has 1.0.0-rc.1 live; rc.2 sits in staging. The rc.1-era detector saw real versions and said "re-run".
+    const { err } = run(t, { code: 0, registry: (n) => n !== ENGINE });
     assert.ok(err, 'a missing package must still fail the run');
-    assert.match(err.message, new RegExp(`approve ${ENGINE.replace('/', '\\/')}@1\\.0\\.0-rc\\.2 on npmjs\\.com → Staged Packages, then re-run Release \\(publish\\)`));
-    assert.doesNotMatch(err.message, /not on npm after/, 'a staged package is not a failure to retry');
+    assert.match(err.message, held(ENGINE));
+    assert.doesNotMatch(err.message, /not on npm after/, 'a held package is not a failure to retry');
   });
 
-  test('a package npm already lists with real versions is still a failure to retry', (t) => {
-    const { err } = run(t, { code: 0, onNpm: (n) => n !== ENGINE, versionsOf: () => ['1.0.0-rc.1'] });
-    assert.match(err.message, /not on npm after `changeset publish` \(exit 0\): @laticent\/feybon@1\.0\.0-rc\.2\. Re-run Release \(publish\)/);
+  test('a package npm serves only on a later check is tagged, not reported missing', (t) => {
+    const second = run(t, { code: 0, registry: (n, check) => n !== ENGINE || check >= 2 });
+    assert.equal(second.err, null);
+    assert.ok(second.result.tags.includes(`${ENGINE}@${RC}`) && second.result.tags.includes(`v${RC}`));
+    assert.deepEqual(second.waits, [20000], 'one injected wait, no real sleep');
+    // rc.2: feybon was released from staging 16 s before the check. Five checks cover about 80 s.
+    const fifth = run(t, { code: 0, registry: (n, check) => n !== ENGINE || check >= 5 });
+    assert.equal(fifth.err, null, 'found on the fifth check');
+    assert.deepEqual(fifth.waits, [20000, 20000, 20000, 20000]);
+  });
+
+  test('every package still missing gets its own approval line, in the order the owner must approve them', (t) => {
+    const { err } = run(t, { code: 0, registry: () => false });
+    for (const name of [ENGINE, 'feybon', 'faybon']) assert.match(err.message, held(name));
+    assert.match(err.message, /Approve them in this order: @laticent\/feybon, feybon, faybon\./);
+    const lines = err.message.split('\n');
+    assert.ok(lines.findIndex((l) => l.startsWith(`${ENGINE}@`)) < lines.findIndex((l) => l.startsWith('feybon@')), 'the engine first');
+    assert.doesNotMatch(err.message, /not on npm after|is live/);
+  });
+
+  test('an alias the post-publish check finds live while the engine it pins is held gets the loudest line', (t) => {
+    // rc.2: feybon@1.0.0-rc.2 was published, then approved and live, while @laticent/feybon@1.0.0-rc.2 stayed staged.
+    const { err, result } = run(t, { code: 0, registry: (n, check) => n !== ENGINE && check >= 1 });
+    assert.equal(result, null);
+    assert.match(err.message.split('\n')[0], /^feybon is live, but @laticent\/feybon@1\.0\.0-rc\.2, which it depends on, is not: installing feybon fails \(notarget\) until you approve @laticent\/feybon@1\.0\.0-rc\.2\. Approve it first\.$/);
+    assert.doesNotMatch(err.message, /faybon is live/, 'faybon pins feybon, which npm serves');
+  });
+
+  test('a registry error on every check gets the plain retry, not the staging step', (t) => {
+    const { err } = run(t, { code: 0, registry: (n, check) => { if (n === ENGINE && check >= 1) throw new Error('ETIMEDOUT'); return n !== ENGINE; } });
+    assert.match(err.message, /npm could not be asked about @laticent\/feybon@1\.0\.0-rc\.2 \(a registry error on the last try\)\. Re-run Release \(publish\)/);
     assert.doesNotMatch(err.message, /Staged Packages/);
   });
 
-  test('after a failed changeset publish, nothing is read as staged and npm is not asked', (t) => {
-    const { err, looked } = run(t, { code: 1, onNpm: (n) => n !== ENGINE, versionsOf: () => [] });
-    assert.match(err.message, /not on npm after `changeset publish` \(exit 1\)/);
-    assert.equal(looked(), 0);
+  test('libraries are approved dependencies first, not alphabetically', () => {
+    // zeta sorts after alpha by name, but alpha pins zeta, so zeta must be approved first.
+    const all = [
+      { name: '@laticent/alpha', version: '0.2.0', deps: ['@laticent/zeta'] },
+      { name: '@laticent/zeta', version: '0.2.0', deps: [] },
+    ];
+    const msg = release.missingMessage(0, all, { all });
+    assert.match(msg, /Approve them in this order: @laticent\/zeta, @laticent\/alpha\./);
+    const live = release.missingMessage(0, [all[1]], { all, served: new Set(['@laticent/alpha']) });
+    assert.match(live.split('\n')[0], /^@laticent\/alpha is live, but @laticent\/zeta@0\.2\.0, which it depends on, is not/);
+  });
+
+  test('after a failed changeset publish, the message is the plain retry, unchanged', (t) => {
+    const { err } = run(t, { code: 1, registry: () => false });
+    assert.equal(
+      err.message,
+      `not on npm after \`changeset publish\` (exit 1): faybon@${RC}, feybon@${RC}, ${ENGINE}@${RC}. Re-run Release (publish) to retry only these.`,
+    );
   });
 });
 

@@ -49,12 +49,17 @@
  *     4. `changeset publish` (`--tag next` when the engine ships a pre-release, so npm's `latest`
  *        is never moved to a candidate by us): npm publish in each package folder, in dependency order (it sorts
  *        the plan into rounds with @pnpm/deps.graph-sequencer, so ftt and the other leaf
- *        libraries go before cadenza, and the engine goes last). Provenance comes from
+ *        libraries go before cadenza, the engine after them, then `feybon`, then `faybon`). Each round
+ *        finishes before the next starts and a failure stops the rest, so without staged publishing an
+ *        alias never goes live ahead of the version it pins. Provenance comes from
  *        NPM_CONFIG_PROVENANCE, which release-publish.yml sets.
- *     5. Tag each package npm now has, plus `v<version>` for the engine; with --push, push only
+ *     5. Ask npm about each package it just published, up to 5 times, 20 s apart (awaitOnNpm).
+ *        Tag each package npm now has, plus `v<version>` for the engine; with --push, push only
  *        those tags. A package still missing from npm fails the run after the tags for the rest
- *        are pushed, so a re-run publishes only what is left. A new package npm holds in staged
- *        publishing (no version yet but 0.0.0-stage) gets the owner's approval step instead.
+ *        are pushed, so a re-run publishes only what is left. After a publish that exited 0, a
+ *        missing package is probably held in npm's staged publishing (new or existing): the run ends with
+ *        the owner's approval step, in dependency order, because only the owner's approval order
+ *        decides which goes live first.
  *
  *   --plan      the publish gate: print the plan and write `release=true|false` to $GITHUB_OUTPUT.
  *
@@ -137,66 +142,54 @@ function npmHasVersion(name, version) {
   throw new Error(`npm view ${name}@${version} failed (exit ${r.status}): ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' ')}`);
 }
 
-/**
- * The version npm shows for a package whose first publish is held in staged publishing: until a
- * maintainer approves it on npmjs.com (with 2FA), the registry lists only this placeholder, and
- * `changeset publish` still exits 0. 1.0.0-rc.1 met it (2026-12).
- */
-const STAGE_PLACEHOLDER = '0.0.0-stage';
-
-/**
- * Every version npm lists for `name`, `[]` when it has none (E404). Anything else throws, as in
- * npmHasVersion.
- */
-function npmVersions(name) {
-  const r = spawnSync('npm', ['view', name, 'versions', '--json'], { encoding: 'utf8' });
-  if (r.status === 0) {
-    const out = r.stdout.trim();
-    if (!out) return [];
-    const v = JSON.parse(out);
-    return Array.isArray(v) ? v : [v];
-  }
-  if (/E404|404 Not Found|is not in this registry/.test(`${r.stdout}${r.stderr}`)) return [];
-  throw new Error(`npm view ${name} versions failed (exit ${r.status}): ${(r.stderr || r.stdout).trim().split('\n').slice(-3).join(' ')}`);
-}
-
-/** A package with no real version yet (none, or only the staging placeholder) waits on the owner's approval. */
-function awaitsApproval(versions) {
-  return versions.every((v) => v === STAGE_PLACEHOLDER);
+/** What a package needs on npm first: its `@laticent/` dependencies, and the version an unscoped name pins. */
+function needsFirst(p) {
+  return [...new Set([...(p.deps || []), ...(rp.LOCKSTEP[p.name] ? [rp.LOCKSTEP[p.name]] : [])])];
 }
 
 /**
- * Split the packages still missing after a `changeset publish` that exited 0 into those npm holds for
- * approval and those that really failed. A registry error counts as failed: the plain re-run advice
- * is right for it too. Only a publish that exited 0 can have left a package staged; after a failed one
- * (`status` other than 0), every missing package is a failure to retry.
+ * The error a publish run ends with when packages are missing. After a failed `changeset publish`
+ * (`status` other than 0), each one is a failure to retry. After one that exited 0, npm took each
+ * package it was handed, so one it still does not serve is probably held in staged publishing, a new
+ * package or an existing one: the owner approves it, dependencies first (`all`, the run's plan, carries
+ * the dependency edges). Approving out of order puts a package live with a dependency npm cannot serve,
+ * and installing it fails with `notarget` (`feybon` on 1.0.0-rc.2, 2026-12-27), so a package in `served`
+ * whose dependency is held gets the loudest line. A package whose last lookup was a registry error
+ * (`errored`) was never seen held: it gets the plain retry.
  */
-function splitStaged(missing, versionsOf, status = 0) {
-  if (status !== 0) return { staged: [], failed: [...missing] };
-  const staged = [];
-  const failed = [];
-  for (const m of missing) {
-    let held = false;
-    try {
-      held = awaitsApproval(versionsOf(m.name));
-    } catch {
-      held = false;
-    }
-    (held ? staged : failed).push(m);
-  }
-  return { staged, failed };
-}
-
-/** The error a publish run ends with when packages are missing: an owner step for a staged one, a re-run for the rest. */
-function missingMessage(status, staged, failed) {
+function missingMessage(status, missing, { served = new Set(), errored = new Set(), all = missing } = {}) {
   const id = (m) => `${m.name}@${m.version}`;
-  const lines = [];
-  if (staged.length) {
-    lines.push(`npm is holding ${staged.length === 1 ? 'a first publish' : 'first publishes'} for approval (staged publishing: the registry lists no version, or only ${STAGE_PLACEHOLDER}).`);
-    for (const m of staged) lines.push(`  Owner step: approve ${id(m)} on npmjs.com → Staged Packages, then re-run Release (publish).`);
+  if (status !== 0) {
+    return `not on npm after \`changeset publish\` (exit ${status}): ${missing.map(id).join(', ')}. Re-run Release (publish) to retry only these.`;
   }
-  if (failed.length) {
-    lines.push(`not on npm after \`changeset publish\` (exit ${status}): ${failed.map(id).join(', ')}. Re-run Release (publish) to retry only these.`);
+  const byName = new Map(all.map((p) => [p.name, p]));
+  const depth = new Map();
+  const rank = (name, seen = new Set()) => {
+    if (depth.has(name)) return depth.get(name);
+    if (seen.has(name)) return 0;
+    seen.add(name);
+    const deps = needsFirst(byName.get(name) || { name }).filter((d) => byName.has(d));
+    const r = deps.length ? 1 + Math.max(...deps.map((d) => rank(d, seen))) : 0;
+    depth.set(name, r);
+    return r;
+  };
+  const unchecked = missing.filter((m) => errored.has(m.name));
+  const held = missing.filter((m) => !errored.has(m.name))
+    .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+  const lines = [];
+  for (const p of all) {
+    if (!served.has(p.name)) continue;
+    for (const d of needsFirst(p)) {
+      const h = held.find((m) => m.name === d);
+      if (h) lines.push(`${p.name} is live, but ${id(h)}, which it depends on, is not: installing ${p.name} fails (notarget) until you approve ${id(h)}. Approve it first.`);
+    }
+  }
+  for (const m of held) {
+    lines.push(`${id(m)} is probably held in npm's staged publishing: approve it on npmjs.com → ${m.name} → Staged Packages (2FA), then re-run Release (publish).`);
+  }
+  if (held.length > 1) lines.push(`Approve them in this order: ${held.map((m) => m.name).join(', ')}.`);
+  if (unchecked.length) {
+    lines.push(`npm could not be asked about ${unchecked.map(id).join(', ')} (a registry error on the last try). Re-run Release (publish) to check and retry only these.`);
   }
   return lines.join('\n');
 }
@@ -725,29 +718,43 @@ function planCommand({ root = ROOT, registry, hasTag } = {}) {
   return plan;
 }
 
+/** Block the thread for `ms`: the release runs as one synchronous script. Tests inject their own. */
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 /**
- * Ask npm again, a few times, before calling a package missing. A brand-new package can read as a 404 for a
- * little while after `npm publish` succeeds (the registry's edge cache answered the plan's lookup a minute
- * earlier), and calling it missing would leave it untagged and the engine without its GitHub Release.
+ * Ask npm about every package in `items`, up to `polls` times, `intervalMs` apart, and return the names it
+ * serves. A package can read as a 404 for a little while after `npm publish` succeeds: the registry's edge
+ * cache answered the plan's lookup a minute earlier, or the owner approved it from staging seconds ago
+ * (1.0.0-rc.2: released 16 s before the check). Returns `{ seen, errored }`: `seen` names the packages npm
+ * serves. One round asks about every package still missing, so the
+ * wait does not grow with the number of packages. A registry error (a timeout, a 5xx) counts as "not yet",
+ * never as a crash: by now npm may already hold every package, and throwing would skip pushing the tags and
+ * writing the workflow outputs. `errored` names the packages whose last lookup was such an error.
  */
-function settledOnNpm(registry, name, version, retryMs, tries = 4) {
-  for (let i = 0; i < tries; i++) {
-    // A registry error (a timeout, a 5xx) here counts as "not yet", never as a crash: by now npm may already
-    // hold every package, and throwing would skip pushing the tags and writing the workflow outputs. After the
-    // last try the package is reported missing, which a re-run repairs.
-    try {
-      if (registry(name, version)) return true;
-    } catch {
-      // fall through to the retry
+function awaitOnNpm(registry, items, { polls = 5, intervalMs = 20000, wait = sleepSync } = {}) {
+  const seen = new Set();
+  const errored = new Set();
+  for (let i = 0; i < polls; i++) {
+    for (const p of items) {
+      if (seen.has(p.name)) continue;
+      try {
+        if (registry(p.name, p.version)) seen.add(p.name);
+        errored.delete(p.name);
+      } catch {
+        errored.add(p.name); // not yet; the next round asks again
+      }
     }
-    if (i < tries - 1 && retryMs > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, retryMs);
+    if (seen.size === items.length) break;
+    if (i < polls - 1) wait(intervalMs);
   }
-  return false;
+  return { seen, errored };
 }
 
 function publish({
-  root = ROOT, dry = false, push = false, skipChecks = false, registry = npmHasVersion, hasTag, retryMs = 15000,
-  changesetBin = CHANGESET_BIN, versionsOf = npmVersions,
+  root = ROOT, dry = false, push = false, skipChecks = false, registry = npmHasVersion, hasTag, polls, pollMs, wait,
+  changesetBin = CHANGESET_BIN,
 } = {}) {
   hasTag = hasTag || ((t) => tagExists(t, root));
   if (!dry) requireCleanTree(root);
@@ -815,10 +822,15 @@ function publish({
   const status = plan.some((p) => !p.onNpm) ? run(changesetBin, publishArgs, { cwd: root, env, allowFail: true }) : 0;
 
   // Tag what npm now has. A dry run counts a successful `changeset publish` as "would publish".
+  // A real run asks npm again, about every package it just published, for about 80 s before calling any missing.
+  const fresh = plan.filter((p) => !p.onNpm);
+  const { seen: live, errored } = dry || !fresh.length
+    ? { seen: new Set(), errored: new Set() }
+    : awaitOnNpm(registry, fresh, { polls, intervalMs: pollMs, wait });
   const tags = [];
   const missing = [];
   for (const p of plan) {
-    const onNpm = p.onNpm || (dry ? status === 0 : settledOnNpm(registry, p.name, p.version, retryMs));
+    const onNpm = p.onNpm || (dry ? status === 0 : live.has(p.name));
     if (!onNpm) { missing.push(p); continue; }
     const t = `${p.name}@${p.version}`;
     if (!hasTag(t)) git(['tag', t], { cwd: root });
@@ -832,8 +844,8 @@ function publish({
   console.log(`\n${dry ? '[dry-run] would publish and tag' : 'Tagged'}: ${tags.join(', ') || 'nothing'}${push && !dry ? ' (pushed)' : ''}`);
   if (notesFile) console.log(`  notes: ${path.relative(root, notesFile)}`);
   if (missing.length) {
-    const { staged, failed } = splitStaged(missing, versionsOf, status);
-    throw new Error(missingMessage(status, staged, failed));
+    const served = new Set([...live, ...plan.filter((p) => p.onNpm).map((p) => p.name)]);
+    throw new Error(missingMessage(status, missing, { served, errored, all: plan }));
   }
   return { published: plan, tags, notesFile, engineReleased, distTag: prerelease ? PRERELEASE_DIST_TAG : null };
 }
@@ -877,17 +889,13 @@ module.exports = {
   rcTarget,
   notesVersion,
   npmHasVersion,
-  npmVersions,
-  STAGE_PLACEHOLDER,
-  awaitsApproval,
-  splitStaged,
   missingMessage,
   prependChangelogSection,
   changelogFirstLines,
   releaseNotes,
   releaseMode,
   crossesMajor,
-  settledOnNpm,
+  awaitOnNpm,
   bootstrapPrepare,
   versionPrepare,
   pinCandidate,
