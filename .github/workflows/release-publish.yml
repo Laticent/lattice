@@ -134,6 +134,10 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'
+          # No repo hooks on the tag push (test/unit/tools/workflow-push-identity.test.js): `npm ci` installed
+          # lefthook, so `release.js --push` would run the pre-push hooks with the npm token and OIDC token set,
+          # after the packages are already on npm. A hook failure there leaves them published and untagged.
+          LEFTHOOK: '0'
         run: |
           if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
             echo "::notice::NPM_TOKEN is not set, so every package publishes through its npm trusted publisher. A package without one fails with an auth error (ENEEDAUTH or E401) and is not tagged; attach its publisher (RELEASE.md, release-day step 7) and re-run."

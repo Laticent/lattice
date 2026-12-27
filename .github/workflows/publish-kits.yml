@@ -206,6 +206,9 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.kit-repos-token.outputs.token }}
           REPOS: ${{ steps.assemble.outputs.repos }}
+          # No repo hooks on this push (test/unit/tools/workflow-push-identity.test.js): it pushes
+          # from fresh clones, which have no hooks; the guard keeps the rule exception-free.
+          LEFTHOOK: '0'
         run: |
           set -euo pipefail
           SHA="${GITHUB_SHA:0:7}"
