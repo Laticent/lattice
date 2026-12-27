@@ -1793,17 +1793,7 @@ export class LiveController {
 		// Studio → Y: an outside write becomes one edit to the shared text, rebased onto it.
 		const base = this.prevSource;
 		this.prevSource = deps.source;
-		if (r && this.bound && this.fromY.has(deps.source)) {
-			// Forget only what was shared BEFORE it. A render can trail the typing, and the texts shared since may have renders
-			// of their own to come: forgotten, the next one read as a new edit and typed its letters again (#4614). An older text
-			// cannot render again, because every shared text reaches the Studio through `mirror`, an ordinary state update.
-			// Also when the text is the last one fed (typed, then deleted): a text still kept then would swallow a later write
-			// that brings it back.
-			for (const t of this.fromY) {
-				if (t === deps.source) break;
-				this.fromY.delete(t);
-			}
-		} else if (r && this.bound && deps.source !== base) {
+		if (r && this.bound && !this.takeRender(deps.source) && deps.source !== base) {
 			const next = deps.source;
 			const cur = r.ytext.toString();
 			if (cur !== next) {
@@ -1997,6 +1987,22 @@ export class LiveController {
 	noteEditorWrite(next: string): void {
 		// With no session bound nothing is shared: kept, the text would read as shared once one starts.
 		if (this.bound) this.noteShared(next);
+	}
+
+	/**
+	 * The Studio rendered `text`. True when it is a shared text, so there is nothing to send. Only what was shared BEFORE it
+	 * is forgotten: a render can trail the typing, and the texts shared since may have renders of their own to come.
+	 * Forgotten, the next one read as a new edit and typed its letters again (#4614). An older text cannot render again,
+	 * because every shared text reaches the Studio through `mirror`, an ordinary state update. They are forgotten also when the text
+	 * is the last one fed (typed, then deleted): a text still kept then would swallow a later write that brings it back.
+	 */
+	private takeRender(text: string): boolean {
+		if (!this.fromY.has(text)) return false;
+		for (const t of this.fromY) {
+			if (t === text) break;
+			this.fromY.delete(t);
+		}
+		return true;
 	}
 
 	/** Record a shared text, newest last (a Set keeps a text it already holds where it was). */
