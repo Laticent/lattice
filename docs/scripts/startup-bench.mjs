@@ -488,7 +488,7 @@ function printRows(rows) {
 		console.log(`  long tasks before ready ${r.longTaskMsBefore} ms · longest in the 1 s after ${r.longestTaskAfterMs} ms${r.wireKiB == null ? '' : ` · wire ${r.wireKiB} KiB in ${r.requests} requests`} (medians)`);
 		if (r.input) console.log(`  first input (Next slide → next slide clear) p50 ${fmt(r.input.p50)} s, input delay ${r.input.delayP50} ms (${r.input.completed}/${r.input.n})`);
 		if (r.htmlMs != null) console.log(`  page's first byte ${r.htmlMs} ms · worker ${r.workerMsPerFile} ms per file · downloaded ${r.linkKiB} KiB by 1 s after ready, page and worker · storage after ${r.storageMiB} MiB (medians)`);
-		if (r.tiers.length) console.log(`  device tier: ${r.tiers.join(', ')}`);
+		if (r.tiers.length) console.log(`  device tier: ${r.tiers.map((t) => t ?? 'not decided yet').join(', ')}`);
 		if (r.waitingOn.length) console.log(`  not done: ${r.waitingOn.join(' | ')}`);
 		if (r.bakes.some((b) => b != null)) console.log(`  newcomer bake: ${r.bakes.join(', ')}`);
 	}
