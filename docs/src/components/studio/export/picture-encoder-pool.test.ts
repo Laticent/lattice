@@ -18,7 +18,6 @@ afterEach(() => vi.unstubAllGlobals());
 describe('createPictureEncoder', () => {
 	it('writes every request on the main thread once a worker fails, none left waiting', async () => {
 		vi.stubGlobal('Worker', FailingWorker);
-		vi.stubGlobal('OffscreenCanvas', class {});
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const { createPictureEncoder } = await import('./picture-encoder-pool.js');
 		const pool = createPictureEncoder({ size: 1 });
@@ -40,7 +39,6 @@ describe('createPictureEncoder', () => {
 			}
 		}
 		vi.stubGlobal('Worker', SilentWorker);
-		vi.stubGlobal('OffscreenCanvas', class {});
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const { createPictureEncoder } = await import('./picture-encoder-pool.js');
 		const pool = createPictureEncoder({ size: 1, deadlineMs: 50 });
@@ -64,8 +62,6 @@ describe('createPictureEncoder', () => {
 		vi.stubGlobal('Worker', Recording);
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const { createPictureEncoder } = await import('./picture-encoder-pool.js');
-		// The pool uses workers only where OffscreenCanvas exists; then it goes, so the fallback reads through the test's own canvas.
-		vi.stubGlobal('OffscreenCanvas', class {});
 		const pool = createPictureEncoder({ size: 1 });
 		vi.stubGlobal('OffscreenCanvas', undefined);
 		const jpg = await pool.encode(canvas() as never, { type: 'jpeg', quality: 80 });
@@ -86,7 +82,6 @@ describe('createPictureEncoder', () => {
 			terminate() {}
 		}
 		vi.stubGlobal('Worker', Recording);
-		vi.stubGlobal('OffscreenCanvas', class {});
 		vi.stubGlobal('createImageBitmap', () => {
 			throw new Error('no bitmap may be made');
 		});
@@ -137,7 +132,6 @@ describe('sharedPictureEncoder', () => {
 		CountingWorker.made = 0;
 		CountingWorker.ended = 0;
 		vi.stubGlobal('Worker', CountingWorker);
-		vi.stubGlobal('OffscreenCanvas', class {});
 		vi.stubGlobal('navigator', { hardwareConcurrency: 8 });
 		const { sharedPictureEncoder, poolSize } = await import('./picture-encoder-pool.js');
 		const pool = sharedPictureEncoder();
