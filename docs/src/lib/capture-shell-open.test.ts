@@ -1,5 +1,5 @@
 // writeIntoCaptureShell (docs/src/lib/capture-shell-open.js): the export's document goes into the capture shell one slice
-// per task, and until the last slice is in the frame says it is still being written, so no export photographs half a deck.
+// per task, and until the last slide is in the frame says it is still being written, so no export photographs half a deck.
 // jsdom loads no frame, so a stand-in document records what was written and when; real engines are pinned by
 // docs/e2e/studio-export-slow-capture.spec.ts.
 
@@ -8,12 +8,12 @@ import { CAPTURE_FRAME_CSP } from '../../../lib/export/capture-frame-shell.mjs';
 import { captureDocumentSlices, captureShellWriting, writeIntoCaptureShell } from './capture-shell-open.js';
 
 const HEAD = '<!doctype html><html><head><meta charset="utf-8"><style>/* </head><body> <section> */</style><script src="feybon-frame-agents.js" data-agent="fontgate"></script></head><body>';
-const slide = (n: number) => `<section id="s${n}">Slide ${n}, a &lt; b</section>`;
+const slide = (n: number) => `<section id="s${n}"><img alt="a <script src=x> tag">Slide ${n}</section>`;
 const TAIL = '<script src="runtime.js"></script><script src="feybon-frame-agents.js" data-agent="geom"></script><script src="feybon-frame-agents.js" data-agent="fit"></script></body></html>';
 const doc = (n: number) => `${HEAD}<svg></svg><div class="feybon">${Array.from({ length: n }, (_, i) => slide(i + 1)).join('')}</div>${TAIL}`;
 
 /** A frame whose written document records each write with the task it ran in, and whose scripts run at once. */
-function standIn({ scripts = true } = {}) {
+function standIn({ stalled = '' } = {}) {
 	let task = 0;
 	const writes: { text: string; task: number; display: string }[] = [];
 	const listeners = new Map<string, Set<(e: unknown) => void>>();
@@ -32,7 +32,7 @@ function standIn({ scripts = true } = {}) {
 		write(text: string) {
 			writes.push({ text, task, display: frame.style.display });
 			if (text.includes('<body')) written.body = {};
-			if (scripts && text.startsWith('<script')) for (const _ of text.match(/<script/g) ?? []) fire('load', { localName: 'script' });
+			if (text.startsWith('<script') && !(stalled && text.includes(stalled))) for (const _ of text.match(/<script/g) ?? []) fire('load', { localName: 'script' });
 		},
 		close() { written.closed = task; written.readyState = 'complete'; fire('readystatechange', written); },
 	};
@@ -49,25 +49,25 @@ function standIn({ scripts = true } = {}) {
 			},
 		};
 	});
-	return { frame: frame as unknown as HTMLIFrameElement & { onload: () => Promise<void> }, written, writes };
+	return { frame: frame as unknown as HTMLIFrameElement & { onload: () => Promise<void> }, written, writes, fire };
 }
 
 afterEach(() => {
 	vi.unstubAllGlobals();
-	vi.useRealTimers();
 });
 
 describe('captureDocumentSlices', () => {
 	it('cuts at the body, each slide and each closing script, and loses nothing', () => {
-		const slices = captureDocumentSlices(doc(3));
-		expect(slices.join('')).toBe(doc(3));
-		expect(slices[0]).toBe(HEAD); // the literal tags inside the stylesheet are not cuts
-		expect(slices.filter((s) => s.startsWith('<section'))).toHaveLength(3);
-		expect(slices.filter((s) => s.startsWith('<script')), 'the runtime, then the agents together').toHaveLength(2);
+		const { head, slides, scripts } = captureDocumentSlices(doc(3));
+		expect(head + slides.join('') + scripts.join('')).toBe(doc(3));
+		expect(head).toBe(HEAD); // the literal tags inside the stylesheet are not cuts
+		expect(slides.map((s) => s.match(/<section/g)?.length ?? 0), 'the wrapper, then one slide each').toEqual([0, 1, 1, 1]);
+		expect(scripts.map((s) => s.match(/<script/g)?.length), 'the runtime, then the agents together').toEqual([1, 2]);
 	});
 
-	it('leaves a document without the builder\'s head in one piece', () => {
-		expect(captureDocumentSlices('<p>no head</p>')).toEqual(['<p>no head</p>']);
+	it('loses nothing of a deck with no slides', () => {
+		const { head, slides, scripts } = captureDocumentSlices(doc(0));
+		expect(head + slides.join('') + scripts.join('')).toBe(doc(0));
 	});
 });
 
@@ -78,14 +78,15 @@ describe('writeIntoCaptureShell', () => {
 		writeIntoCaptureShell(frame, 'shell.html', doc(5), ready, vi.fn());
 		await frame.onload();
 		expect(writes.map((w) => w.text).join('')).toBe(doc(5));
+		expect(writes, 'the head, the wrapper, five slides, the runtime, the agents').toHaveLength(9);
 		const tasks = writes.map((w) => w.task);
 		expect(new Set(tasks).size, 'no two slices share a task').toBe(writes.length);
 		expect(written.closed, 'the close, which runs the deck\'s boot, shares none either').toBeGreaterThan(Math.max(...tasks));
 		expect(ready).toHaveBeenCalledTimes(1);
 	});
 
-	it('is never ready, and says so, while a slice is held', async () => {
-		const { frame, written, writes } = standIn();
+	it('is never ready, and says so, while a slide is held', async () => {
+		const { frame, writes } = standIn();
 		const release: (() => void)[] = [];
 		vi.stubGlobal('MessageChannel', class {
 			port1: { onmessage: null | (() => void); close(): void } = { onmessage: null, close() {} };
@@ -93,23 +94,21 @@ describe('writeIntoCaptureShell', () => {
 		});
 		const ready = vi.fn();
 		writeIntoCaptureShell(frame, 'shell.html', doc(4), ready, vi.fn());
-		const written_ = frame.onload();
+		const done = frame.onload();
 		const next = async () => {
 			await vi.waitFor(() => expect(release).toHaveLength(1));
 			release.pop()?.();
+			await new Promise((r) => setTimeout(r)); // its slice is in
 		};
 		while (writes.length < 4) await next();
-		await vi.waitFor(() => expect(release).toHaveLength(1));
-		// Half the slides are in. Even a document that claims to be complete is not one.
-		written.readyState = 'complete';
+		// Half the slides are in.
 		expect(writes.map((w) => w.text).join('')).toContain(slide(2));
 		expect(captureShellWriting(frame)).toBe(true);
 		expect(ready).not.toHaveBeenCalled();
-		while (written.closed === null) {
-			if (release.length) release.pop()?.();
-			await Promise.resolve();
-		}
-		await written_;
+		while (writes.length < 7) await next(); // the head, the wrapper, four slides, the runtime
+		await next(); // the agents
+		await next(); // the close
+		await done;
 		expect(captureShellWriting(frame)).toBe(false);
 		expect(ready).toHaveBeenCalledTimes(1);
 	});
@@ -129,26 +128,30 @@ describe('writeIntoCaptureShell', () => {
 		expect(ready).not.toHaveBeenCalled();
 	});
 
-	it('keeps the frame out of layout until the agents that measure it', async () => {
+	it('keeps the frame out of layout until its slides are in', async () => {
 		const { frame, writes } = standIn();
 		writeIntoCaptureShell(frame, 'shell.html', doc(3), vi.fn(), vi.fn());
 		await frame.onload();
-		expect(writes.filter((w) => w.text.startsWith('<section')).every((w) => w.display === 'none')).toBe(true);
-		expect(writes.filter((w) => /data-agent="(geom|fit)"/.test(w.text) && w.text.startsWith('<script')).every((w) => w.display === '')).toBe(true);
-		expect(frame.style.display).toBe('');
+		expect(writes.filter((w) => w.text.startsWith('<section')).map((w) => w.display)).toEqual(['none', 'none', 'none']);
+		expect(writes.filter((w) => w.text.startsWith('<script')).map((w) => w.display)).toEqual(['', '']);
 	});
 
-	it('waits once for a script that never arrives, then writes the rest', async () => {
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-		const { frame, written, writes } = standIn({ scripts: false });
+	it('holds the rest for a script still loading, with every slide in, and goes on when it lands', async () => {
+		const { frame, written, writes, fire } = standIn({ stalled: 'runtime.js' });
 		const ready = vi.fn();
-		writeIntoCaptureShell(frame, 'shell.html', doc(1), ready, vi.fn());
-		const run = frame.onload();
+		writeIntoCaptureShell(frame, 'shell.html', doc(2), ready, vi.fn());
+		const done = frame.onload();
 		await vi.waitFor(() => expect(writes.at(-1)?.text).toContain('runtime.js'));
-		vi.advanceTimersByTime(2000); // one wait in all: the clock never moves again
-		await run;
+		expect(captureShellWriting(frame), 'the slides are in, so the export may go on without the file').toBe(false);
+		expect(frame.style.display).toBe('');
+		fire('load', { localName: 'img' }); // a picture landing is not the script
+		await new Promise((r) => setTimeout(r));
+		expect(writes.at(-1)?.text).toContain('runtime.js');
+		expect(ready).not.toHaveBeenCalled();
+		fire('error', { localName: 'script' });
+		await done;
+		expect(writes.map((w) => w.text).join('')).toBe(doc(2));
 		expect(written.closed).not.toBeNull();
-		expect(writes.map((w) => w.text).join('')).toBe(doc(1));
 		expect(ready).toHaveBeenCalledTimes(1);
 	});
 });
