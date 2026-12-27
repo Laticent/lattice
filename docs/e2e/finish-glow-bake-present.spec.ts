@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { framesPass, recorded, recordGlows } from './glow-recorder';
+import { framesPass, previewDecoded, recorded, recordGlows } from './glow-recorder';
 import { storagePin } from './storage-pin';
-import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── A baked finish glow never changes on a slide the audience can see ─────────────────────────
 //
@@ -49,9 +49,6 @@ const presentDecodedAll = (page: Page) =>
 		const urls = [...store.pics].filter(([k]) => k.includes(`|${accent}|`)).flatMap(([, p]) => [p.glow, p.edge]).filter(Boolean);
 		return urls.length > 0 && urls.every((u) => win.__feybonGlowLocal?.decoded.has(u));
 	});
-// Pictures the editor preview has decoded, so it can show them.
-const previewDecoded = (page: Page) =>
-	page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null)?.__feybonGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW);
 const presentBaked = (page: Page) => presentFrame(page).locator('section.finish > .finish-layer[data-glow-baked]');
 
 /** Open the Studio with the recorder running, type the test deck, and wait until the preview has drawn its pictures. */
@@ -143,8 +140,14 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await expect(slide.locator('h1')).toHaveText(title, { timeout: 20_000 });
 		const layer = slide.locator('> .finish-layer');
 		await expect(layer).toHaveAttribute('data-glow-baked', /./, { timeout: 20_000 });
-		// What a late measurement or the person's choice does (src/lib/device-tier.ts `apply`).
-		await page.evaluate(() => document.documentElement.setAttribute('data-device-tier', 'lite'));
+		// What a late measurement or the person's choice does (src/lib/device-tier.ts `apply`). It has to last: this page is
+		// pinned to Full, and its own measurements write that again whenever they land.
+		await page.evaluate(() => {
+			const root = document.documentElement;
+			const set = root.setAttribute.bind(root);
+			root.setAttribute = (name, value) => set(name, name === 'data-device-tier' ? 'lite' : value);
+			root.setAttribute('data-device-tier', '');
+		});
 		await page.keyboard.type(' Still grained.');
 		await expect(slide).toContainText('Still grained.', { timeout: 20_000 });
 		await framesPass(page, 30);

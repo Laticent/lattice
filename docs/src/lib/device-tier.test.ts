@@ -499,5 +499,4 @@ describe('a run that a first visit’s glows wait on (device-gate.ts)', () => {
 			vi.unstubAllGlobals();
 		}
 	});
-
 });

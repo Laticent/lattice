@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { framesPass, recorded, recordGlows } from './glow-recorder';
+import { framesPass, previewDecoded, recorded, recordGlows } from './glow-recorder';
 import { storagePin } from './storage-pin';
 import { expect, gotoStudio, livePreview, test } from './studio-fixture';
 
@@ -84,7 +84,12 @@ for (const tag of ['@gecko', '@webkit-tablet']) {
 		await gotoStudio(page);
 		await expect.poll(() => savedTier(page), { timeout: 30_000 }).toBe('full');
 		await expect.poll(() => glowImages(page), { timeout: 30_000 }).toBeGreaterThan(0);
+		// Decoded, so the preview could show it, and the slide on screen still wears the glow it was first painted with.
+		await expect.poll(() => previewDecoded(page), { timeout: 30_000 }).toBeGreaterThan(0);
 		await framesPass(page, 30);
+		const layer = livePreview(page).locator('section.finish > .finish-layer').first();
+		await expect(layer).toBeInViewport();
+		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
 		expect((await recorded(page)).violations).toEqual([]);
 	});
 }

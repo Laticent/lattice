@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect } from './studio-fixture';
+import { expect, LIVE_PREVIEW } from './studio-fixture';
 
 // ── The glow recorder ─────────────────────────────────────────────────────────────────────────
 //
@@ -64,3 +64,7 @@ export async function framesPass(page: Page, n: number) {
 }
 
 export const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __glowRec: { violations: string[]; bakedSeen: number; frames: number } }).__glowRec);
+
+/** Pictures the editor preview has decoded, so it can show them. */
+export const previewDecoded = (page: Page) =>
+	page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null)?.__feybonGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW);

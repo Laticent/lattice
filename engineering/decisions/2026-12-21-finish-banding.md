@@ -319,7 +319,8 @@ under CPU load in Chromium, Firefox and WebKit.
 its slide before the tier was known, so a lite device baked anyway (measured: 382 MB against 281 MB). The page now answers
 before a frame loads the bake: `2026-11-12-device-capability-tiers.md` §3.3. The question covers a page's
 first bake only. A page that has baked and then drops to Lite carries on as before, new palettes included: the pass that
-draws also holds the glow of the slide on screen through an edit. Its next visit bakes nothing.
+draws also holds the glow of the slide on screen through an edit. Its next visit bakes nothing
+if Lite was saved.
 
 ## 10. Next
 

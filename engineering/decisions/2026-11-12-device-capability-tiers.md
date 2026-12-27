@@ -179,7 +179,7 @@ ceiling is the owner's call, so the slice splits the work instead:
   (found by the independent review): a device LITE only by its CPU never flashes or saves FULL while re-measuring.
 - **The cost:** a device's FIRST visit paints FULL until the tier is decided, then switches if it is LITE. Every later
   visit paints the right tier from the first frame. One thing does not wait for that switch, because it cannot be undone
-  cheaply: the baked finish glows, about 100 MB on the welcome slide (#4590). The slide frame asks the page before it bakes
+  cheaply: the baked finish glows, about 100 MB on the welcome slide (#4590). The slide frame asks the page before its first bake
   (`hostAllows` in `lib/runtime/glow-bake-lazy.mjs`, the preview runtime only, answered by `device-gate.ts` in the Studio and the
   Playground). With no tier yet, the question starts the decision right after the first slide, before `studio-warm.ts`
   would, and the bake waits for the signals and the GPU rank. The CPU probe still waits for the pause and the boot probe for
