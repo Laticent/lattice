@@ -395,7 +395,7 @@ export function browserTierDeps(win: Window & typeof globalThis, probeAfter: () 
 		},
 		// The GPU rank fetches one 2-14 KB table from our own origin; Save-Data skips it like the CPU probe, and the GPU stays
 		// ranked by our own software-renderer test alone. With no WebGL there is nothing to rank, so not even the library loads.
-		gpu: (renderer) => (renderer !== null && allowed() ? import('./gpu-rank-tables').then(async (m) => rankGpu(renderer, await m.browserGpuRankDeps())) : Promise.resolve(null)),
+		gpu: (renderer) => (renderer !== null && allowed() ? import('./gpu-rank-tables').then((m) => rankGpu(renderer, m.browserGpuRankDeps())) : Promise.resolve(null)),
 		boot: () => watchBoot({ observe: browserLongTasks(win), now: () => win.performance.now(), setTimeout: (fn, ms) => win.setTimeout(fn, ms) }),
 		onDrop: (s) => {
 			const why = s.profile.reasons.find((r) => r.kind !== 'feature')?.text ?? '';

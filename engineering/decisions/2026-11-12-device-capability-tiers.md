@@ -202,6 +202,8 @@ is never dropped or toasted.
 - **Self-hosted tables** (`docs/src/lib/gpu-rank-tables.ts`). `import.meta.glob(…, { query: '?url' })` copies the 12
   tables into the build as hashed assets; detect-gpu's `loadBenchmarks` fetches the one its vendor needs from our
   origin. The library and its loader are a lazy chunk that loads only when there is a renderer and no Save-Data.
+  The library and the table URLs sit in that one chunk, because a first visit's glow waits for the rank: as three scripts
+  they cost two more round trips before the table (measured on a slow line for #4598, 2026-12-27).
   `e2e/gpu-rank.spec.ts` stubs the renderer (an NVIDIA chip on Chromium, "Apple GPU" on WebKit), waits for the table
   request, checks its origin and the panel's "GPU rank" row, and checks that nothing goes to unpkg. With WebGL off, the
   library does not load at all.
