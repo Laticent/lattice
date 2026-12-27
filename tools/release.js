@@ -752,6 +752,23 @@ function awaitOnNpm(registry, items, { polls = 5, intervalMs = 20000, wait = sle
   return { seen, errored };
 }
 
+/**
+ * What npm serves once `changeset publish` returned. A real run asks npm again, about every package it just
+ * published, for about 80 s before calling any missing; a dry run counts a successful `changeset publish` as
+ * "would publish". Returns `onNpmNow(p)` and `failure(missing)`, the error message for what is still missing.
+ */
+function afterPublish(plan, status, { dry, registry, polls, pollMs, wait }) {
+  const fresh = plan.filter((p) => !p.onNpm);
+  const { seen: live, errored } = dry || !fresh.length
+    ? { seen: new Set(), errored: new Set() }
+    : awaitOnNpm(registry, fresh, { polls, intervalMs: pollMs, wait });
+  const served = new Set([...live, ...plan.filter((p) => p.onNpm).map((p) => p.name)]);
+  return {
+    onNpmNow: (p) => p.onNpm || (dry ? status === 0 : live.has(p.name)),
+    failure: (missing) => missingMessage(status, missing, { served, errored, all: plan }),
+  };
+}
+
 function publish({
   root = ROOT, dry = false, push = false, skipChecks = false, registry = npmHasVersion, hasTag, polls, pollMs, wait,
   changesetBin = CHANGESET_BIN,
@@ -821,16 +838,12 @@ function publish({
   const publishArgs = prerelease ? ['publish', '--tag', PRERELEASE_DIST_TAG] : ['publish'];
   const status = plan.some((p) => !p.onNpm) ? run(changesetBin, publishArgs, { cwd: root, env, allowFail: true }) : 0;
 
-  // Tag what npm now has. A dry run counts a successful `changeset publish` as "would publish".
-  // A real run asks npm again, about every package it just published, for about 80 s before calling any missing.
-  const fresh = plan.filter((p) => !p.onNpm);
-  const { seen: live, errored } = dry || !fresh.length
-    ? { seen: new Set(), errored: new Set() }
-    : awaitOnNpm(registry, fresh, { polls, intervalMs: pollMs, wait });
+  // Tag what npm now has.
+  const { onNpmNow, failure } = afterPublish(plan, status, { dry, registry, polls, pollMs, wait });
   const tags = [];
   const missing = [];
   for (const p of plan) {
-    const onNpm = p.onNpm || (dry ? status === 0 : live.has(p.name));
+    const onNpm = onNpmNow(p);
     if (!onNpm) { missing.push(p); continue; }
     const t = `${p.name}@${p.version}`;
     if (!hasTag(t)) git(['tag', t], { cwd: root });
@@ -843,10 +856,7 @@ function publish({
   emit({ release: 'true', engine_released: String(engineReleased), version: engine ? engine.version : '', prerelease: String(prerelease) });
   console.log(`\n${dry ? '[dry-run] would publish and tag' : 'Tagged'}: ${tags.join(', ') || 'nothing'}${push && !dry ? ' (pushed)' : ''}`);
   if (notesFile) console.log(`  notes: ${path.relative(root, notesFile)}`);
-  if (missing.length) {
-    const served = new Set([...live, ...plan.filter((p) => p.onNpm).map((p) => p.name)]);
-    throw new Error(missingMessage(status, missing, { served, errored, all: plan }));
-  }
+  if (missing.length) throw new Error(failure(missing));
   return { published: plan, tags, notesFile, engineReleased, distTag: prerelease ? PRERELEASE_DIST_TAG : null };
 }
 

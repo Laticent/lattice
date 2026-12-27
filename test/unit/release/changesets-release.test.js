@@ -875,6 +875,7 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
   test('a registry error on every check gets the plain retry, not the staging step', (t) => {
     const { err } = run(t, { code: 0, registry: (n, check) => { if (n === ENGINE && check >= 1) throw new Error('ETIMEDOUT'); return n !== ENGINE; } });
     assert.match(err.message, /npm could not be asked about @laticent\/feybon@1\.0\.0-rc\.2 \(a registry error on the last try\)\. Re-run Release \(publish\)/);
+    assert.ok(!err.message.split('\n').includes(held(ENGINE)), 'no staging line for the same package');
     assert.doesNotMatch(err.message, /Staged Packages/);
   });
 
