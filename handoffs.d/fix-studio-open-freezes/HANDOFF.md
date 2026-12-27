@@ -10,7 +10,7 @@ tags:
 line: studio-opens
 state: working
 checkpoint: 25% (picard)
-updated: 2026-12-27T20:17:59Z
+updated: 2026-12-27T23:08:21Z
 budget: 1 agent run (one checker, reused)
 goal: No Studio open blocks the page over 100 ms (4x CPU)
 waits_on: "#4612, #4597 (three first opens); #4609 first"
