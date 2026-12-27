@@ -10,9 +10,9 @@ tags:
   - origin:desk-flaky
 line: checkout-stall
 state: working
-updated: 2026-12-27T22:57:13Z
+updated: 2026-12-27T22:58:27Z
 budget: 1 agent runs (Opus)
-goal: "PR 2 of the checkout-stall line: sparse checkout per job with a retry, plus nightly checkout-time tracking"
+goal: "PR 2: sparse checkout + nightly tracking"
 waits_on: none
 unblocks: none
 ---
