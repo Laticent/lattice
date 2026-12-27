@@ -514,7 +514,7 @@ function savedRecords() {
 }
 
 /** Open the browser under test. Chromium trusts the certificates of the local servers behind these arms. */
-function launch(arms) {
+function openBrowser(arms) {
 	if (ENGINE !== 'chromium') return { firefox, webkit }[ENGINE].launch();
 	const spki = [...new Set(arms.map((a) => spkiFor(a.url)).filter(Boolean))];
 	return chromium.launch({ executablePath: env.CHROME_PATH || undefined, args: spki.length ? [`--ignore-certificate-errors-spki-list=${spki.join(',')}`] : [] });
@@ -525,7 +525,7 @@ async function main() {
 	if (env.SUMMARY) return report(savedRecords());
 	if (env.FRAME) return legacy();
 	for (const a of ARMS) if (/^https:\/\/localhost/.test(a.url) && ENGINE === 'chromium' && !spkiFor(a.url)) console.warn(`startup-bench: no SPKI for ${a.url}; ignoring the certificate instead, which turns the HTTP cache off and overstates the load`);
-	const browser = await launch(ARMS);
+	const browser = await openBrowser(ARMS);
 	const out = env.OUT ? fs.createWriteStream(env.OUT, { flags: 'a' }) : null;
 	out?.write(`${JSON.stringify(await manifest(browser))}\n`);
 	const records = [];
@@ -564,7 +564,7 @@ async function legacy() {
 		const m = s.length >> 1;
 		return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 	};
-	const browser = await launch(ARMS.slice(0, 1));
+	const browser = await openBrowser(ARMS.slice(0, 1));
 	const poll = async (page, deadline, fn, arg) => {
 		while (Date.now() < deadline) {
 			if (await page.evaluate(fn, arg).catch(() => false)) return true;
