@@ -155,6 +155,25 @@ Both runs are red on the base build. `boot-cache-per-tab.test.ts` covers the slo
 deletes, the hide-time write, a refused sessionStorage, the tab slot winning over the shared one for the same deck, and the
 hand-off of a deck switched away from mid-save.
 
+### Two tabs opening one deck (2026-12-27, #4618)
+
+Opening a saved deck in two tabs and typing at once doubled or lost text. There were three causes, none of them in the
+merge or the save engine:
+
+1. **Saved twice.** `hydrate` replayed a cut-off save although this tab already had a save of that deck queued. The queued
+   save starts from the vault's text by itself, so the replay is now queued only when nothing else is.
+2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
+   The base now stays the text the editor shows, and `onDeckMerged` tells a late listener what it missed.
+3. **Borrowed.** A tab that opened on another live tab's unsaved startup copy saved that text as its own. The copy now
+   names the tab that wrote it (`by`, its Web Lock). The first save here waits until the vault's text changes, the other tab
+   closes, or 3 seconds pass. If the text changed, only what was typed here is saved. If not, both are, as before.
+
+Starting the page does not wait for any of this; only that one save does. `two-tabs-start.test.ts` runs two tabs in random
+orders of typing, editing, deleting, saving and listening.
+
+**What remains.** A tab that is frozen for more than 3 seconds before its save lands, and wakes later, can still double its
+line. So can two saves that hold the same edit when one also has another: `threeWayText` puts the shared edit in twice.
+
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
 Before `decksReady()` has read the vault, a vault deck the boot cache does not cover reads as null. **`saveSource`
