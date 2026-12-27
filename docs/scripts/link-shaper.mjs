@@ -11,19 +11,24 @@ export async function shapeLink({ to, rttMs, bytesPerSec }) {
 		// One queue per direction, drained by one timer: a timer per chunk rounds each delay on its own and can deliver two
 		// chunks out of order, which corrupts the TLS stream. `null` is the end of the stream.
 		const queue = [];
-		let timer = null;
+		let scheduled = false;
+		const schedule = () => {
+			if (scheduled || !queue.length) return;
+			scheduled = true;
+			setTimeout(drain, Math.ceil(queue[0].due - performance.now()));
+		};
 		const drain = () => {
-			timer = null;
+			scheduled = false;
 			while (queue.length && queue[0].due <= performance.now()) {
 				const { chunk } = queue.shift();
 				if (chunk) dest.write(chunk);
 				else dest.end();
 			}
-			if (queue.length) timer = setTimeout(drain, Math.ceil(queue[0].due - performance.now()));
+			schedule();
 		};
 		const push = (chunk, due) => {
 			queue.push({ chunk, due });
-			timer ??= setTimeout(drain, Math.ceil(due - performance.now()));
+			schedule();
 		};
 		from.on('data', (chunk) => {
 			const now = performance.now();
