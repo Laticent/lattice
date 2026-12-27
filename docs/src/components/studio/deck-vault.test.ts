@@ -599,6 +599,79 @@ describe('two tabs on a built-in deck that was never saved (#4603)', () => {
 		expect(saveSource('welcome', `${shipped}\n- stale`, { fromShell: true })).toBe(false);
 	});
 
+	/** What the other tab's boot move does with this deck's localStorage key: into the vault, marked, the key gone. */
+	async function movedByTabB(tabB: DeckVault): Promise<void> {
+		await tabB.moveIn('welcome', JSON.parse(mem.get(SRC_PREFIX + 'welcome') as string));
+		markSaved('welcome');
+		mem.delete(SRC_PREFIX + 'welcome');
+	}
+	/** Open here with the vault not read yet, type `- x` (which goes to the deck's key), and let the other tab move it. */
+	async function typedBeforeTheVault(tabB: DeckVault): Promise<string> {
+		saveActiveDeck('welcome', 0);
+		const typed = `${deckSourceFor(welcome)}\n- x`;
+		expect(saveSource('welcome', typed, { fromShell: true })).toBe(true);
+		expect(mem.has(SRC_PREFIX + 'welcome')).toBe(true);
+		await movedByTabB(tabB);
+		return typed;
+	}
+	const savedHere = async (next: string) => {
+		expect(saveSource('welcome', next, { fromShell: true })).toBe(true);
+		await decksReady();
+		await deckVaultSettled();
+		return text(deckPath('welcome'));
+	};
+
+	it('typed before the vault was read, then moved in by the other tab: a line still unsaved here does not double the first', async () => {
+		await twoTabs('never-key-heard', async (tabB) => {
+			const typed = await typedBeforeTheVault(tabB);
+			await decksReady();
+			expect(await savedHere(`${typed}\n- y`)).toBe(`${typed}\n- y`);
+		});
+	});
+
+	it('the same, with the next line saved before the vault was read', async () => {
+		await twoTabs('never-key-early', async (tabB) => {
+			const typed = await typedBeforeTheVault(tabB);
+			expect(await savedHere(`${typed}\n- y`)).toBe(`${typed}\n- y`);
+		});
+	});
+
+	it('the same, and a line deleted in that window stays deleted', async () => {
+		await twoTabs('never-key-delete', async (tabB) => {
+			await typedBeforeTheVault(tabB);
+			expect(await savedHere(`${shipped}\n- y`)).toBe(`${shipped}\n- y`);
+		});
+	});
+
+	it('opened again over what its key holds: that text is the base, not the one first opened', async () => {
+		await twoTabs('never-key-reopened', async (tabB) => {
+			saveActiveDeck('welcome', 0);
+			deckSourceFor(welcome);
+			mem.set(SRC_PREFIX + 'welcome', JSON.stringify(`${shipped}\n- x`)); // the other tab typed into the key
+			const shown = deckSourceFor(welcome);
+			expect(shown).toBe(`${shipped}\n- x`);
+			await movedByTabB(tabB);
+			expect(await savedHere(`${shown}\n- y`)).toBe(`${shown}\n- y`);
+		});
+	});
+
+	it('opened after the other tab marked it and before its text landed: neither lost nor doubled', async () => {
+		await twoTabs('never-between', async (tabB) => {
+			markSaved('welcome');
+			await openHere(); // reads a vault with no file for the deck, and takes the mark off
+			await tabB.save('welcome', shipped, plus(2, 'B'));
+			expect(await savedHere(plus(9, 'A'))).toBe(plus(2, 'B', plus(9, 'A').split('\n')));
+		});
+	});
+
+	it('heard before the shell listens for merges: this tab\'s next save still keeps the other tab\'s text', async () => {
+		await openHere();
+		markSaved('welcome');
+		await new DeckVault({ vault, slot: 7 }).save('welcome', shipped, plus(2, 'B'));
+		await hydrate(); // no `onDeckMerged` listener yet, so the editor still shows the text it opened
+		expect(await savedHere(plus(9, 'A'))).toBe(plus(2, 'B', plus(9, 'A').split('\n')));
+	});
+
 	it('its first save, cut off by a reload, is saved again when the vault still holds the text it was typed over', async () => {
 		await openHere();
 		await new DeckVault({ vault, slot: 7 }).save('welcome', shipped, shipped); // another tab typed, and took it back

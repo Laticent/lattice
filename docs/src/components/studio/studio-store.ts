@@ -449,6 +449,8 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 		error = writeOrError(SRC_PREFIX + id, raw);
 	}
 	if (error === null) {
+		// Another tab may move this key into the vault: what is typed next here is built on this text, not on the one opened.
+		if (openedText.has(id)) openedText.set(id, source);
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
 		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source), opts.pages) });
 		return true;
@@ -586,10 +588,11 @@ type ShelfEntry = { text: string; base: string; fromSum?: string };
 const shelf = new Map<string, ShelfEntry>();
 /** The text this tab last knew the vault to hold, per deck: what the boot cache says its text was based on. */
 const vaultText = new Map<string, string>();
-/** The text this tab opened for a deck nothing had saved (a built-in, unedited): `deckSourceFor` records it, since such a
- *  deck has no shelf entry to name it. It is the base of the first save here and of the first text heard from another tab;
- *  without it, the next save here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this
- *  tab has not read yet. Once the deck has a shelf entry, that entry's base is the one used. */
+/** The text this tab's editor derives from, for a deck that had no shelf entry when it opened: a built-in nothing had
+ *  saved. `deckSourceFor` records it, and a save to the deck's localStorage key (before the vault is read) moves it on. It
+ *  is the base of the first save to the vault here and of the first text heard from another tab; without it, the next save
+ *  here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
+ *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
 /** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
 function fnv(text: string): string {
@@ -898,6 +901,10 @@ export const shelfInternals = {
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
 	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
+	openedUnsaved: (e: IndexEntry) => {
+		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));
+	},
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
@@ -970,7 +977,6 @@ function clearShelf(): void {
 	for (const id of shelf.keys()) noteShelfDrop(id, 'clear');
 	shelf.clear();
 	vaultText.clear();
-	openedText.clear();
 	dropBootSlots();
 	toIo((m) => m.clearDecks(ids));
 }
@@ -1167,7 +1173,10 @@ export function deckMetaFor(id: string): string {
  */
 export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
-	if (stored != null) return stored;
+	if (stored != null) {
+		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
+		return stored;
+	}
 	const entry = loadIndex().find((e) => e.id === deck.id);
 	const text = entry ? canonicalSource(entry) : deckSource(deck);
 	if (deckLoaded(deck.id)) openedText.set(deck.id, text);

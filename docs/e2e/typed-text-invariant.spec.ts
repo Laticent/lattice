@@ -197,6 +197,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const b = await profile.newPage();
 		await open(b);
 		await neverSaved(a, 'welcome');
+		await neverSaved(b, 'welcome');
 		const shipped = (await deckEditorText(a)) as string;
 		expect(await deckEditorText(b)).toBe(shipped);
 		const first = sentence('typed first, in tab A');
@@ -217,6 +218,7 @@ for (const tag of ['@smoke @gecko', '@webkit-phone @phone-smoke']) test.describe
 		const b = await profile.newPage();
 		await open(b);
 		await neverSaved(a, 'welcome');
+		await neverSaved(b, 'welcome');
 		const shipped = (await deckEditorText(a)) as string;
 		const first = sentence('typed at once, in tab A');
 		const second = sentence('typed at once, in tab B');

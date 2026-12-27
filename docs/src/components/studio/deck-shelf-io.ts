@@ -350,11 +350,12 @@ function heardDeck(id: string, text: string, from?: string): void {
 	}
 	// No entry: a deck this tab opened before anything saved it, so its editor shows the text it opened (#4603). With
 	// neither, this tab never showed the deck's own text (a stand-in, or a deck not open), and the new text is the base.
-	const base = from ?? e?.base ?? shelfOf().openedText.get(id) ?? text;
+	const opened = e ? undefined : shelfOf().openedText.get(id);
+	const base = from ?? e?.base ?? opened ?? text;
 	shelfOf().openedText.delete(id); // the shelf entry set below names the base from here on
 	// THIS tab's open deck, never the shared "last used" key: another tab's switch must not make this tab's deck look closed.
 	const active = shelfOf().openDeckId() === id;
-	shelfOf().shelf.set(id, { text, base: active && shelfOf().mergedListeners.size ? base : text });
+	shelfOf().shelf.set(id, { text, base: active && (shelfOf().mergedListeners.size || opened !== undefined) ? base : text });
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().announceDeckList();
 	if (active) {
@@ -544,6 +545,7 @@ export async function hydrate(): Promise<void> {
 		if (e.vault && !texts.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
 			delete e.vault;
 			changed = true;
+			shelfOf().openedUnsaved(e);
 		}
 	}
 	if (changed) {
