@@ -68,7 +68,9 @@ the probe ships with the shared test tools (#4591), not here.
 ## 5. Before and after
 
 Emulated phone (390x844, touch, 4x CPU, 80 ms, 6 Mbit/s) in Chromium, one machine, builds alternated, base `2b990f84`
-against `aa0970d3`, 8 runs a cell, median [lowest-highest] ms. No real device was used.
+against `aa0970d3`, 8 runs a cell, median [lowest-highest] ms. No real device was used. Neither build ran the production steps that hoist stylesheets and inject
+preloads, so read the change, not the absolute times. The base build also carried the search index and one 677-byte inline
+script that does nothing on localhost.
 
 | Deck | Visit | Edit tap | Longest task after ready | Tap to working editor |
 |---|---|---|---|---|
