@@ -1,17 +1,17 @@
 ---
 title: ⚡ Perf 2 · instant first slide for new visitors
 owner: John Luke Picard · session_01DPMMjFCDi1CX4DbtBRjmJR
-branch: feat/studio-first-visit-slide
-pr: 4601
+branch: proto/studio-next-slides
+pr: none
 role: worker
 desk: none
 tags: []
 line: studio-first-slide
 state: working
-updated: 2026-12-27T18:46:59Z
+updated: 2026-12-27T18:47:05Z
 budget: 2 agent runs (Opus)
-goal: New visitors see the first slide at once
-waits_on: 1.0.0 to ship
+goal: A tap on Next during startup shows the real slide
+waits_on: Perf 9's early controls and the owner's yes
 unblocks: none
 ---
 
@@ -22,18 +22,12 @@ Parked prototype branch, no PR: slides 2 to 6 for an early tap on Next. Read doc
 None.
 
 ## Next steps, in order
-1. **P1 · Fix what CI finds**
-   - why: a draft still has to be green
-   - where: this branch
-   - done when: CI is green
-   - evidence: the PR's checks
-   - verify: `gh api repos/laticent/feybon/commits/<sha>/check-runs`
-2. **P1 · After 1.0.0 ships, rebase on `main` and rerun the proof**
-   - why: the owner holds every merge until 1.0 is out
-   - where: docs/scripts/startup-bench.mjs
-   - done when: the numbers in the PR body come from the rebased head
-   - evidence: new tables in the PR body
-   - verify: two builds side by side with `docs/scripts/serve-h2.mjs`
+1. **P2 · Build it with the early controls**
+   - why: alone it helps only a tap in the few seconds between the app mounting and its first live slide
+   - where: docs/scripts/proto/README.md, "Still to test"
+   - done when: a failed file, fast repeated taps and an early fetch are tested
+   - evidence: a table like the README's, from the built version
+   - verify: docs/scripts/proto/next-slides-tap.mjs
 
 ## Gotchas met
 - `serve-h2.mjs` caches files in memory: restart it after a rebuild.
