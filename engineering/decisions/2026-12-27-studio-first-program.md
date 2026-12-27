@@ -37,7 +37,7 @@ tapped button lights up at once and the counter changes with the slide, within 0
 
 ## The takeover test
 
-The open question was whether the shell can take over a preview and an editor that are already in use. **It can, in emulated Chromium.**
+The open question was whether the shell can take over a preview and an editor that are already in use. **Partly proven: it can in emulated Chromium, with a stand-in for the layout.**
 A script opened Compose as early as it answered and typed a character every 150 ms until 2 s after the shell arrived. 5 loads per arm:
 
 | Check | Result |
@@ -245,6 +245,7 @@ engine's chart code and put its ceiling at 0.2 s, so prototype before planning i
 
 The desk asked the same thing in its message with a condition, "provided the takeover test passes". So:
 
-- **PRs 1 to 3 are approved** once 1.0.0 is out and the takeover test has passed. It passed in emulated Chromium, within the limits listed above. PR 1 has since dropped out.
+- **PRs 1 to 3 are approved** once 1.0.0 is out and the takeover test has passed. **That condition is still open.** The desk calls the
+  result so far a partial pass, because the shared layout is not prototyped. PR 1 has since dropped out.
 - **PRs 4 and later are not approved.** They go back to the owner with the shared-layout prototype and a run on a real iPhone.
 - Nothing here authorizes a merge.
