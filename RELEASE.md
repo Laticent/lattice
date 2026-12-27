@@ -104,8 +104,8 @@ the root's `$puppeteer` override needs a root dependency of the same range
   `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
   fails if an internal fleet path reaches the packed file list. The
   tarball is ~27 MB packed, ~93 MB unpacked, 2,724 files (measured 2026-12-27); the
-  largest parts are the Mermaid libraries, the fonts and the engine source. The same
-  test fails when it passes 29 MB or a shipped file carries an inline source map.
+  largest parts are the engine source, the built JavaScript, the Mermaid libraries and
+  the fonts. The same test fails when it passes 29 MB or a shipped file carries an inline source map.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
   (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
