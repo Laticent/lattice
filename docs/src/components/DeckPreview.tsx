@@ -1,3 +1,4 @@
+import { nextTask } from '@laticent/squadra';
 import * as React from 'react';
 import { type ChartDetailHandle, ChartDetailLayer } from '@/components/chart-detail-layer';
 import { isChunkLoadError, recoverStaleDeploy } from '@/lib/chunk-load';
@@ -848,6 +849,7 @@ export function DeckPreview({
 	// full-write host (Finish, Foundry, Layout) can't strobe. First paint / eager hosts
 	// flush immediately. See `engineering/decisions/2026-07-15-frame-aligned-preview-render.md`.
 	const paintedRef = React.useRef(false);
+	const firstDrawRef = React.useRef(true);
 	// Edits collapsed into the NEXT committed paint — stamped on the host at render time so
 	// the perf overlay's COALESCE chip reports what one paint absorbed.
 	const coalesceRef = React.useRef(0);
@@ -939,6 +941,11 @@ export function DeckPreview({
 			if (!outlived(epoch, clock)) engineLoadFailed(err);
 			return undefined;
 		}
+		// A host's first draw is a task of its own. With the engine loaded nothing above really waits, so it ran on at the end
+		// of the commit that mounted the host: opening Present drew its screen and wrote its slide in one freeze, and tiles
+		// mounted together all wrote theirs in one. Not the Studio's own preview: at startup nothing may go ahead of its slide.
+		if (firstDrawRef.current && !liveLayout) await nextTask();
+		firstDrawRef.current = false;
 		if (outlived(epoch, clock)) return undefined;
 		const docBefore = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live')?.contentDocument ?? null;
 		const status = await renderRef.current();
@@ -1170,6 +1177,7 @@ export function DeckPreview({
 			hungTimerRef.current = 0;
 			pendingRendersRef.current.clear();
 			paintedRef.current = false;
+			firstDrawRef.current = true;
 			firstRenderFiredRef.current = false;
 		},
 		[],

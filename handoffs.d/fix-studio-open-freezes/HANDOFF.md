@@ -1,5 +1,5 @@
 ---
-title: ⚡ Perf 10 · opening never freezes
+title: ⚡ Perf 10 · opening anything never freezes
 owner: John Luke Picard · session_01DPMMjFFe5itXRo2VagPzfm
 branch: fix/studio-open-freezes
 pr: 4605
@@ -7,7 +7,7 @@ role: worker
 desk: none
 tags:
   - pr:4605
-line: fix-studio-open-freezes
+line: studio-opens
 state: working
 checkpoint: 25% (picard)
 updated: 2026-12-27T20:17:59Z

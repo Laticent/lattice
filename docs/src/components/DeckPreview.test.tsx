@@ -65,6 +65,26 @@ beforeEach(() => {
 	whenReady.mockImplementation(() => Promise.resolve());
 });
 
+describe('DeckPreview — the first draw is a task of its own', () => {
+	// Everything the commit left queued as microtasks runs before any new task can.
+	const microtasks = async () => {
+		for (let i = 0; i < 50; i++) await Promise.resolve();
+	};
+	it('does not run on at the end of the commit that mounted it', async () => {
+		render(<DeckPreview options={opts} sample="# A" drawn={false} aria-label="p" />);
+		await microtasks();
+		expect(whenReady).toHaveBeenCalled();
+		expect(renderInto).not.toHaveBeenCalled();
+		await waitFor(() => expect(renderInto).toHaveBeenCalled());
+	});
+
+	it("the Studio's own preview draws at once: nothing goes ahead of its first slide", async () => {
+		render(<DeckPreview liveLayout options={opts} sample="# A" drawn={false} aria-label="p" />);
+		await microtasks();
+		expect(renderInto).toHaveBeenCalled();
+	});
+});
+
 describe('DeckPreview — theme threading', () => {
 	it('re-renders when the extra-theme CSS changes under a STABLE name (re-saved edit)', async () => {
 		const { rerender } = render(<DeckPreview options={opts} sample="# A" drawn={false} paletteOverride="ocean" extraTheme={{ name: 'ocean', css: '/* @theme ocean */ v1' }} aria-label="p" />);
