@@ -105,10 +105,13 @@ after the main stylesheet had finished. `hoist-stylesheets.mjs` now announces su
 14 alternated rounds: slide seen 0.09 s sooner (0.07 to 0.13), and against `main` 4.58 s became 0.94 s with the workspace no
 later (−0.12 to +0.04 s).
 
-What is left to win is the wait for the 52 KB main stylesheet. A prototype that blocks only on the 13 KB the opening screen
-uses, and loads the full sheet in its own place without blocking, showed the slide another 0.19 s sooner (0.16 to 0.24; 16 of
-16 loads completed). Moving the full sheet to the end instead broke 5 of 10 loads, because it changed which rules win. It is a
-change to how the whole page is styled, so it is not in this PR. Tried and not worth it: dropping the monospace font's
+What is left is the wait for the 52 KB main stylesheet, and **that wait also protects the copy**: nothing below a blocking
+stylesheet is requested until it arrives. A build that painted on the 11 KB the opening screen uses showed the slide 0.21 s
+sooner on fast 4G, and 2.9 s *later* on slow 4G (1.89 to 4.81 s, 10 alternated rounds), because the app's 177 preloads then
+shared the line with the copy and its fonts. It also made a returning author's app 0.8 s later on a phone reload. It is
+parked on `perf/studio-opening-css`, with its own note there. **Anyone who shrinks or unblocks this stylesheet must time a
+first visit on slow 4G.** Moving the full sheet to the end of the body instead broke 5 of 10 loads; why was not
+established. Tried and not worth it: dropping the monospace font's
 preload (0.01 s, inside the noise).
 
 ## Known limits
