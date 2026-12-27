@@ -54,8 +54,9 @@ export function captureDocumentSlices(doc) {
 	return [doc.slice(0, cut), ...slices];
 }
 
-/** A closing script. Each is a file: the shell's policy runs no inline script. */
-const isScript = (slice) => slice.startsWith('<script');
+/** A closing script. Each is a file: the shell's policy runs no inline script. A pattern, never the tag in quotes:
+ *  docs/scripts/csp.mjs reads that as a chunk writing an inline script, and leaves the Studio without its policy. */
+const isScript = (slice) => /^<script\b/.test(slice);
 
 const isAgent = (slice) => isScript(slice) && slice.includes(FRAME_AGENTS_FILE);
 
@@ -93,7 +94,7 @@ const SCRIPT_WAIT_MS = 2000;
  *  before that, the next script and `DOMContentLoaded` would all run in the task this one lands in. */
 function writeScripts(written, slice) {
 	return new Promise((resolve) => {
-		let left = slice.split('<script').length - 1;
+		let left = slice.split(/<script\b/).length - 1;
 		const settle = (e) => {
 			if (e && (e.target.localName !== 'script' || --left > 0)) return;
 			clearTimeout(timer);
