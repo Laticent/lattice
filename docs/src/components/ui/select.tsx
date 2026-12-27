@@ -1,9 +1,25 @@
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 import { Select as SelectPrimitive } from "radix-ui"
 import * as React from "react"
-
+import { useEverTrue } from "@/components/ui/keep-mounted"
 import { TapAway, useOpenState } from "@/components/ui/tap-away"
 import { cn } from "@/lib/utils"
+
+/**
+ * A CLOSED LIST THAT NOBODY HAS TOUCHED IS NOT MOUNTED. Radix keeps every row of a closed list mounted outside the page,
+ * for two jobs: the trigger shows the chosen row's own content, and a letter typed on the focused trigger picks a row
+ * without opening. Settings shows a dozen lists at once, so that was most of the commit that opens it, in a second
+ * render nothing can slice (280 ms at 4x CPU; engineering/decisions/2026-12-27-studio-open-freezes.md). So until the
+ * trigger is focused or the list opens, `SelectValue` draws the chosen row itself and `SelectContent` draws nothing.
+ * Focus comes before any key, so typing still finds every row.
+ *
+ * It needs the value and the rows up front: an uncontrolled select, or one whose `SelectContent` is not a direct child,
+ * keeps Radix's own behavior from the start.
+ */
+type Untouched = { chosen: string; rows: React.ReactNode }
+const UntouchedList = React.createContext<{ untouched: Untouched | null; touch: () => void }>({ untouched: null, touch: () => {} })
+/** The value whose row is being drawn in the trigger, or null inside a real list. */
+const ChosenRow = React.createContext<string | null>(null)
 
 function Select({
   open,
@@ -13,23 +29,41 @@ function Select({
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
   // A select is always modal, so it always draws the tap-away layer while open (tap-away.tsx).
   const [isOpen, setOpen] = useOpenState(open, defaultOpen, onOpenChange)
+  const [focused, setFocused] = React.useState(false)
+  const touched = useEverTrue(isOpen || focused)
+  const chosen = props.value
+  const content = touched || chosen === undefined ? undefined : React.Children.toArray(props.children).find((c) => React.isValidElement(c) && c.type === SelectContent)
+  const rows = content ? (content as React.ReactElement<{ children?: React.ReactNode }>).props.children : null
+  const untouched = content && chosen !== undefined ? { chosen, rows } : null
+  const touch = React.useCallback(() => setFocused(true), [])
   return (
-    <>
+    <UntouchedList.Provider value={{ untouched, touch }}>
       <SelectPrimitive.Root data-slot="select" open={isOpen} onOpenChange={setOpen} {...props} />
       {isOpen && <TapAway onTap={() => setOpen(false)} />}
-    </>
+    </UntouchedList.Provider>
   )
 }
 
 function SelectGroup({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Group>) {
+  if (React.useContext(ChosenRow) !== null) return <>{props.children}</>
   return <SelectPrimitive.Group data-slot="select-group" {...props} />
 }
 
 function SelectValue({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Value>) {
+  const { untouched } = React.useContext(UntouchedList)
+  if (untouched) {
+    const { placeholder, children, style, asChild: _, ...rest } = props
+    // Radix's own span, down to the pointer events (the trigger takes the press).
+    return (
+      <span data-slot="select-value" {...rest} style={{ ...style, pointerEvents: "none" }}>
+        {untouched.chosen === "" ? placeholder : (children ?? <ChosenRow.Provider value={untouched.chosen}>{untouched.rows}</ChosenRow.Provider>)}
+      </span>
+    )
+  }
   return <SelectPrimitive.Value data-slot="select-value" {...props} />
 }
 
@@ -37,10 +71,12 @@ function SelectTrigger({
   className,
   size = "default",
   children,
+  onFocus,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default"
 }) {
+  const { touch } = React.useContext(UntouchedList)
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -50,6 +86,10 @@ function SelectTrigger({
         className
       )}
       {...props}
+      onFocus={(e) => {
+        onFocus?.(e)
+        touch()
+      }}
     >
       {children}
       <SelectPrimitive.Icon asChild>
@@ -99,8 +139,10 @@ function SelectContent({
   align = "center",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const { untouched } = React.useContext(UntouchedList)
   const [node, setNode] = React.useState<HTMLDivElement | null>(null)
   useInScreen(node, position === "item-aligned")
+  if (untouched) return null
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -138,6 +180,7 @@ function SelectLabel({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Label>) {
+  if (React.useContext(ChosenRow) !== null) return null
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
@@ -152,6 +195,8 @@ function SelectItem({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  const chosen = React.useContext(ChosenRow)
+  if (chosen !== null) return props.value === chosen ? <>{children}</> : null
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -178,6 +223,7 @@ function SelectSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+  if (React.useContext(ChosenRow) !== null) return null
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"

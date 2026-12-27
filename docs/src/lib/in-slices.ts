@@ -1,7 +1,7 @@
 import { nextTask } from '@laticent/squadra';
 
 /** How long one slice may run before the page gets a turn. Well under a frame, so input and paint never wait on it. */
-const SLICE_MS = 8;
+export const SLICE_MS = 8;
 
 /**
  * `list.map(fn)`, a few items per task: for work that covers a whole deck and must not freeze the page. The first slice
