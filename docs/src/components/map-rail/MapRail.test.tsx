@@ -324,6 +324,18 @@ describe('MapRail', () => {
 		}
 	});
 
+	it('a key that moves nothing does not take the focus from a field the person clicked right after', () => {
+		const p = props({ count: 5, focus: 4 });
+		const { rerender } = render(<MapRail {...p} />);
+		const field = document.createElement('textarea');
+		document.body.appendChild(field);
+		fireEvent.keyDown(screen.getByRole('button', { name: 'Slide 5' }), { key: 'ArrowDown' });
+		field.focus();
+		rerender(<MapRail {...p} focus={1} />);
+		expect(document.activeElement).toBe(field);
+		field.remove();
+	});
+
 	it('has exactly one tab stop among its tiles: the focused one', () => {
 		render(<MapRail {...props({ count: 30, focus: 4 })} />);
 		const stops = [...document.querySelectorAll<HTMLElement>('button[data-unit]')].filter((b) => b.tabIndex === 0);

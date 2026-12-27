@@ -110,6 +110,12 @@ for (const [strip, by] of [['pills', 'Enter on the ⋯'], ['map', 'Shift+F10']] 
 		// The strip answers the next key: the focus is really there.
 		await page.keyboard.press('ArrowLeft');
 		await expect(counter(page)).toHaveText('Slide 3 / 4');
+		// New slide opens the gallery, which takes the keyboard: typed over the hand-back's last try (400 ms), every letter lands there.
+		await pick(2, 'new-after');
+		const search = page.getByRole('dialog').getByPlaceholder(/Search/).filter({ visible: true });
+		await expect(search).toBeFocused();
+		await page.keyboard.type('compare', { delay: 100 });
+		await expect(search).toHaveValue('compare');
 	});
 
 test('the slide map carries the same menu', async ({ page, isMobile }) => {

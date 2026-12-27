@@ -402,10 +402,16 @@ export function MapRail({ count, focus, onPick, onStep, wire, label, live, poste
 	// After a key moved the focus, put keyboard focus on the new current tile. A jump (Home, End) lands on a tile
 	// the window has not mounted yet, so the request waits for it, and gives up after a second.
 	// A new plan can land BEFORE the step does (the map still laying out): the current tile is then still the old one, and
-	// taking it would leave the focus a slide behind, so the request also waits for the focus to move.
+	// taking it would leave the focus a slide behind, so the request also waits for the focus to move. And a person who has
+	// gone elsewhere since the key (a click into the editor, after an arrow at the deck's end) keeps the focus there.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the focus and the plan are the triggers (the tile may not be mounted until the plan lands); the body reads the DOM.
 	React.useEffect(() => {
 		if (keyNav.current === null || keyNav.current === focus) return;
+		const at = document.activeElement;
+		if (at && at !== document.body && !scrollerRef.current?.contains(at)) {
+			keyNav.current = null;
+			return;
+		}
 		const tile = scrollerRef.current?.querySelector<HTMLElement>('button[aria-current="true"]');
 		if (tile) {
 			keyNav.current = null;
