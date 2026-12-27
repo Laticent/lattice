@@ -24,6 +24,7 @@ const { resolveRepo } = createRequire(import.meta.url)('./lib/repo-slug.js');
 
 const require = createRequire(import.meta.url);
 const { parseTags, sessionRows } = require('./fleet-meta.js');
+const { describeExit } = require('./lib/spawn-exit.js');
 
 /**
  * The verdict, PURE. `session` is get_session's record; `facts` carries what was read elsewhere:
@@ -96,7 +97,7 @@ export function selfVerdict(session, facts = {}) {
 
 const ghState = (n) => {
   const r = spawnSync('gh', ['api', `repos/${resolveRepo()}/pulls/${n}`, '--jq', '[.state, (.merged_at != null)] | @tsv'], { encoding: 'utf8', timeout: 20_000 });
-  if (r.status !== 0 || !r.stdout) return { error: String(r.stderr || '').trim().split('\n')[0] || `gh exited ${r.status}` };
+  if (r.status !== 0 || !r.stdout) return { error: String(r.stderr || '').trim().split('\n')[0] || `gh ${describeExit(r)}` };
   const [state, merged] = r.stdout.trim().split('\t');
   return merged === 'true' ? 'merged' : state;
 };
