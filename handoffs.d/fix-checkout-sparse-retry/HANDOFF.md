@@ -10,7 +10,7 @@ tags:
   - origin:desk-flaky
 line: checkout-stall
 state: working
-updated: 2026-12-27T22:55:56Z
+updated: 2026-12-27T22:57:13Z
 budget: 1 agent runs (Opus)
 goal: "PR 2 of the checkout-stall line: sparse checkout per job with a retry, plus nightly checkout-time tracking"
 waits_on: none
@@ -28,19 +28,24 @@ six misses folded in). Merge order: after #4631 (the low-speed abort is what mak
 None.
 
 ## Next steps, in order
-1. **P1 live proof**
-   - why: the retry pair must recover a failed lazy fetch on a real runner
-   - where: a temporary commit on this branch setting GIT_NO_LAZY_FETCH=1 on pr-closing-keywords' first attempt, then reverted
-   - done when: attempt 1 fails, the retry succeeds, the job is green; the revert is pushed
-   - evidence: the run and job links in the PR body
-   - verify: job log shows "could not fetch … from promisor remote" then a clean retry
+1. **P1 live proof of the retry**
+   - why: the retry must recover a failed lazy fetch
+   - where: temp commit, pr-closing-keywords
+   - done when: retry green, then reverted
+   - evidence: run and job links in the PR body
+   - verify: log shows the promisor failure
 2. **P2 · nightly checkout-time tracking**
-   - why: a slower checkout or repeated stalls should raise an alarm, not be noticed by hand
-   - where: tools/checkout-time.mjs, .github/workflows/checkout-time-nightly.yml, a unit test
-   - done when: joins the nightly alarm family (rolling [checkout-time] issue, comments-only stand-down), threshold p95 > 40 s
-   - evidence: failing arm on a seeded slow fixture; a local run against the real API
-   - verify: nightly-alarm-contract.test.js green
-3. **P3 · #4631 after merge**: 📋 standup + 🎯 brief on #4631; owner steps 5, 6, 9.
+   - why: a slow checkout should raise an alarm
+   - where: tools/checkout-time.mjs + a nightly
+   - done when: rolling issue on p95 over 40 s
+   - evidence: failing arm on a slow fixture
+   - verify: alarm contract test green
+3. **P3 · #4631 after merge**
+   - why: owner steps 5, 6 and 9 follow merge
+   - where: PR #4631
+   - done when: standup and brief posted
+   - evidence: the next nightly runs
+   - verify: post-merge.md
 
 ## Gotchas met
 - dist/ in the sandbox was stale: agent-kit-structure.test.js failed until `npm run build`.
