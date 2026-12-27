@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CommandPalette } from './CommandPalette';
@@ -85,9 +87,14 @@ describe('the inline search caps its dropdown against the software keyboard', ()
 		expect(vvh()).toBe('');
 		expect(vv.listenerCount).toBe(0);
 
-		// OPEN: the visible height is published, and it shrinks with the keyboard.
+		// OPEN, NO KEYBOARD: it listens and publishes nothing, because `:root` already says `--vvh: 100dvh` (ui/tokens.css)
+		// and a write on <html> restyles the whole Studio.
 		view.rerender(<CommandPalette inline open={true} {...props} />);
-		await waitFor(() => expect(vvh()).toBe('834px'));
+		await waitFor(() => expect(vv.listenerCount).toBeGreaterThan(0));
+		expect(vvh()).toBe('');
+		expect(readFileSync(join(process.cwd(), 'src/components/ui/tokens.css'), 'utf8')).toMatch(/^\s*--vvh: 100dvh;/m);
+
+		// THE KEYBOARD: the visible height is published, and it shrinks with it.
 		vv.set(484); // ~350pt keyboard up
 		await waitFor(() => expect(vvh()).toBe('484px'));
 		expect(kb()).toBe('350px');

@@ -1,7 +1,6 @@
 ---
-title: Opening anything in the Studio, without a freeze
 summary: Why each door in the Studio froze the page, what fixed it, and the four habits that brought it back each time.
-status: accepted
+status: in-progress
 ---
 
 # Opening anything in the Studio, without a freeze
