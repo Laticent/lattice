@@ -29,7 +29,8 @@ ProseMirror view and a layout of every slide.
   avatar, icon, picture or video out of the preview's sheet. Every one is the engine's own, and no built-in palette adds
   any, so `tools/inline-object-css.js` now picks them out of the engine's CSS when the site is built. They ship inside
   `esm/inline-editors.js`, which Compose must load before it can draw an object anyway (9 KB more, gzipped). The browser
-  reads only what the deck adds in its own `style:`. Compared rule by rule with what the old walk copied from the live
+  reads only what the deck adds in its own `style:`, and the whole sheet only for a saved theme whose CSS styles one of
+  these objects (its rules are composed into that sheet). Compared rule by rule with what the old walk copied from the live
   frame, in 3 palettes, light and dark: identical in Chromium and Gecko. WebKit prints one rule with two extra empty
   `-webkit-mask` lines; it is a `section.kpi` rule, and Compose draws an object under no such section.
   An earlier version cached the walk and cut it into 8 ms slices. That hid the cost instead of removing it, so it is gone.
@@ -60,6 +61,3 @@ the probe ships with the shared test tools (#4591), not here.
 
 - The before/after timing, arms alternated, including the Edit tap and desktop.
 - WebKit and Gecko.
-- A saved theme whose own CSS styles a pill: its rules sit in the engine's sheet element, which is no longer read. Perf 1
-  gives the palette part its own element; until that lands, Compose would draw such a pill in the engine's look.
-- A real phone: UNVERIFIED.

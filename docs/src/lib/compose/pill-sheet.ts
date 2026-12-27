@@ -7,8 +7,9 @@
 //   1. every rule that styles a pill, spark, avatar, icon, picture or video (shape geometry, sizes, the icon slot, a
 //      spark's frame, marks and dots, an avatar's tile, an icon's frame, a video's poster, frame, finish, tone and play
 //      badge). The engine's come from its own stylesheet at BUILD time, with the kernels that draw the objects
-//      (tools/inline-object-css.js); the deck's own `style:` is read from the PREVIEW frame. The frame's engine sheet is
-//      never read: walking its 6,450 rules held a phone's main thread for about 0.4 s
+//      (tools/inline-object-css.js); the deck's own `style:` is read from the PREVIEW frame. The frame's engine sheet,
+//      which also holds the palette, is read only for a saved theme that styles one of these objects itself: walking its
+//      6,450 rules held a phone's main thread for about 0.4 s, and no built-in palette has such a rule
 //      (engineering/decisions/2026-12-27-studio-phone-ready-freeze.md); and
 //   2. the current value of every custom property those rules read (`--pill-*`, `--cat-N-pale`,
 //      `--text-body`, ...), taken from the first slide's computed style in the preview frame.
@@ -166,9 +167,9 @@ export function pillSheetReady(): boolean {
 /**
  * Rebuild the sheet from the preview frame if what it was built from has changed. Cheap when it
  * has not (a few reads), so callers can ask often. Returns whether the sheet is ready, and calls
- * `onChange` only when a new sheet was adopted.
+ * `onChange` only when a new sheet was adopted. `themeCss` is the deck's saved theme, or '' for a built-in palette.
  */
-export function syncPillSheet(engine: ObjectCss, onChange?: () => void): boolean {
+export function syncPillSheet(engine: ObjectCss, themeCss: string, onChange?: () => void): boolean {
 	try {
 		if (typeof CSSStyleSheet === 'undefined' || !('adoptedStyleSheets' in document)) return false;
 		const frame = liveFrame();
@@ -186,9 +187,12 @@ export function syncPillSheet(engine: ObjectCss, onChange?: () => void): boolean
 		const idOf = (s: CSSStyleSheet) => (s.ownerNode as Element | null)?.id;
 		// While the engine sheet loads, the tokens below would be empty or the last palette's. ComposeView asks again.
 		if (!isLoaded(sheets.find((s) => idOf(s) === ENGINE_SHEET_ID))) return adopted !== null;
-		const added = sheets.filter((s) => idOf(s) !== ENGINE_SHEET_ID && idOf(s) !== OUTGOING_SHEET_ID);
-		const rules = [...engine.rules, ...collectPillRules(added, engine.names), PENDING_RULE];
-		const classes = new Set([...engine.contextClasses, ...collectContextClasses(added)]);
+		// The theme's rules are composed into the engine sheet, so one that styles an object is read from there, engine and all.
+		const inTheme = [...engine.names, ...CONTEXT_PROPS].some((n) => themeCss.includes(n));
+		const known = inTheme ? { rules: [], contextClasses: [] } : engine;
+		const added = sheets.filter((s) => idOf(s) !== OUTGOING_SHEET_ID && (inTheme || idOf(s) !== ENGINE_SHEET_ID));
+		const rules = [...known.rules, ...collectPillRules(added, engine.names), PENDING_RULE];
+		const classes = new Set([...known.contextClasses, ...collectContextClasses(added)]);
 		const cs = win.getComputedStyle(section);
 		const tokens: Record<string, string> = {};
 		for (const name of tokenNames(rules)) {

@@ -90,7 +90,7 @@ describe('syncPillSheet', () => {
 	afterEach(releasePillSheet);
 
 	it('is not ready, and does not throw, when there is no preview frame', () => {
-		expect(syncPillSheet(ENGINE)).toBe(false);
+		expect(syncPillSheet(ENGINE, '')).toBe(false);
 		expect(pillSheetReady()).toBe(false);
 	});
 
@@ -111,7 +111,7 @@ describe('syncPillSheet', () => {
 			win.getComputedStyle = ((el: Element) => { reads++; return real(el); }) as typeof win.getComputedStyle;
 			let sheetsRead = 0;
 			Object.defineProperty(doc, 'styleSheets', { configurable: true, get: () => { sheetsRead++; return []; } });
-			expect(syncPillSheet(ENGINE)).toBe(false);
+			expect(syncPillSheet(ENGINE, '')).toBe(false);
 			expect(reads, 'no computed style read').toBe(0);
 			expect(sheetsRead, 'no stylesheet read').toBe(0);
 		} finally {
@@ -154,20 +154,31 @@ describe('syncPillSheet and the frame\'s sheets', () => {
 		const walked = () => ({ cssRules: [{ get selectorText() { reads++; return '.fey-pill'; }, cssText: '.fey-pill{order:1}', style: { cssText: '' } }] });
 		const deck = { cssRules: [{ selectorText: '.fey-pill', cssText: '.fey-pill{order:7}', style: { cssText: 'order:7' } }] };
 		liveFrameWith({ id: 'feybon-sheet-outgoing', sheet: walked() }, { id: 'feybon-sheet', sheet: walked() }, { id: 'feybon-theme', sheet: deck });
-		expect(syncPillSheet(ENGINE)).toBe(true);
+		expect(syncPillSheet(ENGINE, '')).toBe(true);
 		expect(reads).toBe(0);
 		// The deck's rule comes after the engine's, as it does in the frame.
 		expect(sheetText).toMatch(/\.fey-pill\{color:var\(--ink\)\}\s*\.fey-pill\{order:7\}/);
 		expect([...contextClasses()]).toEqual(['kpi']);
 	});
 
+	it('reads the engine sheet for a saved theme that styles an object itself, and only for that one', () => {
+		const composed = { cssRules: [{ selectorText: '.fey-pill', cssText: '.fey-pill{order:9}', style: { cssText: '' } }] };
+		liveFrameWith({ id: 'feybon-sheet', sheet: composed });
+		syncPillSheet(ENGINE, ':root{--accent:red}');
+		expect(sheetText).not.toContain('order:9');
+		syncPillSheet(ENGINE, ':root{--accent:red} section .fey-pill{order:9}');
+		expect(sheetText).toContain('.fey-pill{order:9}');
+		// The composed sheet already holds the engine's own rules, so they are not added a second time.
+		expect(sheetText).not.toContain(ENGINE.rules[0]);
+	});
+
 	it('waits while the engine sheet is still loading: its tokens would be empty', () => {
 		liveFrameWith({ id: 'feybon-theme', sheet: { cssRules: [] } });
-		expect(syncPillSheet(ENGINE)).toBe(false);
+		expect(syncPillSheet(ENGINE, '')).toBe(false);
 		document.body.innerHTML = '';
 		// A browser that lists the sheet before it has loaded refuses to give its rules.
 		liveFrameWith({ id: 'feybon-sheet', sheet: { get cssRules() { throw new DOMException('loading', 'InvalidAccessError'); } } });
-		expect(syncPillSheet(ENGINE)).toBe(false);
+		expect(syncPillSheet(ENGINE, '')).toBe(false);
 	});
 });
 
