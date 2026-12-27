@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: perf-startup-bytes
 state: working
-updated: 2026-12-27T20:50:01Z
+updated: 2026-12-27T21:44:23Z
 budget: 1 agent runs (Opus)
 goal: a smaller preview startup script
 waits_on: none
@@ -16,19 +16,20 @@ unblocks: none
 ---
 
 ## Where it stands
-Built, reviewed three times by one checker, tested in Chromium, draft PR open. The startup runtime is 351 → 213 KB
-compressed; the first slide on an emulated phone overlaps `main`. Record: `engineering/decisions/2026-12-27-preview-runtime-parts.md`.
+Parked by the desk's rule: under 0.3 s gained on slow 4G. The startup runtime is 351 → 213 KB compressed, and no timing moved.
+Built, reviewed, tested in Chromium; CI has not built it (drafts never build). Record:
+`engineering/decisions/2026-12-27-preview-runtime-parts.md`.
 
 ## Open questions
 None.
 
 ## Next steps, in order
-1. **P1 · CI, once the desk allows a build (drafts never build)**
-   - why: WebKit and the full suites run only there
-   - where: PR 4624
-   - done when: every check passes
-   - evidence: the PR's checks
-   - verify: `gh api repos/laticent/feybon/commits/<head>/check-runs`
+1. **P1 · Trace the 2.2 s the preview freezes a phone during startup**
+   - why: it is outside this script, and larger than anything the split could save
+   - where: PR 4624's session, on a new branch from `main`
+   - done when: the desk has a ranked list
+   - evidence: a CPU trace by share
+   - verify: repeat the trace on `main`
 
 ## Gotchas met
 - Never name a part after a plugin: Mermaid's pass takes a script tag with its name in it for the host's own library.
