@@ -55,6 +55,11 @@ beforeAll(async () => {
 	code = `${out.outputFiles[0].text}\nreturn tab;`;
 });
 type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault };
+/** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
+function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+	const own = new Map<string, string>();
+	return { getItem: (k) => own.get(k) ?? null, setItem: (k, v) => void own.set(k, String(v)), removeItem: (k) => void own.delete(k) };
+}
 /** The store as a page of its own: its own `document`, page events and module state. */
 function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string }): Page {
 	const own = {
@@ -63,6 +68,7 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 		document: doc,
 		window: page,
 		navigator: { locks },
+		sessionStorage: tabStorage(),
 	};
 	return new Function(...Object.keys(own), code)(...Object.values(own)) as Page;
 }
@@ -96,8 +102,8 @@ async function openTab(): Promise<Tab> {
 	}) as VaultHandle;
 	own.pinStudioVault(vault as never);
 	const before = locks.names.length;
+	store.loadSource(ID); // first, as the Studio does: it puts the startup copy on the shelf
 	store.saveActiveDeck(ID, 0);
-	store.loadSource(ID);
 	await store.decksReady();
 	const text = () => store.loadSource(ID) ?? '';
 	const tab: Tab = {
@@ -132,9 +138,16 @@ async function openTab(): Promise<Tab> {
 	open.push(tab);
 	return tab;
 }
+/** Every open tab's saves are done, with what it took from a closed one. */
+async function settleAll(): Promise<void> {
+	for (let i = 0; i < 3; i++) {
+		for (const t of open) await t.store.deckVaultSettled();
+		await new Promise((r) => setTimeout(r));
+	}
+}
 /** The deck as the vault holds it, and the versions kept, read by a page opened after everything settled. */
 async function outcome() {
-	for (const t of open) await t.store.deckVaultSettled();
+	await settleAll();
 	const next = await openTab();
 	await next.store.deckVaultSettled();
 	await next.versions.hydrateDeckCheckpoints(ID);
@@ -301,7 +314,12 @@ describe('two tabs, typing and closing in a random order', () => {
 				tab.type(line);
 			} else if (roll < 0.85) {
 				await tab.close();
-				if (open.length < 2) await openTab();
+				if (open.length < 2) {
+					// The tab still open finishes its saves first. A tab that opens while another is saving starts from that tab's
+					// unsaved text and saves it a second time: #4618, a fault of its own, not of what a closing tab leaves.
+					await settleAll();
+					await openTab();
+				}
 			} else await tab.store.deckVaultSettled();
 			for (let i = Math.floor(rnd() * 30); i > 0; i--) await Promise.resolve();
 		}

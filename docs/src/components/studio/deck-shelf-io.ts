@@ -276,16 +276,15 @@ async function placeLeft(dv: DeckVault, { id, text, base, at }: Left, last: () =
 	// Deleted: not brought back, unless its Undo is still open.
 	if (!shelfOf().loadIndex().some((e) => e.id === id)) return !shelfOf().stagedIds().has(id);
 	if (shelfOf().hasLegacySource(id)) return false; // on its way in or out of the vault: the next page takes it
-	const cur = await dv.fullText(id);
-	let now = cur ?? text;
-	if (now === text || shelfOf().fnv(now) === base) {
-		// Saved even when the deck's history already holds the text: a tab that closed partway through its save had not
-		// written `deck.md`, the file pages read, and this save does.
-		now = (await dv.save(id, now, text)).merged;
-		shelfOf().markVault(id, true);
-		if (shelfOf().shelf.get(id)?.text === text) landed(id, text, now);
-	} else if (!(await shelfOf().saveCheckpointDurably(id, text, LEFT_LABEL, at))) return false;
-	if (last()) heardDeck(id, now);
+	const cur = (await dv.fullText(id)) ?? text;
+	const takes = cur === text || shelfOf().fnv(cur) === base;
+	// Saved either way: a tab that closed partway through a save had put its edit in the deck's history and not yet in
+	// `deck.md`. Left behind, that file would hide the edit, or have the startup replay (`hydrate`) make it a second time.
+	const { merged } = await dv.save(id, cur, takes ? text : cur);
+	shelfOf().markVault(id, true);
+	if (takes && shelfOf().shelf.get(id)?.text === text) landed(id, text, merged);
+	if (!takes && !(await shelfOf().saveCheckpointDurably(id, text, LEFT_LABEL, at))) return false;
+	if (last()) heardDeck(id, merged);
 	return true;
 }
 /** The shelf's record of a save that landed: the vault holds `merged`, built from `source`. */
