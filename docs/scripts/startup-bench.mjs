@@ -26,6 +26,10 @@
 //               The link also charges the TCP and TLS round trips, so compare visits with visits, not with `cold` or `reload`.
 //               The 4x CPU slowdown still reaches the page's main thread only: the worker's thread runs at full speed.
 //               Chromium and serve-h2.mjs only: the other engines run no worker on its self-signed certificate
+// TIER=full|lite: the Studio's device tier, through its own setting. Not `?tier=`: an address with a query never shows the copy
+// saved by the last visit, so `seen` would time another launch. Unset, the page decides, and saves that for the next visit: a
+// headless browser without a GPU can come out as `lite`, which loads and prefetches less, so a "desktop" run may not be a normal
+// desktop. Each record names the `tier` the page ended on, and a comparison whose arms differ in it is refused (exit code 1).
 // DECKS (DECKS=): `welcome` (a first visit: no saved state, the newcomer bake may be adopted) and `saved40` (a returning
 // author: a 40-slide Cuoio light deck saved at slide 10, seeded into localStorage before the first load). `saved300` and
 // `saved1000` are the same deck at 300 and 1,000 slides, still saved at slide 10: how startup grows with deck size.
@@ -69,6 +73,10 @@ const INPUT = env.INPUT !== '0';
 // SETTLE (ms): with CACHE=reload or sw, wait this long after the cold load before reloading, so work the first visit starts
 // in the background (a large saved deck's one-time move into the vault) finishes first and the reload times a later open.
 const SETTLE = Math.max(0, Number(env.SETTLE) || 0); // a bad or negative value means no wait
+const TIER = env.TIER || null;
+if (TIER && !['full', 'lite'].includes(TIER)) throw new Error(`TIER=${TIER}: use full or lite, or leave it out`);
+// The Studio's own Full / Lite setting, saved as a user who chose it has it (src/lib/device-tier-keys.ts).
+const TIER_SCRIPT = `try { for (const k of ['feybon-device-tier', 'feybon-device-tier-override']) localStorage.setItem(k, '${TIER}'); } catch {}`;
 const ARMS = env.ARMS
 	? list(env.ARMS).map((a) => {
 			const i = a.indexOf('=');
@@ -165,7 +173,7 @@ async function measureLoad(page, net, nav) {
 	const s = await page.evaluate(() => {
 		const st = window.__feybonStartup;
 		const bake = document.querySelector('[aria-label="Live deck preview"]')?.getAttribute('data-feybon-bake') ?? null;
-		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: st.swAtStart };
+		return { marks: st.marks, why: st.why, timedOut: st.timedOut, longTasks: st.longTasks, bake, swControlled: st.swAtStart, tier: document.documentElement.getAttribute('data-device-tier') };
 	});
 	const end = s.marks.workspace ?? s.marks.clear ?? null;
 	const before = end ?? GIVE_UP;
@@ -179,6 +187,7 @@ async function measureLoad(page, net, nav) {
 		requests: net.requestsBefore(before),
 		bake: s.bake,
 		swControlled: s.swControlled,
+		tier: s.tier,
 	};
 }
 
@@ -345,6 +354,7 @@ async function visitSeries(_browser, arm, profileName, deckName) {
 // A page with the deck seeded, the probe installed and the profile's throttling on.
 async function preparePage(ctx, profileName, deck, { shapeNetwork = true } = {}) {
 	const P = PROFILES[profileName];
+	if (TIER) await ctx.addInitScript({ content: TIER_SCRIPT });
 	if (deck.seed) await ctx.addInitScript({ content: seedScript(deck.seed) });
 	const cfg = { title: deck.title, slideIndex: deck.slideIndex, giveUpMs: GIVE_UP, afterMs: 1000, ...WORKSPACE[profileName] };
 	await ctx.addInitScript({ content: `(${installStartupProbe.toString()})(${JSON.stringify(cfg)});` });
@@ -424,11 +434,41 @@ export function summarize(records) {
 		const inputs = rs.filter((r) => r.input).map((r) => r.input);
 		row.input = inputs.length ? { n: inputs.length, completed: inputs.filter((i) => i.outcome === 'ok').length, p50: stat(inputs.map((i) => (i.outcome === 'ok' ? i.inputToClearMs : Infinity)), 0.5), delayP50: med(inputs.filter((i) => i.inputDelayMs != null).map((i) => i.inputDelayMs)) } : null;
 		row.swControlled = rs.filter((r) => r.swControlled).length;
+		row.tiers = [...new Set(rs.map((r) => r.tier).filter((t) => t !== undefined))];
 		row.bakes = [...new Set(rs.map((r) => r.bake))];
 		row.waitingOn = [...new Set(rs.filter((r) => r.outcome !== 'ok').map((r) => r.waitingOn))];
 		rows.push(row);
 	}
 	return rows;
+}
+
+/** The cells (profile, deck, visit) whose arms ran on different device tiers: comparing them would measure the tier. PURE. */
+export function tierMismatches(records) {
+	const cells = new Map();
+	for (const r of records) {
+		if (r.outcome !== 'ok' || r.tier === undefined) continue; // saved before the tier was recorded, or never got that far
+		const cell = [r.profile, r.deck, r.visit].join(' · ');
+		if (!cells.has(cell)) cells.set(cell, new Map());
+		const arms = cells.get(cell);
+		if (!arms.has(r.arm)) arms.set(r.arm, new Set());
+		arms.get(r.arm).add(r.tier);
+	}
+	const out = [];
+	for (const [cell, arms] of cells) {
+		if (new Set([...arms.values()].flatMap((t) => [...t])).size > 1) out.push(`${cell}: ${[...arms].map(([arm, t]) => `${arm} ${[...t].join('/')}`).join(', ')}`);
+	}
+	return out;
+}
+function report(records) {
+	const mixed = tierMismatches(records);
+	if (mixed.length) {
+		console.error(`startup-bench: not comparing runs on different device tiers. Pin one with TIER=full or TIER=lite.\n  ${mixed.join('\n  ')}`);
+		process.exitCode = 1;
+		return;
+	}
+	const rows = summarize(records);
+	if (env.JSON) console.log(JSON.stringify(rows));
+	else printRows(rows);
 }
 
 // A value the sample cannot support (see quantileCI / supported) prints with a dagger; the header says so.
@@ -442,6 +482,7 @@ function printRows(rows) {
 		console.log(`  long tasks before ready ${r.longTaskMsBefore} ms · longest in the 1 s after ${r.longestTaskAfterMs} ms${r.wireKiB == null ? '' : ` · wire ${r.wireKiB} KiB in ${r.requests} requests`} (medians)`);
 		if (r.input) console.log(`  first input (Next slide → next slide clear) p50 ${fmt(r.input.p50)} s, input delay ${r.input.delayP50} ms (${r.input.completed}/${r.input.n})`);
 		if (r.htmlMs != null) console.log(`  page's first byte ${r.htmlMs} ms · worker ${r.workerMsPerFile} ms per file · downloaded ${r.linkKiB} KiB by 1 s after ready, page and worker · storage after ${r.storageMiB} MiB (medians)`);
+		if (r.tiers.length) console.log(`  device tier: ${r.tiers.join(', ')}`);
 		if (r.waitingOn.length) console.log(`  not done: ${r.waitingOn.join(' | ')}`);
 		if (r.bakes.some((b) => b != null)) console.log(`  newcomer bake: ${r.bakes.join(', ')}`);
 	}
@@ -456,7 +497,7 @@ async function manifest(browser) {
 			return null;
 		}
 	};
-	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE, ...(CACHE === 'visits' ? { visits: VISITS, worker: WORKER } : {}) };
+	return { kind: 'manifest', at: new Date().toISOString(), sha: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']), arms: ARMS, engine: ENGINE, browser: browser.version(), node: process.version, cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, platform: `${os.platform()} ${os.release()}`, runs: RUNS, cache: CACHE, tier: TIER, profiles: PROFILE_NAMES, decks: DECK_NAMES, giveUpMs: GIVE_UP, settleMs: SETTLE, ...(CACHE === 'visits' ? { visits: VISITS, worker: WORKER } : {}) };
 }
 
 async function main() {
@@ -465,10 +506,7 @@ async function main() {
 		// SKIP_ROUNDS=0,1: leave out rounds a known disturbance overlapped (a build on the same machine), named in the write-up.
 		const skip = new Set(list(env.SKIP_ROUNDS, '').map(Number));
 		const records = list(env.SUMMARY).flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((r) => r.kind !== 'manifest' && !skip.has(r.round)));
-		const rows = summarize(records);
-		if (env.JSON) console.log(JSON.stringify(rows));
-		else printRows(rows);
-		return;
+		return report(records);
 	}
 	if (env.FRAME) return legacy();
 	const spki = ENGINE === 'chromium' ? [...new Set(ARMS.map((a) => spkiFor(a.url)).filter(Boolean))] : [];
@@ -497,9 +535,7 @@ async function main() {
 	}
 	await browser.close();
 	out?.end();
-	const rows = summarize(records);
-	if (env.JSON) console.log(JSON.stringify(rows));
-	else printRows(rows);
+	report(records);
 }
 
 // ── The older form: any route, a frame selector, first slide and inline-opacity visibility ────────────────────────────────

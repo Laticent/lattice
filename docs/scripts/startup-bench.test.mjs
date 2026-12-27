@@ -1,7 +1,7 @@
 // The startup bench's arithmetic: which percentiles a sample can support, that a timeout counts as the slowest outcome rather
 // than vanishing, and that the saved deck the probe matches on is the deck the bench seeds (#3644 E0).
 import { describe, expect, it } from 'vitest';
-import { savedDeck, stat, summarize } from './startup-bench.mjs';
+import { savedDeck, stat, summarize, tierMismatches } from './startup-bench.mjs';
 
 describe('stat', () => {
 	it('supports p95 only from 59 runs, p90 from 29, and the median from 5', () => {
@@ -55,5 +55,22 @@ describe('savedDeck', () => {
 			const tenth = /## (.+)/.exec(slides[9])[1];
 			expect(slides.filter((s) => s.includes(`## ${tenth}\n`))).toHaveLength(1);
 		}
+	});
+});
+
+describe('tierMismatches', () => {
+	const run = (arm, visit, tier, outcome = 'ok') => ({ arm, profile: 'desktop', deck: 'welcome', visit, tier, outcome });
+
+	it('names a cell whose arms ran on different device tiers, and only that cell', () => {
+		const rs = [run('base', 'visit 1', 'full'), run('head', 'visit 1', 'full'), run('base', 'visit 2', 'full'), run('head', 'visit 2', 'lite')];
+		expect(tierMismatches(rs)).toEqual(['desktop · welcome · visit 2: base full, head lite']);
+	});
+
+	it('names a cell whose rounds disagree: one arm can change tier from run to run', () => {
+		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 1', 'lite')])).toHaveLength(1);
+	});
+
+	it('lets a tier change from one visit to the next, and ignores failed loads and records without a tier', () => {
+		expect(tierMismatches([run('base', 'visit 1', 'full'), run('base', 'visit 2', 'lite'), run('head', 'visit 1', null, 'error'), run('head', 'visit 2', undefined)])).toEqual([]);
 	});
 });
