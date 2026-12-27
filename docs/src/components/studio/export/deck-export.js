@@ -65,7 +65,7 @@ import { themeChain } from '../../../../../lib/palette/chain.mjs';
 import { THEME_EDGES } from '../../../../../lib/palette/edges.generated.mjs';
 import { STUDIO_FIGURES } from '../../../../../lib/plugins/figures.generated.mjs';
 import { PENDING_FIGURES, releaseFigure } from '../../../../../lib/plugins/host-browser.mjs';
-import { captureShellFor, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
+import { captureShellFor, captureShellWriting, writeIntoCaptureShell } from '../../../lib/capture-shell-open.js';
 import { exportInFlight } from '../../../lib/device-lite.js';
 import { writeSrcdoc } from '../../../lib/srcdoc-write.js';
 import { buildSrcdoc, nUpCells } from '../../../playground/deck-preview.js';
@@ -604,11 +604,11 @@ function captureOpenBudget() {
 	return ms > 10000 ? ms : CAPTURE_OPEN_BUDGET_MS;
 }
 
-/** True once the capture frame holds the deck's document: written, with its slide root parsed. Before that it is the
- *  frame's initial blank page, or the capture shell before the deck is written into it. */
+/** True once the capture frame holds the deck's WHOLE document: every slice written, with its slide root parsed. Before
+ *  that it is the frame's initial blank page, the capture shell, or the deck's first slides (capture-shell-open.js). */
 function captureWritten(frame) {
 	try {
-		return !!frame.contentDocument?.querySelector('.feybon');
+		return !captureShellWriting(frame) && !!frame.contentDocument?.querySelector('.feybon');
 	} catch {
 		return false;
 	}
@@ -633,9 +633,10 @@ function captureWritten(frame) {
  * @param {string} doc
  * @param {HTMLElement} host
  * @param {string} runtimeUrl
+ * @param {() => void} [allWritten] called when the shell holds the whole document, whatever is still loading
  * @returns {Promise<void>}
  */
-function openCaptureDocument(frame, doc, host, runtimeUrl) {
+function openCaptureDocument(frame, doc, host, runtimeUrl, allWritten) {
 	const shell = captureShellFor(runtimeUrl);
 	return new Promise((res) => {
 		const srcdoc = () => {
@@ -643,19 +644,21 @@ function openCaptureDocument(frame, doc, host, runtimeUrl) {
 			writeSrcdoc(frame, doc, host);
 		};
 		if (!shell) return srcdoc();
-		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
+		writeIntoCaptureShell(frame, shell, doc, res, srcdoc, allWritten);
 		host.appendChild(frame);
 	});
 }
 
-/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `captureOpenBudget()`,
- *  then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
+/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `captureOpenBudget()` for it to
+ *  be written (and 10 s more for its files), then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
 async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
 	let opened = false;
-	const open = openCaptureDocument(frame, doc, host, runtimeUrl).then(() => { opened = true; });
+	let allWritten;
+	const written = new Promise((res) => { allWritten = res; });
+	const open = openCaptureDocument(frame, doc, host, runtimeUrl, allWritten).then(() => { opened = true; });
 	const ready = () => opened || captureWritten(frame);
 	await withTimeout(open, 10000);
-	if (!ready()) await withTimeout(open, captureOpenBudget() - 10000);
+	if (!ready()) await withTimeout(Promise.race([open, written.then(() => withTimeout(open, 10000))]), captureOpenBudget() - 10000);
 	if (!ready()) throw new Error('The export render did not load. Check the connection and try again.');
 }
 

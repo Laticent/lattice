@@ -63,3 +63,34 @@ test('a PDF export whose capture shell never loads says so and makes no file @cr
 	expect(downloads, 'no file was made').toBe(0);
 	expect(await noNotice(page, /Nothing to export yet/), 'not the old message').toBe(true);
 });
+
+// The middle arm: the shell answered and the deck is HALF written. The document goes into the frame a slice at a time
+// (docs/src/lib/capture-shell-open.js), so the frame has a slide root long before it has every slide, and the export goes
+// on at 10 s once it finds the deck in the frame. The writer takes its turns from a MessageChannel; the page's own is
+// wrapped to hold one turn, once, with the first slide in and the second not.
+const SLICE_HOLD_MS = 13_000;
+
+test('a PDF export never captures a deck that is still being written @crosswidth @webkit-phone @webkit-tablet @gecko', async ({ page }) => {
+	test.setTimeout(240_000);
+	await page.addInitScript((ms) => {
+		if (window.top !== window) return;
+		const w = window as unknown as { __heldAt?: number };
+		const post = MessagePort.prototype.postMessage;
+		MessagePort.prototype.postMessage = function (this: MessagePort, ...args: unknown[]) {
+			const send = () => (post as (...a: unknown[]) => void).apply(this, args);
+			const capture = document.querySelector<HTMLIFrameElement>('[data-feybon-export="capture"] iframe')?.contentDocument;
+			if (w.__heldAt !== undefined || capture?.querySelectorAll('.feybon section').length !== 1) return send();
+			w.__heldAt = capture.querySelectorAll('.feybon section').length;
+			setTimeout(send, ms); // flaky-ok: the hold IS the stimulus (a writer stalled past the 10 s first wait); the oracle is the download
+		} as typeof post;
+	}, SLICE_HOLD_MS);
+	await gotoStudio(page);
+	await typeDeck(page, DECK);
+	await expect.poll(() => persistedSource(page)).toContain('# Second');
+	await page.getByRole('button', { name: 'Share', exact: true }).click();
+	const download = page.waitForEvent('download', { timeout: 200_000 });
+	await shareExport(page, 'pdf');
+	const file = await (await download).path();
+	expect(await page.evaluate(() => (window as unknown as { __heldAt?: number }).__heldAt), 'the writer was held with one slide in').toBe(1);
+	expect(execFileSync('pdfinfo', [file]).toString(), 'the PDF has the deck\'s two pages').toMatch(/^Pages:\s+2$/m);
+});
