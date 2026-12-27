@@ -1,10 +1,10 @@
 ---
 status: in-progress
 summary: >
-  A key typed in Compose no longer waits for the whole Studio to redraw. A key's own edit now reaches the shell as a
-  React transition, through the same function and echo list as Source. The wait for the letter falls by about a third at
-  4x CPU (40 slides: 160 to 104 ms; 120 slides: 232 to 176) and from 64 to 40 ms at 120 slides unthrottled. Live sessions,
-  and every write that is not a key's own edit, still render at once. Taking the deck text out of the shell's render is
+  A key typed in Compose no longer waits for the whole Studio to redraw. An edit typed in its text now reaches the shell as a
+  React transition, through the same function and echo list as Source. At 4x CPU the wait for the letter falls
+  from 160 to 104 ms at 40 slides and from 232 to 176 at 120, and from 64 to 40 ms at 120 slides unthrottled. Live sessions,
+  and every write made while the text does not have the focus, still render at once. Taking the deck text out of the shell's render is
   a separate step, sized here.
 ---
 
@@ -66,6 +66,10 @@ met or missed by one 8 ms step.
 - **`ComposeView.tsx` takes `latestValue`**, as the Markdown editor does. A render that trails the typing is not an outside
   change, so it is skipped. A view built while `source` trails starts from the newest text.
 - **The live preview's lead** (`2026-12-22-preview-from-hub.md`) now serves Compose too, because it reads the same echo list.
+- **While typing is in flight, any render of an older text is skipped** by the undo history and the focus hub
+  (`isStaleSource`), whoever wrote it.
+  They used to skip only the editor's own earlier texts. A note's save rendered alone, just before a key typed after it, was
+  then recorded as an outside change, and the first undo did nothing. Source had this gap already.
 - **Chat's Auto edit** carries the text it was made on, and is refused if the deck has moved. It read the rendered `source`, so
   keys still in flight could be overwritten. Source had this gap already.
 
@@ -93,7 +97,10 @@ very little for one author. It would free the thread sooner, which matters when 
 - **Risk.** Undo notices, autosave, the live session, checkpoints and lint all take their moment from a render of `source`.
 - **Live sessions do not need it.** `LiveController.update` could offer its rebase as a call. Compose would hand its text to the
   shared text at the key, as Source does, and could then take the transition. That is a small change of its own.
-- **Larger costs before the letter shows**, same run: the browser's style, layout and paint (45 ms), ProseMirror and
+- **What grows with the deck** is the page that holds every slide, not React. Per key at 4x, 40 slides then 120: hit-testing
+  under a still mouse pointer 10 then 33 ms, compositor commits 19 then 30, paint 9 then 19, layout 5 then 12. Drawing only
+  the slides near the screen is the fix for that, and is Perf 4's (issue 4591).
+- **Larger costs before the letter shows**, same run as above: the browser's style, layout and paint (45 ms), ProseMirror and
   Compose (39 ms), the preview bridge (23 ms). Reading style rules in `pill-sheet.ts` averaged 18 ms a key; #4592 removes it.
 
 ## How to time a letter
@@ -107,6 +114,7 @@ that is fixed here.
 
 `docs/e2e/compose-typing-transition.spec.ts` asserts the cause, not a time: when the letter is in the editor, the
 shell's copy of the text is still pending, and the next plain key does not force it. Those two tests fail on the build before
-this change, and the undo and note tests fail when their protection is removed. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
+this change, and the undo and note tests fail when their protection is removed.
+Two fixes have no test of their own: Chat's refusal of a stale Auto edit, and text in flight as a live session begins. The others hold what the change must not cost: fast typing, a paste then typing, two edits in one render as two
 undo steps, a note saved as a press takes its focus, switching editors, undo, leaving the page, and an IME composition
 (Chromium only). `ComposeView.commit-sync.test.tsx` covers the trailing render, what counts as typing, and the fallback.

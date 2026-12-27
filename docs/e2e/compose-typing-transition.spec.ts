@@ -123,11 +123,13 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(DECK);
 	});
 
-	test('a note saved as a press takes its focus is rendered before the click', async ({ page }) => {
+	test('a note saved as its field loses the focus is not left pending, so a click after it finds it', async ({ page }) => {
 		await openDeckInCompose(page, DECK.replace('Body two.', 'Body two.\n\n<!-- @note{a plain note.} -->'));
 		await page.locator('.cs-host .cs-comment', { hasText: 'note' }).click();
 		const field = page.getByRole('textbox', { name: 'note text' });
-		await field.fill('NEWNOTE');
+		await expect(field).toBeFocused();
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.type('NEWNOTE');
 		// The press has already caught up when the blur saves the note, so the save itself must not trail.
 		const seen = await field.evaluate(async (el) => {
 			const shell = () => (window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe();
@@ -138,6 +140,32 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Compose typing in
 			return { before, saved: shell().source.includes('NEWNOTE'), pending: shell().echoes };
 		});
 		expect(seen).toEqual({ before: false, saved: true, pending: 0 });
+	});
+
+	test('a key typed right after a note is saved adds no undo step of its own making', async ({ page }) => {
+		const deck = DECK.replace('Body two.', 'Body two.\n\n<!-- @note{a plain note.} -->');
+		await openDeckInCompose(page, deck);
+		await page.locator('.cs-host .cs-comment', { hasText: 'note' }).click();
+		const field = page.getByRole('textbox', { name: 'note text' });
+		await expect(field).toBeFocused();
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.type('NEWNOTE');
+		// One page task: the note's save waits for React's next task, and a key lands in the text before it. React then renders
+		// the save alone, a text the author has already typed past, and the undo history must not take that render as a change.
+		await field.evaluate(async (el) => {
+			(el as HTMLElement).blur();
+			await Promise.resolve();
+			await Promise.resolve();
+			(document.querySelector('.cs-host .ProseMirror') as HTMLElement).focus();
+			const p = document.querySelectorAll('.cs-host .cs-slide')[0].querySelector('p') as Element;
+			getSelection()?.collapse(p, p.childNodes.length);
+			document.execCommand('insertText', false, ' KEY');
+			await Promise.resolve();
+			if (!(window as unknown as { __feybonFiloProbe: () => Shell }).__feybonFiloProbe().echoes) throw new Error('the key is not in flight: the race this pins was not set up');
+		});
+		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(deck.replace('a plain note.', 'NEWNOTE').replace('Body one.', 'Body one. KEY'));
+		await studioUndo(page).click();
+		await expect.poll(() => savedDeck(page), { timeout: 20_000 }).toBe(deck);
 	});
 
 	test('switching to Source right after typing carries the last keys', async ({ page }) => {

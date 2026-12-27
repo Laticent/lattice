@@ -689,11 +689,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, [filo]);
 	/** The shell's newest text, which every writer sets before its render (see `latestValue` on the editor). */
 	const latestSource = React.useCallback(() => sourceRef.current, []);
-	/** A `source` the editor has already moved past: one of its own emissions, not the newest. */
-	const isStaleEditorEcho = React.useCallback((text: string) => {
-		const e = editorEchoesRef.current;
-		return e.length > 0 && text !== e[e.length - 1] && e.includes(text);
-	}, []);
+	/** A render's `source` that typing in flight has already moved past: an earlier key's text, or another writer's (a note's
+	 *  save) that React rendered before the key after it. The history and the hub took the newer text at the key. With no
+	 *  typing in flight they have not, so an older text is still theirs to take (a deck rewritten as it opens). */
+	const isStaleSource = React.useCallback((text: string) => editorEchoesRef.current.length > 0 && text !== sourceRef.current, []);
 	/** The editor's newest emission while `source` may still trail it: the text the live preview may draw first (FocusedPreview's lead). */
 	const editorNewest = React.useCallback(() => editorEchoesRef.current.at(-1), []);
 	/** Commit the editor's newest text NOW, if a transition still carries it. Run before anything that is not typing
@@ -754,7 +753,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// An author's edit reaches the shell as a TRANSITION: React renders the shell in slices that yield to the
 		// next keystroke, and a render the next keystroke overtakes is dropped for the newer text. The editor
 		// already shows the text, so nothing on screen waits for this. While a transition is in flight the
-		// shell's `source` trails the editor's document; `isStaleEditorEcho` lets the editor and the hub tell such a
+		// shell's `source` trails the editor's document; `isStaleSource` lets the editor and the hub tell such a
 		// trailing value from a real write (engineering/decisions/2026-10-29-studio-activity-audit.md §2).
 		// No cap: the list empties whenever `source` catches up, on any other writer, and on `catchUpEditor`. A
 		// cap would un-mark the oldest echo, and a render of it would then roll the editor back.
@@ -782,8 +781,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		[stampIntent, takeTyping],
 	);
-	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. `typing`: a
-	 *  key's own edit, which ComposeView marks. Anything else renders at once: a step with an Undo notice compares itself
+	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. `typing`: an
+	 *  edit made while the text surface has the focus, which ComposeView marks. Anything else renders at once: a step with an Undo notice compares itself
 	 *  with the rendered `source`, and a note saved as a press takes its focus must be there for the click. Not in a live
 	 *  session: Compose's text reaches the shared text from a render, so a co-editor's change landing before it would drop it. */
 	const setSourceFromCompose = React.useCallback(
@@ -2438,9 +2437,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A render of text the editor has already typed past (a transition trailing the keyboard) must not move
 		// the hub BACK: the editor fed it the newer text with its own account of the edit. That render reads the
 		// newer index; the transition carrying the newest text follows.
-		if (!isStaleEditorEcho(source)) hub.update(source, { by: 'shell', duringRender: true });
+		if (!isStaleSource(source)) hub.update(source, { by: 'shell', duringRender: true });
 		return hub.outline() as DeckIndex;
-	}, [hub, source, pluginDefaultsTick, isStaleEditorEcho]);
+	}, [hub, source, pluginDefaultsTick, isStaleSource]);
 	// The authored slides — exactly `splitSlides(body)`, read off the index rather than parsed again.
 	const slides = React.useMemo(() => deckIndex.units.map((_, i) => unitText(deckIndex, i)), [deckIndex]);
 	// The deck's reader-lens registry (front-matter `lenses:` block). Empty (just the implicit
@@ -5546,13 +5545,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	filoCommitRef.current = filoCommit;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `filoDoc` IS a trigger — a tour's practice deck switches documents with no source change of its own.
 	React.useEffect(() => {
-		// A render of text the editor has typed past was committed when it was typed; committing it again
-		// here would record a step backwards.
-		if (!isStaleEditorEcho(source)) filoCommit(source);
+		// A render the author has typed past: Filo took the newer text at the key, which holds this one's change too.
+		// Committing the older text now would record a step backwards.
+		if (!isStaleSource(source)) filoCommit(source);
 		// Caught up with the editor's newest emission: nothing trails any more.
 		const echoes = editorEchoesRef.current;
 		if (echoes.length && echoes[echoes.length - 1] === source) editorEchoesRef.current = [];
-	}, [source, filoDoc, filoCommit, isStaleEditorEcho]);
+	}, [source, filoDoc, filoCommit, isStaleSource]);
 	// A deck deleted takes its history with it (§6.4). "Clear all" reloads the Studio, which empties
 	// every in-memory history.
 	const filoDropDeck = React.useCallback(
@@ -8563,7 +8562,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					{/* On a phone the editor pane is hidden until the user opens it, so CodeMirror builds its view after the
 					    first slide, not beside it: a few hundred ms of main thread in the seconds the slide waits for. Where the
 					    editor is on screen (the desktop split, or the phone's edit pane) it mounts at once. */}
-					{holdEditor ? <EditorSkeleton /> : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleEditorEcho} onChange={live.collab && !practice ? onLiveEditorChange : setSourceFromEditor} collab={practice ? null : live.collab} knownLayouts={validation ? knownWithLocal : NO_KNOWN} completionLayouts={insertLayouts} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraLayoutNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
+					{holdEditor ? <EditorSkeleton /> : <Editor ref={editorRef} onFind={openFind} onView={onEditorView} value={source} latestValue={latestSource} isStaleEcho={isStaleSource} onChange={live.collab && !practice ? onLiveEditorChange : setSourceFromEditor} collab={practice ? null : live.collab} knownLayouts={validation ? knownWithLocal : NO_KNOWN} completionLayouts={insertLayouts} completionAssets={completionAssets} completionSamples={completionSamples} completionLoading={catalogLoading} completionFinishValues={editorFinishValues} completionFinishClasses={editorFinishClasses} completionPalettes={editorPalettes} completionVocab={completionVocab} lintVocab={lintVocab} extraLayoutNames={localNames} focusHub={hub} focusOnMount={takeArriveFocus} caretColumn={carriedColumn} onSelectionChange={setHasSelection} onLintCounts={setLintCounts} measuredSparks={measuredSparks} measuredPhoto={measuredPhoto} docKey={editorEpoch ? `${deck.id}#${editorEpoch}` : deck.id} className="flex-1" /> }
 				</React.Suspense>
 			)}
 			{/* THE START GRID, hosted here rather than in Compose so it survives Compose unmounting (Source, Read, a lens): see

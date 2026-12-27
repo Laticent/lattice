@@ -192,7 +192,7 @@ if (process.env.SELFTEST === 'frozen') {
 }
 await loadDeck(page, BASE, DECK, Math.max(4000, N * 8));
 
-// Put the caret at the end of the census paragraph through CodeMirror's own view, so the slide is the one shown.
+// Put the caret at the end of the census paragraph through the editor's own view, so the slide is the one shown.
 if (EDITOR === 'compose') {
   await page.getByRole('button', { name: 'Compose — rich editor' }).first().click();
   await page.locator('.ProseMirror p', { hasText: MARK }).first().waitFor({ state: 'attached', timeout: 60000 });

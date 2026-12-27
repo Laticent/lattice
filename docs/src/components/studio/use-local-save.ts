@@ -21,7 +21,7 @@ export interface LocalSaveInputs {
 	deckIdRef: Ref<string>;
 	/** A tour's practice deck: never saved, the shared text is written instead. */
 	practiceRef: Ref<{ real: string } | null>;
-	/** A live session is on. Stable, and read at write time: the shell declares its ref further down. */
+	/** A live session is on. Stable, and read at write time. */
 	liveShared: () => boolean;
 	caretColumnNowRef: Ref<() => CarriedColumn>;
 	hub: FocusHub;
