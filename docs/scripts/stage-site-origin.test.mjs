@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SITE_FILES, writeSiteFiles } from './site-files.mjs';
 import { isStudioFile, stage, studioLinkProblems, studioOnlyBuildFiles } from './stage-site-origin.mjs';
 
 /** A temp folder with an empty built tree, and `put(path, text)` to add a file to it. */
@@ -79,11 +80,15 @@ describe('stage-site-origin', () => {
 		put('site.webmanifest', '{"start_url":"/studio/"}');
 		put('_astro/page.A.js', '');
 		put('_astro/StudioIsland.C.js', '');
+		// As the build leaves it: listing every file, the Studio's too, which must not count as a kept file naming them.
+		writeSiteFiles(dist);
 		try {
 			const r = stage(dist, out);
 			expect(r).toMatchObject({ dropped: 5, built: 1 });
 			const left = fs.readdirSync(out, { recursive: true }).map(String).sort();
-			expect(left).toEqual(['_astro', '_astro/page.A.js', 'index.html', 'playground', 'playground/v', 'playground/v/h', 'playground/v/h/feybon-sandbox.html']);
+			expect(left).toEqual(['_astro', '_astro/page.A.js', SITE_FILES, 'index.html', 'playground', 'playground/v', 'playground/v/h', 'playground/v/h/feybon-sandbox.html']);
+			// This copy's own list, not the build's.
+			expect(JSON.parse(fs.readFileSync(path.join(out, SITE_FILES), 'utf8'))).toEqual(['_astro/page.A.js', 'index.html', 'playground/v/h/feybon-sandbox.html']);
 			// The Cloudflare staging reads the same build, so this one must not change it.
 			expect(fs.existsSync(path.join(dist, 'studio/index.html'))).toBe(true);
 		} finally {

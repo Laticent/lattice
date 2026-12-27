@@ -58,11 +58,12 @@ class MockCaches {
 	}
 }
 
-function loadSw() {
+/** `site`: the files the live site lists for a full store (`/_site-files.json`). */
+function loadSw(site: string[] = []) {
 	const cachesMock = new MockCaches();
 	const fetchMock = (req: string | { url: string }) => {
 		const url = typeof req === 'string' ? req : req.url;
-		const res = { ok: true, clone: () => res, _url: url };
+		const res = { ok: true, clone: () => res, json: async () => site, _url: url };
 		return Promise.resolve(res);
 	};
 	const handlers = runSw(cachesMock, fetchMock, { origin: ORIGIN });
@@ -95,9 +96,9 @@ function loadSw() {
 	return { asset, assetKeys, assetCache, settled };
 }
 
-/** A worker whose ASSETS cache holds an a-hash `seed.js` and 805 older entries: five over the cap. */
-async function overCap() {
-	const sw = loadSw();
+/** A worker whose ASSETS cache holds an a-hash `seed.js` and 805 files the live site no longer has: five over the cap. */
+async function overCap(site: string[]) {
+	const sw = loadSw(site);
 	await sw.asset('/playground/v/aaaaaaaa1111/seed.js');
 	const cache = sw.assetCache()!;
 	for (let i = 0; i < 805; i++) cache.store.set(`${ORIGIN}/_astro/old-${i}.js`, {});
@@ -178,12 +179,12 @@ describe('sw.js — one cache listing per put', () => {
 	});
 
 	it('the cap still trims from the reused listing, after the stale copies are gone', async () => {
-		const sw = await overCap();
-		await sw.asset('/playground/v/bbbbbbbb2222/seed.js'); // evicts the a-hash seed, then trims to the cap
+		const sw = await overCap(['playground/v/bbbbbbbb2222/seed.js']);
+		await sw.asset('/playground/v/bbbbbbbb2222/seed.js'); // evicts the a-hash seed, then trims to 100 under the cap
 		// cacheFirst hands put() to waitUntil only after its own awaits, so `asset` cannot wait on it.
 		await vi.waitFor(() => expect(sw.assetKeys().length).toBeLessThanOrEqual(800));
 		const keys = sw.assetKeys();
-		expect(keys).toHaveLength(800);
+		expect(keys).toHaveLength(700);
 		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/seed.js`);
 		expect(keys).toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/seed.js`);
 		expect(keys).not.toContain(`${ORIGIN}/_astro/old-0.js`); // oldest goes first
@@ -207,7 +208,7 @@ describe('sw.js — one sweep per burst of puts', () => {
 	});
 
 	it('in one burst, the last hash put of an asset wins, and the cap still holds', async () => {
-		const sw = await overCap();
+		const sw = await overCap(['playground/v/cccccccc3333/feybon-runtime.js', 'playground/v/cccccccc3333/seed.js']);
 		await Promise.all([
 			sw.asset('/playground/v/bbbbbbbb2222/feybon-runtime.js'),
 			sw.asset('/playground/v/cccccccc3333/feybon-runtime.js'),
@@ -218,7 +219,7 @@ describe('sw.js — one sweep per burst of puts', () => {
 		expect(keys).toContain(`${ORIGIN}/playground/v/cccccccc3333/feybon-runtime.js`);
 		expect(keys).not.toContain(`${ORIGIN}/playground/v/bbbbbbbb2222/feybon-runtime.js`);
 		expect(keys).not.toContain(`${ORIGIN}/playground/v/aaaaaaaa1111/seed.js`);
-		expect(keys).toHaveLength(800);
+		expect(keys).toHaveLength(700);
 		expect(keys).not.toContain(`${ORIGIN}/_astro/old-0.js`);
 	});
 

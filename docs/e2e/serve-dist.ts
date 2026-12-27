@@ -1,7 +1,10 @@
+import { mkdtempSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { stage } from '../scripts/stage-studio-origin.mjs';
 
 // A throwaway static server over the built site, for specs that need a REAL network cut.
 // Playwright's context.setOffline() does not stop a controlling service worker's fetches, so
@@ -25,6 +28,7 @@ const MIME: Record<string, string> = {
 };
 
 /** Minimal static server over the built site — just enough for the worker to install.
+ *  `root`: the built site, or the Studio's own origin staged from it (`stageStudio`).
  *  `hits` records every request path so a test can PROVE a strategy (cache-first serves
  *  with zero server hits; SWR fires a background revalidation that DOES hit). Responses
  *  are `no-store` so the browser's own HTTP cache can't mask a real network fetch —
@@ -33,7 +37,7 @@ const MIME: Record<string, string> = {
  *  worker makes FOR one (it re-sends the page's request, header and all). A page load never sends the header, so a
  *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading. */
 export const PROBE_HEADER = 'x-feybon-probe';
-export function serveDist(): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
+export function serveDist(root = DIST): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
 	const hits: string[] = [];
 	const probes: string[] = [];
 	const server = createServer(async (req, res) => {
@@ -42,13 +46,13 @@ export function serveDist(): Promise<{ server: Server; origin: string; hits: str
 			hits.push(pathname);
 			if (req.headers[PROBE_HEADER]) probes.push(pathname);
 			const rel = normalize(pathname).replace(/^([/\\.])+/, '');
-			let file = join(DIST, rel);
+			let file = join(root, rel);
 			if (pathname.endsWith('/')) file = join(file, 'index.html');
 			let body: Buffer;
 			try {
 				body = await readFile(file);
 			} catch {
-				body = await readFile(join(DIST, rel, 'index.html')); // extensionless route
+				body = await readFile(join(root, rel, 'index.html')); // extensionless route
 				file = 'index.html';
 			}
 			// `access-control-allow-origin: *` as the real host sends it (GitHub Pages on everything; docs/public/_headers,
@@ -73,4 +77,11 @@ export function serveDist(): Promise<{ server: Server; origin: string; hits: str
 			resolve({ server, origin: `http://localhost:${address.port}`, hits, probes });
 		});
 	});
+}
+
+/** The built site staged as https://feybon.studio serves it, in a folder of its own. */
+export function stageStudio(): string {
+	const out = mkdtempSync(join(tmpdir(), 'feybon-studio-origin-'));
+	stage(DIST, out);
+	return out;
 }

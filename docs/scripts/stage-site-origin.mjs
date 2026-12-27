@@ -21,7 +21,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { flag, walk } from './stage-studio-origin.mjs';
+import { walk, writeSiteFiles } from './site-files.mjs';
+import { flag } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -121,6 +122,7 @@ export function stage(dist, out) {
 	// Checked first, so a refused build stages nothing that could be uploaded by mistake.
 	fs.rmSync(out, { recursive: true, force: true });
 	fs.cpSync(dist, out, { recursive: true, filter: (src) => !drop.has(path.relative(dist, src).split(path.sep).join('/')) });
+	writeSiteFiles(out);
 	// The folders the Studio's files lived in, now empty.
 	for (const d of new Set([...drop].filter(isStudioFile).map((f) => (f.startsWith('studio/') ? 'studio' : f.split('/').slice(0, 4).join('/'))))) fs.rmSync(path.join(out, d), { recursive: true, force: true });
 	const bytes = [...drop].reduce((n, f) => n + fs.statSync(path.join(dist, f)).size, 0);

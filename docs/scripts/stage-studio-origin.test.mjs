@@ -179,6 +179,10 @@ describe('stage-studio-origin', () => {
 		expect(has('playground/v/h/feybon-sandbox.html')).toBe(true);
 		expect(fs.readFileSync(path.join(out, '_redirects'), 'utf8')).toBe(`/studio/ / 301\n/studio / 301\n/overview/ ${SITE_ORIGIN}/overview/ 301\n/overview ${SITE_ORIGIN}/overview/ 301\n`);
 		expect(has('gift/index.html')).toBe(true);
+		// The list the service worker evicts by is of this copy: its own pages, none of the site's.
+		const listed = JSON.parse(fs.readFileSync(path.join(out, '_site-files.json'), 'utf8'));
+		expect(listed).toEqual(expect.arrayContaining(['index.html', 'gift/index.html', 'robots.txt']));
+		expect(listed).not.toContain('overview/index.html');
 		for (const f of ['CNAME', 'sitemap-index.xml', 'sitemap-0.xml']) expect(has(f), f).toBe(false);
 		expect(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');
 		const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');
