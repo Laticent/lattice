@@ -951,6 +951,7 @@ describe('what you share (2026-10-12)', () => {
 		hostShell.currentSource = () => studio;
 		const feed = (source: string) => h.update(deps('host-deck', { source }));
 		return {
+			h,
 			y,
 			doc,
 			feed,
@@ -958,6 +959,13 @@ describe('what you share (2026-10-12)', () => {
 			/** A letter typed in Source: the editor writes the shared text, then says so. */
 			type(at: number, ch: string) {
 				y.insert(at, ch);
+				studio = y.toString();
+				h.noteEditorWrite(studio);
+				return studio;
+			},
+			/** Text deleted in Source. */
+			erase(at: number, n: number) {
+				y.delete(at, n);
 				studio = y.toString();
 				h.noteEditorWrite(studio);
 				return studio;
@@ -998,7 +1006,41 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.y.toString()).toBe(abd);
 	});
 
-	it('two people typing in Source while renders land late lose and double nothing, over many random orders', async () => {
+	it('a write that brings back a text typed and deleted is sent, once everything has rendered', async () => {
+		// The text ends where the last feed had it, so nothing seems to have changed; `xy` still known then would swallow the write.
+		const t = await typingHost();
+		const x = t.type(t.y.length, 'x');
+		const xy = t.type(t.y.length, 'y');
+		t.feed(x); // late
+		t.erase(t.y.length - 1, 1);
+		t.feed(x);
+		t.write(xy);
+		expect(t.y.toString()).toBe(xy);
+	});
+
+	it("a write that brings back a co-editor's change they took back is sent", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.doc.transact(() => t.y.insert(at, 'x'), 'peer');
+		const off = t.y.toString();
+		t.doc.transact(() => t.y.insert(at + 1, 'ON'), 'peer');
+		const on = t.y.toString();
+		t.feed(off); // late
+		t.doc.transact(() => t.y.delete(at + 1, 2), 'peer');
+		t.feed(off);
+		t.write(on);
+		expect(t.y.toString()).toBe(on);
+	});
+
+	it('with no session, the texts typed are not kept', async () => {
+		const t = await typingHost();
+		t.h.leaveNow();
+		for (let i = 0; i < 5; i++) t.h.noteEditorWrite(`deck ${i}`);
+		// biome-ignore lint/suspicious/noExplicitAny: the texts a session holds on to, each the size of the deck.
+		expect((t.h as any).fromY.size).toBe(0);
+	});
+
+	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, and a later write is sent', async () => {
 		let seed = 1;
 		const rnd = (n: number) => {
 			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
@@ -1007,44 +1049,57 @@ describe('what you share (2026-10-12)', () => {
 			return ((x ^ (x >>> 14)) >>> 0) % n;
 		};
 		const t = await typingHost();
-		// The co-editor's copy, synced by hand, so its letters arrive between any two steps of ours.
+		// The co-editor's copy, synced by hand, so its letters arrive between any two steps of ours. Fixed ids: Yjs orders
+		// letters typed at one place by them.
 		const theirs = new Y.Doc();
+		[t.doc.clientID, theirs.clientID] = [1, 2];
+		const yt = theirs.getText('source');
 		const sync = () => {
 			Y.applyUpdate(theirs, Y.encodeStateAsUpdate(t.doc, Y.encodeStateVector(theirs)));
 			Y.applyUpdate(t.doc, Y.encodeStateAsUpdate(theirs, Y.encodeStateVector(t.doc)), 'peer');
 		};
-		sync();
-		const yt = theirs.getText('source');
 		const wrong: string[] = [];
-		for (let run = 0; run < 300; run++) {
-			const letters = Array.from({ length: 12 }, (_, i) => String.fromCodePoint(0x4e00 + i));
-			// React commits a render, runs its effects (the feed) a little later, and always before the next render starts.
+		for (let run = 0; run < 400; run++) {
+			sync();
+			// React commits a render, runs its effects (the feed) a little later, and always before the next render starts. It can
+			// also render the text it already shows, for another reason.
+			let shown = t.studio();
 			let rendering: string | null = null;
 			let committed: string | null = null;
-			const effects = () => {
-				if (committed !== null) t.feed(committed);
-				committed = null;
-			};
 			const react = () => {
-				if (committed !== null) effects();
-				else if (rendering !== null) [committed, rendering] = [rendering, null];
-				else rendering = t.studio();
+				if (committed !== null) {
+					// Both people only type, and their editors have written the shared text: a render has nothing to add to it.
+					const before = t.y.toString();
+					t.feed(committed);
+					if (t.y.toString() !== before) wrong.push(`run ${run}: a render changed the shared text`);
+					committed = null;
+				} else if (rendering !== null) {
+					committed = shown = rendering;
+					rendering = null;
+				} else rendering = rnd(4) ? t.studio() : shown;
 			};
-			for (const ch of letters) {
-				if (rnd(3)) t.type(rnd(t.y.length + 1), ch);
-				else yt.insert(rnd(yt.length + 1), ch);
+			const seen: string[] = [];
+			for (let i = 0; i < 12; i++) {
+				// Few letters and one place, so the text often comes back to one it has been before.
+				const mine = rnd(3) > 0;
+				const y = mine ? t.y : yt;
+				if (y.length > 4 && !rnd(3)) {
+					if (mine) t.erase(y.length - 1, 1);
+					else yt.delete(yt.length - 1, 1);
+				} else if (mine) t.type(y.length, 'ab'[rnd(2)]);
+				else yt.insert(yt.length, 'ab'[rnd(2)]);
 				if (!rnd(3)) sync();
-				for (let i = rnd(3); i > 0; i--) react();
+				seen.push(t.studio());
+				for (let k = rnd(4); k > 0; k--) react();
 			}
 			sync();
-			for (let i = 0; i < 6; i++) react();
-			sync();
-			const end = t.y.toString();
-			if (letters.some((ch) => end.split(ch).length !== 2) || t.studio() !== end || yt.toString() !== end) wrong.push(`run ${run}`);
-			t.y.delete(0, t.y.length); // the next run starts clean
-			t.y.insert(0, '# Deck');
-			t.write(t.y.toString());
-			sync();
+			if (committed !== null) react();
+			t.feed(t.studio());
+			if (t.y.toString() !== t.studio()) wrong.push(`run ${run}: the Studio and the shared text differ`);
+			// Everything has rendered: a write that brings back any text seen in this run is a real one.
+			const back = seen[rnd(seen.length)];
+			t.write(back);
+			if (t.y.toString() !== back) wrong.push(`run ${run}: a write was dropped`);
 		}
 		expect(wrong).toEqual([]);
 	});

@@ -1793,39 +1793,39 @@ export class LiveController {
 		// Studio → Y: an outside write becomes one edit to the shared text, rebased onto it.
 		const base = this.prevSource;
 		this.prevSource = deps.source;
-		if (r && this.bound && deps.source !== base) {
+		if (r && this.bound && this.fromY.has(deps.source)) {
+			// Forget only what was shared BEFORE it. A render can trail the typing, and the texts shared since have renders
+			// of their own to come: forgotten, the next one read as a new edit and typed its letters again (#4614).
+			// Also when the text is the last one fed (typed, then deleted): a text still kept then would swallow a later write
+			// that brings it back.
+			for (const t of this.fromY) {
+				if (t === deps.source) break;
+				this.fromY.delete(t);
+			}
+		} else if (r && this.bound && deps.source !== base) {
 			const next = deps.source;
-			if (this.fromY.has(next)) {
-				// Forget only what was shared BEFORE it. A render can trail the typing, and the texts shared since have renders
-				// of their own to come: forgotten, the next one read as a new edit and typed its letters again (#4614).
-				for (const t of this.fromY) {
-					if (t === next) break;
-					this.fromY.delete(t);
-				}
-			} else {
-				const cur = r.ytext.toString();
-				if (cur !== next) {
-					if (s?.me?.role === 'view') this.host.setSource(cur);
-					else {
-						const edit = rebase(base, next, cur);
-						if (edit) {
-							// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
-							// on both sides of it, as each op is one step of Filo's history outside Live.
-							const isolate = this.host.structural?.(next) ?? false;
-							if (isolate) r.um.stopCapturing();
-							// A Studio write makes every shared text seen before it stale as an echo. Kept, one would swallow a
-							// later write that brings the same text back: a write restoring the deck as it was before a delete was
-							// taken for the delete's own echo, and never reached the shared text.
-							this.fromY.clear();
-							r.doc.transact(() => {
-								if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
-								if (edit.insert) r.ytext.insert(edit.from, edit.insert);
-							});
-							if (isolate) r.um.stopCapturing();
-						} else {
-							this.host.setSource(cur);
-							this.host.notify("Your change clashed with another edit and wasn't applied.");
-						}
+			const cur = r.ytext.toString();
+			if (cur !== next) {
+				if (s?.me?.role === 'view') this.host.setSource(cur);
+				else {
+					const edit = rebase(base, next, cur);
+					if (edit) {
+						// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
+						// on both sides of it, as each op is one step of Filo's history outside Live.
+						const isolate = this.host.structural?.(next) ?? false;
+						if (isolate) r.um.stopCapturing();
+						// A Studio write makes every shared text seen before it stale as an echo. Kept, one would swallow a
+						// later write that brings the same text back: a write restoring the deck as it was before a delete was
+						// taken for the delete's own echo, and never reached the shared text.
+						this.fromY.clear();
+						r.doc.transact(() => {
+							if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
+							if (edit.insert) r.ytext.insert(edit.from, edit.insert);
+						});
+						if (isolate) r.um.stopCapturing();
+					} else {
+						this.host.setSource(cur);
+						this.host.notify("Your change clashed with another edit and wasn't applied.");
 					}
 				}
 			}
@@ -1994,7 +1994,8 @@ export class LiveController {
 	}
 
 	noteEditorWrite(next: string): void {
-		this.noteShared(next);
+		// With no session bound nothing is shared: kept, the text would read as shared once one starts.
+		if (this.bound) this.noteShared(next);
 	}
 
 	/** Record a shared text, newest last (a Set keeps a text it already holds where it was). */
