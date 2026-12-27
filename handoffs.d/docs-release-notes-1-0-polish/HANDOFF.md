@@ -9,9 +9,9 @@ tags:
   - desk:release
   - line:release-1.0
   - pr:4581
-line: docs-release-notes-1-0-polish
+line: release-notes-1.0
 state: working
-updated: 2026-12-27T13:14:36Z
+updated: 2026-12-27T13:16:42Z
 budget: 6 agent runs (Opus), 3 personas, prose-checker twice, 1 checker
 goal: rewrite release-notes/1.0.0.md for a first-time visitor, carded PR
 waits_on: tag rename v1.0.0 to v0.9.0 (another session) before merge
