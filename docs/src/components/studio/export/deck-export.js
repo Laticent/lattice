@@ -54,7 +54,7 @@ import { SVG_CHART_LAYOUTS } from '../../../../../lib/core/projection-catalog.ge
 import remoteRef from '../../../../../lib/core/remote-ref.js';
 import overflowMarkerCore from '../../../../../lib/core/resolve-overflow-marker.js';
 import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.mjs';
-import { captureSlideCanvas, pseudoContentText } from '../../../../../lib/core/slide-camera.mjs';
+import { captureSlideCanvases, pseudoContentText } from '../../../../../lib/core/slide-camera.mjs';
 import { expandStepPages } from '../../../../../lib/core/step-pages.mjs';
 import { applyStepAt } from '../../../../../lib/core/step-state.mjs';
 import { everySlideHidden } from '../../../../../lib/diagnostics/slice-equivalence-core.mjs';
@@ -1616,11 +1616,15 @@ export { captureStyleProperties };
 // native Chrome screenshot, at most 0.0065% of pixels differ by more than 8 levels (html-to-image: 4.3% on average).
 // `face` is 'export' for the PDF's photo layer and 'screen' for the picture formats (PowerPoint, LibreOffice, PNG).
 // Pictures are read by `studioDataUri` (studio-data-uri.js), whose reader the slide map's posters share.
-function shootSection(section, pixelRatio, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
-	return captureSlideCanvas(section, {
+async function shootSection(section, pixelRatio, fontEmbedCSS, log, face, opts) {
+	return (await shootSectionAt(section, [pixelRatio], fontEmbedCSS, log, face, opts))[0];
+}
+
+/** One slide at several device-pixel ratios, a canvas for each. */
+function shootSectionAt(section, pixelRatios, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
+	return captureSlideCanvases(section, pixelRatios, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.
 		...(hostFamilies ? { hostFamilies } : {}),
-		scale: pixelRatio,
 		face,
 		fontCss: fontEmbedCSS,
 		toDataUri: studioDataUri,
@@ -2050,21 +2054,23 @@ async function buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, met
  * @param {HTMLElement} section
  * @param {string} fontEmbedCSS
  * @param {object | null} log
- * @param {{ cornerTarget: string, face?: 'screen'|'export', pixelRatio?: number, read?: () => Promise<R>, encode: (canvas: HTMLCanvasElement, seen: R) => Promise<T> }} opts
+ * @param {{ cornerTarget: string, face?: 'screen'|'export', pixelRatio?: number, thumbRatio?: number, read?: () => Promise<R>, encode: (canvas: HTMLCanvasElement, seen: R, thumb?: HTMLCanvasElement) => Promise<T> }} opts
+ *   `thumbRatio`: the same shot drawn once more at this ratio, handed to `encode` as `thumb`
  * @returns {Promise<{ encoded: Promise<T> }>}
  */
-async function shootThenEncode(section, fontEmbedCSS, log, { cornerTarget, face = 'export', pixelRatio, read, encode }) {
+async function shootThenEncode(section, fontEmbedCSS, log, { cornerTarget, face = 'export', pixelRatio, thumbRatio, read, encode }) {
 	let canvas;
+	let thumb;
 	let seen;
 	try {
 		await withCaptureFixups(section, async (_w, _h, ratio) => {
-			canvas = await shootSection(section, ratio, fontEmbedCSS, log, face);
+			[canvas, thumb] = await shootSectionAt(section, thumbRatio ? [ratio, thumbRatio] : [ratio], fontEmbedCSS, log, face);
 			seen = await read?.();
 		}, pixelRatio, cornerTarget, face);
 	} catch (e) {
 		throw captureError(e);
 	}
-	const encoded = encode(canvas, seen).catch((e) => {
+	const encoded = encode(canvas, seen, thumb).catch((e) => {
 		throw captureError(e);
 	});
 	// Never an unhandled rejection while it waits its turn: the caller awaits it, and that is where a failure surfaces.
@@ -3183,11 +3189,11 @@ export async function exportChart(render, activeIndex, name, onStatus) {
 }
 
 // ── Image set (a .zip of one image per slide) ─────────────────────────────────
-// Photograph one slide, and write it in the chosen format at a chosen device-pixel ratio: the image-set size preset or the
-// thumbnail scale, already OOM-capped by the shared kernel.
-function shootImageSetPicture(section, fontEmbedCSS, format, quality, pixelRatio, FORMAT_META, log) {
+// Photograph one slide, and write it in the chosen format at the image-set size preset and, when the set has thumbnails, at the
+// thumbnail scale too (both already OOM-capped by the shared kernel). `encoded` settles to `[image, thumbnail or null]`.
+function shootImageSetPicture(section, fontEmbedCSS, format, quality, { pixelRatio, thumbRatio }, FORMAT_META, log) {
 	const { mime } = FORMAT_META[format] || FORMAT_META.png;
-	const encode = async (canvas) => {
+	const write = async (canvas) => {
 		// PNG and JPEG go through the shared writers in the worker pool, so the set is the same bytes in every browser and the CLI's.
 		// The JPEG writer lands transparency on white: JPEG has no alpha channel, and the browser's own encode painted it BLACK.
 		// WebP is lossy but DOES carry alpha, so it keeps the corner the capability table says it can hold
@@ -3204,7 +3210,7 @@ function shootImageSetPicture(section, fontEmbedCSS, format, quality, pixelRatio
 		if (blob.type !== mime) throw new Error(`This browser can't encode ${mime}. Try PNG.`);
 		return blob;
 	};
-	return shootThenEncode(section, fontEmbedCSS, log, { cornerTarget: format, face: 'screen', pixelRatio, encode });
+	return shootThenEncode(section, fontEmbedCSS, log, { cornerTarget: format, face: 'screen', pixelRatio, thumbRatio, encode: (canvas, _seen, thumb) => Promise.all([write(canvas), thumb ? write(thumb) : null]) });
 }
 
 // Export the whole deck as an image set — a .zip of one raster per slide plus
@@ -3228,23 +3234,20 @@ export async function exportImageSet(render, name, opts, onStatus, svgRender, me
 		// image it thumbnails (matches the CLI + the manifest's recorded thumb dims).
 		const thumbScale = core.resolveThumbScale(options.thumbWidth, w, scale);
 
-		// One pass over the deck at one scale: a picture per slide.
-		const pass = async (what, pixelRatio) => {
-			const out = [];
-			await photographAhead(sections.length, {
-				held: picturesHeld(),
-				shoot: (i) => {
-					if (onStatus) onStatus(`Rendering ${what} ${i + 1} of ${sections.length}…`, { current: i, total: sections.length });
-					return shootImageSetPicture(sections[i], fontEmbedCSS, options.format, options.quality, pixelRatio, core.FORMAT_META, log);
-				},
-				place: (i, blob) => { out[i] = blob; },
-			});
-			return out;
-		};
-		// (1) Full raster per slide, at the size preset — from the slide-mode render.
-		const images = await pass('slide', scale);
-		// (2) Thumbnails — the same slides at the small thumbnail scale.
-		const thumbs = options.thumbnails ? await pass('thumbnail', thumbScale) : [];
+		// (1) Full raster per slide, at the size preset, and (2) its thumbnail, drawn from the same shot.
+		const images = [];
+		const thumbs = [];
+		await photographAhead(sections.length, {
+			held: picturesHeld(),
+			shoot: (i) => {
+				if (onStatus) onStatus(`Rendering slide ${i + 1} of ${sections.length}…`, { current: i, total: sections.length });
+				return shootImageSetPicture(sections[i], fontEmbedCSS, options.format, options.quality, { pixelRatio: scale, thumbRatio: options.thumbnails ? thumbScale : undefined }, core.FORMAT_META, log);
+			},
+			place: (i, [image, thumb]) => {
+				images[i] = image;
+				if (thumb) thumbs[i] = thumb;
+			},
+		});
 
 		// (3) Standalone vector assets. The SVG "look" (transparent/light/dark/print) renders
 		// the chart/diagram independent of the slides. When it differs, `svgRender` is a SECOND

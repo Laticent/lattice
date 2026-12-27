@@ -101,10 +101,15 @@ a:not(:link){border-bottom:5px solid #f0f} a:any-link{color:#0a0}
 @layer over{h2{color:var(--k)}} @layer deck{h2{color:#fff}}
 ul{& li:nth-child(odd){color:#a50} &:has(li + li)::before{content:"list"}}
 @media (min-width:10px){@supports (display:grid){p::after{content:" after"}}}
-</style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern></defs></svg><div class="feybon">
+.dot{fill:#06c} .tile > rect{stroke:#0a0;stroke-width:3}
+.feybon{--from-deck:#808} body{--from-body:7px} .uses{color:var(--from-deck);letter-spacing:var(--from-body)}
+.box{container:box / inline-size;width:300px} @container box (max-width:400px){.inbox{background:#fc0}} @container (min-width:900px){.inbox{color:#f00}}
+ol:has(> li:nth-child(3)) > li:nth-last-child(2){background:#0cf} .feybon > :nth-child(3) .uses{border-left:9px solid #333}
+</style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern><pattern id="outer" class="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="url(#inner)"/></pattern><pattern id="inner" width="8" height="8" patternUnits="userSpaceOnUse"><circle class="dot" cx="4" cy="4" r="3"/></pattern></defs></svg><div class="feybon">
 <section data-feybon-slide><h1>One</h1><svg width="200" height="100"><rect width="200" height="100" fill="url(#px)"/></svg></section>
 <section data-feybon-slide class="other"><h1>Two</h1><canvas class="swap" width="80" height="40"></canvas><video class="swap" width="80" height="40" poster="${PIXEL}"></video></section>
 <section data-feybon-slide><h1>Three</h1><h2>Sub</h2><p style="color:#333">Text <a href="https://example.com/">link</a></p><picture><source srcset="${PIXEL}"><img src="${PIXEL}" width="30" height="30"></picture><ul><li>a<li>b<li>c</ul></section>
+<section data-feybon-slide><svg width="200" height="100"><rect width="200" height="100" fill="url(#outer)"/></svg><p class="uses">Deck colors</p><div class="box"><p class="inbox">In a box</p></div><ol><li>a<li>b<li>c</ol></section>
 </div></body></html>`;
 
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
