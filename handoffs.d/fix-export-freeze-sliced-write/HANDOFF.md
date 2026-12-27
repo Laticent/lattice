@@ -10,7 +10,7 @@ tags:
   - line:perf-export-freeze
 line: export-freeze
 state: working
-updated: 2026-12-27T17:44:16Z
+updated: 2026-12-27T19:06:24Z
 budget: 0 agent runs (Opus)
 goal: a Studio export opens without a long freeze, same bytes
 waits_on: the 1.0.0 release, for merging only
@@ -24,13 +24,7 @@ The writer has no timer now. Bytes match `main`; the opening freeze is 2.9 s to 
 None.
 
 ## Next steps, in order
-1. **P1 · Open the photo-shrink PR**
-   - why: it is the longest freeze of an export
-   - where: branch `perf/photo-shrink-steps`
-   - done when: a draft PR is up with byte and freeze proof
-   - evidence: the PR body
-   - verify: the camera and resize unit tests
-2. **P2 · After 1.0.0 ships, rebase and rerun the proof**
+1. **P1 · After 1.0.0 ships, rebase and rerun the proof**
    - why: the PR must not ride in 1.0.0
    - where: this branch
    - done when: bytes and timings are repeated
