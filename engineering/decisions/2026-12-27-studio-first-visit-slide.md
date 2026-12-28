@@ -141,8 +141,9 @@ slide or that card (or the preview's crash card), which one CSS rule uncovers at
 bare placeholder never stands over a live slide. A font that never lands keeps the first slide, the same picture, up for
 60 s at most. A second path to the same
 sight: fonts that land after the preview's font gate gave up (1.5 s) re-fade the live slide from nothing, after the first
-slide had left. In Firefox, 8 loads at once on 4 cores, that was 24 loads in 48 before and 0 in 48 now that the first
-slide waits for those fonts (two alternated rounds).
+slide had left. In Firefox, 8 loads at once on 4 cores, that was 21 loads in 48 before and 0 in 48 now that the first
+slide waits for those fonts (two alternated rounds). A render that takes over 30 s is another matter: the preview then
+shows its failure card, on `main` too, and the first slide makes way for it.
 Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 
