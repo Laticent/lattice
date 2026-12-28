@@ -113,6 +113,11 @@ for (const [strip, by] of [['pills', 'Enter on the ⋯'], ['map', 'Shift+F10']] 
 		// New slide opens the gallery, which takes the keyboard: typed over the hand-back's last try (400 ms), every letter lands there.
 		await pick(2, 'new-after');
 		const search = page.getByRole('dialog').getByPlaceholder(/Search/).filter({ visible: true });
+		// A phone's width leaves the search alone until it is tapped (SlidePicker.tsx `compact`), so no keyboard covers the grid.
+		if ((page.viewportSize()?.width ?? 0) < 640) {
+			await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
+			await search.click();
+		}
 		await expect(search).toBeFocused();
 		await page.keyboard.type('compare', { delay: 100 });
 		await expect(search).toHaveValue('compare');
