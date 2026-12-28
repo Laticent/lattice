@@ -93,3 +93,5 @@ Desktop size, 10 runs each. Type a word right after opening, open a second tab, 
 - `one-window.mjs`: two guest windows, reloads, a slowed browser (`SLOW=`, `N=`) and a frozen one (`HOLD=<ms>`).
 - `pairset2.sh` runs `main` and the fix in turn (`live-pair.mjs`, `KIND=guestplain`), then repeats the main checks. It expects both builds
   in `.scratch/p9/arms/` as `main8` and `lock5`. `pairsum.py`, run from `.scratch/p9`, counts it. Its measures were fixed after 4 of 12 runs, before the rest.
+- Result of that comparison, 12 runs each (`pair-*.jsonl`): unclear. After a reload the line was missing in 6 runs on `main` and 8 with the fix; at the end in 4 and 3.
+- `ronly.sh` then runs only the reload step, 30 per build, and `ronlysum.py` counts it. How to read the result is written at the top of `ronlysum.py`, before the first run.
