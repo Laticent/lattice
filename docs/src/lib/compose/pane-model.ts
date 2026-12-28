@@ -419,8 +419,10 @@ const sameSlide = (a: PMNode, b: PMNode) => a.content.eq(b.content) && JSON.stri
 export function slideSince(req: { slideIndex: number; doc: PMNode }, now: PMNode): number | null {
 	const mine = req.doc.child(req.slideIndex);
 	const slidesOf = (doc: PMNode) => Array.from({ length: doc.childCount }, (_, i) => doc.child(i));
-	const same = slidesOf(now).flatMap((s, i) => (sameSlide(s, mine) ? [i] : []));
-	if (same.length === 1) return same[0];
+	const like = (doc: PMNode) => slidesOf(doc).flatMap((s, i) => (sameSlide(s, mine) ? [i] : []));
+	const same = like(now);
+	// Words name a slide only when it had no twin at the start: a co-editor may have edited this one since, and left the twin.
+	if (same.length === 1 && like(req.doc).length === 1) return same[0];
 	if (same.includes(req.slideIndex)) return req.slideIndex;
 	const here = now.maybeChild(req.slideIndex);
 	return !here || now.childCount < req.doc.childCount || slidesOf(req.doc).some((s) => sameSlide(s, here)) ? null : req.slideIndex;

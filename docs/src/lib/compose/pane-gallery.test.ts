@@ -264,6 +264,9 @@ describe('the slide a gallery was opened on, after a co-editor changed the deck'
 		expect(since(was, [TWO, '# One', '# Three'])).toBe(0);
 		expect(since(was, ['# One', TWO.replace('A point', 'Edited'), '# Three'])).toBe(1);
 	});
+	it('is not taken for the slide that read the same when a co-editor edits it', () => {
+		expect(since(['# One', TWO, TWO], ['# One', TWO.replace('A point', 'Edited'), TWO])).toBe(1);
+	});
 	it('is gone when it was deleted, whatever stands in its place', () => {
 		expect(since(was, ['# One', '# Three'])).toBeNull();
 		expect(since(was, ['# One', '# Three\n\nEdited.'])).toBeNull();
