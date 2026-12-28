@@ -6757,7 +6757,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				deckId: () => deckIdRef.current,
 				owner: () => sourceOwnerRef.current,
 				source: () => sourceRef.current,
-				setSource: (t, intent) => shelfHooks.current.setSource(t, intent),
+				// Shown at once: a key pressed before a later render would be typed on the old text, and save over the merge (#4618).
+				setSource: (t, intent) => flushSync(() => shelfHooks.current.setSource(t, intent)),
 				cancelAutosave,
 				flush: () => shelfHooks.current.flushActiveDeck(),
 				cleared: writesStopped,

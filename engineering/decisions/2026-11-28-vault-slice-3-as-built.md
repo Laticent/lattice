@@ -163,16 +163,25 @@ merge or the save engine. Fixed:
 1. **Saved twice.** `hydrate` replayed a cut-off save although this tab already had a save of that deck queued. The queued
    save starts from the vault's text by itself, so the replay is now queued only when nothing else is.
 2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
-   The base now stays the text the editor shows, and `onDeckMerged` tells a late listener what it missed. A deck the tab
-   leaves takes the shelf's text as its base, since that is what it shows when it opens again.
+   The base now stays the text the editor shows. `onDeckMerged` tells a late listener what it missed, and `deckSourceFor`
+   moves the base whenever the editor loads a deck from the shelf.
 3. **Saved again after a failure.** A save that failed after its edit reached the doc left the older base in `failedBase`,
-   so the next save added the edit again. Found by the review; one tab was enough.
+   so the next save added the edit again. Found by the review; one tab was enough. After an Undo of a delete the doc is
+   read from the files again, without that edit, so `bringBackDeck` starts the next save from the files.
+4. **One key, last writer wins.** Until the move takes a deck, every tab writes the whole deck to its localStorage key.
+   `saveSource` now puts only what was typed here onto what the key holds (`ontoKey`): `applyOnto`, which Compose uses for
+   a co-editor's change, or the vault's merge when two edits are too close for it. `openedText` holds the text the editor
+   stands on, and stays the base when a tab moves the deck into the vault. Found in browser runs under load, where it lost
+   a word every time.
+5. **Typed over the merge.** A merge heard while the person typed reached the editor a render later, so the next key was
+   typed on the old text and saved over it. The shell now shows it in the same step (`flushSync`).
 
 `two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening.
 
 **What remains.** A tab that opens while another one's save is still on its way starts from that tab's unsaved startup copy,
 and saves that text too, so a line can still double (nothing is lost). Holding the second tab's save until the first one's
-landed was built and dropped: it lost the second tab's own line when that tab closed while it waited.
+landed was built and dropped: it lost the second tab's own line when that tab closed while it waited. And on a deck still
+in its key, two edits a few characters apart can overwrite each other in the moments before the merge has loaded.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
