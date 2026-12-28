@@ -1,4 +1,4 @@
-// A plain `.html` export skips far slides while it opens, then lays them out one per idle moment
+// A plain `.html` export skips far slides while it opens, then lays them out in short idle steps
 // (lib/export/offscreen-layout.js, engineering/decisions/2026-12-05-css-architecture.md slice L). While they are skipped a
 // reader can still reach them and print them; when the page is done it is the page it would be without the rule.
 // Each test holds the idle steps until it releases them, so what is skipped never depends on the machine's speed.
@@ -252,6 +252,40 @@ test('a page that is never idle still opens: each step has a time limit', { skip
   const page = await open();
   await page.waitForFunction(() => 'idleTimeout' in window, { polling: 50 });
   assert.equal(await page.evaluate(() => window.idleTimeout), 100);
+  await page.close();
+});
+
+test('one step lays out slides until its 25 ms are spent, not one slide and not the whole deck', { skip }, async () => {
+  const page = await open();
+  await page.waitForFunction(() => 'idleTimeout' in window, { polling: 50 }); // the first step is held
+  const opened = await page.evaluate((s) => {
+    const left = () => document.querySelectorAll(`${s}:not([data-fey-shown])`).length;
+    let clock = 0;
+    performance.now = () => (clock += 10); // each look at the clock is 10 ms later: a step sees 10, 20, 30, then 40
+    const before = left();
+    window.releaseIdle(); // runs the held step now; the ones after it wait for a timer
+    return before - left();
+  }, SLIDE);
+  assert.equal(opened, 3);
+  await page.close();
+});
+
+test('a browser without an idle callback (WebKit) goes from step to step without waiting', { skip }, async () => {
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => {
+    delete window.requestIdleCallback;
+    window.waits = [];
+    const real = window.setTimeout;
+    window.setTimeout = (fn, ms) => {
+      if (fn.name === 'next') window.waits.push(ms);
+      return real(fn, ms);
+    };
+  });
+  await page.goto(pathToFileURL(file).href);
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), { polling: 50 });
+  assert.equal(await page.evaluate(() => typeof requestIdleCallback), 'undefined', 'witness: there is no idle callback');
+  const waits = await page.evaluate(() => window.waits);
+  assert.ok(waits.length && waits.every((ms) => ms <= 1), `waited ${waits} ms`);
   await page.close();
 });
 
