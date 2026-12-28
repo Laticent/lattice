@@ -88,8 +88,9 @@ describe('photographAhead', () => {
 		expect(d.log).toEqual(['shoot 0', 'shoot 1']);
 	});
 
-	it('holds three pictures on FULL and one on LITE', () => {
-		expect(picturesHeld(false)).toBe(3);
-		expect(picturesHeld(true)).toBe(1);
+	it('holds three pictures on FULL, and one on LITE or where the browser does not report its memory', () => {
+		expect(picturesHeld(false, true)).toBe(3);
+		expect(picturesHeld(true, true)).toBe(1);
+		expect(picturesHeld(false, false), 'Safari and Firefox').toBe(1);
 	});
 });

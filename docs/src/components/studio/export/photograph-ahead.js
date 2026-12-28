@@ -3,10 +3,13 @@ import { isLiteDevice, LITE } from '../../../lib/device-lite.js';
 /**
  * How many slides' pictures an export holds at once, the one being photographed included. 3 keeps both of the picture pool's
  * workers writing while the next slide is photographed; 2 left one idle, and a 40-slide PowerPoint took 14 s instead of 11.
- * LITE holds one, start to finish. It is here and not in device-lite.js because every Studio visit loads that file.
+ * LITE holds one, start to finish. So does a browser that does not say how much memory the device has (Safari, Firefox): the
+ * most memory an export takes at once is what closes a tab on a phone, and one picture keeps it below what it was before the
+ * overlap, for a few seconds more on 40 slides (#4597).
+ * It is here and not in device-lite.js because every Studio visit loads that file.
  */
-export function picturesHeld(lite = isLiteDevice()) {
-	return lite ? LITE.exportInFlight : 3;
+export function picturesHeld(lite = isLiteDevice(), memoryKnown = !!globalThis.navigator?.deviceMemory) {
+	return lite || !memoryKnown ? LITE.exportInFlight : 3;
 }
 
 /**

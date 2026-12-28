@@ -188,7 +188,7 @@ draw") made WebKit draw them, so an iPhone print now does the photo work it used
 ### 8.1 Shipped: photograph the next slide while the last one encodes
 
 `rasterizeDeckImages` photographs a slide (`shootThenEncode`) and starts its PNG in the picture pool, then photographs
-the next, holding at most three pictures (one on a LITE device, `picturesHeld`). Since 2026-12-27 the loop is
+the next, holding at most three pictures (one on a LITE device, and since 2026-12-28 in Safari and Firefox, `picturesHeld`). Since 2026-12-27 the loop is
 `photograph-ahead.js`, and PowerPoint, LibreOffice and image sets use it too. Same pixels, same writer: all 50 pages and every image identical.
 Chromium 60 s → 55 s and 32 s → 20 s blocked; WebKit 82 s → 73.5 s.
 

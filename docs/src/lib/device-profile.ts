@@ -5,8 +5,9 @@
 //   UNSUPPORTED  a decline screen that names the failed check, with "continue anyway" (runs LITE)
 //
 // Design and the owner's thresholds: engineering/decisions/2026-11-12-device-capability-tiers.md.
-// Nothing else in the app reads `deviceMemory`, the WebGL renderer string or the CPU probe; it asks
-// this module. The split is the same as prefetch-engine.ts: `classify` is a PURE function of the
+// Nothing else in the app reads the WebGL renderer string or the CPU probe; it asks this module. The one other
+// reader of `deviceMemory` is `picturesHeld` (export/photograph-ahead.js), which asks only whether it is reported.
+// The split is the same as prefetch-engine.ts: `classify` is a PURE function of the
 // signals (unit-tested over a table, no browser), and `readSignals` is the only part that touches the
 // browser — and even it takes the browser as an argument, so a test hands it a fake (HARD RULE #32:
 // a test never reads the runner's cores, memory or GPU).
