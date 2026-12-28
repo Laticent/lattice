@@ -91,8 +91,8 @@ export type LiveHost = {
 /** What the shell hands the session each render: its state, and what the session may do to it. */
 export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
 
-/** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are the same. */
-export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, how?: 'exact') => T;
+/** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are all on screen. */
+export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, exact?: 'exact') => T;
 /** What a click makes of `text`. Null refuses it. */
 export type Click = (text: string, now: Placer) => string | null;
 /** `click` makes a click aimed at `on` again on the newest text (session-click.ts), null when that is refused, and

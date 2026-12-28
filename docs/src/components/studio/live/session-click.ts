@@ -74,22 +74,31 @@ export function slideIn(view: View, now: string, i: number): number | null {
 	if (same.length === 1 && all(was, mine).length === 1 && !edited.includes(place)) return same[0];
 	if (same.length) return same.includes(place) ? place : null;
 	const named = byHeading(was, is, mine);
-	if (named !== undefined) return named;
-	return edited.length === 1 && edited[0] === place && ownLettersStay(view, i, was) ? place : null;
+	const stays = ownLettersStay(view, i, was);
+	// Its heading can be on a new slide now, while it stands where it was under another one.
+	if (named !== undefined) return named === place || !stays ? named : null;
+	return edited.length === 1 && edited[0] === place && stays ? place : null;
 }
 
-/** Slide `at` of the text `view` shows, in `now`. `how`: `exact` only while its words are the ones on screen. */
-export function placeIn<T extends At>(view: View, now: string, at: T, how?: 'exact'): T | null {
+/** Slide `at` of the text `view` shows, in `now`. */
+export function placeIn<T extends At>(view: View, now: string, at: T): T | null {
 	const i = typeof at === 'number' ? at : at.unit;
 	const unit = slideIn(view, now, i);
 	if (unit === null) return null;
-	const [a, b] = [buildDeckIndex(view.text), buildDeckIndex(now)];
 	if (typeof at === 'number') return unit as T;
+	const [a, b] = [buildDeckIndex(view.text), buildDeckIndex(now)];
 	if (!a.units[i] || unitText(a, i).trim() === unitText(b, unit).trim()) return { unit, part: at.part } as T;
 	const parts = b.units[unit].parts.map((_, k) => partText(b, unit, k).trim());
 	const mine = all(parts, partText(a, i, at.part).trim());
 	if (mine.length === 1) return { unit, part: mine[0] } as T;
-	return how === 'exact' || parts.length !== a.units[i].parts.length ? null : ({ unit, part: at.part } as T);
+	return parts.length === a.units[i].parts.length ? ({ unit, part: at.part } as T) : null;
+}
+
+/** Whether the words of slide `at` of `now` are all on `screen`: a slide that holds others cannot be deleted. */
+export function wordsShown(screen: string, now: string, at: { unit: number; part: number }): boolean {
+	const [a, b] = [buildDeckIndex(screen), buildDeckIndex(now)];
+	const mine = partText(b, at.unit, at.part).trim();
+	return a.units.some((u, i) => u.parts.some((_, k) => partText(a, i, k).trim() === mine));
 }
 
 /** The change from the text `view` shows to `next`, on the slide it was made in, for a slide that a co-editor moved and did not

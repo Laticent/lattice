@@ -406,7 +406,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// so the header's reset flashed enabled on every slide change, and it never re-fired on a deck switch
 	// that kept the slide number, so a reset on deck B wrote back deck A's slide (both found by the checker
 	// on #3222). The shell's baseline seeds only the first key, and is consumed once.
-	const baseKey = `${deckId ?? ''}|${slideNumber}|${open ? 1 : 0}`;
+	const baseKey = `${deckId ?? ''}|${visit}|${open ? 1 : 0}`;
 	const [base, setBase] = React.useState(() => ({ key: baseKey, chunk: shellBaseline ?? chunk }));
 	if (base.key !== baseKey) setBase({ key: baseKey, chunk });
 	const original = base.key === baseKey ? base.chunk : chunk;

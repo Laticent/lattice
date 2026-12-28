@@ -44,8 +44,22 @@ function setup() {
 			readable = canRead;
 			act(() => view.rerender(<LayoutMenuHost {...props} slides={[STATS]} />));
 		},
+		slides(list: string[]) {
+			act(() => view.rerender(<LayoutMenuHost {...props} slides={list} />));
+		},
+		applyLayout: handle.applyLayout,
 	};
 }
+
+describe('the layout menu in a live session', () => {
+	it('stays with its slide when a co-editor adds one above it', () => {
+		const deck = setup();
+		deck.slides(['# Theirs', STATS]);
+		fireEvent.click(screen.getByRole('button', { name: /^chart-bar/ }));
+		fireEvent.click(screen.getByRole('button', { name: 'Replace text' }));
+		expect(deck.applyLayout).toHaveBeenCalledWith(1, expect.anything());
+	});
+});
 
 describe('the layout menu keeps its open question through a render where the slide is unreadable', () => {
 	it('a save’s echo while Compose rebuilds its view leaves "Replace text" standing', () => {

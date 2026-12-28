@@ -77,6 +77,13 @@ describe('editOf', () => {
 	it('reads whole lines put in or taken out as starting at a line start', () => {
 		expect(editOf('- a\n- b\n', '- a\n- a\n- b\n')).toEqual({ from: 4, to: 4, insert: '- a\n' });
 	});
+	it('reads a whole slide put in or taken out as starting at its separator, also beside one that begins alike', () => {
+		const [one, two] = ['<!-- @meta{layout=content} -->\n\n# One', '<!-- @meta{layout=content} -->\n\n# Two'];
+		const sep = '\n\n---\n\n';
+		const [a, b] = [one + sep + two, one + sep + one + sep + two];
+		expect(editOf(a, b)).toEqual({ from: one.length, to: one.length, insert: sep + one });
+		expect(editOf(b, a)).toEqual({ from: one.length, to: one.length + (sep + one).length, insert: '' });
+	});
 });
 
 describe('TextCarry', () => {

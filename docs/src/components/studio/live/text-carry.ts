@@ -26,8 +26,13 @@ export function sharedEnd(a: string, b: string, max: number): number {
 	return n;
 }
 /** `size` characters were put into or taken out of `long` at `p`. The same change can be read further left (`x\n|y\n|` is also
- *  `|x\ny|\n`): where it then starts at a line start, or `p` when it cannot. */
+ *  `|x\ny|\n`): where it then starts with a slide separator, else at a line start, or `p` when it cannot. A slide put in or
+ *  taken out so leaves the letters of the next one alone, also when both begin alike: a caret in that slide stays in it. */
 function lineStart(long: string, p: number, size: number): number {
+	for (let q = p; ; q--) {
+		if (long.startsWith('\n\n---\n', q)) return q;
+		if (q === 0 || long[q - 1] !== long[q - 1 + size]) break;
+	}
 	let start = p;
 	while (start > 0 && long[start - 1] !== '\n' && long[start - 1] === long[start - 1 + size]) start--;
 	return start === 0 || long[start - 1] === '\n' ? start : p;
@@ -35,7 +40,7 @@ function lineStart(long: string, p: number, size: number): number {
 
 /**
  * The one span where `a` and `b` differ, or null when they are equal. Whole lines put in or taken out are read as starting
- * at a line start, where the author put them. A character stored as two halves (an emoji) is never cut.
+ * at a line start, and whole slides at their separator, where the author put them. A character stored as two halves (an emoji) is never cut.
  */
 export function editOf(a: string, b: string): Span | null {
 	if (a === b) return null;

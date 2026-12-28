@@ -666,3 +666,52 @@ describe('SlideContextBody controls', () => {
 		expect(screen.getByText(/dark · deck/i)).toBeTruthy();
 	});
 });
+
+describe('a field left open in a live session', () => {
+	const SAY = 'Say (voice and captions) for this slide';
+	const [mine, theirs] = ['# Mine', '# Theirs'];
+	async function live() {
+		const onMutate = vi.fn();
+		const pin = vi.fn();
+		const at = (chunk: string, slideNumber: number, source: string) => (
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={pin} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+		);
+		const view = render(at(mine, 1, mine));
+		await goTab('Asides');
+		const say = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: SAY });
+		return { onMutate, pin, say, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)) };
+	}
+	const both = `${theirs}\n\n---\n\n${mine}`;
+
+	it('keeps what is typed when a slide is added above, and writes it to the slide it was started on', async () => {
+		const p = await live();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		p.show(mine, 2, both);
+		expect(p.say().value).toBe('about mine');
+		fireEvent.blur(p.say());
+		expect(p.pin).toHaveBeenCalledWith(mine);
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: mine, at: 0 }));
+	});
+
+	it('empties the field and starts again when the author goes to another slide', async () => {
+		const p = await live();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		p.show(theirs, 2, both);
+		expect(p.say().value).toBe('');
+		fireEvent.change(p.say(), { target: { value: 'about theirs' } });
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined);
+	});
+
+	it('writes to the slide now shown when the field was filled again from it', async () => {
+		const p = await live();
+		fireEvent.focus(p.say());
+		p.show(`${mine}\n\n<!-- @say{theirs} -->`, 1, `${mine}\n\n<!-- @say{theirs} -->`);
+		expect(p.say().value).toBe('theirs');
+		fireEvent.change(p.say(), { target: { value: 'theirs and mine' } });
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined);
+	});
+});

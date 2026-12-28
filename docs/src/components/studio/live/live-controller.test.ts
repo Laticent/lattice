@@ -1166,6 +1166,20 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.studio()).toMatch(/slide Two says to everyone\.\n\nmine/);
 		});
 
+		it('deletes the slide an open menu names with the words they added since, once those are on screen', async () => {
+			const t = await deckOf();
+			t.h.collab()?.pin(t.on);
+			const drawn = t.peerMakes((s) => s.replace('slide Two says', 'slide Two now says'));
+			t.feed(drawn);
+			const unseen = t.peerMakes((s) => s.replace('now says', 'now also says'));
+			const press = () => t.press((s, now) => deleteAt(s, now({ ...two, on: t.on }, 'exact')).source, { on: drawn, loose: true });
+			expect(press(), 'words not on screen').toBe(false);
+			expect(t.studio()).toBe(unseen);
+			t.peerMakes(() => drawn);
+			expect(press()).toBe(true);
+			expect(names(t.studio())).toEqual(['One', 'Three']);
+		});
+
 		it('puts a whole-deck write (a restore, a chat edit) on a slide they just moved', async () => {
 			const t = await deckOf();
 			const theirs = t.peerMakes((s) => moveAt(s, two, 1).source);

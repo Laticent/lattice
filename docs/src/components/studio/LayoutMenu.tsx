@@ -294,7 +294,9 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 // visit with, so the list does not reshuffle under the author's finger after each pick. It lived in StudioShell first, and put
 // 1,179 bytes into the Studio's startup script (docs/route-budget.json); here it loads with the menu.
 
-type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string };
+type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string;
+	/** Its words as the menu showed them last. */
+	shown: string };
 
 export function LayoutMenuHost({ req, onDone, compose, slides, components, frontMatter, axes, phone, preview }: {
 	/** The open request, or null when the menu is closed. */
@@ -316,9 +318,17 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	// A new request starts a visit: what the slide was, so the visit can be put back in one step.
 	if (req && visit.current?.req !== req) {
 		const info = compose.current?.layoutOf(req.slideIndex);
-		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', startCls: info.current } : null;
+		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', shown: slides[req.slideIndex] ?? '', startCls: info.current } : null;
 	}
 	const v = req ? visit.current : null;
+	// The slide the menu is open on, wherever a co-editor's slides move it: the one with the words it showed last.
+	if (v) {
+		if (slides[v.index] !== v.shown) {
+			const at = slides.indexOf(v.shown);
+			if (at >= 0 && slides.lastIndexOf(v.shown) === at) v.index = at;
+		}
+		v.shown = slides[v.index] ?? '';
+	}
 	// Gone between the tap and the open (the slide was deleted or locked): nothing to show.
 	React.useEffect(() => {
 		if (req && !v) onDone();
@@ -361,7 +371,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const looks = layoutLooks(variants, axes, variantAxes);
 		const anyOn = looks.some((l) => variantActive(present, l.token));
 		return { index: v.index, chunk, current, keeps, fresh, looks: looks.map((l) => ({ token: l.token, label: l.label, on: l.token ? variantActive(present, l.token) : !anyOn })), variants, variantAxes, variantRequires, cur };
-	}, [v, slides, components, axes, frontMatter, compose]);
+	}, [v, v?.index, slides, components, axes, frontMatter, compose]);
 	// Kept through the close, so the surface runs its own close and keeps its frames: the menu shows the last slide it was open on.
 	const shown = React.useRef<{ menu: NonNullable<typeof menu>; anchor: HTMLElement } | null>(null);
 	if (menu && req) shown.current = { menu, anchor: req.anchor };

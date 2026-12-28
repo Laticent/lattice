@@ -22,7 +22,7 @@ import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
-import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn } from './session-click';
+import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn, wordsShown } from './session-click';
 import { TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
@@ -2026,11 +2026,11 @@ export class LiveController {
 		const now = carry?.newest;
 		if (carry?.viewOf(on) && now !== undefined && !this.landing) {
 			let place = true;
-			const placed: Placer = (at, how) => {
+			const placed: Placer = (at, exact) => {
 				const from = (typeof at === 'number' ? undefined : at.on) ?? on;
 				const view = carry.viewOf(from);
-				const there = from === now ? at : view ? placeIn(view, now, at, how) : null;
-				if (there === null) place = false;
+				const there = from === now ? at : view ? placeIn(view, now, at) : null;
+				if (there === null || (exact && typeof there !== 'number' && !wordsShown(on, now, there))) place = false;
 				return there ?? at;
 			};
 			const seen = loose || on === now ? on : make(on, (at) => at);

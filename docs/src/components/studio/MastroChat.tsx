@@ -1203,6 +1203,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		// Auto saved its own History entry before it applied, so its card never saves another (NO_ENTRY).
 		const checkpoint = m.cardCheckpoint ?? (m.autoApplied ? NO_ENTRY : undefined);
 		const cp = onApply(out.source, { label: cardHistoryLabel(ask, new Date(at), next), step, checkpoint, slide });
+		if (cp === false) return; // refused, and said
 		changeMessage(m, (x) => ({ ...x, rows: next, applied: next.includes('applied') || undefined, cardAt: at, cardCheckpoint: typeof cp === 'string' ? cp : x.cardCheckpoint }));
 		const n = out.done.length;
 		notify(undo ? `Undid ${n === 1 ? names[0] : `${n} changes`} — press ⌘Z to redo.` : `${n === 1 ? 'Edit applied' : `Applied ${n} edits`} — undo any of it from the card.`);

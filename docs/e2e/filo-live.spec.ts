@@ -810,8 +810,16 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await say.click();
 		await host.keyboard.insertText('about two');
 		await guestAdds(5);
+		await say.click(); // the author clicks in the field again, on the slide they were on
 		await say.evaluate((el: HTMLElement) => el.blur());
 		await bothHold(pair, holds('@say{about two}'), 'the words went to another slide');
+		await rail(host, 3).click({ button: 'right' });
+		await press(host.getByRole('menuitem', { name: /^Delete/ }));
+		const confirm = host.getByRole('menuitem', { name: /^Confirm Delete/ });
+		await confirm.waitFor();
+		await guestAdds(6);
+		await press(confirm);
+		await bothHold(pair, (s) => !s.includes('# Two') && s.split('\n---\n').length === 5, 'the second click did not delete the slide the menu named');
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {

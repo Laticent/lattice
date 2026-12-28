@@ -6473,7 +6473,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the focused block, in the full deck. A block that headings split is cut at that slide's heading first (deck-ops
 	// `cut`), so Duplicate, Delete and Move take one slide, not the whole block. The part counts only while the focus is
 	// on the block in view; a reader lens can show a block other than the focused one.
-	const hereAt: SlideAt = { unit: activeFullIndex, part: focusChunk === activeFullIndex ? Math.max(0, Math.min(focusSection, (deckIndex.units[activeFullIndex]?.parts.length ?? 1) - 1)) : 0 };
+	const hereUnit = deckIndex.units[activeFullIndex];
+	const hereAt: SlideAt = { unit: activeFullIndex, part: focusChunk === activeFullIndex ? Math.max(0, Math.min(focusSection, (hereUnit?.parts.length ?? 1) - 1)) : 0 };
 	/** `at` for a menu or the gallery, which acts later: it keeps meaning the slide it opened on, wherever a co-editor's changes
 	 *  move that meanwhile. */
 	const held = (at: SlideAt): SlideAt => {
@@ -6486,7 +6487,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	};
 	const renderedSlides = deckIndex.units.reduce((n, u) => n + u.parts.length, 0);
 	const atFirstSlide = hereAt.unit <= 0 && hereAt.part <= 0;
-	const atLastSlide = hereAt.unit >= deckIndex.units.length - 1 && hereAt.part >= (deckIndex.units[hereAt.unit]?.parts.length ?? 1) - 1;
+	const atLastSlide = hereAt.unit >= deckIndex.units.length - 1 && hereAt.part >= (hereUnit?.parts.length ?? 1) - 1;
 	// The slide in view is hidden (`@meta{hide}`): the palette offers Show slide in place of Hide slide.
 	const hereHidden = isHiddenAt(source, hereAt, deckIndex);
 	// Each op takes the slide it acts on: the current one, or the slide whose menu is open (fixed when it opened). It
@@ -6560,7 +6561,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (clipDown) setDeckVenue(clipDown.value);
 	};
 	// The slide menu's open slide and how it opened (THE SLIDE MENU, below).
-	const [stripMenu, setStripMenu] = React.useState<{ at: SlideAt; via: StripVia } | null>(null);
+	const [stripMenu, setStripMenu] = React.useState<{ at: SlideAt; id?: unknown; via: StripVia } | null>(null);
 	// In a shared Live session Delete confirms in place: the menu's first pick ARMS its Delete (it turns into a
 	// confirm that names the slide), a second pick within 3s deletes; it disarms itself otherwise.
 	const [deleteArmed, setDeleteArmed] = React.useState(false);
@@ -6572,9 +6573,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const t = setTimeout(() => setDeleteArmed(false), 3000);
 		return () => clearTimeout(t);
 	}, [deleteArmed, stripMenuOpen]);
-	// Re-arm fresh for whatever slide is current — never carry an arm across a nav.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: disarm on slide change only.
-	React.useEffect(() => setDeleteArmed(false), [hereAt.unit, hereAt.part]);
 	// One tap deletes, because ⌘Z can always put it back (§7). It asks first only while other people are
 	// in a Live session with you: their view changes too, and an Undo after they have typed may no longer apply.
 	const othersLive = live.view.people.some((p) => !p.me);
@@ -6651,12 +6649,19 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// moment its slide stops being current any other way (an op, a pick, a key), so it never offers to act on a slide
 	// the author has left.
 	const stripMenuLanded = React.useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the current slide changes, on that render's deck.
 	React.useEffect(() => {
+		// Re-arm fresh for whatever slide is current: an arm is never carried to another slide, only to the menu's own
+		// slide under a new number.
+		const own = stripMenu?.id === hereUnit?.id;
+		if (!own) setDeleteArmed(false);
 		setStripMenu((m) => {
 			if (!m) return m;
 			if (!stripEditable) return null;
 			const here = m.at.unit === hereAt.unit && m.at.part === hereAt.part;
 			if (here) stripMenuLanded.current = true;
+			// The same slide under a new number: a co-editor added or removed one above it.
+			else if (own && shared()) return { ...m, at: held(hereAt) };
 			return here || !stripMenuLanded.current ? m : null;
 		});
 	}, [stripEditable, hereAt.unit, hereAt.part]);
@@ -6669,7 +6674,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// to say so, and an unlanded menu would outlive its slide.
 		stripMenuLanded.current = at.unit === hereAt.unit && at.part === hereAt.part;
 		goToSlideLatest.current(i, { section: at.part, focus: false, expand: false });
-		setStripMenu({ at: held(at), via });
+		setStripMenu({ at: held(at), id: deckIndex.units[at.unit]?.id, via });
 	};
 	/** Delete a slide the way every door does: at once with an Undo, or, while others are in a Live session, after the
 	 *  menu's confirm, which names the slide. */
@@ -6891,13 +6896,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A `---` slide split on its headings is several engine slides: the photo read is the heading part on screen (the preview
 	// frame holds that one slide; its heading and photo address confirm it), while the finding keeps the `---` slide's number,
 	// as lint's findings do (PR #3239).
-	const activeParts = deckIndex.units[activeFullIndex]?.parts.length ?? 1;
+	const activeParts = hereUnit?.parts.length ?? 1;
 	// Clamped to the slide's parts: `partText` does not clamp, and a part past the end reads from the deck's start.
 	const activePart = activeParts > 1 ? Math.max(0, Math.min(viewSection, activeParts - 1)) : 0;
 	const photoChunk = activeParts > 1 ? partText(deckIndex, activeFullIndex, activePart) : activeChunk;
-	const photoSection = deckIndex.units[activeFullIndex] ? flatPart(deckIndex, activeFullIndex, activePart) : activeFullIndex;
+	const photoSection = hereUnit ? flatPart(deckIndex, activeFullIndex, activePart) : activeFullIndex;
 	// Where the part starts in the deck, so what it inherits is read at its own place, not by finding its text.
-	const photoAt = deckIndex.units[activeFullIndex] ? partStart(deckIndex, activeFullIndex, activePart) : undefined;
+	const photoAt = hereUnit ? partStart(deckIndex, activeFullIndex, activePart) : undefined;
 	const { verdict: photoVerdict, fresh: photoFresh, findings: photoFindings, settled: photoSettled } = usePhotoContrast(photoChunk, activeFullIndex, source, photoContext, onPreviewPaint, photoSection, photoAt);
 	// The one click the photo verdict offers, the same edit the editor's button makes (photo-verdict.ts `applyFix`). Never
 	// applied on its own. Loaded with the verdict, which is already in memory by the time a button shows.
@@ -7030,8 +7035,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// The chat's change card applies and undoes one slide at a time. Its card keeps ONE History entry: the first
 	// action saves the deck as it was before the card, and later ones only relabel that entry, so a busy card never
 	// pushes the author's own versions out of the 25 slots (engineering/decisions/2026-11-19-chat-card-apply-undo.md §6).
-	// Returns that entry's id for the card to keep. Each action is still its own undo step (⌘Z), named by `step`.
-	const applyChatEdit = (next: string, opts?: ChatApplyOpts): string | null => {
+	// Returns that entry's id for the card to keep, or false when a live session refused the edit (and said so). Each action is still its own undo step (⌘Z), named by `step`.
+	const applyChatEdit = (next: string, opts?: ChatApplyOpts): string | null | false => {
 		const cur = sourceRef.current;
 		let entry: string | null = opts?.checkpoint ?? null;
 		// NO_ENTRY: this card must never save an entry of its own (Auto saved one before it applied, or the card's
@@ -7048,7 +7053,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		// An entry that fell out of the 25 is not replaced: the deck it held is gone, and a new one would not be it.
 		const now = setSource(next, { label: opts?.step ?? 'AI chat edit', origin: 'ai', on: shown() });
-		if (now === cur && now !== next) return entry;
+		if (now === cur && now !== next) return false;
 		noteAiEdit(cur, now);
 		goToChunk(Math.max(0, slideNow((opts?.slide ?? 1) - 1, next)), { after: now });
 		// The AI edit jumps the preview to the changed slide — reveal a collapsed preview so
@@ -7260,7 +7265,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 													return;
 												}
 												setCheckpoints(saveCheckpoint(deck.id, source, 'Before profile change', Date.now()));
-												setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings', on: source });
+												if (setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings', on: source }) === source) return; // refused: the session has said so
 												setProfileOverride(null);
 												notify(`Deck now declares profile: ${profileOverride}.`);
 											});

@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import { setFrontMatterTerms, type TermEntry } from '@/lib/front-matter';
 import { termEntries } from '@/lib/resolve-narration';
 import { addAfterAt, deleteAt, dropAt, moveAt } from '../deck-apply';
-import { mergeTerms, onMovedSlide, placeIn, slideIn } from './session-click';
+import { mergeTerms, onMovedSlide, placeIn, slideIn, wordsShown } from './session-click';
 import { editOf, TextCarry } from './text-carry';
 
 // Where a slide on screen stands in a newer text, one rule at a time. The rules together, over random edits, are in
@@ -30,7 +30,7 @@ function deck(...slides: string[]) {
 		if (!v) throw new Error('the deck on screen is lost');
 		return v;
 	};
-	return { text, theirs, now: () => y.toString(), slide: (i: number) => slideIn(view(), y.toString(), i), moved: (next: string) => onMovedSlide(view(), y.toString(), next), place: (p: { unit: number; part: number }, how?: 'exact') => placeIn(view(), y.toString(), p, how) };
+	return { text, theirs, now: () => y.toString(), slide: (i: number) => slideIn(view(), y.toString(), i), moved: (next: string) => onMovedSlide(view(), y.toString(), next), shown: (p: { unit: number; part: number }) => wordsShown(text, y.toString(), p), place: (p: { unit: number; part: number }) => placeIn(view(), y.toString(), p) };
 }
 
 describe('slideIn: the slide on screen, by its number in the newest text', () => {
@@ -47,6 +47,13 @@ describe('slideIn: the slide on screen, by its number in the newest text', () =>
 		two.theirs((s) => deleteAt(s, at(0)).source);
 		two.theirs((s) => s.replace('Then the plan', 'Then our plan'));
 		expect(two.slide(0), 'the other Agenda is not it').toBe(null);
+	});
+
+	it('refuses when its heading is on a new slide and it stands where it was under another one', () => {
+		const d = deck(slide(FIRST, 'One'), slide(SECOND, 'Two'));
+		d.theirs((s) => s.replace('# Two', '# Our plan'));
+		d.theirs((s) => `${s}${SEP}${slide(THIRD, 'Two')}`);
+		expect(d.slide(1)).toBe(null);
 	});
 
 	it('knows a slide with a shared heading after most of it was written anew', () => {
@@ -94,7 +101,7 @@ describe('placeIn', () => {
 		const edited = deck(parts('One', 'Two', 'Three'));
 		edited.theirs((s) => s.replace('What Two says', 'What Two THEIRS says'));
 		expect(edited.place(at(0, 1))).toEqual(at(0, 1));
-		expect(edited.place(at(0, 1), 'exact')).toBe(null);
+		expect([edited.shown(at(0, 0)), edited.shown(at(0, 1))], 'only the part they changed holds words not on screen').toEqual([true, false]);
 	});
 });
 
