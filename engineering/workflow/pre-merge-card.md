@@ -77,6 +77,14 @@ them before the code (§Proof plan first), so by the time the card is posted the
 no session can reach. If
 nothing would raise it, say so; `very high` with no raise-path is a legitimate answer.
 
+**Say up front what gets worse than `main`** (owner, 2026-12-28, command center event `9fe63399`: "we can't
+introduce defects while fixing defects"). When a change makes any case worse than `main`, even a rare one
+and even if the change is better overall, `pick.why` starts with "worse than main:" and names it, so it
+is in the card's first lines. If there are several, `pick.why` gives the count and a list right under the
+card names each one. This means a defect; a speed trade-off goes in `proof.gaps`. **It is not a ban**:
+asked for a standing rule that such a change can't ship, the owner answered "this should be on a case by
+case basis right?" (event `fa2f2276`), so the owner decides each one.
+
 **The ceiling: below VERY HIGH, say why it stops there.** A card below
 `very high` can carry a `ceiling` block: `why` it cannot go higher, what it `takes`, and `who` could
 do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
