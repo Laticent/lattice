@@ -111,6 +111,10 @@ add the browser table to every card").
 - **The real iPhone has no row.** It stays UNVERIFIED in `not run` (#23). A clean iPhone Simulator
   cell can still lift a Studio UI card to `VERY HIGH` (owner, 2026-12-27; §The raise loop); an
   UNVERIFIED Simulator cell on that card holds it at `HIGH`, as before.
+- **Only phone claims count for that** (owner, 2026-12-28, command center event `e7819835`: "Phone
+  claims only (Recommended)"). `VERY HIGH` needs a clean Simulator run, upright and sideways, of
+  everything the change does on phones. A claim that does not apply to a phone gets
+  `unverified: desktop only` in the iPhone Simulator row and does not hold the grade.
 - **No browser, one line.** Engine-only, docs-only and tooling changes write
   `browsers: "no browser surface: <why>"` instead of the table.
 
