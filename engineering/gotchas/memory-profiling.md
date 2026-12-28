@@ -148,13 +148,13 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   2. **One promise that never settles, shared.** Each `.then` on it stays as long as the promise does, with all it holds.
   3. **`text.slice(…)` kept in a cache or a history.** From 13 characters up, V8 keeps the whole string behind the slice.
 - **Mitigation** — (1) make one of the two hold nothing: a plain function when nothing memoized receives it, a function made
-  outside the component from the values it needs (`posterKeys`, StudioMap.tsx), or a stable callback that reads a ref.
+  outside the render function from the values it needs (`posterKeys`, StudioMap.tsx), or a stable callback that reads a ref.
   (2) Make a new promise each time. (3) `structuredClone` the slice before you keep it (`unsliced`, `lib/filo/patch.ts`).
   A Yjs doc keeps the string you insert too, so copy that as well (`applyLineDiff`, `lib/vault/deck-doc.ts`).
   `docs/e2e/studio-edit-memory.spec.ts` counts the whole decks in the heap after 24 more edits; add a case there for a new
   surface that stays open while the author types. A leak in kept slices needs a unit test with `heapHeld`
   (`lib/heap-held.test-helper.ts`): that spec types single letters, too short to show it in undo, and its fixture keeps
   decks in localStorage, so the vault does not run.
-- **Triggered by** — `useCallback`s with different dependencies in one component that stays mounted while the deck changes.
+- **Triggered by** — `useCallback`s with different dependencies in one React view that stays mounted while the deck changes.
 - **Removable when** — never; it is how closures and V8 strings work.
-- **Commits** — the fix for #4609.
+- **Commits** — PR #4658 (issue #4609).
