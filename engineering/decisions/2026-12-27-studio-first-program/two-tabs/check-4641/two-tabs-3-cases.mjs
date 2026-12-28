@@ -23,7 +23,7 @@ const stored = async (ctx) => { const z = await ctx.newPage(); await z.goto(U + 
 	out.sort((a, b) => a.when - b.when); const ls = Object.keys(localStorage).filter((k) => localStorage.getItem(k).includes('The room gets it')).map((k) => `${k}=${count(localStorage.getItem(k))}`); return { files: out, ls }; }); await z.close(); return o; };
 const G = +(process.env.WAITTYPE ?? 2000); const TOG = process.env.TOGETHER !== '0'; const KEY = +(process.env.KEYMS || 0);
 const CASES = { async pair(ctx) {
-	const a = await open(ctx); await live(a); await editor(a, +(process.env.SEEDAT ?? 2)); await a.keyboard.type(' SEED', { delay: KEY }); await nap(4000); await a.close(); const st0 = process.env.DUMP ? await stored(ctx) : undefined;
+	const a = await open(ctx); await live(a); await editor(a, +(process.env.SEEDAT ?? 2)); await a.keyboard.type(' SEED', { delay: KEY }); await nap(+(process.env.FIRST ?? 4000)); await a.close(); const st0 = process.env.DUMP ? await stored(ctx) : undefined;
 	ctx.p2 = true; let p, q; if (TOG) [p, q] = await Promise.all([open(ctx), open(ctx)]); else { p = await open(ctx); await live(p); q = await open(ctx); }
 	await live(p); await live(q); await nap(G); const cnt = (t) => ['SEED', 'TABONE', 'TABTWO', 'The room gets it'].map((w) => t.split(w).length - 1).join(',');
 	await p.bringToFront(); await editor(p, 0); const p0 = cnt(await text(p)); await p.keyboard.type(' TABONE', { delay: KEY }); const p1 = cnt(await text(p));
@@ -37,6 +37,19 @@ const CASES = { async pair(ctx) {
 		await q.bringToFront(); await editor(q, 0); const saw = !!(await until(async () => { const t = await text(q); return t.includes('TABONE') && t.includes('EXTRALINE'); }, 12000));
 		if (saw) { await editor(q, 0); for (let i = 0; i < 3; i++) await q.keyboard.press('Backspace'); await q.keyboard.type('FIXED'); await q.evaluate(() => { const pm = [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length); const l = [...pm.querySelectorAll('p,h1,h2,h3')].find((e) => e.textContent === 'EXTRALINE'); pm.focus(); const g = getSelection(); g.selectAllChildren(l); g.collapseToEnd(); }); for (let i = 0; i < 10; i++) await q.keyboard.press('Backspace'); }
 		await p.bringToFront(); await editor(p, 2); await p.keyboard.type(' AGAIN'); await nap(8000); const c = (t) => ['SEED', 'TABONE', 'TABFIXED', 'EXTRALINE', 'AGAIN', 'The room gets it'].map((w) => t.split(w).length - 1).join(','); const live1 = c(await text(p)); const live2 = c(await text(q)); ctx.done = true; await p.close(); await q.close(); const t = await reread(ctx); const n = c(t); return { saw, ok: saw && n === '1,0,1,0,1,1', n, live1, live2 }; },
+	// Tab 1 types and is reloaded at once, in the middle of its save; tab 2 types on. (A reload keeps the tab's own copy.)
+	async reloadMid(ctx) {
+		const a = await open(ctx); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(4000); await a.close(); ctx.p2 = true; const [p, q] = await Promise.all([open(ctx), open(ctx)]); await live(p); await live(q); await nap(G);
+		await q.bringToFront(); await editor(q, 1); await p.bringToFront(); await editor(p, 0); await p.keyboard.type(' TABONE'); await nap(+(process.env.MID ?? 300)); await p.reload({ waitUntil: 'commit' }); await q.bringToFront(); await editor(q, 1); await q.keyboard.type(' TABTWO'); await live(p); await nap(8000); const c = (t) => ['SEED', 'TABONE', 'TABTWO', 'The room gets it'].map((w) => t.split(w).length - 1).join(','); ctx.done = true; await p.close(); await q.close(); const n = c(await reread(ctx)); return { ok: n === '1,1,1,1', n }; },
+	// Three tabs opened together, each types a word.
+	async three(ctx) {
+		const a = await open(ctx); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(4000); await a.close(); ctx.p2 = true; const T = await Promise.all([open(ctx), open(ctx), open(ctx)]); for (const p of T) await live(p); await nap(G); const W = [' TABONE', ' TABTWO', ' TABTHREE']; const at = [0, 1, 3];
+		for (let i = 0; i < 3; i++) { await T[i].bringToFront(); await editor(T[i], at[i]); await T[i].keyboard.type(W[i]); }
+		await nap(9000); ctx.done = true; for (const p of T) await p.close(); const t = await reread(ctx); const n = ['SEED', 'TABONE', 'TABTWO', 'TABTHREE', 'The room gets it'].map((w) => t.split(w).length - 1).join(','); return { ok: n === '1,1,1,1,1', n }; },
+	// Both tabs type at the very same time, letter by letter.
+	async sameTime(ctx) {
+		const a = await open(ctx); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(4000); await a.close(); ctx.p2 = true; const [p, q] = await Promise.all([open(ctx), open(ctx)]); await live(p); await live(q); await nap(G);
+		await p.bringToFront(); await editor(p, 0); await q.bringToFront(); await editor(q, 1); await Promise.all([p.keyboard.type(' TABONE', { delay: 60 }), q.keyboard.type(' TABTWO', { delay: 60 })]); await nap(8000); ctx.done = true; await p.close(); await q.close(); const t = await reread(ctx); const n = ['SEED', 'TABONE', 'TABTWO', 'The room gets it'].map((w) => t.split(w).length - 1).join(','); return { ok: n === '1,1,1,1', n }; },
 	// Tab 1 types and closes at once; then tab 2 types (#4617).
 	async closeAtOnce(ctx) {
 		const a = await open(ctx); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(4000); await a.close(); ctx.p2 = true; const [p, q] = await Promise.all([open(ctx), open(ctx)]); await live(p); await live(q); await nap(G);
