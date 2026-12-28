@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
+import { framesPass, previewDecoded, recorded, recordGlows } from './glow-recorder';
 import { storagePin } from './storage-pin';
-import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, livePreview, setEditorContent, test } from './studio-fixture';
 
 // ── A baked finish glow never changes on a slide the audience can see ─────────────────────────
 //
@@ -9,10 +10,7 @@ import { expect, gotoStudio, LIVE_PREVIEW, livePreview, setEditorContent, test }
 // a slide only where the change cannot be seen: before the slide's first paint, or off screen. The first version
 // swapped it in whenever a bake finished, and the owner saw the slide flicker in Present (2026-12-22).
 //
-// THE RECORDER. On every animation frame of the Studio page, for every finish layer in every same-origin frame
-// (the editor preview and Present's live frame), it notes whether the finish layer shows the baked glow and whether it is
-// visible (its frame is laid out, not transparent, and it is inside the frame's viewport). A finish layer whose glow
-// changes between two frames in which it was visible both times is a violation.
+// THE RECORDER (glow-recorder.ts) notes on every frame which glow each visible finish layer shows.
 //
 // TWO ARMS. Warm: the pictures are ready before Present opens, so every slide shows the grain from its first paint
 // (what a person sees after editing for a while). Cold: Present opens before any picture exists, so the bake finishes
@@ -24,63 +22,6 @@ const SLIDES = 5;
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Present' });
 const presentFrame = (page: Page) => dialog(page).frameLocator('iframe.live');
 
-/** Start the per-frame recorder on the Studio page. Its findings are read with `recorded`. */
-function startRecorder(page: Page) {
-	return page.evaluate(() => {
-		type Rec = { violations: string[]; bakedSeen: number; frames: number };
-		const rec: Rec = { violations: [], bakedSeen: 0, frames: 0 };
-		(window as unknown as { __glowRec: Rec }).__glowRec = rec;
-		const ids = new WeakMap<Element, number>();
-		let next = 0;
-		const last = new Map<number, { baked: string; visible: boolean }>();
-		const frameVisible = (f: HTMLIFrameElement) => f.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-		const tick = () => {
-			// Scheduled first: a frame torn down mid-read throws (Firefox: "can't access dead object"), and a throw here
-			// must not end the recording.
-			requestAnimationFrame(tick);
-			rec.frames++;
-			for (const f of document.querySelectorAll('iframe')) {
-				try {
-					record(f);
-				} catch {
-					// a frame being replaced this instant; the next frame reads its successor
-				}
-			}
-		};
-		const visibleIn = (f: HTMLIFrameElement, doc: Document, bd: Element) => {
-			const r = bd.getBoundingClientRect();
-			const vw = doc.defaultView?.innerWidth ?? 0;
-			const vh = doc.defaultView?.innerHeight ?? 0;
-			const inside = r.width > 0 && r.bottom > 0 && r.right > 0 && r.top < vh && r.left < vw;
-			return inside && frameVisible(f) && bd.checkVisibility();
-		};
-		const record = (f: HTMLIFrameElement) => {
-			const doc = f.contentDocument;
-			if (!doc) return;
-			for (const bd of doc.querySelectorAll('section.finish > .finish-layer')) {
-				if (!ids.has(bd)) ids.set(bd, next++);
-				const id = ids.get(bd) as number;
-				const visible = visibleIn(f, doc, bd);
-				const baked = bd.getAttribute('data-glow-baked') ?? '';
-				const before = last.get(id);
-				if (before?.visible && visible && before.baked !== baked) {
-					rec.violations.push(`frame ${rec.frames}: finish layer ${id} in ${f.className || 'iframe'} changed from "${before.baked ? 'baked' : 'css'}" to "${baked ? 'baked' : 'css'}" while visible`);
-				}
-				if (visible && baked && f.closest('[role="dialog"]')) rec.bakedSeen++;
-				last.set(id, { baked, visible });
-			}
-		};
-		requestAnimationFrame(tick);
-	});
-}
-
-/** Let the recorder see `n` more animation frames, so a change on the slide now showing would be on the record. */
-async function framesPass(page: Page, n: number) {
-	const start = (await recorded(page)).frames;
-	await expect.poll(async () => (await recorded(page)).frames - start, { timeout: 10_000 }).toBeGreaterThanOrEqual(n);
-}
-
-const recorded = (page: Page) => page.evaluate(() => (window as unknown as { __glowRec: { violations: string[]; bakedSeen: number; frames: number } }).__glowRec);
 // Pictures drawn in the test deck's colors (the Studio's starter deck, open before the test types, has its own).
 const storeSize = (page: Page) =>
 	page.evaluate(() => {
@@ -113,7 +54,7 @@ const presentBaked = (page: Page) => presentFrame(page).locator('section.finish 
 /** Open the Studio with the recorder running, type the test deck, and wait until the preview has drawn its pictures. */
 async function recordDeckDrawn(page: Page) {
 	await gotoStudio(page, { query: '?tier=full' });
-	await startRecorder(page);
+	await page.evaluate(recordGlows);
 	await setEditorContent(page, DECK);
 	await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
 }
@@ -163,7 +104,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await setEditorContent(page, DECK);
 		// One picture per finish and color mix in the deck; the editor preview draws them while idle.
 		await expect.poll(() => storeSize(page), { timeout: 60_000 }).toBe(SLIDES);
-		await startRecorder(page);
+		await page.evaluate(recordGlows);
 		await openPresent(page);
 		// Slide 1 too: Present decodes its picture while its frame is still hidden, so the first slide shows the grain.
 		await expect(presentBaked(page)).toHaveCount(1, { timeout: 20_000 });
@@ -176,9 +117,7 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		// The preview shows the last slide (the caret ends there) with the CSS glow, before any picture exists.
 		await recordDeckDrawn(page);
 		// Its picture is drawn and decoded in the preview: the slide on screen holds its CSS glow until it leaves view.
-		await expect
-			.poll(() => page.evaluate((sel) => ((document.querySelector(sel) as HTMLIFrameElement | null)?.contentWindow as (Window & { __feybonGlowLocal?: { decoded: Set<string> } }) | null)?.__feybonGlowLocal?.decoded.size ?? 0, LIVE_PREVIEW), { timeout: 30_000 })
-			.toBeGreaterThan(0);
+		await expect.poll(() => previewDecoded(page), { timeout: 30_000 }).toBeGreaterThan(0);
 		const layer = livePreview(page).locator('section.finish > .finish-layer');
 		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
 		// Type into that slide: the host swaps it in place, and the replacement finish layer must not take the picture in view.
@@ -186,6 +125,34 @@ test.describe('finish glow bake: no change on a visible slide', () => {
 		await expect(livePreview(page).locator('section.finish')).toContainText('Still held.', { timeout: 20_000 });
 		await framesPass(page, 30);
 		await expect(layer).not.toHaveAttribute('data-glow-baked', /./);
+		expect((await recorded(page)).violations).toEqual([]);
+	});
+
+	test(`${tag} a drop to Lite keeps the grain on the slide being edited`, async ({ page }) => {
+		await recordDeckDrawn(page);
+		await expect.poll(() => previewDecoded(page), { timeout: 30_000 }).toBeGreaterThanOrEqual(SLIDES);
+		// Away and back: the slide is written again with its picture ready, so it shows the grain.
+		const slide = livePreview(page).locator('section.finish');
+		const title = (await slide.locator('h1').textContent()) ?? '';
+		await page.keyboard.press('ControlOrMeta+Home');
+		await expect(slide.locator('h1')).not.toHaveText(title, { timeout: 20_000 });
+		await page.keyboard.press('ControlOrMeta+End');
+		await expect(slide.locator('h1')).toHaveText(title, { timeout: 20_000 });
+		const layer = slide.locator('> .finish-layer');
+		await expect(layer).toHaveAttribute('data-glow-baked', /./, { timeout: 20_000 });
+		// What a late measurement or the person's choice does (src/lib/device-tier.ts `apply`). It has to last: this page is
+		// pinned to Full, and its own measurements write that again whenever they land.
+		await page.evaluate(() => {
+			const root = document.documentElement;
+			const set = root.setAttribute.bind(root);
+			root.setAttribute = (name, value) => set(name, name === 'data-device-tier' ? 'lite' : value);
+			root.setAttribute('data-device-tier', '');
+		});
+		await page.keyboard.type(' Still grained.');
+		await expect(slide).toContainText('Still grained.', { timeout: 20_000 });
+		await framesPass(page, 30);
+		await expect(layer).toHaveAttribute('data-glow-baked', /./);
+		await expect(page.locator('html')).toHaveAttribute('data-device-tier', 'lite');
 		expect((await recorded(page)).violations).toEqual([]);
 	});
 
@@ -214,7 +181,7 @@ test.describe('finish glow bake: sharp screens keep the CSS glow', () => {
 
 	test('@gecko at 2x nothing bakes, in the preview or Present', async ({ page }) => {
 		await gotoStudio(page, { query: '?tier=full' });
-		await startRecorder(page);
+		await page.evaluate(recordGlows);
 		expect(await page.evaluate(() => window.devicePixelRatio)).toBeGreaterThanOrEqual(2);
 		await setEditorContent(page, DECK);
 		await expect(page.locator('iframe.live').first()).toBeAttached();

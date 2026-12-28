@@ -3,6 +3,7 @@ import { type ComponentProps, StrictMode, useMemo } from 'react';
 import { noteError } from '@/lib/crash-sentinel';
 import { startDeviceGate } from '@/lib/device-gate';
 import { ErrorBoundary } from '../ErrorBoundary.tsx';
+import { afterFirstSlideAndPause, firstSlideShown } from './first-slide';
 import { withUnpackedNames } from './lint-vocab-names';
 import StudioShell from './StudioShell.tsx';
 
@@ -17,8 +18,8 @@ import StudioShell from './StudioShell.tsx';
 // costs nothing at runtime.
 // The device gate (device-capability-tiers §6): shows the decline screen over the Studio and Present when the tier reads
 // "unsupported". Started here, at the island's module load, so it adds no tag to the Studio's HTML; the Studio's warm-up
-// decides the tier.
-if (typeof document !== 'undefined') startDeviceGate();
+// decides the tier, or, on a first visit, the first slide that asks to bake its glow does.
+if (typeof document !== 'undefined') startDeviceGate({ firstSlide: firstSlideShown, probeAfter: () => new Promise<void>((resolve) => afterFirstSlideAndPause(resolve)) });
 
 export default function StudioIsland(props: ComponentProps<typeof StudioShell>) {
 	// The page ships the lint vocab's value lists packed into one string (HTML budget —
