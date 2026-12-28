@@ -285,6 +285,22 @@ describe('paintSavedSlide (the head part)', () => {
 			expect(painted()?.srcdoc).toContain(`src="${location.origin}/a.png"`);
 			expect(painted()?.srcdoc, '100 / the 640px box').toContain('--slide-edge-k: 0.15625;');
 		});
+		it('asks the engine to wait for the editor (studio-boot.ts) beside an editor, never on a phone or without a copy (#4601)', async () => {
+			const root = document.documentElement;
+			try {
+				for (const [bp, address, late] of [['wide', '', '1'], ['mobile', '', undefined], ['wide', '?deck=gallery', undefined]] as const) {
+					delete root.dataset.late;
+					root.dataset.ssrBp = bp;
+					history.replaceState(null, '', `${location.pathname}${address}`);
+					paintSavedSlide(SAVED_SLIDE_KEY);
+					await settle();
+					expect(root.dataset.late, `${bp} ${address}`).toBe(late);
+				}
+			} finally {
+				delete root.dataset.late;
+				delete root.dataset.ssrBp;
+			}
+		});
 		it('paints nothing for a link to another deck', async () => {
 			history.replaceState(null, '', `${location.pathname}?deck=gallery`);
 			paintSavedSlide(SAVED_SLIDE_KEY);

@@ -130,6 +130,25 @@ first visit on slow 4G.** Moving the full sheet to the end of the body instead b
 established. Tried and not worth it: dropping the monospace font's
 preload (0.01 s, inside the noise).
 
+## The editor goes before the engine
+
+The first slide cost WebKit's editor time: 0.14 to 0.45 s at the median, over seven runs of 15 to 40 alternated rounds
+(Linux, 1280 px, simulated 9 Mbps, HTTP/2). Chromium and Firefox showed no difference.
+
+`studio-boot.ts` starts the engine as the island's code lands. If `esm/chunks.json` answers before the Studio mounts, the
+engine's 50 files start at once and share the line with `ComposeView`, which then lands 0.25 s later. If it answers during
+the mount, the editor's file is already in. On `main` the engine went first in 1 of 24 visits; painting the slide adds
+about 60 ms of work just before the mount, and it went first in 16 of 24.
+
+So on a first visit whose slide is up beside an editor, `paintSavedSlide` sets `data-late` and the boot leaves the engine to
+the preview, which starts it as it mounts. The engine then never went first (0 of 40). The editor against `main`: +0.04 s
+(95% -0.01 to +0.09) over 20 rounds, +0.07 s (+0.06 to +0.09) over 40. The live slide replaces the copy about 0.3 s later
+than `main` shows its own, as it did before this change; the picture is the same. Phones keep the early engine: their
+editor waits for the first slide anyway.
+
+Tried and dropped: stilling the placeholder under the slide (gone in a 24-round rerun), asking for the editor's file beside
+the engine's (the files still shared the line), and starting the engine only once the editor's file was in (0.6 s worse).
+
 ## The slide outlives a slow engine
 
 The shell's backstop removed it 8 s after the app mounted, on the reasoning that a slower engine is a broken one. With a

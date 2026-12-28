@@ -274,6 +274,7 @@ export function paintSavedSlide(key: string): void {
 			?.then((c) => {
 				if (!c || !addressOpens(c.deckId) || !box.isConnected || document.getElementById('studio-ssr-shell')?.dataset.handoff) return;
 				const width = Number.parseFloat(root.style.getPropertyValue('--sb-w'));
+				if (root.dataset.ssrBp === 'wide') root.dataset.late = '1'; // the editor's file goes before the engine (studio-boot.ts)
 				paint({ ...c, html: c.html.replaceAll('%O%', location.origin).replace('%K%', String(100 / width)) });
 			})
 			.catch(() => {});
