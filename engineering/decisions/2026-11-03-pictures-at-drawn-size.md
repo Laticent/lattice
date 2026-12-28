@@ -145,8 +145,10 @@ scale)` pixels, where `k` is what the box asks of the picture (`object-fit` for 
 pixels). A Lanczos-3 resize (`docs/src/lib/lastra/resize.ts`), read off the photo in 64-row strips so a phone never holds a
 second full copy of it; the result is lossless PNG, so the shrink adds no compression of its own.
 
-**Since 2026-12-27 the resize no longer holds the page.** It gives the page a turn after each 64-row strip
-(`lanczosResizeAsync`), in the Studio and on the command line alike, with the same bytes. A worker was the other choice:
+**Since 2026-12-27 the resize no longer holds the page.** It works for about 50 ms, then gives the page a turn at the
+next 64-row strip (`lanczosResizeAsync`), in the Studio and on the command line alike, with the same bytes. A turn after
+every strip was tried first: each turn lets the page repaint, and in WebKit an export of 16 photos took 2.5 s longer
+(36.8 s to 39.3 s). On a slow device one strip already takes that long, so the page still gets a turn after each. A worker was the other choice:
 it needs the whole photo's pixels at once (48 MB for 12 megapixels), which the strips exist to avoid on a phone.
 
 The same work also ran four times slower in a Studio that had been used for a while. The slide map had shrunk its posters

@@ -4,6 +4,7 @@
  * export e2e; these pin the numbers that decide how far a picture is shrunk, since a wrong one would blur a photo.
  */
 const test = require('node:test');
+const { mock } = require('node:test');
 const assert = require('node:assert/strict');
 
 const load = () => import('../../../lib/core/slide-camera.mjs');
@@ -45,9 +46,12 @@ test('objectFitScale follows object-fit', async () => {
 /**
  * Run `fn` with canvases that copy the source 1:1 for a source-rectangle draw, as a browser does for an upright photo (an
  * EXIF-rotated one too: measured in Chromium and WebKit, a strip read by source rectangle matches one whole-image draw byte for
- * byte). They are the page's own document's: the camera makes its canvases there, whatever document the slide is in.
+ * byte). They are the page's own document's: the camera makes its canvases there, whatever document the slide is in. Each strip
+ * takes `stripMs` on a clock of its own, so when the page gets a turn does not depend on this machine.
  */
-async function withCanvases(src, nw, fn) {
+async function withCanvases(src, nw, fn, stripMs = 60) {
+  let clock = 0;
+  const now = mock.method(performance, 'now', () => clock);
   const real = { ImageData: globalThis.ImageData, document: globalThis.document };
   const seen = { canvases: [], put: null, drawnInTurn: [] };
   let turn = 0;
@@ -74,6 +78,7 @@ async function withCanvases(src, nw, fn) {
         drawImage(_img, sx, sy, sw, sh, dx, dy, dw, dh) {
           assert.ok(sw === dw && sh === dh && sx === 0 && dx === 0 && dy === 0, 'a strip is a 1:1 copy');
           seen.drawnInTurn.push(turn);
+          clock += stripMs;
           for (let r = 0; r < sh; r++) buf.set(src.subarray((sy + r) * nw * 4, ((sy + r) * nw + sw) * 4), r * c.width * 4);
         },
         getImageData: (_x, _y, w, h) => ({ data: buf.slice(0, w * h * 4) }),
@@ -90,6 +95,7 @@ async function withCanvases(src, nw, fn) {
     return await fn(seen);
   } finally {
     running = false;
+    now.mock.restore();
     Object.assign(globalThis, real);
   }
 }
@@ -98,7 +104,7 @@ const NW = 301;
 const NH = 203; // three full 64-row strips and a short one of 11
 const photo = () => Uint8ClampedArray.from({ length: NW * NH * 4 }, (_, i) => (i % 4 === 3 ? 255 : (i * 7919) % 256));
 
-test('resamplePicture: reads the photo a strip per turn, and writes exactly what the whole-array resize writes', async () => {
+test('resamplePicture: on a slow device reads the photo a strip per turn, and writes exactly what the whole-array resize writes', async () => {
   const { lanczosResize } = await import('@laticent/lastra');
   const { resamplePicture } = await load();
   const src = photo();
@@ -109,6 +115,20 @@ test('resamplePicture: reads the photo a strip per turn, and writes exactly what
     assert.deepEqual([seen.canvases[0].width, seen.canvases[0].height], [0, 0], 'the scratch canvas is released');
     assert.equal(new Set(seen.drawnInTurn).size, 4, 'four strips, each in a turn of its own: the page is never held for the whole photo');
   });
+});
+
+test('resamplePicture: on a quick device the page gets a turn after about 50 ms of work, not after every strip', async () => {
+  const { resamplePicture } = await load();
+  await withCanvases(
+    photo(),
+    NW,
+    async (seen) => {
+      await resamplePicture({}, NW, NH, 100, 67);
+      const perTurn = [...new Set(seen.drawnInTurn)].map((t) => seen.drawnInTurn.filter((x) => x === t).length);
+      assert.deepEqual(perTurn, [2, 2]);
+    },
+    25,
+  );
 });
 
 test('shrunkPicture: two captures that want one picture share one shrink, and a failed one is tried again', async () => {
