@@ -1,8 +1,10 @@
 // The Studio's glue to Filo: the commit rules of engineering/decisions/2026-10-27-filo-undo-history.md
 // §3.2, and who owns ⌘Z for a focused element (§3.5).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createFilo, History } from '@/lib/filo';
-import { commitSource, historyInput, type StampedIntent, slideBoundary, undoChord, undoOwner } from './studio-filo';
+import { commitSource, historyInput, LOAD, type SetSource, type StampedIntent, slideBoundary, undoChord, undoOwner } from './studio-filo';
 import { newDeckSource } from './studio-store';
 
 let seq = 0;
@@ -165,5 +167,21 @@ describe('undoOwner — who owns ⌘Z for the focused element', () => {
 	it('a dialog over the Studio is not where the deck is', () => {
 		expect(undoOwner(el('<div role="dialog"><button>Close</button></div>', 'button'))).toBe('yield');
 		expect(undoOwner(el('<div aria-modal="true"><button>x</button></div>', 'button'))).toBe('yield');
+	});
+});
+
+describe('SetSource: a write says which text it was made on', () => {
+	it('does not compile without it (checked by tsc, which fails on an unused @ts-expect-error)', () => {
+		const setSource = ((next: string | ((s: string) => string)) => (typeof next === 'function' ? next('newest') : next)) as SetSource;
+		// @ts-expect-error A text made beforehand, and no word of what it was made on.
+		setSource('text', { label: 'A button', origin: 'studio' });
+		expect(setSource('text', { label: 'A button', origin: 'studio', on: 'seen' })).toBe('text');
+		expect(setSource('text', LOAD)).toBe('text');
+		expect(setSource((s) => `${s}!`, { label: 'A button', origin: 'studio' })).toBe('newest!');
+	});
+	it('no control goes past it: outside the commit path, only Compose puts a text in, through the same share step', () => {
+		const shell = readFileSync(join(__dirname, 'StudioShell.tsx'), 'utf8');
+		const rest = shell.slice(shell.indexOf('filo:commit-path end'));
+		expect(rest.match(/\blandSource\(.{0,30}/g)).toEqual([expect.stringContaining("landSource(share(src, on, 'compose')")]);
 	});
 });
