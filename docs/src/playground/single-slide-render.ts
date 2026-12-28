@@ -24,12 +24,12 @@
 
 import { unclosedSectionAt } from '@laticent/ordito';
 import type { CssUrl } from '@laticent/segno-languages/css';
-import { whenIdle } from '@/components/landing/when-idle';
 import { isChunkLoadError } from '@/lib/chunk-load';
 import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
 import { pluginsUsed } from '@/lib/plugin-use';
 import { FACED_PLUGINS } from '@/lib/theme-font-urls.mjs';
+import { whenIdle } from '@/lib/when-idle';
 import { paneLayoutsSig } from '@/playground/pane-sheet-sig.js';
 import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';

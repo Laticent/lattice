@@ -1,8 +1,8 @@
 import * as React from 'react';
 import { decide, readSignals } from '@/lib/prefetch-engine';
+import { whenIdle } from '@/lib/when-idle';
 import type { CloseScreensData } from './CloseScreens';
 import type { VenueDemoData } from './VenueDemo';
-import { whenIdle } from './when-idle';
 
 // The thin, EAGER half of the below-the-fold venue demo. The home page sits under an eager-JS
 // ceiling (check-route-budget.mjs), and the demo's body (three slides and the verdicts) costs
