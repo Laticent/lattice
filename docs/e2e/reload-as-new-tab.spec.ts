@@ -6,9 +6,9 @@ import { deckEditorText, expect, gotoStudio, reloadAsNewTab, test } from './stud
 // it has open (`reassert` in components/studio/studio-store.ts). A seed that cleared `?deck=` before that is undone, and
 // the reload opens the welcome deck instead of the seeded one. So `reloadAsNewTab` waits for `load` before it seeds.
 //
-// The test holds an image of its own, so `load` cannot land, then calls the helper. The check
-// that follows reaches the page behind the helper's first call into it: a helper that seeds at once has seeded by then,
-// on a page that has not loaded. Only then is the image let go. Every wait is a signal (#32).
+// The test holds an image of its own, so `load` cannot land, then calls the helper. The check runs right after the
+// helper starts, so a helper that seeds at once has already seeded a page that has not loaded. Only then is the image
+// let go. Every wait is a signal (#32).
 
 const DECK = { id: 'seeded-after-load', title: 'Seeded after load', text: '# Seeded after load\n\n- opened by the reload\n' };
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
