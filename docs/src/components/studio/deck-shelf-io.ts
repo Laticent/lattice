@@ -223,8 +223,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			if ((error as { deckHeld?: boolean } | null)?.deckHeld) {
 				held.add(id);
 				failedBase.delete(id); // the doc has that edit now: from there, the next save would add it again
-			}
-			else if (!failedBase.has(id)) failedBase.set(id, from);
+			} else if (!failedBase.has(id)) failedBase.set(id, from);
 			throw error;
 		}
 	}).then(
@@ -287,6 +286,8 @@ export function bringBackDeck(id: string, listed: string): Promise<UndoneFiles> 
 		try {
 			await dv.restore(id);
 			out = 'restored';
+			// The doc was read from the files again, so an edit only its memory held is gone: the next save starts from here.
+			if (held.delete(id)) failedBase.set(id, (await dv.readDeck(id)) ?? '');
 		} catch (err) {
 			// `exists`: a save made the deck again at this id first (it holds the place, as the Deleted tab's restore says).
 			if ((err as { code?: string } | null)?.code === 'exists') return;

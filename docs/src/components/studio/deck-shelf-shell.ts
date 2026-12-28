@@ -44,7 +44,8 @@ export function startShelf(s: ShelfShell): () => void {
 	else setTimeout(start, 0);
 	const stop = onDeckMerged(({ deckId, from, text }) => {
 		if (deckId !== s.deckId() || s.cleared()) return;
-		if (s.source() === from) {
+		if (s.source() === text) acceptDeckText(deckId, text);
+		else if (s.source() === from) {
 			s.cancelAutosave();
 			s.setSource(text, { label: 'Changes from another tab', origin: 'sync' });
 			acceptDeckText(deckId, text);

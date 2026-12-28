@@ -1181,6 +1181,7 @@ export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
 	if (stored != null) {
 		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
+		acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
 		return stored;
 	}
 	const entry = loadIndex().find((e) => e.id === deck.id);
@@ -1328,9 +1329,6 @@ export function saveActiveDeck(deckId: string, slideIndex: number, line?: string
 	const at = { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c };
 	write(ACTIVE_LS, at);
 	setTabDeck(asActive(at));
-	// No editor shows the deck this tab left: opened again, it shows what the shelf holds, so that is its base (#4618).
-	const left = wasHere && wasHere !== deckId ? shelf.get(wasHere) : undefined;
-	if (left) left.base = left.text;
 	if (was !== deckId || wasHere !== deckId) writeBootCache(deckId);
 }
 /** Forget the last-active pointer if it names `deckId` (a deck being deleted) — so it

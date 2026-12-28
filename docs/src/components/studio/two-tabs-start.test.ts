@@ -388,14 +388,43 @@ it('the deck is deleted in another tab while the second waits: it does not come 
 	expect(two.store.loadSource(ID)).toBeNull();
 });
 
-it('a deck heard changed before the editor listens, left and opened again: the change is not added twice', async () => {
+// As the shell does it: each way ends with `deckSourceFor` giving the editor its text.
+it.each([
+	['another deck, then this one', (s: Ed['store']) => { s.saveActiveDeck('deck-b', 0); s.saveActiveDeck(ID, 0); }],
+	['this deck picked again', () => {}],
+	['deleted, then Undo', (s: Ed['store']) => { s.stageDeckDelete(ID); s.saveActiveDeck('deck-b', 0); s.restoreDeckDelete(ID); s.saveActiveDeck(ID, 0); }],
+])('a deck heard changed before the editor listens, then loaded again (%s): the change is not added twice', async (_how, leave) => {
 	const a = await heardFromB();
-	a.store.saveActiveDeck('deck-b', 0);
-	a.store.saveActiveDeck(ID, 0);
-	const text = a.store.loadSource(ID) ?? '';
+	leave(a.store);
+	await a.store.deckVaultSettled();
+	const text = a.store.deckSourceFor({ id: ID } as never);
 	a.store.saveSource(ID, text.replace('## S1\n', '## S1\nfrom A\n'), { fromShell: true });
 	await a.store.deckVaultSettled();
 	once((await new DeckVault({ vault: a.handle, slot: 7 }).readDeck(ID)) ?? '', ['from A', 'from B']);
+});
+
+it.each([true, false])('a line typed on full storage, then the deck deleted here and on another device, then Undo: the line is saved (typed before the vault was read: %s)', async (early) => {
+	const one = await openEd('1');
+	if (!early) await one.store.decksReady();
+	const room = one.stall('fail');
+	one.type('early');
+	one.save();
+	await one.store.decksReady();
+	await one.store.deckVaultSettled();
+	room();
+	one.store.stageDeckDelete(ID);
+	const other = await openEd('2');
+	await other.store.decksReady();
+	other.store.deleteDeck(ID);
+	await other.store.deckVaultSettled();
+	await tick(200);
+	one.store.restoreDeckDelete(ID);
+	await tick(200);
+	await one.store.deckVaultSettled();
+	one.type('later');
+	one.save();
+	await one.store.deckVaultSettled();
+	once((await new DeckVault({ vault: one.handle, slot: 7 }).readDeck(ID)) ?? '', ['early', 'later']);
 });
 
 it('one tab, typed early while storage is full, then with room again: each line is saved once', async () => {
