@@ -230,6 +230,8 @@ export async function openSettled(browser, file, { width = 1280, height = 720 } 
   const page = await browser.newPage({ viewport: { width, height } });
   await page.goto(`file://${file}`, { waitUntil: 'networkidle', timeout: 180_000 });
   await page.evaluate(() => document.fonts.ready);
+  // A plain .html lays its far slides out one at a time (lib/export/offscreen-layout.js): read it once that is done.
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), undefined, { polling: 50 });
   await page.waitForTimeout(1500);
   return page;
 }
