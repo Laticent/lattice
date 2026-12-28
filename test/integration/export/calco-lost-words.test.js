@@ -2,9 +2,9 @@
  * Integration: an editable export never loses a word (#4698).
  *
  * `readSlide` with `hide` takes a word out of the slide's picture because the file carries it as text. A word that is hidden
- * and not in the file is nowhere at all: Safari on an iPhone did that to the first word of every line of code, because its
- * box list starts with an empty box after a line break. So the test counts: every word hidden from the picture is in the
- * file. It reads the whole layout gallery, once as Chromium reports the boxes and once with Safari's empty first box.
+ * and not in the file is nowhere at all: Safari on an iPhone did that to words of a code block that follow a line break,
+ * because their box list starts with an empty box. So the test counts characters: every one hidden from the picture is in
+ * the file. It reads the whole layout gallery, once as Chromium reports the boxes and once with Safari's empty first box.
  *
  * Slow tier: one CLI render and one Chromium launch.
  */
@@ -17,7 +17,7 @@ const { readSlide, restoreSlide } = require('@laticent/calco');
 const { trackPageWork } = require('../../helpers/page-settle');
 const { ROOT, runEmulator } = require('../../helpers/render');
 
-/** A range that starts after a line break gets an empty box first, at the end of the line above, as Safari on an iPhone seems to give it. */
+/** A range that starts after a line break gets an empty box first, at the end of the line above, as Safari on an iPhone gives it. */
 const safariBoxes = () => {
   const drawn = Range.prototype.getClientRects;
   window.__emptyFirst = 0;
