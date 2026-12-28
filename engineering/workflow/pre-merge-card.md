@@ -114,7 +114,8 @@ add the browser table to every card").
 - **Only phone claims count for that** (owner, 2026-12-28, command center event `e7819835`: "Phone
   claims only (Recommended)"). `VERY HIGH` needs a clean Simulator run, upright and sideways, of
   everything the change does on phones. A claim that does not apply to a phone gets
-  `unverified: desktop only` in the iPhone Simulator row and does not hold the grade.
+  `unverified: desktop only, <why a phone cannot reach it>` in the iPhone Simulator row and does not
+  hold the card at `HIGH`.
 - **No browser, one line.** Engine-only, docs-only and tooling changes write
   `browsers: "no browser surface: <why>"` instead of the table.
 
@@ -264,7 +265,7 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
    run goes through the command center (below); a full suite dispatch has its own concurrency
    group and cancels nobody.
-   Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
+   Without that run a card with a phone claim stops at `HIGH` (§The browser table). Even with it, the card lists the real iPhone as
    **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
    claim.
    **Never dispatch a harness run yourself: ask the command center for it.** The harness job
