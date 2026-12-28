@@ -735,6 +735,9 @@ switch between them. The scene's time, headline, sentence and link do not change
   screens are decoration, so they keep the placeholder and drop the card, whose hidden button the keyboard could
   reach. `slide-expand-zoom.spec.ts` reads the card from a picture of the page: Playwright calls a covered button
   visible, and its click went through.
+- **The slide keeps its own line.** A slide draws a line around itself, and the box that clips it can end on a
+  fraction of a pixel. At 820 px the clip rounded down and the bottom line was gone. The box now lets one pixel
+  past its edge (`overflow-clip-margin`), and `home-design-switch.spec.ts` reads the drawn line.
 - **Found on the way: a test that read six slides of nine.** `reader-alarms.spec.ts` checks that no slide on the
   page shows a reader an authoring alarm. It never scrolled, and a demo below the fold loads when a reader nears
   it, so the test read the previews that had loaded and passed over the rest without a word: the venue scene's

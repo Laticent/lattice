@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { ratio } from './color-contrast';
+import { drawnPixels } from './drawn-pixels';
 import { routeHolds } from './route-hold';
 import { headerReady } from './site-header';
 import { watchStillness } from './stillness';
@@ -35,6 +36,7 @@ import { watchStillness } from './stillness';
 //      says so after a wait, and takes it back if the loader comes. (A slide that cannot be drawn, and
 //      its Retry button: slide-expand-zoom.spec.ts.)
 //  12. In a 320 px window no label is cut and the frame stays inside the page.
+//  13. The slide keeps the line it draws around itself, bottom edge included.
 // Tagged @parity: desktop, and the touch projects at 1440, 820 and 390 (playwright.config.ts). On a
 // touch project every press below is a tap, the radios are 44px tall, and at 390 they take their
 // own row under the frame's title. All but the axe and palette-contrast tests also run in real
@@ -586,6 +588,28 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet in a 320 px window
 	// The three choices share one row, under the title.
 	const tops = await group.locator('label').evaluateAll((labels) => labels.map((l) => Math.round(l.getBoundingClientRect().top)));
 	expect(new Set(tops).size).toBe(1);
+});
+
+test.describe('at 820 px wide, with two device pixels to each CSS pixel', () => {
+	// Where the line was lost: the box that clips the slide ended on a fraction of a pixel, and the clip rounded down.
+	// In dark mode the line is lighter than the slide above it and the frame under it.
+	test.use({ viewport: { width: 820, height: 1000 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+
+	test('the slide keeps the line along its bottom edge', async ({ page }) => {
+		const { stage } = await openScene(page);
+		const host = stage.locator('.ds-layer[data-on] .live-host');
+		await host.scrollIntoViewIfNeeded();
+		/** How much lighter the lightest row at the slide's bottom edge is than the slide just above and the frame just below. */
+		const line = async () => {
+			const box = await host.boundingBox();
+			if (!box) return 0;
+			const strip = await drawnPixels(page, { x: Math.floor(box.x + box.width * 0.3), y: Math.floor(box.y + box.height) - 6, width: 2, height: 12 });
+			const rows = strip.map(([[r, g, b]]) => (r + g + b) / 3);
+			return Math.max(...rows) - Math.max(rows[0], rows[rows.length - 1]);
+		};
+		// About 70 of 255 with the line, 1 without it.
+		await expect.poll(line).toBeGreaterThan(30);
+	});
 });
 
 test.describe('with JavaScript off', () => {

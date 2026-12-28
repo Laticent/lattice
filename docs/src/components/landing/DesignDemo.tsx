@@ -116,7 +116,9 @@ export default function DesignDemo({ data }: { data: DesignDemoData }) {
 			}),
 		[],
 	);
-	const host = 'live-host relative m-0 aspect-video w-full overflow-hidden';
+	// The slide draws its own one-pixel edge, and the box that clips it can end on a fraction of a pixel.
+	// Where the two round apart the bottom line was cut (at 820 px, for one): a pixel of room keeps it.
+	const host = 'live-host relative m-0 aspect-video w-full overflow-clip [overflow-clip-margin:1px]';
 	return (
 		<div ref={root} className="contents">
 			{SLIDES.map((s) => {
