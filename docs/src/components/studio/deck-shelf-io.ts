@@ -209,7 +209,7 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 		// A save waits for the shelf to read the vault, so a save the last session could not finish (the boot cache's
 		// text) is known first and this one diffs from the vault's text (the red team's finding 2).
 		if (!fromHydrate) await shelfOf().decksReady().catch(() => {});
-		const from = failedBase.get(id) ?? (shelfOf().keyTexts.has(id) ? startIn(id, (await dv.fullText(id)) ?? '') : undefined) ?? base;
+		const from = failedBase.get(id) ?? base;
 		try {
 			const { merged } = await dv.save(id, from, source);
 			landed(id, source, merged);
@@ -342,20 +342,6 @@ function rewriteBootSlots(): void {
 	const open = shelfOf().openDeckId();
 	if (open && open !== active) shelfOf().writeBootCache(open);
 }
-/** Where this tab's edits start, for a deck it wrote to its localStorage key: the newest of its texts whose edits `text` has.
- *  Another tab may have written over them there, and then it is an older one, down to the text this tab opened (#4618). */
-function startIn(id: string, text: string): string | undefined {
-	const all = shelfOf().keyTexts.get(id);
-	shelfOf().keyTexts.delete(id);
-	if (!all) return undefined;
-	const count = (t: string, by: number, into: Map<string, number>) => {
-		for (const l of t.split('\n')) into.set(l, (into.get(l) ?? 0) + by);
-		return into;
-	};
-	const has = count(text, 1, count(all[0], -1, new Map()));
-	const holds = (t: string) => t === text || [...count(t, 1, count(all[0], -1, new Map()))].every(([l, n]) => (n > 0 ? (has.get(l) ?? 0) >= n : n === 0 || (has.get(l) ?? 0) <= n));
-	return all.findLast(holds) ?? all[0];
-}
 /** A new text for `id` from the vault: another tab's save, or a merge of this tab's save with one. */
 function heardDeck(id: string, text: string, from?: string): void {
 	shelfOf().vaultText.set(id, text);
@@ -368,7 +354,7 @@ function heardDeck(id: string, text: string, from?: string): void {
 	}
 	// No entry: a deck this tab opened before anything saved it, so its editor shows the text it opened (#4603). With
 	// neither, this tab never showed the deck's own text (a stand-in, or a deck not open), and the new text is the base.
-	const base = from ?? e?.base ?? startIn(id, text) ?? shelfOf().openedText.get(id) ?? text;
+	const base = from ?? e?.base ?? shelfOf().openedText.get(id) ?? text;
 	shelfOf().openedText.delete(id); // the shelf entry set below names the base from here on
 	// THIS tab's open deck, never the shared "last used" key: another tab's switch must not make this tab's deck look closed.
 	const active = shelfOf().openDeckId() === id;
@@ -775,19 +761,12 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	} catch {
 		return false;
 	}
-	// The key may hold what another tab typed, which the editor here has not shown: its text stays the base (#4618).
-	const open = shelfOf().openDeckId() === id;
-	const mine = open ? shelfOf().openedText.get(id) : undefined;
-	const from = startIn(id, text);
-	const base = (open ? from : undefined) ?? mine ?? text;
-	shelfOf().openedText.delete(id);
-	shelfOf().shelf.set(id, { text, base });
+	shelfOf().shelf.set(id, { text, base: text });
 	shelfOf().vaultText.set(id, text);
 	shelfOf().markVault(id, true);
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().remove(shelfOf().SRC_PREFIX + id);
 	shelfOf().writeBootCache(id);
-	if (mine !== undefined && mine !== text) for (const fn of shelfOf().mergedListeners) fn({ deckId: id, from: base, text });
 	return true;
 }
 /** Vault decks with their shelf text (the move-back reads these). */

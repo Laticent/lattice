@@ -21,7 +21,7 @@ import { legacyDecks, legacyRaw, returnDeckToLocal, shelfEngine, takeDeckIntoVau
 import { causeOf } from './media-store';
 import { studioVault, withMediaLock } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, forgiveAttemptOnLeave, MAX_DEAD_ATTEMPTS, settleMediaStorage } from './media-vault-move';
-import { deckDirection, decksReady, shelfInternals } from './studio-store';
+import { deckDirection, decksReady } from './studio-store';
 
 const ATTEMPT_KEY = 'feybon-deck-move-attempt';
 /** Set once this device has refreshed the backup for the deck move. */
@@ -228,11 +228,8 @@ export function moveDecksOutOfVault(): Promise<DeckMoveBackReport> {
 }
 
 /** At boot, off the paint path: the move, or the move-back on the way-back release. */
-export async function settleDeckStorage(): Promise<DeckMoveReport | DeckMoveBackReport> {
-	const done = await (deckDirection() === 'local' ? moveDecksOutOfVault() : moveDecksIntoVault());
-	// A deck still in its key stays there for this visit: nothing is left to combine its texts for (#4618).
-	if (!('moved' in done) || done.stopped || done.failed) shelfInternals.dropKeyTexts();
-	return done;
+export function settleDeckStorage(): Promise<DeckMoveReport | DeckMoveBackReport> {
+	return deckDirection() === 'local' ? moveDecksOutOfVault() : moveDecksIntoVault();
 }
 
 /** The Studio's one boot call: photos first (slice 2), then decks, then narration audio (slice 2b, last because it is

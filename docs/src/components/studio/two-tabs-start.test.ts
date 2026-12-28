@@ -66,11 +66,11 @@ function webLocks() {
 const HERE = import.meta.dirname;
 let code = '';
 beforeAll(async () => {
-	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell'; export { moveDecksIntoVault, settleDeckStorage } from './deck-vault-move';`;
+	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell';`;
 	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' } });
 	code = `${out.outputFiles[0].text}\nreturn tab;`;
 });
-type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf; moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault; settleDeckStorage: typeof import('./deck-vault-move').settleDeckStorage };
+type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
 /** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
 function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 	const own = new Map<string, string>();
@@ -170,16 +170,6 @@ async function freshDeck(): Promise<void> {
 	await dropCheckpoints(ID);
 	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
 }
-/** The deck as a new one is in its first seconds: in its localStorage key, which every tab writes, until a tab moves it. */
-async function freshKeyDeck(): Promise<void> {
-	await freshDeck();
-	const seed = new DeckVault({ vault: await openVault({ ...shared }), slot: 9 });
-	await seed.remove(ID, { trash: false });
-	mem.clear();
-	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false }]));
-	mem.set(`feybon-studio-src-${ID}`, JSON.stringify(START));
-	mem.set('feybon-deck-move-backed-up', '1');
-}
 beforeEach(freshDeck);
 const settle = async () => { for (let i = 0; i < 4; i++) { for (const e of eds) { e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
 function random(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -214,19 +204,6 @@ async function heardFromB(): Promise<Ed> {
 	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
 	return a;
 }
-it.each([true, false])('a deck still in its localStorage key, typed in from two tabs, then moved: each line is there once (editors listen: %s)', async (listen) => {
-	await freshKeyDeck();
-	const [a, b] = [await openEd('1'), await openEd('2')];
-	if (listen) for (const e of [a, b]) e.attach();
-	a.type('from A');
-	a.save();
-	b.type('from B');
-	b.save();
-	a.type('more from A');
-	a.save();
-	await a.moveDecksIntoVault();
-	once(await reopened(), ['from A', 'from B', 'more from A']);
-});
 it("the other tab's line, heard before this editor listens, is not deleted by the next save here", async () => {
 	const a = await heardFromB();
 	a.type('from A');
@@ -241,23 +218,20 @@ it.each([
 	[3, 'together'],
 	[2, 'later'],
 	[3, 'later'],
-	[2, 'on a deck in its key'],
-	[3, 'on a deck in its key'],
 	[2, 'mid-save'],
 	[3, 'mid-save'],
 ] as const)('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened %s)', async (tabs, opened) => {
 	const wrong: string[] = [];
 	const from = Number(process.env.SEED_FROM ?? 0);
 	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
-		const inKey = opened === 'on a deck in its key';
-		await (inKey ? freshKeyDeck() : freshDeck());
+		await freshDeck();
 		const rnd = random(seed);
-		// Each tab changes its own lines: two tabs changing one line is a conflict, not this test.
+		// Each tab changes its own lines, and deletes the others': two tabs changing one line at once is a conflict, not this test.
 		const own: Record<string, string[]> = { '1': ['x'], '2': ['y'], '3': [] };
 		const gone: string[] = [];
 		let typed = 0;
 		do await openEd(String(eds.length + 1));
-		while ((inKey || opened === 'together') && eds.length < tabs);
+		while (opened === 'together' && eds.length < tabs);
 		for (let step = 0; step < 14; step++) {
 			if (eds.length < tabs && rnd() < 0.3) {
 				if (opened === 'later') for (const e of eds) await e.store.deckVaultSettled();
@@ -278,10 +252,18 @@ it.each([
 				mine.splice(at, 1, ...(to === null ? [] : [to]));
 			} else if (roll < 0.65) e.save();
 			else if (roll < 0.8) e.attach();
-			else if (roll < 0.9 && inKey) void e.moveDecksIntoVault();
+			else if (roll < 0.9) {
+				// Another tab's line, as it is now and shown here.
+				const theirs = Object.values(own).filter((l) => l !== mine).flatMap((l) => l.filter((t) => count(e.src(), t)).map((t) => [l, t] as const));
+				const [lines, was] = theirs[Math.floor(rnd() * theirs.length)] ?? [];
+				if (lines && was) {
+					e.edit(was, null);
+					gone.push(was);
+					lines.splice(lines.indexOf(was), 1);
+				}
+			}
 			await tick(Math.floor(rnd() * 40));
 		}
-		if (inKey) await eds[0].moveDecksIntoVault();
 		const deck = await reopened();
 		const bad = Object.values(own).flat().filter((l) => (opened === 'mid-save' ? !count(deck, l) : count(deck, l) !== 1)).map((l) => `${l}: ${count(deck, l)}`);
 		if (opened !== 'mid-save') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
@@ -454,110 +436,6 @@ it.each([true, false])('a line typed on full storage, then the deck deleted here
 	one.save();
 	await one.store.deckVaultSettled();
 	once((await new DeckVault({ vault: one.handle, slot: 7 }).readDeck(ID)) ?? '', ['early', 'later']);
-});
-
-it.each([true, false])('a deck in its key, another tab saves without this one\'s line: the line stays on screen and is in the deck (editor listens: %s)', async (listen) => {
-	await freshKeyDeck();
-	const [a, b] = [await openEd('1'), await openEd('2')];
-	if (listen) a.attach();
-	a.type('from A');
-	a.save();
-	// B has not heard of A's save, or is a tab of an older version: it writes its own whole text.
-	b.type('from B');
-	b.save();
-	a.type('more from A');
-	a.save();
-	expect(a.src()).toContain('from A');
-	b.type('more from B');
-	b.save();
-	await b.moveDecksIntoVault();
-	once(await reopened(), ['from A', 'more from A', 'from B', 'more from B']);
-});
-
-it('a tab opened on what another had saved to the key: neither one\'s lines are doubled', async () => {
-	await freshKeyDeck();
-	const a = await openEd('1');
-	a.type('from A');
-	a.save();
-	const b = await openEd('2');
-	a.type('more from A');
-	a.save();
-	b.type('from B');
-	b.save();
-	await a.moveDecksIntoVault();
-	once(await reopened(), ['from A', 'more from A', 'from B']);
-});
-
-const kept = (e: Ed) => [...e.store.shelfInternals.keyTexts.values()].flat();
-const typeOn = (e: Ed, n: number) => { for (let i = 0; i < n; i++) { e.type(`line ${i}`); e.save(); } };
-
-it('the texts a tab remembers for a deck in its key: at most 40, the first of them the one it opened, and only 3 of a very large deck', async () => {
-	await freshKeyDeck();
-	const a = await openEd('1');
-	typeOn(a, 60);
-	expect([kept(a).length, kept(a)[0], kept(a)[39]]).toEqual([40, START, a.src()]);
-	a.type('x'.repeat(2_000_000));
-	a.save();
-	typeOn(a, 5);
-	expect([kept(a).length, kept(a)[0], kept(a)[2]]).toEqual([3, START, a.src()]);
-});
-
-it('they are let go once the deck is in the vault, moved by this tab or by another', async () => {
-	await freshKeyDeck();
-	const [a, b] = [await openEd('1'), await openEd('2')];
-	for (const e of [a, b]) { e.attach(); typeOn(e, 3); expect(kept(e)).not.toEqual([]); }
-	await b.moveDecksIntoVault();
-	await settle();
-	expect([kept(a), kept(b)]).toEqual([[], []]);
-});
-
-it('they are let go when another deck is typed in, and when a deck that is not open moves', async () => {
-	await freshKeyDeck();
-	const a = await openEd('1');
-	typeOn(a, 3);
-	mem.set('feybon-studio-src-other', JSON.stringify(START));
-	a.store.deckSourceFor({ id: 'other' } as never);
-	a.store.saveSource('other', `${START}more`, { fromShell: true });
-	expect([...a.store.shelfInternals.keyTexts.keys()]).toEqual(['other']);
-	typeOn(a, 1);
-	a.store.saveActiveDeck('other', 0);
-	await a.moveDecksIntoVault();
-	expect(kept(a)).toEqual([]);
-});
-
-it.each(['has no vault', 'cannot move its decks', 'keeps its decks in localStorage'])('a browser that %s remembers none once that is known', async (why) => {
-	await freshKeyDeck();
-	const a = await openEd('1');
-	typeOn(a, 3);
-	if (why === 'has no vault') a.pinStudioVault(null);
-	if (why === 'cannot move its decks') mem.set('feybon-deck-move-attempt', '3');
-	if (why === 'keeps its decks in localStorage') mem.set('feybon-deck-storage', 'local');
-	await a.settleDeckStorage();
-	expect(kept(a)).toEqual([]);
-	typeOn(a, 3);
-	expect(kept(a)).toEqual([]);
-	expect(JSON.parse(mem.get(`feybon-studio-src-${ID}`) ?? '')).toBe(a.src());
-});
-
-it('one tab, a deck in its key: each save writes the text it was given, byte for byte', async () => {
-	await freshKeyDeck();
-	const { store } = await openEd('1');
-	for (const text of [`${START}typed\r\n`, `${START}typed\r\nmore\n`, START.replace('x', 'typed')]) {
-		store.saveSource(ID, text, { fromShell: true });
-		expect(mem.get(`feybon-studio-src-${ID}`)).toBe(JSON.stringify(text));
-	}
-});
-
-it('storage blocked by the browser after the deck opened: a save reports it and does not throw', async () => {
-	await freshKeyDeck();
-	const { store } = await openEd('1');
-	const errors: unknown[] = [];
-	store.onSourceWriteError(({ error }) => errors.push(error));
-	const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
-	const spies = [vi.spyOn(localStorage, 'getItem').mockImplementation(blocked), vi.spyOn(localStorage, 'setItem').mockImplementation(blocked)];
-	expect(store.saveSource(ID, `${START}typed\n`, { fromShell: true })).toBe(false);
-	for (const spy of spies) spy.mockRestore();
-	expect(errors).toHaveLength(1);
 });
 
 it('one tab, typed early while storage is full, then with room again: each line is saved once', async () => {

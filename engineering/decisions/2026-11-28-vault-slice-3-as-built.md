@@ -168,24 +168,19 @@ merge or the save engine. Fixed:
 3. **Saved again after a failure.** A save that failed after its edit reached the doc left the older base in `failedBase`,
    so the next save added the edit again. Found by the review; one tab was enough. After an Undo of a delete the doc is
    read from the files again, without that edit, so `bringBackDeck` starts the next save from the files.
-4. **One key, last writer wins.** Until the move takes a deck, every tab writes the whole deck to its localStorage key.
-   Those writes are unchanged. Each tab now also remembers the text it opened and the texts it wrote there (`keyTexts`, in
-   memory). Once the deck is in the vault, `startIn` picks the newest of them whose edits the vault's text has. The tab's
-   next save starts from there, so what another tab wrote over is added again. The memory is bounded: one deck at a time,
-   at most 40 texts or about a million characters (never under 3 texts, so a very large deck keeps 3). It is let go once
-   the deck is in the vault, and for the rest of the visit when this tab's move ends without taking every deck. Merging into the key itself was built and
-   dropped: a tab cannot tell "deleted there" from "not seen there yet", so it removed a line `main` keeps.
-5. **Typed over the merge.** A merge heard while the person typed reached the editor a render later, so the next key was
+4. **Typed over the merge.** A merge heard while the person typed reached the editor a render later, so the next key was
    typed on the old text and saved over it. The shell now shows it in the same step (`flushSync`).
 
 `two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening.
 
 **What remains, as before this change.**
-- A tab that opens while another one's save is still on its way starts from that tab's unsaved startup copy, and saves that
-  text too, so a line can still double. Holding the second tab's save until the first one's landed was built and dropped: it
-  lost the second tab's own line when that tab closed while it waited.
-- On a deck still in its key, a tab that closes before the deck has moved takes its remembered texts with it: what another
-  tab wrote over in the key is lost. In a browser that never gets the vault, the last tab to save always wins.
+- **A tab opened mid-save.** It starts from the other tab's unsaved startup copy and saves that text too, so a line can still
+  double. Holding its save until the first one landed was built and dropped: it lost that tab's own line when the tab closed
+  while it waited.
+- **A deck not yet in the vault.** Every tab writes the whole deck to one localStorage key, so the last tab to save wins.
+  Two fixes were built and dropped, each worse than before in some order. Merging into the key read "not seen there yet" as
+  "deleted there", and removed a line. Combining each tab's remembered texts after the move read "deleted there" as "not
+  seen there yet", and brought deleted lines back. The text alone cannot tell the two apart; a fix has to record more.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 
