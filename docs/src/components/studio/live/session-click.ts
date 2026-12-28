@@ -73,8 +73,12 @@ export function slideIn(view: View, now: string, i: number): number | null {
 	const edited = is.flatMap((s, k) => (!was.includes(s) && alike(mine, s) ? [k] : []));
 	if (same.length === 1 && all(was, mine).length === 1 && !edited.includes(place)) return same[0];
 	if (same.length) return same.includes(place) ? place : null;
-	const named = byHeading(was, is, mine);
-	const stays = ownLettersStay(view, i, was);
+	return editedSlide(byHeading(was, is, mine), edited, place, ownLettersStay(view, i, was));
+}
+
+/** The slide that was edited since, when one can only be it: the one with its heading (`named`), else the only one with new
+ *  words, where its own letters still stand. */
+function editedSlide(named: number | undefined, edited: number[], place: number, stays: boolean): number | null {
 	// Its heading can be on a new slide now, while it stands where it was under another one.
 	if (named !== undefined) return named === place || !stays ? named : null;
 	return edited.length === 1 && edited[0] === place && stays ? place : null;

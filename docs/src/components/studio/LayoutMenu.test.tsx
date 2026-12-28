@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ComposeHandle } from './ComposeView';
-import { LayoutMenuHost } from './LayoutMenu';
+import { followSlide, LayoutMenuHost } from './LayoutMenu';
 import type { LayoutEntry } from './SlidePicker';
 
 // The previews are frames; this test is about the menu's state, so they draw nothing.
@@ -48,16 +48,46 @@ function setup() {
 			act(() => view.rerender(<LayoutMenuHost {...props} slides={list} />));
 		},
 		applyLayout: handle.applyLayout,
+		onDone: props.onDone,
 	};
 }
 
 describe('the layout menu in a live session', () => {
+	it('closes when a co-editor deletes its slide, and picks nothing on the next one', () => {
+		const deck = setup();
+		deck.slides(['# Theirs', STATS]);
+		deck.slides(['# Theirs']);
+		expect(deck.onDone).toHaveBeenCalled();
+		fireEvent.click(screen.getByRole('button', { name: /^chart-bar/ }));
+		fireEvent.click(screen.getByRole('button', { name: 'Replace text' }));
+		expect(deck.applyLayout).not.toHaveBeenCalled();
+	});
 	it('stays with its slide when a co-editor adds one above it', () => {
 		const deck = setup();
 		deck.slides(['# Theirs', STATS]);
 		fireEvent.click(screen.getByRole('button', { name: /^chart-bar/ }));
 		fireEvent.click(screen.getByRole('button', { name: 'Replace text' }));
 		expect(deck.applyLayout).toHaveBeenCalledWith(1, expect.anything());
+	});
+});
+
+describe('followSlide', () => {
+	const go = (was: string[], index: number, ...then: string[][]) => {
+		const v = { index, slides: was };
+		return then.map((slides) => followSlide(v, slides) && v.index);
+	};
+	it('goes with the slide a co-editor moved', () => {
+		expect(go(['a', 'b', 'c'], 1, ['b', 'a', 'c'], ['x', 'a', 'b', 'c'])).toEqual([0, 2]);
+	});
+	it('stays after a pick on one of two slides that read the same', () => {
+		expect(go(['a', 't', 't'], 1, ['a', 't2', 't'], ['a', 't3', 't'])).toEqual([1, 1]);
+	});
+	it('ends when the slide is deleted, last in the deck or not', () => {
+		expect(go(['a', 'b', 'c'], 1, ['a', 'c'])).toEqual([false]);
+		expect(go(['a', 'b'], 1, ['a'])).toEqual([false]);
+	});
+	it('stays when the slide itself is edited as another one goes', () => {
+		expect(go(['a', 'b', 'c'], 1, ['a', 'b2'])).toEqual([1]);
 	});
 });
 

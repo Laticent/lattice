@@ -673,13 +673,14 @@ describe('a field left open in a live session', () => {
 	async function live() {
 		const onMutate = vi.fn();
 		const pin = vi.fn();
+		const onResetChange = vi.fn();
 		const at = (chunk: string, slideNumber: number, source: string) => (
-			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} pin={pin} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
 		);
 		const view = render(at(mine, 1, mine));
 		await goTab('Asides');
 		const say = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: SAY });
-		return { onMutate, pin, say, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)) };
+		return { onMutate, pin, say, reset: () => onResetChange.mock.lastCall?.[0].dirty as boolean, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)) };
 	}
 	const both = `${theirs}\n\n---\n\n${mine}`;
 
@@ -713,5 +714,26 @@ describe('a field left open in a live session', () => {
 		fireEvent.change(p.say(), { target: { value: 'theirs and mine' } });
 		fireEvent.blur(p.say());
 		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined);
+	});
+
+	it('keeps typed words on their slide when a co-editor moves it and the field is clicked again', async () => {
+		const p = await live();
+		p.show(mine, 1, `${mine}\n\n---\n\n${theirs}`);
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		p.show(theirs, 1, both);
+		fireEvent.click(p.say());
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ at: 0, slide: mine }));
+	});
+
+	it('has nothing to reset on the slide that took the place of a deleted one', async () => {
+		const p = await live();
+		p.show(mine, 1, `${mine}\n\n---\n\n${theirs}`);
+		p.show(theirs, 1, theirs);
+		expect(p.reset()).toBe(false);
+		// An edit of the slide itself can be reset.
+		p.show(`${theirs}\n\nMore.`, 1, `${theirs}\n\nMore.`);
+		expect(p.reset()).toBe(true);
 	});
 });

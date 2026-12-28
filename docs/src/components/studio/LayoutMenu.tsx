@@ -295,8 +295,32 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 // 1,179 bytes into the Studio's startup script (docs/route-budget.json); here it loads with the menu.
 
 type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string;
-	/** Its words as the menu showed them last. */
-	shown: string };
+	/** The deck's slides as the menu showed them last. */
+	slides: string[];
+	/** Its slide was deleted. */
+	gone?: boolean };
+
+const only = (slides: string[], text: string) => slides.includes(text) && slides.indexOf(text) === slides.lastIndexOf(text);
+
+/** Keep `v` on the slide the menu is open on, wherever a co-editor's slides move it. False when that slide was deleted.
+ *  Its words name it only when no other slide has them, then and now: a pick made here changes the slide too, and its twin
+ *  is not it. */
+export function followSlide(v: { index: number; slides: string[] }, slides: string[]): boolean {
+	const was = v.slides;
+	const mine = was[v.index] ?? '';
+	v.slides = slides;
+	if (was === slides || slides[v.index] === mine) return true;
+	if (only(was, mine) && only(slides, mine)) v.index = slides.indexOf(mine);
+	// Fewer slides, and another one stands in its place.
+	else if (slides.length < was.length && was.includes(slides[v.index] ?? mine)) return false;
+	return true;
+}
+
+/** The visit, on its slide, or null when that slide was deleted. */
+function followed(v: Visit | null, slides: string[]): Visit | null {
+	if (v && !followSlide(v, slides)) v.gone = true;
+	return v?.gone ? null : v;
+}
 
 export function LayoutMenuHost({ req, onDone, compose, slides, components, frontMatter, axes, phone, preview }: {
 	/** The open request, or null when the menu is closed. */
@@ -318,17 +342,9 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	// A new request starts a visit: what the slide was, so the visit can be put back in one step.
 	if (req && visit.current?.req !== req) {
 		const info = compose.current?.layoutOf(req.slideIndex);
-		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', shown: slides[req.slideIndex] ?? '', startCls: info.current } : null;
+		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', slides, startCls: info.current } : null;
 	}
-	const v = req ? visit.current : null;
-	// The slide the menu is open on, wherever a co-editor's slides move it: the one with the words it showed last.
-	if (v) {
-		if (slides[v.index] !== v.shown) {
-			const at = slides.indexOf(v.shown);
-			if (at >= 0 && slides.lastIndexOf(v.shown) === at) v.index = at;
-		}
-		v.shown = slides[v.index] ?? '';
-	}
+	const v = req ? followed(visit.current, slides) : null;
 	// Gone between the tap and the open (the slide was deleted or locked): nothing to show.
 	React.useEffect(() => {
 		if (req && !v) onDone();
@@ -390,7 +406,7 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const done = visit.current;
 		visit.current = null;
 		onDone();
-		if (!done) return;
+		if (!done || done.gone) return;
 		const end = slidesNow.current[done.index];
 		if (end === undefined || end === done.start) return;
 		const cls = getClassTokens(end)[0] ?? 'content';

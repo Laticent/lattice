@@ -27,7 +27,8 @@ import { classFields } from '../../../../lib/core/meta-comment.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { switchOn } from '../../../../lib/core/switches.mjs';
 import chromeGenerated from '../../../../lib/packages/chrome.generated.js';
-import { getFrontMatter } from '../../lib/front-matter';
+import { splitSlides } from '../../lib/deck-lint';
+import { getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { canEditClass, getClassTokens, readClassDirective, setClassTokens, setGroupToken, toggleToken } from '../../lib/slide-directives';
 import { autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
@@ -279,28 +280,35 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const FINISH_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
 const TONE_SWATCH: Record<string, string> = { 'tone-pass': 'var(--pass,#2e6f00)', 'tone-warn': 'var(--warn,#9a6a00)', 'tone-fail': 'var(--fail,#b3261e)', 'tone-skip': 'var(--text-muted)' };
 
+/** Whether `chunk` was already another slide of `was`, and now stands where a slide that was deleted or moved stood. */
+const tookPlace = (was: string, chunk: string) => splitSlides(stripFrontMatter(was)).includes(chunk.trim());
+
 /** LIVE: the deck, and the slide in it, that an edit in this panel was started on. A co-editor can add a slide above while a
  *  field is open. The panel can then show another slide, or the same one under a new number, and the edit still belongs to the
  *  one it was started on. Gone after each write, and when the author goes to another slide. */
 function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk }: SlideContextBodyProps) {
 	const editOn = React.useRef<{ on: string; at: number; slide: string } | undefined>(undefined);
 	// Counts the slides shown. The same slide under a new number is not another one, so what is typed in a field stays.
-	const shown = React.useRef({ slideNumber, chunk, visit: 0 });
+	const shown = React.useRef({ slideNumber, chunk, source, visit: 0, slide: 0 });
 	if (shown.current.slideNumber !== slideNumber && !(pin && shown.current.chunk === chunk)) {
 		shown.current.visit++;
+		shown.current.slide++;
 		editOn.current = undefined;
 	}
-	shown.current.slideNumber = slideNumber;
-	shown.current.chunk = chunk;
+	// A co-editor deleted the slide, and the next one stands in its place. What is typed in a field stays, still about that slide.
+	else if (pin && shown.current.chunk !== chunk && tookPlace(shown.current.source, chunk)) shown.current.slide++;
+	Object.assign(shown.current, { slideNumber, chunk, source });
 	return {
 		visit: shown.current.visit,
+		slide: shown.current.slide,
 		onMutate(fn: (chunk: string) => string) {
 			write(fn, editOn.current);
 			editOn.current = undefined;
 		},
 		/** Entering a control, or pressing one, starts an edit of the slide shown NOW. */
-		startEdit() {
-			if (!pin) return;
+		startEdit(typing = false) {
+			// Words typed and not saved yet belong to the slide they were started on, also when the field is clicked again.
+			if (!pin || (typing && editOn.current)) return;
 			pin(source);
 			editOn.current = { on: source, at: slideNumber - 1, slide: chunk };
 		},
@@ -315,7 +323,7 @@ function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk }: Slid
  *  (desktop/tablet) OR inside a Sheet (mobile). */
 export function SlideContextBody(props: SlideContextBodyProps) {
 	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
-	const { onMutate, visit, startEdit, dropEditUnless } = useStartedOn(props);
+	const { onMutate, visit, slide, startEdit, dropEditUnless } = useStartedOn(props);
 	const vocab = lintVocab || {};
 	const groups = vocab.universalGroups || {};
 	const axes = vocab.exclusiveAxes || {};
@@ -406,7 +414,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// so the header's reset flashed enabled on every slide change, and it never re-fired on a deck switch
 	// that kept the slide number, so a reset on deck B wrote back deck A's slide (both found by the checker
 	// on #3222). The shell's baseline seeds only the first key, and is consumed once.
-	const baseKey = `${deckId ?? ''}|${visit}|${open ? 1 : 0}`;
+	const baseKey = `${deckId ?? ''}|${slide}|${open ? 1 : 0}`;
 	const [base, setBase] = React.useState(() => ({ key: baseKey, chunk: shellBaseline ?? chunk }));
 	if (base.key !== baseKey) setBase({ key: baseKey, chunk });
 	const original = base.key === baseKey ? base.chunk : chunk;
@@ -1272,6 +1280,8 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		if (scope === 'slide' && tabValues.includes(v)) setTab(v);
 	});
 
+	const start = () => startEdit(noteDraft !== curNote || sayDraft !== curSay || handoutDraft !== curHandout || descDraft !== curDescription);
+
 	return (
 		<>
 			{/* `SETTING_SCOPE`: the rows stack against THIS body's width, so a narrow docked
@@ -1279,7 +1289,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			{/* `data-settings-filtering` is set ONLY while a query is live — the two CSS rules
 			    in styles/tailwind.css key on it to collapse a section with no matching row and
 			    to reveal the no-matches note. */}
-			<div className={cn('flex-1 overflow-y-auto px-4 overscroll-contain [touch-action:pan-y] min-w-0', SETTING_SCOPE)} {...filteringProps(query)} onFocusCapture={startEdit} onClickCapture={startEdit}>
+			<div className={cn('flex-1 overflow-y-auto px-4 overscroll-contain [touch-action:pan-y] min-w-0', SETTING_SCOPE)} {...filteringProps(query)} onFocusCapture={start} onClickCapture={start}>
 				<SettingsFind query={query}>
 
 					{/* The find toolbar lives in the scope banner above this body now — one field

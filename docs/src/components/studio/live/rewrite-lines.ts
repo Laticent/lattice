@@ -17,5 +17,9 @@ export function rewriteLines(was: string, next: string): { from: number; to: num
 	while (start < max && was[start] === next[start]) start++;
 	let end = 0;
 	while (end < max - start && was[was.length - 1 - end] === next[next.length - 1 - end]) end++;
+	// A character stored as two halves (an emoji) is never cut.
+	const low = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc00;
+	if (start > 0 && (low(was, start) || low(next, start))) start--;
+	if (end > 0 && (low(was, was.length - end) || low(next, next.length - end))) end--;
 	return [{ from: start, to: was.length - end, insert: next.slice(start, next.length - end) }];
 }

@@ -828,9 +828,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const shared = React.useCallback(() => (practiceRef.current ? null : liveCollabRef.current), []);
 	/** The deck on screen, for a change that names a place in it: in a session a co-editor's change can have reached
 	 *  `sourceRef` and not the screen. */
-	const shown = React.useCallback(() => shared()?.shows() ?? sourceRef.current, [shared]);
+	const shown = () => shared()?.shows() ?? sourceRef.current;
 	/** Slide `i` on screen, as its number in the newest text. -1 when a co-editor deleted it (the session says so). */
-	const slideNow = React.useCallback((i: number, on?: string) => shared()?.slideNow(i, on) ?? i, [shared]);
+	const slideNow = (i: number, on?: string) => shared()?.slideNow(i, on) ?? i;
 	/** A click aimed at the deck on screen (or at `on`), made on the newest text: `now` names the slide it was aimed at there.
 	 *  Null when a live session refuses it, which it has then said. `loose`: it writes over nothing. */
 	const click = React.useCallback((make: Click, loose?: boolean, on?: string) => {
@@ -5610,7 +5610,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const c = shared();
 			if (c) {
 				// The session's undo, scoped to this browser's own changes.
-				if (!(verb === 'undo' ? c.undo() : c.redo())) say(verb === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
+				if (!c[verb]()) say(verb === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
 				// The session mirrors the undone text into the source synchronously; Compose shows it at once, with
 				// the caret where the change was (an outside change keeps the caret where it was instead).
 				else composeRef.current?.applyHistory(c.seed());
@@ -5638,7 +5638,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			if (pending && pending.kind !== 'load' && pending.seq > seenSeqRef.current) filoCommit(pending.text);
 			const h = filo.active;
 			if (!h) return;
-			const m = timed(`filo:${verb}`, () => (verb === 'undo' ? h.undo() : h.redo()));
+			const m = timed(`filo:${verb}`, () => h[verb]());
 			if (!m) {
 				say(verb === 'undo' ? 'Nothing to undo' : 'Nothing to redo');
 				return;
@@ -6429,8 +6429,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let active = 0;
 		let text = click((s, now) => {
 			const r = op(s, now);
-			if (r) active = r.active;
-			return r?.source ?? null;
+			if (!r) return null;
+			active = r.active;
+			return r.source;
 		}, true);
 		if (text === null) return false;
 		if (text !== was) {
@@ -6485,7 +6486,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const ix = buildDeckIndex(s.on ?? source);
 		return slideTitle(ix.units[s.unit] ? partText(ix, s.unit, s.part) : '');
 	};
-	const renderedSlides = deckIndex.units.reduce((n, u) => n + u.parts.length, 0);
+	const renderedSlides = flatPart(deckIndex, deckIndex.units.length);
 	const atFirstSlide = hereAt.unit <= 0 && hereAt.part <= 0;
 	const atLastSlide = hereAt.unit >= deckIndex.units.length - 1 && hereAt.part >= (hereUnit?.parts.length ?? 1) - 1;
 	// The slide in view is hidden (`@meta{hide}`): the palette offers Show slide in place of Hide slide.
@@ -6665,7 +6666,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			return here || !stripMenuLanded.current ? m : null;
 		});
 	}, [stripEditable, hereAt.unit, hereAt.part]);
-	const flatOf = (at: SlideAt) => deckIndex.units.slice(0, at.unit).reduce((n, u) => n + u.parts.length, 0) + at.part;
+	const flatOf = (at: SlideAt) => flatPart(deckIndex, at.unit, at.part);
 	const stripMenuState: StripMenuState | null = stripMenu ? { count: renderedSlides, at: flatOf(stripMenu.at), armed: deleteArmed && othersLive, name: deleteTargetName(hereTitle(stripMenu.at), 1), hidden: isHiddenAt(stripMenu.at.on ?? source, stripMenu.at) } : null;
 	const openStripMenu = (at: SlideAt, via: StripVia) => {
 		const i = viewChunksRef.current.indexOf(at.unit);
@@ -7249,26 +7250,26 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 									    bug only recovered because someone hand-edited their front matter. */}
 									<button
 										type="button"
-										onClick={() => {
-											void coachCore().then((c) => c.applyProfileToSource(source, profileOverride)).then((next) => {
-												// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
-												// declares returns a byte-identical string. That is a correct no-op, not a
-												// failure — and it is the most likely way to reach this branch, since the
-												// dropdown offers all three profiles including the current one, and pressing
-												// Keep twice hits it. Reporting "couldn't write" there is a false alarm.
-												if (next === source) {
-													const already = scorecard.profile.key === profileOverride;
-													notify(already
-														? `Deck already declares profile: ${profileOverride} — nothing to write.`
-														: 'Couldn’t write that profile — nothing changed.');
-													if (already) setProfileOverride(null);
-													return;
-												}
-												setCheckpoints(saveCheckpoint(deck.id, source, 'Before profile change', Date.now()));
-												if (setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings', on: source }) === source) return; // refused: the session has said so
-												setProfileOverride(null);
-												notify(`Deck now declares profile: ${profileOverride}.`);
-											});
+										onClick={async () => {
+											const next = await (await coachCore()).applyProfileToSource(source, profileOverride);
+											// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
+											// declares returns a byte-identical string. That is a correct no-op, not a
+											// failure — and it is the most likely way to reach this branch, since the
+											// dropdown offers all three profiles including the current one, and pressing
+											// Keep twice hits it. Reporting "couldn't write" there is a false alarm.
+											if (next === source) {
+												const already = scorecard.profile.key === profileOverride;
+												notify(already
+													? `Deck already declares profile: ${profileOverride} — nothing to write.`
+													: 'Couldn’t write that profile — nothing changed.');
+												if (already) setProfileOverride(null);
+												return;
+											}
+											setCheckpoints(saveCheckpoint(deck.id, source, 'Before profile change', Date.now()));
+											// Refused: the session has said so. The text is read before the write, which can bring a co-editor's words with it.
+											if (sourceRef.current === setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings', on: source })) return;
+											setProfileOverride(null);
+											notify(`Deck now declares profile: ${profileOverride}.`);
 										}}
 										className="rounded-md border border-[var(--accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--accent)]"
 									>
