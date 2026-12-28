@@ -205,16 +205,7 @@ it("the other tab's line, heard before this editor listens, is not deleted by th
 	once(await reopened(), ['from A', 'from B']);
 });
 
-// 'later': a tab opens once what the others saved has landed. 'mid-save' does not wait: a tab that opens on another's unsaved
-// text can still save it a second time (#4618, what remains), so that one checks only that nothing is lost.
-it.each([
-	[2, 'together'],
-	[3, 'together'],
-	[2, 'later'],
-	[3, 'later'],
-	[2, 'mid-save'],
-	[3, 'mid-save'],
-] as const)('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened %s)', async (tabs, opened) => {
+it.each([[2, false], [2, true], [3, false], [3, true]])('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened later: %s)', async (tabs, later) => {
 	const wrong: string[] = [];
 	const from = Number(process.env.SEED_FROM ?? 0);
 	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
@@ -225,12 +216,9 @@ it.each([
 		const gone: string[] = [];
 		let typed = 0;
 		do await openEd(String(eds.length + 1));
-		while (opened === 'together' && eds.length < tabs);
+		while (!later && eds.length < tabs);
 		for (let step = 0; step < 14; step++) {
-			if (eds.length < tabs && rnd() < 0.3) {
-				if (opened === 'later') for (const e of eds) await e.store.deckVaultSettled();
-				await openEd(String(eds.length + 1));
-			}
+			if (eds.length < tabs && rnd() < 0.3) await openEd(String(eds.length + 1));
 			const e = eds[Math.floor(rnd() * eds.length)];
 			const mine = own[e.n];
 			const roll = rnd();
@@ -249,8 +237,8 @@ it.each([
 			await tick(Math.floor(rnd() * 40));
 		}
 		const deck = await reopened();
-		const bad = Object.values(own).flat().filter((l) => (opened === 'mid-save' ? !count(deck, l) : count(deck, l) !== 1)).map((l) => `${l}: ${count(deck, l)}`);
-		if (opened !== 'mid-save') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
+		const bad = Object.values(own).flat().filter((l) => count(deck, l) !== 1).map((l) => `${l}: ${count(deck, l)}`);
+		bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
 		if (bad.length) wrong.push(`seed ${seed}, ${bad.join(', ')}`);
 	}
 	expect(wrong).toEqual([]);
@@ -281,6 +269,22 @@ it("the other tab's line, heard before this editor listens, shows once it does",
 	expect(a.src()).toContain('from B');
 });
 
+it.each([true, false])("a tab opened on another's unsaved line does not save it again (first tab had read the vault: %s)", async (ready) => {
+	// Only the other tab's landing ends the wait: the time limit never passes here.
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	try {
+		const { two, release } = await borrowed('wait', ready);
+		two.type('from B');
+		two.save();
+		await two.store.decksReady();
+		await tick(200);
+		release();
+		once(await reopened(), ['from A', 'from B']);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
 it('the first tab closes before its save lands: the tab opened on its line saves it', async () => {
 	const { one, two } = await borrowed();
 	two.type('from B');
@@ -303,6 +307,38 @@ it('one tab, cut off mid-save, then typed in at once on the next page: both line
 	next.type('typed early');
 	next.save();
 	once(await reopened(), ['cut off', 'typed early']);
+});
+
+it('the first tab stays open but cannot save: the second saves its own line at once, and the first one\'s when its time is up', async () => {
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	try {
+		const { two } = await borrowed('fail');
+		await two.store.decksReady();
+		two.type('from B');
+		two.save();
+		const read = async () => (await new DeckVault({ vault: two.handle, slot: 7 }).readDeck(ID)) ?? '';
+		await two.store.deckVaultSettled();
+		expect([count(await read(), 'from A'), count(await read(), 'from B')]).toEqual([0, 1]);
+		two.attach();
+		expect(two.src(), 'the first line stays on screen meanwhile').toContain('from A');
+		await vi.advanceTimersByTimeAsync(30_000);
+		await two.store.deckVaultSettled();
+		once(await read(), ['from A', 'from B']);
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+it('the second tab closes right after its save, then the first one saves: both lines are kept', async () => {
+	const { one, two, release } = await borrowed('wait', false); // before it holds the deck, as on a page still loading
+	two.type('from B');
+	two.save();
+	await two.store.decksReady();
+	eds = [one];
+	release();
+	await two.store.deckVaultSettled();
+	await two.close();
+	once(await reopened(), ['from A', 'from B']);
 });
 
 it('both tabs close, the first before its save lands: the next page has both lines', async () => {
@@ -355,7 +391,7 @@ async function thirdTabSaves(line: string): Promise<void> {
 	await new DeckVault({ vault, slot: 8 }).save(ID, START, START.replace('# Alpha\n', `# Alpha\n${line}\n`));
 }
 
-it("a third tab saves while the first cannot: the first one's line stays on the second's screen, and all three are saved", async () => {
+it("a third tab's save is not taken for the first tab's: the first one's line stays on screen, and is saved when it closes", async () => {
 	const { one, two } = await borrowed('fail');
 	two.attach();
 	await two.store.decksReady();
@@ -368,6 +404,17 @@ it("a third tab saves while the first cannot: the first one's line stays on the 
 	eds = [two];
 	await one.close();
 	once(await reopened(), ['from A', 'from B', 'from C']);
+});
+
+it.each([[null, 0], ['from A, and more', 1]])("the second tab changes the first one's line to %s before it is saved: the change stands", async (to, times) => {
+	const { two, release } = await borrowed('wait', false);
+	await two.store.decksReady();
+	two.edit('from A', to);
+	two.save();
+	await two.store.deckVaultSettled();
+	release();
+	const deck = await reopened();
+	expect([count(deck, 'from A'), to ? count(deck, to) : 0], deck).toEqual([0, times]);
 });
 
 it('the deck is deleted in another tab while the second waits: it does not come back', async () => {
