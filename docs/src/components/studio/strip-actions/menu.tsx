@@ -25,7 +25,7 @@ export function SlideMenuButton({ actions, at, className, inset }: { actions: St
 	// Enter or Space on the ⋯ opens the menu from the keyboard, so closing it hands focus back to the strip.
 	const via = React.useRef<StripVia>('pointer');
 	const triggerRef = React.useRef<HTMLButtonElement>(null);
-	// The strip the menu opened in. Duplicate, Move and Delete put the ⋯ on another slide, so this button is gone, and
+	// The strip the menu opened in. Duplicate and Delete put the ⋯ on another slide, so this button is gone, and
 	// `triggerRef` empty, by the time the menu hands focus back.
 	const stripRef = React.useRef<Element | null>(null);
 	React.useLayoutEffect(() => {
