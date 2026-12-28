@@ -47,19 +47,19 @@
  *        build the release zip. Both happen BEFORE anything reaches npm, so their failure leaves
  *        nothing half-published.
  *     4. `changeset publish` (`--tag next` when the engine ships a pre-release, so npm's `latest`
- *        is never moved to a candidate by us): npm publish in each package folder, in dependency order (it sorts
- *        the plan into rounds with @pnpm/deps.graph-sequencer, so ftt and the other leaf
- *        libraries go before cadenza, the engine after them, then `feybon`, then `faybon`). Each round
- *        finishes before the next starts and a failure stops the rest, so without staged publishing an
- *        alias never goes live ahead of the version it pins. Provenance comes from
+ *        is never moved to a candidate by us), in waves (publishInWaves): `feybon` waits until npm
+ *        serves the engine version it pins, and `faybon` until npm serves that `feybon`, because
+ *        npm's staged publishing releases a new package by itself while it holds the engine for
+ *        approval (rc.2: `npx feybon` broke for 7 minutes). Within a wave, Changesets publishes in
+ *        dependency rounds (@pnpm/deps.graph-sequencer: ftt and the other leaf libraries before
+ *        cadenza, the engine after them) and stops at a failure. Provenance comes from
  *        NPM_CONFIG_PROVENANCE, which release-publish.yml sets.
- *     5. Ask npm about each package it just published, up to 5 times, 20 s apart (awaitOnNpm).
- *        Tag each package npm now has, plus `v<version>` for the engine; with --push, push only
- *        those tags. A package still missing from npm fails the run after the tags for the rest
- *        are pushed, so a re-run publishes only what is left. After a publish that exited 0, a
- *        missing package is probably held in npm's staged publishing (new or existing): the run ends with
- *        the owner's approval step, in dependency order, because only the owner's approval order
- *        decides which goes live first.
+ *     5. After each wave, ask npm about each package it just published, up to 9 times, 20 s apart
+ *        (awaitOnNpm). Tag each package npm now has, plus `v<version>` for the engine; with --push,
+ *        push only those tags. A package still missing from npm fails the run after the tags for the
+ *        rest are pushed, so a re-run publishes only what is left. After a publish that exited 0, a
+ *        missing package is probably held in npm's staged publishing (new or existing): the run ends
+ *        with the owner's approval step, and an unscoped name it held back says what it waits for.
  *
  *   --plan      the publish gate: print the plan and write `release=true|false` to $GITHUB_OUTPUT.
  *
@@ -155,9 +155,10 @@ function needsFirst(p) {
  * the dependency edges). Approving out of order puts a package live with a dependency npm cannot serve,
  * and installing it fails with `notarget` (`feybon` on 1.0.0-rc.2, 2026-12-27), so a package in `served`
  * whose dependency is held gets the loudest line. A package whose last lookup was a registry error
- * (`errored`) was never seen held: it gets the plain retry.
+ * (`errored`) was never seen held: it gets the plain retry. An unscoped name the run held back (`withheld`,
+ * publishInWaves) says what it waits for.
  */
-function missingMessage(status, missing, { served = new Set(), errored = new Set(), all = missing } = {}) {
+function missingMessage(status, missing, { served = new Set(), errored = new Set(), withheld = new Set(), all = missing } = {}) {
   const id = (m) => `${m.name}@${m.version}`;
   if (status !== 0) {
     return `not on npm after \`changeset publish\` (exit ${status}): ${missing.map(id).join(', ')}. Re-run Release (publish) to retry only these.`;
@@ -174,7 +175,8 @@ function missingMessage(status, missing, { served = new Set(), errored = new Set
     return r;
   };
   const unchecked = missing.filter((m) => errored.has(m.name));
-  const held = missing.filter((m) => !errored.has(m.name))
+  const waiting = missing.filter((m) => withheld.has(m.name));
+  const held = missing.filter((m) => !errored.has(m.name) && !withheld.has(m.name))
     .sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
   const lines = [];
   for (const p of all) {
@@ -188,6 +190,12 @@ function missingMessage(status, missing, { served = new Set(), errored = new Set
     lines.push(`${id(m)} is probably held in npm's staged publishing: approve it on npmjs.com → ${m.name} → Staged Packages (2FA), then re-run Release (publish).`);
   }
   if (held.length > 1) lines.push(`Approve them in this order: ${held.map((m) => m.name).join(', ')}.`);
+  for (const m of waiting) {
+    const dep = byName.get(rp.LOCKSTEP[m.name]) || { name: rp.LOCKSTEP[m.name], version: m.version };
+    lines.push(served.has(dep.name)
+      ? `${id(m)} was not published: a second publish in this run would hand npm the packages above again. The re-run publishes it.`
+      : `${id(m)} was not published: it pins ${id(dep)}, which npm does not serve yet, and must not go live before it. The re-run after ${dep.name} is on npm publishes it.`);
+  }
   if (unchecked.length) {
     lines.push(`npm could not be asked about ${unchecked.map(id).join(', ')} (a registry error on the last try). Re-run Release (publish) to check and retry only these.`);
   }
@@ -727,13 +735,13 @@ function sleepSync(ms) {
  * Ask npm about every package in `items`, up to `polls` times, `intervalMs` apart, and return the names it
  * serves. A package can read as a 404 for a little while after `npm publish` succeeds: the registry's edge
  * cache answered the plan's lookup a minute earlier, or the owner approved it from staging seconds ago
- * (1.0.0-rc.2: released 16 s before the check). Returns `{ seen, errored }`: `seen` names the packages npm
+ * (staging released rc.2's `feybon` 126 s after it was staged, so 9 checks 20 s apart cover 160 s). Returns `{ seen, errored }`: `seen` names the packages npm
  * serves. One round asks about every package still missing, so the
  * wait does not grow with the number of packages. A registry error (a timeout, a 5xx) counts as "not yet",
  * never as a crash: by now npm may already hold every package, and throwing would skip pushing the tags and
  * writing the workflow outputs. `errored` names the packages whose last lookup was such an error.
  */
-function awaitOnNpm(registry, items, { polls = 5, intervalMs = 20000, wait = sleepSync } = {}) {
+function awaitOnNpm(registry, items, { polls = 9, intervalMs = 20000, wait = sleepSync } = {}) {
   const seen = new Set();
   const errored = new Set();
   for (let i = 0; i < polls; i++) {
@@ -753,19 +761,54 @@ function awaitOnNpm(registry, items, { polls = 5, intervalMs = 20000, wait = sle
 }
 
 /**
- * What npm serves once `changeset publish` returned. A real run asks npm again, about every package it just
- * published, for about 80 s before calling any missing; a dry run counts a successful `changeset publish` as
- * "would publish". Returns `onNpmNow(p)` and `failure(missing)`, the error message for what is still missing.
+ * Run `changeset publish` with `held` marked private, so Changesets skips them, then put every manifest
+ * back byte for byte, even when the publish throws.
  */
-function afterPublish(plan, status, { dry, registry, polls, pollMs, wait }) {
-  const fresh = plan.filter((p) => !p.onNpm);
-  const { seen: live, errored } = dry || !fresh.length
-    ? { seen: new Set(), errored: new Set() }
-    : awaitOnNpm(registry, fresh, { polls, intervalMs: pollMs, wait });
-  const served = new Set([...live, ...plan.filter((p) => p.onNpm).map((p) => p.name)]);
+function publishWithout(held, publish) {
+  const saved = held.map((p) => [path.join(p.dir, 'package.json'), fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8')]);
+  try {
+    for (const [file, text] of saved) fs.writeFileSync(file, `${JSON.stringify({ ...JSON.parse(text), private: true }, null, 2)}\n`);
+    return publish();
+  } finally {
+    for (const [file, text] of saved) fs.writeFileSync(file, text);
+  }
+}
+
+/**
+ * Publish the plan in waves, so an unscoped name never goes live ahead of the version it pins. npm's staged
+ * publishing releases a new package by itself within a minute or two while it holds the engine for the
+ * owner's approval (registry times: rc.1's libraries 76 s; rc.2's `faybon` 76 s and `feybon` 126 s after
+ * staging, the engine held until the owner approved it 8 minutes later), so the approval order cannot
+ * protect `npx feybon`. Each wave leaves out a LOCKSTEP name whose pinned version this run publishes and npm
+ * does not serve yet, then asks npm (awaitOnNpm) about what it just published. The next wave runs only when
+ * npm serves everything handed to it so far: a second `changeset publish` would try a held package again.
+ * Without staging, the run is one `changeset publish` per lockstep level (engine, `feybon`, `faybon`).
+ * A dry run counts a successful `changeset publish` as "would publish".
+ * Returns `onNpmNow(p)` and `failure(missing)`, the error message for what is still missing.
+ */
+function publishInWaves(plan, { root, changesetBin, publishArgs, env, dry, registry, polls, pollMs, wait }) {
+  const inRun = new Set(plan.filter((p) => !p.onNpm).map((p) => p.name));
+  const served = new Set(plan.filter((p) => p.onNpm).map((p) => p.name));
+  const errored = new Set();
+  let pending = plan.filter((p) => !p.onNpm);
+  let status = 0;
+  while (pending.length) {
+    const ready = (p) => !rp.LOCKSTEP[p.name] || !inRun.has(rp.LOCKSTEP[p.name]) || served.has(rp.LOCKSTEP[p.name]);
+    const wave = pending.filter(ready);
+    if (!wave.length) break;
+    pending = pending.filter((p) => !ready(p));
+    status = publishWithout(pending, () => run(changesetBin, publishArgs, { cwd: root, env, allowFail: true }));
+    if (status !== 0) break;
+    const { seen, errored: lost } = dry ? { seen: new Set(wave.map((p) => p.name)), errored: new Set() }
+      : awaitOnNpm(registry, wave, { polls, intervalMs: pollMs, wait });
+    for (const n of seen) served.add(n);
+    for (const n of lost) errored.add(n);
+    if (wave.some((p) => !served.has(p.name))) break;
+  }
+  const withheld = new Set(pending.map((p) => p.name));
   return {
-    onNpmNow: (p) => p.onNpm || (dry ? status === 0 : live.has(p.name)),
-    failure: (missing) => missingMessage(status, missing, { served, errored, all: plan }),
+    onNpmNow: (p) => served.has(p.name),
+    failure: (missing) => missingMessage(status, missing, { served, errored, withheld, all: plan }),
   };
 }
 
@@ -836,10 +879,9 @@ function publish({
   const engineAtHead = git(['tag', '--points-at', 'HEAD'], { cwd: root }).split('\n').includes(`${rp.ENGINE}@${workspaceEngine.version}`);
   const prerelease = isPrerelease(workspaceEngine.version) && Boolean(engine || engineAtHead);
   const publishArgs = prerelease ? ['publish', '--tag', PRERELEASE_DIST_TAG] : ['publish'];
-  const status = plan.some((p) => !p.onNpm) ? run(changesetBin, publishArgs, { cwd: root, env, allowFail: true }) : 0;
+  const { onNpmNow, failure } = publishInWaves(plan, { root, changesetBin, publishArgs, env, dry, registry, polls, pollMs, wait });
 
   // Tag what npm now has.
-  const { onNpmNow, failure } = afterPublish(plan, status, { dry, registry, polls, pollMs, wait });
   const tags = [];
   const missing = [];
   for (const p of plan) {
@@ -912,6 +954,7 @@ module.exports = {
   engineGroup,
   prepare,
   publishPlan,
+  publishWithout,
   planCommand,
   publish,
   main,

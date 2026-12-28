@@ -233,7 +233,7 @@ describe('constraint 3: the publish phase', () => {
     assert.deepEqual(waits, [20000, 20000], 'it waits between rounds, and stops once npm serves it');
     waits.length = 0;
     assert.equal(release.awaitOnNpm(() => false, item, { wait: (ms) => waits.push(ms) }).seen.size, 0, 'still missing after every round');
-    assert.deepEqual(waits, [20000, 20000, 20000, 20000], 'five checks over 80 s, no wait after the last');
+    assert.deepEqual(waits, Array(8).fill(20000), 'nine checks over 160 s, no wait after the last');
   });
 
   test('a registry error after publishing is retried, never thrown past the tag push', () => {
@@ -253,7 +253,7 @@ describe('constraint 3: the publish phase', () => {
     const waits = [];
     const items = ['a', 'b', 'c'].map((name) => ({ name, version: '1.0.0' }));
     release.awaitOnNpm((n) => { asked.push(n); return false; }, items, { wait: (ms) => waits.push(ms) });
-    assert.equal(waits.length, 4, 'four waits for three packages, not twelve');
+    assert.equal(waits.length, 8, 'eight waits for three packages, not twenty-four');
     assert.deepEqual(asked.slice(0, 3), ['a', 'b', 'c']);
   });
 
@@ -801,9 +801,9 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
    * `changeset publish` exits `code`, run for real (not dry), with tags kept local. `registry(name, check)` is
    * npm's answer on the check-th lookup of that package after the publish (the plan's own lookup is check 0).
    */
-  function run(t, { code, registry }) {
+  function run(t, { code, registry, lib = null }) {
     const f = fixture(t, { engineVersion: RC });
-    for (const name of PUBLISH_SET) if (name !== ENGINE && !LOCKSTEP[name]) f.git('tag', `${name}@${f.version(name)}`);
+    for (const name of PUBLISH_SET) if (name !== ENGINE && !LOCKSTEP[name] && name !== lib) f.git('tag', `${name}@${f.version(name)}`);
     f.git('tag', `${ENGINE}@1.0.0-rc.1`);
     for (const name of PUBLISH_SET) f.write(`${dirOf(name)}/CHANGELOG.md`, `# ${name}\n\n## ${f.version(name)}\n\n- x\n`);
     fs.mkdirSync(path.join(f.dir, 'tools'));
@@ -815,7 +815,10 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'staged-publish-'));
     t.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
     const bin = path.join(scratch, 'changeset.sh');
-    fs.writeFileSync(bin, `#!/bin/sh\nexit ${code}\n`, { mode: 0o755 });
+    const calls = path.join(scratch, 'calls');
+    // Each call logs the unscoped names Changesets would publish: those whose manifest is not private.
+    const visible = Object.keys(LOCKSTEP).map((n) => `grep -q '"private": true' ${dirOf(n)}/package.json || printf '${n} ' >> '${calls}'`).join('\n');
+    fs.writeFileSync(bin, `#!/bin/sh\n${visible}\necho >> '${calls}'\nexit ${code}\n`, { mode: 0o755 });
     const prior = process.env.GITHUB_OUTPUT;
     process.env.GITHUB_OUTPUT = path.join(scratch, 'out');
     t.after(() => { if (prior === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = prior; });
@@ -823,7 +826,7 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     const lookup = (name) => {
       const n = checks.get(name) ?? 0;
       checks.set(name, n + 1);
-      return !(name === ENGINE || LOCKSTEP[name]) || registry(name, n);
+      return !(name === ENGINE || LOCKSTEP[name] || name === lib) || registry(name, n);
     };
     const waits = [];
     let result = null;
@@ -833,7 +836,8 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     } catch (e) {
       err = e;
     }
-    return { f, err, result, waits, checks };
+    const waves = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').split('\n').slice(0, -1).map((l) => l.trim()) : [];
+    return { f, err, result, waits, checks, waves };
   }
 
   test('an existing package whose new version npm holds gets the owner\'s approval step, not a retry', (t) => {
@@ -855,21 +859,64 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     assert.deepEqual(fifth.waits, [20000, 20000, 20000, 20000]);
   });
 
-  test('every package still missing gets its own approval line, in the order the owner must approve them', (t) => {
-    const { err } = run(t, { code: 0, registry: () => false });
-    for (const name of [ENGINE, 'feybon', 'faybon']) assert.ok(err.message.split('\n').includes(held(name)), err.message);
-    assert.match(err.message, /Approve them in this order: @laticent\/feybon, feybon, faybon\./);
-    const lines = err.message.split('\n');
-    assert.ok(lines.findIndex((l) => l.startsWith(`${ENGINE}@`)) < lines.findIndex((l) => l.startsWith('feybon@')), 'the engine first');
-    assert.doesNotMatch(err.message, /not on npm after|is live/);
+  test('while npm holds the engine, feybon and faybon are not published at all, so neither goes live ahead of it', (t) => {
+    // rc.2: npm released feybon and faybon from staging by itself within 2 minutes; the engine waited 8 for approval.
+    const { f, err, waves, result } = run(t, { code: 0, registry: () => false });
+    assert.equal(result, null);
+    assert.deepEqual(waves, [''], 'one changeset publish, with both unscoped names left out');
+    assert.ok(err.message.split('\n').includes(held(ENGINE)), err.message);
+    for (const name of ['feybon', 'faybon']) {
+      assert.match(err.message, new RegExp(`^${name}@1\\.0\\.0-rc\\.2 was not published: it pins (@laticent/)?feybon@1\\.0\\.0-rc\\.2, which npm does not serve yet`, 'm'));
+      assert.doesNotMatch(err.message, new RegExp(`^${name}@[^ ]+ is probably held`, 'm'), `${name} was never handed to npm`);
+    }
+    assert.equal(f.git('status', '--porcelain'), '', 'every manifest is restored byte for byte');
+    assert.equal(f.git('tag', '--list', 'feybon@*'), '');
   });
 
-  test('an alias the post-publish check finds live while the engine it pins is held gets the loudest line', (t) => {
-    // rc.2: feybon@1.0.0-rc.2 was published, then approved and live, while @laticent/feybon@1.0.0-rc.2 stayed staged.
-    const { err, result } = run(t, { code: 0, registry: (n, check) => n !== ENGINE && check >= 1 });
+  test('once npm serves the engine, feybon publishes, then faybon once npm serves feybon, all in one run', (t) => {
+    // Staging released the engine on its 3rd check, feybon on its 2nd: no approval needed, so one run finishes.
+    const { err, result, waves, checks } = run(t, { code: 0, registry: (n, check) => (n === ENGINE ? check >= 3 : check >= 2) });
+    assert.equal(err, null, err?.message);
+    assert.deepEqual(waves, ['', 'feybon', 'feybon faybon'], 'the engine wave, then feybon, then faybon (Changesets skips feybon there: npm serves it)');
+    for (const name of [ENGINE, 'feybon', 'faybon']) assert.ok(result.tags.includes(`${name}@${RC}`), name);
+    assert.ok(checks.get('faybon') >= 2, 'faybon was asked about only after its own wave');
+  });
+
+  test('when npm serves the engine but holds feybon, faybon waits for feybon', (t) => {
+    const { err, waves } = run(t, { code: 0, registry: (n, check) => n === ENGINE && check >= 1 });
+    assert.deepEqual(waves, ['', 'feybon']);
+    assert.ok(err.message.split('\n').includes(held('feybon')), err.message);
+    assert.match(err.message, /^faybon@1\.0\.0-rc\.2 was not published: it pins feybon@1\.0\.0-rc\.2/m);
+  });
+
+  test('a library npm still holds stops the waves: a second changeset publish would hand it to npm again', (t) => {
+    const lib = '@laticent/calco';
+    const { err, waves } = run(t, { code: 0, lib, registry: (n, check) => n === ENGINE && check >= 1 });
+    assert.deepEqual(waves, [''], 'no second changeset publish while calco is held');
+    assert.match(err.message, /^@laticent\/calco@0\.1\.0 is probably held in npm's staged publishing/m);
+    assert.match(err.message, /^feybon@1\.0\.0-rc\.2 was not published: a second publish in this run would hand npm the packages above again\./m);
+    assert.doesNotMatch(err.message, /^feybon@\S+ was not published: it pins/m, 'npm serves the engine; say so truthfully');
+  });
+
+  test('an unscoped name already live while the engine it pins is held gets the loudest line', (t) => {
+    // A re-run after npm released feybon from an earlier run's staging, while the engine is still held.
+    const { err, result } = run(t, { code: 0, registry: (n) => n !== ENGINE });
     assert.equal(result, null);
     assert.match(err.message.split('\n')[0], /^feybon is live, but @laticent\/feybon@1\.0\.0-rc\.2, which it depends on, is not: installing feybon fails \(notarget\) until you approve @laticent\/feybon@1\.0\.0-rc\.2\. Approve it first\.$/);
     assert.doesNotMatch(err.message, /faybon is live/, 'faybon pins feybon, which npm serves');
+  });
+
+  test('the manifests come back byte for byte even when the publish throws', (t) => {
+    const f = fixture(t, { engineVersion: RC });
+    const pkgs = release.publishPlan(f.dir, { registry: () => false, hasTag: () => false }).filter((p) => LOCKSTEP[p.name]);
+    const before = pkgs.map((p) => fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8'));
+    let seenPrivate = null;
+    assert.throws(() => release.publishWithout(pkgs, () => {
+      seenPrivate = pkgs.map((p) => JSON.parse(fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8')).private);
+      throw new Error('boom');
+    }), /boom/);
+    assert.deepEqual(seenPrivate, [true, true]);
+    assert.deepEqual(pkgs.map((p) => fs.readFileSync(path.join(p.dir, 'package.json'), 'utf8')), before);
   });
 
   test('a registry error on every check gets the plain retry, not the staging step', (t) => {
