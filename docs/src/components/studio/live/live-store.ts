@@ -13,6 +13,8 @@ export const HOST_KEY = 'feybon-live-host';
 
 export type LiveDeps = {
 	source: string;
+	/** The open deck still waits for its text (studio-store `textAwaited`): `source` is not the deck's. */
+	awaitingText: boolean;
 	deckId: string;
 	deckTitle: string;
 	slideCount: number;

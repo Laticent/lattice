@@ -929,6 +929,8 @@ export class LiveController {
 	private handbackDue = false;
 	/** The id of the rejoin token this browser hosted under (its owner id for its own chat lines). */
 	private lastSelfId: string | null = null;
+	/** A reloaded host's session waits for its deck's text (`doResume`); `update` resumes it. */
+	private resumeHeld = false;
 	now = Date.now();
 
 	constructor(
@@ -966,6 +968,11 @@ export class LiveController {
 		}
 		const hosting = readHostSave();
 		if (!fresh && hosting && hosting.deckId === this.deps.deckId) {
+			// Bound now, the Studio's empty stand-in would go into the session as this host's own change and wipe it.
+			if (this.deps.awaitingText) {
+				this.resumeHeld = true;
+				return;
+			}
 			const release = await holdHostLock(hosting.room);
 			if (!release) {
 				clearHostSave();
@@ -1810,6 +1817,10 @@ export class LiveController {
 		}
 		const prev = this.deps;
 		this.deps = deps;
+		if (this.resumeHeld && !deps.awaitingText) {
+			this.resumeHeld = false;
+			void Promise.resolve(this.resuming).then(() => this.resume());
+		}
 		const r = this.rt;
 		const s = r?.session.getState();
 		// FIRST: leaving the bound deck ends (host) or leaves (guest). It must run before the

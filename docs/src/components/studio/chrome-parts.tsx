@@ -615,7 +615,8 @@ export function DeckWait({ failed }: { failed: boolean }) {
 			{failed && (
 				<>
 					<span>Its text could not be read from this browser. Nothing in it was changed.</span>
-					<Button size="sm" variant="outline" className="mt-2" onClick={() => window.location.reload()}>
+					{/* The preview box around this takes no clicks (it is a swipe surface); the button takes them back. */}
+					<Button size="sm" variant="outline" className="pointer-events-auto mt-2" onClick={() => window.location.reload()}>
 						Reload to try again
 					</Button>
 				</>

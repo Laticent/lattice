@@ -5307,6 +5307,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Remote edits during a practice run update the shared text kept aside, not the practice deck (live-source-bridge.ts).
 		...liveSourceBridge({ practice: practiceRef, setPractice, source: sourceRef, setSourceRemote: landSource }),
 		deckId: deck.id,
+		awaitingText,
 		deckTitle: titleFromSource(liveSource, deck.title),
 		// A tour's practice deck is not where this person is: presence keeps the shared deck's slide.
 		slideCount: practice ? practice.count : slides.length,
@@ -5357,7 +5358,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			flushActiveDeck();
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;
 			const d = existing ?? createDeck(title, shared);
-			if (existing) saveSource(d.id, shared);
+			// Refused while the vault has not been read: the copy is saved once it has.
+			if (existing && !saveSource(d.id, shared)) {
+				void decksReady()
+					.catch(() => {})
+					.then(() => {
+						if (deckLoaded(d.id)) saveSourceGuarded(d.id, deckIdRef.current === d.id ? sourceRef.current : shared);
+					});
+			}
 			endWait(d.id); // the editor shows the session's text from here on, never the older one the vault still holds
 			setDecks(loadDeckList());
 			sourceOwnerRef.current = d.id;
