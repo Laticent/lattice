@@ -1,0 +1,10 @@
+{"moved":true,"dev":1,"slots":3,"took":10970,"shown":16,"of":16,"lost":0,"backAfterNextSave":16,"firstWindowNow":16}
+{"moved":true,"dev":1,"slots":3,"took":12682,"shown":16,"of":16,"lost":0,"backAfterNextSave":16,"firstWindowNow":16}
+{"moved":true,"dev":1,"slots":3,"took":12274,"shown":16,"of":16,"lost":0,"backAfterNextSave":16,"firstWindowNow":16}
+{"moved":true,"dev":1,"slots":3,"took":10322,"shown":15,"of":15,"lost":0,"backAfterNextSave":15,"firstWindowNow":15}
+{"moved":true,"dev":1,"slots":3,"took":11607,"shown":17,"of":17,"lost":0,"backAfterNextSave":17,"firstWindowNow":17}
+{"moved":true,"dev":1,"slots":3,"took":12059,"shown":17,"of":17,"lost":0,"backAfterNextSave":17,"firstWindowNow":17}
+{"moved":true,"dev":1,"slots":3,"took":11668,"shown":17,"of":17,"lost":0,"backAfterNextSave":17,"firstWindowNow":17}
+{"moved":true,"dev":1,"slots":3,"took":11794,"shown":17,"of":17,"lost":0,"backAfterNextSave":17,"firstWindowNow":17}
+{"moved":true,"dev":1,"slots":3,"took":11871,"shown":17,"of":17,"lost":0,"backAfterNextSave":17,"firstWindowNow":17}
+webkit 4812: 0 of 9 cut short
