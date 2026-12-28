@@ -375,13 +375,22 @@ test.describe('on a phone', () => {
 // click, so without the warm-up each fails with "Failed to fetch dynamically imported module".
 
 /** The files a backup asks for, and the ones a restore with Library items adds (studio-warm.ts › backupWarm, restoreLibraryWarm). */
-const BACKUP_FILES = ['workspace-backup', 'jszip\\.min', 'json-guard', 'zip-read', 'import-gate', 'video-scrub', 'download-ios'];
+const BACKUP_FILES = ['BackupRestoreDialog', 'workspace-backup', 'jszip\\.min', 'json-guard', 'zip-read', 'import-gate', 'video-scrub', 'download-ios'];
 const LIBRARY_FILES = ['package-zip', 'packages-core\\.generated', 'theme-core\\.generated', 'layout-core\\.generated', 'import-parsed', 'code-syntax'];
 
-/** Open Settings › Storage and backup, press Download backup, and return the zip's bytes. */
+/** Open Settings › Storage and backup, or the Library's own Backup and restore dialog. */
+async function openBackup(page: Page, door: 'settings' | 'library' = 'settings'): Promise<void> {
+	if (door === 'settings') {
+		await openSettings(page);
+		return settingsSection(page, 'Storage and backup');
+	}
+	await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
+	await page.getByRole('button', { name: 'Backup and restore', exact: true }).click();
+	await expect(page.getByRole('dialog', { name: 'Backup and restore' })).toBeVisible({ timeout: 30_000 });
+}
+
+/** With the backup controls open, press Download backup and return the zip's bytes. */
 async function makeBackup(page: Page): Promise<Buffer> {
-	await openSettings(page);
-	await settingsSection(page, 'Storage and backup');
 	const download = page.waitForEvent('download', { timeout: 60_000 });
 	// A backup that fails never downloads: fail at once with what the Studio said, not at the deadline.
 	const failed = page
@@ -395,7 +404,7 @@ async function makeBackup(page: Page): Promise<Buffer> {
 	return readFileSync(await (await Promise.race([download, failed])).path());
 }
 
-/** Restore `zip` from the open Settings section, through the reload a restore ends with. Returns what the Studio said. */
+/** Restore `zip` from the open backup controls, through the reload a restore ends with. Returns what the Studio said. */
 async function restoreBackup(page: Page, zip: Buffer): Promise<string[]> {
 	const said = await restoreAndReload(page, () => page.locator('input[type=file][accept=".zip"]').first().setInputFiles({ name: 'backup.zip', mimeType: 'application/zip', buffer: zip }), 60_000);
 	await waitForStudioPaint(page);
@@ -419,14 +428,14 @@ const restoreLibraryOffline = async ({ page, browser }: { page: Page; browser: i
 		await (await chooser).setFiles([{ name: 'probe.zip', mimeType: 'application/zip', buffer: await probeZip({ palette: true }) }]);
 		await expect(from.getByRole('button', { name: 'Share .probe-content' })).toBeVisible({ timeout: 30_000 });
 		await from.keyboard.press('Escape');
+		await openBackup(from);
 		const zip = await makeBackup(from);
 		await other.close();
 
 		await keepNotices(page);
 		await warmOnline(page, origin, [...BACKUP_FILES, ...LIBRARY_FILES]);
 		await goOffline(page, server);
-		await openSettings(page);
-		await settingsSection(page, 'Storage and backup');
+		await openBackup(page);
 		const said = (await restoreBackup(page, zip)).join('\n');
 		expect(said).toContain('2 library assets');
 		expect(said).not.toContain('Not restored');
@@ -441,7 +450,8 @@ test('a first restore works offline, Library items included @gecko', restoreLibr
 test('a first restore works offline, Library items included (WebKit) @webkit-tablet', restoreLibraryOffline);
 
 // A LITE device and one that saves data skip the heavy warm-ups. A backup, and restoring decks from it, still work.
-const backupOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ page }: { page: Page }) => {
+// One case starts from Settings, the other from the Library, whose dialog is a file of its own.
+const backupOffline = (door: 'settings' | 'library', how: { tier?: 'lite'; saveData?: boolean }) => async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin, hits } = await serveDist();
 	try {
@@ -449,6 +459,7 @@ const backupOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ p
 		await warmOnline(page, origin, BACKUP_FILES, how);
 		expect(hits.filter((p) => ['package-zip', 'code-syntax', 'theme-core\\.generated'].some((n) => chunk(n).test(p))), 'the Library restore checks warmed on a guess').toEqual([]);
 		await goOffline(page, server);
+		await openBackup(page, door);
 		const zip = await makeBackup(page);
 		expect(Object.keys((await JSZip.loadAsync(zip)).files)).toEqual(expect.arrayContaining(['manifest.json', 'workspace.json']));
 		expect((await restoreBackup(page, zip)).join('\n')).toContain('Workspace restored');
@@ -457,9 +468,9 @@ const backupOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ p
 		server.close();
 	}
 };
-test('a first backup, and restoring it, work offline on a LITE device @gecko', backupOffline({ tier: 'lite' }));
-test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline({ tier: 'lite' }));
-test('a first backup, and restoring it, work offline under Save-Data', backupOffline({ saveData: true }));
+test('a first backup, and restoring it, work offline on a LITE device @gecko', backupOffline('library', { tier: 'lite' }));
+test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline('library', { tier: 'lite' }));
+test('a first backup, and restoring it, work offline under Save-Data', backupOffline('settings', { saveData: true }));
 
 // A page left open while a new version is published: the server is up, and this page's own files are gone from it.
 const backupAfterPublish = async ({ page }: { page: Page }) => {
@@ -473,6 +484,7 @@ const backupAfterPublish = async ({ page }: { page: Page }) => {
 		await keepNotices(page);
 		await warmOnline(page, origin, BACKUP_FILES);
 		rmSync(join(root, '_astro'), { recursive: true });
+		await openBackup(page);
 		expect((await JSZip.loadAsync(await makeBackup(page))).file('workspace.json')).not.toBeNull();
 	} finally {
 		server.closeAllConnections();

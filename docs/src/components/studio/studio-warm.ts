@@ -89,8 +89,8 @@ const clipNoticeWarm = warmable(() => import('./ClipNotice'));
 const deckApplyWarm = warmable(() => import('./deck-apply'));
 // Backup and restore load on the click (BackupRestore.tsx), so offline the first of each failed (#4712): about 43 KB gzip.
 // Warmed for everyone, Save-Data and LITE included, because the Settings and Library panels that offer them are, and
-// because offline is when a copy of your decks matters most.
-const backupWarm = warmable(() => import('./workspace-backup').then((m) => m.warmBackup()));
+// because offline is when a copy of your decks matters most. The dialog is the Library's door to both.
+const backupWarm = warmable(() => Promise.all([import('./BackupRestoreDialog'), import('./workspace-backup').then((m) => m.warmBackup())]));
 // What a restore adds when the backup holds Library items, about 94 KB gzip more (177 KB on a LITE device), so it follows
 // the surfaces' rule. Without it that restore stops before it writes anything.
 const restoreLibraryWarm = warmable(() => import('./workspace-backup').then((m) => m.warmLibraryRestore()));
