@@ -164,7 +164,13 @@ test('an arrow pressed before the menu has settled is not undone', async ({ page
 	await page.keyboard.press('Shift+F10');
 	await expect(menu(page)).toBeVisible();
 	await expect.poll(() => page.evaluate(() => (window as unknown as { __held: unknown[] }).__held.length)).toBe(1);
-	await item(page, 'duplicate').focus();
+	// The focus starts on the first item or on the menu itself, so arrow down until Duplicate has it.
+	const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-strip-action') ?? 'the menu');
+	for (let was = await focused(); was !== 'duplicate'; was = await focused()) {
+		expect(was).not.toBe('delete');
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(focused).not.toBe(was);
+	}
 	await page.evaluate(() => (window as unknown as { __held: FrameRequestCallback[] }).__held[0](performance.now()));
 	await expect(item(page, 'duplicate')).toBeFocused();
 });

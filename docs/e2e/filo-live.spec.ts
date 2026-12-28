@@ -315,7 +315,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await host.keyboard.press('ArrowLeft');
 		await expect(strip.locator('button[data-unit="1"]')).toBeFocused();
 		await host.keyboard.press('Shift+F10');
-		// The open menu focuses its first item a frame later: wait for it, or it takes the focus back from Delete.
 		await expect(host.locator('[data-strip-menu-content] [data-strip-action="new-after"]')).toBeFocused();
 		const del = host.locator('[data-strip-menu-content] [data-strip-action="delete"]');
 		await del.focus();
@@ -325,7 +324,12 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await host.keyboard.press('Enter');
 		await expect(del).toBeHidden();
 		await bothHold(pair, (s) => !s.includes('# Two') && s.includes('# Three'), 'the delete crossed');
-		await expect(strip.locator('button[aria-current="true"]')).toBeFocused();
+		// Slide Three took the deleted slide's place, and the strip answers the next key.
+		const current = strip.locator('button[aria-current="true"]');
+		await expect(current).toHaveAttribute('data-unit', '1');
+		await expect(current).toBeFocused();
+		await host.keyboard.press('ArrowLeft');
+		await expect(strip.locator('button[data-unit="0"]')).toBeFocused();
 	});
 
 	test('a settings write is undone by the person who made it, past a newer edit of the other person', async ({ browser }, info) => {

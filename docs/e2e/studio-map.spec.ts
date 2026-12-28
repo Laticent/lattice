@@ -226,6 +226,7 @@ test('an arrow at the deck’s end does not pull the focus out of the editor lat
 	await page.locator(`${RAIL} button[aria-current="true"]`).focus();
 	await page.keyboard.press('End');
 	await label(page, `Slide ${total} / ${total}`);
+	await expect(page.locator(`${RAIL} button[aria-current="true"]`)).toBeFocused();
 	await page.keyboard.press('ArrowDown');
 	await page.locator('.cm-content').first().click();
 	await page.keyboard.press('ControlOrMeta+Home');
