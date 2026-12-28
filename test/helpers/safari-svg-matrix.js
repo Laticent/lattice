@@ -13,7 +13,8 @@ function likeSafari() {
     while (svg.ownerSVGElement) svg = svg.ownerSVGElement;
     let k = 1;
     for (let e = svg; e; e = e.parentElement) {
-      const { transform, scale } = getComputedStyle(e);
+      const { display, transform, scale } = getComputedStyle(e);
+      if (display === 'inline' && e !== svg) continue; // not drawn with it
       k *= new DOMMatrix(transform).a * (Number.parseFloat(scale) || 1);
     }
     const o = real.call(svg);

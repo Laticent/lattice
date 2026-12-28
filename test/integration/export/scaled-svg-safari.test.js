@@ -9,8 +9,9 @@
  * Chromium's own matrix and with a matrix that loses the scale as Safari's does, and expects the same answer.
  *
  * FALSIFIABLE: with `screenMatrix` (lib/core/svg-screen-matrix.mjs) returning `el.getScreenCTM()`, every case fails but
- * the missing name, the rotated box and Chromium's own matrix. Two of the deck CSS cases also fail
- * when the helper trusts test boxes that the page's CSS undid or hid. Needs Chromium (CHROME_PATH).
+ * the missing name, the rotated box and Chromium's own matrix. Several of the deck CSS cases also fail
+ * when the helper trusts test boxes that the page's CSS undid or hid, and the
+ * inline case when it counts a scale the browser never draws. Needs Chromium (CHROME_PATH).
  */
 
 const { test, describe, before, after } = require('node:test');
@@ -164,6 +165,18 @@ for (const [what, css] of [['undoes every scale on a div', 'div{transform:none!i
     }
   });
 }
+
+test('a scale on an inline element, which browsers do not draw, is not counted', async () => {
+  for (const css of ['transform:scale(1.5)', 'transform:scale(1.5);display:inline-block']) {
+    const read = (page) => page.evaluate(() => {
+      const el = document.querySelector('rect');
+      return [globalThis.Readers.screenMatrix(el).a * 20, el.getBoundingClientRect().width];
+    });
+    const [said, drawn] = await sameInBoth(`<section><span style="${css}"><svg width="100" height="100"><rect width="20" height="20"/></svg></span></section>`, read);
+    assert.equal(said, drawn);
+    assert.equal(drawn, css.includes('inline-block') ? 30 : 20);
+  }
+});
 
 test('a page that was hidden when first asked is asked again once it shows', async () => {
   for (const safari of [false, true]) {
