@@ -6,9 +6,9 @@ pr: 4663
 role: worker
 desk: none
 tags: []
-line: fix-e2e-seed-waits-for-load
+line: e2e-seed-load
 state: working
-updated: 2026-12-28T03:26:00Z
+updated: 2026-12-28T03:28:41Z
 budget: 1 agent run (Opus)
 goal: reloadAsNewTab seeds only a loaded page (#4657)
 waits_on: none
