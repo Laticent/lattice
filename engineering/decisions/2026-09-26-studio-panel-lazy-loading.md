@@ -476,8 +476,8 @@ Save-Data, restoring Library items offline still fails unless that browser has d
 Two limits remain on every device. A layout whose sample slide draws a chart needs that chart's kernel, and only the
 kernels the deck on screen names are warmed; without it the restore keeps the decks and names the layout under "Not
 restored". And if the connection drops during the warm-up, the browser remembers the failed load until the page reloads,
-the tradeoff accepted for the panels above. A backup or restore that meets either kind of missing file now says part of
-the app did not load and to reload, in place of the file's address.
+the tradeoff accepted for the panels above. A backup or restore whose own code did not load now says part of the app
+did not load and to reload, in place of the file's address.
 
 `workspace-backup.ts` no longer re-exports `workspace-backup-meta.ts`. With the re-export, the new `import()` split an
 icon into a startup file of its own (+63 B gzip and one request); without it, the startup files match `main`'s.

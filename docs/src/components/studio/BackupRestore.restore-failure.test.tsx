@@ -62,3 +62,21 @@ describe('a restore that fails', () => {
 		expect(r.onBusyChange).not.toHaveBeenLastCalledWith(null);
 	});
 });
+
+describe('a backup that fails', () => {
+	it('says part of the app did not load, not the file name, when its code cannot be fetched', async () => {
+		vi.doMock('./workspace-backup', () => ({
+			backupRestoreGaps: () => [],
+			packWorkspace: async () => {
+				throw new TypeError('Failed to fetch dynamically imported module: https://x/_astro/package-zip.js');
+			},
+		}));
+		const { BackupRestore } = await import('./BackupRestore');
+		const onBusyChange = vi.fn();
+		render(<BackupRestore open busy={null} onBusyChange={onBusyChange} />);
+		fireEvent.click(screen.getByRole('button', { name: 'Download backup' }));
+		await vi.waitFor(() => expect(notify).toHaveBeenCalled());
+		expect(notify.mock.calls.at(-1)?.[0]).toBe(`Backup failed: ${chunkLoadMessage()}`);
+		await vi.waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(null));
+	});
+});

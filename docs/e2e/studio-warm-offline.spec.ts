@@ -372,7 +372,7 @@ test.describe('on a phone', () => {
 });
 
 // The FIRST backup and the FIRST restore a browser ever makes, with no network (#4712). Both load their code on the
-// click, so without the warm-up each fails with "Failed to fetch dynamically imported module".
+// click, so without the warm-up each fails.
 
 /** The files a backup asks for, and the ones a restore with Library items adds (studio-warm.ts › backupWarm, restoreLibraryWarm). */
 const BACKUP_FILES = ['BackupRestoreDialog', 'workspace-backup', 'jszip\\.min', 'chat-engine', 'package-zip', 'json-guard', 'zip-read', 'import-gate', 'video-scrub', 'download-ios'];
@@ -477,7 +477,7 @@ test('a first backup, and restoring it, work offline on a LITE device @gecko', b
 test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline('library', { tier: 'lite' }));
 // With something saved in the Library a backup also packs it, which takes a file of its own. The item is saved online and
 // every stored file is then dropped, as after an update that renamed them all.
-const backupLibraryOffline = async ({ page }: { page: Page }) => {
+const backupLibraryOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ page }: { page: Page }) => {
 	test.setTimeout(240_000);
 	const { server, origin } = await serveDist();
 	try {
@@ -488,11 +488,18 @@ const backupLibraryOffline = async ({ page }: { page: Page }) => {
 		await waitForStudioPaint(page);
 		await importProbe(page);
 		await page.goto(`${origin}/offline/`, { waitUntil: 'domcontentloaded' });
-		await page.evaluate(async () => {
-			for (const name of await caches.keys()) await caches.delete(name);
-		});
-		expect(await cachedPaths(page)).toEqual([]);
-		await warmOnline(page, origin, BACKUP_FILES, { tier: 'lite' });
+		// The worker may still be storing files the first visit fetched, so empty the store until it stays empty: each
+		// round reads what came back since the last one emptied it.
+		await expect
+			.poll(async () => {
+				const back = await cachedPaths(page);
+				await page.evaluate(async () => {
+					for (const name of await caches.keys()) await caches.delete(name);
+				});
+				return back;
+			}, { intervals: [500], timeout: 30_000 })
+			.toEqual([]);
+		await warmOnline(page, origin, BACKUP_FILES, how);
 		await goOffline(page, server);
 		await openBackup(page);
 		const zip = await JSZip.loadAsync(await makeBackup(page));
@@ -503,8 +510,9 @@ const backupLibraryOffline = async ({ page }: { page: Page }) => {
 		server.close();
 	}
 };
-test('a first backup works offline on a LITE device with items in its Library @gecko', backupLibraryOffline);
-test('a first backup works offline on a LITE device with items in its Library (WebKit) @webkit-tablet', backupLibraryOffline);
+test('a first backup works offline on a LITE device with items in its Library @gecko', backupLibraryOffline({ tier: 'lite' }));
+test('a first backup works offline on a LITE device with items in its Library (WebKit) @webkit-tablet', backupLibraryOffline({ tier: 'lite' }));
+test('a first backup works offline under Save-Data with items in the Library', backupLibraryOffline({ saveData: true }));
 test('a first backup, and restoring it, work offline under Save-Data', backupOffline('settings', { saveData: true }));
 
 // A page left open while a new version is published: the server is up, and this page's own files are gone from it.

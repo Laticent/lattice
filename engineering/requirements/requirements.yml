@@ -624,6 +624,8 @@ requirements:
         name: every on-demand Studio surface opens offline after a session that opened none of them
       - file: docs/e2e/studio-warm-offline.spec.ts
         name: a first restore works offline, Library items included
+      - file: docs/e2e/studio-warm-offline.spec.ts
+        name: a first backup works offline on a LITE device with items in its Library
     sources: [docs/public/sw.js, engineering/decisions/2026-07-02-docs-pwa.md, engineering/decisions/2026-09-26-studio-panel-lazy-loading.md]
   - id: NFR-OFFL-003
     title: Offline image exports match online ones
