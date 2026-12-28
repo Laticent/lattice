@@ -21,8 +21,15 @@
  *
  * Then, per target: a tag already on the version is reported and skipped; otherwise the tag is read
  * again (a release running beside this one may have moved it since the plan, which stops the run),
- * `npm dist-tag add <pkg>@<version> <tag>` (printed, not run, on a dry run), then `npm view <pkg>
- * dist-tags --json` must show the tag on the version, or the run fails with `::error::`.
+ * `npm dist-tag add <pkg>@<version> <tag>` (printed, not run, on a dry run), then the tag must read as
+ * the version, or the run fails with `::error::`. That check asks up to VERIFY_POLLS times,
+ * VERIFY_INTERVAL_MS apart (about 60 s), because npm can serve the old tag for a moment after a write:
+ * run 52218880498 moved `latest` to rc.2 and read rc.1 straight after.
+ *
+ * Every tag read is `npm dist-tag ls <pkg>`, which asks /-/package/<pkg>/dist-tags. Cloudflare never
+ * caches that endpoint (cf-cache-status: DYNAMIC). `npm view <pkg> dist-tags` reads the packument,
+ * which the edge keeps up to 300 s (max-age=300, cf-cache-status: HIT), and neither `--prefer-online`
+ * nor a `Cache-Control: no-cache` request header gets past it (checked 2026-12-28).
  *
  * Usage: node tools/npm-dist-tag.js --package <name|all-engine-group> --version <x.y.z> [--tag latest] [--dry-run] [--allow-downgrade]
  * Exit 0: done (or nothing to do). Exit 1: refused or failed. The npm token is never read here;
@@ -30,6 +37,12 @@
  */
 const { spawnSync } = require('node:child_process');
 const { ENGINE, LOCKSTEP, PUBLISH_SET } = require('./release-packages.js');
+// release.js loads nothing from node_modules at require time, so the dist-tag job still needs no `npm ci`.
+const { awaitOnNpm } = require('./release.js');
+
+/** The post-add check: 7 reads, 10 s apart, so about 60 s before a tag that will not move fails the run. */
+const VERIFY_POLLS = 7;
+const VERIFY_INTERVAL_MS = 10000;
 
 /** The workflow's choice for the engine and the unscoped names that release in lockstep with it. */
 const ENGINE_GROUP = 'all-engine-group';
@@ -137,14 +150,42 @@ function versionExists(npm, pkg, version) {
   throw new Error(`could not check ${pkg}@${version} on npm (exit ${res.status}): ${firstLine(res)}`);
 }
 
-/** The package's dist-tags as an object; throws when npm could not read them. */
+/**
+ * The package's dist-tags as an object, read past the registry's edge cache (`npm dist-tag ls` prints
+ * one `tag: version` line each); throws when npm could not read them.
+ */
 function distTags(npm, pkg) {
-  const res = npm(['view', pkg, 'dist-tags', '--json']);
-  const tags = res.status === 0 ? parseJson(res.stdout.trim()) : undefined;
-  if (!tags || typeof tags !== 'object' || Array.isArray(tags)) {
+  const res = npm(['dist-tag', 'ls', pkg]);
+  const lines = res.status === 0 ? res.stdout.split('\n').map((l) => l.trim()).filter(Boolean) : null;
+  const pairs = lines?.map((l) => /^([^\s:]+): (\S+)$/.exec(l));
+  if (!pairs || pairs.some((m) => !m)) {
     throw new Error(`could not read the dist-tags of ${pkg} (exit ${res.status}): ${firstLine(res)}`);
   }
-  return tags;
+  return Object.fromEntries(pairs.map((m) => [m[1], m[2]]));
+}
+
+/**
+ * Wait until `pkg`'s `tag` reads as `version`, with awaitOnNpm's rounds (a read error counts as "not yet").
+ * Throws with the last value read, or the last read error, when it never does.
+ */
+function verifyTag({ npm, pkg, version, tag, wait }) {
+  let last;
+  let lastError = null;
+  const reads = (name) => {
+    try {
+      last = distTags(npm, name)[tag];
+      lastError = null;
+    } catch (err) {
+      lastError = err;
+      throw err;
+    }
+    return last === version;
+  };
+  const { seen } = awaitOnNpm(reads, [{ name: pkg, version }], { polls: VERIFY_POLLS, intervalMs: VERIFY_INTERVAL_MS, wait });
+  if (seen.has(pkg)) return;
+  const tries = `after ${VERIFY_POLLS} reads over ${((VERIFY_POLLS - 1) * VERIFY_INTERVAL_MS) / 1000} s`;
+  if (lastError) throw new Error(`${pkg}: could not confirm "${tag}" after the add, ${tries}: ${lastError.message}`);
+  throw new Error(`${pkg}: "${tag}" points at ${last ?? 'nothing'} after the add, not ${version}, ${tries}`);
 }
 
 function firstLine(res) {
@@ -181,7 +222,7 @@ function planTargets({ npm, targets, version, tag, allowDowngrade, say }) {
 }
 
 /** Move one target's tag (or say what would move). Returns 'already' or 'changed'; throws on any failure. */
-function moveOne({ npm, pkg: t, before, version, tag, dryRun, say }) {
+function moveOne({ npm, pkg: t, before, version, tag, dryRun, say, wait }) {
   if (before === version) {
     say(`${t}: "${tag}" already points at ${version}; nothing to do`);
     return 'already';
@@ -201,8 +242,7 @@ function moveOne({ npm, pkg: t, before, version, tag, dryRun, say }) {
   say(`${t}: npm ${cmd.join(' ')} ("${tag}" was ${was})`);
   const res = npm(cmd);
   if (res.status !== 0) throw new Error(`npm dist-tag add failed for ${t}@${version} (exit ${res.status}): ${firstLine(res)}`);
-  const after = distTags(npm, t)[tag];
-  if (after !== version) throw new Error(`${t}: "${tag}" points at ${after ?? 'nothing'} after the add, not ${version}`);
+  verifyTag({ npm, pkg: t, version, tag, wait });
   say(`${t}: verified, "${tag}" -> ${version}`);
   return 'changed';
 }
@@ -210,9 +250,10 @@ function moveOne({ npm, pkg: t, before, version, tag, dryRun, say }) {
 /**
  * Run the whole step. `npm` is the runner (stubbed in tests); `log` and `error` receive every line.
  * Returns { code, changed, already } where `changed` lists the packages whose tag moved (or would,
- * on a dry run) and `already` those whose tag was in place.
+ * on a dry run) and `already` those whose tag was in place. `wait(ms)` spaces the post-add reads (tests
+ * inject one that returns at once, #32).
  */
-function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = false, npm = spawnNpm, log = console.log, error = console.error, env = process.env }) {
+function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = false, npm = spawnNpm, log = console.log, error = console.error, env = process.env, wait }) {
   const say = (line) => log(redact(line, env));
   const changed = [];
   const already = [];
@@ -221,7 +262,7 @@ function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = fa
     say(`${dryRun ? 'DRY RUN: ' : ''}point "${tag}" at ${version} for ${targets.join(', ')}`);
     const plan = planTargets({ npm, targets, version, tag, allowDowngrade, say });
     for (const { pkg: t, before } of plan) {
-      const outcome = moveOne({ npm, pkg: t, before, version, tag, dryRun, say });
+      const outcome = moveOne({ npm, pkg: t, before, version, tag, dryRun, say, wait });
       (outcome === 'already' ? already : changed).push(t);
     }
     say(
@@ -262,4 +303,4 @@ if (require.main === module) {
   process.exitCode = run(opts).code;
 }
 
-module.exports = { ENGINE_GROUP, ENGINE_GROUP_MEMBERS, Refusal, isVersion, compareVersions, tagProblem, targetsFor, redact, parseArgs, run };
+module.exports = { ENGINE_GROUP, ENGINE_GROUP_MEMBERS, VERIFY_POLLS, VERIFY_INTERVAL_MS, Refusal, isVersion, compareVersions, tagProblem, targetsFor, redact, parseArgs, run };
