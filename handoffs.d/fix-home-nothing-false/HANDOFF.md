@@ -12,8 +12,8 @@ tags:
   - origin:command-center
 line: home-page-4224
 state: working
-updated: 2026-12-28T07:37:44Z
-budget: 2 agent runs (Opus)
+updated: 2026-12-28T09:18:04Z
+budget: 2 agents (Opus), each resumed for later rounds
 goal: "slice 1 of issue 4224: nothing false or broken on a first click"
 waits_on: the owner's answer to the slice plan on issue 4224
 unblocks: slices 2 to 5 of issue 4224
@@ -21,12 +21,14 @@ read_first: engineering/decisions/2026-12-21-homepage-unsell-audit.md
 ---
 
 ## Where it stands
-PR #4681 is open as a draft with four commits: the false "pixel-identical" claim removed from
-/features/ and the README, the footer's comparison link fixed, the home page's drift picture
-redrawn so every small slide shows whole, and three follow-up notes. Every check the proof plan
-lists ran locally on the built site and passed; the numbers are in the PR body.
+PR #4681 is open as a draft. It removes the false "pixel-identical" claim from /features/, the
+README, the command line's help and the code comments, fixes the footer's comparison link, and
+redraws the home page's drift picture so every small slide shows whole. The checker reviewed
+the code (no blocking defect, six small findings) and a fact-checker read the wording five
+times; every finding is fixed on the branch. Every check the proof plan lists ran again on the
+final build and passed; the numbers are in the PR body.
 
-Not done yet: CI on the PR, the checker's code review and grade, the pre-merge card.
+Not done yet: CI on the PR, the checker's grade, the pre-merge card.
 
 ## Open questions
 ### What should the site promise about rendering the same on every machine?
@@ -42,7 +44,7 @@ center as one question. No answer yet, so only slices 1 and 2 may be built.
 1. **P1 · Drive PR 4681 to a card**
    - why: a false claim and a broken picture are live
    - where: branch fix/home-nothing-false, PR 4681
-   - done when: CI green, checker graded, card posted
+   - done when: checker graded, CI green, card posted
    - evidence: the Tests table in the PR body
    - verify: npm run queue:precheck exits 0
 2. **P2 · Slice 2: the design scene**
@@ -63,8 +65,11 @@ center as one question. No answer yet, so only slices 1 and 2 may be built.
   depending on the font and the browser. A drawing must hold either way; test both.
 - A container query unit on the container itself reads an ancestor. Size the slide's own
   padding in percent and its children in `cqw`.
-- A comment-only edit to `feybon.js` still runs the whole engine tier in CI and in the merge
-  queue, and adds an owner sign-off row to the plan. Keep it out of a website PR.
+- An edit to `feybon.js`, even a comment, runs the whole engine tier in CI and the full unit
+  suite in the commit hook (15 minutes), and adds engine rows to the proof plan. HARD RULE #18
+  still wants a small stale sentence on the path fixed, so prove the built files are the same.
+- `npm run build:check` fails when HANDOFF.md is older than the last work commit: checkpoint
+  after each commit.
 - `npm run look` and one-off Playwright scripts need the built site served by `astro preview`
   (`cd docs && npx astro preview`, stop it with `npx astro preview stop`).
 
