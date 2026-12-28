@@ -483,6 +483,20 @@ function replayCutOff(id: string, text: string, mine: { text: string; fromSum?: 
 	if (!chains.has(id)) void queueSave(id, text, mine.text, true);
 	return true;
 }
+/** True when this page's boot deck held a save the vault never got, and that save is on its way again. */
+function replayed(id: string, text: string, slots: ({ id?: string; base?: string } | null)[]): boolean {
+	const mine = shelfOf().shelf.get(id);
+	if (!mine || mine.text === text) return false;
+	const sum = shelfOf().fnv(text);
+	// By this tab's own record (`seedBoot`), not the slot alone: another tab may have written the shared one since, about
+	// its text, and this tab's older text would go in over it (#4618).
+	if (twoTabFix) return mine.fromSum === sum && replayCutOff(id, text, mine, slots);
+	if (slots.find((c) => c?.id === id)?.base !== sum) return false;
+	shelfOf().vaultText.set(id, text);
+	failedBase.set(id, text);
+	void queueSave(id, text, mine.text, true);
+	return true;
+}
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
@@ -579,17 +593,7 @@ export async function hydrate(): Promise<void> {
 	const unsaved = Object.fromEntries(Object.entries(readUnsaved()).filter(([, k]) => !k.by || !held.has(k.by)));
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
-		const mine = shelfOf().shelf.get(id);
-		// By this tab's own record (`seedBoot`), not the slot alone: another tab may have written the shared one since, about
-		// its text, and this tab's older text would go in over it (#4618).
-		if (twoTabFix) {
-			if (mine && mine.text !== text && mine.fromSum === shelfOf().fnv(text) && replayCutOff(id, text, mine, slots)) continue;
-		} else if (mine?.text != null && mine.text !== text && slots.find((c) => c?.id === id)?.base === shelfOf().fnv(text)) {
-			shelfOf().vaultText.set(id, text);
-			failedBase.set(id, text);
-			void queueSave(id, text, mine.text, true);
-			continue;
-		}
+		if (replayed(id, text, slots)) continue;
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled
 		// back to the text read here (the red team's finding 3). Or a kept copy of a deck switched away from is saved again.
 		if (savingOrReplayed(id, text, unsaved[id])) continue;
