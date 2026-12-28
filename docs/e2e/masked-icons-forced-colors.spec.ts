@@ -28,9 +28,7 @@ for (const { path, what, width, marker, atLeast } of PAGES) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.emulateMedia({ forcedColors: 'active', colorScheme });
 			await page.goto(path, { waitUntil: 'domcontentloaded' });
-			// The craft lab is an island that loads when it nears the viewport; the others are in the page's HTML.
-			const island = page.locator('astro-island[component-url*="CraftLab"]').first();
-			if (await island.count()) await island.scrollIntoViewIfNeeded();
+			// Every glyph is in the page's own HTML, the craft lab's too, so there is nothing to scroll to.
 			await expect(page.locator(marker).first()).toBeAttached();
 			if (width < 880) await expect(page.locator(marker).first()).toBeVisible();
 
