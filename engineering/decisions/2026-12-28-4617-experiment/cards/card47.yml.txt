@@ -6,25 +6,25 @@ pick:
   why: "main can hide typed lines; this keeps them"
 confidence:
   level: high
-  limited_by: "GRADE"
+  limited_by: "Simulator not clean, claims 3 and 6"
   graded_by: checker agent, against the artifacts
 first_grade: high
 code_review: checker agent, before the first grade
-raise_it: "a clean iPhone Simulator run"
-raised: "1 round to HIGH; stopped: no Mac before 1.0.0"
+raise_it: "fix #4732 and #4738, then a clean Simulator run"
+raised: "1 round: stayed HIGH; no Mac before 1.0.0"
 plan:
   - claim: 1
     proof: "unit: a fixed order that fails on main; live: 4 of 4 Simulator cases"
   - claim: 2
     proof: "unit: 23,156 random histories, 0 files wrongly set aside"
   - claim: 3
-    proof: "unit: passes; live: 1 of 2 cases, see #4732"
+    proof: "unit: passes; live: 1 of 2, not proven; a word can land wrong, #4732"
   - claim: 4
-    proof: "live: timed in Node, about the same as main"
+    proof: "unit: timed in Node, about the same as main"
   - claim: 5
     proof: "unit: 8,000 histories, 0 texts lost, main 913"
   - claim: 6
-    proof: "browser: 228 specs pass; live: 3 of 4 cases"
+    proof: "browser: 228 specs pass; live: 3 of 4, not proven"
   - claim: 7
     proof: "browser: Drive specs pass; live: 2 of 2 cases"
 browsers:
@@ -49,14 +49,14 @@ browsers:
     webkit: pass https://github.com/Laticent/feybon/pull/4700#issuecomment-8160967371
     iphone_simulator: pass https://github.com/Laticent/feybon/pull/4700#issuecomment-8164991155
 change:
-  what: "decks load whole; tidying never drops text"
+  what: "decks load whole; tidying checks text is kept"
   why: "2 or 3 windows typing in turn could hide lines"
   how: "files that need each other are merged, then retried"
 proof:
-  ran: "27bea25f6: CI green, 228 browser specs"
+  ran: "27bea25f6: CI green, 228 specs; typing orders on older code"
   read_by: "1 checker, code and plan"
-  not_run: "a real iPhone or iPad; real Google Drive"
-  gaps: "Simulator 10 of 12; #4732; needs Web Locks"
+  not_run: "real iPhone, iPad or Drive; 2 live windows; integration"
+  gaps: "Simulator 10 of 12: #4732, and probably #4738"
 risk:
   if_wrong: "a deck opens without lines, or its files pile up"
   revert: "one squash commit; saved files keep their format"

@@ -1,0 +1,10 @@
+S=/tmp/claude-0/s/542513059597/scratchpad; cd $S
+while pgrep -f "jump3.mjs" >/dev/null || pgrep -f "arms-server.mjs 20 plantout" >/dev/null; do sleep 3; done
+node sim47/payload/arms-server.mjs 20 plantout fake-drive.mjs ld/docs/dist:5200:8 arms4700/main:5220:8 > prv9.log 2>&1 & P=$!; sleep 2; : > undo2.txt; uptime
+for i in 1 2 3 4 5 6 7 8 9 10; do if [ $((i % 2)) = 1 ]; then L="pr:5200 main:5220"; else L="main:5220 pr:5200"; fi; for a in $L; do timeout 200 node undo.mjs ${a%:*} ${a#*:} 1 0 turned >> undo2.txt; done; done
+kill $P; python3 - <<'P'
+import json
+for a in('pr','main'):
+    r=[json.loads(l) for l in open('/tmp/claude-0/s/542513059597/scratchpad/undo2.txt')]; r=[d for d in r if d['arm']==a]
+    for k in('shown','gone','longestGap'): v=sorted(d.get(k) or -1 for d in r); print(a,k,'median',v[len(v)//2],v)
+P
