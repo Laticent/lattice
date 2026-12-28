@@ -1,31 +1,35 @@
 ### Design: can #4641 be made no worse than `main` for the three-tab doubled line?
 
-**Not surely, without the first part of #4693. My recommendation is to leave #4641 out of 1.0.0.** This is from reading the code and the runs already posted. Nothing new was built.
+**Maybe. There is one cheap idea to try (A) and one stronger one (B). Neither is built, and neither can be built, tested and graded before the 23:15 UTC stop on 28 December. So unless 1.0.0 waits, it ships without #4641.** This comes from reading the code and one trace; the checker found both ideas while reviewing my first version, which wrongly said there was no smaller way.
 
-**Why the line doubles.** A tab closes after its line reached the deck's files, but before `deck.md` and the browser's startup copy say so. The next tab starts from that copy, reads the old `deck.md`, and must decide: did the closed tab's edit get saved or not? It has only texts to compare, and the texts look the same in both cases. If it guesses "not saved", the line goes in again.
+**Why the line doubles** (`trace-three-tabs.txt`, one traced order)
+1. Tab 0 saves a line and closes. The line is in the deck's files; `deck.md` still has the old text.
+2. Tab 2 opens. It reads the old `deck.md`, so it takes the line for unsaved and queues it again.
+3. Tab 1 saves its own line in between. The files now hold both lines.
+4. Tab 2's save merges. Without step 3 the merge would see the same text on both sides and add nothing. With it, both sides look like different inserts at the same place, and both are kept.
 
-**What could be tried**
+The check I tried before misses this because it uses the same merge.
 
-| Idea | Orders it helps | Why it isn't sure |
+| | A. Add only what is missing | B. Hand in the same edit again |
 |---|---|---|
-| Compare with the text in the deck's files | none of the three seeds | Tried: 38, 27 and 60 of 81 timings still doubled. It can't tell the same edit from the same words |
-| Go back to `main`'s rule when another tab has saved | the doubled line | `main`'s rule is what loses the line. The loss #4641 fixes comes back |
-| Save the line only when nobody else has saved since | the doubled line | The same loss, by another route |
-| **Give each save a number.** The startup copy names it, the deck's files store it in the same write as the edit, and the next tab looks it up under the deck's lock before saving again | by design, all three seeds | See below |
+| **How** | When a cut-off save is sent again and both sides added lines at the same place, add only the lines the deck lacks there | Before each save, keep its exact change (a Yjs update) in the browser. The next tab applies that change instead of comparing texts. Applying it twice does nothing |
+| **Fixes the traced order** | expected, not tested | expected, not tested |
+| **Sure?** | No. It still compares text: the same line typed on purpose in two tabs could be kept once, and repeated blank or short lines could merge | Nearly. Still open: an edit never turned into a change because its tab was still waiting (#4661), and a change another tab sees up to 1.5 s late in Firefox and WebKit |
+| **Needs** | a small change in how a cut-off save is merged | a new id for every page load, and a file name of its own for each page's unsaved edits |
+| **Size** | small | a real part of #4693, which already does it in `typed-records.ts` |
 
-**The numbered save is the only one that answers the question, and it needs #4693's first part to be sure:**
-1. A new tab takes over the closed tab's id in the deck's history (#4617). The history can then keep one tab's number and drop its text, or the other way around, so a number could say "saved" for a line that isn't there. That would be a new way to lose text. It takes a new id for every page load, which is #4693's step 1.
-2. It adds a field to every deck's saved files, which also sync to Drive, just before 1.0.0.
-3. With both parts it is most of #4693's steps 1 and 2, but in a second form that #4693 would then replace.
+**Also looked at: a number for each save, stored in the deck's files.** Not worth it. A closing tab's write can still land after the next tab looked, it changes every deck's saved files, and two pages sharing one id can keep the number and lose the text.
 
-**Two tabs in WebKit.** No case measured is worse than `main`. In [Perf 9's runs](https://github.com/Laticent/feybon/pull/4641#issuecomment-8161817876) #4641 was right in 9 of 10 against `main`'s 8, and on one processor core in 5 of 10 against 0. The doubled line there is #4661: a second tab is typed in while the first save is still running. #4693 has a test for it that must pass.
+**Next step, if #4641 is still wanted before #4693: one try at A.** It passes only if it is no worse than `main` on all of these, lost and doubled counted apart:
+- the three seeds, in both sets of timings (now: 34, 31 and 41 of 81 doubled; `main` 0, 0 and 42, and it loses the line in 7, 34 and 11)
+- the 5,246 random orders, and the ones with a full disk or stuck saves
+- the same line typed on purpose in two tabs, and repeated blank lines
 
-**What this means**
-- **1.0.0:** two tabs behave as they do today on `main`. Over 5,246 random orders `main` loses or doubles text in 1,198 and #4641 in 430, so that improvement waits too.
-- **After 1.0.0:** #4693 repairs all of it. It must pass the three seeds in both sets of timings, and the test in `two-tabs-start.test.ts` must expect the line once. It isn't close: steps 1 and 2 of 5 are built, and at the last review five orders were still worse than on `main`.
-- **#4641 stays open as a draft** until #4693 replaces it. Its tests move there.
+If any is worse, stop, and leave #4641 for #4693.
 
-**What would change my mind:** a rule that decides "saved or not" from something other than text, without a new field in the deck's files.
+**Two tabs in WebKit:** in [Perf 9's second-tab runs](https://github.com/Laticent/feybon/pull/4641#issuecomment-8161817876), #4641 was right in 9 of 10 and `main` in 8; on one processor core, 5 of 10 and 0. So it isn't worse there. That says nothing about other two-tab cases. The doubled line there is #4661, which neither A nor B fully fixes.
+
+**If it stays out,** 1.0.0 behaves with two tabs as `main` does today: 1,198 of 5,246 random unit-test orders lose or double text, against 430 with #4641. #4693 is meant to repair it; steps 1 and 2 of 5 are built, and it has had no browser run.
 
 ---
 _Generated by [Claude Code](https://claude.ai/code)_

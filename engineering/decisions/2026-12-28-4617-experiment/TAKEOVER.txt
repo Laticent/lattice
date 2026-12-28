@@ -1,3 +1,12 @@
+STATUS 2026-12-28 22:55Z (newest first; this block replaces the ones below)
+- #4700: the owner picked the merge at 22:42Z; it is in the merge queue at 27bea25f6. Don't push to it. When it lands:
+  1. Live check: URL=https://feybon.studio/ ENGINE=chromium ORDERS=robust3move0.json MAX=3 node knotlive.mjs (folder 4700-live/), once the site serves the new build.
+  2. Check #4696 and #4703 closed ("Fixes" in the PR). 3. Standup and brief as one comment on the PR.
+  If the queue ejects it: read the failing job first; a new head needs a new check and card.
+- #4641 is ON HOLD by the owner: "Fix that case first". The checked design is on #4728 (comment 8166938337; copy: 4641-orders/design-4728.txt).
+  Next, only if the desk says go: ONE try at idea A, against the list in the design. Any case worse than main: stop, leave it for #4693.
+- Usage resets 3 January 12:00Z.
+
 STATUS 2026-12-28 22:52Z (newest first)
 - #4641 is ON HOLD by the owner (22:09Z): "we can't introduce defects while fixing defects", "Fix that case first". Don't merge from its card.
   Next: the checker (ada9dfb83c1c1cd94) reads 4641-orders/design-4728.txt. Then fix its findings, post it on #4728, tell the desk. No code before that.
