@@ -56,22 +56,23 @@ app still creates and owns its live frame, and the copy is a picture that is thr
 
 ## Measured
 
-Two production builds, `main` 8b8526f0 with and without this change, served side by side over HTTP/2 and alternated each
+Two production builds, `main` with and without this change, served side by side over HTTP/2 and alternated each
 round on one machine. Chromium; the phone is emulated (390 px, 4x CPU, 80 ms, 6 Mbit/s). Medians in seconds; the last
 column is the paired difference with its 95% interval.
 
 | First visit | `main` | With the copy | Difference |
 |---|---|---|---|
-| Phone: slide seen (14 rounds) | 4.68 | 0.97 | −3.73 (−3.77 to −3.63) |
-| Phone: live slide clear | 4.68 | 4.74 | +0.08 (−0.08 to +0.15) |
-| Phone: workspace ready | 4.78 | 4.83 | +0.08 (−0.06 to +0.17) |
+| Phone: slide seen (10 rounds) | 4.80 | 1.02 | −3.76 (−3.92 to −3.57) |
+| Phone: live slide clear | 4.80 | 4.73 | −0.04 (−0.18 to +0.08) |
+| Phone: workspace ready | 4.87 | 4.82 | −0.03 (−0.16 to +0.11) |
 | Desktop: slide seen (12 rounds) | 1.25 | 0.66 | −0.73 (−1.06 to −0.53) |
 | Desktop: workspace ready | 1.29 | 1.26 | +0.00 (−0.04 to +0.07) |
-| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (12 rounds) | 11.07 | 1.83 | −9.18 (−9.28 to −9.01) |
-| Slow 4G phone: workspace ready | 11.14 | 11.10 | +0.25 (−0.34 to +0.42) |
+| Slow 4G phone, 1.6 Mbit/s, 150 ms: slide seen (12 rounds) | 11.13 | 1.88 | −9.22 (−9.56 to −9.04) |
+| Slow 4G phone: workspace ready | 11.26 | 11.35 | +0.05 (−0.32 to +0.62) |
 
 **On slow 4G the Studio may be ready about 0.3 s later**, because the copy shares a thin link with the app's code. An
-earlier run of 19 pairs measured 0.3 s (0.01 to 0.69); this one cannot tell it from zero.
+earlier run of 19 pairs measured 0.3 s (0.01 to 0.69); this one cannot tell it from zero. The phone and slow 4G rows are the 32 KB copy, against `main` 1337e0a4;
+the desktop rows are the 24 KB one, against 8b8526f0.
 
 A returning visitor (40-slide deck, 12 rounds, phone and desktop, timed on the final code) is unchanged: every paired difference on a cold load and
 on a reload straddles zero. The slide cannot appear at the 0.7 s first hoped for: that is when the shell itself first
@@ -131,7 +132,7 @@ preload (0.01 s, inside the noise).
 
 - Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
 - **On slow 4G the live slide comes about 0.3 s later**: the copy shares a thin link with the app's code. The visitor
-  sees the slide about 9 s sooner in exchange. Cutting the copy from 30 to 24 KB did not measurably change it: 0.31 s
+  sees the slide about 9 s sooner in exchange. Cutting the copy from 30 to 24 KB (32 KB since the hinter's letters) did not measurably change it: 0.31 s
   (0.18 to 1.17) before and 0.39 s (0.04 to 0.56) after, for the workspace, over the same 12 rounds.
 - A `?deck=` link downloads the copy and does not paint it.
 - Chromium reports a layout shift of 0.02 at 820 px and 0.08 at 1440 px on a first visit, the same as `main`: the app's

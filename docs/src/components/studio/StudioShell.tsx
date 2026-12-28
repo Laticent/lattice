@@ -5924,8 +5924,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// and each save trims the preview sheet), in idle slices; a newer paint cancels an unfinished save. The copy is tied
 	// to this deck's signature, so a copy saved from another version of the deck is dropped below instead of shown.
 	const savedSlideSig = React.useMemo(() => deckSignature(source, mode), [source, mode]);
-	const savedSlideMetaRef = React.useRef({ deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig });
-	savedSlideMetaRef.current = { deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig };
+	// One object until the deck, the slide or the signature changes, so a save knows by identity that it is still current.
+	const savedSlideMeta = React.useMemo(() => ({ deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig }), [deck.id, activeSlide, savedSlideSig]);
+	const savedSlideMetaRef = React.useRef(savedSlideMeta);
+	savedSlideMetaRef.current = savedSlideMeta;
 	const savedSlideSaveRef = React.useRef<{ timer: number; cancel?: () => void }>({ timer: 0 });
 	const cancelSavedSlide = React.useCallback(() => {
 		const job = savedSlideSaveRef.current;
@@ -5939,11 +5941,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// so details read when the timer fires could name a slide the frame is not showing yet. The same details are
 		// asked again just before the write (`stillCurrent`): a slide change, a deck switch or an edit during the wait or
 		// the trim stores nothing, and a Delete Everything stores nothing for the rest of this page's life.
-		const painted = { ...savedSlideMetaRef.current };
-		const stillCurrent = () => {
-			const now = savedSlideMetaRef.current;
-			return !writesStopped() && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
-		};
+		const painted = savedSlideMetaRef.current;
+		const stillCurrent = () => !writesStopped() && savedSlideMetaRef.current === painted;
 		const job = savedSlideSaveRef.current;
 		job.timer = window.setTimeout(() => {
 			const frame = previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
