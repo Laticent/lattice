@@ -79,11 +79,13 @@ nothing would raise it, say so; `very high` with no raise-path is a legitimate a
 
 **Say up front what gets worse than `main`** (owner, 2026-12-28, command center event `9fe63399`: "we can't
 introduce defects while fixing defects"). When a change makes any case worse than `main`, even a rare one
-and even if the change is better overall, `pick.why` starts with "worse than main:" and names it, so it
-is in the card's first lines. If there are several, `pick.why` gives the count and a list right under the
-card names each one. This means a defect; a speed trade-off goes in `proof.gaps`. **It is not a ban**:
-asked for a standing rule that such a change can't ship, the owner answered "this should be on a case by
-case basis right?" (event `fa2f2276`), so the owner decides each one.
+and even if the change is better overall, `pick.why` starts with "worse than main:" and names it in a few
+words, so it is in the card's first lines. If there are several, `pick.why` gives the count and a list right
+under the card names each one. This means a defect; a speed trade-off goes in `proof.gaps`.
+HARD RULE #18 still binds the session: fix it, or shrink the change, before you ask. Only the owner can
+accept what is left, **case by case**: asked for a standing rule that such a change can't ship, they
+answered "this should be on a case by case basis right?" (event `fa2f2276`). Such a card is `low` (a known
+defect ships deliberately, above), so `afk` never merges it.
 
 **The ceiling: below VERY HIGH, say why it stops there.** A card below
 `very high` can carry a `ceiling` block: `why` it cannot go higher, what it `takes`, and `who` could
