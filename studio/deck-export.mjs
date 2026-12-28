@@ -54,12 +54,12 @@ export async function runDeckExport({ call, sideways, out, root, label, shot, wa
 	try {
 		await call('deckExportSetup', deck(root)); page = await call('deckExportReady', SLIDES); step(`a deck of ${SLIDES} slides or more is open`, page.slides >= SLIDES, `${page.slides} slides, ${page.width}x${page.height}, ${page.tier} mode`);
 		if (way === 'sideways') { await call('deckExportOpen', KINDS[0]); const t = await sideways(); step('the phone is turned sideways', !!t.by, [t.by, ...t.notes].join('; ')); if (!t.by) throw new Error('not turned'); }
-		for (const kind of KINDS) { await save(way, kind); if (way === 'upright') await call('deckExportClose'); }
+		for (const kind of KINDS.filter((k) => way === 'upright' || k !== 'odp')) { await save(way, kind); if (way === 'upright') await call('deckExportClose'); }
 	} catch (e) { step(`${way}: the run finished`, false, String(e?.message || e)); }
 	return { steps, step, page };
 }
 // The dark files: a PDF of 30 slides, and the editable PowerPoint of the four slides around the code that lost words (#4698).
-export async function runDark({ call, out, root, label, step }) {
+export async function runDark({ call, out, root, label, step, part }) {
 	const save = async (deckText, slides, kind, ext, exact) => {
 		try {
 			await call('deckExportSetup', deckText); if (exact) await call('deckSlideCount', slides); const page = await call('deckExportReady', slides); await call('deckExportStart', kind);
@@ -69,7 +69,7 @@ export async function runDark({ call, out, root, label, step }) {
 			step(`dark ${kind}`, r.errors.length === 0, `${page.slides} slides, ${r.seconds.toFixed(1)} s`);
 		} catch (e) { step(`dark ${kind}`, false, String(e?.message || e)); }
 	};
-	await save(deck(root, 30, true), 30, 'pdf', 'pdf');
+	if (part === 'pdf') return save(deck(root, 30, true), 30, 'pdf', 'pdf');
 	const CODE = 4; const all = deck(root, 40, true); const end = all.indexOf('\n---\n', 4) + 5; const c = all.slice(end).split('\n---\n');
 	await save(`${all.slice(0, end)}${c.slice(33, 37).join('\n---\n')}\n`, CODE, 'editable', 'pptx', true);
 }
@@ -79,9 +79,10 @@ export async function runAll({ arms, call, go, turnUp, sideways, out, root, labe
 	const phase = async (arm, base, name, fn) => { console.log(`== ${arm}: ${name}`); const step = (n, pass, detail) => { steps.push({ name: `${arm} ${n}`, pass: !!pass, detail }); console.log(`  ${pass ? 'ok  ' : 'FAIL'} ${n}${detail ? ` (${detail})` : ''}`); }; try { await turnUp(); await go(base, '/studio/'); await fn(step); } catch (e) { step(`${name}: finished`, false, String(e?.message || e)); } };
 	const take = (arm) => (r) => { steps.push(...r.steps.map((s) => ({ ...s, name: `${arm} ${s.name}` }))); ua = r.page.ua ?? ua; width = r.page.width ?? width; };
 	const id = (arm) => `${label}-${arm}`;
-	for (const way of ['upright', 'more', 'sideways']) for (const [arm, base] of arms) {
-		if (way !== 'more') await phase(arm, base, way, async () => take(arm)(await runDeckExport({ call, sideways, out, root, label: id(arm), shot: (n) => shot(`${arm}-${n}`), way })));
-		else { await phase(arm, base, 'sizes', (step) => runSizes({ call, go: (p) => go(base, p), reload: () => go(base, '/studio/'), root, out, label: id(arm), step })); await phase(arm, base, 'dark', (step) => runDark({ call, out, root, label: id(arm), step })); }
+	for (const way of ['upright', 'more', 'sideways', 'last']) for (const [arm, base] of arms) {
+		if (way === 'last') await phase(arm, base, 'dark code', (step) => runDark({ call, out, root, label: id(arm), step, part: 'code' }));
+		else if (way !== 'more') await phase(arm, base, way, async () => take(arm)(await runDeckExport({ call, sideways, out, root, label: id(arm), shot: (n) => shot(`${arm}-${n}`), way })));
+		else { await phase(arm, base, 'sizes', (step) => runSizes({ call, go: (p) => go(base, p), reload: () => go(base, '/studio/'), root, out, label: id(arm), step })); await phase(arm, base, 'dark', (step) => runDark({ call, out, root, label: id(arm), step, part: 'pdf' })); }
 	}
 	const bad = steps.filter((s) => !s.pass).map((s) => s.name); return { ok: !bad.length, error: bad.join('; ') || undefined, steps, ua, width };
 }

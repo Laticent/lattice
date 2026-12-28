@@ -19,4 +19,4 @@ site main "$BASE" 0 docs/dist-main; site fix "$FIX" 3 docs/dist; echo fix > docs
 (cd docs && exec node --input-type=module -e "import { preview } from 'astro'; const s = await preview({ root: process.cwd(), outDir: './dist-main', server: { port: 4322, headers: { 'Access-Control-Allow-Origin': '*' } }, vite: { preview: { strictPort: true } } }); await s.closed();") > "$RUNNER_TEMP/main-server.log" 2>&1 &
 main_server=$!
 for _ in $(seq 60); do curl -sf http://localhost:4322/studio/ >/dev/null && break; sleep 1; done; curl -sf http://localhost:4322/studio/ >/dev/null
-KINDS=${KINDS:-editable,odp,pdf,print} ARMS="${ARMS:-main=http://localhost:4322 fix=http://localhost:4321}" bash "$HERE/run-studio.sh"
+KINDS=${KINDS:-pdf,print,editable,odp} ARMS="${ARMS:-main=http://localhost:4322 fix=http://localhost:4321}" bash "$HERE/run-studio.sh"
