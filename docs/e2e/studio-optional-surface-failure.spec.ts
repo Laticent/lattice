@@ -159,3 +159,40 @@ const composeFailsAlone = async ({ page }: { page: Page }) => {
 };
 test('offline, Compose that never loaded leaves the author in Source @gecko', composeFailsAlone);
 test('offline, Compose that never loaded leaves the author in Source (WebKit) @webkit-tablet', composeFailsAlone);
+
+// A phone hides its bars while the author types in Compose, and Compose is what brings them back. If it fails at that
+// moment (here: a panel inside it cannot load), the bars have to return with Source, or Share and Present are out of reach.
+// Chromium only: Firefox has no phone mode, and the keyboard is set by hand in any engine.
+test('on a phone, the bars come back when Compose fails while they are hidden', async ({ browser }) => {
+	test.setTimeout(120_000);
+	const { server, origin } = await serveDist();
+	const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+	try {
+		const page = await context.newPage();
+		await keepNotices(page);
+		await page.route(/\/_astro\/LinkPanel\./, (route) => route.abort());
+		await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'compose' })));
+		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+		await waitForStudioPaint(page);
+		await page.getByRole('button', { name: /^Compose/ }).first().click();
+		await page.locator('.cs-host .ProseMirror p').first().tap();
+		const bars = page.getByRole('group', { name: 'Deck actions', includeHidden: true });
+		await expect(bars).toHaveCSS('opacity', '1');
+		await page.evaluate(() => {
+			const vv = window.visualViewport as VisualViewport;
+			Object.defineProperty(vv, 'height', { configurable: true, get: () => 508 });
+			vv.dispatchEvent(new Event('resize'));
+		});
+		await expect(bars).toHaveCSS('opacity', '0');
+
+		await page.getByRole('button', { name: 'Insert', exact: true }).filter({ visible: true }).first().tap();
+		await page.getByRole('menuitem', { name: /^Link/ }).or(page.getByRole('option', { name: /^Link/ })).or(page.getByRole('dialog').getByRole('button', { name: /^Link/ })).first().click();
+		await expectNotice(page, "Compose couldn't open.");
+		await expect(page.locator('.cm-content').first()).toBeVisible();
+		await expect(bars).toHaveCSS('opacity', '1');
+	} finally {
+		await context.close();
+		server.closeAllConnections();
+		server.close();
+	}
+});
