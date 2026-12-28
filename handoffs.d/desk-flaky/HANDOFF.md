@@ -158,6 +158,7 @@ On hold: stage-window:779 [webkit-tablet], 2/2 on main 5d55cf8 in one container 
 - Standing (command-center event e71c6eb2): "i am no longer willing to participate as a tester... use ci, use ios emulator". Cards never carry owner device steps: use the iOS Simulator (platform-suites / harness), else UNVERIFIED with the reason.
 - 2026-12-27 ~21:08Z, command-center event ef560f2f-0144-4573-a390-cc7870198947 (after the owner asked "what is the sustainable and scalable and long term solution"): checkout stall, "A plus both extras": "Abort-and-retry in every workflow, smaller downloads per job, and nightly tracking. One small PR for A first (proven with a forced stall), then the extras as a second PR." Fix: session_01DPMMjEgeiHhhTr4iwV6E6R.
 - 2026-12-28 ~11:41Z, via command center (event id not given): checkout stall follow-up, "A + progress (Recommended)": raise GIT_HTTP_LOW_SPEED_LIMIT 1000 → 1000000 (60 s) in the 44 workflows, plus show-progress on ci.yml's checkouts. Not B. Builder: session_01DPMMjFVby9EeHcBriDj1gK.
+- 2026-12-28 ~11:46Z, via command center: replaces the progress half of the pick above (show-progress turned out to be a no-op in checkout v4): "Guard alone (Recommended)": A only (1000 → 1000000), drop progress; the gotcha records why the log is silent.
 
 ## Open questions
 None of the desk's own.
