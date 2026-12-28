@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AGENTS_MARK, inlineAgents } from '../../../../../lib/core/frame-agents.mjs';
+import { slideBox } from '../../../playground/frame-css.js';
 import { buildStageDoc as buildStageDocTags, canDelegateFullscreen, createStageController } from './stage-window.js';
 
 // The Stage's agents ride in a same-origin file (frame-agents.mjs): the document names them with
@@ -91,6 +92,9 @@ describe('stage-window — buildStageDoc', () => {
 		expect(doc).toMatch(/var padInset\s*=\s*function|var padInset\s*=\s*\(/);
 		expect(doc).toContain('padInset(');
 		expect(doc).toContain('fitScale(');
+	});
+	it('pins the slide box, which also turns text autosizing off (#4689)', () => {
+		expect(buildStageDoc({ html: '<i>x</i>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' })).toContain(slideBox(1280, 720));
 	});
 	it('drives a private #fey-film filmstrip clipped to the current slide (never the engine sections)', () => {
 		// The stage scales + translates OUR OWN #fey-film wrapper and hides the non-current
