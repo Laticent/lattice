@@ -457,14 +457,15 @@ function timeAgo(ts: number): string {
 // Declared in preview-rect.ts beside the rest of the geometry contract: the pre-paint
 // shell has to clamp a restored split by the SAME minimums the library enforces here,
 // and two copies of the number is exactly the drift the shell keeps paying for.
+const EDITOR_MIN = PREVIEW_CHROME.splitEditorMin;
+const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
+
 // How the phone's editor pane is switched off behind the Preview. `visibility` and `pointer-events` are inherited, so taking
 // them off restyled every element of every Compose slide in the frame that opens the pane. `content-visibility: hidden` is not
 // inherited and hides just as much; the pane's `inert` keeps focus, taps and screen readers out. A browser without it keeps the
 // old pair.
 const HIDDEN_EDITOR =
 	'pointer-events-none invisible supports-[content-visibility:hidden]:pointer-events-auto supports-[content-visibility:hidden]:visible supports-[content-visibility:hidden]:[content-visibility:hidden]';
-const EDITOR_MIN = PREVIEW_CHROME.splitEditorMin;
-const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 
 // Theme constants + the grouped picker live in ThemePicker.tsx (every shipped
 // theme, incl. the AA color-blind-safe set). BUILTIN_PALETTES = anything we can
