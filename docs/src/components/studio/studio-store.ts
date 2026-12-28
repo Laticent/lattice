@@ -16,6 +16,7 @@ import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
 import { sizeFromSource } from './slide-size';
 import { setTitleField } from './slide-title-edit.mjs';
 import { DEFAULT_LANGUAGE, detectLanguage } from './studio-language';
+import { twoTabFix } from './two-tab-fix';
 
 // Studio persistence — localStorage-backed, Studio-scoped (feybon-studio-*).
 // Three concerns, kept independent so a corrupt value in one never breaks the
@@ -814,7 +815,7 @@ const mergedListeners = new Set<(e: DeckMerged) => void>();
 export function onDeckMerged(fn: (e: DeckMerged) => void): () => void {
 	mergedListeners.add(fn);
 	// What was heard before anyone listened: the editor has not shown it, and its next save would delete it (#4618).
-	const id = openDeckId();
+	const id = twoTabFix ? openDeckId() : undefined;
 	const e = id === undefined ? undefined : shelf.get(id);
 	if (id !== undefined && e && e.base !== e.text) fn({ deckId: id, from: e.base, text: e.text });
 	return () => mergedListeners.delete(fn);
@@ -828,15 +829,15 @@ export function acceptDeckText(id: string, text: string): void {
 type ShelfIo = typeof import('./deck-shelf-io');
 let ioMod: ShelfIo | null = null;
 let ioP: Promise<ShelfIo> | null = null;
-/** One load for every caller, so work handed over while it loads arrives in the order it was made. */
+const loadIo = (): Promise<ShelfIo> => import('./deck-shelf-io').then((m) => (ioMod = m));
+/** With the fix, one load for every caller, so work handed over while it loads arrives in the order it was made. */
 const io = (): Promise<ShelfIo> =>
-	(ioP ??= import('./deck-shelf-io').then(
-		(m) => (ioMod = m),
-		(err) => {
-			ioP = null;
-			throw err;
-		},
-	));
+	twoTabFix
+		? (ioP ??= loadIo().catch((err) => {
+				ioP = null;
+				throw err;
+			}))
+		: loadIo();
 /** Work handed to the vault side that has not reached its queue yet (the module may still be loading). */
 const handing = new Set<Promise<unknown>>();
 let early = 0;
@@ -844,7 +845,7 @@ function toIo(fn: (m: ShelfIo) => unknown): void {
 	// Once it is loaded, in this same turn: another `import()` takes a while even then (50 ms in a trace), and until a save is
 	// on its queue, the shelf takes it for one nobody is making, and saves its text a second time (#4618).
 	// After what was handed over while it loaded: `early` counts what has not run yet.
-	const m = early ? null : ioMod;
+	const m = early || !twoTabFix ? null : ioMod;
 	if (!m) early++;
 	const p = m
 		? new Promise((done) => done(fn(m)))
@@ -1202,7 +1203,7 @@ export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
 	if (stored != null) {
 		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
-		acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
+		if (twoTabFix) acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
 		return stored;
 	}
 	const entry = loadIndex().find((e) => e.id === deck.id);

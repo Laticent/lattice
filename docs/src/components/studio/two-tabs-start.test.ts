@@ -136,7 +136,8 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 }
 
 
-type Ed = Page & { n: string; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then. */ stall: (how: 'wait' | 'fail') => () => void };
+type Stall = 'wait' | 'fail' | RegExp;
+type Ed = Page & { n: string; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then, or only writes of files that match wait. */ stall: (how: Stall) => () => void };
 let locks: ReturnType<typeof webLocks>;
 let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
 let eds: Ed[]; let run = 0;
@@ -154,7 +155,7 @@ async function openEd(n: string): Promise<Ed> {
 	pages.add(page);
 	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
 	const handle = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
-	let stalled: 'wait' | 'fail' | null = null;
+	let stalled: Stall | null = null;
 	let resume = () => {};
 	let resumed = Promise.resolve();
 	let closed = false;
@@ -165,7 +166,7 @@ async function openEd(n: string): Promise<Ed> {
 			if (!['write', 'read', 'list', 'deviceId'].includes(String(k))) return v.bind(t);
 			return async (...args: unknown[]) => {
 				if (stalled === 'fail' && k === 'write') throw new DOMException('full', 'QuotaExceededError');
-				await resumed;
+				if (!(stalled instanceof RegExp) || (k === 'write' && stalled.test(String(args[0])))) await resumed;
 				if (k === 'read' && args[0] === `Decks/${LATER}.md`) await laterRead(n);
 				if (closed) throw new Error('the tab is closed');
 				return v.apply(t, args);
@@ -184,7 +185,7 @@ async function openEd(n: string): Promise<Ed> {
 	const ed: Ed = { ...own, n, handle, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
 		stall(how) {
 			stalled = how;
-			if (how === 'wait') resumed = new Promise<void>((r) => { resume = r; });
+			if (how !== 'fail') resumed = new Promise<void>((r) => { resume = r; });
 			return () => { stalled = null; resume(); };
 		}, src: () => source, save, attached: () => on,
 		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
@@ -420,6 +421,40 @@ it('one tab, cut off mid-save, then typed in at once on the next page: both line
 	next.type('typed early');
 	next.save();
 	once(await reopened(), ['cut off', 'typed early']);
+});
+
+it.each([
+	['before the stamp', /head\.json$/],
+	['between the stamp and deck.md', /^Decks\/[^/]+\.md$/],
+])('one tab, cut off once its edit is in the doc files but %s, then typed in at once on the next page: both lines are kept once', async (_, file) => {
+	const one = await openEd('1');
+	await one.store.decksReady();
+	one.stall(file);
+	one.type('cut off');
+	one.save();
+	await expect.poll(async () => (await new DeckVault({ vault: one.handle, slot: 7 }).fullText(ID))?.includes('cut off')).toBe(true);
+	await one.close();
+	eds = [];
+	const next = await openEd('1');
+	expect(next.src()).toContain('cut off');
+	next.type('typed early');
+	next.save();
+	once(await reopened(), ['cut off', 'typed early']);
+});
+
+it('one tab, a save that failed on full storage, then another deck and a reload: the edit is saved by the next page', async () => {
+	await laterDeck();
+	const one = await openEd('1');
+	await one.store.decksReady();
+	one.stall('fail');
+	one.type('no room');
+	one.save();
+	await one.store.deckVaultSettled();
+	one.store.saveActiveDeck(LATER, 0);
+	await one.store.deckVaultSettled();
+	await one.close();
+	eds = [];
+	once(await reopened(), ['no room']);
 });
 
 it('both tabs close, the first before its save lands: the next page has both lines', async () => {

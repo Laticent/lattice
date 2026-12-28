@@ -23,7 +23,7 @@
 import { normalizeSourceText } from '@/lib/normalize-source-text';
 import type { Change, Vault } from '@/lib/vault';
 import { defaultLocks } from '@/lib/vault/backing';
-import { adoptChain, adoptOutside, clientIdFor, compactDoc, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from '@/lib/vault/deck-doc';
+import { adoptChain, adoptOutside, clientIdFor, compactDoc, type DeckDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, threeWayText, applyUpdate as yApply } from '@/lib/vault/deck-doc';
 import { sha256 } from '@/lib/vault/path';
 import { parseReview, type ReviewRecord, reviewPath } from './outside-review';
 
@@ -471,6 +471,12 @@ export class DeckVault {
 			await this.catchUp(id, open, this.pendingPath(id, device, slot, clientID));
 			return docText(open.doc);
 		});
+	}
+
+	/** Whether the doc already has every change from `base` to `text` (a save cut off after its pending file). */
+	async hasEdit(id: string, base: string, text: string): Promise<boolean> {
+		const doc = await this.fullText(id);
+		return doc !== null && threeWayText(base, text, doc) === doc;
 	}
 
 	/** Remove a deck's files: deck.md and everything under its `.feybon/decks/<id>/`. They go to the vault's Trash for 7
