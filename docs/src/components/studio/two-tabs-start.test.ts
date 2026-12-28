@@ -66,11 +66,11 @@ function webLocks() {
 const HERE = import.meta.dirname;
 let code = '';
 beforeAll(async () => {
-	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell'; export { moveDecksIntoVault } from './deck-vault-move';`;
+	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell'; export { moveDecksIntoVault, settleDeckStorage } from './deck-vault-move';`;
 	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' } });
 	code = `${out.outputFiles[0].text}\nreturn tab;`;
 });
-type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf; moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault };
+type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf; moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault; settleDeckStorage: typeof import('./deck-vault-move').settleDeckStorage };
 /** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
 function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 	const own = new Map<string, string>();
@@ -486,6 +486,57 @@ it('a tab opened on what another had saved to the key: neither one\'s lines are 
 	b.save();
 	await a.moveDecksIntoVault();
 	once(await reopened(), ['from A', 'more from A', 'from B']);
+});
+
+const kept = (e: Ed) => [...e.store.shelfInternals.keyTexts.values()].flat();
+const typeOn = (e: Ed, n: number) => { for (let i = 0; i < n; i++) { e.type(`line ${i}`); e.save(); } };
+
+it('the texts a tab remembers for a deck in its key: at most 40, the first of them the one it opened, and only 3 of a very large deck', async () => {
+	await freshKeyDeck();
+	const a = await openEd('1');
+	typeOn(a, 60);
+	expect([kept(a).length, kept(a)[0], kept(a)[39]]).toEqual([40, START, a.src()]);
+	a.type('x'.repeat(2_000_000));
+	a.save();
+	typeOn(a, 5);
+	expect([kept(a).length, kept(a)[0], kept(a)[2]]).toEqual([3, START, a.src()]);
+});
+
+it('they are let go once the deck is in the vault, moved by this tab or by another', async () => {
+	await freshKeyDeck();
+	const [a, b] = [await openEd('1'), await openEd('2')];
+	for (const e of [a, b]) { e.attach(); typeOn(e, 3); expect(kept(e)).not.toEqual([]); }
+	await b.moveDecksIntoVault();
+	await settle();
+	expect([kept(a), kept(b)]).toEqual([[], []]);
+});
+
+it('they are let go when another deck is typed in, and when a deck that is not open moves', async () => {
+	await freshKeyDeck();
+	const a = await openEd('1');
+	typeOn(a, 3);
+	mem.set('feybon-studio-src-other', JSON.stringify(START));
+	a.store.deckSourceFor({ id: 'other' } as never);
+	a.store.saveSource('other', `${START}more`, { fromShell: true });
+	expect([...a.store.shelfInternals.keyTexts.keys()]).toEqual(['other']);
+	typeOn(a, 1);
+	a.store.saveActiveDeck('other', 0);
+	await a.moveDecksIntoVault();
+	expect(kept(a)).toEqual([]);
+});
+
+it.each(['has no vault', 'cannot move its decks', 'keeps its decks in localStorage'])('a browser that %s remembers none once that is known', async (why) => {
+	await freshKeyDeck();
+	const a = await openEd('1');
+	typeOn(a, 3);
+	if (why === 'has no vault') a.pinStudioVault(null);
+	if (why === 'cannot move its decks') mem.set('feybon-deck-move-attempt', '3');
+	if (why === 'keeps its decks in localStorage') mem.set('feybon-deck-storage', 'local');
+	await a.settleDeckStorage();
+	expect(kept(a)).toEqual([]);
+	typeOn(a, 3);
+	expect(kept(a)).toEqual([]);
+	expect(JSON.parse(mem.get(`feybon-studio-src-${ID}`) ?? '')).toBe(a.src());
 });
 
 it('one tab, a deck in its key: each save writes the text it was given, byte for byte', async () => {

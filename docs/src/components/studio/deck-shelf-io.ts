@@ -778,7 +778,8 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	// The key may hold what another tab typed, which the editor here has not shown: its text stays the base (#4618).
 	const open = shelfOf().openDeckId() === id;
 	const mine = open ? shelfOf().openedText.get(id) : undefined;
-	const base = (open ? startIn(id, text) : undefined) ?? mine ?? text;
+	const from = startIn(id, text);
+	const base = (open ? from : undefined) ?? mine ?? text;
 	shelfOf().openedText.delete(id);
 	shelfOf().shelf.set(id, { text, base });
 	shelfOf().vaultText.set(id, text);

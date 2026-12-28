@@ -171,7 +171,9 @@ merge or the save engine. Fixed:
 4. **One key, last writer wins.** Until the move takes a deck, every tab writes the whole deck to its localStorage key.
    Those writes are unchanged. Each tab now also remembers the text it opened and the texts it wrote there (`keyTexts`, in
    memory). Once the deck is in the vault, `startIn` picks the newest of them whose edits the vault's text has. The tab's
-   next save starts from there, so what another tab wrote over is added again. Merging into the key itself was built and
+   next save starts from there, so what another tab wrote over is added again. The memory is bounded: one deck at a time,
+   at most 40 texts or about a million characters (never under 3 texts, so a very large deck keeps 3). It is let go once
+   the deck is in the vault, and for the rest of the visit when this tab's move ends without taking every deck. Merging into the key itself was built and
    dropped: a tab cannot tell "deleted there" from "not seen there yet", so it removed a line `main` keeps.
 5. **Typed over the merge.** A merge heard while the person typed reached the editor a render later, so the next key was
    typed on the old text and saved over it. The shell now shows it in the same step (`flushSync`).

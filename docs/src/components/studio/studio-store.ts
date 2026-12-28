@@ -450,8 +450,9 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	if (error === null) {
 		// Another tab may move this key into the vault: what is typed next here is built on this text, not on the one opened.
 		if (openedText.has(id)) {
+			if (!keyTexts.has(id)) keyTexts.clear(); // one deck at a time
 			const [first = openedText.get(id) ?? source, ...later] = keyTexts.get(id) ?? [];
-			keyTexts.set(id, [first, ...later.slice(1 - Math.max(2, Math.min(40, KEY_CHARS / source.length))), source]);
+			if (keyTextsKept) keyTexts.set(id, [first, ...later.slice(2 - Math.max(3, Math.min(40, KEY_CHARS / source.length))), source]);
 			openedText.set(id, source);
 		}
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
@@ -598,10 +599,13 @@ const vaultText = new Map<string, string>();
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
 /** A deck still in its localStorage key, which every tab writes whole: the text this tab opened and the ones it wrote,
- *  oldest first. Once the deck is in the vault, the newest of them its text holds is where this tab's edits start (#4618). */
+ *  oldest first. Once the deck is in the vault, the newest of them its text holds is where this tab's edits start (#4618).
+ *  Of the deck typed in last only, and gone once it is in the vault. At most 40, and fewer of a long deck: about
+ *  `KEY_CHARS` characters in all, and never under 3 texts. */
 const keyTexts = new Map<string, string[]>();
-/** At most this many characters of them for a deck, so a very large one keeps only its last few. */
-const KEY_CHARS = 4_000_000;
+const KEY_CHARS = 1_000_000;
+/** False once this tab's move has ended without taking every deck: no vault, or a move that failed. */
+let keyTextsKept = true;
 /** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
 function fnv(text: string): string {
 	let h = 0x811c9dc5;
@@ -939,6 +943,10 @@ export const shelfInternals = {
 		tabSlotMemo = undefined;
 		sharedWrote = null;
 	},
+	dropKeyTexts: () => {
+		keyTextsKept = false;
+		keyTexts.clear();
+	},
 	setVault: (v: 'yes' | 'no') => {
 		shelfVault = v;
 	},
@@ -1032,6 +1040,7 @@ export function resetShelfForTests(): void {
 	vaultText.clear();
 	openedText.clear();
 	keyTexts.clear();
+	keyTextsKept = true;
 	unmarked.clear();
 	shelfVault = 'unknown';
 	bootSeeded = false;
