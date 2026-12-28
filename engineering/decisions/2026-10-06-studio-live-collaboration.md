@@ -396,6 +396,9 @@ back for the editor.
   it worked from, since a co-editor's change can have arrived and not be on that writer's screen yet. `live/text-carry.ts`
   keeps the steps between the two and moves the edit through them, so it lands where it was made. When someone changed
   the same words, the edit is refused with a notice and theirs stay.
+  A click on a slide, a setting or the Terms list is not moved by position: `live/session-click.ts` makes it again on the
+  newest text, on the slide it was aimed at. It is refused when that slide is gone, when two slides could be it, or when
+  the write would replace something its author has not seen.
 - **Persistence:** the host keeps writing `feybon-studio-src-<id>` on the existing
   debounce; the guest writes their linked copy the same way. No IndexedDB migration is
   needed for the first slice (the June note's Phase 0 is not a prerequisite).

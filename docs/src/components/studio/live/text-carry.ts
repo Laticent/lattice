@@ -13,6 +13,26 @@ const MAX_STEPS = 20_000;
 
 const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc00;
 
+/** How many characters `a` and `b` share at the start, up to `max`. */
+export function sharedStart(a: string, b: string, max: number): number {
+	let n = 0;
+	while (n < max && a.charCodeAt(n) === b.charCodeAt(n)) n++;
+	return n;
+}
+/** The same at the end. */
+export function sharedEnd(a: string, b: string, max: number): number {
+	let n = 0;
+	while (n < max && a.charCodeAt(a.length - 1 - n) === b.charCodeAt(b.length - 1 - n)) n++;
+	return n;
+}
+/** `size` characters were put into or taken out of `long` at `p`. The same change can be read further left (`x\n|y\n|` is also
+ *  `|x\ny|\n`): where it then starts at a line start, or `p` when it cannot. */
+function lineStart(long: string, p: number, size: number): number {
+	let start = p;
+	while (start > 0 && long[start - 1] !== '\n' && long[start - 1] === long[start - 1 + size]) start--;
+	return start === 0 || long[start - 1] === '\n' ? start : p;
+}
+
 /**
  * The one span where `a` and `b` differ, or null when they are equal. Whole lines put in or taken out are read as starting
  * at a line start, where the author put them. A character stored as two halves (an emoji) is never cut.
@@ -20,20 +40,13 @@ const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc0
 export function editOf(a: string, b: string): Span | null {
 	if (a === b) return null;
 	const min = Math.min(a.length, b.length);
-	let p = 0;
-	while (p < min && a.charCodeAt(p) === b.charCodeAt(p)) p++;
-	let s = 0;
-	while (s < min - p && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) s++;
-	if (a.length - s === p || b.length - s === p) {
-		// One side of the change is empty, so the same change can be read further left: `x\n|y\n|` is also `|x\ny|\n`.
-		const long = a.length > b.length ? a : b;
-		const size = Math.abs(a.length - b.length);
-		let start = p;
-		while (start > 0 && long[start - 1] !== '\n' && long[start - 1] === long[start - 1 + size]) start--;
-		if (start === 0 || long[start - 1] === '\n') {
-			s += p - start;
-			p = start;
-		}
+	let p = sharedStart(a, b, min);
+	let s = sharedEnd(a, b, min - p);
+	if (p + s === min) {
+		// Nothing was replaced, only put in or taken out.
+		const start = lineStart(a.length > b.length ? a : b, p, Math.abs(a.length - b.length));
+		s += p - start;
+		p = start;
 	}
 	if (p > 0 && (isLowHalf(a, p) || isLowHalf(b, p))) p--;
 	if (s > 0 && (isLowHalf(a, a.length - s) || isLowHalf(b, b.length - s))) s--;
@@ -103,8 +116,9 @@ export class View {
 		else this.steps.push(...steps);
 	}
 
-	/** `next`, made on this view's text, as an edit of the newest text, and the view its writer then has. Null: they clash. */
-	place(next: string): { edit: Span | null; after: View } | null {
+	/** `next`, made on this view's text, as an edit of the newest text, and the view its writer then has. Null: they clash.
+	 *  `strict`, for blocks of text rather than typing: so does a write beside words someone removed, or over only some of them. */
+	place(next: string, strict = false): { edit: Span | null; after: View } | null {
 		if (!this.steps) return null;
 		const mine = editOf(this.text, next);
 		if (!mine) return { edit: null, after: this };
@@ -116,7 +130,16 @@ export class View {
 			edit = both.edit;
 			rest.push(both.step);
 		}
+		if (strict && !this.edgesStay(mine)) {
+			const left = edit.to - edit.from;
+			if (mine.insert || (left > 0 && left < mine.to - mine.from)) return null;
+		}
 		return { edit, after: new View(next, rest) };
+	}
+
+	/** Whether the characters on both sides of `e` are still in the newest text. */
+	private edgesStay(e: Span): boolean {
+		return (e.from === 0 || this.find(e.from - 1, e.from) !== null) && (e.to === this.text.length || this.find(e.to, e.to + 1) !== null);
 	}
 
 	/** Where the characters from `from` to `to` are in the newest text, or null when they are all gone. Words put in at `from` go before them. */

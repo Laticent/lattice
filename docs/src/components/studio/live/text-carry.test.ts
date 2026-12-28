@@ -186,4 +186,20 @@ describe('TextCarry', () => {
 		}
 		expect(t.carry.viewOf(opened)?.place(`${opened}y`)).toBeNull();
 	});
+
+	it("a writer's own words last until its change is drawn, not until the deck reads as it did before", () => {
+		const t = new Y.Doc().getText('t');
+		t.insert(0, 'a');
+		const carry = new TextCarry('a');
+		t.observe((e) => carry.changed(e.delta, t.toString()));
+		t.insert(0, 'P'); // theirs
+		const placed = carry.viewOf('a')?.place('ax');
+		t.insert(2, 'x'); // mine: Compose shows `ax`, and the shared text is `Pax`
+		if (placed) carry.wrote('compose', placed.after);
+		t.delete(2, 1);
+		t.delete(0, 1); // both taken back: `a` again
+		carry.drawn('Pa');
+		carry.drawn('a'); // a render from before either change can still be the one that lands
+		expect(carry.viewOf('ax')?.place('axy')).toEqual(expect.objectContaining({ edit: { from: 1, to: 1, insert: 'y' } }));
+	});
 });

@@ -695,15 +695,16 @@ const holdRenders = () => {
 	};
 };
 /** Run `edit` on the guest, and hold the host in the moment its change has arrived there and is not drawn. */
-async function arriveUndrawn(host: Page, edit: () => Promise<void>, mark: string): Promise<void> {
+async function arriveUndrawn(host: Page, edit: () => Promise<unknown>, mark: string | ((s: string) => boolean)): Promise<void> {
+	const has = (s: string) => (typeof mark === 'string' ? s.includes(mark) : mark(s));
 	// The Studio's newest text, and the text of its last render (its undo history takes each render's).
 	const texts = () => host.evaluate(() => (window as unknown as { __feybonFiloProbe: () => { source: string; filo: string } }).__feybonFiloProbe());
 	await host.evaluate(() => {
 		(window as unknown as { __holdRenders: boolean }).__holdRenders = true;
 	});
 	await edit();
-	await expect.poll(async () => (await texts()).source, { message: "witness: the guest's words reached the host" }).toContain(mark);
-	expect((await texts()).filo, 'witness: the host has not drawn them').not.toContain(mark);
+	await expect.poll(async () => has((await texts()).source), { message: "witness: the guest's change reached the host" }).toBe(true);
+	expect(has((await texts()).filo), 'witness: the host has drawn it already').toBe(false);
 }
 const releaseRenders = (page: Page) => page.evaluate(() => (window as unknown as { __releaseRenders: () => void }).__releaseRenders());
 
@@ -753,6 +754,66 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
 		await releaseRenders(host);
 		await bothHold(pair, (s) => ['EBITDA:', 'NPS:', 'CRO:'].every((t) => s.split(t).length === 2), "a term was lost: the co-editor's, or the one saved here");
+	});
+
+	test('hides no other slide when a co-editor deleted that one', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'host') await ctx.addInitScript(holdRenders);
+		});
+		const { host, guest } = pair;
+		const openSlideMenu = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n).click({ button: 'right' });
+		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
+		// Once with everything drawn: the slide tools load on the first use.
+		await openSlideMenu(host, 0);
+		await host.getByRole('menuitem', { name: /^Duplicate/ }).click();
+		await bothHold(pair, (s) => s.split('# Live deck').length === 3, 'the first copy crossed');
+		// Deleting asks once more while others are in the session, so the guest is one press away.
+		await openSlideMenu(guest, 2);
+		const remove = guest.getByRole('menuitem', { name: /delete/i }).last();
+		await press(remove);
+		await openSlideMenu(host, 2);
+		const hide = host.getByRole('menuitem', { name: /^Hide/ });
+		await hide.waitFor();
+		await arriveUndrawn(host, () => press(remove), (s) => !s.includes('# Two'));
+		await press(hide);
+		await releaseRenders(host);
+		await expectNotice(host, 'Your change clashed with another edit');
+		await bothHold(pair, (s) => s.includes('# Three') && !s.includes('# Two') && !s.includes('hide'), 'the click changed another slide');
+	});
+
+	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: `---\ntitle: Live deck\nfooter: old\n---\n\n${DECK}` }, async (ctx, role) => {
+			if (role === 'host') await ctx.addInitScript(holdRenders);
+		});
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		const theirs = async (line: string, text: string, mark: string) => {
+			// Going to Source puts the caret back where it was, which can land after a first click.
+			await expect(async () => {
+				await guest.locator('.cm-line', { hasText: line }).first().click();
+				await expect(guest.locator('.cm-activeLine')).toHaveText(line, { timeout: 500 });
+			}).toPass();
+			await guest.keyboard.press('End');
+			await arriveUndrawn(host, () => guest.keyboard.insertText(text), mark);
+		};
+		const save = async () => {
+			await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+			await releaseRenders(host);
+		};
+		await openInspector(host);
+		await openSection(host, CHROME.deckTab.speech);
+		await host.getByRole('button', { name: 'Add term' }).click();
+		await host.getByLabel('Term', { exact: true }).last().fill('CRO');
+		await host.getByLabel('Stands for').last().fill('chief revenue officer');
+		await theirs('footer: old', '\nterms:\n  NPS: "en pee ess"', 'NPS');
+		await save();
+		await bothHold(pair, (s) => ['terms:', 'NPS:', 'CRO:'].every((t) => s.split(t).length === 2), 'one of the two first terms was lost, or the list is there twice');
+		await openSection(host, CHROME.deckTab.chrome);
+		await host.getByLabel('Footer', { exact: true }).fill('mine');
+		await theirs('footer: old', ' THEIRS', 'old THEIRS');
+		await save();
+		await expectNotice(host, 'Your change clashed with another edit');
+		await bothHold(pair, (s) => s.includes('footer: old THEIRS') && !s.includes('mine'), "the co-editor's footer was overwritten");
 	});
 });
 

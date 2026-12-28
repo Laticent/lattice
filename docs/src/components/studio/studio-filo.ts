@@ -29,8 +29,6 @@ export interface SourceIntent {
 	/** The text the change was made on, when that is not the newest one. A live session needs it to place the change
 	 *  (live-controller.ts `write`). */
 	readonly on?: string;
-	/** A writer that goes on showing its own words (`write`). */
-	readonly who?: string;
 }
 
 /** A stamped intent: the text it produced and when it was stamped. */

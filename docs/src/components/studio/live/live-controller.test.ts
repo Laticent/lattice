@@ -1,11 +1,19 @@
 import 'fake-indexeddb/auto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
+import { buildDeckIndex } from '@/lib/deck-outline';
+import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
+import { unitText } from '@/lib/fuoco/outline';
+import { termEntries } from '@/lib/resolve-narration';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
 import type { Transport } from '@/lib/tavola/types';
+import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
+import { replaceSlide } from '../deck-ops';
+import { keyEntries } from '../deck-reset';
 import { followBus } from './follow-bus';
-import type { LiveDeps, LiveFinish, LiveHost, LiveTheme } from './live-store';
+import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
 import { NO_RECORDS, takeLiveIntent } from './live-store';
+import { editOf } from './text-carry';
 
 // The Studio's controller over the in-memory network: the real controller, Tavola and Yjs, with
 // only the Trystero transport swapped. These pin the second-round trio findings that live in the
@@ -76,7 +84,7 @@ class Made extends LiveController {
 const deps = (deckId: string, over: Partial<LiveDeps> = {}): LiveDeps => ({ source: '# Q3 Board Review\n', deckId, deckTitle: 'Q3 Board Review', slideCount: 1, theme: 'indaco', mode: 'light', activeSlide: 0, records: NO_RECORDS, siteTheme: null, panel: null, view: 'compose', presenting: false, asking: false, comments: [], ...over });
 const shell = () => {
 	const notes: string[] = [];
-	const host: LiveHost = { setSource: () => {}, goToSlide: () => {}, openSharedDeck: () => 'shared-deck', notify: (m) => notes.push(m), notifyAction: (m) => notes.push(m), rerender: () => {} };
+	const host: LiveHost = { setSource: () => {}, goToSlide: () => {}, openSharedDeck: () => 'shared-deck', notify: (m) => notes.push(m), notifyAction: (m) => notes.push(m), rerender: () => {}, keys: keyEntries };
 	return { host, notes };
 };
 // biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime to wait on its session.
@@ -978,6 +986,21 @@ describe('what you share (2026-10-12)', () => {
 			click(edit: (on: string) => string, on = studio, who?: string) {
 				return !!h.collab()?.write(on, edit(on), who);
 			},
+			/** A click as the shell makes it, aimed at the text `on`. True when it went in, or had nothing to change. */
+			press(make: Click, { on, loose }: { on: string; loose?: boolean }) {
+				const was = studio;
+				const next = h.collab()?.click(make, loose, on);
+				return next != null && (next === was || !!h.collab()?.write(was, next));
+			},
+			/** The co-editor's edit, as their Studio makes it: the one stretch that differs. */
+			peerMakes(edit: (s: string) => string) {
+				const e = editOf(y.toString(), edit(y.toString()));
+				if (e) doc.transact(() => {
+					if (e.to > e.from) y.delete(e.from, e.to - e.from);
+					if (e.insert) y.insert(e.from, e.insert);
+				}, 'peer');
+				return y.toString();
+			},
 			/** The co-editor's edit. */
 			peer(edit: (text: Y.Text) => void) {
 				doc.transact(() => edit(y), 'peer');
@@ -1052,14 +1075,14 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.studio()).toBe(`THEIRS\n${seen}mine\n`);
 	});
 
-	it('a writer that keeps its own words writes on what it shows: a list saved twice is in the deck once', async () => {
+	it('a writer that keeps its own words writes on what it shows: the same words sent twice are in the deck once', async () => {
 		const t = await typingHost();
 		const seen = t.studio();
 		const saved = `${seen}mine\n`;
 		t.peer((y) => y.insert(0, 'THEIRS\n'));
-		t.click(() => saved, seen, 'terms');
-		t.click(() => saved, saved, 'terms');
-		t.click((s) => `${s}more\n`, saved, 'terms');
+		t.click(() => saved, seen, 'compose');
+		t.click(() => saved, saved, 'compose');
+		t.click((s) => `${s}more\n`, saved, 'compose');
 		expect(t.studio()).toBe(`THEIRS\n${saved}more\n`);
 	});
 
@@ -1090,10 +1113,192 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.studio()).toBe(`THEIRS\n${seen}typed while the session started\n`);
 	});
 
+	describe('a click made while a co-editor\'s change is not drawn yet', () => {
+		const SEP = '\n\n---\n\n';
+		const slide = (name: string) => `# ${name}\n\nWhat slide ${name} says to everyone.`;
+		const DECK = `---\ntitle: T\nfooter: old\n---\n\n${['One', 'Two', 'Three'].map(slide).join(SEP)}\n`;
+		const two = { unit: 1, part: 0 };
+		async function deckOf(text = DECK) {
+			const t = await typingHost();
+			t.click(() => text);
+			t.feed(t.studio());
+			const on = t.studio();
+			const setting = (make: (s: string) => string, loose = false) => t.press(make, { on, loose });
+			const op = (make: (s: string, now: Placer) => { source: string }) => t.press((s, now) => make(s, now).source, { on, loose: true });
+			const panel = (make: (slide: string) => string) => t.press((s, now) => {
+				const at = now(1);
+				return replaceSlide(s, at, make(unitText(buildDeckIndex(s), at).trim())).source;
+			}, { on });
+			return { ...t, on, setting, op, panel };
+		}
+		const names = (s: string) => [...s.matchAll(/^# (.+)$/gm)].map((m) => m[1]);
+
+		it('does nothing when it is aimed at a slide they deleted', async () => {
+			for (const act of [(s: string, now: Placer) => setHiddenAt(s, now(two), true), (s: string, now: Placer) => duplicateAt(s, now(two)), (s: string, now: Placer) => deleteAt(s, now(two, 'exact'))]) {
+				const t = await deckOf();
+				const theirs = t.peerMakes((s) => deleteAt(s, two).source);
+				expect(t.op(act)).toBe(false);
+				expect(t.studio()).toBe(theirs);
+				expect(t.notes.at(-1)).toMatch(/clashed/);
+			}
+		});
+
+		it('acts on the slide it was aimed at when they moved it', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => moveAt(s, two, 1).source);
+			expect(t.op((s, now) => deleteAt(s, now(two, 'exact')))).toBe(true);
+			expect(t.studio()).toBe(DECK.replace(`${slide('Two')}${SEP}`, ''));
+		});
+
+		it('edits the first slide, also from the side panel', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => s.replace('slide Three says', 'slide Three THEIRS says'));
+			expect(t.press((s, now) => replaceSlide(s, now(0), slide('First')).source, { on: t.on })).toBe(true);
+			expect(names(t.studio())).toEqual(['First', 'Two', 'Three']);
+			expect(t.studio()).toContain('THEIRS');
+		});
+
+		it('deletes no words they just typed on the slide, and hides it with them', async () => {
+			const t = await deckOf();
+			const theirs = t.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			expect(t.op((s, now) => deleteAt(s, now(two, 'exact')))).toBe(false);
+			expect(t.studio()).toBe(theirs);
+			expect(t.op((s, now) => setHiddenAt(s, now(two), true))).toBe(true);
+			expect(t.studio()).toBe(setHiddenAt(theirs, two, true).source);
+		});
+
+		it('knows a slide they moved and typed in by its heading, and refuses when a copy could be it', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => moveAt(s, two, 1).source);
+			t.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			expect(t.op((s, now) => setHiddenAt(s, now(two), true))).toBe(true);
+			expect(t.studio()).toMatch(/@meta\{hide\}[^#]*# Two/);
+			const u = await deckOf();
+			u.peerMakes((s) => duplicateAt(s, two).source);
+			u.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			expect(u.op((s, now) => setHiddenAt(s, now(two), true))).toBe(false);
+			const v = await deckOf(DECK.replace(/# (One|Two|Three)/g, '# Agenda'));
+			v.peerMakes((s) => s.replace('slide Two says', 'slide Two THEIRS says'));
+			v.peerMakes((s) => deleteAt(s, { unit: 0, part: 0 }).source);
+			expect(v.op((s, now) => duplicateAt(s, now({ unit: 0, part: 0 })))).toBe(false);
+		});
+
+		it('drops a dragged slide beside the slide it was dropped on, wherever that is now', async () => {
+			const t = await deckOf();
+			t.peerMakes((s) => addAfterAt(s, { unit: 0, part: 0 }, slide('New')).source);
+			expect(t.op(dropAt(t.on, { unit: 0, part: 0 }, 1))).toBe(true);
+			expect(names(t.studio())).toEqual(['New', 'Two', 'One', 'Three']);
+			expect(t.op(dropAt(t.on, { unit: 2, part: 0 }, 1))).toBe(true);
+			expect(names(t.studio())).toEqual(['New', 'Three', 'Two', 'One']);
+		});
+
+		it('overwrites no setting, note or words of theirs that this person has not seen', async () => {
+			const note = (text: string) => (c: string) => `${c.replace(/\n\n<!-- @note.*/, '')}\n\n<!-- @note{${text}} -->`;
+			for (const [theirs, mine] of [
+				[(s: string) => writeFrontMatterLine(s, 'footer', 'THEIRS'), (t) => t.setting((s) => writeFrontMatterLine(s, 'footer', 'mine'))],
+				[(s: string) => replaceSlide(s, 1, note('THEIRS')(slide('Two'))).source, (t) => t.panel(note('mine'))],
+				[(s: string) => s.replace('slide Two says', 'slide Two THEIRS says'), (t) => t.panel(() => '# Two\n\nas it began')],
+			] as [(s: string) => string, (t: Awaited<ReturnType<typeof deckOf>>) => boolean][]) {
+				const t = await deckOf();
+				const kept = t.peerMakes(theirs);
+				expect(mine(t)).toBe(false);
+				expect(t.studio()).toBe(kept);
+			}
+		});
+
+		it('keeps both when they changed another setting, or another word of the same one', async () => {
+			const t = await deckOf(DECK.replace('footer: old', 'finish: wash'));
+			t.peerMakes((s) => writeFrontMatterLine(writeFrontMatterLine(s, 'footer', 'THEIRS'), 'finish', 'linen'));
+			expect(t.setting((s) => writeFrontMatterLine(s, 'header', 'mine'))).toBe(true);
+			expect(t.setting((s) => s.replace(/^(finish: \w+)/m, '$1 strong'))).toBe(true);
+			for (const line of ['footer: THEIRS', 'header: mine', 'finish: linen strong']) expect(t.studio()).toContain(line);
+		});
+
+		it('keeps the terms both added, once each, and refuses two meanings of one term', async () => {
+			const save = (t: Awaited<ReturnType<typeof deckOf>>, entries: [string, { expansion: string }][]) => t.setting((s) => t.h.collab()?.mergeTerms(s, t.on, entries) as string, true);
+			const t = await deckOf();
+			t.peerMakes((s) => setFrontMatterTerms(s, [['NPS', { expansion: 'net promoter score' }], ['ARR', { expansion: 'recurring' }]]));
+			expect(save(t, [['CRO', { expansion: 'chief revenue officer' }], ['ARR', { expansion: 'recurring' }]])).toBe(true);
+			expect(t.studio().match(/^terms:/gm)).toHaveLength(1);
+			expect([...termEntries(t.studio()).keys()]).toEqual(['NPS', 'ARR', 'CRO']);
+			const u = await deckOf();
+			u.peerMakes((s) => setFrontMatterTerms(s, [['CRO', { expansion: 'THEIRS' }]]));
+			expect(save(u, [['CRO', { expansion: 'mine' }]])).toBe(false);
+			expect(u.studio()).toContain('THEIRS');
+		});
+
+		it('makes a change they made first only once', async () => {
+			const t = await deckOf();
+			const more = `${DECK}${SEP}${slide('Four')}\n`;
+			t.peerMakes(() => more);
+			expect(t.click(() => more, t.on)).toBe(true);
+			expect(t.studio()).toBe(more);
+		});
+
+		it('puts no block of text beside words they removed, or over half of what they removed', async () => {
+			const at = DECK.indexOf('# Two');
+			const t = await deckOf();
+			const theirs = t.peer((y) => y.delete(at, 10));
+			expect(t.click((s) => `${s.slice(0, at)}BLOCK\n${s.slice(at)}`, t.on)).toBe(false);
+			expect(t.click((s) => s.slice(0, at + 5) + s.slice(at + 15), t.on)).toBe(false);
+			expect(t.studio()).toBe(theirs);
+		});
+
+		it('over random pairs of slide edits, never touches another slide, and is made unless their change was to that slide', async () => {
+			let seed = 3;
+			const rnd = (n: number) => {
+				seed = (seed + 0x6d2b79f5) | 0; // mulberry32
+				let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+				x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+				return ((x ^ (x >>> 14)) >>> 0) % n;
+			};
+			const t = await typingHost();
+			const wrong: string[] = [];
+			let made = 0;
+			for (let run = 0; run < 400; run++) {
+				t.click(() => `${['A', 'B', 'C', 'D', 'E'].map(slide).join(SEP)}\n`);
+				t.feed(t.studio());
+				const on = t.studio();
+				const mine = { unit: rnd(5), part: 0 };
+				const name = 'ABCDE'[mine.unit];
+				const at = { unit: rnd(5), part: 0 };
+				const theirs = rnd(4);
+				t.peerMakes((s) => [addAfterAt(s, at, slide(`N${run}`)), deleteAt(s, at), moveAt(s, at, at.unit === 4 ? -1 : 1), { source: s.replace(`${'ABCDE'[at.unit]} says`, `${'ABCDE'[at.unit]} THEIRS says`) }][theirs].source);
+				const before = names(t.studio());
+				const op = rnd(4);
+				const ok = t.press((s, now) => {
+					const p = now(mine, op === 0 ? 'exact' : undefined);
+					return [deleteAt(s, p), duplicateAt(s, p), moveAt(s, p, p.unit === 4 ? -1 : 1), setHiddenAt(s, p, true)][op].source;
+				}, { on, loose: true });
+				const after = names(t.studio());
+				const others = (list: string[]) => list.filter((x) => x !== name).sort().join();
+				const hit = mine.unit === at.unit;
+				if (others(before) !== others(after) || (theirs === 3 && !t.studio().includes('THEIRS'))) wrong.push(`run ${run}: another slide changed`);
+				if (ok !== !(hit && (theirs === 1 || (theirs === 3 && op === 0)))) wrong.push(`run ${run}: ${ok ? 'made' : 'refused'}`);
+				if (!ok && after.join() !== before.join()) wrong.push(`run ${run}: refused, and changed the deck`);
+				if (ok && op === 3 && !t.studio().slice(t.studio().indexOf('@meta{hide}')).split('---')[0].includes(`# ${name}\n`) && !t.studio().split('---').some((x) => x.includes('@meta{hide}') && x.includes(`# ${name}\n`))) wrong.push(`run ${run}: hid another slide`);
+				made += Number(ok);
+			}
+			expect(wrong).toEqual([]);
+			expect(made, 'witness: most clicks were made').toBeGreaterThan(300);
+		});
+	});
+
+	it("a guest's click before the Studio has drawn the deck it joined is refused", async () => {
+		const { h } = await hostSession();
+		const { g, notes } = await guestOf(h, 'Amina');
+		await until(() => !!g.collab(), h, g);
+		const shared = g.collab()?.seed() ?? '';
+		expect(g.collab()?.write(shared, `${shared}mine`)).toBe(false);
+		expect(g.collab()?.click((s) => `${s}mine`, false, shared)).toBe(null);
+		expect(g.collab()?.seed()).toBe(shared);
+		expect(notes.at(-1)).toMatch(/clashed/);
+	});
+
 	it('names a slide on screen by its number in the newest text', async () => {
 		const SEP = '\n\n---\n\n';
 		const t = await typingHost();
-		t.click(() => ['# One\n\n1', '# Two\n\n2', '![photo](a.png)', '# Four\n\n4'].join(SEP));
+		t.click(() => ['# One\n\n1', '# Two\n\nThe second slide says this much', '![photo](a.png)', '# Four\n\n4'].join(SEP));
 		t.feed(t.studio());
 		const now = (i: number) => t.h.collab()?.slideNow(i);
 		const put = (before: string, text: string) => t.peer((y) => y.insert(y.toString().indexOf(before), text));
@@ -1102,7 +1307,7 @@ describe('what you share (2026-10-12)', () => {
 		expect([now(0), now(1), now(2), now(3)], 'a slide added above').toEqual([0, 2, 3, 4]);
 		put('# Two', `above the heading${SEP}`);
 		expect(now(1), 'split above its heading: the half with the heading').toBe(3);
-		put('\n\n2', ' and a half');
+		put('\n\nThe second', ' and a half');
 		put('Two', 'Number ');
 		expect(now(1), 'its heading edited').toBe(3);
 		t.peer((y) => {

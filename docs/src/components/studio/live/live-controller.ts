@@ -20,9 +20,10 @@ import { CALL_BITRATE, HIGH_FIDELITY_BITRATE, LiveAudio } from './live-audio';
 import { LIVE_TURN } from './live-ice';
 import { IDLE_VIEW, type LiveActions, type LiveChatLine, type LiveClip, type LiveColor, type LiveDoing, type LiveNote, type LivePerson, type LivePointer, type LivePointerSource, type LivePresent, type LiveShare, type LiveTransport, type LiveUnshared, type LiveView, type LobbyActions, type LobbyView, liveColor, liveColorLight } from './live-model';
 import { LIVE_RELAYS } from './live-relays';
-import { clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
+import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
+import { mergeTerms, overwritesUnseen, placeIn, slideIn } from './session-click';
 import { TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
@@ -34,8 +35,8 @@ import { rebase } from './text-rebase';
 // ONE SOURCE OF TRUTH while live: the shared `Y.Text`. The editor binds to it directly; every
 // OTHER writer of the Studio's `source` (Compose, AI apply, settings, fix-all, restore) puts its
 // change into the shared text as it makes it (`write`), naming the text it made the change on, which a
-// co-editor's change can have left behind; text-carry.ts finds its place in the newest one. The
-// Studio then takes the shared text back. The editor skips its own `value` sync while bound.
+// co-editor's change can have left behind; text-carry.ts finds its place in the newest one. A click
+// is made again on the newest text instead (`click`, session-click.ts). The Studio then takes the shared text back. The editor skips its own `value` sync while bound.
 //
 // NOTHING A PEER SAYS ABOUT ITSELF IS TRUSTED for presence or chat (red-team, 2026-10-06 and round
 // 2). An awareness entry counts only for the client id the host's roster binds to the peer that
@@ -237,6 +238,7 @@ const newSid = (room: string): { sid: string; mine: Set<string> } => {
 	} catch {}
 	return { sid, mine: new Set([...sids, sid]) };
 };
+const CLASH = "Your change clashed with another edit and wasn't applied.";
 /** A member re-sends waiting lines this often, whatever else happens (inversion round 3, item 3). */
 const RESEND_MS = 15_000;
 /** Seconds between reads of the network path to each member. */
@@ -544,6 +546,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		startTour: (id) => shell.current.startTour?.(id),
 		applyComments: (deck, set, del, me) => shell.current.applyComments?.(deck, set, del, me),
 		structural: (s) => shell.current.structural?.(s) ?? false,
+		keys: (s) => shell.current.keys(s),
 		notify: (m) => notify(m),
 		notifyAction: (m, o) => notifyAction(m, o),
 		rerender,
@@ -1822,7 +1825,7 @@ export class LiveController {
 		// made before the shell knew it was bound (typing while the session starts), or a writer that does not call it.
 		if (r && this.bound && deps.source === this.screen && !this.carry?.viewOf(deps.source)) {
 			if (E2E_HOOKS && this.settled) console.error('[live] the Studio drew a text no writer put into the session');
-			this.write(this.carry?.screen ?? '', deps.source);
+			this.write(this.carry?.screen ?? '', deps.source, 'late');
 			const cur = r.ytext.toString();
 			if ((this.host.currentSource?.() ?? deps.source) !== cur) this.host.setSource(cur);
 		} else this.settled = this.bound;
@@ -2003,12 +2006,13 @@ export class LiveController {
 	private write(on: string, next: string, who = ''): boolean {
 		const r = this.rt;
 		if (!r || !this.carry || r.session.getState().me?.role === 'view') return false;
+		if (next === this.carry.newest && !who) return true; // someone made the same change first
 		const view = this.carry.viewOf(on);
 		// From before the session, or older than anything on screen: the words around the change say where it goes.
 		const edit = view ? null : rebase(on, next, r.ytext.toString());
-		const placed = this.landing ? null : view ? view.place(next) : edit && { edit, after: null };
+		const placed = this.landing ? null : view ? view.place(next, !who) : edit && { edit, after: null };
 		if (!placed) {
-			this.host.notify("Your change clashed with another edit and wasn't applied.");
+			this.host.notify(CLASH);
 			return false;
 		}
 		if (placed.edit) this.push(r, placed.edit, next);
@@ -2016,18 +2020,32 @@ export class LiveController {
 		return true;
 	}
 
-	/** Written slide `i` of `text`, as its number in the newest shared text: -1 when a co-editor deleted it. It follows the
-	 *  slide's heading, so when someone splits the slide it is the half that kept it. */
+	/** A click made on the text on screen, or on `on`, as the newest text with it in, or null when it is refused (session-click.ts). `make` runs
+	 *  on the newest text last. `loose`: it writes over nothing, so nothing unseen can be lost. */
+	private click(make: Click, loose = false, on = this.screen): string | null {
+		const view = this.carry?.viewOf(on);
+		const now = this.carry?.newest;
+		if (view && now !== undefined && !this.landing) {
+			let place = true;
+			const placed: Placer = (at, how) => {
+				const there = on === now ? at : placeIn(view, now, at, how);
+				if (there === null) place = false;
+				return there ?? at;
+			};
+			const seen = loose || on === now ? on : make(on, (at) => at);
+			const next = make(now, placed);
+			if (place && next !== null && (loose || on === now || seen === null || !overwritesUnseen(this.host.keys, on, seen, now, next))) return next;
+		}
+		this.host.notify(CLASH);
+		return null;
+	}
+
+	/** Written slide `i` of `text`, as its number in the newest shared text: -1 when a co-editor deleted it. */
 	private slideNow(i: number, text = this.screen): number {
 		const view = this.carry?.viewOf(text);
-		const unit = buildDeckIndex(text).units[i];
-		if (!view || !unit) return -1;
-		const words = text.slice(unit.start, unit.end);
-		const h = /^#{1,6} .*$/m.exec(words);
-		const at = (h && view.find(unit.start + h.index, unit.start + h.index + h[0].length)) ?? view.find(unit.start, unit.end);
-		if (at !== null) return buildDeckIndex(this.carry?.newest ?? '').units.findLastIndex((u) => u.from <= at);
-		this.host.notify('Someone deleted that slide, so nothing was changed.');
-		return -1;
+		const at = view && this.carry ? slideIn(view, this.carry.newest, i) : null;
+		if (at === null) this.host.notify('Someone changed or deleted that slide. Nothing was changed.');
+		return at ?? -1;
 	}
 
 	private push(r: Runtime, edit: { from: number; to: number; insert: string }, next: string): void {
@@ -2046,7 +2064,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who) => this.write(on, next, who), shows: () => this.screen, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who) => this.write(on, next, who), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the

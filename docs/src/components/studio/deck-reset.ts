@@ -32,7 +32,7 @@ export function fmEntries(inner: string): Entry[] {
 const eolOf = (source: string) => (/\r\n/.test(frontMatterBlock(source)) ? '\r\n' : '\n');
 
 /** Each key's text in a source's front matter (a repeated key's entries joined, so any change shows). */
-function entryMap(source: string): Map<string, string> {
+export function keyEntries(source: string): Map<string, string> {
 	const map = new Map<string, string>();
 	for (const e of fmEntries(innerFrontMatter(source))) {
 		if (!e.key) continue;
@@ -45,15 +45,15 @@ function entryMap(source: string): Map<string, string> {
 
 /** The keys whose entry differs between two sources: added, removed or changed. */
 export function touchedKeys(before: string, after: string): string[] {
-	const a = entryMap(before);
-	const b = entryMap(after);
+	const a = keyEntries(before);
+	const b = keyEntries(after);
 	return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k));
 }
 
 /** Whether any of `keys` reads differently now than in `baseline`. */
 export function keysDiffer(current: string, baseline: string, keys: Iterable<string>): boolean {
-	const now = entryMap(current);
-	const was = entryMap(baseline);
+	const now = keyEntries(current);
+	const was = keyEntries(baseline);
 	for (const k of keys) if (now.get(k) !== was.get(k)) return true;
 	return false;
 }
@@ -66,7 +66,7 @@ export function keysDiffer(current: string, baseline: string, keys: Iterable<str
 export function revertKeys(current: string, baseline: string, keys: Iterable<string>): string {
 	const want = new Set(keys);
 	if (want.size === 0) return current;
-	const base = entryMap(baseline);
+	const base = keyEntries(baseline);
 	const eol = eolOf(frontMatterBlock(current) ? current : baseline);
 	// Each output entry, tagged with its key so a key the visit removed can go back where it was.
 	const out: { key: string | null; text: string }[] = [];
