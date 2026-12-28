@@ -347,6 +347,12 @@ test('a blank slide in a deck with a front matter header and page numbers is a t
  * (traced: parked 300px back, the bar followed the reader with the stamp removed).
  * Then the clock freezes a little past the jump's own stamp (`armedAt`): the guard's ceiling can never pass, so only a
  * reader's input can release it.
+ * THE CALLER INSTALLS THE CLOCK BEFORE THE PAGE LOADS (`page.clock.install()` before `openExplore`). Playwright installs
+ * its clock on the first clock call. Made here, after load, that call skips any frame that is mid-navigation or has no
+ * script context yet, without an error. If that frame keeps its document, the call's next step throws `Cannot read
+ * properties of undefined (reading 'controller')` there (nightly 2026-12-28, shard 14; `engineering/testing.md`, "a first clock call after load").
+ * Installed first, the clock arrives with every document. It fakes the same globals the late call faked, and both run
+ * at real speed until `setFixedTime`.
  */
 async function jumpAndRest(page: Page): Promise<number> {
 	await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -388,6 +394,7 @@ test('a key that scrolls the preview mid-jump hands the walk to the reader, not 
 	// the slide the scroll is passing. Space is the one key the shell leaves to the browser: it scrolls the frame by
 	// itself. Only the input clock can tell the guard the reader took over (`NATIVE_SCROLL_KEYS` in `onDeckKey`), and
 	// with the clock frozen (`jumpAndRest`), without that stamp the bar stays on the last slide for good.
+	await page.clock.install(); // before the page loads: see `jumpAndRest`
 	await openExplore(page);
 	await mapOn(page);
 	const total = await jumpAndRest(page);
@@ -408,6 +415,7 @@ test('a drag on the preview scrollbar mid-jump hands the walk to the reader, not
 	try {
 		const context = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport ?? null, storageState: use.storageState });
 		const page = await context.newPage();
+		await page.clock.install(); // before the page loads: see `jumpAndRest`
 		await openExplore(page);
 		await mapOn(page);
 		const total = await jumpAndRest(page);
