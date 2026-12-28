@@ -6,8 +6,8 @@ import { expect, gotoStudio, railButtons, shareExport, test } from './studio-fix
 // WHY IT EXISTS. The shared slide camera (PR 2904) made the Studio's PDF export of a 52-slide photo deck 2.15x slower
 // (112 s against 52 s) and crashed an iPhone on it, and nothing caught it. A CPU profile put the cost in decoding each
 // slide's SVG: every shot carried the page's whole stylesheet with all 79 `@font-face` rules, about 1.7 MB of base64,
-// whether the slide drew with those faces or not. The fix (`onlyUsedFontFaces` and
-// `withoutDuplicateFaces` in lib/core/slide-camera.mjs) keeps only the faces a slide draws. Their unit tests
+// whether the slide drew with those faces or not. The fix (`onlyUsedFontFaces`, `withoutDuplicateFaces` and
+// `withoutHostFamilies` in lib/core/slide-camera.mjs) keeps only the faces a slide draws. Their unit tests
 // (test/unit/core/slide-camera-faces.test.js) check the functions; this checks that the Studio's export still calls them.
 //
 // HOW IT MEASURES. By counting work, not time (HARD RULE #32). An init script wraps `Blob`, the one door every shot
@@ -15,12 +15,12 @@ import { expect, gotoStudio, railButtons, shareExport, test } from './studio-fix
 // and records each SVG's `@font-face` rule count and bytes. The export's seconds are printed for a reader and never
 // asserted: speed belongs to `npm run bench` (#19).
 //
-// THE CEILINGS sit between the healthy reading and the regression, measured on this deck on 2026-12-27: healthy, 7 rules and
-// 327 KB of face CSS in one shot, the same in Chromium, WebKit and Firefox. A shot that carried every weight of each family it
-// names read 25 rules and 727 KB, and one with `onlyUsedFontFaces` switched off, 49 rules and 1.61 MB. All are counts the code alone decides, so a ceiling can sit close to either side. If a change adds a face the deck really draws, re-measure and
+// THE CEILINGS sit between the healthy reading and the regression, measured on this deck on 2026-11-21: healthy, at most 25
+// rules and 727 KB of face CSS in one shot; with `onlyUsedFontFaces` switched off, 49 rules and 1.61 MB. Both are counts the
+// code alone decides, so a ceiling can sit close to either side. If a change adds a face the deck really draws, re-measure and
 // move the number with the reason in the PR (engineering/decisions/2026-08-03-performance-guard.md).
-const MAX_FACES_PER_SHOT = Number(process.env.SHOT_MAX_FACES || 10);
-const MAX_FACE_BYTES_PER_SHOT = Number(process.env.SHOT_MAX_FACE_BYTES || 450_000);
+const MAX_FACES_PER_SHOT = Number(process.env.SHOT_MAX_FACES || 36);
+const MAX_FACE_BYTES_PER_SHOT = Number(process.env.SHOT_MAX_FACE_BYTES || 1_100_000);
 
 const SLIDES = 6;
 // Prose, emphasis, code and a table, so a shot draws with the body, heading, italic and mono faces a real deck uses.

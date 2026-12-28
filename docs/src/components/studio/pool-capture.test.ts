@@ -24,6 +24,7 @@ vi.mock('../../playground/font-embed.js', () => ({
 			.map((r) => `@font-face${r}`)
 			.join('');
 	},
+	isVendoredFontUrl: (url: string) => url.startsWith('/fonts/'),
 }));
 vi.mock('../../../../lib/core/slide-camera.mjs', () => ({ pseudoContentText: () => '', captureSlideCanvas: camera.shoot }));
 
@@ -71,14 +72,16 @@ describe('captureSlot asks once more whether the reader is scrolling, after its 
 // A poster stays on screen once it exists (StudioMap.tsx), so it is drawn in the slide's own faces, never a fallback:
 // one drawn without them re-wrapped a title and overlapped a dense column.
 describe('a poster carries the slide\'s own fonts, or is not taken', () => {
-	it('asks for the slide\'s families and hands their faces to the camera', async () => {
+	it('asks for the slide\'s families and hands their faces to the camera, with the vendored files it may leave out', async () => {
 		await captureSlot(slot(), () => true, () => true);
 		expect(fonts.asked[0]).toContain('inter');
-		const opts = (shoot.mock.calls[0] as unknown as [unknown, { fontCss?: string; face?: string; sheet?: string }])[1];
+		const opts = (shoot.mock.calls[0] as unknown as [unknown, { fontCss?: string; hostFamilies?: (url: string) => boolean; face?: string; sheet?: string }])[1];
 		expect(opts.face).toBe('screen');
 	expect(opts.sheet, "the camera's default, only the slide's own rules, not the frame's whole sheet (#4067)").toBeUndefined();
 		expect(opts.fontCss).toContain("font-family:'Inter'");
 		expect(opts.fontCss).not.toContain('Fraunces');
+		expect(opts.hostFamilies?.('/fonts/inter.woff2')).toBe(true);
+		expect(opts.hostFamilies?.('https://example.com/mine.woff2')).toBe(false);
 	});
 	it('takes no picture when a face cannot be had: a fallback-face poster would be kept for good', async () => {
 		fonts.fail = true;

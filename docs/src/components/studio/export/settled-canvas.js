@@ -1,11 +1,11 @@
-// A SLIDE CAPTURE THAT WAITS FOR ITS PICTURES AND FONTS — the slide camera's draw, plus the wait WebKit needs.
+// A SLIDE CAPTURE THAT WAITS FOR ITS PICTURES — the slide camera's draw, plus the wait WebKit needs.
 //
 // The camera draws a slide by serializing it into an SVG `<foreignObject>`, loading that SVG as an
-// `<img>`, and calling `drawImage` once. Every picture on the slide rides inside the SVG as a base64
+// `<img>`, and calling `drawImage` once (html-to-image, which this replaced, did the same). Every picture on the slide rides inside the SVG as a base64
 // `data:` URL. Chromium and Firefox decode those nested pictures before the SVG's `load` fires. WebKit
 // does not, for any picture over about 100,000 pixels: it starts decoding on the FIRST `drawImage` and
 // finishes some time later, and no event, no `img.decode()` and no wait before that first draw tells you
-// when. So one draw came out with the text and NO pictures, and the export
+// when. So the one draw html-to-image makes came out with the text and NO pictures, and the export
 // shipped it (followups.d/2640). Measured in Playwright's WebKit: a 640x360 PNG is
 // blank on the first draw and present on the second; a 12-megapixel JPEG stays blank for about 400 ms
 // of redraws; waiting 1 s BEFORE the first draw changes nothing; a 300x300 picture draws the first time.
@@ -24,13 +24,6 @@
 // log, so the toast says the export could not draw every image rather than shipping a hole in silence.
 // A scaled-down warm draw does NOT fill the cache (measured), which is why the warm draw is natural size.
 //
-// FONTS ARRIVE LATE TOO, and just as silently. A font the slide's stack falls back to (the symbol set, for a "σ") is asked
-// for when WebKit lays the text out. Once the main fonts are cached that is after the SVG's `load`, so the first slide with
-// a symbol drew it from a system font, and the second export of the same deck drew it right. WebKit answers these requests
-// in order, so `awaitFonts` loads a small SVG that asks for the slide's own fonts and is served after them, however slow
-// they are (a font padded by 8 MB: 0 of 6 first draws right without the wait, 6 of 6 with it). Loading them BEFORE the slide does not work: a
-// slow font is not kept. It costs 4 to 16 ms a slide.
-//
 // The ENGINE is detected, not sniffed from the user agent: `needsDecodePriming` draws an SVG holding a
 // 512px PNG once and reads a pixel back. The PNG carries one random pixel, so the probe can never hit
 // the decode cache. On Chromium and Firefox the pixel is there, and `settleSlideDraw` is one plain draw.
@@ -47,15 +40,22 @@ const PROBE_PX = 512;
 const DRAW_ROUNDS = 3;
 /** Rows per read when scanning a picture for an opaque pixel: a strip, never the whole picture. */
 const SCAN_ROWS = 64;
-/** A font's media type, which `embeddedPicturesOfSvg` leaves out: the slide's faces ride in the same SVG. */
+/**
+ * Every base64 `data:` URL in an SVG data URL, matched in its ENCODED form so a multi-megabyte slide is
+ * never decoded whole. `encodeURIComponent` leaves letters, digits and `. _ -` alone and writes
+ * `+ / = ;` and a space as `%2B %2F %3D %3B %20`; the closing quote is `%22` (or `%26quot%3B` inside a
+ * style), which neither class admits. The media type is matched loosely on purpose: html-to-image copies
+ * a server's `Content-Type` verbatim, so a picture can arrive as `image/jpeg;charset=binary`,
+ * `binary/octet-stream` or with no type at all, and every one of those is a picture WebKit decodes late.
+ * Fonts are dropped by `embeddedPictures`; anything else that is not a picture fails to load and is
+ * skipped. A utf-8 `data:` SVG (a theme mask, `logo: feybon`) is not base64 and is vector, which WebKit
+ * draws the first time.
+ */
+const EMBEDDED_BASE64 = /data%3A(?:[a-z0-9._-]|%2F|%2B|%3D|%20|%3B(?!base64%2C))*%3Bbase64%2C(?:[a-z0-9]|%2B|%2F|%3D)+/gi;
+/** A font's media type, which `embeddedPictures` leaves out: the slide's faces ride in the same SVG. */
 const FONT_TYPE = /^data:(?:font\/|application\/(?:x-)?font|application\/vnd\.ms-fontobject|[^;,]*woff)/i;
 
-/**
- * Every base64 `data:` URL in an SVG's text. The media type is matched loosely on purpose: a picture arrives under whatever
- * `Content-Type` its server sent (`image/jpeg;charset=binary`, `binary/octet-stream`, none at all), and WebKit decodes each
- * of those late. Anything that turns out not to be a picture fails to load and is skipped. A utf-8 `data:` SVG (a theme
- * mask, `logo: feybon`) is not base64 and is vector, which WebKit draws the first time.
- */
+/** `EMBEDDED_BASE64` for the SVG as plain text: no encoding pass over a multi-megabyte slide to find its pictures. */
 const PLAIN_BASE64 = /data:[a-z0-9._+/ %=;-]*?;base64,[a-z0-9+/=]+/gi;
 
 /** The distinct base64 pictures inside an SVG's text, fonts left out. */
@@ -63,34 +63,26 @@ export function embeddedPicturesOfSvg(svg) {
 	return [...new Set(svg.match(PLAIN_BASE64) || [])].filter((u) => !FONT_TYPE.test(u));
 }
 
-/** The distinct base64 `data:` URLs inside an SVG's text that are not pictures: the slide's fonts, under whatever type their server gave. */
-export function embeddedFontsOfSvg(svg) {
-	return [...new Set(svg.match(PLAIN_BASE64) || [])].filter((u) => !/^data:image\//i.test(u));
-}
-
-/** Resolve once WebKit has loaded the fonts the slide just asked for (FONTS ARRIVE LATE TOO, above). A failure is the single draw of before. */
-async function awaitFonts(svg) {
-	const fonts = embeddedFontsOfSvg(svg);
-	if (!fonts.length) return;
-	const faces = fonts.map((url, i) => `@font-face{font-family:f${i};src:url("${url}")}`).join('');
-	const texts = fonts.map((_url, i) => `<text font-family="f${i}">a</text>`).join('');
-	const svgText = `<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><style>${faces}</style>${texts}</svg>`;
-	await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`).catch(() => {});
-}
-
 let primingProbe;
 
-/** Load and decode an image. No animation frame: a background tab gives none, and the export stopped there until you came back. */
+/** Load an image the way html-to-image's own `createImage` does: load, decode, one frame. */
 function loadImage(url) {
 	return new Promise((resolve, reject) => {
 		const img = new Image();
-		img.onload = () => img.decode().then(() => resolve(img), () => resolve(img));
+		img.onload = () => {
+			img.decode().then(
+				() => requestAnimationFrame(() => resolve(img)),
+				() => resolve(img),
+			);
+		};
 		img.onerror = reject;
+		img.crossOrigin = 'anonymous';
+		img.decoding = 'async';
 		img.src = url;
 	});
 }
 
-/** An SVG data URL holding one HTML fragment. */
+/** An SVG data URL holding one HTML fragment, as html-to-image builds its own. */
 function svgUrlOf(html, w, h) {
 	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject x="0" y="0" width="100%" height="100%">${html}</foreignObject></svg>`;
 	return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -98,7 +90,7 @@ function svgUrlOf(html, w, h) {
 
 /**
  * Does this engine draw an SVG's nested pictures only after the first draw? Asked once per page.
- * Any failure answers "no": one plain draw.
+ * Any failure answers "no", which is html-to-image's own behavior — never worse than before.
  */
 export function needsDecodePriming() {
 	if (!primingProbe) {
@@ -122,6 +114,11 @@ export function needsDecodePriming() {
 		})();
 	}
 	return primingProbe;
+}
+
+/** The distinct base64 pictures inside an SVG data URL, decoded to plain `data:` URLs, fonts left out. */
+export function embeddedPictures(svgUrl) {
+	return [...new Set(svgUrl.match(EMBEDDED_BASE64) || [])].map((m) => decodeURIComponent(m)).filter((u) => !FONT_TYPE.test(u));
 }
 
 /**
@@ -189,11 +186,16 @@ export async function settle({ pictures, drawSlide, deadlineMs = SETTLE_DEADLINE
 /**
  * One embedded picture, ready to be checked alone, or null when there is nothing to wait for: WebKit
  * draws it in time anyway (small), it has no opaque pixel to draw, or it is not a picture at all. Any
- * failure is null too, the single draw.
+ * failure is null too, which is html-to-image's own single draw — never worse than before.
  */
 async function solo(url) {
 	try {
-		const probe = await loadImage(url);
+		const probe = await new Promise((resolve, reject) => {
+			const img = new Image();
+			img.onload = () => img.decode().then(() => resolve(img), () => resolve(img));
+			img.onerror = reject;
+			img.src = url;
+		});
 		const w = probe.naturalWidth;
 		const h = probe.naturalHeight;
 		if (!(w > 0 && h > 0) || w * h <= SYNC_DECODE_PIXELS) return null;
@@ -207,7 +209,7 @@ async function solo(url) {
 }
 
 /**
- * The slide camera's draw, which on a priming engine waits for the slide's fonts and pictures.
+ * The slide camera's draw, which on a priming engine waits for the slide's pictures.
  *
  * `svg` is the slide's SVG text, as the camera (lib/core/slide-camera.mjs) built it, with every picture inlined as a base64
  * `data:` URL; `drawSlide()` draws it into a new canvas. On Chromium and Firefox this is one `drawSlide()`.
@@ -219,7 +221,6 @@ async function solo(url) {
  */
 export async function settleSlideDraw(svg, drawSlide, log) {
 	if (!(await needsDecodePriming())) return drawSlide();
-	await awaitFonts(svg);
 	// One at a time, not `Promise.all`: each prepare decodes a picture in full (48 MB for 12 megapixels),
 	// and a slide of photos must not hold every one at once on a phone.
 	const pictures = [];

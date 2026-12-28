@@ -2,9 +2,8 @@
 // Every engine stylesheet keeps its pseudo-element fonts readable by the slide camera.
 //
 // The camera ships each slide's picture with only the @font-face rules that slide draws (onlyUsedFontFaces in
-// lib/core/slide-camera.mjs). Where a slide cannot have its own sheet, it reads the families the page's sheet sets on ::before/::after
-// with pseudoElementFamilies, and when one is unreadable it keeps EVERY face, for every slide of every deck: a `font:` shorthand on a
-// pseudo-element is unreadable.
+// lib/core/slide-camera.mjs). It reads the families a sheet sets on ::before/::after with pseudoElementFamilies, and when one
+// is unreadable it keeps EVERY face, for every slide of every deck: a `font:` shorthand on a pseudo-element is unreadable.
 // One such rule (compare-prose's axis numerals, #3944) took a 6-slide export to 54 faces a shot (30 with the rule as
 // longhands), and only the Studio e2e caught it (studio-export-shot-weight.spec.ts). This catches it at the unit tier, naming the file and the rule.
 // The lookup answers every custom property, so a failure here is a shorthand, not a missing token: write the longhands.

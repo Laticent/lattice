@@ -66,6 +66,14 @@ describe('slide camera: the shared CSS reader against the regexes it replaced', 
     assert.deepEqual(legacy.remoteCssUrls('/* url(https://x.test/a.png) */'), ['https://x.test/a.png'], 'the old regex read the comment');
   });
 
+  test('a font face split by unicode-range: its sources are read as the browser reads them', () => {
+    const css = '@font-face{font-family:E;src:u\\72l(https://x.test/e.woff2) /* url(https://x.test/c.woff2) */;unicode-range:U+1F300-1F5FF}';
+    assert.deepEqual([...camera.unusedRangeFaceUrls(css, 'plain text')], ['https://x.test/e.woff2']);
+    assert.deepEqual([...camera.unusedRangeFaceUrls(css, '\u{1F389}')], [], 'a character in range keeps the face');
+    // The failing arm: the old pattern skipped the escaped source and read the one in the comment.
+    assert.deepEqual(legacy.remoteCssUrls(css), ['https://x.test/c.woff2']);
+  });
+
   test('a bad url token is never fetched by the browser, so it is not noted', () => {
     assert.deepEqual(remoteNew('.a{background:url(https://x.test/a b.png)}'), []);
   });

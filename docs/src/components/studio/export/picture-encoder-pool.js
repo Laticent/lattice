@@ -2,7 +2,7 @@
 // main-thread writer as the fallback. The pool machinery itself is docs/src/lib/worker-pool.js, shared with the narration bake.
 //
 // Each request holds a slot for the length of its encode: a bitmap of a 4K slide is 33 MB, and a phone must not hold a deck's worth. A
-// browser without module workers or `CompressionStream`, and a worker that fails, fall back to `encodeCanvas` on the main
+// browser without module workers or OffscreenCanvas, and a worker that fails, fall back to `encodeCanvas` on the main
 // thread: the export is slower there, never lost, and the same bytes.
 import { encodeCanvas } from '../../../../../lib/core/canvas-encode.mjs';
 import { isLiteDevice, LITE } from '../../../lib/device-lite.js';
@@ -16,7 +16,7 @@ export function poolSize(cores = globalThis.navigator?.hardwareConcurrency || 2,
 }
 
 export function canEncodeOffThread() {
-	return typeof Worker !== 'undefined' && typeof CompressionStream !== 'undefined';
+	return typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof CompressionStream !== 'undefined';
 }
 
 /** A slide's picture takes well under a second to write. A worker silent for this long is gone (a phone kills workers under memory pressure without an error event). */

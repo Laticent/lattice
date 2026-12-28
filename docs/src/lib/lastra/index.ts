@@ -21,7 +21,6 @@
 
 export { cleanAsync, cleanerFor, cleanGif, cleanJpeg, cleanPng, cleanWebp } from './clean.js';
 export { acceptRecode, planRecode, type RecodePlan, type RecodeThresholds } from './decide.js';
-export { yieldToEventLoop } from './decode/steps.js';
 export { isLastraError, LastraError, type LastraErrorCode } from './errors.js';
 export { createJpegEncoder, encodeJpeg, type JpegEncoder, type JpegOptions } from './jpeg.js';
 export { crc32, encodeIndexedPng, encodePng, type IndexRowReader, PNG_BAND, type PngRowReader, rgbPngIdat } from './png.js';
