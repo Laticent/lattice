@@ -4,7 +4,7 @@
 // broken-image mark where the slide shows the photo. Now:
 //
 //   · A Library photo is drawn from the Studio's own name → URL map (media-urls.ts), the one the preview renders with, and
-//     it redraws when the Library changes.
+//     it redraws when the Library changes. A photo is drawn from a small copy of it (photo-drawing.ts).
 //   · An image the author embedded as a data URI is drawn as it is: its bytes are in the document already.
 //   · The Studio's own `sample:` art is drawn from the Studio's own sample folder (the one the preview resolves into), so the
 //     portraits in an example like `team-profile` are pictures, not boxes. It reaches no other site (owner, 2026-11-17).
@@ -24,6 +24,7 @@ import type { EditorView, NodeView } from 'prosemirror-view';
 import { assetNameOf, bgKeywords, imageSourceKind, placementAt, sampleNameOf } from '@/lib/compose/image-objects';
 import { openObjectEditor, repaintObjects } from '@/lib/compose/inline-objects';
 import { ensureAssetUrlsFor, hasAssetName, onAssetUrlsChanged, studioSamplesBase } from './media-urls';
+import { drawPhoto } from './photo-drawing';
 
 /** The Library's name → URL map, as of the last read. Empty until the first read finishes. */
 let urls: Record<string, string> = {};
@@ -114,6 +115,7 @@ class ImageView implements NodeView {
 	private placed = '';
 	// True from the node's creation or an edit until its next paint: that paint may ask once more (`requestPhoto`).
 	private fresh = false;
+	private stopDrawing = () => {};
 
 	constructor(
 		node: PMNode,
@@ -164,6 +166,7 @@ class ImageView implements NodeView {
 		const placement = typeof pos === 'number' ? placementAt(this.view.state, pos).placement : 'none';
 		this.placed = placement;
 		const placedHere = placement !== 'none';
+		this.stopDrawing();
 		this.btn.replaceChildren();
 		this.dom.className = `cs-img${bg ? ' cs-img-bg' : ''}`;
 		this.btn.title = 'Edit this image';
@@ -175,14 +178,10 @@ class ImageView implements NodeView {
 		const samples = sample ? studioSamplesBase() : null;
 		const url = kind === 'asset' && name ? (Object.hasOwn(urls, key) ? urls[key] : null) : kind === 'data' ? src : sample && samples ? new URL(sample, samples).href : null;
 		if (url) {
-			const img = document.createElement('img');
-			img.src = url;
 			// The alt is the author's description of the picture; a background's alt is a directive, not a description.
-			img.alt = bg ? '' : alt;
-			img.draggable = false;
 			// A sample name that is not in the folder (a typo) 404s: show the stand-in that names it, never a broken image.
-			if (kind === 'sample') img.onerror = () => img.replaceWith(this.standIn(describe(src, alt), false));
-			this.btn.append(img);
+			const typo = kind === 'sample' ? () => this.btn.querySelector('img')?.replaceWith(this.standIn(describe(src, alt), false)) : null;
+			this.stopDrawing = drawPhoto(this.btn, url, bg ? '' : alt, this.view.dom?.closest('.cs-host') ?? null, typo);
 		} else {
 			const known = kind === 'asset' && loaded && hasAssetName(key);
 			if (known) requestPhoto(key, fresh);
@@ -221,6 +220,7 @@ class ImageView implements NodeView {
 
 	destroy(): void {
 		live.delete(this);
+		this.stopDrawing();
 	}
 }
 

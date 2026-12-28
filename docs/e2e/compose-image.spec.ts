@@ -75,6 +75,26 @@ test.describe('compose images', () => {
 		await expect(page.locator('.cs-img-stand')).toHaveCount(0);
 	});
 
+	// A camera photo decodes to tens of MB, and Compose shows it about 300px wide. The copy must change nothing else: the same
+	// size on the page, and the author's own reference in the deck.
+	test('@webkit-phone a large photo is drawn from a small copy, at the same size, and the deck keeps its reference', async ({ page }) => {
+		await gotoStudio(page);
+		await page.getByRole('button', { name: CHROME.library }).click();
+		await page.getByRole('tab', { name: 'Media', exact: true }).click();
+		await addLibraryPhoto(page, 'Harbor.png', '#1a6fb5', 3200);
+		await expect(page.locator('[data-media-card="harbor"]')).toBeVisible();
+		await page.keyboard.press('Escape');
+		const deck = ['<!-- @meta{layout=content} -->', '', '## A large photo', '', '![A harbor at dawn](asset:harbor)'].join('\n');
+		await composeDeck(page, deck);
+		const photo = page.locator('.cs-img-btn img');
+		const drawnFrom = () => photo.evaluate(async (el: HTMLImageElement) => (await (await fetch(el.src)).blob()).type);
+		await expect.poll(drawnFrom).toBe('image/svg+xml');
+		expect(await photo.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight, el.alt])).toEqual([3200, 2400, 'A harbor at dawn']);
+		const box = await photo.boundingBox();
+		expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(4 / 3, 1);
+		await expect.poll(() => savedDeck(page)).toBe(deck);
+	});
+
 	test('a sample name not in the folder is a stand-in that names it, not a broken image', async ({ page }) => {
 		await gotoStudio(page);
 		// Built, not written whole: test/unit/core/sample-images.test.js fails on any literal `sample:` name with no file.

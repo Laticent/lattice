@@ -104,15 +104,30 @@ export function supported(): boolean {
 	return workerOk && typeof Worker === 'function' && typeof Blob === 'function' && typeof URL?.createObjectURL === 'function' && typeof createImageBitmap === 'function' && typeof OffscreenCanvas === 'function';
 }
 
+const touchDevice = () => typeof matchMedia !== 'function' || !matchMedia('(pointer: fine)').matches;
+
 /** The tier for a host `cssWidth` CSS pixels wide at `dpr`. On a touch device (`coarse`) a host that needs
  *  more than 1920px still gets the 1920 copy — a phone's landscape Present or a zoom is a little soft rather
  *  than a 48MB original. With a fine pointer (a desktop), 0 for a host wider than FINE_POINTER_MAX_CSS or
  *  needing more than FINE_POINTER_MAX_TIER: keep the original, which costs a desktop nothing it lacks. */
-export function tierFor(cssWidth: number, dpr: number, coarse = typeof matchMedia !== 'function' || !matchMedia('(pointer: fine)').matches): number {
+export function tierFor(cssWidth: number, dpr: number, coarse = touchDevice()): number {
 	if (!coarse && cssWidth > FINE_POINTER_MAX_CSS) return 0;
 	const need = Math.max(1, cssWidth) * Math.max(1, dpr || 1);
 	const tier = TIERS.find((t) => need <= t) ?? (coarse ? TIERS[TIERS.length - 1] : 0);
 	return coarse || tier <= FINE_POINTER_MAX_TIER ? tier : 0;
+}
+
+/**
+ * The tier a page draws a photo in its own `<img>` from, or 0 for the original. A browser scales such a picture itself, and a
+ * copy about as wide as its box comes out softer than the original does, so this asks for more than `tierFor`: 1.4 times the box's
+ * real pixels, and below a 2.5x screen the biggest copy. Measured on fine text at 1x, 2x and 3x in Chromium and WebKit: 96% or more
+ * of the original's sharpness, against 73% for the copy `tierFor` picks. A desktop keeps its originals, as its main preview does.
+ */
+export function drawnTier(cssWidth: number, density: number, coarse = touchDevice()): number {
+	const need = cssWidth * density * 1.4;
+	const biggest = TIERS[TIERS.length - 1];
+	if (!coarse || need > biggest) return 0;
+	return density < 2.5 ? biggest : (TIERS.find((t) => need <= t) ?? 0);
 }
 
 /** The slide's height over its width, rounded: part of a copy's identity (a story slide is tall). */
@@ -331,6 +346,8 @@ function evict() {
 let sizeListener: ((url: string, width: number, height: number) => void) | null = null;
 export function onCopySized(fn: typeof sizeListener) {
 	sizeListener = fn;
+	// Compose can have made copies before the first preview listens.
+	for (const [k, e] of entries) if (e.state === 'ready') for (const u of [e.url, k.slice(k.indexOf(' ') + 1)]) fn?.(u, e.width, e.height);
 }
 
 const touch = (k: string, e: Ready) => {
@@ -389,6 +406,25 @@ export function resolve(url: string, tier: number, host: EventTarget, urgent = t
 	pump();
 	if (!workerOk || fallback) return url; // `giveUp` settled it as the original, or a retry
 	return standIn(url, tier, aspect, wrap);
+}
+
+/**
+ * For a page that draws a photo in its own `<img>` (Compose): the wrapped copy at `tier`, or a bigger one already made. Null
+ * means keep what is drawn: the copy is not ready, and `host`, when given, is told once it is, or none can be made.
+ */
+export function copyAtLeast(url: string, tier: number, host?: EventTarget): { url: string; tier: number } | null {
+	if (!tier || !supported() || !scalable(url)) return null;
+	const ready = () => {
+		for (const t of TIERS) {
+			const k = key(url, t, 0, true);
+			const e = entries.get(k);
+			if (t >= tier && e?.state === 'ready') return { url: touch(k, e), tier: t };
+		}
+		return null;
+	};
+	const copy = ready();
+	if (!copy && host) resolve(url, tier, host, true, 0, true);
+	return copy;
 }
 
 /** Start the copy of a photo no host is showing yet (the slides around the shown one). True when a

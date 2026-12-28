@@ -76,15 +76,15 @@ export async function composeDeck(page: Page, source: string): Promise<void> {
  * Put a photo in the Library, through its real upload input, and wait until its card shows.
  * `name` is the file name; the Library names the photo from it (`Harbor.png` becomes `harbor`).
  */
-export async function addLibraryPhoto(page: Page, fileName: string, color: string): Promise<void> {
+export async function addLibraryPhoto(page: Page, fileName: string, color: string, width = 800): Promise<void> {
 	await page.evaluate(
-		async ({ fileName, color }) => {
+		async ({ fileName, color, width }) => {
 			const c = document.createElement('canvas');
-			c.width = 800;
-			c.height = 600;
+			c.width = width;
+			c.height = width * 0.75;
 			const g = c.getContext('2d') as CanvasRenderingContext2D;
 			g.fillStyle = color;
-			g.fillRect(0, 0, 800, 600);
+			g.fillRect(0, 0, c.width, c.height);
 			g.fillStyle = '#fff';
 			g.font = '80px sans-serif';
 			g.fillText(fileName, 40, 320);
@@ -95,7 +95,7 @@ export async function addLibraryPhoto(page: Page, fileName: string, color: strin
 			input.files = dt.files;
 			input.dispatchEvent(new Event('change', { bubbles: true }));
 		},
-		{ fileName, color },
+		{ fileName, color, width },
 	);
 	await confirmPhotoFormat(page);
 }

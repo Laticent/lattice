@@ -523,3 +523,35 @@ describe('a collage', () => {
 		expect(posted).toHaveLength(0);
 	});
 });
+
+describe('copies a page draws itself (Compose)', () => {
+	const LIBRARY = `blob:${location.origin}/library`;
+	it('picks a copy that looks as sharp as the original, and the original where none does or on a desktop', () => {
+		expect(scale.drawnTier(293, 3, true)).toBe(1280);
+		expect(scale.drawnTier(293, 2, true)).toBe(1920);
+		expect(scale.drawnTier(293, 1, true)).toBe(1920);
+		expect(scale.drawnTier(500, 3, true)).toBe(0);
+		expect(scale.drawnTier(293, 3, false)).toBe(0);
+	});
+
+	it('gives a copy at the asked width or wider, never a narrower one, and makes it once', () => {
+		const host = new EventTarget();
+		expect(scale.copyAtLeast(LIBRARY, 1280)).toBeNull();
+		expect(posted).toHaveLength(0); // no host: only what is there
+		expect(scale.copyAtLeast(LIBRARY, 1280, host)).toBeNull();
+		reply({ id: posted[0].id, blob: new Blob(['x']), width: 1280, height: 960, ow: 4032, oh: 3024 });
+		expect(scale.copyAtLeast(LIBRARY, 640, host)?.tier).toBe(1280);
+		expect(scale.copyAtLeast(LIBRARY, 1920, host)).toBeNull();
+		expect(posted.map((j) => j.tier)).toEqual([1280, 1920]);
+	});
+
+	it('hands sizes to a preview that starts listening after the copy was made', () => {
+		scale.copyAtLeast(LIBRARY, 640, new EventTarget());
+		reply({ id: posted[0].id, blob: new Blob(['x']), width: 640, height: 480, ow: 4032, oh: 3024 });
+		const sizes = new Map<string, number>();
+		scale.onCopySized((u, w) => sizes.set(u, w));
+		scale.onCopySized(null);
+		expect(sizes.get(LIBRARY)).toBe(640);
+		expect(sizes.get(scale.copyAtLeast(LIBRARY, 640)?.url ?? '')).toBe(640);
+	});
+});
