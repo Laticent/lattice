@@ -49,11 +49,12 @@ const failsAlone = async ({ page }: { page: Page }) => {
 		await page.keyboard.insertText(`# Offline\n\n${TYPED}\n`);
 
 		await press(page, 'Slide map');
-		await expectNotice(page, /part of the app/);
+		await expectNotice(page, "The slide map couldn't open.");
 		await expectStudioUp(page);
 		expect(await page.evaluate((k) => localStorage.getItem(k), MAP_KEY), 'a map that failed is not remembered as open').toBe('0');
 
 		await press(page, 'Find and replace');
+		await expectNotice(page, "Find and replace couldn't open.");
 		await expect(page.getByRole('search', { name: 'Find and replace' })).toHaveCount(0);
 		await expectStudioUp(page);
 

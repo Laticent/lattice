@@ -221,6 +221,7 @@ import { deckTypography, TYPOGRAPHY_OPTIONS, withTypography } from './typography
 import type { UndoDoorbell } from './undo-doorbell';
 import { useLocalSave } from './use-local-save';
 import { useRowFit } from './use-row-fit';
+import { noteSurfaceFailure, useSlideMap } from './use-slide-map';
 import { useStudioDemo } from './use-studio-demo';
 import { useStudioLesson } from './use-studio-lesson';
 import { defaultVenue, familyForAspect, deckVenue as readDeckVenue, smallerVenue, type VenueName, venueOption, venueOptionsFor, withVenue } from './venue';
@@ -625,12 +626,6 @@ function resolvePreview(source: string, site: SiteLook, look: LiveLook | null, t
 		return { paletteOverride: sitePalette, extraTheme: shared ? { name: shared.name, css: shared.css } : undefined, modeOverride };
 	}
 	return { paletteOverride: site.activeTheme?.name, extraTheme: site.extraTheme, modeOverride };
-}
-
-/** An optional tool that closes itself when it cannot load, or crashes, says so in a notice: the Studio around it stays up. */
-function noteSurfaceFailure(err: Error, name: string): void {
-	noteCrashError(err, `${name} boundary`);
-	notify(messageForFailure(err, `${name} hit an unexpected error and closed. Your work is safe.`), { tone: 'error' });
 }
 
 /** The version-history sheet's body: the Deleted list on its Deleted tab, the saved versions otherwise. */
@@ -1694,42 +1689,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// A reload of the same deck returns to the pane the author left (`readPhonePane`; the owner's answer "B").
 	const bootPaneRemembered = React.useRef(readPhonePane(deck.id));
 	const [mobilePane, setMobilePane] = React.useState<PhonePane>(() => bootPaneRemembered.current ?? bootPhonePane(deckLoaded(deck.id) ? source : null));
-	// The slide map: the thumbnail picker, in the slide strip in place of the pills (one picker at a
-	// time, at every width, so the map never takes width beside the slide). Off by default and
-	// remembered; read after hydration so the server and the client agree.
-	const [mapOn, setMapOn] = React.useState(false);
-	// The map has mounted (its chunk loaded): until then the pills stay, so there is never a moment with no navigator.
-	const [mapReady, setMapReady] = React.useState(false);
-	const onMapReady = React.useCallback(() => setMapReady(true), []);
-	// Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame that is
-	// destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx).
-	const mapEver = useEverTrue(mapOn);
-	// The map did not load, or crashed: it closes, says why, and is not remembered as open. Remembered, it reopened on
-	// every load, so offline the Studio was a Reload page until the connection came back (#4724).
-	const [mapFailed, setMapFailed] = React.useState(false);
-	const onMapFailed = React.useCallback((err: Error) => {
-		setMapFailed(true);
-		setMapReady(false);
-		setMapOn(false);
-		try {
-			localStorage.setItem('feybon-studio-map', '0');
-		} catch {}
-		noteSurfaceFailure(err, 'The slide map');
-	}, []);
-	React.useEffect(() => {
-		try {
-			if (localStorage.getItem('feybon-studio-map') === '1') setMapOn(true);
-		} catch {}
-	}, []);
-	const toggleMap = React.useCallback(() => {
-		setMapFailed(false);
-		setMapOn((on) => {
-			try {
-				localStorage.setItem('feybon-studio-map', on ? '0' : '1');
-			} catch {}
-			return !on;
-		});
-	}, []);
+	const { on: mapOn, showing: mapShowing, mounted: mapMounted, toggle: toggleMap, onReady: onMapReady, onFailed: onMapFailed } = useSlideMap();
 	// Bumped on a tap over the iPhone-landscape cinema slide to re-reveal the whisper layer.
 	const [whisperReveal, setWhisperReveal] = React.useState(0);
 	// TYPING MODE: the Compose surface reports when the software keyboard is up (and the user
@@ -8889,10 +8849,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						<span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />
 					</>
 				)}
-			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
+			{!mapShowing && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
 			{/* Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame
 			    that is destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx). */}
-			{mapEver && !mapFailed && (
+			{mapMounted && (
 				<div className={cn('h-[116px] min-w-0 flex-1', !mapOn && 'hidden')} hidden={!mapOn}>
 					<ErrorBoundary label="The slide map" fallback={() => null} onError={onMapFailed}>
 					<Frozen active={mapOn && !landscapePhone}>
