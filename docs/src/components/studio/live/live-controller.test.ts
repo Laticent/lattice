@@ -899,6 +899,7 @@ describe('one guest window per browser (#4701)', () => {
 	const held = new Set<string>();
 	let line: Array<() => void> = [];
 	let giveUp: AbortController;
+	let answered: Promise<unknown>;
 	const request = (name: string, o: { ifAvailable?: boolean; signal?: AbortSignal }, cb: (l: unknown) => unknown): Promise<unknown> => {
 		if (!held.has(name)) {
 			held.add(name);
@@ -919,8 +920,9 @@ describe('one guest window per browser (#4701)', () => {
 		held.clear();
 		line = [];
 		giveUp = new AbortController();
+		answered = Promise.resolve();
 		vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => giveUp.signal);
-		Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+		Object.defineProperty(navigator, 'locks', { value: { request, query: () => answered }, configurable: true });
 	});
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -978,6 +980,24 @@ describe('one guest window per browser (#4701)', () => {
 		const reloaded = openLink(h);
 		await until(() => line.length === 1, h);
 		old.c.dispose();
+		await reloaded.opened;
+		await until(() => reloaded.c.lobby()?.stage === 'ready', h, reloaded.c);
+		expect(reloaded.notes).toEqual([]);
+	});
+
+	it('a reloaded window gets back in when a slow browser answers only after the wait is over', async () => {
+		const { h } = await hostSession();
+		const old = await inLobby(h);
+		const reloaded = openLink(h);
+		await until(() => line.length === 1, h);
+		let answer = () => {};
+		answered = new Promise<void>((done) => {
+			answer = done;
+		});
+		giveUp.abort();
+		old.c.dispose();
+		await until(() => line.length === 0, h);
+		answer();
 		await reloaded.opened;
 		await until(() => reloaded.c.lobby()?.stage === 'ready', h, reloaded.c);
 		expect(reloaded.notes).toEqual([]);

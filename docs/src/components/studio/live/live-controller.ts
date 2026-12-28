@@ -339,17 +339,21 @@ const holdGuestLock = (room: string) => holdLock(`feybon-live-guest:${room}`, 20
 function holdLock(name: string, waitMs = 0): Promise<(() => void) | null> {
 	const locks = (typeof navigator !== 'undefined' ? navigator.locks : undefined) as LockManager | undefined;
 	if (!locks) return Promise.resolve(() => {});
-	const waited = waitMs ? timeoutSignal(waitMs) : undefined;
+	const wait = waitMs ? new AbortController() : undefined;
+	// A slow browser can answer after the wait is over, and a guest who reloads must get back in. It answers in order, so
+	// ask it one more thing first: once that comes back, a lock we were not given really is taken.
+	const giveUp = () => wait?.abort();
+	if (wait) timeoutSignal(waitMs)?.addEventListener('abort', () => void locks.query().then(giveUp, giveUp));
 	return new Promise((resolve) => {
 		void locks
-			.request(name, waited ? { signal: waited } : { ifAvailable: true }, (lock) => {
+			.request(name, wait ? { signal: wait.signal } : { ifAvailable: true }, (lock) => {
 				if (!lock) {
 					resolve(null);
 					return;
 				}
 				return new Promise<void>((release) => resolve(() => release()));
 			})
-			.catch(() => resolve(waited?.aborted ? null : () => {}));
+			.catch(() => resolve(wait?.signal.aborted ? null : () => {}));
 	});
 }
 type AwState = { peer?: string; user?: { name: string; color: string; colorLight: string }; slide?: number; slideHidden?: boolean; editingAt?: number; summon?: { slide: number; n: number }; cursor?: { anchor: unknown; head: unknown }; doing?: LiveDoing };
