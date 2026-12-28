@@ -270,29 +270,35 @@ test('one step lays out slides until its 25 ms are spent, not one slide and not 
   await page.close();
 });
 
-test('a browser without an idle callback (WebKit) opens the page as if the rule were not there', { skip }, async () => {
+/** Chrome with the API another engine lacks taken away: Firefox has an idle callback but no `performance.memory`, WebKit neither. */
+const without = (page, engine) => page.evaluateOnNewDocument((e) => {
+  delete Performance.prototype.memory;
+  if (e === 'WebKit') delete window.requestIdleCallback;
+}, engine);
+for (const engine of ['Firefox', 'WebKit']) test(`${engine} opens the page as if the rule were not there`, { skip }, async () => {
   const page = await browser.newPage();
+  await without(page, engine);
   await page.evaluateOnNewDocument((s) => {
-    delete window.requestIdleCallback;
     document.addEventListener('DOMContentLoaded', () => { // the rule, if it were on, would be on now
       window.seen = [document.documentElement.hasAttribute('data-fey-opening'), document.querySelectorAll(`${s}[aria-hidden]`).length,
         [...document.querySelectorAll(s)].every((x) => getComputedStyle(x).contentVisibility === 'visible')];
     });
   }, SLIDE);
   await page.goto(pathToFileURL(file).href);
-  assert.equal(await page.evaluate(() => typeof requestIdleCallback), 'undefined', 'witness: there is no idle callback');
+  assert.deepEqual(await page.evaluate(() => [typeof performance.memory, typeof requestIdleCallback]),
+    ['undefined', engine === 'WebKit' ? 'undefined' : 'function'], 'witness: the page sees what that engine has');
   assert.deepEqual(await page.evaluate(() => window.seen), [false, 0, true]);
   await page.waitForFunction((s) => [...document.querySelectorAll(s)].at(-1).classList.contains('overflow'), { polling: 50 }, SLIDE); // still checked
   await page.close();
 });
 
-test('a page saved while it opened is whole again in a browser without an idle callback', { skip }, async () => {
+for (const engine of ['Firefox', 'WebKit']) test(`a page saved while it opened is whole again in ${engine}`, { skip }, async () => {
   const opening = await open();
   const saved = write('.html', await opening.evaluate(() => document.documentElement.outerHTML));
   await opening.close();
   assert.match(fs.readFileSync(saved, 'utf8'), /data-fey-opening=""[\s\S]*data-fey-quiet=""/, 'witness: it was saved mid-opening');
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => { delete window.requestIdleCallback; });
+  await without(page, engine);
   await page.goto(pathToFileURL(saved).href);
   await page.waitForFunction((s) => [...document.querySelectorAll(s)].at(-1).classList.contains('overflow'), { polling: 50 }, SLIDE);
   assert.deepEqual(await page.evaluate((s) => [document.querySelectorAll('[data-fey-opening],[data-fey-quiet],[data-fey-shown]').length,

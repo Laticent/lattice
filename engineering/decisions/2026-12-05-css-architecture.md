@@ -286,9 +286,11 @@ So slice L skips far slides **only while the page opens** (`lib/export/offscreen
 comes near the view, or in a 25 ms step once the page is parsed and its fonts are in; the overflow check then reads that one slide; and when the last
 slide is out, the rule and its attributes are removed. The opened page is the page it was. Until its turn, a skipped
 slide is `aria-hidden`: the browser has no styles for it, so a screen reader would hear what the CSS hides. (CSS cannot do
-this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.) A browser without
-`requestIdleCallback`, which today means WebKit, opens the page as before: there the first slide gained little or
-nothing, and the last one came twice as late.
+this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.) **Only Chromium
+skips; Firefox and WebKit open the page as before (2026-12-28).** In WebKit the first slide gained little or nothing, and
+the last one came twice as late. Firefox was slower throughout on the 120-slide gallery: first slide 326 ms against 243,
+last slide 548 against 328, page memory 136 MB against 121 (medians of 15 opens, 7 for memory). The script looks for
+`performance.memory`, which only Chromium has, so a browser nobody measured keeps the page it has today.
 
 ### 2.10 The Studio (measured)
 
