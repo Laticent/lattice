@@ -409,7 +409,8 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
 /* THE APP NEVER STARTED (#4651, or a script that did not load). The shell looks like the Studio, and with a slide on it
    it looks usable, but nothing in it answers. After 20 s this bar along the slide's foot says so and offers a reload. CSS and
    a link alone, because the scripts may be what failed; beside the shell, which is inert. It goes when the app mounts.
-   The live region around it is there, empty, from the start: text that arrives in one is announced, a region that arrives is not. */
+   The live region around it is there, empty, from the start: text that arrives in one is announced, a region that arrives is not.
+   A one-line inline script makes the link keep the part of the address after the # (a live session), which an empty href drops. */
 .studio-late{display:none;}
 :root[data-ssr-shell="on"] #studio-ssr-shell:not([data-handoff])+[role=status]>.studio-late{display:flex;position:fixed;z-index:12;box-sizing:border-box;left:var(--sb-l,0);top:calc(var(--sb-t,50vh) + var(--sb-h,0px));width:var(--sb-w,100%);transform:translateY(-100%);align-items:center;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;font-size:.75rem;font-weight:600;line-height:1.3;background:var(--bg,#e9eef5);color:var(--text-heading,inherit);border-top:1px solid var(--border,currentColor);visibility:hidden;animation:studio-late .18s ease-out 20s forwards;}
 .studio-late a{flex-shrink:0;padding:.4rem .85rem;color:var(--accent,#2f6fb0);border:1px solid currentColor;border-radius:999px;text-decoration:none;}
@@ -1179,6 +1180,7 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			</div>
 		</div>
 		<div role="status"><div class="studio-late"><span>The Studio is still loading. If nothing changes, reload the page.</span><a href="">Reload</a></div></div>
+		<script is:inline>document.querySelector(".studio-late a").onclick=()=>{location.reload();return false}</script>
 		<!-- The engine and theme URLs for the island's first module (studio-boot.ts), which starts both
 		     downloads as soon as the island's code is in, instead of when the shell has mounted. -->
 		<script type="application/json" data-studio-boot set:html={JSON.stringify({ engineUrl: options.engineUrl, themeBase: options.themeBase, runtimeUrl: options.runtimeUrl })}></script>

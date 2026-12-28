@@ -137,15 +137,19 @@ real slide on the shell that took the slide away and put the placeholder back. A
 200 to 300) showed it in 4 of 6 first visits: 30 to 231 frames with neither slide. Time does not say an engine is broken; the
 preview's failure card does, and it also covers a render that hangs for 30 s. So a shell with a slide waits for the live
 slide or that card (or the preview's crash card), which one CSS rule uncovers at once, and it leaves when the preview does
-(Foundry, the Reading view). A second path to the same
+(Foundry, the Reading view). When only the copy goes (an edit, a move to another slide) the wait ends at once, so the
+bare placeholder never stands over a live slide. A font that never lands keeps the first slide, the same picture, up for
+60 s at most. A second path to the same
 sight: fonts that land after the preview's font gate gave up (1.5 s) re-fade the live slide from nothing, after the first
-slide had left. In Firefox under load that was 6 loads in 24, and 0 in 32 now that the first slide waits for those fonts.
+slide had left. In Firefox, 8 loads at once on 4 cores, that was 24 loads in 48 before and 0 in 48 now that the first
+slide waits for those fonts (two alternated rounds).
 Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 
 If the app never starts (#4651, or a script that did not load), no code of ours runs, and a real slide looks usable. After
 20 s a bar along the slide's foot says the Studio is still loading and offers a reload. It is CSS and a link, so it works
-when the scripts are what failed. Before, the placeholder turned for good and nobody was told.
+when the app's scripts are what failed; one inline line keeps the address's `#` part through the reload. A slow start
+meets it too: on an emulated phone at 400 kbps the app starts at 27 s and the bar shows for 7 s, at 700 kbps never. Before, the placeholder turned for good and nobody was told.
 
 ## Known limits
 

@@ -1703,8 +1703,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Nacre, so a shell fading out at the same time shows that Nacre through both half-transparent layers: a ghost of
 		// the placeholder over a slide that was already on screen. Instead the shell stays fully up until the live frame
 		// is fully opaque, then goes in one paint, which shows nothing because the copy and the live slide are the same
-		// picture. No time limit: an edit, a move to another slide, a closed preview and the failure card each take the
-		// copy away on their own, and the backstop below ends the rest.
+		// picture. The wait has no clock of its own. It ends at once when the copy goes (an edit, a move to another slide) or
+		// the preview remounts, because the shell's bare placeholder must never cover a live slide; the backstop ends the rest.
 		const copy = paintedSavedSlide();
 		if (holdForLive && copy && copy.style.opacity === '1') {
 			// The frame's `opacity` is only a revealed flag: the fade runs on its display-sized slot (single-slide-render.ts
@@ -1715,10 +1715,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			let frames = 0;
 			const wait = () => {
 				if (!el.isConnected) return;
-				const slot = holdForLive.parentElement;
-				const settled = holdForLive.style.opacity === '1' && holdForLive.contentDocument?.fonts.status === 'loaded' && !!slot && getComputedStyle(slot).opacity === '1' && slot.getAnimations().every((a) => a.playState === 'finished');
-				frames = settled ? frames + 1 : 0;
-				if (frames > 8) return el.remove();
+				// `getAnimations` drops a fade once it is over, so an empty list means the slot is whole.
+				const doc = holdForLive.contentDocument;
+				frames = holdForLive.style.opacity === '1' && doc?.fonts.status === 'loaded' && !holdForLive.parentElement?.getAnimations().length ? frames + 1 : 0;
+				if (frames > 8 || !doc || copy.style.opacity !== '1') return el.remove();
 				requestAnimationFrame(wait);
 			};
 			requestAnimationFrame(wait);

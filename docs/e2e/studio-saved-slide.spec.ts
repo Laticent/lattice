@@ -335,6 +335,27 @@ test('a first visit whose app never loads keeps the first slide on screen', asyn
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
 
+test('moving on while the live fonts are late leaves no placeholder over the slide', async ({ page }) => {
+	const live = await openOnCopy(page);
+	await page.route(/late-face\.woff2/, () => {}); // never answered
+	live.mount();
+	live.release();
+	// From the moment the live slide shows, it waits on a font that does not come.
+	await page.waitForFunction((sel) => {
+		const frame = document.querySelector<HTMLIFrameElement>(sel);
+		const doc = frame?.contentDocument;
+		if (frame?.style.opacity !== '1' || !doc) return false;
+		const face = new (doc.defaultView as unknown as { FontFace: typeof FontFace }).FontFace('Late', `url(${location.origin}/late-face.woff2)`);
+		doc.fonts.add(face);
+		face.load().catch(() => {});
+		return true;
+	}, LIVE, { timeout: 45_000 });
+	await expect(page.locator('#studio-ssr-shell'), 'the wait for the font did not hold').toHaveCount(1);
+	await page.getByRole('button', { name: 'Next slide' }).first().click({ noWaitAfter: true });
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 5_000 });
+	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1');
+});
+
 test('fonts that land late re-fade the live slide under the first one, never in view @gecko @webkit-phone', async ({ page }) => {
 	const live = await openOnCopy(page);
 	let font = () => {};
@@ -393,11 +414,13 @@ test('an app that never starts offers a reload after 20 s, and one that starts n
 	const [bar, box] = await Promise.all([late.boundingBox(), page.locator('#ssr-slidebox').boundingBox()]);
 	expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0))), 'the bar is not on the foot of the slide').toBeLessThanOrEqual(1);
 	await page.unroute(app);
+	await page.evaluate(() => history.replaceState(null, '', '#kept'));
 	await late.getByRole('link', { name: 'Reload' }).click({ noWaitAfter: true });
 	// The new page's own live slide: a count of zero shells is also true of the page being replaced.
 	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1', { timeout: 45_000 });
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0);
 	expect(await late.evaluate((el) => getComputedStyle(el).display)).toBe('none');
+	expect(new URL(page.url()).hash, 'the reload dropped the end of the address').toBe('#kept');
 });
 
 test('the reload bar goes by itself when a late app starts, and reloading before that loses nothing @crosswidth @webkit-phone @gecko', async ({ page }) => {
