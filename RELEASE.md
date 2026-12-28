@@ -266,8 +266,10 @@ before anything reaches npm.
 ### The release candidate: 1.0.0-rc.1
 
 The owner's ruling (#3518, answer 1) puts a candidate first: the engine at
-`1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. We never point
-`latest` at the candidate ourselves; npm does it for a package's first version (see below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
+`1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. The release
+never points `latest` at the candidate; npm does it for a package's first version (see below), and
+a person can do it on purpose with the separate [Set npm dist-tag](#moving-a-dist-tag-the-set-npm-dist-tag-workflow)
+step (the owner, 2026-12-27). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
 `tools/release.js` treats `1.0.0-rc.N` exactly like `1.0.0`: a bootstrap that bumps
 nothing. On top of that a pre-release engine changes three things:
 
@@ -366,9 +368,10 @@ exists, so `feybon` and `faybon` cannot publish with OIDC alone (step 7).
 **`latest` on a first publish.** *Verified 2026-12-27:* npm points `latest` at a
 brand-new package's first version even when it publishes under `next`
 (`npm view @laticent/feybon dist-tags` shows `latest` and `next` both at
-`1.0.0-rc.1`). So `npx @laticent/feybon` resolves to rc.1 until `1.0.0` ships, and a
+`1.0.0-rc.1`). So `npx @laticent/feybon` resolves to rc.1, and a
 later candidate under `next` does not move `latest`: `npx @laticent/feybon@next`
-gets rc.2. A brand-new package's first candidate, `feybon` and `faybon` included,
+gets rc.2. Moving `latest` to a later candidate is the separate
+[Set npm dist-tag](#moving-a-dist-tag-the-set-npm-dist-tag-workflow) step. A brand-new package's first candidate, `feybon` and `faybon` included,
 becomes its `latest` until the release ships. The real `1.0.0` also still refuses
 to publish until the August `v1.0.0` tag is retired.
 
@@ -403,6 +406,55 @@ to publish until the August `v1.0.0` tag is retired.
    [Trusted publishing: the owner's npmjs.com steps](#trusted-publishing-the-owners-npmjscom-steps).
    The publish job already upgrades npm, so the token can go once every package has a
    publisher that has published once.
+
+### Moving a dist-tag: the Set npm dist-tag workflow
+
+A release publishes a candidate under `next` and never moves `latest`. When a candidate should be
+what `npx @laticent/feybon` installs, a person moves `latest` with **Actions → Set npm dist-tag →
+Run workflow** (`.github/workflows/npm-dist-tag.yml`). It moves a tag to a version that is already
+on npm, and nothing else: it publishes nothing and writes nothing to the repository.
+
+**The owner's call (2026-12-27, via the command center):** "people should be getting rc2", then
+"Automate it": a reusable button that uses the CI npm token. This reverses the earlier rule
+(#3518, answer 1) that "we never point `latest` at the candidate ourselves", for release candidates
+only. The release flow itself is unchanged: candidates still publish under `next`, and moving `latest`
+to one is this explicit, separate step.
+
+**Inputs.**
+
+- `package`: one publish-set package, or `all-engine-group` (`@laticent/feybon`, `feybon` and
+  `faybon`, which release in lockstep). The list equals `PUBLISH_SET` in
+  `tools/release-packages.js` plus `all-engine-group`; a test fails if they drift.
+- `version`: the exact version, like `1.0.0-rc.2`.
+- `tag`: default `latest`.
+- `dry_run`: on by default. It prints what would change, and changes nothing.
+- `allow_downgrade`: off by default. Turn it on only to roll a tag back to a lower version.
+
+**How to use it.**
+
+1. Run it with `dry_run` on. Read the log: each package's line says "would run `npm dist-tag add …`"
+   with the tag's current value, or "already points at …".
+2. If the plan is right, run it again with `dry_run` off. Each package's line ends "verified".
+3. Check from anywhere: `npm view @laticent/feybon dist-tags` (and `feybon`, `faybon`) shows the
+   tag on the version, and `next` unchanged.
+
+**What it refuses, changing nothing:** a version that is not exact semver, or carries build
+metadata (`+…`, which npm ignores); a tag that is a semver
+range (npm refuses `1`, `v1` or `x` as a tag); a package outside the publish set; any target that
+does not have the version on npm (one missing target stops them all); and moving a tag to a lower
+version than it names now, unless `allow_downgrade` is on. A tag already on the version is reported
+and skipped, so a second run is a no-op. After each add it reads the dist-tags back and fails with an
+error if the tag does not point at the version.
+
+It runs in the `automation` environment with `NPM_TOKEN` and npm 11.21.3, as Release (publish) does,
+in a concurrency group of its own. It does not join the `release` group: GitHub keeps one pending
+run per group, so a dispatch there would cancel a Release (publish) waiting behind Release
+(prepare). Running beside a publish is safe: it moves a tag only to a version already on npm,
+and it reads each tag again right before moving it, stopping if a release moved it since the plan. It also holds
+`id-token: write` for later: npm 11.21+ can run `npm dist-tag` over OIDC once trusted publishing
+allows it, and then the token can go. The logic and the guards are in `tools/npm-dist-tag.js`, which
+runs locally too: `node tools/npm-dist-tag.js --package all-engine-group --version 1.0.0-rc.2 --dry-run`
+reads the registry and changes nothing.
 
 ### Trusted publishing: the owner's npmjs.com steps
 
