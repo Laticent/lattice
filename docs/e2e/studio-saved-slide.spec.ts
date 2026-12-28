@@ -335,6 +335,25 @@ test('a first visit whose app never loads keeps the first slide on screen', asyn
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
 
+test('with the first slide up, the engine is first asked for by the preview beside an editor, and at boot on a phone @crosswidth @gecko @webkit-phone', async ({ page }) => {
+	// Asked for at boot, the engine's 50 files share the line with the editor's own
+	// (engineering/decisions/2026-12-27-studio-first-visit-slide.md § The editor goes before the engine).
+	await page.addInitScript(() => {
+		const w = window as Window & { __engineAskedBy?: string };
+		const real = w.fetch;
+		w.fetch = (...args) => {
+			if (String(args[0]).endsWith('esm/chunks.json')) w.__engineAskedBy ??= document.querySelector('[aria-label="Live deck preview"]') ? 'preview' : 'boot';
+			return real(...args);
+		};
+	});
+	const live = await openOnCopy(page);
+	live.mount();
+	live.release();
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	const wide = await page.evaluate(() => document.documentElement.dataset.ssrBp === 'wide');
+	expect(await page.evaluate(() => (window as Window & { __engineAskedBy?: string }).__engineAskedBy)).toBe(wide ? 'preview' : 'boot');
+});
+
 test('moving on while the live fonts are late leaves no placeholder over the slide', async ({ page }) => {
 	const live = await openOnCopy(page);
 	await page.route(/late-face\.woff2/, () => {}); // never answered
