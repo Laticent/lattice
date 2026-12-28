@@ -911,7 +911,7 @@ export const shelfInternals = {
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
-	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, dropBootSlots, seedBoot,
 	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
 	openedUnsaved: (e: IndexEntry) => {
 		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));

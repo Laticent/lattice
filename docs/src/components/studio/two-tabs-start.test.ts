@@ -167,6 +167,8 @@ async function openEd(n: string): Promise<Ed> {
 	const { store } = own;
 	const shown = store.loadSource(ID) != null;
 	let source = shown ? store.deckSourceFor({ id: ID } as never) : '';
+	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
+	store.loadBootDeck();
 	store.saveActiveDeck(ID, 0);
 	let dirty = false, on = false;
 	const save = () => { if (dirty) { dirty = false; store.saveSource(ID, source, { fromShell: true }); } };
@@ -195,7 +197,8 @@ async function freshDeck(): Promise<void> {
 	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
 }
 beforeEach(freshDeck);
-const settle = async () => { for (let i = 0; i < 4; i++) { for (const e of eds) { e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
+/** Until no tab has a save under way: one tab's landing reaches the others as a message, and hearing it can make them save. */
+const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const e of eds) { if (save) e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
 function random(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 /** The deck a page opened after everything settled reads. */
 async function reopened(): Promise<string> {
@@ -228,6 +231,19 @@ async function heardFromB(): Promise<Ed> {
 	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
 	return a;
 }
+it('a tab opened before the other saved, and reading the vault after: it does not save its older text over the line', async () => {
+	const [a, b] = [await openEd('1'), await openEd('2')];
+	await a.store.decksReady();
+	a.type('from A');
+	a.save();
+	await a.store.deckVaultSettled();
+	b.attach();
+	await b.store.decksReady();
+	await b.store.deckVaultSettled();
+	expect(b.src()).toContain('from A');
+	once(await reopened(), ['from A']);
+});
+
 it("the other tab's line, heard before this editor listens, is not deleted by the next save here", async () => {
 	const a = await heardFromB();
 	a.type('from A');
@@ -263,7 +279,7 @@ it.each([
 		while (opened === 'together' && eds.length < tabs);
 		for (let step = 0; step < 14; step++) {
 			if (eds.length < tabs && rnd() < 0.3) {
-				if (opened === 'later') for (const e of eds) await e.store.deckVaultSettled();
+				if (opened === 'later') await settle(false);
 				await openEd(String(eds.length + 1));
 			}
 			const e = eds[Math.floor(rnd() * eds.length)];

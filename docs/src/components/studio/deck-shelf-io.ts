@@ -563,9 +563,6 @@ export async function hydrate(): Promise<void> {
 		shelfOf().saveIndex(index);
 		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
 	}
-	// The boot slots as this page found them: this tab's own first, so a reload onto a deck that is not the last used
-	// still replays its cut-off save (studio-store TAB_BOOT_SRC_SS).
-	const caches = [shelfOf().readTabSlot(), shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS)];
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
 	const held = await heldLocks();
@@ -573,10 +570,11 @@ export async function hydrate(): Promise<void> {
 	const unsaved = Object.fromEntries(Object.entries(readUnsaved()).filter(([, k]) => !k.by || !held.has(k.by)));
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
-		const mine = shelfOf().shelf.get(id)?.text;
-		const cache = caches.find((c) => c?.id === id);
-		if (cache && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
-			replayCutOff(id, text, mine);
+		const mine = shelfOf().shelf.get(id);
+		// By this tab's own record (`seedBoot`), never the slots read again: another tab may have written the shared one
+		// since, about its text, and this tab's older text would go in over it (#4618).
+		if (mine && mine.text !== text && mine.fromSum === shelfOf().fnv(text)) {
+			replayCutOff(id, text, mine.text);
 			continue;
 		}
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled

@@ -165,6 +165,8 @@ merge or the save engine. Fixed:
    A save also reaches its queue in the turn it is made (`toIo`). It used to go through an `import()` each time, which took
    50 ms in a trace even with the module loaded, and in that gap every "is a save on its way" check missed it. Starting each
    save from the tab's save before it was tried instead and dropped: it lost an edit made outside the editor.
+   The replay also asks this tab's own record (`fromSum`) what its text was built on. It used to read the shared startup
+   cache again, which another tab may have rewritten about its own text; this tab's older text then replaced that tab's line.
 2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
    The base now stays the text the editor shows. `onDeckMerged` tells a late listener what it missed, and `deckSourceFor`
    moves the base whenever the editor loads a deck from the shelf.
