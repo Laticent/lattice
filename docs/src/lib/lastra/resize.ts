@@ -73,8 +73,7 @@ export function lanczosResize(src: Pixels | RowReader, sw: number, sh: number, d
 /**
  * `lanczosResize` for a page: the same bytes, giving the event loop a turn after every strip it reads, so a large photo
  * never holds the page. With `holdMs`, only after a strip that ends at least that long since the last turn: every turn lets
- * the page repaint, and WebKit's repaints made an export of 16 photos 7% longer at one turn a strip. Rejects with
- * `signal.reason` once the signal aborts.
+ * the page repaint, which costs an export time. Rejects with `signal.reason` once the signal aborts.
  */
 export function lanczosResizeAsync(src: Pixels | RowReader, sw: number, sh: number, dw: number, dh: number, opts?: { strip?: number; signal?: AbortSignalLike; holdMs?: number }): Promise<Uint8ClampedArray> {
 	return runSteps(() => lanczosSteps(src, sw, sh, dw, dh, opts?.strip ?? 64), opts?.signal, opts?.holdMs);
@@ -209,7 +208,7 @@ function squeezeRow(px: Pixels, base: number, row: Float32Array, { span, first, 
 	}
 }
 
-/** `squeezeRow` for an opaque row: the same sums, with the alpha work done once for the whole picture (a photo in 5 to 16% less time). */
+/** `squeezeRow` for an opaque row: the same sums, with the alpha work done once for the whole picture (with the flat tables, a photo in 7 to 11% less time, by browser). */
 function squeezeOpaque(px: Pixels, base: number, row: Float32Array, { span, first, count, w255, alpha }: AcrossTable): void {
 	for (let x = 0; x < first.length; x++) {
 		let r = 0;
