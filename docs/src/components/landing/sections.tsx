@@ -422,7 +422,7 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 					Instructions for your agent
 				</a>
 				<a href={url('getting-started/')}>The command line</a>
-				<a href={url('comparison/#vs-marp')}>How Feybon compares</a>
+				<a href={url('comparison/')}>How Feybon compares</a>
 			</p>
 			<WaitlistForm />
 		</div>
