@@ -627,6 +627,12 @@ function resolvePreview(source: string, site: SiteLook, look: LiveLook | null, t
 	return { paletteOverride: site.activeTheme?.name, extraTheme: site.extraTheme, modeOverride };
 }
 
+/** An optional tool that closes itself when it cannot load, or crashes, says so in a notice: the Studio around it stays up. */
+function noteSurfaceFailure(err: Error, name: string): void {
+	noteCrashError(err, `${name} boundary`);
+	notify(messageForFailure(err, `${name} hit an unexpected error and closed. Your work is safe.`), { tone: 'error' });
+}
+
 /** The version-history sheet's body: the Deleted list on its Deleted tab, the saved versions otherwise. */
 function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'deleted'; deleted: React.ReactNode; children: React.ReactNode }) {
 	return <>{tab === 'deleted' ? deleted : children}</>;
@@ -1698,12 +1704,25 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame that is
 	// destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx).
 	const mapEver = useEverTrue(mapOn);
+	// The map did not load, or crashed: it closes, says why, and is not remembered as open. Remembered, it reopened on
+	// every load, so offline the Studio was a Reload page until the connection came back (#4724).
+	const [mapFailed, setMapFailed] = React.useState(false);
+	const onMapFailed = React.useCallback((err: Error) => {
+		setMapFailed(true);
+		setMapReady(false);
+		setMapOn(false);
+		try {
+			localStorage.setItem('feybon-studio-map', '0');
+		} catch {}
+		noteSurfaceFailure(err, 'The slide map');
+	}, []);
 	React.useEffect(() => {
 		try {
 			if (localStorage.getItem('feybon-studio-map') === '1') setMapOn(true);
 		} catch {}
 	}, []);
 	const toggleMap = React.useCallback(() => {
+		setMapFailed(false);
 		setMapOn((on) => {
 			try {
 				localStorage.setItem('feybon-studio-map', on ? '0' : '1');
@@ -8545,6 +8564,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			</div>
 			)}
 			{find && (
+				<ErrorBoundary
+					label="Find and replace"
+					fallback={() => null}
+					onError={(err) => {
+						setFind(null);
+						noteSurfaceFailure(err, 'Find and replace');
+					}}
+				>
 				<React.Suspense fallback={null}>
 					<FindBar
 						seed={find.seed}
@@ -8558,6 +8585,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						}}
 					/>
 				</React.Suspense>
+				</ErrorBoundary>
 			)}
 			{editMode === 'compose' ? (
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
@@ -8864,13 +8892,15 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			{(!mapOn || !mapReady) && <SlideRail hub={hub} index={deckIndex} view={viewChunks} readLabels={effectiveStop === 'read'} liveBySlide={liveBySlide} onPick={onSlidePick} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />}
 			{/* Once opened the map stays mounted and is only hidden: WebKit never gives back a preview frame
 			    that is destroyed, so closing it must not tear its pool down (ui/keep-mounted.tsx). */}
-			{mapEver && (
+			{mapEver && !mapFailed && (
 				<div className={cn('h-[116px] min-w-0 flex-1', !mapOn && 'hidden')} hidden={!mapOn}>
+					<ErrorBoundary label="The slide map" fallback={() => null} onError={onMapFailed}>
 					<Frozen active={mapOn && !landscapePhone}>
 					<React.Suspense fallback={null}>
 						<StudioMap hub={hub} index={deckIndex} view={viewChunks} onPick={onSlidePick} options={deckOptions} sample={editorSample} front={previewFm} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} aspect={previewRatioValue} orientation="horizontal" people={liveBySlide} classLabels={effectiveStop !== 'read'} onReady={onMapReady} actions={stripActions} onAddFirst={stripEditable && !(startGridShown && !mobile) ? addFirstSlide : undefined} />
 					</React.Suspense>
 					</Frozen>
+					</ErrorBoundary>
 				</div>
 			)}
 				{/* The map toggle moved to the preview bar; only the Read stop, which has no bar, keeps
@@ -10166,9 +10196,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<HistoryOrDeleted
 					tab={historyTab}
 					deleted={
+						<ErrorBoundary label="The Deleted list" onError={(err) => noteCrashError(err, 'deleted list boundary')}>
 						<React.Suspense fallback={null}>
 							<DeletedList onRestoredDeck={() => setDecks(loadDeckList())} onUndoDeck={(id) => removeDeckRef.current(id)} onPurgeStagedDeck={(id) => purgeStagedDeckRef.current(id)} />
 						</React.Suspense>
+						</ErrorBoundary>
 					}
 				>
 					{/* The zero state OWNS the empty panel rather than floating at the top of it,
