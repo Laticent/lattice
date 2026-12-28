@@ -5,16 +5,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { JSDOM } = require('jsdom');
 
-// A page with one <style> holding `css` and the slide `slide` inside `.feybon`; the slide is the second section, so a rule
+// A page with one empty <style> (`cut` fills it) and the slide `slide` inside `.feybon`; the slide is the second section, so a rule
 // for the first one only must be left out.
-function pageWith(css, slide = '<h2>Title</h2><ul><li>One</li></ul>', beside = '') {
-	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style>${css}</style></head><body><div class="feybon"><section class="title">Cover</section><section class="cards">${slide}</section></div>${beside}</body></html>`);
+function pageWith(slide = '<h2>Title</h2><ul><li>One</li></ul>', beside = '') {
+	const dom = new JSDOM(`<!doctype html><html class="mode-dark"><head><style></style></head><body><div class="feybon"><section class="title">Cover</section><section class="cards">${slide}</section></div>${beside}</body></html>`);
 	return dom.window.document.querySelectorAll('.feybon > section')[1];
 }
 const cut = async (css, slide, beside) => {
 	const { pictureOf, slideCss } = await import('../../../lib/core/slide-camera.mjs');
-	const section = pageWith(css, slide, beside);
-	return slideCss(section.ownerDocument, pictureOf(section, section.cloneNode(true)).picture);
+	const section = pageWith(slide, beside);
+	// Handed over unparsed: jsdom's own CSS reader throws on some of the typos below.
+	Object.defineProperty(section.ownerDocument.querySelector('style'), 'textContent', { value: css });
+	return slideCss(section.ownerDocument, pictureOf(section, section.cloneNode(true), 1280, 720).picture);
 };
 
 test('keeps the rules that reach the slide, as written, and leaves out the rest', async () => {
@@ -72,10 +74,24 @@ test('reads braces inside strings and url() bodies as text, and a comment inside
 	assert.ok(out.includes('section.cards ul{gap:2px}'), 'the rule after them is still found');
 });
 
-test('nested rules travel with their parent', async () => {
-	const out = await cut('section.cards{& h2{color:red} .x &{color:blue}}\nsection.title{& h1{color:green}}');
-	assert.ok(out.includes('section.cards{& h2{color:red} .x &{color:blue}}'));
-	assert.ok(!out.includes('section.title{'));
+test('a rule that holds nested blocks is kept whole, even when its own selector reaches nothing', async () => {
+	const css = ['section.cards{& h2{color:red} .x &{color:blue}}', '.nope{section:not(&) h2{color:green}}', '.nope{@layer late{color:red}}'];
+	const out = await cut(css.join('\n'));
+	for (const rule of css) assert.ok(out.includes(rule), rule);
+});
+
+test('keeps a selector with an escape, a pseudo-element inside parentheses, or a :ROOT the re-pointing leaves', async () => {
+	const css = ['.x\\:after h2{color:red}', '.nope:not(:is(.a) p::before){color:red}', ':ROOT{--k:1px}'];
+	const out = await cut(css.join('\n'));
+	for (const rule of css) assert.ok(out.includes(rule), rule);
+	assert.ok(!(await cut('.nope:not(.a)::before{color:red}')).includes('.nope'), 'a pseudo-element after the parentheses is still asked');
+});
+
+test('answers null, so the whole sheet is used, when a bracket is left open across a block or a semicolon', async () => {
+	for (const css of ['.nope{width:calc(1px } h2{color:red}', '.nope:not(.title {color:red} h2{color:red}', '.nope[data-x {color:red} h2{color:red}', '.nope{--x:(} h2{color:red}', '.nope{width:calc(1px; color:red} h2{color:red}']) {
+		assert.equal(await cut(css), null, css);
+	}
+	assert.ok((await cut('section.cards h2:not([title=")"]){width:calc((1px + 2px) * 3)} .nope) h2{color:red}')).includes('h2:not('), 'balanced brackets, and one closed twice, are read');
 });
 
 test('keeps a rule whose selector it cannot read', async () => {

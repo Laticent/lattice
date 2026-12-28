@@ -55,6 +55,18 @@ describe('photographAhead', () => {
 		expect(one.most()).toBe(1);
 	});
 
+	it('one at a time includes placing it: the next slide waits until `place` is done', async () => {
+		let placed = () => {};
+		const one = deck(2, 1, () => new Promise<void>((r) => { placed = r; }));
+		await settle();
+		one.writes[0].finish();
+		await settle();
+		expect(one.log).toEqual(['shoot 0', 'place 0']);
+		placed();
+		await settle();
+		expect(one.log).toEqual(['shoot 0', 'place 0', 'shoot 1']);
+	});
+
 	it('places each slide\'s own picture, in slide order, however the writes finish', async () => {
 		const placed: string[] = [];
 		const d = deck(4, 3, (i, picture) => placed.push(`${i}: ${picture}`));

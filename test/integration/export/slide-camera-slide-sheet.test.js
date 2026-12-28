@@ -4,7 +4,7 @@
  *
  * Why this exists. The page's sheet is the whole engine, about 1.5 MB and 6,300 rules, and a shot that carries it puts every
  * byte into the slide's SVG: 123 MB over a 40-slide Studio export, 38 MB with the slides' own rules. The rules are chosen by
- * matching selectors on the live slide, and a rule wrongly left out changes the picture. This holds the choice to the whole
+ * matching selectors on the picture, and a rule wrongly left out changes the picture. This holds the choice to the whole
  * sheet as the oracle: the layout gallery (every layout, its 120 slides) and the data-viz gallery (every chart kind), each in
  * light and dark, in the screen face and the export face, at scale 1; and a page of its own CSS no gallery carries (HOSTILE). The bar is no pixel different at all, because the two
  * pictures come from the same camera, the same browser and the same layout: any difference is a rule that went missing. It
@@ -26,7 +26,7 @@ const BUNDLE = path.join(ROOT, 'dist', 'feybon-pdf-compose-min.js');
 const DECKS = ['test/integration/baseline-decks/gallery.md', 'examples/data-viz-gallery.md'];
 
 // Runs in the page: one shot with each sheet, compared in the page (a 4K slide is 33 MB of pixels a shot, so the pictures
-// never leave it). Answers how many pixels are more than 8 levels apart, and how long each shot took.
+// never leave it). Answers how many pixels differ at all, and how long each shot took.
 const TAKE = `window.compareSheets = async (el, face) => {
   const read = async (u) => { const b = await (await fetch(u)).blob(); return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); };
   // The SVG's bytes, read off the blob the camera encodes: the slide sheet must carry less than the page sheet, or the shot
@@ -87,7 +87,7 @@ after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 // slide's place among its siblings (the picture's slide is an only child), an element the camera swaps for another, the class
 // it adds, an attribute it rewrites, links, an open layer, nesting. Each must draw as the whole sheet draws it.
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAPAAAP8AAAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-const HOSTILE = `<!doctype html><html class="mode-dark"><head><style>
+const hostilePage = (css) => `<!doctype html><html class="mode-dark"><head><style>
 @layer deck, over;
 section{width:600px;height:300px;background:#eee;position:relative;font:20px sans-serif}
 .texr{fill:#f00}
@@ -106,12 +106,22 @@ ul{& li:nth-child(odd){color:#a50} &:has(li + li)::before{content:"list"}}
 .box{container:box / inline-size;width:300px} @container box (max-width:400px){.inbox{background:#fc0}} @container (min-width:900px){.inbox{color:#f00}}
 ol:has(> li:nth-child(3)) > li:nth-last-child(2){background:#0cf} .feybon > :nth-child(3) .uses{border-left:9px solid #333}
 .typo{color:red}} .after-typo{color:#0a0}
-</style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern><pattern id="outer" class="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="url(#inner)"/></pattern><pattern id="inner" width="8" height="8" patternUnits="userSpaceOnUse"><circle class="dot" cx="4" cy="4" r="3"/></pattern></defs></svg><div class="feybon">
+.nope{section:not(&) h2{background:#fcf}} .nope{@layer late{color:red}} @layer early{ol{color:#00c}} @layer late{ol{color:#c60}}
+.x\\:after{border-right:8px solid #c0c} .note\\:before b{color:#c00} :ROOT{--upper:#0cc} .uses{background:var(--upper)} [x="0"]{opacity:.8} svg[width="600"]{filter:hue-rotate(40deg)}
+p:not(:is(b, ul::before)){text-decoration:overline}
+${css}</style></head><body><svg width="0" height="0"><defs><pattern id="px" width="10" height="10" patternUnits="userSpaceOnUse"><rect class="texr" width="6" height="6"/></pattern><pattern id="outer" class="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="30" height="30" fill="url(#inner)"/></pattern><pattern id="inner" width="8" height="8" patternUnits="userSpaceOnUse"><circle class="dot" cx="4" cy="4" r="3"/></pattern></defs></svg><div class="feybon">
 <section data-feybon-slide><h1>One</h1><svg width="200" height="100"><rect width="200" height="100" fill="url(#px)"/></svg></section>
 <section data-feybon-slide class="other"><h1>Two</h1><canvas class="swap" width="80" height="40"></canvas><video class="swap" width="80" height="40" poster="${PIXEL}"></video></section>
 <section data-feybon-slide><h1>Three</h1><h2>Sub</h2><p style="color:#333">Text <a href="https://example.com/">link</a></p><picture><source srcset="${PIXEL}"><img src="${PIXEL}" width="30" height="30"></picture><ul><li>a<li>b<li>c</ul></section>
-<section data-feybon-slide><svg width="200" height="100"><rect width="200" height="100" fill="url(#outer)"/></svg><p class="uses">Deck colors</p><p class="after-typo">After a stray brace</p><div class="box"><p class="inbox">In a box</p></div><ol><li>a<li>b<li>c</ol></section>
+<section data-feybon-slide><svg width="200" height="100"><rect width="200" height="100" fill="url(#outer)"/></svg><p class="uses">Deck colors</p><p class="after-typo">After a stray brace</p><p class="x:after">Escaped</p><p class="note:before"><b>Escaped</b></p><div class="box"><p class="inbox">In a box</p></div><ol><li>a<li>b<li>c</ol></section>
 </div></body></html>`;
+// A bracket the author never closed swallows every rule after it, up to its close. The camera then takes the whole sheet.
+const HOSTILE = {
+	HOSTILE: hostilePage(''),
+	'HOSTILE, open ( in a value': hostilePage('.nope{width:calc(1px } h1{color:red}'),
+	'HOSTILE, open ( in a selector': hostilePage('.nope:not(.title {color:red} h1{color:red}'),
+	'HOSTILE, open [ in a selector': hostilePage('.nope[data-x {color:red} h1{color:red}'),
+};
 
 // The deck as HTML, in `mode`: dark is the deck with `color-mode: dark` added to its front matter (or given one). The copy is
 // written to this test's own temporary folder, never beside the deck, where the deck walkers would race it (#32,
@@ -134,15 +144,16 @@ const ARMS = DECKS.flatMap((deck) => [
 	{ deck, mode: 'light', linked: false },
 	{ deck, mode: 'dark', linked: false },
 	{ deck, mode: 'light', linked: true },
-]).concat({ deck: 'HOSTILE', mode: 'light', linked: false });
+]).concat(Object.keys(HOSTILE).map((deck) => ({ deck, mode: 'light', linked: false })));
 
 for (const { deck, mode, linked } of ARMS) {
 	{
 		test(`the slide's own sheet draws what the page's sheet draws: ${deck}, ${mode}${linked ? ', linked sheet' : ''}`, { timeout: 600_000 }, async () => {
 			assert.ok(fs.existsSync(BUNDLE), 'run `npm run build` first (dist/feybon-pdf-compose-min.js)');
 			const puppeteer = require('puppeteer');
-			const html = deck === 'HOSTILE' ? path.join(tmp, 'hostile.html') : render(deck, mode);
-			if (deck === 'HOSTILE') fs.writeFileSync(html, HOSTILE);
+			const hostile = HOSTILE[deck];
+			const html = hostile ? path.join(tmp, 'hostile.html') : render(deck, mode);
+			if (hostile) fs.writeFileSync(html, hostile);
 			const launch = { headless: 'new', protocolTimeout: 120_000, args: ['--no-sandbox', '--allow-file-access-from-files'] };
 			if (process.env.CHROME_PATH) launch.executablePath = process.env.CHROME_PATH;
 			const browser = await puppeteer.launch(launch);
@@ -158,7 +169,7 @@ for (const { deck, mode, linked } of ARMS) {
 				await page.addScriptTag({ content: TAKE });
 				if (linked) await page.evaluate(() => linkTheSheet());
 				const handles = await page.$$('section[data-feybon-slide]');
-				assert.ok(handles.length > (deck === 'HOSTILE' ? 2 : 20), `the deck rendered its slides (${handles.length})`);
+				assert.ok(handles.length > (hostile ? 2 : 20), `the deck rendered its slides (${handles.length})`);
 				// The first shot reads the linked sheet; every later one is served from the read-once cache.
 				const first = linked ? await handles[0].evaluate((el) => pageSvgText(el)) : null;
 				const wrong = [];
@@ -171,7 +182,7 @@ for (const { deck, mode, linked } of ARMS) {
 						ms.page += got.page / 2;
 						ms.slide += got.slide / 2;
 						if (got.off !== 0) wrong.push(`slide ${i + 1}, ${face} face: ${got.off < 0 ? 'a different size' : `${got.off} pixels`}`);
-						if (!(got.less.slide < got.less.page)) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} bytes, page ${got.less.page}`);
+						if (deck.includes('open') ? got.less.slide !== got.less.page : got.less.slide >= got.less.page) fellBack.push(`slide ${i + 1}, ${face} face: ${got.less.slide} bytes, page ${got.less.page}`);
 					}
 				}
 				if (linked) {
@@ -181,7 +192,7 @@ for (const { deck, mode, linked } of ARMS) {
 				}
 				console.log(`# ${deck} ${mode}${linked ? ' linked' : ''}: ${handles.length} slides; ms per shot, page sheet ${(ms.page / handles.length).toFixed(1)}, slide sheet ${(ms.slide / handles.length).toFixed(1)}`);
 				assert.deepEqual(wrong, [], `${deck} (${mode}): slides whose picture changed with the slide's own sheet`);
-				assert.deepEqual(fellBack, [], `${deck} (${mode}): slides whose shot carried no less than the page sheet (the slide sheet was not used)`);
+				assert.deepEqual(fellBack, [], `${deck} (${mode}): slides whose shot carried the wrong sheet: the slide's own is smaller than the page's, and an open bracket takes the page's`);
 			} finally {
 				await browser.close();
 			}

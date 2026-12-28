@@ -77,7 +77,7 @@ describe('a poster carries the slide\'s own fonts, or is not taken', () => {
 		expect(fonts.asked[0]).toContain('inter');
 		const opts = (shoot.mock.calls[0] as unknown as [unknown, { fontCss?: string; hostFamilies?: (url: string) => boolean; face?: string; sheet?: string }])[1];
 		expect(opts.face).toBe('screen');
-	expect(opts.sheet, "the camera's default, only the slide's own rules, not the frame's whole sheet (#4067)").toBeUndefined();
+		expect(opts.sheet, "the camera's default, only the slide's own rules, not the frame's whole sheet (#4067)").toBeUndefined();
 		expect(opts.fontCss).toContain("font-family:'Inter'");
 		expect(opts.fontCss).not.toContain('Fraunces');
 		expect(opts.hostFamilies?.('/fonts/inter.woff2')).toBe(true);

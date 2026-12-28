@@ -2046,6 +2046,25 @@ async function buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, met
 // would read this signature, pass 'png', and silently get a square corner. The kernel's
 // fail-safe default would mask that rather than catch it.
 /**
+ * Photograph every slide with `photographAhead`, at this device's picture limit, telling the progress line as each one starts.
+ * @template T
+ * @param {HTMLElement[]} sections
+ * @param {((text: string, at?: object) => void) | undefined} onStatus
+ * @param {{ shoot: (section: HTMLElement) => Promise<{ encoded: Promise<T> }>, place: (index: number, picture: T) => unknown }} opts
+ */
+function photographSlides(sections, onStatus, { shoot, place }) {
+	const total = sections.length;
+	return photographAhead(total, {
+		held: picturesHeld(),
+		shoot: (i) => {
+			onStatus?.('Rendering slide ' + (i + 1) + ' of ' + total + '…', { current: i, total });
+			return shoot(sections[i]);
+		},
+		place,
+	});
+}
+
+/**
  * Photograph one slide now, and start writing its picture. Resolves once the slide is photographed, with `encoded`, the picture
  * still being written, so the caller can photograph the next slide meanwhile (`photographAhead`). The canvas is finished when
  * the camera returns it (it reads a pixel back to make WebKit run the draw), so writing it after the capture fixups are undone
@@ -2152,10 +2171,8 @@ export async function rasterizeDeckImages(render, onStatus, opts) {
 		// each slide is photographed, it runs while this thread photographs the next one.
 		const pngPool = pageFormat === 'png' ? await import('./pdf-image-pool.js') : null;
 		pngPool?.startPngSet();
-		await photographAhead(sections.length, {
-			held: picturesHeld(),
-			shoot: (i) => {
-				if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
+		await photographSlides(sections, onStatus, {
+			shoot: (section) => {
 				// The corner target is `'pdf'`, NOT `pageFormat`. Those are different axes and this
 				// is the third place conflating them would have gone wrong (see the underlay note in
 				// shootImageSetPicture): `pageFormat` is how each slide image is ENCODED for
@@ -2167,7 +2184,7 @@ export async function rasterizeDeckImages(render, onStatus, opts) {
 				//
 				// BYTES, not a `data:` URL. The writer hands back bytes and jsPDF takes bytes; a base64 string between them was built
 				// here and decoded again there, a third larger in memory for every slide the print panel keeps (2026-11-11-deferred-asset-bytes.md §10).
-				return shootThenEncode(sections[i], fontEmbedCSS, log, { cornerTarget: 'pdf', encode: (canvas) => sharedPictureEncoder().encode(canvas, pageFormat === 'jpeg' ? { type: 'jpeg', quality: 95 } : { type: 'png' }) });
+				return shootThenEncode(section, fontEmbedCSS, log, { cornerTarget: 'pdf', encode: (canvas) => sharedPictureEncoder().encode(canvas, pageFormat === 'jpeg' ? { type: 'jpeg', quality: 95 } : { type: 'png' }) });
 			},
 			place: (i, bytes) => {
 				images[i] = bytes;
@@ -2740,20 +2757,20 @@ async function buildPptxViaWorker(sections, fontEmbedCSS, { size, props }, altTe
 		});
 		worker.postMessage({ type: 'init', size, props });
 		const { readLinks } = await import('@/lib/calco/reader');
-		await photographAhead(total, {
-			held: picturesHeld(),
-			shoot: (i) => {
+		await photographSlides(sections, onStatus, {
+			shoot: (section) => {
 				if (failure) throw failure;
-				if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + total + '…', { current: i, total });
-				return shootSlidePicture(sections[i], fontEmbedCSS, 'pptx', log, images);
+				return shootSlidePicture(section, fontEmbedCSS, 'pptx', log, images);
 			},
 			place: async (i, blob) => {
-				while (!failure && i - acked >= pptxInFlight) await Promise.race([done, new Promise((r) => { wake = r; })]);
 				if (failure) throw failure;
 				const bytes = await blob.arrayBuffer();
 				// The slide's links as clear clickable boxes over the picture, as the main-thread path and the CLI write them
 				// (lib/core/office-links.js). Plain data: a Worker cannot read the slide's DOM.
 				worker.postMessage({ type: 'slide', index: i, bytes, altText: altTextFor(i), links: officeLinksCore.linkAreas(readLinks(sections[i])) }, [bytes]);
+				// Room in the worker before the next slide is photographed: on LITE this one is assembled first.
+				while (!failure && i + 1 - acked >= pptxInFlight) await Promise.race([done, new Promise((r) => { wake = r; })]);
+				if (failure) throw failure;
 			},
 		});
 		if (failure) throw failure;
@@ -2814,12 +2831,8 @@ export async function exportPptx(render, name, onStatus, meta, opts) {
 	}
 	const [{ writePptx }, { readLinks }, { default: JSZip }] = await Promise.all([import('@/lib/calco/pptx'), import('@/lib/calco/reader'), import('jszip')]);
 	const slides = [];
-	await photographAhead(sections.length, {
-		held: picturesHeld(),
-		shoot: (i) => {
-			if (onStatus) onStatus('Rendering slide ' + (i + 1) + ' of ' + sections.length + '…', { current: i, total: sections.length });
-			return shootSlidePicture(sections[i], fontEmbedCSS, 'pptx', log, images);
-		},
+	await photographSlides(sections, onStatus, {
+		shoot: (section) => shootSlidePicture(section, fontEmbedCSS, 'pptx', log, images),
 		// Alt text: the slide's own `@alt` note, else a neutral "Slide N".
 		//
 		// Read from the RECORD, not from the rasterized section. `sections` comes out of
@@ -2961,12 +2974,8 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 			backgrounds = captured.backgrounds;
 			theme = captured.theme;
 		} else {
-			await photographAhead(sections.length, {
-				held: picturesHeld(),
-				shoot: (i) => {
-					progress(i);
-					return shootSlidePicture(sections[i], fontEmbedCSS, format, log, images);
-				},
+			await photographSlides(sections, onStatus, {
+				shoot: (section) => shootSlidePicture(section, fontEmbedCSS, format, log, images),
 				place: async (i, blob) => slides.push({ image: new Uint8Array(await blob.arrayBuffer()), frames: [], shapes: [], notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null, links: officeLinksCore.linkAreas(calco.readLinks(sections[i])) }),
 			});
 		}
@@ -3237,12 +3246,9 @@ export async function exportImageSet(render, name, opts, onStatus, svgRender, me
 		// (1) Full raster per slide, at the size preset, and (2) its thumbnail, drawn from the same shot.
 		const images = [];
 		const thumbs = [];
-		await photographAhead(sections.length, {
-			held: picturesHeld(),
-			shoot: (i) => {
-				if (onStatus) onStatus(`Rendering slide ${i + 1} of ${sections.length}…`, { current: i, total: sections.length });
-				return shootImageSetPicture(sections[i], fontEmbedCSS, options.format, options.quality, { pixelRatio: scale, thumbRatio: options.thumbnails ? thumbScale : undefined }, core.FORMAT_META, log);
-			},
+		const ratios = { pixelRatio: scale, thumbRatio: options.thumbnails ? thumbScale : undefined };
+		await photographSlides(sections, onStatus, {
+			shoot: (section) => shootImageSetPicture(section, fontEmbedCSS, options.format, options.quality, ratios, core.FORMAT_META, log),
 			place: (i, [image, thumb]) => {
 				images[i] = image;
 				if (thumb) thumbs[i] = thumb;
