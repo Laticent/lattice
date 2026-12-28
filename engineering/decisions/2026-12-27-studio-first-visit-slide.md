@@ -72,9 +72,11 @@ column is the paired difference with its 95% interval.
 
 **On slow 4G the Studio may be ready about 0.3 s later**, because the copy shares a thin link with the app's code. An
 earlier run of 19 pairs measured 0.3 s (0.01 to 0.69); this one cannot tell it from zero. The phone and slow 4G rows are the 32 KB copy, against `main` 1337e0a4;
-the desktop rows are the 24 KB one, against 8b8526f0.
+the desktop rows are the 24 KB one, against 8b8526f0. The slow 4G workspace row
+rests on 10 pairs: two loads were "unfinished" to the benchmark. That is a counter only it reads: 24 more pairs gave 11 on
+`main` and 8 here, each with the right slide up and Next working.
 
-A returning visitor (40-slide deck, 12 rounds, phone and desktop, timed on the final code) is unchanged: every paired difference on a cold load and
+A returning visitor (40-slide deck, 12 rounds, phone and desktop, timed at 35c25cc6) is unchanged: every paired difference on a cold load and
 on a reload straddles zero. The slide cannot appear at the 0.7 s first hoped for: that is when the shell itself first
 paints, and the copy then waits for its fonts and the 0.18 s fade.
 
@@ -131,7 +133,7 @@ preload (0.01 s, inside the noise).
 ## Known limits
 
 - Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
-- **On slow 4G the live slide comes about 0.3 s later**: the copy shares a thin link with the app's code. The visitor
+- **On slow 4G the live slide may come about 0.3 s later**: the copy shares a thin link with the app's code. The visitor
   sees the slide about 9 s sooner in exchange. Cutting the copy from 30 to 24 KB (32 KB since the hinter's letters) did not measurably change it: 0.31 s
   (0.18 to 1.17) before and 0.39 s (0.04 to 0.56) after, for the workspace, over the same 12 rounds.
 - A `?deck=` link downloads the copy and does not paint it.
