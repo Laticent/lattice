@@ -143,7 +143,12 @@ let eds: Ed[]; let run = 0;
 const tick = async (n: number) => { for (let i = 0; i < n; i++) await (i % 4 === 3 ? new Promise((r) => setImmediate(r)) : Promise.resolve()); };
 /** A second deck, which a starting tab reads after the first, and what that read waits for. */
 const LATER = 'deck-b';
-let laterRead: Promise<void> = Promise.resolve();
+let laterRead = (_tab: string): Promise<unknown> => Promise.resolve();
+async function laterDeck(): Promise<void> {
+	const seed = await openVault({ ...shared });
+	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
+	await seed.close?.();
+}
 async function openEd(n: string): Promise<Ed> {
 	const page = new EventTarget();
 	pages.add(page);
@@ -161,7 +166,7 @@ async function openEd(n: string): Promise<Ed> {
 			return async (...args: unknown[]) => {
 				if (stalled === 'fail' && k === 'write') throw new DOMException('full', 'QuotaExceededError');
 				await resumed;
-				if (k === 'read' && args[0] === `Decks/${LATER}.md`) await laterRead;
+				if (k === 'read' && args[0] === `Decks/${LATER}.md`) await laterRead(n);
 				if (closed) throw new Error('the tab is closed');
 				return v.apply(t, args);
 			};
@@ -200,7 +205,7 @@ async function freshDeck(): Promise<void> {
 	await dropCheckpoints(ID);
 	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
 }
-beforeEach(() => { importTurns = () => 0; laterRead = Promise.resolve(); return freshDeck(); });
+beforeEach(() => { importTurns = () => 0; laterRead = () => Promise.resolve(); return freshDeck(); });
 /** Until no tab has a save under way: one tab's landing reaches the others as a message, and hearing it can make them save. */
 const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const e of eds) { if (save) e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
 function random(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -264,6 +269,8 @@ it.each([
 	[3, 'later'],
 	[2, 'mid-save'],
 	[3, 'mid-save'],
+	[2, 'mid-save, to read only'],
+	[3, 'mid-save, to read only'],
 ] as const)('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened %s)', async (tabs, opened) => {
 	const wrong: string[] = [];
 	const from = Number(process.env.SEED_FROM ?? 0);
@@ -272,6 +279,14 @@ it.each([
 		const rnd = random(seed);
 		const turns = random(seed + 0.5); // its own numbers, so a seed's steps stay the same
 		importTurns = () => Math.floor(turns() * 60);
+		// A starting tab reads its decks one after another, and the others go on saving in between.
+		await laterDeck();
+		const reading = opened === 'mid-save, to read only';
+		laterRead = async (tab) => {
+			// Tabs that only read take what tab 1 was saving as they opened. Until that lands, it can still double (#4661).
+			if (reading && tab !== '1') await eds[0].store.deckVaultSettled();
+			await tick(Math.floor(turns() * 60));
+		};
 		strayBases = [];
 		deckTexts.clear();
 		deckTexts.add(START);
@@ -286,9 +301,10 @@ it.each([
 				if (opened === 'later') await settle(false);
 				await openEd(String(eds.length + 1));
 			}
-			const e = eds[Math.floor(rnd() * eds.length)];
-			const mine = own[e.n];
+			const any = eds[Math.floor(rnd() * eds.length)];
 			const roll = rnd();
+			const e = reading && (roll < 0.65 || roll >= 0.8) ? eds[0] : any; // the others only listen
+			const mine = own[e.n];
 			if (roll < 0.25 && typed < 4) {
 				mine.push(`line ${typed++} from ${e.n}`);
 				e.type(mine[mine.length - 1]);
@@ -315,9 +331,9 @@ it.each([
 		}
 		const deck = await reopened();
 		const bad = Object.values(own).flat().filter((l) => (opened === 'mid-save' ? !count(deck, l) : count(deck, l) !== 1)).map((l) => `${l}: ${count(deck, l)}`);
-		if (opened !== 'mid-save') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
+		if (opened === 'together' || opened === 'later') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
 		// A tab opened mid-save does start from a text the deck never held (what remains, above).
-		if (opened !== 'mid-save') bad.push(...strayBases.map((b) => `a save started from ${JSON.stringify(b)}`));
+		if (opened === 'together' || opened === 'later') bad.push(...strayBases.map((b) => `a save started from ${JSON.stringify(b)}`));
 		if (bad.length) wrong.push(`seed ${seed}, ${bad.join(', ')}`);
 	}
 	expect(wrong).toEqual([]);
@@ -350,11 +366,11 @@ it.each([
 	['the same line made longer', (a: Ed) => a.edit('from A', 'from A and more'), ['from A and more']],
 	['a change elsewhere', (a: Ed) => a.edit('x', 'x2'), ['from A', 'x2']],
 ] as const)('a tab opened mid-save, still reading the other decks as that save and %s land: nothing doubles', async (_, change, lines) => {
-	const seed = await openVault({ ...shared });
-	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
+	await laterDeck();
 	const { one, two, release } = await borrowed();
 	let read = () => {};
-	laterRead = new Promise((r) => { read = r; });
+	const waits = new Promise<void>((r) => { read = r; });
+	laterRead = () => waits;
 	two.attach();
 	await tick(200); // it has read this deck, and waits on the next
 	release();
