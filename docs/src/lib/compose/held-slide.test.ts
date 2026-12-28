@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
+import { heldAt, holdSlide, isSwallowed } from './held-slide';
+
+const deckOf = (slides: string[]) => slides.join('\n\n---\n\n');
+const A = '# A\n\nWords of A.';
+const B = '# B\n\nWords of B.';
+const C = '# C\n\nWords of C.';
+const OPEN = `${A}\n\n\`\`\`yaml\na: 1`;
+const SHUT = `${OPEN}\n\`\`\``;
+
+/** Slide `n` of `decks[0]` is held while the others are drawn one by one. `lost`: its id is gone each time, as when swallowed. */
+function follow(n: number, decks: string[][], lost = false) {
+	let deck = buildDeckIndex(deckOf(decks[0]));
+	const held = holdSlide(deck, n);
+	if (!held) throw new Error('no such slide');
+	const at = decks.slice(1).map((next) => {
+		deck = lost ? buildDeckIndex(deckOf(next)) : updateDeckIndex(deck, deckOf(next));
+		return heldAt(held, deck);
+	});
+	return { at, held, deck };
+}
+
+describe('a slide whose id is gone', () => {
+	it('is where it was, or further down by what was added above', () => {
+		expect(follow(1, [[A, B, B], [A, B, B], [`${A} More.`, B, B], [C, `${A} More.`, B, B], [C, `${A} More.`, B, B, A]], true).at).toEqual([1, 1, 2, 2]);
+	});
+	it('is found after a co-editor opened a code block on it and closed it', () => {
+		expect(follow(1, [[C, A, B, C], [C, OPEN, B, C], [C, SHUT, B, C]]).at).toEqual([1, 1]);
+	});
+	it('is not another one that starts the same, when it was deleted with its code block open', () => {
+		expect(follow(1, [[SHUT, OPEN, B], [SHUT, B]], true).at).toEqual([-1]);
+	});
+	it('is not the next one, which takes its id over then', () => {
+		expect(follow(1, [[C, OPEN, B, A], [C, B, A]]).at).toEqual([-1]);
+	});
+	it('is none of two that could be it', () => {
+		expect(follow(0, [[A, B], [A, A, B]], true).at).toEqual([-1]);
+		expect(follow(1, [[C, A, B], [A, B, A]], true).at).toEqual([-1]);
+		expect(follow(1, [[C, A, B, A], [C, B, A]], true).at).toEqual([-1]);
+	});
+	it('is not a blank one', () => {
+		expect(follow(1, [[A, '', B], [C, '', A]], true).at).toEqual([-1]);
+	});
+});
+
+describe('a slide that an open code block swallowed', () => {
+	const swallowed = (n: number, ...decks: string[][]) => {
+		const { held, deck } = follow(n, decks);
+		return isSwallowed(held, deck);
+	};
+	it('is told from one that was deleted', () => {
+		expect(swallowed(1, [A, B, C], [OPEN, B, C])).toBe(true);
+		expect(swallowed(1, [A, B, C], [A, C])).toBe(false);
+		expect(swallowed(1, [A, B, `${B} More.`], [A, `${B} More.`])).toBe(false);
+		expect(swallowed(1, [A, '', B], [OPEN, '', B])).toBe(false);
+	});
+});

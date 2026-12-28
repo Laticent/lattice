@@ -139,11 +139,11 @@ describe('the layout menu in a live session', () => {
 });
 
 describe('the layout menu on a deleted slide', () => {
-	it.fails.each([
-		['another one starts with its words', '# Two', ['# One', '# Two more']],
-		['it was blank', '', ['# One', '# Three']],
-	])('closes when %s', (_, mine, is) => {
-		const deck = setup(['# One', mine, '# Three'], 1);
+	it.each([
+		['the next one starts with its words', '# Two', '# Two more', ['# One', '# Two more']],
+		['it was blank', '', '# Three', ['# One', '# Three']],
+	])('closes when %s', (_, mine, next, is) => {
+		const deck = setup(['# One', mine, next], 1);
 		deck.slides(is);
 		expect(deck.onDone).toHaveBeenCalled();
 	});

@@ -87,10 +87,10 @@ describe('a pick in the pane gallery, after a co-editor changed the deck', () =>
 
 	const CONFIG = pane('Config').replace('- A point', '```yaml\na: 1\n---\nb: 2\n```');
 	const OPEN = pane('Config').replace(/- Another point$/, '```yaml\na: 1');
-	it.fails.each([
+	it.each([
 		['its slide holds a --- line and was deleted, and another starts the same', [deckOf('# One', CONFIG, '# Mid', CONFIG.replace('b: 2', 'b: 3')), deckOf('# One', '# Mid', CONFIG.replace('b: 2', 'b: 3'))]],
-		['its slide had an open code block and was deleted, and another starts the same', [deckOf('# One', OPEN, '# Mid'), deckOf('# One', '# Mid', `${OPEN}\n\`\`\``)]],
-		['its slide was cut and pasted below one that reads the same', [deckOf('# One', TWO, TWO, '# Four'), deckOf('# One', TWO, '# Four'), deckOf('# One', TWO, '# Four', TWO)]],
+		['its slide had an open code block and was deleted, and another starts the same', [deckOf(`${OPEN}\n\`\`\``, OPEN, pane('Mid')), deckOf(`${OPEN}\n\`\`\``, pane('Mid'))]],
+		['its slide was cut and pasted below one that reads the same', [deckOf('# One', TWO, '# Mid', TWO), deckOf('# One', '# Mid', TWO), deckOf('# One', '# Mid', TWO, TWO)]],
 	])('changes nothing and says so when %s', (_, decks) => {
 		expect(pickAfter(...decks)).toEqual([]);
 		expect(notify).toHaveBeenCalledWith(expect.stringMatching(/clashed/), { tone: 'error' });

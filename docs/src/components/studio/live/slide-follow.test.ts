@@ -1,6 +1,7 @@
-// Which slide an open menu acts on after co-editors changed the deck, when slides read the same (#4735). The menu keeps its
-// slide's id. The two rules are compared on the same random changes: by id, and by number, as before #4625.
+// Which slide an open menu acts on after co-editors changed the deck, when slides read the same (#4735). The menu follows
+// its slide with `heldAt`. The two rules are compared on the same random changes: that one, and by number, as before #4625.
 import { describe, expect, it } from 'vitest';
+import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { seeded } from '@/test/seeded';
 import { TextCarry } from './text-carry';
@@ -31,7 +32,7 @@ function change(deck: Slide[], pick: (n: number) => number, fresh: () => Slide):
 /** 6,000 decks where my slide has a twin and two changes come before one draw. Counts by where each rule lands. */
 function count(seed: number) {
 	const pick = seeded(seed);
-	const counts = { wrong: 0, wrongByNumber: 0, onlyById: 0 };
+	const counts = { wrong: 0, wrongByNumber: 0, onlyNow: 0 };
 	for (let run = 0; run < 6000; run++) {
 		let key = 0;
 		const fresh = (): Slide => ({ key: ++key, text: `# Slide ${key}\n\nWhat slide ${key} says, in ${pick(90)} words.` });
@@ -50,20 +51,20 @@ function count(seed: number) {
 		// A slide with my slide's words is as good as mine: when one of two such slides is deleted, nothing says which.
 		const wrong = (at: number) => at >= 0 && at < deck.length && deck[at].key !== my && deck[at].text !== words;
 		const after = drawn(index, texts);
-		const byId = wrong(after.units.findIndex((u) => u.id === index.units[mine].id));
-		if (byId) counts.wrong++;
+		const now = wrong(heldAt(holdSlide(index, mine) as HeldSlide, after));
+		if (now) counts.wrong++;
 		if (wrong(mine)) counts.wrongByNumber++;
-		if (byId && !wrong(mine)) counts.onlyById++;
+		if (now && !wrong(mine)) counts.onlyNow++;
 	}
 	return counts;
 }
 
 describe('the slide a menu is open on, when another reads the same and two changes come before a draw', () => {
 	it.each([1, 2, 3])('is never wrong where its number would be right (seed %i)', (seed) => {
-		const { wrong, wrongByNumber, onlyById } = count(seed);
+		const { wrong, wrongByNumber, onlyNow } = count(seed);
 		expect(wrongByNumber).toBeGreaterThan(500); // the changes do move slides
 		expect(wrong).toBeLessThan(wrongByNumber / 10);
-		expect(onlyById).toBe(0);
+		expect(onlyNow).toBe(0);
 	});
 });
 
