@@ -1,8 +1,9 @@
 // detect-gpu's benchmark tables, served from OUR origin (engineering/decisions/2026-11-12-device-capability-tiers.md §3.1).
 //
-// `import.meta.glob` with `?url` makes Vite copy each table into the build as a hashed asset and gives back its URL. No
-// table is fetched until detect-gpu asks for one (`d-nvidia.json` and so on), after first paint, and only that one. The
-// library's own default is unpkg, which the app does not depend on.
+// `import.meta.glob` with `?url` makes Vite copy each table into the build as a hashed asset and gives back its URL (a
+// `data:` URL inside this chunk for the few tables under 4 KB). No table is requested until detect-gpu asks for one
+// (`d-nvidia.json` and so on), after first paint, and only that one. The library's own default is unpkg, which the app does
+// not depend on.
 //
 // A first visit's glow waits for the rank, so this file spends no extra round trip: the library is a static import, part of
 // this chunk, and the URLs are `eager`, because a lazy one is a script of its own that holds a single string.
