@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 25% (picard)
-updated: 2026-12-27T20:11:45Z
-budget: 12-27 2 of 4 sessions
+checkpoint: 50% (picard)
+updated: 2026-12-28T02:14:43Z
+budget: 12-27 4 of 4 (full); 12-28 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -122,6 +122,10 @@ Fleet note: after the Laticent/feybon rename, sessions scoped to Laticent/lattic
 Merged since: #4571 a69f382 (a preview's 4 s watchdog no longer outlives unmount; it was ejecting queue PRs via vitest "window is not defined"), #4582 4022f18 (a dead tsc or build step names its signal, start error and free memory; memory ruled out for the 12-27 Calco death), #4608 937e086 (Studio's preview box lays out at its settled width the first time; fixes studio-instant-shell:358, 25 of 40 red on main under load).
 Witness: checkout `git fetch` stall of 10 min on integration shard 1 (run 52115741486, GitHub-side; only lever is a CI checkout timeout or retry, the owner's call, not raised for 1x). Unknown causes, now self-naming: the 12-26 build hang (#4558) and the 12-27 Calco tsc death (#4582).
 
+12-28 02:15Z, 50% checkpoint.
+In flight: checkout stall (owner event ef560f2f): #4631 (low-speed abort in all 44 workflows, HIGH) is in the merge queue with the owner's word; #4639 (sparse checkout per job with a retry, plus a nightly checkout-duration tracker; HIGH) merges AFTER #4631 and needs the owner's word (session_01DPMMjFVby9EeHcBriDj1gK). #4646 (studio-export-shot-weight: the test exported the welcome deck before its import landed; test-only, VERY HIGH) needs the owner's word (session_01DPMMjDuu9tSe359LaULjpU).
+On hold: stage-window:779 [webkit-tablet], 2/2 on main 5d55cf8 in one container only, not seen on CI; check the 12-28 nightly, and start a fix session if it reds.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -158,24 +162,24 @@ Witness: checkout `git fetch` stall of 10 min on integration shard 1 (run 521157
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Read the next Studio nightly**
-   - why: proves the 12-25/26 merges
+1. **P1 · Land the checkout-stall PRs in order**
+   - why: two queue ejections on 12-27
+   - where: #4631, then #4639
+   - done when: both merged; the nightly tracker runs
+   - evidence: commits on main, the first tracker run
+   - verify: git log origin/main
+2. **P1 · Read the 12-28 Studio nightly**
+   - why: stage-window:779 is on hold for it
    - where: Studio E2E nightly on main
-   - done when: fixed specs green; new reds owned
+   - done when: green, or each new red owned
    - evidence: run URL
    - verify: the nightly logs
-2. **P2 · Fix the fill-stage self-test as-is arm**
+3. **P2 · Fix the fill-stage self-test as-is arm**
    - why: red on main (local, not in CI)
    - where: docs/scripts/ios-safari probe.selftest.mjs
    - done when: the arm passes on Linux WebKit
    - evidence: a self-test run
    - verify: PROBE=present-fill-stage selftest
-3. **P2 · Root-cause the next build deadline abort**
-   - why: the 12-26 hang's cause is unknown
-   - where: the CI log naming the step
-   - done when: the named step is fixed at its root
-   - evidence: the abort log and the fix PR
-   - verify: merge-queue runs
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
