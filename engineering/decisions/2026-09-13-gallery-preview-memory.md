@@ -5,7 +5,8 @@ summary: >
   relations over the preview window found NO defect and there is no leak either — a
   +144MB-per-cycle ratchet measured under CDP is the HeapProfiler detached-realm artifact
   `gotchas/memory-profiling.md` predicts. The defect is PEAK, and the cause turned out to be the
-  windowing itself: WebKit never reclaims a preview document you tear down (five create/destroy
+  windowing itself: WebKit never reclaims a preview document you tear down (CORRECTED 2026-12-28: it
+  does, the inspector held them, see §4c; five create/destroy
   cycles with zero frames alive read 149/230/282/401/442 MB, against Chromium's flat
   170/86/87/79/78), so browsing 69 tiles cost 69 documents whatever the budget said, and a
   tighter window recycled MORE. Shipped in three parts. One, the retention ceiling follows the
@@ -15,7 +16,7 @@ summary: >
   Three, and decisively, the three thumbnail grids draw from a POOL of at most 10 frames that are
   re-pointed rather than destroyed — a full browse now mints 11 iframes and 13 documents where
   main mints 157-185, and the same-instrument A/B (both builds, same protocol, three runs each)
-  reads a 2331MB WebKit median on main against 471MB here, 467MB against 89MB on Chromium. NOT built, and
+  reads a 2331MB WebKit median on main against 471MB here (through Playwright, see §4c), 467MB against 89MB on Chromium. NOT built, and
   designed here with its feasibility measured: a poster cache. A tile can be captured in-browser
   at full fidelity on BOTH engines (148ms Chromium / 284ms WebKit) once one bug is fixed — the
   engine sheet carries 147 literal `<`, harmless in HTML's RAWTEXT `<style>` and fatal inside a
@@ -239,7 +240,16 @@ Two things came out of that, and they are the durable part of this section:
 Render parity is now proven rather than assumed: byte-identical screenshots on both engines, and
 identical computed box, background, color and family.
 
-## 4c. The finding that made the budget beside the point: WebKit keeps every document you destroy
+## 4c. The finding that made the budget beside the point: WebKit keeps every document you destroy (corrected)
+
+> **Corrected 2026-12-28.** WebKit does release a removed frame. The figures below were read through Playwright, whose
+> inspector holds the closed frames' windows. With nothing attached, five rounds of making and removing 16 iframes read
+> 224, 329, 117, 228 and 332 MB, and the same page under Playwright 222, 309, 377, 447 and 516
+> (`engineering/gotchas/memory-profiling.md`, "WebKit memory grows under Playwright and not without it"). That test used
+> plain iframes with a 2 MB stylesheet, not the Studio's own preview frames. The pool still creates far fewer frames
+> (11 against about 160), but its memory saving in WebKit has not been measured again (#4702). Read the rest of this note
+> with that in mind: every later WebKit memory figure was taken the same way, and wherever it says a destroyed document
+> is permanent, never returned or free to hold on WebKit, that is the refuted reading.
 
 Everything above tunes HOW MANY preview documents are alive at once. That was the wrong
 quantity, and the measurement that says so is the most important one in this note.
