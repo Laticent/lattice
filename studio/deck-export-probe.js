@@ -1,0 +1,44 @@
+// Runs INSIDE the Studio page: exports the open deck through Share, as a person does, and hands the file back in pieces.
+const deUntil = async (test, ms, what) => { const t0 = Date.now(); for (;;) { const v = await test(); if (v) return v; if (Date.now() - t0 > ms) throw new Error(`timed out after ${ms} ms waiting for ${what}`); await new Promise((r) => setTimeout(r, 250)); } };
+const deSeen = (el) => !!el && !el.closest('[inert]') && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+const deButton = (re) => [...document.querySelectorAll('button, [role=button]')].find((el) => deSeen(el) && (re.test((el.textContent || '').trim()) || re.test(el.getAttribute('aria-label') || '')));
+const dePage = () => ({ ua: navigator.userAgent, width: innerWidth, height: innerHeight, tier: document.documentElement.dataset.deviceTier || 'full' });
+globalThis.deckExportSetup = async (deck) => {
+	const st = { saved: [], errors: [] }; globalThis.__de = st;
+	// The file goes to the test, not to the share sheet: the Studio is told sheets cannot take files, and the anchor it uses instead is held back.
+	try { Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }); } catch {}
+	const make = URL.createObjectURL; URL.createObjectURL = (o) => { if (o instanceof Blob && /pdf|presentation/.test(o.type)) st.saved.push(o); return make.call(URL, o); };
+	const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download') && /^blob:/.test(this.href)) return; return click.call(this); };
+	const err = console.error; console.error = (...a) => { st.errors.push(a.map((x) => (x instanceof Error ? x.message : String(x))).join(' ').slice(0, 300)); return err.apply(console, a); };
+	addEventListener('error', (e) => st.errors.push(`error: ${e.message}`)); addEventListener('unhandledrejection', (e) => st.errors.push(`rejection: ${e.reason?.message || e.reason}`));
+	const editor = await feybonShowDeckEditor(); editor.focus(); document.execCommand('selectAll');
+	const dt = new DataTransfer(); dt.setData('text/plain', deck); editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+	return dePage();
+};
+globalThis.deckExportReady = async (slides) => {
+	// The Studio's own count of the open deck's slides, which it writes once it has taken the deck.
+	const count = () => { try { return Object.values(JSON.parse(localStorage.getItem('feybon-studio-list-titles') || '{}')).map((d) => d[3]); } catch { return []; } };
+	await deUntil(() => count().includes(slides), 240000, `the Studio to count ${slides} slides (it says ${count()})`);
+	return dePage();
+};
+globalThis.deckExportOpen = async (kind) => {
+	const row = kind === 'pdf' ? /^PDF/ : /^PowerPoint/, go = kind === 'pdf' ? /^Download PDF/ : /^Download PowerPoint/; let tapped = 0;
+	// Share may be closed, on its list of formats, or open on another format, where "All formats" leads back to the list.
+	const r = await deUntil(() => { const b = deButton(go) || deButton(row); if (b) return b; if (Date.now() - tapped > 5000) { tapped = Date.now(); (deButton(/^All formats$/) || deButton(/^Share$/))?.click(); } return null; }, 90000, `the ${kind} row in Share`);
+	if (!deButton(go)) r.click();
+	return deUntil(() => { const x = deButton(go); return x && !x.disabled ? x : null; }, 60000, `the ${kind} download button`).then(() => dePage());
+};
+globalThis.deckExportStart = async (kind) => {
+	const st = globalThis.__de; st.at = st.saved.length; st.errors.length = 0; await deckExportOpen(kind);
+	const go = kind === 'pdf' ? /^Download PDF/ : /^Download PowerPoint/;
+	if (kind !== 'pdf') { const sw = [...document.querySelectorAll('[role=switch]')].find((x) => deSeen(x) && /Editable text/.test(`${x.getAttribute('aria-label') || ''} ${x.closest('label, div')?.textContent || ''}`)); if (sw?.getAttribute('aria-checked') === 'true') { sw.click(); await deUntil(() => sw.getAttribute('aria-checked') === 'false', 10000, 'picture PowerPoint chosen'); } }
+	st.t0 = Date.now(); deButton(go).click(); return dePage();
+};
+globalThis.deckExportWait = async (ms) => {
+	const st = globalThis.__de; const blob = await deUntil(() => st.saved[st.at], ms, 'the file').catch(() => null);
+	if (!blob) return { pending: true, seconds: Math.round((Date.now() - st.t0) / 1000), errors: st.errors.slice(), says: document.body.innerText.replace(/\s+/g, ' ').slice(-400) };
+	const seconds = (Date.now() - st.t0) / 1000; const f = new FileReader(); st.b64 = await new Promise((res) => { f.onload = () => res(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
+	return { bytes: blob.size, chars: st.b64.length, seconds, errors: st.errors.slice() };
+};
+globalThis.deckExportPiece = async (from, size) => globalThis.__de.b64.slice(from, from + size);
+globalThis.deckExportClose = async () => { let last = 0; await deUntil(() => { if (!document.querySelector('[role=dialog]')) return true; if (Date.now() - last > 2000) { last = Date.now(); const c = deButton(/^(Close|Done|Cancel)$/); if (c) c.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return false; }, 20000, 'Share to close').catch(() => {}); return dePage(); };
