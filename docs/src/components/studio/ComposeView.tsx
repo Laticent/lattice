@@ -34,6 +34,7 @@ import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_
 import { contextClasses, liveFrame, pillSheetReady, releasePillSheet, syncPillSheet } from '@/lib/compose/pill-sheet';
 import { pointerFocusCaret } from '@/lib/compose/pointer-focus-caret';
 import { activeRegister, applicableRegisters, applyRegister, type Reg, type SlideBlocks, type SlideHeadings, } from '@/lib/compose/registers';
+import { updateKeepingSlides } from '@/lib/compose/root-attrs';
 import { selectionSpansSlides, selectSlideThenDeck, touchesLockedSlide } from '@/lib/compose/selection-commands';
 import { applySlideLayout, layoutBlocker, restoreSlide, type SlideLayoutChoice, slideFit, slideLayout, slideStarter } from '@/lib/compose/slide-layout';
 import { stripCellSpans, tabToNextCellOrAddRow } from '@/lib/compose/table-commands';
@@ -4370,7 +4371,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				dispatchTransaction(tr) {
 					const prevDoc = view.state.doc;
 					const next = view.state.apply(tr);
-					view.updateState(next);
+					updateKeepingSlides(view, next, repaintPillsRef.current);
 					afterPaintTxRef.current(tr, next, prevDoc);
 					traceSelection(next.selection, tr, next.doc !== prevDoc);
 					retakeAnchorRef.current(tr);
@@ -4739,6 +4740,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		for (const t of readSoonTimers.current) window.clearTimeout(t);
 		readSoonTimers.current = [150, 400, 1000, 2000].map((ms) => window.setTimeout(() => readPaintRef.current(), ms));
 	});
+	/** A deck setting changed and the pills kept their DOM: the paint they hold belongs to the old setting. */
+	const repaintPillsRef = React.useRef(() => {
+		repaintAllRef.current();
+		readSoonRef.current();
+	});
 	const caretSlide = React.useRef(-1);
 	/** After a transaction: an edit repaints the changed slides; a caret that moved to another slide reads again. */
 	/** THE FRAME MUST HAVE DRAWN SINCE THE LAST EDIT. `editSeq` counts Compose's edits; `frameSeq` is the edit count the
@@ -4767,6 +4773,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// the frame is replaced; the wait is trailing, with a ceiling so a frame that never stops changing is still read.
 	React.useEffect(() => {
 		let fdoc: Document | null = null;
+		let loading: { doc: Document; seq: number } | null = null;
 		let mo: MutationObserver | null = null;
 		let timer = 0;
 		let first = 0;
@@ -4785,13 +4792,18 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		};
 		const watch = () => {
 			const d = liveFrame()?.contentDocument ?? null;
-			if (d !== fdoc) {
+			// A document still loading may have no body to watch yet: leave it for its load, or its draws would never be seen. Keep
+			// the edit count it started from, so an edit made while it loads does not count as drawn.
+			if (d && !d.body) {
+				if (loading?.doc !== d) loading = { doc: d, seq: editSeq.current };
+			} else if (d !== fdoc) {
 				mo?.disconnect();
 				mo = null;
 				fdoc = d;
 				// A new frame document is a fresh draw of the current source.
-				if (d) frameSeq.current = editSeq.current;
-				if (d?.body && typeof MutationObserver !== 'undefined') {
+				if (d) frameSeq.current = loading?.doc === d ? loading.seq : editSeq.current;
+				loading = null;
+				if (d && typeof MutationObserver !== 'undefined') {
 					mo = new MutationObserver((records) => {
 						if (records.some(drewSection)) frameSeq.current = editSeq.current;
 						read();
