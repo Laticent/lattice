@@ -136,8 +136,13 @@ The shell's backstop removed it 8 s after the app mounted, on the reasoning that
 real slide on the shell that took the slide away and put the placeholder back. An overloaded iPhone Simulator (load average
 200 to 300) showed it in 4 of 6 first visits: 30 to 231 frames with neither slide. Time does not say an engine is broken; the
 preview's failure card does, and it also covers a render that hangs for 30 s. So a shell with a slide waits for the live
-slide or that card, which one CSS rule uncovers at once. A returning author's saved slide had the same gap and gets the same
+slide or that card (or the preview's crash card), which one CSS rule uncovers at once, and it leaves when the preview does
+(Foundry, the Reading view). The timer is the cause a test reproduces; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
+
+If the app never starts (#4651, or a script that did not load), no code of ours runs, and a real slide looks usable. After
+20 s a bar along the slide's foot says the Studio is still loading and offers a reload. It is CSS and a link, so it works
+when the scripts are what failed. Before, the placeholder turned for good and nobody was told.
 
 ## Known limits
 

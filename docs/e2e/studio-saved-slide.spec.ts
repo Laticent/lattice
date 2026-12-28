@@ -125,8 +125,8 @@ async function openOnCopy(page: import('@playwright/test').Page) {
 	return live;
 }
 
-// #4601: an overloaded iPhone Simulator took 12 s from the app to the first render, and the shell's 8 s backstop had taken
-// the slide away by then. The clock is Playwright's, so this waits for no real seconds.
+// #4601: on an overloaded iPhone Simulator the slide gave way to the placeholder before the live one was in. The shell's
+// backstop does that when the engine needs more than 8 s after the app mounts. The clock is Playwright's, so this waits for no real seconds.
 test('a slow engine keeps the first slide up until the live one is ready @gecko @webkit-phone', async ({ page }) => {
 	await page.clock.install();
 	const live = await openOnCopy(page);
@@ -332,6 +332,47 @@ test('a first visit whose app never loads keeps the first slide on screen', asyn
 	await failed;
 	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
+});
+
+test('an app that never starts offers a reload after 20 s, and one that starts never shows it @crosswidth @webkit-phone @gecko', async ({ page }) => {
+	const late = page.locator('.studio-late');
+	const app = /\/_astro\/StudioIsland\.[^/]*\.js$/;
+	await page.route(app, (route) => route.abort());
+	await page.goto('/studio/', { waitUntil: 'commit' });
+	await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
+	await expect(late).toBeHidden();
+	// Its delay is read, then skipped: the bar waits for no real seconds.
+	expect(await late.evaluate((el) => { const [a] = el.getAnimations(); const wait = a.effect?.getTiming().delay; a.finish(); return wait; })).toBe(20_000);
+	await expect(late).toBeVisible();
+	const [bar, box] = await Promise.all([late.boundingBox(), page.locator('#ssr-slidebox').boundingBox()]);
+	expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0))), 'the bar is not on the foot of the slide').toBeLessThanOrEqual(1);
+	await page.unroute(app);
+	await late.getByRole('link', { name: 'Reload' }).click();
+	// The new page's own live slide: a count of zero shells is also true of the page being replaced.
+	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1', { timeout: 45_000 });
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0);
+	expect(await late.evaluate((el) => getComputedStyle(el).display)).toBe('none');
+});
+
+test('leaving the preview before the live slide arrives takes the first slide with it', async ({ page }) => {
+	const live = await openOnCopy(page);
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	// Foundry unmounts the preview, so neither a live slide nor a failure card can come.
+	await page.getByRole('button', { name: 'Feybon — workspace launcher' }).click();
+	await page.getByRole('menuitem', { name: /^Foundry/ }).click();
+	await expect(page.locator('[data-slide-frame]')).toHaveCount(0);
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 5_000 });
+});
+
+test('a preview that crashes shows its error card, not the first slide', async ({ page }) => {
+	const live = await openOnCopy(page);
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	// ErrorBoundary's card is a `role="alert"` in the preview's box. No input makes the preview throw on demand, so the
+	// test puts such a node there: it pins the rule in studio.astro, not the boundary.
+	await page.evaluate(() => document.querySelector('[data-slide-frame]')?.insertAdjacentHTML('beforeend', '<div role="alert">Error</div>'));
+	await expect(page.locator('#studio-ssr-shell')).toBeHidden({ timeout: 5_000 });
 });
 
 test('a returning author on slide 2 keeps their slide on screen while the app mounts @crosswidth @webkit-phone @gecko', async ({ page }) => {

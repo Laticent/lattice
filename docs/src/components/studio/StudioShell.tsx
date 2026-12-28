@@ -1722,7 +1722,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		el.style.transition = 'opacity 220ms ease';
 		el.style.opacity = '0';
-		el.style.pointerEvents = 'none';
 		// The Nacre-only shell carries no slide CSS to clean up (the retired snapshot/newcomer
 		// paths owned `#ssr-snap-css` / `#ssr-newcomer-css`); just remove the node after the fade.
 		setTimeout(() => el.remove(), 260);
@@ -1828,8 +1827,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// reveal the app's own un-rendered preview (checker finding; the exact ceiling
 		// wants real-device confirmation, #23).
 		//
-		// WITH A SLIDE ON THE SHELL (saved-slide.ts) 8 s proves nothing: an overloaded iPhone Simulator rendered 12 s after
-		// the mount, and the slide left at 8 s for a bare placeholder (#4601). It stays until the live one, or until the
+		// WITH A SLIDE ON THE SHELL (saved-slide.ts) 8 s proves nothing: an overloaded iPhone Simulator showed
+		// slide, bare placeholder, slide (#4601). It stays until the live one, or until the
 		// preview's own failure card, which a rule in studio.astro uncovers at once and which also catches a render that
 		// hangs for 30 s (DeckPreview HUNG_RENDER_MS). 60 s ends it regardless.
 		const t = setTimeout(dismissSsrShell, paintedSavedSlide() ? 60000 : 8000);
@@ -1905,13 +1904,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// file already documents that exact trap ~1900 lines away, for the same holder.
 			const app = previewBoxRef.current?.getBoundingClientRect();
 			const box = document.getElementById('ssr-slidebox')?.getBoundingClientRect();
-			if (app && box) {
-				const real = app.width >= 40 && app.height >= 40;
+			// No app box at all, once there was one, is the same disagreement: Foundry and the Reading view unmount the preview.
+			if (box) {
+				const real = app && app.width >= 40 && app.height >= 40;
 				if (real) everReal = true;
 				// A COLLAPSED PANE IS THE MOST COMPLETE DISAGREEMENT THERE IS, not the absence of
 				// a reading. "Collapse preview" is one click away in the chrome stage 1 just made
 				// visible: the app's box goes to 0,0,0,0 and the stand-in stays painted over the
-				// middle of the editor until the 8s backstop. Treating a sub-40px box as "no
+				// middle of the editor until the backstop. Treating a sub-40px box as "no
 				// reading" and skipping the comparison is what let that through — the floor
 				// belongs on ARMING, which `everReal` now owns, not on reading.
 				const apart = everReal && (!real || Math.abs(box.x - app.x) > TOL || Math.abs(box.y - app.y) > TOL || Math.abs(box.width - app.width) > TOL || Math.abs(box.height - app.height) > TOL);

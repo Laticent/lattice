@@ -12,3 +12,5 @@ If you press Next while that opening copy is still up, it now leaves at once ins
 
 On a very slow device the opening or last-seen slide stays up until the live one is ready, or until the preview says it
 failed. It used to give way to the placeholder after 8 seconds.
+
+If the Studio has not started after 20 seconds, a note under the slide now says so and offers a reload.
