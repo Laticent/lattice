@@ -1,5 +1,5 @@
 ---
-title: 🧪 fix — playground-map clock install (nightly 12-28 shard 14)
+title: 🧪 playground-map clock fix
 owner: John Luke Picard · session_01DPMMjGv7dyrUwwGQW6zEY4
 branch: fix/playground-map-clock-install
 pr: 4709
@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-playground-map-clock-install
 state: working
-updated: 2026-12-28T17:30:21Z
+updated: 2026-12-28T17:32:20Z
 budget: 0 agent runs (Opus)
-goal: "Fix the 12-28 nightly red (clock.setFixedTime TypeError) at its root, with #34 evidence, to a 🚦 card on #4709"
+goal: Fix the 12-28 nightly clock red at its root
 waits_on: none
 unblocks: none
 ---
