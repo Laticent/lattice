@@ -138,6 +138,17 @@ describe('the layout menu in a live session', () => {
 	});
 });
 
+describe('the layout menu on a deleted slide', () => {
+	it.fails.each([
+		['another one starts with its words', '# Two', ['# One', '# Two more']],
+		['it was blank', '', ['# One', '# Three']],
+	])('closes when %s', (_, mine, is) => {
+		const deck = setup(['# One', mine, '# Three'], 1);
+		deck.slides(is);
+		expect(deck.onDone).toHaveBeenCalled();
+	});
+});
+
 describe('the layout menu keeps its open question through a render where the slide is unreadable', () => {
 	it('a save’s echo while Compose rebuilds its view leaves "Replace text" standing', () => {
 		const deck = setup();
