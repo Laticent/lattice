@@ -4,6 +4,7 @@
  * export e2e; these pin the numbers that decide how far a picture is shrunk, since a wrong one would blur a photo.
  */
 const test = require('node:test');
+const { mock } = require('node:test');
 const assert = require('node:assert/strict');
 
 const load = () => import('../../../lib/core/slide-camera.mjs');
@@ -42,55 +43,118 @@ test('objectFitScale follows object-fit', async () => {
   assert.equal(objectFitScale('none', 100, 100, 4000, 3000), 1);
 });
 
-test('resamplePicture: the camera reads the photo in strips and writes exactly what the whole-array resize writes', async () => {
-  // A mock canvas that copies the source 1:1 for a source-rectangle draw, as a browser does for an upright photo (an EXIF-rotated
-  // one too: measured in Chromium and WebKit, a strip read by source rectangle matches one whole-image draw byte for byte).
-  const { lanczosResize } = await import('@laticent/lastra');
-  const { resamplePicture } = await import('../../../lib/core/slide-camera.mjs');
-  const nw = 301;
-  const nh = 203; // three full 64-row strips and a short one of 11
-  const src = new Uint8ClampedArray(nw * nh * 4);
-  for (let i = 0; i < src.length; i++) src[i] = i % 4 === 3 ? 255 : (i * 7919) % 256;
-  const canvases = [];
-  let put = null;
-  const Real = globalThis.ImageData;
+/**
+ * Run `fn` with canvases that copy the source 1:1 for a source-rectangle draw, as a browser does for an upright photo (an
+ * EXIF-rotated one too: measured in Chromium and WebKit, a strip read by source rectangle matches one whole-image draw byte for
+ * byte). They are the page's own document's: the camera makes its canvases there, whatever document the slide is in. Each strip
+ * takes `stripMs` on a clock of its own, so when the page gets a turn does not depend on this machine.
+ */
+async function withCanvases(src, nw, fn, stripMs = 60) {
+  let clock = 0;
+  const now = mock.method(performance, 'now', () => clock);
+  const real = { ImageData: globalThis.ImageData, document: globalThis.document };
+  const seen = { canvases: [], put: null, drawnInTurn: [] };
+  let turn = 0;
+  let running = true;
+  const count = () => {
+    turn++;
+    if (running) setImmediate(count);
+  };
+  setImmediate(count);
   globalThis.ImageData = class {
     constructor(d, w, h) {
       assert.equal(d.length, w * h * 4);
       this.data = d;
-      this.width = w;
-      this.height = h;
     }
   };
+  globalThis.document = {
+    createElement: () => {
+      const c = { width: 0, height: 0, toDataURL: () => 'data:image/png;base64,AAAA' };
+      let buf = null;
+      c.getContext = () => ({
+        clearRect() {
+          buf = new Uint8ClampedArray(c.width * c.height * 4);
+        },
+        drawImage(_img, sx, sy, sw, sh, dx, dy, dw, dh) {
+          assert.ok(sw === dw && sh === dh && sx === 0 && dx === 0 && dy === 0, 'a strip is a 1:1 copy');
+          seen.drawnInTurn.push(turn);
+          clock += stripMs;
+          for (let r = 0; r < sh; r++) buf.set(src.subarray((sy + r) * nw * 4, ((sy + r) * nw + sw) * 4), r * c.width * 4);
+        },
+        getImageData: (_x, _y, w, h) => ({ data: buf.slice(0, w * h * 4) }),
+        putImageData(d) {
+          seen.put = d;
+        },
+        set imageSmoothingEnabled(_v) {},
+      });
+      seen.canvases.push(c);
+      return c;
+    },
+  };
   try {
-    const doc = {
-      createElement: () => {
-        const c = { width: 0, height: 0 };
-        let buf = null;
-        c.getContext = () => ({
-          clearRect() {
-            buf = new Uint8ClampedArray(c.width * c.height * 4);
-          },
-          drawImage(_img, sx, sy, sw, sh, dx, dy, dw, dh) {
-            assert.ok(sw === dw && sh === dh && sx === 0 && dx === 0 && dy === 0, 'a strip is a 1:1 copy');
-            for (let r = 0; r < sh; r++) buf.set(src.subarray((sy + r) * nw * 4, ((sy + r) * nw + sw) * 4), r * c.width * 4);
-          },
-          getImageData: (_x, _y, w, h) => ({ data: buf.slice(0, w * h * 4) }),
-          putImageData(d) {
-            put = d;
-          },
-          set imageSmoothingEnabled(_v) {},
-        });
-        canvases.push(c);
-        return c;
-      },
-    };
-    const out = resamplePicture({}, nw, nh, 100, 67, doc);
-    assert.deepEqual([...put.data], [...lanczosResize(src, nw, nh, 100, 67)]);
-    assert.equal(out.width, 100);
-    assert.equal(out.height, 67);
-    assert.deepEqual([canvases[0].width, canvases[0].height], [0, 0], 'the scratch canvas is released');
+    return await fn(seen);
   } finally {
-    globalThis.ImageData = Real;
+    running = false;
+    now.mock.restore();
+    Object.assign(globalThis, real);
   }
+}
+
+const NW = 301;
+const NH = 203; // three full 64-row strips and a short one of 11
+const photo = () => Uint8ClampedArray.from({ length: NW * NH * 4 }, (_, i) => (i % 4 === 3 ? 255 : (i * 7919) % 256));
+
+test('resamplePicture: on a slow device reads the photo a strip per turn, and writes exactly what the whole-array resize writes', async () => {
+  const { lanczosResize } = await import('@laticent/lastra');
+  const { resamplePicture } = await load();
+  const src = photo();
+  await withCanvases(src, NW, async (seen) => {
+    const out = await resamplePicture({}, NW, NH, 100, 67);
+    assert.deepEqual([...seen.put.data], [...lanczosResize(src, NW, NH, 100, 67)]);
+    assert.deepEqual([out.width, out.height], [100, 67]);
+    assert.deepEqual([seen.canvases[0].width, seen.canvases[0].height], [0, 0], 'the scratch canvas is released');
+    assert.equal(new Set(seen.drawnInTurn).size, 4, 'four strips, each in a turn of its own: the page is never held for the whole photo');
+  });
+});
+
+test('resamplePicture: on a quick device the page gets a turn after about 50 ms of work, not after every strip', async () => {
+  const { resamplePicture } = await load();
+  await withCanvases(
+    photo(),
+    NW,
+    async (seen) => {
+      await resamplePicture({}, NW, NH, 100, 67);
+      const perTurn = [...new Set(seen.drawnInTurn)].map((t) => seen.drawnInTurn.filter((x) => x === t).length);
+      assert.deepEqual(perTurn, [2, 2]);
+    },
+    25,
+  );
+});
+
+test('shrunkPicture: two captures that want one picture share one shrink, and a failed one is tried again', async () => {
+  const { shrunkPicture } = await load();
+  await withCanvases(photo(), NW, async (seen) => {
+    const [a, b] = await Promise.all([0, 1].map(() => shrunkPicture('one', {}, NW, NH, 100, 67)));
+    assert.equal(a, b);
+    assert.equal(seen.drawnInTurn.length, 4, 'one shrink');
+    const make = globalThis.document.createElement;
+    globalThis.document.createElement = () => {
+      throw new Error('no canvas');
+    };
+    await assert.rejects(shrunkPicture('two', {}, NW, NH, 100, 67), /no canvas/);
+    globalThis.document.createElement = make;
+    assert.equal(await shrunkPicture('two', {}, NW, NH, 100, 67), a);
+
+    // One that fails after the memo dropped it leaves alone the newer shrink of the same picture.
+    globalThis.document.createElement = () => {
+      throw new Error('no canvas');
+    };
+    const dropped = shrunkPicture('three', {}, NW, NH, 100, 67);
+    globalThis.document.createElement = make;
+    const others = Array.from({ length: 6 }, (_, i) => shrunkPicture(`other ${i}`, {}, NW, NH, 100, 67));
+    const newer = shrunkPicture('three', {}, NW, NH, 100, 67);
+    await assert.rejects(dropped, /no canvas/);
+    assert.equal(shrunkPicture('three', {}, NW, NH, 100, 67), newer, 'still in the memo');
+    await Promise.all([...others, newer]);
+  });
 });

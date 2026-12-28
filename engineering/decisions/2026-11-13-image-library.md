@@ -357,8 +357,7 @@ corpus, never the owner's).
    - **color**: tagged fixtures (Display P3, Adobe RGB, CMYK with a profile, sRGB) and a ceiling on the color
      difference between the lastra path and the browser's, with color conversion left on;
    - **memory on a real iPhone**: peak memory and time for 12, 24 and 48 megapixel photos in a 50-photo deck,
-     measured on the device (the simulator does not reproduce iOS's memory limit); the condition
-     `followups.d/3148-p4-photo-resample-in-a-worker.md` already sets. Until it passes, the Studio stays on its
+     measured on the device (the simulator does not reproduce iOS's memory limit). Until it passes, the Studio stays on its
      strip-read decode. A baseline JPEG decoded by row bands with no coefficient store, and a scaled IDCT where
      the target is small, are the expected answer;
    - **no silent refusal**: an export counts refusals by code in its report and falls back to the host, so a
