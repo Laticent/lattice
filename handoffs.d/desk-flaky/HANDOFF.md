@@ -131,6 +131,7 @@ Merged today: #4631 f206870 + #4639 3a06af7 (checkout abort, sparse checkout, tr
 In flight: the checkout slow-transfer guard. #4594's 20-min hang was a slow transfer above the 1 KB/s floor; the owner picked "Guard alone": GIT_HTTP_LOW_SPEED_LIMIT 1000 → 1000000 in 44 workflows (show-progress is a no-op in checkout v4). Built by session_01DPMMjFVby9EeHcBriDj1gK on fix/checkout-slow-transfer.
 Witness: Logo-field test 20 s only at ~5× oversubscription (4.4–6.3 s at suite load); one Firefox SIGSEGV in 540 local runs. On hold: stage-window:779 until the 12-28 nightly (not started at 12:12Z).
 
+12-28 18:16Z. The checkout line is closed: #4631, #4639 and #4691 merged with post-merge proof. The checkout-time nightly opens an issue if p95 > 40 s or stalls > 3; the desk owns whatever it raises.
 12-28 18:14Z, 75% checkpoint.
 Merged since 50%: #4691 d2f0262 (checkout aborts a crawl under 1 MB/s for 60 s). The post-merge checkout tracker is clean (442 steps, median 16 s), and #4691's own queue run had 17 checkouts, max 22 s.
 Nightly 12-28 (52306866789, 63d3d81): 1 red, playground-map:401 [desktop] ('controller' of undefined): fix session session_01DPMMjGv7dyrUwwGQW6zEY4, trace first. Shard 3 hit a 29-min checkout (pre-#4691). stage-window:779 green: witness only.
@@ -169,6 +170,7 @@ Queued for 12-29 (reminder trig_013mXZtDAwDP6LCEiUjsk9C4 at 00:05Z): preview-eng
 - 2026-12-27 ~21:08Z, command-center event ef560f2f-0144-4573-a390-cc7870198947 (after the owner asked "what is the sustainable and scalable and long term solution"): checkout stall, "A plus both extras": "Abort-and-retry in every workflow, smaller downloads per job, and nightly tracking. One small PR for A first (proven with a forced stall), then the extras as a second PR." Fix: session_01DPMMjEgeiHhhTr4iwV6E6R.
 - 2026-12-28 ~11:41Z, via command center (event id not given): checkout stall follow-up, "A + progress (Recommended)": raise GIT_HTTP_LOW_SPEED_LIMIT 1000 → 1000000 (60 s) in the 44 workflows, plus show-progress on ci.yml's checkouts. Not B. Builder: session_01DPMMjFVby9EeHcBriDj1gK.
 - 2026-12-28 ~11:46Z, via command center: replaces the progress half of the pick above (show-progress turned out to be a no-op in checkout v4): "Guard alone (Recommended)": A only (1000 → 1000000), drop progress; the gotcha records why the log is silent.
+- 2026-12-28 ~18:15Z, via command center (asked at 83% usage how to cut back): "we keep going but make sure work is planned and executed so it can be continued with minimal effort. We breakdown tasks into manageable subtasks?" Standing: every session keeps ≤30-min subtasks, each ending at a pushed checkpoint; the NEXT one is written for a fresh session; task tags current. Relayed to every live started session.
 
 ## Open questions
 None of the desk's own.
