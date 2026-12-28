@@ -1,0 +1,3 @@
+S=/tmp/claude-0/s/542513059597/scratchpad; cd $S
+node sim47/payload/arms-server.mjs 20 plantout fake-drive.mjs ld/docs/dist:5200:8 arms4700/main:5220:8 > prv7.log 2>&1 & P=$!; sleep 2; : > undo.txt
+for cpu in 0 40 20; do for a in "pr 5200" "main 5220"; do timeout 900 node undo.mjs $a 6 $cpu turned >> undo.txt; done; done; cat undo.txt; kill $P

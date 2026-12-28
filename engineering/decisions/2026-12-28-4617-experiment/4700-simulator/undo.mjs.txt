@@ -1,0 +1,33 @@
+// Does the Undo message show after a delete, and for how long? node undo.mjs <arm> <port> <runs> <cpu% or 0> <side: upright|turned>
+import { createRequire } from 'node:module'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+const { webkit, devices } = createRequire('/home/user/feybon/docs/')('@playwright/test'); const { defaultBrowserType, ...ph } = devices['iPhone 15 Pro'];
+const [arm, port, runs, cpu, side] = process.argv.slice(2); const nap = (n) => new Promise((r) => setTimeout(r, n));
+const cg = `/sys/fs/cgroup/cpu/undo-${process.pid}`;
+if (+cpu) { fs.mkdirSync(cg, { recursive: true }); fs.writeFileSync(`${cg}/cpu.cfs_period_us`, '50000'); fs.writeFileSync(`${cg}/cpu.cfs_quota_us`, String(+cpu * 500)); fs.writeFileSync(`${cg}/cgroup.procs`, String(process.pid)); }
+const wide = { width: 734, height: 343 };
+const watch = () => {
+	const seen = { shown: null, gone: null, press: null, staged: null, gap: 0 }; window.__u = seen; let last = performance.now();
+	const tick = () => {
+		const now = performance.now(); if (seen.press) seen.gap = Math.max(seen.gap, now - last); last = now;
+		const b = [...document.querySelectorAll('button')].find((e) => e.textContent.trim() === 'Undo' && e.getClientRects().length && getComputedStyle(e.closest('[data-sonner-toast]') ?? e).opacity > 0.5);
+		if (seen.press && b && !seen.shown) seen.shown = now; if (seen.shown && !b && !seen.gone) seen.gone = now;
+		if (seen.press && !seen.staged && (localStorage.getItem('feybon-studio-staged-deletes') ?? '[]').length > 2) seen.staged = now;
+		requestAnimationFrame(tick);
+	}; requestAnimationFrame(tick);
+	addEventListener('click', (e) => { if (e.target.closest?.('button[aria-label^="Delete "]')) seen.press = performance.now(); }, true);
+};
+for (let i = 0; i < +runs; i++) {
+	const b = await webkit.launch(); const c = await b.newContext(ph); const p = await c.newPage(); await p.addInitScript(watch); const out = { arm, cpu, side, i };
+	try {
+		await p.goto(`http://localhost:${port}/studio/`, { waitUntil: 'commit' });
+		const menu = p.locator('header [data-demo="deck-switcher"]').first(); await menu.waitFor({ timeout: 90000 });
+		if (side === 'turned') { await p.setViewportSize(wide); await nap(1500); await p.reload({ waitUntil: 'commit' }); await nap(6000); await p.setViewportSize(ph.viewport); await nap(500); }
+		await p.reload({ waitUntil: 'commit' }); await menu.waitFor({ timeout: 90000 }); await nap(+process.env.SOON || 0);
+		for (let n = 0; n < 40 && !(await p.locator('[role="menu"]').count()); n++) { await menu.click({ timeout: 20000 }).catch(() => {}); await nap(300); }
+		await p.locator('[role="menu"] button[aria-label^="Delete "]').first().evaluate((e) => e.click());
+		for (let n = 0; n < 200; n++) { await nap(200); const u = await p.evaluate(() => window.__u); if (u.gone || (u.press && !u.shown && (await p.evaluate(() => performance.now())) - u.press > 25000)) break; }
+		const u = await p.evaluate(() => window.__u); const r = (x) => (x ? Math.round(x - u.press) : null);
+		Object.assign(out, { staged: r(u.staged), shown: r(u.shown), gone: r(u.gone), longestGap: Math.round(u.gap) });
+	} catch (e) { out.error = e.message.split('\n')[0].slice(0, 160); }
+	console.log(JSON.stringify(out)); await b.close();
+}

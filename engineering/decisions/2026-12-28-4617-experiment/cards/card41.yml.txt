@@ -1,0 +1,67 @@
+card: pre-merge
+pr: 4641
+title: two-tab typing
+pick:
+  verdict: merge
+  why: "a knowing exception: 430 orders wrong, main 1,198"
+confidence:
+  level: low
+  limited_by: "unknowns, #4728 ships"
+  graded_by: checker agent, against the artifacts
+first_grade: low
+code_review: checker agent, before the first grade
+raise_it: "the full repair, #4693"
+raised: "none"
+ceiling:
+  why: "the owner keeps #4728 in 1.0.0"
+  takes: "the full repair, #4693"
+  who: owner
+plan:
+  - claim: 1
+    proof: "unit: 36 of 36 pass; 20 of them fail on main"
+  - claim: 2
+    proof: "unit: 430 of 5,246 random orders wrong, main 1,198; browser: 2 and 3 tabs"
+  - claim: 3
+    proof: "unit: the switch; browser: 47 specs at phone size in WebKit"
+  - claim: 4
+    proof: "unit: failed and cut-off saves are kept once"
+  - claim: 5
+    proof: "browser: 180 keys a side; no slower than main, by the posted limit"
+  - claim: 6
+    proof: "live: CI's size gate; 268 bytes smaller than main"
+  - claim: 7
+    proof: "browser: 244 specs pass; backup again: 1 Firefox run of 4 failed early"
+browsers:
+  - claim: 2
+    chromium: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8161817876
+    firefox: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8161937310
+    webkit: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8161817876
+    iphone_simulator: "unverified: desktop only"
+  - claim: 3
+    chromium: "unverified: the phone specs ran in WebKit"
+    firefox: "unverified: the phone specs ran in WebKit"
+    webkit: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8164312466
+    iphone_simulator: "unverified: not run on the Simulator; the fix is off there, shown by unit tests and by comparing the built code"
+  - claim: 5
+    chromium: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8165722142
+    firefox: "unverified: the tool can slow only Chromium"
+    webkit: "unverified: the tool can slow only Chromium"
+    iphone_simulator: "unverified: desktop only"
+  - claim: 7
+    chromium: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8164312466
+    firefox: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8165794979
+    webkit: pass https://github.com/Laticent/feybon/pull/4641#issuecomment-8165794979
+    iphone_simulator: "unverified: not run on the Simulator; the moved backup code also runs on phones"
+change:
+  what: "on computers, two tabs lose or double less text (#4618)"
+  why: "main drops or doubles lines as tabs open"
+  how: "a tab saves once, from the text it shows"
+proof:
+  ran: "CI green on 2a95675f8; tests on afa4c90ff, docs since"
+  read_by: "1 checker, code, plan and logs"
+  not_run: "iPhone, iPad, Mac Safari; #4728 in a browser; integration"
+  gaps: "2 tabs can still double a line in WebKit"
+risk:
+  if_wrong: "a line in a deck open in several tabs is lost or twice"
+  revert: "one squash commit; saved files keep their format"
+  left_behind: "#4728: 3 tabs can double a line more than main"

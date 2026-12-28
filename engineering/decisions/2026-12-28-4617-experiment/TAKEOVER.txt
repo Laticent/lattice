@@ -1,3 +1,10 @@
+STATUS 2026-12-28 22:10Z (newest first; older text below)
+- #4641, head 2a95675f8 (only docs changed since afa4c90ff): graded LOW, final. Typing passes (8165722142), backup in Firefox and WebKit (8165794979).
+  Left: when CI's `ci` check is green, post cards/card41.yml.txt (npm run card) with cards/facts41.md.txt under it, then "card ready #4641 2a95675f8" to the desk.
+- #4700: 4700-simulator/undo.mjs.txt times the Undo message after a delete, on this PR and on main. Upright it showed 0.9 s after the delete and
+  left at 6.6 s. Then the grade, cards/card47.yml.txt, and "card ready". The card names #4732 and the missing Undo. No second Mac run now.
+  The owner may take a HIGH card into 1.0.0.
+
 STATUS 2026-12-28 21:40Z (newest first; older text below)
 - #4700: the iPhone run was not clean, 10 of 12 (PR comment 8164991155). Claims 1 and 7 passed. The rule allows no repeat. One failure is a cursor
   jump that main has too (#4732). The other: no Undo message after a delete, not explained; the message lasts 6 s. Next: in WebKit on Linux,
