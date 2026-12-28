@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { notices, pressNotice, waitForNotice } from '@/test/notices';
-import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { loadFoundry, loadOnDemandChunks, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { SEL } from './lessons/lesson-kit';
 import StudioShell from './StudioShell';
@@ -10,7 +10,7 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 // An explicit budget over vitest's 10 s hook default: this is the file's first cold import of all six panel chunks, and
 // under load (three copies of this file at once on 4 cores) it ran past 10 s once in 21 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry(), loadOnDemandChunks()]), 30_000);
 
 // Stub the live preview (its engine poller leaks a post-teardown timer in jsdom).
 // The stub also SURFACES `deckId`, because that string is what the preview's diagram-hold
@@ -125,14 +125,6 @@ async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	await user.click(screen.getByRole('button', { name: 'Feybon — workspace launcher' }));
 	await user.click(await screen.findByText('Foundry'));
 	await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /^Layout$/ }, { timeout: 15000 });
-}
-
-/** Wait for the Present dialog. Present is a `React.lazy` boundary too (StudioShell.tsx `PresentOverlay`), and its
- *  loader pulls the authoring core with it: measured cold at 1.3-1.4 s idle and 2.4-2.7 s at 2x CPU load, over
- *  the 1 s default on every run. The tests passed only when the Studio's idle warm-up had fetched it first. Same
- *  explicit budget as `editorReady` and `openFoundry`. */
-function openPresent() {
-	return findPopup('dialog', { name: 'Present' }, { timeout: 15000 });
 }
 
 const CATALOG = [
@@ -367,10 +359,10 @@ describe('Studio — every top-bar control responds', () => {
 		}
 		await user.upload(input, file);
 		// The new deck is created, titled from the first heading, and made active. Wait on the cheap signal (the
-		// title's text in the top bar), then check the accessible button once. One `findByRole` with the 1 s default
-		// was a deadline tighter than a loaded runner (F4, flaky-tests note): at 4x CPU load the title arrived in
-		// 0.4-1.1 s, and each role query over the Studio's DOM took another 0.3-1.1 s; CI ran out at 3.4 s (docs-test
-		// job 161596614093). The 15 s budget is a hang guard, sized as `editorReady` sizes its own.
+		// title's text in the top bar), then check the accessible button once: the button's text IS that title, in
+		// the same render. One `findByRole` with the suite's 3 s budget failed in CI (docs-test job 161596614093):
+		// each retry runs a role query over the Studio's whole DOM, 0.3-1.1 s apiece at 4x CPU load. The reader's
+		// chunk is preloaded (`loadOnDemandChunks`); the 15 s is a hang guard, sized as `editorReady` sizes its own.
 		const topBar = await findRegion(REGION.topBar);
 		await waitFor(() => expect(topBar.textContent).toMatch(/Acme Annual Review/), { timeout: 15000 });
 		expect(within(topBar).getByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
@@ -844,7 +836,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Present Play/Pause toggles and shows the live teleprompter', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await openPresent();
+		const dialog = await findPopup('dialog', { name: 'Present' });
 		// One Play (2026-07-12 redesign): narrates + advances. Captions run even muted.
 		const dock = within(dialog).getByRole('button', { name: 'Play the presentation' });
 		await user.click(dock);
@@ -861,7 +853,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Present → Rehearse mode (Practice) surfaces pacing + coaching', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await openPresent();
+		const dialog = await findPopup('dialog', { name: 'Present' });
 		const d = within(dialog);
 		await user.click(d.getByRole('button', { name: 'Rehearse' }));
 		// The transport becomes a rehearsal clock, with an on-pace indicator.

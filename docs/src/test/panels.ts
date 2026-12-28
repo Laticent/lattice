@@ -37,3 +37,23 @@ export async function loadStudioPanels(): Promise<void> {
 export async function loadFoundry(): Promise<void> {
 	await import('@/components/studio/Foundry');
 }
+
+/**
+ * Load the chunks the Studio fetches on demand mid-test, for a file whose tests reach them: the
+ * deck reader (`import('./deck-import')` in StudioShell's `importDeckFile`), Present (its
+ * `React.lazy` loader also loads the authoring core) and the Coach (`coachCore`). Same reason as
+ * `loadFoundry`: cold, each load ran inside a test's 3 s wait. Measured on 4 cores, cold, that
+ * module alone: Present 1.31-1.39 s idle and 2.36-2.68 s with 8 CPU burners; the Coach core plus
+ * its finding card 0.47-0.48 s idle. The import test failed its wait once in CI (docs-test job
+ * 161596614093), and a `deck-import` held back 6 s reproduces that message. Keep the list in step
+ * with those loaders: a chunk missing here only makes its test pay the cold load again.
+ */
+export async function loadOnDemandChunks(): Promise<void> {
+	await Promise.all([
+		import('@/components/studio/deck-import'),
+		import('@/components/studio/PresentOverlay'),
+		import('@/playground/authoring-door.js').then((door) => door.loadAuthoring()),
+		import('@/components/studio/coach/coach-core'),
+		import('@/components/studio/coach/FindingCard'),
+	]);
+}
