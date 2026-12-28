@@ -322,11 +322,11 @@ OPTIONS
                           and the bundled fonts, Mermaid and KaTeX are
                           unaffected.
       --raster            Print the PDF as one full-bleed slide image per page
-                          (2x JPEG, from the same screenshots the PPTX path
-                          takes) instead of vector pages. Maximum viewer
-                          compatibility; selectable text is lost. Speaker
-                          notes, --present, and --embed-source still apply.
-                          PDF only.
+                          (JPEG: 2x for an HD deck, 1x for a 4K one, from the
+                          same camera and scale as the PPTX path) instead of
+                          vector pages. Maximum viewer compatibility;
+                          selectable text is lost. Speaker notes, --present,
+                          and --embed-source still apply. PDF only.
       --keep-html         Keep the temporary HTML the raster is captured from
                           (deleted by default for .pdf/.pptx/.odp/.png/.zip).
                           Also via FEYBON_KEEP_HTML=1.
@@ -1142,7 +1142,7 @@ const { cornerSurvivesExport, isFlatExportTarget } = require('./lib/core/corner-
 const CORNER_TARGET = OUT_FORMAT === 'imageset' ? IMAGE_SET_OPTS.format : OUT_FORMAT;
 const CORNER_SURVIVES = cornerSurvivesExport(CORNER_TARGET);
 // --raster swaps the PDF's vector page content for one full-bleed slide image
-// per page (the PPTX path's screenshots: 2× at HD, 1× at 4K) — a maximum-compatibility
+// per page (the PPTX path's camera and scale: 2× at HD, 1× at 4K) — a maximum-compatibility
 // mode for viewers that mishandle vector constructs. Selectable text is lost, so
 // it is opt-in; the vector path stays the default. PDF only: PPTX/PNG are raster
 // by construction, so the flag is meaningless (and warned) there.
@@ -1164,10 +1164,12 @@ if (flags.editable && !EDITABLE) {
 }
 
 // --paper / --orientation: fit the deck onto a standard sheet (US Letter / Legal / A4)
-// instead of the default slide-sized MediaBox, keeping the PDF VECTOR (selectable text).
+// instead of the default slide-sized MediaBox. Each page is a picture of its slide, placed
+// on the sheet: the text is not selectable (the branch that assembles it says why).
 // `auto` picks the least-wasteful sheet + orientation for the deck's aspect — the same
 // decision the Studio Print drawer makes, via the shared kernel (lib/core/print-sheet.mjs,
-// HARD RULE #1). PDF only (the raster/PPTX/PNG paths are full-bleed image-per-slide).
+// HARD RULE #1). PDF only (PPTX and PNG are full-bleed image-per-slide). A --raster PDF
+// still gets the sheet today, though the warning below says it is ignored.
 const PAPER = flags.paper ? String(flags.paper).toLowerCase() : null;
 const ORIENTATION = flags.orientation ? String(flags.orientation).toLowerCase() : null;
 if (PAPER && !PAPER_CHOICES.includes(PAPER)) {

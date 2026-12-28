@@ -368,18 +368,21 @@ fill, so a transparent corner would show the reader's own template
 LibreOffice behaviors the writer works around:
 `engineering/decisions/2026-10-06-calco-office-export-library.md`.
 
-**The Studio's browser PDF is the exception, and only its worker lane.** It
-rasterizes like the above, then writes every word back over the page image
-in PDF text rendering mode 3 — invisible ink, so the page looks identical
-(measured: AE = 0) and `pdftotext`, a text cursor and a screen reader all
-find the copy. The main-thread fallback lane, the print `sheet` lane and
-PPTX still ship pictures alone. Mechanism, what it deliberately leaves out,
-and why the fallback does not get it:
+**The Studio's browser PDF is not a picture per page.** It runs the shared
+writer first (§ 4a0): real text, vector charts and original images over one
+photo per slide. The picture-per-page lanes stay as its fallback, so a deck is
+never lost. If the shared writer fails, the worker lane rasterizes like the
+above, then writes every word back over the page image in PDF text rendering
+mode 3 — invisible ink, so the page looks identical (measured: AE = 0) and
+`pdftotext`, a text cursor and a screen reader all find the copy. Where the
+worker cannot run, or fails, the main-thread lane ships pictures alone, as the
+print `sheet` lane and the default PPTX do. Mechanism of the text layer, what it
+deliberately leaves out, and why the main-thread fallback does not get it:
 `engineering/decisions/2026-09-13-pdf-export-text-layer.md`.
 
 ## 4a0. How the CLI writes a PDF — the shared writer
 
-The CLI does not print its PDF with Chrome any more. It lays the deck out in its Chrome page as
+By default, the CLI does not print its PDF with Chrome any more. It lays the deck out in its Chrome page as
 before, then runs **the same code as the Studio's Export to PDF** inside that page
 (`lib/core/pdf-compose`, bundled to `dist/feybon-pdf-compose-min.js` by
 `tools/build-pdf-compose.js`):
