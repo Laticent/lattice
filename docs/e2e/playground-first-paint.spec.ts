@@ -294,6 +294,9 @@ test('@smoke a reload paints one geometry per element — nothing assembles in v
 // checks the precondition (the window was hit, from the snapshot's own timestamp) and the outcome (the replay
 // painted, which it can only do from a snapshot measured at the new width).
 test('@smoke a reload right after a capture still replays the slide at the new pane width', async ({ page }) => {
+	// The clock goes in before the page loads: a first clock call after load can miss a frame (`engineering/testing.md`,
+	// "a first clock call after load").
+	await page.clock.install();
 	await seedRealSession(page);
 	const share = () => page.evaluate(([k, b]) => JSON.parse(localStorage.getItem(k) || 'null')?.[b]?.['pg-split-editor'] ?? null, [PG_SPLIT_KEY, PG_SPLIT_BUCKET] as const);
 	const before = await share();

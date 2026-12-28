@@ -293,10 +293,11 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 
 	test('a deleted photo waits in Deleted, reached from the Library, and Restore puts it back in the Library', async ({ page }) => {
 		test.setTimeout(PHOTO_TEST_BUDGET);
+		// The page's clock runs as usual, installed before the page loads (engineering/testing.md, "a first clock call after
+		// load"); the delete's Undo window is ended on purpose below, not waited out.
+		await page.clock.install();
 		await step('open the Studio', () => gotoStudio(page));
 		await step('open the Library', () => openLibraryImages(page));
-		// The page's clock runs as usual from here; the delete's Undo window is ended on purpose below, not waited out.
-		await page.clock.install();
 		// Two photos, so the row a restore removes has a neighbor to hand the keyboard to.
 		for (const name of ['trash-test-photo', 'trash-other-photo']) {
 			await step(`add and delete ${name}`, async () => {
@@ -333,9 +334,9 @@ test.describe('the Deleted tab @crosswidth @webkit-phone @gecko', () => {
 
 	test('Delete now asks once, then the item is gone for good and cannot come back', async ({ page }) => {
 		test.setTimeout(PHOTO_TEST_BUDGET);
+		await page.clock.install(); // before the page loads (engineering/testing.md, "a first clock call after load")
 		await step('open the Studio', () => gotoStudio(page));
 		await step('open the Library', () => openLibraryImages(page));
-		await page.clock.install();
 		await step('add and delete the photo, then end its Undo window', async () => {
 			await addPhoto(page, 'trash-gone-photo');
 			const card = page.locator('[data-media-card="trash-gone-photo"]');
