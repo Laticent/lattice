@@ -533,7 +533,10 @@ the run publishes neither name and says so (`feybon@<version> was not published:
 Release (publish), and the re-run publishes them. The waves also stop while npm holds anything
 else from the run, because a second `changeset publish` would hand it to npm again. To leave
 the unscoped names out of a wave, the run marks their `package.json` private for that one call
-and puts each file back byte for byte afterwards. If an unscoped name is somehow live while its
+and puts each file back byte for byte afterwards. It also sets `FEYBON_RELEASE_HELD` to those
+names, so the ownership guard in the engine's `prepack` build lets them be private for that call;
+the release's own strict check never does. A run killed during a wave (a cancelled job) can leave
+them private: CI throws the checkout away, but after a local `--publish`, check `git status`. If an unscoped name is somehow live while its
 dependency is held (a run from before this change), the first line of the run's error says so:
 approve that dependency now.
 

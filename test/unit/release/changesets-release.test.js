@@ -909,6 +909,14 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     assert.match(err.message, /^faybon@1\.0\.0-rc\.2 was not published: it pins feybon@1\.0\.0-rc\.2/m);
   });
 
+  test('after a failed changeset publish, a package npm serves is still tagged, and the next wave does not run', (t) => {
+    // Changesets publishes round by round, so a failure late in a call can leave earlier packages live.
+    const { err, result, waves } = run(t, { code: 1, registry: (n, check) => n === ENGINE && check >= 1 });
+    assert.equal(result, null);
+    assert.deepEqual(waves, [''], 'no second wave after a failure');
+    assert.equal(err.message, `not on npm after \`changeset publish\` (exit 1): faybon@${RC}, feybon@${RC}. Re-run Release (publish) to retry only these.`);
+  });
+
   test('a library npm still holds stops the waves: a second changeset publish would hand it to npm again', (t) => {
     const lib = '@laticent/calco';
     const { err, waves } = run(t, { code: 0, lib, registry: (n, check) => n === ENGINE && check >= 1 });

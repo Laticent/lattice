@@ -801,12 +801,12 @@ function publishInWaves(plan, { root, changesetBin, publishArgs, env, dry, regis
     // unless the release says it holds it back.
     const waveEnv = { ...env, FEYBON_RELEASE_HELD: pending.map((p) => p.name).join(',') };
     status = publishWithout(pending, () => run(changesetBin, publishArgs, { cwd: root, env: waveEnv, allowFail: true }));
-    if (status !== 0) break;
-    const { seen, errored: lost } = dry ? { seen: new Set(wave.map((p) => p.name)), errored: new Set() }
+    // Ask npm even after a failed publish: Changesets publishes round by round, so some packages may be live.
+    const { seen, errored: lost } = dry ? { seen: new Set(status === 0 ? wave.map((p) => p.name) : []), errored: new Set() }
       : awaitOnNpm(registry, wave, { polls, intervalMs: pollMs, wait });
     for (const n of seen) served.add(n);
     for (const n of lost) errored.add(n);
-    if (wave.some((p) => !served.has(p.name))) break;
+    if (status !== 0 || wave.some((p) => !served.has(p.name))) break;
   }
   const withheld = new Set(pending.map((p) => p.name));
   return {
