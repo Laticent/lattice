@@ -56,7 +56,6 @@ test('switching palettes and modes fetches each palette once and packs nothing',
 	const seen: Record<string, string> = {};
 	await paste(page, deck('palette: cuoio', 'First palette'));
 	await shown(page, 'First palette');
-	expect(sheets).not.toContain('feybon.packed.css');
 	for (const [i, [palette, mode]] of ([['cuoio', 'light'], ['indaco', 'light'], ['indaco', 'dark'], ['onyx', 'dark'], ['a11y-deuteranopia', 'light'], ['cuoio', 'light'], ['indaco', 'light']] as const).entries()) {
 		await paste(page, deck(`palette: ${palette}\ncolor-mode: ${mode}`, `Visit ${i}`));
 		const slide = await shown(page, `Visit ${i}`);
@@ -69,6 +68,7 @@ test('switching palettes and modes fetches each palette once and packs nothing',
 	const count = (file: string) => sheets.filter((f) => f === file).length;
 	// The welcome deck brought the pane base, which draws a deck without panes too. The second palette brings the smaller one.
 	await expect.poll(() => count('feybon.packed.css')).toBe(1);
+	expect(sheets.indexOf('feybon.packed.css'), 'not before a second palette was asked for').toBeGreaterThan(sheets.indexOf('indaco.css'));
 	for (const file of ['feybon.packed-panes.css', 'indaco.css', 'onyx.css', 'a11y-deuteranopia.css']) expect(count(file), file).toBe(1);
 });
 

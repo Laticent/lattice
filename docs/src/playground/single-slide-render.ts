@@ -1256,8 +1256,8 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 //
 // KEYED BY THE WHOLE TEXT, never a hash of it. `hashString` collisions are a live concern in this
 // file — `single-slide-render.cache-keys.test.ts` exists because one silently served a stale
-// sheet — and serving the wrong 2MB of CSS is a worse failure than a cache miss. `splitModeRule`
-// already holds the text, so keeping it here costs a reference, not a copy.
+// sheet — and serving the wrong 2MB of CSS is a worse failure than a cache miss. The
+// text of a kept sheet stays in memory with it, about 1.5 MB each; the parsed sheet it saves is several times that.
 const shippedSheets = new Map<string, string>();
 const savedSheets = new Map<string, string>();
 /**
@@ -2065,6 +2065,16 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		return Boolean(window.FeybonPlayground);
 	}
 
+	/** Which packed base draws this deck, and what to do once its slide is up: a second palette drawn from the pane base
+	 *  brings the plain one, when the page is idle (live-panes.ts). A saved theme is its text here: every edit makes a new
+	 *  sheet, which can as well be composed from the plain base. A visitor who asked to save data keeps the pane base. */
+	function liveBaseFor(PG: typeof window.FeybonPlayground, mayHold: boolean, palette: string, extra?: { css: string } | null): { panes: boolean; slideDrawn: () => void } {
+		const sheetPalette = extra ? extra.css : palette;
+		const panes = livePanes(PG, mayHold, sheetPalette);
+		const wantsPlainBase = panes && !mayHold && standsIn(sheetPalette) && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+		return { panes, slideDrawn: () => { if (wantsPlainBase) whenIdle(() => void themes.addPlainBase()); } };
+	}
+
 	/**
 	 * Fire the theme CSS + preview-font fetches WITHOUT waiting on the engine —
 	 * `theme-fetch.ts`'s `fetch()` is a pure network call cached by name, so this
@@ -2269,11 +2279,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		// ONE SHEET FOR THE WHOLE DECK: the deck, not the slide, says whether it carries the pane twins, so a slide swap never
 		// loads another sheet (lib/engine/themes.js `cssFor`, `live`).
-		const mayHold = paneDetect.mayHavePanes(scan);
-		// A saved theme is its text here: every edit makes a new sheet, which can as well be composed from the plain base.
-		const sheetPalette = extra ? extra.css : palette;
-		const panes = livePanes(PG, mayHold, sheetPalette);
-		const wantsPlainBase = panes && !mayHold && standsIn(sheetPalette);
+		const { panes, slideDrawn } = liveBaseFor(PG, paneDetect.mayHavePanes(scan), palette, extra);
 		const liveSheet = panes ? 'panes' : 'plain';
 		const facesReady = themes.ensurePluginFaces(facedUsed, panes);
 		const ensureTheme = extra
@@ -3336,7 +3342,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				return { ok: true, slides, error: null, writePath: 'write' as const, page: splitPage, canSplit, webImagesBlocked };
 			})
 			.then((r) => {
-				if (wantsPlainBase) whenIdle(() => void themes.addPlainBase());
+				slideDrawn();
 				markGate(r.ok ? 6 : r.error === 'renderer disposed' ? 7 : 8);
 				return r;
 			})

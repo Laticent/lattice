@@ -13,8 +13,6 @@
 // entire change without executing a line of it. These stub `createObjectURL` so the path under
 // test is the one that ships.
 
-import { readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
@@ -24,6 +22,7 @@ vi.mock('../lib/theme-fetch', () => ({
 vi.mock('./font-embed.js', () => ({ previewFontFaceCss: () => '' }));
 
 import { renderMarkdown } from '../lib/render-engine';
+import { BUILTIN_PALETTES } from '../lib/theme-catalog.generated';
 import { __resetLiveRenderersForTest, __swapSharedSheetForTest, clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
 const base = { themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' };
@@ -118,10 +117,9 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 	});
 
 	it('gives a palette the url it had, every shipped one of them, so a browser holds each parsed sheet once', async () => {
-		const palettes = readdirSync(resolve(process.cwd(), '../palettes'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.endsWith('-dark'));
-		expect(palettes.length).toBeGreaterThan(10);
-		for (let round = 0; round < 3; round++) for (const p of palettes) await tileDoc(`article.feybon{--p:${p.name}}`);
-		expect(minted).toHaveLength(palettes.length);
+		expect(BUILTIN_PALETTES.length).toBeGreaterThan(10);
+		for (let round = 0; round < 3; round++) for (const p of BUILTIN_PALETTES) await tileDoc(`article.feybon{--p:${p}}`);
+		expect(minted).toHaveLength(BUILTIN_PALETTES.length);
 	});
 
 	it('keeps only a few sheets of a saved theme, which gets a new one with every edit', async () => {

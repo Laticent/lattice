@@ -4,6 +4,8 @@ type Engine = { hasTheme(name: string): boolean } | undefined;
 
 /** The palettes a deck without panes was drawn in from the pane base. Each keeps it until the page closes (`livePanes`). */
 const standIns = new Set<string>();
+/** More than every shipped palette. Past it the oldest entry goes: a saved theme is its text here, and each edit adds one. */
+const STAND_INS_MAX = 24;
 
 /**
  * Whether a live deck composes from the pane base (lib/engine/packed-base.js): when it may hold panes, and also when that is
@@ -27,6 +29,7 @@ export function livePanes(PG: Engine, mayHold: boolean, palette: string): boolea
 export function standsIn(palette: string): boolean {
 	if (standIns.has(palette)) return false;
 	standIns.add(palette);
+	if (standIns.size > STAND_INS_MAX) standIns.delete(standIns.values().next().value as string);
 	return standIns.size > 1;
 }
 

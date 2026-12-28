@@ -27,3 +27,9 @@ it('keeps a palette on the pane base it was drawn from, so the plain one arrivin
 	// An engine that no longer holds the pane base cannot draw from it.
 	expect(livePanes(holding(PLAIN), false, 'indaco')).toBe(false);
 });
+
+it('forgets the oldest once more are drawn than ship, so edits to a saved theme never pile up', () => {
+	for (let i = 0; i < 30; i++) standsIn(`:root{--e:${i}}`);
+	const drawn = (i: number) => livePanes(holding(PLAIN, PANE), false, `:root{--e:${i}}`);
+	expect([drawn(5), drawn(6), drawn(29)]).toEqual([false, true, true]);
+});

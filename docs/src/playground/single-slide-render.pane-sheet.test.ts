@@ -80,51 +80,56 @@ it('a saved theme brings the base as written only when its CSS is broken', async
 	expect(ensureWrittenBase).toHaveBeenCalledTimes(1);
 });
 
-it('a second palette drawn from the pane base brings the plain one, after the slide and when the page is idle', async () => {
+/** An engine that holds only the pane base, and a page whose idle moments the test hands out. */
+function paneBaseOnly() {
 	mock.mockImplementation(async (_pg: unknown, _md: string, _theme: string, o: { liveSheet?: string }) => ({ html: '<article class="feybon"><section>x</section></article>', css: `/*${o.liveSheet}*/` }));
 	const held = new Set(['feybon:packed-panes']);
 	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: (n: string) => held.has(n), addThemes: () => {} };
 	const idle: (() => void)[] = [];
 	(window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = (fn: () => void) => idle.push(fn);
-	try {
-		const renderer = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
-		const host = document.body.appendChild(document.createElement('figure'));
-		const sheet = async (palette: string, md: string) => {
-			expect((await renderer.renderInto(host, md, false, palette)).ok).toBe(true);
-			return mock.mock.calls.at(-1)?.[3]?.liveSheet;
-		};
-		// Decks with panes need the pane base in any palette, so they ask for nothing.
-		for (const p of ['laguna', 'carta']) expect(await sheet(p, '# P\n\n<!-- @meta{pane=list} -->\n\n- a')).toBe('panes');
-		expect(await sheet('cuoio', '# One')).toBe('panes');
-		expect(idle).toHaveLength(0);
-		expect(await sheet('indaco', '# Two')).toBe('panes');
-		expect(idle).toHaveLength(1);
-		expect(addPlainBase).not.toHaveBeenCalled();
-		idle[0]();
-		expect(addPlainBase).toHaveBeenCalledTimes(1);
-		held.add('feybon:packed');
-		expect(await sheet('indaco', '# Three')).toBe('panes');
-		expect(await sheet('laguna', '# Four')).toBe('plain');
-		expect(idle).toHaveLength(1);
-	} finally {
-		(window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = undefined;
-	}
+	const renderer = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
+	const host = document.body.appendChild(document.createElement('figure'));
+	const sheet = async (md: string, palette?: string, css?: string) => {
+		expect((await renderer.renderInto(host, md, false, palette, css ? { name: 'mine', css } : undefined)).ok).toBe(true);
+		return mock.mock.calls.at(-1)?.[3]?.liveSheet;
+	};
+	return { held, idle, sheet };
+}
+afterEach(() => {
+	(window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = undefined;
+	Reflect.deleteProperty(navigator, 'connection');
+});
+
+it('a second palette drawn from the pane base brings the plain one, after the slide and when the page is idle', async () => {
+	const { held, idle, sheet } = paneBaseOnly();
+	// Decks with panes need the pane base in any palette, so they ask for nothing.
+	for (const p of ['laguna', 'carta']) expect(await sheet('# P\n\n<!-- @meta{pane=list} -->\n\n- a', p)).toBe('panes');
+	expect(await sheet('# One', 'cuoio')).toBe('panes');
+	expect(idle).toHaveLength(0);
+	expect(await sheet('# Two', 'indaco')).toBe('panes');
+	expect(idle).toHaveLength(1);
+	expect(addPlainBase).not.toHaveBeenCalled();
+	idle[0]();
+	expect(addPlainBase).toHaveBeenCalledTimes(1);
+	held.add('feybon:packed');
+	expect(await sheet('# Three', 'indaco')).toBe('panes');
+	expect(await sheet('# Four', 'laguna')).toBe('plain');
+	expect(idle).toHaveLength(1);
+});
+
+it('a visitor who asked to save data keeps the pane base: the slide is drawn, so nothing more is fetched', async () => {
+	Object.defineProperty(navigator, 'connection', { value: { saveData: true }, configurable: true });
+	const { idle, sheet } = paneBaseOnly();
+	for (const p of ['cuoio', 'indaco', 'laguna']) expect(await sheet(`# ${p}`, p)).toBe('panes');
+	expect(idle).toHaveLength(0);
 });
 
 it('an edited saved theme moves to the plain base, and one left alone keeps its sheet', async () => {
-	mock.mockImplementation(async (_pg: unknown, _md: string, _theme: string, o: { liveSheet?: string }) => ({ html: '<article class="feybon"><section>x</section></article>', css: `/*${o.liveSheet}*/` }));
-	const held = new Set(['feybon:packed-panes']);
-	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: (n: string) => held.has(n), addThemes: () => {} };
-	const renderer = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
-	const host = document.body.appendChild(document.createElement('figure'));
-	const sheet = async (css: string, md: string) => {
-		await renderer.renderInto(host, md, false, undefined, { name: 'mine', css });
-		return mock.mock.calls.at(-1)?.[3]?.liveSheet;
-	};
-	expect(await sheet(':root{--a:1}', '# One')).toBe('panes');
-	expect(await sheet(':root{--a:2}', '# Two')).toBe('panes');
-	await vi.waitFor(() => expect(addPlainBase).toHaveBeenCalledTimes(1));
+	const { held, idle, sheet } = paneBaseOnly();
+	expect(await sheet('# One', undefined, ':root{--a:1}')).toBe('panes');
+	expect(await sheet('# Two', undefined, ':root{--a:2}')).toBe('panes');
+	expect(idle).toHaveLength(1);
 	held.add('feybon:packed');
-	expect(await sheet(':root{--a:2}', '# Three')).toBe('panes');
-	expect(await sheet(':root{--a:3}', '# Four')).toBe('plain');
+	expect(await sheet('# Three', undefined, ':root{--a:2}')).toBe('panes');
+	expect(await sheet('# Four', undefined, ':root{--a:3}')).toBe('plain');
 });
