@@ -270,22 +270,19 @@ test('one step lays out slides until its 25 ms are spent, not one slide and not 
   await page.close();
 });
 
-test('a browser without an idle callback (WebKit) goes from step to step without waiting', { skip }, async () => {
+test('a browser without an idle callback (WebKit) opens the page as if the rule were not there', { skip }, async () => {
   const page = await browser.newPage();
-  await page.evaluateOnNewDocument(() => {
+  await page.evaluateOnNewDocument((s) => {
     delete window.requestIdleCallback;
-    window.waits = [];
-    const real = window.setTimeout;
-    window.setTimeout = (fn, ms) => {
-      if (fn.name === 'next') window.waits.push(ms);
-      return real(fn, ms);
-    };
-  });
+    document.addEventListener('DOMContentLoaded', () => { // the rule, if it were on, would be on now
+      window.seen = [document.documentElement.hasAttribute('data-fey-opening'), document.querySelectorAll(`${s}[aria-hidden]`).length,
+        [...document.querySelectorAll(s)].every((x) => getComputedStyle(x).contentVisibility === 'visible')];
+    });
+  }, SLIDE);
   await page.goto(pathToFileURL(file).href);
-  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), { polling: 50 });
   assert.equal(await page.evaluate(() => typeof requestIdleCallback), 'undefined', 'witness: there is no idle callback');
-  const waits = await page.evaluate(() => window.waits);
-  assert.ok(waits.length && waits.every((ms) => ms <= 1), `waited ${waits} ms`);
+  assert.deepEqual(await page.evaluate(() => window.seen), [false, 0, true]);
+  await page.waitForFunction((s) => [...document.querySelectorAll(s)].at(-1).classList.contains('overflow'), { polling: 50 }, SLIDE); // still checked
   await page.close();
 });
 

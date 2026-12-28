@@ -286,7 +286,9 @@ So slice L skips far slides **only while the page opens** (`lib/export/offscreen
 comes near the view, or in a 25 ms step once the page is parsed and its fonts are in; the overflow check then reads that one slide; and when the last
 slide is out, the rule and its attributes are removed. The opened page is the page it was. Until its turn, a skipped
 slide is `aria-hidden`: the browser has no styles for it, so a screen reader would hear what the CSS hides. (CSS cannot do
-this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.)
+this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.) A browser without
+`requestIdleCallback`, which today means WebKit, opens the page as before: there the first slide came no sooner, and the
+last one twice as late.
 
 ### 2.10 The Studio (measured)
 
