@@ -15,8 +15,9 @@ import jsonGuard from '../../../../lib/packages/json-guard.js';
 import { saveStudioComponent } from './component-library';
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { listRefDocs, saveRefDoc } from './reference-doc-store';
-import { exportStudioState, loadSource, } from './studio-store';
+import { loadSource } from './studio-store';
 import { backupRestoreGaps, MAX_BACKUP_ROWS, MAX_REFDOCS_BYTES, type PackReport, packWorkspace, restoreWorkspace, WORKSPACE_FORMAT } from './workspace-backup';
+import { exportStudioState } from './workspace-state';
 import { MAX_INFLATED_BYTES, MAX_ZIP_BYTES, MAX_ZIP_ENTRIES } from './zip-limits';
 
 const { countJsonValues, MAX_JSON_VALUES } = jsonGuard;

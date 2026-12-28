@@ -33,9 +33,10 @@ import { causeOf, LIBRARY_SCOPE, warnStorage } from './media-store';
 import { blobToDataUrl, dataUrlToBlob, MAX_DOC_BYTES } from './reference-doc';
 import { listRefDocs, MAX_DECK_REF_BYTES, type RefDocRecord, refDocBlob, saveRefDoc } from './reference-doc-store';
 import { listStoredScenes, putUnreadableScene, type StudioScene, saveStudioScene, type UnreadableScene, unreadableSceneShelf } from './scene-library';
-import { decksReady, deckVaultSettled, exportStudioState, holdShellWrites, type ImportSummary, importStudioState, loadSource, mapCheckpointSources, onSourceWriteError, requestSourceFlush, resolvedSources, type StudioExport, saveSource, titleFromSource } from './studio-store';
+import { decksReady, deckVaultSettled, holdShellWrites, loadSource, mapCheckpointSources, onSourceWriteError, requestSourceFlush, resolvedSources, saveSource, titleFromSource } from './studio-store';
 import { listStudioThemes, saveStudioTheme } from './theme-library';
 import { MAX_MEDIA_RESTORE_BYTES, MAX_MEDIA_ROWS, packMedia, renameAssetRefs, restoreMedia } from './workspace-media';
+import { exportStudioState, type ImportSummary, importStudioState, type StudioExport } from './workspace-state';
 import { declaredInflatedBytes, jsonGuard, MAX_INFLATED_BYTES, MAX_ZIP_BYTES, MAX_ZIP_ENTRIES, readBudget, readBytesBudget } from './zip-limits';
 
 export const WORKSPACE_FORMAT = 'feybon-workspace/1';

@@ -31,8 +31,9 @@ vi.hoisted(() => {
 
 import { deleteAsset, listAssets } from './library/asset-store.js';
 import { listRefDocs, MAX_DECK_REF_BYTES, type RefDocRecord, refDocDeckFile, saveRefDoc } from './reference-doc-store';
-import { exportStudioState, importStudioState, loadSource, saveSource } from './studio-store';
+import { loadSource, saveSource } from './studio-store';
 import { backupRestoreGaps, type PackReport, packWorkspace, restoreWorkspace } from './workspace-backup';
+import { exportStudioState, importStudioState } from './workspace-state';
 import { MAX_INFLATED_BYTES } from './zip-limits';
 
 const T0 = 1_700_000_000_000;

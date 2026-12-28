@@ -16,7 +16,8 @@ vi.mock('@/lib/deck-outline', async (importOriginal) => {
 });
 
 import { __resetCheckpointStoreForTests } from './checkpoint-store';
-import { checkpointMeta, importStudioState, loadCheckpoints, saveCheckpoint } from './studio-store';
+import { checkpointMeta, loadCheckpoints, saveCheckpoint } from './studio-store';
+import { importStudioState } from './workspace-state';
 
 const THREE = '# One\n\n---\n\n# Two\n\n---\n\n# Three\n';
 // Each source is new to the parser's memo, so a parse cannot hide behind it.
