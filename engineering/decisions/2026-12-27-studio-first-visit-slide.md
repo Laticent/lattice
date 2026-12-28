@@ -194,6 +194,13 @@ If the app never starts (#4651, or a script that did not load), no code of ours 
 when the app's scripts are what failed; one inline line keeps the address's `#` part through the reload. A slow start
 meets it too: on an emulated phone at 400 kbps the app starts at 27 s and the bar shows for 7 s, at 700 kbps never. Before, the placeholder turned for good and nobody was told.
 
+## A phone held sideways, in WebKit
+
+WebKit draws no frame until the page has loaded or holds enough visible content: some text, or a picture past 32 px a side.
+Held sideways, a phone shows the slide's box and almost no chrome, so with the app's script still on its way nothing was
+drawn, the first slide included (0 animation frames in a second; upright, 21 in half a second). An invisible 64 px `<svg>` in the box is enough:
+the slide is up with the app's script still held. Found in Playwright's WebKit; Mobile Safari is not checked.
+
 ## Known limits
 
 - **A render that ends without an error and never shows its slide** leaves the first slide up for 5 minutes with no notice.

@@ -1176,6 +1176,9 @@ const SHELL_NACRE_CSS = `#studio-ssr-shell .nacre-loader{position:absolute;inset
 			<script is:inline>(function(){var r=document.documentElement;if(location.search.replace(/(^|[?&])deck=[^&]*/,"").replace(/^[?&]+/,"")||location.hash){r.setAttribute("data-ssr-caption-unknown","");return;}var v=r.getAttribute("data-ssr-caption");if(!v)return;var t=document.querySelectorAll(".ssr-deck-caption");for(var i=0;i<t.length;i++)t[i].textContent=v;})();</script>
 			<div class="ssr-stage">
 				<div class="ssr-slidebox" id="ssr-slidebox">
+					{/* WebKit draws nothing until the page has loaded or holds enough visible content (text, or a picture past 32 px
+					    a side). A phone held sideways shows only this box, so the first slide waited for the app's script. */}
+					<svg width="64" height="64" aria-hidden="true" style="position:absolute;opacity:0"></svg>
 					<span class="nacre-loader" aria-hidden="true">
 						<span class="nacre-loader__core"></span>
 						<span class="nacre-loader__layer nacre-loader__layer--0"><i class="nacre-loader__blob"></i><i class="nacre-loader__blob"></i><i class="nacre-loader__blob"></i></span>
