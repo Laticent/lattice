@@ -1,0 +1,31 @@
+// Read-only: crops of the frame's caption bar with a keyboard ring, a hover, and forced colors.
+import { createRequire } from 'node:module';
+const require = createRequire('/home/user/feybon/docs/');
+const pw = require('playwright');
+const OUT = '/tmp/claude-0/s/295132634508/scratchpad/s2/shots-f/ring';
+const run = async (name, type, opts, mode, steps) => {
+	const b = await type.launch(type === pw.chromium ? { executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' } : {});
+	const ctx = await b.newContext({ deviceScaleFactor: 2, colorScheme: mode, reducedMotion: 'reduce', ...opts });
+	await ctx.addInitScript(([m]) => { try { localStorage.setItem('feybon-docs-palette', 'cuoio'); localStorage.setItem('feybon-docs-mode', m); } catch {} }, [mode]);
+	const p = await ctx.newPage();
+	await p.goto('http://localhost:4321/', { waitUntil: 'load' });
+	await p.locator('.ds-frame').scrollIntoViewIfNeeded();
+	await p.locator('.ds-frame[data-ready]').waitFor({ timeout: 30000 });
+	await p.waitForTimeout(600);
+	await steps(p);
+	await p.waitForTimeout(200);
+	const bar = p.locator('.ds-frame .live-frame-bar');
+	const box = await bar.boundingBox();
+	await p.screenshot({ path: `${OUT}/${name}.png`, clip: { x: Math.max(0, box.x - 8), y: box.y - 8, width: Math.min(box.width + 16, 1440), height: box.height + 16 } });
+	console.log(name, JSON.stringify(await p.evaluate(() => { const a = document.activeElement; const sp = a?.nextElementSibling; return { focus: a?.value ?? a?.tagName, fv: a?.matches(':focus-visible'), ring: sp ? getComputedStyle(sp).outlineStyle : null, keys: document.querySelector('.ds-frame').hasAttribute('data-keys') }; })));
+	await b.close();
+};
+const keys = async (p) => { await p.locator('.ds-pick input[value=waterfall]').focus(); await p.keyboard.press('ArrowRight'); };
+await run('ring-1440-light-chromium', pw.chromium, { viewport: { width: 1440, height: 900 } }, 'light', keys);
+await run('ring-1440-dark-chromium', pw.chromium, { viewport: { width: 1440, height: 900 } }, 'dark', keys);
+await run('ring-1440-light-webkit', pw.webkit, { viewport: { width: 1440, height: 900 } }, 'light', keys);
+await run('ring-390-light-touch', pw.chromium, { viewport: { width: 390, height: 844 }, hasTouch: true }, 'light', keys);
+await run('hover-1440-light', pw.chromium, { viewport: { width: 1440, height: 900 } }, 'light', async (p) => { await p.locator('.ds-opt', { hasText: 'Table' }).hover(); });
+await run('forced-1440-light', pw.chromium, { viewport: { width: 1440, height: 900 } }, 'light', async (p) => { await p.emulateMedia({ forcedColors: 'active' }); await keys(p); });
+await run('forced-1440-dark', pw.chromium, { viewport: { width: 1440, height: 900 } }, 'dark', async (p) => { await p.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' }); await keys(p); });
+await run('click-1440-light', pw.chromium, { viewport: { width: 1440, height: 900 } }, 'light', async (p) => { await p.locator('.ds-pick input[value=table]').check(); await p.mouse.move(10, 10); });

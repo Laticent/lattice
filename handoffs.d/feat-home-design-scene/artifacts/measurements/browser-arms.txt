@@ -1,0 +1,167 @@
+OK  m1-inert exit=1 desktop:1f/12p  applied 14x
+      want: keyboard (hidden layers stay reachable)
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop]
+OK  m2-bar-grows exit=1 desktop:1f/12p  applied 17x
+      want: nothing moves (slides arrive): a size changes
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+OK  m31-frame-shifts exit=1 desktop:1f/12p  applied 17x
+      want: nothing moves (slides arrive): a place changes, no size does
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+OK  m3-expand-first exit=1 desktop:2f/11p  applied 14x
+      want: expanding opens the layout on show
+      fails: expanding opens the layout on show, from the button and from the slide  [desktop]
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+OK  m36-slide-press-dead exit=1 desktop:1f/12p  applied 17x
+      want: expanding, from the slide
+      fails: expanding opens the layout on show, from the button and from the slide  [desktop]
+OK  m4-mode-stuck exit=1 desktop:1f/12p  applied 15x
+      want: follows the mode picked in the header
+      fails: the slide follows the palette and the mode a reader picks in the site’  [desktop]
+OK  m11-palette-stuck exit=1 desktop:2f/11p  applied 15x
+      want: follows the palette picked in the header
+      fails: the slide follows the palette and the mode a reader picks in the site’  [desktop]
+      fails: an accessibility palette fills the bars with textures the slide holds  [desktop]
+OK  m5-contrast exit=1 desktop:3f/10p  applied 15x
+      want: axe, and every palette
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+      fails: the switch reads in every palette the site offers, light and dark  [desktop]
+      fails: axe finds nothing in the scene, in light and dark  [desktop]
+OK  m35-one-palette-weak exit=1 desktop:1f/12p  applied 16x
+      want: every palette (one palette alone falls short; axe, on the default palette, cannot see it)
+      fails: the switch reads in every palette the site offers, light and dark  [desktop]
+OK  m6-no-line exit=1 desktop:2f/11p mobile-touch:2f/11p  applied 34x
+      want: JavaScript off (the line), and the failure line
+      fails: without the island’s script the frame keeps its caption and its size,   [desktop, mobile-touch]
+      fails: the frame says why it is empty, and offers nothing to press  [desktop, mobile-touch]
+OK  m7-no-scripting-rule exit=1 desktop:1f/12p mobile-touch:1f/12p  applied 34x
+      want: JavaScript off (the switch leaves no empty row)
+      fails: the frame says why it is empty, and offers nothing to press  [desktop, mobile-touch]
+OK  m8-no-ring exit=1 desktop:3f/10p  applied 16x
+      want: keyboard (focus ring)
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop]
+      fails: the switch reads in every palette the site offers, light and dark  [desktop]
+OK  m9-table-moves exit=1 desktop:1f/12p  applied 17x
+      want: nothing moves (layout changes)
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+OK  m10-defs-not-restored exit=1 desktop:1f/12p  applied 15x
+      want: textures (the page forgets the block)
+      fails: an accessibility palette fills the bars with textures the slide holds  [desktop]
+OK  m12-restored-choice-lost exit=1 desktop:1f/12p  applied 14x
+      want: coming back (the choice the browser put back)
+      fails: the slide on show is the checked radio’s after leaving the page and co  [desktop]
+OK  m13-radios-ungrouped exit=1 desktop:6f/7p  applied 14x
+      want: keyboard (arrows need one group)
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop]
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+      fails: expanding opens the layout on show, from the button and from the slide  [desktop]
+      fails: the slide on show is the checked radio’s after leaving the page and co  [desktop]
+      fails: the switch reads in every palette the site offers, light and dark  [desktop]
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+OK  m14-change-ignored exit=1 desktop:5f/8p  applied 13x
+      want: keyboard, nothing moves, expand (the island ignores the radios)
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop]
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+      fails: expanding opens the layout on show, from the button and from the slide  [desktop]
+      fails: the slide on show is the checked radio’s after leaving the page and co  [desktop]
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+OK  m15-chosen-by-color-only exit=1 desktop:1f/12p  applied 17x
+      want: marked by more than color (thicker border)
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+OK  m16-no-forced-colors-fill exit=1 desktop:1f/12p  applied 17x
+      want: the choices (high contrast fill)
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+OK  m17-group-unnamed exit=1 desktop:8f/5p  applied 14x
+      want: every test that finds the group by its name
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop]
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+      fails: expanding opens the layout on show, from the button and from the slide  [desktop]
+      fails: the slide on show is the checked radio’s after leaving the page and co  [desktop]
+      fails: the switch reads in every palette the site offers, light and dark  [desktop]
+      fails: in a 320 px window no label of the switch is cut and the frame stays i  [desktop]
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+OK  m18-chip-shorter-than-touch exit=1 desktop:0f/13p mobile-touch:1f/12p  applied 34x
+      want: the choices (44 px for a finger), on a touch project
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [mobile-touch]
+OK  m19-webkit-ring-rule-gone exit=1 desktop:0f/13p webkit-tablet:2f/9p  applied 30x
+      want: keyboard (ring after an arrow), on WebKit
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [webkit-tablet]
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [webkit-tablet]
+OK  m20-ring-on-any-focus exit=1 desktop:2f/11p mobile-touch:2f/11p  applied 32x
+      want: keyboard (a pointer draws no ring)
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop, mobile-touch]
+      fails: the switch reads in every palette the site offers, light and dark  [desktop, mobile-touch]
+OK  m21-island-never-says-keys exit=1 desktop:0f/13p webkit-tablet:2f/9p  applied 23x
+      want: keyboard (ring after an arrow), on WebKit
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [webkit-tablet]
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [webkit-tablet]
+OK  m22-forced-ring-keeps-accent exit=1 desktop:1f/12p  applied 17x
+      want: the choices (high contrast ring)
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+OK  m23-pointer-keeps-keys exit=1 desktop:1f/12p mobile-touch:1f/12p webkit-phone:1f/10p  applied 37x
+      want: keyboard (a pointer or a tap after the keys draws no ring)
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop, mobile-touch, webkit-phone]
+OK  m25-layers-fade exit=1 desktop:2f/11p  applied 17x
+      want: the choices (no motion to reduce)
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+OK  m26-forced-keeps-inner-line exit=1 desktop:1f/12p  applied 17x
+      want: the choices (high contrast: no accent line inside the fill)
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+OK  m27-switch-shows-early exit=1 desktop:3f/10p  applied 17x
+      want: nothing to press before the slides, or when the script fails
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+      fails: without the island’s script the frame keeps its caption and its size,   [desktop]
+      fails: the frame says why it is empty, and offers nothing to press  [desktop]
+OK  m28-failure-line-always exit=1 desktop:3f/10p mobile-touch:3f/10p  applied 34x
+      want: the failure line stays away while loading and with JavaScript off
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop, mobile-touch]
+      fails: without the island’s script the frame keeps its caption and its size,   [desktop, mobile-touch]
+      fails: the frame says why it is empty, and offers nothing to press  [desktop, mobile-touch]
+OK  m29-failure-line-never exit=1 desktop:1f/12p  applied 17x
+      want: without the script the frame says so
+      fails: without the island’s script the frame keeps its caption and its size,   [desktop]
+OK  m32-no-placeholder exit=1 desktop:2f/11p  applied 16x
+      want: not loaded yet is not failed (the island holds a placeholder)
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+      fails: the frame says why it is empty, and offers nothing to press  [desktop]
+OK  m30-touch-swallowed exit=1 desktop:0f/13p mobile-touch:5f/8p webkit-phone:5f/6p  applied 36x
+      want: by touch: a finger that chooses nothing fails the touch projects only
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [mobile-touch, webkit-phone]
+      fails: nothing moves when the slides arrive, or when the layout changes  [mobile-touch, webkit-phone]
+      fails: expanding opens the layout on show, from the button and from the slide  [mobile-touch, webkit-phone]
+      fails: the slide on show is the checked radio’s after leaving the page and co  [mobile-touch, webkit-phone]
+      fails: without the baked file the three layouts draw live, and the switch and  [mobile-touch, webkit-phone]
+OK  m33-live-all-waterfall exit=1 desktop:1f/12p  applied 14x
+      want: without the baked file each layer draws its own layout
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+OK  m37-live-draws-nothing exit=1 desktop:1f/12p  applied 14x
+      want: without the baked file the layouts draw live
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+OK  m38-rest-never-idles exit=1 desktop:11f/2p  applied 11x
+      want: the other two slides follow with nothing pressed
+      fails: the choices: each is big enough to hit, and the chosen one is marked b  [desktop]
+      fails: the keyboard works the layout switch: one tab stop, arrows, announced   [desktop]
+      fails: expanding opens the layout on show, from the button and from the slide  [desktop]
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+      fails: the slide on show is the checked radio’s after leaving the page and co  [desktop]
+      fails: the slide follows the palette and the mode a reader picks in the site’  [desktop]
+      fails: an accessibility palette fills the bars with textures the slide holds  [desktop]
+      fails: the switch reads in every palette the site offers, light and dark  [desktop]
+      fails: axe finds nothing in the scene, in light and dark  [desktop]
+      fails: without the baked file the three layouts draw live, and the switch and  [desktop]
+      fails: in a 320 px window no label of the switch is cut and the frame stays i  [desktop]
+OK  m39-all-at-once exit=1 desktop:1f/12p  applied 14x
+      want: the slide on show is drawn first, alone
+      fails: nothing moves when the slides arrive, or when the layout changes  [desktop]
+OK  r2-hidden-layouts-never-load exit=1 desktop:2f/0p  applied 2x
+      want: reader alarms: a slide host with no frame is not passed over
+      fails: docs: no shipped preview paints an authoring alarm to a reader  [desktop]
+      fails: docs: EVERY inspected preview frame is really watched  [desktop]
+BAD m34-label-clipped exit=0 desktop:0f/13p  applied 17x
+      want: at 320 px no label is cut and the frame stays inside the page
+OK  n1-footer-track exit=1 desktop:1f/6p mobile:1f/6p gecko:0f/7p webkit-phone:1f/6p webkit-tablet:0f/7p  applied 30x
+      want: the home page is no wider than a 320 px window
+      fails: / is no wider than a 320 px window  [desktop, mobile, webkit-phone]
+40 arms; 1 bad: ['m34-label-clipped']
