@@ -96,12 +96,14 @@ const menuFailsAlone = async ({ page }: { page: Page }) => {
 	try {
 		await openOnline(page, origin, 'read');
 		await expect(page.getByRole('button', { name: CHROME.editThisSlide })).toBeVisible({ timeout: 30_000 });
+		// Mounted but hidden at Read. Its code has to be in before the cut, or the editor is what fails.
+		await expect(page.locator('.cm-content').first()).toBeAttached({ timeout: 30_000 });
 		await workerStoreSettled(page);
 		expect(hits.filter((p) => /\/_astro\/menu\./.test(p)), 'the menu was fetched online, so nothing here can fail').toEqual([]);
 		await cutNetwork(server);
 
 		// The boundary that caught the failed load logs it. Checked any sooner, the strip is up on a broken build as well.
-		const caught = () => page.waitForEvent('console', { predicate: (m) => m.text().includes('[ErrorBoundary] caught'), timeout: 60_000 });
+		const caught = () => page.waitForEvent('console', { predicate: (m) => /\[ErrorBoundary\] caught (The slide menu|Feybon Studio)/.test(m.text()), timeout: 60_000 });
 		const up = async () => {
 			await expect(railButtons(page).first()).toBeVisible({ timeout: 30_000 });
 			await expect(page.locator('.cm-content, .ProseMirror').first()).toBeVisible({ timeout: 30_000 });
