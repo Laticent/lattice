@@ -127,6 +127,14 @@ async function openFoundry(user: ReturnType<typeof userEvent.setup>) {
 	await within(await findRegion(REGION.main, { timeout: 15000 })).findByRole('button', { name: /^Layout$/ }, { timeout: 15000 });
 }
 
+/** Wait for the Present dialog. Present is a `React.lazy` boundary too (StudioShell.tsx `PresentOverlay`), and its
+ *  loader pulls the authoring core with it: measured cold at 1.3-1.4 s idle and 2.4-2.7 s at 2x CPU load, over
+ *  the 1 s default on every run. The tests passed only when the Studio's idle warm-up had fetched it first. Same
+ *  explicit budget as `editorReady` and `openFoundry`. */
+function openPresent() {
+	return findPopup('dialog', { name: 'Present' }, { timeout: 15000 });
+}
+
 const CATALOG = [
 	{ name: 'kpi', bucket: 'inventory', description: 'Key metrics as big numbers', skeleton: '<!-- @meta{layout=kpi} -->\n\n## Metrics\n\n1. 100\n   - Done' },
 	{ name: 'quote', bucket: 'statement', description: 'A pull quote', skeleton: '<!-- @meta{layout=quote} -->\n\n> Words.\n\n— Someone' },
@@ -358,8 +366,14 @@ describe('Studio — every top-bar control responds', () => {
 			});
 		}
 		await user.upload(input, file);
-		// The new deck is created, titled from the first heading, and made active.
-		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
+		// The new deck is created, titled from the first heading, and made active. Wait on the cheap signal (the
+		// title's text in the top bar), then check the accessible button once. One `findByRole` with the 1 s default
+		// was a deadline tighter than a loaded runner (F4, flaky-tests note): at 4x CPU load the title arrived in
+		// 0.4-1.1 s, and each role query over the Studio's DOM took another 0.3-1.1 s; CI ran out at 3.4 s (docs-test
+		// job 161596614093). The 15 s budget is a hang guard, sized as `editorReady` sizes its own.
+		const topBar = await findRegion(REGION.topBar);
+		await waitFor(() => expect(topBar.textContent).toMatch(/Acme Annual Review/), { timeout: 15000 });
+		expect(within(topBar).getByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/Acme Annual Review/);
 	});
 
@@ -830,7 +844,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Present Play/Pause toggles and shows the live teleprompter', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await findPopup('dialog', { name: 'Present' });
+		const dialog = await openPresent();
 		// One Play (2026-07-12 redesign): narrates + advances. Captions run even muted.
 		const dock = within(dialog).getByRole('button', { name: 'Play the presentation' });
 		await user.click(dock);
@@ -847,7 +861,7 @@ describe('Studio — Foundry + Present dock respond', () => {
 	it('Present → Rehearse mode (Practice) surfaces pacing + coaching', async () => {
 		const user = await setup();
 		await user.click(screen.getByRole('button', { name: 'Present' }));
-		const dialog = await findPopup('dialog', { name: 'Present' });
+		const dialog = await openPresent();
 		const d = within(dialog);
 		await user.click(d.getByRole('button', { name: 'Rehearse' }));
 		// The transport becomes a rehearsal clock, with an on-pace indicator.
