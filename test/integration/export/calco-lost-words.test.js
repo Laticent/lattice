@@ -9,12 +9,11 @@
  * Slow tier: one CLI render and one Chromium launch.
  */
 const { test, describe, before, after } = require('node:test');
-const { CSS_READER, withCssReader } = require('../../helpers/calco-css-reader.js');
+const { CSS_READER, openDeck } = require('../../helpers/calco-css-reader.js');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { readSlide, restoreSlide } = require('@laticent/calco');
-const { trackPageWork } = require('../../helpers/page-settle');
 const { ROOT, runEmulator } = require('../../helpers/render');
 
 /** A range that starts after a line break gets an empty box first, at the end of the line above, as Safari on an iPhone gives it. */
@@ -67,11 +66,7 @@ describe('calco: every word hidden from the picture is in the file', () => {
   });
 
   const read = async (stub) => {
-    const page = await withCssReader(await browser.newPage());
-    const settled = await trackPageWork(page);
-    await page.setViewport({ width: 1280, height: 720 });
-    await page.goto(`file://${html}`, { waitUntil: 'load' });
-    await settled();
+    const page = await openDeck(browser, html);
     if (stub) await page.evaluate(stub);
     const slides = [];
     for (const slide of await page.$$('section[data-feybon-slide]')) {
