@@ -69,3 +69,20 @@ builds from `.scratch/p9/arms/<name>`; `main7` is `main` `534d56f31`, `fix6` is 
 | Two ordinary windows, `main` | WebKit | 0 of 10 lost a whole line |
 
 Samples are in `samples/4701-*.jsonl`. `samples/4641-preview.jsonl` is a stopped set on #4641's old head: do not count it.
+
+## #4641 at `afa4c90ff` against `main` `534d56f31`: a second tab opened over unsaved text
+
+Desktop size, 10 runs each. Type a word right after opening, open a second tab, type there, go back to the first tab.
+
+| | #4641 right | `main` right |
+|---|---|---|
+| Chromium, one processor core for all tabs | 10 | 0 (line comes back) |
+| WebKit, one core | 5 (line comes back in 5) | 0 (line comes back) |
+| Chromium, no limit | 10 | 5 (line lost in 5) |
+| WebKit, no limit | 9 (line comes back in 1) | 8 (line comes back in 2) |
+
+- Full logs: `samples/4641-afa4c90ff/`, one run per line, with the time of every write. `order-nostop` is the one-core case, `order-nolimit` the other.
+- **Reading the logs:** `deck-file-write` also marks text sent to the slide checker, which is not a save. In `order-nolimit` a `kind` line after it
+  says which it is. In `order-nostop` only the writes that hold a tab's word without the older one (`0,1,...`) are sure to be saves.
+  `set-4641-saves.py <folder> <case>` uses only those.
+- A file path cannot be logged: the message to the storage worker carries a content hash.

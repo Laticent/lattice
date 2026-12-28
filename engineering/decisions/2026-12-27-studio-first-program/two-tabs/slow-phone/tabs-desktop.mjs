@@ -1,4 +1,4 @@
-// SIZE=desktop (1440x900, no touch) or phone; BROWSER=webkit, chromium or firefox (firefox is written but was never run here: tabs on one site can share a process there, so leave PAUSE unset). Everything else as slow-phone.mjs, which this extends.
+// SIZE=desktop (1440x900, no touch) or phone; BROWSER=webkit or chromium. Everything else as slow-phone.mjs, which this extends.
 // Three tabs on a slow phone: the iPhone Simulator script's own steps (sim-steps.mjs) in Playwright's WebKit at phone size.
 // CPU: a cgroup quota shared by all tabs, in percent of one core. LAG: set on the server. STORE: ms added to each vault write and file read.
 // PAUSE: when a tab leaves the front it is told it is hidden and, after so many ms, its whole process stops (SIGSTOP) until it is
@@ -10,7 +10,7 @@ import { twoTabsCase } from './sim-steps.mjs'; import { switchCase } from './swi
 const pw = createRequire('/home/user/feybon/docs/')('playwright'); const B = process.env.BROWSER || 'webkit'; const DESK = process.env.SIZE === 'desktop';
 const env = process.env; const nap = (ms) => new Promise((f) => setTimeout(f, ms));
 const PAUSES = env.PAUSE ? env.PAUSE.split(',').map(Number) : [null]; const STORE = +(env.STORE || 0); const DUTY = env.DUTY ? env.DUTY.split('/').map(Number) : null; const START = +(env.START || 0);
-const kids = (root) => { const L = execFileSync('ps', ['-eo', 'pid,ppid,args'], { maxBuffer: 1 << 26 }).toString().split('\n').map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean); if (B === 'webkit') return L.filter((x) => /WPEWebProcess/.test(x[3].split(' ')[0]) && x[2] === String(root)).map((x) => +x[1]); const under = new Set([String(root)]); for (let i = 0; i < 6; i++) for (const x of L) if (under.has(x[2])) under.add(x[1]); if (B === 'firefox') return L.filter((x) => under.has(x[1]) && x[3].includes('-contentproc') && /\stab$/.test(x[3].trim())).map((x) => +x[1]); return L.filter((x) => under.has(x[1]) && x[3].includes('--type=renderer') && !x[3].includes('--extension-process')).map((x) => +x[1]); };
+const kids = (root) => { const L = execFileSync('ps', ['-eo', 'pid,ppid,args'], { maxBuffer: 1 << 26 }).toString().split('\n').map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean); if (B === 'webkit') return L.filter((x) => /WPEWebProcess/.test(x[3].split(' ')[0]) && x[2] === String(root)).map((x) => +x[1]); const under = new Set([String(root)]); for (let i = 0; i < 6; i++) for (const x of L) if (under.has(x[2])) under.add(x[1]); return L.filter((x) => under.has(x[1]) && x[3].includes('--type=renderer') && !x[3].includes('--extension-process')).map((x) => +x[1]); };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 const watch = ({ STORE }) => {
 	if (window.top !== window) return;
@@ -22,7 +22,7 @@ const watch = ({ STORE }) => {
 	const dec = new TextDecoder(); const bytes = (d, out = [], depth = 0) => { if (!d || depth > 3) return out; if (typeof d === 'string') out.push(d); else if (d instanceof ArrayBuffer || ArrayBuffer.isView(d)) out.push(dec.decode(d)); else if (typeof d === 'object') for (const v of Object.values(d)) bytes(v, out, depth + 1); return out; };
 	const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, x) {
 		if (!this.__p9 && !(m && typeof m === 'object')) return post.call(this, m, x);
-		const t = bytes(m).join(' '); if (/SEED|TABONE|TABTWO|TABTHREE/.test(t) && t.length < 400000) { say(`${t.includes('The room gets it') ? 'deck-file' : 'update-file'}-write`, t); if (!this.__p9) { this.__p9 = 1; this.addEventListener('message', () => console.log(`P9 ${Date.now()} worker-answered`)); } }
+		const t = bytes(m).join(' '); if (/SEED|TABONE|TABTWO|TABTHREE/.test(t) && t.length < 400000) { say(`${t.includes('The room gets it') ? 'deck-file' : 'update-file'}-write`, t); console.log(`P9 ${Date.now()} kind ${m.op === 'put' ? (m.bytes.some((b) => b < 9) ? 'save-edits' : 'save-text') : `not-a-save:${m.op ?? 'other'}`}`); if (!this.__p9) { this.__p9 = 1; this.addEventListener('message', () => console.log(`P9 ${Date.now()} worker-answered`)); } }
 		if (!STORE) return post.call(this, m, x); setTimeout(() => post.call(this, m, x), STORE);
 	};
 	if (STORE && window.FileSystemFileHandle) { const g = FileSystemFileHandle.prototype.getFile; FileSystemFileHandle.prototype.getFile = async function () { await new Promise((f) => setTimeout(f, STORE)); return g.call(this); }; }
@@ -31,8 +31,8 @@ const KIND = env.KIND || 'three';
 for (let r = 0; r < +(env.RUNS || 1); r++) {
 	const grace = PAUSES[(r + START) % PAUSES.length]; const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p9-wk-')); const cg = `/sys/fs/cgroup/cpu/p9-${process.pid}`; const t0 = Date.now(); const log = []; const ms = () => Date.now() - t0;
 	if (env.CPU) { fs.mkdirSync(cg, { recursive: true }); fs.writeFileSync(`${cg}/cpu.cfs_period_us`, '50000'); fs.writeFileSync(`${cg}/cpu.cfs_quota_us`, String(+env.CPU * 500)); }
-	const ctx = await pw[B].launchPersistentContext(dir, { ...(B === 'chromium' ? { executablePath: '/opt/pw-browsers/chromium', args: ['--disable-features=BackForwardCache,SpareRendererForSitePerProcess'] } : {}), ...(DESK ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 402, height: 714 }, ...(B === 'firefox' ? {} : { isMobile: true }), hasTouch: true }), deviceScaleFactor: 1, serviceWorkers: 'block' });
-	const root = execFileSync('ps', ['-eo', 'pid,args'], { maxBuffer: 1 << 26 }).toString().split('\n').filter((l) => l.includes(dir) && (B === 'webkit' ? /MiniBrowser/.test(l.trim().split(/\s+/)[1]) : !l.includes('--type=') && !l.includes('-contentproc'))).map((l) => +l.trim().split(/\s+/)[0]).sort((x, y) => y - x)[0];
+	const ctx = await pw[B].launchPersistentContext(dir, { ...(B === 'chromium' ? { executablePath: '/opt/pw-browsers/chromium', args: ['--disable-features=BackForwardCache,SpareRendererForSitePerProcess'] } : {}), ...(DESK ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 402, height: 714 }, isMobile: true, hasTouch: true }), deviceScaleFactor: 1, serviceWorkers: 'block' });
+	const root = execFileSync('ps', ['-eo', 'pid,args'], { maxBuffer: 1 << 26 }).toString().split('\n').filter((l) => l.includes(dir) && (B === 'webkit' ? /MiniBrowser/.test(l.trim().split(/\s+/)[1]) : !l.includes('--type='))).map((l) => +l.trim().split(/\s+/)[0]).sort((x, y) => y - x)[0];
 	await ctx.addInitScript(watch, { STORE });
 	const seen = new Set(kids(root)); let front = null; let id = 0; const tabs = new Map();
 	const own = (t) => { for (const p of kids(root)) if (!seen.has(p)) { seen.add(p); t.pids.push(p); if (env.CPU) fs.writeFileSync(`${cg}/cgroup.procs`, String(p)); } };
