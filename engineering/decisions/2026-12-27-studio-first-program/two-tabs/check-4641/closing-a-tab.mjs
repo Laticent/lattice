@@ -1,0 +1,23 @@
+// How a tab goes away right after typing (#4617): Ctrl+W in a visible Chromium, Playwright's closes, and leaving the page.
+import { execFileSync } from 'node:child_process'; 
+import fs from 'node:fs'; import { createRequire } from 'node:module';import os from 'node:os'; import path from 'node:path'; 
+
+const { chromium } = createRequire('/home/user/feybon/docs/')('playwright'); const PORT = process.env.H2; const ARM = process.env.ARM; const U = `https://localhost:${PORT}/studio/`; const nap = (ms) => new Promise((f) => setTimeout(f, ms));
+const args = [`--ignore-certificate-errors-spki-list=${fs.readFileSync(`/tmp/feybon-h2-spki-${PORT}`, 'utf8').trim()}`];
+const until = async (f, ms = 60000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = await f().catch(() => null); if (v) return v; await nap(25); } return null; };
+const live = (p) => until(() => p.evaluate(() => { const e = document.getElementById('studio-ssr-shell'); return document.readyState !== 'loading' && (!e || !!e.dataset.handoff); }));
+const editor = async (p, nth) => { await until(() => p.evaluate(() => { const vis = [...document.querySelectorAll('.ProseMirror')].some((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'); if (vis) return true; const c = [...document.querySelectorAll('[aria-label="Compose — rich editor"]')].find((e) => e.getClientRects().length && !e.closest('[inert]')); c?.click(); return false; })); await p.evaluate((n) => { const pm = [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length && getComputedStyle(e).visibility === 'visible'); pm.focus(); const s = getSelection(); s.selectAllChildren(pm.querySelectorAll('h1,h2')[n]); s.collapseToEnd(); }, nth); };
+const text = (p) => p.evaluate(() => [...document.querySelectorAll('.ProseMirror')].find((e) => e.getClientRects().length)?.textContent ?? '');
+const stamp = () => { if (window.top !== window) return; let last = 0; addEventListener('keydown', (e) => { if (!e.ctrlKey && e.key.length === 1) last = Date.now(); }, true); for (const n of ['beforeunload', 'pagehide']) addEventListener(n, () => { if (last && window.__mark) { try { localStorage.setItem(`t-${n}`, String(Date.now() - last)); } catch {} } }); };
+for (const step of process.env.STEPS.split(',')) for (let r = 0; r < +(process.env.RUNS || 1); r++) {
+	const [mode, wait, idle] = step.split(':'); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p9-close-')); const ctx = await chromium.launchPersistentContext(dir, { executablePath: '/opt/pw-browsers/chromium-1243/chrome-linux64/chrome', headless: false, args, viewport: null, serviceWorkers: 'block' }); await ctx.addInitScript(stamp); let o = {};
+	try {
+		const open = async () => { const p = await ctx.newPage(); await p.goto(U, { waitUntil: 'commit' }); return p; };
+		const a = await open(); await live(a); await editor(a, 2); await a.keyboard.type(' SEED'); await nap(5000); await a.close();
+		const q = await open(); await live(q); await nap(4000); await editor(q, 1); const p = await open(); await live(p); await nap(5000); await p.bringToFront(); await editor(p, 0); await p.evaluate(() => { window.__mark = true; }); let closed = false; p.on('close', () => { closed = true; });
+		await p.keyboard.type(' TABONE'); const typed = (await text(p)).includes('TABONE'); if (+wait) await nap(+wait);
+		if (mode === 'ctrlw') { execFileSync('xdotool', ['key', '--clearmodifiers', 'ctrl+w']); await until(async () => closed, 5000); } else if (mode === 'unload') { await p.close({ runBeforeUnload: true }); await until(async () => closed, 5000); } else if (mode === 'abrupt') await p.close(); else if (mode === 'away') { p.goto(`https://localhost:${PORT}/studio/component-catalog.json`).catch(() => {}); await nap(30); }
+		await q.bringToFront(); if (idle) await nap(+idle); await editor(q, 1); const heard0 = (await text(q)).includes('TABONE'); await q.keyboard.type(' TABTWO'); await nap(7000); const t = await q.evaluate(() => ({ before: localStorage.getItem('t-beforeunload'), hide: localStorage.getItem('t-pagehide') })); await q.close(); const z = await open(); await live(z); await editor(z, 0); await nap(1500); const x = await text(z); const n = ['SEED', 'TABONE', 'TABTWO', 'The room gets it'].map((w) => x.split(w).length - 1).join(','); o = { ok: n === '1,1,1,1', n, typed, closed, heard0, ...t };
+	} catch (e) { o = { ok: false, threw: e.message.slice(0, 160) }; }
+	console.log(JSON.stringify({ arm: ARM, mode, wait: +wait, idle: +(idle || 0), ...o })); await ctx.close().catch(() => {}); fs.rmSync(dir, { recursive: true, force: true });
+}
