@@ -316,7 +316,7 @@ with it undone; the Present e2e (warm, cold and an in-place edit, one copy per e
 under CPU load in Chromium, Firefox and WebKit.
 
 **A first visit (2026-12-27, #4590).** The lite tier's "bakes nothing" held only once a tier was saved: a first visit wrote
-its slide before the tier was known, so a lite device baked anyway (measured: 382 MB against 281 MB). The page now answers
+its slide before the tier was known, so a lite device baked anyway (measured: 351 MB against 291 MB, after a collection). The page now answers
 before a frame loads the bake: `2026-11-12-device-capability-tiers.md` §3.3. The question covers a page's
 first bake only. A page that has baked and then drops to Lite carries on as before, new palettes included: the pass that
 draws also holds the glow of the slide on screen through an edit. Its next visit bakes nothing

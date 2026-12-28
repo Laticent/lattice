@@ -7,7 +7,7 @@ import { expect, gotoStudio, livePreview, test } from './studio-fixture';
 // ── A first visit builds finish glows only for a device that turns out FULL (#4590) ───────────
 //
 // Each baked glow is about 8 MB unpacked. A first visit has no saved tier, so the first slide is written before the tier is
-// known; it used to bake regardless, about 100 MB on a device that then read LITE. The frame now asks the page
+// known; it used to bake regardless, about 60 MB on a device that then read LITE. The frame now asks the page
 // (lib/runtime/glow-bake-lazy.mjs `hostAllows`, src/lib/device-gate.ts) and waits for the decision.
 //
 // HARD RULE #32: the runner's machine never decides. Each test fakes the signals the tier reads. The LITE arm waits for the
