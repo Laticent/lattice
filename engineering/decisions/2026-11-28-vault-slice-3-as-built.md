@@ -175,7 +175,7 @@ merge or the save engine. Fixed:
 
 **What remains, as before this change.**
 - **A tab opened mid-save.** It starts from the other tab's unsaved startup copy and saves that text too, so a line can still
-  double. Holding its save until the first one landed was built and dropped: it lost that tab's own line when the tab closed
+  double, or a line that tab had just changed can come back. Holding its save until the first one landed was built and dropped: it lost that tab's own line when the tab closed
   while it waited.
 - **A deck not yet in the vault.** Every tab writes the whole deck to one localStorage key, so the last tab to save wins.
   Two fixes were built and dropped, each worse than before in some order. Merging into the key read "not seen there yet" as
