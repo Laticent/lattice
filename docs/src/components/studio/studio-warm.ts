@@ -87,6 +87,13 @@ const clipNoticeWarm = warmable(() => import('./ClipNotice'));
 // (StudioShell `withDeckApply` loads them on the click): about 5 KB gzip, warmed even under Save-Data so the strip still
 // works offline.
 const deckApplyWarm = warmable(() => import('./deck-apply'));
+// Backup and restore load on the click (BackupRestore.tsx), so offline the first of each failed (#4712): about 43 KB gzip.
+// Warmed for everyone, Save-Data and LITE included, because the Settings and Library panels that offer them are, and
+// because offline is when a copy of your decks matters most.
+const backupWarm = warmable(() => import('./workspace-backup').then((m) => m.warmBackup()));
+// What a restore adds when the backup holds Library items, about 94 KB gzip more (177 KB on a LITE device), so it follows
+// the surfaces' rule. Without it that restore stops before it writes anything.
+const restoreLibraryWarm = warmable(() => import('./workspace-backup').then((m) => m.warmLibraryRestore()));
 const composeWarm = warmable(() => import('./ComposeView'));
 const presentWarm = warmable(() => Promise.all([import('./PresentOverlay'), import('./narration-projection').then((m) => m.warmNarrationProjection())]));
 const readArticleWarm = warmable(() => Promise.all([import('./ReadArticle'), import('./article-projection').then((m) => m.warmArticleProjection())]));
@@ -222,8 +229,8 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	startTier();
 	// A LITE device prefetches nothing on a guess (device-capability-tiers §4): Compose, Present, the reading view, Foundry
 	// and the font faces load when first opened. That is Save-Data's list plus Foundry, which Save-Data keeps for a browser
-	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice and deck-apply
-	// stay: they are small, and a first edit needs them.
+	// that has opened it. Read after startTier(), which applies this visit's tier synchronously. The clip notice, deck-apply
+	// and backup stay: they are small, and a first edit or a backup needs them.
 	const lite = isLite();
 	const saveData = lite || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 	// Every plugin library the deck uses outside code (the math plugin's typesetter), beside the engine, so its first
@@ -238,13 +245,13 @@ export function startStudioWarmUp({ warmPanels, source, diagramRuntimeUrl, found
 	if (diagramLibs.length) diagramLibWarm ??= warmable(() => Promise.all(diagramLibs.map((u) => fetch(u))));
 	const surfaces = saveData
 		? []
-		: [composeWarm, presentWarm, readArticleWarm, chartKernelWarmFor(source, firstSlide), ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : [])];
+		: [composeWarm, presentWarm, readArticleWarm, chartKernelWarmFor(source, firstSlide), ...libraries, ...(diagramLibs.length && diagramLibWarm ? [diagramLibWarm] : []), restoreLibraryWarm];
 	// The theme step waits for a quiet moment, as the fonts do, so it goes with them at the end: anywhere earlier it
 	// would hold back every warm-up queued behind it while the author keeps typing.
 	const theme = !saveData && themeBase ? [articleThemeWarmFor(themeBase, firstSlide, quiet)] : [];
 	const fonts = !saveData && themeBase ? fontWarmsFor(themeBase, firstSlide, quiet) : [];
 	const shells = themeBase ? [shellWarmFor(themeBase)] : [];
-	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
+	return warmPanels([clipNoticeWarm, deckApplyWarm, ...shells, backupWarm, ...surfaces, ...(foundryUsed && !lite ? [foundryWarm] : []), ...theme, ...fonts]);
 }
 
 /** The key's name before the view was renamed Fabricate → Foundry (2026-12-02). Read once and moved, so a

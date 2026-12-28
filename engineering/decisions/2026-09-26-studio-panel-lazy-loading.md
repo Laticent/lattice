@@ -458,6 +458,23 @@ failed load would have replaced the whole Studio. It is 1.7KB gz and warms for e
 included. Against a build without this change, the first two tests fail
 at the warm-up step ("the warm-up never cached PresentOverlay, ReadArticle, …").
 
+### Backup and restore (2026-12-28, #4712)
+
+Backup and restore load their code on the click, so with no network the first of each failed: "Backup failed: Failed to
+fetch dynamically imported module". A page left open while a new version was published failed the same way. The warm-up
+now fetches that code (`warmBackup` and `warmLibraryRestore` in `workspace-backup.ts`).
+
+| Part | Fetched in the background | Warmed for |
+|---|---|---|
+| A backup, and restoring decks from it | 43 KB gzip in 9 files | everyone, Save-Data and LITE included |
+| What a restore adds for Library items | 94 KB gzip in 9 files (177 KB on a LITE device, which has not loaded the layout core) | everyone, unless Save-Data or LITE |
+
+The first part goes to everyone because the Settings and Library panels that offer it do. On a LITE device or under
+Save-Data, restoring Library items offline still fails unless that browser has done it before. It stops before it writes.
+
+`workspace-backup.ts` no longer re-exports `workspace-backup-meta.ts`. With the re-export, the new `import()` split an
+icon into a startup file of its own (+63 B gzip and one request); without it, the startup files match `main`'s.
+
 ### The chart kernels of the deck on screen (2026-12-11)
 
 The docs site's ESM engine carries no chart kernels; `render-engine.ts` loads the ones a deck names before it renders
