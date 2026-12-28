@@ -13,6 +13,8 @@
 // entire change without executing a line of it. These stub `createObjectURL` so the path under
 // test is the one that ships.
 
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../lib/render-engine', () => ({ renderMarkdown: vi.fn() }));
@@ -113,6 +115,29 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 		expect(minted.length, 'a distinct sheet did not get its own url').toBe(2);
 		// A is still cached — returning to it must not mint a third.
 		expect(backToA).toContain(`href="${minted[0]}"`);
+	});
+
+	it('gives a palette the url it had, every shipped one of them, so a browser holds each parsed sheet once', async () => {
+		const palettes = readdirSync(resolve(process.cwd(), '../palettes'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.endsWith('-dark'));
+		expect(palettes.length).toBeGreaterThan(10);
+		for (let round = 0; round < 3; round++) for (const p of palettes) await tileDoc(`article.feybon{--p:${p.name}}`);
+		expect(minted).toHaveLength(palettes.length);
+	});
+
+	it('keeps only a few sheets of a saved theme, which gets a new one with every edit', async () => {
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			const renderer = createSingleSlideRenderer(base);
+			for (let i = 0; i < 20; i++) {
+				(renderMarkdown as unknown as ReturnType<typeof vi.fn>).mockImplementation(async () => ({ html: HTML, css: `article.feybon{--e:${i}}` }));
+				await renderer.renderInto(document.body.appendChild(document.createElement('figure')), `# Edit ${i}`, false, undefined, { name: 'mine', css: `:root{--e:${i}}` });
+			}
+			expect(minted).toHaveLength(20);
+			vi.advanceTimersByTime(10_000);
+			expect(revoked).toEqual(minted.slice(0, 14));
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('keeps the cascade order: frame box, then the engine sheet, then the author CSS', async () => {

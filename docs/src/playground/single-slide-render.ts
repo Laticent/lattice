@@ -1258,9 +1258,16 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 // file — `single-slide-render.cache-keys.test.ts` exists because one silently served a stale
 // sheet — and serving the wrong 2MB of CSS is a worse failure than a cache miss. `splitModeRule`
 // already holds the text, so keeping it here costs a reference, not a copy.
-const sheetCache = new Map<string, string>();
-/** Enough for the working set a Studio session actually has — a theme, its dark twin, and a
- *  couple mid-edit — without holding blobs for sheets nothing is pointing at any more. */
+const shippedSheets = new Map<string, string>();
+const savedSheets = new Map<string, string>();
+/**
+ * How many shipped palettes' sheets keep their url: every one there is (19 at this writing, a palette and its dark twin share one), with room for a
+ * deck in another size. This is about memory, and it saves by keeping: a browser holds each parsed sheet by its url for as
+ * long as the page lives, revoked or not, about 10 MB apiece in Firefox. With 6 kept, a palette opened again got a new url and
+ * was held twice: ten palettes, four times round, took a Firefox tab from 329 to 632 MB, and with these from 324 to 345.
+ */
+const SHIPPED_SHEETS_MAX = 24;
+/** For a saved theme: enough for the one being edited and its dark twin. Every edit makes a new sheet, and none comes back. */
 const SHEET_CACHE_MAX = 6;
 
 /**
@@ -1382,10 +1389,11 @@ function sharedSheetHref(css: string, themeBase: string, savedCss = ''): string 
 	// in the rule the mode element carries and in blank lines, share one url: a mode toggle then swaps no sheet.
 	const { sheet, ident } = splitModeRule(css);
 	// The text itself is the key: a hash would read all of it here, 60 ms at 4x CPU, and could serve another theme's sheet.
-	const hit = sheetCache.get(ident);
+	const [cache, max] = savedCss ? [savedSheets, SHEET_CACHE_MAX] : [shippedSheets, SHIPPED_SHEETS_MAX];
+	const hit = cache.get(ident);
 	if (hit) {
-		sheetCache.delete(ident); // re-insert at the tail: this is the most recently wanted sheet
-		sheetCache.set(ident, hit);
+		cache.delete(ident); // re-insert at the tail: this is the most recently wanted sheet
+		cache.set(ident, hit);
 		return hit;
 	}
 	try {
@@ -1394,16 +1402,16 @@ function sharedSheetHref(css: string, themeBase: string, savedCss = ''): string 
 		const shipped = absoluteThemeUrls(sheet, themeBase, document.baseURI);
 		const text = absolutizeUrls(savedCss) === savedCss ? shipped : absolutizeUrls(shipped);
 		const url = URL.createObjectURL(new Blob([text], { type: 'text/css' }));
-		sheetCache.set(ident, url);
-		while (sheetCache.size > SHEET_CACHE_MAX) {
-			const oldest = sheetCache.keys().next().value as string | undefined;
+		cache.set(ident, url);
+		while (cache.size > max) {
+			const oldest = cache.keys().next().value as string | undefined;
 			if (oldest === undefined) break;
-			const drop = sheetCache.get(oldest);
-			sheetCache.delete(oldest);
+			const drop = cache.get(oldest);
+			cache.delete(oldest);
 			// A frame that already LOADED this url keeps its stylesheet regardless — revoking frees
 			// the blob, it does not un-style a live document. The case that WOULD bite is a frame
 			// whose srcdoc names this url but has not fetched it yet: revoke first and that tile
-			// paints unthemed, permanently, with nothing to retry. It takes SHEET_CACHE_MAX distinct
+			// paints unthemed, permanently, with nothing to retry. It takes `max` distinct
 			// sheets in flight to reach here at all (a fast theme-cycle), so the window is small and
 			// so is the insurance — hold the blob a few seconds past eviction and let the pending
 			// load win. Worst case is one stale blob alive for that long.
