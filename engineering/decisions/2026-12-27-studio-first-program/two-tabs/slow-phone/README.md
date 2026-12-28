@@ -1,0 +1,43 @@
+# Three tabs on a slow phone (#4641, #4660, #4661, #4617)
+
+The iPhone Simulator run on #4641 failed 3 of 6 cases, and `main` 2 of 6. Desktop runs had not shown it. This recipe runs the
+Simulator script's own steps (`sim-steps.mjs`, copied unchanged from the PR comment) in Playwright's WebKit at 402x714.
+
+```
+node arms-server.mjs 500 <dist of main>:4590:1 <dist of the PR>:4591:1 &
+CPU=60 STORE=150 KIND=three RUNS=1 ARM=main PORT=4590 node slow-phone.mjs                          # slowed only
+CPU=60 STORE=150 KIND=three RUNS=1 ARM=main PORT=4590 PAUSE=100,300,600,1000,2000 node slow-phone.mjs   # and pausing
+```
+
+- `500` on the server: ms before each file is answered. `CPU`: percent of one core for all tabs together (needs root and cgroup v1).
+  `STORE`: ms added to each vault write and file read. Together: a first visit of about 27 s.
+- `PAUSE`: a tab that leaves the front is told it is hidden, and this many ms later its whole process stops (SIGSTOP) until it is in
+  front again. `START=n` picks the n-th value. `DUTY=150/1500` lets a stopped tab run 150 ms in every 1500 ms.
+- Each line is one run, with the times of every write that carries a typed word (`log`, ms since the start).
+- It stands in for iOS; it is not iOS. Playwright's WebKit never hides or pauses a tab by itself, so a plain run cannot show this.
+
+## Result, 20 runs each, `main` `9f6c7d254`, #4641 `05cfc9c7e`
+
+| Condition | `main` | #4641 |
+|---|---|---|
+| Slowed only | 1 right, 19 doubled | 20 right |
+| Slowed, hidden tabs paused | 10 right, 10 lost a word | 10 right, 10 lost a word |
+
+## How a word is lost
+
+1. The tab writes its unsaved text to the startup copy as it hides (`flushActiveDeck`, `saveSource`), then stops before its vault save.
+2. Another tab saves the deck. The vault moves on from the text the first tab's copy names as its base.
+3. The first tab closes before its save ends. The next start finds the copy, sees a base that is not the vault's text, takes it for
+   "another tab's newer save", and drops it. That copy was the only one with the word.
+
+## My view of the doubled line, written before reading the other session's
+
+Not reproduced yet; this is from the code and the traces above.
+
+1. Tab 2 types and hides. Its text goes to the shared startup copy at once, its vault save starts and is paused.
+2. Tab 3, opened earlier but stopped while loading, runs now and starts from that copy. It shows tab 2's unsaved word as its own
+   text (seen in the traces: tab 3 shows `1,1,1,0` while no vault write holds the word yet).
+3. Tab 3 saves that text from the older vault text, so tab 2's word goes in as tab 3's edit. When tab 2 runs again, its own save puts
+   the word in a second time. The merge cannot tell the two apart, because they were made by two tabs.
+
+This is #4661. Pausing makes the gap in step 1 last seconds in place of milliseconds. `main` has the same path.
