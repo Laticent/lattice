@@ -54,6 +54,9 @@ async function shown(page: Page, title: string) {
 test('switching palettes and modes fetches each palette once and packs nothing', async ({ page }) => {
 	const sheets = await open(page);
 	const seen: Record<string, string> = {};
+	await paste(page, deck('palette: cuoio', 'First palette'));
+	await shown(page, 'First palette');
+	expect(sheets).not.toContain('feybon.packed.css');
 	for (const [i, [palette, mode]] of ([['cuoio', 'light'], ['indaco', 'light'], ['indaco', 'dark'], ['onyx', 'dark'], ['a11y-deuteranopia', 'light'], ['cuoio', 'light'], ['indaco', 'light']] as const).entries()) {
 		await paste(page, deck(`palette: ${palette}\ncolor-mode: ${mode}`, `Visit ${i}`));
 		const slide = await shown(page, `Visit ${i}`);
@@ -64,9 +67,42 @@ test('switching palettes and modes fetches each palette once and packs nothing',
 	}
 	expect(new Set(Object.values(seen)).size, 'each palette showed its own colors').toBe(4);
 	const count = (file: string) => sheets.filter((f) => f === file).length;
-	// The welcome deck brought the pane base, which draws a deck without panes too: no second download.
+	// The welcome deck brought the pane base, which draws a deck without panes too. The second palette brings the smaller one.
+	await expect.poll(() => count('feybon.packed.css')).toBe(1);
 	for (const file of ['feybon.packed-panes.css', 'indaco.css', 'onyx.css', 'a11y-deuteranopia.css']) expect(count(file), file).toBe(1);
-	expect(count('feybon.packed.css')).toBe(0);
+});
+
+// A browser holds the parsed sheet of every address for as long as the page lives, so a new address per visit is memory that never
+// comes back (docs/src/playground/single-slide-render.ts, SHIPPED_SHEETS_MAX).
+test('a palette opened again keeps the address of its sheet', async ({ page }) => {
+	await open(page);
+	const address = () => page.evaluate((sel) => document.querySelector<HTMLIFrameElement>(sel)?.contentDocument?.getElementById('feybon-sheet')?.getAttribute('href'), FRAME);
+	const visit = async (palette: string, title: string) => {
+		await paste(page, deck(`palette: ${palette}`, title));
+		await shown(page, title);
+		return address();
+	};
+	const palettes = ['cuoio', 'indaco', 'onyx', 'laguna', 'carta', 'mustard', 'brina', 'atelier'];
+	const first: Array<string | null | undefined> = [];
+	for (const p of palettes) first.push(await visit(p, `First ${p}`));
+	expect(new Set(first).size, 'each palette has its own sheet').toBe(palettes.length);
+	for (const [i, p] of palettes.entries()) expect(await visit(p, `Again ${p}`), p).toBe(first[i]);
+});
+
+test('palettes still draw from the pane base when the smaller one cannot be had', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(String(e)));
+	await page.route('**/feybon.packed.css', (route) => route.abort());
+	await open(page);
+	const failed = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/feybon.packed.css'));
+	for (const p of ['cuoio', 'indaco']) {
+		await paste(page, deck(`palette: ${p}`, `Slide ${p}`));
+		await shown(page, `Slide ${p}`);
+	}
+	await failed;
+	await paste(page, deck('palette: onyx', 'After the failure'));
+	expect((await shown(page, 'After the failure')).unpacked).toBe(false);
+	expect(errors).toEqual([]);
 });
 
 test('a second switch that lands while the first palette is still loading wins', async ({ page }) => {
