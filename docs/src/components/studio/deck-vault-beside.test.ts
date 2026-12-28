@@ -1,0 +1,260 @@
+// @vitest-environment node
+// A page beside others on the real deck store: a deck deleted, made again or given a new history while text typed here or in a
+// closed page still waits (#4617). Each order lost, doubled or brought back text, or hung a new tab, in an earlier build of #4693.
+import 'fake-indexeddb/auto';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openMemoryVault, type VaultHandle } from '@/lib/vault';
+import { installMemoryStorage } from '@/test/memory-storage';
+import { shelfEngine } from './deck-shelf-io';
+import { DeckVault, deckPath } from './deck-vault';
+import { moveDecksIntoVault } from './deck-vault-move';
+import { pinStudioVault } from './media-vault';
+import { decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { typedRecords } from './typed-records';
+
+const mem = installMemoryStorage();
+const T = '# Alpha\n\n- one\n- two\n';
+const T2 = '# Beta\n\n- three\n';
+let vault: VaultHandle;
+// Web Locks shared by "tabs"; a closed tab's locks go.
+type W = { tab: object; go: () => void };
+type Hold = (lock: object | null) => unknown;
+let held: Map<string, W[]>;
+const forTab = (tab: object) => ({
+	request: async (name: string, o: { ifAvailable?: boolean } | Hold, f?: Hold) => {
+		const fn = f ?? (o as Hold);
+		const opt = f ? (o as { ifAvailable?: boolean }) : {};
+		const line = held.get(name) ?? [];
+		held.set(name, line);
+		if (opt?.ifAvailable && line.length) return fn(null);
+		const w: W = { tab, go: () => {} };
+		const ready = new Promise<void>((r) => (w.go = r));
+		line.push(w);
+		if (line[0] === w) w.go();
+		await ready;
+		try {
+			return await fn({});
+		} finally {
+			const was = line[0] === w;
+			const i = line.indexOf(w);
+			if (i >= 0) line.splice(i, 1);
+			if (was) line[0]?.go();
+		}
+	},
+	query: async () => ({ held: [...held].filter(([, l]) => l.length).map(([name]) => ({ name })) }),
+});
+const closeTab = (tab: object) => {
+	for (const l of held.values()) {
+		const was = l[0];
+		l.splice(0, l.length, ...l.filter((w) => w.tab !== tab));
+		if (l[0] !== was) l[0]?.go();
+	}
+};
+let me = {};
+const load = () => {
+	closeTab(me);
+	me = {};
+	vi.stubGlobal('navigator', { locks: forTab(me) });
+	resetShelfForTests();
+};
+const text = async (id = 'deck-a') => (await vault.read(deckPath(id))).text();
+const tick = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+/** Another page: its own engine on the shared vault, locks and localStorage; `stop(path)` hangs a write. */
+async function other(name: string, slot: number, stop: (p: string) => boolean) {
+	const tab = {};
+	const lk = forTab(tab);
+	const mine = globalThis.navigator;
+	vi.stubGlobal('navigator', { locks: lk });
+	void lk.request(`feybon-tab-${name}`, () => new Promise(() => {}));
+	void lk.request(`feybon-deck-slot-${slot}`, () => new Promise(() => {}));
+	const v = Object.create(vault, { write: { value: (...a: Parameters<VaultHandle['write']>) => (stop(a[0]) ? new Promise(() => {}) : vault.write(...a)) } });
+	const records = typedRecords({
+		page: name,
+		pages: async () =>
+			new Set(
+				[...held]
+					.filter(([, l]) => l.length)
+					.map(([n]) => n)
+					.filter((n) => n.startsWith('feybon-tab-'))
+					.map((n) => n.slice(11)),
+			),
+	});
+	const dv = new DeckVault({ vault: v, slot, records } as never);
+	vi.stubGlobal('navigator', mine);
+	return { dv, close: () => closeTab(tab), stop: (f: typeof stop) => (stop = f) };
+}
+beforeEach(async () => {
+	mem.clear();
+	held = new Map();
+	vault = await openMemoryVault();
+	pinStudioVault(vault as never);
+	load();
+	mem.set(
+		'feybon-studio-deck-index',
+		JSON.stringify([
+			{ id: 'deck-a', title: 'A', builtin: false },
+			{ id: 'deck-b', title: 'B', builtin: false },
+		]),
+	);
+	mem.set(SRC_PREFIX + 'deck-a', JSON.stringify(T));
+	mem.set(SRC_PREFIX + 'deck-b', JSON.stringify(T2));
+	await moveDecksIntoVault({ pack: async () => new Blob(['z']) });
+	await deckVaultSettled();
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	saveActiveDeck('deck-a', 0);
+});
+afterEach(() => {
+	pinStudioVault(undefined);
+	vi.unstubAllGlobals();
+});
+
+it('a deck deleted on another device keeps the text typed here while the delete waited', async () => {
+	saveSource('deck-a', `${T}- l1\n`, { fromShell: true });
+	await deckVaultSettled();
+	const shown: string[] = [];
+	const off = onDeckMerged((e: { text: string }) => shown.push(e.text));
+	const dv = (await shelfEngine()) as DeckVault;
+	let go!: () => void;
+	void dv.withDeckLock('deck-a', () => new Promise<void>((r) => (go = r)));
+	await tick();
+	const rm = dv.syncRemove('deck-a');
+	saveSource('deck-a', `${T}- l1\n- l2\n`, { fromShell: true });
+	await tick();
+	go();
+	await rm;
+	await deckVaultSettled();
+	off();
+	expect(await text().catch(() => 'NO FILE')).toBe(`${T}- l1\n- l2\n`);
+});
+
+it('a new tab loads beside a tab paused in a save', async () => {
+	const b = await other('bbb', 9, () => false);
+	await b.dv.save('deck-a', T, `${T}- b0\n`);
+	b.stop((p) => p.endsWith('.md'));
+	void b.dv.save('deck-a', `${T}- b0\n`, `${T}- b0\n- b1\n`);
+	await tick();
+	load();
+	const r = await Promise.race([decksReady().then(() => 'ready'), tick(1500).then(() => 'HUNG')]);
+	saveSource('deck-b', `${T2}- typed in b\n`);
+	await tick(200);
+	b.close();
+	await tick(50);
+	expect(r).toBe('ready');
+});
+
+it('another tab turns its pending file into an update file while this one reads it', async () => {
+	const b = await other('bbb', 9, () => false);
+	saveSource('deck-a', `${T}- a1\n`, { fromShell: true });
+	await deckVaultSettled(); // this tab has the doc open
+	await b.dv.save('deck-a', `${T}- a1\n`, `# B\n${T}- a1\n`);
+	const dv = (await shelfEngine()) as DeckVault;
+	const real = vault.read.bind(vault);
+	let once = true;
+	vault.read = (async (p: string) => {
+		if (once && p.includes('/pending/')) {
+			once = false;
+			await b.dv.promoteAll();
+		}
+		return real(p);
+	}) as never;
+	const got = await dv.hear('deck-a').catch((e: Error) => `REJECTED ${e.message}`);
+	vault.read = real;
+	expect(got).toBe(`# B\n${T}- a1\n`);
+});
+
+it('sync opens a deck that has edits waiting here', async () => {
+	let bad = false;
+	const c = await other('ccc', 12, () => false);
+	await c.dv.save('deck-a', T, `${T}- c1\n`);
+	const rw = vault.write.bind(vault);
+	vault.write = (async (p: string, d: never, m: never) => {
+		if (bad) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+		return rw(p, d, m);
+	}) as never;
+	bad = true;
+	await c.dv.save('deck-a', `${T}- c1\n`, `${T}- c1\n- c2\n`).catch(() => {});
+	bad = false;
+	const o = await other('ooo', 13, () => false);
+	await o.dv.remove('deck-a'); // deleted in another tab, restored in this one
+	await c.dv.restore('deck-a');
+	await c.dv.syncRefresh('deck-a');
+	const { merged } = await c.dv.save('deck-a', `${T}- c1\n- c2\n`, `${T}- c1\n- c2\n- c3\n`);
+	expect(merged).toBe(`${T}- c1\n- c2\n- c3\n`);
+});
+
+it('the vault opens late: a line typed, then deleted', async () => {
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	const io = await import('./deck-shelf-io');
+	io.reset();
+	pinStudioVault({
+		get deviceId() {
+			return undefined;
+		},
+	} as never);
+	const mv = await import('./media-vault');
+	const spy = vi.spyOn(mv, 'studioVault').mockRejectedValueOnce(new Error('no chunk'));
+	pinStudioVault(vault as never);
+	const ok1 = await io.queueSave('deck-a', T, `${T}- gone\n`);
+	await shelfEngine(); // another deck's work opens the vault
+	await io.queueSave('deck-a', `${T}- gone\n`, T);
+	spy.mockRestore();
+	expect(ok1).toBe(false);
+	expect(await text()).toBe(T);
+});
+
+it("a closed page's text taken in, then the deck deleted and restored", async () => {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	try {
+		const b = await other('bbb', 9, () => false);
+		await b.dv.save('deck-a', T, `${T}- b0\n`);
+		b.stop((p) => p.includes('/pending/'));
+		void b.dv.save('deck-a', `${T}- b0\n`, `${T}- b0\n- b1\n`);
+		await tick();
+		b.close();
+		const d = await other('ddd', 10, () => false);
+		await d.dv.fullText('deck-a'); // takes the record in (the move back, or any catch-up)
+		await d.dv.remove('deck-a');
+		await d.dv.restore('deck-a');
+		for (let i = 0; i < 3; i++) {
+			await d.dv.save('deck-a', `${T}- b0\n`, `${T}- b0\n`);
+			vi.setSystemTime(Date.now() + 11_000);
+		}
+		expect(await text()).toContain('- b1');
+	} finally {
+		vi.useRealTimers();
+	}
+});
+
+it('a deck deleted and made again from the same first text', async () => {
+	const S0 = '# Welcome\n\n- x\n';
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('w', S0, S0);
+	a.close();
+	const b = await other('bbb', 9, (p) => p.includes('/pending/'));
+	void b.dv.save('w', S0, `${S0}- old\n`);
+	await tick();
+	b.close();
+	const d = await other('ddd', 10, () => false);
+	await d.dv.remove('w');
+	d.close();
+	const e = await other('eee', 11, () => false);
+	const { merged } = await e.dv.save('w', S0, `${S0}- new\n`);
+	expect(merged).toBe(`${S0}- new\n`);
+});
+
+it('the history replaced while a page has the deck open', async () => {
+	const a = await other('aaa', 8, () => false);
+	await a.dv.save('deck-a', T, `${T}- a1\n`);
+	const b = await other('bbb', 9, () => false);
+	const cur = await text();
+	await b.dv.dropHistory('deck-a');
+	await b.dv.save('deck-a', cur, `${cur}- b1\n`);
+	const { merged } = await a.dv.save('deck-a', `${T}- a1\n`, `${T}- a1\n- a2\n`);
+	expect(merged.split('# Alpha').length).toBe(2);
+});
+
+it.todo("a page's cut-off first save, beside a closed page's record (step 3 of #4693: the startup copy names its state)");

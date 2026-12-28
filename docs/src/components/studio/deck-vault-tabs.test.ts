@@ -12,6 +12,7 @@ import { SETTLE_MS, typedRecords } from './typed-records';
 vi.mock('@/lib/vault/path', async (real) => ({ ...(await real<object>()), sha256: async (b: Uint8Array) => createHash('sha256').update(b).digest('hex') }));
 
 const ID = 'deck';
+const DECK_LOCK = `feybon-deck-doc:${ID}`;
 const START = '# A\n\n## S1\n\nx\n\n## S2\n\ny\n';
 const count = (text: string, line: string) => text.split('\n').filter((l) => l === line).length;
 function random(seed: number) {
@@ -30,6 +31,7 @@ const drain = () => new Promise<void>((r) => setImmediate(r));
 function lockTable() {
 	const lines = new Map<string, { tab: object; go: () => void }[]>();
 	return {
+		free: (name: string) => !lines.get(name)?.length,
 		forTab: (tab: object) => ({
 			request: async (name: string, _o: unknown, fn: () => unknown) => {
 				const line = lines.get(name) ?? [];
@@ -59,19 +61,22 @@ function lockTable() {
 	};
 }
 
-type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; text: string; base: string; saving: boolean; asleep: boolean; unsure: Map<string, 'in' | 'out'>; handed: Map<string, 'in' | 'out'> };
+type Tab = { name: string; dv: DeckVault; steps: ((fail: boolean) => void)[]; text: string; base: string; saving: boolean; asleep: boolean; changing?: () => void; unsure: Map<string, 'in' | 'out'>; handed: Map<string, 'in' | 'out'> };
 
-async function run(seed: number, o: { steps: number; first: boolean }): Promise<string[]> {
+async function run(seed: number, o: { steps: number; first: boolean; more?: boolean }): Promise<string[]> {
 	const r = random(seed);
+	vi.spyOn(Math, 'random').mockImplementation(random(seed ^ 0x5eed)); // page ids: Yjs orders two inserts at one place by id
 	const log = (...a: unknown[]) => process.env.TABS_LOG && console.log(...a);
 	const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
 	const files = new Map<string, { data: Uint8Array; revision: number }>();
+	const trash = new Map<string, { data: Uint8Array; revision: number; purgeAt?: number }>();
 	const local = new Map<string, string>();
 	/** The store as it was after each change: another tab can see it up to 1.5 s late (Firefox, WebKit). */
 	const past: { at: number; was: Map<string, string> }[] = [{ at: 0, was: new Map() }];
 	const changed = () => void past.push({ at: clock, was: new Map(local) });
 	const locks = lockTable();
 	let tabs: Tab[] = [];
+	let replaced = false;
 	const want = new Map<string, 'in' | 'out' | 'any'>([['x', 'in'], ['y', 'in']]);
 	let [names, lines, seq, revision, clock, noRoom] = [0, 0, 0, 0, 1_000_000, false];
 	const md = () => (files.has(deckPath(ID)) ? new TextDecoder().decode(files.get(deckPath(ID))?.data) : null);
@@ -93,7 +98,11 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 		const vault = {
 			deviceId: async () => 'dev',
 			nextSeq: () => step(() => ++seq),
-			list: (dir: string) => step(() => [...files].filter(([p]) => p.startsWith(`${dir}/`)).map(([path, f]) => ({ path, revision: f.revision }) as Entry)),
+			list: (dir: string, opts?: { tombstones?: boolean }) =>
+				step(() => {
+					const under = (m: typeof trash) => [...m].filter(([p]) => p.startsWith(`${dir}/`)).map(([path, f]) => ({ path, revision: f.revision, ...(f.purgeAt && { purgeAt: f.purgeAt }) }) as Entry);
+					return [...under(files), ...(opts?.tombstones ? under(trash) : [])];
+				}),
 			read: (p: string) => step(() => {
 				const f = files.get(p);
 				if (!f) throw missing();
@@ -103,8 +112,18 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 				files.set(p, { data: typeof d === 'string' ? new TextEncoder().encode(d) : d.slice(), revision: ++revision });
 				return { path: p, revision } as Entry;
 			}, true),
-			remove: (p: string) => step(() => {
-				if (!files.delete(p)) throw missing();
+			remove: (p: string, opts?: { trash?: boolean }) => step(() => {
+				const f = files.get(p);
+				if (!f) throw missing();
+				if (opts?.trash !== false) trash.set(p, { ...f, purgeAt: ++revision });
+				files.delete(p);
+			}),
+			restore: (p: string) => step(() => {
+				const f = trash.get(p);
+				if (!f) throw missing();
+				if (files.has(p)) throw Object.assign(new Error('taken'), { code: 'exists' });
+				trash.delete(p);
+				files.set(p, { data: f.data, revision: ++revision });
 			}),
 			watch: () => () => {},
 		};
@@ -172,7 +191,7 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 			.then(
 				(landed) => {
 					log(t.name, 'landed', JSON.stringify(landed));
-					sure(t, landed, handed);
+					if (landed !== null) sure(t, landed, handed);
 				},
 				() => log(t.name, 'refused'),
 			)
@@ -188,6 +207,7 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 	};
 	const close = (t: Tab) => {
 		log(t.name, 'closed', t.asleep ? 'asleep' : '');
+		t.changing?.(); // a delete it had under way may have been done
 		tabs = tabs.filter((x) => x !== t);
 		locks.close(t);
 		t.steps = [];
@@ -211,6 +231,42 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 		throw new Error('a save never ended');
 	};
 
+	/** What else changes a deck beside the tabs that type in it. */
+	const more = (t: Tab) => {
+		const only = process.env.TABS_ONLY;
+		const k = only ? Number(only) : r();
+		if (k < 0.35) void t.dv.syncCompact(ID).catch(() => {});
+		else if (k < 0.7) {
+			// Another program edited the synced deck.md: sync hands over its text and the state that deck.md was written from.
+			const text = md();
+			const stamp = files.get(`.feybon/decks/${ID}/head.json`);
+			if (text === null || !stamp || !locks.free(DECK_LOCK)) return;
+			const l = `o${lines++}`;
+			log(t.name, 'adopts', l);
+			want.set(l, 'any');
+			type Stamp = { sha256: string; head: string; prev?: Stamp };
+			const now = JSON.parse(new TextDecoder().decode(stamp.data)) as Stamp;
+			const sha = createHash('sha256').update(text).digest('hex');
+			const head = [now, now.prev].find((h) => h?.sha256 === sha)?.head; // the stamp goes first: a stop between the two leaves deck.md behind
+			if (!head) return;
+			void t.dv.syncAdopt(ID, [{ text: text.replace('## S2\n', `## S2\n${l}\n`), key: l }], head).then(() => want.set(l, 'in'), () => {});
+		} else if (k < 0.9 || !tabs.some((x) => x !== t && x.dv.hasWaiting(ID))) {
+			// The deck is deleted, brought back from the Trash, or given a new history. Which of the lines from before are left
+			// depends on who typed them where; none may be doubled, and what is typed from here on counts as before.
+			const unsay = () => {
+				for (const l of want.keys()) want.set(l, 'any');
+				for (const x of tabs) x.unsure.clear();
+			};
+			unsay();
+			t.changing = unsay;
+			replaced = true;
+			log(t.name, k < 0.8 ? 'syncRemove' : k < 0.9 ? 'restore' : 'dropHistory');
+			void (k < 0.8 ? t.dv.syncRemove(ID) : k < 0.9 ? t.dv.restore(ID) : t.dv.dropHistory(ID)).catch(() => {}).then(() => {
+				unsay();
+				t.changing = undefined;
+			});
+		}
+	};
 	if (!o.first) {
 		const t = open();
 		void t.dv.moveIn(ID, START).then(() => (t.saving = false));
@@ -261,6 +317,7 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 		else if (k < 0.977) void t.dv.promoteAll().catch(() => {});
 		else if (k < 0.985) void t.dv.syncRefresh(ID).catch(() => {});
 		else noRoom = !noRoom;
+		if (o.more && r() < 0.03 && tabs.includes(t) && !t.asleep) more(t);
 		await drain();
 	}
 	noRoom = false;
@@ -284,28 +341,38 @@ async function run(seed: number, o: { steps: number; first: boolean }): Promise<
 		await finish(last);
 	}
 	const text = md() ?? '';
+	if (md() === null && ![...want].some(([l, w]) => w === 'in' && !(replaced && local.size && l.startsWith('l')))) return []; // deleted, and nobody typed on
 	if (!files.size && ![...want].some(([l, w]) => w === 'in' && l.startsWith('l'))) return []; // a first visit that saved nothing
 	const bad: string[] = [];
+	// Two limits of a deck deleted under open tabs. A tab that never learned another one had saved its line brings the line
+	// back with the deck, so it can be there twice (and once after one copy is deleted). And a record typed on the old history waits for step 5 of #4693, which
+	// recovers it into a deck of its own.
+	const before = (l: string) => replaced && /^[lo]/.test(l);
 	if (text !== last.dv.textOf(ID)) bad.push('deck.md trails the doc');
 	if (count(text, '# A') !== 1) bad.push(`the deck is there ${count(text, '# A')} times`);
 	for (const [l, w] of want) {
 		const c = count(text, l);
-		if (c > 1) bad.push(`${l} doubled`);
-		else if (w === 'in' && !c) bad.push(`${l} lost`);
-		else if (w === 'out' && c) bad.push(`${l} back`);
+		if (c > 1 && !before(l)) bad.push(`${l} doubled`);
+		else if (w === 'in' && !c && !([...local.values()].length && before(l))) bad.push(`${l} lost`);
+		else if (w === 'out' && c && !before(l)) bad.push(`${l} back`);
 	}
-	if ([...local.keys()].length) bad.push(`${local.size} records left`);
+	if (local.size && !replaced) bad.push(`${local.size} records left`);
 	return bad;
 }
 
 describe('several tabs on one deck, in random orders', () => {
 	const [from, n] = [Number(process.env.TABS_FROM ?? 1), Number(process.env.TABS_N ?? 60)];
-	it.each([{ first: false }, { first: true }])('every accepted line once, every deleted line gone (first visit: $first)', async ({ first }) => {
+	it.each([
+		{ first: false, more: false },
+		{ first: true, more: false },
+		{ first: false, more: true },
+	])('every accepted line once, every deleted line gone (first visit: $first, other changes: $more)', async ({ first, more }) => {
 		const wrong: string[] = [];
 		for (let s = from; s < from + n; s++) {
-			const bad = await run(s, { steps: 160, first });
+			const bad = await run(s, { steps: 160, first, more });
 			if (bad.length) wrong.push(`${s}: ${bad.join(', ')}`);
 		}
+		if (process.env.TABS_ALL) console.log(wrong.join("\n"));
 		expect(wrong.slice(0, 12), `${wrong.length} of ${n}`).toEqual([]);
 	}, 1_200_000);
 });

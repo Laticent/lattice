@@ -197,43 +197,38 @@ const LOADING_CLIENT = 0x3fffffff;
  * Build a deck's doc from its base and update files. Order does not matter: the vault lists files by path, which is
  * not causal order (`dev-10` before `dev-9`, `pending/` before `updates/`), and Yjs parks an early update until what
  * it depends on arrives. So every file is applied first, and only what is STILL unplaceable after all of them counts
- * as made against history this doc lacks (finding 2b-ii). Those are found by adding the files back in rounds until a
- * round makes no progress, and the doc is rebuilt without them. An update applied twice is a no-op.
+ * as made against history this doc lacks (finding 2b-ii). Those are taken out in rounds until the rest fits whole, and the
+ * doc is rebuilt without them. An update applied twice is a no-op.
  *
- * When something was set aside, the doc gets a fresh random client id: a set-aside file may hold clocks of the slot's
- * own client, and reusing them for new text would put two items under one id.
+ * `clientID` must be a new one (`pageClient`): a set-aside file may hold clocks of an earlier page's id, and reusing them
+ * for new text would put two items under one id.
  */
 export function loadDoc(clientID: number, base: Uint8Array | null, updates: readonly { name: string; bytes: Uint8Array }[]): LoadedDoc {
-	const fresh = (parts: Uint8Array[]) => {
+	const of = (parts: Uint8Array[]) => {
 		const d = deckDoc(LOADING_CLIENT);
 		for (const u of parts) Y.applyUpdate(d, u);
 		return d;
 	};
 	const root = base ? [base] : [];
-	let doc = fresh(root);
-	if (hasPending(doc)) throw new Error('the deck base is not a whole document');
-	for (const u of updates) Y.applyUpdate(doc, u.bytes);
+	if (base && hasPending(of(root))) throw new Error('the deck base is not a whole document');
+	let good = [...updates];
+	let doc = of([...root, ...good.map((u) => u.bytes)]);
 	const pending: string[] = [];
-	if (hasPending(doc)) {
-		const good: Uint8Array[] = [...root];
-		let rest = [...updates];
-		for (let progress = true; progress && rest.length; ) {
-			progress = false;
-			const next: typeof rest = [];
-			for (const u of rest) {
-				const probe = fresh([...good, u.bytes]);
-				if (hasPending(probe)) next.push(u);
-				else {
-					good.push(u.bytes);
-					progress = true;
-				}
-			}
-			rest = next;
-		}
-		pending.push(...rest.map((u) => u.name));
-		doc = fresh(good);
+	while (hasPending(doc)) {
+		// Two files that each hold what the other needs stay parked when applied in turn. As one update they fit.
+		doc = of([Y.mergeUpdates([...root, ...good.map((u) => u.bytes)])]);
+		if (!hasPending(doc)) break;
+		// A file goes when it does not fit on what did find its place. Those that needed it go in the next round.
+		doc.store.pendingStructs = null;
+		doc.store.pendingDs = null;
+		const placed = Y.encodeStateAsUpdate(doc);
+		const stray = good.filter((u) => hasPending(of([placed, u.bytes])));
+		if (!stray.length) stray.push(...good); // never seen: nothing is dropped, every file waits
+		pending.push(...stray.map((u) => u.name));
+		good = good.filter((u) => !stray.includes(u));
+		doc = of([...root, ...good.map((u) => u.bytes)]);
 	}
-	doc.clientID = pending.length ? Math.floor(Math.random() * (LOADING_CLIENT - 1)) + 1 : clientID;
+	doc.clientID = clientID;
 	return { doc, pending };
 }
 
@@ -382,6 +377,16 @@ export function compactDoc(bases: readonly Uint8Array[], updates: readonly { nam
 	const kept = updates.filter((u) => !left.has(u.name));
 	return { base: Y.mergeUpdates([...bases, ...kept.map((u) => u.bytes)]), absorbed: kept.map((u) => u.name) };
 }
+
+/** Whether `doc` has every item `other` has: false when `other` stands on a history `doc` does not share. */
+export function covers(doc: Y.Doc, other: Y.Doc): boolean {
+	const have = Y.decodeStateVector(Y.encodeStateVector(doc));
+	for (const [client, clock] of Y.decodeStateVector(Y.encodeStateVector(other))) if ((have.get(client) ?? 0) < clock) return false;
+	return true;
+}
+
+/** How far each page's edits go in `update`: client id to clock. */
+export const clocksOf = (update: Uint8Array): Map<number, number> => Y.parseUpdateMeta(update).to;
 
 /** True when `bases` already hold every struct and every delete of `update`: applying it changes nothing and leaves
  *  nothing pending. Decides whether a doc file another device compacted away may go here too. */

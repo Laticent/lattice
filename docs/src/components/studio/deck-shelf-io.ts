@@ -175,6 +175,11 @@ function landedKept(id: string, source: string, merged: string, n: number): void
 	writeUnsaved(all);
 }
 
+/** Edits whose landing never started go into the doc before any newer one. */
+function handIn(dv: DeckVault, id: string): void {
+	for (const x of unsent.get(id) ?? []) dv.edit(id, x);
+	unsent.delete(id);
+}
 /** The shelf's record of a landing: the vault holds `merged`, and `sent` was the newest save when it started. */
 function landed(id: string, sent: string, merged: string): void {
 	shelfOf().vaultText.set(id, merged);
@@ -209,7 +214,10 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 		if (shelfOf().shelf.has(id)) shelfOf().writeBootCache(id);
 		return Promise.resolve(true);
 	}
-	if (now && !w?.edits.length) now.edit(id, e, fromHydrate);
+	if (now && !w?.edits.length) {
+		handIn(now, id);
+		now.edit(id, e, fromHydrate);
+	}
 	else if (w) w.edits[fromHydrate ? 'unshift' : 'push'](e);
 	if (w) return w.done;
 	const mine = { edits: now ? [] : [e], done: Promise.resolve(true) };
@@ -220,12 +228,12 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			// text) is known first and goes in ahead of what was typed since (the red team's finding 2).
 			if (!fromHydrate) await shelfOf().decksReady().catch(() => {});
 			if (waiting.get(id) === mine) waiting.delete(id);
-			const late = [...(unsent.get(id) ?? []), ...mine.edits.splice(0)];
-			unsent.delete(id);
-			for (const x of late) dv.edit(id, x, fromHydrate);
+			handIn(dv, id);
+			for (const x of mine.edits.splice(0)) dv.edit(id, x, fromHydrate);
 			const sent = lastSaved.get(id) ?? source;
 			const seq = lastSeq.get(id) ?? n;
 			const merged = await dv.land(id);
+			if (merged === null) return; // the deck is gone and nothing was typed for it: nothing to tell
 			landed(id, sent, merged);
 			landedKept(id, sent, merged, seq);
 			// The cache says so at once, even with a newer save still queued: its base moves with `fromSum`, so a reload
@@ -248,6 +256,18 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 	);
 	waiting.set(id, mine);
 	return mine.done;
+}
+/** Land what other pages left waiting for `id`, behind this page's own work on it, and show the result. */
+function landRecords(dv: DeckVault, id: string): void {
+	void queue(
+		id,
+		async () => {
+			const text = await dv.land(id);
+			const shown = shelfOf().shelf.get(id)?.text;
+			if (text !== null && !waiting.has(id) && text !== shown) heardDeck(id, text, lastSaved.get(id));
+		},
+		true,
+	).catch(() => {}); // the records stay where they are for the next landing
 }
 /** `keep`: the text of a deck with no vault file of its own, written first so the remove sends it to the Trash
  *  (studio-store `purgeDeckDelete`). `typed`: the text is the deck's own (its key or shelf), not a canonical stand-in.
@@ -534,8 +554,6 @@ export async function hydrate(): Promise<void> {
 		throw err;
 	}
 	const { texts, unreadable } = read;
-	// What closed pages typed and could not save goes in first, so a cut-off save in a boot slot is not added a second time.
-	for (const id of dv.recordDecks()) if (texts.has(id) && !shelfOf().hasLegacySource(id)) await dv.land(id).then((t) => texts.set(id, t), () => {});
 	const index = shelfOf().loadIndex();
 	const staged = shelfOf().stagedIds();
 	let changed = false;
@@ -572,13 +590,15 @@ export async function hydrate(): Promise<void> {
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
 	const held = await heldLocks();
+	const recorded = new Set(dv.recordDecks());
 	await shelfHold();
 	const unsaved = Object.fromEntries(Object.entries(readUnsaved()).filter(([, k]) => !k.by || !held.has(k.by)));
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		const mine = shelfOf().shelf.get(id)?.text;
 		const cache = caches.find((c) => c?.id === id);
-		if (cache && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
+		// Until the startup copy names its own state (#4693, step 3), a page's own record stands for the cut-off save.
+		if (cache && !recorded.has(id) && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
 			// The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text,
 			// and make any save typed since diff from there too, so the cut-off lines are not read as deleted.
 			shelfOf().vaultText.set(id, text);
@@ -590,6 +610,8 @@ export async function hydrate(): Promise<void> {
 		if (savingOrReplayed(id, text, unsaved[id])) continue;
 		heardDeck(id, text);
 	}
+	// What other pages typed and could not save. Never waited for: a paused tab may hold the deck's lock.
+	for (const id of recorded) if (texts.has(id) && !shelfOf().hasLegacySource(id)) landRecords(dv, id);
 	dropStaleKept(Object.keys(unsaved).filter((id) => !unreadable.includes(id)));
 	rewriteBootSlots();
 	exposeShelfDrop();

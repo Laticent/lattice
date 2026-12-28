@@ -21,6 +21,8 @@ export type TypedRecords = {
 	decks(): string[];
 	/** `r` is in the vault: it goes, when its page is closed and it is still what was taken in. */
 	taken(r: TypedRecord): Promise<void>;
+	/** `deck` was deleted: every page's entry for it goes. A page that still holds text for it writes its own again. */
+	clear(deck: string): void;
 };
 
 // One character per byte: base64 would make a pasted picture a third bigger.
@@ -83,6 +85,9 @@ export function typedRecords({ page, pages, storage = localStorage, makeRoom, no
 			keys()
 				.filter((k) => deckOf(k) === deck)
 				.flatMap((k) => parse(k, storage.getItem(k) ?? '') ?? []),
+		clear(deck) {
+			for (const k of [mine + deck, ...keys().filter((x) => deckOf(x) === deck)]) storage.removeItem(k);
+		},
 		decks: () => [...new Set(keys().map(deckOf))],
 		async taken(r) {
 			if ((await pages()).has(r.page)) return void closedAt.delete(r.page);

@@ -401,3 +401,33 @@ describe('what an open deck doc keeps in memory', () => {
 		expect(ytext.toString()).toBe(lines.join('\n'));
 	});
 });
+
+describe('loading files that need each other', () => {
+	it('places them all, and sets aside only the one that fits nowhere', () => {
+		// Page A types, page B types behind it, A types behind that and goes on. One file holds B's edit and A's last one,
+		// another holds A's first two: each needs something from the other. Yjs parks both when they are applied in turn.
+		const type = (doc: Y.Doc, text: string) => {
+			const before = Y.encodeStateVector(doc);
+			doc.getText(DECK_TEXT).insert(doc.getText(DECK_TEXT).length, text);
+			return Y.encodeStateAsUpdate(doc, before);
+		};
+		const [a, b] = [deckDoc(2), deckDoc(3)];
+		const a1 = type(a, 'one ');
+		Y.applyUpdate(b, a1);
+		const b1 = type(b, 'two ');
+		Y.applyUpdate(a, b1);
+		const a2 = type(a, 'three ');
+		const a3 = type(a, 'four');
+		const files = [Y.mergeUpdates([b1, a3]), a1, Y.mergeUpdates([a1, a2])];
+		const turn = deckDoc(8);
+		for (const u of files) Y.applyUpdate(turn, u);
+		expect(hasPending(turn), 'applied in turn').toBe(true);
+
+		const other = deckDoc(9);
+		type(other, 'gone ');
+		const updates = [...files, type(other, 'stray')].map((bytes, i) => ({ name: `f${i}`, bytes }));
+		const { doc, pending } = loadDoc(7, null, updates);
+		expect(docText(doc)).toBe('one two three four');
+		expect(pending).toEqual(['f3']);
+	});
+});
