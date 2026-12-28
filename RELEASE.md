@@ -1,9 +1,10 @@
 # Releasing `@laticent/feybon` and its libraries
 
 > **Status: Changesets, manually triggered, cut in two phases across a merge.**
-> A release publishes up to fourteen packages to npm, each on its own version
-> line: `@laticent/feybon` and the thirteen libraries in
-> `tools/release-packages.js` `PUBLISH_SET`. **Release (prepare)**
+> A release publishes up to sixteen packages to npm: `@laticent/feybon`, the
+> thirteen libraries, each on its own version line, and the unscoped `feybon` and
+> `faybon` names, which share the engine's version (all in
+> `tools/release-packages.js` `PUBLISH_SET`). **Release (prepare)**
 > (`.github/workflows/release.yml`, `workflow_dispatch`) runs `changeset version`
 > and puts the result up as a **pull request with auto-merge already on**, so the
 > merge queue lands it unattended. **Release (publish)** (`release-publish.yml`)
@@ -58,7 +59,15 @@ else of the source moved: `feybon.js`, `lib/`, `palettes/` and the docs stay at
 the root. Its `prepack` runs `npm run build` at the root, then
 `tools/stage-engine-package.js`, which hard-links every `files` entry (and the
 `design/README.md` npm adds from a packed folder) into `packages/feybon/`;
-its `postpack` removes them again. The staged paths are gitignored. The folder
+its `postpack` removes them again, all but `README.md`. The staged paths are gitignored.
+The README stays because `npm publish` reads the manifest a second time AFTER
+`postpack` (npm's `lib/commands/publish.js`, through `@npmcli/package-json`
+`prepare()`) and sends that second read to the registry, whose `readme` field is
+the page npmjs.com shows. With the README removed, `1.0.0-rc.1` went out with no
+README on npmjs.com. The next `prepack` replaces the kept copy, so a publish never
+sends a stale one (`test/unit/tools/engine-publish-readme.test.js`). That README is
+the root `README.md`, so every image and link in it is absolute: a relative path
+resolves against npmjs.com and breaks. The folder
 exists so Changesets can version `@laticent/feybon` as a workspace
 (`engineering/decisions/2026-10-07-first-npm-release.md` §8, option A). The
 dev CLI and the installed one read the version through
@@ -94,9 +103,9 @@ the root's `$puppeteer` override needs a root dependency of the same range
   own Laticent/cabina repository (`tools/build-kit-repos.mjs`, held back by
   `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
   fails if an internal fleet path reaches the packed file list. The
-  tarball is ~38 MB packed, ~128 MB unpacked, 2,724 files (measured 2026-12-26); the
-  bundled `dist/feybon.js` and `dist/feybon-runtime.js` are
-  the bulk of it.
+  tarball is ~27 MB packed, ~93 MB unpacked, 2,724 files (measured 2026-12-27); the
+  largest parts are the engine source, the built JavaScript, the Mermaid libraries and
+  the fonts. The same test fails when it passes 29 MB or a shipped file carries an inline source map.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
   (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
@@ -120,6 +129,48 @@ That listing is the root tarball's, file for file: on 2026-11-22 both shipped
 empty. `test/integration/export/installed-package.test.js` stages a copy and
 installs from it on every PR.
 
+### The unscoped names: `feybon` and `faybon`
+
+Two more packages publish beside the engine so the obvious commands work:
+
+- **`feybon`** (`packages/feybon-alias/`). Its `feybon` bin runs `@laticent/feybon`'s
+  own bin in the same process, so `npx feybon deck.md deck.pdf` works with nothing
+  installed. It copies none of the CLI: it reads the bin path from the engine's
+  manifest. It depends on `@laticent/feybon` at exactly its own version.
+- **`faybon`** (`packages/faybon-alias/`), a typo guard. Its `faybon` bin prints
+  "did you mean feybon?" on stderr, then runs `feybon`'s bin, on which it depends
+  at exactly its own version. npm treats a package with no genuine function as name
+  squatting ([Package Name Disputes](https://docs.npmjs.com/policies/disputes):
+  "Package names are considered squatted if the package has no genuine function"),
+  so it forwards rather than only printing a hint.
+
+**One version for all three.** `.changeset/config.json` `fixed` holds
+`@laticent/feybon`, `feybon` and `faybon` as one group, so `changeset version`
+moves them together and rewrites each exact pin to the new version.
+`tools/release-packages.js` `LOCKSTEP` refuses a release where a version or pin
+differs, or the group is missing. Both READMEs point to `@laticent/feybon`, and
+both are AGPL-3.0-only, like the engine.
+
+**Their first publish needs the token, and lands in a user account.** npm can
+attach a trusted publisher only to a package that exists, so the first version of
+each goes out with `NPM_TOKEN`. An unscoped package belongs to the npm user who
+publishes it first, not to the `@laticent` organization. npm's docs say a granular
+token set to **All packages** reaches "all packages the user account has access
+to" ([Creating and viewing access
+tokens](https://docs.npmjs.com/creating-and-viewing-access-tokens)); they do not
+say whether that covers a name that does not exist yet. *Unverified until rc.2.*
+If the token cannot create them, the run publishes everything else, tags it, and
+fails naming `feybon` and `faybon`. Then, as the owner:
+
+1. On your own machine, logged in with 2FA (`npm whoami`), check out the release
+   commit and run `npm run build`.
+2. `cd packages/feybon-alias && npm publish --tag next --access public`, then the
+   same in `packages/faybon-alias`. Drop `--tag next` for a version without a
+   pre-release suffix.
+3. Attach their trusted publishers (the terminal loop below covers both).
+4. Run **Actions → Release (publish) → Run workflow** on `main`. It finds both on
+   npm and pushes their tags.
+
 **The trial publish** goes one step further: it really publishes. `node
 tools/trial-publish.js` (after `npm run build`) starts a throwaway Verdaccio,
 publishes every non-private `@laticent` library (each through its own prepack)
@@ -138,20 +189,26 @@ upstream release in range a user would get.
 The job publishes through the release's own path, not `npm publish` per
 package: it sets `TRIAL_PUBLISH_COMMAND` to `tools/release-trial.sh`, which runs
 `tools/release.js --prepare` (first release only) and `--publish` in a
-throwaway git worktree, so `changeset publish` puts the fourteen packages on
-the local registry in dependency order. It pushes no tag, makes no GitHub
+throwaway git worktree, so `changeset publish` puts the sixteen packages on
+the local registry in dependency order. A package that has never been released
+(the unscoped names, until rc.2) has no `## <version>` CHANGELOG section yet, so
+the trial gives it a stand-in section in that worktree only; a real run still
+refuses it until a release PR writes the section. It pushes no tag, makes no GitHub
 Release, and leaves the checkout clean.
 
 And install it the way a user will, in an empty directory, before the
 first publish of any new dependency shape:
 
 ```sh
-npm pack --workspaces --pack-destination /tmp/p   # the engine is a workspace too
+npm pack $(node -p "require('./tools/release-packages.js').publishable().map((p) => '-w ' + p.name).join(' ')") \
+  --pack-destination /tmp/p   # every package a release publishes, the engine included
 mkdir /tmp/room && cd /tmp/room && npm init -y && PUPPETEER_SKIP_DOWNLOAD=1 npm i /tmp/p/*.tgz
 npx @laticent/feybon deck.md deck.pdf   # also: node_modules/.bin/fey deck.md deck.pdf (the short bin)
+npx feybon deck.md deck.pdf             # the unscoped name; `npx faybon` adds a "did you mean" line
 ```
 
-`--workspaces` packs every `@laticent/*` workspace, the engine included, so a new dependency can't be left out.
+The list comes from `PUBLISH_SET`, so a new dependency can't be left out. (`--workspaces` also packs the
+private workspaces, and `@laticent/anima` has no builder, so it failed; found 2026-12-27.)
 A hand-kept list here missed `@laticent/segno-markdown` (since renamed `@laticent/segno-languages`), and the install then failed with a
 404 for a package that wasn't published yet (found 2026-11-11, PR #3142).
 
@@ -194,7 +251,9 @@ carries (`1.0.0`, or a candidate `1.0.0-rc.N`; see below) and each library at it
 `1.0.0` or `1.0.0-rc.N`, npm returns 404 for that version, and no
 `@laticent/feybon@*` tag exists at all. Any other unpublished engine version is
 refused, because it means the previous release never finished, and so is a
-hand-set `1.0.0` or `1.0.0-rc.2` once any engine version has shipped.
+hand-set `1.0.0` once any engine version has shipped. The one hand-set version
+allowed after that is the next release candidate (see
+[Release candidates](#release-candidates-for-any-milestone)).
 
 For that release, Release (prepare) archives every pending fragment and
 changeset into `changelog/pre-release-archive.md` (1.0.0's notes are the curated
@@ -206,33 +265,110 @@ before anything reaches npm.
 
 The owner's ruling (#3518, answer 1) puts a candidate first: the engine at
 `1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. We never point
-`latest` at the candidate ourselves (see the unverified note below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
+`latest` at the candidate ourselves; npm does it for a package's first version (see below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
 `tools/release.js` treats `1.0.0-rc.N` exactly like `1.0.0`: a bootstrap that bumps
 nothing. On top of that a pre-release engine changes three things:
 
 - `changeset publish --tag next` for the whole run (the libraries ship with it).
 - The GitHub Release `v1.0.0-rc.1` is marked **pre-release** and never "Latest";
-  its notes open with a release-candidate line, then the curated `release-notes/1.0.0.md`.
+  its notes are the curated `release-notes/1.0.0.md`, with a release-candidate line under its title.
 - It needs no retired August tag: it never touches `v1.0.0`. Release-day step 3
   is due before the real `1.0.0`, not before the candidate.
 
 The candidate's release-day steps are the list below with three changes: step 3
-is optional (the curated notes say the August tag was renamed `v0.9.0`, so doing
-it on the day keeps them true); the release PR is `release: v1.0.0-rc.1` and the
+is optional; the release PR is `release: v1.0.0-rc.1` and the
 GitHub Release `v1.0.0-rc.1`; and step 6 runs `npx @laticent/feybon@next deck.md deck.pdf`.
 
-**After rc.1, the real 1.0.0.** Once `1.0.0-rc.1` is on npm, the next Release
-(prepare) is an ordinary version run: any pending engine changeset, `major`, `minor`
-or `patch`, takes `1.0.0-rc.1` to `1.0.0` (semver drops the pre-release before it
-bumps anything), and library changesets bump their libraries as usual. The renames
-carry `major` changesets, so they supply it. A library changeset alone cannot do
-it: when a library leaves the engine's `^0.1.0` range, Changesets patches the
-engine, and the patch of `1.0.0-rc.1` is `1.0.0`. `tools/release.js` refuses that
-run, so the real `1.0.0` only ever ships on an engine changeset.
-`1.0.0` publishes under `latest`, and its publish still refuses until the August
-`v1.0.0` tag is retired. *Unverified:* whether npm also points `latest` at a
-brand-new package's first version published under `next`; if it does, `npx
-@laticent/feybon` resolves to the candidate until `1.0.0` ships.
+### Release candidates, for any milestone
+
+Release candidates are a standing practice, not a one-off for 1.0 (the owner,
+2026-12-27). Any milestone (1.0.0 now, a later 2.0.0, or a minor with a story) can
+go out as `X.Y.Z-rc.1`, `-rc.2`, … under npm's `next` tag, as many rounds as it
+needs, and is then promoted to `X.Y.Z` under `latest`. Routine releases stay as they
+are, with no candidate. The first use after rc.1 is `1.0.0-rc.2`, to try the new npm
+README and the unscoped `feybon` and `faybon` packages on npm before `1.0.0`.
+
+**Why hand-set, not Changesets pre mode.** Changesets cannot produce the next
+candidate by itself: any bump of `1.0.0-rc.1` is `1.0.0`. Its pre mode
+(`changeset pre enter rc`) can, but it puts every package it bumps on the pre line
+(a `0.1.0` library with a patch becomes `0.1.1-rc.0`), it refuses `changeset
+publish --tag` and publishes under the pre tag (`rc`, not `next`), and while
+`.changeset/pre.json` is on `main` every release is a pre-release, the routine ones
+included. A hand-set candidate touches only the engine and its fixed group.
+
+**Cut a candidate.** A PR sets `packages/feybon/package.json` to the candidate,
+with `package-lock.json` and every exact dependency on the engine moved to match
+(Changesets refuses an exact internal dependency that misses the current version):
+
+- the next round of an open line: `X.Y.Z-rc.<N+1>`, where `X.Y.Z-rc.N` is the
+  newest candidate of `X.Y.Z` on npm;
+- a new line: `X.Y.Z-rc.1`, where `X.Y.Z` is above every release that shipped.
+
+Once it merges, the normal **Release (prepare)** dispatch cuts
+`release: vX.Y.Z-rc.N`. `releaseMode` reads it as **CANDIDATE** when the engine
+version is not on npm and not tagged, and the rules above hold. Then:
+
+- `changeset version` versions the libraries exactly as in any release (a library
+  changeset bumps its library, with no `-rc` suffix; Changesets patches its
+  dependents).
+- The engine's `fixed` group in `.changeset/config.json` (the engine alone, or the
+  engine with `feybon` and `faybon`) is pinned back to the candidate: each member's
+  version, every dependency on a member (its `^` or `~` kept), and the `## <version>`
+  heading Changesets wrote, which becomes `## X.Y.Z-rc.N`, with its dependency lines.
+  The engine's pending changesets are consumed into that section. A member whose
+  section would carry no entry of its own (no changeset moved it, or Changesets
+  wrote only "Updated dependencies") gets one written line, which reads "First
+  release on npm" on a package's first release.
+- A candidate with nothing pending still releases: the engine moved by hand.
+- Publish: `changeset publish --tag next` for the whole run, and the GitHub Release
+  `vX.Y.Z-rc.N` marked pre-release, with the release-candidate banner over the
+  curated `release-notes/X.Y.Z.md` when it exists.
+
+It refuses a skip (rc.3 after rc.1, or a new line that does not start at rc.1), a
+candidate at or below the newest tagged one, a candidate for a version at or below a
+shipped release, a candidate for a version below a candidate line already on
+`next` (the tag never moves backwards), a candidate on top of a release that never
+reached npm (the newest version in the engine's CHANGELOG is not tagged and on npm), a candidate whose release commit already landed (its
+`## <candidate>` section is in the engine's CHANGELOG: run Release (publish)
+instead) and a candidate on top of an `rc.N` that is tagged but not on npm (finish
+that release with a Release (publish) dispatch first). `npm run release:dry` on the
+PR's branch prints `CANDIDATE X.Y.Z-rc.N`, the pinned group and each library's
+declared bump.
+
+While a hand-set candidate sits on `main`, the next Release (prepare) is the
+candidate's: no other release can be cut until it ships. Once it is on npm, a
+libraries-only release works as usual, but any engine changeset promotes the
+candidate (below), so hold engine changesets back while a line is open, or promote.
+
+**Promote to the release.** Once the last candidate is on npm, a PR adds an engine
+changeset with a one-line release note, and the next Release (prepare) dispatch
+cuts `release: vX.Y.Z` (`feybon` and `faybon` move with the engine, being in its
+fixed group). A `patch` always promotes `X.Y.Z-rc.N` to `X.Y.Z`; a `minor` does when
+`Z` is 0, and a `major` when `Y` and `Z` are. `tools/release.js` refuses a bump that
+would pass the target (a `major` on `1.3.0-rc.2` is `2.0.0`). A candidate consumes
+the engine changesets pending when it was cut, so the promotion always needs a new
+one. A library changeset alone cannot promote: when a library leaves the engine's
+range, Changesets patches the engine, and `tools/release.js` refuses that run, so a
+release only ever ships on an engine changeset. `X.Y.Z` publishes under `latest`.
+
+**The candidate's release-day steps** are rc.1's list below with these changes:
+step 1's `release:dry` prints `CANDIDATE X.Y.Z-rc.N`, not `BOOTSTRAP`; step 3 is
+not needed (rc.1 already published past the August tag; the real `1.0.0` still
+needs it); the release PR is `release: vX.Y.Z-rc.N`; step 5 publishes only the
+packages whose version is not on npm yet (the engine, any library a changeset
+bumped, and a new package on its first publish); step 6 runs
+`npx @laticent/feybon@next deck.md deck.pdf`. A package's FIRST publish still needs
+`NPM_TOKEN`: npm attaches a trusted publisher only to a package that already
+exists, so `feybon` and `faybon` cannot publish with OIDC alone (step 7).
+
+**`latest` on a first publish.** *Verified 2026-12-27:* npm points `latest` at a
+brand-new package's first version even when it publishes under `next`
+(`npm view @laticent/feybon dist-tags` shows `latest` and `next` both at
+`1.0.0-rc.1`). So `npx @laticent/feybon` resolves to rc.1 until `1.0.0` ships, and a
+later candidate under `next` does not move `latest`: `npx @laticent/feybon@next`
+gets rc.2. A brand-new package's first candidate, `feybon` and `faybon` included,
+becomes its `latest` until the release ships. The real `1.0.0` also still refuses
+to publish until the August `v1.0.0` tag is retired.
 
 **Release-day steps (issue #3449):**
 
@@ -244,11 +380,14 @@ brand-new package's first version published under `next`; if it does, `npx
    or print it.
 3. Retire the August tag: **Actions → Retire the August tag → Run workflow** on
    `main` (`retire-august-tag.yml`; tick *dry run* first to see the plan). It
-   creates tag `v0.9.0` at the August commit, moves GitHub Release 367506518 onto
-   it as a pre-release named `v0.9.0`, then deletes `v1.0.0`, in that order. It
-   refuses, changing nothing, if either tag sits at another commit or the release
+   deletes the August GitHub Release (367506518), then its tag `v1.0.0`, in that
+   order, after saving the release's JSON, body and asset as a run artifact (kept
+   90 days). No `v0.9.0` is kept (owner, 2026-12-27): GitHub refused both bot tokens
+   a new tag on the August commit, most likely because its workflow files differ
+   from `main`'s, and the commit stays in `main`'s history anyway.
+   It refuses, changing nothing, if `v1.0.0` names another commit or the release
    is on another tag, and skips any step already done, so a second run is a no-op.
-   It touches no other tag and nothing on npm.
+   It touches no other tag or release and nothing on npm.
 4. **Actions → Release (prepare) → Run workflow** on `main`. The release PR
    (`release: v1.0.0`) auto-merges through the queue. Between step 3 and this PR
    merging, nothing else publishes: Release (publish) runs on a push only for a
@@ -289,12 +428,14 @@ it publishes.
 2. Run `npm --version`. `npm trust` on your machine needs 11.15.0 or later (newer than the
    11.5.1 the publish job needs). If it prints less, run `npm install --global npm@^11.15.0`.
 3. No more than two days before the release, run this loop. Cut the list to the packages the
-   release PR names; as written, it covers all fourteen. To see the calls without creating
+   release PR names; as written, it covers all sixteen. To see the calls without creating
    anything, run it once with `--dry-run` added:
 
    ```sh
-   for p in feybon battuta cadenza calco cartiglio fluido lastra lente mosaico ordito segno segno-languages squadra trama; do
-     npm trust github "@laticent/$p" \
+   for p in @laticent/feybon @laticent/battuta @laticent/cadenza @laticent/calco @laticent/cartiglio \
+            @laticent/fluido @laticent/lastra @laticent/lente @laticent/mosaico @laticent/ordito @laticent/segno \
+            @laticent/segno-languages @laticent/squadra @laticent/trama feybon faybon; do
+     npm trust github "$p" \
        --file release-publish.yml \
        --repo Laticent/feybon \
        --env automation \
@@ -343,13 +484,14 @@ hand what the loop just did.
    "Require two-factor authentication and disallow tokens"** → **Update Package Settings**.
    From then on only the trusted publisher (and a person with 2FA) can publish the package.
 
-The fourteen packages (`tools/release-packages.js` `PUBLISH_SET`): `@laticent/feybon`,
+The sixteen packages (`tools/release-packages.js` `PUBLISH_SET`): `@laticent/feybon`,
 `@laticent/battuta`, `@laticent/cadenza`, `@laticent/calco`, `@laticent/cartiglio`,
 `@laticent/fluido`, `@laticent/lastra`, `@laticent/lente`, `@laticent/mosaico`,
 `@laticent/ordito`, `@laticent/segno`, `@laticent/segno-languages`, `@laticent/squadra`,
-`@laticent/trama`.
+`@laticent/trama`, `feybon` and `faybon`. The last two are unscoped, so their checks read
+`npm trust list feybon`, not `@laticent/…`.
 
-**Then retire the token**, in this order, once all fourteen have published through their
+**Then retire the token**, in this order, once all sixteen have published through their
 publisher (step 5 done for each):
 
 1. GitHub: **Settings → Environments → `automation`** → delete the `NPM_TOKEN` secret.
@@ -365,6 +507,14 @@ run publishes only what is still missing.
 *Unverified until the first release after the publishers exist:* the OIDC path itself. No
 publish can run from a pull request, so the first release that publishes a package with a
 publisher is the test, and step 5's `npm view … _npmUser` check is its evidence.
+
+**A first publish npm holds for approval (staged publishing).** npm can hold a new
+package's first version until a maintainer approves it with 2FA: the registry then lists
+only a `0.0.0-stage` placeholder, while `changeset publish` still exits 0 (seen on
+`1.0.0-rc.1`). `tools/release.js` recognizes a package with no version, or only
+`0.0.0-stage`, and ends the run with your step instead of a retry: approve
+`<name>@<version>` on npmjs.com → **Staged Packages**, then run **Release (publish)** again.
+The re-run finds it on npm and pushes its tag.
 
 ## Before a release: the agent-pack check on a capable model
 
@@ -447,7 +597,7 @@ conflate them:
 
 | Artifact | Built by | For |
 |---|---|---|
-| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~38 MB packed. |
+| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~27 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
 | **`feybon-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 
@@ -501,7 +651,8 @@ uploaded to the Release, never committed.
    from becoming a PR.)
 3. Set the `github-actions[bot]` git identity.
 4. `node tools/release.js --prepare --skip-checks`. It refuses unless the strict
-   publish-set check passes (all fourteen packages exist and are public) and every
+   publish-set check passes (all sixteen packages exist and are public, and the
+   unscoped names match the engine's version) and every
    changeset and fragment parses. It asks npm whether the engine's version is
    published, so it needs the network. `version`, `name` and `branch` come back
    via `$GITHUB_OUTPUT`.

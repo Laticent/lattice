@@ -36,12 +36,10 @@ describe('the Marp kit sample deck — stated numbers', () => {
     assert.ok(Math.abs(Number(stat[1]) - mb) < 1, `the kit's KPI slide says ${stat[1]} MB; the kit ships ${mb.toFixed(2)} MB for rendering (tools/build-marp-kit.js renderBytes)`);
   });
 
-  test('the readable runtime carries no inline source map (most of its weight, and no use to a reader)', () => {
-    const { buildKit, withoutInlineSourceMap } = require('../../../tools/build-marp-kit.js');
+  test('the readable runtime names no source map, inline or beside it (most of its weight, and no use to a reader)', () => {
+    const { buildKit } = require('../../../tools/build-marp-kit.js');
     const js = String(buildKit().get('feybon-runtime.js'));
-    assert.ok(!js.includes('sourceMappingURL=data:'));
+    assert.ok(!js.includes('sourceMappingURL='));
     assert.ok(js.length > 100000, 'the readable runtime is still there');
-    assert.equal(withoutInlineSourceMap('a\n//# sourceMappingURL=data:x\n'), 'a\n');
-    assert.equal(withoutInlineSourceMap('a\nb\n'), 'a\nb\n', 'text without a map is left as it was');
   });
 });

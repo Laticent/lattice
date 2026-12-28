@@ -3,12 +3,11 @@
  * Build the browser runtime bundle.
  *
  *   lib/runtime/index.js  →  dist/feybon-runtime.js
- *   lib/runtime/index.js  →  dist/feybon-runtime-min.js   (minified, no map)
+ *   lib/runtime/index.js  →  dist/feybon-runtime-min.js   (minified)
  *
- * The unminified file carries an inline source map for DevTools / preview
- * debugging; the -min.js is the production/CDN drop-in — minified with no
- * source map to keep it lean. Both are deterministic esbuild outputs, so
- * --check diffs them byte-for-byte.
+ * The unminified file is the one to read and debug; the -min.js is the
+ * production/CDN drop-in. Neither carries a source map (see BUILD_OPTIONS).
+ * Both are deterministic esbuild outputs, so --check diffs them byte-for-byte.
  *
  * The output path is a public API — committed decks embed
  * <script src="…/dist/feybon-runtime.js">, the README documents it, and
@@ -17,7 +16,7 @@
  * engineering/decisions/2026-05-17-shared-transformer-registry.md (esbuild section)
  * for the rationale.
  *
- * Default build:  unminified IIFE + inline source map. Suitable for
+ * Default build:  unminified IIFE. Suitable for
  *                 marp-vscode preview, web export, and human inspection
  *                 in DevTools.
  *
@@ -64,9 +63,9 @@ const BUILD_OPTIONS = {
   format: 'iife',
   platform: 'browser',
   target: ['chrome91'],
-  // Sourcemap inlined so a single committed file covers debugging in
-  // DevTools without needing a separate .map artifact in the repo.
-  sourcemap: 'inline',
+  // No source map (#4586): inline, it was three quarters of the file, and every browser that loads this script
+  // downloads it. The file is readable as it is, and esbuild's `// lib/…` line above each module names its source.
+  sourcemap: false,
   // Deterministic output — bundle freshness hook relies on byte-identical
   // rebuilds from identical sources. esbuild is deterministic by default;
   // skipping minification keeps the bundle human-readable for diff review.
@@ -206,11 +205,7 @@ async function main() {
   }
 
   if (check) {
-    // esbuild encodes source paths in the inline sourcemap RELATIVE TO the
-    // outfile location, so a tmp-file build in /tmp produces different
-    // sourcemap paths than the in-place build — even when the JS is
-    // byte-identical. Writing the check tempfile next to the real output
-    // keeps the relative-path encoding stable so diff only reports real drift.
+    // Written beside the real output, under a name .gitignore covers in case the check is killed.
     const tmp = `${OUT_FILE}.check.tmp`;
     const minTmp = `${MIN_FILE}.check.tmp`;
     const previewTmp = `${PREVIEW_FILE}.check.tmp`;

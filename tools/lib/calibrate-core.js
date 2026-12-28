@@ -23,6 +23,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { describeExit } = require('./spawn-exit');
 const { pluginKindFolders } = require('../../lib/packages/fs.js');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -374,7 +375,7 @@ function renderProbe(deck, label, { format = 'pdf', palette = null, keep = false
     const log = `${r.stdout || ''}\n${r.stderr || ''}`;
     if (r.status !== 0 && !/OVERFLOW/.test(log)) {
       const tail = log.trim().split('\n').slice(-8).join('\n');
-      throw new Error(`Render failed for '${label}' (exit ${r.status}).\n${tail}`);
+      throw new Error(`Render failed for '${label}' (${describeExit(r)}).\n${tail}`);
     }
     const { clipped, boxClipped, underFloor, labelsDropped, overprint } = parseProbeLog(log);
     const pages = countBox ? countClipped(clipped, boxClipped) : clipped;

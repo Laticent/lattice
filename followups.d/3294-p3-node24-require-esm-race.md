@@ -24,7 +24,7 @@ why now   — Node 24 refuses to `require` an ES module that an `import` is stil
             Changed 2026-11-30: the package root is now an ES module (lib/engine/index.mjs), so `import()` of the
             package and a `require` of it racing it throws on Node 24 (reproduced on 24.22.3 against an installed
             copy), and Node 22 fails some racing shapes too. Those root cases are documented in
-            release-notes/1.0.0.md ("Using the engine from code"); they are not this item's to fix. The internal
+            docs/src/content/docs/getting-started.md ("Use the engine from code"); they are not this item's to fix. The internal
             case above is unchanged.
             Changed 2026-12-01: main went red on Node 24 when #3729 made css-comments.mjs and sanitize-diagram-svg.mjs
             import the tokenizer, which put them in css-tokens-load-race.test.js's scan; both raced (the second through

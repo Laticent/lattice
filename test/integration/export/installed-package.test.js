@@ -35,29 +35,39 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const ROOT = path.join(__dirname, '..', '..', '..');
 // The engine publishes from packages/feybon/ (the root is a private workspace root).
 const stager = require('../../../tools/stage-engine-package.js');
+const { GANTT, FM } = require('../../helpers/fit-grace-deck.js');
 const PKG = JSON.parse(fs.readFileSync(path.join(stager.PKG_DIR, 'package.json'), 'utf8'));
 const LIBS = Object.keys(PKG.dependencies).filter((n) => n.startsWith('@laticent/'));
 const TIMEOUT = 600000;
 
-/** The files `npm pack` would put in the tarball for the package in `dir`. */
-function packedFiles(dir) {
+/** What `npm pack` would build for the package in `dir`: its files and the tarball's size in bytes. */
+function packed(dir) {
   const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
     cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'],
   });
   // npm still runs `prepare` for a directory and its build logs share stdout; the JSON is last.
   const json = JSON.parse(out.slice(out.lastIndexOf('\n[') + 1));
-  return json[0].files.map((f) => f.path);
+  return { files: json[0].files.map((f) => f.path), size: json[0].size };
 }
 
-/** Copy what `npm pack` ships from `srcDir` into `destDir`; returns the packed paths. */
+/**
+ * The most the engine's tarball may weigh, in bytes (#4586). It weighed 38.3 MB while two bundles carried inline
+ * source maps, and nothing noticed. The room above today's size is for ordinary growth. If this fails, find what
+ * grew (`npm pack --dry-run` in packages/feybon lists every file) before you raise the number.
+ */
+const MAX_PACKED_BYTES = 29_000_000;
+/** An inline source map, the way every bundler writes one. */
+const INLINE_MAP = /[#@] sourceMappingURL=data:/;
+
+/** Copy what `npm pack` ships from `srcDir` into `destDir`; returns the packed paths and the tarball's size. */
 function copyPackage(srcDir, destDir) {
-  const files = packedFiles(srcDir);
+  const { files, size } = packed(srcDir);
   for (const rel of files) {
     const to = path.join(destDir, rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(path.join(srcDir, rel), to);
   }
-  return files;
+  return { files, size };
 }
 
 /**
@@ -80,6 +90,7 @@ describe('export: an installed @laticent/feybon renders with only what it declar
   let dir;
   let nm;
   let engineFiles;
+  let engineSize;
   const deck = () => path.join(dir, 'deck.md');
 
   before(() => {
@@ -91,7 +102,7 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     fs.mkdirSync(staged);
     fs.copyFileSync(stager.MANIFEST, path.join(staged, 'package.json'));
     stager.stage(stager.stagedEntries(), staged);
-    engineFiles = copyPackage(staged, path.join(nm, '@laticent', 'feybon'));
+    ({ files: engineFiles, size: engineSize } = copyPackage(staged, path.join(nm, '@laticent', 'feybon')));
     fs.rmSync(staged, { recursive: true, force: true });
     for (const lib of LIBS) {
       copyPackage(path.dirname(require.resolve(`${lib}/package.json`, { paths: [ROOT] })), path.join(nm, lib));
@@ -139,6 +150,16 @@ describe('export: an installed @laticent/feybon renders with only what it declar
       .concat(fs.readdirSync(path.join(ROOT, 'dist'), { recursive: true }).map((f) => `dist/${f.split(path.sep).join('/')}`));
     for (const re of INTERNAL_FLEET) assert.ok(repo.some((f) => re.test(f)), `${re} matches no path in the repository`);
     assert.deepEqual(internalFleetPaths(engineFiles), [], 'internal fleet files are in the npm tarball: add a negated entry to packages/feybon/package.json "files"');
+  });
+
+  test('the tarball stays under its size cap and carries no inline source map', { timeout: TIMEOUT }, () => {
+    assert.ok(engineSize > 5_000_000, `npm pack reported ${engineSize} bytes, so the cap would pass vacuously`);
+    // The probe is assembled, so this file never matches its own pattern.
+    assert.match(['//# sourceMapping', 'URL=data:application/json;base64,e30='].join(''), INLINE_MAP);
+    const pkg = path.join(nm, '@laticent', 'feybon');
+    const mapped = engineFiles.filter((f) => /\.(js|mjs|cjs|css)$/.test(f) && INLINE_MAP.test(fs.readFileSync(path.join(pkg, f), 'utf8')));
+    assert.deepEqual(mapped, [], 'these files carry an inline source map, which every install downloads');
+    assert.ok(engineSize <= MAX_PACKED_BYTES, `the tarball is ${engineSize} bytes; the cap is ${MAX_PACKED_BYTES}`);
   });
 
   test('the harness hides what the package does not declare', { timeout: TIMEOUT }, () => {
@@ -278,6 +299,11 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     }
     const plugins = spawnSync(process.execPath, [self, '--disable-plugin', 'mer'], { cwd: dir, encoding: 'utf8' });
     assert.equal(plugins.stdout, ':values\nmermaid\n', plugins.stderr);
+    // The bundle fallback reads lib/plugins/ for `layouts docs plugin/<name>`; a fixed `..` from dist/ found nothing there.
+    for (const argv of [[bin, '__complete', 'layouts', 'docs', 'plugin/'], [self, 'layouts', 'docs', 'plugin/']]) {
+      const docs = spawnSync(process.execPath, argv, { cwd: dir, encoding: 'utf8' });
+      assert.match(docs.stdout, /^plugin\/chart-family$/m, `${path.basename(argv[0])} completes no plugin docs:\n${docs.stdout}${docs.stderr}`);
+    }
   });
 
   // `feybon layouts` reads manifests and docs from the installed lib/, so every docs file it names must ship.
@@ -305,6 +331,22 @@ describe('export: an installed @laticent/feybon renders with only what it declar
     assert.equal(r.status, 0, `the installed CLI failed:\n${r.stderr}`);
     assert.doesNotMatch(r.stderr, /Invalid manifest/, 'the installed CLI misread the layout catalog');
     assert.equal(fs.readFileSync(path.join(dir, 'deck.pdf')).subarray(0, 5).toString(), '%PDF-');
+  });
+
+  // Grace runs its trial renders through the CLI it finds from its own folder. In the bundle that folder is dist/, and a
+  // fixed `../..` from it left the package, so an installed CLI printed "grace: not checked" for every clipping slide
+  // while a source run gave the advice. Grace is off when CI is set (owner, D3 on #3362), which is why CI never saw it:
+  // the child runs with CI unset so this test exercises it there too.
+  test('a slide that clips gets the checked claim advice from the installed CLI', { timeout: TIMEOUT }, () => {
+    const clip = path.join(dir, 'clip.md');
+    fs.writeFileSync(clip, `${FM}${GANTT}\n`);
+    const r = spawnSync(
+      process.execPath,
+      [path.join(nm, '@laticent', 'feybon', PKG.bin.feybon), clip, path.join(dir, 'clip.html')],
+      { cwd: dir, encoding: 'utf8', env: { ...process.env, CI: '', FEYBON_FIT_GRACE: '' }, timeout: TIMEOUT },
+    );
+    assert.doesNotMatch(r.stderr, /grace: not checked/, `the installed CLI could not run its grace renders:\n${r.stderr}`);
+    assert.match(r.stderr, /↳ grace: slide 1 fits with `claim-hero`/, `no claim advice under the clip warning:\n${r.stderr}`);
   });
 
   test('without a declared library the engine fails, and the bundled CLI still renders (failing arm)', { timeout: TIMEOUT }, () => {

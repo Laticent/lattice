@@ -82,15 +82,18 @@ export function wrapTables(html) {
 }
 
 let processorPromise;
-export async function renderCatalogMarkdown(source) {
-	if (!processorPromise) {
-		processorPromise = import('@astrojs/markdown-remark').then(({ createMarkdownProcessor }) =>
+/** Render catalog Markdown. `rehypePlugins` (optional) gets a processor of its own, uncached,
+ *  for a page that rewrites its tree (release-notes.mjs); without it every page shares one. */
+export async function renderCatalogMarkdown(source, { rehypePlugins } = {}) {
+	const make = () =>
+		import('@astrojs/markdown-remark').then(({ createMarkdownProcessor }) =>
 			createMarkdownProcessor({
 				shikiConfig: { theme: CODE_THEME },
+				...(rehypePlugins && { rehypePlugins }),
 			}),
 		);
-	}
-	const processor = await processorPromise;
+	if (!rehypePlugins && !processorPromise) processorPromise = make();
+	const processor = await (rehypePlugins ? make() : processorPromise);
 	const { code, metadata } = await processor.render(source);
 	return { html: wrapTables(code), headings: metadata.headings };
 }

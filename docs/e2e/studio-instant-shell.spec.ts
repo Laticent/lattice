@@ -362,6 +362,25 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 		} catch {
 			/* storage blocked — the app falls back to its default stop and the shell to the same */
 		}
+		// The slide box's pixel width at each microtask checkpoint, in order (two commits inside one
+		// task show as the later one, and such a pair never paints). The box's first measured
+		// width must be its settled one: a read taken before the split sized the pane once
+		// committed 40px (the holder's padding around a 0-wide pane), and `boot` below raced it.
+		const widths: string[] = [];
+		(window as unknown as { __boxWidths: string[] }).__boxWidths = widths;
+		let box: HTMLElement | null = null;
+		const note = (el: HTMLElement) => {
+			if (el.style.width.endsWith('px') && widths[widths.length - 1] !== el.style.width) widths.push(el.style.width);
+		};
+		const find = new MutationObserver(() => {
+			const el = document.querySelector('[aria-label="Live deck preview"]')?.closest<HTMLElement>('[style*="aspect-ratio"]');
+			if (!el || el === box) return;
+			box = el;
+			find.disconnect(); // the first box is the one `boot` reads; stop scanning every mutation
+			note(el);
+			new MutationObserver(() => note(el)).observe(el, { attributes: true, attributeFilter: ['style'] });
+		});
+		find.observe(document, { childList: true, subtree: true });
 	});
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto('/studio/', { waitUntil: 'commit' });
@@ -376,6 +395,10 @@ test('a rect measured with a docked panel open is not replayed', async ({ page }
 			return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)];
 		});
 	const boot = await card();
+	expect(
+		await page.evaluate(() => (window as unknown as { __boxWidths: string[] }).__boxWidths),
+		'the slide box laid out at a width before its settled one — measured before the split sized the pane',
+	).toEqual([`${(boot as number[])[2]}px`]);
 
 	// Dock a panel — the preview pane narrows and the slide box shrinks with it.
 	await page.getByRole('button', { name: 'Toggle Coach' }).first().click();

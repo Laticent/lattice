@@ -125,7 +125,7 @@ npx @laticent/feybon deck.md deck.pptx    # PowerPoint (image slides)
 npx @laticent/feybon deck.md deck.png     # → deck.001.png, deck.002.png, …
 ```
 
-Need a copy someone can render with Marp? In the Studio, use **Share → Marp
+Need a copy someone can render with Marp? In the Studio, use **Share**, then **Marp
 bundle** (or `npm run export:marp`) to produce a self-contained `.zip` — splits
 baked to literal `---`, palettes, assets, and a zero-install bundled renderer.
 Feybon itself never renders through Marp, and its front matter never needs
@@ -136,6 +136,46 @@ show as plain Markdown (`dist/marp-kit/README.md`).
 
 Every render option — palettes, handouts, the shareable player, speaker notes,
 image sets, packages — is a recipe in [Using the command line](/guides/cli/).
+
+### Use the engine from code
+
+Install the package into your project:
+
+```sh
+npm install @laticent/feybon
+```
+
+`@laticent/feybon` is an ES module. You can load it three ways:
+`import { render } from '@laticent/feybon'`, `import feybon from '@laticent/feybon'`,
+or `require('@laticent/feybon')`. The default import and `require` both return
+the engine object, which carries the six exports: `render`, `geometry`,
+`addThemes`, `hasTheme`, `languages` and `createEngine`.
+
+```js
+import { render } from '@laticent/feybon';
+
+const { html, css } = render('# Hello, Feybon');
+```
+
+Four limits to know:
+
+- **Load the package one way at a time.** If a `require` of the package runs
+  while an `import` of it is still loading, Node can throw. Node 24 throws
+  `ERR_REQUIRE_ESM_RACE_CONDITION` even when both start in the same tick; Node
+  22 throws when you start both in one `Promise.all`. Await the import first,
+  or use one form.
+- **Bundlers differ on what a CommonJS file gets.** With esbuild it gets the
+  module namespace, whose properties are read-only: read `.default` instead, or
+  switch the file to `import`. Rolldown 1.3 (Vite 8's bundler) and webpack 5
+  give it the engine object. Rollup 4 gives it the six exports plus `default`
+  and `'module.exports'`, so `Object.keys` returns eight names, not six.
+- **Deleting the package from `require.cache` does not reload it.** Call
+  `createEngine()` for a fresh engine.
+- **Jest cannot load the package,** in either module mode. In CommonJS mode it
+  refuses an ES module (Jest 29: `Cannot use import statement outside a module`;
+  Jest 30: `Must use import to load ES Module`). In ES-module mode it fails
+  inside the engine, which loads ES-only libraries with `require`. Use Node's
+  own test runner, or mock the package in Jest.
 
 ## What to read next
 
