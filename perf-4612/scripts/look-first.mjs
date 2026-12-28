@@ -1,0 +1,23 @@
+// node look-seq.mjs <engine> <mainPort> <newPort> : one Studio page per side goes through every palette, light and dark, twice; styles and pixels are compared.
+import {createRequire} from 'node:module';import crypto from 'node:crypto';import fs from 'node:fs';
+const D=createRequire('/home/user/feybon/docs/');let pw;try{pw=D('playwright')}catch{pw=D('@playwright/test')}
+const [eng,A,B]=process.argv.slice(2);const F='[aria-label="Live deck preview"] iframe.live';
+const PAL=fs.readdirSync('/home/user/feybon/palettes',{withFileTypes:true}).filter(d=>d.isDirectory()&&!/-dark$|^a11y-base$/.test(d.name)).map(d=>d.name);
+const BODY={steps:t=>`<!-- @meta{layout=list-steps} -->\n\n## ${t}\n\n1. Scope the work\n   - Agree the outcome\n2. Build the core\n   - Ship the first slice\n`,
+table:t=>`## ${t}\n\n| Region | Plan | Done |\n|---|---|---|\n| North | 12 | 14 |\n| South | 9 | 7 |\n\n> A quote with \`code\` and **bold** text.\n`,
+pane:t=>`## ${t}\n\n### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two\n`};
+const steps=[];for(const round of[1,2])for(const p of PAL)for(const m of['light','dark'])for(const k of round===1?['steps','table']:['pane','steps'])steps.push({p,m,k,t:`R${round} ${p} ${m} ${k}`});
+if(process.env.LIMIT)steps.length=+process.env.LIMIT;const b=await pw[eng].launch();
+const open=async port=>{const c=await b.newContext({viewport:{width:1440,height:900},ignoreHTTPSErrors:true,serviceWorkers:'block'});const p=await c.newPage();
+await p.addInitScript(()=>{localStorage.setItem('feybon-studio-settings',JSON.stringify({posture:'craft',editMode:'source'}));localStorage.setItem('feybon-studio-settings-tier','"advanced"')});
+await p.goto(`https://localhost:${port}/studio/`);await p.waitForFunction(F=>document.querySelector(F)?.contentDocument?.querySelector('section')&&document.querySelector('.cm-content'),F,{timeout:90000});await p.waitForTimeout(4000);return p};
+const go=async(p,s)=>{await p.evaluate(async text=>{const el=document.querySelector('.cm-content');el.focus();document.execCommand('selectAll');await new Promise(r=>setTimeout(r,60));const ev=new Event('paste',{bubbles:true,cancelable:true}),dt=new DataTransfer();dt.setData('text/plain',text);Object.defineProperty(ev,'clipboardData',{value:dt});el.dispatchEvent(ev)},`---\npalette: ${s.p}\ncolor-mode: ${s.m}\n---\n\n${BODY[s.k](s.t)}`);
+await p.waitForFunction(([F,t])=>{const d=document.querySelector(F)?.contentDocument,x=d?.querySelector('section');return x?.textContent.includes(t)&&d.defaultView.getComputedStyle(x).getPropertyValue('--accent')},[F,s.t],{timeout:30000});
+await p.evaluate(async F=>{const d=document.querySelector(F).contentDocument;await d.fonts.ready;await new Promise(r=>setTimeout(r,350));await d.fonts.ready;for(const a of d.getAnimations?.()||[])try{a.finish()}catch{}},F);
+const st=await p.evaluate(F=>{const d=document.querySelector(F).contentDocument,v=d.defaultView;return[...d.querySelectorAll('section,section *')].map(e=>e.tagName+'.'+(e.getAttribute('class')||'')+['','::before','::after'].map(q=>{const c=v.getComputedStyle(e,q||null);const names=[];for(let i=0;i<c.length;i++)names.push(c[i]);names.sort();let r='';for(const k of names)r+=k+':'+c.getPropertyValue(k)+';';for(const k of['--accent','--bg','--cat-1','--cat-2','--cat-3','--warn-signal'])r+=k+c.getPropertyValue(k);return r}).join('|')).map(x=>x.replace(/(blob:)?https?:\/\/localhost:\d+/g,'').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g,'').replace(/\/v\/[0-9a-f]+\//g,'/v/'))},F);
+const png=await p.locator(F).screenshot({animations:'disabled'});return{st,png,scheme:await p.evaluate(F=>{const d=document.querySelector(F).contentDocument;return d.defaultView.getComputedStyle(d.querySelector('section')).colorScheme},F)}};
+const pa=await open(A),pb=await open(B);let els=0,ds=0,dp=0,n=0;const looks=new Set();
+for(const s of steps){const[x,y]=await Promise.all([go(pa,s),go(pb,s)]);n++;els+=x.st.length;const h=z=>crypto.createHash('md5').update(z).digest('hex');const bad=x.st.length!==y.st.length?-1:x.st.filter((v,i)=>v!==y.st[i]).length;if(x.scheme!==s.m)console.log('WRONG MODE',s.t,x.scheme);if(s.k==='steps')looks.add(h(x.png));
+if(bad){ds++;const i=x.st.findIndex((v,i)=>v!==y.st[i]);const a=(x.st[i]||'').split(';'),c=(y.st[i]||'').split(';');console.log('STYLE',s.t,bad,a.filter((v,j)=>v!==c[j]).slice(0,3).join(' ; ').slice(0,300),'<>',c.filter((v,j)=>v!==a[j]).slice(0,3).join(' ; ').slice(0,300))}
+if(h(x.png)!==h(y.png)){dp++;fs.writeFileSync(`look-${eng}-${n}-a.png`,x.png);fs.writeFileSync(`look-${eng}-${n}-b.png`,y.png);console.log('PIXELS',s.t,n)}}
+console.log(`LOOK ${eng}: ${n} slides, ${PAL.length} palettes, ${els} elements, styles differ on ${ds}, pixels on ${dp}, different pictures ${looks.size}`);await b.close();
