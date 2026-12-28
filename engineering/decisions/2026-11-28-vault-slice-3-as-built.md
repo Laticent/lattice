@@ -167,6 +167,8 @@ merge or the save engine. Fixed:
    save from the tab's save before it was tried instead and dropped: it lost an edit made outside the editor.
    The replay also asks this tab's own record (`fromSum`) what its text was built on. It used to read the shared startup
    cache again, which another tab may have rewritten about its own text; this tab's older text then replaced that tab's line.
+   The cache still has a say: if it names another base by then, the save landed while this tab was reading its other decks,
+   and nothing is replayed (found by the review).
 2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
    The base now stays the text the editor shows. `onDeckMerged` tells a late listener what it missed, and `deckSourceFor`
    moves the base whenever the editor loads a deck from the shelf.
@@ -181,8 +183,11 @@ that loading gap at random lengths. It also checks that no save starts from a te
 
 **What remains, as before this change.**
 - **A tab opened mid-save.** It starts from the other tab's unsaved startup copy and saves that text too, so a line can still
-  double, or a line that tab had just changed can come back. Holding its save until the first one landed was built and dropped: it lost that tab's own line when the tab closed
-  while it waited.
+  double, or a line that tab had just changed or deleted can come back (#4661). Holding its save until the first one landed
+  was built and dropped: it lost that tab's own line when the tab closed while it waited.
+- **A save cut off between its update file and `deck.md`.** The startup replay cannot see that the update is there, so a
+  line typed at once after the reload can make the cut-off line go in twice. One tab is enough.
+- **A save that failed on full storage, then a switch to another deck and a reload.** That edit is lost.
 - **A deck not yet in the vault.** Every tab writes the whole deck to one localStorage key, so the last tab to save wins.
   Two fixes were built and dropped, each worse than before in some order. Merging into the key read "not seen there yet" as
   "deleted there", and removed a line. Combining each tab's remembered texts after the move read "deleted there" as "not

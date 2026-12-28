@@ -839,11 +839,25 @@ const io = (): Promise<ShelfIo> =>
 	));
 /** Work handed to the vault side that has not reached its queue yet (the module may still be loading). */
 const handing = new Set<Promise<unknown>>();
+let early = 0;
 function toIo(fn: (m: ShelfIo) => unknown): void {
 	// Once it is loaded, in this same turn: another `import()` takes a while even then (50 ms in a trace), and until a save is
 	// on its queue, the shelf takes it for one nobody is making, and saves its text a second time (#4618).
-	const m = ioMod;
-	const p = m ? new Promise((done) => done(fn(m))) : io().then(fn);
+	// After what was handed over while it loaded: `early` counts what has not run yet.
+	const m = early ? null : ioMod;
+	if (!m) early++;
+	const p = m
+		? new Promise((done) => done(fn(m)))
+		: io().then(
+				(m) => {
+					early--;
+					return fn(m);
+				},
+				(err) => {
+					early--;
+					throw err;
+				},
+			);
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }
@@ -911,7 +925,7 @@ export const shelfInternals = {
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
-	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, dropBootSlots, seedBoot,
+	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
 	openedUnsaved: (e: IndexEntry) => {
 		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));

@@ -563,6 +563,7 @@ export async function hydrate(): Promise<void> {
 		shelfOf().saveIndex(index);
 		listChanged(); // a deck sync brought shows in the open Studio's list now (S6c)
 	}
+	const slots = [shelfOf().readTabSlot(), shelfOf().read<{ id?: string; base?: string }>(shelfOf().BOOT_SRC_LS)];
 	// Saves of decks the person had switched away from, cut off by a reload before they landed (UNSAVED_LS).
 	// Only copies whose tab is gone: a live tab's own save is still landing (`Kept.by`).
 	const held = await heldLocks();
@@ -571,9 +572,11 @@ export async function hydrate(): Promise<void> {
 	for (const [id, text] of texts) {
 		if (shelfOf().hasLegacySource(id)) continue;
 		const mine = shelfOf().shelf.get(id);
-		// By this tab's own record (`seedBoot`), never the slots read again: another tab may have written the shared one
-		// since, about its text, and this tab's older text would go in over it (#4618).
-		if (mine && mine.text !== text && mine.fromSum === shelfOf().fnv(text)) {
+		// By this tab's own record (`seedBoot`), not the slot alone: another tab may have written the shared one since, about
+		// its text, and this tab's older text would go in over it (#4618). A slot that names another base by now says that
+		// save landed after `text` was read (the review of #4641).
+		const slot = slots.find((c) => c?.id === id);
+		if (mine && mine.text !== text && mine.fromSum === shelfOf().fnv(text) && (!slot || slot.base === mine.fromSum)) {
 			replayCutOff(id, text, mine.text);
 			continue;
 		}
