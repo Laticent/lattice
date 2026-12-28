@@ -1,3 +1,11 @@
+STATUS 2026-12-28 22:45Z (newest first; older text below)
+- Both cards are up and wait for the owner. #4641: LOW, head 2a95675f8, PR comment 8165902972. #4700: HIGH, head 27bea25f6, PR comment 8166630955.
+  Don't push to either branch: a new head needs a new check and a new card.
+- If #4725's fix lands first: run its test on #4641, and update #4641 only on a real conflict.
+- Whichever of the two merges second: run the vault tests on the combined code (584 of 584 passed on 2a95675f8 + 27bea25f6).
+- Open issues from this work, not owned here: #4728 (three tabs), #4732 (cursor jump), #4738 (Undo message on a slow device).
+- After 1.0.0: #4693, the full repair, with #4728; then #4697.
+
 STATUS 2026-12-28 22:10Z (newest first; older text below)
 - #4641, head 2a95675f8 (only docs changed since afa4c90ff): graded LOW, final. Typing passes (8165722142), backup in Firefox and WebKit (8165794979).
   Left: when CI's `ci` check is green, post cards/card41.yml.txt (npm run card) with cards/facts41.md.txt under it, then "card ready #4641 2a95675f8" to the desk.
