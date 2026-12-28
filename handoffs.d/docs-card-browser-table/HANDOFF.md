@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: docs-card-browser-table
 state: working
-updated: 2026-12-28T12:15:32Z
+updated: 2026-12-28T12:23:28Z
 budget: 0 agent runs (Opus)
 goal: make the browser-by-browser table a standard part of every 🚦 card (PR
 waits_on: none
