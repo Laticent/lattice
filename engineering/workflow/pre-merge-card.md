@@ -110,12 +110,18 @@ add the browser table to every card").
   them in lower case, and keep spaces, `|` and parentheses out of the link.
 - **The real iPhone has no row.** It stays UNVERIFIED in `not run` (#23). A clean iPhone Simulator
   cell can still lift a Studio UI card to `VERY HIGH` (owner, 2026-12-27; §The raise loop); an
-  UNVERIFIED Simulator cell on that card holds it at `HIGH`, as before.
-- **Only phone claims count for that** (owner, 2026-12-28, command center event `e7819835`: "Phone
+  UNVERIFIED Simulator cell on that card holds it at `HIGH`, except for the two kinds of claim below.
+- **Exception 1: a claim no phone can reach** (owner, 2026-12-28, command center event `e7819835`: "Phone
   claims only (Recommended)"). `VERY HIGH` needs a clean Simulator run, upright and sideways, of
   everything the change does on phones. A claim that does not apply to a phone gets
   `unverified: desktop only, <why a phone cannot reach it>` in the iPhone Simulator row and does not
   hold the card at `HIGH`.
+- **Exception 2: how fast it is** (owner, 2026-12-28, command center event `7306f2e5`: "Should a
+  speed claim the Simulator can't time keep a change at HIGH?" "No (Recommended)"). The Simulator
+  runs on a shared Mac whose load keeps changing: it shows that something works, not how fast. So
+  the cell of a speed claim says `unverified: a shared Mac cannot time it; measured on Linux with an
+  emulated phone` and does not hold the card at `HIGH`, as long as everything the change does on a
+  phone ran clean there. This loosens the rule: an untimed speed claim used to hold the card.
 - **No browser, one line.** Engine-only, docs-only and tooling changes write
   `browsers: "no browser surface: <why>"` instead of the table.
 
@@ -265,9 +271,9 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
    run goes through the command center (below); a full suite dispatch has its own concurrency
    group and cancels nobody.
-   Without that run a card with a phone claim stops at `HIGH` (§The browser table). Even with it, the card lists the real iPhone as
-   **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
-   claim.
+   Without that run a card with a phone claim stops at `HIGH` (§The browser table, which names two
+   exceptions). Even with it, the card lists the real iPhone as **UNVERIFIED** in `not run` (#23
+   stands): the Simulator lifts the grade, not the claim.
    **Never dispatch a harness run yourself: ask the command center for it.** The harness job
    keeps one running and one waiting job per OS (`concurrency: group: platform-harness-<os>`,
    `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
