@@ -1,3 +1,7 @@
+STATUS 2026-12-28 23:20Z (newest first)
+- #4700 is DONE: merged as 6e149f101, live, checked on feybon.studio (4700-live/before.txt and after.txt), cards posted, #4696 and #4703 closed.
+- Next: the reset, 3 January 12:00Z. Then one try at idea A for #4641, only if 1.0.0 is still open (see the block below). After 1.0.0: #4693, then #4697.
+
 STATUS 2026-12-28 22:55Z (newest first; this block replaces the ones below)
 - #4700: the owner picked the merge at 22:42Z; it is in the merge queue at 27bea25f6. Don't push to it. When it lands:
   1. Live check: URL=https://feybon.studio/ ENGINE=chromium ORDERS=robust3move0.json MAX=3 node knotlive.mjs (folder 4700-live/), once the site serves the new build.
