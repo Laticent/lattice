@@ -12,9 +12,9 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 50% (picard)
-updated: 2026-12-28T12:12:05Z
-budget: 12-28 3 of 4 sessions
+checkpoint: 75% (picard)
+updated: 2026-12-28T18:13:21Z
+budget: 12-28 4 of 4 (full); 12-29 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -131,6 +131,11 @@ Merged today: #4631 f206870 + #4639 3a06af7 (checkout abort, sparse checkout, tr
 In flight: the checkout slow-transfer guard. #4594's 20-min hang was a slow transfer above the 1 KB/s floor; the owner picked "Guard alone": GIT_HTTP_LOW_SPEED_LIMIT 1000 → 1000000 in 44 workflows (show-progress is a no-op in checkout v4). Built by session_01DPMMjFVby9EeHcBriDj1gK on fix/checkout-slow-transfer.
 Witness: Logo-field test 20 s only at ~5× oversubscription (4.4–6.3 s at suite load); one Firefox SIGSEGV in 540 local runs. On hold: stage-window:779 until the 12-28 nightly (not started at 12:12Z).
 
+12-28 18:14Z, 75% checkpoint.
+Merged since 50%: #4691 d2f0262 (checkout aborts a crawl under 1 MB/s for 60 s). The post-merge checkout tracker is clean (442 steps, median 16 s), and #4691's own queue run had 17 checkouts, max 22 s.
+Nightly 12-28 (52306866789, 63d3d81): 1 red, playground-map:401 [desktop] ('controller' of undefined): fix session session_01DPMMjGv7dyrUwwGQW6zEY4, trace first. Shard 3 hit a 29-min checkout (pre-#4691). stage-window:779 green: witness only.
+Queued for 12-29 (reminder trig_013mXZtDAwDP6LCEiUjsk9C4 at 00:05Z): preview-engine-load-failure:154 [gecko], 1 of 24 on the current spec. 15 s after Retry the first card still shows, so a Retry click may be lost (product-first). Repro from Perf 1: --project=gecko --repeat-each=12 --workers=3, cores kept busy (load 15–20).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -169,18 +174,18 @@ Witness: Logo-field test 20 s only at ~5× oversubscription (4.4–6.3 s at suit
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Land the slow-transfer guard**
-   - why: #4594's 20-min checkout ejection
-   - where: fix/checkout-slow-transfer
-   - done when: merged; no checkout over 4 min
-   - evidence: the PR and the nightly tracker
-   - verify: git log origin/main
-2. **P1 · Read the 12-28 Studio nightly**
-   - why: stage-window:779 is on hold for it
-   - where: Studio E2E nightly on main
-   - done when: green, or each new red owned
-   - evidence: run URL
-   - verify: the nightly logs
+1. **P1 · Start the preview-engine:154 session**
+   - why: a Retry click may be lost (product)
+   - where: 12-29 00:05Z reminder
+   - done when: the fix is merged or the cause is named
+   - evidence: the PR and its failing arm
+   - verify: the spec at load, 24 runs
+2. **P1 · Land the playground-map:401 fix**
+   - why: the only red in the 12-28 nightly
+   - where: session_01DPMMjGv7dyrUwwGQW6zEY4
+   - done when: merged, or a witness if no cause
+   - evidence: the trace and the PR
+   - verify: the next nightly
 3. **P2 · Fix the fill-stage self-test as-is arm**
    - why: red on main (local, not in CI)
    - where: docs/scripts/ios-safari probe.selftest.mjs
