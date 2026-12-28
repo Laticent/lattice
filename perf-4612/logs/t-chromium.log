@@ -1,0 +1,25 @@
+chromium 0 4431 {"pasteCuoio":{"shown":72,"freeze":37,"busy":104,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":546,"freeze":435,"busy":555,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":376,"freeze":278,"busy":411,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":41,"busy":472}}
+chromium 0 4445 {"pasteCuoio":{"shown":59,"freeze":27,"busy":58,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":161,"freeze":39,"busy":181,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":123,"freeze":74,"busy":181,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":43,"busy":498}}
+chromium 1 4445 {"pasteCuoio":{"shown":81,"freeze":32,"busy":98,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":171,"freeze":55,"busy":200,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":148,"freeze":37,"busy":137,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":35,"busy":534}}
+chromium 1 4431 {"pasteCuoio":{"shown":71,"freeze":36,"busy":103,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":647,"freeze":528,"busy":708,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":423,"freeze":327,"busy":508,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":40,"busy":605}}
+chromium 2 4431 {"pasteCuoio":{"shown":56,"freeze":26,"busy":64,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":551,"freeze":447,"busy":570,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":415,"freeze":284,"busy":512,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":39,"busy":534}}
+chromium 2 4445 {"pasteCuoio":{"shown":98,"freeze":49,"busy":109,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":182,"freeze":85,"busy":218,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":140,"freeze":34,"busy":167,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":36,"busy":532}}
+chromium 3 4445 {"pasteCuoio":{"shown":59,"freeze":30,"busy":87,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":133,"freeze":39,"busy":148,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":116,"freeze":41,"busy":140,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":38,"busy":525}}
+chromium 3 4431 {"pasteCuoio":{"shown":80,"freeze":36,"busy":150,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":716,"freeze":527,"busy":847,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":426,"freeze":275,"busy":525,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":44,"busy":656}}
+chromium 4 4431 {"pasteCuoio":{"shown":99,"freeze":48,"busy":192,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":580,"freeze":469,"busy":755,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":384,"freeze":331,"busy":442,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":48,"busy":692}}
+chromium 4 4445 {"pasteCuoio":{"shown":98,"freeze":46,"busy":113,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":193,"freeze":50,"busy":246,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":155,"freeze":53,"busy":193,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":33,"busy":519}}
+chromium 5 4445 {"pasteCuoio":{"shown":106,"freeze":42,"busy":131,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":128,"freeze":50,"busy":121,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":165,"freeze":64,"busy":174,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":37,"busy":445}}
+chromium 5 4431 {"pasteCuoio":{"shown":57,"freeze":31,"busy":79,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":425,"freeze":345,"busy":472,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":329,"freeze":293,"busy":397,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":37,"busy":483}}
+chromium 6 4431 {"pasteCuoio":{"shown":54,"freeze":29,"busy":87,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":520,"freeze":427,"busy":590,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":455,"freeze":363,"busy":485,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":34,"busy":506}}
+chromium 6 4445 {"pasteCuoio":{"shown":85,"freeze":34,"busy":112,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":144,"freeze":44,"busy":171,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":167,"freeze":64,"busy":202,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":33,"busy":454}}
+SUM chromium pasteCuoio shown main 71 (54-99) branch 85 (59-106)
+SUM chromium pasteCuoio freeze main 36 (26-48) branch 34 (27-49)
+SUM chromium pasteCuoio busy main 103 (64-192) branch 109 (58-131)
+SUM chromium pasteIndaco shown main 551 (425-716) branch 161 (128-193)
+SUM chromium pasteIndaco freeze main 447 (345-528) branch 50 (39-85)
+SUM chromium pasteIndaco busy main 590 (472-847) branch 181 (121-246)
+SUM chromium changeLaguna shown main 415 (329-455) branch 148 (116-167)
+SUM chromium changeLaguna freeze main 293 (275-363) branch 53 (34-74)
+SUM chromium changeLaguna busy main 485 (397-525) branch 174 (137-202)
+SUM chromium type freeze main 40 (34-48) branch 36 (33-43)
+SUM chromium type busy main 534 (472-692) branch 519 (445-534)

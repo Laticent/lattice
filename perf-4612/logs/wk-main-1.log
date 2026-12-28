@@ -1,0 +1,9 @@
+ready            peak   404  after   403  1440
+warn             peak   368  after   357
+ten              peak   819  after   700  10 colors
+warn             peak   700  after   503
+ten              peak   866  after   741  10 colors
+warn             peak   741  after   603
+ten              peak   876  after   835  10 colors
+ten              peak  1005  after   857  10 colors
+warn             peak   857  after   771

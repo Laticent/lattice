@@ -1,0 +1,25 @@
+firefox 0 4431 {"pasteCuoio":{"shown":240,"freeze":84,"busy":213,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":536,"freeze":308,"busy":464,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":446,"freeze":276,"busy":461,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":76,"busy":904}}
+firefox 0 4445 {"pasteCuoio":{"shown":235,"freeze":87,"busy":288,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":237,"freeze":53,"busy":195,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":267,"freeze":67,"busy":223,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":47,"busy":656}}
+firefox 1 4445 {"pasteCuoio":{"shown":88,"freeze":88,"busy":143,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":300,"freeze":59,"busy":218,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":226,"freeze":45,"busy":191,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":46,"busy":780}}
+firefox 1 4431 {"pasteCuoio":{"shown":264,"freeze":110,"busy":307,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":564,"freeze":314,"busy":556,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":414,"freeze":245,"busy":438,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":48,"busy":831}}
+firefox 2 4431 {"pasteCuoio":{"shown":121,"freeze":120,"busy":211,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":538,"freeze":304,"busy":511,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":413,"freeze":202,"busy":429,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":46,"busy":721}}
+firefox 2 4445 {"pasteCuoio":{"shown":231,"freeze":81,"busy":273,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":301,"freeze":69,"busy":307,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":229,"freeze":64,"busy":228,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":42,"busy":606}}
+firefox 3 4445 {"pasteCuoio":{"shown":62,"freeze":64,"busy":185,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":245,"freeze":49,"busy":144,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":197,"freeze":41,"busy":155,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":47,"busy":650}}
+firefox 3 4431 {"pasteCuoio":{"shown":252,"freeze":105,"busy":244,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":492,"freeze":296,"busy":497,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":373,"freeze":199,"busy":378,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":45,"busy":614}}
+firefox 4 4431 {"pasteCuoio":{"shown":221,"freeze":74,"busy":175,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":488,"freeze":281,"busy":411,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":419,"freeze":230,"busy":424,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":41,"busy":529}}
+firefox 4 4445 {"pasteCuoio":{"shown":67,"freeze":68,"busy":109,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":259,"freeze":71,"busy":184,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":192,"freeze":45,"busy":161,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":51,"busy":535}}
+firefox 5 4445 {"pasteCuoio":{"shown":60,"freeze":61,"busy":103,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":212,"freeze":46,"busy":145,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":188,"freeze":43,"busy":130,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":50,"busy":597}}
+firefox 5 4431 {"pasteCuoio":{"shown":62,"freeze":62,"busy":107,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":420,"freeze":254,"busy":329,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":353,"freeze":220,"busy":301,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":33,"busy":495}}
+firefox 6 4431 {"pasteCuoio":{"shown":212,"freeze":70,"busy":119,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":418,"freeze":254,"busy":350,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":359,"freeze":221,"busy":313,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":47,"busy":592}}
+firefox 6 4445 {"pasteCuoio":{"shown":235,"freeze":84,"busy":232,"acc":"light-dark(#7A5A10, #C8A040)"},"pasteIndaco":{"shown":246,"freeze":50,"busy":170,"acc":"light-dark(#006FA8, #82C8E5)"},"changeLaguna":{"shown":187,"freeze":42,"busy":154,"acc":"light-dark(#006D77, #5BBDC4)"},"type":{"freeze":36,"busy":550}}
+SUM firefox pasteCuoio shown main 221 (62-264) branch 88 (60-235)
+SUM firefox pasteCuoio freeze main 84 (62-120) branch 81 (61-88)
+SUM firefox pasteCuoio busy main 211 (107-307) branch 185 (103-288)
+SUM firefox pasteIndaco shown main 492 (418-564) branch 246 (212-301)
+SUM firefox pasteIndaco freeze main 296 (254-314) branch 53 (46-71)
+SUM firefox pasteIndaco busy main 464 (329-556) branch 184 (144-307)
+SUM firefox changeLaguna shown main 413 (353-446) branch 197 (187-267)
+SUM firefox changeLaguna freeze main 221 (199-276) branch 45 (41-67)
+SUM firefox changeLaguna busy main 424 (301-461) branch 161 (130-228)
+SUM firefox type freeze main 46 (33-76) branch 47 (36-51)
+SUM firefox type busy main 614 (495-904) branch 606 (535-780)

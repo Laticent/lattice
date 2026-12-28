@@ -1,0 +1,17 @@
+// node check.mjs <engine> <port:dist> <port:dist> : exits 1 unless both builds load their fonts, draw a diagram, block nothing, and agree
+import {createRequire} from 'node:module';import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
+const D=createRequire('/home/user/feybon/docs/');let pw;try{pw=D('playwright')}catch{pw=D('@playwright/test')}
+const [eng,...arms]=process.argv.slice(2);const F='[aria-label="Live deck preview"] iframe.live';
+const T={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const DECK='---\npalette: laguna\n---\n\n<!-- @meta{diagram} -->\n\n## Check\n\n```mermaid\nflowchart LR\n  A[Plan] --> B[Build]\n```\n';
+const seen=[];let bad=0;const b=await pw[eng].launch();
+async function look(label,base){const c=await b.newContext({viewport:{width:1440,height:900},ignoreHTTPSErrors:true});await c.addInitScript(()=>{localStorage.setItem('feybon-studio-settings',JSON.stringify({posture:'craft',editMode:'source'}));localStorage.setItem('feybon-studio-settings-tier','"advanced"')});
+const p=await c.newPage();const blocked=[];p.on('console',m=>{if(/Content.Security.Policy|violates the following/i.test(m.text()))blocked.push(m.text().slice(0,160))});p.on('requestfailed',r=>{if(/BLOCKED|csp/i.test(r.failure()?.errorText||''))blocked.push(r.url())});
+let r;try{await p.goto(base+'/studio/?tier=lite');await p.waitForFunction(s=>document.querySelector(s)?.contentDocument?.querySelector('section')&&document.querySelector('.cm-content'),F,{timeout:90000});await p.waitForTimeout(4000);
+await p.evaluate(t=>{const el=document.querySelector('.cm-content');el.focus();document.execCommand('selectAll');const ev=new Event('paste',{bubbles:true,cancelable:true}),dt=new DataTransfer();dt.setData('text/plain',t);Object.defineProperty(ev,'clipboardData',{value:dt});return new Promise(z=>setTimeout(()=>{el.dispatchEvent(ev);z()},80))},DECK);
+await p.waitForFunction(s=>document.querySelector(s)?.contentDocument?.querySelector('.mermaid svg'),F,{timeout:25000}).catch(()=>{});await p.waitForTimeout(2500);
+r=await p.evaluate(s=>{const d=document.querySelector(s).contentDocument;const f=[...d.fonts];return{fonts:[...new Set(f.filter(x=>x.status==='loaded').map(x=>x.family.replace(/"/g,'')))].sort(),errors:f.filter(x=>x.status==='error').length,diagram:!!d.querySelector('.mermaid svg')}},F)}catch(e){r={error:String(e).slice(0,160)}}
+r.blocked=blocked.length;const ok=!r.error&&r.fonts.length>0&&!r.errors&&r.diagram&&!r.blocked;if(!ok)bad++;console.log(ok?'ok  ':'FAIL',eng,label,JSON.stringify(r),blocked[0]||'');seen.push(JSON.stringify(r));await c.close()}
+for(const a of arms){const[port,dist]=a.split(':');await look(`https ${dist}`,`https://localhost:${port}`);
+const root=path.resolve(dist);const sv=http.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);let f=path.join(root,u);if(u.endsWith('/'))f+='index.html';if(!f.startsWith(root)||!fs.existsSync(f)){s.writeHead(404);return s.end()}s.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});s.end(fs.readFileSync(f))});await new Promise(r=>sv.listen(0,'127.0.0.1',r));await look(`http  ${dist}`,`http://localhost:${sv.address().port}`);sv.close()}
+await b.close();if(new Set(seen).size>1){console.log('FAIL',eng,'the builds differ');bad++}console.log(bad?`CHECK FAILED ${eng}`:`CHECK OK ${eng}`);process.exit(bad?1:0);

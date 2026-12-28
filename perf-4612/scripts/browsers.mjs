@@ -1,0 +1,24 @@
+// node browsers.mjs <engine> <runs> <mainPort,branchPort> [mem] : no CPU slowdown (only Chromium has one)
+import {createRequire} from 'node:module';import fs from 'node:fs';import cp from 'node:child_process';
+const D=createRequire('/home/user/feybon/docs/');let pw;try{pw=D('playwright')}catch{pw=D('@playwright/test')}
+const [eng,runs,ports,mem]=process.argv.slice(2);const P=ports.split(',');const F='[aria-label="Live deck preview"] iframe.live';
+const deck=(pal,t)=>`---\npalette: ${pal}\n---\n\n`+Array.from({length:12},(_,i)=>`<!-- @meta{layout=list-steps} -->\n\n## ${t} ${i+1}\n\n1. Scope the work\n   - Agree the outcome with the sponsor\n2. Build the core\n   - Ship the first slice in two weeks\n`).join('\n---\n\n');
+const TEN=['indaco','carta','concrete','laguna','magnolia','burgundy','carbone','brina','ardesia','atelier'];
+const med=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+function pss(root){const kids={};for(const d of fs.readdirSync('/proc'))if(/^\d+$/.test(d))try{const st=fs.readFileSync(`/proc/${d}/stat`,'utf8');const pp=st.slice(st.lastIndexOf(')')+2).split(' ')[1];(kids[pp]??=[]).push(d)}catch{}let t=0;const walk=p=>{try{t+=+/Pss:\s+(\d+)/.exec(fs.readFileSync(`/proc/${p}/smaps_rollup`,'utf8'))[1]}catch{}for(const k of kids[p]||[])walk(k)};walk(root);return Math.round(t/1024)}
+async function one(port){const srv=await pw[eng].launchServer({});const b=await pw[eng].connect(srv.wsEndpoint());const c=await b.newContext({viewport:{width:1440,height:900},ignoreHTTPSErrors:true});
+await c.addInitScript(()=>{localStorage.setItem('feybon-studio-settings',JSON.stringify({posture:'craft',editMode:'source'}));localStorage.setItem('feybon-studio-settings-tier','"advanced"');if(top===window){let last=performance.now();window.__g=[];setInterval(()=>{const n=performance.now();if(n-last>12)window.__g.push([last,n-last]);last=n},4)}});
+const p=await c.newPage();await p.goto(`https://localhost:${port}/studio/?tier=${process.env.TIER||'lite'}`);await p.waitForFunction(s=>document.querySelector(s)?.contentDocument?.querySelector('section'),F,{timeout:90000});await p.locator('.cm-content').first().waitFor();await p.waitForTimeout(5000);
+const put=(text,t)=>p.evaluate(async([F,text,t])=>{const was=(()=>{const d=document.querySelector(F)?.contentDocument;const s=d?.querySelector('section');return s?d.defaultView.getComputedStyle(s).getPropertyValue('--accent').trim():''})();const change=t.startsWith('CHANGE ');t=t.replace('CHANGE ','');const el=document.querySelector('.cm-content');el.focus();document.execCommand('selectAll');await new Promise(r=>setTimeout(r,60));const t0=performance.now();const ev=new Event('paste',{bubbles:true,cancelable:true});const dt=new DataTransfer();dt.setData('text/plain',text);Object.defineProperty(ev,'clipboardData',{value:dt});el.dispatchEvent(ev);const deadline=t0+30000;let shown=0,acc='';while(performance.now()<deadline){const d=document.querySelector(F)?.contentDocument;const s=d?.querySelector('section');if(s?.textContent.includes(t)){acc=d.defaultView.getComputedStyle(s).getPropertyValue('--accent').trim();if(acc&&(!change||acc!==was)){shown=performance.now()-t0;break}}await new Promise(r=>setTimeout(r,4))}
+await new Promise(r=>setTimeout(r,6000));const g=window.__g.filter(x=>x[0]+x[1]>t0);return{shown:Math.round(shown),freeze:Math.round(Math.max(0,...g.map(x=>x[1]))),busy:Math.round(g.reduce((a,x)=>a+x[1]-4,0)),acc}},[F,text,t]);
+const r={};await put(deck('cuoio','Warm'),'Warm');
+r.pasteCuoio=await put(deck('cuoio','Paste'),'Paste');
+r.pasteIndaco=await put(deck('indaco','Night'),'Night');
+r.changeLaguna=await put(deck('laguna','Night'),'CHANGE Night 1').catch(e=>({err:String(e)}));
+// typing 20 characters at the end of the first heading's deck
+await p.keyboard.press('Control+End');const t0=await p.evaluate(()=>performance.now());for(const ch of 'measured by hand now'){await p.keyboard.type(ch);await p.waitForTimeout(200)}await p.waitForTimeout(5000);
+r.type=await p.evaluate(t0=>{const g=window.__g.filter(x=>x[0]>t0);return{freeze:Math.round(Math.max(0,...g.map(x=>x[1]))),busy:Math.round(g.reduce((a,x)=>a+x[1]-4,0))}},t0);
+if(mem){const seen=[];for(const q of TEN){const x=await put(deck(q,'P '+q),'P '+q);seen.push(x.acc);if(!x.shown)r.lost=(r.lost||0)+1}await p.waitForTimeout(15000);r.mem={ten:pss(srv.process().pid),colors:new Set(seen).size}}
+await b.close();await srv.close();return r}
+const res={};for(let i=0;i<+runs;i++)for(const o of(i%2?[...P].reverse():P)){const r=await one(o);(res[o]??=[]).push(r);console.log(eng,i,o,JSON.stringify(r))}
+for(const ph of Object.keys(res[P[0]][0]))for(const k of Object.keys(res[P[0]][0][ph]))if(k!=='acc'){const f=o=>{const a=res[o].map(r=>r[ph][k]);return`${med(a)} (${Math.min(...a)}-${Math.max(...a)})`};console.log('SUM',eng,ph,k,'main',f(P[0]),'branch',f(P[1]))}

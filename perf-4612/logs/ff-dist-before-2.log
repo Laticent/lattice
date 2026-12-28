@@ -1,0 +1,10 @@
+firefox dist-before first whole browser PSS 518 | private firefox http://local 247, browser 5 tab /opt/pw-brow 182, browser 3 tab /opt/pw-brow 29
+firefox dist-before lap1 colors 10 sheet 1476825 whole browser PSS 664 | private browser 5 tab /opt/pw-brow 355, firefox http://local 226, browser 3 tab /opt/pw-brow 21
+firefox dist-before lap1 after cleanup whole browser PSS 605 | private browser 5 tab /opt/pw-brow 328, firefox http://local 195, browser 3 tab /opt/pw-brow 20
+firefox dist-before lap2 colors 10 sheet 1476825 whole browser PSS 737 | private browser 5 tab /opt/pw-brow 455, firefox http://local 200, browser 3 tab /opt/pw-brow 20
+firefox dist-before lap2 after cleanup whole browser PSS 715 | private browser 5 tab /opt/pw-brow 438, firefox http://local 196, browser 3 tab /opt/pw-brow 19
+firefox dist-before lap3 colors 10 sheet 1476825 whole browser PSS 835 | private browser 5 tab /opt/pw-brow 550, firefox http://local 203, browser 3 tab /opt/pw-brow 19
+firefox dist-before lap3 after cleanup whole browser PSS 809 | private browser 5 tab /opt/pw-brow 531, firefox http://local 197, browser 3 tab /opt/pw-brow 20
+firefox dist-before lap4 colors 10 sheet 1476825 whole browser PSS 924 | private browser 5 tab /opt/pw-brow 641, firefox http://local 201, browser 3 tab /opt/pw-brow 20
+firefox dist-before lap4 after cleanup whole browser PSS 1034 | private browser 5 tab /opt/pw-brow 631, firefox http://local 249, browser 3 tab /opt/pw-brow 20
+firefox dist-before end whole browser PSS 1035 | private browser 5 tab /opt/pw-brow 631, firefox http://local 249, browser 3 tab /opt/pw-brow 20
