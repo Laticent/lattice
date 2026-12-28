@@ -219,16 +219,18 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    unattended). The checker does not hold the grade below `VERY HIGH` for a suite that did
    not run, and the loop does not dispatch one to raise the card. A claim about a real
    macOS, Windows or iPad device stays **UNVERIFIED** (#23) unless a dispatched suite went
-   green, and the card says so under `left behind`.
+   green, and the card says so under `left behind`. A real iPhone claim stays UNVERIFIED
+   even after a green Simulator run.
    **One exception: the iPhone Simulator lifts a Studio UI card to `VERY HIGH`** (owner,
    2026-12-27: "A clean iPhone Simulator run in CI can grade VERY HIGH; the card still marks
    the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iPhone
-   Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact from that run, is the
-   proof the `studio ui` profile names, so the plan lists it and the session dispatches it.
+   Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact
+   from that run, is the proof the `studio ui` profile names, so the plan lists it and the session dispatches it.
    Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
    **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
    claim.
-   If you dispatch a suite and it needs more than one round, use the **warm harness** rather than re-dispatching: it builds once and
+   If you dispatch a suite and it needs more than one round, use the **warm harness**
+   rather than re-dispatching: it builds once and
    takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
 3. **If it is below the plan's ceiling, do the `raise it` line**: drive the surface, add the
