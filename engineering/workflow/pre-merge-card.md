@@ -93,6 +93,38 @@ is not evidence; the artifact is. Inflating a level to look diligent destroys th
 only thing the card is for — and the failure mode to watch is the drift where
 everything becomes `high` because the work felt thorough.
 
+### The browser table — one row per browser, one column per claim
+
+A card that says only "e2e green" does not say which browser ran. Three performance cards named no
+browser at all, and WebKit on Linux passed a two-tab bug that the iPhone Simulator caught. So a card
+for any change a browser runs (the Studio, Studio Desktop, the site, the player, an export started
+from the browser) carries a browser table (owner, 2026-12-28, relayed by the command center: "yes,
+add the browser table to every card").
+
+- **Rows**, always these four, in this order: Chromium, Firefox, WebKit (Linux, Playwright), iPhone
+  Simulator.
+- **Columns**: one per proof plan claim a browser runs. A claim no browser runs (a unit rule, a doc)
+  gets no column.
+- **Cells**: `pass <run link>` or `fail <run link>`, where the link is the `https://` page of that run
+  (a CI run, a PR comment with the artifact), or `unverified: <why>`. Never a bare "pass". Write
+  them in lower case, and keep spaces, `|` and parentheses out of the link.
+- **The real iPhone has no row.** It stays UNVERIFIED in `not run` (#23). A clean iPhone Simulator
+  cell can still lift a Studio UI card to `VERY HIGH` (owner, 2026-12-27; §The raise loop); an
+  UNVERIFIED Simulator cell on that card holds it at `HIGH`, as before.
+- **No browser, one line.** Engine-only, docs-only and tooling changes write
+  `browsers: "no browser surface: <why>"` instead of the table.
+
+In the card YAML it is the `browsers` field (`engineering/card-examples/pre-merge.yml` shows both
+forms). `npm run card` (`tools/lib/browser-table.js`) prints one `browsers` line under PROOF, the
+tally, and the table under the fence, where its run links can be clicked. It refuses a card with no
+`browsers` field, a cell in none of the three shapes, a row without all four browsers, a column the
+PR body's proof plan lacks, and "no browser surface" when the kinds from git include `studio ui`,
+`docs site`, `export` or `desktop`. Player and runtime code under `lib/runtime` and `lib/core` reads
+as `engine`, so the tool cannot tell it from engine-only work: a change the player runs carries the
+table all the same, and the grader holds the card to it. A PR opened before 2026-12-29 gets a
+warning, not a refusal; a `--body` run has no PR date, so there the table is required. The grader
+reads the table with the other artifacts: a cell's link is the artifact the Evidence axis asks for.
+
 ### Proof plan first — set the bar before the build
 
 The bar used to be set after the build, by the grader, and the raise loop then chased it round by
@@ -225,13 +257,23 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    2026-12-27: "A clean iPhone Simulator run in CI can grade VERY HIGH; the card still marks
    the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iPhone
    Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact
-   from that run, is the proof the `studio ui` profile names, so the plan lists it and the session dispatches it.
+   from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
+   run goes through the command center (below); a full suite dispatch has its own concurrency
+   group and cancels nobody.
    Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
    **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
    claim.
-   If you dispatch a suite and it needs more than one round, use the **warm harness**
-   rather than re-dispatching: it builds once and
-   takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
+   **Never dispatch a harness run yourself: ask the command center for it.** The harness job
+   keeps one running and one waiting job per OS (`concurrency: group: platform-harness-<os>`,
+   `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
+   replaces the waiting one, so two sessions that dispatch on their own cancel each other.
+   Send the command center one line naming the PR, the branch and the `harness` input (and
+   `harness_os` for Windows), and send it only when you can post `/harness` commands at once:
+   the harness stops after 15 idle minutes. The command center keeps one queue per OS and
+   dispatches each run only once the previous run for that OS has left the waiting slot (it
+   is in progress). A suite that needs more than one round uses that **warm harness**
+   rather than another dispatch: it builds once and takes `/harness` commands from the PR
+   (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
 3. **If it is below the plan's ceiling, do the `raise it` line**: drive the surface, add the
    test, fix the gap. Add the gap to the plan as a new row. Then grade again.
@@ -413,6 +455,9 @@ PROOF
   claim <n>
     <one per proof plan claim the
     session proved: the artifact>
+  browsers
+    <the tally, from the table; or
+    "no browser surface: <why>">
 
 RISK
   if wrong
@@ -426,3 +471,12 @@ RISK
 GROWTH — vs main, from git
   <filled in by npm run card>
 ```
+
+**Browsers**, one column per claim:
+
+| Browser | Claim 1 |
+|---|---|
+| Chromium | [pass](<run link>) |
+| Firefox | [pass](<run link>) |
+| WebKit (Linux, Playwright) | [pass](<run link>) |
+| iPhone Simulator | UNVERIFIED: <why> |

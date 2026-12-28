@@ -30,7 +30,7 @@ bilinear step, and was reported here as "closer to the ideal on every engine" (2
 score compared every picture at one fixed box position, and the misalignment flattered the softer
 picture. Aligned, the halving shrink kept 35 to 47% of the detail Lanczos keeps (sharpness 0.35 to 0.47,
 three photos), and a 12-megapixel photo came out at sharpness 0.24 in Chromium. It is replaced by a
-Lanczos-3 resize (`lib/core/lanczos.mjs`), which matches PIL's Lanczos to within 2 levels in 255 on
+Lanczos-3 resize (`docs/src/lib/lastra/resize.ts`), which matches PIL's Lanczos to within 2 levels in 255 on
 photographs (SSIM 0.999, sharpness 1.000); at a hard-edged corner it differs by up to about 10, where
 PIL rounds its first pass to 8 bits and this keeps it in floating point and runs in 0.6 s for a 5-megapixel photo and 1.0 s for 12 megapixels
 in Node, streamed in 64-row strips.
@@ -142,8 +142,20 @@ and the last six shrinks are kept, so a photo repeated across slides is shrunk o
 **Fix.** The camera now shrinks each large picture itself, before the draw, to `ceil(natural x k x
 scale)` pixels, where `k` is what the box asks of the picture (`object-fit` for an `<img>`,
 `background-size` for a background; `cover` takes the larger ratio, so no part of the box is short of
-pixels). A Lanczos-3 resize (`lib/core/lanczos.mjs`), read off the photo in 64-row strips so a phone never holds a
+pixels). A Lanczos-3 resize (`docs/src/lib/lastra/resize.ts`), read off the photo in 64-row strips so a phone never holds a
 second full copy of it; the result is lossless PNG, so the shrink adds no compression of its own.
+
+**Since 2026-12-27 the resize no longer holds the page.** It works for about 50 ms, then gives the page a turn at the
+next 64-row strip (`lanczosResizeAsync`), in the Studio and on the command line alike, with the same bytes. A turn after
+every strip was tried first, and in WebKit an export of 16 photos then took 2.5 s longer than with none (36.8 s to 39.3 s).
+With a turn every 50 ms and a faster loop in the resize it is level. Where one strip takes longer than 50 ms, the page gets
+a turn after each. A worker was the other choice:
+it needs the whole photo's pixels at once (48 MB for 12 megapixels), which the strips exist to avoid on a phone.
+
+The same work also ran four times slower in a Studio that had been used for a while. The slide map had shrunk its posters
+first, each through a canvas made in that slide's own iframe. Every iframe's pixel arrays are a type of their own, and
+after five of them V8 stops optimizing the loop for any. In Chromium a 3200 x 2000 photo took 0.32 s after one iframe or
+none, and 1.31 s after five. The camera now makes its canvases in the page itself.
 
 Left alone, deliberately:
 
