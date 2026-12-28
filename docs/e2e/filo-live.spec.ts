@@ -189,11 +189,11 @@ function failFirstOffers(n: number) {
 
 /** Two browsers in one live session: the host starts it with DECK (or `fault.deck`), the guest knocks, the host admits.
  *  `offerFailures` makes each page's first offers fail (`failFirstOffers`): which side offers depends on the two
- *  peers' random ids, so both sides carry it. */
+ *  peers' random ids, so both sides carry it. `inLobby` runs while the guest waits in the lobby. */
 async function liveSession(
 	browser: Browser,
 	info: TestInfo,
-	fault: { offerFailures?: number; deck?: string } = {},
+	fault: { offerFailures?: number; deck?: string; inLobby?: (guest: Page, link: string) => Promise<void> } = {},
 	setup?: (ctx: BrowserContext, role: 'host' | 'guest') => Promise<void>,
 ): Promise<Pair> {
 	const relay = localRelay();
@@ -246,6 +246,7 @@ async function liveSession(
 			// runner explains itself instead of needing another round to find out.
 			throw new Error(`${(e as Error).message}\n  host ICE: ${await iceReport(host)}\n  guest ICE: ${await iceReport(guest)}${launched.length ? `\n  Firefox log:\n    ${mozLogTail()}` : ''}`);
 		});
+	await fault.inLobby?.(guest, link);
 	await guest.getByRole('button', { name: 'Ask to join' }).click();
 	await host.locator('button[aria-label="Admit Guest"]').click({ timeout: 30_000 });
 	await guest.locator('[data-live-pill]').waitFor({ timeout: 30_000 });
@@ -640,6 +641,31 @@ test.describe('Present in a live session', () => {
 		releaseCatalog();
 		await expect.poll(labels, { timeout: 30_000 }).toMatch(/Presenter$/);
 		expect(await labels(), "the pill never named the member's own voice").not.toMatch(/Bella/);
+	});
+});
+
+// Two windows of one browser save a session into the same deck, and each saved the host's typing as its own edit: every
+// line came back twice, for everyone (#4701). The second window is refused before it connects.
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`one guest window per browser ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test("a second window of the guest's browser is refused while the first waits in the lobby, and no line comes twice", async ({ browser }, info) => {
+		const inLobby = async (guest: Page, link: string) => {
+			const second = await guest.context().newPage();
+			await second.goto(link);
+			await expectNotice(second, 'This live session is already open in another tab.', { timeout: 60_000 });
+			await expect(second.locator('[data-live-lobby]')).toHaveCount(0);
+		};
+		const pair = await liveSession(await sessionBrowser(browser), info, { inLobby });
+		const { host, guest } = pair;
+		await guest.reload();
+		await expect(guest.locator('[data-live-pill]'), "the guest's own reload is let back in").toBeVisible({ timeout: 60_000 });
+		await openCompose(host);
+		await caretInCompose(host, 2);
+		await host.keyboard.insertText(' FIRST');
+		await bothHold(pair, (s) => s.split('FIRST').length === 2, "the host's edit crossed, once");
+		await host.keyboard.insertText(' NEXT');
+		await bothHold(pair, (s) => s.split('FIRST').length === 2 && s.split('NEXT').length === 2, 'both edits are there once');
 	});
 });
 

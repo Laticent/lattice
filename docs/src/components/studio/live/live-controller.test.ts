@@ -5,6 +5,7 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, writeFrontMatterLine } from '@/lib/front-matter';
 import { unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
+import { parseFragment } from '@/lib/tavola';
 import { createMemoryNetwork, type MemoryNetwork } from '@/lib/tavola/memory';
 import type { Transport } from '@/lib/tavola/types';
 import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
@@ -888,6 +889,180 @@ describe('succession in the Studio (2026-10-07)', () => {
 		expect(a.view().chat.some((l) => l.kind === 'system' && l.text === 'The host is back, so you are no longer hosting')).toBe(true);
 		a.dispose();
 		c.dispose();
+	});
+});
+
+describe('one guest window per browser (#4701)', () => {
+	const OPEN = 'This live session is already open in another tab.';
+	// The browser's lock manager, as far as the controller uses it: one holder per name; the rest are told at once
+	// (`ifAvailable`) or wait in line until the holder lets go or their own signal gives up.
+	const held = new Set<string>();
+	let line: Array<() => void> = [];
+	let giveUp: AbortController;
+	const request = (name: string, o: { ifAvailable?: boolean; signal?: AbortSignal }, cb: (l: unknown) => unknown): Promise<unknown> => {
+		if (!held.has(name)) {
+			held.add(name);
+			return Promise.resolve(cb({ name })).finally(() => {
+				held.delete(name);
+				for (const next of line.splice(0)) next();
+			});
+		}
+		if (o.ifAvailable) return Promise.resolve(cb(null));
+		return new Promise((resolve, reject) => {
+			o.signal?.addEventListener('abort', () => reject(o.signal?.reason));
+			line.push(() => {
+				if (!o.signal?.aborted) resolve(request(name, o, cb));
+			});
+		});
+	};
+	beforeEach(() => {
+		held.clear();
+		line = [];
+		giveUp = new AbortController();
+		vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => giveUp.signal);
+		Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true });
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+		// @ts-expect-error — remove the stub.
+		delete navigator.locks;
+	});
+	const seats = () => [...held].filter((n) => n.startsWith('feybon-live-guest:')).length;
+	const hosting = () => [...held].filter((n) => n.startsWith('feybon-live-host:')).length;
+	/** Open the host's link in one more window of the same browser: same storage, same locks. */
+	function openLink(h: Ctl) {
+		location.hash = `#live=${(h.view().link ?? '').split('#live=')[1]}`;
+		takeLiveIntent();
+		const sh = shell();
+		const c = new Made(sh.host, deps('another-deck'));
+		return { c, notes: sh.notes, opened: c.resume() };
+	}
+	const inLobby = async (h: Ctl) => {
+		const w = openLink(h);
+		await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
+		return w;
+	};
+	const knock = async (h: Ctl, g: Ctl) => {
+		g.lobbyActions.setName('Amina');
+		g.lobbyActions.knock();
+		await until(() => h.view().waiting.length > 0, h, g);
+	};
+
+	it('refuses a second window while the first waits in the lobby: no lobby, no connection, a plain message', async () => {
+		const { h } = await hostSession();
+		await inLobby(h);
+		const joins = net.joins;
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		giveUp.abort();
+		await second.opened;
+		expect(second.notes).toEqual([OPEN]);
+		expect(second.c.lobby()).toBeNull();
+		expect(net.joins).toBe(joins);
+	});
+
+	it('refuses a second window once the first is in the session', async () => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		const second = openLink(h);
+		await until(() => line.length === 1, h, g);
+		giveUp.abort();
+		await second.opened;
+		expect(second.notes).toEqual([OPEN]);
+		expect(g.view().status).toBe('live');
+	});
+
+	it('a reloaded window waits for its own old page to let go, then joins', async () => {
+		const { h } = await hostSession();
+		const old = await inLobby(h);
+		const reloaded = openLink(h);
+		await until(() => line.length === 1, h);
+		old.c.dispose();
+		await reloaded.opened;
+		await until(() => reloaded.c.lobby()?.stage === 'ready', h, reloaded.c);
+		expect(reloaded.notes).toEqual([]);
+	});
+
+	it('a session started here while the link still waits for the other window wins: no lobby over it, and no seat kept', async () => {
+		const { h } = await hostSession();
+		const first = await inLobby(h);
+		const second = openLink(h);
+		await until(() => line.length === 1, h);
+		second.c.actions.start('Ben');
+		await until(() => second.c.view().status === 'live', second.c);
+		first.c.lobbyActions.cancel();
+		await second.opened;
+		expect(second.c.lobby()).toBeNull();
+		await until(() => seats() === 0, second.c);
+	});
+
+	it.each([
+		['the guest cancels in the lobby', false, (_h: Ctl, g: Ctl) => g.lobbyActions.cancel()],
+		['the host says no', false, (h: Ctl) => h.actions.deny(h.view().waiting[0].id)],
+		['the guest leaves', true, (_h: Ctl, g: Ctl) => g.actions.leave()],
+		['the host removes the guest', true, (h: Ctl) => h.actions.remove(h.view().people.find((p) => p.name === 'Amina')?.id ?? '')],
+		['the host ends the session', true, (h: Ctl) => h.actions.end()],
+	])('lets go when %s', async (_, admitted, act) => {
+		const { h } = await hostSession();
+		const { c: g } = await inLobby(h);
+		await knock(h, g);
+		if (admitted) {
+			h.actions.admit(h.view().waiting[0].id);
+			await until(() => g.view().status === 'live', h, g);
+		}
+		expect(seats()).toBe(1);
+		act(h, g);
+		await until(() => seats() === 0, h, g);
+	});
+
+	it('a guest who takes over as host holds both, keeps its guest seat when the host returns, and frees both at the end', async () => {
+		const { h } = await hostSession();
+		const { g: a } = await guestOf(h, 'Amina');
+		await until(() => a.view().heir === 'you', h, a);
+		// biome-ignore lint/suspicious/noExplicitAny: the test cuts the link like a frozen tab.
+		const id = (x: Ctl) => (x as any).rt.session.getState().selfId as string;
+		// The first host is another computer, so its lock is not among this browser's.
+		for (const n of held) if (n.startsWith('feybon-live-host:')) held.delete(n);
+		net.current?.cut(id(h), id(a));
+		await until(() => a.view().isHost && hosting() === 1, a);
+		expect(seats()).toBe(1);
+		net.current?.heal(id(h), id(a));
+		await until(() => h.view().isHost && !a.view().isHost && hosting() === 0, h, a);
+		expect(seats()).toBe(1);
+		a.actions.leave();
+		await until(() => seats() === 0, h, a);
+	});
+
+	it.each([
+		['took over from a guest seat holds that seat again after a reload', 'host-deck', 1],
+		['has another copy from its own link does not', 'another-deck', 0],
+	])('a host that %s', async (_, linked, n) => {
+		const { h } = await hostSession();
+		await until(() => !!sessionStorage.getItem('feybon-live-host'), h);
+		const room = parseFragment(new URL(h.view().link ?? '').hash)?.room as string;
+		localStorage.setItem('feybon-live-links', JSON.stringify({ [room]: { deckId: linked } }));
+		h.dispose();
+		await until(() => hosting() === 0, h);
+		const back = new Made(shell().host, deps('host-deck'));
+		await back.resume();
+		await until(() => back.view().isHost && hosting() === 1, back);
+		await drain(back);
+		expect(seats()).toBe(n);
+	});
+
+	it('a host can open their own link in the same browser', async () => {
+		const { h } = await hostSession();
+		const { c, notes } = await inLobby(h);
+		expect(c.lobby()?.stage).toBe('ready');
+		expect(notes).toEqual([]);
+	});
+
+	it('without Web Locks a second window joins, as before', async () => {
+		// @ts-expect-error — a browser without them.
+		delete navigator.locks;
+		const { h } = await hostSession();
+		await inLobby(h);
+		await inLobby(h);
 	});
 });
 
