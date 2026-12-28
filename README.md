@@ -221,9 +221,9 @@ feybon deck.md deck.odp     # LibreOffice Impress (OpenDocument), same image sli
 feybon deck.md deck.png     # one PNG per slide → deck.001.png, deck.002.png, …
 ```
 
-PPTX, ODP and PNG rasterize from the same headless-Chromium render as the PDF, so
-every format is pixel-identical. Rendering needs Chromium — set `CHROME_PATH`
-if no system Chrome is found.
+By default, PPTX, ODP and PNG are pictures of the slides, taken from the same
+headless-Chromium layout the PDF is made from. Rendering needs Chromium — set
+`CHROME_PATH` if no system Chrome is found.
 
 The recognized extensions are `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` (an image set) and
 `.html`; anything else is a usage error rather than a silent PDF under the wrong
@@ -308,10 +308,11 @@ npx @laticent/feybon deck.md deck.pptx   # PowerPoint (image slides)
 npx @laticent/feybon deck.md deck.png    # → deck.001.png, deck.002.png, …
 ```
 
-PNG slides rasterize at 2× the slide dimensions (2560×1440 from 1280×720) —
-sharp on retina displays and projectors. PDF is vector throughout (text,
-SVG-rendered Mermaid, code highlighting); the 2× scale only affects the raster
-(PNG/PPTX) paths.
+PNG and PowerPoint slides rasterize at 2× the slide dimensions at HD (2560×1440
+from 1280×720) and at 1× at 4K — sharp on retina displays and projectors. In the
+PDF, text, Mermaid diagrams and code are normally drawn as real text and vector
+shapes; box fills and whatever else the writer cannot draw exactly sit in a
+picture behind them.
 
 The full pipeline (Mermaid pre-rendering, image conversion, PPTX
 assembly) lives in [engineering/pipeline.md](https://github.com/Laticent/feybon/blob/main/engineering/pipeline.md).
