@@ -1,0 +1,18 @@
+1194 main: of 81, lost 7, doubled 0
+1194 on: of 81, lost 0, doubled 34
+1194 one: of 81, lost 0, doubled 38
+500290 main: of 81, lost 34, doubled 0
+500290 on: of 81, lost 0, doubled 31
+500290 one: of 81, lost 0, doubled 27
+500901 main: of 81, lost 11, doubled 42
+500901 on: of 81, lost 0, doubled 41
+500901 one: of 81, lost 0, doubled 60
+same line typed in two tabs on purpose; the first never reached the files (want 22) | main | {"11":2,"33":38}
+same line typed in two tabs on purpose; the first never reached the files (want 22) | on | {"11":4,"22":36}
+same line typed in two tabs on purpose; the first never reached the files (want 22) | one | {"11":1,"22":39}
+the line is in the files, then the older tab deletes it (want 0) | main | {"1":40}
+the line is in the files, then the older tab deletes it (want 0) | on | {"0":2,"1":38}
+the line is in the files, then the older tab deletes it (want 0) | one | {"0":1,"1":39}
+two lines saved apart: first in the files, second not (want 11) | main | {"101":2,"212":38}
+two lines saved apart: first in the files, second not (want 11) | on | {"101":2,"211":38}
+two lines saved apart: first in the files, second not (want 11) | one | {"101":1,"211":39}

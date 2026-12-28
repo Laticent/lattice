@@ -1,0 +1,40 @@
+
+#### alone | on | {"0":37,"ok":3}
+-- attach on page#0 (open: [-])
+-- ready on page#0 (open: [-])
+-- type on page#0 (open: [-])
+-- open on page#0 (open: [l0])
+-- close on page#0 (open: [l0] [-])
+tab0 queue save from [-] to [l0]
+-- wait on page#0 (open: [-])
+-- settle, close all, reopen
+
+#### alone | main | {"0":40}
+
+#### alone, no other tab | on | {"ok":40}
+
+#### alone, no other tab | main | {"ok":40}
+
+#### other open, third opens | on | {"ok":40}
+
+#### other open, third opens | main | {"ok":40}
+
+#### other open, third opens, other saves | on | {"21":8,"ok":32}
+-- attach on page#0 (open: [-])
+-- ready on page#0 (open: [-])
+-- type on page#0 (open: [-])
+-- open on page#0 (open: [l0])
+-- close on page#0 (open: [l0] [-])
+tab0 queue save from [-] to [l0]
+tab0   VAULT SAVE doc had [-], from [-] to [l0] => [l0]
+-- open on page#0 (open: [-])
+-- type on page#0 (open: [-] [l0])
+-- attach on page#0 (open: [l1] [l0])
+-- settle, close all, reopen
+tab2 REPLAY? vault [-] mine [l0] slot base ok true already queued false
+tab2 queue REPLAY from [-] to [l0]
+tab1 queue save from [-] to [l1]
+tab1   VAULT SAVE doc had [l0], from [-] to [l1] => [l0,l1]
+tab2   VAULT SAVE doc had [l0,l1], from [-] to [l0] => [l0,l0,l1]
+
+#### other open, third opens, other saves | main | {"ok":39,"01":1}

@@ -1,0 +1,42 @@
+let RAW = false;
+type Op = [number, string, number];
+async function playOps(arm: string, ops: Op[], slow: number, seed: number): Promise<string> {
+	[code, nav] = [codes[arms[arm][0]], arms[arm][1]];
+	const ids = random(seed ^ 0x55aa);
+	const real = [Math.random, crypto.randomUUID, crypto.getRandomValues] as const;
+	const hex = (n: number) => Array.from({ length: n }, () => Math.floor(ids() * 16).toString(16)).join('');
+	Math.random = ids;
+	crypto.randomUUID = (() => `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`) as never;
+	crypto.getRandomValues = ((x: Uint8Array) => { for (let i = 0; i < x.length; i++) x[i] = Math.floor(ids() * 256); return x; }) as never;
+	try {
+		importTurns = () => 0; await freshDeck(); importTurns = () => slow;
+		const lines: string[] = []; let k = 0; await openEd('1');
+		for (const [w, op, t] of ops) {
+			const e = eds[w % eds.length];
+			if (op === 'type') { const l = `l${k++}`; lines.push(l); e.type(l); }
+			if (op === 'save') e.save();
+			if (op === 'attach') e.attach();
+			if (op === 'open' && eds.length < 3) await openEd(String(1 + (eds.length % 2)));
+			if (op === 'close' && eds.length > 1) { e.attach(); e.save(); await tick(t); await e.close(); eds = eds.filter((o) => o !== e); }
+			if (op.startsWith('put:')) { const l = op.slice(4); lines.push(l); e.type(l); }
+			if (op.startsWith('del:')) e.edit(op.slice(4), null);
+			if (op === 'stuck') e.stall('wait');
+			if (op === 'ready') { await e.store.decksReady(); await e.store.deckVaultSettled(); }
+			await tick(t);
+		}
+		const deck = await reopened();
+		for (const e of eds) await e.close().catch(() => {});
+		const n = lines.map((l) => count(deck, l));
+		return RAW ? `${n.join('')}` : n.every((c) => c === 1) ? '' : n.join('');
+	} finally { Math.random = real[0]; crypto.randomUUID = real[1]; crypto.getRandomValues = real[2]; }
+}
+
+it('one', async () => { const out: string[] = []; const armsN = ['main', 'on', 'one'];
+	for (const [f, sd] of [['ord1', 1194], ['ord500000', 500290], ['ord500000', 500901]] as const) { const x = JSON.parse(fs.readFileSync(`/tmp/claude-0/s/542513059597/scratchpad/${f}.json`, 'utf8')).found.find((y: any) => y.sd === sd); for (const a of armsN) { let lost = 0, two = 0; for (let t = 0; t <= 160; t += 2) { const v = await playOps(a, x.ops.map(([w, o, k]: Op) => [w, o, o === 'close' ? t : k] as Op), x.sl, x.sd); if (/0/.test(v)) lost++; else if (v) two++; } out.push(`${sd} ${a}: of 81, lost ${lost}, doubled ${two}`); } }
+	RAW = true; const A: Op[] = [[0, 'attach', 10], [0, 'ready', 7], [0, 'open', 40]];
+	const sets: Record<string, [string, (t: number) => Op[]]> = {
+		'same line typed in two tabs on purpose; the first never reached the files': ['22', (t) => [...A, [0, 'stuck', 0], [0, 'put:dup', 2], [1, 'put:dup', 2], [0, 'close', 20], [0, 'open', t], [0, 'save', 20]]],
+		'the line is in the files, then the older tab deletes it': ['0', (t) => [[0, 'attach', 10], [0, 'ready', 7], [0, 'open', 40], [1, 'attach', 0], [1, 'ready', 0], [0, 'put:dup', 2], [0, 'close', 40], [0, 'ready', 60], [0, 'open', t], [0, 'del:dup', 0], [0, 'save', 30]]],
+		'two lines saved apart: first in the files, second not': ['11', (t) => [...A, [0, 'put:aa', 2], [0, 'save', 60], [0, 'put:bb', 1], [0, 'close', 1], [0, 'open', t], [0, 'put:cc', 0], [0, 'save', 20]]] };
+	for (const [n, [want, ops]] of Object.entries(sets)) for (const a of armsN) { const got: Record<string, number> = {}; for (let t = 0; t < 80; t += 2) { const v = await playOps(a, ops(t), 28, 7 + t); got[v] = (got[v] ?? 0) + 1; } out.push(`${n} (want ${want}) | ${a} | ${JSON.stringify(got)}`); }
+	fs.writeFileSync('/tmp/claude-0/s/542513059597/scratchpad/one.txt', out.join('\n')); }, 1e8);
