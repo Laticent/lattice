@@ -96,6 +96,15 @@ describe('a pick in the pane gallery, after a co-editor changed the deck', () =>
 		expect(notify).toHaveBeenCalledWith(expect.stringMatching(/clashed/), { tone: 'error' });
 	});
 
+	const FENCE = '# Four\n\n```js\nx';
+	it.fails.each([
+		['its slide was deleted beside one that reads the same, which was then edited', [deckOf('# One', TWO, TWO, '# Four'), deckOf('# One', TWO, '# Four'), deckOf('# One', EDITED, '# Four')]],
+		['a slide below with an open code block moved above it', [deckOf('# One', TWO, '# Three', '# Four'), deckOf('# One', TWO, '# Three', FENCE), deckOf(FENCE, '# One', TWO, '# Three')]],
+	])('changes nothing and says so when %s', (_, decks) => {
+		expect(pickAfter(...decks)).toEqual([]);
+		expect(notify).toHaveBeenCalledWith(expect.stringMatching(/clashed/), { tone: 'error' });
+	});
+
 	it('goes to its slide while a note is being written, which holds a slide added above back', () => {
 		expect(pick([deckOf('# One', TWO, '# Three'), deckOf('# New', '# One', TWO, '# Three')], true)).toEqual([2]);
 	});
