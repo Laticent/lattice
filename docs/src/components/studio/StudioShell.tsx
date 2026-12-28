@@ -9885,7 +9885,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    the demo — and normal editing — feel laborious on a phone). Editor state + the
 					    preview frame both persist across swaps. */}
 					<div className="relative min-h-0 flex-1">
-						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'edit' ? true : undefined}>{editorPane}</div>
+						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : '[content-visibility:hidden]')}>{editorPane}</div>
 						<div className={cn('absolute inset-0 flex', effPane === 'preview' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'preview' ? true : undefined}>{previewPane}</div>
 					</div>
 				</main>

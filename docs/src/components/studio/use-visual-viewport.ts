@@ -34,7 +34,12 @@ export function useVisualViewport(enabled: boolean): { inset: number; supported:
 			const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
 			// The covered (keyboard) height, so the writing surface can reserve scroll room
 			// BELOW the caret and the typing-mode chrome collapse can trigger.
-			root.style.setProperty('--cs-kb-inset', `${covered}px`);
+			// A variable on <html> is inherited, so writing one restyles the whole app: write only a change, and nothing at 0.
+			const now = covered > 0 ? `${covered}px` : '';
+			if (root.style.getPropertyValue('--cs-kb-inset') !== now) {
+				if (now) root.style.setProperty('--cs-kb-inset', now);
+				else root.style.removeProperty('--cs-kb-inset');
+			}
 			setInset(covered);
 		};
 		const onGeom = () => {
@@ -49,7 +54,7 @@ export function useVisualViewport(enabled: boolean): { inset: number; supported:
 			vv.removeEventListener('resize', onGeom);
 			vv.removeEventListener('scroll', onGeom);
 			if (raf) cancelAnimationFrame(raf);
-			root.style.removeProperty('--cs-kb-inset');
+			if (root.style.getPropertyValue('--cs-kb-inset')) root.style.removeProperty('--cs-kb-inset');
 			setInset(0);
 		};
 	}, [enabled]);

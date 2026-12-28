@@ -18,6 +18,7 @@ import { codeEdgePlugin, stepIntoCode, stepOutOfCode } from '@/lib/compose/code-
 import { type CommentKind, commentInner, commentKind, editableNote, stripChannelPrefix, writeNote } from '@/lib/compose/comment-block';
 import { deckSchema, deckToDoc, type EmitBaseline, emitDeck, initBaseline, rebaselineSlides, serializeSlideNode } from '@/lib/compose/deck-doc';
 import { classPayloadOf, slideClassOf } from '@/lib/compose/deck-source';
+import { type DeferredLayout, deferLayout, LAID } from '@/lib/compose/deferred-layout';
 import { doubleClickCaretPlugin } from '@/lib/compose/double-click-caret';
 import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
@@ -1497,6 +1498,7 @@ class SlideView {
 		return true;
 	}
 	ignoreMutation(m: MutationRecord | { target: Node }) {
+		if ('attributeName' in m && m.attributeName === LAID) return true; // deferred-layout.ts marks a slide it has laid out
 		return this.ctrl.contains(m.target as Node);
 	}
 	stopEvent(e: Event) {
@@ -3557,6 +3559,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// Editor's: scroll the slide into view, and on a FOCUSING reveal put the caret at
 	// the slide's first editable position so the next keystroke edits the slide the
 	// preview picker just chose (#1288).
+	/** Lays out only what is on screen when the pane opens (the effect below); a jump settles it first. */
+	const deferRef = React.useRef<DeferredLayout | null>(null);
 	React.useImperativeHandle(ref, () => ({
 		focusEmptyLine: () => {
 			const v = viewRef.current;
@@ -3721,6 +3725,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			readAwayRef.current = false;
 			const doc = v.state.doc;
 			if (index < 0 || index >= doc.childCount) return;
+			deferRef.current?.settle(); // a jump measures the slides between here and there
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
 			// An undo already put the caret where its change was; when that is inside this slide, leave it.
@@ -3776,6 +3781,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			const v = viewRef.current;
 			const host = hostRef.current;
 			if (!v || !host) return;
+			deferRef.current?.settle();
 			// The end of the DOCUMENT, not the last slide's box: a slide can be taller than the
 			// pane, and scrolling its bottom edge in would race past the line being typed. This is
 			// the direct analogue of CodeMirror's `coordsAtPos(doc.length)`.
@@ -4638,6 +4644,24 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			holdRef.current = null;
 		};
 	}, [resetKey, resyncFrom]);
+	// OPENING THE PANE LAYS OUT ONLY WHAT IS ON SCREEN (lib/compose/deferred-layout.ts).
+	React.useLayoutEffect(() => {
+		const host = hostRef.current;
+		if (!host) return;
+		const defer = deferLayout(host, () => Array.from(viewRef.current?.dom.children ?? []).filter((el) => el.classList.contains('cs-slide')));
+		deferRef.current = defer;
+		return () => defer.stop();
+	}, []);
+	// Before the frame that shows the pane is painted, so the slide it opens on is held from the first one.
+	React.useLayoutEffect(() => {
+		if (!visible) deferRef.current?.hide();
+		else if (viewRef.current) deferRef.current?.show();
+	}, [visible]);
+	// A view built while the pane is on screen (a deck switch, desktop's Source to Compose).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the view effect above rebuilds on these; this follows it.
+	React.useEffect(() => {
+		if (visible) deferRef.current?.show();
+	}, [resetKey, resyncFrom]);
 	/** Holds the slide you are on across a width change (the effect below); retaken after each transaction. */
 	const anchorRef = React.useRef<WidthAnchor | null>(null);
 	const focusSlideRef = React.useRef(focusSlide);
@@ -4975,6 +4999,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						onClick={() => {
 							const v = viewRef.current;
 							const el = v && !v.isDestroyed ? v.nodeDOM(flashChip.pos) : null;
+							deferRef.current?.settle();
 							if (el instanceof Element) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
 							setFlashChip(null);
 						}}
@@ -5086,7 +5111,9 @@ function ComposeStyles() {
 			   that fits) raises it to the pane's height less the last slide's, so the last slide's top can reach
 			   the pane's top, as scrollPastEnd lets Source's last line: "Jump to bottom" lands there (2026-12-18). */
 			.cs-host .ProseMirror{outline:none;min-height:100%;padding:6px 0 calc(max(clamp(72px,38vh,520px),var(--cs-end-room,0px)) + var(--cs-kb-inset,0px));font-family:var(--font-serif,Georgia,"Times New Roman",serif);font-size:16.5px;line-height:1.62;color:var(--text-body,#2b3a4f)}
-			.cs-host .cs-slide{padding:0 clamp(24px,6cqw,64px) 22px;position:relative}
+			.cs-host .cs-slide{padding:0 clamp(24px,6cqw,64px) 22px;position:relative;contain-intrinsic-block-size:auto 320px}
+			.cs-host[data-defer] .cs-slide:not([data-laid]){content-visibility:auto}
+			.cs-host[data-defer]{overflow-anchor:none}
 			/* Keep each slide's right-hand controls (the delete button) out of the jump rail's column. On a
 			   mouse the rail (components/ui/quick-scroll.tsx) sits 8px inside the scrollbar and is 28px wide, so
 			   everything keeps 44px clear of the scrollbar: 8 + 28 + 8. The slide pads its text that far; its
