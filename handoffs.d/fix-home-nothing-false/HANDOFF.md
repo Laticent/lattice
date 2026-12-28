@@ -1,5 +1,5 @@
 ---
-title: 🏠 Home page
+title: "🏠 Home page #4224 · show the range, launch it as Feybon (Fable max)"
 owner: John Luke Picard · session_01DPMMjJAT8EJ7ZxqWvW1RXA
 branch: fix/home-nothing-false
 pr: 4681
@@ -12,11 +12,11 @@ tags:
   - origin:command-center
 line: home-page-4224
 state: working
-updated: 2026-12-28T07:34:53Z
+updated: 2026-12-28T07:37:44Z
 budget: 2 agent runs (Opus)
-goal: Slice 1 of
-waits_on: the owner's answer to the slice plan on
-unblocks: slices 2 to 5 of
+goal: "slice 1 of issue 4224: nothing false or broken on a first click"
+waits_on: the owner's answer to the slice plan on issue 4224
+unblocks: slices 2 to 5 of issue 4224
 read_first: engineering/decisions/2026-12-21-homepage-unsell-audit.md
 ---
 
@@ -39,26 +39,24 @@ The plan is one comment on #4224 (five slices, one session, five PRs). Sent to t
 center as one question. No answer yet, so only slices 1 and 2 may be built.
 
 ## Next steps, in order
-1. **P1 · Drive #4681 to a card**
-   - why: the false claim and the broken picture are live on the site today
-   - where: branch `fix/home-nothing-false`, PR #4681
-   - done when: CI is green, checker `a81f5e6395e3267c2` has reviewed the diff and graded, the
-     🚦 card is on the PR and the command center has `card ready #4681 <sha>`
-   - evidence: the PR body's Tests table; logs and screenshots are named there
-   - verify: `npm run queue:precheck` exits 0; `npm run card -- --check`
-2. **P2 · Slice 2: the "Change the design. Keep the idea." scene**
-   - why: it is the home page's one live proof that the look changes and the words do not
-   - where: a new branch from `main`; `docs/src/components/landing/`, `docs/scripts/bake-home-slides.mjs`
-   - done when: the scene shows engine-baked looks behind labeled choices, adds no startup
-     script and no page height, and a test holds that the words never change
-   - evidence: screenshots at 1440, 820 and 390, light and dark, beside today's page
-   - verify: the home page's specs, `check:route-budget`, the story plan's limits
-3. **P3 · Slices 3 to 5, after the owner approves the plan**
-   - why: the close, the three honest lines and the #3771 defects finish #4224
-   - where: one branch and one PR each, from `main`
-   - done when: #4224's acceptance check passes and #3771 and #3783 carry closing tables
-   - evidence: per slice, in its PR body
-   - verify: per slice
+1. **P1 · Drive PR 4681 to a card**
+   - why: a false claim and a broken picture are live
+   - where: branch fix/home-nothing-false, PR 4681
+   - done when: CI green, checker graded, card posted
+   - evidence: the Tests table in the PR body
+   - verify: npm run queue:precheck exits 0
+2. **P2 · Slice 2: the design scene**
+   - why: the page's one live proof the look can change
+   - where: a new branch from main, docs/src/components/landing
+   - done when: baked looks, labeled choices, no new script
+   - evidence: before and after at 1440, 820 and 390
+   - verify: the home specs and check:route-budget
+3. **P3 · Slices 3 to 5, once approved**
+   - why: they finish issue 4224
+   - where: one branch and one PR each, from main
+   - done when: the acceptance check on 4224 passes
+   - evidence: in each slice's PR body
+   - verify: the plan comment on issue 4224
 
 ## Gotchas met
 - The site's web fonts are `font-display: optional`, so a title wraps on one line or two
