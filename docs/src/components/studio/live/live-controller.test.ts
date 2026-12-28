@@ -300,6 +300,16 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+/** Whole numbers below `n`, the same ones each run (mulberry32). */
+function seeded(seed: number) {
+	return (n: number) => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+		return ((x ^ (x >>> 14)) >>> 0) % n;
+	};
+}
+
 describe('LiveController (second-round trio)', () => {
 	it('End reaches the guest: the transport leaves a beat later, and the host gets only its own toast', async () => {
 		const { h, notes } = await hostSession();
@@ -1282,13 +1292,7 @@ describe('what you share (2026-10-12)', () => {
 		});
 
 		it('over random pairs of slide edits, never touches another slide, and is made unless their change was to that slide', async () => {
-			let seed = 3;
-			const rnd = (n: number) => {
-				seed = (seed + 0x6d2b79f5) | 0; // mulberry32
-				let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-				x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-				return ((x ^ (x >>> 14)) >>> 0) % n;
-			};
+			const rnd = seeded(3);
 			const t = await typingHost();
 			const wrong: string[] = [];
 			let made = 0;
@@ -1361,13 +1365,7 @@ describe('what you share (2026-10-12)', () => {
 	});
 
 	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, a click on the text on screen lands once, and a write is sent', async () => {
-		let seed = 1;
-		const rnd = (n: number) => {
-			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
-			let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-			x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
-			return ((x ^ (x >>> 14)) >>> 0) % n;
-		};
+		const rnd = seeded(1);
 		const t = await typingHost();
 		// The co-editor's copy, synced by hand, so its letters arrive between any two steps of ours. Fixed ids: Yjs orders
 		// letters typed at one place by them.

@@ -714,15 +714,18 @@ async function arriveUndrawn(host: Page, edit: () => Promise<unknown>, mark: str
 	await expect.poll(async () => has((await texts()).source), { message: "witness: the guest's change reached the host" }).toBe(true);
 	expect(has((await texts()).filo), 'witness: the host has drawn it already').toBe(false);
 }
+/** A live pair whose host can hold its renders (`arriveUndrawn`). */
+const heldPair = async (browser: Browser, info: TestInfo, opts: Parameters<typeof liveSession>[2] = {}) =>
+	liveSession(await sessionBrowser(browser), info, opts, async (ctx, role) => {
+		if (role === 'host') await ctx.addInitScript(holdRenders);
+	});
 const releaseRenders = (page: Page) => page.evaluate(() => (window as unknown as { __releaseRenders: () => void }).__releaseRenders());
 
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a co-editor's change is drawn ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
 	test('adds only itself to the shared deck', async ({ browser }, info) => {
-		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
-			if (role === 'host') await ctx.addInitScript(holdRenders);
-		});
+		const pair = await heldPair(browser, info);
 		const { host, guest } = pair;
 		const openSlideMenu = () => host.locator('nav[aria-label="Slide navigator"] button[data-unit]').first().click({ button: 'right' });
 		const duplicate = host.getByRole('menuitem', { name: /^Duplicate/ });
@@ -745,9 +748,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	});
 
 	test('a term saved in the settings keeps the term a co-editor just added', async ({ browser }, info) => {
-		const pair = await liveSession(await sessionBrowser(browser), info, { deck: `---\ntitle: Live deck\nterms:\n  EBITDA: "ee bit dah"\n---\n\n${DECK}` }, async (ctx, role) => {
-			if (role === 'host') await ctx.addInitScript(holdRenders);
-		});
+		const pair = await heldPair(browser, info, { deck: `---\ntitle: Live deck\nterms:\n  EBITDA: "ee bit dah"\n---\n\n${DECK}` });
 		const { host, guest } = pair;
 		await toSourceIfCompose(guest);
 		await guest.locator('.cm-line', { hasText: 'EBITDA' }).first().click();
@@ -761,9 +762,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	});
 
 	test('hides no other slide when a co-editor deleted that one', async ({ browser }, info) => {
-		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
-			if (role === 'host') await ctx.addInitScript(holdRenders);
-		});
+		const pair = await heldPair(browser, info);
 		const { host, guest } = pair;
 		const openSlideMenu = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n).click({ button: 'right' });
 		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
@@ -823,9 +822,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {
-		const pair = await liveSession(await sessionBrowser(browser), info, { deck: `---\ntitle: Live deck\nfooter: old\n---\n\n${DECK}` }, async (ctx, role) => {
-			if (role === 'host') await ctx.addInitScript(holdRenders);
-		});
+		const pair = await heldPair(browser, info, { deck: `---\ntitle: Live deck\nfooter: old\n---\n\n${DECK}` });
 		const { host, guest } = pair;
 		await toSourceIfCompose(guest);
 		const theirs = async (line: string, text: string, mark: string) => {
