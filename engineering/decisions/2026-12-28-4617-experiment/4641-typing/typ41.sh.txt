@@ -1,0 +1,9 @@
+S=/tmp/claude-0/s/542513059597/scratchpad; O=$S/typ41; mkdir -p $O
+until [ -f $S/ff41/out2/all.done ]; do sleep 5; done
+cd $S/mainw/docs && npm run build:e2e > $S/b-main7e.log 2>&1 || { echo "main build failed"; exit 1; }
+cp $S/typ/tools/typing-latency-census.mjs $S/mainw/tools/zz-census.mjs; trap 'rm -f $S/mainw/tools/zz-census.mjs; kill $P' EXIT
+cd $S/sim47/payload; node arms-server.mjs 0 $S/plantout $S/fake-drive.mjs /home/user/feybon/docs/dist:4411:1 $S/mainw/docs/dist:4412:2 > $O/serve.log 2>&1 & P=$!; sleep 2
+cd $S/mainw; uptime
+for r in 1 2 3; do for e in source compose; do
+  case $r in 1) L="pr:4411 main:4412 main2:4413";; 2) L="main:4412 main2:4413 pr:4411";; 3) L="main2:4413 pr:4411 main:4412";; esac
+  for x in $L; do EDITOR=$e CPU=4 KEYS=60 PROFILE=0 BASE=http://localhost:${x#*:} timeout 600 node tools/zz-census.mjs 40 chromium $e-${x%:*}-$r > $O/$e-${x%:*}-$r.txt 2>&1; echo "$e ${x%:*} $r: $(grep -i 'event timing' $O/$e-${x%:*}-$r.txt | head -1)"; done; done; done

@@ -1,3 +1,11 @@
+STATUS 2026-12-28 21:40Z (newest first; older text below)
+- #4700: the iPhone run was not clean, 10 of 12 (PR comment 8164991155). Claims 1 and 7 passed. The rule allows no repeat. One failure is a cursor
+  jump that main has too (#4732). The other: no Undo message after a delete, not explained; the message lasts 6 s. Next: in WebKit on Linux,
+  delete a deck many times and time the message, on this PR and on main. A second Mac run is the desk's decision. Then grade and card.
+- #4641: specs 244 passed, 0 failed (8164312466). Three slowed tabs 10 of 10 in Chromium and WebKit, main 1 and 5 (8164991532).
+  The three-tab doubling is #4728: the owner keeps #4641 in 1.0.0 with it, and the card names it under "left behind".
+  Left: typing (4641-typing/typ41.sh.txt), grade, card.
+
 STATUS 2026-12-28 20:40Z (newest first; older text below)
 - #4700: rule posted (comment 8163311559), rehearsal clean 12 of 12. When the desk gives the Mac, post 4700-simulator/comment.md unchanged.
   then comment.md unchanged when the desk gives the Mac. Second full rehearsal running. Then: results, grade, card.

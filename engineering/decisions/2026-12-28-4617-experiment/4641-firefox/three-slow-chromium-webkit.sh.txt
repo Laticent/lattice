@@ -1,0 +1,8 @@
+S=/tmp/claude-0/s/542513059597/scratchpad; F=$S/ff41
+until grep -qE "[0-9]+ (passed|failed)" $S/spec41-tabs.log 2>/dev/null && ! pgrep -f "spec41c.sh" > /dev/null; do sleep 5; done
+cd $F; export O=$F/out2; mkdir -p $O
+node arms-server.mjs 500 arms/main7:4612:1 arms/fix6:4613:1 >/dev/null 2>&1 & B=$!; sleep 2
+for i in $(seq 0 9); do for b in chromium webkit; do for a in "main7 4612" "fix6 4613"; do echo "$i three-slow $b desktop $a three x 0 0 off 60 150"; done; done; done > $O/jobs.txt
+one(){ read -r i n b size a port kind end wait settle pause cpu store <<< "$1"; [ $pause = off ] && pause=; ARM=$a PORT=$port BROWSER=$b SIZE=$size KIND=$kind END=$end WAIT=$wait SETTLE=$settle START=$i PAUSE=$pause CPU=$cpu STORE=$store timeout 620 node tabs-desktop.mjs >> $O/$n.$b.$a.txt 2>>$O/err.txt; }
+export -f one; xargs -a $O/jobs.txt -d '\n' -P 3 -I{} bash -c 'one "{}"'
+kill $B; python3 $F/sum.py out2; touch $O/all.done
