@@ -23,15 +23,14 @@ import { useFocus } from '@/lib/fuoco/react';
 import { cn } from '@/lib/utils';
 import { wheelSideways } from '@/lib/wheel-sideways';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
-import { slideClass, slideClasses, slideTitleForms } from '../../lib/deck-lint';
+import { slideClasses, slideTitleForms } from '../../lib/deck-lint';
+import { slideMemo } from '../../lib/slide-memo';
 import { type TitleRun, TitleRuns } from '../ui/title-runs';
 import { type LiveColor, liveColor } from './live/live-model';
-import { slideMemo } from './slide-memo';
 import { liftToastsOver } from './toast-lift';
 
-// Labels by slide text, for the slides on show only (slide-memo.ts says why).
+// Labels by slide text, for the slides on show only (lib/slide-memo.ts says why).
 const titleLabels = slideMemo(slideTitleForms);
-const classLabels = slideMemo(slideClass);
 const hiddenFlags = slideMemo(slideSourceHidden);
 
 export interface RailPerson {
@@ -71,7 +70,6 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
 		const titles = titleLabels.pass();
-		const classes = classLabels.pass();
 		const hides = hiddenFlags.pass();
 		for (const c of view) {
 			const ch = index.units[c];
@@ -81,7 +79,7 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 				const text = partText(index, c, k);
 				const forms = titles.get(text);
 				const title = forms.text;
-				const cls = deckClasses[flatPart(index, c, k)] ?? classes.get(text);
+				const cls = deckClasses[flatPart(index, c, k)] ?? '';
 				const label = readLabels ? title || `Slide ${n}` : cls;
 				// A hidden slide (`@meta{hide}`) keeps its place in the strip, the editor's order, and says it is hidden: the
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
@@ -95,7 +93,6 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 			}
 		}
 		titles.done();
-		classes.done();
 		hides.done();
 		return out;
 	}, [index, view, readLabels, deckClasses]);

@@ -54,4 +54,12 @@ describe('deckStyleCss keeps no old version of the deck alive', () => {
     assert.equal(deckStyleCss(md, pane('kpi')), kpi);
     assert.notEqual(deckStyleCss(md, pane('quote')), kpi);
   });
+
+  it("and it follows which of a pane's classes is its layout, not only which classes the deck uses", () => {
+    const md = '---\nstyle: |\n  section.my-card li { color: red; }\n---\n\n# One\n';
+    const pane = (cls) => `<section><fey-pane class="${cls}"><ul><li>x</li></ul></fey-pane></section>`;
+    const first = deckStyleCss(md, pane('my-card form'));
+    assert.notEqual(deckStyleCss(md, pane('form my-card')), first);
+    assert.equal(deckStyleCss(md, pane('my-card form')), first);
+  });
 });

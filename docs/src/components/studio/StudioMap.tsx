@@ -40,6 +40,7 @@ import { useFocus } from '@/lib/fuoco/react';
 import { deckDerivedFactsFor, type SingleSlideOptions } from '@/playground/single-slide-render';
 import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence-core.mjs';
 import { slideClass, slideClasses } from '../../lib/deck-lint';
+import { slideMemo } from '../../lib/slide-memo';
 import { liveColor } from './live/live-model';
 import { type CapturePicture, PooledThumbFace, PreviewPool } from './preview-pool';
 import type { RailPerson } from './SlideRail';
@@ -321,21 +322,15 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 
 	// A hidden slide (`@meta{hide}`) wears the eye-off mark on its tile, as its pill does (SlideRail.tsx): it stays in
 	// the editor's order, and Present and every export leave it out (2026-11-06-hidden-slides.md). Cached by text.
-	const hiddenByText = React.useRef(new Map<string, boolean>());
-	const hiddenAt = React.useCallback(
-		(i: number) => {
-			// The `---` block's text: hiding belongs to the block, so a heading-split part shares it.
-			const text = items[i] ? unitText(index, items[i].unit) : '';
-			let h = hiddenByText.current.get(text);
-			if (h === undefined) {
-				if (hiddenByText.current.size > 4096) hiddenByText.current.clear();
-				h = slideSourceHidden(text);
-				hiddenByText.current.set(text, h);
-			}
-			return h;
-		},
-		[items, index],
-	);
+	// Read per `---` block, since hiding belongs to the block, so a heading-split part shares it.
+	const [hiddenFlags] = React.useState(() => slideMemo(slideSourceHidden));
+	const hiddenUnits = React.useMemo(() => {
+		const pass = hiddenFlags.pass();
+		const out = index.units.map((_, u) => pass.get(unitText(index, u)));
+		pass.done();
+		return out;
+	}, [index, hiddenFlags]);
+	const hiddenAt = React.useCallback((i: number) => (items[i] ? hiddenUnits[items[i].unit] === true : false), [items, hiddenUnits]);
 	const mark = React.useCallback(
 		(i: number) => {
 			const it = items[i];
@@ -368,21 +363,10 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 		for (let u = 0; u < index.units.length; u++) for (let k = 0; k < index.units[u].parts.length; k++) texts.push(partText(index, u, k));
 		return slideClasses(texts);
 	}, [index]);
-	// A markdown parse per slide, so cached by text: a keystroke re-derives only the slide it touched.
-	const classes = React.useRef(new Map<string, string>());
 	const caption = React.useCallback(
 		(i: number) => {
 			const it = items[i];
-			const inDeck = it ? deckClasses[flatPart(index, it.unit, it.section)] : undefined;
-			if (inDeck !== undefined) return inDeck;
-			const text = textOf(i);
-			let c = classes.current.get(text);
-			if (c === undefined) {
-				if (classes.current.size > 4096) classes.current.clear();
-				c = slideClass(text);
-				classes.current.set(text, c);
-			}
-			return c;
+			return (it && deckClasses[flatPart(index, it.unit, it.section)]) ?? slideClass(textOf(i));
 		},
 		[textOf, items, index, deckClasses],
 	);
