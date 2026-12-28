@@ -31,7 +31,7 @@ a slide counts as clipped when the runtime's watcher stamps `section.overflow`. 
 Chromium's mobile emulation draws the slide at design size. iOS Safari's text autosizing is the usual source (long text
 blocks grow, headings do not, which is what the screenshot shows) and the preview frame did not opt out, so it now sets
 `text-size-adjust: 100%`. That was a hypothesis then. **Confirmed 2026-12-28 on the iPhone Simulator** (Safari 26.5, #4690):
-without the rule Safari enlarged 174 of 306 words in the Playground's preview, and with it none.
+without the rule, 174 of 306 words in the Playground's preview moved or changed size.
 
 Body type is a design constant; only `venue:` changes it. Nothing here scales it, and an earlier pass of this work that
 stress-tested slides with enlarged text was a probe of the unreproduced symptom, not a method, so none of its numbers are

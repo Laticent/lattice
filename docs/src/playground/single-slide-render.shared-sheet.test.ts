@@ -118,7 +118,9 @@ describe('the engine sheet is shared across frames, not inlined per frame (#1538
 	});
 
 	it('pins the slide box, which also turns text autosizing off (#4689)', async () => {
-		expect(await tileDoc(uniqueSheet())).toContain(slideBox());
+		const doc = await tileDoc(uniqueSheet());
+		expect(doc).toContain(slideBox());
+		expect(doc).toContain('html{-webkit-text-size-adjust:100%;text-size-adjust:100%}');
 	});
 
 	it('keeps the cascade order: frame box, then the engine sheet, then the author CSS', async () => {

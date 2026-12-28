@@ -94,7 +94,9 @@ describe('stage-window — buildStageDoc', () => {
 		expect(doc).toContain('fitScale(');
 	});
 	it('pins the slide box, which also turns text autosizing off (#4689)', () => {
-		expect(buildStageDoc({ html: '<i>x</i>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' })).toContain(slideBox(1280, 720));
+		const doc = buildStageDoc({ html: '<i>x</i>', width: 1280, height: 720, bg: '#000', css: '', runtimeUrl: '/r.js' });
+		expect(doc).toContain(slideBox(1280, 720));
+		expect(doc).toContain('html{-webkit-text-size-adjust:100%;text-size-adjust:100%}');
 	});
 	it('drives a private #fey-film filmstrip clipped to the current slide (never the engine sections)', () => {
 		// The stage scales + translates OUR OWN #fey-film wrapper and hides the non-current
