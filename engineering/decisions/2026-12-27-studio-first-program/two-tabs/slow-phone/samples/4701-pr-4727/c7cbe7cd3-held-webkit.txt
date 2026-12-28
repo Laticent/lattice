@@ -1,0 +1,11 @@
+{"what":"in","stops":1,"lock":{"asked":1165,"got":983}}
+{"what":"in","stops":1,"lock":{"asked":1030,"got":721}}
+{"what":"in","stops":1,"lock":{"asked":1163,"got":843}}
+{"what":"in","stops":1,"lock":{"asked":1246,"got":427}}
+{"what":"in","stops":1,"lock":{"asked":1347,"got":564}}
+{"what":"in","stops":1,"lock":{"asked":1042,"got":489}}
+{"what":"in","stops":1,"lock":{"asked":1168,"got":598}}
+{"what":"in","stops":1,"lock":{"asked":1106,"got":667}}
+{"what":"in","stops":1,"lock":{"asked":1137,"got":853}}
+{"what":"in","stops":1,"lock":{"asked":1314,"got":468}}
+{"b":"webkit","arm":"lock5","lobbyReloads":{"right":0,"refused":0},"second":{"said":5659,"lobby":0},"held":[{"what":"in","stops":1,"lock":{"asked":1165,"got":983}},{"what":"in","stops":1,"lock":{"asked":1030,"got":721}},{"what":"in","stops":1,"lock":{"asked":1163,"got":843}},{"what":"in","stops":1,"lock":{"asked":1246,"got":427}},{"what":"in","stops":1,"lock":{"asked":1347,"got":564}},{"what":"in","stops":1,"lock":{"asked":1042,"got":489}},{"what":"in","stops":1,"lock":{"asked":1168,"got":598}},{"what":"in","stops":1,"lock":{"asked":1106,"got":667}},{"what":"in","stops":1,"lock":{"asked":1137,"got":853}},{"what":"in","stops":1,"lock":{"asked":1314,"got":468}}],"res":"stopped","error":"held reloads done","secs":43}
