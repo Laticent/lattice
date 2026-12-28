@@ -1,3 +1,9 @@
+STATUS 2026-12-28 22:52Z (newest first)
+- #4641 is ON HOLD by the owner (22:09Z): "we can't introduce defects while fixing defects", "Fix that case first". Don't merge from its card.
+  Next: the checker (ada9dfb83c1c1cd94) reads 4641-orders/design-4728.txt. Then fix its findings, post it on #4728, tell the desk. No code before that.
+- #4700: HIGH, 27bea25f6, card 8166630955, waits for the owner's pick. Nothing left to do on it.
+- The lines below that call #4641's card open for merging are out of date.
+
 STATUS 2026-12-28 22:45Z (newest first; older text below)
 - Both cards are up and wait for the owner. #4641: LOW, head 2a95675f8, PR comment 8165902972. #4700: HIGH, head 27bea25f6, PR comment 8166630955.
   Don't push to either branch: a new head needs a new check and a new card.
