@@ -672,31 +672,3 @@ export async function restoreWorkspace(file: Blob, now: number): Promise<Restore
 	await chatsSettled();
 	return summary;
 }
-
-/** Load what a backup, and a restore of decks, ask for along the way, so both work offline (studio-warm.ts). The package
- *  writer (`package-zip`) packs the Library, so without it a backup fails once anything is saved there. The video cleaner belongs here: a restore reads it after it has rewritten the decks, and drops a clip it cannot clean. The iOS
- *  save gives the file its name on an iPhone or iPad. */
-export const warmBackup = () =>
-	Promise.all([
-		import('jszip'),
-		import('./chat-engine'),
-		import('./download-ios.js'),
-		import('./import-gate'),
-		import('./package-zip'),
-		import('./video-scrub'),
-		import('../../../../lib/packages/json-guard.js'),
-		import('../../../../lib/packages/zip-read.js'),
-	]);
-
-/** Load what a restore adds when the backup holds Library items: the package reader and the checks each item meets. */
-export const warmLibraryRestore = () =>
-	Promise.all([
-		import('./library/import-parsed'),
-		import('./library/reserved-classes'),
-		import('./library/gallery-gate'),
-		import('@/playground/packages-core.generated.js'),
-		import('@/playground/theme-core.generated.js'),
-		import('@/playground/layout-core.generated.js'),
-		import('../../../../lib/packages/plugin-css.mjs'),
-		import('../../../../lib/core/code-syntax.mjs'),
-	]);

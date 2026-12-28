@@ -463,11 +463,11 @@ at the warm-up step ("the warm-up never cached PresentOverlay, ReadArticle, …"
 Backup and restore load their code on the click, so with no network the first of each failed: "Backup failed" or
 "Restore failed", then "Failed to fetch dynamically imported module". From the Library, whose dialog is a file of its own,
 the whole Studio was replaced by the Reload card. A page left open while a new version was published failed the same way. The warm-up
-now fetches that code (`warmBackup` and `warmLibraryRestore` in `workspace-backup.ts`).
+now fetches that code (`warmBackup` and `warmLibraryRestore` in `workspace-backup-warm.ts`).
 
 | Part | Fetched in the background | Warmed for |
 |---|---|---|
-| A backup (your Library packed in it), and restoring decks from it | 46 KB gzip in 11 files | everyone, Save-Data and LITE included |
+| A backup (your Library packed in it), and restoring decks from it | 47 KB gzip in 12 files | everyone, Save-Data and LITE included |
 | What a restore adds for Library items | 91 KB gzip in 8 files (174 KB on a LITE device, which has not loaded the layout core) | everyone, unless Save-Data or LITE |
 
 The first part goes to everyone because the Settings and Library panels that offer it do. On a LITE device or under
