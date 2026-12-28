@@ -37,8 +37,13 @@ the rounds that were faster, of 12 (desktop: of 10).
 Launches 2 to 5 together: −5.8% (11 of 12 rounds) on phone full, −7.0% (12 of 12) on phone lite, −2.9% (8 of 10) on desktop, where
 launches 1 to 3 show no clear gain.
 
-Every run: [`2026-12-27-studio-repeat-launches/`](2026-12-27-studio-repeat-launches/), recorded by
-`docs/scripts/startup-bench.mjs` with `CACHE=visits VISITS=5 SETTLE=3000 INPUT=0`, `TIER` pinned and `RUNS=12` (desktop 10).
+The runs are in [`2026-12-27-studio-repeat-launches/`](2026-12-27-studio-repeat-launches/):
+
+- `phone-*` and `desktop-full` are the table above, recorded by `docs/scripts/startup-bench.mjs` with `CACHE=visits VISITS=5
+  SETTLE=3000 INPUT=0`, `TIER` pinned and `RUNS=12` (desktop 10).
+- `direct-route-*` compare no hint, the hint, and the hint with the direct route: `VISITS=4 RUNS=10`, from an earlier commit
+  (`ee39a63f`).
+- `freezes`, `memory-and-storage` and `other-pages` come from throwaway scripts. `base` is the build without the hint.
 
 ## What it costs
 
@@ -53,8 +58,8 @@ Every run: [`2026-12-27-studio-repeat-launches/`](2026-12-27-studio-repeat-launc
   After one launch it is the same as before.
 
 The first launch does not freeze longer: the longest task after the slide shows changed by +0.9% (full) and −4.9% (lite) in the median
-of 10 rounds. One trace of each build shows the fix at work: on launch 4 the main thread compiled 984 functions one by one, against 2,928
-without the hint.
+of 10 rounds. One trace of each build, not kept, shows the fix at work: on launch 4 the main thread compiled 984 functions one by one,
+against 2,928 without the hint.
 
 ## Tried and dropped
 
