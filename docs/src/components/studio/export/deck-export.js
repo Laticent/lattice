@@ -604,14 +604,24 @@ function captureOpenBudget() {
 	return ms > 10000 ? ms : CAPTURE_OPEN_BUDGET_MS;
 }
 
-/** True once the capture frame holds the deck's document: written, with its slide root parsed. Before that it is the
- *  frame's initial blank page, or the capture shell before the deck is written into it. */
-function captureWritten(frame) {
-	try {
-		return !!frame.contentDocument?.querySelector('.feybon');
-	} catch {
-		return false;
-	}
+/** How long the deck's scripts get, once its slides are in the frame, before the export goes on without them. */
+const CAPTURE_SCRIPTS_MS = 10000;
+
+/**
+ * True once the capture document is ready to photograph: `open` has settled, or every slide is in and the scripts have had
+ * `CAPTURE_SCRIPTS_MS` (one that never arrives must not hold the export). The scripts' time starts when the slides are IN:
+ * counted from the start, a slow phone could spend it all on the slides and photograph the deck before its runtime ran.
+ * False if `budget` runs out first with no deck in the frame.
+ * @param {{ open: Promise<void>, slidesIn: Promise<void> }} opening
+ * @param {() => boolean} holdsDeck  is there a slide root in the frame?
+ * @param {number} budget  ms
+ */
+export async function captureOpened({ open, slidesIn }, holdsDeck, budget) {
+	let written = false;
+	const scriptsLate = slidesIn.then(() => { written = true; return withTimeout(open, CAPTURE_SCRIPTS_MS); }).then(() => (holdsDeck() ? undefined : open));
+	let opened = false;
+	await withTimeout(Promise.race([open, scriptsLate]).then(() => { opened = true; }), budget);
+	return opened || (written && holdsDeck());
 }
 
 // DESTRUCTURED BY NAME, and every asset URL a rendered slide can need has to be
@@ -633,30 +643,37 @@ function captureWritten(frame) {
  * @param {string} doc
  * @param {HTMLElement} host
  * @param {string} runtimeUrl
- * @returns {Promise<void>}
+ * @returns {{ open: Promise<void>, slidesIn: Promise<void> }}  `slidesIn` has no signal of its own for a `srcdoc`: it settles
+ *   at once, and `captureOpened` looks for the deck.
  */
 function openCaptureDocument(frame, doc, host, runtimeUrl) {
 	const shell = captureShellFor(runtimeUrl);
-	return new Promise((res) => {
+	let slidesIn = Promise.resolve();
+	const open = new Promise((res) => {
 		const srcdoc = () => {
 			frame.addEventListener('load', () => res(), { once: true });
 			writeSrcdoc(frame, doc, host);
 		};
 		if (!shell) return srcdoc();
-		writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
+		slidesIn = writeIntoCaptureShell(frame, shell, doc, res, srcdoc);
 		host.appendChild(frame);
 	});
+	return { open, slidesIn };
 }
 
-/** `openCaptureDocument`, bounded: on at 10 s once the deck is written, else waiting to `captureOpenBudget()`,
- *  then failing with the real reason rather than handing on a blank frame (`createCaptureFrame`). */
+/** `openCaptureDocument`, bounded by `captureOpened`: fails with the real reason rather than handing on a blank frame
+ *  (`createCaptureFrame`). */
 async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
-	let opened = false;
-	const open = openCaptureDocument(frame, doc, host, runtimeUrl).then(() => { opened = true; });
-	const ready = () => opened || captureWritten(frame);
-	await withTimeout(open, 10000);
-	if (!ready()) await withTimeout(open, captureOpenBudget() - 10000);
-	if (!ready()) throw new Error('The export render did not load. Check the connection and try again.');
+	const holdsDeck = () => {
+		try {
+			return !!frame.contentDocument?.querySelector('.feybon');
+		} catch {
+			return false;
+		}
+	};
+	if (!(await captureOpened(openCaptureDocument(frame, doc, host, runtimeUrl), holdsDeck, captureOpenBudget()))) {
+		throw new Error('The export render did not load. Check the connection and try again.');
+	}
 }
 
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
@@ -723,10 +740,10 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 		// stalls on a slow/failed face), leaving the mobile progress card stuck with
 		// no error and no Retry. A slightly-early capture is safe: sectionsOf →
 		// ensureFontsLoaded re-waits afterward with the embedded data-URI faces.
-		// The one exception is the OPEN itself. A document still loading its subresources at 10 s is written and safe to
-		// go on with; a frame whose document has not been WRITTEN yet (the capture shell still on the wire, as on an iPhone
-		// on a slow link) holds no slides, and going on exported "Nothing to export yet" (run 49457859984). So past the
-		// first budget, keep waiting while nothing is written, and fail with the real reason if nothing ever is.
+		// The one exception is the OPEN itself. A document with every slide in it and a script or picture still loading is
+		// safe to go on with after 10 s (`captureOpened`); a frame whose slides have not been WRITTEN yet (the capture shell
+		// still on the wire, as on an iPhone on a slow link) is not: going on exported "Nothing to export yet" (run
+		// 49457859984). So keep waiting while slides are missing, and fail with the real reason if they never come.
 		await openCaptureDocumentWritten(frame, frameDoc, host, runtimeUrl);
 		const win = frame.contentWindow;
 		const doc = frame.contentDocument;
