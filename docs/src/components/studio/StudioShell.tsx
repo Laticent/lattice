@@ -1834,8 +1834,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// WITH A SLIDE ON THE SHELL (saved-slide.ts) 8 s proves nothing: an overloaded iPhone Simulator showed
 		// slide, bare placeholder, slide (#4601). It stays until the live one, or until the
 		// preview's own failure card, which a rule in studio.astro uncovers at once and which also catches a render that
-		// hangs for 30 s (DeckPreview HUNG_RENDER_MS). 60 s ends it regardless.
-		const t = setTimeout(dismissSsrShell, paintedSavedSlide() ? 60000 : 8000);
+		// hangs for 30 s (DeckPreview HUNG_RENDER_MS). That failure can also be a bar along this slide's foot, with the slide
+		// all there is to see, so the end is far off: 5 minutes.
+		const t = setTimeout(dismissSsrShell, paintedSavedSlide() ? 300000 : 8000);
 		return () => clearTimeout(t);
 	}, [dismissSsrShell]);
 	const previewBoxRef = React.useRef<HTMLDivElement>(null);
@@ -1924,8 +1925,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				else if (performance.now() - apartSince >= SETTLE_MS) {
 					// Hand over to the app's own Nacre, which lives in that box and therefore
 					// cannot be in the wrong place.
-					dismissSsrShell();
-					return;
+					return dismissSsrShell();
 				}
 			}
 			raf = requestAnimationFrame(tick);

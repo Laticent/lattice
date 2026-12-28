@@ -49,7 +49,7 @@ The first visit gets the same thing, made at build time. There is no second mech
 `2026-07-21-studio-preview-one-skeleton.md` removed a build-time welcome slide for two reasons. It sat in a second
 coordinate system, and its dismissal hung on a signal iOS drops. The copy sits inside the shell's own box, at the rect
 the app will use, and it leaves with the shell: when the live slide has faded in (a wait of at most 1 s), when the two boxes
-disagree, at the preview's failure card, or at a 60 s backstop (8 s for a shell with no slide on it).
+disagree, at the preview's full failure card, or at a 5 minute backstop (8 s for a shell with no slide on it).
 
 On 2026-11-09 the owner declined a page-owned preview frame (option B in the newcomer bake note). This is not one: the
 app still creates and owns its live frame, and the copy is a picture that is thrown away.
@@ -174,11 +174,16 @@ preview's failure card does, and it also covers a render that hangs for 30 s. So
 slide or that card (or the preview's crash card), which one CSS rule uncovers at once, and it leaves when the preview does
 (Foundry, the Reading view). When only the copy goes (an edit, a move to another slide) the wait ends at once, so the
 bare placeholder never stands over a live slide. A font that never lands keeps the first slide, the same picture, up for
-60 s at most. A second path to the same
+5 minutes at most. A second path to the same
 sight: fonts that land after the preview's font gate gave up (1.5 s) re-fade the live slide from nothing, after the first
 slide had left. In Firefox, 8 loads at once on 4 cores, that was 21 loads in 48 before and 0 in 48 now that the first
-slide waits for those fonts (two alternated rounds). A render that takes over 30 s is another matter: the preview then
-shows its failure card, on `main` too, and the first slide makes way for it.
+slide waits for those fonts (two alternated rounds). A render that takes over 30 s gets the
+preview's failure notice, on `main` too, and so does an engine that cannot load. Until 765ce1e7 the full card then took the
+first slide's place: with the engine and the newcomer bake held for 38 s, the slide was gone from 32 s to 41 s. Now such a
+slide counts as one that is showing, so the notice is the bar along its foot, with Retry, as the owner chose for a slide
+already on screen (`2026-11-28-hung-first-render-card.md`). The shell's box is cut short by the bar's height, so the app's
+own bar shows through and takes the press. A render that ran and failed, or a preview that crashed, still gets the full
+card and no slide. The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
 Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 

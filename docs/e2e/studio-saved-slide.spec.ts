@@ -139,14 +139,37 @@ test('a slow engine keeps the first slide up until the live one is ready @gecko 
 	await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[aria-label="Live deck preview"] iframe.live')?.style.opacity)).toBe('1');
 });
 
-test('an engine that fails hands the first slide over to the failure card @gecko @webkit-phone', async ({ page }) => {
-	const live = await openOnCopy(page);
-	await page.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); // a retry adds a query, which ENGINE_GLOB would let through
-	live.mount();
-	live.release();
-	await expect(page.locator('.nacre-failed').first()).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
-});
+// The live slide is over 30 s late, or its engine never loads, while the build's copy is all there is to see (#4601): the copy
+// used to go, and the full card took its place. The clock is Playwright's, so this waits for no real seconds.
+for (const [what, says] of [
+	['late', /The preview stopped loading/],
+	['missing', /The slide engine did not load/],
+] as const) {
+	test(`a ${what} engine keeps the first slide, with the bar and its Retry along the foot @crosswidth @gecko @webkit-phone`, async ({ page }) => {
+		await page.clock.install();
+		const live = await openOnCopy(page);
+		if (what === 'missing') await page.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); // the newest route is asked first
+		live.mount();
+		await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+		const bar = page.locator('[aria-label="Live deck preview"] .nacre-failed--bar');
+		const pressable = () => bar.locator('.nacre-failed__retry').evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; });
+		if (what === 'late') await page.clock.runFor(31_000);
+		await expect(bar).toContainText(says);
+		// Past the shell's own 60 s backstop too.
+		await page.clock.runFor(65_000);
+		await expect(page.locator(COPY)).toBeVisible();
+		await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
+		// The slide ends where the bar begins, so the bar is seen and not only pressed through the shell.
+		const cut = await page.evaluate(() => { const b = document.getElementById('ssr-slidebox') as HTMLElement; return b.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(b).clipPath.split(' ').pop() as string); });
+		expect(Math.abs(cut - ((await bar.boundingBox())?.y as number)), 'the slide and the bar do not meet').toBeLessThanOrEqual(2);
+		expect(await pressable()).toBe(true);
+		if (what === 'missing') return;
+		live.release();
+		await expect(bar).toHaveCount(0, { timeout: 30_000 });
+		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
+		await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[aria-label="Live deck preview"] iframe.live')?.style.opacity)).toBe('1');
+	});
+}
 
 for (const colorScheme of ['light', 'dark'] as const) {
 	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }) => {

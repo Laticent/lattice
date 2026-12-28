@@ -405,7 +405,12 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    already at opacity 0 and the shell takes no pointer events, so only the slide box shows; the app's dialogs and menus
    (z-index 50) still open above it. */
 :root[data-ssr-saved-slide] #studio-ssr-shell{z-index:11;}
-:root:has([data-slide-frame] :is([role=alert],.nacre-failed)) #studio-ssr-shell{display:none;}
+/* THE PREVIEW FAILED. Its card replaces this shell. But while the shell carries a slide, a late or missing engine shows as the
+   bar along the slide's foot (DeckPreview failedOverSlide), and the slide stays: it is cut short by the bar's height, so
+   the bar in the app below shows through and takes the press. An edit drops the slide, and the shell with it. */
+:root:has([data-slide-frame] :is([role=alert],.nacre-failed:not(.nacre-failed--bar))) #studio-ssr-shell,:root:not([data-ssr-saved-slide]):has([data-slide-frame] .nacre-failed) #studio-ssr-shell{display:none;}
+:root[data-ssr-saved-slide]:has([data-slide-frame] .nacre-failed--bar) #ssr-slidebox{clip-path:inset(0 0 3rem);}
+:root[data-ssr-saved-slide] .nacre-failed--bar{box-sizing:border-box;min-height:3rem;}
 /* THE APP NEVER STARTED (#4651, or a script that did not load). The shell looks like the Studio, and with a slide on it
    it looks usable, but nothing in it answers. After 20 s this bar along the slide's foot says so and offers a reload. CSS and
    a link alone, because the scripts may be what failed; beside the shell, which is inert. It goes when the app mounts.

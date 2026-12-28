@@ -675,23 +675,24 @@ export function DeckPreview({
 	// adds no observer on the healthy path.
 	// An ENGINE failure is different on every host: a slide that reveals then is one the engine did not draw (the
 	// newcomer bake), and the engine is still missing, so the failure stays and becomes the bar along that slide's foot.
-	React.useEffect(() => {
+	// The copy the Studio's opening shell still holds over this box (studio/saved-slide.ts) is such a slide too. A layout
+	// effect, so a slide that is up already gets the bar in the same paint, never the full card first.
+	React.useLayoutEffect(() => {
 		if (!failed || (loader && !engineFailed && !stalled)) return;
 		const host = stageRef.current;
 		if (!host) return;
 		const clearOnReveal = () => {
 			const fr = host.querySelector<HTMLIFrameElement>('iframe.live');
-			if (fr?.style.opacity && fr.style.opacity !== '0') {
-				if (engineFailed || stalled) {
-					setFailedOverSlide(true);
-					return true;
+			const stays = engineFailed || stalled;
+			if ((fr?.style.opacity && fr.style.opacity !== '0') || (stays && document.querySelector<HTMLIFrameElement>('iframe.ssr-saved-slide')?.style.opacity === '1')) {
+				// Never `setFailed(true)` here: a render that settles clears the failure, and this can still run with the old values.
+				if (stays) setFailedOverSlide(true);
+				else {
+					setFailed(false);
+					setFailedWhy('');
 				}
-				setFailed(false);
-				setFailedOverSlide(false);
-				setFailedWhy('');
 				return true;
 			}
-			return false;
 		};
 		if (clearOnReveal()) return;
 		const mo = new MutationObserver(() => {
@@ -880,11 +881,9 @@ export function DeckPreview({
 		// wider than a phone, which clipped it on both sides) goes to the console for whoever debugs it.
 		console.warn('[preview] the slide engine did not load:', err);
 		if (isChunkLoadError(err)) recoverIfStale();
-		// A slide already on screen (the bake) is correct for this source, so keep it visible: the bar says the
-		// preview cannot follow edits until the engine loads. Measured on Chromium and WebKit: the bake was adopted
+		// A slide already on screen (the bake) is correct for this source, so keep it visible (`clearOnReveal`): the bar says
+		// the preview cannot follow edits until the engine loads. Measured on Chromium and WebKit: the bake was adopted
 		// and revealed when the import failed, and the full card hid a good slide (PR #3385).
-		const shown = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
-		setFailedOverSlide(!!(shown?.style.opacity && shown.style.opacity !== '0'));
 		// A render an edit scheduled also lands here while the engine is down; only a failure after the author's
 		// own Retry turns the card to Reload, and it stays Reload until the engine loads.
 		const afterRetry = retriedRef.current;
@@ -1036,8 +1035,6 @@ export function DeckPreview({
 				hungTimerRef.current = window.setTimeout(() => {
 					hungTimerRef.current = 0;
 					if (!pendingRendersRef.current.size) return;
-					const shown = stageRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
-					setFailedOverSlide(!!(shown?.style.opacity && shown.style.opacity !== '0'));
 					setStalled(true);
 					setFailedWhy('the slide did not finish loading; check the connection, then Retry');
 					setFailed(true);
