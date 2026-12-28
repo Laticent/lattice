@@ -9,3 +9,6 @@ returning author already uses, and hands over to the live slide in the same box.
 action bar is also corrected from 49px to 49.4px, which put the slide one device pixel too high on a 3x screen.
 
 If you press Next while that opening copy is still up, it now leaves at once instead of standing for up to 8 seconds.
+
+On a very slow device the opening or last-seen slide stays up until the live one is ready, or until the preview says it
+failed. It used to give way to the placeholder after 8 seconds.

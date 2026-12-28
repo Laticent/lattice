@@ -16,7 +16,8 @@
 // picture in the slide box AT A TIME, and only in the box the live slide will use. The copy therefore lives INSIDE
 // the shell's `#ssr-slidebox`, so every guard the shell already has covers it: StudioShell dismisses the shell (and
 // the copy with it) once the live slide has faded in over the app's own Nacre, when the shell's box and the app's box
-// disagree (a collapsed pane, another posture), and after its 8 s backstop.
+// disagree (a collapsed pane, another posture), when the preview shows its failure card, and at a 60 s backstop (8 s without a
+// copy).
 //
 // THREE PARTS:
 //   paintSavedSlide   runs in the page head, before any module: takes the stored record, or the build's on a first

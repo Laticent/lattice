@@ -80,14 +80,18 @@ test.describe('the saved slide @crosswidth @webkit-phone @webkit-tablet @gecko',
 		for (let i = 0; i < 4; i++) expect(Math.abs((after as number[])[i] - (copy as number[])[i]), `the live box moved from the copy's on axis ${i}`).toBeLessThanOrEqual(2);
 	});
 
-	test('paints nothing for a link that names a deck or slide', async ({ page }) => {
+	test('paints nothing for a link that names another deck or a slide', async ({ page }) => {
 		await page.goto('/studio/');
 		await page.locator(LIVE).waitFor({ state: 'visible', timeout: 45_000 });
 		await page.waitForFunction(() => !!localStorage.getItem('feybon-studio-saved-slide'), null, { timeout: 20_000 });
 		const engine = await holdEngine(page);
-		await page.goto('/studio/?deck=welcome', { waitUntil: 'commit' });
-		await page.locator('#ssr-slidebox').waitFor({ state: 'attached' });
-		await expect(page.locator(COPY)).toHaveCount(0);
+		// The seed runs while the page is parsed, so once the document is in, a copy is either there or never comes. A `deck=`
+		// that names this same deck keeps it (saved-slide.ts `addressOpens`), which also shows the check can see one.
+		for (const [link, copies] of [['?deck=another-deck', 0], ['#/3', 0], ['?deck=welcome', 1]] as const) {
+			await page.goto('about:blank');
+			await page.goto(`/studio/${link}`, { waitUntil: 'domcontentloaded' });
+			expect(await page.locator(COPY).count(), link).toBe(copies);
+		}
 		engine.release();
 	});
 });
@@ -120,6 +124,29 @@ async function openOnCopy(page: import('@playwright/test').Page) {
 	}, COPY);
 	return live;
 }
+
+// #4601: an overloaded iPhone Simulator took 12 s from the app to the first render, and the shell's 8 s backstop had taken
+// the slide away by then. The clock is Playwright's, so this waits for no real seconds.
+test('a slow engine keeps the first slide up until the live one is ready @gecko @webkit-phone', async ({ page }) => {
+	await page.clock.install();
+	const live = await openOnCopy(page);
+	live.mount();
+	await page.waitForFunction(() => document.getElementById('studio-ssr-shell')?.dataset.handoff === 'chrome');
+	await page.clock.runFor(12_000);
+	expect(await page.evaluate(() => { const s = document.getElementById('studio-ssr-shell'); return s && s.style.opacity !== '0' && !!s.querySelector('iframe.ssr-saved-slide'); }), 'the first slide went before the live one was ready').toBe(true);
+	live.release();
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
+	await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[aria-label="Live deck preview"] iframe.live')?.style.opacity)).toBe('1');
+});
+
+test('an engine that fails hands the first slide over to the failure card @gecko @webkit-phone', async ({ page }) => {
+	const live = await openOnCopy(page);
+	await page.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); // a retry adds a query, which ENGINE_GLOB would let through
+	live.mount();
+	live.release();
+	await expect(page.locator('.nacre-failed').first()).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
+});
 
 for (const colorScheme of ['light', 'dark'] as const) {
 	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }) => {
@@ -172,13 +199,16 @@ test('a first visitor who moves on before the live slide arrives stops seeing th
 	await expect(page.locator(LIVE).contentFrame().locator('h1, h2').first()).not.toHaveText('You tell the story. The room gets it.');
 });
 
-test('a first visitor whose system turns dark before the live slide arrives does not keep the light copy', async ({ page }) => {
+test('a first visitor who switches to dark before the live slide arrives does not keep the light copy', async ({ page }) => {
 	await page.emulateMedia({ colorScheme: 'light' });
 	const live = await openOnCopy(page);
 	live.mount();
 	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
-	await page.emulateMedia({ colorScheme: 'dark' });
+	// The site's mode is `data-mode` on the root, which every mode control writes and the Studio watches.
+	await page.evaluate(() => document.documentElement.setAttribute('data-mode', 'dark'));
 	await expect(page.locator(COPY)).toHaveCount(0);
+	// The slide went because it no longer matched, not because the whole shell was cleared.
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(1);
 	live.release();
 	await expect(page.locator(LIVE).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.', { timeout: 45_000 });
 });

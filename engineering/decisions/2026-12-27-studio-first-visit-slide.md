@@ -49,7 +49,7 @@ The first visit gets the same thing, made at build time. There is no second mech
 `2026-07-21-studio-preview-one-skeleton.md` removed a build-time welcome slide for two reasons. It sat in a second
 coordinate system, and its dismissal hung on a signal iOS drops. The copy sits inside the shell's own box, at the rect
 the app will use, and it leaves with the shell: when the live slide has faded in (a wait of at most 1 s), when the two boxes
-disagree, or at the 8 s backstop.
+disagree, at the preview's failure card, or at a 60 s backstop (8 s for a shell with no slide on it).
 
 On 2026-11-09 the owner declined a page-owned preview frame (option B in the newcomer bake note). This is not one: the
 app still creates and owns its live frame, and the copy is a picture that is thrown away.
@@ -129,6 +129,15 @@ parked on `perf/studio-opening-css`, with its own note there. **Anyone who shrin
 first visit on slow 4G.** Moving the full sheet to the end of the body instead broke 5 of 10 loads; why was not
 established. Tried and not worth it: dropping the monospace font's
 preload (0.01 s, inside the noise).
+
+## The slide outlives a slow engine
+
+The shell's backstop removed it 8 s after the app mounted, on the reasoning that a slower engine is a broken one. With a
+real slide on the shell that took the slide away and put the placeholder back. An overloaded iPhone Simulator (load average
+200 to 300) showed it in 4 of 6 first visits: 30 to 231 frames with neither slide. Time does not say an engine is broken; the
+preview's failure card does, and it also covers a render that hangs for 30 s. So a shell with a slide waits for the live
+slide or that card, which one CSS rule uncovers at once. A returning author's saved slide had the same gap and gets the same
+fix.
 
 ## Known limits
 

@@ -45,8 +45,8 @@ what July protected: one picture at a time, and only in the box the live slide w
   appears without a fade. Its size comes from the seed's `--sb-w` and a ResizeObserver, never from a forced layout
   while the document parses (the trap in `ColorSchemeSeed.astro`, #1653).
 - **Hand-off.** The copy lives inside the shell, so every guard the shell already has covers it. StudioShell dismisses
-  the shell when the shell's box and the app's box disagree (a collapsed pane, another posture), and after its 8 s
-  backstop. On the normal path a shell carrying the copy does not cross-fade: a fading shell over a live slide that is
+  the shell when the shell's box and the app's box disagree (a collapsed pane, another posture), at the
+  preview's failure card, and at a 60 s backstop (8 s until 2026-12-28, `2026-12-27-studio-first-visit-slide.md`). On the normal path a shell carrying the copy does not cross-fade: a fading shell over a live slide that is
   itself fading in over the app's Nacre showed that Nacre through both layers for a frame. It waits until the live
   frame's slot has finished its fade (`single-slide-render.ts` `fadeInSlot`), then goes in one paint. The two
   pictures are the same, so nothing changes on screen. `SAVED_SLIDE_HOLD_MS` (1 s) bounds that wait.

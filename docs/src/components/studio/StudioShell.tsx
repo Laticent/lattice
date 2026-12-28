@@ -1827,7 +1827,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// first render can plausibly exceed 5s, and dismissing then would prematurely
 		// reveal the app's own un-rendered preview (checker finding; the exact ceiling
 		// wants real-device confirmation, #23).
-		const t = setTimeout(dismissSsrShell, 8000);
+		//
+		// WITH A SLIDE ON THE SHELL (saved-slide.ts) 8 s proves nothing: an overloaded iPhone Simulator rendered 12 s after
+		// the mount, and the slide left at 8 s for a bare placeholder (#4601). It stays until the live one, or until the
+		// preview's own failure card, which a rule in studio.astro uncovers at once and which also catches a render that
+		// hangs for 30 s (DeckPreview HUNG_RENDER_MS). 60 s ends it regardless.
+		const t = setTimeout(dismissSsrShell, paintedSavedSlide() ? 60000 : 8000);
 		return () => clearTimeout(t);
 	}, [dismissSsrShell]);
 	const previewBoxRef = React.useRef<HTMLDivElement>(null);

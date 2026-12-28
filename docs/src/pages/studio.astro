@@ -405,6 +405,7 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    already at opacity 0 and the shell takes no pointer events, so only the slide box shows; the app's dialogs and menus
    (z-index 50) still open above it. */
 :root[data-ssr-saved-slide] #studio-ssr-shell{z-index:11;}
+:root:has([aria-label="Live deck preview"] .nacre-failed) #studio-ssr-shell{display:none;}
 /* Stage 1 of the hand-off is done from JS, not from a rule here. See revealAppChrome in
    StudioShell, and the note above this constant. */`;
 
