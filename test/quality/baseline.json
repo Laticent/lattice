@@ -1755,7 +1755,7 @@
     "tools/relay.js::board#0": 26,
     "tools/release-packages.js::publishSetProblems#0": 29,
     "tools/release.js::bootstrapPrepare#0": 16,
-    "tools/release.js::publish#0": 43,
+    "tools/release.js::publish#0": 40,
     "tools/score-variance.js::main#0": 24,
     "tools/score-venue-lint.js::main#0": 17,
     "tools/segno-legacy/author-css.js::walk#0": 15,

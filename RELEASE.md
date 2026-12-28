@@ -508,13 +508,37 @@ run publishes only what is still missing.
 publish can run from a pull request, so the first release that publishes a package with a
 publisher is the test, and step 5's `npm view … _npmUser` check is its evidence.
 
-**A first publish npm holds for approval (staged publishing).** npm can hold a new
-package's first version until a maintainer approves it with 2FA: the registry then lists
-only a `0.0.0-stage` placeholder, while `changeset publish` still exits 0 (seen on
-`1.0.0-rc.1`). `tools/release.js` recognizes a package with no version, or only
-`0.0.0-stage`, and ends the run with your step instead of a retry: approve
-`<name>@<version>` on npmjs.com → **Staged Packages**, then run **Release (publish)** again.
-The re-run finds it on npm and pushes its tag.
+**A version npm holds for approval (staged publishing).** npm can hold a version until a
+maintainer approves it with 2FA, while `changeset publish` still exits 0. A new package then
+shows only a `0.0.0-stage` placeholder (seen on `1.0.0-rc.1`); an existing one keeps serving its
+old versions (the engine on `1.0.0-rc.2`). `tools/release.js` asks npm about each package it
+just published up to nine times, 20 s apart (160 s), so a package that staging releases a
+moment late is still tagged: on `1.0.0-rc.2`, npm released `faybon` 76 s and `feybon` 126 s
+after staging them. After a publish that exited 0, every package still missing gets your step
+instead of a retry: `<name>@<version> is probably held in npm's staged publishing: approve it on
+npmjs.com → <name> → Staged Packages (2FA), then re-run Release (publish)`. The re-run finds
+it on npm and pushes its tag. A publish that exited non-zero keeps the plain retry message, and a
+package npm could not be asked about (a registry error on every check) gets the plain retry too.
+
+**`feybon` waits for the engine, and `faybon` for `feybon`.** `feybon` pins the engine's exact
+version and `faybon` pins `feybon`'s, so either one live before its dependency breaks `npx` with
+`notarget`. Your approval order cannot prevent that: npm releases a new package from staging by
+itself within a minute or two while it holds the engine for review. On `1.0.0-rc.2`, `feybon`
+went live at 22:43 and the engine at 22:49, when you approved it, so `npx feybon` failed for
+7 minutes. So the run publishes in waves: first everything but the two unscoped names, then
+`feybon` once npm serves the engine version it pins, then `faybon` once npm serves that `feybon`.
+Without staging, that is three `changeset publish` calls in one run. While npm holds the engine,
+the run publishes neither name and says so (`feybon@<version> was not published: it pins
+@laticent/feybon@<version>, which npm does not serve yet`): approve the engine, then re-run
+Release (publish), and the re-run publishes them. The waves also stop while npm holds anything
+else from the run, because a second `changeset publish` would hand it to npm again. To leave
+the unscoped names out of a wave, the run marks their `package.json` private for that one call
+and puts each file back byte for byte afterwards. It also sets `FEYBON_RELEASE_HELD` to those
+names, so the ownership guard in the engine's `prepack` build lets them be private for that call;
+the release's own strict check never does. A run killed during a wave (a cancelled job) can leave
+them private: CI throws the checkout away, but after a local `--publish`, check `git status`. If an unscoped name is somehow live while its
+dependency is held (a run from before this change), the first line of the run's error says so:
+approve that dependency now.
 
 ## Before a release: the agent-pack check on a capable model
 
@@ -678,11 +702,12 @@ when the commit's title starts `release: `; plus `workflow_dispatch` for recover
    Then `npm whoami` when the token is set, so a bad token stops the run before anything
    publishes; then `node tools/release.js --publish --push`, with `NODE_AUTH_TOKEN`
    (the `NPM_TOKEN` secret, if set) and `NPM_CONFIG_PROVENANCE=true`. Per package, npm
-   publishes with the trusted publisher's OIDC token when one matches, otherwise with the token. It asks npm up to four
-   times, 15 s apart, before calling a just-published package missing. Changesets publishes in
-   dependency rounds (`@pnpm/deps.graph-sequencer`); within a round, in parallel.
-   A failure stops before the next round, so the engine, which depends on the
-   most, publishes last or not at all.
+   publishes with the trusted publisher's OIDC token when one matches, otherwise with the token. It publishes in
+   waves, so `feybon` goes to npm only once npm serves the engine and `faybon` only once npm
+   serves `feybon`, and after each wave asks npm up to nine times, 20 s apart, about every package
+   it just published. Within a wave, Changesets publishes in dependency rounds
+   (`@pnpm/deps.graph-sequencer`), each round in parallel; a failure stops before the next
+   round, so the engine publishes after its libraries, or not at all.
 5. `gh release create v<version>` with the notes and the zip, when the engine
    shipped.
 
