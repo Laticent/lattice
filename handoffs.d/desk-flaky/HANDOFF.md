@@ -13,8 +13,8 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 50% (picard)
-updated: 2026-12-28T02:14:43Z
-budget: 12-27 4 of 4 (full); 12-28 0 of 4
+updated: 2026-12-28T12:12:05Z
+budget: 12-28 3 of 4 sessions
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
 unblocks: a green merge queue for every desk
@@ -126,6 +126,11 @@ Witness: checkout `git fetch` stall of 10 min on integration shard 1 (run 521157
 In flight: checkout stall (owner event ef560f2f): #4631 (low-speed abort in all 44 workflows, HIGH) is in the merge queue with the owner's word; #4639 (sparse checkout per job with a retry, plus a nightly checkout-duration tracker; HIGH) merges AFTER #4631 and needs the owner's word (session_01DPMMjFVby9EeHcBriDj1gK). #4646 (studio-export-shot-weight: the test exported the welcome deck before its import landed; test-only, VERY HIGH) needs the owner's word (session_01DPMMjDuu9tSe359LaULjpU).
 On hold: stage-window:779 [webkit-tablet], 2/2 on main 5d55cf8 in one container only, not seen on CI; check the 12-28 nightly, and start a fix session if it reds.
 
+12-28 12:12Z, 50% checkpoint (second ask).
+Merged today: #4631 f206870 + #4639 3a06af7 (checkout abort, sparse checkout, tracker), #4646 3501eaf, #4663 1474b21 (reloadAsNewTab waits for load; closed #4657), #4684 de3e041 (preview-engine-load-failure:160 gecko), #4686 a2064a9 (studio.controls:362).
+In flight: the checkout slow-transfer guard. #4594's 20-min hang was a slow transfer above the 1 KB/s floor; the owner picked "Guard alone": GIT_HTTP_LOW_SPEED_LIMIT 1000 → 1000000 in 44 workflows (show-progress is a no-op in checkout v4). Built by session_01DPMMjFVby9EeHcBriDj1gK on fix/checkout-slow-transfer.
+Witness: Logo-field test 20 s only at ~5× oversubscription (4.4–6.3 s at suite load); one Firefox SIGSEGV in 540 local runs. On hold: stage-window:779 until the 12-28 nightly (not started at 12:12Z).
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -164,11 +169,11 @@ On hold: stage-window:779 [webkit-tablet], 2/2 on main 5d55cf8 in one container 
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Land the checkout-stall PRs in order**
-   - why: two queue ejections on 12-27
-   - where: #4631, then #4639
-   - done when: both merged; the nightly tracker runs
-   - evidence: commits on main, the first tracker run
+1. **P1 · Land the slow-transfer guard**
+   - why: #4594's 20-min checkout ejection
+   - where: fix/checkout-slow-transfer
+   - done when: merged; no checkout over 4 min
+   - evidence: the PR and the nightly tracker
    - verify: git log origin/main
 2. **P1 · Read the 12-28 Studio nightly**
    - why: stage-window:779 is on hold for it
