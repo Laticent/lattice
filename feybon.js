@@ -322,11 +322,11 @@ OPTIONS
                           and the bundled fonts, Mermaid and KaTeX are
                           unaffected.
       --raster            Print the PDF as one full-bleed slide image per page
-                          (2x JPEG, from the same screenshots the PPTX path
-                          takes) instead of vector pages. Maximum viewer
-                          compatibility; selectable text is lost. Speaker
-                          notes, --present, and --embed-source still apply.
-                          PDF only.
+                          (JPEG: 2x for an HD deck, 1x for a 4K one, from the
+                          same camera and scale as the PPTX path) instead of
+                          vector pages. Maximum viewer compatibility;
+                          selectable text is lost. Speaker notes, --present,
+                          and --embed-source still apply. PDF only.
       --keep-html         Keep the temporary HTML the raster is captured from
                           (deleted by default for .pdf/.pptx/.odp/.png/.zip).
                           Also via FEYBON_KEEP_HTML=1.
@@ -1049,8 +1049,8 @@ if (!mdFile || !outFile) {
 // `.zip` → an IMAGE SET (a zip of one raster per slide — PNG/JPEG/WebP — plus opt-in
 // thumbnails and standalone chart/diagram SVGs), `.html` → the rendered HTML as the
 // DELIVERABLE (no PDF at all), `.pdf` → the vector, selectable-text path. PPTX/PNG/
-// the image set are rasterized from the same headless-Chromium render the PDF uses,
-// so every format is byte-for-byte the same pixels.
+// the image set are pictures of the same headless-Chromium layout the PDF is made
+// from. As a set they are not pixel-identical (the PDF is vector), and no test compares them.
 //
 // THE TABLE IS CLOSED, and that is the whole point of it being a table. It used to end
 // in `: 'pdf'`, so ANY unrecognized extension rendered a PDF and wrote it under the name
@@ -1142,15 +1142,21 @@ const { cornerSurvivesExport, isFlatExportTarget } = require('./lib/core/corner-
 const CORNER_TARGET = OUT_FORMAT === 'imageset' ? IMAGE_SET_OPTS.format : OUT_FORMAT;
 const CORNER_SURVIVES = cornerSurvivesExport(CORNER_TARGET);
 // --raster swaps the PDF's vector page content for one full-bleed slide image
-// per page (the same 2× screenshots the PPTX path uses) — a maximum-compatibility
+// per page (the PPTX path's camera and scale: 2× at HD, 1× at 4K) — a maximum-compatibility
 // mode for viewers that mishandle vector constructs. Selectable text is lost, so
 // it is opt-in; the vector path stays the default. PDF only: PPTX/PNG are raster
 // by construction, so the flag is meaningless (and warned) there.
 const RASTER_PDF = !!flags.raster && OUT_FORMAT === 'pdf';
 if (flags.raster && OUT_FORMAT !== 'pdf') {
-  // Two different reasons the flag is meaningless here, and the old message asserted
-  // the wrong one for `.html` ("already image-per-slide" — it has no images at all).
-  const why = OUT_FORMAT === 'html' ? 'a .html render has no page raster' : `a .${OUT_FORMAT} is already image-per-slide`;
+  // Four different reasons the flag is meaningless here, one per kind of output. The old
+  // message gave a `.feybon` (the deck, not a render of it) and an `--editable` office file
+  // (its text is text boxes) the picture formats' reason. Each names the file's extension as
+  // typed, not the format's internal name: a `.zip` used to read ".imageset".
+  const ext = path.extname(outFile);
+  const why = OUT_FORMAT === 'html' ? `a ${ext} render has no page raster`
+    : OUT_FORMAT === 'feybon' ? `a ${ext} project is the deck, not a render of it`
+    : flags.editable && (OUT_FORMAT === 'odp' || OUT_FORMAT === 'pptx') ? `an editable ${ext} keeps its text as text boxes`
+    : `a ${ext} is already image-per-slide`;
   console.warn(`  ⚠ --raster applies only to .pdf output (${why}) — ignoring.`);
 }
 // --editable: real text boxes instead of one picture per slide, for the two office formats.
@@ -1164,10 +1170,12 @@ if (flags.editable && !EDITABLE) {
 }
 
 // --paper / --orientation: fit the deck onto a standard sheet (US Letter / Legal / A4)
-// instead of the default slide-sized MediaBox, keeping the PDF VECTOR (selectable text).
+// instead of the default slide-sized MediaBox. Each page is a picture of its slide, placed
+// on the sheet: the text is not selectable (the branch that assembles it says why).
 // `auto` picks the least-wasteful sheet + orientation for the deck's aspect — the same
 // decision the Studio Print drawer makes, via the shared kernel (lib/core/print-sheet.mjs,
-// HARD RULE #1). PDF only (the raster/PPTX/PNG paths are full-bleed image-per-slide).
+// HARD RULE #1). PDF only (PPTX and PNG are full-bleed image-per-slide). A --raster PDF
+// gets the sheet too, with its pictures taken at --raster's scale (RASTER, below).
 const PAPER = flags.paper ? String(flags.paper).toLowerCase() : null;
 const ORIENTATION = flags.orientation ? String(flags.orientation).toLowerCase() : null;
 if (PAPER && !PAPER_CHOICES.includes(PAPER)) {
@@ -1180,8 +1188,11 @@ if (ORIENTATION && !ORIENT_CHOICES.includes(ORIENTATION)) {
 }
 // Orientation without paper still fits the slide to a sheet (auto-picks the paper).
 const PAPER_FIT = !!(PAPER || ORIENTATION);
-if (PAPER_FIT && (OUT_FORMAT !== 'pdf' || RASTER_PDF)) {
-  console.warn(`  ⚠ --paper/--orientation apply only to the vector .pdf export — ignoring for ${RASTER_PDF ? '--raster PDF' : `.${OUT_FORMAT}`}.`);
+// Only a non-PDF output drops the sheet, so only that is warned about. The message used to
+// fire for a --raster PDF too ("ignoring"), while the page branch applied the sheet, and it
+// called the paper-fit PDF "vector".
+if (PAPER_FIT && OUT_FORMAT !== 'pdf') {
+  console.warn(`  ⚠ --paper/--orientation apply only to .pdf output — ignoring for ${path.extname(outFile)}.`);
 }
 // --present writes PDF catalog hints. Scoped to `.html` deliberately: before this
 // change `deck.md out.html --present` produced a (mislabeled) PDF that DID carry the

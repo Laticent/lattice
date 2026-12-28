@@ -107,19 +107,21 @@ type MiniSlide = {
 	/** The page number, so the row reads as one deck: pages 4 to 7. */
 	page: number;
 	font: string;
-	size: string;
+	/** The title's size in design pixels of a slide drawn 160 wide (`--du`, landing.css). */
+	size: number;
 	align: 'left' | 'center' | 'right';
 	weight: string;
 	upper?: boolean;
-	/** The brand rule: its color, which edge it sits on, and how thick it is. */
-	rule: { color: string; edge: 'top' | 'left' | 'bottom' | 'none'; px: number };
+	/** The brand rule: its color, which edge it sits on, and how thick it is (design pixels). */
+	rule: { color: string; edge: 'top' | 'left' | 'bottom' | 'none'; size: number };
 	bg: string;
 	/** The color the body marks are drawn in. */
 	ink: string;
 	body: 'chart' | 'list';
 	bodyAlign: 'start' | 'center';
 	logo: Corner;
-	logoPx: number;
+	/** The logo's side, in design pixels. */
+	logoSize: number;
 	pageAt: Corner;
 };
 
@@ -130,65 +132,65 @@ const DRIFTED: MiniSlide[] = [
 		title: 'Q3 revenue',
 		page: 4,
 		font: 'var(--font-display)',
-		size: '15px',
+		size: 14,
 		align: 'left',
 		weight: '700',
-		rule: { color: 'var(--accent)', edge: 'top', px: 3 },
+		rule: { color: 'var(--accent)', edge: 'top', size: 3 },
 		bg: 'var(--bg)',
 		ink: 'var(--accent)',
 		body: 'chart',
 		bodyAlign: 'start',
 		logo: 'tr',
-		logoPx: 9,
+		logoSize: 9,
 		pageAt: 'br',
 	},
 	{
 		title: 'Pipeline update',
 		page: 5,
 		font: 'var(--font-body)',
-		size: '10.5px',
+		size: 11,
 		align: 'center',
 		weight: '600',
 		upper: true,
-		rule: { color: 'var(--cat-2)', edge: 'top', px: 8 },
+		rule: { color: 'var(--cat-2)', edge: 'top', size: 8 },
 		bg: 'var(--bg-alt)',
 		ink: 'var(--cat-2)',
 		body: 'chart',
 		bodyAlign: 'center',
 		logo: 'bl',
-		logoPx: 13,
+		logoSize: 13,
 		pageAt: 'none',
 	},
 	{
 		title: 'Hiring Plan',
 		page: 6,
 		font: 'ui-serif, Georgia, serif',
-		size: '18px',
+		size: 17,
 		align: 'left',
 		weight: '400',
-		rule: { color: 'var(--cat-5)', edge: 'left', px: 5 },
+		rule: { color: 'var(--cat-5)', edge: 'left', size: 5 },
 		bg: 'var(--accent-soft)',
 		ink: 'var(--text-muted)',
 		body: 'list',
 		bodyAlign: 'start',
 		logo: 'tl',
-		logoPx: 7,
+		logoSize: 7,
 		pageAt: 'bl',
 	},
 	{
 		title: 'risks & next steps',
 		page: 7,
 		font: 'ui-monospace, monospace',
-		size: '11.5px',
+		size: 12,
 		align: 'right',
 		weight: '500',
-		rule: { color: 'color-mix(in srgb, var(--accent) 35%, var(--bg))', edge: 'bottom', px: 2 },
+		rule: { color: 'color-mix(in srgb, var(--accent) 35%, var(--bg))', edge: 'bottom', size: 2 },
 		bg: 'var(--bg)',
 		ink: 'color-mix(in srgb, var(--accent) 45%, var(--bg))',
 		body: 'list',
 		bodyAlign: 'center',
 		logo: 'none',
-		logoPx: 0,
+		logoSize: 0,
 		pageAt: 'tr',
 	},
 ];
@@ -196,16 +198,16 @@ const ALIGNED: MiniSlide[] = DRIFTED.map((m, i) => ({
 	...m,
 	title: ['Q3 revenue', 'Pipeline update', 'Hiring plan', 'Risks and next steps'][i],
 	font: 'var(--font-display)',
-	size: '14px',
+	size: 14,
 	align: 'left',
 	weight: '700',
 	upper: false,
-	rule: { color: 'var(--accent)', edge: 'top', px: 3 },
+	rule: { color: 'var(--accent)', edge: 'top', size: 3 },
 	bg: 'var(--bg)',
 	ink: 'var(--accent)',
 	bodyAlign: 'start',
 	logo: 'tr',
-	logoPx: 9,
+	logoSize: 9,
 	pageAt: 'br',
 }));
 
@@ -261,7 +263,7 @@ function MiniSlideRow({ slides, label, caption }: { slides: MiniSlide[]; label: 
 								aria-hidden="true"
 								className="drift-rule"
 								data-edge={m.rule.edge}
-								style={{ background: m.rule.color, ['--drift-rule' as string]: `${m.rule.px}px` }}
+								style={{ background: m.rule.color, ['--drift-rule' as string]: m.rule.size }}
 							/>
 						)}
 						{m.logo !== 'none' && (
@@ -269,14 +271,14 @@ function MiniSlideRow({ slides, label, caption }: { slides: MiniSlide[]; label: 
 								aria-hidden="true"
 								className="drift-logo"
 								data-at={m.logo}
-								style={{ ['--drift-logo' as string]: `${m.logoPx}px` }}
+								style={{ ['--drift-logo' as string]: m.logoSize }}
 							/>
 						)}
 						<span
 							className="drift-title"
 							style={{
 								fontFamily: m.font,
-								fontSize: m.size,
+								['--drift-size' as string]: m.size,
 								fontWeight: m.weight,
 								textAlign: m.align,
 								textTransform: m.upper ? 'uppercase' : undefined,
@@ -422,7 +424,7 @@ export function FooterDoors({ url }: { url: (p: string) => string }) {
 					Instructions for your agent
 				</a>
 				<a href={url('getting-started/')}>The command line</a>
-				<a href={url('comparison/#vs-marp')}>How Feybon compares</a>
+				<a href={url('comparison/')}>How Feybon compares</a>
 			</p>
 			<WaitlistForm />
 		</div>
