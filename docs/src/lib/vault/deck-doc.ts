@@ -351,8 +351,8 @@ export function adoptChain(doc: Y.Doc, head: Uint8Array, steps: readonly { text:
  * Compaction (§6.4, Compaction and files): one base from every base and update file, merged losslessly
  * (`Y.mergeUpdates`, which trims nothing). An update that would sit pending on the merged history (made against a base
  * this device lacks, finding 2b-ii) is left out and keeps its file, so the base is always a whole document.
- * `absorbed` names the update files the base holds; only those may be deleted, and only after the base is read back.
- * Null when the merge would not load again: nothing may be written or deleted then.
+ * `absorbed` names the update files the base holds, text included; only those may be deleted, and only after the base is
+ * read back. Null when the merge would not load again, or would lose an old base's text: write and delete nothing then.
  */
 export function compactDoc(bases: readonly Uint8Array[], updates: readonly { name: string; bytes: Uint8Array }[]): { base: Uint8Array; absorbed: string[] } | null {
 	const { pending } = loadDoc(LOADING_CLIENT, bases.length ? Y.mergeUpdates([...bases]) : null, updates);
@@ -374,19 +374,49 @@ export function compactDoc(bases: readonly Uint8Array[], updates: readonly { nam
 		doc = whole();
 		return false;
 	};
-	return { base, absorbed: kept.filter((u) => has(u.bytes)).map((u) => u.name) };
+	const written = writing(base);
+	if (bases.some((b) => !wroteAll(written, b))) return null; // every old base goes, so the new one must have it all
+	return { base, absorbed: kept.filter((u) => has(u.bytes) && wroteAll(written, u.bytes)).map((u) => u.name) };
 }
 
+/** Each client's writing in an update: its characters at their clocks, and what each run was typed after. */
+function writing(update: Uint8Array): Map<number, { text: string; after: Map<number, string> }> {
+	const out = new Map<number, { text: string; after: Map<number, string> }>();
+	for (const x of Y.decodeUpdate(update).structs) {
+		if (!(x instanceof Y.Item)) continue;
+		const { client, clock } = x.id;
+		const w = out.get(client) ?? { text: '', after: new Map() };
+		w.text = w.text.padEnd(clock, '\0') + (x.content instanceof Y.ContentString ? x.content.str : '\0'.repeat(x.length));
+		w.after.set(clock, x.origin ? `${x.origin.client}:${x.origin.clock}` : '');
+		out.set(client, w);
+	}
+	return out;
+}
+/** `base` has the very characters `update` wrote, in the same places. Equal clocks do not say so: a deck deleted and made
+ *  again starts its clients at 0 again, so two texts can share them, and a merge keeps one (#4703). */
+function wroteAll(base: ReturnType<typeof writing>, update: Uint8Array): boolean {
+	for (const [client, mine] of writing(update)) {
+		const theirs = base.get(client);
+		if (!theirs) return false;
+		const after = (w: typeof mine, c: number) => w.after.get(c) ?? `${client}:${c - 1}`;
+		for (let c = mine.after.keys().next().value ?? 0; c < mine.text.length; c++) {
+			if (mine.text[c] === '\0') continue;
+			if (mine.text[c] !== theirs.text[c] || after(mine, c) !== after(theirs, c)) return false;
+		}
+	}
+	return true;
+}
 /** True when `bases` already hold every struct and every delete of `update`: applying it changes nothing and leaves
  *  nothing pending. Decides whether a doc file another device compacted away may go here too. */
 export function holds(bases: readonly Uint8Array[], update: Uint8Array): boolean {
 	if (!bases.length) return false;
 	const doc = deckDoc(LOADING_CLIENT);
-	Y.applyUpdate(doc, Y.mergeUpdates([...bases]));
+	const base = Y.mergeUpdates([...bases]);
+	Y.applyUpdate(doc, base);
 	if (hasPending(doc)) return false;
 	const before = Y.snapshot(doc);
 	Y.applyUpdate(doc, update);
-	return !hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc));
+	return !hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc)) && wroteAll(writing(base), update);
 }
 
 /** A whole doc as one update (a base file). Lossless: `Y.mergeUpdates` only, nothing trims history (§6.4). */

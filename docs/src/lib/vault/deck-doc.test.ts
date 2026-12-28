@@ -412,6 +412,34 @@ describe('loadDoc: files that need each other (#4696)', () => {
 		for (const u of all) expect(holds([out.base], u.bytes)).toBe(true);
 	});
 
+	it('compaction leaves two bases alone when the merge would lose the text of one (#4703)', () => {
+		const [one, two] = [deckDoc(2), deckDoc(2)];
+		const bases = [type(one, 'AAAA'), type(two, 'BBBB')];
+		expect(compactDoc(bases, [])).toBeNull();
+		expect(docText(loadDoc(1, compacted([bases[0], type(clone(one, 3), ' and B')], []).base, []).doc)).toBe('AAAA and B');
+	});
+
+	it('compaction frees one of two files that share a client’s clocks, and keeps the one whose text the base lacks (#4703)', () => {
+		const root = deckDoc(20);
+		const base = type(root, 'one two ');
+		const at = (name: string, pos: number, text: string) => {
+			const doc = clone(root, 2);
+			const sv = Y.encodeStateVector(doc);
+			doc.getText(DECK_TEXT).insert(pos, text);
+			return { name, bytes: Y.encodeStateAsUpdate(doc, sv) };
+		};
+		const first = at('first', 0, 'AAAA');
+		// Other text at the same clocks, then the same text typed in another place.
+		for (const other of [at('other', 0, 'BBBB'), at('other', 4, 'AAAA')]) {
+			const out = compacted([base], [first, other]);
+			const lost = [first, other].filter((u) => !out.absorbed.includes(u.name));
+			expect(lost, 'one of the two stays').toHaveLength(1);
+			expect(holds([out.base], lost[0].bytes)).toBe(false);
+			expect(compacted([out.base], lost).absorbed, 'and stays at the next compaction').toEqual([]);
+		}
+		expect(compacted([base], [first, { ...first, name: 'copy' }]).absorbed).toEqual(['first', 'copy']);
+	});
+
 	/** A deck deleted and made again: a tab writes as client 2 from clock 0 in both, and a file of the first life is back. */
 	function twoLives() {
 		const life = (genesis: number, text: string) => {
