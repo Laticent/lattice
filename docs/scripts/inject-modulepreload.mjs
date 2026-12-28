@@ -31,8 +31,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findEntryChunk, resolveTransitiveDeps } from '../src/plugins/chunk-graph.mjs';
-import { EAGER_COMPILE_HINT } from '../src/plugins/vite-eager-compile-hint.mjs';
+import { findEntryChunk, resolveTransitiveDeps, startupFiles } from '../src/plugins/chunk-graph.mjs';
+import { EAGER_COMPILE_HINT, STUDIO_STARTUP } from '../src/plugins/vite-eager-compile-hint.mjs';
 
 const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(DOCS, 'dist');
@@ -51,7 +51,7 @@ const ENTRIES = [
 		// whose static closure we preload; it statically imports StudioShell, so
 		// the shell + its deps are still fully covered.
 		sourceSuffix: 'src/components/studio/StudioIsland.tsx',
-		eagerCompile: true, // src/plugins/vite-eager-compile-hint.mjs writes the hint; processEntry checks it
+		eagerCompile: STUDIO_STARTUP, // src/plugins/vite-eager-compile-hint.mjs writes the hint; processEntry checks it
 		// The lint core (authoring-core) was preloaded here as "eager in practice" until 2026-10-14.
 		// It now loads after first paint through the lint door, so it is listed in lazyOnlySuffixes
 		// below instead (engineering/decisions/2026-10-14-engine-spine.md §5).
@@ -169,7 +169,7 @@ function processEntry(graph, entry, distDir = DIST) {
 		}
 	}
 	if (entry.eagerCompile) {
-		const bare = jsChunks.filter((f) => !fs.readFileSync(path.join(distDir, f), 'utf8').startsWith(`${EAGER_COMPILE_HINT}\n`));
+		const bare = [...startupFiles(graph, entry.eagerCompile)].filter((f) => !fs.readFileSync(path.join(distDir, f), 'utf8').startsWith(`${EAGER_COMPILE_HINT}\n`));
 		if (bare.length) throw new Error(`inject-modulepreload: ${bare.length} startup file(s) of ${entry.page} do not open with ${EAGER_COMPILE_HINT}, so Chromium compiles their functions again on every launch: ${bare.slice(0, 5).join(', ')}. Something wrote above the hint (src/plugins/vite-eager-compile-hint.mjs).`);
 	}
 	console.log(`inject-modulepreload: ${entry.page} ← ${jsChunks.length} chunk(s), ${cssFiles.length} css`);

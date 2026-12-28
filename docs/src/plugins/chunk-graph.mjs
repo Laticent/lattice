@@ -89,3 +89,14 @@ export function resolveTransitiveDeps(graph, entryFileName, eagerDynamicImportSu
 
 	return { jsChunks: [...jsChunks], cssFiles: [...cssFiles] };
 }
+
+/** Every file that starting the modules in `entrySuffixes` loads: each one's own file and all it imports statically. Throws when one has no file. */
+export function startupFiles(graph, entrySuffixes) {
+	return new Set(
+		entrySuffixes.flatMap((suffix) => {
+			const entry = findEntryChunk(graph, suffix);
+			if (!entry) throw new Error(`no file in the client build starts from ${suffix}. Did it move?`);
+			return resolveTransitiveDeps(graph, entry).jsChunks;
+		}),
+	);
+}

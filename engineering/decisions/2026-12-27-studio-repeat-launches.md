@@ -3,8 +3,8 @@ status: shipped
 summary: >
   Why a repeat Studio launch was slow with every file already on the device: Chromium compiled most of the startup code
   again each time. `//# allFunctionsCalledOnLoad` at the top of the 178 startup files has it compiled whole and saved whole.
-  Launches 2 to 5 reach the live slide 5.8% (full) and 7.0% (lite) sooner on the phone profile. A direct route past the
-  service worker added about 0.3 s on one launch in four and was dropped.
+  Launches 2 to 5 reach the live slide 5.8% (full) and 7.0% (lite) sooner on the phone profile, 2.9% on desktop. A direct route
+  past the service worker was slower than the hint alone on two launches of four on lite, and was dropped.
 ---
 
 # Repeat Studio launches: compile the startup scripts once (2026-12-27)
@@ -34,13 +34,17 @@ the rounds that were faster, of 12 (desktop: of 10).
 | 4 | 3.66 → 3.40 (−7.3%, 12) | 3.65 → 3.35 (−7.5%, 12) | 0.99 → 0.95 (−4.6%, 7) |
 | 5 | 3.72 → 3.43 (−8.3%, 11) | 3.61 → 3.32 (−8.2%, 12) | 1.01 → 0.97 (−4.2%, 9) |
 
-Every run: [`2026-12-27-studio-repeat-launches/`](2026-12-27-studio-repeat-launches/), recorded with `CACHE=visits VISITS=5` in
-`docs/scripts/startup-bench.mjs`, whose header says how to read or repeat it.
+Launches 2 to 5 together: −5.8% (11 of 12 rounds) on phone full, −7.0% (12 of 12) on phone lite, −2.9% (8 of 10) on desktop, where
+launches 1 to 3 show no clear gain.
+
+Every run: [`2026-12-27-studio-repeat-launches/`](2026-12-27-studio-repeat-launches/), recorded by
+`docs/scripts/startup-bench.mjs` with `CACHE=visits VISITS=5 SETTLE=3000 INPUT=0`, `TIER` pinned and `RUNS=12` (desktop 10).
 
 ## What it costs
 
-- **The painted copy of the slide**, shown before the live one, comes later on launch 3: about 0.1 s on the phone profile and
-  0.07 s on desktop. From launch 4 it comes sooner (0.15 s on the phone profile).
+- **The painted copy of the slide**, shown before the live one, comes up to 0.1 s later on launches 2 and 3, and sooner from launch 4
+  on a phone. Medians, without → with the hint: phone full 1.49 → 1.38 and 1.28 → 1.37 s; phone lite 1.27 → 1.34 and 1.25 → 1.34 s;
+  desktop 0.63 → 0.70 and 0.49 → 0.57 s.
 - **Download:** 4.1 KB more on a first Studio visit, about 23 bytes for each file. Docs pages that share some of the files carry
   0.6 to 1.1 KB more; the home page and a layout page load as fast as before (10 rounds each).
 - **Memory, phone profile, launch 5, medians of 3:** script memory +2.2 MiB (33.9 → 36.1 full, 31.6 → 33.9 lite): code is compiled that
@@ -49,14 +53,16 @@ Every run: [`2026-12-27-studio-repeat-launches/`](2026-12-27-studio-repeat-launc
   After one launch it is the same as before.
 
 The first launch does not freeze longer: the longest task after the slide shows changed by +0.9% (full) and −4.9% (lite) in the median
-of 10 rounds. A trace shows the fix at work: on launch 4 the main thread compiled 984 functions one by one, against 2,928 without the
-hint.
+of 10 rounds. One trace of each build shows the fix at work: on launch 4 the main thread compiled 984 functions one by one, against 2,928
+without the hint.
 
 ## Tried and dropped
 
 - **A direct route.** Chromium can read a file from the worker's store without waking the worker (`event.addRoutes`). On top of the
-  hint it saved about 0.3 s on launch 3 and nothing clear on launches 2 and 4. One launch does not pay for a second mechanism.
-- **Racing the network against the store.** Slower than reading the store alone in 15 of 15 desktop pairs.
+  hint, over 10 rounds, it was about 0.3 s faster on launch 3 (9 of 10 rounds on full, 7 of 10 on lite). On launches 2 and 4 it was
+  no faster on full, and on lite 0.28 and 0.19 s slower (8 of 10 rounds each).
+- **Racing the network against the store.** On desktop, slower than reading the store alone in 15 of 15 pairs on launches 2 to 4. On
+  the phone profile it won launch 2 in 5 of 5 pairs, then lost launch 3 in 5 of 5 and launch 4 in 4 of 5. Its runs are not kept.
 
 ## What limits it now
 
