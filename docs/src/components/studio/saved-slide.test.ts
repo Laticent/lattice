@@ -62,7 +62,7 @@ describe('ruleApplies', () => {
 
 describe('possibleArms', () => {
 	const plain = { paned: false, classes: new Set(['list']) };
-	const KEPT = ['section:where(:not(fey-pane)) h2', '.cell-stage:has(> .fey-pane-body)', ':is(section, fey-pane) h2', 'section[title="a, fey-pane"]', '.fey-pane-body p', 'article.feybon > section.list\\:x h2', 'section.quote h2', '&:unknown-thing('];
+	const KEPT = ['section:where(:not(fey-pane)) h2', '.cell-stage:has(> .fey-pane-body)', ':is(section, fey-pane) h2', 'section[title="a, fey-pane"]', '.fey-pane-body p', 'article.feybon > section.quote\\:x h2', 'article.feybon > section.quoté h2', '.\\31 fey-pane', 'section.quote h2', '&:unknown-thing(', 'article.feybon > section.quote:is('];
 	it('drops the arms that need a pane, or a layout the slide does not use', () => {
 		expect(possibleArms('article.feybon > section.list li, article.feybon > section fey-pane.list li', plain)).toBe('article.feybon > section.list li');
 		expect(possibleArms('article.feybon > section fey-pane.list > li, fey-pane h2, section > fey-pane', plain)).toBe('');
@@ -89,6 +89,28 @@ describe('possibleArms', () => {
 		const css = await trimmedCss(doc, undefined, [sheet]);
 		expect(asked).toEqual(['fey-pane', 'section.cards-grid h2']);
 		expect(css).toMatch(/^section\.cards-grid h2 \{\s*color: red;?\s*\}$/);
+	});
+	it('keeps a page rule whole', async () => {
+		// A browser gives a page rule a selectorText; jsdom does not, so the rules are built by hand.
+		class CSSPageRule {
+			constructor(
+				readonly selectorText: string,
+				readonly cssText: string,
+			) {}
+		}
+		const rules = [new CSSPageRule('', '@page { margin: 0px; }'), new CSSPageRule(':first', '@page :first { margin: 1px; }')];
+		const sheet = { cssRules: rules } as unknown as CSSStyleSheet;
+		expect(await trimmedCss(slideDoc(), undefined, [sheet])).toBe('@page { margin: 0px; }\n@page :first { margin: 1px; }');
+	});
+	it('keeps every arm of a rule that holds a nested one, whose weight they decide', async () => {
+		// jsdom does not parse nested CSS, so the rule is built by hand.
+		class CSSStyleRule {
+			selectorText = 'h2, section fey-pane.list h2';
+			cssText = `${this.selectorText} { & { color: red; } }`;
+			cssRules = [{}];
+		}
+		const sheet = { cssRules: [new CSSStyleRule()] } as unknown as CSSStyleSheet;
+		expect(await trimmedCss(slideDoc(), undefined, [sheet])).toContain('fey-pane.list h2');
 	});
 	it('keeps pane arms on a slide that has one', async () => {
 		const doc = slideDoc();
