@@ -339,7 +339,10 @@ test('fonts that land late re-fade the live slide under the first one, never in 
 	const live = await openOnCopy(page);
 	let font = () => {};
 	const landed = new Promise<void>((done) => (font = done));
-	await page.route(/late-face\.woff2/, async (route) => (await landed, route.abort()));
+	await page.route(/late-face\.woff2/, async (route) => {
+		await landed;
+		await route.abort();
+	});
 	// The live slide waits on one more font from the moment it shows, as on a slow line. Every frame after the first slide
 	// has gone is checked: the live one must be whole.
 	await page.evaluate((sel) => {
@@ -395,6 +398,27 @@ test('an app that never starts offers a reload after 20 s, and one that starts n
 	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1', { timeout: 45_000 });
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0);
 	expect(await late.evaluate((el) => getComputedStyle(el).display)).toBe('none');
+});
+
+test('the reload bar goes by itself when a late app starts, and reloading before that loses nothing @crosswidth @webkit-phone @gecko', async ({ page }) => {
+	const live = await openOnCopy(page);
+	const late = page.locator('.studio-late');
+	const region = page.locator('#studio-ssr-shell + [role="status"]');
+	// The region is in the accessibility tree before its text is, so the text's arrival is what a screen reader reads out.
+	await expect(region).toMatchAriaSnapshot('- status');
+	await expect(region).not.toMatchAriaSnapshot('- status: /still loading/');
+	await late.evaluate((el) => el.getAnimations()[0].finish());
+	await expect(late).toBeVisible();
+	await expect(region).toMatchAriaSnapshot('- status:\n  - text: The Studio is still loading. If nothing changes, reload the page.\n  - link "Reload"');
+	// Nothing on the page takes typing while the bar is up, so there is nothing a reload could lose.
+	expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('input, textarea, [contenteditable]')].filter((el) => !el.closest('[inert]') && el.checkVisibility()).length)).toBe(0);
+	live.mount();
+	// The app is up and the engine is still held: the bar goes without anyone touching it, and the slide stays.
+	await expect(late).toBeHidden({ timeout: 30_000 });
+	await expect(page.locator(COPY)).toHaveCount(1);
+	live.release();
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 45_000 });
+	await expect(late).toBeHidden();
 });
 
 test('leaving the preview before the live slide arrives takes the first slide with it', async ({ page }) => {
