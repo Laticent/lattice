@@ -47,6 +47,12 @@ jobs:
       RUN_URL: ${{ github.event.workflow_run.html_url }}
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: tools
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: tools
       - name: Did the run's alert hold the failure for us?

@@ -97,6 +97,12 @@ jobs:
             packages: libwebkit2gtk-4.1-dev
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: .github/actions
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: .github/actions
       - name: Install the packages, from the cache
@@ -182,6 +188,12 @@ jobs:
       # ships git, and that job's git step installs nothing on it. Installing anything before apt-cached would change
       # the key, which in a container hashes dpkg's package list.
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: .github/actions
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: .github/actions
       # The key above holds only while the image ships git: the job this row stands in for installs git first when it
@@ -279,6 +291,15 @@ jobs:
             browsers: chromium firefox webkit
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            .github/actions
+            ${{ matrix.lockfile }}/package-lock.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: |
             .github/actions
@@ -375,6 +396,15 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: |
+            docs/package-lock.json
+            test/fixtures/marp-cli
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: |
             docs/package-lock.json
@@ -471,6 +501,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: tools/cache-repair.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
         with:
           sparse-checkout: tools/cache-repair.mjs
           sparse-checkout-cone-mode: false
