@@ -4,7 +4,7 @@ STATUS 2026-12-28 22:55Z (newest first; this block replaces the ones below)
   2. Check #4696 and #4703 closed ("Fixes" in the PR). 3. Standup and brief as one comment on the PR.
   If the queue ejects it: read the failing job first; a new head needs a new check and card.
 - #4641 is ON HOLD by the owner: "Fix that case first". The checked design is on #4728 (comment 8166938337; copy: 4641-orders/design-4728.txt).
-  Next, only if the desk says go: ONE try at idea A, against the list in the design. Any case worse than main: stop, leave it for #4693.
+  The desk said go (22:54Z): ONE try at idea A after the reset, only if 1.0.0 is still open, against the list in the design. Any case worse than main: stop, leave it for #4693.
 - Usage resets 3 January 12:00Z.
 
 STATUS 2026-12-28 22:52Z (newest first)
