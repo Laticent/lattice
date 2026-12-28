@@ -3248,6 +3248,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// `afterFirstLayout`, which waits once: a deck switched while the pane is hidden brings a new document to wait for.
 	const visibleRef = React.useRef(visible);
 	visibleRef.current = visible;
+	/** Bring the end room up to date now, for a pane whose observers slept (set by the effect below). */
+	const endRoomRef = React.useRef<(() => void) | null>(null);
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
 	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
 	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
@@ -3256,7 +3258,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// without changing the document's height) or the editor's document element is replaced. The write waits a frame: done
 	// inside the observer, the padding it changes resized a box the same observer watches, and a deck shrinking to fit
 	// raised "ResizeObserver loop completed with undelivered notifications" (maker-checker on #4301).
-	const endRoomRef = React.useRef<(() => void) | null>(null);
 	React.useEffect(() => {
 		const host = hostRef.current;
 		if (!host || typeof ResizeObserver !== 'function') return;
@@ -3585,10 +3586,6 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		return defaultFenceTag(directives, slideFencesRef.current, deckFenceTags(sourceRef.current));
 	}, []);
 
-	// The shell's handle onto this editor. `revealSlide` is the mirror of the markdown
-	// Editor's: scroll the slide into view, and on a FOCUSING reveal put the caret at
-	// the slide's first editable position so the next keystroke edits the slide the
-	// preview picker just chose (#1288).
 	// A PLACE THE APP PICKS WHILE THE PHONE'S PANE IS HIDDEN. The hidden pane sleeps (`HIDDEN_EDITOR`, StudioShell): its observers
 	// do not report, so the end room can be stale, and WebKit clamps a scroll to the old height. The scroll is made again as the
 	// pane is shown, before its first frame is painted.
@@ -3606,6 +3603,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		owedPlaceRef.current = null;
 		if (owed) place(owed);
 	}, [visible, place]);
+	// The shell's handle onto this editor. `revealSlide` is the mirror of the markdown
+	// Editor's: scroll the slide into view, and on a FOCUSING reveal put the caret at
+	// the slide's first editable position so the next keystroke edits the slide the
+	// preview picker just chose (#1288).
 	React.useImperativeHandle(ref, () => ({
 		focusEmptyLine: () => {
 			const v = viewRef.current;
@@ -3844,6 +3845,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			if (over > 0.5) {
 				host.scrollTop += over + 8;
 				anchorRef.current?.moved();
+				owedPlaceRef.current = null; // newer than any place still owed
 			}
 		},
 	}), [place]);

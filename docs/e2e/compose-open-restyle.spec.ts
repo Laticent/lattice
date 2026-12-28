@@ -67,11 +67,28 @@ test('Compose opens on the last slide picked behind a resized Preview @mobile @w
 	const boxes = page.locator('#studio-pane-editor .cs-slide');
 	await expect(boxes).toHaveCount(slides);
 	await tap(page, PREVIEW);
+	// From the first slide, so the pick below has to move the hidden pane.
+	await railButtons(page).first().click();
+	const host = page.locator('#studio-pane-editor .cs-host');
+	await expect.poll(() => host.evaluate((el) => el.scrollTop)).toBeLessThan(20);
 	await page.setViewportSize({ width: 430, height: 1000 });
 	await railButtons(page).nth(slides - 1).click();
-	await expect(page.getByText(`Slide ${slides} / ${slides}`).first()).toBeVisible();
+	await expect.poll(() => host.evaluate((el) => el.scrollTop), { message: 'the pick scrolled the hidden pane' }).toBeGreaterThan(500);
+
+	// Where the last slide sits on each frame that shows the pane, the first one included.
+	await page.evaluate(() => {
+		const w = window as unknown as { __tops: number[] };
+		w.__tops = [];
+		const pane = document.querySelector('#studio-pane-editor .cs-host') as HTMLElement;
+		const read = () => {
+			const last = pane.querySelector('.ProseMirror')?.lastElementChild;
+			if (last && !pane.closest('[inert]')) w.__tops.push(Math.round(last.getBoundingClientRect().top - pane.getBoundingClientRect().top));
+			if (w.__tops.length < 20) requestAnimationFrame(read);
+		};
+		requestAnimationFrame(read);
+	});
 	await tap(page, COMPOSE);
-	await expect
-		.poll(() => boxes.last().evaluate((el) => Math.round(el.getBoundingClientRect().top - (el.closest('.cs-host') as Element).getBoundingClientRect().top)))
-		.toBe(8);
+	const tops = () => page.evaluate(() => (window as unknown as { __tops: number[] }).__tops);
+	await expect.poll(async () => (await tops()).length).toBe(20);
+	expect([...new Set(await tops())]).toEqual([8]);
 });
