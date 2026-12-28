@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyPatch, type Edit, hashText, invertPatch, mapPos, patchOf, patchSize, trimPatch } from './patch';
+import { flat, heapHeld } from '../heap-held.test-helper';
+import { applyPatch, composePatch, type Edit, hashText, invertPatch, mapPos, type Patch, patchOf, patchSize, trimPatch } from './patch';
+import { SessionTracker } from './session';
 
 /** Seeded PRNG (mulberry32) so a failure reproduces. */
 function rng(seed: number) {
@@ -164,4 +166,35 @@ describe('trimPatch on long texts', () => {
 			}
 		}
 	});
+});
+
+describe('what a patch keeps in memory', () => {
+	const LINE = 'A line of the deck that says something. ';
+	/** A new 1 MB deck each time: it is garbage once the patch is made. */
+	const deck = (word: string) => flat(`${LINE.repeat(12_000)}${word}${LINE.repeat(12_000)}`);
+	const at = LINE.length * 12_000;
+	const A = 'a phrase longer than the engine copies';
+	const B = 'another phrase, just as long as the first';
+
+	const session = () => {
+		const t = new SessionTracker();
+		t.apply([{ from: at, to: at + A.length, insert: 'new', deleted: A }], deck(A), true);
+		return t;
+	};
+
+	// The third column reads back the longest text each one keeps, which must be long enough for a slice of it to matter.
+	for (const [name, make, words] of [
+		['patchOf', () => patchOf(deck(A), [{ from: at, to: at + A.length, insert: deck(B).slice(at, at + B.length) }]), (p: Patch) => p[0].insert],
+		['trimPatch', () => trimPatch(deck(A), deck(B)), (p: Patch) => p[0].insert],
+		['composePatch', () => composePatch([{ from: at, to: at + 1, insert: 'a', deleted: 'x' }], [{ from: at + 30, to: at + 31, insert: 'zz', deleted: A[30] }], deck(A), deck(B)), (p: Patch) => p[0].insert],
+		['an edit session', session, (t: SessionTracker) => (t.revert(`${' '.repeat(at)}new`) as string).trim()],
+	] as [string, () => unknown, (kept: never) => string][]) {
+		it(`${name} keeps its own words, not the deck they were cut from`, () => {
+			const before = heapHeld();
+			const kept = Array.from({ length: 30 }, () => make());
+			expect(kept.map((k) => words(k as never).length).every((n) => n > 12 && n < 100)).toBe(true);
+			expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 28 MB or more
+			expect(kept.length).toBe(30);
+		});
+	}
 });

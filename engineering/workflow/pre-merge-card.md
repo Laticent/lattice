@@ -82,7 +82,8 @@ nothing would raise it, say so; `very high` with no raise-path is a legitimate a
 do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
 it: the class is one of iPhone, iPad, Android phone, Android tablet, Apple TV or projector, and the
 model is numbers and model words (`device: iPhone 15`, `device: iPad Pro`). A Mac or Windows PC is no
-such class, since CI runs both; emulation, a headless browser and the sandbox are not devices (#23); anything else is a step a session should take
+such class, since CI runs both; emulation, a headless browser, the iPhone Simulator and the sandbox are not devices (#23),
+though a clean Simulator run in CI lifts a Studio UI card to VERY HIGH (§The raise loop). Anything else is a step a session should take
 in the raise loop. The merge question shows the ceiling, so the owner can merge below VERY HIGH
 knowing why it stops there (`engineering/workflow/merging.md` §Merging). A `very high` card has no
 ceiling.
@@ -186,7 +187,7 @@ first grade, because they are what this kind's raise rounds found.
 | chart / diagram | 43, 2% | unit: the kernel's tests; browser: the data-viz gallery, light and dark, at 1440, 820 and 390; review: one checker reads the diff before the first grade; person: the owner's look at the render pairs | HIGH | open the render pairs, reply "ok N" or "bad N: what you saw" | a screen reader on the exported chart; the gallery on an iPhone; flaky golden pixels |
 | engine | 86, 8% | unit: the kernel's tests; browser: the PR render slice and golden regress; browser: the Studio preview in WebKit and Gecko; review: one checker reads the diff before the first grade | VERY HIGH | none | that the change reaches every render path (HARD RULE #1); typing and IME on a phone if it touches the runtime; a bench run if it touches a hot path (#19) |
 | desktop | 5, 0% | unit: the desktop tests; macos: build and launch the app on the runner; windows: build and launch the app on the runner; person: one real sign-in, save and print in the built app | HIGH | open the built app, sign in, save, print, reply "ok N" or "bad N: what you saw" | both OS builds green before the first grade; the sign-in callback |
-| studio ui | 278, 6% | unit: the UI component's tests; browser: e2e at desktop, tablet and mobile, by mouse and by touch; browser: WebKit phone and tablet, and Gecko; browser: `npm run look` at 1440, 820 and 390; review: one checker reads the diff before the first grade; iphone: the flow on a real iPhone, upright and sideways | HIGH | open the Studio on an iPhone, run the flow the claim names, reply "ok N" or "bad N: what you saw" | the keyboard, IME and VoiceOver on a real iPhone; timing on a production build; a two-browser Live edit |
+| studio ui | 278, 6% | unit: the UI component's tests; browser: e2e at desktop, tablet and mobile, by mouse and by touch; browser: WebKit phone and tablet, and Gecko; browser: `npm run look` at 1440, 820 and 390; review: one checker reads the diff before the first grade; live: the flow on the iPhone Simulator in CI, upright and sideways, clean, with an artifact from that run | VERY HIGH | none | the real iPhone, which stays UNVERIFIED on the card; the keyboard, IME and VoiceOver on a real iPhone; timing on a production build; a two-browser Live edit |
 | docs site | 21, 10% | browser: `npm run look` at 1440, 820 and 390; browser: e2e at the three widths; review: one checker reads the diff before the first grade | VERY HIGH | none | WebKit's same-tab reload; legal or licensing text, which a person approves |
 | lint / authoring | 6, 33% | unit: the rule's tests through `lint-core.js`, with a failing arm; live: the rule on a real deck; review: one checker reads the diff before the first grade | VERY HIGH | none | the message in a real web session |
 | ci | 87, 7% | live: the job on this PR (add `ci:run`); review: one checker reads the diff before the first grade; post-merge: the first run on `main` or the scheduled run | HIGH | open the named run after merge, check it is green, reply "ok N" or "bad N: what you saw" | a dispatch or scratch-branch run before merge; the Dependabot and after-deploy paths |
@@ -217,10 +218,30 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    2026-11-27: off the merge path, nightly paused, because they were too flaky to run
    unattended). The checker does not hold the grade below `VERY HIGH` for a suite that did
    not run, and the loop does not dispatch one to raise the card. A claim about a real
-   macOS, Windows or iOS device stays **UNVERIFIED** (#23) unless a dispatched suite went
-   green, and the card says so under `left behind`. If you do dispatch one and it needs more
-   than one round, use the **warm harness** rather than re-dispatching: it builds once and
-   takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
+   macOS, Windows or iPad device stays **UNVERIFIED** (#23) unless a dispatched suite went
+   green, and the card says so under `left behind`. A real iPhone claim stays UNVERIFIED
+   even after a green Simulator run.
+   **One exception: the iPhone Simulator lifts a Studio UI card to `VERY HIGH`** (owner,
+   2026-12-27: "A clean iPhone Simulator run in CI can grade VERY HIGH; the card still marks
+   the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iPhone
+   Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact
+   from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
+   run goes through the command center (below); a full suite dispatch has its own concurrency
+   group and cancels nobody.
+   Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
+   **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
+   claim.
+   **Never dispatch a harness run yourself: ask the command center for it.** The harness job
+   keeps one running and one waiting job per OS (`concurrency: group: platform-harness-<os>`,
+   `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
+   replaces the waiting one, so two sessions that dispatch on their own cancel each other.
+   Send the command center one line naming the PR, the branch and the `harness` input (and
+   `harness_os` for Windows), and send it only when you can post `/harness` commands at once:
+   the harness stops after 15 idle minutes. The command center keeps one queue per OS and
+   dispatches each run only once the previous run for that OS has left the waiting slot (it
+   is in progress). A suite that needs more than one round uses that **warm harness**
+   rather than another dispatch: it builds once and takes `/harness` commands from the PR
+   (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
 3. **If it is below the plan's ceiling, do the `raise it` line**: drive the surface, add the
    test, fix the gap. Add the gap to the plan as a new row. Then grade again.
@@ -282,7 +303,9 @@ that is the agent's job (#23). The exceptions are:
 - **a surface nothing can reach** (a physical device's feel, for example), marked
   UNVERIFIED in `not run`. When the owner can reach it, on their own iPhone or iPad, the proof
   plan names it before the code and the first card carries the steps under YOUR STEPS
-  (§Proof plan first); the owner answers them with the merge question.
+  (§Proof plan first); the owner answers them with the merge question. A Studio UI claim
+  about the iPhone is not one of these: its surface is `live`, the iPhone Simulator in CI,
+  and the real iPhone goes in `not run` with no owner steps (owner, 2026-12-27; §The raise loop).
 
 The first two fill the card's `see:` block: `session` (the session's link) and `renders` (that PR
 comment). `npm run card` refuses a look ask without it (`engineering/workflow/communication.md`

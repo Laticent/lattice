@@ -16,11 +16,25 @@ on:
 permissions:
   issues: write
 
+env:
+  # A stalled checkout fetch aborts after 60 s under 1 KB/s and actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
 jobs:
   label:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4 # for .github/scripts/issue-form.js and .github/labels.json
+        id: checkout
+        continue-on-error: true # sparse, so retried below (engineering/gotchas/ci.md, "A sparse checkout")
+        with:
+          sparse-checkout: .github
+      - uses: actions/checkout@v4 # the retry: the lazy blob fetch of a sparse checkout runs outside checkout's own retry
+        if: steps.checkout.outcome == 'failure'
+        with:
+          sparse-checkout: .github
       - uses: actions/github-script@v7
         with:
           script: |

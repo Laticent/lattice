@@ -101,11 +101,13 @@ the root's `$puppeteer` override needs a root dependency of the same range
   ship in the Laticent/kits repository and in the release zip instead, and
   `dist/command-center-kit/`, the fleet's process kit, which is bound for its
   own Laticent/cabina repository (`tools/build-kit-repos.mjs`, held back by
-  `CABINA_PUBLISHED`). `test/integration/export/installed-package.test.js`
-  fails if an internal fleet path reaches the packed file list. The
-  tarball is ~38 MB packed, ~128 MB unpacked, 2,724 files (measured 2026-12-26); the
-  bundled `dist/feybon.js` and `dist/feybon-runtime.js` are
-  the bulk of it.
+  `CABINA_PUBLISHED`). Build output that only the website and the kits read stays
+  out too: the ui kit's demo site, the VS Code and Marp source sheets, and the
+  website's preview runtime. `test/integration/export/installed-package.test.js`
+  fails if an internal fleet path or one of those files reaches the packed file list. The
+  tarball is ~26 MB packed, ~81 MB unpacked, 2,488 files (measured 2026-12-28); the
+  largest parts are the engine source, the built JavaScript, the Mermaid libraries and
+  the fonts. The same test fails when it passes 27.2 MB or a shipped file carries an inline source map.
 - **`dependencies`** — everything shipped code loads at run time, and
   nothing else. That includes the workspace libraries the engine imports
   (all thirteen: `@laticent/battuta`, `cadenza`, `calco`, `cartiglio`, `fluido`, `lastra`, `lente`, `mosaico`, `ordito`, `segno`, `segno-languages`, `squadra`, `trama`).
@@ -264,8 +266,10 @@ before anything reaches npm.
 ### The release candidate: 1.0.0-rc.1
 
 The owner's ruling (#3518, answer 1) puts a candidate first: the engine at
-`1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. We never point
-`latest` at the candidate ourselves; npm does it for a package's first version (see below). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
+`1.0.0-rc.1` and each library at its `0.1.0`, all under npm's **`next`** tag. The release
+never points `latest` at the candidate; npm does it for a package's first version (see below), and
+a person can do it on purpose with the separate [Set npm dist-tag](#moving-a-dist-tag-the-set-npm-dist-tag-workflow)
+step (the owner, 2026-12-27). The engine's `package.json` carries `1.0.0-rc.1` on `main`, and
 `tools/release.js` treats `1.0.0-rc.N` exactly like `1.0.0`: a bootstrap that bumps
 nothing. On top of that a pre-release engine changes three things:
 
@@ -364,9 +368,10 @@ exists, so `feybon` and `faybon` cannot publish with OIDC alone (step 7).
 **`latest` on a first publish.** *Verified 2026-12-27:* npm points `latest` at a
 brand-new package's first version even when it publishes under `next`
 (`npm view @laticent/feybon dist-tags` shows `latest` and `next` both at
-`1.0.0-rc.1`). So `npx @laticent/feybon` resolves to rc.1 until `1.0.0` ships, and a
+`1.0.0-rc.1`). So `npx @laticent/feybon` resolves to rc.1, and a
 later candidate under `next` does not move `latest`: `npx @laticent/feybon@next`
-gets rc.2. A brand-new package's first candidate, `feybon` and `faybon` included,
+gets rc.2. Moving `latest` to a later candidate is the separate
+[Set npm dist-tag](#moving-a-dist-tag-the-set-npm-dist-tag-workflow) step. A brand-new package's first candidate, `feybon` and `faybon` included,
 becomes its `latest` until the release ships. The real `1.0.0` also still refuses
 to publish until the August `v1.0.0` tag is retired.
 
@@ -401,6 +406,60 @@ to publish until the August `v1.0.0` tag is retired.
    [Trusted publishing: the owner's npmjs.com steps](#trusted-publishing-the-owners-npmjscom-steps).
    The publish job already upgrades npm, so the token can go once every package has a
    publisher that has published once.
+
+### Moving a dist-tag: the Set npm dist-tag workflow
+
+A release publishes a candidate under `next` and never moves `latest`. When a candidate should be
+what `npx @laticent/feybon` installs, a person moves `latest` with **Actions → Set npm dist-tag →
+Run workflow** (`.github/workflows/npm-dist-tag.yml`). It moves a tag to a version that is already
+on npm, and nothing else: it publishes nothing and writes nothing to the repository.
+
+**The owner's call (2026-12-27, via the command center):** "people should be getting rc2", then
+"Automate it": a reusable button that uses the CI npm token. This reverses the earlier rule
+(#3518, answer 1) that "we never point `latest` at the candidate ourselves", for release candidates
+only. The release flow itself is unchanged: candidates still publish under `next`, and moving `latest`
+to one is this explicit, separate step.
+
+**Inputs.**
+
+- `package`: one publish-set package, or `all-engine-group` (`@laticent/feybon`, `feybon` and
+  `faybon`, which release in lockstep). The list equals `PUBLISH_SET` in
+  `tools/release-packages.js` plus `all-engine-group`; a test fails if they drift.
+- `version`: the exact version, like `1.0.0-rc.2`.
+- `tag`: default `latest`.
+- `dry_run`: on by default. It prints what would change, and changes nothing.
+- `allow_downgrade`: off by default. Turn it on only to roll a tag back to a lower version.
+
+**How to use it.**
+
+1. Run it with `dry_run` on. Read the log: each package's line says "would run `npm dist-tag add …`"
+   with the tag's current value, or "already points at …".
+2. If the plan is right, run it again with `dry_run` off. Each package's line ends "verified".
+3. Check from anywhere: `npm dist-tag ls @laticent/feybon` (and `feybon`, `faybon`) shows the
+   tag on the version, and `next` unchanged. Use `dist-tag ls`, not `npm view … dist-tags`: the
+   registry's edge cache serves `npm view` for up to 5 minutes, so it can still show the old tag.
+
+**What it refuses, changing nothing:** a version that is not exact semver, or carries build
+metadata (`+…`, which npm ignores); a tag that is a semver
+range (npm refuses `1`, `v1` or `x` as a tag); a package outside the publish set; any target that
+does not have the version on npm (one missing target stops them all); and moving a tag to a lower
+version than it names now, unless `allow_downgrade` is on. A tag already on the version is reported
+and skipped, so a second run is a no-op. After each add it reads the dist-tags back, past the edge
+cache, up to 7 times over about 60 s (npm can serve the old tag for a moment after a write, as on
+run 52218880498), and fails with an error if the tag still does not point at the version.
+The version check reads `npm view`, which that cache serves, so within about 5 minutes of a publish it
+can refuse a version that is already out with "not on npm". Nothing changes; run it again a few
+minutes later.
+
+It runs in the `automation` environment with `NPM_TOKEN` and npm 11.21.3, as Release (publish) does,
+in a concurrency group of its own. It does not join the `release` group: GitHub keeps one pending
+run per group, so a dispatch there would cancel a Release (publish) waiting behind Release
+(prepare). Running beside a publish is safe: it moves a tag only to a version already on npm,
+and it reads each tag again right before moving it, stopping if a release moved it since the plan. It also holds
+`id-token: write` for later: npm 11.21+ can run `npm dist-tag` over OIDC once trusted publishing
+allows it, and then the token can go. The logic and the guards are in `tools/npm-dist-tag.js`, which
+runs locally too: `node tools/npm-dist-tag.js --package all-engine-group --version 1.0.0-rc.2 --dry-run`
+reads the registry and changes nothing.
 
 ### Trusted publishing: the owner's npmjs.com steps
 
@@ -508,13 +567,37 @@ run publishes only what is still missing.
 publish can run from a pull request, so the first release that publishes a package with a
 publisher is the test, and step 5's `npm view … _npmUser` check is its evidence.
 
-**A first publish npm holds for approval (staged publishing).** npm can hold a new
-package's first version until a maintainer approves it with 2FA: the registry then lists
-only a `0.0.0-stage` placeholder, while `changeset publish` still exits 0 (seen on
-`1.0.0-rc.1`). `tools/release.js` recognizes a package with no version, or only
-`0.0.0-stage`, and ends the run with your step instead of a retry: approve
-`<name>@<version>` on npmjs.com → **Staged Packages**, then run **Release (publish)** again.
-The re-run finds it on npm and pushes its tag.
+**A version npm holds for approval (staged publishing).** npm can hold a version until a
+maintainer approves it with 2FA, while `changeset publish` still exits 0. A new package then
+shows only a `0.0.0-stage` placeholder (seen on `1.0.0-rc.1`); an existing one keeps serving its
+old versions (the engine on `1.0.0-rc.2`). `tools/release.js` asks npm about each package it
+just published up to nine times, 20 s apart (160 s), so a package that staging releases a
+moment late is still tagged: on `1.0.0-rc.2`, npm released `faybon` 76 s and `feybon` 126 s
+after staging them. After a publish that exited 0, every package still missing gets your step
+instead of a retry: `<name>@<version> is probably held in npm's staged publishing: approve it on
+npmjs.com → <name> → Staged Packages (2FA), then re-run Release (publish)`. The re-run finds
+it on npm and pushes its tag. A publish that exited non-zero keeps the plain retry message, and a
+package npm could not be asked about (a registry error on every check) gets the plain retry too.
+
+**`feybon` waits for the engine, and `faybon` for `feybon`.** `feybon` pins the engine's exact
+version and `faybon` pins `feybon`'s, so either one live before its dependency breaks `npx` with
+`notarget`. Your approval order cannot prevent that: npm releases a new package from staging by
+itself within a minute or two while it holds the engine for review. On `1.0.0-rc.2`, `feybon`
+went live at 22:43 and the engine at 22:49, when you approved it, so `npx feybon` failed for
+7 minutes. So the run publishes in waves: first everything but the two unscoped names, then
+`feybon` once npm serves the engine version it pins, then `faybon` once npm serves that `feybon`.
+Without staging, that is three `changeset publish` calls in one run. While npm holds the engine,
+the run publishes neither name and says so (`feybon@<version> was not published: it pins
+@laticent/feybon@<version>, which npm does not serve yet`): approve the engine, then re-run
+Release (publish), and the re-run publishes them. The waves also stop while npm holds anything
+else from the run, because a second `changeset publish` would hand it to npm again. To leave
+the unscoped names out of a wave, the run marks their `package.json` private for that one call
+and puts each file back byte for byte afterwards. It also sets `FEYBON_RELEASE_HELD` to those
+names, so the ownership guard in the engine's `prepack` build lets them be private for that call;
+the release's own strict check never does. A run killed during a wave (a cancelled job) can leave
+them private: CI throws the checkout away, but after a local `--publish`, check `git status`. If an unscoped name is somehow live while its
+dependency is held (a run from before this change), the first line of the run's error says so:
+approve that dependency now.
 
 ## Before a release: the agent-pack check on a capable model
 
@@ -597,7 +680,7 @@ conflate them:
 
 | Artifact | Built by | For |
 |---|---|---|
-| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~38 MB packed. |
+| **npm tarball** | `npm publish` (`files` allowlist) | `npm install` consumers; engine source + `dist/` (incl. `-min` variants), no PDFs, no kits. ~26 MB packed. |
 | **Source code (zip/tar.gz)** | GitHub, automatically | the whole repo at the tag — clone-and-build. |
 | **`feybon-v<x.y.z>.zip`** | `npm run release:zip` | download-and-use: the curated, offline-browsable **full showcase**. |
 
@@ -678,11 +761,12 @@ when the commit's title starts `release: `; plus `workflow_dispatch` for recover
    Then `npm whoami` when the token is set, so a bad token stops the run before anything
    publishes; then `node tools/release.js --publish --push`, with `NODE_AUTH_TOKEN`
    (the `NPM_TOKEN` secret, if set) and `NPM_CONFIG_PROVENANCE=true`. Per package, npm
-   publishes with the trusted publisher's OIDC token when one matches, otherwise with the token. It asks npm up to four
-   times, 15 s apart, before calling a just-published package missing. Changesets publishes in
-   dependency rounds (`@pnpm/deps.graph-sequencer`); within a round, in parallel.
-   A failure stops before the next round, so the engine, which depends on the
-   most, publishes last or not at all.
+   publishes with the trusted publisher's OIDC token when one matches, otherwise with the token. It publishes in
+   waves, so `feybon` goes to npm only once npm serves the engine and `faybon` only once npm
+   serves `feybon`, and after each wave asks npm up to nine times, 20 s apart, about every package
+   it just published. Within a wave, Changesets publishes in dependency rounds
+   (`@pnpm/deps.graph-sequencer`), each round in parallel; a failure stops before the next
+   round, so the engine publishes after its libraries, or not at all.
 5. `gh release create v<version>` with the notes and the zip, when the engine
    shipped.
 
