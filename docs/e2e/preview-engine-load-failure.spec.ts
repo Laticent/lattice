@@ -30,7 +30,9 @@ test.use({ serviceWorkers: 'block' });
 const THREE_BOOTS = 3 * FIRST_PAINT_TIMEOUT;
 
 // The engine's ENTRY, every attempt included: after a failed import, load-engine.ts asks for `engine.js?retry=N`, a
-// URL the browser's module map has not cached (a plain re-import would replay the failure with no fetch).
+// URL the browser's module map has not cached. PR #3385 measured a plain re-import replaying the failure with no fetch;
+// Playwright 1.65's Chromium, WebKit and Gecko fetch it again, so the first test passes either way (#4684,
+// followups.d/4684-p1-engine-retry-url-comment.md).
 const ENTRY = '**/esm/engine.js*';
 // The entry's SUB-FILES. `?retry=N` renames only the entry, so these keep their URLs; a browser build that keeps a failed
 // one recovers only on a reload or in a new tab, which is why a failed Retry makes the card offer both.
