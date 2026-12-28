@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, openInspector, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, gotoStudio, openInspector, openSlidePane, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The `card-tag:` register's two Studio surfaces (engineering/decisions/2026-09-27-card-tag-register.md
 // §6 phase 5): the deck Card tags rows in deck settings, and the per-slide Tag rows in Slide
@@ -37,7 +37,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 	});
 
 	test(`slide settings: the Tag rows write \`tag-*\` tokens on a tagged slide${tag}`, async ({ page }, info) => {
-		await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+		await openSlidePane(page);
 		await choose(page, 'Tag placement', 'Bottom corner');
 		await expect.poll(() => persistedSource(page)).toContain('layout=decision, class=card-tag-foot');
 		await choose(page, 'Tag size', 'Large');
@@ -48,7 +48,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 
 	test(`slide settings: no Tag rows on a layout without card tags${tag}`, async ({ page }) => {
 		await setEditorContent(page, '---\ntitle: Plain\n---\n\n<!-- @meta{layout=content} -->\n\n## Prose\n\nBody.\n');
-		await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+		await openSlidePane(page);
 		await expect(page.getByRole('combobox', { name: 'Tag placement' }).filter({ visible: true })).toHaveCount(0);
 	});
 }

@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, livePreview, openDeckSettingsAt, openInspector, openSection, persistedSource, test, typeDeck } from './studio-fixture';
+import { CHROME, expect, gotoStudio, livePreview, openDeckSettingsAt, openInspector, openSection, openSlidePane, persistedSource, test, typeDeck } from './studio-fixture';
 
 // The Content tab's switches in the real Studio (engineering/decisions/2026-11-04-switch-vocabulary.md
 // §Studio controls): the deck row writes `class: no-X` (or `callout: off`), a slide row writes `with-X` /
@@ -66,7 +66,7 @@ test(`deck Content: each switch writes the deck its token, and the slide renders
 
 test(`slide Content: a deck's On disables the slide's Off, which would lose to it${tag}`, async ({ page }) => {
 	await typeDeck(page, DECK.replace('title: Switches', 'title: Switches\nclass: with-period'));
-	await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+	await openSlidePane(page);
 	await openSection(page, CHROME.slideTab.content);
 	const row = page.getByRole('radiogroup', { name: 'Heading period' });
 	await expect(row.getByRole('radio', { name: 'Remove' })).toBeDisabled();
@@ -76,7 +76,7 @@ test(`slide Content: a deck's On disables the slide's Off, which would lose to i
 
 test(`slide Content: a slide brings back what the deck turned off, and the engine settles it${tag}`, async ({ page }) => {
 	await typeDeck(page, DECK.replace('title: Switches', 'title: Switches\nclass: no-spine'));
-	await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+	await openSlidePane(page);
 	await openSection(page, CHROME.slideTab.content);
 	const row = page.getByRole('radiogroup', { name: 'Pane spine' });
 	// Auto follows the deck, and the row says what the deck chose.
@@ -96,7 +96,7 @@ test(`slide Content: a slide brings back what the deck turned off, and the engin
 for (const tag of [' @gecko', ' @webkit-tablet']) {
 	test(`slide Marks: a slide hides the deck's tints with no-treatment${tag}`, async ({ page }) => {
 	await typeDeck(page, DECK.replace('title: Switches', 'title: Switches\nclass: tint-ambient'));
-	await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+	await openSlidePane(page);
 	await openSection(page, CHROME.slideTab.marks);
 	const hide = page.getByRole('switch', { name: "Hide the deck's tints" });
 	await expect(hide).toHaveAttribute('aria-checked', 'false');

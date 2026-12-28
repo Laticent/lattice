@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, expectNotice, gotoStudio, openInspector, openSection, persistedCheckpoints, persistedSource, setEditorContent, test } from './studio-fixture';
+import { CHROME, expect, expectNotice, gotoStudio, openInspector, openSection, openSlidePane, persistedCheckpoints, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The Deck inspector's front-matter controls, speaker notes, and version history.
 // Front-matter writes are asserted both on the immediate outer-DOM signal
@@ -55,7 +55,7 @@ test('the Header field declares running-header text into front-matter', async ({
 test('a speaker note is written into the slide source on blur', async ({ page }) => {
 	// The speaker note lives in the Inspector's SLIDE scope, under the "Asides" tab.
 	// Open Slide settings (which points the panel at slide scope), then the Notes tab.
-	await page.getByRole('button', { name: 'Slide settings' }).click();
+	await openSlidePane(page);
 	await openSection(page, 'Asides');
 	const note = page.getByRole('textbox', { name: 'Speaker notes for this slide' });
 	await note.click();

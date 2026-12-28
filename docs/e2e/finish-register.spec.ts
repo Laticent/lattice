@@ -1,4 +1,4 @@
-import { CHROME, expect, gotoStudio, openDeckSettingsAt, openInspector, persistedSource, setEditorContent, test } from './studio-fixture';
+import { expect, gotoStudio, openDeckSettingsAt, openInspector, openSlidePane, persistedSource, setEditorContent, test } from './studio-fixture';
 
 // The `finish:` line's strength and mask axes in their two Studio surfaces (engineering/decisions/2026-09-26-backdrop-register.md,
 // once the old key's own register): the deck Strength and Mask rows under Finish, and the per-slide strength + mask rows
@@ -41,7 +41,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 		await page.getByRole('combobox', { name: 'Finish mask' }).click();
 		await page.getByRole('option', { name: 'Clear footer and hero' }).click();
 		await expect.poll(() => persistedSource(page)).toMatch(/\\nfinish: (\\"atrium clear-hero\\"|atrium clear-hero)\\n/);
-		await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+		await openSlidePane(page);
 		await page.getByRole('combobox', { name: 'Finish mask' }).filter({ visible: true }).first().click();
 		await page.getByRole('option', { name: 'Clear the footer' }).click();
 		await expect.poll(() => persistedSource(page)).toContain('finish-clear-footer');
@@ -54,7 +54,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 	});
 
 	test(`slide settings: strength and mask write \`finish-*\` axis tokens on the slide${tag}`, async ({ page }, info) => {
-		await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+		await openSlidePane(page);
 		await page.getByRole('radio', { name: '60' }).click();
 		await expect.poll(() => persistedSource(page)).toContain('finish-60');
 		await page.getByRole('combobox', { name: 'Finish mask' }).filter({ visible: true }).first().click();

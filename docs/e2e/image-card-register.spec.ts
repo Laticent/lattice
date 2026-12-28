@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { CHROME, expect, gotoStudio, notices, openInspectorTab, openSection, openSlideSettings, persistedSource, pressNotice, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
+import { CHROME, expect, gotoStudio, notices, openInspectorTab, openSection, openSlidePane, openSlideSettings, persistedSource, pressNotice, setEditorContent, test, waitForStudioPaint } from './studio-fixture';
 
 // The `image-card:` register's two Studio surfaces: the deck Image tab in deck settings, and the
 // per-slide Image tab in Slide settings on an image slide. Asserted on the persisted source,
@@ -173,7 +173,7 @@ for (const tag of ['', ' @webkit-tablet']) {
 
 	test(`slide settings: no Image tab on a slide that is not an image slide${tag}`, async ({ page }) => {
 		await setEditorContent(page, '---\ntitle: Plain\n---\n\n<!-- @meta{layout=content} -->\n\n## Prose\n\nBody.\n');
-		await page.getByRole('button', { name: CHROME.slideSettings }).first().click();
+		await openSlidePane(page);
 		await expect(page.getByRole('combobox', { name: 'Slide card placement' }).filter({ visible: true })).toHaveCount(0);
 		await expect(page.getByRole('tab', { name: 'Image', exact: true })).toHaveCount(0);
 	});
