@@ -405,12 +405,17 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
    already at opacity 0 and the shell takes no pointer events, so only the slide box shows; the app's dialogs and menus
    (z-index 50) still open above it. */
 :root[data-ssr-saved-slide] #studio-ssr-shell{z-index:11;}
-/* THE PREVIEW FAILED. Its card replaces this shell. But while the shell carries a slide, a late or missing engine shows as the
-   bar along the slide's foot (DeckPreview failedOverSlide), and the slide stays: it is cut short by the bar's height, so
-   the bar in the app below shows through and takes the press. An edit drops the slide, and the shell with it. */
-:root:has([data-slide-frame] :is([role=alert],.nacre-failed:not(.nacre-failed--bar))) #studio-ssr-shell,:root:not([data-ssr-saved-slide]):has([data-slide-frame] .nacre-failed) #studio-ssr-shell{display:none;}
-:root[data-ssr-saved-slide]:has([data-slide-frame] .nacre-failed--bar) #ssr-slidebox{clip-path:inset(0 0 3rem);}
-:root[data-ssr-saved-slide] .nacre-failed--bar{box-sizing:border-box;min-height:3rem;}
+/* THE PREVIEW FAILED: its card replaces this shell, unless the shell shows a slide. That slide is still right and all there is
+   to see, so it stays, and the card (late, missing or failed render, all with Retry) is drawn as a bar along its foot, as
+   nacre-loader.css draws one over a live slide. The slide is cut short by the bar's height, so the bar in the app below
+   shows through and takes the press. CSS alone, because it must end the moment the slide does: an edit, a move to
+   another slide or a theme change fades the copy out, and the full card is back. A crashed preview always replaces the shell. */
+:root:has([data-slide-frame] [role=alert]) #studio-ssr-shell,:root:not(:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"])):has([data-slide-frame] .nacre-failed) #studio-ssr-shell{display:none;}
+:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed{inset:auto 0 0;box-sizing:border-box;height:var(--late-h,3rem);flex-direction:row;justify-content:space-between;gap:.75rem;padding:.4rem .6rem;text-align:start;border-top:1px solid var(--border,currentColor);}
+:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__text{flex:1;min-width:0;font-size:.75rem;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;}
+:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__retry{flex-shrink:0;}
+:root:has([aria-label="Live deck preview"] .nacre-failed) #ssr-slidebox{clip-path:inset(0 0 var(--late-h,3rem));}
+@media (max-width:359px){:root{--late-h:4rem;}}
 /* THE APP NEVER STARTED (#4651, or a script that did not load). The shell looks like the Studio, and with a slide on it
    it looks usable, but nothing in it answers. After 20 s this bar along the slide's foot says so and offers a reload. CSS and
    a link alone, because the scripts may be what failed; beside the shell, which is inert. It goes when the app mounts.

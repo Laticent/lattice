@@ -141,33 +141,45 @@ test('a slow engine keeps the first slide up until the live one is ready @gecko 
 
 // The live slide is over 30 s late, or its engine never loads, while the build's copy is all there is to see (#4601): the copy
 // used to go, and the full card took its place. The clock is Playwright's, so this waits for no real seconds.
-for (const [what, says] of [
-	['late', /The preview stopped loading/],
-	['missing', /The slide engine did not load/],
-] as const) {
-	test(`a ${what} engine keeps the first slide, with the bar and its Retry along the foot @crosswidth @gecko @webkit-phone`, async ({ page }) => {
-		await page.clock.install();
-		const live = await openOnCopy(page);
-		if (what === 'missing') await page.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); // the newest route is asked first
-		live.mount();
-		await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
-		const bar = page.locator('[aria-label="Live deck preview"] .nacre-failed--bar');
-		const pressable = () => bar.locator('.nacre-failed__retry').evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; });
-		if (what === 'late') await page.clock.runFor(31_000);
-		await expect(bar).toContainText(says);
-		// Past the shell's own 60 s backstop too.
+const CARD = '[aria-label="Live deck preview"] .nacre-failed';
+/** The preview has failed with the copy up, the engine still held (`late`) or refused (`missing`). */
+async function failOverCopy(page: import('@playwright/test').Page, what: 'late' | 'missing') {
+	await page.clock.install();
+	const live = await openOnCopy(page);
+	if (what === 'missing') await page.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); // the newest route is asked first
+	live.mount();
+	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
+	if (what === 'late') await page.clock.runFor(31_000);
+	await expect(page.locator(CARD)).toContainText(what === 'late' ? /did not finish loading/ : /engine did not load/);
+	return live;
+}
+for (const what of ['late', 'missing'] as const) {
+	test(`a ${what} engine keeps the first slide, with the notice and its Retry in a bar along the foot @crosswidth @gecko @webkit-phone`, async ({ page }) => {
+		const live = await failOverCopy(page, what);
+		// Past a minute too, where the shell's backstop used to clear it.
 		await page.clock.runFor(65_000);
 		await expect(page.locator(COPY)).toBeVisible();
 		await expect(page.locator(COPY)).toHaveCSS('opacity', '1');
-		// The slide ends where the bar begins, so the bar is seen and not only pressed through the shell.
-		const cut = await page.evaluate(() => { const b = document.getElementById('ssr-slidebox') as HTMLElement; return b.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(b).clipPath.split(' ').pop() as string); });
-		expect(Math.abs(cut - ((await bar.boundingBox())?.y as number)), 'the slide and the bar do not meet').toBeLessThanOrEqual(2);
-		expect(await pressable()).toBe(true);
+		// The slide ends where the bar begins, so the bar is seen, whole, and not only pressed through the shell.
+		const bar = (await page.locator(CARD).boundingBox()) as { y: number; height: number };
+		const cut = await page.evaluate(() => { const b = document.getElementById('ssr-slidebox') as HTMLElement; const r = b.getBoundingClientRect(); return { foot: r.bottom, at: r.bottom - Number.parseFloat(getComputedStyle(b).clipPath.split(' ').pop() as string) }; });
+		expect(Math.abs(cut.at - bar.y), 'the slide and the bar do not meet').toBeLessThanOrEqual(2);
+		expect(Math.abs(cut.foot - bar.y - bar.height), 'the bar is not at the foot of the slide').toBeLessThanOrEqual(2);
+		const retry = page.locator(CARD).locator('.nacre-failed__retry');
+		expect(await retry.evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), 'Retry cannot be pressed').toBe(true);
 		if (what === 'missing') return;
 		live.release();
-		await expect(bar).toHaveCount(0, { timeout: 30_000 });
+		await expect(page.locator(CARD)).toHaveCount(0, { timeout: 30_000 });
 		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
 		await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[aria-label="Live deck preview"] iframe.live')?.style.opacity)).toBe('1');
+	});
+
+	test(`a ${what} engine: once the visitor moves on, the full card is back, never a bar under an empty box @crosswidth @gecko @webkit-phone`, async ({ page }) => {
+		await failOverCopy(page, what);
+		await page.getByRole('button', { name: 'Next slide' }).filter({ visible: true }).first().click();
+		await expect(page.locator('#studio-ssr-shell')).toBeHidden();
+		const box = async (sel: string) => (await page.locator(sel).first().boundingBox())?.height ?? 0;
+		await expect.poll(async () => (await box(CARD)) / (await box('[aria-label="Live deck preview"]')), 'the card does not cover the preview').toBeGreaterThan(0.95);
 	});
 }
 

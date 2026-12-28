@@ -179,11 +179,13 @@ sight: fonts that land after the preview's font gate gave up (1.5 s) re-fade the
 slide had left. In Firefox, 8 loads at once on 4 cores, that was 21 loads in 48 before and 0 in 48 now that the first
 slide waits for those fonts (two alternated rounds). A render that takes over 30 s gets the
 preview's failure notice, on `main` too, and so does an engine that cannot load. Until 765ce1e7 the full card then took the
-first slide's place: with the engine and the newcomer bake held for 38 s, the slide was gone from 32 s to 41 s. Now such a
-slide counts as one that is showing, so the notice is the bar along its foot, with Retry, as the owner chose for a slide
-already on screen (`2026-11-28-hung-first-render-card.md`). The shell's box is cut short by the bar's height, so the app's
-own bar shows through and takes the press. A render that ran and failed, or a preview that crashed, still gets the full
-card and no slide. The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
+first slide's place: with the engine and the newcomer bake held for 38 s, the slide was gone from 32 s to 41 s. Now that
+slide stays and the card is drawn as a bar along its foot, with its words and Retry, as the owner chose for a slide already
+on screen (`2026-11-28-hung-first-render-card.md`). It is CSS in `studio.astro` alone, tied to the shell's copy being whole:
+the shell's box is cut short by the bar's height, so the app's own card shows through and takes the press, and the full
+card is back the moment the copy goes (Next, an edit, light to dark). Teaching `DeckPreview` about the copy was tried first
+and dropped: the bar then outlived the slide after Next, and Present showed it under an empty stage. A crashed preview still
+replaces the shell. The backstop went from 60 s to 5 minutes, because behind the bar the slide is all there is to see.
 Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 
