@@ -199,7 +199,7 @@ import { lensStart, lensViewChunks, useLensEditorSample } from './use-lens-view'
 import { STUDIO_FENCES } from '../../../../lib/plugins/studio.generated.mjs';
 import { CARD_SPECTRA } from './card-spectrum-catalog';
 import { CARD_SPECTRUM_EDGES } from './card-spectrum-edge-catalog';
-import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_HOLD_MS, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
+import { deckSignature, dropStaleSavedSlide, paintedSavedSlide, SAVED_SLIDE_QUIET_MS } from './saved-slide-core';
 import { applyVariant } from './slide-variants';
 import { SPECTRA } from './spectrum-catalog';
 import { SPECTRUM_EDGES } from './spectrum-edge-catalog';
@@ -1808,18 +1808,22 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Nacre, so a shell fading out at the same time shows that Nacre through both half-transparent layers: a ghost of
 		// the placeholder over a slide that was already on screen. Instead the shell stays fully up until the live frame
 		// is fully opaque, then goes in one paint, which shows nothing because the copy and the live slide are the same
-		// picture. Bounded at SAVED_SLIDE_HOLD_MS so a live frame that never settles cannot keep the shell up.
+		// picture. The wait has no clock of its own. It ends at once when the copy goes (an edit, a move to another slide) or
+		// the preview remounts, because the shell's bare placeholder must never cover a live slide; the backstop ends the rest.
 		const copy = paintedSavedSlide();
 		if (holdForLive && copy && copy.style.opacity === '1') {
 			// The frame's `opacity` is only a revealed flag: the fade runs on its display-sized slot (single-slide-render.ts
 			// `fadeInSlot`), so the live slide covers the app's Nacre once the slot's fade has finished, not before.
-			const t0 = performance.now();
+			// It can fade TWICE: fonts that land after the font gate gave up re-fade it from nothing (`armLateFonts`), up to
+			// 50 ms after they are in (preview-font-gate.mjs polls). So its fonts must be in, and nothing may fade for 9
+			// frames in a row: 150 ms at 60 Hz, 75 at 120.
 			let frames = 0;
 			const wait = () => {
 				if (!el.isConnected) return;
-				const slot = holdForLive.parentElement;
-				const settled = holdForLive.style.opacity === '1' && !!slot && getComputedStyle(slot).opacity === '1' && slot.getAnimations().every((a) => a.playState === 'finished');
-				if ((settled && ++frames >= 2) || performance.now() - t0 > SAVED_SLIDE_HOLD_MS) return el.remove();
+				// `getAnimations` drops a fade once it is over, so an empty list means the slot is whole.
+				const doc = holdForLive.contentDocument;
+				frames = holdForLive.style.opacity === '1' && doc?.fonts.status === 'loaded' && !holdForLive.parentElement?.getAnimations().length ? frames + 1 : 0;
+				if (frames > 8 || !doc || copy.style.opacity !== '1') return el.remove();
 				requestAnimationFrame(wait);
 			};
 			requestAnimationFrame(wait);
@@ -1827,7 +1831,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		el.style.transition = 'opacity 220ms ease';
 		el.style.opacity = '0';
-		el.style.pointerEvents = 'none';
 		// The Nacre-only shell carries no slide CSS to clean up (the retired snapshot/newcomer
 		// paths owned `#ssr-snap-css` / `#ssr-newcomer-css`); just remove the node after the fade.
 		setTimeout(() => el.remove(), 260);
@@ -1932,7 +1935,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// first render can plausibly exceed 5s, and dismissing then would prematurely
 		// reveal the app's own un-rendered preview (checker finding; the exact ceiling
 		// wants real-device confirmation, #23).
-		const t = setTimeout(dismissSsrShell, 8000);
+		//
+		// WITH A SLIDE ON THE SHELL (saved-slide.ts) 8 s proves nothing: an overloaded iPhone Simulator showed
+		// slide, bare placeholder, slide (#4601). It stays until the live one, or until the
+		// preview's own failure card, which a rule in studio.astro uncovers at once and which also catches a render that
+		// hangs for 30 s (DeckPreview HUNG_RENDER_MS). That failure can also be a bar along this slide's foot, with the slide
+		// all there is to see, so the end is far off: 5 minutes.
+		const t = setTimeout(dismissSsrShell, paintedSavedSlide() ? 300000 : 8000);
 		return () => clearTimeout(t);
 	}, [dismissSsrShell]);
 	const previewBoxRef = React.useRef<HTMLDivElement>(null);
@@ -2005,13 +2014,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// file already documents that exact trap ~1900 lines away, for the same holder.
 			const app = previewBoxRef.current?.getBoundingClientRect();
 			const box = document.getElementById('ssr-slidebox')?.getBoundingClientRect();
-			if (app && box) {
-				const real = app.width >= 40 && app.height >= 40;
+			// No app box at all, once there was one, is the same disagreement: Foundry and the Reading view unmount the preview.
+			if (box) {
+				const real = app && app.width >= 40 && app.height >= 40;
 				if (real) everReal = true;
 				// A COLLAPSED PANE IS THE MOST COMPLETE DISAGREEMENT THERE IS, not the absence of
 				// a reading. "Collapse preview" is one click away in the chrome stage 1 just made
 				// visible: the app's box goes to 0,0,0,0 and the stand-in stays painted over the
-				// middle of the editor until the 8s backstop. Treating a sub-40px box as "no
+				// middle of the editor until the backstop. Treating a sub-40px box as "no
 				// reading" and skipping the comparison is what let that through — the floor
 				// belongs on ARMING, which `everReal` now owns, not on reading.
 				const apart = everReal && (!real || Math.abs(box.x - app.x) > TOL || Math.abs(box.y - app.y) > TOL || Math.abs(box.width - app.width) > TOL || Math.abs(box.height - app.height) > TOL);
@@ -2020,8 +2030,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				else if (performance.now() - apartSince >= SETTLE_MS) {
 					// Hand over to the app's own Nacre, which lives in that box and therefore
 					// cannot be in the wrong place.
-					dismissSsrShell();
-					return;
+					return dismissSsrShell();
 				}
 			}
 			raf = requestAnimationFrame(tick);
@@ -5949,8 +5958,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// and each save trims the preview sheet), in idle slices; a newer paint cancels an unfinished save. The copy is tied
 	// to this deck's signature, so a copy saved from another version of the deck is dropped below instead of shown.
 	const savedSlideSig = React.useMemo(() => deckSignature(source, mode), [source, mode]);
-	const savedSlideMetaRef = React.useRef({ deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig });
-	savedSlideMetaRef.current = { deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig };
+	// One object until the deck, the slide or the signature changes, so a save knows by identity that it is still current.
+	const savedSlideMeta = React.useMemo(() => ({ deckId: deck.id, slideIndex: activeSlide, sig: savedSlideSig }), [deck.id, activeSlide, savedSlideSig]);
+	const savedSlideMetaRef = React.useRef(savedSlideMeta);
+	savedSlideMetaRef.current = savedSlideMeta;
 	const savedSlideSaveRef = React.useRef<{ timer: number; cancel?: () => void }>({ timer: 0 });
 	const cancelSavedSlide = React.useCallback(() => {
 		const job = savedSlideSaveRef.current;
@@ -5964,11 +5975,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// so details read when the timer fires could name a slide the frame is not showing yet. The same details are
 		// asked again just before the write (`stillCurrent`): a slide change, a deck switch or an edit during the wait or
 		// the trim stores nothing, and a Delete Everything stores nothing for the rest of this page's life.
-		const painted = { ...savedSlideMetaRef.current };
-		const stillCurrent = () => {
-			const now = savedSlideMetaRef.current;
-			return !writesStopped() && now.deckId === painted.deckId && now.slideIndex === painted.slideIndex && now.sig === painted.sig;
-		};
+		const painted = savedSlideMetaRef.current;
+		const stillCurrent = () => !writesStopped() && savedSlideMetaRef.current === painted;
 		const job = savedSlideSaveRef.current;
 		job.timer = window.setTimeout(() => {
 			const frame = previewBoxRef.current?.querySelector<HTMLIFrameElement>('iframe.live');
@@ -5997,10 +6005,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		};
 	}, [cancelSavedSlide]);
 	// A copy the shell painted from another version of this deck (edited in another tab or on another device) fades back
-	// to the placeholder the moment the Studio knows the deck, instead of standing until the live slide replaces it.
+	// to the placeholder the moment the Studio knows the deck, instead of standing until the live slide replaces it. So does
+	// the copy of a slide the author leaves before the live one arrives. No focus yet is not slide 0: the boot navigation
+	// that restores their slide runs after the first commit.
 	React.useEffect(() => {
-		dropStaleSavedSlide(savedSlideSig);
-	}, [savedSlideSig]);
+		dropStaleSavedSlide(savedSlideSig, focusChunk < 0 ? undefined : activeSlide);
+	}, [savedSlideSig, activeSlide, focusChunk]);
 	const onLivePreviewPaint = React.useCallback(() => {
 		for (const listener of previewPaintListeners.current) listener();
 		scheduleSavedSlide();
