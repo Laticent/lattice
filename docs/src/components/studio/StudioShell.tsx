@@ -2536,9 +2536,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A render of text the editor has already typed past (a transition trailing the keyboard) must not move
 		// the hub BACK: the editor fed it the newer text with its own account of the edit. That render reads the
 		// newer index; the transition carrying the newest text follows.
-		if (!isStaleEditorEcho(source)) hub.update(source, { by: 'shell', duringRender: true });
+		if (!isStaleEditorEcho(source)) {
+			// In a session, co-editors' changes go in one by one, so each slide keeps its own id through all of them.
+			for (const text of shared()?.between(hub.outline()?.source ?? '', source) ?? []) hub.update(text, { by: 'shell', duringRender: true });
+			hub.update(source, { by: 'shell', duringRender: true });
+		}
 		return hub.outline() as DeckIndex;
-	}, [hub, source, pluginDefaultsTick, isStaleEditorEcho]);
+	}, [hub, source, pluginDefaultsTick, isStaleEditorEcho, shared]);
 	// The authored slides — exactly `splitSlides(body)`, read off the index rather than parsed again.
 	const slides = React.useMemo(() => deckIndex.units.map((_, i) => unitText(deckIndex, i)), [deckIndex]);
 	// The deck's reader-lens registry (front-matter `lenses:` block). Empty (just the implicit
@@ -8621,7 +8625,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest
 				    piece of startup the first slide does not need, and Compose is now the default (2026-11-10). */}
-				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} themeCss={preview.extraTheme?.css} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id, on) => (id === deckIdRef.current ? onComposeChange(src, undefined, on) : saveSourceGuarded(id, src))} />}
+				{holdEditor ? <ComposeSkeleton blank={deckBlank} /> : <ComposeView ref={composeRef} source={source} deck={deckIndex} themeCss={preview.extraTheme?.css} onChange={onComposeChange} panelSession={panelSession} onHistory={runHistory} onCloseGroup={filoCloseGroup} resetKey={deck.id} className="flex-1" visible={mobile ? effPane === 'edit' : !(effectiveStop === 'read' || split.collapsed === 'a')} onTypingCollapse={mobile ? setChromeCollapsed : undefined} onOpenSlideSettings={openSlideSettings} slideHeadings={slideHeadings} slideBlocks={slideBlocks} slideFences={slideFences} onInsertBelow={openInsertAfter} onCursorSlide={onComposeCursorSlide} onCursorText={onComposeCursorText} followReading={followComposeReading} focusSlide={composeFocusSlide} focusAtMount={composeFocusAtMount} onSelectionChange={setHasSelection} paneCatalog={components} onOpenPanePicker={setPaneReq} onOpenLayoutMenu={setLayoutReq} onFind={openFind} onView={onEditorView} onOpenLibrary={(filter) => { if (filter) { setLibInitialFilter(filter); setLibFilterRequest((n) => n + 1); } revealCraftDock(); setLibraryOpen(true); }} pluginKinds={composePluginKinds} describeDelete={deleteName} askBeforeDelete={othersLive} emptyStart={stripEditable} onEmpty={setComposeEmpty} onRetire={(src, id, on) => (id === deckIdRef.current ? onComposeChange(src, undefined, on) : saveSourceGuarded(id, src))} />}
 				</React.Suspense>
 			) : (
 				<React.Suspense fallback={<EditorSkeleton />}>

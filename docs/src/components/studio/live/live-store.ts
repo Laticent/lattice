@@ -98,11 +98,11 @@ export type Click = (text: string, now: Placer) => string | null;
 /** `click` makes a click aimed at `on` again on the newest text (session-click.ts), null when that is refused, and
  *  `mergeTerms` puts a saved Terms list over it. `write` puts a Studio change into the shared text: `next`, made on the text `on` (live-controller.ts). `shows` is the
  *  text on screen, `slideNow` the number a slide on it has in the newest text (-1 when it is gone, which the session has
- *  then said), and `pin` keeps a text a gallery opened on. */
+ *  then said), `pin` keeps a text a gallery opened on, and `between` gives the shared texts between two that were drawn. */
 /** `undo` / `redo` step this browser's own changes in the session (the binding's Y.UndoManager), for
  *  the Studio root's ⌘Z when focus is outside the editor (Filo note §6.2). */
 /** What the editor needs to bind to the shared text. `key` changes when it must rebuild. */
-export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean; write: (on: string, next: string, who?: string) => boolean; shows: () => string; click: (make: Click, loose?: boolean, on?: string) => string | null; mergeTerms: (now: string, on: string, entries: Iterable<[string, TermEntry]>) => string | null; slideNow: (i: number, text?: string) => number; pin: (text: string) => void };
+export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean; write: (on: string, next: string, who?: string) => boolean; shows: () => string; click: (make: Click, loose?: boolean, on?: string) => string | null; mergeTerms: (now: string, on: string, entries: Iterable<[string, TermEntry]>) => string | null; slideNow: (i: number, text?: string) => number; pin: (text: string) => void; between: (from: string, to: string) => string[] };
 
 const read = (s: Storage, k: string): string | null => {
 	try {

@@ -3,12 +3,17 @@
 import { describe, expect, it } from 'vitest';
 import { buildDeckIndex, type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { seeded } from '@/test/seeded';
+import { TextCarry } from './text-carry';
 
 type Slide = { key: number; text: string };
 const deckOf = (slides: Slide[]) => slides.map((s) => s.text).join('\n\n---\n\n');
 
-/** The index the Studio has once it draws the last of `texts`. */
-const drawn = (index: DeckIndex, texts: string[]) => updateDeckIndex(index, texts[texts.length - 1]);
+/** The index the Studio has once it draws the last of `texts`, which reached the session one by one. */
+function drawn(index: DeckIndex, texts: string[]): DeckIndex {
+	const carry = new TextCarry(index.source);
+	for (const text of texts) carry.changed([{ delete: carry.newest.length }, { insert: text }], text);
+	return [...carry.between(index.source, carry.newest), carry.newest].reduce((ix, text) => updateDeckIndex(ix, text), index);
+}
 
 /** One random change by a co-editor. */
 function change(deck: Slide[], pick: (n: number) => number, fresh: () => Slide): Slide[] {
@@ -54,11 +59,30 @@ function count(seed: number) {
 }
 
 describe('the slide a menu is open on, when another reads the same and two changes come before a draw', () => {
-	// Fails today: #4735. The fix turns `it.fails` into `it`.
-	it.fails.each([1, 2, 3])('is never wrong where its number would be right (seed %i)', (seed) => {
+	it.each([1, 2, 3])('is never wrong where its number would be right (seed %i)', (seed) => {
 		const { wrong, wrongByNumber, onlyById } = count(seed);
 		expect(wrongByNumber).toBeGreaterThan(500); // the changes do move slides
 		expect(wrong).toBeLessThan(wrongByNumber / 10);
 		expect(onlyById).toBe(0);
+	});
+});
+
+describe('the shared texts between two draws', () => {
+	const carryOf = (...texts: string[]) => {
+		const carry = new TextCarry(texts[0]);
+		for (const text of texts.slice(1)) carry.changed([], text);
+		return carry;
+	};
+	it('are the ones after the first and before the last, in order', () => {
+		expect(carryOf('a', 'ab', 'abc', 'abcd').between('a', 'abcd')).toEqual(['ab', 'abc']);
+		expect(carryOf('a', 'ab', 'abc', 'abcd').between('ab', 'abc')).toEqual([]);
+	});
+	it('start at the last time the first one was shared: a slide deleted and put back keeps its id', () => {
+		expect(carryOf('a', 'b', 'a', 'c').between('a', 'c')).toEqual([]);
+	});
+	it('are none for a text the session never shared, or when too many came at once', () => {
+		expect(carryOf('a', 'b', 'c').between('x', 'c')).toEqual([]);
+		expect(carryOf('a', 'b', 'c').between('a', 'x')).toEqual([]);
+		expect(carryOf(...Array.from({ length: 600 }, (_, i) => `t${i}`)).between('t0', 't599')).toEqual([]);
 	});
 });

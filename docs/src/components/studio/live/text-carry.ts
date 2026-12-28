@@ -13,6 +13,9 @@ const MAX_STEPS = 20_000;
 
 const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc00;
 
+/** Changes the Studio's slide index takes in one by one for one draw. More arrive only while a tab is hidden. */
+const MAX_TEXTS = 500;
+
 /** How many characters `a` and `b` share at the start, up to `max`. */
 export function sharedStart(a: string, b: string, max: number): number {
 	let n = 0;
@@ -225,6 +228,15 @@ export class TextCarry {
 		const at = this.log.findLastIndex((x) => x.text === text);
 		if (at >= 0) return View.of(text, this.log.slice(at).flatMap((x) => x.steps));
 		for (const { view } of this.views.values()) if (view.text === text) return view;
+	}
+
+	/** The shared texts after `from` and before `to`, oldest first. The slide index takes each in, so a slide keeps its id
+	 *  through every change: over several at once, two slides that read the same can be taken for each other (#4735). */
+	between(from: string, to: string): string[] {
+		const texts = [...this.log.map((x) => x.text), this.newest];
+		const start = texts.lastIndexOf(from) + 1;
+		const end = texts.indexOf(to, start);
+		return start && end - start <= MAX_TEXTS ? texts.slice(start, Math.max(start, end)) : [];
 	}
 
 	/** `who` shows `view` until its write, the newest change, is drawn. */

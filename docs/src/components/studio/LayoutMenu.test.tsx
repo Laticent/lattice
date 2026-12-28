@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
+import { type UnitId, unitIndexOf } from '@/lib/fuoco/outline';
 import type { ComposeHandle } from './ComposeView';
 import { LayoutMenuHost } from './LayoutMenu';
 import type { LayoutEntry } from './SlidePicker';
@@ -30,8 +31,12 @@ const textOf = (slides: string[]) => slides.join('\n\n---\n\n');
 /** `list` is the deck, and the menu is open on slide `slideIndex` of it. */
 function setup(list = [STATS], slideIndex = 0) {
 	let readable = true;
+	let deck = buildDeckIndex(textOf(list));
+	/** What Compose shows, while it holds a co-editor's change back. */
+	let composed: typeof deck | undefined;
 	const info = { current: 'stats', fit: (n: string) => (n === 'chart-bar' ? 'fresh' : 'keeps'), original: {} };
 	const handle = {
+		slideAt: (id: UnitId) => unitIndexOf(composed ?? deck, id),
 		layoutOf: vi.fn(() => (readable ? info : null)),
 		starterEditable: () => true,
 		applyLayout: vi.fn(() => true),
@@ -41,7 +46,6 @@ function setup(list = [STATS], slideIndex = 0) {
 	const anchor = document.createElement('button');
 	document.body.append(anchor);
 	const req = { slideIndex, anchor };
-	let deck = buildDeckIndex(textOf(list));
 	const props = { req, onDone: vi.fn(), compose, components, frontMatter: '', axes: {}, phone: false, preview: { options: {} as never } };
 	const view = render(<LayoutMenuHost {...props} deck={deck} />);
 	return {
@@ -53,6 +57,10 @@ function setup(list = [STATS], slideIndex = 0) {
 		slides(list: string[]) {
 			deck = updateDeckIndex(deck, textOf(list));
 			act(() => view.rerender(<LayoutMenuHost {...props} deck={deck} />));
+		},
+		/** From here on Compose keeps the slides it shows. */
+		holdCompose() {
+			composed = deck;
 		},
 		pick() {
 			fireEvent.click(screen.getByRole('button', { name: /^chart-bar/ }));
@@ -74,6 +82,13 @@ describe('the layout menu in a live session', () => {
 		deck.slides(is);
 		deck.pick();
 		expect(deck.applyLayout).toHaveBeenCalledWith(at, expect.anything());
+	});
+	it('picks on the slide Compose shows, while Compose holds a slide added above back', () => {
+		const deck = setup(['# One', STATS, '# Three'], 1);
+		deck.holdCompose();
+		deck.slides(['# Theirs', '# One', STATS, '# Three']);
+		deck.pick();
+		expect(deck.applyLayout).toHaveBeenCalledWith(1, expect.anything());
 	});
 	it.each([
 		['deleted', ['# One', '# Three']],

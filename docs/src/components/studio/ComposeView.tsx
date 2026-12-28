@@ -27,7 +27,7 @@ import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, t
 import { insertLineBreak } from '@/lib/compose/line-break-command';
 import { linkAt, linkBlocker, selectedLink, startLink } from '@/lib/compose/link-commands';
 import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
-import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, slideSince, starterEditable } from '@/lib/compose/pane-model';
+import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
 import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
@@ -43,6 +43,7 @@ import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, 
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
 import { afterFirstLayout } from '@/lib/first-layout';
+import { type Outline, type UnitId, unitIndexOf } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
@@ -617,7 +618,7 @@ const paneKey = new PluginKey<DecorationSet>('cs-panes');
 
 /** What the layout menu (LayoutMenu.tsx, rendered by StudioShell) needs to open for one slide: which slide, and the
  *  pill button to anchor a popover to. The menu reads the rest through the handle (`layoutOf`). */
-export type LayoutRequest = { slideIndex: number; anchor: HTMLElement };
+export type LayoutRequest = { slideIndex: number; /** The slide's own id, as in `PaneRequest`. */ id?: UnitId; anchor: HTMLElement };
 
 /** A pick from the pane gallery: the component, its look's modifiers, and its gallery skeleton
  *  when the pane starts fresh (null when it keeps its text). */
@@ -627,8 +628,8 @@ export type PanePick = { cls: string; modifiers: string[]; skeleton: string | nu
  *  candidate would do to the pane's content. StudioShell renders the gallery; Compose applies the pick. */
 export type PaneRequest = {
 	slideIndex: number;
-	/** The deck as it was when the gallery opened: a co-editor can move its slide to another number, or delete it. */
-	doc: PMNode;
+	/** The slide's own id in the Studio's index: a co-editor can move the slide to another number, copy it, or delete it. */
+	id?: UnitId;
 	paneIndex: number;
 	/** "Left pane", "Bottom pane" — the gallery's heading. */
 	where: string;
@@ -3004,6 +3005,8 @@ export type ComposeHandle = {
 	undoPane: (token: unknown) => boolean;
 	/** The layout menu's reading of slide `index`: the component it holds, a fit test for every other one (whether it would keep
 	 *  the slide's text), and the slide as it stands, to put back on Undo. Null when the slide is gone or locked. */
+	/** The number slide `id` has in Compose, which can trail the Studio (a co-editor's change waits while a note is written). -1: it is not there. */
+	slideAt: (id: UnitId) => number;
 	layoutOf: (index: number) => { current: string; fit: (cls: string) => 'keeps' | 'fresh'; original: unknown } | null;
 	/** Give slide `index` a layout (slide-layout.ts `applySlideLayout`), as its own history step: its class `tokens`, and, when
 	 *  `skeleton` is set, that component's starter in place of the slide's body. False when nothing changed. */
@@ -3237,7 +3240,7 @@ function personAtTab(): boolean {
 /** What a change Compose emits says about itself. */
 export type ComposeChangeMeta = { close?: boolean; label?: string; undo?: string; origin?: string };
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The Studio's index of `source`. */ deck?: Outline; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta: ComposeChangeMeta | undefined, /** The text this edit was made on: a co-editor's change can be on its way here. */ on: string) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string, on: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, deck, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
@@ -3367,6 +3370,20 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// document says, so each local emit in the meantime (the composed text, the note's words) is moved onto the held change
 	// instead of replacing it. The other writer's words are never dropped.
 	const holdRef = React.useRef<{ base: string; refused?: boolean } | null>(null);
+	// THE INDEX OF THE SLIDES COMPOSE SHOWS. While a co-editor's change is held back, the Studio's index is ahead of these
+	// slides, and a number from it would be another slide here.
+	const deckRef = React.useRef(deck);
+	const deckShownRef = React.useRef(deck);
+	const deckShown = React.useCallback(() => {
+		if (!holdRef.current && deckRef.current?.source === lastEmittedRef.current) deckShownRef.current = deckRef.current;
+		return deckShownRef.current;
+	}, []);
+	deckShown();
+	deckRef.current = deck;
+	const slideAt = React.useCallback((id: UnitId) => {
+		const now = deckShown();
+		return now ? unitIndexOf(now, id) : -1;
+	}, [deckShown]);
 	// Apply a held outside change once no composition is open (assigned below, beside `resyncFrom`).
 	const settleHoldRef = React.useRef<() => void>(() => {});
 	const [failed, setFailed] = React.useState(false);
@@ -3650,8 +3667,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		applyPane(req: PaneRequest, pick: PanePick) {
 			const v = viewRef.current;
 			if (!v) return null;
-			const at = slideSince(req, v.state.doc);
-			if (at === null) {
+			const at = req.id === undefined ? req.slideIndex : slideAt(req.id);
+			if (at < 0 || at >= v.state.doc.childCount) {
 				notify('Your change clashed with another edit. Check and try again.', { tone: 'error' });
 				return null;
 			}
@@ -3683,6 +3700,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				},
 			);
 		},
+		slideAt,
 		layoutOf(index: number) {
 			const v = viewRef.current;
 			if (!v || index < 0 || index >= v.state.doc.childCount) return null;
@@ -3832,7 +3850,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 				anchorRef.current?.moved();
 			}
 		},
-	}), []);
+	}), [slideAt]);
 
 	// The mobile shell (coarse pointer / ≤699px) drives the TYPING-MODE chrome collapse: when the
 	// software keyboard is up, the shell's top bands collapse for a full writing surface.
@@ -3982,8 +4000,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		const at = getPos();
 		const opener = onOpenLayoutMenuRef.current;
 		if (!v || at === undefined || !opener) return;
-		opener({ slideIndex: v.state.doc.resolve(at).index(0), anchor });
-	}, []);
+		const slideIndex = v.state.doc.resolve(at).index(0);
+		opener({ slideIndex, id: deckShown()?.units[slideIndex]?.id, anchor });
+	}, [deckShown]);
 	const openPane = React.useCallback<PaneOpen>((getPos, paneIndex) => {
 		const v = viewRef.current;
 		const at = getPos();
@@ -4001,8 +4020,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// the gallery shows what the slide says, and lint:deck already names the misfit.
 		if (!choices.includes(pane.cls)) choices.push(pane.cls);
 		const fitOf = paneFit(slide, info, paneIndex, paneNeedsRef.current || {}, document);
-		opener({ slideIndex, doc: v.state.doc, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
-	}, []);
+		opener({ slideIndex, id: deckShown()?.units[slideIndex]?.id, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
+	}, [deckShown]);
 	// The live source, for the door's fallback (the tag this deck already uses most) and
 	// for the picker's "In this deck" group. A ref, not a dep: the NodeView factory is
 	// constructed once per deck and must not be rebuilt on every keystroke.
