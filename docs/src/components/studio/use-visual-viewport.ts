@@ -34,7 +34,13 @@ export function useVisualViewport(enabled: boolean): { inset: number; supported:
 			const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
 			// The covered (keyboard) height, so the writing surface can reserve scroll room
 			// BELOW the caret and the typing-mode chrome collapse can trigger.
-			root.style.setProperty('--cs-kb-inset', `${covered}px`);
+			// A variable on <html> is inherited, so writing it restyles the whole Studio, every slide of Compose included. At 0
+			// nothing is written: every reader falls back to 0px.
+			const next = covered > 0 ? `${covered}px` : '';
+			if (root.style.getPropertyValue('--cs-kb-inset') !== next) {
+				if (next) root.style.setProperty('--cs-kb-inset', next);
+				else root.style.removeProperty('--cs-kb-inset');
+			}
 			setInset(covered);
 		};
 		const onGeom = () => {
@@ -49,7 +55,7 @@ export function useVisualViewport(enabled: boolean): { inset: number; supported:
 			vv.removeEventListener('resize', onGeom);
 			vv.removeEventListener('scroll', onGeom);
 			if (raf) cancelAnimationFrame(raf);
-			root.style.removeProperty('--cs-kb-inset');
+			if (root.style.getPropertyValue('--cs-kb-inset')) root.style.removeProperty('--cs-kb-inset');
 			setInset(0);
 		};
 	}, [enabled]);

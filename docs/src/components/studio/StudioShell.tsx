@@ -457,6 +457,12 @@ function timeAgo(ts: number): string {
 // Declared in preview-rect.ts beside the rest of the geometry contract: the pre-paint
 // shell has to clamp a restored split by the SAME minimums the library enforces here,
 // and two copies of the number is exactly the drift the shell keeps paying for.
+// How the phone's editor pane is switched off behind the Preview. `visibility` and `pointer-events` are inherited, so taking
+// them off restyled every element of every Compose slide in the frame that opens the pane. `content-visibility: hidden` is not
+// inherited and hides just as much; the pane's `inert` keeps focus, taps and screen readers out. A browser without it keeps the
+// old pair.
+const HIDDEN_EDITOR =
+	'pointer-events-none invisible supports-[content-visibility:hidden]:pointer-events-auto supports-[content-visibility:hidden]:visible supports-[content-visibility:hidden]:[content-visibility:hidden]';
 const EDITOR_MIN = PREVIEW_CHROME.splitEditorMin;
 const PREVIEW_MIN = PREVIEW_CHROME.splitPreviewMin;
 
@@ -9892,7 +9898,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					    the demo — and normal editing — feel laborious on a phone). Editor state + the
 					    preview frame both persist across swaps. */}
 					<div className="relative min-h-0 flex-1">
-						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'edit' ? true : undefined}>{editorPane}</div>
+						<div className={cn('absolute inset-0 flex', effPane === 'edit' ? 'z-10' : HIDDEN_EDITOR)} inert={effPane !== 'edit' ? true : undefined}>{editorPane}</div>
 						<div className={cn('absolute inset-0 flex', effPane === 'preview' ? 'z-10' : 'pointer-events-none invisible')} inert={effPane !== 'preview' ? true : undefined}>{previewPane}</div>
 					</div>
 				</main>

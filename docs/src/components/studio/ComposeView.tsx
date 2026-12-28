@@ -3236,6 +3236,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// without changing the document's height) or the editor's document element is replaced. The write waits a frame: done
 	// inside the observer, the padding it changes resized a box the same observer watches, and a deck shrinking to fit
 	// raised "ResizeObserver loop completed with undelivered notifications" (maker-checker on #4301).
+	const endRoomRef = React.useRef<(() => void) | null>(null);
 	React.useEffect(() => {
 		const host = hostRef.current;
 		if (!host || typeof ResizeObserver !== 'function') return;
@@ -3282,7 +3283,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		ro.observe(host);
 		mo.observe(host, { childList: true });
 		measure();
+		endRoomRef.current = () => {
+			measure();
+			cancelAnimationFrame(frame);
+			write();
+		};
 		return () => {
+			endRoomRef.current = null;
 			cancelAnimationFrame(frame);
 			ro.disconnect();
 			mo.disconnect();
@@ -3557,6 +3564,25 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// Editor's: scroll the slide into view, and on a FOCUSING reveal put the caret at
 	// the slide's first editable position so the next keystroke edits the slide the
 	// preview picker just chose (#1288).
+	// A PLACE THE APP PICKS WHILE THE PHONE'S PANE IS HIDDEN. The hidden pane sleeps (`HIDDEN_EDITOR`, StudioShell): its observers
+	// do not report, so the end room can be stale, and WebKit clamps a scroll to the old height. The scroll is made again as the
+	// pane is shown, before its first frame is painted.
+	const visibleRef = React.useRef(visible);
+	const owedPlaceRef = React.useRef<(() => void) | null>(null);
+	const place = React.useCallback((scroll: () => void) => {
+		scroll();
+		// The reveal is the new place to hold: a width change in the same frame (a docked panel, the split opening) keeps it.
+		anchorRef.current?.moved();
+		owedPlaceRef.current = visibleRef.current ? null : scroll;
+	}, []);
+	React.useLayoutEffect(() => {
+		visibleRef.current = visible;
+		if (!visible) return;
+		endRoomRef.current?.();
+		const owed = owedPlaceRef.current;
+		owedPlaceRef.current = null;
+		if (owed) place(owed);
+	}, [visible, place]);
 	React.useImperativeHandle(ref, () => ({
 		focusEmptyLine: () => {
 			const v = viewRef.current;
@@ -3727,16 +3753,17 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			if (opts?.keepCaret && v.state.selection.$head.depth >= 1 && v.state.selection.$head.index(0) === index) {
 				lastSlideRef.current = index;
 				// Bring the caret into view if it is off screen (the host scrolls, not the window).
-				const host = hostRef.current;
-				try {
-					const c = v.coordsAtPos(v.state.selection.head);
-					const box = host?.getBoundingClientRect();
-					if (host && box && (c.top < box.top || c.bottom > box.bottom)) host.scrollTop += c.top - box.top - box.height / 3;
-				} catch {
-					// No layout (a hidden pane): nothing to scroll.
-				}
+				place(() => {
+					const host = hostRef.current;
+					try {
+						const c = v.coordsAtPos(v.state.selection.head);
+						const box = host?.getBoundingClientRect();
+						if (host && box && (c.top < box.top || c.bottom > box.bottom)) host.scrollTop += c.top - box.top - box.height / 3;
+					} catch {
+						// No layout (a hidden pane): nothing to scroll.
+					}
+				});
 				if (opts.focus) focusInPlace(v);
-				anchorRef.current?.moved();
 				return;
 			}
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
@@ -3753,8 +3780,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			// the scroller is also the same answer every time, where a
 			// scroll-the-caret-into-view would depend on where the caret happened to land.
 			const node = v.nodeDOM(pos) as HTMLElement | null;
-			const host = hostRef.current;
-			if (node?.getBoundingClientRect && host) {
+			place(() => {
+				const host = hostRef.current;
+				if (!node?.isConnected || !host) return;
 				const top = node.getBoundingClientRect().top - host.getBoundingClientRect().top;
 				host.scrollTop += top - 8; // the same 8px breathing room the markdown editor leaves
 				// A carried caret line (a reload's restore) lower than one screen shows: bring the caret into view too.
@@ -3767,10 +3795,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 						// No layout yet (a hidden pane): the slide's top stands.
 					}
 				}
-			}
+			});
 			if (opts?.focus) focusInPlace(v);
-			// The reveal is the new place to hold: a width change in the same frame (a docked panel, the split opening) keeps it.
-			anchorRef.current?.moved();
 		},
 		revealTail() {
 			const v = viewRef.current;
@@ -3797,7 +3823,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				anchorRef.current?.moved();
 			}
 		},
-	}), []);
+	}), [place]);
 
 	// The mobile shell (coarse pointer / ≤699px) drives the TYPING-MODE chrome collapse: when the
 	// software keyboard is up, the shell's top bands collapse for a full writing surface.
@@ -4567,7 +4593,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 					return true;
 				};
-				if (!frame() && typeof ResizeObserver !== 'undefined') {
+				if (frame()) {
+					if (!visibleRef.current) owedPlaceRef.current = frame;
+				} else if (typeof ResizeObserver !== 'undefined') {
 					frameObserver = new ResizeObserver(() => {
 						if (frame()) frameObserver?.disconnect();
 					});
@@ -4614,6 +4642,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		return () => {
 			stopReading?.();
 			frameObserver?.disconnect();
+			owedPlaceRef.current = null; // it names this view's slides
 			host?.removeEventListener('scroll', onScroll);
 			// A note still being written has not blurred (a deck switch removes the field without one), so its words are written now, to THIS deck:
 			// `resetKey` is the deck this effect built the view for. The emit baseline is restored after, because the next deck's view does not share it.
