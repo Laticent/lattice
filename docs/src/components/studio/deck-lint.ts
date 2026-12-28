@@ -135,7 +135,7 @@ export async function composeLintPass(read: () => string, last: Linted, lintVoca
  * FIX ALL IN COMPOSE, for the Studio shell: fixes the text `read` returns, hands the result to `apply` only when the
  * text has not changed meanwhile (one undo step, the caller's), and tells the author what was fixed and refused.
  */
-export async function fixAllCompose(read: () => string, lintVocab: LintVocab, extras: Parameters<typeof studioVocabSets>[1], apply: (text: string) => void, notify: (msg: string) => void): Promise<void> {
+export async function fixAllCompose(read: () => string, lintVocab: LintVocab, extras: Parameters<typeof studioVocabSets>[1], apply: (text: string, on: string) => void, notify: (msg: string) => void): Promise<void> {
 	// One run at a time: a second press while the passes run would start a second run on the same text, and its
 	// result would then read as stale against the first run's write.
 	if (composeFixRunning) return;
@@ -150,7 +150,7 @@ export async function fixAllCompose(read: () => string, lintVocab: LintVocab, ex
 
 let composeFixRunning = false;
 
-async function fixAllComposeOnce(read: () => string, lintVocab: LintVocab, extras: Parameters<typeof studioVocabSets>[1], apply: (text: string) => void, notify: (msg: string) => void): Promise<void> {
+async function fixAllComposeOnce(read: () => string, lintVocab: LintVocab, extras: Parameters<typeof studioVocabSets>[1], apply: (text: string, on: string) => void, notify: (msg: string) => void): Promise<void> {
 	const sets = studioVocabSets(lintVocab, extras);
 	const res = sets ? await fixAllText(read, sets) : null;
 	if (!res) {
@@ -160,6 +160,6 @@ async function fixAllComposeOnce(read: () => string, lintVocab: LintVocab, extra
 	// The author may have typed while the passes ran: write only onto the text they were computed from, and say so
 	// when that text is gone (the notice used to report fixes that were never written).
 	const stale = read() !== res.before;
-	if (!stale && res.text !== res.before) apply(res.text);
+	if (!stale && res.text !== res.before) apply(res.text, res.before);
 	(await import('@/lib/fix-all-notice')).announceFixAll({ applied: res.applied, skipped: res.skipped, stale }, notify);
 }

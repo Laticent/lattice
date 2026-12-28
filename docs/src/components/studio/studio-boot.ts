@@ -34,7 +34,9 @@ const engineUrl = bootUrl('engineUrl');
 const runtimeUrl = bootUrl('runtimeUrl');
 // A failure here is the preview's to report: its own `ensureEngine` call retries (the loader
 // un-caches a failed import) and shows the error state.
-if (engineUrl) void ensureEngine(engineUrl).catch(() => {});
+// `data-late` (saved-slide.ts): a first visit whose slide is already up beside an editor. The engine's 50 files then shared
+// the line with the editor's, and in WebKit the editor came 0.3 s later (#4601), so the preview starts the engine as it mounts.
+if (engineUrl && !document.documentElement.dataset.late) void ensureEngine(engineUrl).catch(() => {});
 // The preview runtime (1.25MB, 447KB gzipped) is used only inside the preview frame, once the
 // engine has rendered. The page used to prefetch it from the HTML, where it shared the throttled
 // link with the island's own code. A prefetch hint keeps the lowest priority and the cache entry the frame's

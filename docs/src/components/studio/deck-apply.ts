@@ -177,6 +177,19 @@ export function moveToAt(source: string, s: SlideAt, to: number): DeckOpResult {
 	return moveSlide(c.source, c.unit(s), c.unit(target));
 }
 
+/** A drag's drop, for a live session: `moveToAt` as the author saw it in `seen`, made on another text of the deck. The slide
+ *  lands on the same side of the one it was dropped at, wherever both are now (`now`). */
+export function dropAt(seen: string, s: SlideAt, to: number) {
+	const target = slideAtFlat(seen, Math.max(0, Math.min(renderedCount(seen) - 1, Math.trunc(to))));
+	const later = to > flatOfSlide(seen, s);
+	return (source: string, now: (at: SlideAt) => SlideAt): DeckOpResult => {
+		const at = now(s);
+		const from = flatOfSlide(source, at);
+		const there = target ? flatOfSlide(source, now(target)) : from;
+		return moveToAt(source, at, there === from || from < there === later ? there : there + (later ? 1 : -1));
+	};
+}
+
 /** Hide (`hidden` true) or show rendered slide `s`'s `---` block. Hiding belongs to the block, so no block is cut, even
  *  under `split: headings`. Active stays on the block. */
 export function setHiddenAt(source: string, s: SlideAt, hidden: boolean): DeckOpResult {

@@ -22,7 +22,7 @@ export interface LocalSaveInputs {
 	/** A tour's practice deck: never saved, the shared text is written instead. */
 	practiceRef: Ref<{ real: string } | null>;
 	/** A live session is on. Stable, and read at write time: the shell declares its ref further down. */
-	liveShared: () => boolean;
+	liveShared: () => unknown;
 	caretColumnNowRef: Ref<() => CarriedColumn>;
 	hub: FocusHub;
 	/** The stores were cleared or are being replaced: nothing is written back. */

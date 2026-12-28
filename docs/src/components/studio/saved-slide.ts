@@ -7,16 +7,21 @@
 // over the placeholder as soon as it is ready, and the live slide fades in over the copy when the engine has rendered.
 // Measured on desktop Chromium: the correct slide fully in at about 0.6 s, against 1.0 s without it.
 //
+// A FIRST VISIT has nothing in localStorage, so the build makes its copy (scripts/bake-studio-first-slide.mjs) and the page
+// head fetches it (engineering/decisions/2026-12-27-studio-first-visit-slide.md). The painting and the hand-over are the same.
+//
 // THE OWNER'S RULE (2026-12-01, engineering/decisions/2026-12-01-studio-saved-slide-first.md): the shell appears
 // first, nothing moves, and everything is revealed as it is ready with a slight fade. It replaces the July rule
 // "only one picture in the slide box" (2026-07-21-studio-preview-one-skeleton.md) with a narrower one: only one
 // picture in the slide box AT A TIME, and only in the box the live slide will use. The copy therefore lives INSIDE
 // the shell's `#ssr-slidebox`, so every guard the shell already has covers it: StudioShell dismisses the shell (and
 // the copy with it) once the live slide has faded in over the app's own Nacre, when the shell's box and the app's box
-// disagree (a collapsed pane, another posture), and after its 8 s backstop.
+// disagree (a collapsed pane, another posture), when the preview shows its failure card, and at a 60 s backstop (8 s without a
+// copy).
 //
 // THREE PARTS:
-//   paintSavedSlide   runs in the page head, before any module: reads the record, paints it, fades it in. It is
+//   paintSavedSlide   runs in the page head, before any module: takes the stored record, or the build's on a first
+//                     visit, paints it, fades it in. It is
 //                     serialized into studio.astro with toString(), so it closes over nothing.
 //   saveSavedSlide    runs in the Studio after a slide is shown: copies the live frame and trims its stylesheet in
 //                     small idle slices (trimming the 1.4 MB preview sheet takes 80-100 ms on desktop in one go).
@@ -28,6 +33,13 @@ import { showCss } from '../../../../lib/runtime/glow-apply.mjs';
 import { SAVED_SLIDE_KEY, SAVED_SLIDE_MAX, type SavedSlide } from './saved-slide-core';
 
 export * from './saved-slide-core';
+
+declare global {
+	interface Window {
+		/** The build's copy of the first slide, fetched by studio.astro's head on a first visit. */
+		__studioFirstSlide?: Promise<SavedSlide | null>;
+	}
+}
 
 // Pseudo-classes that depend on interaction or state the copy never has, and pseudo-elements, which querySelector
 // cannot match: removed before a selector is tested, so a rule like `a:hover` is kept when `a` is on the slide.
@@ -270,8 +282,8 @@ export function saveSavedSlide(frame: HTMLIFrameElement, meta: { deckId: string;
 /**
  * THE HEAD PART, serialized into studio.astro (so it must close over nothing and use no imports). Paints the saved
  * slide in the shell's slide box when the shell placed that box at the app's own stored rect (`data-ssr-rect`), the
- * record is for the deck and slide the Studio will open, and there is no query string (a link to another deck or
- * slide). The copy fades in over the placeholder once its fonts are ready; it never moves.
+ * record is for the deck and slide the Studio will open, and the address names no other deck or slide. A visitor with no
+ * deck of their own gets the build's record instead (`__studioFirstSlide`). The copy fades in over the placeholder once its fonts are ready; it never moves.
  */
 export function paintSavedSlide(key: string): void {
 	try {
@@ -287,34 +299,53 @@ export function paintSavedSlide(key: string): void {
 		const stored = (s: Storage, k: string) => JSON.parse(s.getItem(k) || 'null');
 		// The deck this tab boots on: its own (a reload), else the deck last used in any tab (studio-store loadBootDeck).
 		const active = stored(sessionStorage, 'feybon-studio-tab-deck') || stored(localStorage, 'feybon-studio-active');
-		const c = stored(localStorage, key);
-		if (!active || !c || c.v !== 1 || c.deckId !== active.deckId || c.slideIndex !== active.slideIndex || !addressOpens(c.deckId)) return;
-		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const f = document.createElement('iframe');
-		f.className = 'ssr-saved-slide';
-		f.setAttribute('sandbox', 'allow-same-origin');
-		f.setAttribute('aria-hidden', 'true');
-		f.tabIndex = -1;
-		f.dataset.sig = c.sig;
-		f.style.cssText = `position:absolute;left:0;top:0;border:0;z-index:1;transform-origin:0 0;opacity:0;width:${c.w}px;height:${c.h}px;background:${c.bg || 'transparent'};transition:${still ? 'none' : 'opacity .18s ease-out'}`;
-		// The box's width comes from the seed's `--sb-w` (an inline custom property), then from the observer's own
-		// reading. Never from getBoundingClientRect here: a forced layout while the document is still parsing makes
-		// Firefox paint the raw, unstyled DOM (ColorSchemeSeed.astro, #1653).
-		const scaleTo = (w: number) => {
-			if (w > 0) f.style.transform = `scale(${w / c.w})`;
+		const paint = (c: SavedSlide) => {
+			const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const f = document.createElement('iframe');
+			f.className = 'ssr-saved-slide';
+			f.setAttribute('sandbox', 'allow-same-origin');
+			f.setAttribute('aria-hidden', 'true');
+			f.tabIndex = -1;
+			f.dataset.sig = c.sig;
+			f.dataset.slide = String(c.slideIndex);
+			f.style.cssText = `position:absolute;left:0;top:0;border:0;z-index:1;transform-origin:0 0;opacity:0;width:${c.w}px;height:${c.h}px;background:${c.bg || 'transparent'};transition:${still ? 'none' : 'opacity .18s ease-out'}`;
+			// The box's width comes from the seed's `--sb-w` (an inline custom property), then from the observer's own
+			// reading. Never from getBoundingClientRect here: a forced layout while the document is still parsing makes
+			// Firefox paint the raw, unstyled DOM (ColorSchemeSeed.astro, #1653).
+			const scaleTo = (w: number) => {
+				if (w > 0) f.style.transform = `scale(${w / c.w})`;
+			};
+			// Fade in once the copy's fonts are in. `fonts.ready` read at `load` can resolve before layout has asked for any
+			// face, so it is read a frame later, after the copy has been laid out.
+			f.addEventListener('load', () =>
+				requestAnimationFrame(() => {
+					const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
+					ready.then(() => requestAnimationFrame(() => {
+						if (root.hasAttribute('data-ssr-saved-slide')) f.style.opacity = '1';
+					}));
+				}),
+			);
+			f.srcdoc = c.html;
+			box.appendChild(f);
+			scaleTo(Number.parseFloat(root.style.getPropertyValue('--sb-w')));
+			if (window.ResizeObserver) new ResizeObserver((entries) => scaleTo(entries[0].contentRect.width)).observe(box);
+			root.setAttribute('data-ssr-saved-slide', '');
 		};
-		// Fade in once the copy's fonts are in. `fonts.ready` read at `load` can resolve before layout has asked for any
-		// face, so it is read a frame later, after the copy has been laid out.
-		f.addEventListener('load', () =>
-			requestAnimationFrame(() => {
-				const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
-				ready.then(() => requestAnimationFrame(() => (f.style.opacity = '1')));
-			}),
-		);
-		f.srcdoc = c.html;
-		box.appendChild(f);
-		scaleTo(Number.parseFloat(root.style.getPropertyValue('--sb-w')));
-		if (window.ResizeObserver) new ResizeObserver((entries) => scaleTo(entries[0].contentRect.width)).observe(box);
-		root.setAttribute('data-ssr-saved-slide', '');
+		if (active) {
+			const c = stored(localStorage, key);
+			if (c && c.v === 1 && c.deckId === active.deckId && c.slideIndex === active.slideIndex && addressOpens(c.deckId)) paint(c);
+			return;
+		}
+		// A FIRST VISIT has no copy of its own, so the head fetches the build's (scripts/bake-studio-first-slide.mjs), which
+		// leaves this page's origin and the slide's on-screen width to fill in. Once the app has mounted
+		// (`data-handoff`, StudioShell) it owns the box, and a copy still on the wire then stays unpainted.
+		window.__studioFirstSlide
+			?.then((c) => {
+				if (!c || !addressOpens(c.deckId) || !box.isConnected || document.getElementById('studio-ssr-shell')?.dataset.handoff) return;
+				const width = Number.parseFloat(root.style.getPropertyValue('--sb-w'));
+				if (root.dataset.ssrBp === 'wide') root.dataset.late = '1'; // the editor's file goes before the engine (studio-boot.ts)
+				paint({ ...c, html: c.html.replaceAll('%O%', location.origin).replace('%K%', String(100 / width)) });
+			})
+			.catch(() => {});
 	} catch {}
 }

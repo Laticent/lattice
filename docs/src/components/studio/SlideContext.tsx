@@ -28,6 +28,7 @@ import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { switchOn } from '../../../../lib/core/switches.mjs';
 import chromeGenerated from '../../../../lib/packages/chrome.generated.js';
 import { getFrontMatter } from '../../lib/front-matter';
+import type { UnitId } from '../../lib/fuoco/outline';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { canEditClass, getClassTokens, readClassDirective, setClassTokens, setGroupToken, toggleToken } from '../../lib/slide-directives';
 import { autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
@@ -94,7 +95,11 @@ export type SlideContextBodyProps = {
 	 *  their swatch previews, same as the deck Inspector. */
 	savedFinish?: SavedFinishMenuEntry[];
 	/** Commit a pure transform against the FRESHEST slide chunk (avoids stale drafts). */
-	onMutate: (fn: (chunk: string) => string) => void;
+	onMutate: (fn: (chunk: string) => string, from?: { on: string; at: number }) => void;
+	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
+	pin?: (source: string) => void;
+	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
+	unit?: UnitId;
 	/** Grouped (sections behind a strip) or list (every section in one scroll). Owned by
 	 *  the shell and shared with the deck scope — one panel's view choice is the other's
 	 *  too. The SETTER is not passed: the toggle that writes it lives in the scope banner,
@@ -277,10 +282,49 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const FINISH_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
 const TONE_SWATCH: Record<string, string> = { 'tone-pass': 'var(--pass,#2e6f00)', 'tone-warn': 'var(--warn,#9a6a00)', 'tone-fail': 'var(--fail,#b3261e)', 'tone-skip': 'var(--text-muted)' };
 
+/** LIVE: the deck, and the slide in it, that an edit in this panel was started on. A co-editor can add a slide above while a
+ *  field is open. The panel can then show another slide, or the same one under a new number, and the edit still belongs to the
+ *  one it was started on. Gone after each write, and when the author goes to another slide. */
+function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk, unit }: SlideContextBodyProps) {
+	const editOn = React.useRef<{ on: string; at: number; slide: string } | undefined>(undefined);
+	// Counts the slides shown. The same slide under a new number is not another one, so what is typed in a field stays.
+	const shown = React.useRef({ slideNumber, unit, visit: 0, slide: 0 });
+	const another = shown.current.unit !== unit;
+	const moved = shown.current.slideNumber !== slideNumber;
+	// The slide a reset would put back.
+	if (pin ? another : moved) shown.current.slide++;
+	// What is typed in a field stays while the number does: its slide was deleted, and the words are still about that one.
+	if (moved && (another || !pin)) {
+		shown.current.visit++;
+		editOn.current = undefined;
+	}
+	Object.assign(shown.current, { slideNumber, unit });
+	return {
+		visit: shown.current.visit,
+		slide: shown.current.slide,
+		onMutate(fn: (chunk: string) => string) {
+			write(fn, editOn.current);
+			editOn.current = undefined;
+		},
+		/** Entering a control, or pressing one, starts an edit of the slide shown NOW. */
+		startEdit(typing = false) {
+			// Words typed and not saved yet belong to the slide they were started on, also when the field is clicked again.
+			if (!pin || (typing && editOn.current)) return;
+			pin(source);
+			editOn.current = { on: source, at: slideNumber - 1, slide: chunk };
+		},
+		/** Forget the slide the edit was started on, unless `is` holds for it. */
+		dropEditUnless(is: (slide: string) => boolean) {
+			if (editOn.current && !is(editOn.current.slide)) editOn.current = undefined;
+		},
+	};
+}
+
 /** The body — controls only, no Sheet chrome — hostable in a persistent column
  *  (desktop/tablet) OR inside a Sheet (mobile). */
 export function SlideContextBody(props: SlideContextBodyProps) {
-	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], onMutate, view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
+	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
+	const { onMutate, visit, slide, startEdit, dropEditUnless } = useStartedOn(props);
 	const vocab = lintVocab || {};
 	const groups = vocab.universalGroups || {};
 	const axes = vocab.exclusiveAxes || {};
@@ -295,20 +339,25 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const curNote = React.useMemo(() => slideNote(chunk, 'note'), [chunk]);
 	const [noteDraft, setNoteDraft] = React.useState(curNote);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => setNoteDraft(curNote), [curNote, slideNumber]);
-	const commit = (name: NoteName, draft: string, cur: string) => { if (draft !== cur) onMutate((c) => setSlideNote(c, name, draft)); };
+	React.useEffect(() => setNoteDraft(curNote), [curNote, visit]);
+	const commit = (name: NoteName, draft: string, cur: string) => {
+		if (draft === cur) return;
+		// The field was filled again from the slide shown since: the words typed after that are about that slide.
+		dropEditUnless((slide) => slideNote(slide, name) === cur);
+		onMutate((c) => setSlideNote(c, name, draft));
+	};
 	const commitNote = () => commit('note', noteDraft, curNote);
 
 	const curSay = React.useMemo(() => slideNote(chunk, 'say'), [chunk]);
 	const [sayDraft, setSayDraft] = React.useState(curSay);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => setSayDraft(curSay), [curSay, slideNumber]);
+	React.useEffect(() => setSayDraft(curSay), [curSay, visit]);
 	const commitSay = () => commit('say', sayDraft, curSay);
 
 	const curHandout = React.useMemo(() => slideNote(chunk, 'handout'), [chunk]);
 	const [handoutDraft, setHandoutDraft] = React.useState(curHandout);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => setHandoutDraft(curHandout), [curHandout, slideNumber]);
+	React.useEffect(() => setHandoutDraft(curHandout), [curHandout, visit]);
 	const commitHandout = () => commit('handout', handoutDraft, curHandout);
 
 	const curDescription = React.useMemo(() => slideNote(chunk, 'alt'), [chunk]);
@@ -321,7 +370,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const [descBusy, setDescBusy] = React.useState(false);
 	const [descMsg, setDescMsg] = React.useState('');
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reseed when the slide changes.
-	React.useEffect(() => { setDescDraft(curDescription); setDescAiDraft(false); setDescMsg(''); }, [curDescription, slideNumber]);
+	React.useEffect(() => { setDescDraft(curDescription); setDescAiDraft(false); setDescMsg(''); }, [curDescription, visit]);
 	const commitDescription = () => { if (!descAiDraft) commit('alt', descDraft, curDescription); };
 	const confirmDescription = () => { setDescAiDraft(false); commit('alt', descDraft, curDescription); };
 	const generateDesc = async () => {
@@ -366,7 +415,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	// so the header's reset flashed enabled on every slide change, and it never re-fired on a deck switch
 	// that kept the slide number, so a reset on deck B wrote back deck A's slide (both found by the checker
 	// on #3222). The shell's baseline seeds only the first key, and is consumed once.
-	const baseKey = `${deckId ?? ''}|${slideNumber}|${open ? 1 : 0}`;
+	const baseKey = `${deckId ?? ''}|${slide}|${open ? 1 : 0}`;
 	const [base, setBase] = React.useState(() => ({ key: baseKey, chunk: shellBaseline ?? chunk }));
 	if (base.key !== baseKey) setBase({ key: baseKey, chunk });
 	const original = base.key === baseKey ? base.chunk : chunk;
@@ -1232,6 +1281,8 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 		if (scope === 'slide' && tabValues.includes(v)) setTab(v);
 	});
 
+	const start = () => startEdit(noteDraft !== curNote || sayDraft !== curSay || handoutDraft !== curHandout || descDraft !== curDescription);
+
 	return (
 		<>
 			{/* `SETTING_SCOPE`: the rows stack against THIS body's width, so a narrow docked
@@ -1239,7 +1290,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 			{/* `data-settings-filtering` is set ONLY while a query is live — the two CSS rules
 			    in styles/tailwind.css key on it to collapse a section with no matching row and
 			    to reveal the no-matches note. */}
-			<div className={cn('flex-1 overflow-y-auto px-4 overscroll-contain [touch-action:pan-y] min-w-0', SETTING_SCOPE)} {...filteringProps(query)}>
+			<div className={cn('flex-1 overflow-y-auto px-4 overscroll-contain [touch-action:pan-y] min-w-0', SETTING_SCOPE)} {...filteringProps(query)} onFocusCapture={start} onClickCapture={start}>
 				<SettingsFind query={query}>
 
 					{/* The find toolbar lives in the scope banner above this body now — one field

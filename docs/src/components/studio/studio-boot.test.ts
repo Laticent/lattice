@@ -14,6 +14,7 @@ describe('studio-boot', () => {
 		ensureEngine.mockClear();
 	});
 	afterEach(() => {
+		delete document.documentElement.dataset.late;
 		document.head.innerHTML = '';
 		document.body.innerHTML = '';
 	});
@@ -25,6 +26,14 @@ describe('studio-boot', () => {
 		const link = document.head.querySelector('link[rel="prefetch"]') as HTMLLinkElement;
 		expect(link.getAttribute('href')).toBe('/p/feybon-runtime.js');
 		expect(link.getAttribute('as')).toBe('script');
+	});
+
+	it('leaves the engine to the preview when a first visit already shows its slide beside the editor (#4601)', async () => {
+		document.documentElement.dataset.late = '1';
+		seed('{"engineUrl":"/p/esm/engine.js","runtimeUrl":"/p/feybon-runtime.js"}');
+		await import('./studio-boot');
+		expect(ensureEngine).not.toHaveBeenCalled();
+		expect(document.head.querySelector('link[rel="prefetch"]')).not.toBeNull();
 	});
 
 	it('does nothing without boot data, and does not throw on malformed data', async () => {

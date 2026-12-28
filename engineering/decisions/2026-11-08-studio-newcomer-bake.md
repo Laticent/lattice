@@ -14,6 +14,9 @@ summary: >
 
 # Baking the Studio newcomer's first slide
 
+> Since 2026-12-27 the shell also paints a copy of this slide before the app loads, by the saved-slide code
+> (`2026-12-27-studio-first-visit-slide.md`). The bake here still feeds the live slide.
+
 **Status: accepted, option A** (the owner, 2026-11-08, on PR #3087's decision card D1). This note decides the shape of PR A. It builds nothing. Measurements are from 2026-11-08 on
 `main` d1a4704, Chromium, the phone profile in `docs/scripts/startup-bench.mjs` (390 px, 4x CPU, 80 ms latency,
 6 Mbit/s), served over HTTP/2 by `docs/scripts/serve-h2.mjs`, five cold loads.
