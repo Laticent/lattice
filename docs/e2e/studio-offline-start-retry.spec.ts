@@ -21,7 +21,7 @@ ${at}
 	);
 };
 
-const startsAnyway = async ({ page }: { page: Page }) => {
+const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin } = await serveDist(DIST, dropUntilRetry);
 	try {
@@ -30,12 +30,13 @@ const startsAnyway = async ({ page }: { page: Page }) => {
 		// The controlled load is the one whose files are kept.
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
-		// The first file the island itself imports: the browser drops an import, not the file Astro names.
-		const file = await page.evaluate(async () => {
+		// The island's own file, which Astro names, or the first file that one imports.
+		const file = await page.evaluate(async (which) => {
 			const entry = [...document.querySelectorAll('astro-island[component-url]')].map((el) => el.getAttribute('component-url') ?? '').find((url) => url.includes('/StudioIsland.'));
+			if (which === 'entry') return new URL(entry ?? '', location.href).pathname;
 			const code = await (await fetch(entry ?? '')).text();
 			return new URL(/["'](\.\/[^"']+\.js)["']/.exec(code)?.[1] ?? '', new URL(entry ?? '', location.href)).pathname;
-		});
+		}, dropped);
 		expect(file).toMatch(/^\/_astro\/.+\.js$/);
 		// The worker stores each file after the page has it: wait for the ones this start needs.
 		await expect
@@ -59,5 +60,7 @@ const startsAnyway = async ({ page }: { page: Page }) => {
 		server.close();
 	}
 };
-test('offline, the Studio starts though the browser dropped one of its files @gecko', startsAnyway);
-test('offline, the Studio starts though the browser dropped one of its files (WebKit) @webkit-tablet', startsAnyway);
+test('offline, the Studio starts though the browser dropped a file it imports @gecko', startsWithout('import'));
+test('offline, the Studio starts though the browser dropped its own file @gecko', startsWithout('entry'));
+// Only this case in WebKit: it remembers a failed import until the page reloads, so no second try can cure the other one.
+test('offline, the Studio starts though the browser dropped its own file (WebKit) @webkit-tablet', startsWithout('entry'));
