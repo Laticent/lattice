@@ -269,10 +269,11 @@ feybon deck.md deck.pdf --chrome-pdf          # print with Chrome instead of Fey
 
 `--raster` trades selectable text for maximum viewer compatibility — every page
 is a single full-bleed JPEG, 2× for an HD deck and 1× for a 4K one (speaker
-notes, `--present`, and `--embed-source` still apply). `--embed-source` attaches the deck's Markdown
-source as a PDF embedded file, so anyone holding the PDF can recover and
-re-render the deck (note: that ships your source, speaker notes included, inside
-the artifact). By default the exporter also **rasterizes SVG images**
+notes, `--present`, and `--embed-source` still apply). `--embed-source`
+attaches the deck's Markdown source as a PDF embedded file, so anyone holding
+the PDF can recover and re-render the deck (note: that ships your source,
+speaker notes included, inside the artifact). By default the exporter also
+**rasterizes SVG images**
 (a placed photo `photo.svg`, inline `![](photo.svg)`) into the otherwise-vector PDF,
 because iOS's built-in PDF viewer mishandles the vector constructs Chromium
 prints for them; `--keep-vector-images` opts back into vectors. Inline SVG —

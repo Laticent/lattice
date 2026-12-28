@@ -382,8 +382,8 @@ deliberately leaves out, and why the main-thread fallback does not get it:
 
 ## 4a0. How the CLI writes a PDF — the shared writer
 
-By default, the CLI does not print its PDF with Chrome any more. It lays the deck out in its Chrome page as
-before, then runs **the same code as the Studio's Export to PDF** inside that page
+By default, the CLI does not print its PDF with Chrome any more. It lays the deck out in its
+Chrome page as before, then runs **the same code as the Studio's Export to PDF** inside that page
 (`lib/core/pdf-compose`, bundled to `dist/feybon-pdf-compose-min.js` by
 `tools/build-pdf-compose.js`):
 
@@ -447,7 +447,8 @@ that keeps text or a raster image in it. That covers:
 
 Otherwise the photo is 1x: what the background keeps (box fills, a border the writer cannot draw
 exactly, and a finish the writer cannot draw) is sharp on screen but soft at deep zoom or in print.
-A solid border it can draw is a vector, not part of the photo (`read-slide.mjs`, "HTML borders"). `FEYBON_PDF_PHOTO_SCALE=2` doubles it, about 2x the file size. Every
+A solid border it can draw is a vector, not part of the photo (`read-slide.mjs`, "HTML borders").
+`FEYBON_PDF_PHOTO_SCALE=2` doubles it, about 2x the file size. Every
 photo stops at 2560 px on the long edge, so a 4K slide's is downsampled. A downsampled photo is
 JPEG only: PNG there cost the 4K gallery ~13 s a render.
 
