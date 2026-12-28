@@ -50,10 +50,10 @@ whose surface was never reached.
    drives the warm harness with `/harness` comments on its PR, which reruns in minutes
    instead of a full suite dispatch: tell it to (`send_message`). Neither it nor this desk
    dispatches the harness. The session asks this desk or the command center for a run,
-   naming the PR, the branch and the `harness` input, and says when its check is ready; this
-   desk passes the ask on to the command center. The command center keeps the one queue and
-   dispatches each run only once the previous run has left the waiting slot (it is in
-   progress): the job keeps one running and one waiting job per OS
+   naming the PR, the branch and the `harness` input, once it can post `/harness` commands at
+   once (the harness stops after 15 idle minutes); this desk passes the ask on to the command
+   center. The command center keeps one queue per OS and dispatches each run only once the
+   previous run for that OS has left the waiting slot (it is in progress): the job keeps one running and one waiting job per OS
    (`concurrency: group: platform-harness-<os>` in `.github/workflows/platform-suites.yml`),
    and a new dispatch replaces the waiting one. A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
    the owner as a board action with its expected minutes.

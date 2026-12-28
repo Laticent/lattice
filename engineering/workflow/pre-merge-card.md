@@ -225,8 +225,9 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    2026-12-27: "A clean iPhone Simulator run in CI can grade VERY HIGH; the card still marks
    the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iPhone
    Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact
-   from that run, is the proof the `studio ui` profile names, so the plan lists it and the
-   session asks the command center for the run (below).
+   from that run, is the proof the `studio ui` profile names, so the plan lists it. A harness
+   run goes through the command center (below); a full suite dispatch has its own concurrency
+   group and cancels nobody.
    Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
    **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
    claim.
@@ -235,9 +236,10 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    `cancel-in-progress: false`, in `.github/workflows/platform-suites.yml`), and a new dispatch
    replaces the waiting one, so two sessions that dispatch on their own cancel each other.
    Send the command center one line naming the PR, the branch and the `harness` input (and
-   `harness_os` for Windows), and say when your check is ready. The command center keeps the
-   one queue and dispatches each run only once the previous run has left the waiting slot
-   (it is in progress). A suite that needs more than one round uses that **warm harness**
+   `harness_os` for Windows), and send it only when you can post `/harness` commands at once:
+   the harness stops after 15 idle minutes. The command center keeps one queue per OS and
+   dispatches each run only once the previous run for that OS has left the waiting slot (it
+   is in progress). A suite that needs more than one round uses that **warm harness**
    rather than another dispatch: it builds once and takes `/harness` commands from the PR
    (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
