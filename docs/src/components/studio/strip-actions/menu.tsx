@@ -38,7 +38,11 @@ export function SlideMenuButton({ actions, at, className, inset }: { actions: St
 	// arrows walk the items at once; Radix would focus the menu itself when the menu opens from outside its trigger.
 	React.useEffect(() => {
 		if (!open || openedVia.current !== 'key') return;
-		const id = requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-strip-menu-content] [role="menuitem"]:not([data-disabled])')?.focus());
+		const id = requestAnimationFrame(() => {
+			// On a busy page this frame can come after the first arrow: the item it reached keeps the focus.
+			if (document.activeElement?.closest('[data-strip-menu-content] [role="menuitem"]')) return;
+			document.querySelector<HTMLElement>('[data-strip-menu-content] [role="menuitem"]:not([data-disabled])')?.focus();
+		});
 		return () => cancelAnimationFrame(id);
 	}, [open]);
 	return (

@@ -150,6 +150,25 @@ test('the palette has every action of the menu (New slide after is its “New sl
 	await expect.poll(() => order(page)).toBe('Alpha Charlie Delta');
 });
 
+// The menu focuses its first item a frame after it opens. On a busy page that frame came after the first arrow and took the focus
+// back, so Enter ran the first item. The frame is held here until the arrow has landed.
+test('an arrow pressed before the menu has settled is not undone', async ({ page, isMobile }) => {
+	test.skip(isMobile, 'a keyboard arm; the desktop project covers it');
+	await railButtons(page).nth(1).focus();
+	await page.evaluate(() => {
+		const w = window as unknown as { __held: FrameRequestCallback[]; __raf: typeof requestAnimationFrame };
+		w.__held = [];
+		w.__raf = window.requestAnimationFrame;
+		window.requestAnimationFrame = (cb) => (String(cb).includes('data-strip-menu-content') ? w.__held.push(cb) : w.__raf.call(window, cb));
+	});
+	await page.keyboard.press('Shift+F10');
+	await expect(menu(page)).toBeVisible();
+	await expect.poll(() => page.evaluate(() => (window as unknown as { __held: unknown[] }).__held.length)).toBe(1);
+	await item(page, 'duplicate').focus();
+	await page.evaluate(() => (window as unknown as { __held: FrameRequestCallback[] }).__held[0](performance.now()));
+	await expect(item(page, 'duplicate')).toBeFocused();
+});
+
 test('no menu at the Read stop', async ({ page, isMobile }) => {
 	test.skip(isMobile, 'the phone has no posture dial');
 	await expect(page.getByRole('button', { name: 'Slide actions' }).filter({ visible: true })).toHaveCount(1);
