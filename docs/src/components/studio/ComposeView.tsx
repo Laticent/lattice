@@ -22,6 +22,7 @@ import { doubleClickCaretPlugin } from '@/lib/compose/double-click-caret';
 import { deckFenceTags, highlightLanguageFor, isEngineFence } from '@/lib/compose/fence-catalog';
 import { closeFiloGroup, closesFiloGroup, historyTransaction, isFiloHistory } from '@/lib/compose/filo-history';
 import { composeFindTarget } from '@/lib/compose/find-target';
+import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { descriptionAsAlt, insertImage, insertImageBlocker } from '@/lib/compose/image-objects';
 import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, type ObjectsPluginOptions, type OpenObject, objectNodeView, onObjectsDrawn, onObjectsRepaint, type PluginKindEntry, repaintObjects, setPluginKindProvider, setPosterResolver } from '@/lib/compose/inline-objects';
 import { insertLineBreak } from '@/lib/compose/line-break-command';
@@ -43,7 +44,7 @@ import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, 
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
 import { afterFirstLayout } from '@/lib/first-layout';
-import { type Outline, type UnitId, unitIndexOf } from '@/lib/fuoco/outline';
+import type { Outline } from '@/lib/fuoco/outline';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
@@ -618,7 +619,7 @@ const paneKey = new PluginKey<DecorationSet>('cs-panes');
 
 /** What the layout menu (LayoutMenu.tsx, rendered by StudioShell) needs to open for one slide: which slide, and the
  *  pill button to anchor a popover to. The menu reads the rest through the handle (`layoutOf`). */
-export type LayoutRequest = { slideIndex: number; /** The slide's own id, as in `PaneRequest`. */ id?: UnitId; anchor: HTMLElement };
+export type LayoutRequest = { slideIndex: number; /** The slide itself, as in `PaneRequest`. */ slide?: HeldSlide; anchor: HTMLElement };
 
 /** A pick from the pane gallery: the component, its look's modifiers, and its gallery skeleton
  *  when the pane starts fresh (null when it keeps its text). */
@@ -628,8 +629,8 @@ export type PanePick = { cls: string; modifiers: string[]; skeleton: string | nu
  *  candidate would do to the pane's content. StudioShell renders the gallery; Compose applies the pick. */
 export type PaneRequest = {
 	slideIndex: number;
-	/** The slide's own id in the Studio's index: a co-editor can move the slide to another number, copy it, or delete it. */
-	id?: UnitId;
+	/** The slide itself: a co-editor can move it to another number, copy it, or delete it. */
+	slide?: HeldSlide;
 	paneIndex: number;
 	/** "Left pane", "Bottom pane" — the gallery's heading. */
 	where: string;
@@ -3005,8 +3006,8 @@ export type ComposeHandle = {
 	undoPane: (token: unknown) => boolean;
 	/** The layout menu's reading of slide `index`: the component it holds, a fit test for every other one (whether it would keep
 	 *  the slide's text), and the slide as it stands, to put back on Undo. Null when the slide is gone or locked. */
-	/** The number slide `id` has in Compose, which can trail the Studio (a co-editor's change waits while a note is written). -1: it is not there. */
-	slideAt: (id: UnitId) => number;
+	/** The number `slide` has in Compose, which can trail the Studio (a co-editor's change waits while a note is written). -1: it is not there. */
+	slideAt: (slide: HeldSlide) => number;
 	layoutOf: (index: number) => { current: string; fit: (cls: string) => 'keeps' | 'fresh'; original: unknown } | null;
 	/** Give slide `index` a layout (slide-layout.ts `applySlideLayout`), as its own history step: its class `tokens`, and, when
 	 *  `skeleton` is set, that component's starter in place of the slide's body. False when nothing changed. */
@@ -3378,11 +3379,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		if (!holdRef.current && deckRef.current?.source === lastEmittedRef.current) deckShownRef.current = deckRef.current;
 		return deckShownRef.current;
 	}, []);
-	deckShown();
+	const paneSlideRef = React.useRef<HeldSlide | undefined>(undefined);
+	const shownNow = deckShown();
+	if (shownNow && paneSlideRef.current) heldAt(paneSlideRef.current, shownNow);
 	deckRef.current = deck;
-	const slideAt = React.useCallback((id: UnitId) => {
+	const slideAt = React.useCallback((slide: HeldSlide) => {
 		const now = deckShown();
-		return now ? unitIndexOf(now, id) : -1;
+		return now ? heldAt({ ...slide }, now) : -1;
 	}, [deckShown]);
 	// Apply a held outside change once no composition is open (assigned below, beside `resyncFrom`).
 	const settleHoldRef = React.useRef<() => void>(() => {});
@@ -3667,7 +3670,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		applyPane(req: PaneRequest, pick: PanePick) {
 			const v = viewRef.current;
 			if (!v) return null;
-			const at = req.id === undefined ? req.slideIndex : slideAt(req.id);
+			const at = req.slide ? slideAt(req.slide) : req.slideIndex;
 			if (at < 0 || at >= v.state.doc.childCount) {
 				notify('Your change clashed with another edit. Check and try again.', { tone: 'error' });
 				return null;
@@ -4001,7 +4004,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		const opener = onOpenLayoutMenuRef.current;
 		if (!v || at === undefined || !opener) return;
 		const slideIndex = v.state.doc.resolve(at).index(0);
-		opener({ slideIndex, id: deckShown()?.units[slideIndex]?.id, anchor });
+		opener({ slideIndex, slide: holdSlide(deckShown(), slideIndex), anchor });
 	}, [deckShown]);
 	const openPane = React.useCallback<PaneOpen>((getPos, paneIndex) => {
 		const v = viewRef.current;
@@ -4020,7 +4023,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// the gallery shows what the slide says, and lint:deck already names the misfit.
 		if (!choices.includes(pane.cls)) choices.push(pane.cls);
 		const fitOf = paneFit(slide, info, paneIndex, paneNeedsRef.current || {}, document);
-		opener({ slideIndex, id: deckShown()?.units[slideIndex]?.id, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
+		paneSlideRef.current = holdSlide(deckShown(), slideIndex);
+		opener({ slideIndex, slide: paneSlideRef.current, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
 	}, [deckShown]);
 	// The live source, for the door's fallback (the tag this deck already uses most) and
 	// for the picker's "In this deck" group. A ref, not a dep: the NodeView factory is

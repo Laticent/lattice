@@ -1,6 +1,7 @@
 // The shared text's latest changes, so an edit made on an older text reaches the newest one BY POSITION. Searching for the
 // words around it (text-rebase.ts) can find the wrong place, or none.
 
+import { type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { unsliced } from '@/lib/filo/patch';
 
 /** One replacement: `insert` in place of the characters from `from` to `to`. */
@@ -15,6 +16,18 @@ const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc0
 
 /** Changes the Studio's slide index takes in one by one for one draw. More arrive only while a tab is hidden. */
 const MAX_TEXTS = 500;
+
+/** `texts` without those where an open ``` or <!-- swallows slides that both `from` and `to` show: those would lose their ids. */
+function unswallowed(from: string, texts: string[], to: string): string[] {
+	let deck: DeckIndex | undefined;
+	const swallowed = (text: string) => {
+		deck = updateDeckIndex(deck, text);
+		return text.split('\n---\n').length - deck.units.length;
+	};
+	const [first, ...rest] = texts.length ? [from, ...texts, to].map(swallowed) : [];
+	const most = Math.max(first, rest[rest.length - 1]);
+	return texts.filter((_, i) => rest[i] <= most);
+}
 
 /** How many characters `a` and `b` share at the start, up to `max`. */
 export function sharedStart(a: string, b: string, max: number): number {
@@ -236,7 +249,7 @@ export class TextCarry {
 		const texts = [...this.log.map((x) => x.text), this.newest];
 		const start = texts.lastIndexOf(from) + 1;
 		const end = texts.indexOf(to, start);
-		return start && end - start <= MAX_TEXTS ? texts.slice(start, Math.max(start, end)) : [];
+		return start && end - start <= MAX_TEXTS ? unswallowed(from, texts.slice(start, Math.max(start, end)), to) : [];
 	}
 
 	/** `who` shows `view` until its write, the newest change, is drawn. */

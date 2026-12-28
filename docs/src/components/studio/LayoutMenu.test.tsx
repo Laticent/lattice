@@ -7,12 +7,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { type HeldSlide, heldAt, holdSlide } from '@/lib/compose/held-slide';
 import { buildDeckIndex, updateDeckIndex } from '@/lib/deck-outline';
-import { type UnitId, unitIndexOf } from '@/lib/fuoco/outline';
+import { notifyAction } from '@/lib/notify';
 import type { ComposeHandle } from './ComposeView';
 import { LayoutMenuHost } from './LayoutMenu';
 import type { LayoutEntry } from './SlidePicker';
 
+vi.mock('@/lib/notify', async (load) => ({ ...(await load<typeof import('@/lib/notify')>()), notifyAction: vi.fn() }));
 // The previews are frames; this test is about the menu's state, so they draw nothing.
 vi.mock('./preview-pool', () => ({
 	PreviewPool: ({ children }: { children: React.ReactNode }) => <>{children}</>,
@@ -21,7 +23,7 @@ vi.mock('./preview-pool', () => ({
 
 const STATS = '<!-- @meta{layout=stats} -->\n\n## By the numbers.\n\n1. 80\n   - components\n';
 const components = [
-	{ name: 'stats', bucket: 'evidence', lead: 'A row of figures.', variants: [], related: [{ name: 'chart-bar', when: 'bars for one series' }], skeleton: STATS },
+	{ name: 'stats', bucket: 'evidence', lead: 'A row of figures.', variants: ['four'], related: [{ name: 'chart-bar', when: 'bars for one series' }], skeleton: STATS },
 	{ name: 'chart-bar', bucket: 'chart', lead: 'Bars.', variants: [], skeleton: '<!-- @meta{class=chart-bar} -->\n\n## Bars\n' },
 ] as unknown as LayoutEntry[];
 
@@ -29,14 +31,14 @@ const TWIN = '## Same\n\nThe same words.';
 const textOf = (slides: string[]) => slides.join('\n\n---\n\n');
 
 /** `list` is the deck, and the menu is open on slide `slideIndex` of it. */
-function setup(list = [STATS], slideIndex = 0) {
+function setup(list = [STATS], slideIndex = 0, /** The deck by the time the menu is drawn. */ by = list) {
 	let readable = true;
 	let deck = buildDeckIndex(textOf(list));
 	/** What Compose shows, while it holds a co-editor's change back. */
 	let composed: typeof deck | undefined;
 	const info = { current: 'stats', fit: (n: string) => (n === 'chart-bar' ? 'fresh' : 'keeps'), original: {} };
 	const handle = {
-		slideAt: (id: UnitId) => unitIndexOf(composed ?? deck, id),
+		slideAt: (slide: HeldSlide) => heldAt({ ...slide }, composed ?? deck),
 		layoutOf: vi.fn(() => (readable ? info : null)),
 		starterEditable: () => true,
 		applyLayout: vi.fn(() => true),
@@ -45,7 +47,8 @@ function setup(list = [STATS], slideIndex = 0) {
 	const compose = { current: handle };
 	const anchor = document.createElement('button');
 	document.body.append(anchor);
-	const req = { slideIndex, anchor };
+	const req = { slideIndex, slide: holdSlide(deck, slideIndex), anchor };
+	deck = updateDeckIndex(deck, textOf(by));
 	const props = { req, onDone: vi.fn(), compose, components, frontMatter: '', axes: {}, phone: false, preview: { options: {} as never } };
 	const view = render(<LayoutMenuHost {...props} deck={deck} />);
 	return {
@@ -67,6 +70,8 @@ function setup(list = [STATS], slideIndex = 0) {
 			fireEvent.click(screen.getByRole('button', { name: 'Replace text' }));
 		},
 		applyLayout: handle.applyLayout,
+		layoutOf: handle.layoutOf,
+		restoreLayout: handle.restoreLayout,
 		onDone: props.onDone,
 	};
 }
@@ -83,10 +88,40 @@ describe('the layout menu in a live session', () => {
 		deck.pick();
 		expect(deck.applyLayout).toHaveBeenCalledWith(at, expect.anything());
 	});
-	it('picks on the slide Compose shows, while Compose holds a slide added above back', () => {
+	describe('while Compose holds a slide added above back', () => {
+		const setupHeld = () => {
+			const deck = setup(['# One', STATS, '# Three'], 1);
+			deck.holdCompose();
+			deck.slides(['# Theirs', '# One', STATS, '# Three']);
+			return deck;
+		};
+		it('reads and changes the slide Compose shows', () => {
+			const deck = setupHeld();
+			expect(deck.layoutOf).toHaveBeenLastCalledWith(1);
+			deck.pick();
+			expect(deck.applyLayout).toHaveBeenLastCalledWith(1, expect.anything());
+			fireEvent.click(screen.getByRole('button', { name: 'four' }));
+			expect(deck.applyLayout).toHaveBeenLastCalledWith(1, { tokens: ['stats', 'four'], skeleton: null });
+		});
+		it('undoes the visit on the slide Compose shows', () => {
+			const deck = setupHeld();
+			deck.slides(['# Theirs', '# One', STATS.replace('80', '81'), '# Three']);
+			fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+			const [, undo] = vi.mocked(notifyAction).mock.calls.at(-1) ?? [];
+			undo?.onClick();
+			expect(deck.restoreLayout).toHaveBeenCalledWith(1, expect.anything());
+		});
+	});
+	it('opens on the slide Compose named, when the deck has another at that number by then', () => {
+		const deck = setup(['# One', STATS, '# Three'], 1, ['# Theirs', '# One', STATS, '# Three']);
+		deck.pick();
+		expect(deck.applyLayout).toHaveBeenCalledWith(2, expect.anything());
+	});
+	it('stays open while a co-editor types a code block above, and then picks on its slide', () => {
 		const deck = setup(['# One', STATS, '# Three'], 1);
-		deck.holdCompose();
-		deck.slides(['# Theirs', '# One', STATS, '# Three']);
+		deck.slides(['# One\n\n```js\nx', STATS, '# Three']);
+		deck.slides(['# One\n\n```js\nx\n```', STATS, '# Three']);
+		expect(deck.onDone).not.toHaveBeenCalled();
 		deck.pick();
 		expect(deck.applyLayout).toHaveBeenCalledWith(1, expect.anything());
 	});

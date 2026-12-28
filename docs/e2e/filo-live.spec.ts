@@ -875,6 +875,65 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await expectNotice(host, 'Your change clashed with another edit');
 		await bothHold(pair, (s) => s.includes('footer: old THEIRS') && !s.includes('mine'), "the co-editor's footer was overwritten");
 	});
+
+	// #4735: the slide a menu is open on reads like another one. The Studio once took the other for it.
+	const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+	const duplicate = async (page: Page, n: number) => {
+		await rail(page, n).click({ button: 'right' });
+		await page.getByRole('menuitem', { name: /^Duplicate/ }).evaluate((el: HTMLElement) => el.click());
+	};
+	const typeAfter = async (page: Page, line: string, text: string) => {
+		await expect(async () => {
+			await page.locator('.cm-line', { hasText: line }).first().click();
+			await expect(page.locator('.cm-activeLine')).toHaveText(line, { timeout: 500 });
+		}).toPass();
+		await page.keyboard.press('End');
+		await page.keyboard.insertText(text);
+	};
+	/** Only the slide with `mark` on it has `change`. */
+	const onlyOn = (mark: string, change: string) => (s: string) => {
+		const changed = s.split('\n---\n').filter((x) => x.includes(change));
+		return changed.length === 1 && changed[0].includes(mark);
+	};
+	const deckWith = (...slides: string[]) => ['# Live deck\n\nBody one.', ...slides, '# Last\n\nBody last.'].join('\n\n---\n\n');
+
+	test('a pick in an open pane gallery stays on its slide when a co-editor copies it and edits the original', async ({ browser }, info) => {
+		const PANES = '<!-- @meta{layout=columns} -->\n\n## Panes\n\n### Left\n\n- A point\n\n### Right\n\n- Another point';
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: deckWith(PANES) });
+		const { host, guest } = pair;
+		await openCompose(host);
+		await host.getByRole('button', { name: /^Right pane holds content/ }).click();
+		const list = host.getByRole('dialog', { name: 'Right pane: what it holds' }).getByRole('button', { name: /^Use list in the right pane/ });
+		await list.waitFor();
+		await toSourceIfCompose(guest);
+		await duplicate(guest, 1);
+		await expect(rail(host, 3)).toBeVisible();
+		await typeAfter(guest, '## Panes', ' THEIRS');
+		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Panes THEIRS');
+		await list.click();
+		await bothHold(pair, onlyOn('Panes THEIRS', '@meta{pane=list}'), 'the pick landed on the copy');
+	});
+
+	test('an open layout menu stays on its slide when another reads the same and two changes are drawn at once', async ({ browser }, info) => {
+		const CARDS = '<!-- @meta{layout=cards-grid} -->\n\n## Twin\n\n- Write\n  - Plain Markdown.\n- Compose\n  - Point and click.\n- Ask\n  - Describe it.';
+		const pair = await heldPair(browser, info, { deck: deckWith(CARDS, CARDS) });
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await openCompose(host);
+		await host.locator('.cs-host .cs-slide').nth(1).locator('.cs-slide-title, h2').first().click();
+		await host.locator('.cs-slide-active .cs-sb-pill .cs-sb-layout').click();
+		const look = host.getByRole('dialog', { name: /^Layout of slide \d+$/ }).getByRole('button', { name: 'four', exact: true });
+		await look.waitFor();
+		await rail(guest, 3).waitFor();
+		await arriveUndrawn(host, async () => {
+			await typeAfter(guest, '## Twin', ' THEIRS');
+			await duplicate(guest, 3);
+		}, (s) => s.includes('Twin THEIRS') && s.split('# Last').length === 3);
+		await releaseRenders(host);
+		await expect(host.locator('.cs-host .cs-slide').nth(1)).toContainText('Twin THEIRS');
+		await look.click();
+		await bothHold(pair, onlyOn('Twin THEIRS', 'four'), 'the pick landed on the slide that reads the same');
+	});
 });
 
 // A guest's own tour in a session is a practice run: the shared text is kept aside (`practice.real`) and comes back when

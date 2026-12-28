@@ -63,6 +63,14 @@ describe('a pick in the pane gallery, after a co-editor changed the deck', () =>
 		['after its slide moved to first', 0, [deckOf('# One', TWO, '# Three'), deckOf(TWO, '# One', '# Three')]],
 		['after its slide was edited', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One', EDITED, '# Three')]],
 		['after its slide was edited beside one that read the same', 1, [deckOf('# One', TWO, TWO), deckOf('# One', EDITED, TWO)]],
+		['after a co-editor typed a code block above it', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One\n\n```js\nx', TWO, '# Three'), deckOf('# One\n\n```js\nx\n```', TWO, '# Three')]],
+		['after a co-editor typed a comment above it', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One\n\n<!-- note', TWO, '# Three'), deckOf('# One\n\n<!-- note -->', TWO, '# Three')]],
+		['after it was edited, then a code block was typed above it', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One', EDITED, '# Three'), deckOf('# One\n\n```js\nx', EDITED, '# Three'), deckOf('# One\n\n```js\nx\n```', EDITED, '# Three')]],
+		['after a co-editor typed a code block on it', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One', TWO + '\n\n```js\nx', '# Three'), deckOf('# One', TWO + '\n\n```js\nx\n```', '# Three')]],
+		['after a co-editor typed a code block above it and one that reads the same', 1, [deckOf('# One', TWO, TWO), deckOf('# One\n\n```js\nx', TWO, TWO), deckOf('# One\n\n```js\nx\n```', TWO, TWO)]],
+		['after its slide was deleted and put back', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One', '# Three'), deckOf('# One', TWO, '# Three')]],
+		['after its slide was cut and pasted last', 2, [deckOf('# One', TWO, '# Three'), deckOf('# One', '# Three'), deckOf('# One', '# Three', TWO)]],
+		['after the separator above it was broken and typed again', 1, [deckOf('# One', TWO, '# Three'), `# One\n\n--\n\n${deckOf(TWO, '# Three')}`, deckOf('# One', TWO, '# Three')]],
 		['after its slide was copied, then edited', 1, [deckOf('# One', TWO, '# Three'), deckOf('# One', TWO, TWO, '# Three'), deckOf('# One', EDITED, TWO, '# Three')]],
 	])('goes to its slide %s', (_, at, decks) => {
 		expect(pickAfter(...decks)).toEqual([at]);

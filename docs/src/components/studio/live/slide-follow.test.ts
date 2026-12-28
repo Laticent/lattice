@@ -77,6 +77,11 @@ describe('the shared texts between two draws', () => {
 		expect(carryOf('a', 'ab', 'abc', 'abcd').between('a', 'abcd')).toEqual(['ab', 'abc']);
 		expect(carryOf('a', 'ab', 'abc', 'abcd').between('ab', 'abc')).toEqual([]);
 	});
+	it('leave out one where an open code block swallows the slides below it', () => {
+		const deck = (mid: string) => ['# One' + mid, '# Two', '# Three'].join('\n\n---\n\n');
+		const texts = [deck(''), deck('\n\n```js'), deck('\n\n```js\n```'), deck('\n\n```js\n```\n\nEnd')];
+		expect(carryOf(...texts).between(texts[0], texts[3])).toEqual([texts[2]]);
+	});
 	it('start at the last time the first one was shared: a slide deleted and put back keeps its id', () => {
 		expect(carryOf('a', 'b', 'a', 'c').between('a', 'c')).toEqual([]);
 	});

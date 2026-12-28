@@ -2538,7 +2538,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// newer index; the transition carrying the newest text follows.
 		if (!isStaleEditorEcho(source)) {
 			// In a session, co-editors' changes go in one by one, so each slide keeps its own id through all of them.
-			for (const text of shared()?.between(hub.outline()?.source ?? '', source) ?? []) hub.update(text, { by: 'shell', duringRender: true });
+			shared()?.catchUp(hub, source);
 			hub.update(source, { by: 'shell', duringRender: true });
 		}
 		return hub.outline() as DeckIndex;
