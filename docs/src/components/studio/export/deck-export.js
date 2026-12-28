@@ -2037,14 +2037,6 @@ async function buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, met
 	}
 }
 
-// The legacy lane's JPEG flavor: same clone + draw, written by the shared JPEG writer, which lands transparency on
-// white (JPEG has no alpha; the browser's own encode composites stray transparency onto BLACK). NOT html-to-image's
-// toJpeg — its `backgroundColor` option overrides the slide's own background (see the header warning).
-// Forwards `cornerTarget` on BOTH branches. Today every caller passes 'pdf', which squares
-// either way, so letting the JPEG branch drop it was inert — and inert is exactly how a
-// wired parameter rots: the next caller wanting JPEG bytes in an alpha-capable container
-// would read this signature, pass 'png', and silently get a square corner. The kernel's
-// fail-safe default would mask that rather than catch it.
 /**
  * Photograph every slide with `photographAhead`, at this device's picture limit, telling the progress line as each one starts.
  * @template T
@@ -2097,6 +2089,14 @@ async function shootThenEncode(section, fontEmbedCSS, log, { cornerTarget, face 
 	return { encoded };
 }
 
+// The legacy lane's JPEG flavor: same clone + draw, written by the shared JPEG writer, which lands transparency on
+// white (JPEG has no alpha; the browser's own encode composites stray transparency onto BLACK). NOT html-to-image's
+// toJpeg — its `backgroundColor` option overrides the slide's own background (see the header warning).
+// Forwards `cornerTarget` on BOTH branches. Today every caller passes 'pdf', which squares
+// either way, so letting the JPEG branch drop it was inert — and inert is exactly how a
+// wired parameter rots: the next caller wanting JPEG bytes in an alpha-capable container
+// would read this signature, pass 'png', and silently get a square corner. The kernel's
+// fail-safe default would mask that rather than catch it.
 async function rasterizeSectionToDataUrl(section, fontEmbedCSS, pageFormat, cornerTarget, log) {
 	if (pageFormat !== 'jpeg') return rasterizeSection(section, fontEmbedCSS, cornerTarget, log);
 	return withCaptureFixups(section, async (_w, _h, pixelRatio) => {
