@@ -1,9 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
-import { expectNotice, keepNotices } from './notices';
+import { expectNotice, forgetKeptNotices, keepNotices } from './notices';
 import { cutNetwork, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
 import { CHROME, railButtons, waitForStudioPaint } from './studio-fixture';
 
-// THE SLIDE MAP, FIND AND THE DELETED LIST FAIL ALONE (#4724). Each loads its code on the click, so with no network the
+// THE SLIDE MAP, FIND, THE DELETED LIST AND COMPOSE FAIL ALONE (#4724). Each loads its code on the click, so with no network the
 // first press fails. That used to replace the whole Studio with the Reload card, and the open map was remembered, so
 // every reload showed the card again: the author was locked out of the deck until the connection came back.
 // A real network cut with the service worker on, not context.setOffline(): see serve-dist.ts.
@@ -13,8 +13,8 @@ const TYPED = 'A line typed with no network.';
 const MAP_KEY = 'feybon-studio-map';
 
 /** Press a button from inside the page: on a worker-controlled page Playwright's Firefox click can hang (gotchas/browser-engine.md). */
-async function press(page: Page, name: string): Promise<void> {
-	const button = page.getByRole('button', { name, exact: true }).filter({ visible: true }).first();
+async function press(page: Page, name: string, buttons = page.getByRole('button', { name, exact: true })): Promise<void> {
+	const button = buttons.filter({ visible: true }).first();
 	await expect(button).toBeEnabled();
 	await button.evaluate((el: HTMLElement) => {
 		setTimeout(() => el.click(), 0);
@@ -125,3 +125,37 @@ const menuFailsAlone = async ({ page }: { page: Page }) => {
 };
 test('offline, editing from the Read stop works though the slide menu never loaded @gecko', menuFailsAlone);
 test('offline, editing from the Read stop works though the slide menu never loaded (WebKit) @webkit-tablet', menuFailsAlone);
+
+// A browser set to save data does not fetch Compose ahead. Picking it with no network has to leave the author in Source,
+// also after a reload, which opens the editor they last picked.
+const composeFailsAlone = async ({ page }: { page: Page }) => {
+	test.setTimeout(180_000);
+	const { server, origin, hits } = await serveDist();
+	try {
+		await keepNotices(page);
+		await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true, addEventListener() {}, removeEventListener() {} } }));
+		await openOnline(page, origin, 'craft');
+		const source = page.locator('.cm-content').first();
+		await expect(source).toBeVisible({ timeout: 30_000 });
+		await workerStoreSettled(page);
+		expect(hits.filter((p) => /\/_astro\/ComposeView\./.test(p)), 'Compose was fetched online, so nothing here can fail').toEqual([]);
+		await cutNetwork(server);
+		await source.focus();
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.insertText(`# Offline\n\n${TYPED}\n`);
+
+		await press(page, 'Compose', page.locator('button', { hasText: /^Compose$/ }));
+		await expectNotice(page, "Compose couldn't open.");
+		await expectStudioUp(page);
+
+		await forgetKeptNotices(page);
+		await page.reload({ waitUntil: 'domcontentloaded' });
+		await expectNotice(page, "Compose couldn't open.");
+		await expectStudioUp(page);
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('offline, Compose that never loaded leaves the author in Source @gecko', composeFailsAlone);
+test('offline, Compose that never loaded leaves the author in Source (WebKit) @webkit-tablet', composeFailsAlone);
