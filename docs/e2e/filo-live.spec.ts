@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openShowMe, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -359,6 +359,63 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await expect(guest.locator('.cs-host .cs-slide').nth(2), "the guest's Compose shows the host's edit").toContainText('HOSTFIRST');
 	});
 
+	// Both people typing at the same moment, letter by letter. A key goes into the shared text as it is typed, on a text the
+	// other person may just have changed, so every letter must arrive once and each person's letters stay in their order.
+	test('two people typing at once in Compose, in one paragraph and then in two slides, lose and double nothing', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		await openCompose(host);
+		await openCompose(guest);
+		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
+		const typed = (s: string, slide: number, letters: string) => {
+			const line = s.split('\n\n---\n\n')[slide]?.split('\n').at(-1) ?? '';
+			const added = line.slice(line.indexOf('.') + 1);
+			return [...added].filter((c) => letters.includes(c)).join('');
+		};
+		await caretInCompose(host, 0);
+		await caretInCompose(guest, 0);
+		await Promise.all([host.keyboard.type(upper, { delay: 25 }), guest.keyboard.type(lower, { delay: 25 })]);
+		await bothHold(pair, (s) => typed(s, 0, upper) === upper && typed(s, 0, lower) === lower, 'one paragraph: a letter was lost, doubled or moved');
+
+		await caretInCompose(host, 1);
+		await caretInCompose(guest, 2);
+		await Promise.all([host.keyboard.type(upper, { delay: 25 }), guest.keyboard.type(lower, { delay: 25 })]);
+		await bothHold(pair, (s) => s.includes(`Body two.${upper}`) && s.includes(`Body three.${lower}`), 'two slides: a letter was lost, doubled or moved');
+
+		// Each person's undo takes their own letters, from both places, and never the other's.
+		for (let i = 0; i < 12 && (await sourceOf(host)).match(/[A-Z]{3}/); i++) await undoChord(host);
+		await bothHold(pair, (s) => typed(s, 0, upper) === '' && typed(s, 0, lower) === lower && s.includes(`Body three.${lower}`), "the host's undo took the wrong letters");
+	});
+
+	// One person deletes most of the paragraph's first word while the other types at its end: those letters go, every typed letter stays.
+	// Then the guest types in Source, which writes the shared text itself, while the host types in Compose.
+	test('deleting beside a co-editor who is typing, and Compose beside Source, lose and double nothing', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: DECK.replace('Body one.', 'Extraordinary start.') });
+		const { host, guest } = pair;
+		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
+		await openCompose(host);
+		await openCompose(guest);
+		await caretInCompose(guest, 0);
+		await caretInCompose(host, 0);
+		await pressSettled(host, 'Home');
+		const erase = async () => {
+			for (let i = 0; i < 'Extraordinar'.length; i++) await host.keyboard.press('Delete', { delay: 40 });
+		};
+		await Promise.all([erase(), guest.keyboard.type(lower, { delay: 25 })]);
+		await bothHold(pair, (s) => s.includes(`# Live deck\n\ny start.${lower}\n\n---`), 'a deleted letter came back, or a typed one was lost');
+
+		await guest.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+		await guest.locator('.cm-line', { hasText: 'Body two.' }).click();
+		await guest.keyboard.press('End');
+		await caretInCompose(host, 1);
+		await Promise.all([host.keyboard.type(upper, { delay: 25 }), guest.keyboard.type(lower, { delay: 25 })]);
+		const kept = (s: string, letters: string) => {
+			const line = s.split('\n').find((l) => l.startsWith('Body two.')) ?? '';
+			return [...line.slice('Body two.'.length)].filter((c) => letters.includes(c)).join('');
+		};
+		await bothHold(pair, (s) => kept(s, upper) === upper && kept(s, lower) === lower, 'Compose beside Source: a letter was lost, doubled or moved');
+	});
+
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
 	// document then, so it holds the host's change, and the composed text used to replace it when the composition ended.
 	// Chromium only: the composition is driven through CDP (`Input.imeSetComposition`), which WebKit and Gecko do not offer.
@@ -620,9 +677,9 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a render from bef
 	});
 });
 
-// A click made after a co-editor's change arrived and before the Studio drew it. The Studio works from its newest text, the
-// change included, and the session once worked the click out from the last text drawn, so it typed the change again for
-// everyone (#4630). That moment is a few milliseconds long, so the test holds it open: React asks for each render through a
+// A click made after a co-editor's change arrived and before the Studio drew it. The session once worked a click out from
+// the last text drawn, so it typed the change again for everyone (#4630), and the Terms list wrote its rows over a term it
+// did not show yet (#4654). That moment is a few milliseconds long, so the test holds it open: React asks for each render through a
 // MessagePort, and a held port keeps the renders back until the click, whose own render brings everything.
 const holdRenders = () => {
 	const w = window as unknown as { __holdRenders?: boolean; __releaseRenders?: () => void };
@@ -637,6 +694,19 @@ const holdRenders = () => {
 		for (const go of held.splice(0)) go();
 	};
 };
+/** Run `edit` on the guest, and hold the host in the moment its change has arrived there and is not drawn. */
+async function arriveUndrawn(host: Page, edit: () => Promise<void>, mark: string): Promise<void> {
+	// The Studio's newest text, and the text of its last render (its undo history takes each render's).
+	const texts = () => host.evaluate(() => (window as unknown as { __feybonFiloProbe: () => { source: string; filo: string } }).__feybonFiloProbe());
+	await host.evaluate(() => {
+		(window as unknown as { __holdRenders: boolean }).__holdRenders = true;
+	});
+	await edit();
+	await expect.poll(async () => (await texts()).source, { message: "witness: the guest's words reached the host" }).toContain(mark);
+	expect((await texts()).filo, 'witness: the host has not drawn them').not.toContain(mark);
+}
+const releaseRenders = (page: Page) => page.evaluate(() => (window as unknown as { __releaseRenders: () => void }).__releaseRenders());
+
 for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a co-editor's change is drawn ${tag}`, () => {
 	test.describe.configure({ timeout: 180_000 });
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
@@ -645,8 +715,6 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 			if (role === 'host') await ctx.addInitScript(holdRenders);
 		});
 		const { host, guest } = pair;
-		// The Studio's newest text, and the text of its last render (its undo history takes each render's).
-		const texts = () => host.evaluate(() => (window as unknown as { __feybonFiloProbe: () => { source: string; filo: string } }).__feybonFiloProbe());
 		const openSlideMenu = () => host.locator('nav[aria-label="Slide navigator"] button[data-unit]').first().click({ button: 'right' });
 		const duplicate = host.getByRole('menuitem', { name: /^Duplicate/ });
 		// Once with everything drawn: the slide tools load on the first use, and the click below must not wait for them.
@@ -657,19 +725,34 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await caretInCompose(guest, 3);
 		await openSlideMenu();
 		await duplicate.waitFor();
-		await host.evaluate(() => {
-			(window as unknown as { __holdRenders: boolean }).__holdRenders = true;
-		});
-		await guest.keyboard.insertText(' THEIRS');
-		await expect.poll(async () => (await texts()).source, { message: "witness: the guest's words reached the host" }).toContain('THEIRS');
-		expect((await texts()).filo, 'witness: the host has not drawn them').not.toContain('THEIRS');
+		await arriveUndrawn(host, () => guest.keyboard.insertText(' THEIRS'), 'THEIRS');
 		await duplicate.evaluate((el: HTMLElement) => el.click());
-		await host.evaluate(() => (window as unknown as { __releaseRenders: () => void }).__releaseRenders());
+		await releaseRenders(host);
 		const found = async (page: Page) => {
 			const s = await sourceOf(page);
 			return { copies: s.split('# Live deck').length - 1, theirs: s.split('THEIRS').length - 1 };
 		};
 		for (const page of [host, guest]) await expect.poll(() => found(page), "the click was lost, or typed the guest's words again").toEqual({ copies: 3, theirs: 1 });
+	});
+
+	test('a term saved in the settings keeps the term a co-editor just added', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, { deck: `---\ntitle: Live deck\nterms:\n  EBITDA: "ee bit dah"\n---\n\n${DECK}` }, async (ctx, role) => {
+			if (role === 'host') await ctx.addInitScript(holdRenders);
+		});
+		const { host, guest } = pair;
+		await toSourceIfCompose(guest);
+		await guest.locator('.cm-line', { hasText: 'EBITDA' }).first().click();
+		await guest.keyboard.press('End');
+		await openInspector(host);
+		await openSection(host, CHROME.deckTab.speech);
+		await host.getByRole('button', { name: 'Add term' }).click();
+		await host.getByLabel('Term', { exact: true }).last().fill('CRO');
+		await host.getByLabel('Stands for').last().fill('chief revenue officer');
+		await arriveUndrawn(host, () => guest.keyboard.insertText('\n  NPS: "en pee ess"'), 'NPS');
+		// Leaving the field saves the row.
+		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
+		await releaseRenders(host);
+		await bothHold(pair, (s) => ['EBITDA:', 'NPS:', 'CRO:'].every((t) => s.split(t).length === 2), "a term was lost: the co-editor's, or the one saved here");
 	});
 });
 

@@ -392,6 +392,10 @@ back for the editor.
   checkpoint restore — go through one `applySourceEdit(next)` helper that computes a
   minimal diff and applies it to the `Y.Text` in one transaction. A checkpoint restore
   during a session asks first ("This replaces the deck for everyone").
+  *Since 2026-12-28 (#4625):* the edit goes in as it is made, not after the next render, and each writer names the text
+  it worked from, since a co-editor's change can have arrived and not be on that writer's screen yet. `live/text-carry.ts`
+  keeps the steps between the two and moves the edit through them, so it lands where it was made. When someone changed
+  the same words, the edit is refused with a notice and theirs stay.
 - **Persistence:** the host keeps writing `feybon-studio-src-<id>` on the existing
   debounce; the guest writes their linked copy the same way. No IndexedDB migration is
   needed for the first slice (the June note's Phase 0 is not a prerequisite).

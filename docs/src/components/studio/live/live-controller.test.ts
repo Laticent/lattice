@@ -1118,7 +1118,7 @@ describe('what you share (2026-10-12)', () => {
 		expect([now(2), now(3)], 'a slide with no heading, and one deleted').toEqual([4, -1]);
 	});
 
-	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, and a write is sent', async () => {
+	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, a click on the text on screen lands once, and a write is sent', async () => {
 		let seed = 1;
 		const rnd = (n: number) => {
 			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
@@ -1167,6 +1167,12 @@ describe('what you share (2026-10-12)', () => {
 				} else if (mine) t.type(y.length, 'ab'[rnd(2)]);
 				else yt.insert(yt.length, 'ab'[rnd(2)]);
 				if (!rnd(3)) sync();
+				if (!rnd(4)) {
+					// A click acts on what is on screen, which can be behind both people's typing.
+					const mark = String.fromCharCode(0x4e00 + i);
+					const was = t.studio();
+					if (!t.click((on) => `${mark}${on}`, shown) || t.studio().replace(mark, '') !== was || t.studio().indexOf(mark) > was.indexOf('#')) wrong.push(`run ${run}: a click did not land once, where it was made`);
+				}
 				seen.push(t.studio());
 				for (let k = rnd(4); k > 0; k--) react();
 			}
