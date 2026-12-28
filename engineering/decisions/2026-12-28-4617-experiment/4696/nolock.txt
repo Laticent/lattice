@@ -1,0 +1,9 @@
+pr locks=no all closed at once, next day: runs 600 cut short after the last save 0, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+main locks=no all closed at once, next day: runs 600 cut short after the last save 10, doubled then 0; after 8 more saves short 4, doubled 0, a later line lost or doubled 0
+pr locks=no all stay open: runs 600 cut short after the last save 0, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+main locks=no all stay open: runs 600 cut short after the last save 8, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+pr locks=yes all closed at once, next day: runs 600 cut short after the last save 0, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+main locks=yes all closed at once, next day: runs 600 cut short after the last save 13, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+pr locks=yes all stay open: runs 600 cut short after the last save 0, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+main locks=yes all stay open: runs 600 cut short after the last save 14, doubled then 0; after 8 more saves short 0, doubled 0, a later line lost or doubled 0
+done

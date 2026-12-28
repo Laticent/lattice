@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/542513059597/scratchpad
+for a in "m2 main" "ld pr"; do set -- $a; (cd $1/docs; for L in "" 1; do for H in "all closed at once, next day" "all stay open"; do LOCKS=$L N=600 WHO=$2 HOW="$H" timeout 580 npx vitest run src/lib/drive-sync/zz-nolock.test.ts </dev/null 2>&1 | grep -E "Error|Tests|FAIL"; done; done) & done; wait
+rm m2/docs/src/lib/drive-sync/zz-nolock.test.ts ld/docs/src/lib/drive-sync/zz-nolock.test.ts; echo done >> nolock.txt
