@@ -447,6 +447,9 @@ version than it names now, unless `allow_downgrade` is on. A tag already on the 
 and skipped, so a second run is a no-op. After each add it reads the dist-tags back, past the edge
 cache, up to 7 times over about 60 s (npm can serve the old tag for a moment after a write, as on
 run 52218880498), and fails with an error if the tag still does not point at the version.
+The version check reads `npm view`, which that cache serves, so within about 5 minutes of a publish it
+can refuse a version that is already out with "not on npm". Nothing changes; run it again a few
+minutes later.
 
 It runs in the `automation` environment with `NPM_TOKEN` and npm 11.21.3, as Release (publish) does,
 in a concurrency group of its own. It does not join the `release` group: GitHub keeps one pending
