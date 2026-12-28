@@ -283,14 +283,34 @@ every slide for good. Time to ready hid three costs, found on real exports befor
   `contain: paint`. Two loads of the same page differ on none. The computed-style comparison above could not see this.
 
 So slice L skips far slides **only while the page opens** (`lib/export/offscreen-layout.js`). A slide is laid out when it
-comes near the view, or in a 25 ms step once the page is parsed and its fonts are in; the overflow check then reads that one slide; and when the last
+comes near the view, or in a step of about 50 ms once the page is parsed and its fonts are in; the overflow check then reads that one slide; and when the last
 slide is out, the rule and its attributes are removed. The opened page is the page it was. Until its turn, a skipped
 slide is `aria-hidden`: the browser has no styles for it, so a screen reader would hear what the CSS hides. (CSS cannot do
 this: with `visibility: hidden` on a skipped slide, Chrome's accessibility tree still held its text.) **Only Chromium
 skips; Firefox and WebKit open the page as before (2026-12-28).** In WebKit the first slide gained little or nothing, and
 the last one came twice as late. Firefox was slower throughout on the 120-slide gallery: first slide 326 ms against 243,
 last slide 548 against 328, page memory 136 MB against 121 (medians of 15 opens, 7 for memory). The script looks for
-`performance.memory`, which only Chromium has, so a browser nobody measured keeps the page it has today.
+`performance.memory`, which only Chromium has, so a browser with another engine keeps the page it has today. **A phone, or a
+tablet used by touch, keeps it too** (`pointer: coarse`), Android Chrome included, because nobody has seen the skip on a real one.
+
+**The trade: the last slide of a shorter deck comes later on a slow computer, and so does the last slide of any deck opened
+again in the same tab.** On the 41-slide deck opened again, ready is later as well. A step
+runs for 50 ms, or until a tap or key is waiting; with 25 ms the last slide came later still, in all six cases below. Steps of
+100 ms, timed apart, brought it 1–12% sooner than 50, but the 41-slide deck's longest freeze then grew (102 ms, against 79
+and 92). Chrome, medians of 15 opens, `main` / shipped in ms; the last slide reads `main` / 25 ms / shipped. A dash: Chrome
+reported no first paint. A freeze of 0: none reached 50 ms.
+
+| Deck | How it is opened | First slide | Ready | Last slide | Longest freeze |
+|---|---|---|---|---|---|
+| 41 light slides | new tab, CPU slowed 4× | 328 / 280 | 555 / 450 | 555 / 632 / 618 | 64 / 67 |
+| 29 charts | new tab, CPU slowed 4× | 512 / 428 | 2,226 / 1,617 | 2,226 / 2,534 / 2,493 | 465 / 426 |
+| 120 slides | new tab, CPU slowed 4× | 724 / 400 | 5,981 / 1,673 | 5,981 / 6,163 / 5,551 | 750 / 379 |
+| 41 light slides | same tab again, full speed | – / – | 80 / 91 | 80 / 113 / 93 | 0 / 0 |
+| 29 charts | same tab again, full speed | – / 108 | 266 / 194 | 266 / 374 / 340 | 73 / 76 |
+| 120 slides | same tab again, full speed | 428 / 140 | 517 / 287 | 517 / 827 / 750 | 0 / 54 |
+
+An earlier run on a slower moment of the same machine had the last slide 0.5 s later on the 29 charts, and 0.4 s later on the
+120 slides opened again.
 
 ### 2.10 The Studio (measured)
 

@@ -255,27 +255,35 @@ test('a page that is never idle still opens: each step has a time limit', { skip
   await page.close();
 });
 
-test('one step lays out slides until its 25 ms are spent, not one slide and not the whole deck', { skip }, async () => {
+for (const [what, input, count] of [['its 50 ms are spent, not one slide and not the whole deck', false, 3], ['a tap or a key is waiting', true, 1]]) test(`one step lays out slides until ${what}`, { skip }, async () => {
   const page = await open();
   await page.waitForFunction(() => 'idleTimeout' in window, { polling: 50 }); // the first step is held
-  const opened = await page.evaluate((s) => {
+  const opened = await page.evaluate((s, waiting) => {
+    navigator.scheduling.isInputPending = () => waiting;
     const left = () => document.querySelectorAll(`${s}:not([data-fey-shown])`).length;
     let clock = 0;
-    performance.now = () => (clock += 10); // each look at the clock is 10 ms later: a step sees 10, 20, 30, then 40
+    performance.now = () => (clock += 20); // each look at the clock is 20 ms later: a step sees 20, 40, 60, then 80
     const before = left();
     window.releaseIdle(); // runs the held step now; the ones after it wait for a timer
     return before - left();
-  }, SLIDE);
-  assert.equal(opened, 3);
+  }, SLIDE, input);
+  assert.equal(opened, count);
   await page.close();
 });
 
-/** Chrome with the API another engine lacks taken away: Firefox has an idle callback but no `performance.memory`, WebKit neither. */
-const without = (page, engine) => page.evaluateOnNewDocument((e) => {
-  delete Performance.prototype.memory;
-  if (e === 'WebKit') delete window.requestIdleCallback;
-}, engine);
-for (const engine of ['Firefox', 'WebKit']) test(`${engine} opens the page as if the rule were not there`, { skip }, async () => {
+/**
+ * Chrome made into a browser that opens the page as before. An engine lacks an API: Firefox has an idle callback but no
+ * `performance.memory`, WebKit neither. A phone has both, and a finger for a pointer.
+ */
+const without = async (page, engine) => {
+  if (engine === 'a phone') return page.emulate(require('puppeteer').KnownDevices['Pixel 5']);
+  return page.evaluateOnNewDocument((e) => {
+    delete Performance.prototype.memory;
+    if (e === 'WebKit') delete window.requestIdleCallback;
+  }, engine);
+};
+const AS_BEFORE = ['Firefox', 'WebKit', 'a phone'];
+for (const engine of AS_BEFORE) test(`${engine} opens the page as if the rule were not there`, { skip }, async () => {
   const page = await browser.newPage();
   await without(page, engine);
   await page.evaluateOnNewDocument((s) => {
@@ -285,14 +293,15 @@ for (const engine of ['Firefox', 'WebKit']) test(`${engine} opens the page as if
     });
   }, SLIDE);
   await page.goto(pathToFileURL(file).href);
-  assert.deepEqual(await page.evaluate(() => [typeof performance.memory, typeof requestIdleCallback]),
-    ['undefined', engine === 'WebKit' ? 'undefined' : 'function'], 'witness: the page sees what that engine has');
+  const [memory, idle, finger] = { Firefox: ['undefined', 'function', false], WebKit: ['undefined', 'undefined', false], 'a phone': ['object', 'function', true] }[engine];
+  assert.deepEqual(await page.evaluate(() => [typeof performance.memory, typeof requestIdleCallback, matchMedia('(pointer:coarse)').matches]),
+    [memory, idle, finger], 'witness: the page sees what that browser has');
   assert.deepEqual(await page.evaluate(() => window.seen), [false, 0, true]);
   await page.waitForFunction((s) => [...document.querySelectorAll(s)].at(-1).classList.contains('overflow'), { polling: 50 }, SLIDE); // still checked
   await page.close();
 });
 
-for (const engine of ['Firefox', 'WebKit']) test(`a page saved while it opened is whole again in ${engine}`, { skip }, async () => {
+for (const engine of AS_BEFORE) test(`a page saved while it opened is whole again in ${engine}`, { skip }, async () => {
   const opening = await open();
   const saved = write('.html', await opening.evaluate(() => document.documentElement.outerHTML));
   await opening.close();
