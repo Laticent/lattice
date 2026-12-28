@@ -1,0 +1,22 @@
+
+for (const typesInB of [true, false]) for (const first of ['B lands first', 'A lands first'] as const) it(`ZZ slow first save, ${first}, B types: ${typesInB}`, async () => {
+	const a = await openEd('1');
+	a.attach();
+	await a.store.decksReady();
+	const go = a.stall('wait');
+	a.type('from A'); a.save();
+	await tick(200);
+	if (first === 'A lands first') { go(); await a.store.deckVaultSettled(); }
+	const b = await openEd('2');
+	b.attach();
+	const saw = count(b.src(), 'from A');
+	if (typesInB) { b.type('from B'); b.save(); }
+	const hydrated = b.store.decksReady();
+	await Promise.race([hydrated.then(() => b.store.deckVaultSettled()), new Promise((r) => setTimeout(r, 1500))]);
+	const read = async () => count((await new DeckVault({ vault: shared.v ??= await openVault({ ...shared }), slot: 8 }).readDeck(ID)) ?? '', 'from A');
+	const mid = await read();
+	go();
+	await settle();
+	const deck = await reopened();
+	(await import('node:fs')).appendFileSync('/tmp/slow.txt', `ZZ ${first} typesInB=${typesInB}: B opened showing it ${saw}x; in the vault before A's save landed ${mid}x; at the end A ${count(deck, 'from A')}x, B ${count(deck, 'from B')}x\n`);
+});
