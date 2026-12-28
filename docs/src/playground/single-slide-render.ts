@@ -24,6 +24,7 @@
 
 import { unclosedSectionAt } from '@laticent/ordito';
 import type { CssUrl } from '@laticent/segno-languages/css';
+import { whenIdle } from '@/components/landing/when-idle';
 import { isChunkLoadError } from '@/lib/chunk-load';
 import { pluginLibrariesFor } from '@/lib/ensure-plugin-libraries';
 import { analysisText } from '@/lib/payload-elision';
@@ -56,7 +57,7 @@ import { drawnFenceCount } from '../../../lib/plugins/drawn-probe.mjs';
 import { pluginStyleUrls } from '../../../lib/plugins/plugin-assets.mjs';
 import { pluginDataMissing } from '../lib/ensure-plugin-data';
 import { liveMediaAttr } from '../lib/live-media-attr';
-import { livePanes } from '../lib/live-panes';
+import { livePanes, standsIn } from '../lib/live-panes';
 import { ensureEngine } from '../lib/load-engine';
 import { renderMarkdown } from '../lib/render-engine';
 import { hasRenderListeners, patchOverflow, type RenderStats, recordRenderSample } from '../lib/render-metrics';
@@ -2067,7 +2068,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', source = ''): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
-		themes.prefetchLive(palette, modeOverride ?? mode, livePanes(window.FeybonPlayground, paneDetect.mayHavePanes(source)));
+		themes.prefetchLive(palette, modeOverride ?? mode, livePanes(window.FeybonPlayground, paneDetect.mayHavePanes(source), palette));
 	}
 
 	/**
@@ -2260,7 +2261,10 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		// ONE SHEET FOR THE WHOLE DECK: the deck, not the slide, says whether it carries the pane twins, so a slide swap never
 		// loads another sheet (lib/engine/themes.js `cssFor`, `live`).
-		const panes = livePanes(PG, paneDetect.mayHavePanes(scan));
+		const mayHold = paneDetect.mayHavePanes(scan);
+		const sheetPalette = extra ? extra.name : palette;
+		const panes = livePanes(PG, mayHold, sheetPalette);
+		const wantsPlainBase = panes && !mayHold && standsIn(sheetPalette);
 		const liveSheet = panes ? 'panes' : 'plain';
 		const facesReady = themes.ensurePluginFaces(facedUsed, panes);
 		const ensureTheme = extra
@@ -3323,6 +3327,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 				return { ok: true, slides, error: null, writePath: 'write' as const, page: splitPage, canSplit, webImagesBlocked };
 			})
 			.then((r) => {
+				if (wantsPlainBase) whenIdle(() => void themes.addPlainBase());
 				markGate(r.ok ? 6 : r.error === 'renderer disposed' ? 7 : 8);
 				return r;
 			})

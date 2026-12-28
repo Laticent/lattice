@@ -7,13 +7,15 @@ import { stubResizeObserver } from '@/test/single-slide-harness';
 
 const ensureBase = vi.fn(async (_panes?: boolean) => {});
 const ensureWrittenBase = vi.fn(async () => {});
+const addPlainBase = vi.fn(async () => {});
 vi.mock('../lib/render-engine', async () => (await import('@/test/single-slide-harness')).renderEngineMock);
 vi.mock('../lib/theme-fetch', async () => {
 	const { themeFetchMock } = await import('@/test/single-slide-harness');
-	return { createThemeFetcher: () => ({ ...themeFetchMock.createThemeFetcher(), ensureBase: (panes?: boolean) => ensureBase(panes), ensureWrittenBase }) };
+	return { createThemeFetcher: () => ({ ...themeFetchMock.createThemeFetcher(), ensureBase: (panes?: boolean) => ensureBase(panes), ensureWrittenBase, addPlainBase }) };
 });
 vi.mock('./font-embed.js', async () => (await import('@/test/single-slide-harness')).fontEmbedMock);
 
+import { __resetStandInsForTest } from '../lib/live-panes';
 import { renderMarkdown } from '../lib/render-engine';
 import { clearDeckMemo, clearSliceCache, createSingleSlideRenderer } from './single-slide-render';
 
@@ -29,6 +31,8 @@ beforeEach(() => {
 	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: () => false, addThemes: () => {} };
 	mock.mockReset();
 	ensureBase.mockClear();
+	addPlainBase.mockClear();
+	__resetStandInsForTest();
 	clearDeckMemo();
 	clearSliceCache();
 });
@@ -74,4 +78,35 @@ it('a saved theme brings the base as written only when its CSS is broken', async
 	expect(ensureWrittenBase).not.toHaveBeenCalled();
 	await draw('broken{');
 	expect(ensureWrittenBase).toHaveBeenCalledTimes(1);
+});
+
+it('a second palette drawn from the pane base brings the plain one, after the slide and when the page is idle', async () => {
+	mock.mockImplementation(async (_pg: unknown, _md: string, _theme: string, o: { liveSheet?: string }) => ({ html: '<article class="feybon"><section>x</section></article>', css: `/*${o.liveSheet}*/` }));
+	const held = new Set(['feybon:packed-panes']);
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: (n: string) => held.has(n), addThemes: () => {} };
+	const idle: (() => void)[] = [];
+	(window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = (fn: () => void) => idle.push(fn);
+	try {
+		const renderer = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
+		const host = document.body.appendChild(document.createElement('figure'));
+		const sheet = async (palette: string, md: string) => {
+			expect((await renderer.renderInto(host, md, false, palette)).ok).toBe(true);
+			return mock.mock.calls.at(-1)?.[3]?.liveSheet;
+		};
+		// Decks with panes need the pane base in any palette, so they ask for nothing.
+		for (const p of ['laguna', 'carta']) expect(await sheet(p, '# P\n\n<!-- @meta{pane=list} -->\n\n- a')).toBe('panes');
+		expect(await sheet('cuoio', '# One')).toBe('panes');
+		expect(idle).toHaveLength(0);
+		expect(await sheet('indaco', '# Two')).toBe('panes');
+		expect(idle).toHaveLength(1);
+		expect(addPlainBase).not.toHaveBeenCalled();
+		idle[0]();
+		expect(addPlainBase).toHaveBeenCalledTimes(1);
+		held.add('feybon:packed');
+		expect(await sheet('indaco', '# Three')).toBe('panes');
+		expect(await sheet('laguna', '# Four')).toBe('plain');
+		expect(idle).toHaveLength(1);
+	} finally {
+		(window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = undefined;
+	}
 });

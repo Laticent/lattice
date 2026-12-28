@@ -217,6 +217,18 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		);
 	}
 
+	/** Register the plain packed base beside the pane one that is drawing a deck without panes (live-panes.ts). Nothing waits on
+	 *  it, and a failure changes nothing: the pane base goes on drawing. */
+	function addPlainBase(): Promise<void> {
+		return fetchTheme(PACKED_BASE).then(
+			(css) => {
+				const PG = window.FeybonPlayground;
+				if (PG && !holds(PG, PACKED_BASE)) addBase(PG, PACKED_BASE, css);
+			},
+			() => {},
+		);
+	}
+
 	/** The loader's floor (index + always-needed modules), registered as the base. Never over a full base. */
 	function ensureSubsetBase(): Promise<void> {
 		const PG = window.FeybonPlayground;
@@ -365,7 +377,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		for (const name of [palette, ...(mode === 'dark' ? [`${palette}-dark`] : [])]) void fetchTheme(name).catch(() => {});
 	}
 
-	return { fetch: fetchTheme, prefetchLive, ensure, ensureBase, ensureWrittenBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensurePluginFaces, pluginFacesActive, has };
+	return { fetch: fetchTheme, prefetchLive, ensure, ensureBase, addPlainBase, ensureWrittenBase, prefetchFloor: styles ? () => styles.ready() : undefined, growBase, backstop, baseVersion, baseSignature, ensurePluginFaces, pluginFacesActive, has };
 }
 
 export type ThemeFetcher = ReturnType<typeof createThemeFetcher>;
