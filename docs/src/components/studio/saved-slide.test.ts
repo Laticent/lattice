@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { captureSavedSlide, deckSignature, dropStaleSavedSlide, fingerprint, forgetSavedSlide, paintSavedSlide, ruleApplies, SAVED_SLIDE_KEY, type SavedSlide, saveSavedSlide, storeSavedSlide, testableSelector, trimmedCss } from './saved-slide';
+import { captureSavedSlide, deckSignature, dropStaleSavedSlide, fingerprint, forgetSavedSlide, paintSavedSlide, possibleArms, ruleApplies, SAVED_SLIDE_KEY, type SavedSlide, saveSavedSlide, slideFacts, storeSavedSlide, testableSelector, trimmedCss } from './saved-slide';
 
 // A document with one slide, the shape the preview frame holds.
 // Built in a frame: a document without a window gets no parsed style sheets here.
@@ -57,6 +57,45 @@ describe('ruleApplies', () => {
 	});
 	it('keeps a rule whose selector it cannot parse', () => {
 		expect(ruleApplies(slideDoc(), '&:unknown-thing(')).toBe(true);
+	});
+});
+
+describe('possibleArms', () => {
+	const plain = { paned: false, classes: new Set(['list']) };
+	const KEPT = ['section:where(:not(fey-pane)) h2', '.cell-stage:has(> .fey-pane-body)', ':is(section, fey-pane) h2', 'section[title="a, fey-pane"]', '.fey-pane-body p', 'article.feybon > section.list\\:x h2', 'section.quote h2', '&:unknown-thing('];
+	it('drops the arms that need a pane, or a layout the slide does not use', () => {
+		expect(possibleArms('article.feybon > section.list li, article.feybon > section fey-pane.list li', plain)).toBe('article.feybon > section.list li');
+		expect(possibleArms('article.feybon > section fey-pane.list > li, fey-pane h2, section > fey-pane', plain)).toBe('');
+		expect(possibleArms('article.feybon > section.quote p, article.feybon > section.list[title="(,"] p, article.feybon > section.list-tight p', plain)).toBe('article.feybon > section.list[title="(,"] p');
+	});
+	it('keeps every arm that could match', () => {
+		for (const kept of KEPT) expect(possibleArms(kept, plain)).toBe(kept);
+		const paned = 'article.feybon > section.list li, article.feybon > section fey-pane.quote li, fey-pane h2';
+		expect(possibleArms(paned, { ...plain, paned: true })).toBe(paned);
+	});
+	it('reads the facts from the slide', () => {
+		expect(slideFacts(slideDoc())).toEqual({ paned: false, classes: new Set(['cards-grid']) });
+	});
+	const PANED = 'section.cards-grid h2, section fey-pane.cards-grid h2 { color: red } section fey-pane h2 { color: blue }';
+	it('never asks about pane arms on a slide with no pane', async () => {
+		const doc = slideDoc();
+		const sheet = sheetFor(doc, PANED);
+		const asked: string[] = [];
+		const real = doc.querySelector.bind(doc);
+		doc.querySelector = ((sel: string) => {
+			asked.push(sel);
+			return real(sel);
+		}) as typeof doc.querySelector;
+		const css = await trimmedCss(doc, undefined, [sheet]);
+		expect(asked).toEqual(['fey-pane', 'section.cards-grid h2']);
+		expect(css).toMatch(/^section\.cards-grid h2 \{\s*color: red;?\s*\}$/);
+	});
+	it('keeps pane arms on a slide that has one', async () => {
+		const doc = slideDoc();
+		doc.querySelector('section')?.insertAdjacentHTML('beforeend', '<fey-pane class="cards-grid"><h2>B</h2></fey-pane>');
+		const css = await trimmedCss(doc, undefined, [sheetFor(doc, PANED)]);
+		expect(css).toContain('fey-pane.cards-grid h2');
+		expect(css).toContain('blue');
 	});
 });
 
