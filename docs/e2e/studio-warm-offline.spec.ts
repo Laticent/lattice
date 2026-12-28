@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
+import { type Browser, type BrowserContextOptions, expect, type Page, test } from '@playwright/test';
 import JSZip from 'jszip';
 import { keepNotices } from './notices';
 import { probeZip } from './probe-package';
@@ -421,21 +421,25 @@ async function restoreBackup(page: Page, zip: Buffer): Promise<string[]> {
 	return said;
 }
 
-const restoreLibraryOffline = async ({ page, browser }: { page: Page; browser: import('@playwright/test').Browser }) => {
+/** Another browser profile, online, with a layout and a palette in its Library. */
+async function deviceWithLibrary(browser: Browser, origin: string): Promise<Page> {
+	const page = await (await browser.newContext()).newPage();
+	await keepNotices(page);
+	await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
+	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	await importProbe(page);
+	return page;
+}
+
+const restoreLibraryOffline = async ({ page, browser }: { page: Page; browser: Browser }) => {
 	test.setTimeout(240_000);
 	const { server, origin } = await serveDist();
 	try {
-		// Another device, online: a layout and a palette in its Library, and a backup of them.
-		const other = await browser.newContext();
-		const from = await other.newPage();
-		await keepNotices(from);
-		await from.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
-		await from.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
-		await waitForStudioPaint(from);
-		await importProbe(from);
+		const from = await deviceWithLibrary(browser, origin);
 		await openBackup(from);
 		const zip = await makeBackup(from);
-		await other.close();
+		await from.context().close();
 
 		await keepNotices(page);
 		await warmOnline(page, origin, [...BACKUP_FILES, ...LIBRARY_FILES]);
@@ -475,30 +479,19 @@ const backupOffline = (door: 'settings' | 'library', how: { tier?: 'lite'; saveD
 };
 test('a first backup, and restoring it, work offline on a LITE device @gecko', backupOffline('library', { tier: 'lite' }));
 test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline('library', { tier: 'lite' }));
-// With something saved in the Library a backup also packs it, which takes a file of its own. The item is saved online and
-// every stored file is then dropped, as after an update that renamed them all.
-const backupLibraryOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ page }: { page: Page }) => {
+// With something saved in the Library a backup also packs it, which takes a file of its own. The items come from a profile
+// that saved them online; this one gets its saved data and none of its stored files, as after an update that renamed them.
+const backupLibraryOffline = (how: { tier?: 'lite'; saveData?: boolean }) => async ({ browser }: { browser: Browser }) => {
 	test.setTimeout(240_000);
 	const { server, origin } = await serveDist();
 	try {
+		const from = await deviceWithLibrary(browser, origin);
+		const storageState = await from.context().storageState({ indexedDB: true });
+		await from.context().close();
+		// `defaultBrowserType` is a device field, not a context option.
+		const { defaultBrowserType: _engine, ...use } = test.info().project.use as BrowserContextOptions & { defaultBrowserType?: string };
+		const page = await (await browser.newContext({ ...use, serviceWorkers: 'allow', storageState })).newPage();
 		await keepNotices(page);
-		await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
-		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
-		await workerInControl(page);
-		await waitForStudioPaint(page);
-		await importProbe(page);
-		await page.goto(`${origin}/offline/`, { waitUntil: 'domcontentloaded' });
-		// The worker may still be storing files the first visit fetched, so empty the store until it stays empty: each
-		// round reads what came back since the last one emptied it.
-		await expect
-			.poll(async () => {
-				const back = await cachedPaths(page);
-				await page.evaluate(async () => {
-					for (const name of await caches.keys()) await caches.delete(name);
-				});
-				return back;
-			}, { intervals: [500], timeout: 30_000 })
-			.toEqual([]);
 		await warmOnline(page, origin, BACKUP_FILES, how);
 		await goOffline(page, server);
 		await openBackup(page);
