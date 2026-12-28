@@ -544,6 +544,89 @@ function nothingFocused(): boolean {
 	return !a || a === document.body;
 }
 
+/** The saved finishes in `list` that a deck uses: the `finish-<slug>` class token as a whole word, or the bare deck-wide slug. */
+function finishesUsedFrom(list: StudioFinish[], source: string, finish: string): StudioFinish[] {
+	return list.filter((f) => {
+		const esc = `finish-${f.name}`.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+		return new RegExp(`\\b${esc}\\b`).test(source) || finish === f.name;
+	});
+}
+
+/** The CSS of the saved finishes a deck uses, or undefined when there is none. */
+function finishCssOf(used: StudioFinish[], finish: string, finishOverride: ReturnType<typeof parseFinishOverride>): string | undefined {
+	if (!used.length) return undefined;
+	const hasOverride = Object.keys(finishOverride).length > 0;
+	return used
+		.map((f) => {
+			// The active deck-wide finish REGENERATES with the override deep-merged into its
+			// recipe (restraint + any layer); every other used finish renders its baked CSS.
+			const isActive = finish === `finish-${f.name}` || finish === f.name;
+			return isActive && hasOverride ? generateFinishCss(f.name, mergeFinishOverride(f.recipe, finishOverride)) : f.css;
+		})
+		.filter(Boolean)
+		.join('\n\n') || undefined;
+}
+
+type ProposedFix = Extract<FindingFixState, { phase: 'proposed' }>;
+
+/** Apply drafted fixes to `text` in the order given. `stale` are the ones that need a new draft: their slide changed under them. */
+function applyProposals(text: string, proposed: { key: string; st: ProposedFix }[]) {
+	let next = text;
+	const appliedSlides = new Set<number>();
+	const stale: { key: string; slide?: number }[] = [];
+	const applied: string[] = [];
+	for (const { key, st } of proposed) {
+		const supersededInBatch = st.slide != null && appliedSlides.has(st.slide);
+		const changedByUser = st.slide != null && st.proposedSlice != null && sliceSlide(next, st.slide).trim() !== st.proposedSlice.trim();
+		// applyDeckEdit REFUSES a malformed rewrite (would split the slide) by returning the
+		// deck unchanged — count that as a skip that needs a re-draft, not a silent "applied".
+		const after = supersededInBatch || changedByUser ? next : applyDeckEdit(next, st.edit);
+		if (after === next) {
+			stale.push({ key, slide: st.slide });
+			continue;
+		}
+		next = after;
+		if (st.slide != null) appliedSlides.add(st.slide);
+		applied.push(key);
+	}
+	return { next, applied, stale };
+}
+
+/** This browser's own look: what a deck that names no theme is drawn in. */
+interface SiteLook {
+	palette: string;
+	mode: string;
+	activeTheme: StudioTheme | undefined;
+	extraTheme: { name: string; css: string } | undefined;
+}
+
+/** The preview's theme for a deck: its own, else the live session's `look`, else this browser's (`site`). */
+function resolvePreview(source: string, site: SiteLook, look: LiveLook | null, themes: StudioTheme[]) {
+	const isKnownTheme = (n: string) => BUILTIN_PALETTES.includes(n) || themes.some((t) => t.name === n);
+	const sitePalette = look ? (look.palette ?? DEFAULT_PALETTE) : site.palette;
+	const r = resolveDeckTheme(source, { sitePalette, siteMode: look ? look.mode : site.mode === 'dark' ? 'dark' : 'light', isKnownTheme });
+	// Live: always pass the resolved mode, so a deck that pins none still renders in the session's.
+	const modeOverride = pinnedMode(r) ?? (look ? r.mode : undefined);
+	if (r.fromDeck) {
+		// The deck names its own theme — pin the preview to it. A deck theme that
+		// names a saved (Foundry) library theme needs its CSS registered, so
+		// pass it as extraTheme; a built-in is fetched by name (extraTheme none).
+		// A shipped name always resolves to the shipped theme. A record saved under one
+		// before saves were guarded (library/reserved-names.ts) must not re-skin it.
+		const saved = RESERVED_PALETTE_NAMES.has(r.palette) ? undefined : themes.find((t) => t.name === r.palette);
+		return { paletteOverride: r.palette, extraTheme: saved ? { name: saved.name, css: saved.css } : undefined, modeOverride };
+	}
+	// Un-themed deck → adopt the website palette (the saved-theme CSS path is the
+	// existing activeTheme/extraTheme behavior). A `color-mode: dark` on an un-themed
+	// deck still pins dark via modeOverride. Live: the session's built-in palette, by name.
+	if (look) {
+		// The session's palette is a built-in, or a saved theme the host shared with its record.
+		const shared = BUILTIN_PALETTES.includes(sitePalette) ? undefined : themes.find((t) => t.name === sitePalette);
+		return { paletteOverride: sitePalette, extraTheme: shared ? { name: shared.name, css: shared.css } : undefined, modeOverride };
+	}
+	return { paletteOverride: site.activeTheme?.name, extraTheme: site.extraTheme, modeOverride };
+}
+
 /** The version-history sheet's body: the Deleted list on its Deleted tab, the saved versions otherwise. */
 function HistoryOrDeleted({ tab, deleted, children }: { tab: 'history' | 'deleted'; deleted: React.ReactNode; children: React.ReactNode }) {
 	return <>{tab === 'deleted' ? deleted : children}</>;
@@ -3319,38 +3402,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// finish's baked layers — restraint strength/clearance and any other layer). Empty when
 	// absent. Only the DECK-WIDE active finish honors it; per-slide finishes render baked.
 	const finishOverride = React.useMemo(() => parseFinishOverride(source), [source]);
-	// The saved finishes this deck uses: the `finish-<slug>` class token as a whole word
-	// (front-matter value or a per-slide _class line), or the bare deck-wide slug (back-compat).
-	// The saved finishes a deck uses from a list, and their CSS. Two lists: what this browser RENDERS
+	// The saved finishes this deck uses, and their CSS, from two lists: what this browser RENDERS
 	// (its own plus a live session's) and its OWN, which is all an export carries.
-	const finishesUsedFrom = React.useCallback(
-		(list: StudioFinish[]) =>
-			list.filter((f) => {
-				const esc = `finish-${f.name}`.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
-				return new RegExp(`\\b${esc}\\b`).test(source) || finish === f.name;
-			}),
-		[source, finish],
-	);
-	const usedSavedFinishes = React.useMemo(() => finishesUsedFrom(renderFinishes), [finishesUsedFrom, renderFinishes]);
-	const ownUsedSavedFinishes = React.useMemo(() => (renderFinishes === savedFinishes ? usedSavedFinishes : finishesUsedFrom(savedFinishes)), [finishesUsedFrom, renderFinishes, savedFinishes, usedSavedFinishes]);
-	const finishCssOf = React.useCallback(
-		(used: StudioFinish[]) => {
-			if (!used.length) return undefined;
-			const hasOverride = Object.keys(finishOverride).length > 0;
-			return used
-				.map((f) => {
-					// The active deck-wide finish REGENERATES with the override deep-merged into its
-					// recipe (restraint + any layer); every other used finish renders its baked CSS.
-					const isActive = finish === `finish-${f.name}` || finish === f.name;
-					return isActive && hasOverride ? generateFinishCss(f.name, mergeFinishOverride(f.recipe, finishOverride)) : f.css;
-				})
-				.filter(Boolean)
-				.join('\n\n') || undefined;
-		},
-		[finish, finishOverride],
-	);
-	const finishExtraCss = React.useMemo(() => finishCssOf(usedSavedFinishes), [finishCssOf, usedSavedFinishes]);
-	const ownFinishExtraCss = React.useMemo(() => (ownUsedSavedFinishes === usedSavedFinishes ? finishExtraCss : finishCssOf(ownUsedSavedFinishes)), [finishCssOf, ownUsedSavedFinishes, usedSavedFinishes, finishExtraCss]);
+	const usedSavedFinishes = React.useMemo(() => finishesUsedFrom(renderFinishes, source, finish), [renderFinishes, source, finish]);
+	const ownUsedSavedFinishes = React.useMemo(() => (renderFinishes === savedFinishes ? usedSavedFinishes : finishesUsedFrom(savedFinishes, source, finish)), [renderFinishes, savedFinishes, usedSavedFinishes, source, finish]);
+	const finishExtraCss = React.useMemo(() => finishCssOf(usedSavedFinishes, finish, finishOverride), [usedSavedFinishes, finish, finishOverride]);
+	const ownFinishExtraCss = React.useMemo(() => (ownUsedSavedFinishes === usedSavedFinishes ? finishExtraCss : finishCssOf(ownUsedSavedFinishes, finish, finishOverride)), [ownUsedSavedFinishes, usedSavedFinishes, finishExtraCss, finish, finishOverride]);
 	// The preview's extraCss = local-component CSS + (when active) the saved finish's
 	// rule. Combined so a deck can use both at once.
 	const previewExtraCss = React.useMemo(
@@ -4676,46 +4733,43 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Refine the editor SELECTION with the model (Polish/Formalize/Elaborate/
 	// Shorten). Checkpoints the pre-edit deck, applies the rewrite as one undoable
 	// editor transaction, and degrades honestly with no model / at the budget cap.
-	const refine = React.useCallback(
-		async (action: RefineActionId, label: string) => {
-			if (refineBusy) return;
-			// Either editor: Source rewrites Markdown, Compose plain text inside one block (ComposeView `refinableRange`).
-			const target = editorRef.current ?? composeRef.current;
-			const sel = target?.getSelection();
-			if (!target || !sel || sel.empty || !sel.text.trim()) {
-				notify('Select some text in the editor to refine first.');
-				return;
+	const refine = async (action: RefineActionId, label: string) => {
+		if (refineBusy) return;
+		// Either editor: Source rewrites Markdown, Compose plain text inside one block (ComposeView `refinableRange`).
+		const target = editorRef.current ?? composeRef.current;
+		const sel = target?.getSelection();
+		if (!target || !sel || sel.empty || !sel.text.trim()) {
+			notify('Select some text in the editor to refine first.');
+			return;
+		}
+		setRefineBusy(true);
+		notify(`${label}…`);
+		try {
+			const out = await (await Mastro()).refineSelection(action, sel.text, deckOutputLang(source));
+			if (out.status === 'offline') {
+				notify('Connect a model in Settings › Models to refine a selection.');
+				setWorkspaceOpen(true);
+			} else if (out.status === 'blocked') {
+				notify(out.note);
+				setWorkspaceOpen(true);
+			} else if (out.status === 'nochange') {
+				notify('No change — the selection already reads well.');
+			} else {
+				setCheckpoints(saveCheckpoint(deck.id, source, `Before ${label}`, Date.now()));
+				// False when the selection moved while the model answered: say so rather than claim it applied.
+				// Both editors hand their change to the shell as they dispatch, so the text after is known here, and the
+				// toast carries Undo (design/editorial.md §Studio buttons that commit).
+				const before = sourceRef.current;
+				if (target.replaceSelection(out.text, `AI: ${label}`) === false) notify('The selection moved, so nothing was replaced.');
+				else if (sourceRef.current !== before) showUndo(`${label} applied.`, before, sourceRef.current);
+				else notify(`${label} applied. ⌘Z undoes it.`);
 			}
-			setRefineBusy(true);
-			notify(`${label}…`);
-			try {
-				const out = await (await Mastro()).refineSelection(action, sel.text, deckOutputLang(source));
-				if (out.status === 'offline') {
-					notify('Connect a model in Settings › Models to refine a selection.');
-					setWorkspaceOpen(true);
-				} else if (out.status === 'blocked') {
-					notify(out.note);
-					setWorkspaceOpen(true);
-				} else if (out.status === 'nochange') {
-					notify('No change — the selection already reads well.');
-				} else {
-					setCheckpoints(saveCheckpoint(deck.id, source, `Before ${label}`, Date.now()));
-					// False when the selection moved while the model answered: say so rather than claim it applied.
-					// Both editors hand their change to the shell as they dispatch, so the text after is known here, and the
-					// toast carries Undo (design/editorial.md §Studio buttons that commit).
-					const before = sourceRef.current;
-					if (target.replaceSelection(out.text, `AI: ${label}`) === false) notify('The selection moved, so nothing was replaced.');
-					else if (sourceRef.current !== before) showUndo(`${label} applied.`, before, sourceRef.current);
-					else notify(`${label} applied. ⌘Z undoes it.`);
-				}
-			} catch {
-				notify(`${label} failed — try again.`, { tone: 'error' });
-			} finally {
-				setRefineBusy(false);
-			}
-		},
-		[refineBusy, source, deck.id, showUndo],
-	);
+		} catch {
+			notify(`${label} failed — try again.`, { tone: 'error' });
+		} finally {
+			setRefineBusy(false);
+		}
+	};
 
 	// Recompute the deck-wide findings list whenever the source (or the known-name
 	// set) changes — only when inline validation is on, mirroring the editor. The
@@ -4805,7 +4859,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}
 		return map;
 	}, [findings]);
-	const keyFor = React.useCallback((f: Finding): string => findingKeys.get(f) ?? `${f.slide ?? 0}:${f.rule}:${f.message}`, [findingKeys]);
+	// The handlers from here to `applyAll`, and `refine` above, are not `useCallback`: nothing memoized receives them, and a
+	// remembered callback keeps the whole render that made it. Two that change at different moments (the text on a keystroke,
+	// the findings when lint lands) each kept the render holding the other's last version, so every past render stayed in
+	// memory: 0.6 MB for each edit on a large deck (#4609). `discardFix` never changes, so it holds only the first.
+	const keyFor = (f: Finding): string => findingKeys.get(f) ?? `${f.slide ?? 0}:${f.rule}:${f.message}`;
 	// Re-lint housekeeping. A fix keyed by finding identity SURVIVES a re-lint — the
 	// "stay on Fix" contract — so we don't nuke the map; we only PRUNE entries whose
 	// finding no longer exists (resolved / edited away) so a stale diff can't linger. Timer
@@ -4845,61 +4903,58 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// pipeline's stages (read → draft → diff) while the request is in flight; on resolve it
 	// splits into Apply / Discard. `srcAt` pins the batch draft (fixAll) to ONE source
 	// snapshot; `key` is the caller's disambiguated finding key.
-	const draftFix = React.useCallback(
-		async (finding: Finding, key: string, srcAt?: string): Promise<boolean> => {
-			const src = srcAt ?? source;
-			if (fixStates[key]?.phase === 'working') return false;
-			// (The old K3 guard that disabled the fix when a `---` sat inside a code fence is
-			// gone — the slide splitter is fence-aware now, so the fix targets correctly, and
-			// applyEdit refuses a model body that smuggles a top-level `---`.)
-			const steps = [finding.slide ? `Reading slide ${finding.slide}…` : 'Reading the deck…', 'Drafting a tighter pass…', 'Preparing the diff…'];
-			let si = 0;
-			setFixStates((m) => ({ ...m, [key]: { phase: 'working', step: steps[0] } }));
+	const draftFix = async (finding: Finding, key: string, srcAt?: string): Promise<boolean> => {
+		const src = srcAt ?? source;
+		if (fixStates[key]?.phase === 'working') return false;
+		// (The old K3 guard that disabled the fix when a `---` sat inside a code fence is
+		// gone — the slide splitter is fence-aware now, so the fix targets correctly, and
+		// applyEdit refuses a model body that smuggles a top-level `---`.)
+		const steps = [finding.slide ? `Reading slide ${finding.slide}…` : 'Reading the deck…', 'Drafting a tighter pass…', 'Preparing the diff…'];
+		let si = 0;
+		setFixStates((m) => ({ ...m, [key]: { phase: 'working', step: steps[0] } }));
+		stopFixTimer(key);
+		fixTimersRef.current[key] = setInterval(() => {
+			si = Math.min(si + 1, steps.length - 1);
+			setFixStates((m) => (m[key]?.phase === 'working' ? { ...m, [key]: { phase: 'working', step: steps[si] } } : m));
+		}, 650);
+		const clear = () =>
+			setFixStates((m) => {
+				if (!(key in m)) return m;
+				const { [key]: _drop, ...rest } = m;
+				return rest;
+			});
+		try {
+			const out = await (await Mastro()).requestFindingFix(src, finding, components);
 			stopFixTimer(key);
-			fixTimersRef.current[key] = setInterval(() => {
-				si = Math.min(si + 1, steps.length - 1);
-				setFixStates((m) => (m[key]?.phase === 'working' ? { ...m, [key]: { phase: 'working', step: steps[si] } } : m));
-			}, 650);
-			const clear = () =>
-				setFixStates((m) => {
-					if (!(key in m)) return m;
-					const { [key]: _drop, ...rest } = m;
-					return rest;
-				});
-			try {
-				const out = await (await Mastro()).requestFindingFix(src, finding, components);
-				stopFixTimer(key);
-				if (out.status === 'offline') {
-					notify('Connect a model in Settings › Models to fix a finding.');
-					setWorkspaceOpen(true);
-					clear();
-				} else if (out.status === 'blocked') {
-					notify(out.note);
-					setWorkspaceOpen(true);
-					clear();
-				} else if (out.status === 'nochange') {
-					notify('The model had no rewrite to propose for this one.');
-					clear();
-				} else {
-					// Land the proposal ONLY if this fix is still tracked. A re-lint during the
-					// request may have pruned the finding; writing here unconditionally would
-					// resurrect a PHANTOM proposal (inflates Apply-all, risks a wrong-slide
-					// apply). Guard the write like clear() does (trio red-team #1).
-					// Capture the slide content AT PROPOSAL TIME so Apply can detect a change
-					// under it (K4), independent of what the model reports as `before`.
-					setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'proposed', slide: finding.slide, proposedSlice: finding.slide ? sliceSlide(src, finding.slide) : undefined, before: out.before, after: out.after, edit: out.edit } } : m));
-					return true;
-				}
-			} catch {
-				stopFixTimer(key);
-				notify('Fix failed — try again.', { tone: 'error' });
+			if (out.status === 'offline') {
+				notify('Connect a model in Settings › Models to fix a finding.');
+				setWorkspaceOpen(true);
 				clear();
+			} else if (out.status === 'blocked') {
+				notify(out.note);
+				setWorkspaceOpen(true);
+				clear();
+			} else if (out.status === 'nochange') {
+				notify('The model had no rewrite to propose for this one.');
+				clear();
+			} else {
+				// Land the proposal ONLY if this fix is still tracked. A re-lint during the
+				// request may have pruned the finding; writing here unconditionally would
+				// resurrect a PHANTOM proposal (inflates Apply-all, risks a wrong-slide
+				// apply). Guard the write like clear() does (trio red-team #1).
+				// Capture the slide content AT PROPOSAL TIME so Apply can detect a change
+				// under it (K4), independent of what the model reports as `before`.
+				setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'proposed', slide: finding.slide, proposedSlice: finding.slide ? sliceSlide(src, finding.slide) : undefined, before: out.before, after: out.after, edit: out.edit } } : m));
+				return true;
 			}
-			return false;
-		},
-		[fixStates, source, components, stopFixTimer],
-	);
-	const fixFinding = React.useCallback((finding: Finding, key: string) => void draftFix(finding, key), [draftFix]);
+		} catch {
+			stopFixTimer(key);
+			notify('Fix failed — try again.', { tone: 'error' });
+			clear();
+		}
+		return false;
+	};
+	const fixFinding = (finding: Finding, key: string) => void draftFix(finding, key);
 	const discardFix = React.useCallback(
 		(key: string) => {
 			stopFixTimer(key);
@@ -4915,41 +4970,38 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the edited slide back. K4 stale-body guard: if the target slide changed since the fix
 	// was proposed, DON'T clobber — flip the card to a visible `stale` state so the panel
 	// still shows it owing a re-draft, rather than silently dropping it (trio Munger #3).
-	const applyFixKey = React.useCallback(
-		(key: string): boolean => {
-			const st = fixStates[key];
-			if (st?.phase !== 'proposed') return false;
-			if (st.slide && st.proposedSlice != null && sliceSlide(source, st.slide).trim() !== st.proposedSlice.trim()) {
-				notify(`Slide ${st.slide} changed since this fix was drafted.`);
-				setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'stale', slide: st.slide } } : m));
-				return false;
-			}
-			// applyDeckEdit REFUSES a malformed rewrite (a body that would split the slide —
-			// a top-level `---` or an unclosed fence) by returning the source unchanged. Detect
-			// that no-op and tell the truth instead of banking a phantom checkpoint and claiming
-			// "Fix applied" over a deck that didn't change (trio red team / Munger). Leave the
-			// proposal up so the author can Discard and re-draft.
-			// The LATEST text, not the rendered `source`, which can trail typing in flight (setSourceFromEditor).
-			const cur = sourceRef.current;
-			const next = applyDeckEdit(cur, st.edit);
-			if (next === cur) {
-				notify(`Couldn’t apply this rewrite: it would split slide ${st.slide ?? ''}.`, { tone: 'error' });
-				return false;
-			}
-			setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fix', Date.now()));
-			setSource(next, { label: `AI fix${st.slide != null ? `: slide ${st.slide}` : ''}`, origin: 'ai' });
-			noteAiEdit(cur, next);
-			discardFix(key);
-			showUndo('Applied the fix.', cur, next);
-			return true;
-		},
-		[fixStates, source, deck.id, discardFix, setSource, noteAiEdit, showUndo],
-	);
+	const applyFixKey = (key: string): boolean => {
+		const st = fixStates[key];
+		if (st?.phase !== 'proposed') return false;
+		if (st.slide && st.proposedSlice != null && sliceSlide(source, st.slide).trim() !== st.proposedSlice.trim()) {
+			notify(`Slide ${st.slide} changed since this fix was drafted.`);
+			setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'stale', slide: st.slide } } : m));
+			return false;
+		}
+		// applyDeckEdit REFUSES a malformed rewrite (a body that would split the slide —
+		// a top-level `---` or an unclosed fence) by returning the source unchanged. Detect
+		// that no-op and tell the truth instead of banking a phantom checkpoint and claiming
+		// "Fix applied" over a deck that didn't change (trio red team / Munger). Leave the
+		// proposal up so the author can Discard and re-draft.
+		// The LATEST text, not the rendered `source`, which can trail typing in flight (setSourceFromEditor).
+		const cur = sourceRef.current;
+		const next = applyDeckEdit(cur, st.edit);
+		if (next === cur) {
+			notify(`Couldn’t apply this rewrite: it would split slide ${st.slide ?? ''}.`, { tone: 'error' });
+			return false;
+		}
+		setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fix', Date.now()));
+		setSource(next, { label: `AI fix${st.slide != null ? `: slide ${st.slide}` : ''}`, origin: 'ai' });
+		noteAiEdit(cur, next);
+		discardFix(key);
+		showUndo('Applied the fix.', cur, next);
+		return true;
+	};
 	// Draft fixes for EVERY draftable finding (idle OR previously-stale), serialized against
 	// one source snapshot so slide numbers stay coherent — each lands as its own reviewable
 	// proposal. Nothing applies (no blind apply-all): the author reviews, then Apply / Apply
 	// all. The target set matches `batchFixable` (both skip proposed + working) — trio #4.
-	const fixAll = React.useCallback(async () => {
+	const fixAll = async () => {
 		if (fixingAll) return;
 		const snap = source;
 		// The same set the panel shows: a slide whose measured photo finding is up hides lint's thin-card finding (below).
@@ -4967,52 +5019,31 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		} finally {
 			setFixingAll(false);
 		}
-	}, [fixingAll, source, findings, fixStates, draftFix, keyFor]);
+	};
 	// Apply every reviewed proposal, one checkpoint for the batch. Applied slide-descending
 	// (highest slide first) so earlier slide numbers stay valid as the deck shifts. A
 	// proposal is SKIPPED when its slide changed under it — either the user edited it, or an
 	// EARLIER fix in this same batch already rewrote that slide (two whole-slide rewrites for
 	// one slide can't compose). Skipped ones don't vanish: they flip to a visible `stale`
 	// card so the panel still shows what it couldn't apply (trio Munger #3 / red-team #3).
-	const applyAll = React.useCallback(() => {
+	const applyAll = () => {
 		const proposed = Object.entries(fixStates)
 			.filter(([, v]) => v.phase === 'proposed')
-			.map(([k, v]) => ({ key: k, st: v as Extract<FindingFixState, { phase: 'proposed' }> }))
+			.map(([k, v]) => ({ key: k, st: v as ProposedFix }))
 			.sort((a, b) => (b.st.slide ?? 0) - (a.st.slide ?? 0));
 		if (!proposed.length) return;
 		// The LATEST text, not the rendered `source`, which can trail typing in flight (setSourceFromEditor).
 		const cur = sourceRef.current;
 		setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fixes', Date.now()));
-		let next = cur;
-		const appliedSlides = new Set<number>();
-		const stale: { key: string; slide?: number }[] = [];
-		let applied = 0;
-		for (const { key, st } of proposed) {
-			const supersededInBatch = st.slide != null && appliedSlides.has(st.slide);
-			const changedByUser = st.slide != null && st.proposedSlice != null && sliceSlide(next, st.slide).trim() !== st.proposedSlice.trim();
-			if (supersededInBatch || changedByUser) {
-				stale.push({ key, slide: st.slide });
-				continue;
-			}
-			// applyDeckEdit REFUSES a malformed rewrite (would split the slide) by returning the
-			// deck unchanged — count that as a skip that needs a re-draft, not a silent "applied".
-			const after = applyDeckEdit(next, st.edit);
-			if (after === next) {
-				stale.push({ key, slide: st.slide });
-				continue;
-			}
-			next = after;
-			if (st.slide != null) appliedSlides.add(st.slide);
-			applied++;
-			discardFix(key);
-		}
-		if (applied) {
-			setSource(next, { label: `Fix all (${applied})`, origin: 'ai' });
+		const { next, applied, stale } = applyProposals(cur, proposed);
+		for (const key of applied) discardFix(key);
+		if (applied.length) {
+			setSource(next, { label: `Fix all (${applied.length})`, origin: 'ai' });
 			noteAiEdit(cur, next);
 		}
 		if (stale.length) setFixStates((m) => { const n = { ...m }; for (const { key, slide } of stale) if (n[key]) n[key] = { phase: 'stale', slide }; return n; });
-		notify(applied ? `${applied} fix${applied > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied: those slides changed since they were drafted.');
-	}, [fixStates, deck.id, discardFix, setSource, noteAiEdit]);
+		notify(applied.length ? `${applied.length} fix${applied.length > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied: those slides changed since they were drafted.');
+	};
 
 	// ⌘K (command palette), ⌘. (toggle the quiet overlay), Esc (clear it). Radix
 	// popovers/sheets/dialogs handle Escape first and stop its propagation, so `Esc`
@@ -5126,33 +5157,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// EXPORTS never follow the session: a member's PDF, PPTX or `.feybon` file renders as it would outside
 	// the session (an export-bytes change is the owner's call, QUALITY BAR), so they read `ownPreview`.
 	const look = sessionLook;
-	const resolvePreview = React.useCallback((look: LiveLook | null, themes: StudioTheme[]) => {
-		const isKnownTheme = (n: string) => BUILTIN_PALETTES.includes(n) || themes.some((t) => t.name === n);
-		const sitePalette = look ? (look.palette ?? DEFAULT_PALETTE) : palette;
-		const r = resolveDeckTheme(source, { sitePalette, siteMode: look ? look.mode : mode === 'dark' ? 'dark' : 'light', isKnownTheme });
-		// Live: always pass the resolved mode, so a deck that pins none still renders in the session's.
-		const modeOverride = pinnedMode(r) ?? (look ? r.mode : undefined);
-		if (r.fromDeck) {
-			// The deck names its own theme — pin the preview to it. A deck theme that
-			// names a saved (Foundry) library theme needs its CSS registered, so
-			// pass it as extraTheme; a built-in is fetched by name (extraTheme none).
-			// A shipped name always resolves to the shipped theme. A record saved under one
-			// before saves were guarded (library/reserved-names.ts) must not re-skin it.
-			const saved = RESERVED_PALETTE_NAMES.has(r.palette) ? undefined : themes.find((t) => t.name === r.palette);
-			return { paletteOverride: r.palette, extraTheme: saved ? { name: saved.name, css: saved.css } : undefined, modeOverride };
-		}
-		// Un-themed deck → adopt the website palette (the saved-theme CSS path is the
-		// existing activeTheme/extraTheme behavior). A `color-mode: dark` on an un-themed
-		// deck still pins dark via modeOverride. Live: the session's built-in palette, by name.
-		if (look) {
-			// The session's palette is a built-in, or a saved theme the host shared with its record.
-			const shared = BUILTIN_PALETTES.includes(sitePalette) ? undefined : themes.find((t) => t.name === sitePalette);
-			return { paletteOverride: sitePalette, extraTheme: shared ? { name: shared.name, css: shared.css } : undefined, modeOverride };
-		}
-		return { paletteOverride: activeTheme?.name, extraTheme, modeOverride };
-	}, [source, palette, mode, activeTheme, extraTheme]);
-	const ownPreview = React.useMemo(() => resolvePreview(null, savedThemes), [resolvePreview, savedThemes]);
-	const preview = React.useMemo(() => (look || renderThemes !== savedThemes ? resolvePreview(look, renderThemes) : ownPreview), [resolvePreview, ownPreview, look, renderThemes, savedThemes]);
+	const site = React.useMemo(() => ({ palette, mode, activeTheme, extraTheme }), [palette, mode, activeTheme, extraTheme]);
+	const ownPreview = React.useMemo(() => resolvePreview(source, site, null, savedThemes), [source, site, savedThemes]);
+	const preview = React.useMemo(() => (look || renderThemes !== savedThemes ? resolvePreview(source, site, look, renderThemes) : ownPreview), [source, site, ownPreview, look, renderThemes, savedThemes]);
 	// The saved Library records this deck uses — its saved theme, its saved layouts and
 	// its saved finishes — which a `.feybon` project carries along as package folders
 	// (portable-packages §4). Built from the same derivations the preview uses, so the file

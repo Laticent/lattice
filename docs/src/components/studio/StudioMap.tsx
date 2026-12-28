@@ -130,6 +130,26 @@ interface Item {
 // the same 116px strip (StudioShell.tsx).
 const NO_CLASS = () => '';
 
+interface Look {
+	index: DeckIndex;
+	items: readonly Item[];
+}
+
+// These two are made OUT HERE because a closure keeps every value that any closure of its render reads. The pictures' callbacks change
+// when typing pauses and the text's on every keystroke, so made in the component each kept the render holding the other's
+// last version, and every past deck stayed in memory (#4609).
+
+/** The poster key of part `i` in this look. */
+const posterKeys =
+	(look: Look, lookHash: string, carriedAt: readonly string[]) =>
+	(i: number): string => {
+		const it = look.items[i];
+		return it ? posterKey(partText(look.index, it.unit, it.section), `${POSTER_FORMAT}\u0000${lookHash}\u0000${i}\u0000${carriedAt[i]}`) : '';
+	};
+
+/** A tile's picture handler. The tile outlives the render that made it (`liveCache`). */
+const pictureOf = (onPicture: (i: number, capture: CapturePicture) => void, i: number) => (capture: CapturePicture) => onPicture(i, capture);
+
 export default function StudioMap({ hub, index, view, onPick, options, sample, front, paletteOverride, extraTheme, modeOverride, extraCss, aspect, orientation, people, classLabels = false, onReady, actions, onAddFirst }: StudioMapProps) {
 	const items = React.useMemo(() => {
 		const out: Item[] = [];
@@ -186,13 +206,9 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 		}
 		return out;
 	}, [look]);
-	const keyOf = React.useCallback(
-		(i: number) => {
-			const it = look.items[i];
-			return it ? posterKey(partText(look.index, it.unit, it.section), `${POSTER_FORMAT}\u0000${lookHash}\u0000${i}\u0000${carriedAt[i]}`) : '';
-		},
-		[look, lookHash, carriedAt],
-	);
+	const keyOf = React.useMemo(() => posterKeys(look, lookHash, carriedAt), [look, lookHash, carriedAt]);
+	const keyOfRef = React.useRef(keyOf);
+	keyOfRef.current = keyOf;
 	const [cache] = React.useState(() => createPosterCache<string>({ budget: POSTER_BYTES, release: (url) => URL.revokeObjectURL(url) }));
 	// A capture that finishes after the map unmounts must not mint an object URL nothing will revoke.
 	const mounted = React.useRef(true);
@@ -207,7 +223,7 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	const inflight = React.useRef(new Set<string>());
 	const onPicture = React.useCallback(
 		(i: number, capture: CapturePicture) => {
-			const key = keyOf(i);
+			const key = keyOfRef.current(i);
 			if (!key || cache.has(key) || inflight.current.has(key)) return;
 			inflight.current.add(key);
 			capture().then((blob) => {
@@ -218,7 +234,7 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 				void STORE.put(key, blob);
 			});
 		},
-		[keyOf, cache],
+		[cache],
 	);
 	// READ BACK what an earlier visit stored, for the tiles the rail has mounted. One re-render for the whole batch, and a key
 	// is asked for once per mount: a miss stays a miss until a capture fills it.
@@ -241,8 +257,6 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 		},
 		[cache],
 	);
-	const onPictureRef = React.useRef(onPicture);
-	onPictureRef.current = onPicture;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `posterRev` is the trigger (a poster arrived); the body reads the cache.
 	const poster = React.useCallback(
 		(i: number) => {
@@ -259,11 +273,11 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 	const onWindow = React.useCallback(
 		(units: readonly number[]) => {
 			windowUnits.current = units;
-			const keys = units.map(keyOf).filter(Boolean);
+			const keys = units.map((i) => keyOfRef.current(i)).filter(Boolean);
 			cache.pin('map', keys);
 			restore(keys);
 		},
-		[cache, keyOf, restore],
+		[cache, restore],
 	);
 	React.useEffect(() => {
 		const keys = windowUnits.current.map(keyOf).filter(Boolean);
@@ -298,7 +312,7 @@ export default function StudioMap({ hub, index, view, onPick, options, sample, f
 			if (!usesAsset && !ASSET.test(text) && !ASSET.test(carriedAt[i] ?? '') && cache.has(keyOf(i))) return null;
 			const hit = liveCache.get(i);
 			if (hit) return hit;
-			const face = <PooledThumbFace options={look.options} sample={look.sample} slideIndex={i} slideCount={look.items.length} slideMarkdown={look.front + text} drawn={hasDrawnFence(text)} paletteOverride={look.paletteOverride} extraTheme={look.extraTheme} modeOverride={look.modeOverride} extraCss={look.extraCss} className="size-full" onPicture={(capture) => onPictureRef.current(i, capture)} />;
+			const face = <PooledThumbFace options={look.options} sample={look.sample} slideIndex={i} slideCount={look.items.length} slideMarkdown={look.front + text} drawn={hasDrawnFence(text)} paletteOverride={look.paletteOverride} extraTheme={look.extraTheme} modeOverride={look.modeOverride} extraCss={look.extraCss} className="size-full" onPicture={pictureOf(onPicture, i)} />;
 			liveCache.set(i, face);
 			return face;
 		},
