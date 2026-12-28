@@ -21,7 +21,9 @@ function entryFor(id: string, text: string) {
 }
 
 let engineP: Promise<DeckVault | null> | null = null;
+
 /** This tab's one deck engine (null with no vault). The move uses it too, so the tab holds one Web Lock slot. */
+export { threeWayText } from '@/lib/vault/deck-doc';
 export function shelfEngine(): Promise<DeckVault | null> {
 	engineP ??= (async () => {
 		const [{ studioVault }, { DeckVault: Engine }] = await Promise.all([import('./media-vault'), import('./deck-vault')]);
@@ -761,12 +763,17 @@ export function takeDeckIntoVault(id: string, raw: string, text: string): boolea
 	} catch {
 		return false;
 	}
-	shelfOf().shelf.set(id, { text, base: text });
+	// The key may hold what another tab typed, which the editor here has not shown: its text stays the base (#4618).
+	const open = shelfOf().openDeckId() === id;
+	const base = (open ? shelfOf().openedText.get(id) : undefined) ?? text;
+	shelfOf().openedText.delete(id);
+	shelfOf().shelf.set(id, { text, base });
 	shelfOf().vaultText.set(id, text);
 	shelfOf().markVault(id, true);
 	shelfOf().recordListTitles({ [id]: shelfOf().heardEntry(id, JSON.stringify(text).length, text) });
 	shelfOf().remove(shelfOf().SRC_PREFIX + id);
 	shelfOf().writeBootCache(id);
+	if (base !== text) for (const fn of shelfOf().mergedListeners) fn({ deckId: id, from: base, text });
 	return true;
 }
 /** Vault decks with their shelf text (the move-back reads these). */

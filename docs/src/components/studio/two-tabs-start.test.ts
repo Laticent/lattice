@@ -66,11 +66,11 @@ function webLocks() {
 const HERE = import.meta.dirname;
 let code = '';
 beforeAll(async () => {
-	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell';`;
+	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell'; export { moveDecksIntoVault } from './deck-vault-move';`;
 	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' } });
 	code = `${out.outputFiles[0].text}\nreturn tab;`;
 });
-type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
+type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf; moveDecksIntoVault: typeof import('./deck-vault-move').moveDecksIntoVault };
 /** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
 function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 	const own = new Map<string, string>();
@@ -141,8 +141,8 @@ async function openEd(n: string): Promise<Ed> {
 	});
 	own.pinStudioVault(vault as never);
 	const { store } = own;
-	let source = store.loadSource(ID) ?? '';
 	const shown = store.loadSource(ID) != null;
+	let source = shown ? store.deckSourceFor({ id: ID } as never) : '';
 	store.saveActiveDeck(ID, 0);
 	let dirty = false, on = false;
 	const save = () => { if (dirty) { dirty = false; store.saveSource(ID, source, { fromShell: true }); } };
@@ -169,6 +169,16 @@ async function freshDeck(): Promise<void> {
 	await seed.close?.();
 	await dropCheckpoints(ID);
 	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
+}
+/** The deck as a new one is in its first seconds: in its localStorage key, which every tab writes, until a tab moves it. */
+async function freshKeyDeck(): Promise<void> {
+	await freshDeck();
+	const seed = new DeckVault({ vault: await openVault({ ...shared }), slot: 9 });
+	await seed.remove(ID, { trash: false });
+	mem.clear();
+	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false }]));
+	mem.set(`feybon-studio-src-${ID}`, JSON.stringify(START));
+	mem.set('feybon-deck-move-backed-up', '1');
 }
 beforeEach(freshDeck);
 const settle = async () => { for (let i = 0; i < 4; i++) { for (const e of eds) { e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
@@ -203,6 +213,19 @@ async function heardFromB(): Promise<Ed> {
 	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
 	return a;
 }
+it.each([true, false])('a deck still in its localStorage key, typed in from two tabs, then moved: each line is there once (editors listen: %s)', async (listen) => {
+	await freshKeyDeck();
+	const [a, b] = [await openEd('1'), await openEd('2')];
+	if (listen) for (const e of [a, b]) e.attach();
+	a.type('from A');
+	a.save();
+	b.type('from B');
+	b.save();
+	a.type('more from A');
+	a.save();
+	await a.moveDecksIntoVault();
+	once(await reopened(), ['from A', 'from B', 'more from A']);
+});
 it("the other tab's line, heard before this editor listens, is not deleted by the next save here", async () => {
 	const a = await heardFromB();
 	a.type('from A');
@@ -217,20 +240,25 @@ it.each([
 	[3, 'together'],
 	[2, 'later'],
 	[3, 'later'],
+	[2, 'on a deck in its key'],
+	[3, 'on a deck in its key'],
 	[2, 'mid-save'],
 	[3, 'mid-save'],
 ] as const)('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened %s)', async (tabs, opened) => {
 	const wrong: string[] = [];
 	const from = Number(process.env.SEED_FROM ?? 0);
 	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
-		await freshDeck();
+		const inKey = opened === 'on a deck in its key';
+		await (inKey ? freshKeyDeck() : freshDeck());
 		const rnd = random(seed);
 		// Each tab changes its own lines: two tabs changing one line is a conflict, not this test.
 		const own: Record<string, string[]> = { '1': ['x'], '2': ['y'], '3': [] };
 		const gone: string[] = [];
 		let typed = 0;
 		do await openEd(String(eds.length + 1));
-		while (opened === 'together' && eds.length < tabs);
+		while ((inKey || opened === 'together') && eds.length < tabs);
+		// Before the merge has loaded, two edits a few characters apart can still overwrite each other, as before (#4618).
+		if (inKey && tabs === 3) for (const e of eds) await e.store.decksReady();
 		for (let step = 0; step < 14; step++) {
 			if (eds.length < tabs && rnd() < 0.3) {
 				if (opened === 'later') for (const e of eds) await e.store.deckVaultSettled();
@@ -251,8 +279,10 @@ it.each([
 				mine.splice(at, 1, ...(to === null ? [] : [to]));
 			} else if (roll < 0.65) e.save();
 			else if (roll < 0.8) e.attach();
+			else if (roll < 0.9 && inKey) void e.moveDecksIntoVault();
 			await tick(Math.floor(rnd() * 40));
 		}
+		if (inKey) await eds[0].moveDecksIntoVault();
 		const deck = await reopened();
 		const bad = Object.values(own).flat().filter((l) => (opened === 'mid-save' ? !count(deck, l) : count(deck, l) !== 1)).map((l) => `${l}: ${count(deck, l)}`);
 		if (opened !== 'mid-save') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
