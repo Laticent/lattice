@@ -26,32 +26,35 @@ numbers and the misses are in the PR body. The causes and the fixes are in
 None.
 
 ## Next steps, in order
-1. **P1 · Rebase after the #4609 fix, #4612 and #4597**
-   - why: `fix/studio-edit-memory` conflicts in `StudioShell.tsx`; the other two shorten three first opens
-   - where: the fix functions (`refine` to `applyAll`)
-   - done when: theirs stay plain functions, with our edits inside
-   - evidence: `open-gate.test.tsx` and their memory test are green
+1. **P1 · Rebase after three other changes land**
+   - why: all three meet this work
+   - where: `StudioShell.tsx`, `refine` to `applyAll`
+   - done when: theirs stay plain functions, our edits inside
+   - evidence: `open-gate.test.tsx` is green
    - verify: `cd docs && npx vitest run src/components/studio`
-2. **P1 · Time it again, `main` against the rebased branch**
-   - why: today's numbers predate those three changes
+2. **P1 · Time it again, `main` against the branch**
+   - why: today's numbers predate those changes
    - where: `docs/scripts/open-bench.mjs`
-   - done when: every table in the PR body has 3 alternated rounds, 10 where the gain is small or the ranges overlap
+   - done when: 3 alternated rounds a table
    - evidence: the tables in the PR body
-   - verify: build both, serve each, then `ARMS=base=<url>,new=<url> ROUNDS=3 node scripts/open-bench.mjs`
-3. **P1 · Full CI, then the same checker's grade and the card**
-   - why: the first grade was MEDIUM; its points are closed but not graded again
-   - where: PR #4605, marked ready only on the desk's word
-   - done when: CI is green and the card is posted
+   - verify: run it with `ARMS=` on two builds
+3. **P1 · Full CI, the checker's grade, the card**
+   - why: the first grade was MEDIUM
+   - where: PR #4605, ready on the desk's word
+   - done when: CI is green, the card is posted
    - evidence: the card
    - verify: `npm run queue:precheck`
 4. **P2 · iPhone Simulator run**
    - why: the keyboard is only simulated here
-   - where: Share, Feedback and Chat, upright and sideways, keyboard up and closed
-   - done when: each stands on the keyboard and drops back
+   - where: Share, Feedback and Chat
+   - done when: each stands on the keyboard
    - evidence: the run's link on the card
    - verify: `platform-suites.yml`
 
 ## Gotchas met
+- The three changes to rebase on: the fix for #4609 (`fix/studio-edit-memory`, conflicts), #4612 and #4597.
+- Use 10 rounds where a gain is small or the ranges overlap; 3 gave a false 23% loss on the map once.
+- Time the phone keyboard upright and sideways, up and closed again.
 - A headless browser can get the `lite` device tier: the bench now asks for one and prints it.
 - Never time while a build, a push hook or a test runs on the same machine.
 

@@ -129,7 +129,7 @@ for (const [label, width, height] of [
 		// slide's own Settings button points the panel at the slide.
 		const slideScope = page.getByRole('button', { name: 'Slide scope', exact: true }).filter({ visible: true });
 		if (await slideScope.count()) await slideScope.first().click();
-		else await page.getByRole('button', { name: CHROME.slideSettings }).filter({ visible: true }).first().click();
+		else await openSlidePane(page);
 		await openSection(page, CHROME.slideTab.content);
 		const row = page.getByRole('radiogroup', { name: 'Pane spine' }).filter({ visible: true }).first();
 		await row.scrollIntoViewIfNeeded();

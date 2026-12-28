@@ -56,6 +56,15 @@ These are the first open after a page load. A second open does none of this work
 | The map's first picture splits the 1.5 MB sheet into rules, in one go | about 510 ms | `lib/core/slide-camera.mjs`, under change in [#4597](https://github.com/Laticent/feybon/pull/4597) |
 | A sheet's first style and layout, and making the rest of the page `inert` | 50 to 110 ms | the browser: the elements are new, so nothing can be reused |
 
+**Reopening, what is left** (one trace each, a profiling build, 4x CPU):
+
+| Surface | Task | Where it goes |
+|---|---|---|
+| Deck scope | 160 ms | one React commit; 51 ms of it is the layout forced when `keep-mounted.tsx` puts the scroll position back |
+| Present | 197 ms | the console's render (77) and commit (60) |
+| Chat, the menu (phone) and Settings | 139 to 189 ms | 52 to 71 ms is the restyle when focus moves into the sheet |
+| The map, on charts and photos | 445 ms | 364 ms composes the full theme sheet, as above |
+
 **Tried and left out.** A covering sheet locks the rest of the page (`inert`) and then moves focus into itself. Doing it the
 other way round makes the two share one restyle: 35 ms less on desktop at 4x CPU (10 rounds: 115 to 79 on reopening
 Share), and nothing measurable on a phone. That is about 9 ms on a real machine, for an order that focus traps and screen
