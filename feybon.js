@@ -1148,9 +1148,15 @@ const CORNER_SURVIVES = cornerSurvivesExport(CORNER_TARGET);
 // by construction, so the flag is meaningless (and warned) there.
 const RASTER_PDF = !!flags.raster && OUT_FORMAT === 'pdf';
 if (flags.raster && OUT_FORMAT !== 'pdf') {
-  // Two different reasons the flag is meaningless here, and the old message asserted
-  // the wrong one for `.html` ("already image-per-slide" — it has no images at all).
-  const why = OUT_FORMAT === 'html' ? 'a .html render has no page raster' : `a .${OUT_FORMAT} is already image-per-slide`;
+  // Four different reasons the flag is meaningless here, one per kind of output. The old
+  // message gave a `.feybon` (the deck, not a render of it) and an `--editable` office file
+  // (its text is text boxes) the picture formats' reason. Each names the file's extension as
+  // typed, not the format's internal name: a `.zip` used to read ".imageset".
+  const ext = path.extname(outFile);
+  const why = OUT_FORMAT === 'html' ? `a ${ext} render has no page raster`
+    : OUT_FORMAT === 'feybon' ? `a ${ext} project is the deck, not a render of it`
+    : flags.editable && (OUT_FORMAT === 'odp' || OUT_FORMAT === 'pptx') ? `an editable ${ext} keeps its text as text boxes`
+    : `a ${ext} is already image-per-slide`;
   console.warn(`  ⚠ --raster applies only to .pdf output (${why}) — ignoring.`);
 }
 // --editable: real text boxes instead of one picture per slide, for the two office formats.
@@ -1169,7 +1175,7 @@ if (flags.editable && !EDITABLE) {
 // `auto` picks the least-wasteful sheet + orientation for the deck's aspect — the same
 // decision the Studio Print drawer makes, via the shared kernel (lib/core/print-sheet.mjs,
 // HARD RULE #1). PDF only (PPTX and PNG are full-bleed image-per-slide). A --raster PDF
-// still gets the sheet today, though the warning below says it is ignored.
+// gets the sheet too, with its pictures taken at --raster's scale (RASTER, below).
 const PAPER = flags.paper ? String(flags.paper).toLowerCase() : null;
 const ORIENTATION = flags.orientation ? String(flags.orientation).toLowerCase() : null;
 if (PAPER && !PAPER_CHOICES.includes(PAPER)) {
@@ -1182,8 +1188,11 @@ if (ORIENTATION && !ORIENT_CHOICES.includes(ORIENTATION)) {
 }
 // Orientation without paper still fits the slide to a sheet (auto-picks the paper).
 const PAPER_FIT = !!(PAPER || ORIENTATION);
-if (PAPER_FIT && (OUT_FORMAT !== 'pdf' || RASTER_PDF)) {
-  console.warn(`  ⚠ --paper/--orientation apply only to the vector .pdf export — ignoring for ${RASTER_PDF ? '--raster PDF' : `.${OUT_FORMAT}`}.`);
+// Only a non-PDF output drops the sheet, so only that is warned about. The message used to
+// fire for a --raster PDF too ("ignoring"), while the page branch applied the sheet, and it
+// called the paper-fit PDF "vector".
+if (PAPER_FIT && OUT_FORMAT !== 'pdf') {
+  console.warn(`  ⚠ --paper/--orientation apply only to .pdf output — ignoring for ${path.extname(outFile)}.`);
 }
 // --present writes PDF catalog hints. Scoped to `.html` deliberately: before this
 // change `deck.md out.html --present` produced a (mislabeled) PDF that DID carry the
