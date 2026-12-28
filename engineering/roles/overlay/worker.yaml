@@ -75,7 +75,7 @@ do:
       a summary misses the parts that do the work. `npm run evidence`, run every `local` row before the first
       grade; spawn one `checker` (Opus) for the code review, then give it the diff, the proof plan and the
       artifacts, not your grade; `SendMessage` the same checker to grade and for each round. The card names
-      it in `code_review` and `graded_by`, and carries `first_grade` and `plan:` rows. Then `npm run handoff -- close` and commit the removal (`queue:precheck` refuses
+      it in `code_review` and `graded_by`, and carries `first_grade`, `plan:` rows and the `browsers` table (or `no browser surface: <why>`). Then `npm run handoff -- close` and commit the removal (`queue:precheck` refuses
       while `handoffs.d/` is there); when `npm run queue:precheck` exits 0, `npm run card` posts the 🚦 card
       on the PR.
     rule: [engineering/workflow/pre-merge-card.md §🚦 Pre-merge card, engineering/workflow/pre-merge-card.md §Proof plan first, engineering/workflow/pre-merge-card.md §The raise loop, engineering/workflow/pre-merge-card.md §Who grades, engineering/hard-rules.md §#28]

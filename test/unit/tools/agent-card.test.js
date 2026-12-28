@@ -32,8 +32,10 @@ test('every shipped example renders, and no line is wider than the phone', () =>
       assert.ok(displayWidth(line) <= WIDTH, `${name}: "${line}" is ${displayWidth(line)} columns`);
     }
     assert.ok(r.text.startsWith('```\n'), `${name} opens with a fence`);
-    // A fleet board ends with its last card's link row, which must sit outside the fence.
-    if (name !== 'fleet') assert.ok(r.text.endsWith('\n```'), `${name} is fenced`);
+    // A fleet board ends with its last card's link row, and the 🚦 example with its browser table:
+    // both sit outside the fence, where a link can be clicked.
+    if (name === 'pre-merge') assert.ok(r.text.includes('\n```\n\n**Browsers**'), `${name} closes its fence before the browser table`);
+    else if (name !== 'fleet') assert.ok(r.text.endsWith('\n```'), `${name} is fenced`);
   }
 });
 

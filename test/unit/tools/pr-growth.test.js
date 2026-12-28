@@ -143,6 +143,7 @@ test('the pre-merge card renders a GROWTH section within the phone width', () =>
     raise_it: 'nothing outstanding', raised: 'none', first_grade: 'very high', code_review: 'checker agent',
     change: { what: 'w', why: 'w' },
     proof: { ran: 'r at a3c07a9' },
+    browsers: 'no browser surface: a test card',
     risk: { if_wrong: 'w', revert: 'r', left_behind: 'none' },
     growth: { base: 'origin/main', rows: [
       { kind: 'docs', added: 12345, removed: 6789, files: 123 },
