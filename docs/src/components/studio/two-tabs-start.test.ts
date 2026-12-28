@@ -186,6 +186,7 @@ function random(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5
 /** The deck a page opened after everything settled reads. */
 async function reopened(): Promise<string> {
 	for (const e of eds) e.attach();
+	for (const e of eds) await e.store.decksReady();
 	await settle();
 	for (const e of eds) await e.close();
 	const next = await openEd('next');
@@ -257,8 +258,6 @@ it.each([
 		let typed = 0;
 		do await openEd(String(eds.length + 1));
 		while ((inKey || opened === 'together') && eds.length < tabs);
-		// Before the merge has loaded, two edits a few characters apart can still overwrite each other, as before (#4618).
-		if (inKey && tabs === 3) for (const e of eds) await e.store.decksReady();
 		for (let step = 0; step < 14; step++) {
 			if (eds.length < tabs && rnd() < 0.3) {
 				if (opened === 'later') for (const e of eds) await e.store.deckVaultSettled();
@@ -455,6 +454,38 @@ it.each([true, false])('a line typed on full storage, then the deck deleted here
 	one.save();
 	await one.store.deckVaultSettled();
 	once((await new DeckVault({ vault: one.handle, slot: 7 }).readDeck(ID)) ?? '', ['early', 'later']);
+});
+
+it.each([true, false])('a deck in its key, another tab saves without this one\'s line: the line stays on screen and is in the deck (editor listens: %s)', async (listen) => {
+	await freshKeyDeck();
+	const [a, b] = [await openEd('1'), await openEd('2')];
+	if (listen) a.attach();
+	a.type('from A');
+	a.save();
+	// B has not heard of A's save, or is a tab of an older version: it writes its own whole text.
+	b.type('from B');
+	b.save();
+	a.type('more from A');
+	a.save();
+	expect(a.src()).toContain('from A');
+	b.type('more from B');
+	b.save();
+	await b.moveDecksIntoVault();
+	once(await reopened(), ['from A', 'more from A', 'from B', 'more from B']);
+});
+
+it('a tab opened on what another had saved to the key: neither one\'s lines are doubled', async () => {
+	await freshKeyDeck();
+	const a = await openEd('1');
+	a.type('from A');
+	a.save();
+	const b = await openEd('2');
+	a.type('more from A');
+	a.save();
+	b.type('from B');
+	b.save();
+	await a.moveDecksIntoVault();
+	once(await reopened(), ['from A', 'more from A', 'from B']);
 });
 
 it('one tab, a deck in its key: each save writes the text it was given, byte for byte', async () => {

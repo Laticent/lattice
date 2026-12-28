@@ -11,7 +11,6 @@ import { appendCheckpoint, type Checkpoint, checkpointBytes, clearCheckpoints, d
 import { bindShelf } from './deck-shelf-bridge';
 import { DECKS, deckSource, type StudioDeck } from './decks';
 import { asImageLook, DEFAULT_IMAGE_LOOK, DEFAULT_IMAGE_MODEL, type ImageLook } from './image-look';
-import { applyOnto } from './live/text-rebase';
 import { forgetSavedSlide, SAVED_SLIDE_KEY } from './saved-slide-core';
 import { COMMENTS_KEY_PREFIX, clearComments } from './slide-comments';
 import { sizeFromSource } from './slide-size';
@@ -427,18 +426,6 @@ export function loadSource(id: string): string | null {
 	// shelf hydrates). Null before that, and `saveSource` refuses such a deck until then (`deckLoaded`).
 	return shelfText(id);
 }
-/** What the editor's save of `source` writes to the deck's localStorage key. Another tab may have saved there since the text
- *  this editor stands on: then only what was typed here goes onto it. An edit too close to theirs goes through the vault's
- *  merge; before that has loaded, this tab's whole text is written, as it was before (#4618). */
-function ontoKey(id: string, source: string): string {
-	const at = openedText.get(id);
-	const held = read<string>(SRC_PREFIX + id);
-	// The usual case, before any tidying of line endings: nobody else wrote.
-	if (at === undefined || held === null || held === at) return source;
-	const now = normalizeSourceText(held);
-	if (now === at || now === source) return source;
-	return applyOnto(at, source, now) ?? ioMod?.threeWayText(at, source, now) ?? source;
-}
 /**
  * Persist a deck's edited source. False when the browser refused the write — a full localStorage,
  * most often — and every `onSourceWriteError` listener hears why. This used to be swallowed, so a
@@ -453,8 +440,7 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
 	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
-	const text = opts.fromShell ? ontoKey(id, source) : source;
-	const raw = JSON.stringify(text);
+	const raw = JSON.stringify(source);
 	let error = writeOrError(SRC_PREFIX + id, raw);
 	// The saved slide (saved-slide.ts) is a disposable cache of about 100 KB: a deck's text always outranks it.
 	if (error !== null) {
@@ -463,10 +449,13 @@ export function saveSource(id: string, source: string, opts: { fromShell?: boole
 	}
 	if (error === null) {
 		// Another tab may move this key into the vault: what is typed next here is built on this text, not on the one opened.
-		openedText.set(id, source);
+		if (openedText.has(id)) {
+			const [first = openedText.get(id) ?? source, ...later] = keyTexts.get(id) ?? [];
+			keyTexts.set(id, [first, ...later.slice(1 - Math.max(2, Math.min(40, KEY_CHARS / source.length))), source]);
+			openedText.set(id, source);
+		}
 		// Read back through `loadSource`, which normalizes: name the deck from the same text.
-		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(text), opts.pages) });
-		if (text !== source && openDeckId() === id) for (const fn of mergedListeners) fn({ deckId: id, from: source, text });
+		recordListTitles({ [id]: listEntry(raw.length, normalizeSourceText(source), opts.pages) });
 		return true;
 	}
 	reportSourceWriteError(id, error);
@@ -608,6 +597,11 @@ const vaultText = new Map<string, string>();
  *  here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
+/** A deck still in its localStorage key, which every tab writes whole: the text this tab opened and the ones it wrote,
+ *  oldest first. Once the deck is in the vault, the newest of them its text holds is where this tab's edits start (#4618). */
+const keyTexts = new Map<string, string[]>();
+/** At most this many characters of them for a deck, so a very large one keeps only its last few. */
+const KEY_CHARS = 4_000_000;
 /** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
 function fnv(text: string): string {
 	let h = 0x811c9dc5;
@@ -832,13 +826,12 @@ export function onDeckMerged(fn: (e: DeckMerged) => void): () => void {
 	// What was heard before anyone listened: the editor has not shown it, and its next save would delete it (#4618).
 	const id = openDeckId();
 	const e = id === undefined ? undefined : shelf.get(id);
-	if (id !== undefined && e && e.base !== e.text) fn({ deckId: id, from: e.base, text: e.text });
+	if (id !== undefined && e) fn({ deckId: id, from: e.base, text: e.text });
 	return () => mergedListeners.delete(fn);
 }
 export function acceptDeckText(id: string, text: string): void {
 	const e = shelf.get(id);
 	if (e && e.text === text) e.base = text;
-	if (!e && hasLegacySource(id)) openedText.set(id, text);
 }
 
 // The vault side, on first use.
@@ -920,7 +913,7 @@ export const shelfInternals = {
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
-	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	shelf, vaultText, openedText, keyTexts, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
 	openedUnsaved: (e: IndexEntry) => {
 		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));
@@ -1038,6 +1031,7 @@ export function resetShelfForTests(): void {
 	shelf.clear();
 	vaultText.clear();
 	openedText.clear();
+	keyTexts.clear();
 	unmarked.clear();
 	shelfVault = 'unknown';
 	bootSeeded = false;
@@ -1196,6 +1190,8 @@ export function deckMetaFor(id: string): string {
 export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
 	if (stored != null) {
+		keyTexts.delete(deck.id);
+		if (hasLegacySource(deck.id)) openedText.set(deck.id, stored); // over what its key holds now
 		acceptDeckText(deck.id, stored); // the editor shows this text from here on, so its next save starts from it (#4618)
 		return stored;
 	}
