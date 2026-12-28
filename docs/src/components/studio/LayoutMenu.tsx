@@ -22,6 +22,8 @@ import { Check, LayoutTemplate } from 'lucide-react';
 import * as React from 'react';
 import { PanelBody, PanelHeader, PanelSheet } from '@/components/ui/panel';
 import { PersistentSurface, usePersistentIds } from '@/components/ui/persistent-surface';
+import type { DeckIndex } from '@/lib/deck-outline';
+import { type UnitId, unitText } from '@/lib/fuoco/outline';
 import { notify, notifyAction } from '@/lib/notify';
 import { cn } from '@/lib/utils';
 import type { SingleSlideOptions } from '@/playground/single-slide-render';
@@ -295,40 +297,24 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 // 1,179 bytes into the Studio's startup script (docs/route-budget.json); here it loads with the menu.
 
 type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string;
-	/** The deck's slides as the menu showed them last. */
-	slides: string[];
-	/** Its slide was deleted. */
-	gone?: boolean };
+	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
+	id: UnitId };
 
-const only = (slides: string[], text: string) => slides.includes(text) && slides.indexOf(text) === slides.lastIndexOf(text);
-
-/** Keep `v` on the slide the menu is open on, wherever a co-editor's slides move it. False when that slide was deleted.
- *  Its words name it only when no other slide has them, then and now: a pick made here changes the slide too, and its twin
- *  is not it. */
-export function followSlide(v: { index: number; slides: string[] }, slides: string[]): boolean {
-	const was = v.slides;
-	const mine = was[v.index] ?? '';
-	v.slides = slides;
-	if (was === slides || slides[v.index] === mine) return true;
-	if (only(was, mine) && only(slides, mine)) v.index = slides.indexOf(mine);
-	// Fewer slides, and another one stands in its place.
-	else if (slides.length < was.length && was.includes(slides[v.index] ?? mine)) return false;
-	return true;
+/** The visit, on its slide wherever a co-editor's slides move it, or null when that slide was deleted. */
+function followed(v: Visit | null, deck: Pick<DeckIndex, 'units'>): Visit | null {
+	const at = v ? deck.units.findIndex((u) => u.id === v.id) : -1;
+	if (!v || at < 0) return null;
+	v.index = at;
+	return v;
 }
 
-/** The visit, on its slide, or null when that slide was deleted. */
-function followed(v: Visit | null, slides: string[]): Visit | null {
-	if (v && !followSlide(v, slides)) v.gone = true;
-	return v?.gone ? null : v;
-}
-
-export function LayoutMenuHost({ req, onDone, compose, slides, components, frontMatter, axes, phone, preview }: {
+export function LayoutMenuHost({ req, onDone, compose, deck, components, frontMatter, axes, phone, preview }: {
 	/** The open request, or null when the menu is closed. */
 	req: LayoutRequest | null;
 	onDone: () => void;
 	compose: React.RefObject<ComposeHandle | null>;
-	/** The deck's slides as source chunks, by full-deck index (Compose's index). */
-	slides: string[];
+	/** The deck. Its slides have the numbers Compose gives them. */
+	deck: DeckIndex;
 	components: LayoutEntry[];
 	frontMatter: string;
 	/** The vocabulary's exclusive axes: `applyVariant`'s fallback after a component's own. */
@@ -337,14 +323,15 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 	preview: LayoutMenuProps['preview'];
 }) {
 	const visit = React.useRef<Visit | null>(null);
-	const slidesNow = React.useRef(slides);
-	slidesNow.current = slides;
+	const slides = React.useMemo(() => deck.units.map((_, i) => unitText(deck, i)), [deck]);
+	const now = React.useRef({ deck, slides });
+	now.current = { deck, slides };
 	// A new request starts a visit: what the slide was, so the visit can be put back in one step.
 	if (req && visit.current?.req !== req) {
 		const info = compose.current?.layoutOf(req.slideIndex);
-		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', slides, startCls: info.current } : null;
+		visit.current = info ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', startCls: info.current, id: deck.units[req.slideIndex]?.id } : null;
 	}
-	const v = req ? followed(visit.current, slides) : null;
+	const v = req ? followed(visit.current, deck) : null;
 	// Gone between the tap and the open (the slide was deleted or locked): nothing to show.
 	React.useEffect(() => {
 		if (req && !v) onDone();
@@ -406,15 +393,15 @@ export function LayoutMenuHost({ req, onDone, compose, slides, components, front
 		const done = visit.current;
 		visit.current = null;
 		onDone();
-		if (!done || done.gone) return;
-		const end = slidesNow.current[done.index];
+		if (!done || !followed(done, now.current.deck)) return;
+		const end = now.current.slides[done.index];
 		if (end === undefined || end === done.start) return;
 		const cls = getClassTokens(end)[0] ?? 'content';
 		notifyAction(`Slide ${done.index + 1} is now ${cls}.`, {
 			label: 'Undo',
 			onClick: () => {
 				// Only while the slide is as the menu left it: an Undo here must never take back typing done since.
-				const ok = slidesNow.current[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
+				const ok = followed(done, now.current.deck) && now.current.slides[done.index] === end && compose.current?.restoreLayout(done.index, done.original);
 				if (!ok) notify("That slide changed, so the layout wasn't undone.");
 			},
 		});

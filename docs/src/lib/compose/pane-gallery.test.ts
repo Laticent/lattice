@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { History } from '@/lib/filo';
 import { deckToDoc, emitDeck, initBaseline } from './deck-doc';
 import { historyTransaction } from './filo-history';
-import { applyPaneChoice, PANE_REFUSAL, paneBodyRange, paneFit, paneMarkerGuard, paneStarter, slidePanes, starterEditable } from './pane-model';
+import { applyPaneChoice, PANE_REFUSAL, paneBodyRange, paneFit, paneMarkerGuard, paneStarter, slidePanes, slideSince, starterEditable } from './pane-model';
 import { marksOf, paneNeedsFrom } from './pane-needs';
 
 const DIST = join(__dirname, '../../../../dist/docs');
@@ -254,3 +254,20 @@ describe('a refused edit says why', () => {
 	});
 });
 
+describe('the slide a gallery was opened on, after a co-editor changed the deck', () => {
+	const TWO = SLIDE.replace('First pane', 'Mine');
+	const docOf = (...slides: string[]) => deckToDoc(slides.join('\n\n---\n\n'));
+	const since = (was: string[], is: string[]) => slideSince({ slideIndex: 1, doc: docOf(...was) }, docOf(...is));
+	const was = ['# One', TWO, '# Three'];
+	it('is found again under its new number, and stays when it is edited', () => {
+		expect(since(was, ['# New', '# One', TWO, '# Three'])).toBe(2);
+		expect(since(was, [TWO, '# One', '# Three'])).toBe(0);
+		expect(since(was, ['# One', TWO.replace('A point', 'Edited'), '# Three'])).toBe(1);
+	});
+	it('is gone when it was deleted, whatever stands in its place', () => {
+		expect(since(was, ['# One', '# Three'])).toBeNull();
+		expect(since(was, ['# One', '# Three\n\nEdited.'])).toBeNull();
+		expect(since(was, ['# One'])).toBeNull();
+		expect(since(['# One', TWO, TWO], ['# New', '# One', TWO, TWO])).toBeNull();
+	});
+});

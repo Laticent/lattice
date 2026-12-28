@@ -27,8 +27,8 @@ import { classFields } from '../../../../lib/core/meta-comment.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
 import { switchOn } from '../../../../lib/core/switches.mjs';
 import chromeGenerated from '../../../../lib/packages/chrome.generated.js';
-import { splitSlides } from '../../lib/deck-lint';
-import { getFrontMatter, stripFrontMatter } from '../../lib/front-matter';
+import { getFrontMatter } from '../../lib/front-matter';
+import type { UnitId } from '../../lib/fuoco/outline';
 import { activeMotionSpeed, activeMotionStyle, MOTION_SPEED_ENTRIES, MOTION_STYLE_ENTRIES } from '../../lib/motion-catalog';
 import { canEditClass, getClassTokens, readClassDirective, setClassTokens, setGroupToken, toggleToken } from '../../lib/slide-directives';
 import { autoSelected, type CatalogGroup, type CatalogOption, CatalogSelect, catalogOptions, withAutoHead } from './CatalogSelect';
@@ -98,6 +98,8 @@ export type SlideContextBodyProps = {
 	onMutate: (fn: (chunk: string) => string, from?: { on: string; at: number }) => void;
 	/** In a live session: keep `source` findable, so an edit started on it still lands on its slide (live-controller.ts). */
 	pin?: (source: string) => void;
+	/** The slide's own id in the Studio's index: it goes with the slide to a new number, and dies with it. */
+	unit?: UnitId;
 	/** Grouped (sections behind a strip) or list (every section in one scroll). Owned by
 	 *  the shell and shared with the deck scope — one panel's view choice is the other's
 	 *  too. The SETTER is not passed: the toggle that writes it lives in the scope banner,
@@ -280,24 +282,23 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const FINISH_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
 const TONE_SWATCH: Record<string, string> = { 'tone-pass': 'var(--pass,#2e6f00)', 'tone-warn': 'var(--warn,#9a6a00)', 'tone-fail': 'var(--fail,#b3261e)', 'tone-skip': 'var(--text-muted)' };
 
-/** Whether `chunk` was already another slide of `was`, and now stands where a slide that was deleted or moved stood. */
-const tookPlace = (was: string, chunk: string) => splitSlides(stripFrontMatter(was)).includes(chunk.trim());
-
 /** LIVE: the deck, and the slide in it, that an edit in this panel was started on. A co-editor can add a slide above while a
  *  field is open. The panel can then show another slide, or the same one under a new number, and the edit still belongs to the
  *  one it was started on. Gone after each write, and when the author goes to another slide. */
-function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk }: SlideContextBodyProps) {
+function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk, unit }: SlideContextBodyProps) {
 	const editOn = React.useRef<{ on: string; at: number; slide: string } | undefined>(undefined);
 	// Counts the slides shown. The same slide under a new number is not another one, so what is typed in a field stays.
-	const shown = React.useRef({ slideNumber, chunk, source, visit: 0, slide: 0 });
-	if (shown.current.slideNumber !== slideNumber && !(pin && shown.current.chunk === chunk)) {
+	const shown = React.useRef({ slideNumber, unit, visit: 0, slide: 0 });
+	const another = shown.current.unit !== unit;
+	const moved = shown.current.slideNumber !== slideNumber;
+	// The slide a reset would put back.
+	if (pin ? another : moved) shown.current.slide++;
+	// What is typed in a field stays while the number does: its slide was deleted, and the words are still about that one.
+	if (moved && (another || !pin)) {
 		shown.current.visit++;
-		shown.current.slide++;
 		editOn.current = undefined;
 	}
-	// A co-editor deleted the slide, and the next one stands in its place. What is typed in a field stays, still about that slide.
-	else if (pin && shown.current.chunk !== chunk && tookPlace(shown.current.source, chunk)) shown.current.slide++;
-	Object.assign(shown.current, { slideNumber, chunk, source });
+	Object.assign(shown.current, { slideNumber, unit });
 	return {
 		visit: shown.current.visit,
 		slide: shown.current.slide,

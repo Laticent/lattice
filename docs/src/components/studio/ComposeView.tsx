@@ -27,7 +27,7 @@ import { type InlineKernels, inlineObjectsPlugin, isSilentPass, normalizeDeck, t
 import { insertLineBreak } from '@/lib/compose/line-break-command';
 import { linkAt, linkBlocker, selectedLink, startLink } from '@/lib/compose/link-commands';
 import { markdownClipboardPlugin } from '@/lib/compose/markdown-clipboard';
-import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, starterEditable } from '@/lib/compose/pane-model';
+import { addPaneTitle, applyPaneChoice, type PaneChoice, type PaneDirection, type PaneInfo, paneChoices, paneFit, paneLabel, paneMarkerGuard, paneOwnsTitles, paneStarter, slidePanes, slideSince, starterEditable } from '@/lib/compose/pane-model';
 import { type PaneCatalogRow, paneNeedsFrom } from '@/lib/compose/pane-needs';
 import { takePendingSelection } from '@/lib/compose/pending-selection';
 import { applyPaint, drawnFromSettings, drewSection, headingOf, PaintMemo, PILL_SELECTOR, pillLabel, readSlidePaint, rowsOf, rowTexts, sameLabels, shapeKey } from '@/lib/compose/pill-context';
@@ -611,8 +611,8 @@ export type PanePick = { cls: string; modifiers: string[]; skeleton: string | nu
  *  candidate would do to the pane's content. StudioShell renders the gallery; Compose applies the pick. */
 export type PaneRequest = {
 	slideIndex: number;
-	/** The slide as it was when the gallery opened: a co-editor's slides can move it to another number. */
-	slide: PMNode;
+	/** The deck as it was when the gallery opened: a co-editor can move its slide to another number, or delete it. */
+	doc: PMNode;
 	paneIndex: number;
 	/** "Left pane", "Bottom pane" — the gallery's heading. */
 	where: string;
@@ -3624,12 +3624,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		},
 		applyPane(req: PaneRequest, pick: PanePick) {
 			const v = viewRef.current;
-			if (!v || req.slideIndex >= v.state.doc.childCount) return null;
-			const same: number[] = [];
-			v.state.doc.forEach((slide, _, i) => {
-				if (slide.eq(req.slide)) same.push(i);
-			});
-			const at = same.length === 1 ? same[0] : req.slideIndex;
+			if (!v) return null;
+			const at = slideSince(req, v.state.doc);
+			if (at === null) {
+				notify('Your change clashed with another edit. Check and try again.', { tone: 'error' });
+				return null;
+			}
 			let slidePos = 0;
 			for (let i = 0; i < at; i++) slidePos += v.state.doc.child(i).nodeSize;
 			// The starter keeps a closing blockquote only for a component that reads one as its own
@@ -3976,7 +3976,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// the gallery shows what the slide says, and lint:deck already names the misfit.
 		if (!choices.includes(pane.cls)) choices.push(pane.cls);
 		const fitOf = paneFit(slide, info, paneIndex, paneNeedsRef.current || {}, document);
-		opener({ slideIndex, slide, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
+		opener({ slideIndex, doc: v.state.doc, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
 	}, []);
 	// The live source, for the door's fallback (the tag this deck already uses most) and
 	// for the picker's "In this deck" group. A ref, not a dep: the NodeView factory is

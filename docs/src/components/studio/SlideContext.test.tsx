@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAuthoring } from '@/playground/authoring-door.js';
+import type { UnitId } from '../../lib/fuoco/outline';
 import { getClassTokens } from '../../lib/slide-directives';
 import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
@@ -674,8 +675,8 @@ describe('a field left open in a live session', () => {
 		const onMutate = vi.fn();
 		const pin = vi.fn();
 		const onResetChange = vi.fn();
-		const at = (chunk: string, slideNumber: number, source: string) => (
-			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+		const at = (chunk: string, slideNumber: number, source: string, unit = chunk.split('\n')[0]) => (
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
 		);
 		const view = render(at(mine, 1, mine));
 		await goTab('Asides');
@@ -730,10 +731,23 @@ describe('a field left open in a live session', () => {
 	it('has nothing to reset on the slide that took the place of a deleted one', async () => {
 		const p = await live();
 		p.show(mine, 1, `${mine}\n\n---\n\n${theirs}`);
-		p.show(theirs, 1, theirs);
+		// They edited it in the same moment.
+		p.show(`${theirs}\n\nEdited.`, 1, `${theirs}\n\nEdited.`);
 		expect(p.reset()).toBe(false);
 		// An edit of the slide itself can be reset.
 		p.show(`${theirs}\n\nMore.`, 1, `${theirs}\n\nMore.`);
 		expect(p.reset()).toBe(true);
+	});
+
+	it('can still be reset when an edit makes it read like the next slide', async () => {
+		const p = await live();
+		p.show(theirs, 1, `${theirs}\n\n---\n\n${theirs}`, mine);
+		expect(p.reset()).toBe(true);
+	});
+
+	it('has nothing to reset on another slide the author went to', async () => {
+		const p = await live();
+		p.show(theirs, 2, `${mine}\n\n---\n\n${theirs}`);
+		expect(p.reset()).toBe(false);
 	});
 });
