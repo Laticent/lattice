@@ -143,6 +143,8 @@ Live: Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo) is writing #4726 then #4723 (1.0
 Witnesses: playground-map:391, stage-window:779, payload-elision.oracle, chat-liveness "Thinking", the Logo-field test at 5×, one Firefox SIGSEGV, the 12-26 build hang, the 12-27 Calco tsc death.
 NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgents/get_session for Perf 5; if #4726 or #4723 has a card, verify it (head = card sha, checks green, comment unedited) and send the command center "card ready #N <sha>"; then check the latest Studio nightly (gh api repos/Laticent/feybon/actions/workflows/<studio nightly>/runs) and give every new red one owner.
 
+12-28 22:48Z. Perf 5 carries #4731 (fixes #4726), #4740 (fixes #4723) and #4736 (slow-Mac preview step) after the reset; its checkpoint is https://github.com/Laticent/feybon/pull/4731#issuecomment-8166471447. CI is green on #4731; its second Mac run and #4740's checker and Mac run are in progress. All of the desk's started sessions are archived.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -178,6 +180,7 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 - 2026-12-28 ~11:46Z, via command center: replaces the progress half of the pick above (show-progress turned out to be a no-op in checkout v4): "Guard alone (Recommended)": A only (1000 → 1000000), drop progress; the gotcha records why the log is silent.
 - 2026-12-28 ~18:15Z, via command center (asked at 83% usage how to cut back): "we keep going but make sure work is planned and executed so it can be continued with minimal effort. We breakdown tasks into manageable subtasks?" Standing: every session keeps ≤30-min subtasks, each ending at a pushed checkpoint; the NEXT one is written for a fresh session; task tags current. Relayed to every live started session.
 - 2026-12-28 ~21:16Z, via command center: preview-engine-load-failure:154 [gecko] (possible lost Retry click): "After 1.0 (Recommended)", held. The release desk counts #4726/#4723 (red iOS suites) as 1.0.0 gate items; Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo) writes both.
+- 2026-12-28 ~22:43Z, via command center: "at 97% every session should checkpoint. a sessions nearly done and can finish before 100% can keep going and finish up." The usage reset is 2027-01-03 12:00Z.
 
 ## Open questions
 None of the desk's own.
