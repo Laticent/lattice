@@ -30,7 +30,8 @@ a slide counts as clipped when the runtime's watcher stamps `section.overflow`. 
 720), so any difference in the viewer's rendering clips it. **I could not reproduce why the phone drew the text larger.**
 Chromium's mobile emulation draws the slide at design size. iOS Safari's text autosizing is the usual source (long text
 blocks grow, headings do not, which is what the screenshot shows) and the preview frame did not opt out, so it now sets
-`text-size-adjust: 100%`. That is a hypothesis. **UNVERIFIED on iOS.**
+`text-size-adjust: 100%`. That was a hypothesis then. **Confirmed 2026-12-28 on the iPhone Simulator** (Safari 26.5, #4690):
+without the rule Safari enlarged 174 of 306 words in the Playground's preview, and with it none.
 
 Body type is a design constant; only `venue:` changes it. Nothing here scales it, and an earlier pass of this work that
 stress-tested slides with enlarged text was a probe of the unreproduced symptom, not a method, so none of its numbers are
@@ -78,7 +79,8 @@ paragraphs while it runs out of height.
   A longer card pulls its page to two across or one, and the rest pack greedily around it.
 - The footer `claim-hero` hides said "Anti-patterns · <name>"; the heading already names the layout.
 - Five manifests' longest anti-patterns were trimmed (`kpi` 152 words, `gantt` 86, `topic` 81, `state-chart` 74, `math`).
-- The preview frame sets `text-size-adjust: 100%`. Preview only; no export byte changes.
+- The preview frame sets `text-size-adjust: 100%`. Preview only; no export byte changes. (Since #4690 the rule is in `slideBox()`,
+  which the export page, Present and the Playground share, so it reaches exports too.)
 
 ## Result
 
@@ -87,7 +89,7 @@ tolerance band.** Cards-per-slide: 1 slide holds a single card.
 
 ## Open
 
-- **Verify the iOS cause** on a real iPhone: open `?c=statute-stack&view=read&s=anti-patterns` with and without the
-  frame rule.
+- The iOS cause is confirmed on the Simulator only. A real iPhone is still **UNVERIFIED**: open
+  `?c=statute-stack&view=read&s=anti-patterns` there.
 - `list` and `rows` stress slides clip at design size. Both were already in the baseline.
 - The showcase budgets for authors are in `design/skills/layout-showcase.md`.
