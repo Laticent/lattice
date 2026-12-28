@@ -1,0 +1,5 @@
+import { transform } from '/home/user/feybon/docs/node_modules/esbuild/lib/main.js'; import fs from 'node:fs';
+for (const [n, root] of [['main', '/tmp/claude-0/s/542513059597/scratchpad/m2/docs'], ['off', '/home/user/feybon/docs']]) for (const f of ['studio-store.ts', 'deck-shelf-io.ts', 'deck-shelf-shell.ts', 'chat-store.ts', 'StudioShell.tsx']) {
+  const s = fs.readFileSync(`${root}/src/components/studio/${f}`, 'utf8').replace(/import \{ twoTabFix \} from '\.\/two-tab-fix';/, '');
+  const o = await transform(s, { loader: f.endsWith('x') ? 'tsx' : 'ts', minifySyntax: true, jsx: 'automatic', define: { twoTabFix: 'false' } });
+  fs.writeFileSync(`/tmp/claude-0/s/542513059597/scratchpad/st-${n}-${f}.js`, o.code); }

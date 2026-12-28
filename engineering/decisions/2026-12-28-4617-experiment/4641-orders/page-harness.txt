@@ -1,0 +1,260 @@
+// @vitest-environment node
+// Two tabs opened on one saved deck, typed in before each has read the vault or before its editor listens for the other
+// (#4618). Each tab runs its own copy of the store and the shell's own listener (deck-shelf-shell `startShelf`) over one
+// storage, one vault and one set of Web Locks, as two browser tabs do. Its editor keeps its own text.
+import 'fake-indexeddb/auto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { build } from 'esbuild';
+import { beforeAll, expect, it } from 'vitest';
+import { memoryBlobs, memoryIndex, memoryLocks, openVault, type VaultHandle } from '@/lib/vault';
+import { installMemoryStorage } from '@/test/memory-storage';
+import { dropCheckpoints } from './checkpoint-store';
+import { DeckVault } from './deck-vault';
+
+const mem = installMemoryStorage();
+const ID = 'deck-a';
+const START = '# Alpha\n\n## S1\n\nx\n\n## S2\n\ny\n';
+
+/** Web Locks shared by every tab: exclusive, in order, freed when the work ends or the tab that asked closes. */
+function webLocks() {
+	type Ask = { name: string; tab: object; run: () => void };
+	const held = new Map<string, Ask>();
+	let line: Ask[] = [];
+	const next = (name: string) => {
+		held.delete(name);
+		const ask = line.find((a) => a.name === name);
+		if (!ask) return;
+		line = line.filter((a) => a !== ask);
+		ask.run();
+	};
+	const forTab = (tab: object) => ({
+		request(name: string, a: unknown, b?: unknown): Promise<unknown> {
+			const fn = (b ?? a) as (lock: unknown) => unknown;
+			const { ifAvailable, signal } = (b ? a : {}) as { ifAvailable?: boolean; signal?: AbortSignal };
+			if (held.has(name) && ifAvailable) return Promise.resolve(fn(null));
+			return new Promise((resolve, reject) => {
+				if (signal?.aborted) return reject(signal.reason);
+				const ask: Ask = {
+					name,
+					tab,
+					run() {
+						held.set(name, ask);
+						Promise.resolve()
+							.then(() => fn({ name }))
+							.then(resolve, reject)
+							.finally(() => held.get(name) === ask && next(name));
+					},
+				};
+				signal?.addEventListener('abort', () => {
+					if (!line.includes(ask)) return;
+					line = line.filter((x) => x !== ask);
+					reject(signal.reason);
+				});
+				if (held.has(name)) line.push(ask);
+				else ask.run();
+			});
+		},
+		query: async () => ({ held: [...held.keys()].map((name) => ({ name })) }),
+	});
+	const close = (tab: object) => {
+		line = line.filter((a) => a.tab !== tab);
+		for (const [name, a] of [...held]) if (a.tab === tab) next(name);
+	};
+	return { forTab, close };
+}
+
+const HERE = import.meta.dirname;
+/** How many turns an `import()` of the vault half takes, each time: the site's loader needs some even for a loaded module
+ *  (50 ms in a trace, #4618), and a bundle for a test needs none. */
+let importTurns = () => 0;
+/** Every text a save started from that no save had put in the deck yet: its edits would go in twice. */
+let strayBases: string[] = [];
+const deckTexts = new Set<string>();
+let code = ''; const codes: Record<string, string> = {}; let nav: object = {};
+async function bundle(HERE: string) {
+	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell';`;
+	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' }, plugins: [{
+		name: 'as-on-the-site',
+		setup(b) {
+			const change = (file: RegExp, from: string, to: string) => b.onLoad({ filter: file }, async ({ path: at }) => {
+				const text = await readFile(at, 'utf8');
+				expect(text.split(from), at).toHaveLength(2);
+				return { contents: text.replace(from, to), loader: 'ts' };
+			});
+			change(/studio-store\.ts$/, "import('./deck-shelf-io').then(", "late().then(() => import('./deck-shelf-io')).then(");
+			change(/deck-vault\.ts$/, 'const { merged, delta } = localSave(open.doc, base, next);', 'const was = docText(open.doc); const { merged, delta } = localSave(open.doc, base, next); saved(was, base, next, merged);');
+		},
+	}] });
+	return `${out.outputFiles[0].text}\nreturn tab;`;
+}
+beforeAll(async () => { codes.main = await bundle('/tmp/claude-0/s/542513059597/scratchpad/m2/docs/src/components/studio'); codes.mine = await bundle(import.meta.dirname); }, 60000);
+type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
+/** One tab's own `sessionStorage`: the store keeps this tab's startup copy there. */
+function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+	const own = new Map<string, string>();
+	return { getItem: (k) => own.get(k) ?? null, setItem: (k, v) => void own.set(k, String(v)), removeItem: (k) => void own.delete(k) };
+}
+const pages = new Set<EventTarget>();
+/** `localStorage`, which tells every other page of a change, a task later, as a browser does. */
+function storageOf(page: EventTarget): Storage {
+	const tell = (key: string, oldValue: string | null, newValue: string | null) => {
+		if (oldValue === newValue) return;
+		for (const other of pages) if (other !== page) setImmediate(() => pages.has(other) && other.dispatchEvent(Object.assign(new Event('storage'), { key, oldValue, newValue })));
+	};
+	const over: Partial<Storage> = {
+		setItem(key, value) {
+			const was = mem.get(key) ?? null;
+			localStorage.setItem(key, value);
+			tell(key, was, String(value));
+		},
+		removeItem(key) {
+			const was = mem.get(key) ?? null;
+			localStorage.removeItem(key);
+			tell(key, was, null);
+		},
+	};
+	return new Proxy(localStorage, { get: (t, k) => Reflect.get(over, k) ?? Reflect.get(t, k) });
+}
+/** The store as a page of its own: its own `document`, page events and module state. */
+function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string }): Page {
+	const own = {
+		addEventListener: page.addEventListener.bind(page),
+		removeEventListener: page.removeEventListener.bind(page),
+		document: doc,
+		window: page,
+		navigator: { locks: locks.forTab(page), ...nav },
+		sessionStorage: tabStorage(),
+		localStorage: storageOf(page),
+		late: () => tick(importTurns()),
+		saved: (was: string, base: string, next: string, merged: string) => {
+			deckTexts.add(was);
+			if (!deckTexts.has(base)) strayBases.push(base);
+			for (const t of [next, merged]) deckTexts.add(t);
+		},
+	};
+	return new Function(...Object.keys(own), code)(...Object.values(own)) as Page;
+}
+
+
+type Ed = Page & { n: string; src: () => string; type: (line: string) => void; edit: (from: string, to: string | null) => void; save: () => void; attach: () => void; attached: () => boolean; handle: VaultHandle; close: () => Promise<void>; /** Its vault work waits until the returned call, or its writes fail until then. */ stall: (how: 'wait' | 'fail') => () => void };
+let locks: ReturnType<typeof webLocks>;
+let shared: { blobs: ReturnType<typeof memoryBlobs>; index: ReturnType<typeof memoryIndex>; locks: ReturnType<typeof memoryLocks> };
+let eds: Ed[]; let run = 0;
+const tick = async (n: number) => { for (let i = 0; i < n; i++) await (i % 4 === 3 ? new Promise((r) => setImmediate(r)) : Promise.resolve()); };
+/** A second deck, which a starting tab reads after the first, and what that read waits for. */
+const LATER = 'deck-b';
+let laterRead = (_tab: string): Promise<unknown> => Promise.resolve();
+async function laterDeck(): Promise<void> {
+	const seed = await openVault({ ...shared });
+	await new DeckVault({ vault: seed, slot: 9 }).save(LATER, '', '# Beta\n');
+	await seed.close?.();
+}
+async function openEd(n: string): Promise<Ed> {
+	const page = new EventTarget();
+	pages.add(page);
+	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+	const handle = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
+	let stalled: 'wait' | 'fail' | null = null;
+	let resume = () => {};
+	let resumed = Promise.resolve();
+	let closed = false;
+	const vault = new Proxy(handle, {
+		get(t, k) {
+			const v = Reflect.get(t, k);
+			if (typeof v !== 'function') return v;
+			if (!['write', 'read', 'list', 'deviceId'].includes(String(k))) return v.bind(t);
+			return async (...args: unknown[]) => {
+				if (stalled === 'fail' && k === 'write') throw new DOMException('full', 'QuotaExceededError');
+				await resumed;
+				if (k === 'read' && args[0] === `Decks/${LATER}.md`) await laterRead(n);
+				if (closed) throw new Error('the tab is closed');
+				return v.apply(t, args);
+			};
+		},
+	});
+	own.pinStudioVault(vault as never);
+	const { store } = own;
+	const shown = store.loadSource(ID) != null;
+	let source = shown ? store.deckSourceFor({ id: ID } as never) : '';
+	// As the page does: the first render names the open deck, so the later save of the slide writes no cache of its own.
+	store.loadBootDeck();
+	store.saveActiveDeck(ID, 0);
+	let dirty = false, on = false;
+	const save = () => { if (dirty) { dirty = false; store.saveSource(ID, source, { fromShell: true }); } };
+	const ed: Ed = { ...own, n, handle, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
+		stall(how) {
+			stalled = how;
+			if (how === 'wait') resumed = new Promise<void>((r) => { resume = r; });
+			return () => { stalled = null; resume(); };
+		}, src: () => source, save, attached: () => on,
+		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
+		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
+		attach() { if (on) return; on = true; own.startShelf({ deckId: () => ID, owner: () => ID, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, bootShown: shown, load: undefined as never }); },
+	};
+	eds.push(ed);
+	return ed;
+}
+const count = (text: string, line: string) => text.split('\n').filter((l) => l === line).length;
+async function freshDeck(): Promise<void> {
+	mem.clear(); pages.clear(); run++; eds = []; locks = webLocks();
+	shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
+	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false, vault: true }]));
+	const seed = await openVault({ ...shared });
+	await new DeckVault({ vault: seed, slot: 9 }).save(ID, '', START);
+	await seed.close?.();
+	await dropCheckpoints(ID);
+	const first = await openEd('0'); await first.store.decksReady(); await first.store.deckVaultSettled(); await tick(20); if (first.store.loadSource(ID) !== START) throw new Error('setup'); await first.close(); eds = [];
+}
+
+/** Until no tab has a save under way: one tab's landing reaches the others as a message, and hearing it can make them save. */
+const settle = async (save = true) => { for (let i = 0; i < 4; i++) { for (const e of eds) { if (save) e.save(); await e.store.deckVaultSettled(); } await tick(40); } };
+function random(seed: number) { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** The deck a page opened after everything settled reads. */
+async function reopened(): Promise<string> {
+	for (const e of eds) e.attach();
+	for (const e of eds) await e.store.decksReady();
+	await settle();
+	for (const e of eds) await e.close();
+	const next = await openEd('next');
+	await next.store.decksReady();
+	await next.store.deckVaultSettled();
+	return next.store.loadSource(ID) ?? '';
+}
+const once = (deck: string, lines: string[]) => expect(Object.fromEntries(lines.map((l) => [l, count(deck, l)])), deck).toEqual(Object.fromEntries(lines.map((l) => [l, 1])));
+
+
+import fs from 'node:fs';
+const arms: Record<string, [string, object]> = { main: ['main', {}], main2: ['main', {}], off: ['mine', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', platform: 'iPhone', maxTouchPoints: 5 }], on: ['mine', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', platform: 'Linux', maxTouchPoints: 0 }] };
+async function play(arm: string, seed: number): Promise<{ trace: string[]; bad: string }> {
+	[code, nav] = [codes[arms[arm][0]], arms[arm][1]];
+	const R = random(seed), ids = random(seed ^ 0x55aa); const real = [Math.random, crypto.randomUUID, crypto.getRandomValues] as const;
+	Math.random = ids; const hex = (n: number) => Array.from({ length: n }, () => Math.floor(ids() * 16).toString(16)).join('');
+	crypto.randomUUID = (() => `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`) as never;
+	crypto.getRandomValues = ((x: Uint8Array) => { for (let i = 0; i < x.length; i++) x[i] = Math.floor(ids() * 256); return x; }) as never;
+	try {
+		importTurns = () => 0; laterRead = () => Promise.resolve(); await freshDeck(); const slow = R() < 0.5 ? 0 : Math.floor(R() * 30); importTurns = () => slow;
+		const trace: string[] = []; const lines: string[] = []; let k = 0; const free = new Map<Ed, () => void>();
+		const snap = (what: string) => trace.push(`${what} | ${eds.map((e) => e.src()).join('~')} | ${JSON.stringify([...mem].filter(([x]) => !/time|stamp|device/i.test(x)).sort()).replace(/\b1[0-9]{12}\b/g, 'T')}`);
+		await openEd('1');
+		for (let i = 0; i < 14; i++) {
+			const live = eds.filter((e) => !(e as { gone?: boolean }).gone); const e = live[Math.floor(R() * live.length)]; const x = R(); let what = '';
+			if (x < 0.32) { const l = `l${k++}`; lines.push(l); e.type(l); what = `type ${l}`; }
+			else if (x < 0.55) { e.save(); what = 'save'; }
+			else if (x < 0.65) { e.attach(); what = 'attach'; }
+			else if (x < 0.72 && live.length < 3) { await openEd(String(1 + (eds.length % 2))); what = 'open'; }
+			else if (x < 0.77 && live.length > 1) { e.attach(); e.save(); (e as { gone?: boolean }).gone = true; await e.close(); eds = eds.filter((o) => o !== e); what = 'close'; }
+			else if (x < 0.84) { const f = free.get(e); if (f) { f(); free.delete(e); } else free.set(e, e.stall(R() < 0.5 ? 'wait' : 'fail')); what = 'stall'; }
+			else if (x < 0.9) { if (free.size === 0) { await e.store.decksReady().catch(() => {}); await e.store.deckVaultSettled(); } what = 'ready'; }
+			else { await tick(1 + Math.floor(R() * 40)); what = 'wait'; }
+			await tick(Math.floor(R() * 12)); snap(what);
+		}
+		for (const f of free.values()) f();
+		const deck = await reopened(); trace.push(`end | ${deck}`); for (const e of eds) await e.close().catch(() => {});
+		const n = lines.map((l) => count(deck, l)); return { trace, bad: `${n.some((c) => !c) ? 'lost ' : ''}${n.some((c) => c > 1) ? 'twice' : ''}` };
+	} finally { Math.random = real[0]; crypto.randomUUID = real[1]; crypto.getRandomValues = real[2]; }
+}
+it('same', async () => { const N = +(process.env.N ?? 200), from = +(process.env.FROM ?? 1); const diff: Record<string, number> = { main2: 0, off: 0, on: 0 }, bad: Record<string, number> = {}; const first: Record<string, unknown> = {}; let steps = 0; const worse: number[] = [];
+	for (let s = from; s < from + N; s++) { fs.writeFileSync(`/tmp/claude-0/s/542513059597/scratchpad/at${from}`, String(s)); const a = await play('main', s); steps += a.trace.length; if (a.bad) bad.main = (bad.main ?? 0) + 1;
+		for (const w of ['main2', 'off', 'on']) { const b = await play(w, s); if (b.bad) bad[w] = (bad[w] ?? 0) + 1; if (w === 'on' && b.bad && !a.bad) worse.push(s); const at = a.trace.findIndex((t, i) => t !== b.trace[i]); if (at >= 0) { diff[w]++; first[w] ??= { s, at, main: a.trace[at], it: b.trace[at] }; } } }
+	fs.writeFileSync(`/tmp/claude-0/s/542513059597/scratchpad/same${from}.json`, JSON.stringify({ N, steps, diff, bad, worse, first }, null, 1)); }, 1e8);

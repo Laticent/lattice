@@ -1,0 +1,50 @@
+type Op = [number, string, number];
+async function playOps(arm: string, ops: Op[], slow: number, seed: number): Promise<string> {
+	[code, nav] = [codes[arms[arm][0]], arms[arm][1]];
+	const ids = random(seed ^ 0x55aa);
+	const real = [Math.random, crypto.randomUUID, crypto.getRandomValues] as const;
+	const hex = (n: number) => Array.from({ length: n }, () => Math.floor(ids() * 16).toString(16)).join('');
+	Math.random = ids;
+	crypto.randomUUID = (() => `${hex(8)}-${hex(4)}-4${hex(3)}-a${hex(3)}-${hex(12)}`) as never;
+	crypto.getRandomValues = ((x: Uint8Array) => { for (let i = 0; i < x.length; i++) x[i] = Math.floor(ids() * 256); return x; }) as never;
+	try {
+		importTurns = () => 0; await freshDeck(); importTurns = () => slow;
+		const lines: string[] = []; let k = 0; await openEd('1');
+		for (const [w, op, t] of ops) {
+			const e = eds[w % eds.length];
+			if (op === 'type') { const l = `l${k++}`; lines.push(l); e.type(l); }
+			if (op === 'save') e.save();
+			if (op === 'attach') e.attach();
+			if (op === 'open' && eds.length < 3) await openEd(String(1 + (eds.length % 2)));
+			if (op === 'close' && eds.length > 1) { e.attach(); e.save(); await tick(t); await e.close(); eds = eds.filter((o) => o !== e); }
+			if (op === 'ready') { await e.store.decksReady(); await e.store.deckVaultSettled(); }
+			await tick(t);
+		}
+		const deck = await reopened();
+		for (const e of eds) await e.close().catch(() => {});
+		const n = lines.map((l) => count(deck, l));
+		return n.every((c) => c === 1) ? '' : n.join('');
+	} finally { Math.random = real[0]; crypto.randomUUID = real[1]; crypto.getRandomValues = real[2]; }
+}
+const P = ['type', 'type', 'type', 'save', 'save', 'attach', 'open', 'close', 'ready', 'wait'];
+it('ordinary', async () => {
+	const from = +(process.env.FROM ?? 1), LONG = +(process.env.LONG ?? 0); const until = Date.now() + 300000;
+	const c = { n: 0, mainBad: 0, onBad: 0, onlyMain: 0, onlyOn: 0 }; const found: unknown[] = [];
+	const always = async (arm: string, ops: Op[], sl: number, sd: number, bad: boolean) => { for (let i = 0; i < 3; i++) if (!!(await playOps(arm, ops, sl, sd)) !== bad) return false; return true; };
+	const worse = async (a: string, b: string, ops: Op[], sl: number, sd: number) => (await always(a, ops, sl, sd, true)) && (await always(b, ops, sl, sd, false));
+	for (let sd = from; Date.now() < until; sd++) {
+		const R = random(sd); const sl = R() < 0.5 ? 0 : Math.floor(R() * 30);
+		let ops: Op[] = Array.from({ length: 12 }, () => [Math.floor(R() * 3), P[Math.floor(R() * P.length)], LONG && R() < 0.5 ? LONG : Math.floor(R() * 20)]);
+		c.n++; const m = await playOps('main', ops, sl, sd), o = await playOps('on', ops, sl, sd);
+		if (m) c.mainBad++; if (o) c.onBad++;
+		if (m && !o && (await worse('main', 'on', ops, sl, sd))) c.onlyMain++;
+		if (o && !m && (await worse('on', 'main', ops, sl, sd))) {
+			c.onlyOn++;
+			if (found.length < 8) {
+				for (let i = 0; i < ops.length; ) { const less = ops.filter((_, j) => j !== i); if (await worse('on', 'main', less, sl, sd)) ops = less; else i++; }
+				found.push({ sd, sl, ops, on: await playOps('on', ops, sl, sd) });
+			}
+		}
+		fs.writeFileSync(`/tmp/claude-0/s/542513059597/scratchpad/ord${from}.json`, JSON.stringify({ c, found }));
+	}
+}, 1e8);

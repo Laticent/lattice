@@ -1,0 +1,23 @@
+// @vitest-environment node
+import 'fake-indexeddb/auto';
+import fs from 'node:fs';
+import { it } from 'vitest';
+import { DeckVault } from '../../components/studio/deck-vault';
+import { openMemoryVault } from '../vault/memory';
+const T = '# Alpha\n\n- one\n- two\n';
+async function play(dev: string, order: [number, number][], TABS: number, gap: number): Promise<any> {
+	const vault = await openMemoryVault({ randomId: () => crypto.randomUUID() }); let clk = 1e12; const as = (id: string) => new Proxy(vault, { get: (t: any, k) => (k === 'deviceId' ? async () => id : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+	const page = (slot: number, id = dev) => new DeckVault({ vault: as(id), slot, hidden: () => false, now: () => clk, timers: { setTimeout: () => 1, clearTimeout: () => {} } } as never);
+	if (process.env.BASE === 'save') await page(9).save('bench', '', T); else await page(0, crypto.randomUUID()).moveIn('bench', T); const tabs = Array.from({ length: TABS }, (_, i) => page(i)); const md = async () => (await vault.read('Decks/bench.md')).text();
+	for (const [i, [w, at]] of order.entries()) { for (let k = 0; k < 4; k++) { clk += gap / 4; for (const t of tabs) await t.promoteDue(); } const base = await md(); const L = base.split('\n'); L.splice(Math.min(at, L.length - 1), 0, `l${i}`); await tabs[w].save('bench', base, L.join('\n')); }
+	for (let k = 0; k < +(process.env.IDLE ?? 0); k++) { clk += 1000; for (const t of tabs) await t.promoteDue(); }
+	const base = await md(); const np = page(TABS); const { merged } = await np.save('bench', base, `${base}after\n`); const lost = (t: string) => order.filter((_, i) => t.split('\n').filter((l) => l === `l${i}`).length === 0).length; const dbl = (t: string) => order.filter((_, i) => t.split('\n').filter((l) => l === `l${i}`).length > 1).length;
+	if (!lost(merged)) return null; const m0 = await md(); clk += 5000; for (const t of [...tabs, np]) await t.promoteDue(); clk += 5000;
+	const how = process.env.HOW; let end = '';
+	if (how === 'same page saves again') end = (await np.save('bench', merged, `${merged}more\n`)).merged;
+	if (how === 'another new page saves') { const q = page(TABS + 1); const x = await md(); end = (await q.save('bench', x, `${x}more\n`)).merged; }
+	if (how === 'an old window saves') end = (await tabs[0].save('bench', base, `${base}more\n`)).merged;
+	if (how === 'all closed, next day') { const q = new DeckVault({ vault: as(dev), slot: 0, hidden: () => false, now: () => clk + 1e8, timers: { setTimeout: () => 1, clearTimeout: () => {} } } as never); const x = await md(); end = (await q.save('bench', x, `${x}more\n`)).merged; }
+	return { cut: lost(m0), stillLost: lost(end), doubled: dbl(end), both: end.includes('after\n') && end.includes('more\n') }; }
+it('heal', async () => { let n = 0; const all: any[] = []; const until = Date.now() + 60000; while (Date.now() < until) { n++; const order = Array.from({ length: 7 + Math.floor(Math.random() * 6) }, (_, i) => [Math.floor(Math.random() * 3), 1 + Math.floor(Math.random() * (i + 3))] as [number, number]); const x = await play(crypto.randomUUID(), order, 3, 620); if (x) all.push(x); }
+	fs.appendFileSync('/tmp/claude-0/s/542513059597/scratchpad/heal.txt', `${process.env.HOW}: ${n} orders, ${all.length} cut; text back ${all.filter((x) => !x.stillLost).length}, still short ${all.filter((x) => x.stillLost).length}, doubled ${all.filter((x) => x.doubled).length}, new lines kept ${all.filter((x) => x.both).length}\n`); }, 100000);

@@ -1,0 +1,82 @@
+// @vitest-environment node
+/**
+ * The sync engine over the fake Drive server (slice 6, design §6.3, §6.4 and §10's proof): two memory vaults are two
+ * devices on one account, each with its own deck engine, on a controlled clock (HARD RULE #32). Backoff jitter and
+ * the merge property test are seeded, and each seed is in its test's name.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import { DeckVault, PROMOTE_MS } from '../../components/studio/deck-vault';
+import { DRIVE_FILE_SCOPE } from '../drive-auth/protocol';
+import { TokenCore } from '../drive-auth/token-core';
+import { type FakeDrive, fakeDrive } from '../vault/fake-drive.test-helper';
+import { openMemoryVault } from '../vault/memory';
+import type { VaultHandle } from '../vault/types';
+import { BACKOFF_CAP_MS, backoffMs, seeded } from './drive-api';
+import { ACTIVE_WINDOW_MS, COMPACT_AT, FORMAT, LEASE_PROP, type LibraryHooks, POLL_ACTIVE_MS, POLL_IDLE_MS, ROOT_SETTLE_MS, SyncEngine, WRITE_DEBOUNCE_MS } from './engine';
+import { deckEngines, engines, manualClock, run, settle } from './engine.test-helper';
+import { memoryStore } from './store';
+
+type Dev = { name: string; vault: VaultHandle; decks: DeckVault; engine: SyncEngine; core: TokenCore };
+
+async function device(drive: FakeDrive, clock: ReturnType<typeof manualClock>, name: string, opts: { seed?: number; bigBytes?: number; account?: string; library?: LibraryHooks; visible?: () => boolean } = {}): Promise<Dev> {
+	// Seeded ids (#32): a device's id feeds its Yjs client ids, so a failing seed must replay with the same ones.
+	let n = 0;
+	const vault = await openMemoryVault({ randomId: () => `${name}-${String(++n).padStart(6, '0')}` });
+	const visible = opts.visible ?? (() => true);
+	const decks = new DeckVault({ vault, slot: 0, now: clock.now, timers: clock, hidden: () => !visible() });
+	deckEngines.add(decks);
+	const dev = drive.device(name);
+	const core = new TokenCore((u, i) => dev.fetch(u, i), clock.now);
+	core.adopt(drive.token(opts.account ?? 'me', 400 * 24 * 3600_000), 30 * 24 * 3600, DRIVE_FILE_SCOPE, null);
+	await core.profile({ photo: false });
+	const me = { decks } as Dev;
+	const engine = new SyncEngine({
+		vault,
+		call: (p, i) => core.drive(p, i),
+		token: async () => core.status(),
+		store: memoryStore(),
+		decks: new Proxy({} as any, { get: (_, k) => (me.decks.syncHooks() as any)[k] }),
+		clock,
+		seed: opts.seed ?? 1,
+		visible,
+		bigBytes: opts.bigBytes,
+		library: opts.library,
+	});
+	engines.add(engine);
+	Object.assign(me, { name, vault, decks, engine, core });
+	return me;
+}
+
+/** Save `next` in a device's deck engine, from the text that device has now. */
+async function _edit(d: Dev, id: string, fn: (t: string) => string) {
+	const base = (await d.decks.fullText(id)) ?? '';
+	await d.decks.save(id, base, fn(base));
+}
+
+/** Both devices past the promotion window, every pending edit promoted, then three sync rounds: they converge. */
+async function converge(clock: ReturnType<typeof manualClock>, a: Dev, b: Dev) {
+	await clock.advance(61_000);
+	await a.decks.promoteAll();
+	await b.decks.promoteAll();
+	for (let i = 0; i < 3; i++) await run(clock, a, b);
+}
+
+const lines = (...l: string[]) => `${l.join('\n')}\n`;
+async function sha(text: string): Promise<string> {
+	const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+	return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+
+it('sync before it heals', async () => { let cut = 0, n = 0, short = 0, dbl = 0, bShort = 0, miss = 0; const ex: string[] = []; const until = Date.now() + 170000;
+	for (let seed = 1; Date.now() < until; seed++) { n++; const r = seeded(seed * 7919); const drive = fakeDrive(); const clock = manualClock(); const a = await device(drive, clock, `a${seed}`, { seed }), b = await device(drive, clock, `b${seed}`, { seed: seed + 1 });
+		const T = lines('# D', 'one', 'two'); await a.decks.save('d', '', T); await a.decks.promoteAll(); a.engine.start(); b.engine.start(); await run(clock, a, b); await run(clock, b);
+		const page = (slot: number) => { const p = new DeckVault({ vault: a.vault, slot, now: clock.now, timers: clock, hidden: () => false }); deckEngines.add(p); return p; };
+		const tabs = [a.decks, page(1), page(2)]; const md = async (d = a) => (await d.decks.readDeck('d')) ?? ''; const typed: string[] = []; const put = async (p: DeckVault, from: string, l: string) => { typed.push(l); const L = from.split('\n'); L.splice(1 + Math.floor(r() * (L.length - 1)), 0, l); return (await p.save('d', from, L.join('\n'))).merged; };
+		const len = 7 + Math.floor(r() * 6); for (let i = 0; i < len; i++) { await clock.advance(620); await put(tabs[Math.floor(r() * 3)], await md(), `l${i}`); }
+		const np = page(3); const m = await put(np, await md(), 'after'); const c = (t: string, l: string) => t.split('\n').filter((x) => x === l).length; const isCut = typed.some((l) => !c(m, l));
+		if (isCut) { cut++; await run(clock, a); await run(clock, b); if (typed.some((l) => !c('', l) && !c((''), l))) { const tb = await md(b); if (typed.some((l) => !c(tb, l))) bShort++; if (tb) await put(b.decks, tb, 'fromB'); } await b.decks.promoteAll(); await run(clock, b); await run(clock, a);
+			await converge(clock, a, b); await put(np, await md(), 'late'); await converge(clock, a, b); await np.promoteAll(); await converge(clock, a, b); await put(b.decks, await md(b), 'lateB'); await converge(clock, a, b);
+			for (const t of [await md(a), await md(b)]) { const v = typed.map((l) => c(t, l)); if (v.some((x) => !x)) { short++; if (ex.length < 3) ex.push(`${seed} ${JSON.stringify(typed.filter((l) => !c(t, l)))}`); } if (v.some((x) => x > 1)) dbl++; } }
+		for (const d of [a, b]) d.engine.stop?.(); }
+	(await import('node:fs')).writeFileSync('/tmp/claude-0/s/542513059597/scratchpad/healsync.txt', `${n} orders, ${cut} cut on A; B short right after the sync ${bShort}; at the end (both devices, ${cut * 2} decks): short ${short}, doubled ${dbl} ${ex.join(' ; ')}`); }, 1e8);

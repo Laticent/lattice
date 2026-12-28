@@ -1,0 +1,18 @@
+// @vitest-environment node
+import 'fake-indexeddb/auto';
+import fs from 'node:fs';
+import { it } from 'vitest';
+import { DeckVault } from '../../components/studio/deck-vault';
+import { openMemoryVault } from '../vault/memory';
+const T = '# Alpha\n\n- one\n- two\n';
+async function play(dev: string, order: [number, number][], TABS: number, gap: number): Promise<number> {
+	const vault = await openMemoryVault({ randomId: () => crypto.randomUUID() }); let clk = 1e12; const as = (id: string) => new Proxy(vault, { get: (t: any, k) => (k === 'deviceId' ? async () => id : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+	const page = (slot: number, id = dev) => new DeckVault({ vault: as(id), slot, hidden: () => false, now: () => clk, timers: { setTimeout: () => 1, clearTimeout: () => {} } } as never);
+	if (process.env.BASE === 'save') await page(9).save('bench', '', T); else await page(0, crypto.randomUUID()).moveIn('bench', T); const tabs = Array.from({ length: TABS }, (_, i) => page(i)); const md = async () => (await vault.read('Decks/bench.md')).text();
+	for (const [i, [w, at]] of order.entries()) { for (let k = 0; k < 4; k++) { clk += gap / 4; for (const t of tabs) await t.promoteDue(); } const base = await md(); const L = base.split('\n'); L.splice(Math.min(at, L.length - 1), 0, `l${i}`); await tabs[w].save('bench', base, L.join('\n')); }
+	for (let k = 0; k < +(process.env.IDLE ?? 0); k++) { clk += 1000; for (const t of tabs) await t.promoteDue(); }
+	const base = await md(); const { merged } = await page(TABS).save('bench', base, `${base}after\n`); return order.filter((_, i) => !merged.split('\n').includes(`l${i}`)).length; }
+it('robust', async () => { const TABS = +(process.env.TABS ?? 3); const out: { dev: string; order: string; hits: number }[] = []; let n = 0; const until = Date.now() + 60000;
+	while (Date.now() < until) { n++; const dev = crypto.randomUUID(); const order = Array.from({ length: (TABS === 2 ? 12 : 7) + Math.floor(Math.random() * 6) }, (_, i) => [Math.floor(Math.random() * TABS), 1 + Math.floor(Math.random() * (i + 3))] as [number, number]); if (!(await play(dev, order, TABS, 620))) continue;
+		let hits = 0; for (const gap of [480, 520, 560, 600, 640, 680, 720, 760]) if (await play(dev, order, TABS, gap)) hits++; out.push({ dev, order: order.map(([a, b]) => `${a}@${b}`).join(' '), hits }); }
+	out.sort((a, b) => b.hits - a.hits); fs.writeFileSync(`/tmp/claude-0/s/542513059597/scratchpad/robust${TABS}${process.env.BASE ?? ''}${process.env.IDLE ?? ''}.json`, JSON.stringify(out)); fs.writeFileSync(`/tmp/claude-0/s/542513059597/scratchpad/robust${TABS}${process.env.BASE ?? ''}${process.env.IDLE ?? ''}.txt`, `${n} tried, ${out.length} cut, hits ${out.map((o) => o.hits).slice(0, 30)}`); }, 200000);

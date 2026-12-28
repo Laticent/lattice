@@ -1,0 +1,34 @@
+// @vitest-environment node
+import 'fake-indexeddb/auto';
+import fs from 'node:fs';
+import { it } from 'vitest';
+import { DeckVault } from '../../components/studio/deck-vault';
+import * as OLD from '../vault/deck-doc'; import * as FX from '../vault/zz-fixed';
+import { openMemoryVault } from '../vault/memory';
+const T = '# Alpha\n\n- one\n- two\n';
+import { vi } from 'vitest';
+if (process.env.LOCKS) vi.stubGlobal('navigator', { locks: { query: async () => ({ held: [...HELD].map((n) => ({ name: `feybon-deck-slot-${n}` })), pending: [] }), request: async (_n: string, o: any, f?: any) => (f ?? o)({}) } });
+const HELD = new Set<number>();
+const mk = (slot: number, o: never) => { HELD.add(slot); return new DeckVault(o); };
+async function play(dev: string, order: [number, number][], TABS: number, gap: number): Promise<any> {
+	const vault = await openMemoryVault({ randomId: () => crypto.randomUUID() }); let clk = 1e12; const as = (id: string) => new Proxy(vault, { get: (t: any, k) => (k === 'deviceId' ? async () => id : typeof t[k] === 'function' ? t[k].bind(t) : t[k]) });
+	HELD.clear(); const page = (slot: number, id = dev) => mk(slot, { vault: as(id), slot, hidden: () => false, now: () => clk, timers: { setTimeout: () => 1, clearTimeout: () => {} } } as never);
+	if (process.env.BASE === 'save') await page(9).save('bench', '', T); else await page(0, crypto.randomUUID()).moveIn('bench', T); const tabs = Array.from({ length: TABS }, (_, i) => page(i)); const md = async () => (await vault.read('Decks/bench.md')).text();
+	for (const [i, [w, at]] of order.entries()) { for (let k = 0; k < 4; k++) { clk += gap / 4; for (const t of tabs) await t.promoteDue(); } const base = await md(); const L = base.split('\n'); L.splice(Math.min(at, L.length - 1), 0, `l${i}`); await tabs[w].save('bench', base, L.join('\n')); }
+	for (let k = 0; k < +(process.env.IDLE ?? 0); k++) { clk += 1000; for (const t of tabs) await t.promoteDue(); }
+	const base = await md(); const np = page(TABS); const { merged } = await np.save('bench', base, `${base}after\n`); const lost = (t: string) => order.filter((_, i) => t.split('\n').filter((l) => l === `l${i}`).length === 0).length; const dbl = (t: string) => order.filter((_, i) => t.split('\n').filter((l) => l === `l${i}`).length > 1).length;
+	if (!lost(merged)) return null; const m0 = await md(); 
+	const how = process.env.HOW; const extra: string[] = ['after']; let k = 0; const R = Math.random; const wait = async (ms: number, ps: DeckVault[]) => { for (let q = 0; q < 4; q++) { clk += ms / 4; for (const t of ps) await t.promoteDue(); } };
+	const put = async (p: DeckVault, from: string) => { const l = `x${k++}`; extra.push(l); const L = from.split('\n'); L.splice(1 + Math.floor(R() * (L.length - 1)), 0, l); return (await p.save('bench', from, L.join('\n'))).merged; };
+	let last = np, end = '', all = [...tabs, np];
+	if (how === 'typing on at once') { let t = merged; for (let i = 0; i < 1 + R() * 5; i++) { await wait(200 + R() * 900, all); t = await put(np, t); } }
+	if (how === 'all windows type on at once') { for (let i = 0; i < 2 + R() * 6; i++) { await wait(200 + R() * 900, all); await put(all[Math.floor(R() * all.length)], await md()); } }
+	if (how === 'reloads at once, each with a save') { for (let i = 0; i < 1 + R() * 3; i++) { all = all.filter((p) => p !== last); last = page(TABS); all.push(last); await wait(100 + R() * 1200, all); await put(last, await md()); } }
+	if (how === 'all closed at once, next day') { clk += 1e8; HELD.clear(); last = page(0); all = [last]; }
+	const saves: number[] = []; for (let i = 0; i < 8; i++) { await wait(12000, all); if (i === 4) { clk += 1e8; HELD.clear(); last = page(0); all = [last]; } end = await put(last, await md()); saves.push(lost(end)); }
+	const all2 = await vault.list('.feybon/decks/bench', { recursive: true }).catch(() => []); const files = await Promise.all(all2.filter((e: any) => /\.yjsu?$/.test(e.path)).map(async (e: any) => ({ name: e.path, bytes: new Uint8Array(await (await vault.read(e.path)).arrayBuffer()) })));
+	const bs = files.filter((f) => /base-/.test(f.name)); const ups = files.filter((f) => !/base-/.test(f.name)); const f = FX.loadDoc(5, bs[0].bytes, ups); const o = OLD.loadDoc(5, bs[0].bytes, ups);
+	const oldText = OLD.docText(o.doc); const fixedText = FX.docText(f.doc);
+	return { oldLoads: lost(oldText), saves, onDisk: lost(fixedText), dblFix: dbl(fixedText), aside: o.pending.length, asideFix: f.pending.length }; }
+it('heal', async () => { const all: any[] = []; const until = Date.now() + 80000; while (Date.now() < until) { const order = Array.from({ length: 7 + Math.floor(Math.random() * 6) }, () => 0).map((_, i) => [Math.floor(Math.random() * 3), 1 + Math.floor(Math.random() * (i + 3))] as [number, number]); const x = await play(crypto.randomUUID(), order, 3, 620); if (x) all.push(x); }
+	const short = all.filter((x) => x.saves[7]); fs.writeFileSync('/tmp/claude-0/s/542513059597/scratchpad/heal3' + process.env.WHO + '.txt', `${all.length} cut; still short by save 1..8: ${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => all.filter((x) => x.saves[i]).length)}\nof ${short.length} still short: fixed loader on the same files: whole ${short.filter((x) => !x.onDisk).length}, missing ${short.filter((x) => x.onDisk).length}, doubled ${short.filter((x) => x.dblFix).length}\n${short.slice(0, 5).map((x) => JSON.stringify(x)).join('\n')}`); }, 200000);
