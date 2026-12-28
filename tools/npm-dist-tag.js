@@ -19,7 +19,8 @@
  *      `--allow-downgrade` says so. Every line prints the tag's current value, so the log always
  *      holds what to roll back to.
  *
- * Then, per target: a tag already on the version is reported and skipped; otherwise
+ * Then, per target: a tag already on the version is reported and skipped; otherwise the tag is read
+ * again (a release running beside this one may have moved it since the plan, which stops the run),
  * `npm dist-tag add <pkg>@<version> <tag>` (printed, not run, on a dry run), then `npm view <pkg>
  * dist-tags --json` must show the tag on the version, or the run fails with `::error::`.
  *
@@ -187,6 +188,12 @@ function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = fa
         changed.push(t);
         say(`${t}: would run \`npm ${cmd.join(' ')}\` ("${tag}" is ${before ?? 'unset'} now)`);
         continue;
+      }
+      // A release may run beside this one (its own concurrency group), so the tag can move after the plan read
+      // it. Re-read it right before the add: if it moved, the plan (and its downgrade check) is stale.
+      const now = distTags(npm, t)[tag];
+      if (now !== before) {
+        throw new Error(`${t}: "${tag}" moved from ${before ?? 'unset'} to ${now ?? 'unset'} since the plan; nothing more was changed. Re-run to plan again`);
       }
       say(`${t}: npm ${cmd.join(' ')} ("${tag}" was ${before ?? 'unset'})`);
       const res = npm(cmd);

@@ -59,7 +59,8 @@ on:
 
 # Its own group, NOT `release`: GitHub keeps one pending run per group, and a new one cancels the
 # pending one, so joining `release` could cancel a Release (publish) queued behind Release (prepare).
-# Running beside a publish is safe: this moves a tag only to a version already on npm.
+# Running beside a publish is safe: this moves a tag only to a version already on npm, and the tool
+# re-reads each tag right before moving it, stopping if a release moved it since the plan.
 concurrency:
   group: npm-dist-tag
   cancel-in-progress: false

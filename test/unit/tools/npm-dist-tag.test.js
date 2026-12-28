@@ -24,7 +24,7 @@ const RC1 = '1.0.0-rc.1';
 const RC2 = '1.0.0-rc.2';
 
 /** The registry as it stood on 2026-12-27, unless a test says otherwise. */
-function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null } = {}) {
+function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null, onTagsRead = null } = {}) {
   const state = {
     registry: registry || {
       '@laticent/feybon': { versions: [RC1, RC2], tags: { latest: RC1, next: RC2 } },
@@ -49,6 +49,7 @@ function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null 
         return pkg?.versions.includes(version) ? { status: 0, stdout: `${JSON.stringify(version)}\n`, stderr: '' } : e404;
       }
       if (args[2] === 'dist-tags') {
+        if (onTagsRead) onTagsRead(spec, state);
         const pkg = state.registry[spec];
         return pkg ? { status: 0, stdout: JSON.stringify(pkg.tags), stderr: '' } : e404;
       }
@@ -93,8 +94,9 @@ test('moves latest to rc.2 for the engine group, then verifies each', () => {
   assert.equal(r.state.registry['@laticent/feybon'].tags.next, RC2, 'next is untouched');
   assert.match(r.out, /"latest" was 1\.0\.0-rc\.1/);
   assert.match(r.out, /feybon: "latest" already points at 1\.0\.0-rc\.2; nothing to do/);
-  // The verify read happens after the add.
+  // The tag is re-read right before the add, and verified right after.
   const add = r.state.calls.indexOf('dist-tag add @laticent/feybon@1.0.0-rc.2 latest');
+  assert.equal(r.state.calls[add - 1], 'view @laticent/feybon dist-tags --json');
   assert.equal(r.state.calls[add + 1], 'view @laticent/feybon dist-tags --json');
 });
 
@@ -166,6 +168,24 @@ test('the guards refuse before npm is called at all', () => {
     assert.match(r.err, want, JSON.stringify(opts));
     assert.deepEqual(fake.state.calls, [], `${JSON.stringify(opts)} called npm`);
   }
+});
+
+test('a tag that moves after the plan read (a release beside this run) stops the run before its add', () => {
+  // A stable publish sets latest to 1.0.0 between the plan's read and the add: the add must not undo it.
+  let reads = 0;
+  const onTagsRead = (spec, state) => {
+    if (spec !== '@laticent/feybon') return;
+    reads++;
+    if (reads === 2) {
+      state.registry[spec].versions.push('1.0.0');
+      state.registry[spec].tags.latest = '1.0.0';
+    }
+  };
+  const r = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ onTagsRead }));
+  assert.equal(r.code, 1);
+  assert.match(r.err, /@laticent\/feybon: "latest" moved from 1\.0\.0-rc\.1 to 1\.0\.0 since the plan/);
+  assert.deepEqual(r.state.writes, []);
+  assert.equal(r.state.registry['@laticent/feybon'].tags.latest, '1.0.0', 'the release\'s tag stands');
 });
 
 test('an add npm accepts but does not apply fails loudly', () => {

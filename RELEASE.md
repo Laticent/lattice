@@ -447,8 +447,8 @@ error if the tag does not point at the version.
 It runs in the `automation` environment with `NPM_TOKEN` and npm 11.21.3, as Release (publish) does,
 in a concurrency group of its own. It does not join the `release` group: GitHub keeps one pending
 run per group, so a dispatch there would cancel a Release (publish) waiting behind Release
-(prepare). Running beside a publish is safe, since it only moves a tag to a version already on
-npm. It also holds
+(prepare). Running beside a publish is safe: it moves a tag only to a version already on npm,
+and it reads each tag again right before moving it, stopping if a release moved it since the plan. It also holds
 `id-token: write` for later: npm 11.21+ can run `npm dist-tag` over OIDC once trusted publishing
 allows it, and then the token can go. The logic and the guards are in `tools/npm-dist-tag.js`, which
 runs locally too: `node tools/npm-dist-tag.js --package all-engine-group --version 1.0.0-rc.2 --dry-run`
