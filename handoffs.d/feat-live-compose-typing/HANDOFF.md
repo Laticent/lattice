@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: perf-compose-typing
 state: working
-updated: 2026-12-27T20:09:39Z
+updated: 2026-12-28T01:54:08Z
 budget: 1 agent run (Opus)
 goal: two people typing in Compose at once lose nothing
 waits_on: 4604 to land, before a PR
