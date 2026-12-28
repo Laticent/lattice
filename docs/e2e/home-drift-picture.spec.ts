@@ -15,8 +15,10 @@ import { expect, type Page, test } from '@playwright/test';
 //   1. the title sits inside the slide;
 //   2. a chart slide shows its four bars inside the slide: the tallest is at least 15% of the slide's
 //      height and the shortest at least 5%;
-//   3. a list slide shows at least two whole rows, and no row is cut by an edge.
-// It waits for nothing but the fonts: the picture is static HTML, measured as soon as a width is set.
+//   3. a list slide shows at least two whole rows, and no row is cut by an edge;
+//   4. the logo and the page number sit inside the slide, and no title, bar or list row touches them.
+// It waits for the fonts and, after each resize, for the window to report the new width. The picture is
+// static HTML, so that is all there is to wait for.
 //
 // TWO STATES OF THE TITLES. Which font draws a title, and so whether it takes one line or two, is not
 // the page's to choose: the web fonts are `font-display: optional` (fonts.css), so a slow first visit
@@ -42,6 +44,10 @@ type Mini = {
 	/** List rows that show whole, and rows an edge cuts; both 0 on a chart slide. */
 	wholeRows: number;
 	cutRows: number;
+	/** The logo and the page number, where the slide has them: inside the slide? */
+	marksInside: boolean;
+	/** Each place where a title line, a bar or a shown list row touches the logo or the page number. */
+	touches: string[];
 	kind: 'chart' | 'list';
 };
 
@@ -91,9 +97,45 @@ const measure = (page: Page): Promise<Mini[]> =>
 				shown = { top: Math.max(slide.top, l.top), left: Math.max(slide.left, l.left), bottom: Math.min(slide.bottom, l.bottom), right: Math.min(slide.right, l.right) };
 			}
 			const rows = [...(list?.querySelectorAll<HTMLElement>('.drift-item') ?? [])]
-				.map((r) => r.getBoundingClientRect())
-				.filter((r) => r.width > 0 && r.height > 0);
+				.map((el) => ({ el, box: el.getBoundingClientRect() }))
+				.filter((r) => r.box.width > 0 && r.box.height > 0);
 			const titleBox = title?.getBoundingClientRect();
+			// The ink a reader sees: each line of the title's text, each bar, and the dot and line of each row
+			// that shows. A row's own box is as wide as the list, so its marks are measured, not the row.
+			const textLines = (el: Element): Box[] => {
+				const text = document.createRange();
+				text.selectNodeContents(el);
+				return [...text.getClientRects()];
+			};
+			const ink: { what: string; box: Box }[] = [
+				...(title ? textLines(title).map((box) => ({ what: 'the title', box })) : []),
+				...bars.map((box) => ({ what: 'a bar', box })),
+				...rows
+					.filter((r) => within(r.box, shown))
+					.flatMap((r) => [...r.el.querySelectorAll('.drift-dot, .drift-line')].map((mark) => ({ what: 'a list row', box: mark.getBoundingClientRect() as Box }))),
+			];
+			const touches: string[] = [];
+			let marksInside = true;
+			// The logo is a square turned 45 degrees, so its ink is a diamond: half its bounding box's width
+			// from its center, measured along x plus along y. A box touches it when its nearest point is closer.
+			const logo = li.querySelector<HTMLElement>('.drift-logo');
+			if (logo) {
+				const b = logo.getBoundingClientRect();
+				marksInside &&= within(b, slide);
+				const cx = (b.left + b.right) / 2;
+				const cy = (b.top + b.bottom) / 2;
+				for (const { what, box } of ink) {
+					const nearX = Math.min(Math.max(cx, box.left), box.right);
+					const nearY = Math.min(Math.max(cy, box.top), box.bottom);
+					if (Math.abs(nearX - cx) + Math.abs(nearY - cy) < b.width / 2 - SLACK) touches.push(`${what} touches the logo`);
+				}
+			}
+			const pageNumber = li.querySelector<HTMLElement>('.drift-page');
+			if (pageNumber) {
+				const b = textLines(pageNumber)[0] ?? pageNumber.getBoundingClientRect();
+				marksInside &&= within(b, slide);
+				for (const { what, box } of ink) if (overlaps(box, b)) touches.push(`${what} touches the page number`);
+			}
 			return {
 				title: title?.textContent ?? '',
 				lines: title && titleBox ? Math.round(titleBox.height / parseFloat(getComputedStyle(title).lineHeight)) : 0,
@@ -101,8 +143,10 @@ const measure = (page: Page): Promise<Mini[]> =>
 				titleInside: !!titleBox && within(titleBox, slide),
 				bars: bars.map((b) => b.height).sort((a, b) => a - b),
 				barsInside: bars.every((b) => within(b, slide)),
-				wholeRows: rows.filter((r) => within(r, shown)).length,
-				cutRows: rows.filter((r) => overlaps(r, shown) && !within(r, shown)).length,
+				wholeRows: rows.filter((r) => within(r.box, shown)).length,
+				cutRows: rows.filter((r) => overlaps(r.box, shown) && !within(r.box, shown)).length,
+				marksInside,
+				touches,
 				kind: chart ? 'chart' : 'list',
 			};
 		});
@@ -115,7 +159,11 @@ async function everySlideIsWhole(page: Page, state: 'as served' | 'worst case', 
 		await document.fonts.ready;
 	});
 	for (const width of widths === 'the device' ? [page.viewportSize()?.width ?? 0] : widths) {
-		if (widths !== 'the device') await page.setViewportSize({ width, height: 900 });
+		if (widths !== 'the device') {
+			await page.setViewportSize({ width, height: 900 });
+			// The signal that the resize landed: the window reports the new width (HARD RULE #32).
+			await expect.poll(() => page.evaluate(() => window.innerWidth), { message: `${width}px: the window took the new width` }).toBe(width);
+		}
 		if (state === 'worst case') await squeezeTitles(page);
 		const minis = await measure(page);
 		expect(minis.length, `${width}px: the picture has eight small slides`).toBe(8);
@@ -124,6 +172,8 @@ async function everySlideIsWhole(page: Page, state: 'as served' | 'worst case', 
 			// The worst case is only a worst case if the squeeze took: every title on two lines.
 			if (state === 'worst case') expect.soft(m.lines, `${at}: the title takes two lines`).toBe(2);
 			expect.soft(m.titleInside, `${at}: the title sits inside the slide`).toBe(true);
+			expect.soft(m.marksInside, `${at}: the logo and the page number sit inside the slide`).toBe(true);
+			expect.soft(m.touches, `${at}: nothing touches the logo or the page number`).toEqual([]);
 			if (m.kind === 'chart') {
 				expect.soft(m.bars.length, `${at}: four bars`).toBe(4);
 				expect.soft(m.barsInside, `${at}: every bar sits inside the slide`).toBe(true);
