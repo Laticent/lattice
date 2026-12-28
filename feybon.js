@@ -1049,8 +1049,8 @@ if (!mdFile || !outFile) {
 // `.zip` → an IMAGE SET (a zip of one raster per slide — PNG/JPEG/WebP — plus opt-in
 // thumbnails and standalone chart/diagram SVGs), `.html` → the rendered HTML as the
 // DELIVERABLE (no PDF at all), `.pdf` → the vector, selectable-text path. PPTX/PNG/
-// the image set are rasterized from the same headless-Chromium render the PDF uses,
-// so every format is byte-for-byte the same pixels.
+// the image set are pictures of the same headless-Chromium layout the PDF is made
+// from. As a set they are not pixel-identical (the PDF is vector), and no test compares them.
 //
 // THE TABLE IS CLOSED, and that is the whole point of it being a table. It used to end
 // in `: 'pdf'`, so ANY unrecognized extension rendered a PDF and wrote it under the name
@@ -1142,7 +1142,7 @@ const { cornerSurvivesExport, isFlatExportTarget } = require('./lib/core/corner-
 const CORNER_TARGET = OUT_FORMAT === 'imageset' ? IMAGE_SET_OPTS.format : OUT_FORMAT;
 const CORNER_SURVIVES = cornerSurvivesExport(CORNER_TARGET);
 // --raster swaps the PDF's vector page content for one full-bleed slide image
-// per page (the same 2× screenshots the PPTX path uses) — a maximum-compatibility
+// per page (the PPTX path's screenshots: 2× at HD, 1× at 4K) — a maximum-compatibility
 // mode for viewers that mishandle vector constructs. Selectable text is lost, so
 // it is opt-in; the vector path stays the default. PDF only: PPTX/PNG are raster
 // by construction, so the flag is meaningless (and warned) there.
