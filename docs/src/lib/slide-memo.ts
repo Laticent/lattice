@@ -4,7 +4,8 @@
  * with it the whole deck the text was sliced from.
  *
  * A kept slide moves to the text the new pass holds, never the old equal one, so an untouched slide does not keep the
- * deck it was first read from. The answers are copied for the same reason: a title is a slice of its slide.
+ * deck it was first read from. The answers are copied for the same reason: a title is a slice of its slide. Through JSON,
+ * which writes new strings in every browser; `structuredClone` is known to only in V8 (`unsliced`, lib/filo/patch.ts).
  */
 export function slideMemo<T extends string | boolean | object>(derive: (text: string) => T): { pass: () => { get: (text: string) => T; done: () => void } } {
 	let last = new Map<string, T>();
