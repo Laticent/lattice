@@ -137,7 +137,10 @@ real slide on the shell that took the slide away and put the placeholder back. A
 200 to 300) showed it in 4 of 6 first visits: 30 to 231 frames with neither slide. Time does not say an engine is broken; the
 preview's failure card does, and it also covers a render that hangs for 30 s. So a shell with a slide waits for the live
 slide or that card (or the preview's crash card), which one CSS rule uncovers at once, and it leaves when the preview does
-(Foundry, the Reading view). The timer is the cause a test reproduces; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
+(Foundry, the Reading view). A second path to the same
+sight: fonts that land after the preview's font gate gave up (1.5 s) re-fade the live slide from nothing, after the first
+slide had left. In Firefox under load that was 6 loads in 24, and 0 in 32 now that the first slide waits for those fonts.
+Tests reproduce both; the Mac did not record which path cleared the slide. A returning author's saved slide had the same gap and gets the same
 fix.
 
 If the app never starts (#4651, or a script that did not load), no code of ours runs, and a real slide looks usable. After

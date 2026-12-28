@@ -236,7 +236,8 @@ test('a first visitor who types before the live slide arrives does not keep the 
 	const live = await openOnCopy(page);
 	live.mount();
 	const title = page.locator('#studio-pane-editor .cs-host .ProseMirror h1').first();
-	await title.click();
+	// Without noWaitAfter a click also waits for any frame load in flight, and this test holds the preview's back.
+	await title.click({ noWaitAfter: true });
 	await page.keyboard.press('End');
 	await page.keyboard.type(' Today');
 	await expect(page.locator(COPY)).toHaveCount(0);
@@ -334,6 +335,48 @@ test('a first visit whose app never loads keeps the first slide on screen', asyn
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
 
+test('fonts that land late re-fade the live slide under the first one, never in view @gecko @webkit-phone', async ({ page }) => {
+	const live = await openOnCopy(page);
+	let font = () => {};
+	const landed = new Promise<void>((done) => (font = done));
+	await page.route(/late-face\.woff2/, async (route) => (await landed, route.abort()));
+	// The live slide waits on one more font from the moment it shows, as on a slow line. Every frame after the first slide
+	// has gone is checked: the live one must be whole.
+	await page.evaluate((sel) => {
+		const w = window as unknown as { __bare: number; __held: number; __waiting?: Document };
+		w.__bare = w.__held = 0;
+		const tick = () => {
+			const frame = document.querySelector<HTMLIFrameElement>(sel);
+			const doc = frame?.contentDocument;
+			if (frame?.style.opacity === '1' && doc && !w.__waiting) {
+				w.__waiting = doc;
+				const face = new (doc.defaultView as unknown as { FontFace: typeof FontFace }).FontFace('Late', `url(${location.origin}/late-face.woff2)`);
+				doc.fonts.add(face);
+				face.load().catch(() => {});
+			}
+			if (w.__waiting?.fonts.status === 'loading') w.__held++;
+			if (!document.getElementById('studio-ssr-shell') && frame?.parentElement && getComputedStyle(frame.parentElement).opacity !== '1') w.__bare++;
+			requestAnimationFrame(tick);
+		};
+		tick();
+	}, LIVE);
+	live.mount();
+	live.release();
+	// 90 frames is several times the first fade, after which the first slide used to leave.
+	await page.waitForFunction(() => (window as unknown as { __held: number }).__held > 90, null, { timeout: 45_000 });
+	await expect(page.locator('#studio-ssr-shell'), 'the first slide left while a font was still on its way').toHaveCount(1);
+	// The gate's own signal for this case (preview-font-gate.mjs), which the preview answers with a second fade.
+	font();
+	await page.waitForFunction(() => {
+		const doc = (window as unknown as { __waiting: Document }).__waiting;
+		if (doc.fonts.status !== 'loaded') return false;
+		doc.defaultView?.dispatchEvent(new Event('feybon:fonts-late'));
+		return true;
+	});
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 15_000 });
+	expect(await page.evaluate(() => (window as unknown as { __bare: number }).__bare), 'frames with a half-faded live slide and nothing over it').toBe(0);
+});
+
 test('an app that never starts offers a reload after 20 s, and one that starts never shows it @crosswidth @webkit-phone @gecko', async ({ page }) => {
 	const late = page.locator('.studio-late');
 	const app = /\/_astro\/StudioIsland\.[^/]*\.js$/;
@@ -347,7 +390,7 @@ test('an app that never starts offers a reload after 20 s, and one that starts n
 	const [bar, box] = await Promise.all([late.boundingBox(), page.locator('#ssr-slidebox').boundingBox()]);
 	expect(Math.abs((bar?.y ?? 0) + (bar?.height ?? 0) - ((box?.y ?? 0) + (box?.height ?? 0))), 'the bar is not on the foot of the slide').toBeLessThanOrEqual(1);
 	await page.unroute(app);
-	await late.getByRole('link', { name: 'Reload' }).click();
+	await late.getByRole('link', { name: 'Reload' }).click({ noWaitAfter: true });
 	// The new page's own live slide: a count of zero shells is also true of the page being replaced.
 	await expect(page.locator(LIVE)).toHaveCSS('opacity', '1', { timeout: 45_000 });
 	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0);

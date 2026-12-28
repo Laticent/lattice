@@ -49,7 +49,8 @@ what July protected: one picture at a time, and only in the box the live slide w
   preview's failure card, and at a 60 s backstop (8 s until 2026-12-28, `2026-12-27-studio-first-visit-slide.md`). On the normal path a shell carrying the copy does not cross-fade: a fading shell over a live slide that is
   itself fading in over the app's Nacre showed that Nacre through both layers for a frame. It waits until the live
   frame's slot has finished its fade (`single-slide-render.ts` `fadeInSlot`), then goes in one paint. The two
-  pictures are the same, so nothing changes on screen. `SAVED_SLIDE_HOLD_MS` (1 s) bounds that wait.
+  pictures are the same, so nothing changes on screen. It also waits for the live slide's fonts, because fonts that land late re-fade that slide
+  from nothing. A 1 s limit on this wait went on 2026-12-28: under load it uncovered the second fade.
 - **Stale copy.** When the Studio knows the deck, a copy whose fingerprint (the deck text and the site's light or dark
   mode) differs fades back to the placeholder (`dropStaleSavedSlide`): the deck was edited in another tab or on another
   device, or the mode changed. The palette is not in the fingerprint, because a saved palette resolves only after the

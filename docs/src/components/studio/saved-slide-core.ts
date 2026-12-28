@@ -12,10 +12,6 @@ export const SAVED_SLIDE_MAX = 300_000;
  *  whole preview sheet. Leaving sooner keeps the previous copy, which then matches no slide and is not painted. */
 export const SAVED_SLIDE_QUIET_MS = 1500;
 
-/** The longest the shell holds a painted copy after the live slide starts fading in (StudioShell dismissSsrShell):
- *  the live frame's own fade is 0.2 s, so this only ever bounds a frame that never finishes it. */
-export const SAVED_SLIDE_HOLD_MS = 1000;
-
 /** What is stored. `sig` is `deckSignature` of the deck the copy shows (its text and the site mode). */
 export type SavedSlide = { v: 1; deckId: string; slideIndex: number; sig: string; w: number; h: number; bg: string; html: string };
 
