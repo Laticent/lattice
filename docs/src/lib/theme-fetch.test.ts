@@ -29,6 +29,18 @@ const GRAPH: Record<string, string> = {
 	'indaco.css': "/* @theme indaco */@import'feybon';:root{--accent:#36c}",
 };
 
+/** A page whose engine keeps what it is given in `registered`, by name. */
+function engineHolding(registered: Map<string, string>) {
+	(globalThis as unknown as { window: unknown }).window = {
+		FeybonPlayground: {
+			addThemes: (list: Array<{ name: string; css: string }>) => {
+				for (const t of list) registered.set(t.name, t.css);
+			},
+			hasTheme: (name: string) => registered.has(name),
+		},
+	};
+}
+
 describe('createThemeFetcher — transitive @import closure', () => {
 	let registered: Set<string>;
 
@@ -252,14 +264,7 @@ describe('createThemeFetcher — on-demand base (style loader)', () => {
 	beforeEach(() => {
 		__resetThemeFetcherCache();
 		registered = new Map();
-		(globalThis as unknown as { window: unknown }).window = {
-			FeybonPlayground: {
-				addThemes: (list: Array<{ name: string; css: string }>) => {
-					for (const t of list) registered.set(t.name, t.css);
-				},
-				hasTheme: (name: string) => registered.has(name),
-			},
-		};
+		engineHolding(registered);
 		vi.stubGlobal('fetch', (url: string) => {
 			const file = url.split('/').pop() as string;
 			const body = file === 'feybon.css' ? FULL : file === 'indaco.css' ? "@import'feybon';:root{--a:1}" : null;
@@ -438,14 +443,7 @@ describe('a live fetcher', () => {
 		registered = new Map();
 		requested = [];
 		missing = new Set();
-		(globalThis as unknown as { window: unknown }).window = {
-			FeybonPlayground: {
-				addThemes: (list: Array<{ name: string; css: string }>) => {
-					for (const t of list) registered.set(t.name, t.css);
-				},
-				hasTheme: (name: string) => registered.has(name),
-			},
-		};
+		engineHolding(registered);
 		vi.stubGlobal('fetch', async (url: string) => {
 			const file = url.split('/').pop() as string;
 			requested.push(file);
