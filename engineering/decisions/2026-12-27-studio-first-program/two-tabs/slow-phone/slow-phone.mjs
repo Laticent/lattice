@@ -4,7 +4,7 @@
 // in front again. That is a stand-in for iOS suspending a background tab, not iOS itself. A comma list is used in turn; unset = no pause.
 import { execFileSync } from 'node:child_process'; 
 import fs from 'node:fs'; import { createRequire } from 'node:module';import os from 'node:os'; import path from 'node:path'; 
-import { twoTabsCase } from './sim-steps.mjs';
+import { twoTabsCase } from './sim-steps.mjs'; import { switchCase } from './switch-steps.mjs';
 
 const { webkit } = createRequire('/home/user/feybon/docs/')('playwright');
 const env = process.env; const nap = (ms) => new Promise((f) => setTimeout(f, ms));
@@ -49,12 +49,15 @@ for (let r = 0; r < +(env.RUNS || 1); r++) {
 		go: async (t, url) => { await show(t); t.p.goto(url, { waitUntil: 'commit', timeout: 180000 }).catch(() => {}); for (let i = 0; i < 100 && !t.p.url().includes('/studio'); i++) await nap(50); own(t); },
 		reload: async () => { await run('window.__old = 1; setTimeout(() => location.reload(), 0); return 1;'); for (let i = 0; i < 480; i++) { if (await run('return window.__old !== 1;').catch(() => false)) return; await nap(250); } throw new Error('NOT STARTED: the reload never answered'); },
 		close: async (t) => { await show(t); await t.p.close(); t.gone = true; log.push(`${ms()} ${t.name} closed`); front = null; },
+		note: (w) => log.push(`${ms()} ${front.name} ${w}`),
+		kill: async (t) => { clearTimeout(t.timer); clearInterval(t.beat); t.gone = true; for (const p of t.pids) if (alive(p)) process.kill(p, 'SIGKILL'); log.push(`${ms()} ${t.name} dropped`); await nap(500); },
+		drop: async (t, _url) => { clearTimeout(t.timer); clearInterval(t.beat); for (const p of t.pids) if (alive(p)) process.kill(p, 'SIGKILL'); t.pids = []; t.stopped = false; log.push(`${ms()} ${t.name} dropped, loads again`); await nap(500); { const old = t.p; t.p = null; const np = await old.reload({ waitUntil: "commit", timeout: 15000 }).then(() => old, (e) => { log.push(`${ms()} reload after drop: ${e.message.slice(0, 80)}`); return null; }); if (!np) throw new Error("no reload after a drop"); t.p = old; } own(t); await show(t); },
 		turn: async () => { throw new Error('not here'); },
 	};
-	const out = await Promise.race([twoTabsCase(d, { base: `http://localhost:${env.PORT}`, kind: KIND, startMs: 180000 }), nap(560000).then(() => ({ ok: false, error: 'out of time', steps: [] }))]);
-	const cnt = out.final?.split(',').slice(0, 4).map(Number) ?? null;
+	const out = await Promise.race([KIND === 'switch' ? switchCase(d, { base: `http://localhost:${env.PORT}`, wait: +(env.WAIT || 0), end: env.END || 'killed', away: +(env.AWAY || 30000) }) : twoTabsCase(d, { base: `http://localhost:${env.PORT}`, kind: KIND, startMs: 180000 }), nap(560000).then(() => ({ ok: false, error: 'out of time', steps: [] }))]);
+	const cnt = out.final?.split(',').slice(0, KIND === 'switch' ? (env.END === 'look' ? 2 : 3) : 4).map(Number) ?? null;
 	const res = !cnt ? 'stopped' : out.ok ? 'right' : [cnt.some((x) => x === 0) && 'lost', cnt.some((x) => x > 1) && 'doubled', !out.whole && 'rest changed'].filter(Boolean).join('+');
-	console.log(JSON.stringify({ arm: env.ARM, kind: KIND, grace, cpu: env.CPU, duty: env.DUTY, store: STORE, res, final: out.final, whole: out.whole, first: out.firstStart, second: out.secondStart, secs: Math.round(ms() / 1000), steps: out.steps, error: out.error, log }));
+	console.log(JSON.stringify({ arm: env.ARM, kind: KIND, end: out.end, wait: out.wait, grace, cpu: env.CPU, duty: env.DUTY, store: STORE, res, final: out.final, whole: out.whole, first: out.firstStart, second: out.secondStart, secs: Math.round(ms() / 1000), steps: out.steps, error: out.error, log }));
 	for (const p of seen) if (alive(p)) process.kill(p, 'SIGCONT'); await ctx.close().catch(() => {}); fs.rmSync(dir, { recursive: true, force: true }); await nap(300); try { fs.rmdirSync(cg); } catch {}
 }
 process.exit(0);

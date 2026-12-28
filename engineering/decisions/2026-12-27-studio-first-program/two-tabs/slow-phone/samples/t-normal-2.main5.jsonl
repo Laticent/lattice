@@ -1,0 +1,1 @@
+{"arm": "main5", "kind": "switch", "end": "back", "wait": 0, "grace": 100, "cpu": "100", "store": 0, "res": "stopped", "secs": 126, "steps": [], "error": "NOT STARTED: not in 120 s", "log": ["600 tab0 in front"]}
