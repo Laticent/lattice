@@ -181,6 +181,7 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 - 2026-12-28 ~18:15Z, via command center (asked at 83% usage how to cut back): "we keep going but make sure work is planned and executed so it can be continued with minimal effort. We breakdown tasks into manageable subtasks?" Standing: every session keeps ≤30-min subtasks, each ending at a pushed checkpoint; the NEXT one is written for a fresh session; task tags current. Relayed to every live started session.
 - 2026-12-28 ~21:16Z, via command center: preview-engine-load-failure:154 [gecko] (possible lost Retry click): "After 1.0 (Recommended)", held. The release desk counts #4726/#4723 (red iOS suites) as 1.0.0 gate items; Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo) writes both.
 - 2026-12-28 ~22:43Z, via command center: "at 97% every session should checkpoint. a sessions nearly done and can finish before 100% can keep going and finish up." The usage reset is 2027-01-03 12:00Z.
+- 2026-12-28 ~23:13Z, via command center: #4744 (caret lands at deck start after a tap under load; a real Studio bug, no text lost) "Fix in 1.0", against the desk's after-1.0 recommendation. 1.0.0 waits for it. Owner: Perf 5 (pending its yes), plan and checkpoint first.
 
 ## Open questions
 None of the desk's own.
