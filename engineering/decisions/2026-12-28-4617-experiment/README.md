@@ -7,6 +7,8 @@
   and without Web Locks. Copy it to `docs/src/components/studio/zz-f.test.ts`, then from `docs/`:
   `N=2500 HOW=F OUT=/tmp/f.txt npx vitest run src/components/studio/zz-f.test.ts`. Without `HOW` it also runs three
   ways that must fail.
+- `seven-orders.test.ts`: the seven orders that broke the earlier design or `main`, one by one, the old way and by F.
+  Copy it to `docs/src/components/studio/zz-seven.test.ts`.
 - `cost-node.ts`, `memory-node.ts`: size, load time and memory after 10,000 saves. Bundle with esbuild.
 - `cost-browser.entry.ts`, `cost-browser.mjs`: how long one save takes in Chromium at 1x, 4x and 6x.
 - `earlier-designs.test.ts`: the reviewer's model of the earlier designs, which fail.
