@@ -347,12 +347,14 @@ code {
    immediately (good LCP / no blank-then-pop). The rendered iframe (.live /
    .studio-frame / #preview) is opaque and paints OVER the skeleton; the
    `is-live` class the engine adds on first render then removes it entirely.
-   CSS-only — no JS, no layout shift (the host already reserves its box). */
+   CSS-only — no JS, no layout shift (the host already reserves its box).
+   The Thursday scene's stage (`.ds-stage`) wears it from the server's HTML until its island is in. */
 .live-host:not(.is-live)::after,
 .studio-preview-host:not(.is-live)::after,
 .pg-preview-wrap:not(.is-live)::after {
 	content: "";
 	position: absolute;
+.ds-frame:not([data-ready]) .ds-stage::after,
 	inset: 0;
 	z-index: 0; /* under the iframe (which the engine appends after this) */
 	background:
@@ -385,6 +387,7 @@ iframe.live {
 	.pg-preview-wrap:not(.is-live)::after {
 		animation: lx-skeleton-pulse 1.4s ease-in-out infinite;
 	}
+	.ds-frame:not([data-ready]) .ds-stage::after,
 }
 @keyframes lx-skeleton-pulse {
 	0% { background-position: 100% 0; opacity: 1; }
@@ -583,6 +586,8 @@ html[data-device-tier='lite'] *::after {
 	place-items: center;
 	width: 34px;
 	height: 34px;
+/* A control in the caption bar (LiveFrame `tools`): the Thursday scene's layout switch. */
+.live-frame-tools { display: flex; flex: none; align-items: center; min-width: 0; }
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
@@ -627,6 +632,66 @@ html[data-device-tier='lite'] *::after {
  * run look the same. Motion: transform, opacity and
  * clip-path only, on a fast-out curve (Emil Kowalski's skills, MIT; values, not text). Steps share
  * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
+/* The Thursday scene's slide in three layouts (sections.tsx `MemoToSlide`, DesignDemo.tsx). The page
+ * renders the whole frame: the caption bar with the switch in it, and a 16:9 stage. The island
+ * stacks the three slides on the stage, all drawn; only the chosen one shows, so a switch loads
+ * nothing and moves nothing (no transition: it answers a press, and an arrow key, at once;
+ * engineering/motion.md §2).
+ * The switch is three native radios, like the hero's pause control: a real input under a drawn
+ * label. The input covers its label, so a click, a tap and the keyboard all reach the browser's own
+ * radio: one tab stop, arrows move the choice, and it is announced as one of three. */
+.ds-frame { container-type: inline-size; }
+.ds-pick { display: flex; align-items: center; gap: 6px; }
+.ds-opt { position: relative; display: flex; }
+.ds-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ds-opt span { display: grid; flex: 1; place-items: center; min-height: 30px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--text-muted); white-space: nowrap; }
+/* The chosen one: an accent border twice as thick, on a wash. Thickness, so the choice does not rest on color alone. */
+.ds-opt input:checked + span { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); color: var(--text-heading); }
+/* The ring, for a keyboard. `[data-keys]` is the island saying an arrow key moved the choice, which WebKit
+ * does not count as keyboard focus (DesignDemo.tsx); `:where` keeps the two selectors at one weight. */
+.ds-opt input:focus-visible + span,
+:where(.ds-frame[data-keys]) .ds-opt input:focus + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) {
+	.ds-opt input:not(:checked):hover + span { color: var(--text-heading); }
+}
+@media (pointer: coarse) {
+	.ds-opt span { min-height: 44px; }
+}
+/* High contrast repaints every border and fill alike and drops shadows, so the chosen radio takes the system's own selection colors. */
+@media (forced-colors: active) {
+	.ds-opt input:checked + span { forced-color-adjust: none; border-color: Highlight; box-shadow: none; background: Highlight; color: HighlightText; }
+	/* Its ring would keep the palette's accent (the line above opts the label out of forced colors). */
+	.ds-opt input:checked:focus + span { outline-color: CanvasText; }
+}
+/* Until the island is in, with JavaScript off, and when its script never arrives, the frame has no
+ * slide to switch or expand. The switch and the button keep their space, hidden, so nothing moves
+ * when they show, and the frame never offers a control that would do nothing. */
+.ds-frame:not([data-ready]) :is(.live-frame-tools, .live-frame-expand) { visibility: hidden; }
+.ds-frame:not([data-ready]) .live-frame-zoom { display: none; }
+/* Too narrow for one row (a phone): the switch takes the row under the title, at full width. */
+@container (max-width: 479px) {
+	.ds-frame .live-frame-bar { flex-wrap: wrap; row-gap: 4px; padding-bottom: 8px; }
+	.ds-frame .live-frame-tools { order: 1; flex: 0 0 100%; padding-right: 8px; }
+	.ds-pick, .ds-opt { flex: 1; }
+}
+.ds-stage { position: relative; aspect-ratio: 16 / 9; }
+.ds-layer { position: absolute; inset: 0; opacity: 0; }
+.ds-layer[data-on] { z-index: 1; opacity: 1; }
+/* The loader's card (LiveDemos.tsx `DemoPlaceholder`) holds a 16:9 box of its own. Here the stage
+ * already holds that space, so the card fills it and draws no second box. */
+.ds-stage [aria-busy] > div { max-width: none; border: 0; border-radius: 0; background: none; }
+/* No slide to show: one line where it would be, over the skeleton. With JavaScript off it is the
+ * <noscript> line. */
+.ds-off { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; margin: 0; padding: 16px; background: var(--bg); font-size: 14px; text-align: center; color: var(--text-body); }
+/* The other line: the island's script did not arrive. React leaves an island empty when its
+ * code fails to load; until the island loads it holds the page's placeholder (index.astro), and a
+ * loaded one holds its slides. So an empty island is a failed one, and no script has to say so. */
+.ds-failed { display: none; }
+.ds-stage astro-island:empty ~ .ds-failed { display: grid; }
+@media (scripting: none) {
+	.ds-frame .live-frame-tools { display: none; }
+}
+
  * units so the pointer's path scales with it. */
 .wt-line { display: grid; margin: 0; padding-bottom: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .wt-line > span { grid-area: 1 / 1; }
@@ -766,15 +831,6 @@ html[data-device-tier='lite'] *::after {
 	@container (min-width: 461px) {
 		.wt-ptr { display: block; animation-name: wt-ptr; }
 	}
-}
-/* The memo scene's "after" (sections.tsx MemoToSlide): the hero's slide at rest, alone in its window.
- * After the animation rules, which it switches off. */
-.wt-still .wt-win *, .wt-still .wt-win *::after { animation: none; }
-.wt-still .wt-body { grid-template-columns: minmax(0, 1fr); }
-.wt-still .wt-pv { grid-column: 1; border: 0; padding-bottom: 14px; }
-@media (min-width: 1024px) {
-	.wt-still .wt-st { font-size: 22px; }
-	.wt-still .wt-ax { font-size: 12px; }
 }
 /* The story, as fractions of 12 s: 1 Write 0–40% (the slide keeps up as each line lands: row N's line,
  * bar and label start at 13% + 4% per row), 2 Assistant 42–68%, 3 the room 70–94%, then back to the

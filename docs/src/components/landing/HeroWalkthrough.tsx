@@ -12,14 +12,11 @@
 // − 0.1 = 14.6, 22% growth. Server-rendered, no hooks, no client directive: zero JavaScript.
 // Every element repeats nothing, so short plain classes keep the home page's HTML under its ceiling.
 
-const LINES: [string, string][] = [
-	['Last year', '$12.0M'],
-	['New customers', '+$3.1M'],
-	['Price', '+$0.8M'],
-	['Churn', '−$1.2M'],
-	['Currency', '−$0.1M'],
-	['This year', '$14.6M'],
-];
+import { MEMO_LINES, MEMO_TITLE } from './memo-figures';
+
+// The slide's headline and its six lines are data (memo-figures.ts), shared with the real slides of
+// the Thursday scene.
+const LINES = MEMO_LINES;
 
 // Each bar: [bottom %, height %, kind] on a 0–16 scale.
 const BARS: [number, number, 't' | 'u' | 'd'][] = [
@@ -34,14 +31,14 @@ const BARS: [number, number, 't' | 'u' | 'd'][] = [
 // The three beats, named under the window; the one playing is marked (owner, #3783 round 3).
 const MARKS = ['You write. The slide keeps up.', 'The assistant sharpens it. You approve.', 'You walk in ready.'];
 
-/** The slide itself: the hero's preview, and (at rest, `tag` off) the "after" of the memo scene. */
-export function WaterfallSlide({ tag }: { tag?: boolean }) {
+/** The slide itself, as the hero's preview draws it. */
+function WaterfallSlide() {
 	return (
 		<div className="wt-slide">
-			{tag && <span className="wt-tag">Their screen</span>}
+			<span className="wt-tag">Their screen</span>
 			<p className="wt-st">
 				<span className="wt-t1">Revenue grew 22% this year.</span>
-				<span className="wt-t2">Revenue grew 22%, led by new customers.</span>
+				<span className="wt-t2">{MEMO_TITLE}</span>
 			</p>
 			<div className="wt-chart">
 				{BARS.map(([b, h, k], i) => (
@@ -89,7 +86,7 @@ export function HeroWalkthrough() {
 						<p className="wt-h">
 							{/* The same swap as the slide's: Apply changes the words you wrote, not only the preview. */}
 							<span className="wt-t1">Revenue grew 22% this year.</span>
-							<span className="wt-t2">Revenue grew 22%, led by new customers.</span>
+							<span className="wt-t2">{MEMO_TITLE}</span>
 						</p>
 						<ul className="wt-lines">
 							{LINES.map(([k, v], i) => (
@@ -126,7 +123,7 @@ export function HeroWalkthrough() {
 						</span>
 					</div>
 					<div className="wt-pv">
-						<WaterfallSlide tag />
+						<WaterfallSlide />
 						<span className="wt-new">
 							<span className="ico ico-plus" /> New slide
 						</span>

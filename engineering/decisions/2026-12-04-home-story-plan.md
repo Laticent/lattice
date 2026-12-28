@@ -291,6 +291,7 @@ room to spare.
 | Find every "Q3" and make it "Q4" | The chat's `replace_text` tool: one row per slide, Apply all | `design/skills/studio.md` |
 | Their screen, your notes and the next slide | Present's Stage window and presenter view | `PresentOverlay.tsx` ("notes and the next slide alongside, only while a Stage is open"); Stage seen on the local build |
 | It checks every slide against that screen | `venue:` and the `capacity-scale` check; the demo is live | `engine-facts.ts` and its test |
+| One slide, three layouts (the Thursday scene's switch: Waterfall, Bars, Table) | One Markdown body under three `@meta` lines (`waterfall`, `bar` `row`, `list-tabular` `metric`), drawn by the engine at build time | `room-decks.ts` `DESIGN_LAYOUTS`; `design-slides.test.ts`; the home bake's pixel gate |
 | The Studio grades how the whole deck reads | The Coach's deck read | `QualityLayers` on the page today |
 | Up to four people at once | Live sessions | The FAQ and the privacy page |
 | PowerPoint with text you can edit | The editable export | October audit §16; real PowerPoint still UNVERIFIED |
@@ -664,3 +665,83 @@ aloud; seven tripped and changed:
 
 **Still the build's, not the prototype's:** a faithful drawing of the Studio in the hero (the owner's pick, §12), its motion, and pictures
 large enough to read on a phone (the drift cards). The bar that decides is the five readers.
+
+### 16.4 The Thursday scene shows its slide in three layouts (#4224, 2026-12-28)
+
+The scene's "after" was a drawing: the hero's waterfall at rest, made by hand in CSS. It repeated the hero and
+showed one layout. It is now the engine's own slide, drawn at build time (`2026-12-05-home-bake.md`), in three
+layouts of the same six numbers: a waterfall, bars and a table. Three labeled radios in the frame's caption bar
+switch between them. The scene's time, headline, sentence and link do not change, and neither does the memo.
+
+- **One slide.** The three share one body and differ in their `@meta` line only (`room-decks.ts`
+  `DESIGN_LAYOUTS`). `design-slides.test.ts` fails if the engine draws a different headline, label or figure in
+  any of them. The waterfall adds its scale ($0 to $15M); no layout draws another word the others lack.
+- **Not the issue's example.** #4224 suggested one claim and three figures in a ledger, cards and a big number.
+  A `big-number` slide carries one figure, and `stats` crowds past five tiles (`stats.docs.md`), so neither
+  holds the memo's six lines whole. The three layouts here do, which is what lets the test be exact.
+- **The frame holds still.** The page's HTML holds the whole frame: the caption bar with the switch in it, and
+  the 16:9 stage. Nothing in the scene moves when the slides arrive or when the layout changes
+  (`home-design-switch.spec.ts`). The switch has no transition, so reduced motion has nothing to turn off.
+- **The slide on show first.** The island draws the slide a reader sees, then the other two once it is in and
+  the browser is idle, or at the first press, focus or choice in the frame (`DesignDemo.tsx`). Drawn all at
+  once, the two a reader does not see kept the one they do waiting. Measured in a phone-sized window with the
+  processor slowed four times, scrolled straight to the scene: drawn all at once the slide on show was in 1.7 s
+  after the scroll began; drawn first it is in at 1.2 s, about when the scroll ends (1.1 s). The scene was plain
+  HTML before, so the three frames are new work for the page: 1.4 to 1.9 s of it at that speed, in tasks no
+  longer than the page's longest before (about 135 ms).
+- **The switch is the browser's own.** Three native radios under drawn labels, the technique of the hero's pause
+  control. The keyboard, a tap and a screen reader get the platform's radio group: one tab stop, arrows move the
+  choice (around the ends too in Chromium and Firefox, not in WebKit), and it is announced as one of three. It
+  shows when its slides do: until the island is in, the frame keeps the switch's space and hides it, so the
+  frame never offers a control that would do nothing. The island takes up the choice the radios hold, which a
+  browser puts back on the way back to the page. The chosen radio has a thicker border, so the choice does not
+  rest on color, and takes the system's selection colors in high contrast. In each of the site's 18 palettes,
+  light and dark, the words of the switch keep 4.5 to 1 against their ground, and the chosen border and the
+  keyboard's ring keep 3 to 1 (`home-design-switch.spec.ts`). One thing the browser does not do everywhere:
+  WebKit does not count a radio that an arrow key moved to as focused by the keyboard (`:focus-visible`), so the
+  focus ring vanished on the first arrow. The island marks the frame when an arrow key moves the choice
+  (`data-keys`) and the ring stays; a pointer clears the mark. A first build used the site's shared radio group
+  (`ui/radio-group`). It worked, and it cost every page: the bundler moved code the pages already loaded into new
+  startup files, 195 to 785 more bytes gzipped on each of the five budgeted routes, the Studio's among them.
+- **No startup script added.** Both deferred demos load one lazy chunk (`HomeDemo.tsx`) through the eager half
+  the page already had (`LiveDemos.tsx`). The home page's startup script is 13 bytes smaller gzipped (157,377 to
+  157,364) and the other four budgeted routes do not change by a byte, so §13's check 5 holds.
+- **What it costs.** #4224 asked for no added height on the phone. This misses that. On a 390 px phone the
+  switch takes its own row under the frame's title, and the page is 5,186 px tall, 64 px more than before
+  (5,122 px); with a mouse at that width it is 41 px more (5,100 to 5,141). At 820 px on a touch screen it is
+  13 px more (4,846 to 4,859) and at 1440 px 4 px more (4,243 to 4,247). §13's limit is 9,300 px. The home
+  page's HTML grows 984 bytes (78,382 to 79,366, under its 85,141 ceiling). The file of baked slides goes from
+  44,211 bytes gzipped with six slides to about 29,700 with nine, because the slides now share one copy of the
+  texture definitions, and it has a ceiling (`2026-12-05-home-bake.md` §2, steps 7 and 8). The docs build bakes
+  63 captures where it baked 42, about a minute more.
+- **With JavaScript off** the frame keeps its caption and says "Turn on JavaScript to see the slide."
+- **When a load fails.** Without the file of baked slides the island draws the three layouts live, and the
+  switch and the expand button work as before. Without the island's own script (a failing connection, or a tab
+  left open across a deploy) the frame keeps its caption and its size, hides the switch and the expand button,
+  and says "The slide did not load. Reload the page to see it." No script says so: React leaves an island empty
+  when its code does not arrive, the island holds a placeholder until it loads, and the stylesheet shows the
+  line for an empty island only (`landing.css` `.ds-failed`). The scene used to be plain HTML, which cannot fail
+  to load; this is what the engine's slide costs it. The venue demo and the close screens have no such line:
+  their space closes up when their script fails, as it did before this change (`followups.d/`).
+- **Found on the way: a test that read six slides of nine.** `reader-alarms.spec.ts` checks that no slide on the
+  page shows a reader an authoring alarm. It never scrolled, and a demo below the fold loads when a reader nears
+  it, so the test read the previews that had loaded and passed over the rest without a word: the venue scene's
+  and the close's, and none of the three this change adds. It now brings every demo into view, waits until every
+  slide host the page marks holds its frame, and fails if it reads fewer frames than the page marks hosts.
+- **Found on the way: the page at 320 px.** The home page scrolled sideways in a 320 px window before this
+  change, by 3 px with a mouse and 29 px on a touch screen. The footer's one grid column took the full width of
+  the email field. The column is now `minmax(0, 1fr)`, the fix made for the same cause on the layout catalog,
+  the Learn lists and the Vetrina board (`2026-12-04-docs-reader-audit.md` §5.6), and `narrow-320.spec.ts` holds
+  the home page with them. The switch's three labels fit a 320 px window whole (`home-design-switch.spec.ts`).
+  At that width the footer is 113 px taller on a touch screen (637 to 750 px), because its links now wrap
+  inside the window where they ran off its side.
+- **Found on the way: icons in high contrast.** The site draws an icon as a background in the text color, under
+  a mask (`.ico`). Forced colors repaints every background as the page's ground, so in Chromium every such icon
+  vanished, and a frame's expand button, an icon and nothing else on a wide screen, was blank. The docs
+  sidebar's arrow had the fault and its fix before (#4350). `.ico`, the catalog's menu glyph and the craft lab's
+  expand glyph now carry the same one declaration, `forced-color-adjust: preserve-parent-color`, and the two
+  catalog icons that set a color of their own inherit it in forced colors. `masked-icons.test.ts` reads every
+  stylesheet and component for a masked glyph without the declaration; `masked-icons-forced-colors.spec.ts`
+  reads the drawn colors on five pages, in Chromium and Firefox. One glyph is left: the playback control of the
+  Studio's Motion studio, Studio code this change does not touch. It is logged in `followups.d/` with the
+  engine's own shapes, which nobody has looked at in forced colors.

@@ -1,7 +1,9 @@
-// The slides the home page's venue scene renders live ("Find out tonight, not in the room."):
-// one five-number slide and the author's fix as two. Every figure is illustrative. The hero and
-// the memo scene draw their waterfall in CSS (HeroWalkthrough.tsx), so they need no source here.
+// The slides the home page draws with the engine. The venue scene ("Find out tonight, not in the
+// room."): one five-number slide and the author's fix as two. The Thursday scene ("Slide two. They
+// get it in seconds."): the memo's slide in three layouts. Every figure is illustrative. The hero
+// draws its waterfall in CSS (HeroWalkthrough.tsx), so it needs no source here.
 // Every slide follows its component's `.docs.md` contract (HARD RULE #6).
+import { MEMO_LINES, MEMO_TITLE } from './memo-figures';
 
 // The venue demo (owner's next-round brief, item 3). ONE five-tile slide, shown in the four
 // rooms a 16:9 deck is presented in (lib/core/resolve-venue.js `venue:`). A bigger room sets
@@ -44,3 +46,25 @@ export const VENUE_SPLIT = VENUE_SPLIT_SLIDES.join('\n---\n\n');
 
 /** A whole deck at one venue: the `venue:` front matter is the only line that changes. */
 export const venueDeck = (venue: string, body: string) => `---\nvenue: ${venue}\n---\n\n${body}`;
+
+// The Thursday scene: change the design, keep the idea. ONE body (the headline the hero writes and
+// the memo's six lines, memo-figures.ts) under three `@meta` lines: a waterfall, bars and a table.
+// Nothing but that first line differs between the three, and design-slides.test.ts fails when anything
+// else does, in the source or in what the engine draws from it. Each layout takes the list as its own contract writes it, the label and then the value
+// in inline code: waterfall.docs.md `steps`, bar.docs.md `categories`, list-tabular.docs.md `metric`.
+
+/** The slide's body: the same text in every layout. */
+export const DESIGN_BODY = `## ${MEMO_TITLE}\n\n${MEMO_LINES.map(([label, value]) => `- ${label} \`${value}\``).join('\n')}\n`;
+
+/** The three layouts, in the order the switch lists them. The first is the one a reader meets. */
+export const DESIGN_LAYOUTS = [
+	{ id: 'waterfall', label: 'Waterfall', meta: 'waterfall' },
+	{ id: 'bars', label: 'Bars', meta: 'bar, class=row' },
+	{ id: 'table', label: 'Table', meta: 'list-tabular, class=metric' },
+] as const;
+
+/** The frame's expand id: its server-rendered button (sections.tsx `MemoToSlide`) and the island name the same slide. */
+export const DESIGN_EXPAND_ID = 'design';
+
+/** One layout's whole slide: its `@meta` line, then the shared body. */
+export const designSlide = (meta: string) => `<!-- @meta{${meta}} -->\n\n${DESIGN_BODY}`;

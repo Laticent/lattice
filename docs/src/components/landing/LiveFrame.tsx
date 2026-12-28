@@ -14,10 +14,14 @@ import type * as React from 'react';
 // The icon is the shared CSS mask set (`.ico`, Lucide's maximize-2), drawn once in landing.css
 // rather than an inline SVG in every frame. No hooks, so it renders in a server component and in an island alike. Plain
 // classes in landing.css, since the frame repeats and the home page's HTML has a ceiling.
+//
+// `tools` puts a control in the caption bar, before the expand button (the Thursday scene's layout
+// switch). When the frame is too narrow for one row, the control takes the row below (landing.css).
 
 export function LiveFrame({
 	title,
 	meta,
+	tools,
 	expandId,
 	children,
 	className,
@@ -27,6 +31,8 @@ export function LiveFrame({
 }: {
 	title: React.ReactNode;
 	meta?: React.ReactNode;
+	/** A control for the caption bar. */
+	tools?: React.ReactNode;
 	expandId: string;
 	children: React.ReactNode;
 	className?: string;
@@ -44,6 +50,7 @@ export function LiveFrame({
 			<figcaption className="live-frame-bar">
 				<span className="live-frame-title">{title}</span>
 				{meta ? <span className="live-frame-meta">{meta}</span> : null}
+				{tools ? <span className="live-frame-tools">{tools}</span> : null}
 				<button type="button" className="live-frame-expand" data-expand={expandId} aria-label={typeof title === 'string' ? `Expand the slide: ${title}` : 'Expand the slide'}>
 					<span aria-hidden="true" className="ico ico-maximize" />
 				</button>
