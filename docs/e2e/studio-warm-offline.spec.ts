@@ -375,8 +375,8 @@ test.describe('on a phone', () => {
 // click, so without the warm-up each fails with "Failed to fetch dynamically imported module".
 
 /** The files a backup asks for, and the ones a restore with Library items adds (studio-warm.ts › backupWarm, restoreLibraryWarm). */
-const BACKUP_FILES = ['BackupRestoreDialog', 'workspace-backup', 'jszip\\.min', 'json-guard', 'zip-read', 'import-gate', 'video-scrub', 'download-ios'];
-const LIBRARY_FILES = ['package-zip', 'packages-core\\.generated', 'theme-core\\.generated', 'layout-core\\.generated', 'import-parsed', 'code-syntax'];
+const BACKUP_FILES = ['BackupRestoreDialog', 'workspace-backup', 'jszip\\.min', 'chat-engine', 'package-zip', 'json-guard', 'zip-read', 'import-gate', 'video-scrub', 'download-ios'];
+const LIBRARY_FILES = ['packages-core\\.generated', 'theme-core\\.generated', 'layout-core\\.generated', 'import-parsed', 'code-syntax'];
 
 /** Open Settings › Storage and backup, or the Library's own Backup and restore dialog. */
 async function openBackup(page: Page, door: 'settings' | 'library' = 'settings'): Promise<void> {
@@ -387,6 +387,16 @@ async function openBackup(page: Page, door: 'settings' | 'library' = 'settings')
 	await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
 	await page.getByRole('button', { name: 'Backup and restore', exact: true }).click();
 	await expect(page.getByRole('dialog', { name: 'Backup and restore' })).toBeVisible({ timeout: 30_000 });
+}
+
+/** Import a component and a palette into the Library, and close it. */
+async function importProbe(page: Page): Promise<void> {
+	await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('button', { name: 'Import files', exact: true }).click();
+	await (await chooser).setFiles([{ name: 'probe.zip', mimeType: 'application/zip', buffer: await probeZip({ palette: true }) }]);
+	await expect(page.getByRole('button', { name: 'Share .probe-content' })).toBeVisible({ timeout: 30_000 });
+	await page.keyboard.press('Escape');
 }
 
 /** With the backup controls open, press Download backup and return the zip's bytes. */
@@ -422,12 +432,7 @@ const restoreLibraryOffline = async ({ page, browser }: { page: Page; browser: i
 		await from.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
 		await from.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(from);
-		await from.getByRole('button', { name: CHROME.library, exact: true }).first().click();
-		const chooser = from.waitForEvent('filechooser');
-		await from.getByRole('button', { name: 'Import files', exact: true }).click();
-		await (await chooser).setFiles([{ name: 'probe.zip', mimeType: 'application/zip', buffer: await probeZip({ palette: true }) }]);
-		await expect(from.getByRole('button', { name: 'Share .probe-content' })).toBeVisible({ timeout: 30_000 });
-		await from.keyboard.press('Escape');
+		await importProbe(from);
 		await openBackup(from);
 		const zip = await makeBackup(from);
 		await other.close();
@@ -457,7 +462,7 @@ const backupOffline = (door: 'settings' | 'library', how: { tier?: 'lite'; saveD
 	try {
 		await keepNotices(page);
 		await warmOnline(page, origin, BACKUP_FILES, how);
-		expect(hits.filter((p) => ['package-zip', 'code-syntax', 'theme-core\\.generated'].some((n) => chunk(n).test(p))), 'the Library restore checks warmed on a guess').toEqual([]);
+		expect(hits.filter((p) => ['packages-core\\.generated', 'code-syntax', 'theme-core\\.generated'].some((n) => chunk(n).test(p))), 'the Library restore checks warmed on a guess').toEqual([]);
 		await goOffline(page, server);
 		await openBackup(page, door);
 		const zip = await makeBackup(page);
@@ -470,6 +475,36 @@ const backupOffline = (door: 'settings' | 'library', how: { tier?: 'lite'; saveD
 };
 test('a first backup, and restoring it, work offline on a LITE device @gecko', backupOffline('library', { tier: 'lite' }));
 test('a first backup, and restoring it, work offline on a LITE device (WebKit) @webkit-tablet', backupOffline('library', { tier: 'lite' }));
+// With something saved in the Library a backup also packs it, which takes a file of its own. The item is saved online and
+// every stored file is then dropped, as after an update that renamed them all.
+const backupLibraryOffline = async ({ page }: { page: Page }) => {
+	test.setTimeout(240_000);
+	const { server, origin } = await serveDist();
+	try {
+		await keepNotices(page);
+		await page.addInitScript(() => localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' })));
+		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+		await workerInControl(page);
+		await waitForStudioPaint(page);
+		await importProbe(page);
+		await page.goto(`${origin}/offline/`, { waitUntil: 'domcontentloaded' });
+		await page.evaluate(async () => {
+			for (const name of await caches.keys()) await caches.delete(name);
+		});
+		expect(await cachedPaths(page)).toEqual([]);
+		await warmOnline(page, origin, BACKUP_FILES, { tier: 'lite' });
+		await goOffline(page, server);
+		await openBackup(page);
+		const zip = await JSZip.loadAsync(await makeBackup(page));
+		const library = await JSZip.loadAsync(await zip.file('library.zip')!.async('nodebuffer'));
+		expect(Object.keys(library.files).filter((f) => /probe-(content|palette)\/.*\.css$/.test(f))).toHaveLength(2);
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('a first backup works offline on a LITE device with items in its Library @gecko', backupLibraryOffline);
+test('a first backup works offline on a LITE device with items in its Library (WebKit) @webkit-tablet', backupLibraryOffline);
 test('a first backup, and restoring it, work offline under Save-Data', backupOffline('settings', { saveData: true }));
 
 // A page left open while a new version is published: the server is up, and this page's own files are gone from it.

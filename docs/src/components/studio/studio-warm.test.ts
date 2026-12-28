@@ -218,7 +218,7 @@ describe('startStudioWarmUp — fonts', () => {
 		const fetch = fetchStub();
 		recordEngineUrl('/playground/v/s2/feybon-playground.js');
 		const queue = queueFor({ themeBase: '/playground/v/s2/palettes/', source: '$x$', foundryUsed: true });
-		// clip, hide, the shells, compose, present, read, the chart kernels, the plugin library, Foundry, then the theme, then one step per font.
+		// clip, hide, the shells, backup, compose, present, read, the chart kernels, the plugin library, the Library restore, Foundry, then the theme, then one step per font.
 		expect(queue).toHaveLength(12 + WARM_FONT_FILES.length);
 		await queue[11].load();
 		expect(fetch.mock.calls.map(([u]) => u)).toContain(`/playground/v/s2/palettes/${PREPARED_THEME_FILE}`);

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chunkLoadMessage } from '@/lib/chunk-load';
 
 // A RESTORE THAT FAILS AFTER IT BEGAN WRITING DECKS STILL RELOADS. `restoreWorkspace` holds the open editor's writes
 // just before it writes the decks (studio-store.ts `holdShellWrites`). A throw after that point leaves this tab's deck
@@ -17,11 +18,11 @@ afterEach(() => {
 	notify.mockReset();
 });
 
-async function restoreThatThrows(afterDecks: boolean) {
+async function restoreThatThrows(afterDecks: boolean, error: Error = new Error('the theme store is full')) {
 	vi.doMock('./workspace-backup', () => ({
 		restoreWorkspace: async () => {
 			if (afterDecks) (await import('./studio-store')).holdShellWrites();
-			throw new Error('the theme store is full');
+			throw error;
 		},
 	}));
 	const { BackupRestore } = await import('./BackupRestore');
@@ -45,6 +46,11 @@ describe('a restore that fails', () => {
 		expect(r.held).toBe(false);
 		expect(r.reload).not.toHaveBeenCalled();
 		expect(r.onBusyChange).toHaveBeenLastCalledWith(null);
+	});
+
+	it('says part of the app did not load, not the file name, when its code cannot be fetched', async () => {
+		const r = await restoreThatThrows(false, new TypeError('Failed to fetch dynamically imported module: https://x/_astro/a.js'));
+		expect(r.said).toBe(`Restore failed: ${chunkLoadMessage()}`);
 	});
 
 	it('after writing decks keeps the editor held, says it stopped partway and reloads', async () => {

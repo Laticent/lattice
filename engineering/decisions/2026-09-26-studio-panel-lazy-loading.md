@@ -460,17 +460,24 @@ at the warm-up step ("the warm-up never cached PresentOverlay, ReadArticle, …"
 
 ### Backup and restore (2026-12-28, #4712)
 
-Backup and restore load their code on the click, so with no network the first of each failed: "Backup failed: Failed to
-fetch dynamically imported module". A page left open while a new version was published failed the same way. The warm-up
+Backup and restore load their code on the click, so with no network the first of each failed: "Backup failed" or
+"Restore failed", then "Failed to fetch dynamically imported module". From the Library, whose dialog is a file of its own,
+the whole Studio was replaced by the Reload card. A page left open while a new version was published failed the same way. The warm-up
 now fetches that code (`warmBackup` and `warmLibraryRestore` in `workspace-backup.ts`).
 
 | Part | Fetched in the background | Warmed for |
 |---|---|---|
-| A backup, and restoring decks from it | 43 KB gzip in 9 files | everyone, Save-Data and LITE included |
-| What a restore adds for Library items | 94 KB gzip in 9 files (177 KB on a LITE device, which has not loaded the layout core) | everyone, unless Save-Data or LITE |
+| A backup (your Library packed in it), and restoring decks from it | 46 KB gzip in 11 files | everyone, Save-Data and LITE included |
+| What a restore adds for Library items | 91 KB gzip in 8 files (174 KB on a LITE device, which has not loaded the layout core) | everyone, unless Save-Data or LITE |
 
 The first part goes to everyone because the Settings and Library panels that offer it do. On a LITE device or under
 Save-Data, restoring Library items offline still fails unless that browser has done it before. It stops before it writes.
+
+Two limits remain on every device. A layout whose sample slide draws a chart needs that chart's kernel, and only the
+kernels the deck on screen names are warmed; without it the restore keeps the decks and names the layout under "Not
+restored". And if the connection drops during the warm-up, the browser remembers the failed load until the page reloads,
+the tradeoff accepted for the panels above. A backup or restore that meets either kind of missing file now says part of
+the app did not load and to reload, in place of the file's address.
 
 `workspace-backup.ts` no longer re-exports `workspace-backup-meta.ts`. With the re-export, the new `import()` split an
 icon into a startup file of its own (+63 B gzip and one request); without it, the startup files match `main`'s.
