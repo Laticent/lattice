@@ -1,3 +1,10 @@
+STATUS 28 Dec, 19:05 UTC
+- Step A is done: 228 browser specs pass on #4700 at 27bea25f6 (comment 8160967371).
+- Step B waits for the Mac slot after #4704. The desk says when.
+- Step D is done: CI is green on #4641 at afa4c90ff.
+- Step E runs in the cloud session's scratchpad. If that session is gone, start it again.
+- #4641's two-tab double during a slow save: what is known is in the newest long comment on #4661. No code for it in #4641.
+
 Taking over #4700 and #4641 (written 28 Dec 2026, 18:45 UTC). Each step is about 30 minutes. Nothing merges without the owner's word.
 
 #4700, branch fix/deck-loads-whole, head 27bea25f6 (do not move it)
