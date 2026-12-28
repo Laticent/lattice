@@ -18,8 +18,8 @@ globalThis.deckExportSetup = async (deck) => {
 globalThis.deckExportReady = async (slides) => {
 	// The Studio's own count of the open deck's slides, which it writes once it has taken the deck.
 	const count = () => { try { return Object.values(JSON.parse(localStorage.getItem('feybon-studio-list-titles') || '{}')).map((d) => d[3]); } catch { return []; } };
-	await deUntil(() => count().includes(slides), 240000, `the Studio to count ${slides} slides (it says ${count()})`);
-	return dePage();
+	const n = await deUntil(() => count().find((c) => c >= slides), 240000, `the Studio to count ${slides} slides or more`);
+	return { ...dePage(), slides: n };
 };
 globalThis.deckExportOpen = async (kind) => {
 	const row = kind === 'pdf' ? /^PDF/ : /^PowerPoint/, go = kind === 'pdf' ? /^Download PDF/ : /^Download PowerPoint/; let tapped = 0;

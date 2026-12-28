@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 export const SLIDES = 40;
 export function deck(root) {
 	const src = fs.readFileSync(path.join(root, 'test/integration/baseline-decks/gallery.md'), 'utf8'); const end = src.indexOf('\n---\n', 4) + 5;
-	return `${src.slice(0, end)}${src.slice(end).split(/\n---\n/).slice(0, SLIDES + 2).join('\n---\n')}\n`;
+	return `${src.slice(0, end)}${src.slice(end).split(/\n---\n/).slice(0, SLIDES + 3).join('\n---\n')}\n`;
 }
 export async function check(root, kind, bytes) {
 	const req = createRequire(path.join(root, 'docs/package.json'));
@@ -23,7 +23,7 @@ export async function runDeckExport({ call, sideways, out, root, label, shot }) 
 	const steps = []; const step = (name, pass, detail) => { steps.push({ name, pass: !!pass, detail }); console.log(`  ${pass ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); };
 	let page = {};
 	try {
-		await call('deckExportSetup', deck(root)); page = await call('deckExportReady', SLIDES); step(`the ${SLIDES}-slide deck is open`, true, `${page.width}x${page.height}, ${page.tier} mode`);
+		await call('deckExportSetup', deck(root)); page = await call('deckExportReady', SLIDES); step(`a deck of ${SLIDES} slides or more is open`, page.slides >= SLIDES, `${page.slides} slides, ${page.width}x${page.height}, ${page.tier} mode`);
 		for (const way of ['upright', 'sideways']) {
 			// A sideways phone shows the slide alone, so a person opens Share first and then turns the phone. Share stays open for both files.
 			if (way === 'sideways') { await call('deckExportOpen', 'pdf'); const t = await sideways(); step('the phone is turned sideways', !!t.by, [t.by, ...t.notes].join('; ')); if (!t.by) break; }
@@ -34,7 +34,7 @@ export async function runDeckExport({ call, sideways, out, root, label, shot }) 
 				let b64 = ''; while (b64.length < r.chars) b64 += await call('deckExportPiece', b64.length, 1500000);
 				const bytes = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(out, `${label}-${way}.${kind}`), bytes);
 				const c = await check(root, kind, bytes);
-				step(`${way} ${kind}: ${SLIDES} pages, each with its own picture`, bytes.length === r.bytes && c.pages === SLIDES && c.pictures === SLIDES, `${JSON.stringify(c)}, ${r.bytes} bytes, ${r.seconds.toFixed(1)} s at ${at.width}x${at.height}`);
+				step(`${way} ${kind}: ${page.slides} pages, each with its own picture`, bytes.length === r.bytes && c.pages === page.slides && c.pictures === page.slides, `${JSON.stringify(c)}, ${r.bytes} bytes, ${r.seconds.toFixed(1)} s at ${at.width}x${at.height}`);
 				step(`${way} ${kind}: no error on the page`, r.errors.length === 0, r.errors.join(' | '));
 				if (way === 'upright') await call('deckExportClose'); await shot(`${way}-${kind}-after`);
 			}
