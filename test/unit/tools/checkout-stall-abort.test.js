@@ -3,11 +3,13 @@
  *
  * actions/checkout's `git fetch --depth=1` sometimes stalls on GitHub's side for about ten minutes
  * with no byte sent, and nothing aborts it: integration shard 1/5 ejected #4580 (run 52115741486)
- * and #4589 (run 52166239366) at its 25-minute cap on 2026-12-27. Git aborts a
- * transfer that stays under GIT_HTTP_LOW_SPEED_LIMIT bytes/s for GIT_HTTP_LOW_SPEED_TIME seconds,
- * and checkout runs the fetch inside its RetryHelper (3 tries, 10-20 s apart), so the stall costs
- * about 75 s instead of ten minutes (engineering/gotchas/ci.md, "A checkout sits in Fetching the
- * repository for ten minutes"; owner's call 2026-12-27).
+ * and #4589 (run 52166239366) at its 25-minute cap on 2026-12-27. It most likely also crawls: unit
+ * shard 1/2 ejected #4594 (run 52279369378) after 20 minutes on 2026-12-28, with a 1 KB/s limit set. Git
+ * aborts a transfer that stays under GIT_HTTP_LOW_SPEED_LIMIT bytes/s for GIT_HTTP_LOW_SPEED_TIME
+ * seconds, and checkout runs the fetch inside its RetryHelper (3 tries, 10-20 s apart), so a stall
+ * or a crawl costs about 75 s instead of the job's cap. A healthy fetch ends in 15-20 s, before the
+ * 60 s window (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten
+ * minutes"; owner's calls 2026-12-27 and 2026-12-28).
  *
  * The values sit in each workflow's top-level `env:`. A new workflow with a checkout and no block,
  * a loosened top-level value, or a job or step `env:` that overrides either key fails here.
@@ -26,7 +28,7 @@ function workflows() {
     .map((f) => [f, readFileSync(resolve(dir, f), 'utf8')]);
 }
 
-const WANT = { GIT_HTTP_LOW_SPEED_LIMIT: 1000, GIT_HTTP_LOW_SPEED_TIME: 60 };
+const WANT = { GIT_HTTP_LOW_SPEED_LIMIT: 1000000, GIT_HTTP_LOW_SPEED_TIME: 60 };
 
 /** The problems with one workflow's text: [] when it has no checkout or carries both values. */
 function stallAbortProblems(name, text) {
@@ -66,22 +68,27 @@ test('a checkout with no block, a loosened value, or a step-only block fails', (
   const job = 'jobs:\n  a:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v4\n';
   assert.equal(stallAbortProblems('none.yml', job).length, 2);
   assert.deepEqual(
-    stallAbortProblems('loose.yml', `env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 600\n${job}`),
+    stallAbortProblems('loose.yml', `env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000000\n  GIT_HTTP_LOW_SPEED_TIME: 600\n${job}`),
     ['loose.yml: top-level env GIT_HTTP_LOW_SPEED_TIME is 600, want 60'],
   );
-  const stepOnly = `${job}        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: 1000\n          GIT_HTTP_LOW_SPEED_TIME: 60\n`;
+  // The 1 KB/s limit caught a stall but not a crawl (#4594, run 52279369378): it now fails.
+  assert.deepEqual(
+    stallAbortProblems('kb.yml', `env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 60\n${job}`),
+    ['kb.yml: top-level env GIT_HTTP_LOW_SPEED_LIMIT is 1000, want 1000000'],
+  );
+  const stepOnly = `${job}        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: 1000000\n          GIT_HTTP_LOW_SPEED_TIME: 60\n`;
   assert.equal(stallAbortProblems('step.yml', stepOnly).length, 2);
 });
 
 test('a job or step env that overrides either key fails; one that repeats the value passes', () => {
-  const top = 'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 60\n';
+  const top = 'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000000\n  GIT_HTTP_LOW_SPEED_TIME: 60\n';
   const jobOff = `${top}jobs:\n  a:\n    env:\n      GIT_HTTP_LOW_SPEED_TIME: 0\n    steps:\n      - uses: actions/checkout@v4\n`;
   assert.deepEqual(stallAbortProblems('job.yml', jobOff), [
     'job.yml: job a env sets GIT_HTTP_LOW_SPEED_TIME to 0, want 60 or no override',
   ]);
   const stepOff = `${top}jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: 1\n`;
   assert.deepEqual(stallAbortProblems('step.yml', stepOff), [
-    'step.yml: job a step 1 env sets GIT_HTTP_LOW_SPEED_LIMIT to 1, want 1000 or no override',
+    'step.yml: job a step 1 env sets GIT_HTTP_LOW_SPEED_LIMIT to 1, want 1000000 or no override',
   ]);
   const same = `${top}jobs:\n  a:\n    env:\n      GIT_HTTP_LOW_SPEED_TIME: 60\n    steps:\n      - uses: actions/checkout@v4\n`;
   assert.deepEqual(stallAbortProblems('same.yml', same), []);
@@ -89,6 +96,6 @@ test('a job or step env that overrides either key fails; one that repeats the va
 
 test('a workflow with no checkout needs no block, and a full block passes', () => {
   assert.deepEqual(stallAbortProblems('x.yml', 'jobs:\n  a:\n    steps:\n      - run: echo hi\n'), []);
-  const ok = 'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000\n  GIT_HTTP_LOW_SPEED_TIME: 60\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n';
+  const ok = 'env:\n  GIT_HTTP_LOW_SPEED_LIMIT: 1000000\n  GIT_HTTP_LOW_SPEED_TIME: 60\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n';
   assert.deepEqual(stallAbortProblems('ok.yml', ok), []);
 });

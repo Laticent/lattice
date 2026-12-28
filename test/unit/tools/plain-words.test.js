@@ -89,6 +89,7 @@ const preMerge = (over = {}) => ({
   change: { what: 'w', why: 'y', how: 'h' },
   proof: { ran: 'unit tests at a3c07a9', read_by: 'one checker', not_run: 'nothing', gaps: 'none' },
   risk: { if_wrong: 'x', revert: 'one commit', left_behind: 'none' },
+  browsers: 'no browser surface: a test card',
   ...over,
 });
 
