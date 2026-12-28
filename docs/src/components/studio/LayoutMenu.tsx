@@ -300,6 +300,14 @@ function LayoutMenuBody({ open, slideNumber, sample, current, looks, keeps, fres
 type Visit = { req: LayoutRequest; index: number; original: unknown; start: string; startCls: string;
 	slide: HeldSlide };
 
+/** A new visit: what the slide was, so the visit can be put back in one step. Null when the slide has no layout to read. */
+function visitOf(req: LayoutRequest, compose: ComposeHandle | null, deck: DeckIndex): Visit | null {
+	const index = req.slideIndex;
+	const info = compose?.layoutOf(index);
+	const slide = req.slide ? { ...req.slide } : holdSlide(deck, index);
+	return info && slide ? { req, index, original: info.original, start: unitText(deck, index), startCls: info.current, slide } : null;
+}
+
 /** The visit, on its slide wherever a co-editor's slides move it, or null when that slide was deleted. */
 function followed(v: Visit | null, deck: DeckIndex): Visit | null {
 	const at = v ? heldAt(v.slide, deck) : -1;
@@ -326,12 +334,7 @@ export function LayoutMenuHost({ req, onDone, compose, deck, components, frontMa
 	const slides = React.useMemo(() => deck.units.map((_, i) => unitText(deck, i)), [deck]);
 	const now = React.useRef({ deck, slides });
 	now.current = { deck, slides };
-	// A new request starts a visit: what the slide was, so the visit can be put back in one step.
-	if (req && visit.current?.req !== req) {
-		const info = compose.current?.layoutOf(req.slideIndex);
-		const slide = req.slide ? { ...req.slide } : holdSlide(deck, req.slideIndex);
-		visit.current = info && slide ? { req, index: req.slideIndex, original: info.original, start: slides[req.slideIndex] ?? '', startCls: info.current, slide } : null;
-	}
+	if (req && visit.current?.req !== req) visit.current = visitOf(req, compose.current, deck);
 	const v = req ? followed(visit.current, deck) : null;
 	const swallowed = !!req && !v && !!visit.current && isSwallowed(visit.current.slide, deck);
 	// Gone between the tap and the open (the slide was deleted or locked): nothing to show.
