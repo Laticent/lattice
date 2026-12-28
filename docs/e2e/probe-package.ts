@@ -17,7 +17,7 @@ function add(zip: JSZip, dir: string, type: 'component' | 'palette', names: stri
 	for (const [f, text] of Object.entries(out)) zip.file(`${name}/${f}`, text as string);
 }
 
-/** `probe-content`, a component, and with `palette` also `probe-palette`. */
+/** `probe-content`, a layout, and with `palette` also `probe-palette`. */
 export async function probeZip({ palette = false } = {}): Promise<Buffer> {
 	const zip = new JSZip();
 	add(zip, 'lib/layouts/statement/content', 'component', ['content.manifest.json', 'content.styles.css', 'content.gallery.md', 'content.docs.md'], 'probe-content');

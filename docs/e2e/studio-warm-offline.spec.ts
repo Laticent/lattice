@@ -389,7 +389,7 @@ async function openBackup(page: Page, door: 'settings' | 'library' = 'settings')
 	await expect(page.getByRole('dialog', { name: 'Backup and restore' })).toBeVisible({ timeout: 30_000 });
 }
 
-/** Import a component and a palette into the Library, and close it. */
+/** Import a layout and a palette into the Library, and close it. */
 async function importProbe(page: Page): Promise<void> {
 	await page.getByRole('button', { name: CHROME.library, exact: true }).first().click();
 	const chooser = page.waitForEvent('filechooser');
@@ -425,7 +425,7 @@ const restoreLibraryOffline = async ({ page, browser }: { page: Page; browser: i
 	test.setTimeout(240_000);
 	const { server, origin } = await serveDist();
 	try {
-		// Another device, online: a component and a palette in its Library, and a backup of them.
+		// Another device, online: a layout and a palette in its Library, and a backup of them.
 		const other = await browser.newContext();
 		const from = await other.newPage();
 		await keepNotices(from);
