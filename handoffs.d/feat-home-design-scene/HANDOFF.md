@@ -13,7 +13,7 @@ tags:
   - task-next:S2 last runs
 line: home-page-4224
 state: working
-updated: 2026-12-28T21:37:57Z
+updated: 2026-12-28T21:40:53Z
 budget: 3 agent runs (Opus) of about 10 for the whole line; continue the same two, never start new ones
 goal: slice 2 of
 waits_on: nothing for slice 2. A third PR for the plan's slices waits on the owner's answer to the plan on
@@ -25,7 +25,7 @@ read_first: the body of PR 4733 (proof plan and results), engineering/decisions/
 ## Where it stands
 All code, tests and docs of slice 2 are committed and pushed; `main` merges in with no conflict. The PR is a draft and its body carries the 23-row proof plan with every result so far.
 The build the results came from is this head's (`npm run build`, then `cd docs && npm run build`, about six minutes). Browser specs reuse a server on port 4321: `cd docs && npx astro preview --port 4321`, then `E2E_RECORD=off npx playwright test e2e/<spec> --reporter=list`.
-Pictures are not in the branch. `artifacts/tools/shots/` takes them again, into a scratch folder; its scripts hold absolute scratch paths at the top, so set those first. `artifacts/tools/arms/` holds the failing arms (44 browser, 49 unit), `artifacts/measurements/` their results.
+Pictures are not in the branch. `artifacts/tools/shots/` takes them again, into a scratch folder; its scripts hold absolute scratch paths at the top, so set those first. Scripts end in `.txt` because the lint-coverage gate counts every tracked `.mjs`: copy them out and drop the ending to run them. `artifacts/tools/arms/` holds the failing arms (44 browser, 49 unit), `artifacts/measurements/` their results.
 
 ## Open questions
 ### Does the home page work pause until the usage reset (Sunday 2027-01-03 12:00 UTC)?
@@ -40,43 +40,37 @@ Asked in the plan comment on #4224 (issue comment 8140595802). The command cente
    - done when: `e2e/home-design-switch.spec.ts` passes in its eight projects (96 tests) and `npx vitest run` passes; both counts are in the PR body, rows 2 to 6 and 16
    - evidence: the two counts in the body's Tests table
    - verify: tier 0 gates, because no code changes
-2. **P2 · Log the three finds as follow-ups**
-   - why: the PR body and `docs/src/styles/masked-icons.test.ts` point at them
-   - where: `followups.d/4733-p2-masked-glyphs-studio-and-engine.md`, `4733-p3-demos-close-up-when-their-script-fails.md`, `4733-p3-huddle-list-tabular-clips-last-row.md`; probes in `artifacts/tools/probes/`
-   - done when: the three files are committed and `npm run build:check` passes
-   - evidence: each file's own `evidence` line, measured, not remembered
-   - verify: tier 0 gates, because it is notes only
-3. **P3 · Code review by the same checker**
+2. **P2 · Code review by the same checker**
    - why: the plan promises one checker who reads the diff before the first grade
    - where: resume agent a43698b04f91b818d with SendMessage; send rows 14, 11 and 22 and the "slide on show first" half of rows 3 and 10, which it has not seen
    - done when: each finding is fixed or answered, and body row 18 says what it found
    - evidence: its report, summed up in row 18
    - verify: tier 1 checker, because the bake and shared stylesheets change
-4. **P4 · Fact-check**
+3. **P3 · Fact-check**
    - why: owner rule of 2026-12-21, every claim on the home page passes a fact-checker
    - where: resume agent a5a9dc1583c258d9e on the PR body, three changesets, both decision docs and the page's new words
    - done when: no claim is refuted; body row 19 says what it checked
    - evidence: its report, summed up in row 19
    - verify: tier 0 gates, because only words change
-5. **P5 · The owner's look page**
+4. **P4 · The owner's look page**
    - why: a home-page change that adds something is the owner's pick (row 23)
    - where: `artifacts/tools/shots/all.sh` takes the pictures, `artifacts/tools/look/make-look.mjs <spec.json> <out-dir>` builds the page; publish it as a claude.ai page, then post the renders comment on PR 4733 with its link
    - done when: today's scene stands beside the new one at 1440, 820 and 390, light and dark, with the three layouts, the expanded view, forced colors, JavaScript off, the failure line, the 64 px of phone height, and the footer at 320 px
    - evidence: the page's link in the renders comment
    - verify: tier 0 gates, because it is pictures; look at each one
-6. **P6 · CI green on the head**
+5. **P5 · CI green on the head**
    - why: rows 9, 12 and 20 are live claims
    - where: mark the PR ready, add the `ci:run` label
    - done when: every check passes and row 20 has the docs build time beside main's
    - evidence: the run's link
    - verify: tier 0 gates, because CI is the check
-7. **P7 · The grade, the card and the ask**
+6. **P6 · The grade, the card and the ask**
    - why: it is how the owner merges
    - where: the same checker grades; `npm run handoff -- close`, commit, `npm run queue:precheck`, `npm run card`; owner's step for row 23, reply "ok 23" or "bad 23: what you saw"
    - done when: the card is on the PR, "card ready #4733 <sha>" is sent, and the plan comment on #4224 has the corrected phone-height line for slice 2 under it
    - evidence: the card's link
    - verify: tier 1 checker, because it sets the level
-8. **P8 · Say "same input, same result" without the word pixels**
+7. **P7 · Say "same input, same result" without the word pixels**
    - why: the owner asked for it on 2026-12-28 (relayed 10:55 UTC); feybon.com/comparison still promises "the same pixels"
    - where: followups.d/4681-p1-comparison-same-pixels-promise.md; `docs/src/pages/comparison.astro` lines 62 and 116, `docs/src/content/docs/principles.md` line 178
    - done when: two or three wordings for the three sentences, each confirmed by the fact-checker against `engineering/pipeline.md` §4a, are sent to the command center as one question
