@@ -7,7 +7,7 @@ import http from 'node:http';
 
 const PORT = 4711, E = process.env, RUNS = Number(E.RUNS || 10), BUDGET = Number(E.BUDGET_S || 540) * 1000, T0 = Date.now();
 const nap = (ms) => new Promise((f) => setTimeout(f, ms));
-const sh = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 200000 });
+const sh = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', timeout: 420000 });
 const armed = new Set(); let heard = () => {}; const log = [];
 const TEXT = "const text = (n, size) => 'r' + n + ':' + 'x'.repeat(size - 20) + ':' + n;";
 const pageA = (n, size, w) => `<!doctype html><title>A ${n}</title><p>A ${n}<script>${TEXT}
