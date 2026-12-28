@@ -1261,7 +1261,7 @@ function scheduleVizScan(getDoc: () => Document | null | undefined): void {
 const shippedSheets = new Map<string, string>();
 const savedSheets = new Map<string, string>();
 /**
- * How many shipped palettes' sheets keep their url: every one there is (19 at this writing, a palette and its dark twin share one), with room for a
+ * How many shipped palettes' sheets keep their url: every one there is (18 at this writing, a palette and its dark twin share one), with room for a
  * deck in another size. This is about memory, and it saves by keeping: a browser holds each parsed sheet by its url for as
  * long as the page lives, revoked or not, about 10 MB apiece in Firefox. With 6 kept, a palette opened again got a new url and
  * was held twice: ten palettes, four times round, took a Firefox tab from 329 to 632 MB, and with these from 324 to 345.
@@ -2270,7 +2270,8 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		// ONE SHEET FOR THE WHOLE DECK: the deck, not the slide, says whether it carries the pane twins, so a slide swap never
 		// loads another sheet (lib/engine/themes.js `cssFor`, `live`).
 		const mayHold = paneDetect.mayHavePanes(scan);
-		const sheetPalette = extra ? extra.name : palette;
+		// A saved theme is its text here: every edit makes a new sheet, which can as well be composed from the plain base.
+		const sheetPalette = extra ? extra.css : palette;
 		const panes = livePanes(PG, mayHold, sheetPalette);
 		const wantsPlainBase = panes && !mayHold && standsIn(sheetPalette);
 		const liveSheet = panes ? 'panes' : 'plain';

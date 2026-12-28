@@ -110,3 +110,21 @@ it('a second palette drawn from the pane base brings the plain one, after the sl
 		(window as unknown as { requestIdleCallback?: unknown }).requestIdleCallback = undefined;
 	}
 });
+
+it('an edited saved theme moves to the plain base, and one left alone keeps its sheet', async () => {
+	mock.mockImplementation(async (_pg: unknown, _md: string, _theme: string, o: { liveSheet?: string }) => ({ html: '<article class="feybon"><section>x</section></article>', css: `/*${o.liveSheet}*/` }));
+	const held = new Set(['feybon:packed-panes']);
+	(window as unknown as { FeybonPlayground: unknown }).FeybonPlayground = { hasTheme: (n: string) => held.has(n), addThemes: () => {} };
+	const renderer = createSingleSlideRenderer({ themeBase: 'https://x/palettes/', runtimeUrl: 'https://x/rt.js' });
+	const host = document.body.appendChild(document.createElement('figure'));
+	const sheet = async (css: string, md: string) => {
+		await renderer.renderInto(host, md, false, undefined, { name: 'mine', css });
+		return mock.mock.calls.at(-1)?.[3]?.liveSheet;
+	};
+	expect(await sheet(':root{--a:1}', '# One')).toBe('panes');
+	expect(await sheet(':root{--a:2}', '# Two')).toBe('panes');
+	await vi.waitFor(() => expect(addPlainBase).toHaveBeenCalledTimes(1));
+	held.add('feybon:packed');
+	expect(await sheet(':root{--a:2}', '# Three')).toBe('panes');
+	expect(await sheet(':root{--a:3}', '# Four')).toBe('plain');
+});
