@@ -9,7 +9,8 @@
  * Chromium's own matrix and with a matrix that loses the scale as Safari's does, and expects the same answer.
  *
  * FALSIFIABLE: with `screenMatrix` (lib/core/svg-screen-matrix.mjs) returning `el.getScreenCTM()`, every case fails but
- * the missing name, the rotated box and Chromium's own matrix. Needs Chromium (CHROME_PATH).
+ * the missing name, the rotated box and Chromium's own matrix. Two of the deck CSS cases also fail
+ * when the helper trusts test boxes that the page's CSS undid or hid. Needs Chromium (CHROME_PATH).
  */
 
 const { test, describe, before, after } = require('node:test');
@@ -56,9 +57,9 @@ async function sameInBoth(html, fn, arg) {
   return chrome;
 }
 
-const SLIDE = ({ box = 1.25, own = 1, body = 1, svg = 'width="400" height="200" viewBox="0 0 800 400"', css = '' } = {}) => `<!doctype html><meta charset="utf-8">
+const SLIDE = ({ box = 1.25, own = 1, body = 1, fit = '', svg = 'width="400" height="200" viewBox="0 0 800 400"', css = '' } = {}) => `<!doctype html><meta charset="utf-8">
 <style>body{margin:0;transform-origin:0 0;transform:scale(${body})}section{width:1280px;height:720px;position:relative;background:#fff}
-.fit{position:absolute;left:50%;top:50%;width:400px;height:200px;transform:translate(-50%,-50%) scale(${box})}</style>
+.fit{position:absolute;left:50%;top:50%;width:400px;height:200px;transform:translate(-50%,-50%) scale(${box});${fit}}</style>
 <section><div class="fit"><svg style="transform:scale(${own});${css}" ${svg} xmlns="http://www.w3.org/2000/svg">
 <defs><clipPath id="c"><rect x="0" y="0" width="300" height="300"/></clipPath></defs>
 <rect x="40" y="60" width="200" height="80" fill="#824100"/>
@@ -81,6 +82,7 @@ describe('a PDF', () => {
     ['on a page that is itself scaled to half', { body: 0.5 }],
     ['whose viewBox does not start at 0,0', { svg: 'width="400" height="200" viewBox="-50 -20 800 400"' }],
     ['narrower than its box', { svg: 'width="400" height="200" viewBox="0 0 400 400"' }],
+    ['scaled by the CSS `scale` property', { box: 1, fit: 'scale:1.25;' }],
     ['with padding', { css: 'padding:10px 20px' }],
   ]) {
     test(`draws a chart ${name} the same with Safari's matrix`, async () => {
@@ -144,6 +146,41 @@ test('a rotated or unevenly scaled box keeps the browser\'s own matrix', async (
   }
 });
 
+// The page's CSS reaches the boxes the helper asks the browser with. A deck rule that undoes their scale, or hides them, must not
+// make Chromium look like Safari, nor Safari like Chromium.
+for (const [what, css] of [['undoes every scale on a div', 'div{transform:none!important}'], ['hides every div in the body', 'body>div{display:none!important}'], ['sizes every svg', 'svg{width:7px!important;transform:none!important}'],
+  ['undoes every scale on a div from a layer', '@layer a{div{transform:none!important}}'], ['scales every element again', '*{scale:2}'], ['zooms the page', 'html{zoom:1.5}body{zoom:0.5}']]) {
+  test(`deck CSS that ${what} does not fool the browser check`, async () => {
+    const html = `<!doctype html><style>body{margin:0}${css}</style><section><figure style="margin:0;transform-origin:0 0;transform:scale(1.5)"><svg width="100" height="100" viewBox="0 0 50 50"><rect x="5" y="5" width="20" height="20"/></svg></figure></section>`;
+    const read = (page) => page.evaluate(() => {
+      const el = document.querySelector('rect');
+      const m = globalThis.Readers.screenMatrix(el);
+      const r = el.getBoundingClientRect();
+      return { said: [m.a * 20, m.e + m.a * 5, m.f + m.d * 5], drawn: [r.width, r.left, r.top] };
+    });
+    for (const safari of [false, true]) {
+      const { said, drawn } = await inPage(html, safari, read);
+      assert.deepEqual(said, drawn, safari ? 'with Safari\'s matrix' : 'with Chromium\'s own matrix');
+    }
+  });
+}
+
+test('a page that was hidden when first asked is asked again once it shows', async () => {
+  for (const safari of [false, true]) {
+    const [said, drawn] = await inPage('<body style="display:none"><section style="transform:scale(1.5)"><svg width="100" height="100"><rect width="20" height="20"/></svg></section>', safari, (page) => page.evaluate(() => {
+      const el = document.querySelector('rect');
+      globalThis.Readers.screenMatrix(el);
+      document.body.style.display = 'block';
+      return [globalThis.Readers.screenMatrix(el).a * 20, el.getBoundingClientRect().width];
+    }));
+    assert.equal(said, drawn);
+  }
+});
+
 test('Chromium\'s own matrix comes back untouched', async () => {
-  assert.equal(await inPage(SLIDE(), false, (page) => page.evaluate(() => globalThis.Readers.screenMatrix(document.querySelector('circle')) instanceof SVGMatrix || globalThis.Readers.screenMatrix(document.querySelector('circle')) instanceof DOMMatrix)), true);
+  const [got, own] = await inPage(SLIDE(), false, (page) => page.evaluate(() => {
+    const el = document.querySelector('circle');
+    return [globalThis.Readers.screenMatrix(el), el.getScreenCTM()].map((m) => ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => m[k]));
+  }));
+  assert.deepEqual(got, own);
 });
