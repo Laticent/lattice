@@ -341,6 +341,11 @@ so packing it apart would change the slide and the exported file. `packsApart` (
 statements be packed apart; any other theme is composed as one text, as before, and the preview loads the whole base for it. It
 is strict: a brace inside a string or a url says no as well, which costs that theme the speed and nothing else.
 
+**What a session keeps.** A sheet with pane rules is about a third larger than the plain one, so a preview that kept as many
+sheets as before held more memory. Two things answer that. A sheet composed from a packed base leaves out the engine's own
+comments: their dashes were its only characters outside Latin-1, and one is enough for the browser to store all 1.9 million at
+two bytes each. And the engine keeps the 8 sheets used last (`SHEETS_KEPT`, `lib/engine/themes.js`), plain ones included.
+
 ## 8. Preview-first boot for a returning visitor, on this seam: built, measured, not shipped (2026-11-09)
 
 §6 expected a returning visitor's preview-first boot to reuse PR A's seeding seam, with the document coming from this

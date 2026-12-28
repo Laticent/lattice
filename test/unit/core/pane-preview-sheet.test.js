@@ -5,6 +5,7 @@
 // because each slide's sheet differed. Everyone else keeps the sheet for exactly their panes.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { stripCssComments } = require('../../../lib/core/css-comments.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createEngine } = require('../../../lib/engine');
@@ -67,5 +68,7 @@ test('a saved layout the engine does not ship is twinned from the theme that sty
 test('a deck without panes gets the plain sheet from a live render', () => {
   const e = engine();
   const md = '---\npalette: indaco\n---\n\n## Plain\n\n- one\n- two\n';
-  assert.equal(e.render(md, 'indaco', { liveSheet: 'plain' }).css, e.render(md, 'indaco').css);
+  // Without comments: a preview's sheet leaves out the engine's own (test/unit/engine/packed-base.test.js pins which).
+  const rules = (opts) => stripCssComments(e.render(md, 'indaco', opts).css).replace(/\n+/g, '\n');
+  assert.ok(rules({ liveSheet: 'plain' }) === rules());
 });

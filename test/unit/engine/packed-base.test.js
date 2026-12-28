@@ -16,6 +16,7 @@ const { packBase, packTheme, packsApart, composeCss, scaffold, resolveSize, geom
 const { PACKED_BASE, PACKED_PANE_BASE } = require('../../../lib/engine/packed-base.js');
 const { widenForPanes } = require('../../../lib/core/pane-css.js');
 const { mayHavePanes } = require('../../../lib/core/pane-detect.js');
+const { stripCssComments } = require('../../../lib/core/css-comments.js');
 const { tokenWork } = require('../../../lib/core/css-tokens.js');
 
 const ROOT = path.join(__dirname, '..', '..', '..');
@@ -40,6 +41,15 @@ const PACKED = [
   { name: PACKED_BASE, css: packBase(BASE) },
   { name: PACKED_PANE_BASE, css: packBase(BASE, { panes: EVERY_PANE }) },
 ];
+// A preview's sheet is an export's without the engine's own comments: that text is taken out here, and nothing else.
+const live = (css, size) => {
+  const g = resolveSize(size);
+  for (const own of [scaffold(g), geometryVarsCss(g), orientationCss(g)]) if (own) {
+    assert.ok(css.includes(own));
+    css = css.replace(own, () => stripCssComments(own));
+  }
+  return css;
+};
 const written = () => storeOf([{ name: 'feybon', css: BASE }, ...THEMES]);
 const packed = () => storeOf([...PACKED, ...THEMES]);
 
@@ -50,7 +60,7 @@ describe('a sheet composed from the packed base', () => {
     for (const { name } of [{ name: 'feybon' }, ...THEMES]) {
       const want = a.cssFor(name);
       assert.ok(want.length > BASE.length, `${name}: the whole base is in the sheet`);
-      assert.ok(b.cssFor(name, undefined, { live: 'plain' }) === want, `${name}: plain`);
+      assert.ok(b.cssFor(name, undefined, { live: 'plain' }) === live(want), `${name}: plain`);
       const panes = { panes: ['form', 'my-card'], paneLayouts: ['my-card'], live: 'panes' };
       assert.ok(b.cssFor(name, undefined, panes) === a.cssFor(name, undefined, panes), `${name}: panes`);
     }
@@ -59,9 +69,29 @@ describe('a sheet composed from the packed base', () => {
   test('and for every slide size', () => {
     const [a, b] = [written(), packed()];
     for (const size of ['4k', 'mobile-landscape', '1:1', '4:5', '9:16', 'card-iso']) {
-      assert.ok(b.cssFor('indaco', size, { live: 'plain' }) === a.cssFor('indaco', size), size);
+      assert.ok(b.cssFor('indaco', size, { live: 'plain' }) === live(a.cssFor('indaco', size), size), size);
       assert.ok(a.cssFor('indaco', size) !== a.cssFor('indaco'), `${size}: the size changes the sheet, or this case proves nothing`);
     }
+  });
+
+  test('holds no character outside Latin-1 for a shipped theme, so a browser keeps it at one byte a character', () => {
+    const b = packed();
+    for (const { name } of PALETTES) for (const size of [undefined, '9:16', 'mobile-landscape']) {
+      const [wide] = b.cssFor(name, size, { live: 'plain' }).match(/[\u0100-\uffff]/) ?? [];
+      assert.equal(wide, undefined, `${name} at ${size ?? 'HD'}`);
+    }
+  });
+
+  test('is one of a few kept: the one used longest ago goes, and one in use is not composed again', () => {
+    const b = packed();
+    const names = PALETTES.slice(0, 12).map((p) => p.name);
+    const [first, ...rest] = names;
+    for (const name of rest) {
+      b.cssFor(name, undefined, { live: 'plain' });
+      b.cssFor(first, undefined, { live: 'plain' });
+    }
+    const kept = [...b._cssCache.keys()].map((k) => k.split('\u0000')[0]);
+    assert.deepEqual(kept, [...names.slice(-7), first]);
   });
 
   test('is the whole theme packed in one pass: the base goes in where its import stood', () => {
@@ -110,7 +140,7 @@ describe('a saved theme with broken CSS', () => {
       for (const o of [{}, { flat: true }, { panes: ['kpi'] }]) {
         const args = { themeCss: theme, baseFeybonCss: BASE_RULES, ...o, paneLayouts: o.panes };
         assert.equal(composeCss(args), whole(theme, o), JSON.stringify(o));
-        assert.equal(composeCss({ ...args, packedBase: '.PACKED{}' }), whole(theme, o), 'a live sheet, with the base at hand');
+        assert.equal(composeCss({ ...args, packedBase: '.PACKED{}' }), live(whole(theme, o)), 'a live sheet, with the base at hand');
       }
       // The preview of a page that could not load the whole base still draws.
       assert.ok(composeCss({ themeCss: theme, packedBase: '.PACKED{}' }).includes('.PACKED'));
@@ -151,11 +181,11 @@ describe('a live render', () => {
   const DECK = '---\npalette: indaco\n---\n\n# Quarterly review\n\nRevenue grew.\n';
 
   test('with only the packed base registered, gives the html and sheet of an engine that holds the whole one', () => {
-    const live = engineOf([...PACKED, ...THEMES]).render(DECK, 'indaco', { liveSheet: 'plain' });
+    const shown = engineOf([...PACKED, ...THEMES]).render(DECK, 'indaco', { liveSheet: 'plain' });
     const want = engineOf([{ name: 'feybon', css: BASE }, ...THEMES]).render(DECK, 'indaco');
-    assert.equal(live.html, want.html);
-    assert.ok(live.css === want.css);
-    assert.ok(engineOf(PACKED).render('# x', 'feybon', { liveSheet: 'plain' }).css === engineOf([{ name: 'feybon', css: BASE }]).render('# x', 'feybon').css, 'a deck on the base theme');
+    assert.equal(shown.html, want.html);
+    assert.ok(shown.css === live(want.css));
+    assert.ok(engineOf(PACKED).render('# x', 'feybon', { liveSheet: 'plain' }).css === live(engineOf([{ name: 'feybon', css: BASE }]).render('# x', 'feybon').css), 'a deck on the base theme');
   });
 
   test('a pane deck on the base theme, with only the pane base registered', () => {
