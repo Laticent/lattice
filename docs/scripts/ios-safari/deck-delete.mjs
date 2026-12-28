@@ -66,10 +66,14 @@ async function touchAt(wd, id, { x, y }, finger, refused) {
  * fresh storage: a point tap; a finger-sized touch; a finger-sized touch the moment the switcher shows, before the first load ends.
  */
 async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
+	const wipe = async () => {
+		const r = await page(WIPE);
+		if (r?.error) throw new Error(`the storage was not wiped: ${r.error}`);
+	};
 	const runs = [];
 	for (const [label, finger, early] of [['point tap', 0, false], ['finger tap', 40, false], ['finger tap during the first load', 40, true]]) {
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-		await page(WIPE);
+		await wipe();
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
 		await page(LOG_TAPS);
 		if (!early) await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return {}; }');
@@ -89,7 +93,7 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 	// The rest of the probe starts from the seeded settings, with Q3 Board Review back. Wiped off the Studio, so the last
 	// pass's purge, still in its Undo window, cannot write Q3 back into the Trash after the wipe.
 	await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
-	await page(WIPE);
+	await wipe();
 	return runs;
 }
 

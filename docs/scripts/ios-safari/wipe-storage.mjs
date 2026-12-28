@@ -1,6 +1,7 @@
 /**
  * Empty the site's storage, so the next Studio page opens as it does for a new visitor. Decks live in IndexedDB (`feybon-vault`)
- * as well as localStorage: clearing localStorage alone brings an earlier probe's deck back (#4726).
+ * as well as localStorage: clearing localStorage alone brings an earlier probe's deck back (#4726). Cache Storage stays: it holds
+ * the site's own files, not a person's work.
  *
  * Page-side code: the runners send its source text (`WIPE_STORAGE`). Run it on a page of the site that is NOT the Studio,
  * whose open pages would write their deck back. It resolves once every database is gone, and throws, naming the database, when
@@ -24,12 +25,13 @@ export async function wipeStorage(waitMs = 15000) {
 		});
 	const names = (await indexedDB.databases()).map((d) => d.name).filter(Boolean);
 	await Promise.all(names.map(drop));
+	let files = null;
 	try {
-		const root = await navigator.storage.getDirectory();
-		for await (const [name] of root.entries()) await root.removeEntry(name, { recursive: true });
+		files = await navigator.storage.getDirectory();
 	} catch {
-		// No private file system here, or nothing in it.
+		// This browser gives the page no private file system (Playwright's WebKit does not), so there is nothing in one.
 	}
+	for await (const [name] of files?.entries() ?? []) await files.removeEntry(name, { recursive: true });
 	return { databases: names };
 }
 

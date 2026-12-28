@@ -17,11 +17,12 @@ async function wipe(names, held) {
   const { WIPE_STORAGE } = await import(path.join(ROOT, 'docs', 'scripts', 'ios-safari', 'wipe-storage.mjs'));
   const left = new Set(names);
   const cleared = [];
+  const files = { entries: () => Object.entries({ 'deck.bin': {} })[Symbol.iterator](), removeEntry: async (name) => cleared.push(name) };
   const store = (name) => ({ clear: () => cleared.push(name) });
   const page = {
     localStorage: store('localStorage'),
     sessionStorage: store('sessionStorage'),
-    navigator: { storage: {} },
+    navigator: { storage: { getDirectory: async () => files } },
     setTimeout,
     clearTimeout,
     indexedDB: {
@@ -42,11 +43,11 @@ async function wipe(names, held) {
   return { done: run(held ? 1 : undefined), left, cleared };
 }
 
-test('a first visit has no database left, and neither web storage', async () => {
+test('a first visit has no database, no web storage and no private file left', async () => {
   const { done, left, cleared } = await wipe(['feybon-vault', 'feybon-filo']);
   await done;
   assert.deepEqual([...left], []);
-  assert.deepEqual(cleared, ['localStorage', 'sessionStorage']);
+  assert.deepEqual(cleared, ['localStorage', 'sessionStorage', 'deck.bin']);
 });
 
 test('a database another page holds open is an error that names it, never a quiet half-wipe', async () => {

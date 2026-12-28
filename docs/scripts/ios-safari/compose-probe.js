@@ -296,6 +296,7 @@ async function feybonComposeProbe() {
 		host.scrollTop += 40;
 		o = await offset();
 		step('the drawn caret scrolls with its text', onText(o) || !ghost(), where(o));
+		step('the deck is still the first-visit deck', !composeWrongDeck(), composeWrongDeck());
 		result.ok = true;
 	} catch (e) {
 		result.error = String(e?.message || e) + composeWrongDeck();
