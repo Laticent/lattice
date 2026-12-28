@@ -1,0 +1,31 @@
+// Two or three windows side by side on one deck, typed in by turns (#4696). Then all close, a new page adds one word, reloads, and the words are counted.
+// B: chromium or webkit. PORT, TABS, TURNS (min-max), GAP (min-max ms between turns), RUNS, SEED, HIDE=1: only the window typed in is visible (the control).
+// OUT: a deck that comes out wrong leaves its vault there, as it was before the new page opened and at the end.
+import fs from 'node:fs'; import { createRequire } from 'node:module';import os from 'node:os'; import path from 'node:path'; 
+
+const pw = createRequire('/home/user/feybon/docs/')('playwright'); const E = process.env; const nap = (ms) => new Promise((f) => setTimeout(f, ms)); const range = (s) => s.split('-').map(Number);
+let seed = +(E.SEED || 1); const rnd = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }; const between = ([a, b]) => Math.floor(a + rnd() * (b - a + 1));
+const until = async (f, ms, what) => { const end = Date.now() + ms; for (;;) { const v = await f().catch(() => null); if (v) return v; if (Date.now() > end) throw new Error(`${what}: not in ${ms / 1000} s`); await nap(60); } };
+const PAGE = `const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible' && !e.closest('[inert]'); const doc = () => [...document.querySelectorAll('.ProseMirror')].find(shown);`;
+const LOOK = `(() => { ${PAGE} const e = document.getElementById('studio-ssr-shell'); const live = document.readyState !== 'loading' && (!e || !!e.dataset.handoff); if (live && !doc()) [...document.querySelectorAll('[aria-label="Compose \\u2014 rich editor"]')].find(shown)?.click(); return live && !!doc(); })()`;
+const base = `http://localhost:${E.PORT}/studio/`; const vis = () => { let v = 'visible'; Object.defineProperty(document, 'visibilityState', { get: () => v, configurable: true }); Object.defineProperty(document, 'hidden', { get: () => v === 'hidden', configurable: true }); window.__vis = (x) => { if (x === v) return; v = x; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }; };
+const type = (p, n, w) => p.evaluate(`(() => { ${PAGE} const pm = doc(); pm.focus(); const s = getSelection(); const h = pm.querySelectorAll('h1,h2'); s.selectAllChildren(h[${n}]); s.collapseToEnd(); for (const c of ' ${w}') document.execCommand('insertText', false, c); return 1; })()`);
+const text = (p) => p.evaluate(`(() => { ${PAGE} return doc()?.textContent ?? ''; })()`);
+const vault = async (ctx) => { const z = await ctx.newPage(); await z.goto(`${base}component-catalog.json`); const o = await z.evaluate(async () => { const out = []; const walk = async (d, at) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') await walk(h, `${at}${n}/`); else { const u = new Uint8Array(await (await h.getFile()).arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); out.push({ path: at + n, bytes: u.length, b64: btoa(s) }); } } }; await walk(await navigator.storage.getDirectory(), ''); return out; }); await z.close(); return o; };
+for (let r = 0; r < +(E.RUNS || 1); r++) {
+	const at = seed; const t0 = Date.now(); const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p9-turn-')); const ctx = await pw[E.B].launchPersistentContext(dir, { ...(E.B === 'chromium' ? { executablePath: E.CHROME_PATH || '/opt/pw-browsers/chromium' } : {}), headless: true, viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }); if (E.HIDE) await ctx.addInitScript(vis);
+	const o = { b: E.B, tabs: +E.TABS, hide: !!E.HIDE, seed: at };
+	try {
+		const open = async () => { const p = await ctx.newPage(); await p.goto(base, { waitUntil: 'commit' }); await until(() => p.evaluate(LOOK), 60000, 'NOT STARTED'); return p; };
+		const a = await open(); const body = (await text(a)).length; await type(a, 2, 'SEED'); await until(() => a.evaluate(() => !Object.keys(localStorage).some((k) => k.startsWith('feybon-studio-src-')) && (localStorage.getItem('feybon-studio-boot-src') ?? '').includes('SEED')), 60000, 'first save'); await nap(1200); await a.close();
+		const T = []; for (let i = 0; i < +E.TABS; i++) { T.push(await open()); if (E.HIDE) for (const t of T.slice(0, -1)) await t.evaluate(() => window.__vis('hidden')); await nap(1500); }
+		const turns = between(range(E.TURNS || '24-32')); const words = ['SEED']; o.order = '';
+		for (let i = 0; i < turns; i++) { const k = Math.floor(rnd() * T.length); if (E.HIDE) { for (const [j, t] of T.entries()) if (j !== k) await t.evaluate(() => window.__vis('hidden')); await T[k].evaluate(() => window.__vis('visible')); } const w = `w${String(i).padStart(2, '0')}x`; words.push(w); await type(T[k], Math.floor(rnd() * 2), w); o.order += k; await nap(between(range(E.GAP || '100-900'))); }
+		const rest = between([800, 6000]); await nap(rest); o.rest = rest; o.shown = []; for (const t of T) { const s = await text(t); o.shown.push(words.filter((w) => s.split(w).length === 2).length); } for (const t of T) await t.close();
+		const before = await vault(ctx); const n = await open(); await nap(1500); const s0 = await text(n); o.reopened = words.filter((w) => s0.includes(w)).length; await type(n, 2, 'LASTWORD'); words.push('LASTWORD'); await nap(3500); await n.reload({ waitUntil: 'commit' }); await until(() => n.evaluate(LOOK), 60000, 'NOT STARTED after the reload'); await nap(1800);
+		const s = await text(n); const c = words.map((w) => s.split(w).length - 1); o.words = words.length; o.lost = c.filter((x) => x === 0).length; o.doubled = c.filter((x) => x > 1).length; o.bodyKept = s.length >= body; o.len = [body, s.length]; await n.close();
+		o.res = !o.bodyKept || o.lost > 5 ? 'CUT' : o.lost ? 'lost' : o.doubled ? 'doubled' : 'right'; if (!o.bodyKept || o.lost || o.doubled) { o.missing = words.filter((_w, i) => c[i] === 0); if (E.OUT && (o.lost || !o.bodyKept || r < 1)) fs.writeFileSync(`${E.OUT}/vault-${E.B}-${E.TABS}-${at}.json`, JSON.stringify({ o, before, after: await vault(ctx) })); }
+	} catch (e) { o.res = 'stopped'; o.error = String(e.message || e).slice(0, 160); }
+	o.secs = Math.round((Date.now() - t0) / 1000); console.log(JSON.stringify(o)); await ctx.close().catch(() => {}); fs.rmSync(dir, { recursive: true, force: true });
+}
+process.exit(0);

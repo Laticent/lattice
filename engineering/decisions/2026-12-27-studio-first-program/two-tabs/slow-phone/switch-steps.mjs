@@ -21,6 +21,7 @@ export async function switchCase(d, { base, wait, end, away }) {
 		const a = await tab(); out.firstStart = await ready(a); await type(2, 'SEED'); await until(() => d.run(SAVED), 60000, 'the first word saved'); await sleep(3000); await d.close(a);
 		const p = await tab(); await ready(p); let q = null;
 		if (end === 'order') await sleep(+(process.env.SETTLE || 0)); else { await sleep(3000); q = await tab(); await ready(q); await sleep(8000); await d.front(p); await sleep(3000); }
+		if (process.env.WARM) { await type(3, 'EARLIER'); await sleep(8000); } // the tab has saved once before the word that matters
 		await type(0, 'TABONE'); await sleep(wait);
 		if (end === 'order') { q = await tab(); await ready(q); await see('the new tab starts with'); } else { await d.front(q); await sleep(2500); await see('the other tab shows'); }
 		if (end !== 'look') await type(1, 'TABTWO');

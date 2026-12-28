@@ -1,0 +1,1 @@
+{"arm": "rep1", "kind": "switch", "end": "killed", "wait": 0, "grace": 100, "cpu": "100", "store": 0, "res": "right", "final": "1,1,1,1", "whole": true, "first": 4987, "secs": 56, "steps": ["the other tab shows 1,0,0,1", "later it shows 1,0,1,1"], "log": []}

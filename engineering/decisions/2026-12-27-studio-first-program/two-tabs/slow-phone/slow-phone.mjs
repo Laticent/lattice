@@ -15,7 +15,7 @@ const watch = ({ STORE }) => {
 	if (window.top !== window) return;
 	const W = ['SEED', 'TABONE', 'TABTWO', 'TABTHREE']; const n = (t) => W.map((w) => t.split(w).length - 1).join(',');
 	const say = (what, t) => { if (/SEED|TABONE|TABTWO|TABTHREE/.test(t)) console.log(`P9 ${Date.now()} ${what} ${n(t)}`); };
-	const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (/^feybon-studio-(boot-src|tab-boot-src|src-)/.test(k)) { let base = ''; try { base = ` base=${JSON.parse(v).base ?? '-'}`; } catch {} say(`${this === localStorage ? 'shared' : 'own'}:${k.slice(14)}${base}`, String(v)); } };
+	const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (k.startsWith('feybon-studio-typed-')) say('typed-record', String(v)); if (/^feybon-studio-(boot-src|tab-boot-src|src-)/.test(k)) { let base = ''; try { base = ` base=${JSON.parse(v).base ?? '-'}`; } catch {} say(`${this === localStorage ? 'shared' : 'own'}:${k.slice(14)}${base}`, String(v)); } };
 	let vis = 'visible'; Object.defineProperty(document, 'visibilityState', { get: () => vis, configurable: true }); Object.defineProperty(document, 'hidden', { get: () => vis === 'hidden', configurable: true });
 	window.__vis = (v) => { if (v === vis) return; vis = v; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
 	const dec = new TextDecoder(); const bytes = (d, out = [], depth = 0) => { if (!d || depth > 3) return out; if (typeof d === 'string') out.push(d); else if (d instanceof ArrayBuffer || ArrayBuffer.isView(d)) out.push(dec.decode(d)); else if (typeof d === 'object') for (const v of Object.values(d)) bytes(v, out, depth + 1); return out; };
