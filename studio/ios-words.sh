@@ -15,7 +15,10 @@ site() { # name, commit, whether it must have the changes, where it goes
   gunzip -c "$HERE/webpage-$1.html.gz" > docs/dist/webpage.html
   [ "$4" = docs/dist ] || { rm -rf "$4"; mv docs/dist "$4"; }
 }
-site main "$BASE" 0 docs/dist-main; site fix "$FIX" 3 docs/dist; echo fix > docs/dist/.prebuilt
+# main's site waits outside the checkout: inside, the next build's ownership check reads its decks as shipped ones.
+KEPT="$RUNNER_TEMP/dist-main"; [ -z "${REUSE_MAIN:-}" ] || [ ! -f docs/dist-main/webpage.html ] || { rm -rf "$KEPT"; mv docs/dist-main "$KEPT"; echo "using the main site an earlier command built"; }
+[ -n "${REUSE_MAIN:-}" ] && [ -f "$KEPT/webpage.html" ] || { rm -rf docs/dist-main; site main "$BASE" 0 "$KEPT"; }
+site fix "$FIX" 3 docs/dist; echo fix > docs/dist/.prebuilt; mv "$KEPT" docs/dist-main
 (cd docs && exec node --input-type=module -e "import { preview } from 'astro'; const s = await preview({ root: process.cwd(), outDir: './dist-main', server: { port: 4322, headers: { 'Access-Control-Allow-Origin': '*' } }, vite: { preview: { strictPort: true } } }); await s.closed();") > "$RUNNER_TEMP/main-server.log" 2>&1 &
 main_server=$!
 for _ in $(seq 60); do curl -sf http://localhost:4322/studio/ >/dev/null && break; sleep 1; done; curl -sf http://localhost:4322/studio/ >/dev/null
