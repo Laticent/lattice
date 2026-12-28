@@ -157,22 +157,22 @@ hand-off of a deck switched away from mid-save.
 
 ### Two tabs opening one deck (2026-12-27, #4618)
 
-Opening a saved deck in two tabs and typing at once doubled or lost text. There were three causes, none of them in the
-merge or the save engine:
+Opening a saved deck in two tabs and typing at once doubled or lost text. The causes were in how a tab starts, not in the
+merge or the save engine. Fixed:
 
 1. **Saved twice.** `hydrate` replayed a cut-off save although this tab already had a save of that deck queued. The queued
    save starts from the vault's text by itself, so the replay is now queued only when nothing else is.
 2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
-   The base now stays the text the editor shows, and `onDeckMerged` tells a late listener what it missed.
-3. **Borrowed.** A tab that opened on another live tab's unsaved startup copy saved that text as its own. The copy now
-   names the tab that wrote it (`by`, its Web Lock). The first save here waits until the vault's text changes, the other tab
-   closes, or 3 seconds pass. If the text changed, only what was typed here is saved. If not, both are, as before.
+   The base now stays the text the editor shows, and `onDeckMerged` tells a late listener what it missed. A deck the tab
+   leaves takes the shelf's text as its base, since that is what it shows when it opens again.
+3. **Saved again after a failure.** A save that failed after its edit reached the doc left the older base in `failedBase`,
+   so the next save added the edit again. Found by the review; one tab was enough.
 
-Starting the page does not wait for any of this; only that one save does. `two-tabs-start.test.ts` runs two tabs in random
-orders of typing, editing, deleting, saving and listening.
+`two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening.
 
-**What remains.** A tab that is frozen for more than 3 seconds before its save lands, and wakes later, can still double its
-line. So can two saves that hold the same edit when one also has another: `threeWayText` puts the shared edit in twice.
+**What remains.** A tab that opens while another one's save is still on its way starts from that tab's unsaved startup copy,
+and saves that text too, so a line can still double (nothing is lost). Holding the second tab's save until the first one's
+landed was built and dropped: it lost the second tab's own line when that tab closed while it waited.
 
 ## The guard: a save before the shelf has the deck (storage desk must-fix)
 

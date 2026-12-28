@@ -516,8 +516,7 @@ export const BOOT_SRC_LS = 'feybon-studio-boot-src';
  *  the last used paints its own text and ratio at once, and replays a save the reload cut off. One slot per tab, so it is
  *  bounded by the tabs open and goes when the tab closes; a deleted deck's slot is dropped here and ignored elsewhere. */
 export const TAB_BOOT_SRC_SS = 'feybon-studio-tab-boot-src';
-/** `by`: the Web Lock of the tab that wrote it (deck-shelf-io `heldTabLock`), so a tab that opens on it can tell whose text it is. */
-type BootSlot = { id?: string; text?: string; base?: string; by?: string };
+type BootSlot = { id?: string; text?: string; base?: string };
 // Only this tab writes its sessionStorage, so the slot is parsed once per page and then kept in memory: a save parses the
 // shared slot alone, as before this slot existed (undefined: not read yet).
 let tabSlotMemo: BootSlot | null | undefined;
@@ -643,8 +642,6 @@ const shelfTakesNewDecks = () => shelfVault === 'yes' && deckDirection() === 'va
  *  A slow first read (an iPhone's first visit took over 35 s in the iOS Simulator, #4457) must not hide a delete. */
 const shelfWillTakeNewDecks = () => shelfVault !== 'no' && deckDirection() === 'vault';
 let bootSeeded = false;
-/** The startup copies this page opened on, before a save here overwrites them. */
-const seededFrom = new Map<string, BootSlot>();
 /** Put the boot cache on the shelf, once. Before the vault is read, it is the only text the shelf has. */
 function seedBoot(): void {
 	if (bootSeeded) return;
@@ -654,7 +651,6 @@ function seedBoot(): void {
 		if (c && typeof c.id === 'string' && typeof c.text === 'string' && isVaultDeck(c.id) && !shelf.has(c.id)) {
 			const text = normalizeSourceText(c.text);
 			// The cached text is built on the text its base names: a save typed before the vault is read keeps that base.
-			seededFrom.set(c.id, c as BootSlot);
 			shelf.set(c.id, { text, base: text, ...(typeof c.base === 'string' ? { fromSum: c.base } : {}) });
 		}
 	}
@@ -724,8 +720,7 @@ function bootSlotOf(id: string, toTab: boolean, toShared: boolean) {
 	const tabPrev = toTab ? readTabSlot() : null;
 	const prevs = [tabPrev, toShared ? read<BootSlot>(BOOT_SRC_LS) : null];
 	const base = cacheBase(id, vaultText.get(id), [...prevs, sharedWrote].find((p) => p?.id === id) ?? undefined);
-	const by = ioMod?.tabName();
-	const slot = text == null ? null : { id, text, ...(base ? { base } : {}), ...(by ? { by } : {}) };
+	const slot = text == null ? null : { id, text, ...(base ? { base } : {}) };
 	return { text, base, slot, raw: slot && JSON.stringify(slot), hadSlot: tabPrev !== null, left: leftDecks(id, prevs) };
 }
 function writeBootCache(id: string): void {
@@ -909,7 +904,7 @@ export const shelfInternals = {
 	takeAwayDeck: (id: string) => takeAwayDeck(id),
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
-	shelf, vaultText, openedText, seededFrom, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
+	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
 	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
 	openedUnsaved: (e: IndexEntry) => {
 		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));
@@ -1030,7 +1025,6 @@ export function resetShelfForTests(): void {
 	unmarked.clear();
 	shelfVault = 'unknown';
 	bootSeeded = false;
-	seededFrom.clear();
 	vaultIdsRaw = undefined;
 	readyP = null;
 	shelfBuilt = false;
@@ -1334,6 +1328,9 @@ export function saveActiveDeck(deckId: string, slideIndex: number, line?: string
 	const at = { deckId, slideIndex: Math.max(0, slideIndex | 0), ...(line ? { line: line.slice(0, 500) } : {}), ...c };
 	write(ACTIVE_LS, at);
 	setTabDeck(asActive(at));
+	// No editor shows the deck this tab left: opened again, it shows what the shelf holds, so that is its base (#4618).
+	const left = wasHere && wasHere !== deckId ? shelf.get(wasHere) : undefined;
+	if (left) left.base = left.text;
 	if (was !== deckId || wasHere !== deckId) writeBootCache(deckId);
 }
 /** Forget the last-active pointer if it names `deckId` (a deck being deleted) — so it

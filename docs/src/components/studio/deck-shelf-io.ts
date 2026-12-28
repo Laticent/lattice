@@ -71,7 +71,6 @@ export function reset(): void {
 	waiting.clear();
 	held.clear();
 	failedBase.clear();
-	borrowed.clear();
 	rereading.clear();
 	reads.clear();
 	warnedLost.clear();
@@ -105,7 +104,6 @@ function heldTabLock(): string | null {
 	void locks.request(tabLock, () => new Promise<void>(() => {})).catch(() => {});
 	return tabLock;
 }
-export const tabName = heldTabLock;
 /** The Web Locks held now by any tab of this browser; empty where the browser cannot say. */
 async function heldLocks(): Promise<Set<string>> {
 	const locks = (globalThis.navigator as Navigator | undefined)?.locks;
@@ -190,8 +188,6 @@ function landed(id: string, source: string, merged: string): void {
 export function queueSave(id: string, base: string, source: string, fromHydrate = false): Promise<boolean> {
 	const n = ++saveSeq;
 	lastSeq.set(id, n);
-	// The page's first save wrote its startup copy before this module could name the tab.
-	if (n === 1 && !fromHydrate) shelfOf().writeBootCache(id);
 	const w = fromHydrate ? undefined : waiting.get(id);
 	// Only a save built on the waiting one's text: one with another base (a save from outside the editor, which moves no
 	// base) carries edits the newer text lacks, so it queues on its own.
@@ -213,7 +209,6 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 		// A save waits for the shelf to read the vault, so a save the last session could not finish (the boot cache's
 		// text) is known first and this one diffs from the vault's text (the red team's finding 2).
 		if (!fromHydrate) await shelfOf().decksReady().catch(() => {});
-		await borrowed.get(id);
 		const from = failedBase.get(id) ?? base;
 		try {
 			const { merged } = await dv.save(id, from, source);
@@ -225,7 +220,10 @@ export function queueSave(id: string, base: string, source: string, fromHydrate 
 			if (merged !== source && shelfOf().shelf.get(id)?.text === source) heardDeck(id, merged, source);
 		} catch (error) {
 			// Failed after the edit reached the doc (deck-vault `isHeld`): the doc holds it, and the next write carries it.
-			if ((error as { deckHeld?: boolean } | null)?.deckHeld) held.add(id);
+			if ((error as { deckHeld?: boolean } | null)?.deckHeld) {
+				held.add(id);
+				failedBase.delete(id); // the doc has that edit now: from there, the next save would add it again
+			}
 			else if (!failedBase.has(id)) failedBase.set(id, from);
 			throw error;
 		}
@@ -468,43 +466,6 @@ function inFlight(id: string): boolean {
 	return chains.has(id) || shelfOf().isKeeping(id);
 }
 
-/** Decks this tab opened on another live tab's unsaved text: done once that tab saved it, or will not. */
-const borrowed = new Map<string, Promise<void>>();
-/** How long a save here waits for the other tab's: past it the other tab counts as frozen, and its text is saved from here too. */
-const OTHER_TAB_MS = 3000;
-/** Until the tab `by` has saved `id` over `text`, has closed, or has had its time. When it did not save, the next save here
- *  starts from the vault's text, so the other tab's lines go in with it. */
-async function waitForOther(dv: DeckVault, id: string, text: string, by: string): Promise<void> {
-	const stop = new AbortController();
-	const timer = setTimeout(() => stop.abort(), OTHER_TAB_MS);
-	const off = dv.watch((changed) => changed === id && stop.abort());
-	try {
-		// Read once the watch is on, so a save that lands in between is not missed.
-		if ((await dv.fullText(id)) === text) {
-			await navigator.locks.request(by, { signal: stop.signal }, () => {}).catch(() => {});
-			if ((await dv.fullText(id)) === text) failedBase.set(id, text);
-		}
-	} catch {
-		failedBase.set(id, text); // the vault would not say: as without the other tab
-	} finally {
-		clearTimeout(timer);
-		off();
-		borrowed.delete(id);
-	}
-}
-/** The boot deck's last save never reached the vault (a reload cut it off, or the tab it came from is still saving it):
- *  save it again from the vault's text, and make any save typed since diff from there too, so the cut-off lines are not
- *  read as deleted. */
-function replayCutOff(dv: DeckVault, id: string, text: string, mine: string, live: Set<string>): void {
-	shelfOf().vaultText.set(id, text);
-	const from = shelfOf().seededFrom.get(id);
-	// Another live tab's own unsaved text (#4618): it is saved there, so here only what was typed over it is.
-	const other = from?.by && from.by !== tabLock && live.has(from.by) && from.base === shelfOf().fnv(text) ? from.by : undefined;
-	if (!other) failedBase.set(id, text);
-	else if (!borrowed.has(id)) borrowed.set(id, waitForOther(dv, id, text, other));
-	// A save of it queued here already carries this text: a second one would add it again (#4618).
-	if (!chains.has(id)) void queueSave(id, other ? normalizeSourceText(from?.text as string) : text, mine, true);
-}
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
@@ -606,7 +567,12 @@ export async function hydrate(): Promise<void> {
 		const mine = shelfOf().shelf.get(id)?.text;
 		const cache = caches.find((c) => c?.id === id);
 		if (cache && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
-			replayCutOff(dv, id, text, mine, held);
+			// The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text,
+			// and make any save typed since diff from there too, so the cut-off lines are not read as deleted.
+			shelfOf().vaultText.set(id, text);
+			failedBase.set(id, text);
+			// A save of it queued here already carries this text: a second one would add it again (#4618).
+			if (!chains.has(id)) void queueSave(id, text, mine, true);
 			continue;
 		}
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled

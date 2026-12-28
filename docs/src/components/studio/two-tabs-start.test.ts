@@ -76,6 +76,27 @@ function tabStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
 	const own = new Map<string, string>();
 	return { getItem: (k) => own.get(k) ?? null, setItem: (k, v) => void own.set(k, String(v)), removeItem: (k) => void own.delete(k) };
 }
+const pages = new Set<EventTarget>();
+/** `localStorage`, which tells every other page of a change, a task later, as a browser does. */
+function storageOf(page: EventTarget): Storage {
+	const tell = (key: string, oldValue: string | null, newValue: string | null) => {
+		if (oldValue === newValue) return;
+		for (const other of pages) if (other !== page) setImmediate(() => pages.has(other) && other.dispatchEvent(Object.assign(new Event('storage'), { key, oldValue, newValue })));
+	};
+	const over: Partial<Storage> = {
+		setItem(key, value) {
+			const was = mem.get(key) ?? null;
+			localStorage.setItem(key, value);
+			tell(key, was, String(value));
+		},
+		removeItem(key) {
+			const was = mem.get(key) ?? null;
+			localStorage.removeItem(key);
+			tell(key, was, null);
+		},
+	};
+	return new Proxy(localStorage, { get: (t, k) => Reflect.get(over, k) ?? Reflect.get(t, k) });
+}
 /** The store as a page of its own: its own `document`, page events and module state. */
 function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string }): Page {
 	const own = {
@@ -85,6 +106,7 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 		window: page,
 		navigator: { locks: locks.forTab(page) },
 		sessionStorage: tabStorage(),
+		localStorage: storageOf(page),
 	};
 	return new Function(...Object.keys(own), code)(...Object.values(own)) as Page;
 }
@@ -97,6 +119,7 @@ let eds: Ed[]; let run = 0;
 const tick = async (n: number) => { for (let i = 0; i < n; i++) await (i % 4 === 3 ? new Promise((r) => setImmediate(r)) : Promise.resolve()); };
 async function openEd(n: string): Promise<Ed> {
 	const page = new EventTarget();
+	pages.add(page);
 	const own = runPage(page, Object.assign(new EventTarget(), { visibilityState: 'visible' }));
 	const handle = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
 	let stalled: 'wait' | 'fail' | null = null;
@@ -123,13 +146,13 @@ async function openEd(n: string): Promise<Ed> {
 	store.saveActiveDeck(ID, 0);
 	let dirty = false, on = false;
 	const save = () => { if (dirty) { dirty = false; store.saveSource(ID, source, { fromShell: true }); } };
-	const ed: Ed = { ...own, n, handle, close: async () => { closed = true; resume(); locks.close(page); await handle.close?.(); },
+	const ed: Ed = { ...own, n, handle, close: async () => { closed = true; pages.delete(page); resume(); locks.close(page); await handle.close?.(); },
 		stall(how) {
 			stalled = how;
 			if (how === 'wait') resumed = new Promise<void>((r) => { resume = r; });
 			return () => { stalled = null; resume(); };
 		}, src: () => source, save, attached: () => on,
-		type(line) { const at = n === '1' ? '## S1\n' : '## S2\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
+		type(line) { const at = { '1': '## S1\n', '2': '## S2\n' }[n] ?? '# Alpha\n'; source = source.replace(at, `${at}${line}\n`); dirty = true; },
 		edit(from, to) { source = source.split('\n').flatMap((l) => (l !== from ? [l] : to === null ? [] : [to])).join('\n'); dirty = true; },
 		attach() { if (on) return; on = true; own.startShelf({ deckId: () => ID, owner: () => ID, source: () => source, setSource: (t) => { source = t; }, cancelAutosave: () => { dirty = false; }, flush: () => { dirty = true; save(); }, cleared: () => false, bootShown: shown, load: undefined as never }); },
 	};
@@ -138,7 +161,7 @@ async function openEd(n: string): Promise<Ed> {
 }
 const count = (text: string, line: string) => text.split('\n').filter((l) => l === line).length;
 async function freshDeck(): Promise<void> {
-	mem.clear(); run++; eds = []; locks = webLocks();
+	mem.clear(); pages.clear(); run++; eds = []; locks = webLocks();
 	shared = { blobs: memoryBlobs(), index: memoryIndex(), locks: memoryLocks() };
 	mem.set('feybon-studio-deck-index', JSON.stringify([{ id: ID, title: 'Alpha', builtin: false, vault: true }]));
 	const seed = await openVault({ ...shared });
@@ -182,21 +205,33 @@ it("the other tab's line, heard before this editor listens, is not deleted by th
 	once(await reopened(), ['from A', 'from B']);
 });
 
-it.each([false, true])('any order of typing, editing, deleting, saving and listening ends with the last text of each line (second tab later: %s)', async (later) => {
+// 'later': a tab opens once what the others saved has landed. 'mid-save' does not wait: a tab that opens on another's unsaved
+// text can still save it a second time (#4618, what remains), so that one checks only that nothing is lost.
+it.each([
+	[2, 'together'],
+	[3, 'together'],
+	[2, 'later'],
+	[3, 'later'],
+	[2, 'mid-save'],
+	[3, 'mid-save'],
+] as const)('any order of typing, editing, deleting, saving and listening ends with the last text of each line (%i tabs, opened %s)', async (tabs, opened) => {
 	const wrong: string[] = [];
 	const from = Number(process.env.SEED_FROM ?? 0);
 	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
 		await freshDeck();
 		const rnd = random(seed);
 		// Each tab changes its own lines: two tabs changing one line is a conflict, not this test.
-		const own: Record<string, string[]> = { '1': ['x'], '2': ['y'] };
+		const own: Record<string, string[]> = { '1': ['x'], '2': ['y'], '3': [] };
 		const gone: string[] = [];
 		let typed = 0;
-		const one = await openEd('1');
-		let two = later ? null : await openEd('2');
+		do await openEd(String(eds.length + 1));
+		while (opened === 'together' && eds.length < tabs);
 		for (let step = 0; step < 14; step++) {
-			if (!two && rnd() < 0.3) two = await openEd('2');
-			const e = two && rnd() < 0.5 ? two : one;
+			if (eds.length < tabs && rnd() < 0.3) {
+				if (opened === 'later') for (const e of eds) await e.store.deckVaultSettled();
+				await openEd(String(eds.length + 1));
+			}
+			const e = eds[Math.floor(rnd() * eds.length)];
 			const mine = own[e.n];
 			const roll = rnd();
 			if (roll < 0.25 && typed < 4) {
@@ -214,8 +249,8 @@ it.each([false, true])('any order of typing, editing, deleting, saving and liste
 			await tick(Math.floor(rnd() * 40));
 		}
 		const deck = await reopened();
-		const bad = [...own['1'], ...own['2']].filter((l) => count(deck, l) !== 1).map((l) => `${l}: ${count(deck, l)}`);
-		bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
+		const bad = Object.values(own).flat().filter((l) => (opened === 'mid-save' ? !count(deck, l) : count(deck, l) !== 1)).map((l) => `${l}: ${count(deck, l)}`);
+		if (opened !== 'mid-save') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
 		if (bad.length) wrong.push(`seed ${seed}, ${bad.join(', ')}`);
 	}
 	expect(wrong).toEqual([]);
@@ -246,22 +281,6 @@ it("the other tab's line, heard before this editor listens, shows once it does",
 	expect(a.src()).toContain('from B');
 });
 
-it.each([true, false])("a tab opened on another's unsaved line does not save it again (first tab had read the vault: %s)", async (ready) => {
-	// Only the other tab's landing ends the wait: the time limit never passes here.
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-	try {
-		const { two, release } = await borrowed('wait', ready);
-		two.type('from B');
-		two.save();
-		await two.store.decksReady();
-		await tick(200);
-		release();
-		once(await reopened(), ['from A', 'from B']);
-	} finally {
-		vi.useRealTimers();
-	}
-});
-
 it('the first tab closes before its save lands: the tab opened on its line saves it', async () => {
 	const { one, two } = await borrowed();
 	two.type('from B');
@@ -286,20 +305,111 @@ it('one tab, cut off mid-save, then typed in at once on the next page: both line
 	once(await reopened(), ['cut off', 'typed early']);
 });
 
-it('the first tab stays open but cannot save: after its time is up, the second tab saves both lines', async () => {
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-	try {
-		const { two } = await borrowed('fail');
-		await two.store.decksReady();
-		two.type('from B');
-		two.save();
-		const read = async () => new DeckVault({ vault: two.handle, slot: 7 }).readDeck(ID);
-		await tick(400);
-		expect(await read()).toBe(START); // still waiting: the page itself is not
-		await vi.advanceTimersByTimeAsync(3000);
-		await two.store.deckVaultSettled();
-		once((await read()) ?? '', ['from A', 'from B']);
-	} finally {
-		vi.useRealTimers();
-	}
+it('both tabs close, the first before its save lands: the next page has both lines', async () => {
+	const { one, two } = await borrowed();
+	two.type('from B');
+	two.save();
+	await two.store.decksReady();
+	await one.close();
+	await two.store.deckVaultSettled();
+	await two.close();
+	eds = [];
+	once(await reopened(), ['from A', 'from B']);
+});
+
+it('a startup copy from an older version names no tab: its text is saved from here, as before', async () => {
+	const { one, two: _, release } = await borrowed();
+	release();
+	await one.store.deckVaultSettled();
+	for (const e of eds) await e.close();
+	eds = [];
+	const deck = one.src();
+	const { fnv } = one.store.shelfInternals;
+	mem.set('feybon-studio-boot-src', JSON.stringify({ id: ID, text: deck.replace('from A', 'from A\nolder'), base: fnv(deck) }));
+	const next = await openEd('2');
+	next.type('typed early');
+	next.save();
+	once(await reopened(), ['from A', 'older', 'typed early']);
+});
+
+it('no storage for decks: the text typed over the startup copy stays in it', async () => {
+	const { one } = await borrowed();
+	await one.close();
+	eds = [];
+	const text = JSON.parse(mem.get('feybon-studio-boot-src') ?? '{}').text;
+	const next = await openEd('2');
+	next.stall('fail');
+	next.type('from B');
+	next.save();
+	await next.store.decksReady();
+	await next.store.deckVaultSettled();
+	await next.close();
+	eds = [];
+	expect(text).toContain('from A');
+	once(await reopened(), ['from A', 'from B']);
+});
+
+/** A save by a third tab. */
+async function thirdTabSaves(line: string): Promise<void> {
+	const vault = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
+	await new DeckVault({ vault, slot: 8 }).save(ID, START, START.replace('# Alpha\n', `# Alpha\n${line}\n`));
+}
+
+it("a third tab saves while the first cannot: the first one's line stays on the second's screen, and all three are saved", async () => {
+	const { one, two } = await borrowed('fail');
+	two.attach();
+	await two.store.decksReady();
+	two.type('from B');
+	two.save();
+	await two.store.deckVaultSettled();
+	await thirdTabSaves('from C');
+	await tick(200);
+	expect(two.src()).toContain('from A');
+	eds = [two];
+	await one.close();
+	once(await reopened(), ['from A', 'from B', 'from C']);
+});
+
+it('the deck is deleted in another tab while the second waits: it does not come back', async () => {
+	const { one, two } = await borrowed('fail');
+	await two.store.decksReady();
+	two.type('from B');
+	two.save();
+	await two.store.deckVaultSettled();
+	const vault = await openVault({ ...shared, channel: new BroadcastChannel(`w-${run}`) });
+	const other = new DeckVault({ vault, slot: 8 });
+	await other.remove(ID);
+	await tick(200);
+	await one.close();
+	await two.store.deckVaultSettled();
+	await tick(200);
+	expect(await other.readDeck(ID)).toBeNull();
+	expect(two.store.loadSource(ID)).toBeNull();
+});
+
+it('a deck heard changed before the editor listens, left and opened again: the change is not added twice', async () => {
+	const [a, b] = [await openEd('1'), await openEd('2')];
+	await Promise.all([a.store.decksReady(), b.store.decksReady()]);
+	b.type('from B');
+	b.save();
+	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
+	a.store.saveActiveDeck('deck-b', 0);
+	a.store.saveActiveDeck(ID, 0);
+	const text = a.store.loadSource(ID) ?? '';
+	a.store.saveSource(ID, text.replace('## S1\n', '## S1\nfrom A\n'), { fromShell: true });
+	await a.store.deckVaultSettled();
+	once((await new DeckVault({ vault: a.handle, slot: 7 }).readDeck(ID)) ?? '', ['from A', 'from B']);
+});
+
+it('one tab, typed early while storage is full, then with room again: each line is saved once', async () => {
+	const one = await openEd('1');
+	const room = one.stall('fail');
+	one.type('early');
+	one.save();
+	await one.store.decksReady();
+	await one.store.deckVaultSettled();
+	room();
+	one.type('later');
+	one.save();
+	once(await reopened(), ['early', 'later']);
 });
