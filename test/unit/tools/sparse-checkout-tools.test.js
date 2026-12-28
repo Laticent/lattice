@@ -105,12 +105,12 @@ function fileReads(rel) {
   for (const m of rels) out.add(path.posix.normalize(`${dir}/${m[1]}`));
   // `path.join(ROOT, 'a', 'b/c.json')`: ROOT is the repo root in every tool here (asserted below by
   // the files existing); `path.join(__dirname, '…')` is relative to the file.
-  // Two linear passes, not one nested quantifier (CodeQL js/redos): take the argument list, then keep
-  // it only when every argument is a quoted literal.
+  // Two linear passes, not one nested quantifier (CodeQL js/redos): take the argument list, then
+  // tokenize it. A quoted literal may hold a comma; any bare token (a variable) makes the call dynamic,
+  // so it is skipped. A literal holding a parenthesis ends the list early; no tracked file has one.
   for (const m of src.matchAll(/path\.(?:join|resolve)\(\s*(ROOT|REPO|__dirname)\s*,([^()]*)\)/g)) {
-    const args = m[2].split(',').map((a) => a.trim());
-    if (args.at(-1) === '') args.pop();
-    const parts = args.map((a) => /^(['"])([^'"]+)\1$/.exec(a)?.[2]);
+    const tokens = [...m[2].matchAll(/(['"])([^'"]*)\1|[^\s,'"]+/g)];
+    const parts = tokens.map((t) => (t[1] && t[2] ? t[2] : undefined));
     if (!parts.length || parts.includes(undefined)) continue;
     out.add(path.posix.normalize(m[1] === '__dirname' ? path.posix.join(dir, ...parts) : path.posix.join(...parts)));
   }
