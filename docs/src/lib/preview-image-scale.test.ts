@@ -536,22 +536,25 @@ describe('copies a page draws itself (Compose)', () => {
 
 	it('gives a copy at the asked width or wider, never a narrower one, and makes it once', () => {
 		const host = new EventTarget();
-		expect(scale.copyAtLeast(LIBRARY, 1280)).toBeNull();
+		expect(scale.drawnFrom(LIBRARY, 1280)).toBeNull();
 		expect(posted).toHaveLength(0); // no host: only what is there
-		expect(scale.copyAtLeast(LIBRARY, 1280, host)).toBeNull();
+		expect(scale.drawnFrom(LIBRARY, 1280, host)).toBeNull();
 		reply({ id: posted[0].id, blob: new Blob(['x']), width: 1280, height: 960, ow: 4032, oh: 3024 });
-		expect(scale.copyAtLeast(LIBRARY, 640, host)?.tier).toBe(1280);
-		expect(scale.copyAtLeast(LIBRARY, 1920, host)).toBeNull();
+		expect(scale.drawnFrom(LIBRARY, 640, host)?.width).toBe(1280);
+		expect(scale.drawnFrom(LIBRARY, 1920, host)).toBeNull();
 		expect(posted.map((j) => j.tier)).toEqual([1280, 1920]);
+		// The bigger copy would save nothing, so there will be none: the answer is the original, not "wait".
+		reply({ id: posted[1].id, small: true });
+		expect(scale.drawnFrom(LIBRARY, 1920, host)).toEqual({ url: LIBRARY, width: 0 });
 	});
 
 	it('hands sizes to a preview that starts listening after the copy was made', () => {
-		scale.copyAtLeast(LIBRARY, 640, new EventTarget());
+		scale.drawnFrom(LIBRARY, 640, new EventTarget());
 		reply({ id: posted[0].id, blob: new Blob(['x']), width: 640, height: 480, ow: 4032, oh: 3024 });
 		const sizes = new Map<string, number>();
 		scale.onCopySized((u, w) => sizes.set(u, w));
 		scale.onCopySized(null);
 		expect(sizes.get(LIBRARY)).toBe(640);
-		expect(sizes.get(scale.copyAtLeast(LIBRARY, 640)?.url ?? '')).toBe(640);
+		expect(sizes.get(scale.drawnFrom(LIBRARY, 640)?.url ?? '')).toBe(640);
 	});
 });

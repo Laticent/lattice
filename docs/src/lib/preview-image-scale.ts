@@ -1,4 +1,4 @@
-// Preview-sized copies of a deck's photos — loaded lazily by single-slide-render, so none of this
+// Preview-sized copies of a deck's photos — loaded lazily by single-slide-render and by Compose, so none of this
 // rides the Studio's eager bundle (docs/route-budget.json).
 //
 // WHY. A preview frame decodes every photo at its FULL size, whatever box it is drawn in: a 12MP
@@ -22,6 +22,9 @@
 // original at any DPR: it never had the memory problem, and a re-encoded copy there would be slower and
 // softer than the export. (The width is in CSS pixels, not device pixels: an 800px main preview at DPR 1
 // needs only 800 device pixels, and once took a copy for it.)
+//
+// Compose draws photos in the page itself, from the same cache (`drawnFrom`), by a rule of its own (`drawnTier`): on a touch
+// device, and only while a copy looks as sharp as the original does.
 //
 // A worker that dies before its first answer is read as a `worker-src` refusal (`giveUp`): copies stay off
 // for the session and every photo shows its original, as before this module.
@@ -120,8 +123,8 @@ export function tierFor(cssWidth: number, dpr: number, coarse = touchDevice()): 
 /**
  * The tier a page draws a photo in its own `<img>` from, or 0 for the original. A browser scales such a picture itself, and a
  * copy about as wide as its box comes out softer than the original does, so this asks for more than `tierFor`: 1.4 times the box's
- * real pixels, and below a 2.5x screen the biggest copy. Measured on fine text at 1x, 2x and 3x in Chromium and WebKit: 96% or more
- * of the original's sharpness, against 73% for the copy `tierFor` picks. A desktop keeps its originals, as its main preview does.
+ * real pixels, and below a 2.5x screen the biggest copy. The sharpness of each choice, by screen and engine, is in the pull
+ * request that added this. A desktop keeps its originals, as its main preview does.
  */
 export function drawnTier(cssWidth: number, density: number, coarse = touchDevice()): number {
 	const need = cssWidth * density * 1.4;
@@ -409,22 +412,16 @@ export function resolve(url: string, tier: number, host: EventTarget, urgent = t
 }
 
 /**
- * For a page that draws a photo in its own `<img>` (Compose): the wrapped copy at `tier`, or a bigger one already made. Null
- * means keep what is drawn: the copy is not ready, and `host`, when given, is told once it is, or none can be made.
+ * For a page that draws a photo in its own `<img>` (Compose): what to draw it from at `tier`. A wrapped copy at least that wide;
+ * the original, as width 0, when `tier` is 0 or no copy will be made; or null while the copy is being made, and then `host`, when
+ * given, is told once it is done.
  */
-export function copyAtLeast(url: string, tier: number, host?: EventTarget): { url: string; tier: number } | null {
-	if (!tier || !supported() || !scalable(url)) return null;
-	const ready = () => {
-		for (const t of TIERS) {
-			const k = key(url, t, 0, true);
-			const e = entries.get(k);
-			if (t >= tier && e?.state === 'ready') return { url: touch(k, e), tier: t };
-		}
-		return null;
-	};
-	const copy = ready();
-	if (!copy && host) resolve(url, tier, host, true, 0, true);
-	return copy;
+export function drawnFrom(url: string, tier: number, host?: EventTarget): { url: string; width: number } | null {
+	const original = { url, width: 0 };
+	if (!tier || !supported() || !scalable(url)) return original;
+	const copy = readyCopy(url, tier, 0, true, true);
+	if (copy && copy.width >= tier) return { url: copy.url, width: copy.width };
+	return host && resolve(url, tier, host, true, 0, true) === url ? original : null;
 }
 
 /** Start the copy of a photo no host is showing yet (the slides around the shown one). True when a

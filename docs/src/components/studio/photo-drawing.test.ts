@@ -9,6 +9,9 @@ const PHOTO = `blob:${location.origin}/photo`;
 let posted: { id: number; url: string; tier: number }[] = [];
 let worker: { onmessage: ((e: MessageEvent) => void) | null } | null = null;
 let near: () => void = () => {};
+let watching = 0;
+let root: unknown;
+let pinch: EventTarget & { scale: number };
 let sized: (width: number) => void = () => {};
 let decode: () => Promise<void> = async () => {};
 let slot: HTMLElement;
@@ -34,6 +37,8 @@ const open = async (url = PHOTO) => {
 beforeEach(() => {
 	posted = [];
 	decode = async () => {};
+	pinch = Object.assign(new EventTarget(), { scale: 1 });
+	vi.stubGlobal('visualViewport', pinch);
 	slot = document.createElement('button');
 	vi.stubGlobal('devicePixelRatio', 3);
 	vi.stubGlobal('Worker', class {
@@ -49,11 +54,16 @@ beforeEach(() => {
 	vi.stubGlobal('createImageBitmap', () => {});
 	vi.stubGlobal('OffscreenCanvas', class {});
 	vi.stubGlobal('IntersectionObserver', class {
-		constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+		constructor(cb: (e: { isIntersecting: boolean }[]) => void, options: IntersectionObserverInit) {
 			near = () => cb([{ isIntersecting: true }]);
+			root = options.root;
 		}
-		observe() {}
-		disconnect() {}
+		observe() {
+			watching++;
+		}
+		disconnect() {
+			watching = 0;
+		}
 	});
 	vi.stubGlobal('ResizeObserver', class {
 		constructor(cb: (e: { contentRect: { width: number } }[]) => void) {
@@ -123,7 +133,8 @@ describe('a photo in Compose', () => {
 		await open();
 		sized(293);
 		await land();
-		sized(700); // 700 x 3 x 1.4 = 2940
+		pinch.scale = 2;
+		pinch.dispatchEvent(new Event('resize')); // 293 x 3 x 2 x 1.4 = 2461
 		await settle();
 		expect(src()).toBe(PHOTO);
 	});
@@ -142,6 +153,11 @@ describe('a photo in Compose', () => {
 		decode = () => Promise.reject(new Error('no'));
 		await land();
 		expect(src()).toBe(PHOTO);
+		// It tries again the next time the box changes.
+		decode = async () => {};
+		window.dispatchEvent(new Event('resize'));
+		await settle();
+		expect(src()).toContain('/copy-');
 	});
 
 	it('starts from its copy when the same photo is drawn again', async () => {
@@ -154,6 +170,78 @@ describe('a photo in Compose', () => {
 		stop = drawPhoto(slot, PHOTO, '', null);
 		expect(src()).toBe(copy);
 		expect(posted).toHaveLength(1);
+	});
+
+	it('goes back to the original when the bigger copy it needs will not be made', async () => {
+		await open();
+		sized(293);
+		await land();
+		sized(400);
+		expect(posted.map((j) => j.tier)).toEqual([1280, 1920]);
+		expect(src()).toContain('/copy-');
+		worker?.onmessage?.({ data: { id: posted[1].id, small: true } } as MessageEvent);
+		await settle();
+		expect(src()).toBe(PHOTO);
+		// Drawn again, it starts from the original it needed, not from the small copy.
+		stop();
+		slot.replaceChildren();
+		stop = drawPhoto(slot, PHOTO, '', null);
+		expect(src()).toBe(PHOTO);
+	});
+
+	it('knows what is on screen when two swaps overlap and both fail', async () => {
+		await open();
+		sized(293);
+		await land();
+		const copy = src();
+		const fail: (() => void)[] = [];
+		decode = () => new Promise((_, no) => fail.push(() => no(new Error('no'))));
+		sized(700);
+		sized(293);
+		for (const f of fail) f();
+		await settle();
+		expect(src()).toBe(copy);
+		decode = async () => {};
+		sized(700);
+		await settle();
+		expect(src()).toBe(PHOTO);
+	});
+
+	it('draws the last size asked for when an earlier picture decodes late', async () => {
+		await open();
+		sized(293);
+		await land();
+		const copy = src();
+		const done: (() => void)[] = [];
+		decode = () => new Promise((yes) => done.push(yes));
+		sized(700);
+		sized(293);
+		done[1]();
+		await settle();
+		done[0]();
+		await settle();
+		expect(src()).toBe(copy);
+	});
+
+	it('watches the pane it scrolls in, once', async () => {
+		const pane = document.createElement('div');
+		stop = drawPhoto(slot, PHOTO, '', pane);
+		expect(root).toBe(pane);
+		expect(watching).toBe(1);
+		near();
+		expect(watching).toBe(0);
+	});
+
+	it('changes nothing when it stops while a copy decodes', async () => {
+		await open();
+		sized(293);
+		let decoded = () => {};
+		decode = () => new Promise((yes) => (decoded = yes));
+		await land();
+		stop();
+		decoded();
+		await settle();
+		expect(src()).toBe(PHOTO);
 	});
 
 	it('changes nothing after it stops', async () => {

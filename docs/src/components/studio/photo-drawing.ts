@@ -15,7 +15,7 @@
 import type * as Scale from '@/lib/preview-image-scale';
 
 let scale: typeof Scale | null = null;
-/** The copy each photo was last drawn from, so one drawn again (another deck and back) starts there, not at its original. */
+/** The size of copy each photo is drawn from now, so one drawn again (another deck and back) starts from it, not from its original. */
 const lastTier = new Map<string, number>();
 
 /** Draw `url` in `slot`. `scroller` is the box the page scrolls in. Returns the function that stops watching it. */
@@ -27,52 +27,50 @@ export function drawPhoto(slot: HTMLElement, url: string, alt: string, scroller:
 		img.draggable = false;
 		return img;
 	};
-	const start = scale?.copyAtLeast(url, lastTier.get(url) ?? 0) ?? null;
-	let drawn = picture(start?.url ?? url);
+	const start = scale?.drawnFrom(url, lastTier.get(url) ?? 0) ?? { url, width: 0 };
+	let drawn = picture(start.url);
 	drawn.onerror = onerror;
 	slot.append(drawn);
 	if (typeof IntersectionObserver !== 'function' || typeof ResizeObserver !== 'function') return () => {};
 
-	/** The tier on screen, or on its way there; 0 is the original. */
-	let shown = start?.tier ?? 0;
+	/** How wide the copy on screen is, and the one being decoded to replace it; 0 is the original. */
+	let shown = start.width;
+	let next = shown;
 	let width = 0;
 	let turn = 0;
 	const landed = new EventTarget();
 
-	async function swap(src: string, tier: number) {
+	async function swap(to: { url: string; width: number }, tier: number) {
 		const mine = ++turn;
-		const before = shown;
-		shown = tier;
-		const next = picture(src);
+		next = to.width;
+		const img = picture(to.url);
 		try {
-			await next.decode();
+			await img.decode();
 		} catch {
-			if (mine === turn) shown = before; // The picture on screen stays.
+			if (mine === turn) next = shown; // The picture on screen stays.
 			return;
 		}
 		if (mine !== turn) return;
 		size.unobserve(drawn);
-		drawn.replaceWith(next);
-		drawn = next;
-		if (tier) lastTier.set(url, tier);
+		drawn.replaceWith(img);
+		drawn = img;
+		shown = to.width;
+		if (shown) lastTier.set(url, tier);
+		else lastTier.delete(url);
 		size.observe(drawn);
 	}
 
-	function fit() {
+	function match() {
 		if (!scale || !width) return;
 		const tier = scale.drawnTier(width, window.devicePixelRatio * (window.visualViewport?.scale ?? 1));
-		if (!tier) {
-			if (shown) void swap(url, 0);
-			return;
-		}
-		if (shown >= tier) return;
-		const copy = scale.copyAtLeast(url, tier, landed);
-		if (copy) void swap(copy.url, copy.tier);
+		if (tier && next >= tier) return;
+		const to = scale.drawnFrom(url, tier, landed);
+		if (to && to.width !== next) void swap(to, tier);
 	}
 
 	const size = new ResizeObserver(([entry]) => {
 		width = entry.contentRect.width;
-		fit();
+		match();
 	});
 	// One screen ahead: a long deck copies the photos being read, not all of them on opening.
 	const near = new IntersectionObserver(
@@ -80,11 +78,15 @@ export function drawPhoto(slot: HTMLElement, url: string, alt: string, scroller:
 			if (!seen.some((e) => e.isIntersecting)) return;
 			near.disconnect();
 			const mine = turn;
-			scale ??= await import('@/lib/preview-image-scale');
+			try {
+				scale ??= await import('@/lib/preview-image-scale');
+			} catch {
+				return; // Offline: the original stays.
+			}
 			if (mine !== turn) return;
-			landed.addEventListener(scale.READY_EVENT, fit);
-			window.addEventListener('resize', fit);
-			window.visualViewport?.addEventListener('resize', fit);
+			landed.addEventListener(scale.READY_EVENT, match);
+			window.addEventListener('resize', match);
+			window.visualViewport?.addEventListener('resize', match);
 			size.observe(drawn);
 		},
 		{ root: scroller, rootMargin: '100% 0px' },
@@ -95,8 +97,8 @@ export function drawPhoto(slot: HTMLElement, url: string, alt: string, scroller:
 		turn++;
 		near.disconnect();
 		size.disconnect();
-		if (scale) landed.removeEventListener(scale.READY_EVENT, fit);
-		window.removeEventListener('resize', fit);
-		window.visualViewport?.removeEventListener('resize', fit);
+		if (scale) landed.removeEventListener(scale.READY_EVENT, match);
+		window.removeEventListener('resize', match);
+		window.visualViewport?.removeEventListener('resize', match);
 	};
 }
