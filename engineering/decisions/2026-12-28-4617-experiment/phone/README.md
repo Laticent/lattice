@@ -10,3 +10,7 @@ calls while it is hidden, which does the same in any engine. Serve both builds, 
 - `freeze.mjs`: the Simulator's own cases, with random stops.
   `B=webkit ARM=7501 KIND=three FZ=3000 QUICK=4000 STORE=100 RUNS=5 SEED=11 node freeze.mjs` (`KIND`: three, pair)
 - `phone-orders.test.ts`: both orders in the merge code, today's way and by F.
+- `killed-asleep.test.ts`: a tab stopped as it hides, never woken and killed, while one or two others keep saving.
+- `f-model-phone.test.ts`: the random model with that order in it: `PHONE=1`. `PHONE=norecord` leaves out the record
+  written in the hide event, and must fail.
+- `hidesync.mjs`: is the newest text in localStorage before the hide event returns, in three engines.
