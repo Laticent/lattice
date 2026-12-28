@@ -306,6 +306,28 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 	// main suite's Firefox run hands this spec to that job instead of failing every night.
 	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
 
+	// With someone else there, Delete keeps the menu open and asks: the focus has to survive that step, then leave with the menu.
+	test('Delete by keyboard asks first, and the focus ends on the current slide', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host } = pair;
+		const strip = host.locator('nav[aria-label="Slide navigator"]');
+		await strip.locator('button[data-unit="2"]').focus();
+		await host.keyboard.press('ArrowLeft');
+		await expect(strip.locator('button[data-unit="1"]')).toBeFocused();
+		await host.keyboard.press('Shift+F10');
+		// The open menu focuses its first item a frame later: wait for it, or it takes the focus back from Delete.
+		await expect(host.locator('[data-strip-menu-content] [data-strip-action="new-after"]')).toBeFocused();
+		const del = host.locator('[data-strip-menu-content] [data-strip-action="delete"]');
+		await del.focus();
+		await host.keyboard.press('Enter');
+		await expect(del).toContainText('Confirm Delete');
+		await expect(del).toBeFocused();
+		await host.keyboard.press('Enter');
+		await expect(del).toBeHidden();
+		await bothHold(pair, (s) => !s.includes('# Two') && s.includes('# Three'), 'the delete crossed');
+		await expect(strip.locator('button[aria-current="true"]')).toBeFocused();
+	});
+
 	test('a settings write is undone by the person who made it, past a newer edit of the other person', async ({ browser }, info) => {
 		const pair = await liveSession(await sessionBrowser(browser), info);
 		const { host, guest } = pair;
