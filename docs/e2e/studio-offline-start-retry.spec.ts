@@ -3,7 +3,7 @@ import { cutNetwork, DIST, serveDist, workerInControl } from './serve-dist';
 import { waitForStudioPaint } from './studio-fixture';
 
 // A browser can drop a file it was loading (seen in Chromium, 2026-12-28: three startup files ended in net::ERR_ABORTED on
-// an offline reload, with all of them stored). Astro then asks for the island once more under a new address. The worker has
+// an offline reload that had worked seconds before). Astro then asks for the island once more under a new address. The worker has
 // to know that address, or the Studio stays on its placeholders. The drop is forced here: once told to, the worker fails
 // one startup file until that second try arrives.
 test.use({ serviceWorkers: 'allow' });
@@ -24,6 +24,12 @@ ${at}
 const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin } = await serveDist(DIST, dropUntilRetry);
+	const retries: string[] = [];
+	page.on('request', (r) => {
+		if (r.url().includes('astro-retry')) retries.push(r.url());
+	});
+	// The list of loaded files read below holds 250 by default, and an online load asks for more.
+	await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
 	try {
 		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
 		await workerInControl(page);
@@ -55,6 +61,7 @@ const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: 
 		}), file);
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await waitForStudioPaint(page);
+		expect(retries.length, 'no second try was made, so the drop never happened').toBeGreaterThan(0);
 	} finally {
 		server.closeAllConnections();
 		server.close();
