@@ -153,7 +153,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   A Yjs doc keeps the string you insert too, so copy that as well (`applyLineDiff`, `lib/vault/deck-doc.ts`).
   `docs/e2e/studio-edit-memory.spec.ts` counts the whole decks in the heap after 24 more edits; add a case there for a new
   surface that stays open while the author types. A leak in kept slices needs a unit test with `heapHeld`
-  (`lib/heap-held.test-helper.ts`): that spec types single letters, which are too short to be slices.
+  (`lib/heap-held.test-helper.ts`): that spec types single letters, too short to show it in undo, and its fixture keeps
+  decks in localStorage, so the vault does not run.
 - **Triggered by** — `useCallback`s with different dependencies in one component that stays mounted while the deck changes.
 - **Removable when** — never; it is how closures and V8 strings work.
 - **Commits** — the fix for #4609.

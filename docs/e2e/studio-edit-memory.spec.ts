@@ -14,8 +14,8 @@ import { appendToEditor, expect, gotoStudio, openCoach, test, typeDeck } from '.
 // slide AND a middle one. The renderer keeps its last 24 slides by design (single-slide-render.ts `SLICE_CACHE_MAX`), each
 // cut free of its deck, and those do not count.
 //
-// Letters typed one at a time into a deck kept in the browser: this cannot see a leak in undo steps or in the vault's
-// shared document, which need longer inserts. Those are measured in lib/filo/patch.test.ts and lib/vault/deck-doc.test.ts.
+// Two leaks this cannot see: single letters are too short to show one in undo steps (lib/filo/patch.test.ts), and the
+// fixture keeps decks in localStorage, so the vault does not run (lib/vault/deck-doc.test.ts).
 const FIRST = 'EDIT-MEMORY-FIRST-SLIDE';
 const MIDDLE = 'EDIT-MEMORY-MIDDLE-SLIDE';
 // Under 1,024 characters, all a heap snapshot keeps of a string.
@@ -59,11 +59,17 @@ test.describe.configure({ timeout: 240_000 });
 
 for (const surface of ['Markdown source', 'Compose', 'Slide map open'] as const) {
 	test(`${surface}: past renders are released while editing`, async ({ page }) => {
+		// The map takes its pictures once typing stops, and each one waiting holds the deck it is of: count when all are in.
+		const pictured = async () => {
+			if (surface === 'Slide map open') await expect(page.locator('[data-map-rail] button[data-shows="poster"]')).toHaveCount(3, { timeout: 30_000 });
+		};
 		await gotoStudio(page);
 		await typeDeck(page, deck);
 		if (surface === 'Slide map open') {
 			await page.getByRole('button', { name: 'Slide map' }).click();
 			await expect(page.locator('[data-map-rail]')).toBeVisible();
+			// Typing that starts before a tile's picture is taken drops it until that slide is drawn again, so start from all three.
+			await pictured();
 		}
 		await openCoach(page);
 		const root = page.locator('[data-studio-root]');
@@ -77,10 +83,6 @@ for (const surface of ['Markdown source', 'Compose', 'Slide map open'] as const)
 			const before = await root.getAttribute('data-assessed-chars');
 			await page.keyboard.type('x');
 			await expect(root).not.toHaveAttribute('data-assessed-chars', before ?? '');
-		};
-		// The map takes its pictures once typing stops, and each one waiting holds the deck it is of: count when all are in.
-		const pictured = async () => {
-			if (surface === 'Slide map open') await expect(page.locator('[data-map-rail] button[data-shows="poster"]')).toHaveCount(3, { timeout: 30_000 });
 		};
 		const kept = await decksKept(page, edit, pictured);
 		expect(kept, `${kept} more decks are held after ${EDITS} more edits`).toBeLessThan(LIMIT);
