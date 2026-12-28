@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { expect, expectNotice, gotoStudio, railButtons, shareExport, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, railButtons, shareExport, test } from './studio-fixture';
 
 // STUDIO EXPORT SHOT WEIGHT: how much font CSS each slide's picture carries in the real Studio's PDF export.
 //
@@ -67,10 +67,12 @@ test('the Studio PDF export carries only the fonts each slide draws in its pictu
 	await gotoStudio(page);
 	// "Import deck…"'s input, by its test id: it names no `accept` list (#3356), so an `accept*=".feybon"` lookup matches nothing.
 	await page.getByTestId('deck-import-input').setInputFiles({ name: 'shot-weight.feybon', mimeType: 'application/zip', buffer: await feybonFile() });
-	// Wait for the IMPORT, by its own notice: StudioShell `openImportedDeck` posts it once this deck is the open one. The rail's
-	// count is no signal here, because the welcome deck the Studio opens on also has six slides. Waiting on the count alone, a
-	// slow import (under load) let the test export the welcome deck, which pages to 7 pictures.
-	await expectNotice(page, /^Imported “Export shot weight”/, { timeout: 60_000 });
+	// Wait for the IMPORT, not the rail's count: the welcome deck the Studio opens on also has six slides, so the count passed
+	// before the import landed, and under load the test exported the welcome deck, which pages to 7 pictures. Two signals:
+	// the import's own notice (StudioShell `openImportedDeck`; the deck is titled from its first heading), then this deck's
+	// first slide painted in the live preview, which is rendered from the same committed source the Share sheet exports.
+	await expectNotice(page, /^Imported “Slide 1”/, { timeout: 60_000 });
+	await expect(livePreview(page).getByRole('heading', { name: 'Slide 1', exact: true })).toBeVisible({ timeout: 60_000 });
 	await expect(railButtons(page)).toHaveCount(SLIDES, { timeout: 60_000 });
 
 	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
