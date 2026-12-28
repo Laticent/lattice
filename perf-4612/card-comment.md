@@ -1,3 +1,5 @@
+NOT TO BE POSTED: case 1 in the PR body is a known defect. See comment 8159679017 on #4612.
+
 **Worse than `main`:** a deck's first pane written offline, or just after a deploy, can draw without its layout styling. A first visit downloads 21 KB more, and a session without panes 159 KB more from the second palette on. Firefox holds 12 MB more after the first round of all 18 palettes. All 8 cases open the PR body. No palette is known to look different.
 
 ```
