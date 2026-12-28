@@ -52,3 +52,20 @@ builds from `.scratch/p9/arms/<name>`; `main7` is `main` `534d56f31`, `fix6` is 
 - `cpu` is a percent of one core, shared by the case's tabs. `store` is milliseconds added to every vault write and read.
 - Chromium keeps a spare page process ready. The script turns that off, or it would stop the wrong tab.
 - **Firefox was never run here.** Its tabs may share one process, so leave `pause` at `off`, or both tabs stop.
+
+## #4701: two windows of one browser in one live session
+
+- `live-pair.mjs` types in two windows and counts every line afterwards. `KIND` picks the pair: `guest2` (two guest windows), `guest1`,
+  `guestplain` (a guest's window and an ordinary one), `hostplain`, `plain2` (no live session). `live-pair-sum.py <folder>` prints the counts.
+- `one-window.mjs` tests the fix on `fix/live-one-guest-window`. `set-4701.sh` builds that branch and runs the whole set;
+  `set-4701-sum.py` prints the counts.
+
+| Runs so far | Browser | Result |
+|---|---|---|
+| Two guest windows, `main` | WebKit | 13 of 13 doubled lines |
+| Two guest windows, `main` | Chromium | 4 of 14 went wrong |
+| Two guest windows, the fix's first build | WebKit, Chromium | 0 of 11 and 0 of 10 doubled |
+| Guest's window and an ordinary one, `main` (#4710) | WebKit | 5 of 11 lost a whole line |
+| Two ordinary windows, `main` | WebKit | 0 of 10 lost a whole line |
+
+Samples are in `samples/4701-*.jsonl`. `samples/4641-preview.jsonl` is a stopped set on #4641's old head: do not count it.
