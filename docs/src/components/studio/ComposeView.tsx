@@ -4773,6 +4773,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 	// the frame is replaced; the wait is trailing, with a ceiling so a frame that never stops changing is still read.
 	React.useEffect(() => {
 		let fdoc: Document | null = null;
+		let loading: { doc: Document; seq: number } | null = null;
 		let mo: MutationObserver | null = null;
 		let timer = 0;
 		let first = 0;
@@ -4791,13 +4792,17 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		};
 		const watch = () => {
 			const d = liveFrame()?.contentDocument ?? null;
-			// A document still loading may have no body to watch yet: leave it for its load, or its draws would never be seen.
-			if (d !== fdoc && (!d || d.body)) {
+			// A document still loading may have no body to watch yet: leave it for its load, or its draws would never be seen. Keep
+			// the edit count it started from, so an edit made while it loads does not count as drawn.
+			if (d && !d.body) {
+				if (loading?.doc !== d) loading = { doc: d, seq: editSeq.current };
+			} else if (d !== fdoc) {
 				mo?.disconnect();
 				mo = null;
 				fdoc = d;
 				// A new frame document is a fresh draw of the current source.
-				if (d) frameSeq.current = editSeq.current;
+				if (d) frameSeq.current = loading?.doc === d ? loading.seq : editSeq.current;
+				loading = null;
 				if (d && typeof MutationObserver !== 'undefined') {
 					mo = new MutationObserver((records) => {
 						if (records.some(drewSection)) frameSeq.current = editSeq.current;
