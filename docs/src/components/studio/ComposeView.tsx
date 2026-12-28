@@ -4791,13 +4791,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		};
 		const watch = () => {
 			const d = liveFrame()?.contentDocument ?? null;
-			if (d !== fdoc) {
+			// A document still loading may have no body to watch yet: leave it for its load, or its draws would never be seen.
+			if (d !== fdoc && (!d || d.body)) {
 				mo?.disconnect();
 				mo = null;
 				fdoc = d;
 				// A new frame document is a fresh draw of the current source.
 				if (d) frameSeq.current = editSeq.current;
-				if (d?.body && typeof MutationObserver !== 'undefined') {
+				if (d && typeof MutationObserver !== 'undefined') {
 					mo = new MutationObserver((records) => {
 						if (records.some(drewSection)) frameSeq.current = editSeq.current;
 						read();
