@@ -1166,6 +1166,13 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.studio()).toMatch(/slide Two says to everyone\.\n\nmine/);
 		});
 
+		it('puts a whole-deck write (a restore, a chat edit) on a slide they just moved', async () => {
+			const t = await deckOf();
+			const theirs = t.peerMakes((s) => moveAt(s, two, 1).source);
+			expect(t.click((s) => s.replace('slide Two says', 'slide Two now says'), t.on)).toBe(true);
+			expect(t.studio()).toBe(theirs.replace('slide Two says', 'slide Two now says'));
+		});
+
 		it('edits the first slide, also from the side panel', async () => {
 			const t = await deckOf();
 			t.peerMakes((s) => s.replace('slide Three says', 'slide Three THEIRS says'));

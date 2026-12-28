@@ -6,7 +6,7 @@ import { buildDeckIndex } from '@/lib/deck-outline';
 import { setFrontMatterTerms, stripFrontMatter, type TermEntry } from '@/lib/front-matter';
 import { partText, unitText } from '@/lib/fuoco/outline';
 import { termEntries } from '@/lib/resolve-narration';
-import { editOf, sharedEnd, sharedStart, type View } from './text-carry';
+import { editOf, type Span, sharedEnd, sharedStart, type View } from './text-carry';
 
 /** A written slide, and the heading part of it when the slide renders as several. */
 type At = number | { unit: number; part: number; on?: string };
@@ -78,13 +78,11 @@ export function slideIn(view: View, now: string, i: number): number | null {
 	return edited.length === 1 && edited[0] === place && ownLettersStay(view, i, was) ? place : null;
 }
 
-/** Slide `at` of the text `view` shows, in `now`. `how`: `exact` only while its words are the ones on screen; `beside`, for an
- *  insert next to it, also where it stands when its words do not tell. */
-export function placeIn<T extends At>(view: View, now: string, at: T, how?: 'exact' | 'beside'): T | null {
+/** Slide `at` of the text `view` shows, in `now`. `how`: `exact` only while its words are the ones on screen. */
+export function placeIn<T extends At>(view: View, now: string, at: T, how?: 'exact'): T | null {
 	const i = typeof at === 'number' ? at : at.unit;
-	let unit = slideIn(view, now, i);
-	if (unit === null && how === 'beside') unit = standsAt(view, now, i);
-	if (unit === null || unit < 0) return null;
+	const unit = slideIn(view, now, i);
+	if (unit === null) return null;
 	const [a, b] = [buildDeckIndex(view.text), buildDeckIndex(now)];
 	if (typeof at === 'number') return unit as T;
 	if (!a.units[i] || unitText(a, i).trim() === unitText(b, unit).trim()) return { unit, part: at.part } as T;
@@ -92,6 +90,20 @@ export function placeIn<T extends At>(view: View, now: string, at: T, how?: 'exa
 	const mine = all(parts, partText(a, i, at.part).trim());
 	if (mine.length === 1) return { unit, part: mine[0] } as T;
 	return how === 'exact' || parts.length !== a.units[i].parts.length ? null : ({ unit, part: at.part } as T);
+}
+
+/** The change from the text `view` shows to `next`, on the slide it was made in, for a slide that a co-editor moved and did not
+ *  change. A move takes a slide's letters out and puts them in again, so the letters alone read as deleted. */
+export function onMovedSlide(view: View, now: string, next: string): Span | null {
+	const edit = editOf(view.text, next);
+	const [a, b] = [buildDeckIndex(view.text), buildDeckIndex(now)];
+	const i = edit ? a.units.findLastIndex((u) => u.from <= edit.from) : -1;
+	const mine = i < 0 ? '' : unitText(a, i).trim();
+	const from = mine && view.text.indexOf(mine, a.units[i].from);
+	const to = mine && slideIn(view, now, i);
+	if (!edit || from === '' || to === '' || to === null || unitText(b, to).trim() !== mine || edit.from < from || edit.to > from + mine.length) return null;
+	const by = now.indexOf(mine, b.units[to].from) - from;
+	return { from: edit.from + by, to: edit.to + by, insert: edit.insert };
 }
 
 /** Whether going from `a` to `b` takes out and puts in the same words as going from `c` to `d`. */

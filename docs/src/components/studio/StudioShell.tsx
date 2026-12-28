@@ -6430,7 +6430,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		let text = click((s, now) => {
 			const r = op(s, now);
 			if (r) active = r.active;
-			return r && r.source;
+			return r?.source ?? null;
 		}, true);
 		if (text === null) return false;
 		if (text !== was) {
@@ -6534,7 +6534,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// commit). Undo is Filo's step, guarded on nothing having changed since.
 	const opInsert = (skeleton: string, _name?: string, toast?: string) =>
 		withDeckApply(({ addAfterAt }) => {
-			if (applyDeckOp((s, now) => addAfterAt(s, now(hereAt, 'beside'), skeleton), { label: 'Insert slide' }) && toast) showUndo(toast);
+			if (applyDeckOp((s, now) => addAfterAt(s, now(hereAt), skeleton), { label: 'Insert slide' }) && toast) showUndo(toast);
 		});
 	// THE CLIP NOTICE — warn, plus a one-click fix, when the shown slide is too full for the deck's
 	// venue (owner ruling 2026-09-27). The preview reports the runtime's own overflow ring
@@ -6746,7 +6746,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const add = t.side === 'before' ? addBeforeAt : addAfterAt;
 			// GO TO THE SLIDE YOU JUST ADDED, caret and keyboard focus included: the next thing an
 			// author types fills in the skeleton they just chose, not the OLD slide. The door says what it did, in the door.
-			if (!applyDeckOp((s, now) => add(s, now(t.at, 'beside'), c.skeleton), { grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` })) return;
+			if (!applyDeckOp((s, now) => add(s, now(t.at), c.skeleton), { grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` })) return;
 			setAddedNote(startsDeck ? `Added ${c.label ?? c.name} as slide 1` : `Added ${t.side} ${t.name}`);
 			if (c.bucket) setRecentLayouts((r) => [c.name, ...r.filter((n) => n !== c.name)].slice(0, 6));
 		});

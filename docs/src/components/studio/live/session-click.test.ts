@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import { setFrontMatterTerms, type TermEntry } from '@/lib/front-matter';
 import { termEntries } from '@/lib/resolve-narration';
 import { addAfterAt, deleteAt, dropAt, moveAt } from '../deck-apply';
-import { mergeTerms, placeIn, slideIn } from './session-click';
+import { mergeTerms, onMovedSlide, placeIn, slideIn } from './session-click';
 import { editOf, TextCarry } from './text-carry';
 
 // Where a slide on screen stands in a newer text, one rule at a time. The rules together, over random edits, are in
@@ -30,7 +30,7 @@ function deck(...slides: string[]) {
 		if (!v) throw new Error('the deck on screen is lost');
 		return v;
 	};
-	return { text, theirs, now: () => y.toString(), slide: (i: number) => slideIn(view(), y.toString(), i), place: (p: { unit: number; part: number }, how?: 'exact' | 'beside') => placeIn(view(), y.toString(), p, how) };
+	return { text, theirs, now: () => y.toString(), slide: (i: number) => slideIn(view(), y.toString(), i), moved: (next: string) => onMovedSlide(view(), y.toString(), next), place: (p: { unit: number; part: number }, how?: 'exact') => placeIn(view(), y.toString(), p, how) };
 }
 
 describe('slideIn: the slide on screen, by its number in the newest text', () => {
@@ -77,12 +77,11 @@ describe('slideIn: the slide on screen, by its number in the newest text', () =>
 });
 
 describe('placeIn', () => {
-	it('gives an insert the place its slide has, also when its words do not tell which slide it is', () => {
-		const d = deck(slide('Our numbers.'), slide('Their plan.'), slide('What we need.'));
-		d.theirs((s) => `${slide('A cover.', 'New')}${SEP}${s}`);
-		d.theirs((s) => s.replace('Their plan.', 'Everything here is written anew, from the start to the end.'));
+	it('has no place for an insert beside a slide they deleted', () => {
+		const d = deck(slide('Our numbers.', 'One'), slide('Their plan.', 'Two'), slide('What we need.', 'Three'));
+		d.theirs((s) => deleteAt(s, at(1)).source);
 		expect(d.place(at(1))).toBe(null);
-		expect(d.place(at(1), 'beside')).toEqual(at(2));
+		expect(d.place(at(2))).toEqual(at(1));
 	});
 
 	it('finds a heading part by its words, else by its number while there are as many parts', () => {
@@ -96,6 +95,18 @@ describe('placeIn', () => {
 		edited.theirs((s) => s.replace('What Two says', 'What Two THEIRS says'));
 		expect(edited.place(at(0, 1))).toEqual(at(0, 1));
 		expect(edited.place(at(0, 1), 'exact')).toBe(null);
+	});
+});
+
+describe('onMovedSlide: a rewrite of the whole deck that changes one slide', () => {
+	it('follows a slide they moved, and not one they moved and changed, nor a change over two slides', () => {
+		const d = deck(slide('Our numbers.', 'One'), slide('Their plan.', 'Two'), slide('What we need.', 'Three'));
+		d.theirs((s) => moveAt(s, at(1), 1).source);
+		const change = d.moved(d.text.replace('Their plan', 'Their best plan'));
+		expect(change && d.now().slice(0, change.from) + change.insert + d.now().slice(change.to)).toBe(d.now().replace('Their plan', 'Their best plan'));
+		expect(d.moved(d.text.replace('Their plan', 'Their best plan').replace('Our numbers', 'My numbers'))).toBe(null);
+		d.theirs((s) => s.replace('Their plan.', 'Their plan, in short.'));
+		expect(d.moved(d.text.replace('Their plan', 'Their best plan'))).toBe(null);
 	});
 });
 

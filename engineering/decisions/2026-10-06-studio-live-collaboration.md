@@ -399,6 +399,8 @@ back for the editor.
   A click on a slide, a setting or the Terms list is not moved by position: `live/session-click.ts` makes it again on the
   newest text, on the slide it was aimed at. It is refused when that slide is gone, when two slides could be it, or when
   the write would replace something its author has not seen.
+  A menu, the add gallery and a panel field act later than they open, so each keeps the deck it was opened on. A text made
+  beforehand must name the text it was made from (`SetSource`), or the Studio does not compile.
 - **Persistence:** the host keeps writing `feybon-studio-src-<id>` on the existing
   debounce; the guest writes their linked copy the same way. No IndexedDB migration is
   needed for the first slice (the June note's Phase 0 is not a prerequisite).

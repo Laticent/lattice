@@ -22,7 +22,7 @@ import { LIVE_RELAYS } from './live-relays';
 import { type Click, clearJoinIntent, HOST_KEY, hasFreshJoin, type LiveCollab, type LiveDeps, type LiveFinish, type LiveHost, type LiveLook, type LiveRecords, type LiveShell, type LiveTheme, NO_RECORDS, type Placer, readSealedJoin, saveName, scrubLiveFragment, storedLiveName, storeSealedJoin, takeFreshJoin } from './live-store';
 import { WakeKeeper } from './live-wake';
 import { deleteHostPrivateKey, getHostPrivateKey, putHostPrivateKey, seal, unseal } from './secret-box';
-import { mergeTerms, overwritesUnseen, placeIn, slideIn } from './session-click';
+import { mergeTerms, onMovedSlide, overwritesUnseen, placeIn, slideIn } from './session-click';
 import { TextCarry } from './text-carry';
 import { rebase } from './text-rebase';
 
@@ -2008,8 +2008,8 @@ export class LiveController {
 		if (next === this.carry.newest && !who) return true; // someone made the same change first
 		const view = this.carry.viewOf(on);
 		// From before the session, or older than anything on screen: the words around the change say where it goes.
-		const edit = view ? null : rebase(on, next, r.ytext.toString());
-		const placed = this.landing ? null : view ? view.place(next, !who) : edit && { edit, after: null };
+		const edit = view ? (who ? null : onMovedSlide(view, r.ytext.toString(), next)) : rebase(on, next, r.ytext.toString());
+		const placed = this.landing ? null : (view?.place(next, !who) ?? (edit && { edit, after: null }));
 		if (!placed) {
 			this.host.notify(CLASH);
 			return false;
