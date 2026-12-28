@@ -326,9 +326,9 @@ export function DriftDemo() {
 // The whole frame is in the page's HTML, the switch included, so the page holds still when the
 // slides arrive. The switch is three native radios: the keyboard, a tap and a screen reader get the
 // browser's own control, and no script loads for it. The switch, the expand button and the tap layer
-// show once the island is in (landing.css `.ds-frame`), so the frame never offers a control that would
-// do nothing. With JavaScript off, and when the island's script does not arrive, the frame says so
-// where the slide would be.
+// show once the first slide is in (landing.css `.ds-frame`), so the frame never offers a control that
+// would do nothing. With JavaScript off, and when a script does not arrive, the frame says so where
+// the slide would be.
 function LayoutSwitch() {
 	return (
 		<span role="radiogroup" aria-label="Slide layout" className="ds-pick">
@@ -358,7 +358,7 @@ export function MemoToSlide({ children }: { children: React.ReactNode }) {
 			<LiveFrame className="ds-frame" title="After · one slide" tools={<LayoutSwitch />} expandId={DESIGN_EXPAND_ID}>
 				<div className="ds-stage">
 					{children}
-					{/* Shown by the stylesheet alone, when the island's script did not arrive (landing.css `.ds-failed`). */}
+					{/* Shown by the stylesheet alone, when a script did not arrive (landing.css `.ds-failed`). */}
 					<p className="ds-off ds-failed">The slide did not load. Reload the page to see it.</p>
 					<noscript>
 						<p className="ds-off">Turn on JavaScript to see the slide.</p>

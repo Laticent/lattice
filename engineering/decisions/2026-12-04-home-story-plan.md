@@ -687,12 +687,13 @@ switch between them. The scene's time, headline, sentence and link do not change
   once, the two a reader does not see kept the one they do waiting. Measured in a phone-sized window with the
   processor slowed four times, scrolled straight to the scene: drawn all at once the slide on show was in 1.7 s
   after the scroll began; drawn first it is in at 1.2 s, about when the scroll ends (1.1 s). The scene was plain
-  HTML before, so the three frames are new work for the page: 1.4 to 1.9 s of it at that speed, in tasks no
-  longer than the page's longest before (about 135 ms).
+  HTML before, so the three frames are new work for the page: about 0.9 s more of it at that speed on a quiet
+  machine, up to 1.9 s on a busy one. The longest task stays within 10 ms of the longest before, and the time
+  tasks spend past 50 ms grows by 100 to 220 ms.
 - **The switch is the browser's own.** Three native radios under drawn labels, the technique of the hero's pause
   control. The keyboard, a tap and a screen reader get the platform's radio group: one tab stop, arrows move the
   choice (around the ends too in Chromium and Firefox, not in WebKit), and it is announced as one of three. It
-  shows when its slides do: until the island is in, the frame keeps the switch's space and hides it, so the
+  shows when the first slide does: until then the frame keeps the switch's space and hides it, so the
   frame never offers a control that would do nothing. The island takes up the choice the radios hold, which a
   browser puts back on the way back to the page. The chosen radio has a thicker border, so the choice does not
   rest on color, and takes the system's selection colors in high contrast. In each of the site's 18 palettes,
@@ -705,7 +706,7 @@ switch between them. The scene's time, headline, sentence and link do not change
   startup files, 195 to 785 more bytes gzipped on each of the five budgeted routes, the Studio's among them.
 - **No startup script added.** Both deferred demos load one lazy chunk (`HomeDemo.tsx`) through the eager half
   the page already had (`LiveDemos.tsx`). The home page's startup script is 13 bytes smaller gzipped (157,377 to
-  157,364) and the other four budgeted routes do not change by a byte, so §13's check 5 holds.
+  157,364) and the other four budgeted routes keep their size to the byte, so §13's check 5 holds.
 - **What it costs.** #4224 asked for no added height on the phone. This misses that. On a 390 px phone the
   switch takes its own row under the frame's title, and the page is 5,186 px tall, 64 px more than before
   (5,122 px); with a mouse at that width it is 41 px more (5,100 to 5,141). At 820 px on a touch screen it is
@@ -720,9 +721,20 @@ switch between them. The scene's time, headline, sentence and link do not change
   left open across a deploy) the frame keeps its caption and its size, hides the switch and the expand button,
   and says "The slide did not load. Reload the page to see it." No script says so: React leaves an island empty
   when its code does not arrive, the island holds a placeholder until it loads, and the stylesheet shows the
-  line for an empty island only (`landing.css` `.ds-failed`). The scene used to be plain HTML, which cannot fail
-  to load; this is what the engine's slide costs it. The venue demo and the close screens have no such line:
-  their space closes up when their script fails, as it did before this change (`followups.d/`).
+  line for an empty island (`landing.css` `.ds-failed`). Without the loader, which the page asks for at once, the
+  island never starts; every visit begins that way, so the stylesheet waits 20 seconds before it shows the line,
+  and takes it back if the loader comes. When neither the file nor the engine loads, the slide's place holds the
+  preview's own card with a Retry button. The scene used to be plain HTML, which cannot fail to load; this is what
+  the engine's slide costs it. The venue demo and the close screens have no such line: their space closes up when
+  their script fails, as it did before this change (`followups.d/`).
+- **Found on the way: nobody could see the Retry button.** In the venue scene two things lay over that card
+  before this change. The loading placeholder is painted after the card, so a reader saw an empty box and no
+  words. The layer that opens the expand view took the press, and opened an empty view. Both now go while the
+  card is there, in every frame and in the expand view. In a box too short for the words, such as the venue
+  scene's two halves on a phone, the button stands alone and a screen reader still gets the words. The close's
+  screens are decoration, so they keep the placeholder and drop the card, whose hidden button the keyboard could
+  reach. `slide-expand-zoom.spec.ts` reads the card from a picture of the page: Playwright calls a covered button
+  visible, and its click went through.
 - **Found on the way: a test that read six slides of nine.** `reader-alarms.spec.ts` checks that no slide on the
   page shows a reader an authoring alarm. It never scrolled, and a demo below the fold loads when a reader nears
   it, so the test read the previews that had loaded and passed over the rest without a word: the venue scene's

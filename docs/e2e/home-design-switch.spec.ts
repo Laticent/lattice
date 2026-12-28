@@ -14,8 +14,8 @@ import { watchStillness } from './stillness';
 //   1. The keyboard works the switch: one tab stop, arrows move the choice, the state is announced
 //      (a checked radio) and the focus ring shows, for the keyboard and not for a pointer.
 //   2. Nothing moves. The page renders the whole frame, so the slides arriving, and a change of
-//      layout, shift no pixel of the scene. The switch shows when its slides do: until then the
-//      frame offers nothing to press. The slide on show is drawn first, and the other two follow
+//      layout, shift no pixel of the scene. The switch shows when the first slide does: until then
+//      the frame offers nothing to press. The slide on show is drawn first, and the other two follow
 //      with nothing pressed.
 //   3. Expanding opens the layout on show, from the frame's button and from the slide itself.
 //   4. The slide follows the site's palette and mode, picked in the site's header as a reader picks them.
@@ -31,7 +31,9 @@ import { watchStillness } from './stillness';
 //      one's border and the keyboard's ring.
 //  11. A load that fails is not a dead end. Without the baked file the three layouts draw live.
 //      Without the island's script the frame keeps its caption and its size, says the slide did not
-//      load, and offers nothing to press.
+//      load, and offers nothing to press. Without the loader, which the page asks for at once, it
+//      says so after a wait, and takes it back if the loader comes. (A slide that cannot be drawn, and
+//      its Retry button: slide-expand-zoom.spec.ts.)
 //  12. In a 320 px window no label is cut and the frame stays inside the page.
 // Tagged @parity: desktop, and the touch projects at 1440, 820 and 390 (playwright.config.ts). On a
 // touch project every press below is a tap, the radios are 44px tall, and at 390 they take their
@@ -267,7 +269,22 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 		}).observe(stage, { childList: true, subtree: true });
 	});
 
+	// The island arrives before the file its slides come from. There is still nothing to switch or expand.
+	const file = routeHolds();
+	await page.route(/\/home-bake\/bake\.json$/, async (route) => {
+		await file.hold();
+		await route.continue();
+	});
 	holds.releaseAll();
+	await expect(frame.locator('.ds-layer')).toHaveCount(3);
+	await file.held();
+	await expect(frame.locator('.ds-stage iframe')).toHaveCount(0);
+	await expect(group).toBeHidden();
+	await expect(frame.locator('.live-frame-expand')).toBeHidden();
+	await expect(frame.locator('.live-frame-zoom')).toBeHidden();
+	expect(await boxes(page), 'the scene with its island in and no slide yet').toEqual(rendered);
+
+	file.releaseAll();
 	await slidesDrawn(page);
 	await expect(group).toBeVisible();
 	await expect(frame.locator('.live-frame-expand')).toBeVisible();
@@ -518,6 +535,38 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 	await expect(frame.locator('.live-frame-title')).toHaveText('After · one slide');
 });
 
+test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when the loader does not arrive the frame says so after a wait, and takes it back if the loader comes', async ({ page }) => {
+	// The page asks for the loader at once, so a visit on a slow line begins in this state too. The stylesheet
+	// gives it 20 seconds before the frame says anything; the test winds that wait forward.
+	const holds = routeHolds();
+	await page.route(/\/_astro\/LiveDemos\.[^/]+\.js$/, async (route) => {
+		await holds.hold();
+		await route.continue();
+	});
+	await page.goto('/', { waitUntil: 'domcontentloaded' });
+	const { frame, stage, group } = await toScene(page);
+	await holds.held();
+	const failure = stage.locator('.ds-failed');
+	await expect(failure).toBeHidden();
+	const waits = await failure.evaluate((el) =>
+		el.getAnimations().map((a) => {
+			const delay = a.effect?.getTiming().delay;
+			a.finish();
+			return delay;
+		}),
+	);
+	expect(waits).toEqual([20_000]);
+	await expect(failure).toBeVisible();
+	await expect(failure).toHaveText('The slide did not load. Reload the page to see it.');
+	await expect(group).toBeHidden();
+	await expect(frame.locator('.live-frame-expand')).toBeHidden();
+
+	holds.releaseAll();
+	await slidesDrawn(page);
+	await expect(failure).toBeHidden();
+	await expect(group).toBeVisible();
+});
+
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet in a 320 px window no label of the switch is cut and the frame stays inside the page', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 720 });
 	const { frame, group } = await openScene(page);
@@ -555,8 +604,9 @@ test.describe('with JavaScript off', () => {
 		await expect(lines.filter({ visible: true })).toHaveCount(1);
 		await expect(frame.locator('noscript .ds-off')).toBeVisible();
 		await expect(frame.locator('noscript .ds-off')).toHaveText('Turn on JavaScript to see the slide.');
-		// The other line is for a script that failed to load, not for one that was never asked for.
-		await expect(frame.locator('.ds-failed')).toBeHidden();
+		// The other line is for a script that failed to load, not for one that was never asked for: it is not
+		// even waiting to show.
+		await expect(frame.locator('.ds-failed')).toHaveCSS('display', 'none');
 		await expect(frame.locator('.live-frame-expand')).toBeHidden();
 		await expect(frame.locator('.live-frame-zoom')).toBeHidden();
 		// The switch is gone, space and all: on a phone it leaves no empty row under the title.

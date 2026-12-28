@@ -182,7 +182,7 @@ const studioHref = STUDIO_URL;
 						more={{ href: url('layouts/'), label: 'See every layout' }}
 					>
 						<MemoToSlide>
-							{/* The placeholder makes "not loaded yet" differ from "failed to load": React empties an island whose code did not arrive, and the frame's failure line shows for an empty island only (landing.css `.ds-failed`). */}
+							{/* The placeholder makes "not loaded yet" differ from "failed to load": React empties an island whose code did not arrive, and an empty island shows the frame's failure line (landing.css `.ds-failed`). */}
 							<DemoLive client:only="react" data={designData}><span slot="fallback"></span></DemoLive>
 						</MemoToSlide>
 					</Scene>

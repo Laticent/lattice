@@ -101,9 +101,13 @@ describe('the Thursday scene, as the page renders it', () => {
 });
 
 describe('the layout switch', () => {
-	it('marks the frame ready, and shows the slide of the radio that is checked', () => {
+	it('marks the frame ready once its slide is in, and shows the slide of the radio that is checked', () => {
 		const { container } = scene();
 		const frame = container.querySelector('.ds-frame') as HTMLElement;
+		// The island is in and its slide is not: there is nothing to switch or expand yet.
+		expect(drawn(container)).toEqual([WATERFALL, null, null]);
+		expect(frame.hasAttribute('data-ready')).toBe(false);
+		slideIn('waterfall');
 		expect(frame.hasAttribute('data-ready')).toBe(true);
 		expect(screen.getAllByRole<HTMLInputElement>('radio').map((r) => r.checked)).toEqual([true, false, false]);
 		expect(state(container).map(([id, on]) => on && id).filter(Boolean)).toEqual(['design-waterfall']);

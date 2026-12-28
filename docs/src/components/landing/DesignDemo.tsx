@@ -14,9 +14,9 @@ import { whenIdle } from './when-idle';
 // The frame around it is the page's own HTML (sections.tsx `MemoToSlide`): the caption bar with the
 // three radios in it, and the 16:9 stage. So nothing on the page moves when this loads, and this
 // island brings no control code: the radios are the browser's, hidden until this marks the frame
-// ready. It fills the stage with the three slides, stacked, and shows the one the checked radio
-// names. The slide on show is drawn first; the other two follow once it is in, so a switch loads
-// nothing and moves nothing.
+// ready, which it does when the slide on show is in. It fills the stage with the three slides,
+// stacked, and shows the one the checked radio names. The slide on show is drawn first; the other two
+// follow once it is in, so a switch loads nothing and moves nothing.
 
 export type DesignDemoData = {
 	themeBase: string;
@@ -51,15 +51,24 @@ export default function DesignDemo({ data }: { data: DesignDemoData }) {
 	// once kept the one a reader sees waiting on the two they do not: on a phone at a quarter of this
 	// machine's speed it landed half a second later (engineering/decisions/2026-12-04-home-story-plan.md §16.4).
 	const [rest, setRest] = React.useState(false);
+	const [slideIn, setSlideIn] = React.useState(false);
 	const idle = React.useRef<(() => void) | null>(null);
 	const firstIn = React.useCallback(() => {
+		setSlideIn(true);
 		idle.current ??= whenIdle(() => setRest(true));
 	}, []);
 	React.useEffect(() => () => idle.current?.(), []);
+	// With a slide to switch and to expand, mark the frame ready: that shows its switch, its expand button
+	// and its tap layer (landing.css `.ds-frame`). While the slides load, or when none can be drawn, the
+	// frame offers none of them, and a failed slide's own Retry button takes the press.
+	React.useLayoutEffect(() => {
+		const frame = root.current?.closest('.live-frame');
+		if (!frame || !slideIn) return;
+		frame.setAttribute('data-ready', '');
+		return () => frame.removeAttribute('data-ready');
+	}, [slideIn]);
 	// The frame and its switch are the page's, not this island's. Take up the choice the radios hold (the
-	// browser puts back the one a reader left, on the way back to the page), follow each later one, and
-	// mark the frame ready, which shows its switch, its expand button and its tap layer
-	// (landing.css `.ds-frame`).
+	// browser puts back the one a reader left, on the way back to the page), and follow each later one.
 	React.useLayoutEffect(() => {
 		const frame = root.current?.closest('.live-frame');
 		if (!frame) return;
@@ -90,13 +99,11 @@ export default function DesignDemo({ data }: { data: DesignDemoData }) {
 		frame.addEventListener('keydown', keys);
 		frame.addEventListener('pointerdown', pointer);
 		frame.addEventListener('focusin', focus);
-		frame.setAttribute('data-ready', '');
 		return () => {
 			frame.removeEventListener('change', choice);
 			frame.removeEventListener('keydown', keys);
 			frame.removeEventListener('pointerdown', pointer);
 			frame.removeEventListener('focusin', focus);
-			frame.removeAttribute('data-ready');
 			frame.removeAttribute('data-keys');
 		};
 	}, []);
