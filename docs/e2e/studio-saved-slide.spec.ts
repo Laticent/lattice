@@ -125,6 +125,12 @@ async function openOnCopy(page: import('@playwright/test').Page) {
 	return live;
 }
 
+/** The shell has gone and the live slide is up, once the engine is let go. */
+async function liveTookOver(page: import('@playwright/test').Page) {
+	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
+	await expect.poll(() => page.evaluate((sel) => document.querySelector<HTMLElement>(sel)?.style.opacity, LIVE)).toBe('1');
+}
+
 // #4601: on an overloaded iPhone Simulator the slide gave way to the placeholder before the live one was in. The shell's
 // backstop does that when the engine needs more than 8 s after the app mounts. The clock is Playwright's, so this waits for no real seconds.
 test('a slow engine keeps the first slide up until the live one is ready @gecko @webkit-phone', async ({ page }) => {
@@ -135,8 +141,7 @@ test('a slow engine keeps the first slide up until the live one is ready @gecko 
 	await page.clock.runFor(12_000);
 	expect(await page.evaluate(() => { const s = document.getElementById('studio-ssr-shell'); return s && s.style.opacity !== '0' && !!s.querySelector('iframe.ssr-saved-slide'); }), 'the first slide went before the live one was ready').toBe(true);
 	live.release();
-	await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
-	await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[aria-label="Live deck preview"] iframe.live')?.style.opacity)).toBe('1');
+	await liveTookOver(page);
 });
 
 // The live slide is over 30 s late, or its engine never loads, while the build's copy is all there is to see (#4601): the copy
@@ -181,8 +186,7 @@ for (const what of ['late', 'missing', 'failing'] as const) {
 		if (what !== 'late') return;
 		live.release();
 		await expect(page.locator(CARD)).toHaveCount(0, { timeout: 30_000 });
-		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
-		await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>('[aria-label="Live deck preview"] iframe.live')?.style.opacity)).toBe('1');
+		await liveTookOver(page);
 	});
 
 	test(`a ${what} engine: once the visitor moves on, the full card is back, never a bar under an empty box @crosswidth @gecko @webkit-phone`, async ({ page }) => {
