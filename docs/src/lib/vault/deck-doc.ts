@@ -191,11 +191,12 @@ const LOADING_CLIENT = 0x3fffffff;
  * Build a deck's doc from its base and update files. Order does not matter: the vault lists files by path, which is
  * not causal order (`dev-10` before `dev-9`, `pending/` before `updates/`), and Yjs parks an early update until what
  * it depends on arrives. So every file is applied first, and only what is STILL unplaceable after all of them counts
- * as made against history this doc lacks (finding 2b-ii). An update applied twice is a no-op.
+ * as made against history this doc lacks (finding 2b-ii). Those are found by adding the files back in rounds until a
+ * round makes no progress, and the doc is rebuilt without them. An update applied twice is a no-op.
  *
- * Two files can each need the other: tabs that type in turn write them (#4696). Yjs keeps both waiting when they are applied
- * one after the other, and places both when they are merged into one update first. So what waits is tried again merged, and a
- * file is set aside only when it does not fit on what found its place. Files that needed it go in the next round.
+ * Two files can each need the other: windows that type in turn write them (#4696), and no round places either. Merged into one
+ * update first, they place. So what the rounds leave is tried merged, less what still does not fit, until it all does. The
+ * rounds come first: where one client wrote two histories, the files they place keep their clocks, and never give way.
  *
  * When something was set aside, the doc gets a fresh random client id: a set-aside file may hold clocks of the slot's
  * own client, and reusing them for new text would put two items under one id.
@@ -207,24 +208,44 @@ export function loadDoc(clientID: number, base: Uint8Array | null, updates: read
 		return d;
 	};
 	const root = base ? [base] : [];
-	if (hasPending(fresh(root))) throw new Error('the deck base is not a whole document');
-	let good = [...updates];
-	let doc = fresh([...root, ...good.map((u) => u.bytes)]);
+	let doc = fresh(root);
+	if (hasPending(doc)) throw new Error('the deck base is not a whole document');
+	for (const u of updates) Y.applyUpdate(doc, u.bytes);
 	const pending: string[] = [];
-	while (hasPending(doc)) {
-		doc = fresh([Y.mergeUpdates([...root, ...good.map((u) => u.bytes)])]);
-		if (!hasPending(doc)) break;
-		doc.store.pendingStructs = null;
-		doc.store.pendingDs = null;
-		const placed = Y.encodeStateAsUpdate(doc);
-		const fits = good.filter((u) => !hasPending(fresh([placed, u.bytes])));
-		pending.push(...good.filter((u) => !fits.includes(u)).map((u) => u.name));
-		if (fits.length === good.length) {
-			doc = fresh([placed, ...good.map((u) => u.bytes)]); // never seen: each fits as it is, and the loop must end
-			break;
+	if (hasPending(doc)) {
+		const good: Uint8Array[] = [...root];
+		let rest = [...updates];
+		for (let progress = true; progress && rest.length; ) {
+			progress = false;
+			const next: typeof rest = [];
+			for (const u of rest) {
+				const probe = fresh([...good, u.bytes]);
+				if (hasPending(probe)) next.push(u);
+				else {
+					good.push(u.bytes);
+					progress = true;
+				}
+			}
+			rest = next;
 		}
-		good = fits;
-		doc = fresh([...root, ...good.map((u) => u.bytes)]);
+		while (rest.length > 1) {
+			const knot = Y.mergeUpdates(rest.map((u) => u.bytes));
+			const tried = fresh([...good, knot]);
+			if (!hasPending(tried)) {
+				good.push(knot);
+				rest = [];
+				break;
+			}
+			tried.store.pendingStructs = null;
+			tried.store.pendingDs = null;
+			const placed = Y.encodeStateAsUpdate(tried);
+			const fits = rest.filter((u) => !hasPending(fresh([placed, u.bytes])));
+			if (fits.length === rest.length) break; // two histories of one client: set them all aside
+			pending.push(...rest.filter((u) => !fits.includes(u)).map((u) => u.name));
+			rest = fits;
+		}
+		pending.push(...rest.map((u) => u.name));
+		doc = fresh(good);
 	}
 	doc.clientID = pending.length ? Math.floor(Math.random() * (LOADING_CLIENT - 1)) + 1 : clientID;
 	return { doc, pending };
@@ -331,12 +352,29 @@ export function adoptChain(doc: Y.Doc, head: Uint8Array, steps: readonly { text:
  * (`Y.mergeUpdates`, which trims nothing). An update that would sit pending on the merged history (made against a base
  * this device lacks, finding 2b-ii) is left out and keeps its file, so the base is always a whole document.
  * `absorbed` names the update files the base holds; only those may be deleted, and only after the base is read back.
+ * Null when the merge would not load again: nothing may be written or deleted then.
  */
-export function compactDoc(bases: readonly Uint8Array[], updates: readonly { name: string; bytes: Uint8Array }[]): { base: Uint8Array; absorbed: string[] } {
+export function compactDoc(bases: readonly Uint8Array[], updates: readonly { name: string; bytes: Uint8Array }[]): { base: Uint8Array; absorbed: string[] } | null {
 	const { pending } = loadDoc(LOADING_CLIENT, bases.length ? Y.mergeUpdates([...bases]) : null, updates);
 	const left = new Set(pending);
 	const kept = updates.filter((u) => !left.has(u.name));
-	return { base: Y.mergeUpdates([...bases, ...kept.map((u) => u.bytes)]), absorbed: kept.map((u) => u.name) };
+	const base = Y.mergeUpdates([...bases, ...kept.map((u) => u.bytes)]);
+	const whole = () => {
+		const d = deckDoc(LOADING_CLIENT);
+		Y.applyUpdate(d, base);
+		return d;
+	};
+	let doc = whole();
+	if (hasPending(doc)) return null;
+	// Where one client wrote two histories, a merge keeps one of two texts under the same clock: the other file stays.
+	const has = (u: Uint8Array) => {
+		const before = Y.snapshot(doc);
+		Y.applyUpdate(doc, u);
+		if (!hasPending(doc) && Y.equalSnapshots(before, Y.snapshot(doc))) return true;
+		doc = whole();
+		return false;
+	};
+	return { base, absorbed: kept.filter((u) => has(u.bytes)).map((u) => u.name) };
 }
 
 /** True when `bases` already hold every struct and every delete of `update`: applying it changes nothing and leaves

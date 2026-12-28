@@ -339,6 +339,13 @@ describe(`many tabs, random saves from stale bases (seed ${SEED ^ 0x7})`, () => 
 	});
 });
 
+/** A compaction that must go through. */
+const compacted = (...args: Parameters<typeof compactDoc>) => {
+	const out = compactDoc(...args);
+	if (!out) throw new Error('the merge would not load again');
+	return out;
+};
+
 describe('loadDoc: files that need each other (#4696)', () => {
 	const type = (doc: Y.Doc, text: string) => {
 		const before = Y.encodeStateVector(doc);
@@ -396,12 +403,64 @@ describe('loadDoc: files that need each other (#4696)', () => {
 		expect(() => load([...files, { name: 'damaged', bytes: files[0].bytes.slice(0, 9) }], base)).toThrow();
 	});
 
-	it('compaction takes both into one base that loads whole', () => {
+	it('compaction takes them all into one base that loads whole', () => {
 		const { base, files } = knot();
-		const out = compactDoc([base], files);
-		expect(out.absorbed.sort()).toEqual(['x', 'y']);
+		const all = [files[0], { name: 'first', bytes: base }, files[1]];
+		const out = compacted([], all);
+		expect(out.absorbed.sort()).toEqual(['first', 'x', 'y']);
 		expect(load([], out.base).text).toBe('one two three four ');
-		for (const u of files) expect(holds([out.base], u.bytes)).toBe(true);
+		for (const u of all) expect(holds([out.base], u.bytes)).toBe(true);
+	});
+
+	/** A deck deleted and made again: a tab writes as client 2 from clock 0 in both, and a file of the first life is back. */
+	function twoLives() {
+		const life = (genesis: number, text: string) => {
+			const root = deckDoc(genesis);
+			const base = type(root, text);
+			return { base, a: clone(root, 2) };
+		};
+		const back = type(life(20, 'old ').a, 'gone ');
+		const { base, a } = life(21, 'new ');
+		const mine = type(a, 'from A ');
+		const next = type(clone(a, 3), 'from B ');
+		return { base, back: { name: 'back', bytes: back }, mine: { name: 'mine', bytes: mine }, next: { name: 'next', bytes: next } };
+	}
+
+	it('a file of the deck’s earlier life is set aside, and pushes out none of this life', () => {
+		const { base, back, mine, next } = twoLives();
+		for (const list of [[back, mine, next], [back, next, mine]]) expect(load(list, base)).toMatchObject({ text: 'new from A from B ', pending: ['back'] });
+	});
+
+	it('compaction names only what its base holds, so nothing else is deleted', () => {
+		const { base, back, mine, next } = twoLives();
+		for (const list of [[next, mine, back], [back, mine, next], [mine, next, back]]) {
+			const out = compacted([base], list);
+			for (const u of list) if (out.absorbed.includes(u.name)) expect(holds([out.base], u.bytes), u.name).toBe(true);
+			expect(load([], out.base).pending).toEqual([]);
+		}
+	});
+
+	it('compaction answers null when the merge would not open again, so nothing is written or deleted', () => {
+		const at = (doc: Y.Doc, index: number, text: string) => {
+			const before = Y.encodeStateVector(doc);
+			doc.getText(DECK_TEXT).insert(index, text);
+			return Y.encodeStateAsUpdate(doc, before);
+		};
+		const life = (genesis: number, text: string) => {
+			const root = deckDoc(genesis);
+			return { base: type(root, text), a: clone(root, 2), b: clone(root, 3) };
+		};
+		const back = at(life(20, 'b0').a, 1, 'xyz');
+		const { base, a, b } = life(21, 'b1');
+		const b1 = at(b, 2, 'xy');
+		Y.applyUpdate(a, b1);
+		const a1 = at(a, 4, 'x');
+		const a2 = at(a, 3, 'xy');
+		const list = [a2, a1, back, b1].map((bytes, i) => ({ name: `${i}`, bytes }));
+		const merged = deckDoc(8);
+		Y.applyUpdate(merged, Y.mergeUpdates([base, ...list.map((u) => u.bytes)]));
+		expect(hasPending(merged), 'the control: the merge does not open').toBe(true);
+		expect(compactDoc([base], list)).toBeNull();
 	});
 });
 
@@ -424,7 +483,7 @@ describe('compaction (§6.4): one lossless base, never a pending update', () => 
 
 	it('merges every base and update into one base that holds each of them', () => {
 		const { base, ups, text } = history();
-		const out = compactDoc([base], ups);
+		const out = compacted([base], ups);
 		expect(out.absorbed).toEqual(['u-two', 'u-three', 'u-four']);
 		expect(docText(loadDoc(1, out.base, []).doc)).toBe(text);
 		for (const u of ups) expect(holds([out.base], u.bytes)).toBe(true);
@@ -434,7 +493,7 @@ describe('compaction (§6.4): one lossless base, never a pending update', () => 
 	it('leaves out an update that would sit pending, so the base stays a whole document and the file is kept', () => {
 		const { base, ups } = history();
 		// Drop the middle update: the last one depends on it and cannot apply.
-		const out = compactDoc([base], [ups[0], ups[2]]);
+		const out = compacted([base], [ups[0], ups[2]]);
 		expect(out.absorbed).toEqual(['u-two']);
 		expect(() => loadDoc(1, out.base, [])).not.toThrow();
 		expect(holds([out.base], ups[2].bytes)).toBe(false);
