@@ -58,8 +58,20 @@ export async function runDeckExport({ call, sideways, out, root, label, shot, wa
 	} catch (e) { step(`${way}: the run finished`, false, String(e?.message || e)); }
 	return { steps, step, page };
 }
+// The dark files: a PDF of 30 slides, and the editable PowerPoint of the four slides around the code that lost words (#4698).
 export async function runDark({ call, out, root, label, step }) {
-	try { await call('deckExportSetup', deck(root, 30, true)); const page = await call('deckExportReady', 30); await call('deckExportStart', 'pdf'); const r = await call('deckExportWait', 240000); if (r.pending) throw new Error(JSON.stringify(r)); let b64 = ''; while (b64.length < r.chars) b64 += await call('deckExportPiece', b64.length, 1500000); fs.writeFileSync(path.join(out, `${label}-dark-pdf.pdf`), Buffer.from(b64, 'base64')); step('dark pdf', r.errors.length === 0, `${page.slides} slides, ${r.seconds.toFixed(1)} s`); } catch (e) { step('dark pdf', false, String(e?.message || e)); }
+	const save = async (deckText, slides, kind, ext, exact) => {
+		try {
+			await call('deckExportSetup', deckText); if (exact) await call('deckSlideCount', slides); const page = await call('deckExportReady', slides); await call('deckExportStart', kind);
+			const r = await call('deckExportWait', 240000); if (r.pending) throw new Error(JSON.stringify(r));
+			let b64 = ''; while (b64.length < r.chars) b64 += await call('deckExportPiece', b64.length, 1500000);
+			fs.writeFileSync(path.join(out, `${label}-dark-${kind}.${ext}`), Buffer.from(b64, 'base64')); await call('deckExportClose');
+			step(`dark ${kind}`, r.errors.length === 0, `${page.slides} slides, ${r.seconds.toFixed(1)} s`);
+		} catch (e) { step(`dark ${kind}`, false, String(e?.message || e)); }
+	};
+	await save(deck(root, 30, true), 30, 'pdf', 'pdf');
+	const CODE = 4; const all = deck(root, 40, true); const end = all.indexOf('\n---\n', 4) + 5; const c = all.slice(end).split('\n---\n');
+	await save(`${all.slice(0, end)}${c.slice(33, 37).join('\n---\n')}\n`, CODE, 'editable', 'pptx', true);
 }
 // Every build upright first, so a phone that will not turn costs only the sideways files.
 export async function runAll({ arms, call, go, turnUp, sideways, out, root, label, shot }) {
