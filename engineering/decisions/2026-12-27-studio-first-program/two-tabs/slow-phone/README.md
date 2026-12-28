@@ -41,3 +41,14 @@ Not reproduced yet; this is from the code and the traces above.
    the word in a second time. The merge cannot tell the two apart, because they were made by two tabs.
 
 This is #4661. Pausing makes the gap in step 1 last seconds in place of milliseconds. `main` has the same path.
+
+## Desktop set for #4641
+
+`tabs-desktop.mjs` runs the same cases in a desktop window without touch (`SIZE=desktop`), in WebKit or Chromium (`BROWSER=`).
+`set-4641.sh <out>` is the set as it runs: its `add` lines name each case, and `set-4641-sum.py <out>` prints the counts. Both read
+builds from `.scratch/p9/arms/<name>`; `main7` is `main` `534d56f31`, `fix6` is #4641 `0a026492c`.
+
+- Deck: the Studio's own starter deck. Link: each file answers 40 ms late, 500 ms in the three-tab cases. No bandwidth limit.
+- `cpu` is a percent of one core, shared by the case's tabs. `store` is milliseconds added to every vault write and read.
+- Chromium keeps a spare page process ready. The script turns that off, or it would stop the wrong tab.
+- **Firefox was never run here.** Its tabs may share one process, so leave `pause` at `off`, or both tabs stop.
