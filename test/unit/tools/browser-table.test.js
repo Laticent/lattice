@@ -106,6 +106,9 @@ test('the card prints one line in the fence and the Markdown table under it', ()
   // A "|" in a reason cannot break the table.
   const piped = renderCard(card({ browsers: [row({ iphone_simulator: 'unverified: a | b' })] }), OPTS);
   assert.match(piped.text, /UNVERIFIED: a \\\| b \|$/m);
+  // …nor a backslash before it.
+  const slashed = renderCard(card({ browsers: [row({ iphone_simulator: 'unverified: a \\| b' })] }), OPTS);
+  assert.ok(slashed.text.includes('UNVERIFIED: a \\\\\\| b |'), slashed.text.split('\n').at(-1));
 });
 
 test('the merge readers read a card that carries the table exactly as one that does not', () => {

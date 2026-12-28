@@ -79,7 +79,8 @@ function browserSummary(browsers) {
   return `pass ${n.pass} · fail ${n.fail} · UNVERIFIED ${n.unverified}; the table is under the card`;
 }
 
-const md = (s) => String(s).replace(/\|/g, '\\|');
+// Escape the backslash first, so a reason's own "\" cannot undo the "|" escape after it.
+const md = (s) => String(s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 /** The Markdown table printed under the fence, where its run links can be clicked; '' for a one-line value. */
 function browserTable(browsers) {

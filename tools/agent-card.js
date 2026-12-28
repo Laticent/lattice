@@ -790,6 +790,23 @@ function gradeRows(d, page) {
   if (d.kinds?.length) page.field('kinds', d.kinds.join(', '), 'kinds', { maxLines: 6 }); // all 12 real kinds fit
 }
 
+/** The browser table's one line under PROOF, or its problems (tools/lib/browser-table.js). */
+function browserRow(d, page, opts) {
+  const problems = browserErrors(d.browsers, { kinds: d.kinds, plan: d.proof_plan || undefined, required: opts.browsersRequired !== false });
+  page.errors.push(...problems);
+  if (d.browsers !== undefined && !problems.length) page.field('browsers', browserSummary(d.browsers), 'browsers', { maxLines: 3 });
+}
+
+/**
+ * What prints under a single card's fence, where links can be clicked: the `see:` links and the 🚦 card's
+ * browser table.
+ */
+function belowFence(card) {
+  const see = card.see ? `\nsee: [the session](${card.see.session}) · [the renders](${card.see.renders})` : '';
+  const table = card.card === 'pre-merge' && Array.isArray(card.browsers) ? `\n\n${browserTable(card.browsers)}` : '';
+  return see + table;
+}
+
 function renderPreMerge(d, page, opts = {}) {
   header(page, cardHeading(d.pr, d.title), CARD_REPLY, 'title');
   page.blank();
@@ -837,9 +854,7 @@ function renderPreMerge(d, page, opts = {}) {
   page.field('read by', d.proof.read_by, 'proof.read_by');
   page.field('not run', d.proof.not_run, 'proof.not_run');
   page.field('gaps', d.proof.gaps, 'proof.gaps');
-  const browserProblems = browserErrors(d.browsers, { kinds: d.kinds, plan: d.proof_plan || undefined, required: opts.browsersRequired !== false });
-  page.errors.push(...browserProblems);
-  if (d.browsers !== undefined && !browserProblems.length) page.field('browsers', browserSummary(d.browsers), 'browsers', { maxLines: 3 });
+  browserRow(d, page, opts);
   planProofs(d.plan, page);
   page.section('RISK');
   page.field('if wrong', d.risk.if_wrong, 'risk.if_wrong');
@@ -1685,10 +1700,7 @@ function renderCard(card, opts = {}) {
   // fence, because a link inside a fence cannot be clicked.
   const text = page.blocks
     ? page.blocks.map((b) => fence(b.lines) + (b.links ? `\n${b.links}` : '')).join('\n\n')
-    : fence(page.lines) +
-      (card.see ? `\nsee: [the session](${card.see.session}) · [the renders](${card.see.renders})` : '') +
-      // The browser table goes under the fence, where its run links can be clicked.
-      (card.card === 'pre-merge' && Array.isArray(card.browsers) ? `\n\n${browserTable(card.browsers)}` : '');
+    : fence(page.lines) + belowFence(card);
   return { ok: true, errors: [], lines: page.lines, text };
 }
 
