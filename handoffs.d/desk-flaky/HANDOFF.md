@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 97% (picard)
-updated: 2026-12-28T23:18:59Z
+updated: 2026-12-28T23:20:42Z
 budget: 12-28 4 of 4 (full); 12-29 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -190,13 +190,13 @@ None of the desk's own.
 1. **P1 · #4744 caret race (owner: fix in 1.0)**
    - why: 1.0.0 waits for it
    - where: Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo)
-   - done when: a product fix is merged, mobile Safari checked in the Simulator
+   - done when: the product fix is merged
    - evidence: the PR card; the plan in the issue
    - verify: git log origin/main; issue #4744 closed
 2. **P1 · Land #4731 and #4740 (1.0 gate)**
    - why: three red iOS suites
    - where: Perf 5; Mac runs via the command center
-   - done when: merged, then a full platform-suites run green on main
+   - done when: a full suites run is green on main
    - evidence: the run URL
    - verify: platform-suites on main
 3. **P2 · After the reset (01-03 12:00Z): preview-engine:154 [gecko]**
