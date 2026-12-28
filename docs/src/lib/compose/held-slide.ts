@@ -5,8 +5,9 @@
 
 import { diffSpan, type Outline, type UnitId, unitIndexOf, unitText } from '@/lib/fuoco/outline';
 
-/** `deck` is the last one it was seen in, `words` its text there, and `alone` says that no other slide read the same. */
-export type HeldSlide = { id: UnitId; deck: Outline; start: number; end: number; words: string; alone: boolean };
+/** `deck` is the last one it was seen in, `words` its text there, and `of` how many slides read so, itself included. `unsure`:
+ *  one of those is gone since, and nothing says which. */
+export type HeldSlide = { id: UnitId; deck: Outline; start: number; end: number; words: string; of: number; unsure: boolean };
 
 const slidesReading = (deck: Outline, words: string) => deck.units.flatMap((_, i) => (unitText(deck, i) === words ? [i] : []));
 
@@ -14,7 +15,7 @@ export function holdSlide(deck: Outline | undefined, i: number): HeldSlide | und
 	const unit = deck?.units[i];
 	if (!deck || !unit) return undefined;
 	const words = unitText(deck, i);
-	return { id: unit.id, deck, start: unit.start, end: unit.end, words, alone: slidesReading(deck, words).length === 1 };
+	return { id: unit.id, deck, start: unit.start, end: unit.end, words, of: slidesReading(deck, words).length, unsure: false };
 }
 
 /** Its number when `deck` is the last one seen with text added in one place, and nothing taken away: it is where it was, or
@@ -31,19 +32,29 @@ function byPlace({ deck: { source: was }, start, end }: HeldSlide, deck: Outline
 }
 
 /** Its number when it is the one slide with its words, as it was before. */
-function byWords({ words, alone }: HeldSlide, deck: Outline): number {
-	const same = alone && words ? slidesReading(deck, words) : [];
+function byWords({ words, of }: HeldSlide, deck: Outline): number {
+	const same = of === 1 && words ? slidesReading(deck, words) : [];
 	return same.length === 1 ? same[0] : -1;
 }
 
-/** Whether `words` are a slide below it, which it had swallowed: it was deleted, and that slide has its id. */
-const isBelow = (held: HeldSlide, words: string) =>
-	held.words.length > words.length && held.words.endsWith(words) && held.words.slice(0, held.words.length - words.length).trimEnd().endsWith('\n---');
+/** Whether `inner` stands below a separator in `outer`, the text of a slide whose open ``` or <!-- swallowed others. */
+function swallows(outer: string, inner: string): boolean {
+	const at = inner ? outer.lastIndexOf(inner) : -1;
+	return at > 0 && outer.slice(0, at).trimEnd().endsWith('\n---');
+}
+
+/** Whether its id is on another slide, which reads `now`: one it had swallowed when it was deleted, or one that swallowed it. */
+const idMoved = ({ words }: HeldSlide, now: string) => swallows(words, now) || swallows(now, words);
+
+/** Whether it or another slide that read the same is gone. The index then keeps the id of either: texts can't say which. */
+const twinGone = ({ deck: was, words, of }: HeldSlide, deck: Outline) =>
+	of > 1 && deck.units.length < was.units.length && slidesReading(deck, words).length < of;
 
 /** Its number in `deck`, or -1. Asked for each deck drawn, so that `held` is as it was last seen. */
 export function heldAt(held: HeldSlide, deck: Outline): number {
 	let i = unitIndexOf(deck, held.id);
-	if (i >= 0 && isBelow(held, unitText(deck, i))) i = -1;
+	held.unsure ||= twinGone(held, deck);
+	if (held.unsure || idMoved(held, unitText(deck, i))) i = -1;
 	if (i < 0) i = byPlace(held, deck);
 	if (i < 0) i = byWords(held, deck);
 	if (i >= 0) Object.assign(held, holdSlide(deck, i));
@@ -51,7 +62,7 @@ export function heldAt(held: HeldSlide, deck: Outline): number {
 }
 
 /** Whether an open ``` or <!-- swallowed it: it is still there between two separators, and no slide. */
-export function isSwallowed({ words }: HeldSlide, deck: Outline): boolean {
+export function isSwallowed({ words, of }: HeldSlide, deck: Outline): boolean {
 	const written = deck.source.split('\n---\n').filter((s) => s.trim() === words).length;
-	return words !== '' && written > slidesReading(deck, words).length;
+	return words !== '' && written >= of && written > slidesReading(deck, words).length;
 }

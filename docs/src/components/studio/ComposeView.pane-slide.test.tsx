@@ -97,7 +97,7 @@ describe('a pick in the pane gallery, after a co-editor changed the deck', () =>
 	});
 
 	const FENCE = '# Four\n\n```js\nx';
-	it.fails.each([
+	it.each([
 		['its slide was deleted beside one that reads the same, which was then edited', [deckOf('# One', TWO, TWO, '# Four'), deckOf('# One', TWO, '# Four'), deckOf('# One', EDITED, '# Four')]],
 		['a slide below with an open code block moved above it', [deckOf('# One', TWO, '# Three', '# Four'), deckOf('# One', TWO, '# Three', FENCE), deckOf(FENCE, '# One', TWO, '# Three')]],
 	])('changes nothing and says so when %s', (_, decks) => {

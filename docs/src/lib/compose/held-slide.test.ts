@@ -39,6 +39,19 @@ describe('a slide whose id is gone', () => {
 		expect(follow(1, [[C, A, B], [A, B, A]], true).at).toEqual([-1]);
 		expect(follow(1, [[C, A, B, A], [C, B, A]], true).at).toEqual([-1]);
 	});
+	it('is refused for good when it or its twin was deleted, and found again when that is undone', () => {
+		const E = `${B} Edited.`;
+		expect(follow(1, [[A, B, B, C], [A, B, C], [A, E, C]]).at).toEqual([-1, -1]);
+		expect(follow(1, [[A, B, B, C], [A, E, C]]).at).toEqual([-1]);
+		expect(follow(1, [[A, B, B, C], [A, B, C], [A, B, B, C]]).at).toEqual([-1, 1]);
+	});
+	it('is still known when its twin is edited, or another slide is deleted', () => {
+		expect(follow(1, [[A, B, B, C], [A, B, `${B} Edited.`, C]]).at).toEqual([1]);
+		expect(follow(1, [[A, B, B, C], [A, B, B]]).at).toEqual([1]);
+	});
+	it('is not the one that swallowed it, and is found again once that one closes', () => {
+		expect(follow(1, [[C, A, B], [C, A, `${B}\n\n\`\`\`js\nx`], [`${B}\n\n\`\`\`js\nx`, C, A], [`${B}\n\n\`\`\`js\nx\n\`\`\``, C, A]]).at).toEqual([1, -1, 2]);
+	});
 	it('is not a blank one', () => {
 		expect(follow(1, [[A, '', B], [C, '', A]], true).at).toEqual([-1]);
 	});
@@ -54,5 +67,6 @@ describe('a slide that an open code block swallowed', () => {
 		expect(swallowed(1, [A, B, C], [A, C])).toBe(false);
 		expect(swallowed(1, [A, B, `${B} More.`], [A, `${B} More.`])).toBe(false);
 		expect(swallowed(1, [A, '', B], [OPEN, '', B])).toBe(false);
+		expect(swallowed(1, [A, B, B], [OPEN, B])).toBe(false);
 	});
 });
