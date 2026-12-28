@@ -12,8 +12,8 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 90% (picard)
-updated: 2026-12-28T22:13:43Z
+checkpoint: 97% (picard)
+updated: 2026-12-28T23:18:59Z
 budget: 12-28 4 of 4 (full); 12-29 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -187,24 +187,26 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Land #4726 and #4723 (1.0.0 gate)**
-   - why: three iOS suites red on main
-   - where: Perf 5, Mac runs via the command center
-   - done when: a full platform-suites run is green on main
-   - evidence: the PRs and the run URL
+1. **P1 · #4744 caret race (owner: fix in 1.0)**
+   - why: 1.0.0 waits for it
+   - where: Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo)
+   - done when: a product fix is merged, mobile Safari checked in the Simulator
+   - evidence: the PR card; the plan in the issue
+   - verify: git log origin/main; issue #4744 closed
+2. **P1 · Land #4731 and #4740 (1.0 gate)**
+   - why: three red iOS suites
+   - where: Perf 5; Mac runs via the command center
+   - done when: merged, then a full platform-suites run green on main
+   - evidence: the run URL
    - verify: platform-suites on main
-2. **P1 · Land the playground-map:401 fix**
-   - why: the only red in the 12-28 nightly
-   - where: session_01DPMMjGv7dyrUwwGQW6zEY4
-   - done when: merged, or a witness if no cause
-   - evidence: the trace and the PR
-   - verify: the next nightly
-3. **P2 · Fix the fill-stage self-test as-is arm**
-   - why: red on main (local, not in CI)
-   - where: docs/scripts/ios-safari probe.selftest.mjs
-   - done when: the arm passes on Linux WebKit
-   - evidence: a self-test run
-   - verify: PROBE=present-fill-stage selftest
+3. **P2 · After the reset (01-03 12:00Z): preview-engine:154 [gecko]**
+   - why: owner held it until after 1.0; a Retry click may be lost
+   - where: start a desk session from the repro in this file
+   - done when: the cause is named, a fix merged
+   - evidence: failing arm, PR card
+   - verify: the spec at load, 24 runs
+
+NEXT SUBTASK for a fresh desk session (≤30 min): read this file; get_session Perf 5; verify any "card ready" from it (head = card sha, checks green, comment unedited) and relay it to the command center; read the latest Studio nightly and give every new red one owner (the witness list is above).
 
 ## Gotchas met
 - create_session works from this desk with tags flaky-test, origin:desk-flaky and claim:test (12-18). A desk:flaky tag on a child is refused by desk-guard.
