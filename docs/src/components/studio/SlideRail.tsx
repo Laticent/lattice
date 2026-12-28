@@ -11,7 +11,7 @@
 // change, and each render re-derived every pill's layout class through a markdown parse
 // memoized six entries deep — 120 slides through 6 slots, a 100% miss rate, about 9 ms per
 // render on the gallery deck (engineering/decisions/2026-10-15-fuoco-focus-sync.md §4).
-// Labels are cached here by text, so a keystroke re-derives only the slide it touched.
+// Labels are kept by slide text (slide-memo.ts), so a keystroke re-derives only the slide it touched.
 
 import { EyeOff } from 'lucide-react';
 import * as React from 'react';
@@ -26,23 +26,13 @@ import { slideSourceHidden } from '../../../../lib/diagnostics/slice-equivalence
 import { slideClass, slideClasses, slideTitleForms } from '../../lib/deck-lint';
 import { type TitleRun, TitleRuns } from '../ui/title-runs';
 import { type LiveColor, liveColor } from './live/live-model';
+import { slideMemo } from './slide-memo';
 import { liftToastsOver } from './toast-lift';
 
-// Labels by section text. Bounded by clearing, not by eviction order: the working set is the
-// deck's own slides, so a cap far above any real deck only ever trips on a deck switch.
-const LABEL_CAP = 4096;
-const classLabels = new Map<string, string>();
-const titleLabels = new Map<string, { text: string; runs: readonly TitleRun[] }>();
-const hiddenFlags = new Map<string, boolean>();
-function cached<T>(map: Map<string, T>, text: string, derive: (t: string) => T): T {
-	let v = map.get(text);
-	if (v === undefined) {
-		if (map.size >= LABEL_CAP) map.clear();
-		v = derive(text);
-		map.set(text, v);
-	}
-	return v;
-}
+// Labels by slide text, for the slides on show only (slide-memo.ts says why).
+const titleLabels = slideMemo(slideTitleForms);
+const classLabels = slideMemo(slideClass);
+const hiddenFlags = slideMemo(slideSourceHidden);
 
 export interface RailPerson {
 	id: string;
@@ -80,27 +70,33 @@ export const SlideRail = React.memo(function SlideRail({ hub, index, view, readL
 	const pills = React.useMemo(() => {
 		const out: Array<{ unit: number; section: number; flat: number; n: number; label: string; runs: readonly TitleRun[] | null; aria: string; hidden: boolean }> = [];
 		let n = 0;
+		const titles = titleLabels.pass();
+		const classes = classLabels.pass();
+		const hides = hiddenFlags.pass();
 		for (const c of view) {
 			const ch = index.units[c];
 			if (!ch) continue;
 			for (let k = 0; k < ch.parts.length; k++) {
 				n++;
 				const text = partText(index, c, k);
-				const forms = cached(titleLabels, text, slideTitleForms);
+				const forms = titles.get(text);
 				const title = forms.text;
-				const cls = deckClasses[flatPart(index, c, k)] ?? cached(classLabels, text, slideClass);
+				const cls = deckClasses[flatPart(index, c, k)] ?? classes.get(text);
 				const label = readLabels ? title || `Slide ${n}` : cls;
 				// A hidden slide (`@meta{hide}`) keeps its place in the strip, the editor's order, and says it is hidden: the
 				// eye-off mark stands where its number would be, since Present and every export leave it out and number the
 				// slides after it without it (2026-11-06-hidden-slides.md).
 				// Hiding belongs to the `---` block, so every part of a heading-split block shares it (the engine renders it so).
-				const hidden = cached(hiddenFlags, unitText(index, c), slideSourceHidden);
+				const hidden = hides.get(unitText(index, c));
 				const name = `Slide ${n}${hidden ? ', hidden' : ''}`;
 				const aria = readLabels ? `${name}${title ? ` — ${title}` : ''}` : `${name} — ${cls}`;
 				// The title's marks, drawn by TitleRuns; the label and aria strings keep the plain words.
 				out.push({ unit: c, section: k, flat: flatPart(index, c, k), n, label, runs: readLabels && title ? forms.runs : null, aria, hidden });
 			}
 		}
+		titles.done();
+		classes.done();
+		hides.done();
 		return out;
 	}, [index, view, readLabels, deckClasses]);
 
