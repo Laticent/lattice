@@ -28,10 +28,11 @@ export async function runSizes({ call, go, reload, root, out, label, step }) {
 	const src = fs.readFileSync(path.join(root, 'test/integration/baseline-decks/gallery.md'), 'utf8'); const end = src.indexOf('\n---\n', 4) + 5; const c = src.slice(end).split('\n---\n');
 	const three = `${src.slice(0, end)}${[c[4], c[5], c[6], c[13], c[30]].join('\n---\n')}\n`; const found = {};
 	const part = async (name, fn) => { try { found[name] = await fn(); step(`sizes: ${name}`, true, `${found[name].flat(2).length / 5} words on ${found[name].length} slides`); } catch (e) { step(`sizes: ${name}`, false, String(e?.message || e)); } fs.writeFileSync(path.join(out, `${label}-sizes.json`), JSON.stringify(found)); };
-	const slides = async (where) => { const all = []; for (let i = 1; i <= 3; i++) { if (i > 1) { await call('deckTap', '^Next slide$'); await new Promise((r) => setTimeout(r, 4000)); } const v = await call('deckWordsRead', where); all.push(v[0]); } return all; };
+	const slides = async (where) => { const all = []; for (let i = 1; i <= 3; i++) { if (i > 1) { await call('deckTap', '^Next slide$'); await new Promise((r) => setTimeout(r, 4000)); } const v = await call('deckWordsRead', where); if (all.some((w) => JSON.stringify(w) === JSON.stringify(v[0]))) throw new Error(`slide ${i} is the one before it`); all.push(v[0]); } return all; };
 	await reload(); await call('deckExportSetup', three); await call('deckSlideCount', 3);
-	await call('deckTap', '^Preview$'); await part('preview', () => slides('Live deck preview'));
-	for (let i = 0; i < 2; i++) await call('deckTap', '^Previous slide$');
+	const first = async () => { await call('deckTap', '^Slide 1 '); await new Promise((r) => setTimeout(r, 4000)); }; // the preview opens on the slide the cursor is in
+	await call('deckTap', '^Preview$'); await first(); await part('preview', () => slides('Live deck preview'));
+	await first();
 	await part('present', async () => { await call('deckTap', '^Present$'); await new Promise((r) => setTimeout(r, 6000)); return slides('Presented slide'); });
 	await part('playground', async () => { await go('/playground/'); return call('deckWordsRead', ''); });
 	await part('webpage', async () => { await go('/webpage.html'); return call('deckWordsRead', 'this page'); });
