@@ -21,7 +21,7 @@ globalThis.deckExportReady = async (slides) => {
 	const n = await deUntil(() => count().find((c) => c >= slides), 240000, `the Studio to count ${slides} slides or more`);
 	return { ...dePage(), slides: n };
 };
-const DE_KIND = { pdf: [/^PDF/, /^Download PDF/], print: [/^Print deck/, /^Download PDF/], pptx: [/^PowerPoint/, /^Download PowerPoint/], editable: [/^PowerPoint/, /^Download PowerPoint/] };
+const DE_KIND = { pdf: [/^PDF/, /^Download PDF/], print: [/^Print deck/, /^Download PDF/], pptx: [/^PowerPoint/, /^Download PowerPoint/], editable: [/^PowerPoint/, /^Download PowerPoint/], odp: [/^LibreOffice/, /^Download LibreOffice/] };
 globalThis.deckExportOpen = async (kind) => {
 	const st = globalThis.__de, [row, go] = DE_KIND[kind]; let tapped = 0;
 	// PDF and Print share a button name, so a change of format always goes back through the list.
@@ -35,7 +35,7 @@ globalThis.deckExportOpen = async (kind) => {
 globalThis.deckExportStart = async (kind) => {
 	const st = globalThis.__de; st.at = st.saved.length; st.errors.length = 0; await deckExportOpen(kind);
 	const go = DE_KIND[kind][1];
-	if (/^(pptx|editable)$/.test(kind)) { const on = String(kind === 'editable'); const sw = [...document.querySelectorAll('[role=switch]')].find((x) => deSeen(x) && /Editable text/.test(`${x.getAttribute('aria-label') || ''} ${x.closest('label, div')?.textContent || ''}`)); if (!sw) throw new Error('no Editable text switch'); if (sw.getAttribute('aria-checked') !== on) { sw.click(); await deUntil(() => sw.getAttribute('aria-checked') === on, 10000, `${kind} PowerPoint chosen`); } }
+	if (/^(pptx|editable|odp)$/.test(kind)) { const on = String(kind !== 'pptx'); const sw = [...document.querySelectorAll('[role=switch]')].find((x) => deSeen(x) && /Editable text/.test(`${x.getAttribute('aria-label') || ''} ${x.closest('label, div')?.textContent || ''}`)); if (!sw) throw new Error('no Editable text switch'); if (sw.getAttribute('aria-checked') !== on) { sw.click(); await deUntil(() => sw.getAttribute('aria-checked') === on, 10000, `${kind} PowerPoint chosen`); } }
 	st.t0 = Date.now(); deButton(go).click(); return dePage();
 };
 globalThis.deckExportWait = async (ms) => {
@@ -64,3 +64,9 @@ globalThis.deckWordsRead = async (label) => {
 };
 globalThis.deckTap = async (re, ms = 60000) => { const b = await deUntil(() => { const all = [...document.querySelectorAll('button')].filter((x) => deSeen(x) && !x.disabled && new RegExp(re).test(x.getAttribute('aria-label') || x.textContent.trim())); return all.at(-1); }, ms, re); b.click(); return true; };
 globalThis.deckSlideCount = async (n) => deUntil(() => { const c = Object.values(JSON.parse(localStorage.getItem('feybon-studio-list-titles') || '{}')).map((d) => d[3]); return c.includes(n) && n; }, 120000, `a deck of ${n} slides`);
+// The boxes the browser reports for each word that follows a line break in code: the cause of #4698, read directly.
+globalThis.deckLineBoxes = async () => {
+	const out = [];
+	for (const pre of document.querySelectorAll('pre')) { if (!deSeen(pre)) continue; const w = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT); while (w.nextNode()) for (const m of w.currentNode.data.matchAll(/(?<=\n)\S+/g)) { const r = document.createRange(); r.setStart(w.currentNode, m.index); r.setEnd(w.currentNode, m.index + m[0].length); out.push([m[0], ...[...r.getClientRects()].map((q) => [q.left, q.top, q.width, q.height].map((n) => Math.round(n * 10) / 10).join(' '))]); } }
+	return out;
+};

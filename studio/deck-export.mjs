@@ -18,7 +18,7 @@ export async function check(root, kind, bytes) {
 		for (const page of d.getPages()) { const x = page.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict); let best = null; for (const [k, ref] of x ? x.entries() : []) { const o = d.context.lookup(ref); const n = Number(String(o?.dict?.get(PDFName.of('Width')) ?? 0)); if (n === 1280 || n === 2560) best ??= String(ref); void k; } if (best) seen.add(best); }
 		return { pages: d.getPageCount(), pictures: seen.size };
 	}
-	const JSZip = req('jszip'); const z = await JSZip.loadAsync(bytes); const pages = Object.keys(z.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length; const seen = new Set(); let least = Infinity;
+	const JSZip = req('jszip'); const z = await JSZip.loadAsync(bytes); if (kind === 'odp') return { pages: ((await z.file('content.xml').async('string')).match(/<draw:page[ >]/g) || []).length }; const pages = Object.keys(z.files).filter((f) => /^ppt\/slides\/slide\d+\.xml$/.test(f)).length; const seen = new Set(); let least = Infinity;
 	for (let i = 1; i <= pages; i++) { const rel = await z.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string'); const m = [...rel.matchAll(/media\/([^"]+)"/g)].map((x) => x[1]); const sizes = await Promise.all(m.map(async (f) => (await z.file(`ppt/media/${f}`).async('uint8array')).length)); if (m.length) { const k = sizes.indexOf(Math.max(...sizes)); seen.add(m[k]); least = Math.min(least, sizes[k]); } }
 	return { pages, pictures: seen.size, smallestPicture: least };
 }
@@ -35,7 +35,7 @@ export async function runSizes({ call, go, reload, root, out, label, step }) {
 	await first();
 	await part('present', async () => { await call('deckTap', '^Present$'); await new Promise((r) => setTimeout(r, 6000)); return slides('Presented slide'); });
 	await part('playground', async () => { await go('/playground/'); return call('deckWordsRead', ''); });
-	await part('webpage', async () => { await go('/webpage.html'); return call('deckWordsRead', 'this page'); });
+	await part('webpage', async () => { await go('/webpage.html'); const v = await call('deckWordsRead', 'this page'); await call('deckTap', '^Next slide$'); await new Promise((r) => setTimeout(r, 4000)); const b = await call('deckLineBoxes'); found.lineBoxes = b; step('boxes of words after a line break', b.length > 0, `${b.filter((x) => / 0 [\d.]+$/.test(x[1])).length} of ${b.length} start with an empty one, such as ${JSON.stringify(b.slice(0, 3))}`); return v; });
 }
 // One build's exports with the phone held one way. A sideways phone shows the slide alone, so Share is opened before it turns, and stays open.
 export async function runDeckExport({ call, sideways, out, root, label, shot, way = 'upright' }) {
@@ -46,7 +46,7 @@ export async function runDeckExport({ call, sideways, out, root, label, shot, wa
 		let r = await call('deckExportWait', 240000); for (let i = 1; r.pending && i < 3; i++) r = await call('deckExportWait', 240000);
 		if (r.pending) { step(`${name} ${kind}: a file`, false, JSON.stringify(r)); return; }
 		let b64 = ''; while (b64.length < r.chars) b64 += await call('deckExportPiece', b64.length, 1500000);
-		const bytes = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(out, `${label}-${name}-${kind}.${/^(pdf|print)$/.test(kind) ? 'pdf' : 'pptx'}`), bytes);
+		const bytes = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(out, `${label}-${name}-${kind}.${/^(pdf|print)$/.test(kind) ? 'pdf' : kind === 'odp' ? 'odp' : 'pptx'}`), bytes);
 		const c = await check(root, kind, bytes);
 		step(`${name} ${kind}: ${page.slides} pages`, bytes.length === r.bytes && c.pages === page.slides && (!/^(pdf|pptx)$/.test(kind) || c.pictures === page.slides), `${JSON.stringify(c)}, ${r.bytes} bytes, ${r.seconds.toFixed(1)} s at ${at.width}x${at.height}`);
 		step(`${name} ${kind}: no error on the page`, r.errors.length === 0, r.errors.join(' | '));
