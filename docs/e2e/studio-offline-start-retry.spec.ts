@@ -14,20 +14,20 @@ const dropUntilRetry = (source: string) => {
 	return source.replace(
 		at,
 		`let dropped = '';
-const did = { armed: '', drops: 0, retries: 0, modules: 0 };
+const did = { armed: '', drops: 0, secondTries: 0, modules: 0 };
 self.addEventListener('message', (event) => {
 	if (event.data.drop) did.armed = dropped = event.data.drop;
 	event.ports[0].postMessage(did);
 });
 ${at}
 	if (did.armed && event.request.url.includes('/_astro/')) did.modules++;
-	if (event.request.url.includes('astro-retry')) { did.retries++; dropped = ''; }
+	if (event.request.url.includes('astro-retry')) { did.secondTries++; dropped = ''; }
 	if (dropped && new URL(event.request.url).pathname === dropped) { did.drops++; return event.respondWith(Response.error()); }`,
 	);
 };
 
 /** Send the edited worker a message and return what it has done so far. */
-function askWorker(page: Page, message: { drop?: string }): Promise<{ armed: string; drops: number; retries: number; modules: number }> {
+function askWorker(page: Page, message: { drop?: string }): Promise<{ armed: string; drops: number; secondTries: number; modules: number }> {
 	return page.evaluate((data) => new Promise((resolve) => {
 		const { port1, port2 } = new MessageChannel();
 		port1.onmessage = (event) => resolve(event.data);
@@ -70,7 +70,7 @@ const startsWithout = (dropped: 'entry' | 'import') => async ({ page }: { page: 
 		// The worker's own account, since a browser may not report a request its worker answered. Without a drop and a
 		// second try the page above proved nothing.
 		const did = await askWorker(page, {});
-		expect(did, `the worker's account: ${JSON.stringify(did)}`).toMatchObject({ armed: file, retries: 1 });
+		expect(did, `the worker's account: ${JSON.stringify(did)}`).toMatchObject({ armed: file, secondTries: 1 });
 		expect(did.drops, `the worker's account: ${JSON.stringify(did)}`).toBeGreaterThan(0);
 	} finally {
 		server.closeAllConnections();
