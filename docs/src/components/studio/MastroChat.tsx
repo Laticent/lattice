@@ -45,7 +45,7 @@ import { useReferenceDoc } from './reference-doc-ui';
 import { useSlashMenu } from './SlashMenu';
 import { slashItems } from './slash-actions';
 import type { StudioCommand } from './studio-commands';
-import { type ChatMessage, type ChatPhoto, type ChatProposal, type ChatVideo, hasAnswerAfterConnect, loadChat, loadChatDraft, loadChatMode, markAnswerAfterConnect, type StoredChatMode, saveChat, saveChatDraft, saveChatMode, takeAnswerAfterConnect } from './studio-store';
+import { type ChatMessage, type ChatPhoto, type ChatProposal, type ChatVideo, hasAnswerAfterConnect, loadChat, loadChatDraft, loadChatMode, markAnswerAfterConnect, type StoredChatMode, saveChat, saveChatDraft, saveChatMode, takeAnswerAfterConnect, textAwaited } from './studio-store';
 
 // The Mastro chat (Converse) — a real conversational thread. Replies STREAM in
 // token-by-token (rAF-coalesced), render as on-brand Markdown (prose sanitized with
@@ -1178,6 +1178,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 	};
 	const runRows = (idx: number, rows: number[], undo: boolean) => {
 		if (compacting || !ready) return;
+		if (textAwaited(deckId)) return void notify('This deck has not opened yet.');
 		const m = messagesRef.current[idx];
 		if (!m?.proposed?.length) return;
 		const edits = m.proposed;

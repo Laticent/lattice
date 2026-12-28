@@ -29,9 +29,11 @@ export interface LocalSaveInputs {
 	writesStopped: () => boolean;
 	/** Which deck `sourceRef` holds the text of. The shell's switch paths move it with `sourceRef`. */
 	sourceOwnerRef: Ref<string>;
+	/** The open deck still waits for its text: the text it was loaded with is the one that ends the wait, never the '' before. */
+	awaitingText?: boolean;
 }
 
-export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef }: LocalSaveInputs) {
+export function useLocalSave(deckId: string, source: string, { sourceRef, deckIdRef, practiceRef, liveShared, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, awaitingText }: LocalSaveInputs) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the refs and `liveShared` are the shell's, stable, and read at call time.
 	const saveSourceGuarded = React.useCallback((id: string, src: string) => {
 		if (writesStopped()) return;
@@ -100,6 +102,11 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 	// The pending debounced save, so a departure flush can cancel it (below).
 	const autosaveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 	React.useEffect(() => {
+		if (awaitingText) {
+			loadedFor.current = null;
+			dirty.current = false;
+			return;
+		}
 		if (loadedFor.current?.id !== deckId) {
 			loadedFor.current = { id: deckId, src: source };
 			dirty.current = false;
@@ -110,7 +117,7 @@ export function useLocalSave(deckId: string, source: string, { sourceRef, deckId
 		const id = setTimeout(() => { autosaveTimer.current = null; saveSourceGuarded(deckId, source); }, 400);
 		autosaveTimer.current = id;
 		return () => { clearTimeout(id); if (autosaveTimer.current === id) autosaveTimer.current = null; };
-	}, [source, deckId, saveSourceGuarded]);
+	}, [source, deckId, saveSourceGuarded, awaitingText]);
 	/**
 	 * Write the active deck through NOW, skipping the debounce — but only if it was edited.
 	 *

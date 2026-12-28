@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { gotoStudio, isPhone, reloadAsNewTab } from './studio-fixture';
+import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, reloadAsNewTab } from './studio-fixture';
 import { deckEditorText, onVault, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
@@ -25,14 +25,16 @@ async function keepInVault(page: Page, text: string): Promise<void> {
 	await gotoStudio(page);
 	await page.evaluate(
 		({ id, source }) => {
-			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id, title: 'Kept deck', builtin: false }]));
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id, title: 'Kept deck', builtin: false }, { id: 'other-deck', title: 'Other deck', builtin: false }]));
+			localStorage.setItem('feybon-studio-src-other-deck', JSON.stringify('# Other deck\n'));
 			localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(source));
 		},
 		{ id: ID, source: text },
 	);
 	await reloadAsNewTab(page, ID);
 	const want = await sha(page, text);
-	await expect.poll(() => page.evaluate((id) => localStorage.getItem(`feybon-studio-src-${id}`), ID), { timeout: 60_000 }).toBeNull();
+	const left = () => page.evaluate((id) => localStorage.getItem(`feybon-studio-src-${id}`) ?? localStorage.getItem('feybon-studio-src-other-deck'), ID);
+	await expect.poll(left, { timeout: 60_000 }).toBeNull();
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(want);
 }
 
@@ -85,6 +87,7 @@ for (const [name, text, mode] of [
 	['a small deck with no start copy, in Compose', SMALL, 'Compose — rich editor'],
 	['a small deck with no start copy, in Source', SMALL, 'Markdown source'],
 	['a deck over 512 KB, in Compose', BIG, 'Compose — rich editor'],
+	['a deck over 512 KB, in Source', BIG, 'Markdown source'],
 ] as const) {
 	test(`${name}: typing before its text arrives leaves the deck as it was @crosswidth @webkit-phone @gecko`, async ({ profile }) => {
 		const page = await profile.newPage();
@@ -135,8 +138,24 @@ test('a deck this browser cannot read says so and is left alone @crosswidth @web
 	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
 	await expect(page.getByText("This deck didn't open")).toBeVisible({ timeout: 60_000 });
 	expect(await tryTyping(page, 'Markdown source')).toBe(false);
+	// Another deck cannot be read either: the pick says so, and the page still answers.
+	await deckSwitcher(page).click();
+	await page.getByRole('menu').getByRole('menuitem').filter({ hasText: 'Other deck' }).first().click();
+	await expectNotice(page, "Couldn't open that deck yet. Try again in a moment.");
+	await expect(deckSwitcher(page)).toContainText('Kept deck');
 	await page.evaluate(() => sessionStorage.removeItem('no-copy'));
 	await page.reload();
 	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
+});
+
+test('a version cannot be saved of a deck that has not opened yet', async ({ profile }) => {
+	const page = await profile.newPage();
+	await openHeld(page, SMALL);
+	await page.getByRole('button', { name: 'Version history' }).click();
+	await page.getByRole('button', { name: 'Save a version' }).click();
+	await expectNotice(page, 'This deck has not opened yet.');
+	await release(page);
+	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
+	expect(await checkpointLabels(page)).toEqual([]);
 });

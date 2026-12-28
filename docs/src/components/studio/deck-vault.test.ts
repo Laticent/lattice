@@ -2341,7 +2341,7 @@ describe('a deck that opens before its text', () => {
 		const list = vi.spyOn(DeckVault.prototype, 'readAll').mockRejectedValue(new Error('unreadable'));
 		await expect(decksReady()).rejects.toThrow('unreadable');
 		list.mockRestore();
-		expect(deckLoaded('deck-a')).toBe(false);
+		expect(textAwaited('deck-a')).toBe(true);
 		expect(fromShell('x')).toBe(false);
 		await deckVaultSettled();
 		expect(await text(deckPath('deck-a'))).toBe(deckA);

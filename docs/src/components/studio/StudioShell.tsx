@@ -210,7 +210,7 @@ import { runFormatCode, type StudioCommand } from './studio-commands';
 import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
-import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
+import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, endWait, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, sourceToOpen, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, textAwaited, titleFromSource } from './studio-store';
 import { CONTENT_SWITCH_TOKENS, CONTENT_SWITCHES, type ContentSwitch, type SwitchState, switchState } from './switch-controls';
 import { BUILTIN_PALETTES, themeSelectGroups } from './ThemePicker';
 import { deleteStudioTheme, listStudioThemes, type StudioTheme } from './theme-library';
@@ -1450,17 +1450,18 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Present is the heaviest thing the Studio opens (a second render surface, plus a
 	// popup window when the Stage is used) — the crumb is what tells a later
 	// crash report that the heap climb started here.
-	// An empty deck has nothing to play: every door to Present (button, tab, palette, menu) says so instead of opening a
-	// blank slide numbered 1 (2026-11-17-compose-empty-deck.md).
-	/** A deck with no text yet has nothing to present or share: say so, once. */
+	/** The open deck still waits for its text (`textAwaited`): every action that reads or changes the deck asks this first, and
+	 *  stops, so none of them shares, versions or renames a deck that is not there. */
 	const stillOpening = React.useCallback(() => {
 		if (!textAwaited(deckIdRef.current)) return false;
-		notify("This deck's text has not been read, so there is nothing to show yet.");
+		notify("This deck has not opened yet.");
 		return true;
 	}, []);
 	const openShare = React.useCallback(() => {
 		if (!stillOpening()) setShareOpen(true);
 	}, [stillOpening]);
+	// An empty deck has nothing to play: every door to Present (button, tab, palette, menu) says so instead of opening a
+	// blank slide numbered 1 (2026-11-17-compose-empty-deck.md).
 	const openPresent = React.useCallback(() => { if (stillOpening()) return; if (isBlankDeck(sourceRef.current)) { notify('Add a slide to present.'); return; } crashCrumb('action', 'opened Present'); if (livePresentRef.current) setPresentByRoom(true); setPresentOpen(true); }, [stillOpening]);
 	// While someone presents to everyone, this person's own Present joins it (the way back in, §7.2).
 	const livePresentRef = React.useRef(false);
@@ -2413,6 +2414,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// `outside`: a write from somewhere OTHER than the Deck settings pane (the Share sheet's export options,
 	// the plugin notice, a rename, Reader views), so the pane's reset never counts it as its own.
 	const settingsWrite = React.useCallback((label: string, updater: (s: string) => string, opts?: { outside?: boolean; toast?: string }) => {
+		if (stillOpening()) return;
 		const prev = sourceRef.current;
 		const next = updater(prev); // updaters are pure string→string; compute once
 		if (next === prev) return; // no-op (e.g. re-picking the current value) → no toast
@@ -2425,7 +2427,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// only if an editor flush landed between snapshot and commit.
 		setSource((s) => (s === prev ? next : updater(s)), { label, origin: 'settings' });
 		showUndo(opts?.toast ?? label, prev, next);
-	}, [showUndo, setSource]);
+	}, [showUndo, setSource, stillOpening]);
 	const outsideWrite = React.useCallback((label: string, updater: (s: string) => string) => settingsWrite(label, updater, { outside: true }), [settingsWrite]);
 	// Auto-dismiss the Undo toast the instant the source moves on its own — the user
 	// typed, switched decks, restored a checkpoint — so Undo only ever reverts the
@@ -2790,7 +2792,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// saves as a new base, deck-vault.ts), and sync brings the deck back on every device (lib/drive-sync/README.md,
 			// Deletes). Nothing typed here is lost to a delete made elsewhere.
 			// A live session shows this deck to others: it stays, the same as typing keeps it.
-			if (open && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
+			if (open && !textAwaited(removed) && (sourceRef.current !== loadSource(removed) || !liveLeaveRef.current())) {
 				flushNowRef.current();
 				if (away) notify('Your edits kept a deck whose file left the folder.', { description: 'Its file is back in your Feybon folder.' });
 				else notify('Your edits kept a deck another device deleted.', { description: 'It comes back on your other devices too.' });
@@ -2942,7 +2944,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Which deck `sourceRef` holds the text of: set with every `setDeck` that switches decks, in the same statement
 	// that moves `sourceRef`, so it never trails it (use-local-save.ts `flushActiveDeck`).
 	const sourceOwnerRef = React.useRef(deck.id);
-	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: liveSharedNow, caretColumnNowRef, hub, writesStopped, sourceOwnerRef });
+	const { saveSourceGuarded, flushActiveDeck, flushForReload, cancelAutosave } = useLocalSave(deck.id, source, { sourceRef, deckIdRef, practiceRef, liveShared: liveSharedNow, caretColumnNowRef, hub, writesStopped, sourceOwnerRef, awaitingText });
 	const flushNowRef = React.useRef(flushActiveDeck);
 	flushNowRef.current = flushActiveDeck;
 
@@ -3570,7 +3572,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A deck in the storage vault that this tab has not read yet (the first moments after boot): wait for the
 		// shelf, so the switch never shows, and then saves over, a text that is not the deck's.
 		if (!deckLoaded(d.id)) {
-			void decksReady().then(() => loadDeck(d)).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
+			void decksReady().then(() => {
+				if (!deckLoaded(d.id)) throw new Error('the vault could not give this deck');
+				loadDeck(d);
+			}).catch(() => notify("Couldn't open that deck yet. Try again in a moment.", { tone: 'error' }));
 			return;
 		}
 		// Flush the current deck's edits before leaving it (the debounce may not
@@ -3866,7 +3871,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// back to the stored label.
 	function renameActiveDeck(title: string) {
 		const t = title.replace(/\s+/g, ' ').trim();
-		if (!t) return;
+		if (!t || stillOpening()) return;
 		// Compare against what would actually be STORED, not the raw input: on the heading
 		// path a leading `#` is stripped, so `#Q4` and `Q4` are the same rename. Comparing
 		// the raw input meant re-entering an unchanged name wrote an identical source and
@@ -5314,6 +5319,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;
 			const d = existing ?? createDeck(title, shared);
 			if (existing) saveSource(d.id, shared);
+			endWait(d.id); // the editor shows the session's text from here on, never the older one the vault still holds
 			setDecks(loadDeckList());
 			sourceOwnerRef.current = d.id;
 			setDeck(d);
@@ -6832,6 +6838,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// "Version saved to history." and the storage-full notice, and a second refusal inside the notice's one-a-minute
 	// limit showed only "saved". The version is listed at once either way (the store's cache holds it until a reload).
 	const saveVersion = () => {
+		if (stillOpening()) return;
 		const saved = saveCheckpointDurably(deck.id, source, 'Saved version', Date.now());
 		setCheckpoints(loadCheckpoints(deck.id));
 		void saved.then((ok) => {
@@ -6839,6 +6846,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		}, () => {});
 	};
 	function restoreCheckpoint(cp: Checkpoint) {
+		if (stillOpening()) return;
 		// Snapshot the current state first so a restore is itself reversible.
 		saveCheckpoint(deck.id, source, 'Before restore', Date.now());
 		setSource(cp.source, { label: `Restored “${cp.label}”`, origin: 'restore' });
@@ -6995,6 +7003,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// nobody reviewed this edit and that checkpoint is its only undo. If the save fails, or the author
 	// edited the deck while it was being written, nothing applies and the chat leaves its card.
 	const applyChatEditAuto = async (next: string): Promise<boolean> => {
+		if (stillOpening()) return false;
 		const cur = sourceRef.current;
 		const id = deck.id;
 		const ok = await saveCheckpointDurably(id, cur, 'Before AI chat edit (Auto)', Date.now()).catch(() => false);
@@ -7223,6 +7232,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 									<button
 										type="button"
 										onClick={() => {
+											if (stillOpening()) return;
 											void coachCore().then((c) => c.applyProfileToSource(source, profileOverride)).then((next) => {
 												// `withProfile` is idempotent, so re-declaring the profile the deck ALREADY
 												// declares returns a byte-identical string. That is a correct no-op, not a
@@ -7489,7 +7499,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [liveHeaderSlot, setLiveHeaderSlot] = React.useState<HTMLElement | null>(null);
 	const liveBodyWith = (headerSlot?: HTMLElement | null) => (
 		<PanelLoader panel={livePanel} shell={() => <div className="flex min-h-0 flex-1 flex-col" />}>
-			{(LivePanel) => <LivePanel view={live.view} actions={live.actions} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
+			{(LivePanel) => <LivePanel view={live.view} actions={{ ...live.actions, start: (name) => { if (!stillOpening()) live.actions.start(name); } }} now={live.now} defaultName={storedLiveName()} headerSlot={headerSlot} />}
 		</PanelLoader>
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (

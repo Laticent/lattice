@@ -595,7 +595,7 @@ const vaultText = new Map<string, string>();
 /** The text this tab's editor derives from, for a deck that had no shelf entry when it opened: a built-in nothing had
  *  saved. `deckSourceFor` records it, and a save to the deck's localStorage key (before the vault is read) moves it on. It
  *  is the base of the first save to the vault here and of the first text heard from another tab; without it, the next save
- *  here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
+ *  here deleted what the other tab typed (#4603). Never set for a saved deck this tab has not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
 /** Decks this tab opened before the vault gave it their text: a deck too big for the boot cache, or one the cache could not
@@ -605,6 +605,8 @@ const openedText = new Map<string, string>();
 const awaited = new Set<string>();
 /** Whether the open deck `id` still waits for its text. */
 export const textAwaited = (id: string): boolean => awaited.has(id);
+/** The editor shows a text of its own for `id` (a live session's): it no longer waits for the vault's. */
+export const endWait = (id: string): void => void awaited.delete(id);
 /** The text to open `deck` with, or '' while its own text is not here (`textAwaited`). */
 export function sourceToOpen(deck: StudioDeck): string {
 	if (deckLoaded(deck.id)) return deckSourceFor(deck);
