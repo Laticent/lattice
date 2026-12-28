@@ -82,7 +82,8 @@ nothing would raise it, say so; `very high` with no raise-path is a legitimate a
 do it. Write `who` as exactly `owner`, or `device: <class> [model]` when only a real device can raise
 it: the class is one of iPhone, iPad, Android phone, Android tablet, Apple TV or projector, and the
 model is numbers and model words (`device: iPhone 15`, `device: iPad Pro`). A Mac or Windows PC is no
-such class, since CI runs both; emulation, a headless browser, the iPhone Simulator and the sandbox are not devices (#23), though a clean Simulator run in CI lifts a Studio UI card to VERY HIGH (§The raise loop); anything else is a step a session should take
+such class, since CI runs both; emulation, a headless browser, the iPhone Simulator and the sandbox are not devices (#23),
+though a clean Simulator run in CI lifts a Studio UI card to VERY HIGH (§The raise loop). Anything else is a step a session should take
 in the raise loop. The merge question shows the ceiling, so the owner can merge below VERY HIGH
 knowing why it stops there (`engineering/workflow/merging.md` §Merging). A `very high` card has no
 ceiling.
@@ -217,15 +218,16 @@ grade falls below the plan's ceiling, and only on a gap a session can close:
    2026-11-27: off the merge path, nightly paused, because they were too flaky to run
    unattended). The checker does not hold the grade below `VERY HIGH` for a suite that did
    not run, and the loop does not dispatch one to raise the card. A claim about a real
-   macOS or Windows machine stays **UNVERIFIED** (#23) unless a dispatched suite went
+   macOS, Windows or iPad device stays **UNVERIFIED** (#23) unless a dispatched suite went
    green, and the card says so under `left behind`.
    **One exception: the iPhone Simulator lifts a Studio UI card to `VERY HIGH`** (owner,
    2026-12-27: "A clean iPhone Simulator run in CI can grade VERY HIGH; the card still marks
-   the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iOS
-   Simulator suite in CI, or of the warm harness, with an artifact from that run, is the
+   the real iPhone as unverified. Phone fixes can go into 1.0."). A clean run of the iPhone
+   Simulator suites in CI (`ios-safari-*-iphone`), or of the warm harness, with an artifact from that run, is the
    proof the `studio ui` profile names, so the plan lists it and the session dispatches it.
    Without that run the card stops at `HIGH`. Even with it, the card lists the real iPhone as
-   **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the claim.
+   **UNVERIFIED** in `not run` (#23 stands): the Simulator lifts the grade, not the
+   claim.
    If you dispatch a suite and it needs more than one round, use the **warm harness** rather than re-dispatching: it builds once and
    takes `/harness` commands from the PR (`engineering/development/platform-suites.md` §Platform suites).
 2. **Get the grade** from the checker (below).
@@ -289,7 +291,9 @@ that is the agent's job (#23). The exceptions are:
 - **a surface nothing can reach** (a physical device's feel, for example), marked
   UNVERIFIED in `not run`. When the owner can reach it, on their own iPhone or iPad, the proof
   plan names it before the code and the first card carries the steps under YOUR STEPS
-  (§Proof plan first); the owner answers them with the merge question.
+  (§Proof plan first); the owner answers them with the merge question. A Studio UI claim
+  about the iPhone is not one of these: its surface is `live`, the iPhone Simulator in CI,
+  and the real iPhone goes in `not run` with no owner steps (owner, 2026-12-27; §The raise loop).
 
 The first two fill the card's `see:` block: `session` (the session's link) and `renders` (that PR
 comment). `npm run card` refuses a look ask without it (`engineering/workflow/communication.md`

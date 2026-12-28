@@ -28,9 +28,9 @@ center, not this session.
 **Since 2026-11-27 the platform suites are dispatch-only** (owner: off the merge path,
 nightly paused). No PR run or nightly starts them, so there is no nightly red to read, and
 a suite is never a card-grade requirement, except that a clean iPhone Simulator run in CI lifts
-a Studio UI card to VERY HIGH (owner, 2026-12-27). A macOS or Windows claim stays UNVERIFIED (#23)
-until a dispatched suite goes green. A real iPhone or iPad claim stays UNVERIFIED even after a
-green Simulator run: the run lifts the grade, not the claim. `.github/workflows/platform-suites.yml`'s
+a Studio UI card to VERY HIGH (owner, 2026-12-27). A device claim stays UNVERIFIED (#23) until a
+dispatched suite goes green or the owner checks it on the device. A real iPhone claim stays
+UNVERIFIED even after a green Simulator run: the run lifts the grade, not the claim. `.github/workflows/platform-suites.yml`'s
 header says how to turn the triggers back on; that is the owner's call, not this desk's.
 
 **The question this desk owns:** what have we only seen in a simulator, an emulator or a

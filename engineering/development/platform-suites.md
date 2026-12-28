@@ -17,8 +17,8 @@ The registry is `.github/platform-suites.json`, the workflow is `.github/workflo
   `schedule` trigger; its header says how to undo that. Dispatch with `gh workflow run platform-suites.yml -f suites=export-confine`,
   or empty for all. One scheduled caller: `devices-weekly.yml` dispatches the weekly device pass (the core journeys
   in Windows Edge and on iPhone Safari) every Tuesday (studio-watch, 2026-12-14). A suite is **never a card-grade requirement**: `npm run evidence` lists the suites a diff reaches as an
-  `optional` row, and without a green dispatched run a claim about a real macOS or Windows machine stays UNVERIFIED (#23).
-  The one exception is the iPhone Simulator (owner, 2026-12-27): a clean run in CI, with an artifact from it, lifts a Studio UI
+  `optional` row, and without a green dispatched run a claim about a real macOS, Windows or iPad device stays UNVERIFIED (#23).
+  The one exception is the iPhone Simulator (owner, 2026-12-27): a clean run of the `ios-safari-*-iphone` suites in CI, with an artifact from it, lifts a Studio UI
   card to VERY HIGH, and the card still lists the real iPhone as UNVERIFIED (`engineering/workflow/pre-merge-card.md` §The raise loop).
   The planner's pull-request rule is kept for that row and for the undo: a PR selects the suites whose `paths` match its diff
   (and all of them if the registry, planner or workflow changed), except a suite marked `"on_pull_request": false`. The iOS
