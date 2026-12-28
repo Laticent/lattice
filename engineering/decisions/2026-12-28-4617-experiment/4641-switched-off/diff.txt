@@ -1,0 +1,145 @@
+##### studio-store.ts
+9,10c9
+< import { CHAT_CAP, CHAT_TRACE_KEEP } from "./chat-limits";
+< import { CHAT_DOC_PREFIX, CHAT_PREFIX, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from "./chat-store";
+---
+> import { CHAT_CAP, CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, chatChars, clearChats, dropChat, NOT_A_THREAD, readChat, writeChat } from "./chat-store";
+369c368,370
+<   return mergedListeners.add(fn), () => mergedListeners.delete(fn);
+---
+>   mergedListeners.add(fn);
+>   const id = void 0, e = id === void 0 ? void 0 : shelf.get(id);
+>   return id !== void 0 && e && e.base !== e.text && fn({ deckId: id, from: e.base, text: e.text }), () => mergedListeners.delete(fn);
+375,376c376,378
+< let ioMod = null;
+< const io = () => import("./deck-shelf-io").then((m) => (ioMod = m, m)), handing = /* @__PURE__ */ new Set();
+---
+> let ioMod = null, ioP = null;
+> const loadIo = () => import("./deck-shelf-io").then((m) => ioMod = m), io = () => loadIo(), handing = /* @__PURE__ */ new Set();
+> let early = 0;
+378c380,386
+<   const p = io().then(fn);
+---
+>   early++;
+>   const p = io().then(
+>     (m2) => (early--, fn(m2)),
+>     (err) => {
+>       throw early--, err;
+>     }
+>   );
+937,989d944
+< }
+< export function exportStudioState() {
+<   const index = loadIndex(), sources = {}, checkpoints = {}, chats = {};
+<   for (const e of index) {
+<     const src = loadSource(e.id);
+<     src != null && (sources[e.id] = src);
+<     const cps = loadCheckpoints(e.id);
+<     cps.length && (checkpoints[e.id] = cps);
+<     const chat = loadChat(e.id);
+<     chat.length && (chats[e.id] = chat);
+<   }
+<   return { index, sources, checkpoints, chats, settings: loadSettings(), instructions: loadInstructions(), onDeviceInstructions: loadOnDeviceInstructions() };
+< }
+< const fromBackup = (list) => list.slice(0, SNAP_CAP).map(({ slides: _untrusted, pinned: _pin, ...c }) => c);
+< export function importStudioState(data, ts) {
+<   const summary = { added: 0, restoredCopies: 0, skipped: 0, written: [], copies: {}, refused: [], refusedIds: [] }, refuse = (entry) => {
+<     summary.refused.push({ name: `deck ${entry.title.slice(0, 60)}`, why: "this browser's storage would not take it" }), summary.refusedIds.push(entry.id);
+<   }, index = loadIndex(), have = new Map(index.map((e) => [e.id, e]));
+<   let n = 0;
+<   for (const entry of data.index) {
+<     const incomingSrc = normalizeSourceText(data.sources[entry.id]);
+<     if (!have.get(entry.id)) {
+<       const { webOrigins: _untrusted, ...incoming } = entry;
+<       if (incomingSrc != null && !saveSource(entry.id, incomingSrc)) {
+<         refuse(entry);
+<         continue;
+<       }
+<       index.push(incoming), data.checkpoints[entry.id]?.length && replaceCheckpoints(entry.id, fromBackup(data.checkpoints[entry.id])), data.chats[entry.id]?.length && saveChat(entry.id, data.chats[entry.id]), summary.added++, summary.written.push(entry.id);
+<       continue;
+<     }
+<     const currentSrc = loadSource(entry.id);
+<     if (incomingSrc == null || incomingSrc === normalizeSourceText(currentSrc)) {
+<       data.checkpoints[entry.id]?.length && !loadCheckpoints(entry.id).length && replaceCheckpoints(entry.id, fromBackup(data.checkpoints[entry.id])), data.chats[entry.id]?.length && !loadChat(entry.id).length && saveChat(entry.id, data.chats[entry.id]), summary.skipped++;
+<       continue;
+<     }
+<     if (currentSrc == null) {
+<       if (!saveSource(entry.id, incomingSrc)) {
+<         refuse(entry);
+<         continue;
+<       }
+<       data.checkpoints[entry.id]?.length && !loadCheckpoints(entry.id).length && replaceCheckpoints(entry.id, fromBackup(data.checkpoints[entry.id])), data.chats[entry.id]?.length && !loadChat(entry.id).length && saveChat(entry.id, data.chats[entry.id]), summary.added++, summary.written.push(entry.id);
+<       continue;
+<     }
+<     const newId = `deck-${ts.toString(36)}-r${(n++).toString(36)}`;
+<     if (!saveSource(newId, incomingSrc)) {
+<       refuse(entry);
+<       continue;
+<     }
+<     index.push({ id: newId, title: `${entry.title} (restored)`, builtin: !1, restored: !0 }), data.checkpoints[entry.id]?.length && replaceCheckpoints(newId, fromBackup(data.checkpoints[entry.id])), data.chats[entry.id]?.length && saveChat(newId, data.chats[entry.id]), summary.restoredCopies++, summary.written.push(newId), summary.copies[entry.id] = newId;
+<   }
+<   saveIndex(index);
+<   const importedSettings = { ...data.settings };
+<   return delete importedSettings.crashReports, delete importedSettings.imageModel, saveSettings(importedSettings), saveInstructions(data.instructions), saveOnDeviceInstructions(data.onDeviceInstructions ?? ""), summary;
+##### deck-shelf-io.ts
+99c99
+<     const from = failedBase.get(id) ?? base;
+---
+>     let from = failedBase.get(id) ?? base;
+229a230,239
+> function replayCutOff(id, text, mine2, slots) {
+>   const slot = slots.find((c) => c?.id === id);
+>   return slot && slot.base !== mine2.fromSum ? !1 : (shelfOf().vaultText.set(id, text), failedBase.set(id, text), chains.has(id) || queueSave(id, text, mine2.text, !0), !0);
+> }
+> function replayed(id, text, slots) {
+>   const mine2 = shelfOf().shelf.get(id);
+>   if (!mine2 || mine2.text === text) return !1;
+>   const sum = shelfOf().fnv(text);
+>   return slots.find((c) => c?.id === id)?.base !== sum ? !1 : (shelfOf().vaultText.set(id, text), failedBase.set(id, text), queueSave(id, text, mine2.text, !0), !0);
+> }
+268c278
+<   const caches = [shelfOf().readTabSlot(), shelfOf().read(shelfOf().BOOT_SRC_LS)], held2 = await heldLocks();
+---
+>   const slots = [shelfOf().readTabSlot(), shelfOf().read(shelfOf().BOOT_SRC_LS)], held2 = await heldLocks();
+271,279c281,282
+<   for (const [id, text] of texts) {
+<     if (shelfOf().hasLegacySource(id)) continue;
+<     const mine2 = shelfOf().shelf.get(id)?.text, cache = caches.find((c) => c?.id === id);
+<     if (cache && mine2 != null && mine2 !== text && cache.base === shelfOf().fnv(text)) {
+<       shelfOf().vaultText.set(id, text), failedBase.set(id, text), queueSave(id, text, mine2, !0);
+<       continue;
+<     }
+<     savingOrReplayed(id, text, unsaved[id]) || heardDeck(id, text);
+<   }
+---
+>   for (const [id, text] of texts)
+>     shelfOf().hasLegacySource(id) || replayed(id, text, slots) || savingOrReplayed(id, text, unsaved[id]) || heardDeck(id, text);
+##### deck-shelf-shell.ts
+##### deck-vault.ts
+3c3
+< import { adoptChain, adoptOutside, clientIdFor, compactDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, applyUpdate as yApply } from "@/lib/vault/deck-doc";
+---
+> import { adoptChain, adoptOutside, clientIdFor, compactDoc, deckDoc, docText, encodeDoc, hasPending, headOf, holds, loadDoc, localSave, mergeUpdates, threeWayText, applyUpdate as yApply } from "@/lib/vault/deck-doc";
+272a273,277
+>   }
+>   /** Whether the doc already has every change from `base` to `text` (a save cut off after its pending file). */
+>   async hasEdit(id, base, text) {
+>     const doc = await this.fullText(id);
+>     return doc !== null && threeWayText(base, text, doc) === doc;
+##### chat-store.ts
+1,2c1,2
+< import { CHAT_DOC_PREFIX, CHAT_PREFIX, NOT_A_THREAD } from "./chat-limits";
+< export { CHAT_DOC_PREFIX, CHAT_PREFIX, NOT_A_THREAD };
+---
+> import { CHAT_CAP, CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, NOT_A_THREAD } from "./chat-limits";
+> export { CHAT_CAP, CHAT_DOC_PREFIX, CHAT_PREFIX, CHAT_TRACE_KEEP, NOT_A_THREAD };
+##### StudioShell.tsx
+2653a2654
+>         // Shown at once: a key pressed before a later render would be typed on the old text, and save over the merge (#4618).
+##### workspace-backup.ts
+11c11
+< import { decksReady, deckVaultSettled, exportStudioState, holdShellWrites, importStudioState, loadSource, mapCheckpointSources, onSourceWriteError, requestSourceFlush, resolvedSources, saveSource, titleFromSource } from "./studio-store";
+---
+> import { decksReady, deckVaultSettled, holdShellWrites, loadSource, mapCheckpointSources, onSourceWriteError, requestSourceFlush, resolvedSources, saveSource, titleFromSource } from "./studio-store";
+13a14
+> import { exportStudioState, importStudioState } from "./workspace-state";

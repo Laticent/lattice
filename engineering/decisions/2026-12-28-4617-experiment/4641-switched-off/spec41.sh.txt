@@ -1,0 +1,4 @@
+S=/tmp/claude-0/s/542513059597/scratchpad; W=$1; L=$2; cd $W/docs || exit 1; cp $S/desk41.config.ts desk41.config.ts; trap 'rm -f '$W'/docs/desk41.config.ts' EXIT
+[ -n "${NOBUILD:-}" ] || npm run build:e2e > $S/b41-$L.log 2>&1 || { tail -5 $S/b41-$L.log; exit 1; }
+E2E_PREBUILT=1 npx playwright test -c desk41.config.ts --trace off --workers=2 --retries=0 deck-vault.spec deck-save-failure boot-cache-per-tab open-deck-per-tab reload-as-new-tab drive-sync.spec drive-sync-live drive-sync-undo /vault.spec studio-deleted undo-switch-race checkpoint-storage > $S/spec41-$L.log 2>&1
+echo "exit $? on $(git rev-parse --short=9 HEAD)"; tail -8 $S/spec41-$L.log; for p in chromium firefox webkit; do echo "$p ok $(grep -cE "^ +(✓|ok) .*\[$p\]" $S/spec41-$L.log) bad $(grep -cE "^ +(✘|x) .*\[$p\]" $S/spec41-$L.log) skipped $(grep -cE "^ +- .*\[$p\]" $S/spec41-$L.log)"; done

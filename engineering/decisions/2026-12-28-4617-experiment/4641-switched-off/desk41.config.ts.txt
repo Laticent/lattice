@@ -1,0 +1,10 @@
+import base from './playwright.config';
+const own = (base.projects ?? []).find((p) => p.name === 'desktop');
+const skip = own?.grepInvert;
+const size = { width: 1440, height: 900 };
+// The desktop tests, in three browsers at desktop size.
+export default { ...base, reporter: [['list']], projects: [
+	{ name: 'chromium', use: { viewport: size }, grepInvert: skip },
+	{ name: 'firefox', use: { browserName: 'firefox', viewport: size }, grepInvert: skip },
+	{ name: 'webkit', use: { browserName: 'webkit', viewport: size }, grepInvert: skip },
+] };

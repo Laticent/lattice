@@ -1,7 +1,10 @@
 STATUS 2026-12-28 20:40Z (newest first; older text below)
-- #4700: 4700-simulator/comment.md is the wider iPhone run (claims 1, 3, 6, 7), rule47.md its pass rule. Post the rule on the PR first,
+- #4700: rule posted (comment 8163311559), rehearsal clean 12 of 12. When the desk gives the Mac, post 4700-simulator/comment.md unchanged.
   then comment.md unchanged when the desk gives the Mac. Second full rehearsal running. Then: results, grade, card.
-- #4641: Firefox cases done (4641-firefox/, PR comment 8161937310). Left: desktop specs in three browsers, typing against main, grade, card.
+- #4641 at afa4c90ff: checker read the plan, claims reworded in the body. Done: Firefox cases, switched-off comparison (4641-switched-off/),
+  which tests fail on main (20 of 36). Running: desktop specs in three browsers (spec41.sh). Then, in order: the same specs on webkit-phone
+  and webkit-tablet; library-backup-restore and workspace-restore-gate in one browser; typing (limit is in the PR body); grade by the checker
+  (ask whether the three-tab doubling, which main also has, still means LOW); card; `card ready` to the desk.
 - #4725 (new, on main): typing right after opening a big deck replaces it with a blank starter. Scripts in big-deck-replaced/. Waits for the owner.
 
 STATUS 28 Dec, 19:05 UTC
