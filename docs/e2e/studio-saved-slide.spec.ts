@@ -203,7 +203,7 @@ test('a missing engine: Present shows its own card, not the bar of a slide it do
 	await expect.poll(async () => (await height(stage.locator('.nacre-failed'))) / (await height(stage)), 'the card does not cover the stage').toBeGreaterThan(0.95);
 });
 
-test('a missing engine: on a phone held sideways Retry can still be pressed', async ({ page }) => {
+test('a missing engine: on a phone held sideways Retry can still be pressed @gecko @webkit-phone', async ({ page }) => {
 	await page.setViewportSize({ width: 844, height: 390 });
 	await failOverCopy(page, 'missing');
 	expect(await page.locator(CARD).locator('.nacre-failed__retry').evaluate((b) => { const r = b.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(r.x + r.width * x, r.y + r.height / 2) === b); })).toBe(true);
