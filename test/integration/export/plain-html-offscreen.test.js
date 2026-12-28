@@ -286,6 +286,20 @@ test('a browser without an idle callback (WebKit) opens the page as if the rule 
   await page.close();
 });
 
+test('a page saved while it opened is whole again in a browser without an idle callback', { skip }, async () => {
+  const opening = await open();
+  const saved = write('.html', await opening.evaluate(() => document.documentElement.outerHTML));
+  await opening.close();
+  assert.match(fs.readFileSync(saved, 'utf8'), /data-fey-opening=""[\s\S]*data-fey-quiet=""/, 'witness: it was saved mid-opening');
+  const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() => { delete window.requestIdleCallback; });
+  await page.goto(pathToFileURL(saved).href);
+  await page.waitForFunction((s) => [...document.querySelectorAll(s)].at(-1).classList.contains('overflow'), { polling: 50 }, SLIDE);
+  assert.deepEqual(await page.evaluate((s) => [document.querySelectorAll('[data-fey-opening],[data-fey-quiet],[data-fey-shown]').length,
+    document.querySelectorAll(`${s}[aria-hidden]`).length, [...document.querySelectorAll(s)].every((x) => getComputedStyle(x).contentVisibility === 'visible')], SLIDE), [0, 0, true]);
+  await page.close();
+});
+
 test('a tab opened behind another one finishes opening there', { skip }, async (t) => {
   // Without these three switches, which puppeteer sets, a covered tab is hidden and slowed down as it is for a reader.
   const real = await require('puppeteer').launch({ executablePath: chrome, args: ['--no-sandbox', '--disable-dev-shm-usage'],
