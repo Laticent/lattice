@@ -6,9 +6,9 @@ pr: 4709
 role: worker
 desk: none
 tags: []
-line: fix-playground-map-clock-install
+line: flake-map-clock
 state: working
-updated: 2026-12-28T17:44:35Z
+updated: 2026-12-28T17:46:50Z
 budget: 0 agent runs (Opus)
 goal: Fix the 12-28 nightly clock red at its root
 waits_on: none
