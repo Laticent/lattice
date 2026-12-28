@@ -42,6 +42,7 @@ import { isBlankDeck } from '@/lib/deck-empty';
 import { type CarriedColumn, lineOffsetIn, plainColumnOf, plainColumnOfCarried, plainLine, rawColumnFor } from '@/lib/deck-outline/caret-line';
 import { ensurePluginData } from '@/lib/ensure-plugin-data';
 import type { FindTarget } from '@/lib/find-types';
+import { afterFirstLayout } from '@/lib/first-layout';
 import { notify } from '@/lib/notify';
 import { altFromAssetName } from '@/lib/photo-alt';
 import { pastEndRoom } from '@/lib/quick-scroll';
@@ -575,8 +576,22 @@ const LUCIDE_PATHS: Record<string, string> = {
 	// The insert-pill door.
 	tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
 };
-function lucideSvg(name: keyof typeof LUCIDE_PATHS): string {
-	return `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${LUCIDE_PATHS[name]}</svg>`;
+// One icon's node, from its `<svg>` markup: parsed once and cloned after. Every slide draws the same 26 or so icons (its
+// bar, its title, its "+ note" row), and about 1,200 HTML parses for 40 slides were a third of the task a phone runs just
+// after it looks ready (engineering/decisions/2026-12-27-studio-phone-ready-freeze.md).
+const iconNodes = new Map<string, Node>();
+function iconNode(svg: string): Node {
+	let n = iconNodes.get(svg);
+	if (!n) {
+		const t = document.createElement('template');
+		t.innerHTML = svg;
+		n = document.importNode(t.content, true).firstChild as Node;
+		iconNodes.set(svg, n);
+	}
+	return n.cloneNode(true);
+}
+function lucideNode(name: keyof typeof LUCIDE_PATHS): Node {
+	return iconNode(`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${LUCIDE_PATHS[name]}</svg>`);
 }
 
 // ── Pane slides: what each pane holds, and its `###` title as a field ────────────────────────────
@@ -1172,7 +1187,7 @@ class SlideView {
 		b.className = cls;
 		b.title = label;
 		b.setAttribute('aria-label', label);
-		b.innerHTML = lucideSvg(icon);
+		b.append(lucideNode(icon));
 		b.addEventListener('mousedown', (e) => e.preventDefault(), { signal: this.ac.signal });
 		b.addEventListener('click', (e) => {
 			e.preventDefault();
@@ -1304,7 +1319,7 @@ class SlideView {
 		const collapsed = has('collapsed');
 		this.dom.classList.toggle('cs-collapsed', collapsed);
 		this.dom.classList.toggle('cs-slide-active', has('active'));
-		this.collapseBtn.innerHTML = lucideSvg(collapsed ? 'chevron-right' : 'chevron-down');
+		this.collapseBtn.replaceChildren(lucideNode(collapsed ? 'chevron-right' : 'chevron-down'));
 		this.collapseBtn.setAttribute('aria-label', collapsed ? 'Expand slide' : 'Collapse slide');
 		this.collapseBtn.title = collapsed ? 'Expand slide' : 'Collapse slide';
 		// Expose the disclosure state programmatically, not just via the flipped label/glyph (trio a11y).
@@ -1428,7 +1443,7 @@ class SlideView {
 		name.className = 'cs-lb-name';
 		const chev = document.createElement('span');
 		chev.className = 'cs-lb-chev';
-		chev.innerHTML = lucideSvg('chevron-down');
+		chev.append(lucideNode('chevron-down'));
 		b.append(name, chev);
 		b.addEventListener('mousedown', (e) => e.preventDefault(), { signal: this.ac.signal });
 		const ghost = cls.includes('cs-sb-ghost');
@@ -2734,7 +2749,7 @@ function notesRowButtons(view: EditorView, getPos: () => number | undefined, mis
 		const b = document.createElement('button');
 		b.type = 'button';
 		b.className = 'cs-notes-add-btn';
-		b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`;
+		b.append(iconNode(`<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${KIND_GLYPH[kind]}</svg>`));
 		// The word is drawn from an attribute, not written as text: the row sits inside the slide's content, and text there would read as the slide's
 		// own words to anything that reads them (a copy of the slide's text, a test that the slide is empty: studio-smoke on #3965).
 		b.dataset.label = `+ ${KIND_LABEL[kind]}`;
@@ -3217,7 +3232,7 @@ function personAtTab(): boolean {
 	return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
+export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /** The CSS of the deck's saved theme; none for a built-in palette (pill-sheet.ts). */ themeCss?: string; onChange: (next: string, meta?: { close?: boolean; label?: string; undo?: string; origin?: string }) => void; /** Opens a live-edit panel's session (panel-session.ts): the link panel and the slide editor popup. */ panelSession?: BeginPanelSession; onHistory?: (verb: 'undo' | 'redo') => void; onCloseGroup?: () => void; resetKey?: string; className?: string; visible?: boolean; onTypingCollapse?: (collapsed: boolean) => void; onOpenSlideSettings?: (index: number) => void; slideHeadings?: SlideHeadings; slideBlocks?: SlideBlocks; slideFences?: SlideFences; onInsertBelow?: (index: number) => void; onCursorSlide?: (index: number) => void; onCursorText?: (text: string, quiet?: boolean) => void; /** Report the slide at the reading line while the READER scrolls `scroller` (lib/reading-follow.ts); returns a stop function. */ followReading?: (scroller: HTMLElement, measure: (units: number) => ReadingLayout | null) => () => void; /** The slide the Studio is on (the Fuoco hub's), read without side effects: the place Compose holds through a width change. */ focusSlide?: () => number; onSelectionChange?: (refinable: boolean) => void; focusAtMount?: (peek?: boolean) => { slide: number; line?: string | null; col?: CarriedColumn; focus?: boolean } | null; paneCatalog?: PaneCatalogRow[]; onOpenPanePicker?: (req: PaneRequest) => void; onOpenLayoutMenu?: (req: LayoutRequest) => void; onFind?: () => void; onView?: () => void; onOpenLibrary?: (filter?: 'motion') => void; pluginKinds?: readonly PluginKindEntry[]; onRetire?: (source: string, resetKey: string) => void; describeDelete?: (index: number) => string; /** Other people are in a Live session: a delete asks first, as the slide strip's does. */ askBeforeDelete?: boolean; emptyStart?: boolean; onEmpty?: (e: EmptyState) => void }>(function ComposeView({ source, themeCss = '', onChange, panelSession, onHistory, onCloseGroup, resetKey = '', className, visible = true, onTypingCollapse, onOpenSlideSettings, slideHeadings, slideBlocks, slideFences, onInsertBelow, onCursorSlide, onCursorText, followReading, focusSlide, onSelectionChange, focusAtMount, paneCatalog, onOpenPanePicker, onOpenLayoutMenu, onFind, onView, onOpenLibrary, pluginKinds, onRetire, describeDelete, askBeforeDelete = false, emptyStart = false, onEmpty }, ref) {
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	// WHERE "JUMP TO BOTTOM" LANDS: the last slide's box at the top of the pane (owner, 2026-12-18). The bottom padding
@@ -3229,6 +3244,10 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const r = last.getBoundingClientRect();
 		return { top: r.top, bottom: r.bottom };
 	}, []);
+	// Whether the pane is on screen: the end room below waits for the browser's own layout when it is not. Not through
+	// `afterFirstLayout`, which waits once: a deck switched while the pane is hidden brings a new document to wait for.
+	const visibleRef = React.useRef(visible);
+	visibleRef.current = visible;
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
 	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
 	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
@@ -3256,6 +3275,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			host.style.setProperty('--cs-end-room', `${r}px`);
 		};
 		const measure = () => {
+			// A hidden pane waits for the observer's own first call with a slide in it, after the browser has laid the deck out.
+			// The frame below would read before that layout, write, and lay the whole deck out a second time in one task.
+			let taken = false;
 			const nextPm = host.querySelector(':scope > .ProseMirror');
 			if (nextPm !== pm) {
 				if (pm) {
@@ -3265,6 +3287,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				}
 				pm = nextPm;
 				if (pm) {
+					taken = true;
 					ro.observe(pm);
 					mo.observe(pm, { childList: true });
 				}
@@ -3276,6 +3299,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				last = nextLast;
 				if (last) ro.observe(last);
 			}
+			if (!visibleRef.current && (taken || !last)) return;
 			if (!frame) frame = requestAnimationFrame(write);
 		};
 		const ro = new ResizeObserver(measure);
@@ -4039,6 +4063,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 				if (!live) return;
 				const kernels = m as InlineKernels;
 				kernelsRef.current = kernels;
+				syncSheetRef.current();
 				// Text that is an object becomes one now that the engine can say which spans those are.
 				const v = viewRef.current;
 				if (v) normalizeDeck(v, kernels, kernels.isLiteralFromSource(sourceRef.current));
@@ -4053,12 +4078,14 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		};
 	}, []);
 
-	// THE PILL SHEET — the engine's pill rules and the deck's tokens, copied from the live preview
-	// frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
+	// THE PILL SHEET — the engine's pill rules, which come with the kernels, and the deck's tokens, read from the live
+	// preview frame (lib/compose/pill-sheet.ts), so a pill is drawn here as the slide draws it. It is rebuilt
 	// when what it was built from changes: the site palette or mode, the preview frame reloading, or
 	// the deck's own front matter (a `palette:` edit restyles the preview without touching either of
 	// those). `syncPillSheet` is cheap when nothing changed, so every trigger just asks.
 	const syncSheetRef = React.useRef<() => void>(() => {});
+	const themeCssRef = React.useRef(themeCss);
+	themeCssRef.current = themeCss;
 	React.useEffect(() => {
 		let live = true;
 		let tries = 0;
@@ -4072,10 +4099,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			repaintObjects();
 		};
 		const sync = () => {
-			syncPillSheet(repaint);
+			const css = kernelsRef.current?.objectCss;
+			if (css) syncPillSheet(css, themeCssRef.current, repaint);
 		};
 		syncSheetRef.current = sync;
-		// The preview frame may not exist yet when Compose mounts: ask a bounded number of times.
+		// The preview frame may not exist yet when Compose mounts: ask a bounded number of times. The kernels, which bring
+		// the engine's rules, may not be in either: they ask again when they arrive.
 		const waitForFrame = () => {
 			if (!live || pillSheetReady() || tries++ >= 12) return;
 			sync();
@@ -4106,11 +4135,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 			releasePillSheet();
 		};
 	}, []);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: `source` is the trigger (a front-matter theme edit restyles the preview); the body reads the frame.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `source` and `themeCss` are the triggers (a front-matter theme edit, or an edited saved theme, restyles the preview); the body reads the frame.
 	React.useEffect(() => {
 		const t = window.setTimeout(() => syncSheetRef.current(), 600);
 		return () => window.clearTimeout(t);
-	}, [source]);
+	}, [source, themeCss]);
 	const onInsertBelowRef = React.useRef(onInsertBelow);
 	onInsertBelowRef.current = onInsertBelow;
 	const [chromeRevealed, setChromeRevealed] = React.useState(true);
@@ -4546,13 +4575,17 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		// size yet (a desktop split collapsed to the preview hides it with `display: none`) is framed the first time it gets
 		// a height, or it would show the right slide's caret scrolled to the top of the deck.
 		let frameObserver: ResizeObserver | null = null;
+		const observed = typeof ResizeObserver !== 'undefined';
 		{
 			const at = mountAt;
 			const host = hostRef.current;
 			if (at && at.slide >= 0 && (at.slide > 0 || !!at.line) && at.slide < view.state.doc.childCount && host) {
 				const frame = () => {
+					// The slide the caret is on NOW, not the one at the mount: a pick, an edit above it or a rebuild may have moved
+					// the caret before a hidden or collapsed pane is framed.
+					const slide = view.state.selection.$from.index(0);
 					let pos = 0;
-					for (let i = 0; i < at.slide && i < view.state.doc.childCount; i++) pos += view.state.doc.child(i).nodeSize;
+					for (let i = 0; i < slide && i < view.state.doc.childCount; i++) pos += view.state.doc.child(i).nodeSize;
 					const node = view.nodeDOM(pos) as HTMLElement | null;
 					const box = host.getBoundingClientRect();
 					if (!node?.getBoundingClientRect || !box.height) return false;
@@ -4568,7 +4601,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 					return true;
 				};
-				if (!frame() && typeof ResizeObserver !== 'undefined') {
+				// A HIDDEN PANE NEVER FORCES LAYOUT HERE. On a phone this view is built behind the preview, just after the Studio
+				// looks ready, and measuring a deck nobody can see laid out every slide inside the same task as the build. The
+				// observer's first call comes after the browser's own layout, before that frame paints, so nothing shows unframed.
+				// The reading watch and the width anchor below wait the same way (`afterFirstLayout`).
+				if ((!visible && observed) || (!frame() && observed)) {
 					frameObserver = new ResizeObserver(() => {
 						if (frame()) frameObserver?.disconnect();
 					});
@@ -4592,8 +4629,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		host?.addEventListener('scroll', onScroll, { passive: true });
 		// A READER'S SCROLL MOVES THE FOCUS: the shell reports the slide at the reading line to the hub. Each slide is a
 		// top-level node, so its box is where it starts.
-		const stopReading = host && followReadingRef.current
-			? followReadingRef.current(host, (units) => {
+		const follow = followReadingRef.current;
+		const stopReading = host && follow
+			? afterFirstLayout(host, visible, () => follow(host, (units) => {
 					if (view.isDestroyed || !host.isConnected) return null;
 					const doc = view.state.doc;
 					// The editor must show the text the hub counts: not while an outside change waits to be applied here, and
@@ -4610,7 +4648,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 					}
 					readAwayRef.current = true;
 					return { tops, level: 'unit' };
-				})
+				}))
 			: null;
 		return () => {
 			stopReading?.();
@@ -4861,25 +4899,27 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; onC
 		const view = viewRef.current;
 		const host = hostRef.current;
 		if (!view || view.isDestroyed || !host || typeof ResizeObserver === 'undefined') return;
-		const anchor = holdAcrossWidth(host, () => view.dom, () => {
-			const doc = view.state.doc;
-			const { $from } = view.state.selection;
-			const hub = focusSlideRef.current?.() ?? -1;
-			const at = hub >= 0 ? hub : $from.depth >= 1 ? $from.index(0) : -1;
-			let focused: Element | null = null;
-			if (at >= 0 && at < doc.childCount) {
-				let pos = 0;
-				for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
-				focused = view.nodeDOM(pos) as Element | null;
-			}
-			const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
-			return pickAnchor(host, view.dom.children, focused, caret);
+		return afterFirstLayout(host, visible, () => {
+			const anchor = holdAcrossWidth(host, () => view.dom, () => {
+				const doc = view.state.doc;
+				const { $from } = view.state.selection;
+				const hub = focusSlideRef.current?.() ?? -1;
+				const at = hub >= 0 ? hub : $from.depth >= 1 ? $from.index(0) : -1;
+				let focused: Element | null = null;
+				if (at >= 0 && at < doc.childCount) {
+					let pos = 0;
+					for (let i = 0; i < at; i++) pos += doc.child(i).nodeSize;
+					focused = view.nodeDOM(pos) as Element | null;
+				}
+				const caret = $from.depth >= 2 ? (view.nodeDOM($from.before(2)) as Element | null) : null;
+				return pickAnchor(host, view.dom.children, focused, caret);
+			});
+			anchorRef.current = anchor;
+			return () => {
+				anchor.stop();
+				if (anchorRef.current === anchor) anchorRef.current = null;
+			};
 		});
-		anchorRef.current = anchor;
-		return () => {
-			anchor.stop();
-			if (anchorRef.current === anchor) anchorRef.current = null;
-		};
 	}, [resetKey, resyncFrom]);
 
 	// AN OUTSIDE CHANGE LANDS AT ONCE, IN PLACE, WITH THE CARET KEPT (#4264): another tab's edit, a co-editor's in a live
