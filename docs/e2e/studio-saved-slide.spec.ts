@@ -335,7 +335,7 @@ test('a first visit whose app never loads keeps the first slide on screen', asyn
 	await expect(page.locator(COPY).contentFrame().locator('h1')).toHaveText('You tell the story. The room gets it.');
 });
 
-test('with the first slide up, the engine is first asked for by the preview beside an editor, and at boot on a phone @crosswidth @gecko @webkit-phone', async ({ page }) => {
+test('with the first slide up, the engine is first asked for by the preview beside an editor, and at boot on a phone @crosswidth @gecko @webkit-phone @webkit-tablet', async ({ page }) => {
 	// Asked for at boot, the engine's 50 files share the line with the editor's own
 	// (engineering/decisions/2026-12-27-studio-first-visit-slide.md § The editor goes before the engine).
 	await page.addInitScript(() => {

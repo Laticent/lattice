@@ -132,7 +132,7 @@ preload (0.01 s, inside the noise).
 
 ## The editor goes before the engine
 
-The first slide cost WebKit's editor time: 0.14 to 0.45 s at the median, over seven runs of 15 to 40 alternated rounds
+The first slide cost WebKit's editor time: 0.14 to 0.45 s at the median, over eight runs of 15 to 40 alternated rounds
 (Linux, 1280 px, simulated 9 Mbps, HTTP/2). Chromium and Firefox showed no difference.
 
 `studio-boot.ts` starts the engine as the island's code lands. If `esm/chunks.json` answers before the Studio mounts, the
@@ -142,9 +142,25 @@ about 60 ms of work just before the mount, and it went first in 16 of 24.
 
 So on a first visit whose slide is up beside an editor, `paintSavedSlide` sets `data-late` and the boot leaves the engine to
 the preview, which starts it as it mounts. The engine then never went first (0 of 40). The editor against `main`: +0.04 s
-(95% -0.01 to +0.09) over 20 rounds, +0.07 s (+0.06 to +0.09) over 40. The live slide replaces the copy about 0.3 s later
-than `main` shows its own, as it did before this change; the picture is the same. Phones keep the early engine: their
-editor waits for the first slide anyway.
+(95% -0.01 to +0.09) over 20 rounds, +0.07 s (+0.06 to +0.09) over 40, +0.05 s (+0.01 to +0.08) over 36, where `main`
+against itself was 0.00 (-0.04 to +0.04). So a small delay, 0.05 to 0.07 s, is left in WebKit.
+
+The shell leaves about 0.3 s later than on `main`, and the live slide takes the copy's place about 0.4 s after `main` shows
+its own. The picture is the same, so the cost is an edit made straight away. From opening the page until the change is on
+the slide, against `main`, 12 rounds each at 1280 px:
+
+| Right after the editor is ready | Chromium | Firefox | WebKit |
+|---|---|---|---|
+| First typed letters | +0.01 (−0.03 to +0.04) | +0.05 (−0.07 to +0.12) | +0.10 (−0.01 to +0.17) |
+| First change of slide | +0.07 (+0.03 to +0.14) | −0.05 (−0.30 to +0.29) | +0.04 (0.00 to +0.07) |
+| Theme change | +0.18 (+0.11 to +0.22) | +0.32 (+0.06 to +0.57) | +0.05 (−0.09 to +0.38) |
+| Theme change, `main` against itself | +0.07 (−0.02 to +0.10) | −0.01 (−0.11 to +0.13) | +0.02 (−0.26 to +0.34) |
+
+No typed letter was lost (144 visits). The theme change was already later before the engine moved: +0.05 s in Chromium and
++0.27 s in Firefox.
+
+Phones keep the early engine: their editor waits for the first slide anyway, so nothing competes. So do later visits:
+their files come from the browser's cache, so there is no line to share (reasoned, not timed).
 
 Tried and dropped: stilling the placeholder under the slide (gone in a 24-round rerun), asking for the editor's file beside
 the engine's (the files still shared the line), and starting the engine only once the editor's file was in (0.6 s worse).
