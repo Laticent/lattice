@@ -21,8 +21,12 @@ globalThis.deckExportReady = async (slides) => {
 	const n = await deUntil(() => count().find((c) => c >= slides), 240000, `the Studio to count ${slides} slides or more`);
 	return { ...dePage(), slides: n };
 };
+const DE_KIND = { pdf: [/^PDF/, /^Download PDF/], print: [/^Print deck/, /^Download PDF/], pptx: [/^PowerPoint/, /^Download PowerPoint/], editable: [/^PowerPoint/, /^Download PowerPoint/] };
 globalThis.deckExportOpen = async (kind) => {
-	const row = kind === 'pdf' ? /^PDF/ : /^PowerPoint/, go = kind === 'pdf' ? /^Download PDF/ : /^Download PowerPoint/; let tapped = 0;
+	const st = globalThis.__de, [row, go] = DE_KIND[kind]; let tapped = 0;
+	// PDF and Print share a button name, so a change of format always goes back through the list.
+	if (st.kind && st.kind !== kind) await deUntil(() => { if (deButton(row)) return true; if (Date.now() - tapped > 5000) { tapped = Date.now(); deButton(/^All formats$/)?.click(); } return false; }, 60000, 'the list of formats');
+	st.kind = kind; tapped = 0;
 	// Share may be closed, on its list of formats, or open on another format, where "All formats" leads back to the list.
 	const r = await deUntil(() => { const b = deButton(go) || deButton(row); if (b) return b; if (Date.now() - tapped > 5000) { tapped = Date.now(); (deButton(/^All formats$/) || deButton(/^Share$/))?.click(); } return null; }, 90000, `the ${kind} row in Share`);
 	if (!deButton(go)) r.click();
@@ -30,8 +34,8 @@ globalThis.deckExportOpen = async (kind) => {
 };
 globalThis.deckExportStart = async (kind) => {
 	const st = globalThis.__de; st.at = st.saved.length; st.errors.length = 0; await deckExportOpen(kind);
-	const go = kind === 'pdf' ? /^Download PDF/ : /^Download PowerPoint/;
-	if (kind !== 'pdf') { const sw = [...document.querySelectorAll('[role=switch]')].find((x) => deSeen(x) && /Editable text/.test(`${x.getAttribute('aria-label') || ''} ${x.closest('label, div')?.textContent || ''}`)); if (sw?.getAttribute('aria-checked') === 'true') { sw.click(); await deUntil(() => sw.getAttribute('aria-checked') === 'false', 10000, 'picture PowerPoint chosen'); } }
+	const go = DE_KIND[kind][1];
+	if (/^(pptx|editable)$/.test(kind)) { const on = String(kind === 'editable'); const sw = [...document.querySelectorAll('[role=switch]')].find((x) => deSeen(x) && /Editable text/.test(`${x.getAttribute('aria-label') || ''} ${x.closest('label, div')?.textContent || ''}`)); if (!sw) throw new Error('no Editable text switch'); if (sw.getAttribute('aria-checked') !== on) { sw.click(); await deUntil(() => sw.getAttribute('aria-checked') === on, 10000, `${kind} PowerPoint chosen`); } }
 	st.t0 = Date.now(); deButton(go).click(); return dePage();
 };
 globalThis.deckExportWait = async (ms) => {
@@ -41,4 +45,4 @@ globalThis.deckExportWait = async (ms) => {
 	return { bytes: blob.size, chars: st.b64.length, seconds, errors: st.errors.slice() };
 };
 globalThis.deckExportPiece = async (from, size) => globalThis.__de.b64.slice(from, from + size);
-globalThis.deckExportClose = async () => { let last = 0; await deUntil(() => { if (!document.querySelector('[role=dialog]')) return true; if (Date.now() - last > 2000) { last = Date.now(); const c = deButton(/^(Close|Done|Cancel)$/); if (c) c.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return false; }, 20000, 'Share to close').catch(() => {}); return dePage(); };
+globalThis.deckExportClose = async () => { globalThis.__de.kind = null; let last = 0; await deUntil(() => { if (!document.querySelector('[role=dialog]')) return true; if (Date.now() - last > 2000) { last = Date.now(); const c = deButton(/^(Close|Done|Cancel)$/); if (c) c.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return false; }, 20000, 'Share to close').catch(() => {}); return dePage(); };
