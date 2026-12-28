@@ -5,44 +5,46 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { PDFDocument } = require('pdf-lib');
 const { resolveChrome, skipWithoutChrome } = require('../../helpers/chrome.js');
+const { ROOT, EMULATOR, tmpFile } = require('../../helpers/render.js');
+const { runNodeSync, EXPORT_WATCH } = require('../../helpers/spawn-progress.js');
 const { OFFSCREEN_LAYOUT_HEAD } = require('../../../lib/export/offscreen-layout.js');
 
-const ROOT = path.resolve(__dirname, '..', '..', '..');
 const SLIDES = 20;
 // The last slide carries a speaker note, which the CSS hides, and far more text than fits, so the watcher must mark it.
 const DECK = Array.from({ length: SLIDES }, (_, i) => `## Slide ${i + 1}\n\nThe marker word is zebra${i + 1}end.\n`).join('\n---\n\n')
   + `\n${'A long paragraph that cannot fit on one slide. '.repeat(120)}\n\n<!-- @note{A private quokka note.} -->\n`;
 const chrome = resolveChrome();
 const skip = skipWithoutChrome(chrome);
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fey-offscreen-'));
+const made = []; // every file these tests write
 let browser;
 let file;
 
-function render(name, args = [], env = {}) {
-  const deck = path.join(tmp, `${name}.md`);
-  fs.writeFileSync(deck, DECK);
-  const out = path.join(tmp, `${name}.html`);
-  const r = spawnSync(process.execPath, [path.join(ROOT, 'feybon.js'), deck, out, '-q', ...args], { cwd: ROOT, encoding: 'utf8', timeout: 240000, env: { ...process.env, ...env } });
+function write(suffix, text) {
+  made.push(tmpFile(suffix));
+  fs.writeFileSync(made.at(-1), text);
+  return made.at(-1);
+}
+function render(args = [], env = {}) {
+  const deck = write('.md', DECK);
+  const out = write('.html', '');
+  const r = runNodeSync(EMULATOR, [deck, out, '-q', ...args], { cwd: ROOT, env: { ...process.env, ...env }, ...EXPORT_WATCH });
   assert.equal(r.status, 0, r.stderr);
   return out;
 }
 
 before(async () => {
   if (skip) return;
-  file = render('plain');
+  file = render();
   browser = await require('puppeteer').launch({ executablePath: chrome,
     // The accessibility mode a real screen reader turns on. Without it DevTools' tree leaves skipped content out.
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--force-renderer-accessibility'] });
 }, { timeout: 240000 });
 after(async () => {
   await browser?.close();
-  fs.rmSync(tmp, { recursive: true, force: true });
+  for (const f of made) fs.rmSync(f, { force: true });
 });
 
 const SLIDE = 'main#deck>section';
@@ -115,15 +117,14 @@ test('End and fast scrolling show the slides they reach, and the page never chan
 
 test('with scripts off every slide is laid out, also in a page saved while it was opening', { skip }, async () => {
   const opening = await open();
-  const saved = path.join(tmp, 'saved.html');
-  fs.writeFileSync(saved, await opening.evaluate(() => document.documentElement.outerHTML));
+  const saved = write('.html', await opening.evaluate(() => document.documentElement.outerHTML));
   assert.ok(fs.readFileSync(saved, 'utf8').includes('data-fey-opening=""'), 'witness: it was saved mid-opening');
   await opening.close();
-  for (const target of [file, saved]) {
+  for (const [what, target] of [['the export', file], ['the saved page', saved]]) {
     const page = await browser.newPage();
     await page.setJavaScriptEnabled(false);
     await page.goto(pathToFileURL(target).href);
-    assert.equal(await laidOut(page, SLIDES), true, path.basename(target));
+    assert.equal(await laidOut(page, SLIDES), true, what);
     await page.close();
   }
 });
@@ -137,8 +138,7 @@ test('find-in-page reaches text on a skipped slide', { skip }, async () => {
 });
 
 test('an opened page is the page without the rule: markup, overflow marks and what a screen reader hears', { skip }, async () => {
-  const bare = path.join(tmp, 'bare.html');
-  fs.writeFileSync(bare, fs.readFileSync(file, 'utf8').replace(OFFSCREEN_LAYOUT_HEAD, () => ''));
+  const bare = write('.html', fs.readFileSync(file, 'utf8').replace(OFFSCREEN_LAYOUT_HEAD, () => ''));
   const [page, plain] = [await open(), await open(bare)];
   assert.equal(await laidOut(page, SLIDES), false, 'witness: the far slide was skipped');
   assert.equal(await laidOut(plain, SLIDES), true, 'witness: the bare page skips nothing');
@@ -176,8 +176,7 @@ test('while it opens, a screen reader is given only what the opened page gives i
 
 test('a page saved while it opened gives a screen reader every slide when it is opened again', { skip }, async () => {
   const opening = await open();
-  const saved = path.join(tmp, 'saved-again.html');
-  fs.writeFileSync(saved, await opening.evaluate(() => document.documentElement.outerHTML));
+  const saved = write('.html', await opening.evaluate(() => document.documentElement.outerHTML));
   await opening.close();
   const page = await open(saved);
   await finish(page);
@@ -272,6 +271,6 @@ test('a tab opened behind another one finishes opening there', { skip }, async (
 test('only the plain page carries the rule: not the player, --fluid, --read, or an untrimmed export', { skip }, () => {
   assert.ok(fs.readFileSync(file, 'utf8').includes(OFFSCREEN_LAYOUT_HEAD), 'witness: the plain page has it');
   for (const [name, args, env] of [['player', ['--player']], ['fluid', ['--fluid']], ['read', ['--read']], ['untrimmed', [], { FEYBON_CSS_TRIM: 'off' }]]) {
-    assert.ok(!fs.readFileSync(render(name, args, env), 'utf8').includes('feybon-offscreen-layout'), `${name} carries it`);
+    assert.ok(!fs.readFileSync(render(args, env), 'utf8').includes('feybon-offscreen-layout'), `${name} carries it`);
   }
 });
