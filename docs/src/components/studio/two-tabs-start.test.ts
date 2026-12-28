@@ -457,6 +457,27 @@ it.each([true, false])('a line typed on full storage, then the deck deleted here
 	once((await new DeckVault({ vault: one.handle, slot: 7 }).readDeck(ID)) ?? '', ['early', 'later']);
 });
 
+it('one tab, a deck in its key: each save writes the text it was given, byte for byte', async () => {
+	await freshKeyDeck();
+	const { store } = await openEd('1');
+	for (const text of [`${START}typed\r\n`, `${START}typed\r\nmore\n`, START.replace('x', 'typed')]) {
+		store.saveSource(ID, text, { fromShell: true });
+		expect(mem.get(`feybon-studio-src-${ID}`)).toBe(JSON.stringify(text));
+	}
+});
+
+it('storage blocked by the browser after the deck opened: a save reports it and does not throw', async () => {
+	await freshKeyDeck();
+	const { store } = await openEd('1');
+	const errors: unknown[] = [];
+	store.onSourceWriteError(({ error }) => errors.push(error));
+	const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
+	const spies = [vi.spyOn(localStorage, 'getItem').mockImplementation(blocked), vi.spyOn(localStorage, 'setItem').mockImplementation(blocked)];
+	expect(store.saveSource(ID, `${START}typed\n`, { fromShell: true })).toBe(false);
+	for (const spy of spies) spy.mockRestore();
+	expect(errors).toHaveLength(1);
+});
+
 it('one tab, typed early while storage is full, then with room again: each line is saved once', async () => {
 	const one = await openEd('1');
 	const room = one.stall('fail');

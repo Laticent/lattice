@@ -432,8 +432,11 @@ export function loadSource(id: string): string | null {
  *  merge; before that has loaded, this tab's whole text is written, as it was before (#4618). */
 function ontoKey(id: string, source: string): string {
 	const at = openedText.get(id);
-	const now = loadSource(id);
-	if (at === undefined || now === null || now === at || now === source) return source;
+	const held = read<string>(SRC_PREFIX + id);
+	// The usual case, before any tidying of line endings: nobody else wrote.
+	if (at === undefined || held === null || held === at) return source;
+	const now = normalizeSourceText(held);
+	if (now === at || now === source) return source;
 	return applyOnto(at, source, now) ?? ioMod?.threeWayText(at, source, now) ?? source;
 }
 /**
