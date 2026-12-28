@@ -304,7 +304,7 @@ type Visit = { req: LayoutRequest; index: number; original: unknown; start: stri
 function visitOf(req: LayoutRequest, compose: ComposeHandle | null, deck: DeckIndex): Visit | null {
 	const index = req.slideIndex;
 	const info = compose?.layoutOf(index);
-	const slide = req.slide ? { ...req.slide } : holdSlide(deck, index);
+	const slide = req.slide ?? holdSlide(deck, index);
 	return info && slide ? { req, index, original: info.original, start: unitText(deck, index), startCls: info.current, slide } : null;
 }
 

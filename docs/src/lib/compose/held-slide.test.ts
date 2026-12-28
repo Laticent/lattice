@@ -39,11 +39,11 @@ describe('a slide whose id is gone', () => {
 		expect(follow(1, [[C, A, B], [A, B, A]], true).at).toEqual([-1]);
 		expect(follow(1, [[C, A, B, A], [C, B, A]], true).at).toEqual([-1]);
 	});
-	it('is refused for good when it or its twin was deleted, and found again when that is undone', () => {
+	it('is refused for good when it or its twin was deleted, also when that is undone: the one put back can be either', () => {
 		const E = `${B} Edited.`;
 		expect(follow(1, [[A, B, B, C], [A, B, C], [A, E, C]]).at).toEqual([-1, -1]);
 		expect(follow(1, [[A, B, B, C], [A, E, C]]).at).toEqual([-1]);
-		expect(follow(1, [[A, B, B, C], [A, B, C], [A, B, B, C]]).at).toEqual([-1, 1]);
+		expect(follow(1, [[A, B, B, C], [A, B, C], [A, B, B, C]]).at).toEqual([-1, -1]);
 	});
 	it('is still known when its twin is edited, or another slide is deleted', () => {
 		expect(follow(1, [[A, B, B, C], [A, B, `${B} Edited.`, C]]).at).toEqual([1]);

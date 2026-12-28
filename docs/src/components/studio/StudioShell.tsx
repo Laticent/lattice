@@ -2536,8 +2536,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// A render of text the editor has already typed past (a transition trailing the keyboard) must not move
 		// the hub BACK: the editor fed it the newer text with its own account of the edit. That render reads the
 		// newer index; the transition carrying the newest text follows.
+		// In a session, co-editors' changes go in one by one (`catchUp`), so a slide is followed through each.
 		if (!isStaleEditorEcho(source)) {
-			// In a session, co-editors' changes go in one by one, so each slide keeps its own id through all of them.
 			shared()?.catchUp(hub, source);
 			hub.update(source, { by: 'shell', duringRender: true });
 		}

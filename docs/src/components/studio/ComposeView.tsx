@@ -3380,12 +3380,12 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		return deckShownRef.current;
 	}, []);
 	const paneSlideRef = React.useRef<HeldSlide | undefined>(undefined);
-	const shownNow = deckShown();
-	if (shownNow && paneSlideRef.current) heldAt(paneSlideRef.current, shownNow);
+	deckShown();
 	deckRef.current = deck;
+	if (deck && paneSlideRef.current) heldAt(paneSlideRef.current, deck);
 	const slideAt = React.useCallback((slide: HeldSlide) => {
 		const now = deckShown();
-		return now ? heldAt({ ...slide }, now) : -1;
+		return now ? heldAt(slide, now) : -1;
 	}, [deckShown]);
 	// Apply a held outside change once no composition is open (assigned below, beside `resyncFrom`).
 	const settleHoldRef = React.useRef<() => void>(() => {});
@@ -4004,7 +4004,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		const opener = onOpenLayoutMenuRef.current;
 		if (!v || at === undefined || !opener) return;
 		const slideIndex = v.state.doc.resolve(at).index(0);
-		opener({ slideIndex, slide: holdSlide(deckShown(), slideIndex), anchor });
+		opener({ slideIndex, slide: holdSlide(deckShown(), slideIndex, deckRef.current), anchor });
 	}, [deckShown]);
 	const openPane = React.useCallback<PaneOpen>((getPos, paneIndex) => {
 		const v = viewRef.current;
@@ -4023,7 +4023,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		// the gallery shows what the slide says, and lint:deck already names the misfit.
 		if (!choices.includes(pane.cls)) choices.push(pane.cls);
 		const fitOf = paneFit(slide, info, paneIndex, paneNeedsRef.current || {}, document);
-		paneSlideRef.current = holdSlide(deckShown(), slideIndex);
+		paneSlideRef.current = holdSlide(deckShown(), slideIndex, deckRef.current);
 		opener({ slideIndex, slide: paneSlideRef.current, paneIndex, where: paneLabel(info.direction, paneIndex), share: pane.share, current: pane.cls, choices, fit: Object.fromEntries(choices.map((c) => [c, fitOf(c)])) });
 	}, [deckShown]);
 	// The live source, for the door's fallback (the tag this deck already uses most) and

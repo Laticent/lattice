@@ -1,8 +1,10 @@
 // The shared text's latest changes, so an edit made on an older text reaches the newest one BY POSITION. Searching for the
 // words around it (text-rebase.ts) can find the wrong place, or none.
 
+import { doubtHeld, followHeld } from '@/lib/compose/held-slide';
 import { type DeckIndex, updateDeckIndex } from '@/lib/deck-outline';
 import { unsliced } from '@/lib/filo/patch';
+import type { FocusHub } from '@/lib/fuoco/hub';
 
 /** One replacement: `insert` in place of the characters from `from` to `to`. */
 export type Span = { from: number; to: number; insert: string };
@@ -243,13 +245,37 @@ export class TextCarry {
 		for (const { view } of this.views.values()) if (view.text === text) return view;
 	}
 
-	/** The shared texts after `from` and before `to`, oldest first. The slide index takes each in, so a slide keeps its id
-	 *  through every change: over several at once, two slides that read the same can be taken for each other (#4735). */
-	between(from: string, to: string): string[] {
+	/** The change up to which the slide index was given each text (`catchUp`), or -1 when its text was not a shared one. */
+	private caught = 0;
+
+	/** The shared texts after `from` up to `to`, oldest first. After the last `from`: a slide deleted and put back keeps its id.
+	 *  `one`: each is one change on from the one before, and none went by unseen. */
+	between(from: string, to: string): { texts: string[]; one: boolean } {
 		const texts = [...this.log.map((x) => x.text), this.newest];
-		const start = texts.lastIndexOf(from) + 1;
-		const end = texts.indexOf(to, start);
-		return start && end - start <= MAX_TEXTS ? unswallowed(from, texts.slice(start, Math.max(start, end)), to) : [];
+		const at = this.caught - this.count + this.log.length;
+		const last = texts.lastIndexOf(from);
+		// Where `from` was reached: at the last text given, or, for this browser's own edit, where it was shared.
+		const seen = texts[at] === from ? at : texts.indexOf(from);
+		if (from === to) return { texts: [to], one: last === seen };
+		const end = texts.indexOf(to, last + 1);
+		if (last < 0 || end < 0 || end - last > MAX_TEXTS) return { texts: [to], one: false };
+		const all = texts.slice(last + 1, end);
+		const kept = unswallowed(from, all, to);
+		return { texts: [...kept, to], one: last === seen && kept.length === all.length };
+	}
+
+	/** Gives the slide index, and the slides a menu is open on, each shared text up to `to`, so a slide is followed through
+	 *  every change: over several at once, two slides that read the same can be taken for each other (#4735). */
+	catchUp(hub: FocusHub, to: string): void {
+		const from = hub.outline()?.source ?? '';
+		const { texts, one } = this.between(from, to);
+		if (!one) doubtHeld();
+		for (const text of texts) {
+			hub.update(text, { by: 'shell', duringRender: true });
+			followHeld(hub.outline());
+		}
+		const at = [...this.log.map((x) => x.text), this.newest].lastIndexOf(to);
+		this.caught = at < 0 ? -1 : this.count - this.log.length + at;
 	}
 
 	/** `who` shows `view` until its write, the newest change, is drawn. */
