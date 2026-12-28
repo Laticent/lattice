@@ -484,6 +484,31 @@ it.each([false, true])('a page that starts from an older copy than the vault, th
 	once(await reopened(), ['cut off', 'from B', ...(early ? ['typed early'] : [])]);
 });
 
+// Known, and shipped with it (#4693 repairs it): the opening tab adds the line again, from the text it read while the older
+// tab's save was still going.
+it('three tabs: one closes as its line reaches the files, an older one saves, one opens: known fault, the line is there twice (#4693)', async () => {
+	const [older, closing] = [await openEd('2'), await openEd('1')];
+	for (const e of [older, closing]) await e.store.decksReady();
+	const files = async () => (await new DeckVault({ vault: older.handle, slot: 7 }).fullText(ID)) ?? '';
+	closing.stall(/head\.json$/);
+	closing.type('cut off');
+	closing.save();
+	await vi.waitFor(async () => expect(await files()).toContain('cut off'));
+	await closing.close();
+	eds = [older];
+	const opening = await openEd('3');
+	expect(opening.src(), 'it starts from the closed tab’s text').toContain('cut off');
+	const saved = older.stall(/^Decks\//); // its line is in the files, deck.md still the old text
+	older.type('from the older tab');
+	older.save();
+	await vi.waitFor(async () => expect(await files()).toContain('from the older tab'));
+	await opening.store.decksReady();
+	saved();
+	const deck = await reopened();
+	once(deck, ['from the older tab']);
+	expect(count(deck, 'cut off'), 'once when #4693 lands: then expect 1 here').toBe(2);
+});
+
 it('both tabs close, the first before its save lands: the next page has both lines', async () => {
 	const { one, two } = await borrowed();
 	two.type('from B');
