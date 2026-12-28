@@ -466,6 +466,14 @@ function inFlight(id: string): boolean {
 	return chains.has(id) || shelfOf().isKeeping(id);
 }
 
+/** The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text, and make any
+ *  save typed since diff from there too, so the cut-off lines are not read as deleted. */
+function replayCutOff(id: string, text: string, mine: string): void {
+	shelfOf().vaultText.set(id, text);
+	failedBase.set(id, text);
+	// A save of it queued here already carries this text: a second one would add it again (#4618).
+	if (!chains.has(id)) void queueSave(id, text, mine, true);
+}
 export async function hydrate(): Promise<void> {
 	noFile.clear(); // the shelf is read again: so may every lost deck be
 	shelfOf().seedBoot(); // the boot cache is on the shelf first, so a cut-off save in it can be told apart below
@@ -567,12 +575,7 @@ export async function hydrate(): Promise<void> {
 		const mine = shelfOf().shelf.get(id)?.text;
 		const cache = caches.find((c) => c?.id === id);
 		if (cache && mine != null && mine !== text && cache.base === shelfOf().fnv(text)) {
-			// The boot deck's last save never reached the vault (a reload cut it off): save it again from the vault's text,
-			// and make any save typed since diff from there too, so the cut-off lines are not read as deleted.
-			shelfOf().vaultText.set(id, text);
-			failedBase.set(id, text);
-			// A save of it queued here already carries this text: a second one would add it again (#4618).
-			if (!chains.has(id)) void queueSave(id, text, mine, true);
+			replayCutOff(id, text, mine);
 			continue;
 		}
 		// A save in flight read the vault before it landed: its result carries the merge, so the editor is not rolled

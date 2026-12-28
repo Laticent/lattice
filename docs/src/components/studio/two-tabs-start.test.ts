@@ -194,12 +194,17 @@ it('both type before either has read the vault: each line is there once', async 
 	once(await reopened(), ['from A', 'from B']);
 });
 
-it("the other tab's line, heard before this editor listens, is not deleted by the next save here", async () => {
+/** A tab that has heard another's line, with no editor listening yet. */
+async function heardFromB(): Promise<Ed> {
 	const [a, b] = [await openEd('1'), await openEd('2')];
 	await Promise.all([a.store.decksReady(), b.store.decksReady()]);
 	b.type('from B');
 	b.save();
 	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
+	return a;
+}
+it("the other tab's line, heard before this editor listens, is not deleted by the next save here", async () => {
+	const a = await heardFromB();
 	a.type('from A');
 	a.save();
 	once(await reopened(), ['from A', 'from B']);
@@ -271,11 +276,7 @@ async function borrowed(how: 'wait' | 'fail' = 'wait', ready = true) {
 }
 
 it("the other tab's line, heard before this editor listens, shows once it does", async () => {
-	const [a, b] = [await openEd('1'), await openEd('2')];
-	await Promise.all([a.store.decksReady(), b.store.decksReady()]);
-	b.type('from B');
-	b.save();
-	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
+	const a = await heardFromB();
 	expect(a.src()).not.toContain('from B');
 	a.attach();
 	expect(a.src()).toContain('from B');
@@ -388,11 +389,7 @@ it('the deck is deleted in another tab while the second waits: it does not come 
 });
 
 it('a deck heard changed before the editor listens, left and opened again: the change is not added twice', async () => {
-	const [a, b] = [await openEd('1'), await openEd('2')];
-	await Promise.all([a.store.decksReady(), b.store.decksReady()]);
-	b.type('from B');
-	b.save();
-	await vi.waitFor(() => expect(a.store.loadSource(ID)).toContain('from B'));
+	const a = await heardFromB();
 	a.store.saveActiveDeck('deck-b', 0);
 	a.store.saveActiveDeck(ID, 0);
 	const text = a.store.loadSource(ID) ?? '';
