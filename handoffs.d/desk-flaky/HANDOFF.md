@@ -12,8 +12,8 @@ tags:
   - origin:command-center
 line: desk-flaky
 state: working
-checkpoint: 75% (picard)
-updated: 2026-12-28T18:13:21Z
+checkpoint: 90% (picard)
+updated: 2026-12-28T22:13:43Z
 budget: 12-28 4 of 4 (full); 12-29 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -136,6 +136,12 @@ Witness: Logo-field test 20 s only at ~5× oversubscription (4.4–6.3 s at suit
 Merged since 50%: #4691 d2f0262 (checkout aborts a crawl under 1 MB/s for 60 s). The post-merge checkout tracker is clean (442 steps, median 16 s), and #4691's own queue run had 17 checkouts, max 22 s.
 Nightly 12-28 (52306866789, 63d3d81): 1 red, playground-map:401 [desktop] ('controller' of undefined): fix session session_01DPMMjGv7dyrUwwGQW6zEY4, trace first. Shard 3 hit a 29-min checkout (pre-#4691). stage-window:779 green: witness only.
 Queued for 12-29 (reminder trig_013mXZtDAwDP6LCEiUjsk9C4 at 00:05Z): preview-engine-load-failure:154 [gecko], 1 of 24 on the current spec. 15 s after Retry the first card still shows, so a Retry click may be lost (product-first). Repro from Perf 1: --project=gecko --repeat-each=12 --workers=3, cores kept busy (load 15–20).
+
+12-28 22:14Z, 90% checkpoint (usage read 94%).
+Merged since 75%: #4709 e3cac42 (playground-map:401, the clock installed before load; :391 "bar 14" 1x witness).
+Live: Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo) is writing #4726 then #4723 (1.0.0 gate; Mac via the command center after #4700). Held after 1.0 (owner): preview-engine-load-failure:154 [gecko].
+Witnesses: playground-map:391, stage-window:779, payload-elision.oracle, chat-liveness "Thinking", the Logo-field test at 5×, one Firefox SIGSEGV, the 12-26 build hang, the 12-27 Calco tsc death.
+NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgents/get_session for Perf 5; if #4726 or #4723 has a card, verify it (head = card sha, checks green, comment unedited) and send the command center "card ready #N <sha>"; then check the latest Studio nightly (gh api repos/Laticent/feybon/actions/workflows/<studio nightly>/runs) and give every new red one owner.
 
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
