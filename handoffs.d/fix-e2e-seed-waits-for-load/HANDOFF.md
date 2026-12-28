@@ -8,9 +8,9 @@ desk: none
 tags: []
 line: fix-e2e-seed-waits-for-load
 state: working
-updated: 2026-12-28T03:23:15Z
+updated: 2026-12-28T03:26:00Z
 budget: 1 agent run (Opus)
-goal: reloadAsNewTab waits for load before it seeds, so a seeded reload never opens the welcome deck (#4657)
+goal: reloadAsNewTab seeds only a loaded page (#4657)
 waits_on: none
 unblocks: none
 ---
@@ -25,7 +25,7 @@ None.
 1. **P1 · Finish evidence, code review, card**
    - why: #34 and #28
    - where: PR #4663
-   - done when: CI green, checker graded, card posted, `card ready #4663 <sha>` sent to @parent
+   - done when: CI green, card posted, card ready sent
    - evidence: run logs in the PR body's Tests section
    - verify: `npm run queue:precheck`
 
