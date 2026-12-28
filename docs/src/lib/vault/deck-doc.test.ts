@@ -339,6 +339,72 @@ describe(`many tabs, random saves from stale bases (seed ${SEED ^ 0x7})`, () => 
 	});
 });
 
+describe('loadDoc: files that need each other (#4696)', () => {
+	const type = (doc: Y.Doc, text: string) => {
+		const before = Y.encodeStateVector(doc);
+		doc.getText(DECK_TEXT).insert(doc.getText(DECK_TEXT).length, text);
+		return Y.encodeStateAsUpdate(doc, before);
+	};
+	/** Two tabs type in turn: `x` holds B's edit and A's last one, `y` A's first two. `x` needs `y` for A's second edit, and
+	 *  `y` needs `x` for B's. */
+	function knot() {
+		const [a, b] = [deckDoc(2), deckDoc(3)];
+		const a1 = type(a, 'one ');
+		Y.applyUpdate(b, a1);
+		const b1 = type(b, 'two ');
+		Y.applyUpdate(a, b1);
+		const a2 = type(a, 'three ');
+		const a3 = type(a, 'four ');
+		return { base: a1, a, files: [{ name: 'x', bytes: Y.mergeUpdates([b1, a3]) }, { name: 'y', bytes: Y.mergeUpdates([a1, a2]) }] };
+	}
+	const load = (files: { name: string; bytes: Uint8Array }[], base: Uint8Array | null = null) => {
+		const { doc, pending } = loadDoc(7, base, files);
+		return { text: docText(doc), pending: pending.sort(), client: doc.clientID };
+	};
+
+	it('places both, in either order, where applying them in turn leaves both waiting', () => {
+		const { base, files } = knot();
+		const turn = deckDoc(8);
+		const all = [files[0], { name: 'first', bytes: base }, files[1]]; // no compaction yet, so no base file
+		for (const u of all) Y.applyUpdate(turn, u.bytes);
+		expect(hasPending(turn), 'the control: applied in turn').toBe(true);
+		for (const list of [all, [...all].reverse()]) expect(load(list)).toEqual({ text: 'one two three four ', pending: [], client: 7 });
+	});
+
+	it('a missing file sets aside only what needs it', () => {
+		const { base, a, files } = knot();
+		type(a, 'missing ');
+		const late = { name: 'late', bytes: type(a, 'late ') };
+		const out = load([...files, late], base);
+		expect(out).toMatchObject({ text: 'one two three four ', pending: ['late'] });
+		expect(out.client, 'a set-aside file may hold clocks of this id').not.toBe(7);
+		expect(load([files[0]], base)).toMatchObject({ text: 'one ', pending: ['x'] });
+	});
+
+	it('another history beside them is set aside, and what needs it too', () => {
+		const { base, files } = knot();
+		const other = deckDoc(9);
+		type(other, 'gone ');
+		const stray = { name: 'stray', bytes: type(other, 'stray ') };
+		const after = clone(other, 10);
+		const behind = { name: 'behind', bytes: type(after, 'behind ') };
+		expect(load([stray, ...files, behind], base)).toMatchObject({ text: 'one two three four ', pending: ['behind', 'stray'] });
+	});
+
+	it('a damaged file fails the load, as it always did: nothing is built from half a deck', () => {
+		const { base, files } = knot();
+		expect(() => load([...files, { name: 'damaged', bytes: files[0].bytes.slice(0, 9) }], base)).toThrow();
+	});
+
+	it('compaction takes both into one base that loads whole', () => {
+		const { base, files } = knot();
+		const out = compactDoc([base], files);
+		expect(out.absorbed.sort()).toEqual(['x', 'y']);
+		expect(load([], out.base).text).toBe('one two three four ');
+		for (const u of files) expect(holds([out.base], u.bytes)).toBe(true);
+	});
+});
+
 describe('compaction (§6.4): one lossless base, never a pending update', () => {
 	/** A base and three update files: the deck's history as a device holds it. */
 	function history() {

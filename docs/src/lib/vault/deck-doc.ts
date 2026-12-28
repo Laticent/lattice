@@ -191,8 +191,11 @@ const LOADING_CLIENT = 0x3fffffff;
  * Build a deck's doc from its base and update files. Order does not matter: the vault lists files by path, which is
  * not causal order (`dev-10` before `dev-9`, `pending/` before `updates/`), and Yjs parks an early update until what
  * it depends on arrives. So every file is applied first, and only what is STILL unplaceable after all of them counts
- * as made against history this doc lacks (finding 2b-ii). Those are found by adding the files back in rounds until a
- * round makes no progress, and the doc is rebuilt without them. An update applied twice is a no-op.
+ * as made against history this doc lacks (finding 2b-ii). An update applied twice is a no-op.
+ *
+ * Two files can each need the other: tabs that type in turn write them (#4696). Yjs keeps both waiting when they are applied
+ * one after the other, and places both when they are merged into one update first. So what waits is tried again merged, and a
+ * file is set aside only when it does not fit on what found its place. Files that needed it go in the next round.
  *
  * When something was set aside, the doc gets a fresh random client id: a set-aside file may hold clocks of the slot's
  * own client, and reusing them for new text would put two items under one id.
@@ -204,28 +207,24 @@ export function loadDoc(clientID: number, base: Uint8Array | null, updates: read
 		return d;
 	};
 	const root = base ? [base] : [];
-	let doc = fresh(root);
-	if (hasPending(doc)) throw new Error('the deck base is not a whole document');
-	for (const u of updates) Y.applyUpdate(doc, u.bytes);
+	if (hasPending(fresh(root))) throw new Error('the deck base is not a whole document');
+	let good = [...updates];
+	let doc = fresh([...root, ...good.map((u) => u.bytes)]);
 	const pending: string[] = [];
-	if (hasPending(doc)) {
-		const good: Uint8Array[] = [...root];
-		let rest = [...updates];
-		for (let progress = true; progress && rest.length; ) {
-			progress = false;
-			const next: typeof rest = [];
-			for (const u of rest) {
-				const probe = fresh([...good, u.bytes]);
-				if (hasPending(probe)) next.push(u);
-				else {
-					good.push(u.bytes);
-					progress = true;
-				}
-			}
-			rest = next;
+	while (hasPending(doc)) {
+		doc = fresh([Y.mergeUpdates([...root, ...good.map((u) => u.bytes)])]);
+		if (!hasPending(doc)) break;
+		doc.store.pendingStructs = null;
+		doc.store.pendingDs = null;
+		const placed = Y.encodeStateAsUpdate(doc);
+		const fits = good.filter((u) => !hasPending(fresh([placed, u.bytes])));
+		pending.push(...good.filter((u) => !fits.includes(u)).map((u) => u.name));
+		if (fits.length === good.length) {
+			doc = fresh([placed, ...good.map((u) => u.bytes)]); // never seen: each fits as it is, and the loop must end
+			break;
 		}
-		pending.push(...rest.map((u) => u.name));
-		doc = fresh(good);
+		good = fits;
+		doc = fresh([...root, ...good.map((u) => u.bytes)]);
 	}
 	doc.clientID = pending.length ? Math.floor(Math.random() * (LOADING_CLIENT - 1)) + 1 : clientID;
 	return { doc, pending };
