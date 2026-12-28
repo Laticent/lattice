@@ -729,6 +729,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const stampIntent = React.useCallback((intent: SourceIntent, text: string) => {
 		intentRef.current = { ...intent, text, seq: ++intentSeqRef.current };
 	}, []);
+	/** The live session's `wrote`, declared further down. */
+	const liveWroteRef = React.useRef<(base: string, next: string) => void>(() => {});
 	/** A write that REPLACES the text shown (a load, an AI apply, a settings row, a restore). Bumps
 	 *  the epoch (above). The intent names the change in the undo history. */
 	const setSource = React.useCallback(
@@ -738,6 +740,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// An updater runs on the LATEST text, never on a `source` a pending transition has not caught up with:
 			// React would commit `updater(stale)` first, a text the author never saw, and then rebase.
 			const text = typeof next === 'function' ? next(sourceRef.current) : next;
+			// Into a live session now, while `sourceRef` still says what the write was made on. A load is another deck.
+			if (intent.kind !== 'load' && !intent.onShown && !practiceRef.current) liveWroteRef.current(sourceRef.current, text);
 			sourceRef.current = text;
 			stampIntent(intent, text);
 			setSourceRaw(text);
@@ -5458,6 +5462,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (desktop) revealCraftDock();
 		setActiveAssistant('live');
 	};
+	liveWroteRef.current = live.wrote;
 	// The editor's own writes are already in the shared text; tell the session so it never re-applies them.
 	const onLiveEditorChange = React.useCallback(
 		(next: string, change?: EditorChange) => {
@@ -6973,7 +6978,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const ok = await saveCheckpointDurably(id, cur, 'Before AI chat edit (Auto)', Date.now()).catch(() => false);
 		if (!ok || sourceRef.current !== cur || deckIdRef.current !== id) return false;
 		setCheckpoints(loadCheckpoints(id));
-		setSource(next, { label: 'AI chat edit (Auto)', origin: 'ai' });
+		setSource(next, { label: 'AI chat edit (Auto)', origin: 'ai', onShown: true });
 		noteAiEdit(cur, next);
 		// Undo on the toast, one tap back, as every live change has (design/editorial.md §Studio buttons that commit).
 		showUndo('Applied the chat’s edit.', cur, next);
@@ -6999,7 +7004,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			entry = saved.id ?? NO_ENTRY;
 		}
 		// An entry that fell out of the 25 is not replaced: the deck it held is gone, and a new one would not be it.
-		setSource(next, { label: opts?.step ?? 'AI chat edit', origin: 'ai' });
+		setSource(next, { label: opts?.step ?? 'AI chat edit', origin: 'ai', onShown: true });
 		noteAiEdit(cur, next);
 		goToChunk(Math.max(0, (opts?.slide ?? 1) - 1), { after: next });
 		// The AI edit jumps the preview to the changed slide — reveal a collapsed preview so
@@ -7211,7 +7216,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 													return;
 												}
 												setCheckpoints(saveCheckpoint(deck.id, source, 'Before profile change', Date.now()));
-												setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings' });
+												setSource(next, { label: `Profile → ${profileOverride}`, origin: 'settings', onShown: true });
 												setProfileOverride(null);
 												notify(`Deck now declares profile: ${profileOverride}.`);
 											});

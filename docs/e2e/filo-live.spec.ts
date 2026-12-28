@@ -620,6 +620,59 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a render from bef
 	});
 });
 
+// A click made after a co-editor's change arrived and before the Studio drew it. The Studio works from its newest text, the
+// change included, and the session once worked the click out from the last text drawn, so it typed the change again for
+// everyone (#4630). That moment is a few milliseconds long, so the test holds it open: React asks for each render through a
+// MessagePort, and a held port keeps the renders back until the click, whose own render brings everything.
+const holdRenders = () => {
+	const w = window as unknown as { __holdRenders?: boolean; __releaseRenders?: () => void };
+	const post = MessagePort.prototype.postMessage;
+	const held: (() => void)[] = [];
+	MessagePort.prototype.postMessage = function (this: MessagePort, ...a: unknown[]) {
+		if (w.__holdRenders && a[0] === null) held.push(() => Reflect.apply(post, this, a));
+		else Reflect.apply(post, this, a);
+	} as typeof post;
+	w.__releaseRenders = () => {
+		w.__holdRenders = false;
+		for (const go of held.splice(0)) go();
+	};
+};
+for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a co-editor's change is drawn ${tag}`, () => {
+	test.describe.configure({ timeout: 180_000 });
+	test.skip(({ browserName }) => browserName === 'firefox' && !!process.env.CI && !process.env.FILO_FIREFOX_WEBRTC, 'Firefox on CI runs in the firefox-webrtc job (followups.d/2959-p3-firefox-live-e2e-on-the-bare-runner.md)');
+	test('adds only itself to the shared deck', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info, {}, async (ctx, role) => {
+			if (role === 'host') await ctx.addInitScript(holdRenders);
+		});
+		const { host, guest } = pair;
+		// The Studio's newest text, and the text of its last render (its undo history takes each render's).
+		const texts = () => host.evaluate(() => (window as unknown as { __feybonFiloProbe: () => { source: string; filo: string } }).__feybonFiloProbe());
+		const openSlideMenu = () => host.locator('nav[aria-label="Slide navigator"] button[data-unit]').first().click({ button: 'right' });
+		const duplicate = host.getByRole('menuitem', { name: /^Duplicate/ });
+		// Once with everything drawn: the slide tools load on the first use, and the click below must not wait for them.
+		await openSlideMenu();
+		await duplicate.click();
+		await bothHold(pair, (s) => s.split('# Live deck').length === 3, 'the first copy crossed');
+		await openCompose(guest);
+		await caretInCompose(guest, 3);
+		await openSlideMenu();
+		await duplicate.waitFor();
+		await host.evaluate(() => {
+			(window as unknown as { __holdRenders: boolean }).__holdRenders = true;
+		});
+		await guest.keyboard.insertText(' THEIRS');
+		await expect.poll(async () => (await texts()).source, { message: "witness: the guest's words reached the host" }).toContain('THEIRS');
+		expect((await texts()).filo, 'witness: the host has not drawn them').not.toContain('THEIRS');
+		await duplicate.evaluate((el: HTMLElement) => el.click());
+		await host.evaluate(() => (window as unknown as { __releaseRenders: () => void }).__releaseRenders());
+		const found = async (page: Page) => {
+			const s = await sourceOf(page);
+			return { copies: s.split('# Live deck').length - 1, theirs: s.split('THEIRS').length - 1 };
+		};
+		for (const page of [host, guest]) await expect.poll(() => found(page), "the click was lost, or typed the guest's words again").toEqual({ copies: 3, theirs: 1 });
+	});
+});
+
 // A guest's own tour in a session is a practice run: the shared text is kept aside (`practice.real`) and comes back when
 // the tour ends. A co-editor's change and its undo that reach the guest before its next render must leave the kept-aside
 // text on the undo (live-source-bridge.ts, #3896). The test forces "before its next render" without a hook: it keeps the

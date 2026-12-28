@@ -26,6 +26,8 @@ export interface SourceIntent {
 	readonly after?: number;
 	/** `load` switches documents (never a commit); `history` is Filo's own undo landing. */
 	readonly kind?: 'load' | 'history';
+	/** Worked out from the `source` on screen, not from the newest text: a live session places it when it renders. */
+	readonly onShown?: true;
 }
 
 /** A stamped intent: the text it produced and when it was stamped. */

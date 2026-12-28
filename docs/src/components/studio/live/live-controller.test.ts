@@ -975,6 +975,18 @@ describe('what you share (2026-10-12)', () => {
 				studio = text;
 				feed(text);
 			},
+			/** A Studio write as the shell makes it, on its newest text. Its render comes later. */
+			click(edit: (newest: string) => string) {
+				const next = edit(studio);
+				h.wrote(studio, next);
+				studio = next;
+				return next;
+			},
+			/** The co-editor's edit. */
+			peer(edit: (text: Y.Text) => void) {
+				doc.transact(() => edit(y), 'peer');
+				return y.toString();
+			},
 		};
 	}
 
@@ -1057,6 +1069,47 @@ describe('what you share (2026-10-12)', () => {
 		t.write(x); // a click that gives `x`, while the render of the co-editor's `x` is still to come
 		t.feed(x);
 		expect(t.y.toString()).toBe(xy);
+	});
+
+	it("a click made before a co-editor's change has rendered adds only itself (#4630)", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.peer((y) => y.insert(at, 'X'));
+		t.peer((y) => y.delete(at, 1));
+		const y = t.peer((s) => s.insert(at, 'Y'));
+		const wy = t.click((s) => `${s.slice(0, at)}W${s.slice(at)}`);
+		t.feed(y); // late
+		t.feed(wy);
+		expect(t.y.toString()).toBe(wy);
+		expect(t.studio()).toBe(wy);
+	});
+
+	it('a click on typing and a co-editor change that have not rendered is sent, and a letter typed after it does not replace it', async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		t.peer((y) => y.insert(at, 'X'));
+		const x = t.y.toString();
+		t.peer((y) => y.delete(at, 1));
+		t.type(at, 'n');
+		t.peer((y) => y.insert(at + 1, 'X'));
+		t.click(() => x);
+		expect(t.y.toString()).toBe(x);
+		const z = t.peer((y) => y.insert(at + 1, 'z'));
+		t.feed(z);
+		expect(t.y.toString()).toBe(z);
+		expect(t.studio()).toBe(z);
+	});
+
+	it('a click by a view-only member, or on a text that is not the shared one, is not sent at once', async () => {
+		const t = await typingHost();
+		const before = t.y.toString();
+		expect(t.h.wrote('a practice deck', 'a practice deck, changed')).toBe(false);
+		// biome-ignore lint/suspicious/noExplicitAny: the member's own role, as the session knows it.
+		const { session } = (t.h as any).rt;
+		const state = session.getState();
+		session.getState = () => ({ ...state, me: { ...state.me, role: 'view' } });
+		expect(t.h.wrote(before, `${before}x`)).toBe(false);
+		expect(t.y.toString()).toBe(before);
 	});
 
 	it('with no session, the texts typed are not kept', async () => {

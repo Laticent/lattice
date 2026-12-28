@@ -1801,19 +1801,11 @@ export class LiveController {
 				else {
 					const edit = rebase(base, next, cur);
 					if (edit) {
-						// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
-						// on both sides of it, as each op is one step of Filo's history outside Live.
-						const isolate = this.host.structural?.(next) ?? false;
-						if (isolate) r.um.stopCapturing();
 						// A Studio write makes every shared text seen before it stale as an echo. Kept, one would swallow a
 						// later write that brings the same text back: a write restoring the deck as it was before a delete was
 						// taken for the delete's own echo, and never reached the shared text.
 						this.fromY.clear();
-						r.doc.transact(() => {
-							if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
-							if (edit.insert) r.ytext.insert(edit.from, edit.insert);
-						});
-						if (isolate) r.um.stopCapturing();
+						this.push(r, edit, next);
 					} else {
 						this.host.setSource(cur);
 						this.host.notify("Your change clashed with another edit and wasn't applied.");
@@ -1982,6 +1974,32 @@ export class LiveController {
 	shouldWarnOnUnload(): boolean {
 		const s = this.rt?.session.getState();
 		return !!s && s.isHost && s.stage === 'live' && s.members.length > 1;
+	}
+
+	/**
+	 * A Studio write (a settings row, a slide op, an AI fix), as it is made: it turned `base`, the Studio's newest text,
+	 * into `next`. The shared text holds `base`, so the edit is exact. Left to its render, it was worked out from the last
+	 * text rendered, which a co-editor's change can be ahead of, and typed that change again (#4630). `false`: not taken
+	 * here (no session, a view-only member, a tour's practice deck), and `update()` settles it from the render.
+	 */
+	wrote(base: string, next: string): boolean {
+		const r = this.rt;
+		if (!r || !this.bound || this.landing !== null || r.session.getState().me?.role === 'view' || base !== r.ytext.toString()) return false;
+		const edit = rebase(base, next, base);
+		if (edit) this.push(r, edit, next);
+		return true;
+	}
+
+	private push(r: Runtime, edit: { from: number; to: number; insert: string }, next: string): void {
+		// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
+		// on both sides of it, as each op is one step of Filo's history outside Live.
+		const isolate = this.host.structural?.(next) ?? false;
+		if (isolate) r.um.stopCapturing();
+		r.doc.transact(() => {
+			if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
+			if (edit.insert) r.ytext.insert(edit.from, edit.insert);
+		});
+		if (isolate) r.um.stopCapturing();
 	}
 
 	noteEditorWrite(next: string): void {
