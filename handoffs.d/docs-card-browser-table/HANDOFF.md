@@ -6,9 +6,9 @@ pr: 4692
 role: worker
 desk: none
 tags: []
-line: docs-card-browser-table
+line: card-browser-table
 state: working
-updated: 2026-12-28T12:25:09Z
+updated: 2026-12-28T12:26:48Z
 budget: 0 agent runs (Opus)
 goal: a browser table on every card
 waits_on: none
