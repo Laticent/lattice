@@ -1,0 +1,209 @@
+// The shared text's latest changes, so an edit made on an older text reaches the newest one BY POSITION. Searching for the
+// words around it (text-rebase.ts) can find the wrong place, or none.
+
+/** One replacement: `insert` in place of the characters from `from` to `to`. */
+export type Span = { from: number; to: number; insert: string };
+/** A Yjs text delta: the exact change from one shared text to the next. */
+export type Delta = readonly { retain?: number; insert?: unknown; delete?: number }[];
+
+/** Steps a view keeps: about an hour of steady typing beside an open menu. */
+const MAX_STEPS = 20_000;
+
+const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc00;
+
+/**
+ * The one span where `a` and `b` differ, or null when they are equal. Whole lines put in or taken out are read as starting
+ * at a line start, where the author put them. A character stored as two halves (an emoji) is never cut.
+ */
+export function editOf(a: string, b: string): Span | null {
+	if (a === b) return null;
+	const min = Math.min(a.length, b.length);
+	let p = 0;
+	while (p < min && a.charCodeAt(p) === b.charCodeAt(p)) p++;
+	let s = 0;
+	while (s < min - p && a.charCodeAt(a.length - 1 - s) === b.charCodeAt(b.length - 1 - s)) s++;
+	if (a.length - s === p || b.length - s === p) {
+		// One side of the change is empty, so the same change can be read further left: `x\n|y\n|` is also `|x\ny|\n`.
+		const long = a.length > b.length ? a : b;
+		const size = Math.abs(a.length - b.length);
+		let start = p;
+		while (start > 0 && long[start - 1] !== '\n' && long[start - 1] === long[start - 1 + size]) start--;
+		if (start === 0 || long[start - 1] === '\n') {
+			s += p - start;
+			p = start;
+		}
+	}
+	if (p > 0 && (isLowHalf(a, p) || isLowHalf(b, p))) p--;
+	if (s > 0 && (isLowHalf(a, a.length - s) || isLowHalf(b, b.length - s))) s--;
+	return { from: p, to: a.length - s, insert: b.slice(p, b.length - s) };
+}
+
+/** A delta as single insertions and deletions, each placed in the text the ones before it left. */
+function stepsOf(delta: Delta): Span[] {
+	const steps: Span[] = [];
+	let at = 0;
+	for (const op of delta) {
+		if (op.retain) at += op.retain;
+		else if (typeof op.insert === 'string') {
+			steps.push({ from: at, to: at, insert: op.insert });
+			at += op.insert.length;
+		} else if (op.delete) steps.push({ from: at, to: at + op.delete, insert: '' });
+	}
+	return steps;
+}
+
+/**
+ * Edit `e` and step `s` were both made on one text. Each as it reads once the other is in, or null when they clash: someone
+ * else's words are inside what `e` removes, or the place `e` writes at is gone.
+ */
+function pass(e: Span, s: Span): { edit: Span; step: Span } | null {
+	const grown = e.insert.length - (e.to - e.from);
+	const moved = (x: Span, by: number): Span => ({ from: x.from + by, to: x.to + by, insert: x.insert });
+	if (s.insert) {
+		// At one place, theirs goes first, except before whole lines of mine: those belong to the line above them.
+		const mineFirst = e.from === e.to && e.insert.endsWith('\n') && !e.insert.startsWith('\n');
+		if (s.from < e.from || (s.from === e.from && !mineFirst)) return { edit: moved(e, s.insert.length), step: s };
+		return s.from < e.to ? null : { edit: e, step: moved(s, grown) };
+	}
+	if (s.to <= e.from) return { edit: moved(e, s.from - s.to), step: s };
+	if (s.from >= e.to) return { edit: e, step: moved(s, grown) };
+	// They overlap. Two removals join; anything I write in place of words they removed has lost its place.
+	if (e.insert) return null;
+	const from = Math.min(e.from, s.from);
+	const left = Math.max(0, e.from - s.from);
+	const right = Math.max(0, s.to - e.to);
+	const mine = Math.max(0, s.from - e.from) + Math.max(0, e.to - s.to);
+	return { edit: { from, to: from + mine, insert: '' }, step: { from, to: from + left + right, insert: '' } };
+}
+
+/**
+ * What one writer works from: the text it shows, and the steps from that text to the newest shared one. The screen, Compose,
+ * the Terms list and an open slide menu each have their own, and can each be behind by a different amount.
+ */
+export class View {
+	private constructor(
+		readonly text: string,
+		private steps: Span[] | null,
+	) {}
+
+	static of(text: string, steps: readonly Span[] = []): View {
+		return new View(text, [...steps]);
+	}
+
+	copy(): View {
+		return new View(this.text, this.steps && [...this.steps]);
+	}
+
+	/** A shared change. Past `MAX_STEPS` the view is given up, and its next write is refused. */
+	add(steps: readonly Span[]): void {
+		if (!this.steps) return;
+		if (this.steps.length + steps.length > MAX_STEPS) this.steps = null;
+		else this.steps.push(...steps);
+	}
+
+	/** `next`, made on this view's text, as an edit of the newest text, and the view its writer then has. Null: they clash. */
+	place(next: string): { edit: Span | null; after: View } | null {
+		if (!this.steps) return null;
+		const mine = editOf(this.text, next);
+		if (!mine) return { edit: null, after: this };
+		let edit = mine;
+		const rest: Span[] = [];
+		for (const s of this.steps) {
+			const both = pass(edit, s);
+			if (!both) return null;
+			edit = both.edit;
+			rest.push(both.step);
+		}
+		return { edit, after: new View(next, rest) };
+	}
+
+	/** Where the characters from `from` to `to` are in the newest text, or null when they are all gone. Words put in at `from` go before them. */
+	find(from: number, to: number): number | null {
+		if (!this.steps) return null;
+		let a = from;
+		let b = to;
+		for (const s of this.steps) {
+			const n = s.insert.length;
+			if (n) {
+				if (s.from <= a) a += n;
+				if (s.from < b) b += n;
+			} else {
+				a -= Math.max(0, Math.min(a, s.to) - s.from);
+				b -= Math.max(0, Math.min(b, s.to) - s.from);
+				if (a >= b) return null;
+			}
+		}
+		return a;
+	}
+}
+
+/**
+ * The shared text's changes since the oldest text that can still be on screen, and what each writer shows meanwhile. A writer
+ * that keeps its own words (Compose, the Terms list) shows what it wrote until the Studio draws a text that holds it.
+ */
+export class TextCarry {
+	private log: { text: string; steps: Span[] }[] = [];
+	/** Changes so far. */
+	private count = 0;
+	/** By writer: what it shows, and the change that has to be drawn before it shows the Studio's text again. */
+	private views = new Map<string, { view: View; until: number }>();
+
+	/** The shared text on screen. */
+	screen: string;
+	/** The one on screen before it: a pane can take one more draw to follow (the Terms list builds its rows after it). */
+	private before: string;
+
+	constructor(public newest: string) {
+		this.screen = newest;
+		this.before = newest;
+	}
+
+	/** The shared text changed to `text`. */
+	changed(delta: Delta, text: string): void {
+		const steps = stepsOf(delta);
+		this.log.push({ text: this.newest, steps });
+		this.count++;
+		for (const { view } of this.views.values()) view.add(steps);
+		this.newest = text;
+	}
+
+	/**
+	 * The Studio has drawn `text`, so nothing older than the text before it is still in use. A text that came back (a letter typed, then deleted)
+	 * counts as its FIRST time: the texts in between can still have a render to come (#4614).
+	 */
+	drawn(text: string): void {
+		const at = this.first(text);
+		if (at < 0) return;
+		if (text !== this.screen) {
+			this.before = this.screen;
+			this.screen = text;
+		}
+		const done = this.count - this.log.length + at;
+		this.log.splice(0, Math.min(at, Math.max(0, this.first(this.before))));
+		for (const [who, v] of this.views) if (v.until <= done) this.views.delete(who);
+	}
+
+	private first(text: string): number {
+		const at = this.log.findIndex((x) => x.text === text);
+		return at < 0 && text === this.newest ? this.log.length : at;
+	}
+
+	/** What `text`'s writer works from: a shared text that can still be on screen, or a writer's own. Undefined for any other. */
+	viewOf(text: string): View | undefined {
+		if (text === this.newest) return View.of(text);
+		const at = this.log.findLastIndex((x) => x.text === text);
+		if (at >= 0) return View.of(text, this.log.slice(at).flatMap((x) => x.steps));
+		for (const { view } of this.views.values()) if (view.text === text) return view;
+	}
+
+	/** `who` shows `view` until its write, the newest change, is drawn. */
+	wrote(who: string, view: View): void {
+		this.views.set(who, { view: view.copy(), until: this.count });
+	}
+
+	/** Something opened on `text` acts on it later, however much is drawn meanwhile. */
+	pin(who: string, text: string): void {
+		const view = this.viewOf(text);
+		if (view) this.views.set(who, { view: view.copy(), until: Number.POSITIVE_INFINITY });
+	}
+}

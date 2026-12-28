@@ -66,6 +66,11 @@ class Made extends LiveController {
 		super(...args);
 		made.push(this);
 	}
+	/** One render of the Studio: on screen, then fed (use-live-session.ts, its two effects). */
+	override update(d: LiveDeps) {
+		this.drawn(d.source);
+		super.update(d);
+	}
 }
 
 const deps = (deckId: string, over: Partial<LiveDeps> = {}): LiveDeps => ({ source: '# Q3 Board Review\n', deckId, deckTitle: 'Q3 Board Review', slideCount: 1, theme: 'indaco', mode: 'light', activeSlide: 0, records: NO_RECORDS, siteTheme: null, panel: null, view: 'compose', presenting: false, asking: false, comments: [], ...over });
@@ -382,9 +387,9 @@ describe('LiveController (second-round trio)', () => {
 		};
 		hostShell.currentSource = () => studio;
 		// The guest's change, then its undo, both before the host's render with the change reaches its controller.
-		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		g.collab()?.write(before, `${before}blip\n`);
 		await until(() => studio.includes('blip'), h, g);
-		g.update(deps('shared-deck', { source: before }));
+		g.collab()?.write(`${before}blip\n`, before);
 		await until(() => shared(h) === before, h, g);
 		await settle(h, g);
 		expect(studio, "the host's Studio was left showing the undone change").toBe(before);
@@ -408,9 +413,9 @@ describe('LiveController (second-round trio)', () => {
 		hostShell.setSource = bridge.setSource;
 		hostShell.currentSource = bridge.currentSource;
 		// The guest's change, then its undo, both mirrored into the host before the host renders.
-		g.update(deps('shared-deck', { source: `${before}blip\n` }));
+		g.collab()?.write(before, `${before}blip\n`);
 		await until(() => shared(h).includes('blip'), h, g);
-		g.update(deps('shared-deck', { source: before }));
+		g.collab()?.write(`${before}blip\n`, before);
 		await until(() => shared(h) === before, h, g);
 		await settle(h, g);
 		for (const u of queued.splice(0)) practice = u(practice);
@@ -931,17 +936,18 @@ describe('what you share (2026-10-12)', () => {
 		await until(() => yOf(h).toString().endsWith('peer\n'), h, g);
 		const withPeer = yOf(h).toString();
 		h.update(deps('host-deck', { source: withPeer })); // the shell mirrors the peer's edit
-		h.update(deps('host-deck', { source: `${withPeer}deleted\n` })); // an op
-		h.update(deps('host-deck', { source: withPeer })); // its Undo: the text from before
+		h.collab()?.write(withPeer, `${withPeer}deleted\n`); // an op
+		h.update(deps('host-deck', { source: `${withPeer}deleted\n` }));
+		h.collab()?.write(`${withPeer}deleted\n`, withPeer); // its Undo: the text from before
 		await until(() => yOf(g).toString() === withPeer, h, g);
 		expect(yOf(h).toString()).toBe(withPeer);
 	});
 
 	/** A host whose Studio is kept as the shell keeps it: the newest text in a ref, and renders that reach the session late. */
 	async function typingHost() {
-		const { h } = await hostSession();
+		const { h, notes } = await hostSession();
 		// biome-ignore lint/suspicious/noExplicitAny: tests reach the private runtime's shared text.
-		const { ytext: y, doc } = (h as any).rt as { ytext: Y.Text; doc: Y.Doc };
+		const { ytext: y, doc, session } = (h as any).rt as { ytext: Y.Text; doc: Y.Doc; session: { getState: () => { me: object } } };
 		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
 		const hostShell = (h as any).host as LiveHost;
 		let studio = y.toString();
@@ -950,42 +956,36 @@ describe('what you share (2026-10-12)', () => {
 		};
 		hostShell.currentSource = () => studio;
 		const feed = (source: string) => h.update(deps('host-deck', { source }));
+		feed(studio);
 		return {
 			h,
 			y,
 			doc,
+			notes,
 			feed,
 			studio: () => studio,
-			/** A letter typed in Source: the editor writes the shared text, then says so. */
-			type(at: number, ch: string) {
-				y.insert(at, ch);
-				studio = y.toString();
-				h.noteEditorWrite(studio);
-				return studio;
+			/** Text typed in Source: the editor writes the shared text. */
+			type(at: number, text: string) {
+				y.insert(at, text);
+				return y.toString();
 			},
 			/** Text deleted in Source. */
 			erase(at: number, n: number) {
 				y.delete(at, n);
-				studio = y.toString();
-				h.noteEditorWrite(studio);
-				return studio;
+				return y.toString();
 			},
-			/** A write from outside the editor: a settings row, an undo notice. */
-			write(text: string) {
-				studio = text;
-				feed(text);
-			},
-			/** A Studio write as the shell makes it, on its newest text. Its render comes later. */
-			click(edit: (newest: string) => string) {
-				const next = edit(studio);
-				h.wrote(studio, next);
-				studio = next;
-				return next;
+			/** A Studio write as the shell makes it: `edit` of the text `on` (the newest one, unless it says). True when it went in. */
+			click(edit: (on: string) => string, on = studio, who?: string) {
+				return !!h.collab()?.write(on, edit(on), who);
 			},
 			/** The co-editor's edit. */
 			peer(edit: (text: Y.Text) => void) {
 				doc.transact(() => edit(y), 'peer');
 				return y.toString();
+			},
+			viewOnly() {
+				const state = session.getState();
+				session.getState = () => ({ ...state, me: { ...state.me, role: 'view' } });
 			},
 		};
 	}
@@ -1004,71 +1004,29 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.y.toString()).toBe(abcd);
 	});
 
-	it('a write that brings back a text just typed is an edit, not a late render, and typing goes on after it', async () => {
+	it('a letter typed and deleted before either has rendered is not typed again by the render of it', async () => {
 		const t = await typingHost();
-		const a = t.type(t.y.length, 'a');
-		const ab = t.type(t.y.length, 'b');
-		const abc = t.type(t.y.length, 'c');
-		t.feed(a); // a late render: `ab` and `abc` stay known
-		t.feed(abc); // the shell renders the newest text before a click or a shortcut acts (`catchUpEditor`)
-		t.write(ab);
-		expect(t.y.toString(), 'the write was taken for a late render and dropped').toBe(ab);
-		const abd = t.type(t.y.length, 'd');
-		t.feed(abd);
-		expect(t.y.toString()).toBe(abd);
-	});
-
-	it('a write that brings back a text typed and deleted is sent, once everything has rendered', async () => {
-		// The text ends where the last feed had it, so nothing seems to have changed; `xy` still known then would swallow the write.
-		const t = await typingHost();
+		const before = t.studio();
 		const x = t.type(t.y.length, 'x');
-		const xy = t.type(t.y.length, 'y');
-		t.feed(x); // late
 		t.erase(t.y.length - 1, 1);
-		t.feed(x);
-		t.write(xy);
-		expect(t.y.toString()).toBe(xy);
-	});
-
-	it("a write that brings back a co-editor's change they took back is sent", async () => {
-		const t = await typingHost();
-		const at = t.y.length;
-		t.doc.transact(() => t.y.insert(at, 'x'), 'peer');
-		const off = t.y.toString();
-		t.doc.transact(() => t.y.insert(at + 1, 'ON'), 'peer');
-		const on = t.y.toString();
-		t.feed(off); // late
-		t.doc.transact(() => t.y.delete(at + 1, 2), 'peer');
-		t.feed(off);
-		t.write(on);
-		expect(t.y.toString()).toBe(on);
-	});
-
-	it("a write that brings back a co-editor's change is sent, also before its removal has rendered", async () => {
-		const t = await typingHost();
-		const at = t.y.length;
-		t.doc.transact(() => t.y.insert(at, 'x'), 'peer');
-		const x = t.y.toString();
-		t.doc.transact(() => t.y.insert(at + 1, 'ON'), 'peer');
-		const on = t.y.toString();
+		t.feed(before); // another render of the text on screen, which is also the newest text
 		t.feed(x); // late
-		t.doc.transact(() => t.y.delete(at + 1, 2), 'peer');
-		t.write(on);
+		expect(t.y.toString()).toBe(before);
+	});
+
+	it("a click that brings back a text seen before is sent, and its own render, or a co-editor's late one, adds nothing", async () => {
+		const t = await typingHost();
+		const at = t.y.length;
+		const x = t.peer((y) => y.insert(at, 'x'));
+		const on = t.peer((y) => y.insert(at + 1, 'ON'));
+		t.feed(x); // late
+		t.peer((y) => y.delete(at + 1, 2));
+		t.click(() => on);
+		expect(t.y.toString()).toBe(on);
+		t.feed(x);
 		t.feed(on);
 		expect(t.y.toString()).toBe(on);
 		expect(t.studio()).toBe(on);
-	});
-
-	it('a late render is not a write that brings its text back: nothing is typed twice', async () => {
-		const t = await typingHost();
-		const at = t.y.length;
-		t.doc.transact(() => t.y.insert(at, 'X'), 'peer');
-		const x = t.y.toString();
-		t.doc.transact(() => t.y.insert(at + 1, 'Y'), 'peer');
-		const xy = t.y.toString();
-		t.write(x); // a click that gives `x`, while the render of the co-editor's `x` is still to come
-		t.feed(x);
-		expect(t.y.toString()).toBe(xy);
 	});
 
 	it("a click made before a co-editor's change has rendered adds only itself (#4630)", async () => {
@@ -1077,50 +1035,90 @@ describe('what you share (2026-10-12)', () => {
 		t.peer((y) => y.insert(at, 'X'));
 		t.peer((y) => y.delete(at, 1));
 		const y = t.peer((s) => s.insert(at, 'Y'));
-		const wy = t.click((s) => `${s.slice(0, at)}W${s.slice(at)}`);
+		t.click((s) => `${s.slice(0, at)}W${s.slice(at)}`);
+		const wy = t.studio();
 		t.feed(y); // late
 		t.feed(wy);
+		expect(wy).toContain('WY');
 		expect(t.y.toString()).toBe(wy);
 		expect(t.studio()).toBe(wy);
 	});
 
-	it('a click on typing and a co-editor change that have not rendered is sent, and a letter typed after it does not replace it', async () => {
+	it("a change made on the text on screen keeps a co-editor's words that have not reached it", async () => {
 		const t = await typingHost();
-		const at = t.y.length;
-		t.peer((y) => y.insert(at, 'X'));
-		const x = t.y.toString();
-		t.peer((y) => y.delete(at, 1));
-		t.type(at, 'n');
-		t.peer((y) => y.insert(at + 1, 'X'));
-		t.click(() => x);
-		expect(t.y.toString()).toBe(x);
-		const z = t.peer((y) => y.insert(at + 1, 'z'));
-		t.feed(z);
-		expect(t.y.toString()).toBe(z);
-		expect(t.studio()).toBe(z);
+		const seen = t.studio();
+		t.peer((y) => y.insert(0, 'THEIRS\n'));
+		expect(t.click((s) => `${s}mine\n`, seen)).toBe(true);
+		expect(t.studio()).toBe(`THEIRS\n${seen}mine\n`);
 	});
 
-	it('a click by a view-only member, or on a text that is not the shared one, is not sent at once', async () => {
+	it('a writer that keeps its own words writes on what it shows: a list saved twice is in the deck once', async () => {
 		const t = await typingHost();
-		const before = t.y.toString();
-		expect(t.h.wrote('a practice deck', 'a practice deck, changed')).toBe(false);
-		// biome-ignore lint/suspicious/noExplicitAny: the member's own role, as the session knows it.
-		const { session } = (t.h as any).rt;
-		const state = session.getState();
-		session.getState = () => ({ ...state, me: { ...state.me, role: 'view' } });
-		expect(t.h.wrote(before, `${before}x`)).toBe(false);
+		const seen = t.studio();
+		const saved = `${seen}mine\n`;
+		t.peer((y) => y.insert(0, 'THEIRS\n'));
+		t.click(() => saved, seen, 'terms');
+		t.click(() => saved, saved, 'terms');
+		t.click((s) => `${s}more\n`, saved, 'terms');
+		expect(t.studio()).toBe(`THEIRS\n${saved}more\n`);
+	});
+
+	it("a write over words a co-editor just changed is refused, and says so: the co-editor's words stay", async () => {
+		const t = await typingHost();
+		const seen = t.studio();
+		const theirs = t.peer((y) => y.insert(6, 'THEIRS'));
+		expect(t.click(() => '# Mine\n', seen)).toBe(false);
+		expect(t.studio()).toBe(theirs);
+		expect(t.notes.at(-1)).toMatch(/clashed/);
+	});
+
+	it('nothing a view-only member writes is sent', async () => {
+		const t = await typingHost();
+		const before = t.studio();
+		t.viewOnly();
+		expect(t.click((s) => `${s}x`)).toBe(false);
+		t.feed(`${before}y`);
 		expect(t.y.toString()).toBe(before);
+		expect(t.studio()).toBe(before);
 	});
 
-	it('with no session, the texts typed are not kept', async () => {
+	it('a text the Studio draws that no writer sent is taken as a change to the text it drew before', async () => {
 		const t = await typingHost();
-		t.h.leaveNow();
-		for (let i = 0; i < 5; i++) t.h.noteEditorWrite(`deck ${i}`);
-		// biome-ignore lint/suspicious/noExplicitAny: the texts a session holds on to, each the size of the deck.
-		expect((t.h as any).fromY.size).toBe(0);
+		const seen = t.studio();
+		t.peer((y) => y.insert(0, 'THEIRS\n'));
+		t.feed(`${seen}typed while the session started\n`);
+		expect(t.studio()).toBe(`THEIRS\n${seen}typed while the session started\n`);
 	});
 
-	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, and a later write is sent', async () => {
+	it('names a slide on screen by its number in the newest text', async () => {
+		const SEP = '\n\n---\n\n';
+		const t = await typingHost();
+		t.click(() => ['# One\n\n1', '# Two\n\n2', '![photo](a.png)', '# Four\n\n4'].join(SEP));
+		t.feed(t.studio());
+		const now = (i: number) => t.h.collab()?.slideNow(i);
+		const put = (before: string, text: string) => t.peer((y) => y.insert(y.toString().indexOf(before), text));
+		expect([now(0), now(1), now(2), now(3)]).toEqual([0, 1, 2, 3]);
+		put('# Two', `# New${SEP}`);
+		expect([now(0), now(1), now(2), now(3)], 'a slide added above').toEqual([0, 2, 3, 4]);
+		put('# Two', `above the heading${SEP}`);
+		expect(now(1), 'split above its heading: the half with the heading').toBe(3);
+		put('\n\n2', ' and a half');
+		put('Two', 'Number ');
+		expect(now(1), 'its heading edited').toBe(3);
+		t.peer((y) => {
+			const at = y.toString().indexOf('# Number Two and a half');
+			y.delete(at, '# Number Two and a half'.length);
+			y.insert(at, '# Second');
+		});
+		expect(now(1), 'its heading written anew').toBe(3);
+		t.peer((y) => {
+			const at = y.toString().indexOf('# Four');
+			y.delete(at, y.length - at);
+		});
+		expect([now(2), now(3)], 'a slide with no heading, and one deleted').toEqual([4, -1]);
+	});
+
+	it('two people typing and deleting in Source while renders land late, over many random orders: a render adds nothing, and a write is sent', async () => {
 		let seed = 1;
 		const rnd = (n: number) => {
 			seed = (seed + 0x6d2b79f5) | 0; // mulberry32
@@ -1178,7 +1176,7 @@ describe('what you share (2026-10-12)', () => {
 			if (t.y.toString() !== t.studio()) wrong.push(`run ${run}: the Studio and the shared text differ`);
 			// Everything has rendered: a write that brings back any text seen in this run is a real one.
 			const back = seen[rnd(seen.length)];
-			t.write(back);
+			t.click(() => back);
 			if (t.y.toString() !== back) wrong.push(`run ${run}: a write was dropped`);
 		}
 		expect(wrong).toEqual([]);

@@ -84,10 +84,16 @@ export type LiveHost = {
 	applyComments?: (deckId: string, set: Array<{ id: string; slide: number; author: string; body: string; createdAt: number; resolved: boolean; owner: string; sharedBy?: string }>, del: Array<{ id: string; owner: string }>, me: string | null) => void;
 };
 
+/** What the shell hands the session each render: its state, and what the session may do to it. */
+export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notifyAction'>;
+
 /** What the editor needs to bind to the shared text. `key` changes when it must rebuild. */
+/** `write` puts a Studio change into the shared text: `next`, made on the text `on` (live-controller.ts). `shows` is the
+ *  text on screen, `slideNow` the number a slide on it has in the newest text (-1 when it is gone, which the session has
+ *  then said), and `pin` keeps a text a gallery opened on. */
 /** `undo` / `redo` step this browser's own changes in the session (the binding's Y.UndoManager), for
  *  the Studio root's ⌘Z when focus is outside the editor (Filo note §6.2). */
-export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean };
+export type LiveCollab = { extension: Extension; key: string; readOnly: boolean; seed: () => string; isPeer: (tr: Transaction) => boolean; look: LiveLook | null; records: LiveRecords; undo: () => boolean; redo: () => boolean; write: (on: string, next: string, who?: string) => boolean; shows: () => string; slideNow: (i: number, text?: string) => number; pin: (text: string) => void };
 
 const read = (s: Storage, k: string): string | null => {
 	try {
