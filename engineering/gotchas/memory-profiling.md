@@ -62,26 +62,40 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Commits** — `6a6b8c28`. Example:
   `engineering/decisions/2026-07-21-studio-compose-listener-leak.md` (compose/insert).
 
-## WebKit's memory keeps rising as a grid recycles iframes, with nothing on the page
+## WebKit memory grows under Playwright and not without it
 
-- **Symptom** — a windowed grid of preview iframes is doing its job (few frames alive,
-  the count flat), and resident memory still climbs the longer you browse. On iOS the tab
-  is eventually discarded and reloads. Chromium shows none of it.
-- **Cause** — WebKit does not reclaim a torn-down iframe document. Measured in isolation,
-  five cycles of "create 16 engine frames, destroy them all, idle 12s", each reading taken
-  with ZERO frames alive: Chromium 170 → 86 → 87 → 79 → 78 MB (flat), WebKit 149 → 230 →
-  282 → 401 → 442 MB (monotone). The cost is per document ever CREATED, so a window that
-  recycles harder pays MORE, and no budget can help.
-- **Mitigation** — stop destroying documents. Hold a fixed pool of frames and re-point
-  them: `docs/src/components/studio/preview-pool.tsx`. Re-pointing is nearly free because
-  `single-slide-render.ts`'s render signature excludes the markdown, so the same iframe and
-  realm are patched (WebKit over five swap rounds: recreate 175 → 603, re-point 197 → 213).
-  Throttle the re-points — one arriving while the previous write is in flight falls through
-  to a full `srcdoc` write and mints the realm you were avoiding.
-- **Triggered by** — any grid that mounts and unmounts preview iframes as you scroll.
-- **Removable when** — WebKit reclaims detached documents. Not a bug we can fix.
-- **Commits** — deep dive:
-  `engineering/decisions/2026-09-13-gallery-preview-memory.md` §4c.
+- **Symptom** — in Playwright's WebKit, memory climbs each time you repeat a step (switch decks, export a PDF, create and
+  remove iframes) more than it does with nothing attached, even after WebKit's own low-memory warning. A heap snapshot
+  shows dozens of old `HTMLDocument` and `Window` objects.
+- **Cause** — the inspector Playwright attaches. Its objects (`InjectedScriptHost`, `CommandLineAPIHost`) hold the windows
+  of closed frames, and its network domain keeps copies of what the page loads. Private memory of the page process, MB,
+  Linux WebKit, 2026-12-28:
+
+  | | Nothing attached | Under Playwright |
+  |---|---|---|
+  | 16 iframes with a 2 MB stylesheet, made and removed, five rounds | 224, 329, 117, 228, 332 | 222, 309, 377, 447, 516 |
+  | Studio, after 0, 4, 8 and 12 round trips to another deck | 450, 469, 487, 479 | 448, 533, 641, 746 |
+
+  The iframe rows were read ten seconds after each round (two more
+  runs without Playwright: 223, 329, 117, 228, 240, and 118, 121, 127, 128, 131 with the tool as committed). The
+  Studio rows were read after a low-memory warning, one run each, with Playwright's network inspection already switched
+  off. Both came from one-off scripts that this tool replaces. WebKit alone does release a removed frame, just not at once.
+- **Mitigation** — measure memory with nothing attached: `npm run browser-memory` starts WebKit, Chromium or
+  Firefox by hand and the page drives itself. In WebKit its `warn` step sends a low-memory warning,
+  which makes WebKit drop caches. One reading proves little: the same build read 1,159, 1,183 and
+  1,905 MB after a warning in three runs. Compare at least three runs a side, both builds at the same time.
+- **Still true** — a fixed pool of preview frames (`docs/src/components/studio/preview-pool.tsx`) is worth having: it makes
+  far fewer documents (11 against about 160 in a full browse of the gallery). Throttle the re-points: one that arrives while
+  the last write is in flight becomes a full new document.
+- **Check what was refused** — a production build served on localhost names feybon.com in its security policy, not localhost.
+  Once the Studio's service worker is running, Firefox then refuses the previews' script and a font, so the run measures a
+  page that is not the real one (Playwright with `serviceWorkers: 'block'` does not show it). The tool names its own
+  address in that policy and prints whatever the policy still refuses. A comparison counts only when both sides print none.
+- **Triggered by** — any memory figure for WebKit taken through Playwright, `launchServer` included.
+- **Removable when** — never while an inspector is attached.
+- **Commits** — issue #4591. It corrects an entry here that said WebKit never releases a removed iframe document
+  (149 to 442 MB over five rounds, read through Playwright), and
+  `engineering/decisions/2026-09-13-gallery-preview-memory.md` §4c, which introduced it.
 
 ## A 4K slide frame costs memory at its own size, not its on-screen size (WebKit)
 
@@ -111,8 +125,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   its display-sized slot (`frameSlot`, `fadeInSlot`) with its own opacity set in one step; Present hides the editor's
   preview (`display: none`, StudioShell `presentOpen`); Guide steps its dims' opacity in script; the Underpainting brush
   carries no standing `will-change`. `docs/e2e/present-frame-memory.spec.ts` and `player-screen-canvas.spec.ts` hold
-  them. Measure WebKit memory per browser (`launchServer` and its child processes), never with a machine-wide `pgrep`:
-  another session's WebKit swings a sum by hundreds of MB. There is no memory signal to detect instead: iOS Safari has
+  them. Measure WebKit memory with `npm run browser-memory`, which counts its own browser's processes only: another
+  session's WebKit swings a machine-wide `pgrep` sum by hundreds of MB. The figures above were read through Playwright
+  and have not been repeated without it. There is no memory signal to detect instead: iOS Safari has
   no `navigator.deviceMemory`, `performance.memory` or `measureUserAgentSpecificMemory`.
 - **Triggered by** — anything animated or `will-change` inside a slide document, or on the slide's iframe, on a deck
   larger than the screen.
