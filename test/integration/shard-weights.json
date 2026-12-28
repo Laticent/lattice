@@ -5,6 +5,7 @@
   "test/integration/export/calco-crop-policy.test.js": 12.5,
   "test/integration/export/calco-focus-column.test.js": 0.8,
   "test/integration/export/calco-logo.test.js": 3,
+  "test/integration/export/calco-lost-words.test.js": 13.5,
   "test/integration/export/calco-pseudo.test.js": 3,
   "test/integration/export/calco-reader.test.js": 3.7,
   "test/integration/export/calco-redteam.test.js": 3.2,

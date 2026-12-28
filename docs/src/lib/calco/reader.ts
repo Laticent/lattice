@@ -422,6 +422,9 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 	// The chips whose words were ALL placed as text: only those leave the picture (decided in the shapes pass).
 	let chipEls = new Set<Element>();
 	const range = doc.createRange();
+	// The boxes of a range that hold ink. In Safari on an iPhone a word that follows a line break has an empty box first, at the end of
+	// the line above: read as the word's own, it dropped the word from the file (#4698).
+	const inkBoxes = (of: Range) => Array.from(of.getClientRects()).filter((q) => q.width > 0 && q.height > 0);
 	const sectionRect = { left: origin.left, top: origin.top, right: origin.right, bottom: origin.bottom };
 	type Clip = { left: number; top: number; right: number; bottom: number };
 	const intersect = (a: Clip, b: Clip): Clip | null => {
@@ -580,10 +583,9 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 		while ((m = re.exec(value))) {
 			range.setStart(node, m.index);
 			range.setEnd(node, m.index + m[0].length);
-			const rects = range.getClientRects();
+			const rects = inkBoxes(range);
 			if (!rects.length) continue;
 			const r = rects[0];
-			if (!(r.width > 0 && r.height > 0)) continue;
 			// A word broken across two lines (overflow-wrap, hyphenation) cannot be one run in a
 			// box whose lines are fixed: the paragraph stays in the picture.
 			for (let k = 1; k < rects.length; k++) if (Math.abs(rects[k].top - r.top) > r.height / 2) unplaceable.add(block);
@@ -3072,7 +3074,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 		for (const wd of kept) {
 			probe.setStart(wd.node, wd.start);
 			probe.setEnd(wd.node, wd.end);
-			const r = probe.getClientRects()[0];
+			const r = inkBoxes(probe)[0];
 			if (!r || Math.abs((r.left - now.left) / k - wd.x) > 0.5 || Math.abs((r.top - now.top) / k - wd.y) > 0.5) {
 				undo();
 				return false;
