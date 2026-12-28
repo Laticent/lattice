@@ -4304,7 +4304,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// The tour pressed the rail itself, so it moved the mark; put the visitor's back.
 				setLastPane(was.lastPane ?? null);
 				setView(was.view);
-				setEditMode(was.editMode);
+				// Only when the tour moved it: a repeated pick is saved, and this one is not the author's (another tab may have chosen).
+				if (was.editMode !== editModeRef.current) setEditMode(was.editMode);
 				setShareOpen(false);
 				setWorkspaceOpen(false);
 				setHistoryOpen(false);

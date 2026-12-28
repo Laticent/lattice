@@ -21,6 +21,11 @@ async function press(page: Page, name: string, buttons = page.getByRole('button'
 	});
 }
 
+/** The editor the author's settings hold: the one the next load opens. */
+function savedEditor(page: Page): Promise<string | undefined> {
+	return page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-settings') ?? '{}').editMode);
+}
+
 /** The Studio is up: the slide pills and the editor show, the typed text is in it, and no Reload card covers them. */
 async function expectStudioUp(page: Page): Promise<void> {
 	await expect(railButtons(page).first()).toBeVisible({ timeout: 30_000 });
@@ -152,6 +157,11 @@ const composeFailsAlone = async ({ page }: { page: Page }) => {
 		await page.reload({ waitUntil: 'domcontentloaded' });
 		await expectNotice(page, "Compose couldn't open.");
 		await expectStudioUp(page);
+		// Compose is still the saved choice. Picking Source, already on screen, has to be kept as one. By its group: just
+		// after a load the page still holds the pre-paint copy of this toggle, which does nothing.
+		expect(await savedEditor(page)).toBe('compose');
+		await press(page, 'Source', page.getByRole('group', { name: 'Writing mode' }).locator('[data-edit-seg="source"]'));
+		await expect.poll(() => savedEditor(page)).toBe('source');
 	} finally {
 		server.closeAllConnections();
 		server.close();
