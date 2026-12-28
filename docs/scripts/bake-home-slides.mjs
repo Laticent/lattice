@@ -48,7 +48,7 @@ import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
 import { hoistDefs, restoreDefs } from '../src/components/landing/bake-defs.mjs';
 import { BAKE_GZ_CEILING, gzBytes, overCeiling } from './lib/bake-ceiling.mjs';
-import { notInert } from './lib/bake-inert.mjs';
+import { notInert, readMarkup } from './lib/bake-inert.mjs';
 import { chromePath } from './lib/chrome-path.mjs';
 import { allowedPixels, pixelsOff, withinSlack } from './lib/pixel-slack.mjs';
 import { serveDist } from './lib/serve-dist.mjs';
@@ -699,9 +699,10 @@ async function main() {
 		for (const [id, doc] of Object.entries(drawn)) {
 			if (restoreDefs(shared.slides[id], shared.defs) !== doc) fail(`${id}: the document the page rebuilds from the shared texture definitions is not the one the gates passed`);
 		}
-		// The page writes these into frames that run no script. Hold the file to that too (HARD RULE #22).
-		for (const [name, markup] of [['the shared texture definitions', shared.defs], ...Object.entries(shared.slides)]) {
-			const runs = notInert(name, markup, sanitizeStyleText);
+		// The page writes these documents into frames that run no script. Hold them to that too, whole, as the page
+		// rebuilds them, and the shared block on its own (HARD RULE #22).
+		for (const [name, markup] of [['the shared texture definitions', shared.defs], ...Object.entries(drawn)]) {
+			const runs = notInert(name, await page.evaluate(readMarkup, markup), sanitizeStyleText);
 			if (runs) fail(`${runs}; nothing in a baked frame may run`);
 		}
 		const bake = { v: 3, css: sanitizeStyleText(absCss), defs: shared.defs, slides: shared.slides, palettes: [...blocks.keys()] };
