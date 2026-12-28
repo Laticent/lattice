@@ -349,10 +349,10 @@ test('a blank slide in a deck with a front matter header and page numbers is a t
  * reader's input can release it.
  * THE CALLER INSTALLS THE CLOCK BEFORE THE PAGE LOADS (`page.clock.install()` before `openExplore`). Playwright installs
  * its clock on the first clock call. Made here, after load, that call skips any frame that is mid-navigation or has no
- * script context yet, without an error. If that frame keeps its document, the call's next step throws `Cannot read
- * properties of undefined (reading 'controller')` there (nightly 2026-12-28, shard 14; `engineering/testing.md`, "a first clock call after load").
- * Installed first, the clock arrives with every document. It fakes the same globals the late call faked, and both run
- * at real speed until `setFixedTime`.
+ * script context yet, without an error. If that frame keeps its document, the next clock step there throws `Cannot read
+ * properties of undefined (reading 'controller')` (nightly 2026-12-28, shard 14; `engineering/testing.md`, "a first clock call after load").
+ * Installed first, the clock arrives with every document. It fakes the same globals the late call faked, from the first
+ * document on, and runs at real speed until `setFixedTime`.
  */
 async function jumpAndRest(page: Page): Promise<number> {
 	await page.emulateMedia({ reducedMotion: 'reduce' });

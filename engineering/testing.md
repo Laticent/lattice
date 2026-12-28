@@ -389,21 +389,24 @@ Every frame, including one born later, then sits at the same time (#3250).
 
 ## Playwright's fake clock: a first clock call after load can miss a frame
 
-**Trap.** Playwright installs its clock on the first clock call: an init script for documents born
-later, plus one pass over the frames that exist now. That pass skips, without an error, a frame that
-is mid-navigation or has no script context yet. If the frame then keeps its document (a navigation
-answered 204, or one that never commits), the same call's next step runs there and throws
-`Cannot read properties of undefined (reading 'controller')`.
+**Trap.** Playwright installs its clock on the first clock call, `install()` included: an init
+script for documents born later, plus one pass over the frames that exist now. That pass skips,
+without an error, a frame that is mid-navigation or has no script context yet. If the frame then
+keeps its document (a navigation answered 204, or one that never commits), the next clock step
+that reaches it throws `Cannot read properties of undefined (reading 'controller')`. That step can
+be the same call's own, or any later call.
 
 **Example.** `playground-map.spec.ts`'s scrollbar-drag test called `clock.setFixedTime` mid-test,
 after the Playground and its srcdoc preview had loaded. The Studio E2E nightly of 2026-12-28 (run
 52306866789, shard 14) failed on it. A preview navigation held at the server and answered 204 makes
-both mid-jump tests fail 20 of 20 the same way.
+both mid-jump tests fail 20 of 20 the same way. Four more tests in `video-overlay-provider.spec.ts`
+and `studio-deleted.spec.ts` called `install()` after load, and now call it before (#4709).
 
 **Do instead.** Call `page.clock.install()` before the page's first `goto`. The init script then
 carries the clock into every document as it is born, and the later call finds it everywhere.
 `install()` fakes the same globals a late first call fakes, at real speed until you pause or fix
-the time.
+the time. It fakes them from the first document on, though, so the page's boot runs its timers
+and frames on Playwright's clock too. Run the test under load after you move the call.
 
 ## Playwright's fake clock: a pause aimed a fixed margin ahead loses to a slow runner
 
