@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inlineAgents } from '../../../lib/core/frame-agents.mjs';
 import { slideFrameFilter } from '../../../lib/core/slide-frame.mjs';
 import { buildSrcdoc, fitSlideOnSheet, nUpCells, nUpGrid, resolvePrintSheet } from './deck-preview.js';
-import { singleSlideFrame, slideBox } from './frame-css.js';
+import { slideBox } from './frame-css.js';
 
 // The filmstrip srcdoc must inject the heavy third-party assets ONLY when the deck
 // actually uses them — KaTeX styles `.katex` — so a plain deck (the common case) pulls
@@ -60,14 +60,11 @@ describe('buildSrcdoc — the slide edge', () => {
 });
 
 // iOS Safari enlarges a slide's long text unless its page opts out, and a PDF takes its text from this page (#4689).
-describe('every page that lays out a slide turns text autosizing off', () => {
-	const rule = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}';
-	it('the export and print document', () => {
-		for (const printRules of [false, true]) expect(buildSrcdoc({ ...base, html: '<section id="1"></section>', printRules })).toContain(rule);
-	});
-	it('the single-slide preview, and the box Present pins', () => {
-		expect(singleSlideFrame()).toContain(rule);
-		expect(slideBox()).toContain(rule);
+// The rule is part of `slideBox`; the preview's and the Stage's documents are held to it in their own tests.
+describe('buildSrcdoc — text autosizing', () => {
+	it('is off, for an export and for print', () => {
+		expect(slideBox()).toContain('html{-webkit-text-size-adjust:100%;text-size-adjust:100%}');
+		for (const printRules of [false, true]) expect(buildSrcdoc({ ...base, html: '<section id="1"></section>', printRules })).toContain(slideBox());
 	});
 });
 

@@ -518,7 +518,7 @@
    <style> appended to <head> AFTER this sheet, and `scopeSelector` rewrites the
    filmstrip's root rules to this exact selector — so at equal specificity the snapshot
    would win on source order alone. It carries no `.feybon` box today (the playground
-   frame ships `slideBox()`, which only sizes `.feybon > section`), but "today" is not a
+   frame ships `slideBox()`, whose box rule is for `.feybon > section`), but "today" is not a
    contract, and the whole point of these five declarations is to be exact. */
 .pg-ssr-shell .feybon {
 	visibility: visible !important;
