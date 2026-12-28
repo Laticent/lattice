@@ -45,29 +45,37 @@ function isVersion(v) {
   return typeof v === 'string' && v.length <= 256 && SEMVER.test(v);
 }
 
+/** One pre-release identifier against another: numeric ones compare as numbers and sort first. */
+function compareIdentifier(a, b) {
+  const na = /^\d+$/.test(a);
+  const nb = /^\d+$/.test(b);
+  if (na && nb) return Math.sign(Number(a) - Number(b));
+  if (na !== nb) return na ? -1 : 1;
+  return a === b ? 0 : a < b ? -1 : 1;
+}
+
+/** Two pre-release tags (`rc.2`); an absent one (a release) outranks any pre-release. */
+function comparePrerelease(a, b) {
+  if (!a || !b) return a ? -1 : b ? 1 : 0;
+  const xa = a.split('.');
+  const xb = b.split('.');
+  for (let i = 0; i < Math.max(xa.length, xb.length); i++) {
+    if (xa[i] === undefined || xb[i] === undefined) return xa[i] === undefined ? -1 : 1;
+    const d = compareIdentifier(xa[i], xb[i]);
+    if (d) return d;
+  }
+  return 0;
+}
+
 /** semver precedence: <0, 0 or >0. Both must be versions. Build metadata is ignored, as semver says. */
 function compareVersions(a, b) {
   const pa = SEMVER.exec(a);
   const pb = SEMVER.exec(b);
   for (let i = 1; i <= 3; i++) {
-    const d = Number(pa[i]) - Number(pb[i]);
-    if (d) return Math.sign(d);
+    const d = Math.sign(Number(pa[i]) - Number(pb[i]));
+    if (d) return d;
   }
-  if (!pa[4] || !pb[4]) return pa[4] ? -1 : pb[4] ? 1 : 0; // a release outranks its pre-releases
-  const xa = pa[4].split('.');
-  const xb = pb[4].split('.');
-  for (let i = 0; i < Math.max(xa.length, xb.length); i++) {
-    if (xa[i] === undefined) return -1;
-    if (xb[i] === undefined) return 1;
-    const na = /^\d+$/.test(xa[i]);
-    const nb = /^\d+$/.test(xb[i]);
-    if (na && nb) {
-      const d = Number(xa[i]) - Number(xb[i]);
-      if (d) return Math.sign(d);
-    } else if (na !== nb) return na ? -1 : 1; // numeric identifiers sort before alphanumeric
-    else if (xa[i] !== xb[i]) return xa[i] < xb[i] ? -1 : 1;
-  }
-  return 0;
+  return comparePrerelease(pa[4], pb[4]);
 }
 
 /**
@@ -143,6 +151,62 @@ function firstLine(res) {
   return (res.stderr || res.stdout || '').trim().split('\n')[0] || 'no output';
 }
 
+/** The input guards: returns the targets, or throws a Refusal before npm is called. */
+function checkInputs(pkg, version, tag) {
+  if (!isVersion(version)) throw new Refusal(`version "${version}" is not a semver version (like 1.0.0-rc.2, no "v", no range)`);
+  // npm drops build metadata, so `npm view pkg@1.0.0+b` answers for 1.0.0 and the check would misreport.
+  if (version.includes('+')) throw new Refusal(`version "${version}" carries build metadata ("+..."), which npm ignores; give the version without it`);
+  const problem = tagProblem(tag);
+  if (problem) throw new Refusal(problem);
+  return targetsFor(pkg);
+}
+
+/** Every target's current tag, after checking each has the version and none would roll back unasked. */
+function planTargets({ npm, targets, version, tag, allowDowngrade, say }) {
+  const missing = targets.filter((t) => !versionExists(npm, t, version));
+  if (missing.length) {
+    throw new Refusal(`not on npm: ${missing.map((t) => `${t}@${version}`).join(', ')}. Nothing was changed.`);
+  }
+  say(`every target has ${version} on npm`);
+  const plan = targets.map((t) => ({ pkg: t, before: distTags(npm, t)[tag] }));
+  const lower = plan.filter(({ before }) => isVersion(before) && compareVersions(version, before) < 0);
+  if (lower.length && !allowDowngrade) {
+    throw new Refusal(
+      `${lower.map(({ pkg: t, before }) => `${t} "${tag}" is ${before}`).join(', ')}, above ${version}. ` +
+        'Moving it down is a rollback: re-run with allow_downgrade (--allow-downgrade) if that is the intent. Nothing was changed.',
+    );
+  }
+  for (const { pkg: t, before } of lower) say(`${t}: rollback allowed, "${tag}" goes down from ${before} to ${version}`);
+  return plan;
+}
+
+/** Move one target's tag (or say what would move). Returns 'already' or 'changed'; throws on any failure. */
+function moveOne({ npm, pkg: t, before, version, tag, dryRun, say }) {
+  if (before === version) {
+    say(`${t}: "${tag}" already points at ${version}; nothing to do`);
+    return 'already';
+  }
+  const cmd = ['dist-tag', 'add', `${t}@${version}`, tag];
+  const was = before ?? 'unset';
+  if (dryRun) {
+    say(`${t}: would run \`npm ${cmd.join(' ')}\` ("${tag}" is ${was} now)`);
+    return 'changed';
+  }
+  // A release may run beside this one (its own concurrency group), so the tag can move after the plan read
+  // it. Re-read it right before the add: if it moved, the plan (and its downgrade check) is stale.
+  const now = distTags(npm, t)[tag];
+  if (now !== before) {
+    throw new Error(`${t}: "${tag}" moved from ${was} to ${now ?? 'unset'} since the plan; nothing more was changed. Re-run to plan again`);
+  }
+  say(`${t}: npm ${cmd.join(' ')} ("${tag}" was ${was})`);
+  const res = npm(cmd);
+  if (res.status !== 0) throw new Error(`npm dist-tag add failed for ${t}@${version} (exit ${res.status}): ${firstLine(res)}`);
+  const after = distTags(npm, t)[tag];
+  if (after !== version) throw new Error(`${t}: "${tag}" points at ${after ?? 'nothing'} after the add, not ${version}`);
+  say(`${t}: verified, "${tag}" -> ${version}`);
+  return 'changed';
+}
+
 /**
  * Run the whole step. `npm` is the runner (stubbed in tests); `log` and `error` receive every line.
  * Returns { code, changed, already } where `changed` lists the packages whose tag moved (or would,
@@ -150,58 +214,15 @@ function firstLine(res) {
  */
 function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = false, npm = spawnNpm, log = console.log, error = console.error, env = process.env }) {
   const say = (line) => log(redact(line, env));
-  const fail = (line) => error(`::error::${redact(line, env)}`);
   const changed = [];
   const already = [];
   try {
-    if (!isVersion(version)) throw new Refusal(`version "${version}" is not a semver version (like 1.0.0-rc.2, no "v", no range)`);
-    // npm drops build metadata, so `npm view pkg@1.0.0+b` answers for 1.0.0 and the check would misreport.
-    if (version.includes('+')) throw new Refusal(`version "${version}" carries build metadata ("+..."), which npm ignores; give the version without it`);
-    const problem = tagProblem(tag);
-    if (problem) throw new Refusal(problem);
-    const targets = targetsFor(pkg);
+    const targets = checkInputs(pkg, version, tag);
     say(`${dryRun ? 'DRY RUN: ' : ''}point "${tag}" at ${version} for ${targets.join(', ')}`);
-
-    const missing = targets.filter((t) => !versionExists(npm, t, version));
-    if (missing.length) {
-      throw new Refusal(`not on npm: ${missing.map((t) => `${t}@${version}`).join(', ')}. Nothing was changed.`);
-    }
-    say(`every target has ${version} on npm`);
-
-    const plan = targets.map((t) => ({ pkg: t, before: distTags(npm, t)[tag] }));
-    const lower = plan.filter(({ before }) => isVersion(before) && compareVersions(version, before) < 0);
-    if (lower.length && !allowDowngrade) {
-      throw new Refusal(
-        `${lower.map(({ pkg: t, before }) => `${t} "${tag}" is ${before}`).join(', ')}, above ${version}. ` +
-          'Moving it down is a rollback: re-run with allow_downgrade (--allow-downgrade) if that is the intent. Nothing was changed.',
-      );
-    }
-    for (const { pkg: t, before } of lower) say(`${t}: rollback allowed, "${tag}" goes down from ${before} to ${version}`);
+    const plan = planTargets({ npm, targets, version, tag, allowDowngrade, say });
     for (const { pkg: t, before } of plan) {
-      if (before === version) {
-        already.push(t);
-        say(`${t}: "${tag}" already points at ${version}; nothing to do`);
-        continue;
-      }
-      const cmd = ['dist-tag', 'add', `${t}@${version}`, tag];
-      if (dryRun) {
-        changed.push(t);
-        say(`${t}: would run \`npm ${cmd.join(' ')}\` ("${tag}" is ${before ?? 'unset'} now)`);
-        continue;
-      }
-      // A release may run beside this one (its own concurrency group), so the tag can move after the plan read
-      // it. Re-read it right before the add: if it moved, the plan (and its downgrade check) is stale.
-      const now = distTags(npm, t)[tag];
-      if (now !== before) {
-        throw new Error(`${t}: "${tag}" moved from ${before ?? 'unset'} to ${now ?? 'unset'} since the plan; nothing more was changed. Re-run to plan again`);
-      }
-      say(`${t}: npm ${cmd.join(' ')} ("${tag}" was ${before ?? 'unset'})`);
-      const res = npm(cmd);
-      if (res.status !== 0) throw new Error(`npm dist-tag add failed for ${t}@${version} (exit ${res.status}): ${firstLine(res)}`);
-      const after = distTags(npm, t)[tag];
-      if (after !== version) throw new Error(`${t}: "${tag}" points at ${after ?? 'nothing'} after the add, not ${version}`);
-      changed.push(t);
-      say(`${t}: verified, "${tag}" -> ${version}`);
+      const outcome = moveOne({ npm, pkg: t, before, version, tag, dryRun, say });
+      (outcome === 'already' ? already : changed).push(t);
     }
     say(
       dryRun
@@ -210,7 +231,7 @@ function run({ pkg, version, tag = 'latest', dryRun = false, allowDowngrade = fa
     );
     return { code: 0, changed, already };
   } catch (err) {
-    fail(err.message);
+    error(`::error::${redact(err.message, env)}`);
     if (!(err instanceof Refusal) && changed.length) say(`moved before the failure: ${changed.join(', ')}`);
     return { code: 1, changed, already };
   }
