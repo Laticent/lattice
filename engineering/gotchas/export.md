@@ -69,6 +69,31 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Removable when:** WebKit decodes an SVG image's nested pictures before its `load` event, or the export stops
   drawing slides through an SVG image.
 
+## The first Studio export from WebKit draws a symbol in the wrong font, and the second draws it right
+
+- **Symptom:** In WebKit, the first export after opening the Studio draws a character the main font lacks (`σ`, `→`) from
+  a system font, on the first slide that has one. A second export of the same deck draws it from Feybon Symbols, like the
+  live slide. Chromium and Firefox are right both times.
+- **Cause:** WebKit asks for a fallback font when it lays the text out. While the main fonts are still loading, that
+  happens before the slide's SVG is "loaded", and `img.decode()` waits for it. Once they are cached, layout comes after,
+  so `decode()` resolves 5 to 19 ms before the fallback font is there. Nothing says when it arrives.
+- **Fix:** `awaitFonts` in `docs/src/components/studio/export/settled-canvas.js` loads a one-pixel SVG that asks for the
+  slide's own fonts, after the slide and before the draw. WebKit serves these requests in order, so it finishes last,
+  however slow the fonts are. Loading them BEFORE the slide does not work: WebKit does not keep a slow font.
+- **Triggered by:** `docs/e2e/studio-export-first-draw.spec.ts` on `webkit-tablet`. Playwright's WebKit is not Safari;
+  real Safari is unverified.
+- **Removable when:** WebKit's `img.decode()` waits for every font inside an SVG image.
+
+## A Studio export stops while its tab is in the background
+
+- **Symptom:** Switch tabs just after starting the page's first export and nothing more happens until you come back. In
+  WebKit, any slide with a large picture stops it again. No message says so. Checked in Chromium with the page's frames
+  taken away, not with a real hidden tab.
+- **Cause:** `loadImage` in `settled-canvas.js` waited for an animation frame after each decode, and a background tab gets
+  none. The one-time probe that asks whether the engine is WebKit uses it, in every engine.
+- **Fix:** it no longer asks for one. Anything an export waits for must come from a timer, a message or a promise.
+- **Triggered by:** `docs/e2e/studio-export-first-draw.spec.ts`, which takes the page's frames away.
+
 ## A Studio export from WebKit cuts a card's shadow short, or draws it as a gray block
 
 - **Symptom:** In WebKit (Safari, every iPhone browser), a Studio PDF, image set, PowerPoint or LibreOffice export draws

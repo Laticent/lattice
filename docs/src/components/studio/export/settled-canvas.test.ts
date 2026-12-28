@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { embeddedPictures, embeddedPicturesOfSvg, SETTLE_DEADLINE_MS, settle } from './settled-canvas.js';
+import { embeddedFontsOfSvg, embeddedPicturesOfSvg, SETTLE_DEADLINE_MS, settle } from './settled-canvas.js';
 
 // WebKit draws an SVG's nested pictures only after the first draw, so the export's single
 // html-to-image draw shipped slides with no pictures (followups.d/2640). `settle` warms each picture
@@ -87,23 +87,16 @@ describe('settle — the wait for WebKit to decode a slide’s pictures', () => 
 	});
 });
 
-describe('embeddedPictures', () => {
-	// html-to-image's toSvg output: XMLSerializer, then encodeURIComponent.
-	const svgUrl = (xml: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-
-	it('finds each base64 picture once, in <img> src and in a style url(&quot;…&quot;)', () => {
+describe('embeddedPicturesOfSvg', () => {
+	it('finds each base64 picture once in the SVG text, in <img> src and in a style url(&quot;…&quot;), and leaves fonts out', () => {
 		const png = 'data:image/png;base64,iVBORw0KGgo+/AA==';
-		const jpg = 'data:image/jpeg;base64,/9j/4AAQ+Z=';
-		const xml = `<svg><img src="${png}"/><img src="${png}"/><div style="background-image: url(&quot;${jpg}&quot;);"></div></svg>`;
-		expect(embeddedPictures(svgUrl(xml))).toEqual([png, jpg]);
+		const jpg = 'data:image/jpeg;charset=binary;base64,/9j/4AAQ+Z=';
+		const font = 'data:font/woff2;base64,d09GMgABAAA=';
+		const svg = `<svg><img src="${png}"/><img src="${png}"/><div style="background-image: url(&quot;${jpg}&quot;);"></div><style>@font-face{src:url(${font})}</style><i style="mask:url('data:image/svg+xml;utf8,<svg/>')"></i></svg>`;
+		expect(embeddedPicturesOfSvg(svg)).toEqual([png, jpg]);
 	});
 
-	it('leaves fonts and utf-8 SVGs alone (a theme mask, `logo: feybon`): WebKit draws those the first time', () => {
-		const xml = '<svg><style>@font-face{src:url(data:font/woff2;base64,AAAA)}@font-face{src:url(data:application/font-woff;base64,BBBB)}@font-face{src:url(data:application/x-font-ttf;base64,CCCC)}</style><img src="data:image/svg+xml,%3Csvg/%3E"/></svg>';
-		expect(embeddedPictures(svgUrl(xml))).toEqual([]);
-	});
-
-	// html-to-image copies a server's Content-Type verbatim, so a picture can arrive with a parameter, a
+	// A picture keeps its server's Content-Type, so it can arrive with a parameter, a
 	// non-image type or no type at all. A regex that wanted `image/<subtype>;base64` skipped all of these,
 	// and WebKit shipped them blank with no warning (the checker measured it).
 	it('finds a picture whatever media type it arrived with', () => {
@@ -117,16 +110,14 @@ describe('embeddedPictures', () => {
 			'data:image/vnd.microsoft.icon;base64,AAAB',
 		];
 		const xml = `<svg>${urls.map((u) => `<img src="${u}"/>`).join('')}</svg>`;
-		expect(embeddedPictures(svgUrl(xml))).toEqual(urls);
+		expect(embeddedPicturesOfSvg(xml)).toEqual(urls);
 	});
 });
 
-describe('embeddedPicturesOfSvg', () => {
-	it('finds each base64 picture once in the SVG text, in <img> src and in a style url(&quot;…&quot;), and leaves fonts out', () => {
-		const png = 'data:image/png;base64,iVBORw0KGgo+/AA==';
-		const jpg = 'data:image/jpeg;charset=binary;base64,/9j/4AAQ+Z=';
-		const font = 'data:font/woff2;base64,d09GMgABAAA=';
-		const svg = `<svg><img src="${png}"/><img src="${png}"/><div style="background-image: url(&quot;${jpg}&quot;);"></div><style>@font-face{src:url(${font})}</style><i style="mask:url('data:image/svg+xml;utf8,<svg/>')"></i></svg>`;
-		expect(embeddedPicturesOfSvg(svg)).toEqual([png, jpg]);
+describe('embeddedFontsOfSvg', () => {
+	it('finds each font once, under whatever type its server gave, and leaves pictures out', () => {
+		const fonts = ['data:font/woff2;base64,d09GMgAB', 'data:application/x-font-ttf;base64,AAEAAA==', 'data:application/octet-stream;base64,d09GRg=='];
+		const faces = [...fonts, fonts[0]].map((u) => `@font-face{src:url("${u}")}`).join('');
+		expect(embeddedFontsOfSvg(`<svg><style>${faces}</style><img src="data:image/png;base64,iVBORw0KGgo="/></svg>`)).toEqual(fonts);
 	});
 });
