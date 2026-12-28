@@ -1,4 +1,4 @@
-// The island's second module: starts the packed base and the page's palette (about 160KB gzipped) downloading, beside the
+// The island's second module: starts the packed base (159KB gzipped, 183KB with pane twins) and the page's palette downloading, beside the
 // engine that ./studio-boot has just started. They go into the fetcher's shared per-`themeBase` cache, the one the preview's
 // own fetcher reads. Fetched only: registering them waits for the engine, and the preview does that.
 //
