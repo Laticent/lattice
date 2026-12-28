@@ -553,6 +553,10 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 	return new LiveController(host, shell.current);
 }
 
+/** What a host is asked before the session ends, with nobody else in it or before it has resumed. */
+const END_QUESTION = { title: 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' } as const;
+const ENDED = 'Live session ended. The deck stays as it is.';
+
 export class LiveController {
 	private rt: Runtime | null = null;
 	private deps: LiveDeps;
@@ -1983,21 +1987,28 @@ export class LiveController {
 	 *  its own dialog, with a button named for the act (design/editorial.md §Studio buttons that commit), never the
 	 *  browser's OK box, and calls `leaveNow` on a yes. */
 	leaveQuestion(): { title: string; body: string; verb: 'End session' | 'Leave session' } | null {
+		if (this.resumeHeld) return END_QUESTION;
 		const s = this.rt?.session.getState();
 		if (!this.bound || !s || s.stage !== 'live') return null;
 		const others = s.members.length - 1;
 		if (!s.isHost) return { title: 'Leave the live session?', body: 'Your copy of the deck stays as it is.', verb: 'Leave session' };
 		const who = others === 1 ? 'the other person' : `the ${others} other people`;
-		return { title: others > 0 ? `End the live session for ${who}?` : 'End the live session?', body: 'The deck stays as it is. A session cannot be reopened.', verb: 'End session' };
+		return others > 0 ? { ...END_QUESTION, title: `End the live session for ${who}?` } : END_QUESTION;
 	}
 
 	/** End (host) or leave (guest) RIGHT HERE, before the caller touches the editor: a caller that resets the document
 	 *  first would otherwise push that reset into everyone's copy (checker round 2, finding 1). */
 	leaveNow(): void {
+		if (this.resumeHeld) {
+			this.resumeHeld = false;
+			clearHostSave();
+			this.host.notify(ENDED);
+			return;
+		}
 		const s = this.rt?.session.getState();
 		if (!this.bound || !s || s.stage !== 'live') return;
 		this.teardown(s.isHost ? 'end' : 'leave');
-		this.host.notify(s.isHost ? 'Live session ended. The deck stays as it is.' : 'You left the live session. Your copy of the deck stays.');
+		this.host.notify(s.isHost ? ENDED : 'You left the live session. Your copy of the deck stays.');
 	}
 
 	/** Hosting others: worth a browser prompt before the tab goes. */

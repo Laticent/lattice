@@ -4023,8 +4023,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			// Shown NOW, in the same batch as `setDeck`. It once went through a check of `deckIdRef`, which moves only when
 			// this switch commits, so the check always failed here: the editor kept the deleted deck's text under the next
 			// deck's id, and the next keystroke saved it over that deck (#4209).
-			showDeckText(sourceToOpen(next));
-			// A vault deck this tab has not read yet (the first moments after boot) shows as opening until the shelf has it.
+			const text = sourceToOpen(next);
+			// A vault deck this tab has not read yet (the first moments after boot) shows as opening until the shelf has it, on
+			// the pane that is up: only a text that is here says which pane it opens in.
+			if (textAwaited(next.id)) setSource('', LOAD);
+			else showDeckText(text);
 			onceRead(() => shelfHooks.current.openAwaited(next.id));
 		}
 	}

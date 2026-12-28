@@ -18,7 +18,14 @@ export async function deckReadable(id: string): Promise<void> {
 /** Save a live session's `text` as this browser's copy, deck `id`. Refused while the vault has not been read: `later` saves
  *  it once it has. */
 export function saveSharedCopy(id: string, text: string, later: () => void): void {
-	if (!saveSource(id, text)) void deckReadable(id).then(later, () => {});
+	if (!saveSource(id, text) && !deckLoaded(id)) void deckReadable(id).then(later, () => {});
+}
+
+/** Whether deck `id` still waits for its text, said when it does: whatever was asked of it stops. */
+export function refuseUnopened(id: string): boolean {
+	if (!textAwaited(id)) return false;
+	notify('This deck has not opened yet.');
+	return true;
 }
 
 type Steps = { undo: boolean; redo: boolean };
@@ -35,9 +42,7 @@ export function useDeckWait(deckId: string, deckIdRef: { readonly current: strin
 	/** Every action that reads or changes the open deck asks this first, and stops, so none of them shares, versions or
 	 *  renames a deck that is not there. */
 	const stillOpening = React.useCallback(() => {
-		if (!textAwaited(deckIdRef.current)) return false;
-		notify('This deck has not opened yet.');
-		return true;
+		return refuseUnopened(deckIdRef.current);
 	}, [deckIdRef]);
 	/** `run`, for a deck that has opened. */
 	const whenOpen = React.useCallback(
