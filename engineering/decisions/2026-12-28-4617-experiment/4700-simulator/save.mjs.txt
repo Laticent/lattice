@@ -1,0 +1,164 @@
+// #4700 on a phone: one tab saves, closes, reopens, reloads, deletes the deck, undoes that and types again. `d` is the driver:
+// newTab() -> handle, front(handle), go(handle, url), reload(), turn(sideways), close(handle), run(source) -> value of a
+// function body run in the tab in front.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const WORDS = ['FIRST', 'SECOND', 'THIRD'];
+const PAGE = `
+const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible' && !e.closest('[inert]');
+const doc = () => [...document.querySelectorAll('.ProseMirror')].find(shown);
+const count = (t) => ${JSON.stringify(WORDS)}.map((w) => t.split(w).length - 1).join(',') + (t.split('The room gets it').length === 2 ? '' : ',BODY');
+`;
+const LOOK = `${PAGE} const e = document.getElementById('studio-ssr-shell'); const live = document.readyState !== 'loading' && (!e || !!e.dataset.handoff);
+	if (live && !doc()) [...document.querySelectorAll('[aria-label="Compose \\u2014 rich editor"]')].find(shown)?.click();
+	return { ready: live && !!doc() && doc().querySelectorAll('h1,h2').length > 3, w: innerWidth, h: innerHeight, at: Math.round(performance.now()), ua: navigator.userAgent };`;
+const CARET = (nth) => `${PAGE} const pm = doc(); pm.focus(); const s = getSelection(); s.selectAllChildren(pm.querySelectorAll('h1,h2')[${nth}]); s.collapseToEnd(); return pm.contains(s.anchorNode);`;
+const LETTER = (c) => `document.execCommand('insertText', false, ${JSON.stringify(c)}); return 1;`;
+const TEXT = `${PAGE} return [...doc().querySelectorAll('h1,h2,h3,h4,p,li,td,th,pre')].filter((e) => e.isContentEditable).map((e) => e.textContent).join('\\n');`;
+const COUNT = `${PAGE} return doc() ? count(doc().textContent) : null;`;
+// The deck is in the vault: its own key is gone and the start copy holds the word.
+const SAVED = (w) => `const ls = Object.keys(localStorage); return !ls.some((k) => k.startsWith('feybon-studio-src-') && localStorage.getItem(k).includes(${JSON.stringify(w)})) && (localStorage.getItem('feybon-studio-boot-src') ?? '').includes(${JSON.stringify(w)});`;
+
+// A phone held sideways shows the slide alone, with no editor (by design): ready means the deck's slide is drawn.
+const SLIDE = `const f = document.querySelector('[aria-label="Live deck preview"] iframe.live'); return innerWidth > innerHeight && !!f?.contentDocument?.querySelector('section')?.textContent.includes('FIRST');`;
+
+// The deck's own file and its base files, read from the vault's storage and not from the start copy. The answer is left on the
+// page for the next look, so nothing here depends on the driver waiting for a promise.
+const ASK = (id) => `window.__vault = null; (async () => {
+	const open = (name) => new Promise((ok, no) => { const q = indexedDB.open(name); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+	const ask = (db, store, fn) => new Promise((ok, no) => { const q = fn(db.transaction(store).objectStore(store)); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
+	const db = await open('feybon-vault');
+	const at = 'Decks/' + ${JSON.stringify(id)} + '.md';
+	const rec = await ask(db, 'entries', (s) => s.get(at)), backing = await ask(db, 'meta', (s) => s.get('blobBacking')), keys = await ask(db, 'entries', (s) => s.getAllKeys()), all = await ask(db, 'entries', (s) => s.getAll());
+	db.close();
+	const bases = keys.filter((k, i) => String(k).includes(${JSON.stringify(id)}) && /\\/base-[^/]*\\.yjs$/.test(String(k)) && !all[i].deleted).length;
+	if (!rec || rec.deleted) return { why: 'no file at ' + at, bases };
+	let blob;
+	if (backing === 'indexeddb') { const b = await open('feybon-vault-blobs'); const row = await ask(b, 'blobs', (s) => s.get(rec.sha256)); b.close(); blob = row.blob ?? new Blob([row.data]); }
+	else { const top = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('feybon-vault')).getDirectoryHandle('blobs'); blob = await (await (await top.getDirectoryHandle(rec.sha256.slice(0, 2))).getFileHandle(rec.sha256)).getFile(); }
+	const text = await blob.text();
+	return { n: ${JSON.stringify(WORDS)}.map((w) => text.split(w).length - 1).join(','), bases, backing };
+})().then((v) => { window.__vault = v; }, (e) => { window.__vault = { why: String(e) }; }); return 1;`;
+const ANSWER = 'return window.__vault;';
+
+// What the tab in front holds when it did not get where it should: names, counts and times only.
+const STATE = `const res = performance.getEntriesByType('resource'), n = performance.getEntriesByType('navigation')[0] || {}, sw = navigator.serviceWorker?.controller; const names = new Set(res.map((r) => r.name));
+	const refs = [...document.querySelectorAll('script[src], link[href][rel~="stylesheet"], link[href][rel~="modulepreload"]')].map((e) => e.src || e.href);
+	return { path: location.pathname, at: Math.round(performance.now()), doc: document.readyState, seen: document.visibilityState, shell: document.getElementById('studio-ssr-shell') ? 'still there' : 'gone', islandsWaiting: document.querySelectorAll('astro-island[ssr]').length, worker: sw ? sw.state : 'none', answered: Math.round(n.responseEnd || 0), requests: res.length, lastDone: Math.round(Math.max(0, ...res.map((r) => r.responseEnd))), notDone: refs.filter((u) => !names.has(u)).map((u) => u.split('/').pop()).slice(0, 6), editor: document.querySelectorAll('.ProseMirror').length, says: (document.body?.innerText || '').replace(/\\s+/g, ' ').slice(0, 120) };`;
+
+async function until(fn, ms, what) {
+	const t0 = Date.now();
+	let why = '';
+	for (;;) {
+		try { const v = await fn(); if (v) return v; } catch (e) { why = String(e.message || e).slice(0, 160); }
+		if (Date.now() - t0 > ms) throw new Error(`${what}: not in ${Math.round(ms / 1000)} s ${why}`);
+		await sleep(250);
+	}
+}
+
+
+// The open deck, by the index: its id, title, whether the vault holds it, and whether it waits in its delete's Undo window.
+const OPEN = `const id = JSON.parse(localStorage.getItem('feybon-studio-active') ?? '{}').deckId; const e = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').find((x) => x.id === id); return { id, title: e?.title, vault: e?.vault === true, own: localStorage.getItem('feybon-studio-src-' + id) !== null };`;
+const LISTED = (id) => `return { listed: JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').some((x) => x.id === ${JSON.stringify(id)}), staged: JSON.parse(localStorage.getItem('feybon-studio-staged-deletes') ?? '[]').some((s) => s.entry.id === ${JSON.stringify(id)}) };`;
+const MENU = `${PAGE} if (document.querySelector('[role="menu"]')) return true; const b = [...document.querySelectorAll('header [data-demo="deck-switcher"]')].find(shown); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true })); b.click(); return false;`;
+const UNMENU = `const m = document.querySelector('[role="menu"]'); if (!m) return true; (document.activeElement ?? m).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return false;`;
+const PRESS = (find) => `${PAGE} const e = ${find}; if (!e) return false; e.click(); return true;`;
+
+export async function saveCase(d, { base, kind, startMs = 180000 }) {
+	const out = { steps: [] };
+	const open = [];
+	const tab = async () => { const h = await d.newTab(); open.push(h); await d.go(h, `${base}/studio/`); return h; };
+	const shut = async (h) => { await d.close(h); open.splice(open.indexOf(h), 1); };
+	const editor = async (h, name) => {
+		await d.front(h);
+		const s = await until(async () => { const v = await d.run(LOOK); return v?.ready && v; }, startMs, `NOT STARTED: ${name}`);
+		out.w = s.w; out.h = s.h; out.ua = s.ua;
+		return s;
+	};
+	const want = (n) => WORDS.map((_, i) => (i < n ? 1 : 0)).join(',');
+	const type = async (nth, word) => {
+		if (!(await d.run(CARET(nth)))) throw new Error('no caret in the deck');
+		for (const c of ` ${word}`) await d.run(LETTER(c));
+		await until(() => d.run(SAVED(word)), 60000, `${word} saved in the vault`);
+		await sleep(2000);
+	};
+	const vault = async () => { await d.run(ASK(out.id ??= (await d.run(OPEN)).id)); return until(() => d.run(ANSWER), 10000, 'the vault read'); };
+	// Every word typed so far, once: in the editor within 20 s, and in the deck's own file in the vault.
+	const check = async (what, n) => {
+		const t0 = Date.now();
+		await until(async () => (await d.run(COUNT)) === want(n), 20000, 'x').catch(() => {});
+		const took = Date.now() - t0;
+		await sleep(1000);
+		const got = await d.run(COUNT);
+		const file = await until(async () => { const v = await vault(); return v.n === want(n) && v; }, 20000, 'x').catch(vault);
+		out.backing = file.backing;
+		out.steps.push(`${what} ${got} in ${took} ms, vault ${file.n ?? file.why}`);
+		if (got !== want(n) || file.n !== want(n)) throw new Error(`${what}: editor ${got}, vault ${file.n ?? file.why}, wanted ${want(n)}`);
+		return file;
+	};
+	try {
+		// Save, close, open again.
+		const a = await tab();
+		out.firstStart = (await editor(a, 'the first visit')).at;
+		const original = await d.run(TEXT);
+		await type(0, 'FIRST');
+		await shut(a);
+		const p = await tab();
+		await editor(p, 'after closing the tab');
+		await check('reopened', 1);
+		if (kind === 'turned') {
+			await d.turn(true);
+			await until(() => d.run(SLIDE), startMs, 'the slide, sideways');
+			await d.shot('-sideways');
+			await d.reload();
+			await until(() => d.run(SLIDE), startMs, 'the slide after a reload, sideways');
+			out.steps.push('reloaded sideways, FIRST is on the slide');
+			await d.turn(false);
+			await editor(p, 'turned back');
+			await check('turned back', 1);
+		}
+		await type(2, 'SECOND');
+		await d.reload();
+		await editor(p, 'after a reload');
+		await check('reloaded', 2);
+		// Delete the deck from the switcher, press Undo in the notice, then open it again if another deck is open.
+		const deck = await d.run(OPEN);
+		if (!deck?.vault || deck.own) throw new Error(`the deck is not in the vault: ${JSON.stringify(deck)}`);
+		await until(() => d.run(MENU), 20000, 'the deck menu');
+		await until(() => d.run(PRESS(`document.querySelector('[role="menu"] button[aria-label^="Delete You tell the story"]')`)), 20000, 'the delete button');
+		await until(async () => { const s = await d.run(LISTED(deck.id)); return !s.listed && s.staged; }, 20000, 'the deck deleted');
+		out.steps.push('deleted');
+		await d.shot('-deleted');
+		// The notice stays about 6 s, so Undo comes before the menu is closed.
+		await until(() => d.run(PRESS(`[...document.querySelectorAll('button')].find((e) => shown(e) && e.textContent.trim() === 'Undo')`)), 6000, 'Undo');
+		await until(async () => { const s = await d.run(LISTED(deck.id)); return s.listed && !s.staged; }, 20000, 'the deck back after Undo');
+		out.steps.push('undone');
+		if ((await d.run(OPEN)).id !== deck.id) {
+			await until(() => d.run(MENU), 20000, 'the deck menu');
+			await until(() => d.run(PRESS(`[...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.startsWith('You tell the story'))`)), 20000, 'the deck in the menu');
+			await until(async () => (await d.run(OPEN)).id === deck.id, 20000, 'the deck open again');
+		}
+		await until(() => d.run(UNMENU), 10000, 'the menu closed');
+		await editor(p, 'after Undo');
+		await check('after Undo', 2);
+		await type(1, 'THIRD');
+		await sleep(8000); // past the Undo window: a purge that ran anyway would take the files now
+		await d.shot();
+		await shut(p);
+		const z = await tab();
+		await editor(z, 'the last look');
+		out.bases = (await check('after everything, reopened', 3)).bases;
+		out.final = await d.run(COUNT);
+		const rest = WORDS.reduce((t, w) => t.replace(` ${w}`, ''), await d.run(TEXT));
+		out.whole = rest === original;
+		if (!out.whole) { let i = 0; while (rest[i] === original[i]) i++; out.steps.push(`first difference at ${i}: ${JSON.stringify(original.slice(Math.max(0, i - 30), i + 50))} became ${JSON.stringify(rest.slice(Math.max(0, i - 30), i + 50))}`); }
+		await shut(z);
+		out.ok = out.final === want(3) && out.whole && out.bases > 0;
+	} catch (e) {
+		out.ok = false;
+		out.error = String(e.message || e).slice(0, 300);
+		out.error += `; STATE ${JSON.stringify(await d.run(STATE).catch((x) => `no answer: ${String(x.message || x).slice(0, 160)}`))}`;
+		await d.shot('-FAIL');
+	}
+	for (const h of [...open]) await d.close(h).catch(() => {});
+	return out;
+}

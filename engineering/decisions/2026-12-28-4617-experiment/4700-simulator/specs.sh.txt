@@ -1,0 +1,6 @@
+S=/tmp/claude-0/s/542513059597/scratchpad; cd $S/ld/docs
+until grep -q '^done' $S/ship41.txt; do sleep 10; done
+[ "$(git rev-parse --short=9 HEAD)" = 27bea25f6 ] && [ -z "$(git status --short)" ] || { echo "not a clean 27bea25f6"; exit 1; }
+npm run build:e2e > $S/b47.log 2>&1 || { tail -5 $S/b47.log; exit 1; }
+E2E_PREBUILT=1 npx playwright test --trace off --workers=2 --retries=0 --reporter=list deck-vault.spec deck-save-failure boot-cache-per-tab open-deck-per-tab drive-sync.spec drive-sync-live drive-sync-undo /vault.spec studio-deleted undo-switch-race checkpoint-storage --project=desktop --project=mobile --project=webkit-phone --project=webkit-tablet --project=gecko > $S/spec47.log 2>&1
+echo "specs exit $?"; tail -8 $S/spec47.log; for p in desktop mobile webkit-phone webkit-tablet gecko; do echo "$p ok $(grep -cE "^ +(✓|ok) .*\[$p\]" $S/spec47.log) bad $(grep -cE "^ +(✘|x) .*\[$p\]" $S/spec47.log) skipped $(grep -cE "^ +- .*\[$p\]" $S/spec47.log)"; done
