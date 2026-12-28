@@ -328,6 +328,15 @@ const cleanLine = (x: unknown): ChatLine | null => {
 	return { seq: l.seq as number, id: l.id.slice(0, 120), peer: l.peer.slice(0, 120), name: cleanName(l.name), color: l.color, text: l.text.slice(0, CHAT_MAX), at: l.at, ...(note ? { note } : {}) };
 };
 
+/** Lines this tab had not sent when it reloaded, for `room`. */
+async function readWaiting(room: string): Promise<Pending[]> {
+	try {
+		const saved = JSON.parse((await unseal(sessionStorage.getItem(PENDING_KEY)).catch(() => null)) ?? 'null') as { room?: string; pending?: Pending[] } | null;
+		if (saved?.room === room && Array.isArray(saved.pending)) return saved.pending.filter((p) => typeof p?.id === 'string' && typeof p.text === 'string' && typeof p.at === 'number').slice(0, 50);
+	} catch {}
+	return [];
+}
+
 /** This tab's hold on hosting `room` (navigator.locks): a duplicated tab copies sessionStorage and
  *  would otherwise resume as a second host of the same room (inversion round 2, item 4). Resolves
  *  to a release function, or null when another tab already hosts it. */
@@ -1036,11 +1045,7 @@ export class LiveController {
 			return;
 		}
 		const token = (await unseal(readLinks()[parts.room]?.token).catch(() => null)) ?? undefined;
-		let waiting: Pending[] = [];
-		try {
-			const saved = JSON.parse((await unseal(sessionStorage.getItem(PENDING_KEY)).catch(() => null)) ?? 'null') as { room?: string; pending?: Pending[] } | null;
-			if (saved?.room === parts.room && Array.isArray(saved.pending)) waiting = saved.pending.filter((p) => typeof p?.id === 'string' && typeof p.text === 'string' && typeof p.at === 'number').slice(0, 50);
-		} catch {}
+		const waiting = await readWaiting(parts.room);
 		if (this.rt) return freeGuest();
 		this.lobbyOpen = true;
 		const minTerm = readLinks()[parts.room]?.minTerm;

@@ -944,6 +944,11 @@ describe('one guest window per browser (#4701)', () => {
 		await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
 		return w;
 	};
+	const backIn = async (h: Ctl, w: ReturnType<typeof openLink>) => {
+		await w.opened;
+		await until(() => w.c.lobby()?.stage === 'ready', h, w.c);
+		expect(w.notes).toEqual([]);
+	};
 	const knock = async (h: Ctl, g: Ctl) => {
 		g.lobbyActions.setName('Amina');
 		g.lobbyActions.knock();
@@ -980,9 +985,7 @@ describe('one guest window per browser (#4701)', () => {
 		const reloaded = openLink(h);
 		await until(() => line.length === 1, h);
 		old.c.dispose();
-		await reloaded.opened;
-		await until(() => reloaded.c.lobby()?.stage === 'ready', h, reloaded.c);
-		expect(reloaded.notes).toEqual([]);
+		await backIn(h, reloaded);
 	});
 
 	it('a reloaded window gets back in when a slow browser answers only after the wait is over', async () => {
@@ -998,9 +1001,7 @@ describe('one guest window per browser (#4701)', () => {
 		old.c.dispose();
 		await until(() => line.length === 0, h);
 		answer();
-		await reloaded.opened;
-		await until(() => reloaded.c.lobby()?.stage === 'ready', h, reloaded.c);
-		expect(reloaded.notes).toEqual([]);
+		await backIn(h, reloaded);
 	});
 
 	it('a session started here while the link still waits for the other window wins: no lobby over it, and no seat kept', async () => {
