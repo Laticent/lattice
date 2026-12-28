@@ -47,9 +47,15 @@ whose surface was never reached.
    macOS or Windows runners, the warm `/harness` runner on a PR, or a real device only the
    owner holds.
 3. **Use the runners well.** macOS has 5 slots and is the bottleneck. A PR's own session
-   dispatches the warm harness once (`platform-suites.yml` with `harness=<PR>`) and then
-   drives it with `/harness` comments on its PR, which reruns in minutes instead of a full
-   suite dispatch: tell it to (`send_message`). A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
+   drives the warm harness with `/harness` comments on its PR, which reruns in minutes
+   instead of a full suite dispatch: tell it to (`send_message`). Neither it nor this desk
+   dispatches the harness. The session asks this desk or the command center for a run,
+   naming the PR, the branch and the `harness` input, and says when its check is ready; this
+   desk passes the ask on to the command center. The command center keeps the one queue and
+   dispatches each run only once the previous run has left the waiting slot (it is in
+   progress): the job keeps one running and one waiting job per OS
+   (`concurrency: group: platform-harness-<os>` in `.github/workflows/platform-suites.yml`),
+   and a new dispatch replaces the waiting one. A suite dispatch is a workflow dispatch, outside the desk's verbs, so propose it to
    the owner as a board action with its expected minutes.
 4. **Bring the owner one short real-device list** when only the owner can check: each item
    one line, what to do on the device, and what a pass looks like. Record the owner's answer
