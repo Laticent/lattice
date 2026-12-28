@@ -171,17 +171,18 @@ Queued for 12-29 (reminder trig_013mXZtDAwDP6LCEiUjsk9C4 at 00:05Z): preview-eng
 - 2026-12-28 ~11:41Z, via command center (event id not given): checkout stall follow-up, "A + progress (Recommended)": raise GIT_HTTP_LOW_SPEED_LIMIT 1000 → 1000000 (60 s) in the 44 workflows, plus show-progress on ci.yml's checkouts. Not B. Builder: session_01DPMMjFVby9EeHcBriDj1gK.
 - 2026-12-28 ~11:46Z, via command center: replaces the progress half of the pick above (show-progress turned out to be a no-op in checkout v4): "Guard alone (Recommended)": A only (1000 → 1000000), drop progress; the gotcha records why the log is silent.
 - 2026-12-28 ~18:15Z, via command center (asked at 83% usage how to cut back): "we keep going but make sure work is planned and executed so it can be continued with minimal effort. We breakdown tasks into manageable subtasks?" Standing: every session keeps ≤30-min subtasks, each ending at a pushed checkpoint; the NEXT one is written for a fresh session; task tags current. Relayed to every live started session.
+- 2026-12-28 ~21:16Z, via command center: preview-engine-load-failure:154 [gecko] (possible lost Retry click): "After 1.0 (Recommended)", held. The release desk counts #4726/#4723 (red iOS suites) as 1.0.0 gate items; Perf 5 (session_01DPMMjH3E2XiYH4yUVHXyXo) writes both.
 
 ## Open questions
 None of the desk's own.
 
 ## Next steps, in order
-1. **P1 · Start the preview-engine:154 session**
-   - why: a Retry click may be lost (product)
-   - where: 12-29 00:05Z reminder
-   - done when: the fix is merged or the cause is named
-   - evidence: the PR and its failing arm
-   - verify: the spec at load, 24 runs
+1. **P1 · Land #4726 and #4723 (1.0.0 gate)**
+   - why: three iOS suites red on main
+   - where: Perf 5, Mac runs via the command center
+   - done when: a full platform-suites run is green on main
+   - evidence: the PRs and the run URL
+   - verify: platform-suites on main
 2. **P1 · Land the playground-map:401 fix**
    - why: the only red in the 12-28 nightly
    - where: session_01DPMMjGv7dyrUwwGQW6zEY4
