@@ -120,8 +120,10 @@ add the browser table to every card").
   speed claim the Simulator can't time keep a change at HIGH?" "No (Recommended)"). The Simulator
   runs on a shared Mac whose load keeps changing: it shows that something works, not how fast. So
   the cell of a speed claim says `unverified: a shared Mac cannot time it; measured on Linux with an
-  emulated phone` and does not hold the card at `HIGH`, as long as everything the change does on a
-  phone ran clean there. This loosens the rule: an untimed speed claim used to hold the card.
+  emulated phone, not an iPhone`, the claim's proof links that measurement, and the cell does not hold
+  the card at `HIGH`. The clean run, upright and sideways, of everything the change does on a phone is
+  still needed, also when speed is the only phone claim. This loosens the rule: an untimed speed claim
+  used to hold the card.
 - **No browser, one line.** Engine-only, docs-only and tooling changes write
   `browsers: "no browser surface: <why>"` instead of the table.
 
