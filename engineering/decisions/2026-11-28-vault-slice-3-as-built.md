@@ -162,6 +162,9 @@ merge or the save engine. Fixed:
 
 1. **Saved twice.** `hydrate` replayed a cut-off save although this tab already had a save of that deck queued. The queued
    save starts from the vault's text by itself, so the replay is now queued only when nothing else is.
+   A save also reaches its queue in the turn it is made (`toIo`). It used to go through an `import()` each time, which took
+   50 ms in a trace even with the module loaded, and in that gap every "is a save on its way" check missed it. Starting each
+   save from the tab's save before it was tried instead and dropped: it lost an edit made outside the editor.
 2. **Deleted.** Another tab's text, heard before the shell listened, became the base, though the editor never showed it.
    The base now stays the text the editor shows. `onDeckMerged` tells a late listener what it missed, and `deckSourceFor`
    moves the base whenever the editor loads a deck from the shelf.
@@ -171,7 +174,8 @@ merge or the save engine. Fixed:
 4. **Typed over the merge.** A merge heard while the person typed reached the editor a render later, so the next key was
    typed on the old text and saved over it. The shell now shows it in the same step (`flushSync`).
 
-`two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening.
+`two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening, with
+that loading gap at random lengths. It also checks that no save starts from a text whose edits the deck does not hold.
 
 **What remains, as before this change.**
 - **A tab opened mid-save.** It starts from the other tab's unsaved startup copy and saves that text too, so a line can still

@@ -827,15 +827,23 @@ export function acceptDeckText(id: string, text: string): void {
 // The vault side, on first use.
 type ShelfIo = typeof import('./deck-shelf-io');
 let ioMod: ShelfIo | null = null;
+let ioP: Promise<ShelfIo> | null = null;
+/** One load for every caller, so work handed over while it loads arrives in the order it was made. */
 const io = (): Promise<ShelfIo> =>
-	import('./deck-shelf-io').then((m) => {
-		ioMod = m;
-		return m;
-	});
+	(ioP ??= import('./deck-shelf-io').then(
+		(m) => (ioMod = m),
+		(err) => {
+			ioP = null;
+			throw err;
+		},
+	));
 /** Work handed to the vault side that has not reached its queue yet (the module may still be loading). */
 const handing = new Set<Promise<unknown>>();
 function toIo(fn: (m: ShelfIo) => unknown): void {
-	const p = io().then(fn);
+	// Once it is loaded, in this same turn: another `import()` takes a while even then (50 ms in a trace), and until a save is
+	// on its queue, the shelf takes it for one nobody is making, and saves its text a second time (#4618).
+	const m = ioMod;
+	const p = m ? new Promise((done) => done(fn(m))) : io().then(fn);
 	handing.add(p);
 	void p.catch(() => {}).then(() => handing.delete(p));
 }

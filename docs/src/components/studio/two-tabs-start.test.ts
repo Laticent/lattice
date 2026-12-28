@@ -3,6 +3,7 @@
 // (#4618). Each tab runs its own copy of the store and the shell's own listener (deck-shelf-shell `startShelf`) over one
 // storage, one vault and one set of Web Locks, as two browser tabs do. Its editor keeps its own text.
 import 'fake-indexeddb/auto';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -64,10 +65,27 @@ function webLocks() {
 }
 
 const HERE = import.meta.dirname;
+/** How many turns an `import()` of the vault half takes, each time: the site's loader needs some even for a loaded module
+ *  (50 ms in a trace, #4618), and a bundle for a test needs none. */
+let importTurns = () => 0;
+/** Every text a save started from that no save had put in the deck yet: its edits would go in twice. */
+let strayBases: string[] = [];
+const deckTexts = new Set<string>();
 let code = '';
 beforeAll(async () => {
 	const contents = `export * as store from './studio-store'; export * as versions from './checkpoint-store'; export { pinStudioVault } from './media-vault'; export { startShelf } from './deck-shelf-shell';`;
-	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' } });
+	const out = await build({ stdin: { contents, resolveDir: HERE, loader: 'ts' }, bundle: true, write: false, format: 'iife', globalName: 'tab', platform: 'browser', tsconfig: path.join(HERE, '../../../tsconfig.json'), jsx: 'automatic', logLevel: 'error', define: { 'import.meta.env': '{}', 'globalThis.navigator': 'navigator' }, loader: { '.md': 'text', '.css': 'text' }, plugins: [{
+		name: 'as-on-the-site',
+		setup(b) {
+			const change = (file: RegExp, from: string, to: string) => b.onLoad({ filter: file }, async ({ path: at }) => {
+				const text = await readFile(at, 'utf8');
+				expect(text.split(from), at).toHaveLength(2);
+				return { contents: text.replace(from, to), loader: 'ts' };
+			});
+			change(/studio-store\.ts$/, "import('./deck-shelf-io').then(", "late().then(() => import('./deck-shelf-io')).then(");
+			change(/deck-vault\.ts$/, 'const { merged, delta } = localSave(open.doc, base, next);', 'const was = docText(open.doc); const { merged, delta } = localSave(open.doc, base, next); saved(was, base, next, merged);');
+		},
+	}] });
 	code = `${out.outputFiles[0].text}\nreturn tab;`;
 });
 type Page = { store: typeof import('./studio-store'); versions: typeof import('./checkpoint-store'); pinStudioVault: typeof import('./media-vault').pinStudioVault; startShelf: typeof import('./deck-shelf-shell').startShelf };
@@ -107,6 +125,12 @@ function runPage(page: EventTarget, doc: EventTarget & { visibilityState: string
 		navigator: { locks: locks.forTab(page) },
 		sessionStorage: tabStorage(),
 		localStorage: storageOf(page),
+		late: () => tick(importTurns()),
+		saved: (was: string, base: string, next: string, merged: string) => {
+			deckTexts.add(was);
+			if (!deckTexts.has(base)) strayBases.push(base);
+			for (const t of [next, merged]) deckTexts.add(t);
+		},
 	};
 	return new Function(...Object.keys(own), code)(...Object.values(own)) as Page;
 }
@@ -226,6 +250,11 @@ it.each([
 	for (let seed = from + 1; seed <= from + Number(process.env.SEEDS ?? 60); seed++) {
 		await freshDeck();
 		const rnd = random(seed);
+		const turns = random(seed + 0.5); // its own numbers, so a seed's steps stay the same
+		importTurns = () => Math.floor(turns() * 60);
+		strayBases = [];
+		deckTexts.clear();
+		deckTexts.add(START);
 		// Each tab changes its own lines, and deletes the others': two tabs changing one line at once is a conflict, not this test.
 		const own: Record<string, string[]> = { '1': ['x'], '2': ['y'], '3': [] };
 		const gone: string[] = [];
@@ -267,6 +296,8 @@ it.each([
 		const deck = await reopened();
 		const bad = Object.values(own).flat().filter((l) => (opened === 'mid-save' ? !count(deck, l) : count(deck, l) !== 1)).map((l) => `${l}: ${count(deck, l)}`);
 		if (opened !== 'mid-save') bad.push(...gone.filter((l) => count(deck, l)).map((l) => `${l} came back`));
+		// A tab opened mid-save does start from a text the deck never held (what remains, above).
+		if (opened !== 'mid-save') bad.push(...strayBases.map((b) => `a save started from ${JSON.stringify(b)}`));
 		if (bad.length) wrong.push(`seed ${seed}, ${bad.join(', ')}`);
 	}
 	expect(wrong).toEqual([]);
