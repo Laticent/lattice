@@ -19,3 +19,7 @@ export function shelfOf(): ShelfInternals {
 	if (!bound) throw new Error('feybon: the deck store (studio-store.ts) must load before its vault side');
 	return bound;
 }
+
+/** `<prefix><page>-<deck id>`: what a page typed and the vault does not hold yet (typed-records.ts). Here, so the Studio's
+ *  first load can sweep the entries without loading that module. */
+export const TYPED_PREFIX = 'feybon-studio-typed-';

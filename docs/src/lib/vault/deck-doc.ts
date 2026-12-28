@@ -13,8 +13,10 @@
  *     synthetic client named by the edit's revision, and only the fork's delta reaches the live doc. Applied
  *     straight onto a live doc with unsynced local edits, 11 of 200 trials diverged for good (2c-ii); the fork
  *     passed 200 of 200 (2c-iii).
- *   · `clientIdFor`: a stable client id per (device, tab slot), so the state vector does not grow by a client
- *     per session (2d), and two tabs never share one (the slot is a Web Lock, held by the caller).
+ *   · `pageClient`: a new client id each time a page opens a deck's doc (#4617). One id per tab slot, reused by the next
+ *     page, gave two edits the same item ids when a page closed before its save landed; one of them was then lost.
+ *   · `clientIdFor`: the same id from the same key, for an edit several devices make alike (an outside edit, a deck's
+ *     first version), so its text appears once.
  *
  * Every doc keeps its history (`gc: false`): forking at a past state needs it, and §6.4 trims nothing.
  */
@@ -24,8 +26,12 @@ import { unsliced } from '../filo/patch';
 /** The one shared type in a deck doc. */
 export const DECK_TEXT = 'source';
 
-/** A 30-bit client id from a key: FNV-1a, never 0. Deterministic, so a slot keeps its id across reloads and two
- *  devices adopting the same outside revision create the same items (2c-i). */
+/** A client id for one opening of one doc: random, from 2^32 to 2^53, so never one of `clientIdFor`'s 30-bit ids. Never
+ *  stored or used again. Each one that edits stays in the deck's stamp for good, 16 to 22 bytes (#4617). */
+export const pageClient = (): number => 2 ** 32 + Math.floor(Math.random() * (2 ** 53 - 2 ** 32));
+
+/** A 30-bit client id from a key: FNV-1a, never 0. Deterministic, so two devices adopting the same outside revision
+ *  create the same items (2c-i). */
 export function clientIdFor(key: string): number {
 	let h = 0x811c9dc5;
 	for (let i = 0; i < key.length; i++) {
@@ -250,9 +256,46 @@ export function localSave(doc: Y.Doc, baseText: string, newText: string): SaveRe
 	const cur = docText(doc);
 	const merged = cur === baseText ? newText : threeWayText(baseText, newText, cur);
 	if (merged === cur) return { merged, delta: null };
-	const sv = Y.encodeStateVector(doc);
-	doc.transact(() => applyLineDiff(doc.getText(DECK_TEXT), cur, merged));
-	return { merged, delta: Y.encodeStateAsUpdate(doc, sv) };
+	return { merged, delta: changeOf(doc, () => applyLineDiff(doc.getText(DECK_TEXT), cur, merged)) };
+}
+
+/** What `fn` changes in `doc`, as the update Yjs reports for it; null when nothing. `encodeStateAsUpdate(doc, sv)` would
+ *  also carry every delete the doc has ever seen. */
+function changeOf(doc: Y.Doc, fn: () => void): Uint8Array | null {
+	let delta: Uint8Array | null = null;
+	const take = (update: Uint8Array) => {
+		delta = update;
+	};
+	doc.on('update', take);
+	doc.transact(fn);
+	doc.off('update', take);
+	return delta;
+}
+
+/** Apply another page's update: `delta` is what it changed here, null when `doc` held all of it. */
+export const applied = (doc: Y.Doc, update: Uint8Array): { delta: Uint8Array | null } => ({ delta: changeOf(doc, () => Y.applyUpdate(doc, update)) });
+
+/** Whether `doc` holds everything `update` was typed on. Tried on a copy: an update that does not fit stays parked in a doc. */
+export function fits(doc: Y.Doc, update: Uint8Array): boolean {
+	const copy = deckDoc(LOADING_CLIENT);
+	Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
+	Y.applyUpdate(copy, update);
+	return !hasPending(copy);
+}
+
+/**
+ * A deck's first version, as one base: `first` (the text it started from), then `text` when the person had changed it.
+ * Both steps are named by their texts, so every tab and device that starts from the same text makes the same items, and
+ * sync merges them as one (the vault inversion review's finding 2; #4660).
+ */
+export function firstVersion(id: string, first: { text: string; sha: string }, next: { text: string; sha: string }): Uint8Array {
+	const doc = deckDoc(clientIdFor(`genesis:${id}:${first.sha}`));
+	localSave(doc, '', first.text);
+	if (next.text !== first.text) {
+		doc.clientID = clientIdFor(`edited:${id}:${first.sha}:${next.sha}`);
+		localSave(doc, first.text, next.text);
+	}
+	return encodeDoc(doc);
 }
 
 /** The doc's state as a compact snapshot (state vector plus delete set): the `deck.md` stamp's sidecar (§6.4). */
