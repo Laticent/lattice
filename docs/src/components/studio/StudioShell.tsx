@@ -1298,7 +1298,11 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	}, []);
 	const setEditMode = React.useCallback((m: EditMode, o: { focus?: boolean } = {}) => {
 		// Picking the mode already on screen changes nothing, and must not clear a live selection's Refine door.
-		if (m === editModeRef.current) return;
+		// It is still a choice: after Compose failed, Source is on screen while Compose is the one saved.
+		if (m === editModeRef.current) {
+			saveSettings({ editMode: m });
+			return;
+		}
 		carriedColRef.current = caretColumnNowRef.current();
 		arriveFocusRef.current = !inLiveSession(!!liveCollabRef.current) && (o.focus ?? hasRealKeyboard());
 		setEditModeState(m);
@@ -1311,6 +1315,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const onComposeFailed = React.useCallback((err: Error) => {
 		setEditModeState('source');
 		setHasSelection(false);
+		// On a phone Compose hides the bars while the author types, and only Compose brings them back.
+		setChromeCollapsed(false);
 		noteSurfaceFailure(err, 'Compose');
 	}, []);
 	const viewRef = React.useRef(view);
