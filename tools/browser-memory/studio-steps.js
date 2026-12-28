@@ -38,6 +38,12 @@ window.__steps = (() => {
 		await sleep(1500);
 		return editor;
 	};
+	/** What the preview's own document loaded: a run whose preview lacks its script or fonts did not measure the real Studio. */
+	const previewLoaded = () => {
+		const { contentWindow, contentDocument } = document.querySelector('[aria-label="Live deck preview"] iframe.live');
+		const fonts = (status) => [...contentDocument.fonts].filter((font) => font.status === status).length;
+		return `preview script ${'__feybonFontsReady' in contentWindow ? 'ran' : 'MISSING'}, fonts: ${fonts('loaded')} loaded, ${fonts('error')} failed`;
+	};
 	const deckName = () => document.querySelector('header [data-demo="deck-switcher"]')?.innerText.trim().split('\n')[0];
 
 	// A finished download is counted, not saved: nobody is there to answer a save prompt.
@@ -75,6 +81,7 @@ window.__steps = (() => {
 			await sleep(6000);
 			await showPreview();
 			await sleep(4000);
+			return previewLoaded();
 		},
 		/** Open another deck and come back. */
 		async decks() {

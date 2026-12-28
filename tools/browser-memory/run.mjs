@@ -11,6 +11,7 @@
 //   peak   the highest reading while the step ran and until `after` was taken
 //   after  the lowest of six readings, ten seconds after the step ended
 // Then whatever the page's security policy refused during the step: a page without its fonts or a script is not the real one.
+// WebKit reports this for the page only, not for its frames, so there the Studio's `deck` step says what its preview loaded.
 //
 // Two steps are built in. `idle=20` waits that many seconds. `warn` (WebKit only) makes WebKit give back what it holds only
 // as a cache. WebKit reads /proc/meminfo to see whether the machine is short of memory, so the run has its own copy of that
@@ -66,24 +67,33 @@ const BROWSERS = {
 	},
 };
 
+/** What each option accepts, and where its value goes. */
+const OPTIONS = {
+	'--size': { accepts: (value) => /^\d+x\d+$/.test(value), put: (opts, value) => (opts.size = value) },
+	'--browser': { accepts: (value) => Object.hasOwn(BROWSERS, value), put: (opts, value) => (opts.browser = value) },
+	'--json': { accepts: () => true, put: (opts, value) => (opts.json = value) },
+	'--set': { accepts: (value) => value.includes('='), put: (opts, value) => (opts.set[value.slice(0, value.indexOf('='))] = value.slice(value.indexOf('=') + 1)) },
+};
+
 export function parseArgs(argv) {
 	const [url, stepsFile, plan, ...rest] = argv;
-	if (!url || !stepsFile || !plan) throw new Error('usage: run.mjs <url> <steps.js> <plan> [--browser webkit|chromium|firefox] [--size WxH] [--set key=value] [--json file]');
+	if (!plan) throw new Error('usage: run.mjs <url> <steps.js> <plan> [--browser webkit|chromium|firefox] [--size WxH] [--set key=value] [--json file]');
 	const opts = { url: new URL(url), stepsFile, plan: parsePlan(plan), browser: 'webkit', size: '393x852', set: {}, json: null };
 	for (let i = 0; i < rest.length; i += 2) {
-		const value = rest[i + 1];
-		if (value === undefined) throw new Error(`${rest[i]} needs a value`);
-		if (rest[i] === '--size' && /^\d+x\d+$/.test(value)) opts.size = value;
-		else if (rest[i] === '--browser' && Object.hasOwn(BROWSERS, value)) opts.browser = value;
-		else if (rest[i] === '--json') opts.json = value;
-		else if (rest[i] === '--set' && value.includes('=')) opts.set[value.slice(0, value.indexOf('='))] = value.slice(value.indexOf('=') + 1);
-		else throw new Error(`cannot read the option ${rest[i]} ${value}`);
+		const [name, value] = [rest[i], rest[i + 1]];
+		if (value === undefined) throw new Error(`${name} needs a value`);
+		if (!Object.hasOwn(OPTIONS, name) || !OPTIONS[name].accepts(value)) throw new Error(`cannot read the option ${name} ${value}`);
+		OPTIONS[name].put(opts, value);
 	}
-	for (const { name, arg } of opts.plan) {
-		if (name === 'idle' && !(Number(arg) > 0)) throw new Error('idle needs a number of seconds: idle=20');
-		if (name === 'warn' && opts.browser !== 'webkit') throw new Error('warn works in WebKit only');
-	}
+	checkBuiltInSteps(opts);
 	return opts;
+}
+
+function checkBuiltInSteps({ plan, browser }) {
+	for (const { name, arg } of plan) {
+		if (name === 'idle' && !(Number(arg) > 0)) throw new Error('idle needs a number of seconds: idle=20');
+		if (name === 'warn' && browser !== 'webkit') throw new Error('warn works in WebKit only');
+	}
 }
 
 /** `pdf*3,open=Q3 Board` as `[{ name: 'pdf', times: 3 }, { name: 'open', arg: 'Q3 Board', times: 1 }]`. */
@@ -269,11 +279,8 @@ async function warn(meminfo) {
 	fs.writeFileSync(meminfo, real);
 }
 
-async function main(opts, meminfo) {
-	if (opts.json) fs.writeFileSync(opts.json, '[]'); // A path that cannot be written stops the run here, not after it.
-	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-memory-'));
-	const { secure, start, isPage } = BROWSERS[opts.browser];
-	// Whatever ends the run early lands here: the server or the browser stopping, the page loading again, Ctrl-C.
+/** Whatever ends a run early calls `fail`: the server or the browser stopping, the page loading again, Ctrl-C. `within` waits for work, a time limit or that. */
+function endings() {
 	let fail;
 	const failed = new Promise((_, reject) => (fail = reject));
 	failed.catch(() => {}); // It may fail between two waits.
@@ -287,66 +294,95 @@ async function main(opts, meminfo) {
 			clearTimeout(timer);
 		}
 	};
+	return { fail, within };
+}
+
+function openBrowser(opts, origin, home, fail) {
+	const playwright = createRequire(fileURLToPath(new URL('../../docs/package.json', import.meta.url)))('@playwright/test');
+	const [command, args, env] = BROWSERS[opts.browser].start(playwright[opts.browser].executablePath(), { url: `${origin}${opts.url.pathname}${opts.url.search}`, size: opts.size, home });
+	const browser = spawn(command, args, { env: { ...process.env, HOME: home, XDG_DATA_HOME: home, XDG_CACHE_HOME: home, XDG_CONFIG_HOME: home, ...env }, stdio: 'ignore', detached: true });
+	browser.on('error', fail);
+	browser.on('exit', (code, signal) => fail(new Error(`the browser stopped (${signal ?? code})`)));
+	return browser;
+}
+
+function closeBrowser(browser) {
+	if (!browser?.pid) return;
+	browser.removeAllListeners('exit');
+	try {
+		process.kill(-browser.pid, 'SIGKILL'); // The group: every process the browser started.
+	} catch {
+		// It had already stopped.
+	}
+}
+
+/** `better` of two readings, for each sum. */
+const pick = (better, a, b) => ({ page: better(a.page, b.page), all: better(a.all, b.all) });
+
+/** Do `work`, then read what stays: `{ value, peak, after }`. */
+async function measure(work, read) {
+	let peak = read();
+	const watch = setInterval(() => (peak = pick(Math.max, peak, read())), 250);
+	let value;
+	try {
+		value = await work();
+	} finally {
+		clearInterval(watch);
+	}
+	let after = read();
+	for (let i = 1; i < 6; i++) {
+		await sleep(500);
+		after = pick(Math.min, after, read());
+	}
+	return { value, peak: pick(Math.max, peak, after), after };
+}
+
+function print({ step, peak, after, value, refused }) {
+	const cells = ['page', 'all'].map((key) => `${key}: peak ${String(peak[key]).padStart(5)} after ${String(after[key]).padStart(5)}`);
+	console.log(`${step.padEnd(16)} ${cells.join('  ')}  ${value ?? ''}`.trimEnd());
+	for (const what of refused) console.log(`  refused by the page's policy: ${what}`);
+}
+
+/** Run the whole plan in an open page, adding a row per step to `rows`. */
+async function runPlan({ opts, meminfo, proxy, browser, within, rows }) {
+	const builtIn = { idle: (arg) => sleep(Number(arg) * 1000), warn: () => warn(meminfo) };
+	const steps = [...(await within(ANSWER_LIMIT_MS, 'the page', proxy.steps)), ...Object.keys(builtIn)];
+	const unknown = opts.plan.find(({ name }) => !steps.includes(name));
+	if (unknown) throw new Error(`no step "${unknown.name}". This page has: ${steps.join(', ')}`);
+
+	const read = () => memory(browser.pid, BROWSERS[opts.browser].isPage);
+	for (const { name, arg, times } of opts.plan) {
+		const run = builtIn[name] ?? ((text) => proxy.run(name, readArg(text)));
+		const work = async () => {
+			let value;
+			for (let i = 0; i < times; i++) value = await within(STEP_LIMIT_MS, name, run(arg));
+			await within(STEP_LIMIT_MS, name, sleep(10_000));
+			return value;
+		};
+		const measured = await measure(work, read);
+		// A crashed page is replaced by an error page, which would read as a page that uses little.
+		await within(ANSWER_LIMIT_MS, `the page, after ${name}`, proxy.run('alive'));
+		if (!measured.after.page) throw new Error(`${name}: found no page process, so BROWSERS.${opts.browser}.isPage no longer matches this browser`);
+		rows.push({ step: times > 1 ? `${name} x${times}` : name, ...measured, refused: [...proxy.refused] });
+		proxy.refused.clear();
+		print(rows.at(-1));
+	}
+}
+
+async function main(opts, meminfo) {
+	if (opts.json) fs.writeFileSync(opts.json, '[]'); // A path that cannot be written stops the run here, not after it.
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-memory-'));
+	const { fail, within } = endings();
+	const rows = [];
 	let proxy;
 	let browser;
-	const rows = [];
 	try {
 		const script = `${fs.readFileSync(opts.stepsFile, 'utf8')}\n;(${driver})(${JSON.stringify(opts.set)}, ${JSON.stringify(ENDPOINT)});`;
-		proxy = await startProxy(opts.url, script, secure ? certificate(tmp) : null, fail);
-		const playwright = createRequire(fileURLToPath(new URL('../../docs/package.json', import.meta.url)))('@playwright/test');
-		const [command, args, env] = start(playwright[opts.browser].executablePath(), { url: `${proxy.origin}${opts.url.pathname}${opts.url.search}`, size: opts.size, home: tmp });
-		browser = spawn(command, args, { env: { ...process.env, HOME: tmp, XDG_DATA_HOME: tmp, XDG_CACHE_HOME: tmp, XDG_CONFIG_HOME: tmp, ...env }, stdio: 'ignore', detached: true });
-		browser.on('error', fail);
-		browser.on('exit', (code, signal) => fail(new Error(`the browser stopped (${signal ?? code})`)));
-
-		const steps = [...(await within(ANSWER_LIMIT_MS, 'the page', proxy.steps)), 'idle', 'warn'];
-		const unknown = opts.plan.find(({ name }) => !steps.includes(name));
-		if (unknown) throw new Error(`no step "${unknown.name}". This page has: ${steps.join(', ')}`);
-
-		const runStep = (name, arg) => {
-			if (name === 'warn') return warn(meminfo);
-			if (name === 'idle') return sleep(Number(arg) * 1000);
-			return proxy.run(name, readArg(arg));
-		};
-		for (const { name, arg, times } of opts.plan) {
-			const peak = { page: 0, all: 0 };
-			const watch = setInterval(() => {
-				const now = memory(browser.pid, isPage);
-				for (const key of ['page', 'all']) peak[key] = Math.max(peak[key], now[key]);
-			}, 250);
-			let value;
-			try {
-				for (let i = 0; i < times; i++) value = await within(STEP_LIMIT_MS, name, runStep(name, arg));
-				await within(STEP_LIMIT_MS, name, sleep(10_000));
-			} finally {
-				clearInterval(watch);
-			}
-			const after = { page: Number.POSITIVE_INFINITY, all: Number.POSITIVE_INFINITY };
-			for (let i = 0; i < 6; i++) {
-				const now = memory(browser.pid, isPage);
-				for (const key of ['page', 'all']) after[key] = Math.min(after[key], now[key]);
-				await sleep(500);
-			}
-			// A crashed page is replaced by an error page, which would read as a page that uses little.
-			await within(ANSWER_LIMIT_MS, `the page, after ${name}`, proxy.run('alive'));
-			if (!after.page) throw new Error(`${name}: found no page process, so BROWSERS.${opts.browser}.isPage no longer matches this browser`);
-			const step = times > 1 ? `${name} x${times}` : name;
-			const refused = [...proxy.refused];
-			proxy.refused.clear();
-			rows.push({ step, peak, after, value, refused });
-			const cells = ['page', 'all'].map((key) => `${key}: peak ${String(peak[key]).padStart(5)} after ${String(after[key]).padStart(5)}`);
-			console.log(`${step.padEnd(16)} ${cells.join('  ')}  ${value ?? ''}`.trimEnd());
-			for (const what of refused) console.log(`  refused by the page's policy: ${what}`);
-		}
+		proxy = await startProxy(opts.url, script, BROWSERS[opts.browser].secure ? certificate(tmp) : null, fail);
+		browser = openBrowser(opts, proxy.origin, tmp, fail);
+		await runPlan({ opts, meminfo, proxy, browser, within, rows });
 	} finally {
-		if (browser?.pid) {
-			browser.removeAllListeners('exit');
-			try {
-				process.kill(-browser.pid, 'SIGKILL'); // The group: every process the browser started.
-			} catch {
-				// It had already stopped.
-			}
-		}
+		closeBrowser(browser);
 		proxy?.close();
 		await sleep(500);
 		fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });

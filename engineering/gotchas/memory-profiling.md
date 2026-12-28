@@ -76,8 +76,9 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
   | 16 iframes with a 2 MB stylesheet, made and removed, five rounds | 224, 329, 117, 228, 332 | 222, 309, 377, 447, 516 |
   | Studio, after 0, 4, 8 and 12 round trips to another deck | 450, 469, 487, 479 | 448, 533, 641, 746 |
 
-  The iframe rows were read ten seconds after each round (two more
-  runs without Playwright: 223, 329, 117, 228, 240, and 118, 121, 127, 128, 131 with the tool as committed). The
+  The iframe rows were read ten seconds after each round (a second
+  run without Playwright: 223, 329, 117, 228, 240). This tool read 119 to 128 in
+  both of two runs. The
   Studio rows were read after a low-memory warning, one run each, with Playwright's network inspection already switched
   off. Both came from one-off scripts that this tool replaces. WebKit alone does release a removed frame, just not at once.
 - **Mitigation** — measure memory with nothing attached: `npm run browser-memory` starts WebKit, Chromium or
@@ -90,7 +91,8 @@ this file is the detail. Entry shape and the rule for adding one are in the [gui
 - **Check what was refused** — a production build served on localhost names feybon.com in its security policy, not localhost.
   Once the Studio's service worker is running, Firefox then refuses the previews' script and a font, so the run measures a
   page that is not the real one (Playwright with `serviceWorkers: 'block'` does not show it). The tool names its own
-  address in that policy and prints whatever the policy still refuses. A comparison counts only when both sides print none.
+  address in that policy and prints whatever the policy still refuses. WebKit reports that for the page but not for its frames, so the `deck` step
+  also prints whether the preview's script and fonts loaded. A comparison counts only when both sides are clean.
 - **Triggered by** — any memory figure for WebKit taken through Playwright, `launchServer` included.
 - **Removable when** — never while an inspector is attached.
 - **Commits** — issue #4591. It corrects an entry here that said WebKit never releases a removed iframe document
