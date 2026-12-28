@@ -694,6 +694,14 @@ const holdRenders = () => {
 		for (const go of held.splice(0)) go();
 	};
 };
+/** Add a term in the Terms list. Leaving the field saves it. */
+async function fillNewTerm(page: Page): Promise<void> {
+	await openInspector(page);
+	await openSection(page, CHROME.deckTab.speech);
+	await page.getByRole('button', { name: 'Add term' }).click();
+	await page.getByLabel('Term', { exact: true }).last().fill('CRO');
+	await page.getByLabel('Stands for').last().fill('chief revenue officer');
+}
 /** Run `edit` on the guest, and hold the host in the moment its change has arrived there and is not drawn. */
 async function arriveUndrawn(host: Page, edit: () => Promise<unknown>, mark: string | ((s: string) => boolean)): Promise<void> {
 	const has = (s: string) => (typeof mark === 'string' ? s.includes(mark) : mark(s));
@@ -744,11 +752,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await toSourceIfCompose(guest);
 		await guest.locator('.cm-line', { hasText: 'EBITDA' }).first().click();
 		await guest.keyboard.press('End');
-		await openInspector(host);
-		await openSection(host, CHROME.deckTab.speech);
-		await host.getByRole('button', { name: 'Add term' }).click();
-		await host.getByLabel('Term', { exact: true }).last().fill('CRO');
-		await host.getByLabel('Stands for').last().fill('chief revenue officer');
+		await fillNewTerm(host);
 		await arriveUndrawn(host, () => guest.keyboard.insertText('\n  NPS: "en pee ess"'), 'NPS');
 		// Leaving the field saves the row.
 		await host.evaluate(() => (document.activeElement as HTMLElement).blur());
@@ -829,11 +833,7 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 			await host.evaluate(() => (document.activeElement as HTMLElement).blur());
 			await releaseRenders(host);
 		};
-		await openInspector(host);
-		await openSection(host, CHROME.deckTab.speech);
-		await host.getByRole('button', { name: 'Add term' }).click();
-		await host.getByLabel('Term', { exact: true }).last().fill('CRO');
-		await host.getByLabel('Stands for').last().fill('chief revenue officer');
+		await fillNewTerm(host);
 		await theirs('footer: old', '\nterms:\n  NPS: "en pee ess"', 'NPS');
 		await save();
 		await bothHold(pair, (s) => ['terms:', 'NPS:', 'CRO:'].every((t) => s.split(t).length === 2), 'one of the two first terms was lost, or the list is there twice');

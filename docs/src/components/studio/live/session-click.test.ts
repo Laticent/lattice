@@ -23,10 +23,7 @@ function deck(...slides: string[]) {
 	y.observe((e) => carry.changed(e.delta, y.toString()));
 	const theirs = (edit: (s: string) => string) => {
 		const e = editOf(y.toString(), edit(y.toString()));
-		if (e) doc.transact(() => {
-			if (e.to > e.from) y.delete(e.from, e.to - e.from);
-			if (e.insert) y.insert(e.from, e.insert);
-		});
+		if (e) y.applyDelta([...(e.from ? [{ retain: e.from }] : []), ...(e.to > e.from ? [{ delete: e.to - e.from }] : []), ...(e.insert ? [{ insert: e.insert }] : [])]);
 	};
 	const view = () => {
 		const v = carry.viewOf(text);

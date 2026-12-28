@@ -22,8 +22,6 @@ import { Switch as UISwitch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tip } from '@/components/ui/tooltip';
 import { Announce } from '@/lib/announce';
-import { splitSlides } from '@/lib/deck-lint';
-import { stripFrontMatter } from '@/lib/front-matter';
 import { cn } from '@/lib/utils';
 import { classFields } from '../../../../lib/core/meta-comment.mjs';
 import { paginateOn } from '../../../../lib/core/meta-keys.mjs';
@@ -281,18 +279,11 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const FINISH_SPOT_LABEL: Record<string, string> = { tl: 'top left', t: 'top', tr: 'top right', l: 'left', c: 'center', r: 'right', bl: 'bottom left', b: 'bottom', br: 'bottom right' };
 const TONE_SWATCH: Record<string, string> = { 'tone-pass': 'var(--pass,#2e6f00)', 'tone-warn': 'var(--warn,#9a6a00)', 'tone-fail': 'var(--fail,#b3261e)', 'tone-skip': 'var(--text-muted)' };
 
-/** The body — controls only, no Sheet chrome — hostable in a persistent column
- *  (desktop/tablet) OR inside a Sheet (mobile). */
-export function SlideContextBody(props: SlideContextBodyProps) {
-	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], onMutate: write, pin, view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
-	// LIVE: the deck, and the slide in it, that an edit in this panel was started on. A co-editor can add a slide above while a
-	// field is open. The panel can then show another slide, or the same one under a new number, and the edit still belongs to
-	// the one it was started on. Gone after each write, and when the author goes to another slide.
-	const editOn = React.useRef<{ on: string; at: number } | undefined>(undefined);
-	const onMutate = (fn: (chunk: string) => string) => {
-		write(fn, editOn.current);
-		editOn.current = undefined;
-	};
+/** LIVE: the deck, and the slide in it, that an edit in this panel was started on. A co-editor can add a slide above while a
+ *  field is open. The panel can then show another slide, or the same one under a new number, and the edit still belongs to the
+ *  one it was started on. Gone after each write, and when the author goes to another slide. */
+function useStartedOn({ onMutate: write, pin, source, slideNumber, chunk }: SlideContextBodyProps) {
+	const editOn = React.useRef<{ on: string; at: number; slide: string } | undefined>(undefined);
 	// Counts the slides shown. The same slide under a new number is not another one, so what is typed in a field stays.
 	const shown = React.useRef({ slideNumber, chunk, visit: 0 });
 	if (shown.current.slideNumber !== slideNumber && !(pin && shown.current.chunk === chunk)) {
@@ -301,7 +292,30 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	}
 	shown.current.slideNumber = slideNumber;
 	shown.current.chunk = chunk;
-	const visit = shown.current.visit;
+	return {
+		visit: shown.current.visit,
+		onMutate(fn: (chunk: string) => string) {
+			write(fn, editOn.current);
+			editOn.current = undefined;
+		},
+		/** Entering a control, or pressing one, starts an edit of the slide shown NOW. */
+		startEdit() {
+			if (!pin) return;
+			pin(source);
+			editOn.current = { on: source, at: slideNumber - 1, slide: chunk };
+		},
+		/** Forget the slide the edit was started on, unless `is` holds for it. */
+		dropEditUnless(is: (slide: string) => boolean) {
+			if (editOn.current && !is(editOn.current.slide)) editOn.current = undefined;
+		},
+	};
+}
+
+/** The body — controls only, no Sheet chrome — hostable in a persistent column
+ *  (desktop/tablet) OR inside a Sheet (mobile). */
+export function SlideContextBody(props: SlideContextBodyProps) {
+	const { open, deckId, chunk, source, slideNumber, lintVocab, catalog, savedFinish = [], view, tier, onTierChange, query, baselineRef, onResetChange, reportSection = false } = props;
+	const { onMutate, visit, startEdit, dropEditUnless } = useStartedOn(props);
 	const vocab = lintVocab || {};
 	const groups = vocab.universalGroups || {};
 	const axes = vocab.exclusiveAxes || {};
@@ -320,8 +334,7 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const commit = (name: NoteName, draft: string, cur: string) => {
 		if (draft === cur) return;
 		// The field was filled again from the slide shown since: the words typed after that are about that slide.
-		const on = editOn.current && splitSlides(stripFrontMatter(editOn.current.on))[editOn.current.at];
-		if (on != null && slideNote(on, name) !== cur) editOn.current = undefined;
+		dropEditUnless((slide) => slideNote(slide, name) === cur);
 		onMutate((c) => setSlideNote(c, name, draft));
 	};
 	const commitNote = () => commit('note', noteDraft, curNote);
@@ -1252,12 +1265,6 @@ export function SlideContextBody(props: SlideContextBodyProps) {
 	const activeTab = tabValues.includes(tab) ? tab : (tabValues[0] ?? 'notes');
 	// Live: say which section is open while this panel is the one showing, and open the one a person we follow is
 	// in (the session decides when; this only decides how).
-	// Entering a control, or pressing one, starts an edit of the slide shown NOW.
-	const startEdit = () => {
-		if (!pin) return;
-		pin(source);
-		editOn.current = { on: source, at: slideNumber - 1 };
-	};
 	useViewKey('section', reportSection && tier === 'advanced' && view === 'group' ? activeTab : null);
 	useAppliedKey('section', (v) => {
 		if (v === null) return;

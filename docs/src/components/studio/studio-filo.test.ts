@@ -1,5 +1,7 @@
 // The Studio's glue to Filo: the commit rules of engineering/decisions/2026-10-27-filo-undo-history.md
 // §3.2, and who owns ⌘Z for a focused element (§3.5).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { createFilo, History } from '@/lib/filo';
 import { commitSource, historyInput, LOAD, type SetSource, type StampedIntent, slideBoundary, undoChord, undoOwner } from './studio-filo';
@@ -176,5 +178,10 @@ describe('SetSource: a write says which text it was made on', () => {
 		expect(setSource('text', { label: 'A button', origin: 'studio', on: 'seen' })).toBe('text');
 		expect(setSource('text', LOAD)).toBe('text');
 		expect(setSource((s) => `${s}!`, { label: 'A button', origin: 'studio' })).toBe('newest!');
+	});
+	it('no control goes past it: outside the commit path, only Compose puts a text in, through the same share step', () => {
+		const shell = readFileSync(join(__dirname, 'StudioShell.tsx'), 'utf8');
+		const rest = shell.slice(shell.indexOf('filo:commit-path end'));
+		expect(rest.match(/\blandSource\(.{0,30}/g)).toEqual([expect.stringContaining("landSource(share(src, on, 'compose')")]);
 	});
 });
