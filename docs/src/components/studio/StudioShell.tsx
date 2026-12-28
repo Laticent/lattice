@@ -567,6 +567,31 @@ function finishCssOf(used: StudioFinish[], finish: string, finishOverride: Retur
 		.join('\n\n') || undefined;
 }
 
+type ProposedFix = Extract<FindingFixState, { phase: 'proposed' }>;
+
+/** Apply drafted fixes to `text` in the order given. `stale` are the ones that need a new draft: their slide changed under them. */
+function applyProposals(text: string, proposed: { key: string; st: ProposedFix }[]) {
+	let next = text;
+	const appliedSlides = new Set<number>();
+	const stale: { key: string; slide?: number }[] = [];
+	const applied: string[] = [];
+	for (const { key, st } of proposed) {
+		const supersededInBatch = st.slide != null && appliedSlides.has(st.slide);
+		const changedByUser = st.slide != null && st.proposedSlice != null && sliceSlide(next, st.slide).trim() !== st.proposedSlice.trim();
+		// applyDeckEdit REFUSES a malformed rewrite (would split the slide) by returning the
+		// deck unchanged — count that as a skip that needs a re-draft, not a silent "applied".
+		const after = supersededInBatch || changedByUser ? next : applyDeckEdit(next, st.edit);
+		if (after === next) {
+			stale.push({ key, slide: st.slide });
+			continue;
+		}
+		next = after;
+		if (st.slide != null) appliedSlides.add(st.slide);
+		applied.push(key);
+	}
+	return { next, applied, stale };
+}
+
 /** This browser's own look: what a deck that names no theme is drawn in. */
 interface SiteLook {
 	palette: string;
@@ -5004,41 +5029,20 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const applyAll = () => {
 		const proposed = Object.entries(fixStates)
 			.filter(([, v]) => v.phase === 'proposed')
-			.map(([k, v]) => ({ key: k, st: v as Extract<FindingFixState, { phase: 'proposed' }> }))
+			.map(([k, v]) => ({ key: k, st: v as ProposedFix }))
 			.sort((a, b) => (b.st.slide ?? 0) - (a.st.slide ?? 0));
 		if (!proposed.length) return;
 		// The LATEST text, not the rendered `source`, which can trail typing in flight (setSourceFromEditor).
 		const cur = sourceRef.current;
 		setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fixes', Date.now()));
-		let next = cur;
-		const appliedSlides = new Set<number>();
-		const stale: { key: string; slide?: number }[] = [];
-		let applied = 0;
-		for (const { key, st } of proposed) {
-			const supersededInBatch = st.slide != null && appliedSlides.has(st.slide);
-			const changedByUser = st.slide != null && st.proposedSlice != null && sliceSlide(next, st.slide).trim() !== st.proposedSlice.trim();
-			if (supersededInBatch || changedByUser) {
-				stale.push({ key, slide: st.slide });
-				continue;
-			}
-			// applyDeckEdit REFUSES a malformed rewrite (would split the slide) by returning the
-			// deck unchanged — count that as a skip that needs a re-draft, not a silent "applied".
-			const after = applyDeckEdit(next, st.edit);
-			if (after === next) {
-				stale.push({ key, slide: st.slide });
-				continue;
-			}
-			next = after;
-			if (st.slide != null) appliedSlides.add(st.slide);
-			applied++;
-			discardFix(key);
-		}
-		if (applied) {
-			setSource(next, { label: `Fix all (${applied})`, origin: 'ai' });
+		const { next, applied, stale } = applyProposals(cur, proposed);
+		for (const key of applied) discardFix(key);
+		if (applied.length) {
+			setSource(next, { label: `Fix all (${applied.length})`, origin: 'ai' });
 			noteAiEdit(cur, next);
 		}
 		if (stale.length) setFixStates((m) => { const n = { ...m }; for (const { key, slide } of stale) if (n[key]) n[key] = { phase: 'stale', slide }; return n; });
-		notify(applied ? `${applied} fix${applied > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied: those slides changed since they were drafted.');
+		notify(applied.length ? `${applied.length} fix${applied.length > 1 ? 'es' : ''} applied${stale.length ? ` · ${stale.length} need a re-draft (slide changed)` : ''} — undo from History.` : 'None applied: those slides changed since they were drafted.');
 	};
 
 	// ⌘K (command palette), ⌘. (toggle the quiet overlay), Esc (clear it). Radix
