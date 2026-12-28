@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { serveDist } from './serve-dist';
+import { cutNetwork, serveDist, workerInControl } from './serve-dist';
 import { CHROME, openSettings, waitForStudioPaint } from './studio-fixture';
 
 // Compose, Present, the reading view and Foundry open OFFLINE after an online visit that never
@@ -66,8 +66,7 @@ async function warmOnline(
 		[foundryUsed, legacyFoundryUsed, diagramsUsed, saveData, deck, tier] as const,
 	);
 	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
-	await page.evaluate(() => navigator.serviceWorker.ready);
-	await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+	await workerInControl(page);
 	// The first load ran before the worker claimed the page, so its fetches were not cached.
 	// This controlled load is the "online session" the user had.
 	await page.reload({ waitUntil: 'domcontentloaded' });
@@ -91,8 +90,7 @@ async function warmOnline(
 }
 
 async function goOffline(page: Page, server: import('node:http').Server): Promise<void> {
-	server.closeAllConnections();
-	await new Promise<void>((resolve) => server.close(() => resolve()));
+	await cutNetwork(server);
 	// What went wrong after the cut, kept for the failure message: every request that failed and every console error.
 	// The sweep lost its offline paint once in a 2-worker full Chromium run (2026-11-19) and never in about 100 runs
 	// alone or under load, so the next failure has to say what the page held.

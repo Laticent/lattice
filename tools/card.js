@@ -214,6 +214,8 @@ if (card && Object.hasOwn(card, 'proof_plan')) {
   console.error('  - proof_plan: is read from the PR body by npm run card; remove it from the YAML');
   process.exit(1);
 }
+// The browser table (tools/lib/browser-table.js) is required from its rule's day on; earlier PRs get a warning.
+let browsersRequired = true;
 if (card?.card === 'pre-merge' && Number.isInteger(card.pr)) {
   const pp = require('./lib/proof-plan');
   let pr;
@@ -241,6 +243,12 @@ if (card?.card === 'pre-merge' && Number.isInteger(card.pr)) {
   const unknownDate = bodyFile ? ' (--body has no PR date, so the rule holds; drop --body to read the date from GitHub)' : '';
   if (missing.length && pp.interactionRequired(pr.createdAt)) plan.errors.push(...missing.map((e) => e + unknownDate));
   else for (const e of missing) console.error(`card: warning: ${e} (PR opened before ${pp.INTERACTION_REQUIRED_FROM.slice(0, 10)}, so not refused)`);
+  const bt = require('./lib/browser-table');
+  browsersRequired = pr.error ? true : bt.browsersRequired(pr.createdAt);
+  if (bodyFile && card.browsers === undefined) console.error('card: --body has no PR date, so the browser table is required; drop --body to read the date from GitHub');
+  if (!browsersRequired && card.browsers === undefined) {
+    console.error(`card: warning: PR #${card.pr} was opened before ${bt.BROWSERS_REQUIRED_FROM.slice(0, 10)} and its card has no browser table; it was not refused`);
+  }
 }
 
 // The desk registry names every `desk:` item on a fleet board (engineering/fleet/desks.json).
@@ -257,7 +265,7 @@ if (!table && ['pre-merge', 'decision'].includes(card?.card)) {
     process.exit(2);
   }
 }
-const opts = { desks: loadDesks(), ...loadProject(), plainWords };
+const opts = { desks: loadDesks(), ...loadProject(), plainWords, browsersRequired };
 // A 🗺️ plan's claimed PR states are checked against GitHub here, so the renderer stays fs- and network-free.
 if (card?.card === 'plan') opts.prStates = require('./lib/pr-states').prStates(card, opts.repo);
 const result = table ? renderFleetTable(card, opts) : renderCard(card, opts);

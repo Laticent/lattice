@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { frozenUnhashed, HASHED_ASTRO_NAME, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
+import { frozenUnhashed, HASHED_ASTRO_NAME, hostCacheControl, immutablePatterns, isPage, KEEP_PAGES, MANIFEST_LINK, patternRegExp, redirectLines, SITE_ORIGIN, stage, studioHeaders, studioManifest, withManifestLink } from './stage-studio-origin.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, '..', 'public');
@@ -85,6 +85,13 @@ describe('stage-studio-origin', () => {
 			const hits = cc.filter(([q]) => re(q).test(example(p))).map(([q]) => q);
 			expect(hits, `${example(p)} matches ${hits.join(' and ')}`).toEqual([p]);
 		}
+	});
+
+	it('a local server caches like the host: hashed files for good, everything else checked every time', () => {
+		const cc = hostCacheControl(fs.readFileSync(path.join(PUBLIC, '_headers'), 'utf8'));
+		for (const p of ['/_astro/a.12345678.js', '/playground/v/abc123/feybon-runtime.js', '/playground/v/abc123/palettes/cuoio.css']) expect(cc(p), p).toBe('public, max-age=31536000, immutable');
+		for (const p of ['/', '/studio/', '/gift', '/404.html', '/site.webmanifest', '/favicon.ico', '/studio/component-catalog.json', '/playground/v/abc123/home-bake/a.html']) expect(cc(p), p).toBe('public, max-age=0, must-revalidate');
+		expect(cc('/sw.js')).toBe('no-cache');
 	});
 
 	it('the manifest opens the app at / and keeps only shortcuts inside its own scope', () => {
@@ -179,6 +186,10 @@ describe('stage-studio-origin', () => {
 		expect(has('playground/v/h/feybon-sandbox.html')).toBe(true);
 		expect(fs.readFileSync(path.join(out, '_redirects'), 'utf8')).toBe(`/studio/ / 301\n/studio / 301\n/overview/ ${SITE_ORIGIN}/overview/ 301\n/overview ${SITE_ORIGIN}/overview/ 301\n`);
 		expect(has('gift/index.html')).toBe(true);
+		// The list the service worker evicts by is of this copy: its own pages, none of the site's.
+		const listed = JSON.parse(fs.readFileSync(path.join(out, '_site-files.json'), 'utf8'));
+		expect(listed).toEqual(expect.arrayContaining(['index.html', 'gift/index.html', 'robots.txt']));
+		expect(listed).not.toContain('overview/index.html');
 		for (const f of ['CNAME', 'sitemap-index.xml', 'sitemap-0.xml']) expect(has(f), f).toBe(false);
 		expect(fs.readFileSync(path.join(out, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');
 		const headers = fs.readFileSync(path.join(out, '_headers'), 'utf8');

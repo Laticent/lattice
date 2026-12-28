@@ -10,7 +10,7 @@
 //
 // Pure: no history, no clock. `History` feeds it every patch while a session is open.
 
-import type { Patch } from './patch.js';
+import { type Patch, unsliced } from './patch.js';
 
 interface Region {
 	/** [s, e) in the current text: what the session wrote there. */
@@ -68,7 +68,7 @@ export class SessionTracker {
 				r.e += delta;
 			}
 		}
-		const merged: Region = { s, e: e + delta, old };
+		const merged: Region = { s, e: e + delta, old: unsliced(old) };
 		const now = text.slice(s, f) + insert + text.slice(t, e);
 		// A change typed and taken back leaves nothing to revert.
 		if (now !== old) rest.push(merged);

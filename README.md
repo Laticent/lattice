@@ -133,7 +133,7 @@ Tab completion for bash, zsh, fish and PowerShell is one line, for example
 lists the line for each shell.
 
 Need a portable bundle for someone who renders with Marp? The docs-site
-**Studio**'s **Export to Marp** (also available via `npm run export:marp`)
+**Studio**'s **Export to Marp** (or `npm run export:marp` in a clone of this repository)
 produces a self-contained `.zip`. That bundle
 is the only Marp interop surface; Feybon itself never renders through Marp.
 
@@ -145,7 +145,7 @@ The package also exposes these named entry points:
 | `@laticent/feybon/default/min` | `dist/feybon-default-min.css` | minified zero-config default, for production or a CDN |
 | `@laticent/feybon` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/feybon'` names each export, and `require('@laticent/feybon')` returns the same engine object in Node 22.17+. Known limits: [Use the engine from code](https://feybon.com/getting-started/#use-the-engine-from-code) |
 | `@laticent/feybon/runtime` | `dist/feybon-runtime.js` | the preview / web-export runtime transforms |
-| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
+| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in. **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/feybon-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
 | `@laticent/feybon/css` | `dist/feybon.css` | the engine bundle — **palette-blind** (layouts only, no color tokens) |
 | `@laticent/feybon/css/min` | `dist/feybon-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
@@ -160,8 +160,9 @@ The package also exposes these named entry points:
 The `-min` variants are byte-for-byte render-faithful to their unminified
 siblings — the CSS minifier preserves Marp's directive comments, so a
 minified bundle still registers as a palette. Pick the unminified files for
-debugging (the CLI/runtime carry source maps; the CSS keeps comments) and
-the `-min` files for production / CDN delivery.
+debugging (the CLI and runtime keep their function names and a comment naming
+each source file; the CSS keeps its comments) and the `-min` files for
+production / CDN delivery.
 
 **The default palette is cuoio** (warm leather/cream). In a deck,
 `palette: cuoio` selects it; with no palette chosen, decks render against the
@@ -220,9 +221,9 @@ feybon deck.md deck.odp     # LibreOffice Impress (OpenDocument), same image sli
 feybon deck.md deck.png     # one PNG per slide → deck.001.png, deck.002.png, …
 ```
 
-PPTX, ODP and PNG rasterize from the same headless-Chromium render as the PDF, so
-every format is pixel-identical. Rendering needs Chromium — set `CHROME_PATH`
-if no system Chrome is found.
+By default, PPTX, ODP and PNG are pictures of the slides, taken from the same
+headless-Chromium layout the PDF is made from. Rendering needs Chromium — set
+`CHROME_PATH` if no system Chrome is found.
 
 The recognized extensions are `.pdf`, `.pptx`, `.odp`, `.png`, `.zip` (an image set) and
 `.html`; anything else is a usage error rather than a silent PDF under the wrong
@@ -267,18 +268,21 @@ feybon deck.md deck.pdf --chrome-pdf          # print with Chrome instead of Fey
 ```
 
 `--raster` trades selectable text for maximum viewer compatibility — every page
-is a single full-bleed 2× JPEG (speaker notes, `--present`, and
-`--embed-source` still apply). `--embed-source` attaches the deck's Markdown
-source as a PDF embedded file, so anyone holding the PDF can recover and
-re-render the deck (note: that ships your source, speaker notes included, inside
-the artifact). By default the exporter also **rasterizes SVG images**
+is a single full-bleed JPEG, 2× for an HD deck and 1× for a 4K one (speaker
+notes, `--present`, and `--embed-source` still apply). `--embed-source`
+attaches the deck's Markdown source as a PDF embedded file, so anyone holding
+the PDF can recover and re-render the deck (note: that ships your source,
+speaker notes included, inside the artifact). By default the exporter also
+**rasterizes SVG images**
 (a placed photo `photo.svg`, inline `![](photo.svg)`) into the otherwise-vector PDF,
 because iOS's built-in PDF viewer mishandles the vector constructs Chromium
 prints for them; `--keep-vector-images` opts back into vectors. Inline SVG —
-Mermaid diagrams, charts, logo marks — always stays vector.
+Mermaid diagrams, charts, logo marks — is drawn as vector shapes; a shape the
+writer cannot draw exactly, such as a line with an arrowhead or a masked shape,
+stays in the slide's photo.
 
 The PDF is written by **the same code as the Studio's Export to PDF**
-(`lib/core/pdf-compose`): each slide's background — finish, boxes, anything
+(`lib/core/pdf-compose`): each slide's background — box fills and anything
 the writer does not draw — is one photo, and the words, charts, images and
 links go on top as real text, vector shapes, original images and clickable
 links, tagged for screen readers. It opens several times faster in iOS
@@ -307,10 +311,11 @@ npx @laticent/feybon deck.md deck.pptx   # PowerPoint (image slides)
 npx @laticent/feybon deck.md deck.png    # → deck.001.png, deck.002.png, …
 ```
 
-PNG slides rasterize at 2× the slide dimensions (2560×1440 from 1280×720) —
-sharp on retina displays and projectors. PDF is vector throughout (text,
-SVG-rendered Mermaid, code highlighting); the 2× scale only affects the raster
-(PNG/PPTX) paths.
+PNG and PowerPoint slides rasterize at 2× the slide dimensions at HD (2560×1440
+from 1280×720) and at 1× at 4K — sharp on retina displays and projectors. In the
+PDF, text, Mermaid diagrams and code are normally drawn as real text and vector
+shapes; box fills and whatever else the writer cannot draw exactly, such as a
+line with an arrowhead, sit in a picture behind them.
 
 The full pipeline (Mermaid pre-rendering, image conversion, PPTX
 assembly) lives in [engineering/pipeline.md](https://github.com/Laticent/feybon/blob/main/engineering/pipeline.md).
@@ -370,8 +375,8 @@ placed after the runtime arrives too late. Omitting `feybon-dagre-min.js` is the
 quiet one: a state chart still draws, but one that BRANCHES falls back to the
 reading-order grid a chain uses, drawing each branch as a skip — which looks like a
 deliberate layout rather than a missing asset.
-The runtime says so on the console. Decks exported by Feybon (`--format marp`, the
-marp kit) carry all three automatically.
+The runtime says so on the console. The Studio's Export to Marp and
+the Marp kit carry all three automatically.
 
 Both engines are vendored, not fetched: this snippet used to point Mermaid at
 jsdelivr, which is the CDN dependency

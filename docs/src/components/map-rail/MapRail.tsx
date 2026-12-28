@@ -191,7 +191,8 @@ export function MapRail({ count, focus, onPick, onStep, wire, label, live, poste
 	const askedSig = React.useRef<string | null>(null); // null until a plan has been asked for
 	const shownSig = React.useRef('');
 	const askedAt = React.useRef(0);
-	const keyNav = React.useRef(false);
+	// The tile a step key was pressed on, until the step lands; null when no key is waiting.
+	const keyNav = React.useRef<number | null>(null);
 	const keyNavTimer = React.useRef(0);
 	React.useEffect(() => () => window.clearTimeout(keyNavTimer.current), []);
 	const band = caption ? CAPTION_BAND : 0;
@@ -400,17 +401,25 @@ export function MapRail({ count, focus, onPick, onStep, wire, label, live, poste
 
 	// After a key moved the focus, put keyboard focus on the new current tile. A jump (Home, End) lands on a tile
 	// the window has not mounted yet, so the request waits for it, and gives up after a second.
+	// A new plan can land BEFORE the step does (the map still laying out): the current tile is then still the old one, and
+	// taking it would leave the focus a slide behind, so the request also waits for the focus to move. And a person who has
+	// gone elsewhere since the key (a click into the editor, after an arrow at the deck's end) keeps the focus there.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the focus and the plan are the triggers (the tile may not be mounted until the plan lands); the body reads the DOM.
 	React.useEffect(() => {
-		if (!keyNav.current) return;
+		if (keyNav.current === null || keyNav.current === focus) return;
+		const at = document.activeElement;
+		if (at && at !== document.body && !scrollerRef.current?.contains(at)) {
+			keyNav.current = null;
+			return;
+		}
 		const tile = scrollerRef.current?.querySelector<HTMLElement>('button[aria-current="true"]');
 		if (tile) {
-			keyNav.current = false;
+			keyNav.current = null;
 			tile.focus({ preventScroll: true });
 			return;
 		}
 		const t = window.setTimeout(() => {
-			keyNav.current = false;
+			keyNav.current = null;
 		}, 1000);
 		return () => window.clearTimeout(t);
 	}, [focus, plan]);
@@ -425,10 +434,10 @@ export function MapRail({ count, focus, onPick, onStep, wire, label, live, poste
 		e.preventDefault();
 		// The request lasts a second at most, so a key that moves nothing (at the end of the deck) cannot leave it
 		// armed to take keyboard focus from wherever the reader goes next.
-		keyNav.current = true;
+		keyNav.current = focus;
 		window.clearTimeout(keyNavTimer.current);
 		keyNavTimer.current = window.setTimeout(() => {
-			keyNav.current = false;
+			keyNav.current = null;
 		}, 1000);
 		onStep(action, { key: true });
 	};

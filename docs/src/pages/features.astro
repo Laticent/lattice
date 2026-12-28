@@ -115,10 +115,9 @@ const CATALOG = [
 	{
 		cat: 'Output & rendering',
 		rows: [
-			['Four formats, one source', 'PDF (vector, selectable text), PPTX, PNG (2×), and HTML — the output extension picks the format.'],
-			['Pixel-identical', 'Every format comes off one engine and matches the others.'],
+			['Four formats, one source', 'PDF (vector, selectable text), PPTX, PNG (2× at HD), and HTML — the output extension picks the format.'],
 			['Mermaid → SVG', 'Diagrams pre-render to SVG at build time (so they survive the PDF) and pick up the palette automatically.'],
-			['Reproducible output', 'Same source, same pixels. No model in the render path, no randomness.'],
+			['Same source, same file', 'From the command line, the same deck and the same version of Feybon on the same machine give the same PDF, byte for byte. On a busy machine a few bytes can differ. No model runs in the render path.'],
 			['Responsive typography', 'Font sizes in container-query units scale with the slide canvas.'],
 		],
 	},
@@ -152,7 +151,7 @@ const CATALOG = [
 		],
 	},
 ];
-const featuresDescription = `A scannable, segmented catalog of everything Feybon does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native layouts across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one source rendered pixel-identical to PDF/PPTX/PNG/HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
+const featuresDescription = `A scannable, segmented catalog of everything Feybon does: the Studio (Compose, Preview, Coach, Chat, Source), ${layoutCount} field-native layouts across ${bucketCount} buckets, ${editorialPalettes.length} palettes whose text colors meet WCAG AA, one Markdown file exported to PDF, PowerPoint, PNG and HTML, open plain-text source with a CLI for automation, native diagrams and math, AI authoring, and open-source/offline/no-lock-in.`;
 ---
 
 <!doctype html>

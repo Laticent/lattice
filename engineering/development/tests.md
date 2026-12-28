@@ -297,10 +297,10 @@ Configured in `.c8rc.json`. Reports HTML to `.scratch/coverage/` (the
 `.scratch/` tree is `.gitignored`) and a text-summary to the console.
 
 **Coverage is NOT a CI gate** — it's a diagnostic for "what's untested
-in the area I'm changing?" Baseline today: ~41% statements / ~80%
-branches / ~77% functions. Statement number is low because
-`feybon.js` and `feybon-runtime.js` are exercised by
-integration tests, not unit tests.
+in the area I'm changing?" The last baseline was ~41% statements / ~80%
+branches / ~77% functions, measured while the built runtime was still counted. The
+statement number is low because integration tests, not unit tests, exercise `feybon.js`.
+The built runtime is not counted: the tests run it as text, which c8 cannot see.
 
 **c8's glob and minimatch are pinned by `overrides`.** c8 (11 and 12 alike) reaches them through
 test-exclude 8, which asks for glob ^13 and minimatch ^10, versions `npm audit` flags

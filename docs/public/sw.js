@@ -3,7 +3,8 @@
  *
  * Deliberately hand-rolled and dependency-free (no Workbox / vite-plugin-pwa):
  * the site deploys as a static bundle, and a RUNTIME-caching worker needs no
- * per-build precache manifest, so nothing here couples to the Astro build.
+ * per-build precache manifest. The one thing it reads from the build is a list of the
+ * site's files, to know which stored ones are old (`evictLeftovers`).
  * See engineering/decisions/2026-07-02-docs-pwa.md for the strategy choice.
  *
  * Strategies (GET only; anything else passes straight through):
@@ -64,38 +65,24 @@ const OFFLINE_URL = '/offline/';
 const RETIRED_PAGES = ['/studio/', '/drawing-board/', '/workbench/'];
 // Never runtime-cache these: large, download-manager territory.
 const SKIP_EXTENSIONS = /\.(pdf|pptx|zip)$/i;
-// Per-cache entry caps — a coarse FIFO trim keeps storage bounded.
-// ASSETS holds BOTH immutable families served cache-first (a single deploy is ~280 /_astro/
-// chunks + 437 /playground/v/ files ≈ 717) plus mutable SWR assets. Since cache-first no
-// longer re-`put`s an asset on a hit, the FIFO trim lost the incidental "re-put moves it
-// young" LRU protection SWR gave — so the cap must clear one deploy's whole immutable
-// inventory with headroom, or a heavy single-session working set could FIFO-evict an
-// in-use core chunk and break it OFFLINE. 800 clears ~717; the browser's own
-// storage-pressure eviction is the real backstop.
-//
-// THE HEADROOM IS THINNER THAN THIS COMMENT ONCE CLAIMED. It read "~213 /playground/v/
-// files ≈ 500 … 800 clears ~500 + transitional cross-deploy overlap"; the staged tree is
-// 437 files today (measured), so on this comment's own metric one deploy is ~717 of 800
-// and the cross-deploy overlap that sentence budgeted for no longer fits. The cap still
-// clears one deploy, which is what it has to do, so it is left alone here.
-//
-// MIND THE METRIC IF YOU EVER RE-SIZE IT. 437 counts files at the ORIGIN; this cap bounds
-// entries a reader actually cached, and most of the 437 (157 hljs grammars, 70 plans, 31
-// samples) no session ever fetches. So ~717 is an upper bound, not an occupancy figure.
-// MEASURED (2026-09-26, a production build in headless Chromium): a typical session warms
-// 186 ASSETS entries and a crawl of every page 217 — about a quarter of the cap. Table and
-// method: the retention note below, § Option A.
-// Relevant to anything that would RETAIN previous hash dirs, which doubles the versioned
-// half: engineering/decisions/2026-09-15-playground-asset-retention.md § Option A. (Old-deploy
-// /_astro/ orphans are NOT version-evicted — see the dispatch comment — but a new deploy's
-// HTML references new hashes, so orphans are never re-requested → stay oldest-inserted →
-// FIFO ages them out before current entries.)
+// Per-cache entry caps. PAGES and FONTS trim first stored, first out. ASSETS evicts only files the live site no longer has
+// (`evictLeftovers`), so its cap says when to clean up, not how much a user may keep. A Studio user holds about 460 files
+// (measured 2026-12-27) and a crawl of every page 217 (2026-09-26), so 800 leaves room for a few hundred leftovers, which a
+// tab still open on an older deploy may need.
 const CAP = { [PAGES]: 60, [ASSETS]: 800, [FONTS]: 40 };
+// Every file the live site has, written into each published copy by scripts/site-files.mjs. ROOM: how far under its cap a
+// full ASSETS is cleaned, so that the next leftover does not mean the next fetch of the list.
+const SITE_FILES = '/_site-files.json';
+const ROOM = 100;
+// The most ASSETS may hold while no list says what is old (a network that blocks it, a broken deploy). The browser's own eviction
+// is no backstop for that: short of space, it deletes a whole site's storage at once, the person's decks too. About 70 MB
+// at the 21 KB a stored file averages, and several deploys that rename every script.
+const CEILING = 3200;
 // Content-hashed asset path: `/…/playground/v/<hash>/<suffix>`. The engine
 // bundle, runtime, every theme CSS, fonts, KaTeX and Mermaid all live here
 // (asset-version.mjs). Capture <suffix> so a fresh-hash copy can evict every
 // OLDER-hash copy of the SAME logical asset — otherwise each deploy's versions
-// accumulate forever in the ASSETS cache (the FIFO cap is the only bound, and
+// accumulate until the ASSETS cache is full (`evictLeftovers` is the only other bound, and
 // `activate` can't help: it runs on a SW-strategy VERSION bump, not per deploy).
 const VERSIONED = /\/playground\/v\/[0-9a-f]{8,}\/(.+)$/;
 // The ESM engine's shared chunks are named by their own content hash (`esm/chunk-<hash>.js`), so a
@@ -144,7 +131,7 @@ self.addEventListener('activate', (event) => {
 
 /**
  * Cache a successful, non-opaque response, then join the cache's next sweep (version eviction
- * and the FIFO cap, below). Redirected navigations never land here: their redirect arrives as an
+ * and the cap, below). Redirected navigations never land here: their redirect arrives as an
  * opaqueredirect (ok === false), which the guard skips — the browser replays the redirect
  * itself, so an unreplayable response can't enter the cache.
  */
@@ -199,7 +186,7 @@ function sweep(cacheName, entry) {
 	return s.next;
 }
 
-/** Version eviction for every entry the burst put, in put order, then the FIFO cap: one listing. */
+/** Version eviction for every entry the burst put, in put order, then the cap: one listing. */
 async function sweepCache(cacheName, fresh) {
 	try {
 		await sweepEntries(cacheName, fresh);
@@ -217,7 +204,7 @@ async function sweepEntries(cacheName, fresh) {
 	// the same logical asset (same <suffix>). This bounds the versioned-asset footprint
 	// to ~one deploy's worth no matter how many deploys the browser has seen, so
 	// Cache Storage can't bloat with dead engine bundles / theme sheets across the
-	// lifetime a returning user actually spans. Runs before the FIFO cap so the cap
+	// lifetime a returning user actually spans. Runs before the cap so the cap
 	// is a backstop for un-versioned entries, not the only bound on versioned ones.
 	//
 	// "DEAD WEIGHT" IS NOT ALWAYS TRUE, AND THAT IS THE WHOLE COST OF THIS BLOCK. This
@@ -276,6 +263,10 @@ async function sweepEntries(cacheName, fresh) {
 	}
 
 	let excess = keys.length - (CAP[cacheName] || 100);
+	if (cacheName === ASSETS) {
+		if (excess > 0) await evictLeftovers(cache, keys, excess + ROOM);
+		return;
+	}
 	for (const key of keys) {
 		if (excess <= 0) break;
 		// The offline fallback is exempt: it is the FIRST-inserted pages entry,
@@ -286,6 +277,46 @@ async function sweepEntries(cacheName, fresh) {
 		excess--;
 	}
 }
+
+/**
+ * A full ASSETS evicts LEFTOVERS, oldest first: files the live site no longer has. First-stored-first-out evicted files still
+ * in use: one that no deploy changed (a shared library, a font, an engine file) is as old as any leftover, and losing it
+ * broke the Studio offline (#4607). So a file on the list is never evicted, even when the live files alone pass the cap.
+ *
+ * THE LIST SPEAKS ONLY FOR FILES OLDER THAN ITSELF. A CDN can answer with the last deploy's list for some minutes, and a file
+ * the new deploy brought is not on it. That file left the server after the list did, so it stays. One case gets past this:
+ * a revert brings back old files, whose stored copies are older than the reverted deploy's list, until the CDN lets it go.
+ *
+ * NO LIST, or one that says nothing about a file's age: nothing is evicted, up to CEILING, and a later sweep tries again.
+ * Past it the first stored go: with a list, those not on it; without one, live or not.
+ */
+async function evictLeftovers(cache, keys, count) {
+	const list = await siteFiles();
+	let overCeiling = keys.length - CEILING;
+	for (const key of keys) {
+		if (count <= 0) break;
+		if (list?.files.has(siteFile(key.url))) continue;
+		const leftover = list && leftServerAt(await cache.match(key)) < list.at;
+		if (!leftover && overCeiling <= 0) continue;
+		await forget(cache, key);
+		count--;
+		overCeiling--;
+	}
+}
+/** The live site's files, and when that list left the server. Null when it cannot be read. */
+async function siteFiles() {
+	try {
+		const res = await fetch(SITE_FILES, { cache: 'no-cache' });
+		const files = new Set(await res.json());
+		return files.size ? { files, at: leftServerAt(res) } : null;
+	} catch {
+		return null;
+	}
+}
+/** When a response left the server, by the server's clock. A CDN's copy says in `Age` how long it was held. NaN when unsaid. */
+const leftServerAt = (res) => Date.parse(res?.headers.get('date')) - 1000 * (res?.headers.get('age') ?? 0);
+/** The file on the site a URL names, as the list spells it. */
+const siteFile = (url) => decodeURIComponent(new URL(url).pathname).slice(1).replace(/(^|\/)$/, '$1index.html');
 
 /** Network-first: fresh page when online, cached copy (or offline page) when not. */
 async function networkFirst(event) {
@@ -456,11 +487,8 @@ self.addEventListener('fetch', (event) => {
 		//
 		// EVICTION differs per family. A /playground/v/ put runs `put`'s version-eviction
 		// (reaps older-hash siblings by suffix) on the cache MISS a new deploy produces — once
-		// per new asset. `/_astro/` names do NOT match VERSIONED, so they get NO suffix-eviction
-		// and are bounded ONLY by the ASSETS FIFO cap; that's fine because a new deploy's HTML
-		// references new-hash /_astro/ URLs, so old-deploy orphans are never re-requested → stay
-		// oldest-inserted → FIFO ages them out before current entries. The 800 cap (above) is
-		// sized so this can't evict an in-use current chunk within one deploy.
+		// per new asset. `/_astro/` names do NOT match VERSIONED, so an old deploy's files stay until ASSETS is full, and
+		// then `evictLeftovers` clears the ones the live site no longer has.
 		//
 		// `/_astro/` is trusted as all-immutable — an unenforced Astro invariant (it emits only
 		// content-hashed assets there). If a future Astro/integration drops a STABLE-named file

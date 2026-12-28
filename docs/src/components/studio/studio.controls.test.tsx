@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { notices, pressNotice, waitForNotice } from '@/test/notices';
-import { loadFoundry, loadStudioPanels, waitForPanels } from '@/test/panels';
+import { loadFoundry, loadOnDemandChunks, loadStudioPanels, waitForPanels } from '@/test/panels';
 import { findPopup, findRegion, findSection, REGION } from '@/test/regions';
 import { SEL } from './lessons/lesson-kit';
 import StudioShell from './StudioShell';
@@ -10,7 +10,7 @@ import StudioShell from './StudioShell';
 // The Studio's panels load on first open; load them up front so no test races a shell.
 // An explicit budget over vitest's 10 s hook default: this is the file's first cold import of all six panel chunks, and
 // under load (three copies of this file at once on 4 cores) it ran past 10 s once in 21 runs. A hang still fails, at 30 s.
-beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry()]), 30_000);
+beforeAll(() => Promise.all([loadStudioPanels(), loadFoundry(), loadOnDemandChunks()]), 30_000);
 
 // Stub the live preview (its engine poller leaks a post-teardown timer in jsdom).
 // The stub also SURFACES `deckId`, because that string is what the preview's diagram-hold
@@ -358,8 +358,14 @@ describe('Studio — every top-bar control responds', () => {
 			});
 		}
 		await user.upload(input, file);
-		// The new deck is created, titled from the first heading, and made active.
-		expect(await within(await findRegion(REGION.topBar)).findByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
+		// The new deck is created, titled from the first heading, and made active. Wait on the cheap signal (the
+		// title's text in the top bar), then check the accessible button once: the button's text IS that title, in
+		// the same render. One `findByRole` with the suite's 3 s budget failed in CI (docs-test job 161596614093):
+		// each retry runs a role query over the Studio's whole DOM, 0.3-1.1 s apiece at 4x CPU load. The reader's
+		// chunk is preloaded (`loadOnDemandChunks`); the 15 s is a hang guard, sized as `editorReady` sizes its own.
+		const topBar = await findRegion(REGION.topBar);
+		await waitFor(() => expect(topBar.textContent).toMatch(/Acme Annual Review/), { timeout: 15000 });
+		expect(within(topBar).getByRole('button', { name: /Acme Annual Review/ })).toBeInTheDocument();
 		expect(screen.getByLabelText('Deck source').textContent).toMatch(/Acme Annual Review/);
 	});
 

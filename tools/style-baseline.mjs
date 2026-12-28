@@ -232,6 +232,8 @@ for (const [name, type] of engines) {
   const browser = await type.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.goto(`file://${htmlPath}`);
+  // A plain .html lays its far slides out in steps (lib/export/offscreen-layout.js): read it once that is done.
+  await page.waitForFunction(() => !document.documentElement.hasAttribute('data-fey-opening'), undefined, { polling: 50 });
   await page.waitForTimeout(1200);
   results[name] = await page.evaluate(measure, { modules, runs });
   await browser.close();

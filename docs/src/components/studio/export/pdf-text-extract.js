@@ -34,6 +34,8 @@
 // when its accessible name lives elsewhere (journey's actor dots, for one), and
 // that label is on the slide in ink.
 
+import { screenMatrix } from '../../../../../lib/core/svg-screen-matrix.mjs';
+
 /** Elements whose text is never slide copy. Matched on `localName` so SVG's own
  *  lowercase `<style>` is caught alongside HTML's. */
 const SKIP_ELEMENTS = new Set(['script', 'style', 'noscript', 'template', 'title', 'head']);
@@ -113,7 +115,7 @@ function intersect(a, b) {
 function measuredFontSize(el, cs, frameScale) {
 	const size = Number.parseFloat(cs.fontSize) || 0;
 	if (!(size > 0) || typeof el.getScreenCTM !== 'function') return size;
-	const m = el.getScreenCTM();
+	const m = screenMatrix(el);
 	if (!m) return size;
 	return (size * Math.hypot(m.a, m.b)) / (frameScale || 1);
 }
