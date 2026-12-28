@@ -34,6 +34,11 @@ describe('portableSlide', () => {
 	});
 });
 
+it('reads the same however the app last wrote the slide', () => {
+	const at = (attr) => portableSlide(record({ html: record().html.replace('<h1>', `<article class="feybon"${attr}><h1>`) }), ORIGIN);
+	expect(at(' data-feybon-swap="in-place"')).toEqual(at(''));
+});
+
 describe('nameSlides', () => {
 	const page = "x.open('GET','/v/studio-newcomer/'+m+'.%SLIDES%.slide.json')";
 

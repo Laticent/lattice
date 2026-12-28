@@ -251,7 +251,7 @@ export function paintSavedSlide(key: string): void {
 				requestAnimationFrame(() => {
 					const ready = f.contentDocument?.fonts ? f.contentDocument.fonts.ready : Promise.resolve();
 					ready.then(() => requestAnimationFrame(() => {
-						if (!('dropped' in f.dataset)) f.style.opacity = '1';
+						if (root.hasAttribute('data-ssr-saved-slide')) f.style.opacity = '1';
 					}));
 				}),
 			);

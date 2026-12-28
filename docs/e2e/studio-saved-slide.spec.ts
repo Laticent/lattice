@@ -316,7 +316,7 @@ test('a returning author on slide 2 keeps their slide on screen while the app mo
 	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
 	// The app starts with no slide and then moves to theirs. Once it is there, every chance to drop the copy has passed.
 	await expect(page.getByText(/^2\s*\/\s*\d+$/).first()).toBeAttached();
-	await expect(page.locator('#studio-ssr-shell #ssr-slidebox iframe.ssr-saved-slide:not([data-dropped])')).toBeAttached();
+	await expect(page.locator('html[data-ssr-saved-slide] #studio-ssr-shell #ssr-slidebox iframe.ssr-saved-slide')).toBeAttached();
 	live.release();
 });
 

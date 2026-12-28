@@ -14,6 +14,7 @@ export function portableSlide(record, origin) {
 		.replaceAll(origin, '%O%')
 		.replace(/script-src [^;"]*/, "script-src 'none'")
 		.replace(EDGE, '--slide-edge-k: %K%')
+		.replace(' data-feybon-swap="in-place"', '') // how the app last wrote the slide: it differs from build to build
 		.replace(/ --cartiglio-grid-(size|line-width): [\d.]+px;/g, ''); // the editor's drag grid, sized to the capture's screen
 	if (/https?:\/\/(127\.0\.0\.1|localhost)|nonce-|<script|blob:[a-z]/i.test(html)) throw new Error("the record still carries something of the capture's: an origin, a nonce, a script or a blob URL");
 	return { ...record, html };

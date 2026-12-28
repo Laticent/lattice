@@ -320,10 +320,11 @@ describe('paintSavedSlide (the head part)', () => {
 		storeSavedSlide(record);
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
-		expect(dropStaleSavedSlide('abc', 2)).toBe(false);
-		expect(dropStaleSavedSlide('abc'), 'the app does not know its slide yet').toBe(false);
+		dropStaleSavedSlide('abc', 2);
+		dropStaleSavedSlide('abc'); // the app does not know its slide yet
+		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'a current copy was dropped').toBe(true);
 		expect(painted()?.style.opacity).toBe('0');
-		expect(dropStaleSavedSlide('changed', 2)).toBe(true);
+		dropStaleSavedSlide('changed', 2);
 		expect(document.documentElement.hasAttribute('data-ssr-saved-slide'), 'the shell keeps the raised layer without a copy').toBe(false);
 	});
 	it('drops the copy of a slide the author has left, and its fonts arriving late do not bring it back', async () => {
@@ -331,7 +332,8 @@ describe('paintSavedSlide (the head part)', () => {
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: 'd1', slideIndex: 2 }));
 		paintSavedSlide(SAVED_SLIDE_KEY);
 		const copy = painted() as HTMLIFrameElement;
-		expect(dropStaleSavedSlide('abc', 3)).toBe(true);
+		dropStaleSavedSlide('abc', 3);
+		expect(document.documentElement.hasAttribute('data-ssr-saved-slide')).toBe(false);
 		copy.dispatchEvent(new Event('load'));
 		for (let i = 0; i < 4; i++) await new Promise((r) => requestAnimationFrame(r));
 		expect(copy.style.opacity).toBe('0');
