@@ -1,0 +1,28 @@
+import { test, type Page } from '@playwright/test';
+import { cutNetwork, serveDist, workerInControl } from './serve-dist';
+import { openSettings, settingsSection, waitForStudioPaint } from './studio-fixture';
+test.use({ serviceWorkers: 'allow' });
+const backup = async (page: Page) => {
+	await openSettings(page);
+	await settingsSection(page, 'Storage and backup');
+	const got = page.waitForEvent('download', { timeout: 25_000 }).then(() => 'DOWNLOADED', () => 'no download');
+	const says = page.getByText(/^Backup failed/).first().waitFor({ timeout: 25_000 }).then(async () => `says "${await page.getByText(/^Backup failed/).first().innerText()}"`, () => 'never');
+	await page.getByRole('button', { name: 'Download backup' }).click();
+	return Promise.race([got.then(async (g) => (g === 'DOWNLOADED' ? g : says)), says.then(async (s) => (s === 'never' ? got : s))]);
+};
+for (const [arm, root] of Object.entries(JSON.parse(process.env.ROOTS!) as Record<string, string>)) for (const before of [false, true]) test(`${arm} before=${before}`, async ({ page }) => {
+	test.setTimeout(240_000);
+	const { server, origin, hits } = await serveDist(root);
+	await page.addInitScript(() => localStorage.setItem('feybon-device-tier-override', 'full'));
+	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+	await workerInControl(page);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	if (before) console.log(`RESULT ${arm}: online ${await backup(page)}`);
+	await page.waitForTimeout(45_000);
+	const fetched = hits.filter((h) => /workspace-backup\./.test(h)).length;
+	await cutNetwork(server);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+	console.log(`RESULT ${arm}: offline, ${before ? 'one backup made before' : 'first backup ever'}, file fetched online ${fetched}x: ${await backup(page)}`);
+});

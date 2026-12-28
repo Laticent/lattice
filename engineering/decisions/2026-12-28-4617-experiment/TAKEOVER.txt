@@ -1,0 +1,21 @@
+Taking over #4700 and #4641 (written 28 Dec 2026, 18:45 UTC). Each step is about 30 minutes. Nothing merges without the owner's word.
+
+#4700, branch fix/deck-loads-whole, head 27bea25f6 (do not move it)
+ A. Browser specs: 4700-simulator/specs.sh.txt. Done: 0 failed in Chromium, WebKit, Firefox. 238 tests listed; 10 skip themselves.
+    Evidence: a PR comment like 8158387983, and the PR body's Tests section.
+ B. iPhone Simulator, after #4632 and #4704: once the harness is ready, post 4700-simulator/harness-comment.txt on the PR, unchanged. The same
+    login must have dispatched it. Done: VERDICT CLEAN, by the rule in PR comment 8158854734. Then post "/harness stop".
+    Evidence: a PR comment with the run link, every CASE line and the screenshots. Update claim 7 in the PR body.
+ C. A checker grades 27bea25f6 (first grade: HIGH on f2ebdbdf9, limited by B). Then the card, with the browser table; it must say that it needs
+    Web Locks, that a real iPhone is UNVERIFIED, and that a deck with two clashing base files is never tidied. npm run queue:precheck, post,
+    and send "card ready #4700 <sha>" to the optimization desk.
+
+#4641, branch fix/two-tabs-start-from-saved-text, head afa4c90ff (product code changes only if a test finds a real fault)
+ D. CI: the full run was asked for with the ci:run label.
+ E. Perf 9's cases in Firefox: branch docs/perf-startup-core-plan at 196f33509, folder two-tabs/slow-phone/ in the first-program decision.
+    Add firefox to the "for b in" line of set-4641.sh and leave out order-stop, back-1000, killed-0 and three-paused. main is 534d56f31.
+    10 a side. Trust the processor limit only where the log says "processes 1". Evidence: counts per case in a PR comment.
+ F. The two-tab, delete, Undo, restore and Drive specs in Chromium, WebKit and Firefox at desktop size. Done: 0 failed.
+ G. Typing in Source and Compose, 40 slides, 4x slowdown, phone and desktop, against main, on an idle machine. Done: no slower than main.
+ H. A checker reads the plan and grades. The card says: 5,246 orders, 1,198 on main against 430; with three tabs a line can double; phones and
+    tablets unchanged. If the grade is below VERY HIGH, say so.
