@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 // beside it. The site's icon primitive (`.ico`), the catalog's menu glyph and the craft lab's expand glyph all shipped
 // without it, after the sidebar's arrow had been fixed for the same fault (#4350): the frame's expand button on the
 // home page, an icon and nothing else, was blank. This file reads every stylesheet and component under src/ and
-// fails on a masked glyph that does not opt out. The browser's side is docs/e2e/masked-icons-forced-colors.spec.ts.
+// fails on a masked glyph, in the text color or in another, that does not opt out. The browser's side is docs/e2e/masked-icons-forced-colors.spec.ts.
 const src = join(dirname(fileURLToPath(import.meta.url)), '..');
 const KEEP = 'forced-color-adjust: preserve-parent-color';
 // Known, and not fixed with the others: the playback control of the Studio's Motion studio. It is Studio code, which
@@ -22,12 +22,12 @@ function sources(dir: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
 		const full = join(dir, entry.name);
 		if (entry.isDirectory()) return sources(full);
-		return /\.(css|astro|tsx)$/.test(entry.name) && !/\.(generated|test)\./.test(entry.name) ? [full] : [];
+		return /\.(css|astro|tsx?|mdx)$/.test(entry.name) && !/\.(generated|test)\./.test(entry.name) ? [full] : [];
 	});
 }
 
 /** A rule's own declarations: the block around `at`, with the blocks nested in it taken out. */
-function ownDeclarations(css: string, at: number): { selector: string; body: string } {
+function ownDeclarations(css: string, at: number): { open: number; selector: string; body: string } {
 	let open = at;
 	for (let depth = 0; open >= 0; open--) {
 		if (css[open] === '}') depth++;
@@ -50,23 +50,33 @@ function ownDeclarations(css: string, at: number): { selector: string; body: str
 		body = body.replace(/[^{};]*\{[^{}]*\}/g, '');
 	}
 	const head = css.slice(0, Math.max(open, 0));
-	return { selector: head.slice(Math.max(head.lastIndexOf('}'), head.lastIndexOf(';'), head.lastIndexOf('{')) + 1).trim(), body };
+	return { open, selector: head.slice(Math.max(head.lastIndexOf('}'), head.lastIndexOf(';'), head.lastIndexOf('{')) + 1).trim(), body };
 }
 
-/** Every masked glyph in one source that paints itself with the text color and keeps no forced color. */
+/** A mask cut from a picture (`url(…)`, or a token that holds one). A gradient is a fade, not a glyph. */
+const isPicture = (mask: string) => /url\(|var\(--/.test(mask) && !/gradient\(/.test(mask);
+
+/**
+ * Every masked glyph in one source that keeps no forced color: a color painted under a picture mask, whichever way
+ * the mask is spelled. The text color is the usual one; a token color (`var(--accent)`) is repainted just the same.
+ */
 function unguardedGlyphs(text: string): string[] {
 	const found: string[] = [];
-	// In a stylesheet or a <style> block: a rule that declares a mask and a `currentColor` background.
+	// In a stylesheet or a <style> block: a rule that declares a picture mask and a background color.
 	const css = text.replace(/\/\*[\s\S]*?\*\//g, '');
-	for (const hit of css.matchAll(/(?:^|[;{\s])mask\s*:/g)) {
-		const { selector, body } = ownDeclarations(css, (hit.index ?? 0) + hit[0].length - 1);
-		if (!/(?:^|[;\s])background(?:-color)?\s*:\s*currentcolor/i.test(body)) continue;
+	const seen = new Set<number>();
+	for (const hit of css.matchAll(/(?:^|[;{\s])(?:-webkit-)?mask(?:-image)?\s*:([^;{}]*)/g)) {
+		if (!isPicture(hit[1])) continue;
+		const { open, selector, body } = ownDeclarations(css, (hit.index ?? 0) + hit[0].length - 1);
+		if (seen.has(open)) continue; // one rule often spells its mask twice, with and without the prefix
+		seen.add(open);
+		if (!/(?:^|[;\s])background(?:-color)?\s*:\s*(?:currentcolor|var\(--)/i.test(body)) continue;
 		if (!new RegExp(`(?:^|[;\\s])${KEEP.replace(': ', '\\s*:\\s*')}\\s*(?:;|$)`).test(body)) found.push(selector);
 	}
-	// In markup: a utility class list with an arbitrary `[mask:…]` and `bg-current`.
+	// In markup: a utility class list with an arbitrary `[mask:…]` and a `bg-…` color.
 	for (const hit of text.matchAll(/class(?:Name)?=(["'`])((?:(?!\1)[^\n])*)\1/g)) {
 		const classes = hit[2].split(/\s+/);
-		if (!classes.some((c) => c.startsWith('[mask:')) || !classes.includes('bg-current')) continue;
+		if (!classes.some((c) => /^\[(?:-webkit-)?mask(?:-image)?:/.test(c) && isPicture(c)) || !classes.some((c) => c.startsWith('bg-'))) continue;
 		if (!classes.includes(`[${KEEP.replace(': ', ':')}]`)) found.push(hit[2]);
 	}
 	return found;
@@ -103,9 +113,15 @@ describe('a glyph painted under a CSS mask', () => {
 		expect(unguardedGlyphs('.a { forced-color-adjust: preserve-parent-color; .b { background: currentColor; mask: var(--x); } }')).toEqual(['.b']);
 		// `none` drops the forced color with the forced background: the glyph would keep the author's color.
 		expect(unguardedGlyphs('.a { background: currentColor; mask: var(--x); forced-color-adjust: none; }')).toEqual(['.a']);
-		// A mask on a box that paints no text-color background is not a glyph (a fade, a clipped picture).
+		// However the mask is spelled, and whatever color is painted under it: once each.
+		expect(unguardedGlyphs('.a { background: currentColor; mask-image: url(x.svg); }')).toEqual(['.a']);
+		expect(unguardedGlyphs('.a { background: currentColor; -webkit-mask: var(--x) center; }')).toEqual(['.a']);
+		expect(unguardedGlyphs('.a { background: var(--accent); -webkit-mask: var(--x); mask: var(--x); }')).toEqual(['.a']);
+		// A fade is not a glyph, and neither is a picture cut to a shape with no color of its own.
 		expect(unguardedGlyphs('.a { background: var(--bg); mask: linear-gradient(black, transparent); }')).toEqual([]);
+		expect(unguardedGlyphs('.a { mask: var(--x) center; }')).toEqual([]);
 		expect(unguardedGlyphs('<span className="size-4 bg-current [mask:var(--x)_center/contain_no-repeat]" />')).toEqual(['size-4 bg-current [mask:var(--x)_center/contain_no-repeat]']);
+		expect(unguardedGlyphs('<span class="bg-primary [mask-image:var(--x)]" />')).toEqual(['bg-primary [mask-image:var(--x)]']);
 		expect(unguardedGlyphs('<span class="bg-current [forced-color-adjust:preserve-parent-color] [mask:var(--x)]" />')).toEqual([]);
 	});
 });

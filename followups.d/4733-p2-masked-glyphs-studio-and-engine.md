@@ -12,13 +12,13 @@ source: https://github.com/Laticent/feybon/pull/4733
 # In high contrast the engine's drawn shapes vanish, verdict marks and ticks among them
 
 why now   — the engine draws a mark (a tick, a cross, a verdict dot, an arrow) as a background under
-            a mask, in the text color. In forced colors, a Windows contrast theme in Chrome or Edge,
+            a mask, in the text color or the accent. In forced colors, a Windows contrast theme in Chrome or Edge,
             the browser repaints every background as the page's ground, so the mark is blank. On a
             `verdict-grid`, a `checklist` or an `obligation-matrix` the mark carries the answer. The
             site had the same fault in its icons and #4733 fixed that with one declaration.
-where     — the rules under `lib/` that pair `mask: var(--shape-…)` with `background: currentColor`
-            (`lib/base/base.tokens.css`, `lib/base/base.modifiers.css`, `lib/base/base.accent-finish.css`
-            and the layouts that draw a shape); and
+where     — the rules under `lib/` that pair `mask: var(--shape-…)` with a background color: the text
+            color in `lib/base/base.modifiers.css`, `var(--accent)` in `lib/base/base.accent-finish.css`,
+            and the layouts that draw a shape (`grep -rlE "mask(-image)?: *var\(--shape" lib`); and
             `docs/src/components/studio/motion/MotionStage.tsx`, `.scene-control::before`, the
             playback control, which `docs/src/styles/masked-icons.test.ts` names as the one site glyph
             left (`KNOWN_UNGUARDED`).
