@@ -30,6 +30,7 @@ const MIME: Record<string, string> = {
 
 /** Minimal static server over the built site — just enough for the worker to install.
  *  `root`: the built site, or the Studio's own origin staged from it (`stageStudio`).
+ *  `editWorker`: changes the service worker's source on its way out, for a test that needs it to misbehave.
  *  `hits` records every request path so a test can PROVE a strategy (cache-first serves
  *  with zero server hits; SWR fires a background revalidation that DOES hit). Responses
  *  are `no-store` so the browser's own HTTP cache can't mask a real network fetch —
@@ -38,7 +39,7 @@ const MIME: Record<string, string> = {
  *  worker makes FOR one (it re-sends the page's request, header and all). A page load never sends the header, so a
  *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading. */
 export const PROBE_HEADER = 'x-feybon-probe';
-export function serveDist(root = DIST): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
+export function serveDist(root = DIST, editWorker?: (source: string) => string): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
 	const hits: string[] = [];
 	const probes: string[] = [];
 	const server = createServer(async (req, res) => {
@@ -56,6 +57,7 @@ export function serveDist(root = DIST): Promise<{ server: Server; origin: string
 				body = await readFile(join(root, rel, 'index.html')); // extensionless route
 				file = 'index.html';
 			}
+			if (editWorker && pathname === '/sw.js') body = Buffer.from(editWorker(body.toString('utf8')));
 			// `access-control-allow-origin: *` as the real host sends it (GitHub Pages on everything; docs/public/_headers,
 			// preview-e2e.mjs and serve-h2.mjs match it). The sandboxed draw frame has origin `null` and imports Mermaid's
 			// module graph from `frames/`, so without the header no diagram draws here even online.

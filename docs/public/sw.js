@@ -449,6 +449,15 @@ async function cacheFirst(event, cacheName) {
 	return response;
 }
 
+// When an island's file fails to load, Astro asks for it once more under `?astro-retry=<time>`, an address no cache holds.
+// Offline that second try failed as well, and the Studio stayed on its placeholders with every file it needed stored here.
+// The name carries the content hash, so the stored copy is the same file. Not stored under the retry's own address.
+const RETRY_PARAM = 'astro-retry';
+async function retriedIsland(event, url) {
+	url.searchParams.delete(RETRY_PARAM);
+	return (await caches.match(url.href)) || fetch(event.request);
+}
+
 self.addEventListener('fetch', (event) => {
 	const { request } = event;
 	if (request.method !== 'GET') return;
@@ -495,6 +504,10 @@ self.addEventListener('fetch', (event) => {
 		// under /_astro/, cache-first would pin it until eviction; revisit this match then.
 		if (FRESH_DATA.test(url.pathname)) {
 			event.respondWith(networkFirstData(event, ASSETS));
+			return;
+		}
+		if (url.pathname.startsWith('/_astro/') && url.searchParams.has(RETRY_PARAM)) {
+			event.respondWith(retriedIsland(event, url));
 			return;
 		}
 		if (VERSIONED.test(url.pathname) || url.pathname.startsWith('/_astro/')) {
