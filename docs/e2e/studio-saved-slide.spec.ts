@@ -142,18 +142,29 @@ test('a slow engine keeps the first slide up until the live one is ready @gecko 
 // The live slide is over 30 s late, or its engine never loads, while the build's copy is all there is to see (#4601): the copy
 // used to go, and the full card took its place. The clock is Playwright's, so this waits for no real seconds.
 const CARD = '[aria-label="Live deck preview"] .nacre-failed';
-/** The preview has failed with the copy up, the engine still held (`late`) or refused (`missing`). */
-async function failOverCopy(page: import('@playwright/test').Page, what: 'late' | 'missing') {
+const SAYS = { late: /did not finish loading/, missing: /engine did not load/, failing: /the engine said no/ };
+/** The preview has failed with the copy up: the engine is still held (`late`), refused (`missing`), or each render throws (`failing`). */
+async function failOverCopy(page: import('@playwright/test').Page, what: keyof typeof SAYS) {
 	await page.clock.install();
+	if (what === 'failing')
+		await page.addInitScript(() => {
+			let engine: object;
+			Object.defineProperty(window, 'FeybonPlayground', {
+				configurable: true,
+				get: () => engine,
+				set: (v) => { engine = new Proxy(v, { get: (t, k) => (typeof t[k] === 'function' && /^render/i.test(String(k)) ? () => { throw new Error('the engine said no'); } : t[k]) }); },
+			});
+		});
 	const live = await openOnCopy(page);
 	if (what === 'missing') await page.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); // the newest route is asked first
 	live.mount();
 	await expect(page.locator('#studio-ssr-shell')).toHaveAttribute('data-handoff', 'chrome');
 	if (what === 'late') await page.clock.runFor(31_000);
-	await expect(page.locator(CARD)).toContainText(what === 'late' ? /did not finish loading/ : /engine did not load/);
+	if (what === 'failing') live.release();
+	await expect(page.locator(CARD)).toContainText(SAYS[what], { timeout: 30_000 });
 	return live;
 }
-for (const what of ['late', 'missing'] as const) {
+for (const what of ['late', 'missing', 'failing'] as const) {
 	test(`a ${what} engine keeps the first slide, with the notice and its Retry in a bar along the foot @crosswidth @gecko @webkit-phone`, async ({ page }) => {
 		const live = await failOverCopy(page, what);
 		// Past a minute too, where the shell's backstop used to clear it.
@@ -167,7 +178,7 @@ for (const what of ['late', 'missing'] as const) {
 		expect(Math.abs(cut.foot - bar.y - bar.height), 'the bar is not at the foot of the slide').toBeLessThanOrEqual(2);
 		const retry = page.locator(CARD).locator('.nacre-failed__retry');
 		expect(await retry.evaluate((b) => { const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; }), 'Retry cannot be pressed').toBe(true);
-		if (what === 'missing') return;
+		if (what !== 'late') return;
 		live.release();
 		await expect(page.locator(CARD)).toHaveCount(0, { timeout: 30_000 });
 		await expect(page.locator('#studio-ssr-shell')).toHaveCount(0, { timeout: 30_000 });
@@ -182,6 +193,21 @@ for (const what of ['late', 'missing'] as const) {
 		await expect.poll(async () => (await box(CARD)) / (await box('[aria-label="Live deck preview"]')), 'the card does not cover the preview').toBeGreaterThan(0.95);
 	});
 }
+
+test('a missing engine: Present shows its own card, not the bar of a slide it does not have @crosswidth @gecko @webkit-phone', async ({ page }) => {
+	await failOverCopy(page, 'missing');
+	await page.getByRole('button', { name: /^Present/ }).filter({ visible: true }).first().click();
+	const stage = page.locator('[aria-label="Presented slide"]').first();
+	await expect(stage.locator('.nacre-failed')).toBeVisible({ timeout: 30_000 });
+	const height = async (l: import('@playwright/test').Locator) => (await l.boundingBox())?.height ?? 0;
+	await expect.poll(async () => (await height(stage.locator('.nacre-failed'))) / (await height(stage)), 'the card does not cover the stage').toBeGreaterThan(0.95);
+});
+
+test('a missing engine: on a phone held sideways Retry can still be pressed', async ({ page }) => {
+	await page.setViewportSize({ width: 844, height: 390 });
+	await failOverCopy(page, 'missing');
+	expect(await page.locator(CARD).locator('.nacre-failed__retry').evaluate((b) => { const r = b.getBoundingClientRect(); return [0.1, 0.5, 0.9].every((x) => document.elementFromPoint(r.x + r.width * x, r.y + r.height / 2) === b); })).toBe(true);
+});
 
 for (const colorScheme of ['light', 'dark'] as const) {
 	test(`a first visit (${colorScheme}) sees the first slide before the engine arrives, and nothing moves when the live one takes over @crosswidth @webkit-phone @webkit-tablet @gecko`, async ({ page }) => {

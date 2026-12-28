@@ -416,6 +416,8 @@ const SHELL_CHROME_CSS = `#studio-ssr-shell{position:fixed;inset:0;z-index:1;poi
 :root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed__retry{flex-shrink:0;}
 :root:has([aria-label="Live deck preview"] .nacre-failed) #ssr-slidebox{clip-path:inset(0 0 var(--late-h,3rem));}
 @media (max-width:359px){:root{--late-h:4rem;}}
+/* A phone on its side: the slide reaches down to the "New slide" button, which would cover Retry at the right end. */
+@media (max-height:500px){:root:has(#studio-ssr-shell .ssr-saved-slide[style*="opacity: 1"]) [aria-label="Live deck preview"] .nacre-failed{flex-direction:row-reverse;}}
 /* THE APP NEVER STARTED (#4651, or a script that did not load). The shell looks like the Studio, and with a slide on it
    it looks usable, but nothing in it answers. After 20 s this bar along the slide's foot says so and offers a reload. CSS and
    a link alone, because the scripts may be what failed; beside the shell, which is inert. It goes when the app mounts.

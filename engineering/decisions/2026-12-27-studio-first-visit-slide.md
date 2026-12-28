@@ -196,6 +196,9 @@ meets it too: on an emulated phone at 400 kbps the app starts at 27 s and the ba
 
 ## Known limits
 
+- **A render that ends without an error and never shows its slide** leaves the first slide up for 5 minutes with no notice.
+  On `main` that visitor gets a moving placeholder with no notice. An edit, or a move to another slide, ends it at once.
+- The failure bar over the first slide is tested in Chromium, Firefox and WebKit on Linux, not in Mobile Safari.
 - Safari and Firefox do not report the connection speed, so a visitor on a very slow link there downloads the copy too.
 - **On slow 4G the live slide may come about 0.3 s later**: the copy shares a thin link with the app's code. The visitor
   sees the slide about 9 s sooner in exchange. Cutting the copy from 30 to 24 KB (32 KB since the hinter's letters) did not measurably change it: 0.31 s
