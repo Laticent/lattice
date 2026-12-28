@@ -34,7 +34,7 @@ import cssTokensLib from '../../../lib/core/css-tokens.js';
 import { agentTag, frameAgentsUrl } from '../../../lib/core/frame-agents.mjs';
 import { withoutAutoGlossary } from '../../../lib/core/glossary-auto.mjs';
 import { readRecord } from '../../../lib/core/meta-door.mjs';
-import { mayHavePanes } from '../../../lib/core/pane-detect.js';
+import paneDetect from '../../../lib/core/pane-detect.js';
 import { sanitizeStyleText } from '../../../lib/core/sanitize-style-text.mjs';
 import { deckSizeOf, screenCanvas } from '../../../lib/core/screen-canvas.mjs';
 import { slideEdgeK } from '../../../lib/core/slide-frame.mjs';
@@ -2067,7 +2067,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 	 */
 	function prefetchTheme(paletteOverride?: string, modeOverride?: 'light' | 'dark', source = ''): void {
 		const { palette, mode } = currentPaletteMode(paletteOverride);
-		themes.prefetchLive(palette, modeOverride ?? mode, livePanes(window.FeybonPlayground, mayHavePanes(source)));
+		themes.prefetchLive(palette, modeOverride ?? mode, livePanes(window.FeybonPlayground, paneDetect.mayHavePanes(source)));
 	}
 
 	/**
@@ -2260,7 +2260,7 @@ export function createSingleSlideRenderer(opts: SingleSlideOptions) {
 		const facedUsed = pluginsUsed(scan, FACED_PLUGINS, { outsideCode: true });
 		// ONE SHEET FOR THE WHOLE DECK: the deck, not the slide, says whether it carries the pane twins, so a slide swap never
 		// loads another sheet (lib/engine/themes.js `cssFor`, `live`).
-		const panes = livePanes(PG, mayHavePanes(scan));
+		const panes = livePanes(PG, paneDetect.mayHavePanes(scan));
 		const liveSheet = panes ? 'panes' : 'plain';
 		const facesReady = themes.ensurePluginFaces(facedUsed, panes);
 		const ensureTheme = extra

@@ -337,7 +337,7 @@ draws if the tab goes offline or outlives a deploy. The other way round, a page 
 nothing draws a pane from the plain one, short of that layout's own rules, until the pane base can be had.
 
 A saved theme may hold broken CSS: a missing brace, a string never closed, a half-pasted rule. Such text runs on into the base,
-so packing it apart would change the slide and the exported file. `packsApart` (`lib/engine/css.js`) lets only finished
+so packing it apart would change the slide and the exported file. `packsApart` (`lib/engine/themes.js`) lets only finished
 statements be packed apart; any other theme is composed as one text, as before, and the preview loads the whole base for it. It
 is strict: a brace inside a string or a url says no as well, which costs that theme the speed and nothing else.
 

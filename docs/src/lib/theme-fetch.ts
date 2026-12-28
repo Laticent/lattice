@@ -53,13 +53,14 @@ const { PACKED_BASE, PACKED_PANE_BASE } = packedBase;
 // and 'full' is never replaced by a subset again, so a subset can never be what a stranger renders with.
 // A `live` fetcher (the single-slide preview) does not use that slot: it registers the packed base under names of its own
 // (lib/engine/packed-base.js), which only a live render reads. `facesIn` is the plugin faces each registered base carries,
-// and `paneStandIn` says the pane base is, for now, the plain one's text (`ensureLiveBase`).
-type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesIn: Record<string, string>; paneStandIn: boolean };
+// and `paneStandIn` says the pane base is, for now, the plain one's text (`ensureLiveBase`), and
+// `writtenMissing` that a saved theme with broken CSS is drawn without the whole base, until it can be had.
+type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesIn: Record<string, string>; paneStandIn: boolean; writtenMissing: boolean };
 const sharedState = new Map<string, FetcherState>();
 function stateFor(themeBase: string): FetcherState {
 	let s = sharedState.get(themeBase);
 	if (!s) {
-		s = { fetched: {}, registering: {}, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesIn: {}, paneStandIn: false };
+		s = { fetched: {}, registering: {}, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesIn: {}, paneStandIn: false, writtenMissing: false };
 		sharedState.set(themeBase, s);
 	}
 	return s;
@@ -139,7 +140,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	function pluginFacesActive(panes = false): string {
 		const faces = (opts.live ? state.facesIn[packedName(panes)] : undefined) ?? state.facesIn.feybon ?? '';
 		// A frame drawn under the stand-in takes a new sheet once the real pane base is in.
-		return panes && state.paneStandIn ? faces + '~' : faces;
+		return faces + (panes && state.paneStandIn ? '~' : '') + (state.writtenMissing ? '!' : '');
 	}
 
 	/** True once the engine reports the named theme is registered. */
@@ -177,7 +178,14 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 
 	/** The whole base beside a live fetcher's packed one, for a saved theme with broken CSS. A failure leaves the packed one to draw it. */
 	function ensureWrittenBase(): Promise<void> {
-		return ensureFullBase().catch(() => {});
+		return ensureFullBase().then(
+			() => {
+				state.writtenMissing = false;
+			},
+			() => {
+				state.writtenMissing = true;
+			},
+		);
 	}
 
 	const packedName = (panes: boolean) => (panes ? PACKED_PANE_BASE : PACKED_BASE);

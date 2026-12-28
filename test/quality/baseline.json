@@ -15,7 +15,7 @@
     "unlistedBinaries": 0,
     "unresolvedImports": 0,
     "otherFindings": 0,
-    "complexityFunctionsAboveThreshold": 958,
+    "complexityFunctionsAboveThreshold": 957,
     "worstFunctionComplexity": 185
   },
   "areas": {
@@ -54,8 +54,8 @@
     "lib/engine": {
       "clones": 3,
       "duplicatedLines": 25,
-      "complexOver15": 4,
-      "worstComplexity": 57,
+      "complexOver15": 3,
+      "worstComplexity": 41,
       "cycles": 0,
       "hubModules": 1
     },
@@ -116,8 +116,8 @@
       "hubModules": 16
     },
     "tests": {
-      "clones": 2553,
-      "duplicatedLines": 45304,
+      "clones": 2552,
+      "duplicatedLines": 45261,
       "complexOver15": 82,
       "worstComplexity": 277,
       "cycles": 0,
@@ -144,7 +144,7 @@
     "docs/scripts/bake-home-slides.mjs::captureLive#0": 15,
     "docs/scripts/bake-home-slides.mjs::main#0": 19,
     "docs/scripts/bake-home-slides.mjs::tokenize#0": 28,
-    "docs/scripts/bake-studio-newcomer.mjs::main#0": 18,
+    "docs/scripts/bake-studio-newcomer.mjs::main#0": 16,
     "docs/scripts/check-preview-render.mjs::main#0": 23,
     "docs/scripts/check-route-budget.mjs::evaluatePlanAllowance#0": 25,
     "docs/scripts/check-route-budget.mjs::main#0": 65,
@@ -194,7 +194,7 @@
     "docs/src/components/components-ref/ComponentDocsView.tsx::ComponentDocsView#0": 30,
     "docs/src/components/craft/CraftLab.tsx::CraftLab#0": 22,
     "docs/src/components/DeckPreview.tsx::DeckPreview#0": 49,
-    "docs/src/components/DeckPreview.tsx::renderOnce#0": 42,
+    "docs/src/components/DeckPreview.tsx::renderOnce#0": 41,
     "docs/src/components/map-rail/MapRail.tsx::MapRail#0": 37,
     "docs/src/components/map-rail/MapRail.tsx::onKeyDown#0": 16,
     "docs/src/components/map-rail/wireframe.ts::wireOf#0": 18,
@@ -767,7 +767,7 @@
     "docs/src/playground/narration-store.js::moveClipsOutOfVault#0": 15,
     "docs/src/playground/narration-store.js::replaceClip#0": 16,
     "docs/src/playground/single-slide-render.ts::adoptBake#0": 19,
-    "docs/src/playground/single-slide-render.ts::renderInto#0": 28,
+    "docs/src/playground/single-slide-render.ts::renderInto#0": 21,
     "docs/src/playground/single-slide-render.ts::scaleFrame#0": 15,
     "docs/src/playground/slide-context.js::exclusiveSets#0": 15,
     "docs/src/playground/slide-context.js::modifierOptions#0": 31,
@@ -1119,9 +1119,8 @@
     "lib/diagnostics/slice-equivalence-core.mjs::positionIsTrustworthy#0": 15,
     "lib/diagnostics/slice-equivalence-core.mjs::synthesizePrelude#0": 15,
     "lib/engine/index.js::render#0": 17,
-    "lib/engine/index.js::renderOnce#0": 57,
+    "lib/engine/index.js::renderOnce#0": 41,
     "lib/engine/real-imports.js::realImportSpans#0": 17,
-    "lib/engine/themes.js::cssFor#0": 15,
     "lib/export/cli-camera.js::read#1": 17,
     "lib/export/cli-pdf.js::composePdfInPage#0": 17,
     "lib/export/css-at-rules.js::cssDeclValue#0": 26,

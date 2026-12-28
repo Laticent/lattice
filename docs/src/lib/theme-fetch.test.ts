@@ -520,7 +520,10 @@ describe('a live fetcher', () => {
 		expect(registered.get('feybon:packed')).toContain('.plain{}');
 		__resetThemeFetcherCache();
 		missing.add(PREPARED_THEME_FILE);
-		await expect(createThemeFetcher(base, { live: true }).ensureWrittenBase()).resolves.toBeUndefined();
+		const again = createThemeFetcher(base, { live: true });
+		const before = again.pluginFacesActive();
+		await expect(again.ensureWrittenBase()).resolves.toBeUndefined();
+		expect(again.pluginFacesActive(), 'a render drawn without it is not served once it can load').not.toBe(before);
 	});
 
 	it('still fails when no base was ever loaded', async () => {

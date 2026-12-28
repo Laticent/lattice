@@ -10,9 +10,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { ThemeStore } = require('../../../lib/engine/themes.js');
+const { ThemeStore, packsApart } = require('../../../lib/engine/themes.js');
 const { createEngine } = require('../../../lib/engine/index.js');
-const { packBase, packTheme, packsApart, composeCss, scaffold, resolveSize, geometryVarsCss, orientationCss, hoistImports, EVERY_PANE } = require('../../../lib/engine/css.js');
+const { packBase, packTheme, composeCss, scaffold, resolveSize, geometryVarsCss, orientationCss, hoistImports, EVERY_PANE } = require('../../../lib/engine/css.js');
 const { PACKED_BASE, PACKED_PANE_BASE } = require('../../../lib/engine/packed-base.js');
 const { widenForPanes } = require('../../../lib/core/pane-css.js');
 const { mayHavePanes } = require('../../../lib/core/pane-detect.js');
@@ -76,9 +76,9 @@ describe('a sheet composed from the packed base', () => {
 
   test('holds no character outside Latin-1 for a shipped theme, so a browser keeps it at one byte a character', () => {
     const b = packed();
-    for (const { name } of PALETTES) for (const size of [undefined, '9:16', 'mobile-landscape']) {
-      const [wide] = b.cssFor(name, size, { live: 'plain' }).match(/[\u0100-\uffff]/) ?? [];
-      assert.equal(wide, undefined, `${name} at ${size ?? 'HD'}`);
+    for (const { name } of PALETTES) for (const [size, live] of [[undefined, 'plain'], ['9:16', 'plain'], ['mobile-landscape', 'plain'], [undefined, 'panes']]) {
+      const [wide] = b.cssFor(name, size, { live }).match(/[\u0100-\uffff]/) ?? [];
+      assert.equal(wide, undefined, `${name} at ${size ?? 'HD'}, ${live}`);
     }
   });
 
@@ -133,6 +133,7 @@ describe('a saved theme with broken CSS', () => {
     'a style tag pasted with it': `<style>\n${I}${GOOD}</style>`,
     'a brace in a string': `section::after{content:"{"}\n${I}${GOOD}`,
     'a stray word': `foo ${I}${GOOD}`,
+    'a semicolon in the text before a brace': `section[data-x="a;b"]{color:red}\n${I}${GOOD}`,
   };
   for (const [name, theme] of Object.entries(BROKEN)) {
     test(`composes as one text: ${name}`, () => {
@@ -146,6 +147,12 @@ describe('a saved theme with broken CSS', () => {
       assert.ok(composeCss({ themeCss: theme, packedBase: '.PACKED{}' }).includes('.PACKED'));
     });
   }
+
+  test('is told before its parent theme is written in, too', () => {
+    assert.equal(packsApart("@media x @import 'onyx';\nb{c:d}"), false);
+    assert.equal(packsApart(`@import 'onyx';\n${GOOD}`), true);
+    assert.equal(packsApart(`@import url("https://fonts.example/css2?a:wght@400;700");\n${I}${GOOD}`), true, 'a web font whose address holds a semicolon');
+  });
 
   test('an open comment ends where the text does, so it packs apart, to the same sheet', () => {
     for (const theme of [`/* mine\n${I}${GOOD}`, `${I}${GOOD}/* todo\n${GOOD}`]) {
