@@ -17,17 +17,20 @@ async function load() {
 	return import('../../../docs/src/playground/frame-css.js');
 }
 
+// iOS Safari's text autosizing off, so a slide's text keeps its size (#4689).
+const NO_AUTOSIZE = 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}';
+
 describe('frame-css geometry helpers', () => {
 	test('slideBox() defaults to the HD box', async () => {
 		const { slideBox, DEFAULT_W, DEFAULT_H } = await load();
 		assert.equal(DEFAULT_W, 1280);
 		assert.equal(DEFAULT_H, 720);
-		assert.equal(slideBox(), '.feybon>section{width:1280px;height:720px}');
+		assert.equal(slideBox(), NO_AUTOSIZE + '.feybon>section{width:1280px;height:720px}');
 	});
 
 	test('slideBox(w, h) sizes the box to the deck geometry (4K)', async () => {
 		const { slideBox } = await load();
-		assert.equal(slideBox(3840, 2160), '.feybon>section{width:3840px;height:2160px}');
+		assert.equal(slideBox(3840, 2160), NO_AUTOSIZE + '.feybon>section{width:3840px;height:2160px}');
 	});
 
 	test('singleSlideFrame() pins viewport + wrapper + box to one geometry', async () => {

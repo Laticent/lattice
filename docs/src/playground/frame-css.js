@@ -34,8 +34,12 @@ export const DEFAULT_H = 720;
 // and a host that pinned 1280 here while scaling by `w/3840` (or vice-versa)
 // renders the slide at the wrong size. Pass the geometry from the render result
 // (PG.render → { width, height }); the no-arg call is the HD default.
+//
+// It also turns off iOS Safari's text autosizing. A slide is wider than a phone's screen, so Safari takes it for a
+// wide page and enlarges its long text blocks: a three-card slide ran past its frame, and an exported PDF drew a
+// closing paragraph over the cards above it (#4689). The slide's own type scale is the contract.
 export function slideBox(w = DEFAULT_W, h = DEFAULT_H) {
-	return '.feybon>section{width:' + w + 'px;height:' + h + 'px}';
+	return 'html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.feybon>section{width:' + w + 'px;height:' + h + 'px}';
 }
 
 // Single-slide hosts (landing hero, layout specimens) render ONE slide and
