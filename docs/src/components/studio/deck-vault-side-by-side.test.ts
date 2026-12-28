@@ -24,18 +24,18 @@ async function windows() {
 	await open(0).moveIn(ID, T);
 	const tabs = [open(0), open(1), open(2)];
 	const text = async () => (await vault.read(deckPath(ID))).text();
-	const wait = async (ms: number) => {
+	const advance = async (ms: number) => {
 		clock += ms;
 		for (const t of tabs) await t.promoteDue();
 	};
 	for (const [i, [tab, line]] of ORDER.entries()) {
-		for (let k = 0; k < 4; k++) await wait(155);
+		for (let k = 0; k < 4; k++) await advance(155);
 		const base = await text();
 		const lines = base.split('\n');
 		lines.splice(Math.min(line, lines.length - 1), 0, `l${i}`);
 		await tabs[tab].save(ID, base, lines.join('\n'));
 	}
-	return { vault, tabs, open, text, wait };
+	return { vault, tabs, open, text, advance };
 }
 
 it('a window that saves for the first time, while the files are fresh, keeps every line', async () => {
@@ -48,7 +48,7 @@ it('a window that saves for the first time, while the files are fresh, keeps eve
 });
 
 it('a deck an earlier version already cut short gets its lines back once at the next save, beside what was typed since', async () => {
-	const { vault, open, wait } = await windows();
+	const { vault, open, advance } = await windows();
 	// What the old loader left: the first text, its own new line, and a stamp that knows only those.
 	const files = await vault.list(deckMetaDir(ID), { recursive: true });
 	const base = files.find((e) => /\/base-/.test(e.path));
@@ -59,7 +59,7 @@ it('a deck an earlier version already cut short gets its lines back once at the 
 	const sha = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(docText(doc))))].map((x) => x.toString(16).padStart(2, '0')).join('');
 	await vault.write(`${deckMetaDir(ID)}/head.json`, JSON.stringify({ sha256: sha, head: btoa(String.fromCharCode(...headOf(doc))) }));
 	await vault.write(deckPath(ID), docText(doc));
-	await wait(5000);
+	await advance(5000);
 
 	const page = open(4);
 	const cut = `${T}after\n`;
