@@ -898,7 +898,6 @@ describe('one guest window per browser (#4701)', () => {
 	// (`ifAvailable`) or wait in line until the holder lets go or their own signal gives up.
 	const held = new Set<string>();
 	let line: Array<() => void> = [];
-	let giveUp: AbortController;
 	let answered: Promise<unknown>;
 	const request = (name: string, o: { ifAvailable?: boolean; signal?: AbortSignal }, cb: (l: unknown) => unknown): Promise<unknown> => {
 		if (!held.has(name)) {
@@ -919,9 +918,7 @@ describe('one guest window per browser (#4701)', () => {
 	beforeEach(() => {
 		held.clear();
 		line = [];
-		giveUp = new AbortController();
 		answered = Promise.resolve();
-		vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => giveUp.signal);
 		Object.defineProperty(navigator, 'locks', { value: { request, query: () => answered }, configurable: true });
 	});
 	afterEach(() => {
@@ -929,6 +926,7 @@ describe('one guest window per browser (#4701)', () => {
 		// @ts-expect-error — remove the stub.
 		delete navigator.locks;
 	});
+	const waitOver = () => vi.advanceTimersByTimeAsync(2000);
 	const seats = () => [...held].filter((n) => n.startsWith('feybon-live-guest:')).length;
 	const hosting = () => [...held].filter((n) => n.startsWith('feybon-live-host:')).length;
 	/** Open the host's link in one more window of the same browser: same storage, same locks. */
@@ -961,7 +959,7 @@ describe('one guest window per browser (#4701)', () => {
 		const joins = net.joins;
 		const second = openLink(h);
 		await until(() => line.length === 1, h);
-		giveUp.abort();
+		await waitOver();
 		await second.opened;
 		expect(second.notes).toEqual([OPEN]);
 		expect(second.c.lobby()).toBeNull();
@@ -973,7 +971,7 @@ describe('one guest window per browser (#4701)', () => {
 		const { g } = await guestOf(h, 'Amina');
 		const second = openLink(h);
 		await until(() => line.length === 1, h, g);
-		giveUp.abort();
+		await waitOver();
 		await second.opened;
 		expect(second.notes).toEqual([OPEN]);
 		expect(g.view().status).toBe('live');
@@ -997,7 +995,7 @@ describe('one guest window per browser (#4701)', () => {
 		answered = new Promise<void>((done) => {
 			answer = done;
 		});
-		giveUp.abort();
+		await waitOver();
 		old.c.dispose();
 		await until(() => line.length === 0, h);
 		answer();

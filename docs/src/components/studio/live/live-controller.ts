@@ -8,7 +8,6 @@ import { type AudioStats, cleanName, createHostKey, createSession, formatFragmen
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
 import { type FieldCleaner, sanitizeAwarenessUpdate, type YjsAwareness, yjsAwareness } from '@/lib/tavola/adapters/yjs';
 import { BUILTIN_PALETTES } from '@/lib/theme-catalog.generated';
-import { timeoutSignal } from '@/lib/timeout-signal';
 import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
@@ -352,7 +351,7 @@ function holdLock(name: string, waitMs = 0): Promise<(() => void) | null> {
 	// A slow browser can answer after the wait is over, and a guest who reloads must get back in. It answers in order, so
 	// ask it one more thing first: once that comes back, a lock we were not given really is taken.
 	const giveUp = () => wait?.abort();
-	if (wait) timeoutSignal(waitMs)?.addEventListener('abort', () => void locks.query().then(giveUp, giveUp));
+	if (wait) setTimeout(() => void locks.query().then(giveUp, giveUp), waitMs);
 	return new Promise((resolve) => {
 		void locks
 			.request(name, wait ? { signal: wait.signal } : { ifAvailable: true }, (lock) => {
