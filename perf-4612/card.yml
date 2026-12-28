@@ -1,22 +1,20 @@
 card: pre-merge
 pr: 4612
-title: every palette opens fast
-see:
-  session: https://claude.ai/code/session_01DPMMjFLBC2nxaeZexYiU7B
+title: fast palettes
 pick:
   verdict: merge
-  why: "WORSE THAN MAIN: a first pane written offline or just after a deploy can lose its layout styling; a first visit downloads 21 KB more; Firefox holds 12 MB more after the first round of all 18 palettes. Full list of 8 in the PR body. No palette is known to look different."
+  why: "8 cases worse than main; see gaps"
 confidence:
   level: high
   limited_by: evidence
   graded_by: checker agent, against the artifacts
 first_grade: high
-code_review: checker agent, before the first grade; 5 small points fixed
-raise_it: a clean iPhone Simulator run, upright and sideways, and the first visit timed again
+code_review: checker agent; all its points fixed
+raise_it: a clean iPhone Simulator run
 raised: none
 ceiling:
-  why: "no iPhone Simulator run: the owner put bug fixes first (relayed by the optimization desk, 2026-12-28 20:20 UTC)"
-  takes: "the owner's go for a Simulator run; the script needs a last rehearsal"
+  why: "no Simulator run (desk relay 20:20 UTC)"
+  takes: "the owner's go for that run"
   who: owner
 plan:
   - claim: 1
@@ -24,7 +22,7 @@ plan:
   - claim: 2
     proof: "144 slides in 3 browsers, 0 styles differ; before the merge"
   - claim: 3
-    proof: "Indaco shown in 551 to 161 ms (Chromium), 492 to 246 (Firefox), 646 to 420 (WebKit); before the merge, on Linux, not an iPhone"
+    proof: "plain decks: Indaco 551 to 161 ms in Chromium, on Linux"
   - claim: 4
     proof: "unit and browser tests"
   - claim: 5
@@ -38,58 +36,64 @@ plan:
   - claim: 9
     proof: "checker's 13 deliberate breaks each turned a test red"
   - claim: 10
-    proof: "PARTLY: timed before #4601 changed the first visit, not since"
+    proof: "partly: timed before #4601 changed the first visit, not since"
   - claim: 11
     proof: "654 passed, 0 failed on ef818b5f; 101 of 101 on the merge"
   - claim: 12
     proof: "browser tests, and the page-size check on the merge"
   - claim: 13
-    proof: "PARTLY: the probe's pattern matches a real sheet; the full probe was not run"
+    proof: "partly: the probe's pattern matches a real sheet; the full probe was not run"
   - claim: 14
     proof: "Firefox at 20 changes 438 to 335 MB, WebKit 603 to 513 (main one run); before the merge"
   - claim: 15
-    proof: "NOT PROVEN: no Simulator run"
+    proof: "not proven: no Simulator run"
   - claim: 16
-    proof: "64 pastes a side in Chromium: 58.4 to 53.9 ms; before the merge"
+    proof: "paste 58.4 to 53.9 ms; launch timed on an older head"
   - claim: 17
     proof: "unit, and browser in Chromium on the merge"
   - claim: 18
-    proof: "PARTLY: never fetched under data saving only where the browser reports it (Chromium)"
+    proof: "partly: never fetched under data saving only where the browser reports it (Chromium)"
+  - claim: 19
+    proof: "partly: the benchmark ran here; the older tree was not run again"
+  - claim: 20
+    proof: "both modes bake at 0 pixels off, on the merge"
+  - claim: 21
+    proof: "docs-build in CI on 2ad4a237"
 browsers:
   - claim: 2
     chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
     firefox: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
     webkit: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 3
-    chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
-    firefox: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
-    webkit: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
+    chromium: "unverified: plain decks are faster in the posted run; math, 1:1 and pane decks not timed there"
+    firefox: "unverified: plain decks are faster in the posted run; math, 1:1 and pane decks not timed there"
+    webkit: "unverified: plain decks are faster in the posted run; math, 1:1 and pane decks not timed there"
     iphone_simulator: "unverified: a shared Mac cannot time it; measured on desktop Linux, not an iPhone"
   - claim: 4
-    chromium: "unverified: ran locally on an older head, log not posted"
-    firefox: "unverified: ran locally on an older head, log not posted"
-    webkit: "unverified: ran locally on an older head, log not posted"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    chromium: "unverified: no log of this claim is posted for this browser"
+    firefox: "unverified: no log of this claim is posted for this browser"
+    webkit: "unverified: no log of this claim is posted for this browser"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 5
     chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8167001402"
     firefox: "unverified: that test ran only in desktop Chromium"
     webkit: "unverified: that test ran only in desktop Chromium"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 6
     chromium: "unverified: ran locally before the merge, log not posted"
     firefox: "unverified: the palette cases ran only in desktop Chromium"
     webkit: "unverified: the palette cases ran only in desktop Chromium"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 7
-    chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
+    chromium: "unverified: bytes and broken themes compared on the command line only"
     firefox: "unverified: Studio exports compared only in Chromium"
     webkit: "unverified: Studio exports compared only in Chromium"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 9
     chromium: "unverified: ran locally on an older head, log not posted"
-    firefox: "unverified: ran locally on an older head, log not posted"
-    webkit: "unverified: ran locally on an older head, log not posted"
+    firefox: "unverified: guards were broken on purpose only in unit tests and desktop Chromium"
+    webkit: "unverified: guards were broken on purpose only in unit tests and desktop Chromium"
     iphone_simulator: "unverified: desktop only, a phone cannot run the test suite or the probe"
   - claim: 10
     chromium: "unverified: not timed since #4601 changed the first visit"
@@ -100,12 +104,12 @@ browsers:
     chromium: "unverified: ran locally on an older head, log not posted"
     firefox: "unverified: ran locally on an older head, log not posted"
     webkit: "unverified: ran locally on an older head, log not posted"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 12
-    chromium: "unverified: ran locally on an older head, log not posted"
-    firefox: "unverified: ran locally on an older head, log not posted"
-    webkit: "unverified: ran locally on an older head, log not posted"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    chromium: "unverified: no log of this claim is posted for this browser"
+    firefox: "unverified: no log of this claim is posted for this browser"
+    webkit: "unverified: no log of this claim is posted for this browser"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 13
     chromium: "unverified: the full leak probe was not run in a browser"
     firefox: "unverified: the full leak probe was not run in a browser"
@@ -115,14 +119,14 @@ browsers:
     chromium: "unverified: only the ten-palette total is posted"
     firefox: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
     webkit: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 15
     chromium: "unverified: a Simulator claim"
     firefox: "unverified: a Simulator claim"
     webkit: "unverified: a Simulator claim"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 16
-    chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8159679017"
+    chromium: "unverified: launch is not in the posted run"
     firefox: "unverified: launch not measured there"
     webkit: "unverified: launch not measured there"
     iphone_simulator: "unverified: a shared Mac cannot time it; measured on desktop Linux, not an iPhone"
@@ -130,22 +134,22 @@ browsers:
     chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8167001402"
     firefox: "unverified: that test ran only in desktop Chromium"
     webkit: "unverified: that test ran only in desktop Chromium"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
   - claim: 18
-    chromium: "pass https://github.com/Laticent/feybon/pull/4612#issuecomment-8167001402"
+    chromium: "unverified: the data-saving part has only a unit test"
     firefox: "unverified: that test ran only in desktop Chromium"
     webkit: "unverified: that test ran only in desktop Chromium"
-    iphone_simulator: "unverified: no Simulator run, by the owner's decision relayed 2026-12-28 20:20 UTC"
+    iphone_simulator: "unverified: no Simulator run; the desk relayed the owner's decision, 20:20 UTC"
 change:
-  what: a deck in any palette opens without the long freeze; slides look the same
-  why: the page built the whole 1.5 MB stylesheet itself for every palette but Cuoio
-  how: the build does the shared part once; the page adds the palette's few KB
+  what: any palette opens fast, same slides
+  why: the page built 1.5 MB of styles itself
+  how: the build does the shared part once
 proof:
-  ran: "unit suite, build:check, lint, page-size limits; CI green on 2ad4a237; merges cleanly"
+  ran: "unit, build, lint; CI green on 2ad4a237"
   read_by: several checkers who built none of it
   not_run: "a real iPhone, iPad or Android (UNVERIFIED); the iPhone Simulator"
-  gaps: speed and memory were measured on Linux before the last merge of main
+  gaps: "worse than main: 8 cases, in the PR body"
 risk:
-  if_wrong: a wrong or missing stylesheet in the Studio, Playground or home previews; exports do not use it
+  if_wrong: wrong styles in live previews, not exports
   revert: one squash commit
   left_behind: "none new; #4708 (theme edits still grow memory, as on main)"
