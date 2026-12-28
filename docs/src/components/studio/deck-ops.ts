@@ -50,7 +50,12 @@ export function replaceSlide(source: string, index: number, body: string): DeckO
 // those terms; ./deck-apply cuts a block at a slide's heading before an op on that slide.
 
 /** A rendered slide: part `part` of block `unit` (0 when the block is not split). */
-export type SlideAt = { unit: number; part: number };
+export type SlideAt = {
+	unit: number;
+	part: number;
+	/** The deck this place was read on, when a menu opened then and acts later: in a live session the slide can have moved. */
+	on?: string;
+};
 
 /** The rendered slide after `s` (`dir` 1) or before it (`dir` -1), across blocks; null at either end of the deck. */
 export function slideNext(source: string, s: SlideAt, dir: -1 | 1): SlideAt | null {

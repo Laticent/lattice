@@ -9,7 +9,8 @@ summary: >
 # A render that hangs shows the failure card at 30 s (2026-11-28)
 
 **Decision.** On a loader host (the Studio's preview), a render that has not settled 30 s after it started shows the
-preview's failure card with Retry. Over a slide that is already showing (the newcomer bake), the card is the bar along
+preview's failure card with Retry. Over a slide that is already showing (the newcomer bake, or since 2026-12-28 the copy the
+Studio's opening shell holds), the card is the bar along
 the slide's foot, and the slide stays visible. The card clears itself when that render, or a newer one, settles. Owner,
 2026-11-28, flake desk question D4, option A, picked in the command center's question tool (event
 `a05f170d-1158-439d-9c6c-1efc039619aa`, session_015KSkL86Y46Lc6maFmiRhuk).

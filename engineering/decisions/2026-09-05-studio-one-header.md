@@ -269,6 +269,8 @@ is confined to widths under 700 in Write and Craft, at most 1.24%, and it is `mo
 against a real 49.391px action bar — a frozen constant whose correction is the measure-and-
 republish race that `preview-rect.ts` documents and that produced the intermittent
 `rotation into cinema` failures (#2070). It is sub-pixel and it is deliberately left alone.
+(2026-12-27: the constant is now 49.4, so this residual is gone at the default font size. A raised minimum font still
+needs the measurement; `2026-12-27-studio-first-visit-slide.md`.)
 
 **What is now gated.** `PILL_TOL` and the dial exemption are deleted, so `studio-shell-parity`
 compares everything at `TOL = 2`. `studio-reserved-slots.spec.ts` adds the relation itself in

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inlineAgents } from '../../../lib/core/frame-agents.mjs';
 import { slideFrameFilter } from '../../../lib/core/slide-frame.mjs';
 import { buildSrcdoc, fitSlideOnSheet, nUpCells, nUpGrid, resolvePrintSheet } from './deck-preview.js';
+import { slideBox } from './frame-css.js';
 
 // The filmstrip srcdoc must inject the heavy third-party assets ONLY when the deck
 // actually uses them — KaTeX styles `.katex` — so a plain deck (the common case) pulls
@@ -55,6 +56,15 @@ describe('buildSrcdoc — the slide edge', () => {
 		const doc = buildSrcdoc({ ...base, html, slideEdge: 'rgb(1,2,3)' });
 		const rule = doc.match(/\.feybon>section\{[^}]*\}/)?.[0] ?? '';
 		expect(rule).not.toMatch(/border-radius|box-shadow/);
+	});
+});
+
+// iOS Safari enlarges a slide's long text unless its page opts out, and a PDF takes its text from this page (#4689).
+// The rule is part of `slideBox`; the preview's and the Stage's documents are held to it in their own tests.
+describe('buildSrcdoc — text autosizing', () => {
+	it('is off, for an export and for print', () => {
+		expect(slideBox()).toContain('html{-webkit-text-size-adjust:100%;text-size-adjust:100%}');
+		for (const printRules of [false, true]) expect(buildSrcdoc({ ...base, html: '<section id="1"></section>', printRules })).toContain(slideBox());
 	});
 });
 

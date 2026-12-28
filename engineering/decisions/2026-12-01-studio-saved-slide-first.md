@@ -45,11 +45,12 @@ what July protected: one picture at a time, and only in the box the live slide w
   appears without a fade. Its size comes from the seed's `--sb-w` and a ResizeObserver, never from a forced layout
   while the document parses (the trap in `ColorSchemeSeed.astro`, #1653).
 - **Hand-off.** The copy lives inside the shell, so every guard the shell already has covers it. StudioShell dismisses
-  the shell when the shell's box and the app's box disagree (a collapsed pane, another posture), and after its 8 s
-  backstop. On the normal path a shell carrying the copy does not cross-fade: a fading shell over a live slide that is
+  the shell when the shell's box and the app's box disagree (a collapsed pane, another posture), at the
+  preview's full failure card, and at a 5 minute backstop (8 s until 2026-12-28, `2026-12-27-studio-first-visit-slide.md`). On the normal path a shell carrying the copy does not cross-fade: a fading shell over a live slide that is
   itself fading in over the app's Nacre showed that Nacre through both layers for a frame. It waits until the live
   frame's slot has finished its fade (`single-slide-render.ts` `fadeInSlot`), then goes in one paint. The two
-  pictures are the same, so nothing changes on screen. `SAVED_SLIDE_HOLD_MS` (1 s) bounds that wait.
+  pictures are the same, so nothing changes on screen. It also waits for the live slide's fonts, because fonts that land late re-fade that slide
+  from nothing. A 1 s limit on this wait went on 2026-12-28: under load it uncovered the second fade.
 - **Stale copy.** When the Studio knows the deck, a copy whose fingerprint (the deck text and the site's light or dark
   mode) differs fades back to the placeholder (`dropStaleSavedSlide`): the deck was edited in another tab or on another
   device, or the mode changed. The palette is not in the fingerprint, because a saved palette resolves only after the
@@ -86,7 +87,8 @@ copy) or the startup probe's `clear` mark (without it).
 The copy matched the live slide to within 0.03% of pixel channels on five slides on desktop, and to within 0.06% at
 phone width in WebKit, in the same box to the pixel. The owner's own recording of the prototype on an iPhone showed the
 slide on every reload with no seam. A first visit ever, a new device, a cleared site and a link to another deck or
-slide get no copy and start as before.
+slide get no copy and start as before. (Since 2026-12-27 a first visit gets one made
+at build time: `2026-12-27-studio-first-visit-slide.md`.)
 
 ## Rejected along the way
 

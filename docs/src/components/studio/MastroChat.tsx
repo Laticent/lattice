@@ -441,6 +441,13 @@ export function __clearPendingNotices() {
 	publishNotices();
 }
 
+/** What the toast says after a card's changes, `names`, were applied or undone. */
+function rowsNotice(undo: boolean, names: string[]): string {
+	const n = names.length;
+	if (undo) return `Undid ${n === 1 ? names[0] : `${n} changes`} — press ⌘Z to redo.`;
+	return `${n === 1 ? 'Edit applied' : `Applied ${n} edits`} — undo any of it from the card.`;
+}
+
 export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApply, onPreview, onAutoApply, liveSession, onCreateDeck, onConnect, onManageDocs, onBusyChange, onShareTurn, commands }: { costSlot?: HTMLElement | null; deckId: string; source: string; aiReady: boolean; grounding?: ChatGrounding; /** Apply an AI edit. `opts` carries the History label for the card's one entry and the undo step's label; returns that entry's id, so the card relabels it next time instead of adding another. */ onApply: (next: string, opts?: ChatApplyOpts) => unknown; /** Show a proposed deck in the Studio's preview without applying it; null closes it. Absent: the card offers no preview. */ onPreview?: (draft: ChatDraft | null) => void; /** Auto's apply: saves the History checkpoint FIRST and resolves false (applying nothing) when it cannot, or when the deck moved meanwhile. Absent → Auto behaves as Review. */ onAutoApply?: (next: string) => Promise<boolean>; /** A live session is open: Auto behaves as Review, so no AI edit reaches the room without a press. */ liveSession?: boolean; /** Create and open a deck the author confirmed from a chat card; returns its id, or null when it was not created. A promise when the Studio must ask first (leaving a live session): it settles once that question is answered. */ onCreateDeck?: (title: string, markdown: string) => string | null | Promise<string | null>; onConnect: () => void; onManageDocs?: () => void; /** Live: whether a turn is in flight, so the room can see "asking the AI" (never what is asked). */ onBusyChange?: (busy: boolean) => void; /** Live: share one finished turn with the session as a card. Absent outside a session. */ onShareTurn?: ((turn: { ask: string; answer: string }) => void) | null; /** The Studio's action list, read when the `/` menu opens or runs a verb (SlashMenu.tsx). A getter: StudioShell builds the list after the chat's JSX. */ commands?: () => readonly StudioCommand[] }) {
 	const [messages, setMessages] = React.useState<ChatMessage[]>(() => loadChat(deckId));
 	// The deck whose stored thread `messages` was loaded from (chat-store.ts reads IndexedDB after the
@@ -1204,9 +1211,9 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		// Auto saved its own History entry before it applied, so its card never saves another (NO_ENTRY).
 		const checkpoint = m.cardCheckpoint ?? (m.autoApplied ? NO_ENTRY : undefined);
 		const cp = onApply(out.source, { label: cardHistoryLabel(ask, new Date(at), next), step, checkpoint, slide });
+		if (cp === false) return; // refused, and said
 		changeMessage(m, (x) => ({ ...x, rows: next, applied: next.includes('applied') || undefined, cardAt: at, cardCheckpoint: typeof cp === 'string' ? cp : x.cardCheckpoint }));
-		const n = out.done.length;
-		notify(undo ? `Undid ${n === 1 ? names[0] : `${n} changes`} — press ⌘Z to redo.` : `${n === 1 ? 'Edit applied' : `Applied ${n} edits`} — undo any of it from the card.`);
+		notify(rowsNotice(undo, names));
 	};
 	const setRows = (idx: number, rows: number[], state: RowState) => {
 		if (compacting || !ready) return;

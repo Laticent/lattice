@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadAuthoring } from '@/playground/authoring-door.js';
+import type { UnitId } from '../../lib/fuoco/outline';
 import { getClassTokens } from '../../lib/slide-directives';
 import { connectOpenRouter, generateDescription, useMastroStatus } from './mastro';
 import { SlideContextBody } from './SlideContext';
@@ -664,5 +665,89 @@ describe('SlideContextBody controls', () => {
 		expect(screen.getByRole('radio', { name: 'Auto' })).toBeTruthy();
 		expect(screen.getByRole('radio', { name: 'Light' })).toBeTruthy();
 		expect(screen.getByText(/dark · deck/i)).toBeTruthy();
+	});
+});
+
+describe('a field left open in a live session', () => {
+	const SAY = 'Say (voice and captions) for this slide';
+	const [mine, theirs] = ['# Mine', '# Theirs'];
+	async function live() {
+		const onMutate = vi.fn();
+		const pin = vi.fn();
+		const onResetChange = vi.fn();
+		const at = (chunk: string, slideNumber: number, source: string, unit = chunk.split('\n')[0]) => (
+			<SlideContextBody open chunk={chunk} source={source} slideNumber={slideNumber} unit={unit as UnitId} lintVocab={lintVocab} catalog={catalog} savedFinish={[]} onMutate={onMutate} onResetChange={onResetChange} pin={pin} view="group" tier="advanced" onTierChange={vi.fn()} query="" />
+		);
+		const view = render(at(mine, 1, mine));
+		await goTab('Asides');
+		const say = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: SAY });
+		return { onMutate, pin, say, reset: () => onResetChange.mock.lastCall?.[0].dirty as boolean, show: (...a: Parameters<typeof at>) => view.rerender(at(...a)) };
+	}
+	const both = `${theirs}\n\n---\n\n${mine}`;
+
+	it('keeps what is typed when a slide is added above, and writes it to the slide it was started on', async () => {
+		const p = await live();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		p.show(mine, 2, both);
+		expect(p.say().value).toBe('about mine');
+		fireEvent.blur(p.say());
+		expect(p.pin).toHaveBeenCalledWith(mine);
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ on: mine, at: 0 }));
+	});
+
+	it('empties the field and starts again when the author goes to another slide', async () => {
+		const p = await live();
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		p.show(theirs, 2, both);
+		expect(p.say().value).toBe('');
+		fireEvent.change(p.say(), { target: { value: 'about theirs' } });
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined);
+	});
+
+	it('writes to the slide now shown when the field was filled again from it', async () => {
+		const p = await live();
+		fireEvent.focus(p.say());
+		p.show(`${mine}\n\n<!-- @say{theirs} -->`, 1, `${mine}\n\n<!-- @say{theirs} -->`);
+		expect(p.say().value).toBe('theirs');
+		fireEvent.change(p.say(), { target: { value: 'theirs and mine' } });
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), undefined);
+	});
+
+	it('keeps typed words on their slide when a co-editor moves it and the field is clicked again', async () => {
+		const p = await live();
+		p.show(mine, 1, `${mine}\n\n---\n\n${theirs}`);
+		fireEvent.focus(p.say());
+		fireEvent.change(p.say(), { target: { value: 'about mine' } });
+		p.show(theirs, 1, both);
+		fireEvent.click(p.say());
+		fireEvent.blur(p.say());
+		expect(p.onMutate).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ at: 0, slide: mine }));
+	});
+
+	it('has nothing to reset on the slide that took the place of a deleted one', async () => {
+		const p = await live();
+		p.show(mine, 1, `${mine}\n\n---\n\n${theirs}`);
+		// They edited it in the same moment.
+		p.show(`${theirs}\n\nEdited.`, 1, `${theirs}\n\nEdited.`);
+		expect(p.reset()).toBe(false);
+		// An edit of the slide itself can be reset.
+		p.show(`${theirs}\n\nMore.`, 1, `${theirs}\n\nMore.`);
+		expect(p.reset()).toBe(true);
+	});
+
+	it('can still be reset when an edit makes it read like the next slide', async () => {
+		const p = await live();
+		p.show(theirs, 1, `${theirs}\n\n---\n\n${theirs}`, mine);
+		expect(p.reset()).toBe(true);
+	});
+
+	it('has nothing to reset on another slide the author went to', async () => {
+		const p = await live();
+		p.show(theirs, 2, `${mine}\n\n---\n\n${theirs}`);
+		expect(p.reset()).toBe(false);
 	});
 });

@@ -411,3 +411,19 @@ export function paneMarkerGuard(onRefuse?: (reason: string) => void) {
 		},
 	});
 }
+
+/** The same words and settings. Not the separator: a slide that moves to or from the first place changes it. */
+const sameSlide = (a: PMNode, b: PMNode) => a.content.eq(b.content) && JSON.stringify(a.attrs.directives) === JSON.stringify(b.attrs.directives) && (!a.attrs.locked || a.attrs.raw === b.attrs.raw);
+
+/** The slide of `req` in `now`. Null when a co-editor deleted it: with fewer slides, or with another one standing in its place. */
+export function slideSince(req: { slideIndex: number; doc: PMNode }, now: PMNode): number | null {
+	const mine = req.doc.child(req.slideIndex);
+	const slidesOf = (doc: PMNode) => Array.from({ length: doc.childCount }, (_, i) => doc.child(i));
+	const like = (doc: PMNode) => slidesOf(doc).flatMap((s, i) => (sameSlide(s, mine) ? [i] : []));
+	const same = like(now);
+	// Words name a slide only when it had no twin at the start: a co-editor may have edited this one since, and left the twin.
+	if (same.length === 1 && like(req.doc).length === 1) return same[0];
+	if (same.includes(req.slideIndex)) return req.slideIndex;
+	const here = now.maybeChild(req.slideIndex);
+	return !here || now.childCount < req.doc.childCount || slidesOf(req.doc).some((s) => sameSlide(s, here)) ? null : req.slideIndex;
+}

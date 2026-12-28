@@ -81,6 +81,9 @@ thread is the bottleneck, so only removing work helps, and fetching sooner does 
 | the same, 600 ms later | 4.43 s | same |
 | a runtime with the chart builders stubbed out (708 KB, the 2026-09-22 size, against 1,289 KB) | 4.68 s vs 4.87 s | the ceiling of the runtime split: **0.2 s** |
 
+**Since 2026-12-28** the boot leaves the engine to the preview's mount on one kind of visit: a first visit whose slide is
+already painted beside an editor (`2026-12-27-studio-first-visit-slide.md` § The editor goes before the engine).
+
 ## 4. What is left, with the numbers
 
 The baseline is 0.25 s away on this machine. Ordered by measured impact:
