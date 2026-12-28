@@ -1,0 +1,11 @@
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"note":"noeditor","id":"main2-15982-1","waited":60015,"nth":2,"at0":{"url":"/studio/","pm":[],"compose":[{"boxes":0,"pressed":"closed","inert":true},{"boxes":1,"inert":true}],"body":211},"at1500":{"url":"/studio/","pm":[],"compose":[{"boxes":0,"pressed":"closed","inert":true},{"boxes":1,"inert":true}],"body":211},"console":[],"errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","ok":false,"threw":"page.evaluate: TypeError: Cannot read properties of undefined (reading 'focus')\n    at eval (eval at evaluate (:370:30), <anonymous>:1:159)\n    at UtilityScript","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
+{"B":"chromium","arm":"main2","case":"correct","saw":true,"ok":true,"n":"1,0,1,0,1,1","live1":"1,0,1,0,1,1","live2":"1,0,1,0,1,1","errs":[]}
