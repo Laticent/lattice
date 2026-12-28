@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { ratio } from './color-contrast';
 import { routeHolds } from './route-hold';
+import { headerReady } from './site-header';
 import { watchStillness } from './stillness';
 
 // ONE SLIDE, THREE LAYOUTS (#4224): the home page's Thursday scene.
@@ -35,7 +37,8 @@ import { watchStillness } from './stillness';
 // touch project every press below is a tap, the radios are 44px tall, and at 390 they take their
 // own row under the frame's title. All but the axe and palette-contrast tests also run in real
 // WebKit (an iPhone and an iPad profile) and in Gecko, and @crosswidth keeps those on `desktop` and
-// adds the 390px mouse project.
+// adds the 390px mouse project. The first test, the switch by pointer and by keyboard, is the one that
+// runs on every pull request (@smoke): a merge publishes the home page before the nightly run sees it.
 
 const SCENE = 'Slide two. They get it in seconds.';
 const HEADLINE = 'Revenue grew 22%, led by new customers.';
@@ -108,17 +111,6 @@ const boxes = (page: Page) =>
 		});
 	});
 
-/** The site header's controls answer once their island has hydrated; Astro drops its `ssr` attribute then (#32). */
-const headerReady = (page: Page) =>
-	expect
-		.poll(() =>
-			page.evaluate(() => {
-				const islands = [...document.querySelectorAll('astro-island[component-url*="NavActions"]')];
-				return islands.length > 0 && islands.every((i) => !i.hasAttribute('ssr'));
-			}),
-		)
-		.toBe(true);
-
 /**
  * Pick a palette as a reader does: the header's picker. A narrow screen keeps the picker in the
  * header's menu, so there the reader opens the menu, picks, and closes it.
@@ -140,7 +132,7 @@ async function pickPalette(page: Page, press: Press, label: string, id: string) 
 	}
 }
 
-test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet the keyboard works the layout switch: one tab stop, arrows, announced state, a focus ring', async ({ page, hasTouch }) => {
+test('@smoke @parity @crosswidth @gecko @webkit-phone @webkit-tablet the keyboard works the layout switch: one tab stop, arrows, announced state, a focus ring', async ({ page, hasTouch }) => {
 	const press = pressWith(hasTouch);
 	const { frame, stage, group } = await openScene(page);
 	const radio = (name: string) => group.getByRole('radio', { name });
@@ -396,7 +388,8 @@ test('@parity the switch reads in every palette the site offers, light and dark'
 		expect(palettes.length, 'the palettes the header lists').toBeGreaterThanOrEqual(18);
 		for (const palette of palettes) {
 			await page.evaluate((name) => document.documentElement.setAttribute('data-palette', name), palette);
-			const ratios = await page.evaluate(() => {
+			// Each mark and the ground under it, as the page paints them; color-contrast.ts does the arithmetic.
+			const pairs = await page.evaluate(() => {
 				// One pixel of canvas resolves any CSS color, and layers one over another as the page paints them.
 				const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D;
 				const paint = (colors: string[]) => {
@@ -407,14 +400,6 @@ test('@parity the switch reads in every palette the site offers, light and dark'
 						g.fillRect(0, 0, 1, 1);
 					}
 					return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
-				};
-				const light = (rgb: number[]) => {
-					const [r, gr, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
-					return 0.2126 * r + 0.7152 * gr + 0.0722 * b;
-				};
-				const ratio = (a: number[], b: number[]) => {
-					const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
-					return (hi + 0.05) / (lo + 0.05);
 				};
 				/** Every background from the page down to `el`, outermost first. */
 				const grounds = (el: Element) => {
@@ -429,15 +414,17 @@ test('@parity the switch reads in every palette the site offers, light and dark'
 				const [onBar, onChosen, onOther] = [bar, chosen, other].map((el) => paint(grounds(el)));
 				const [cs, os] = [getComputedStyle(chosen), getComputedStyle(other)];
 				return {
-					'the words of a choice not chosen': ratio(paint([...grounds(other), os.color]), onOther),
-					'the words of the chosen one': ratio(paint([...grounds(chosen), cs.color]), onChosen),
-					'the chosen one’s border against the bar': ratio(paint([...grounds(bar), cs.borderTopColor]), onBar),
-					'the chosen one’s border against its fill': ratio(paint([...grounds(chosen), cs.borderTopColor]), onChosen),
-					'the keyboard’s ring against the bar': cs.outlineStyle === 'solid' ? ratio(paint([...grounds(bar), cs.outlineColor]), onBar) : 0,
+					'the words of a choice not chosen': [paint([...grounds(other), os.color]), onOther],
+					'the words of the chosen one': [paint([...grounds(chosen), cs.color]), onChosen],
+					'the chosen one’s border against the bar': [paint([...grounds(bar), cs.borderTopColor]), onBar],
+					'the chosen one’s border against its fill': [paint([...grounds(chosen), cs.borderTopColor]), onChosen],
+					// No ring drawn reads as no contrast: the ground against itself.
+					'the keyboard’s ring against the bar': [cs.outlineStyle === 'solid' ? paint([...grounds(bar), cs.outlineColor]) : onBar, onBar],
 				};
 			});
 			// WCAG 1.4.3 for words (4.5 to 1), 1.4.11 for the marks that carry state and focus (3 to 1).
-			for (const [what, value] of Object.entries(ratios)) {
+			for (const [what, [mark, ground]] of Object.entries(pairs)) {
+				const value = ratio(mark, ground);
 				const floor = what.startsWith('the words') ? 4.5 : 3;
 				expect(value, `${what}, ${palette} ${scheme}`).toBeGreaterThanOrEqual(floor);
 				if (!weakest[what] || value < Number.parseFloat(weakest[what])) weakest[what] = `${value.toFixed(2)} (${palette} ${scheme})`;
