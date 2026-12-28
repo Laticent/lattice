@@ -2,7 +2,8 @@
  * tools/npm-dist-tag.js (RELEASE.md, "Moving a dist-tag") against a fake npm that keeps state:
  * published versions, dist-tags, and every write. No network (#32). Each guard must refuse before
  * any write; a tag in place is a no-op; a dry run writes nothing; an add npm reports but does not
- * apply fails loudly; the token never reaches output.
+ * apply fails loudly; a registry that serves the old tag for a few reads after the add is waited out,
+ * with a wait that never sleeps; the token never reaches output.
  */
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,6 +14,8 @@ const {
   ENGINE_GROUP_MEMBERS,
   compareVersions,
   isVersion,
+  VERIFY_INTERVAL_MS,
+  VERIFY_POLLS,
   parseArgs,
   redact,
   run,
@@ -23,8 +26,12 @@ const {
 const RC1 = '1.0.0-rc.1';
 const RC2 = '1.0.0-rc.2';
 
-/** The registry as it stood on 2026-12-27, unless a test says otherwise. */
-function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null, onTagsRead = null } = {}) {
+/**
+ * The registry as it stood on 2026-12-27, unless a test says otherwise. `staleReads: n` serves each
+ * package's tags as they were before its add for the next n reads after it (run 52218880498);
+ * `tagsError` fails every tag read.
+ */
+function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null, onTagsRead = null, staleReads = 0, tagsError = null } = {}) {
   const state = {
     registry: registry || {
       '@laticent/feybon': { versions: [RC1, RC2], tags: { latest: RC1, next: RC2 } },
@@ -34,6 +41,7 @@ function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null,
     },
     writes: [],
     calls: [],
+    stale: {},
   };
   const e404 = { status: 1, stdout: '', stderr: 'npm error code E404\nnpm error 404 Not Found' };
   const npm = (args) => {
@@ -48,17 +56,26 @@ function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null,
         const pkg = state.registry[name];
         return pkg?.versions.includes(version) ? { status: 0, stdout: `${JSON.stringify(version)}\n`, stderr: '' } : e404;
       }
-      if (args[2] === 'dist-tags') {
-        if (onTagsRead) onTagsRead(spec, state);
-        const pkg = state.registry[spec];
-        return pkg ? { status: 0, stdout: JSON.stringify(pkg.tags), stderr: '' } : e404;
-      }
+    }
+    if (args[0] === 'dist-tag' && args[1] === 'ls') {
+      const name = args[2];
+      const failure = typeof tagsError === 'function' ? tagsError(state) : tagsError;
+      if (failure) return { status: 1, stdout: '', stderr: failure };
+      if (onTagsRead) onTagsRead(name, state);
+      const pkg = state.registry[name];
+      if (!pkg) return e404;
+      const lag = state.stale[name];
+      const stale = lag?.left > 0;
+      if (stale) lag.left--;
+      const tags = stale ? lag.tags : pkg.tags;
+      return { status: 0, stdout: Object.entries(tags).map(([t, v]) => `${t}: ${v}\n`).join(''), stderr: '' };
     }
     if (args[0] === 'dist-tag' && args[1] === 'add') {
       state.writes.push(args.join(' '));
       const at = args[2].lastIndexOf('@');
       const name = args[2].slice(0, at);
       if (failAdd === name) return { status: 1, stdout: '', stderr: 'npm error code E403' };
+      if (staleReads) state.stale[name] = { left: staleReads, tags: { ...state.registry[name].tags } };
       if (ignoreAdd !== name) state.registry[name].tags[args[3]] = args[2].slice(at + 1);
       return { status: 0, stdout: `+${args[3]}: ${args[2]}\n`, stderr: '' };
     }
@@ -71,8 +88,10 @@ function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null,
 function go(opts, fake = fakeNpm()) {
   const out = [];
   const err = [];
-  const result = run({ tag: 'latest', ...opts, npm: fake.npm, log: (l) => out.push(l), error: (l) => err.push(l), env: opts.env || {} });
-  return { ...result, out: out.join('\n'), err: err.join('\n'), state: fake.state };
+  const waits = [];
+  const wait = (ms) => waits.push(ms);
+  const result = run({ tag: 'latest', wait, ...opts, npm: fake.npm, log: (l) => out.push(l), error: (l) => err.push(l), env: opts.env || {} });
+  return { ...result, out: out.join('\n'), err: err.join('\n'), state: fake.state, waits };
 }
 
 test('the engine group is the engine and its lockstep names, all in PUBLISH_SET', () => {
@@ -96,8 +115,75 @@ test('moves latest to rc.2 for the engine group, then verifies each', () => {
   assert.match(r.out, /feybon: "latest" already points at 1\.0\.0-rc\.2; nothing to do/);
   // The tag is re-read right before the add, and verified right after.
   const add = r.state.calls.indexOf('dist-tag add @laticent/feybon@1.0.0-rc.2 latest');
-  assert.equal(r.state.calls[add - 1], 'view @laticent/feybon dist-tags --json');
-  assert.equal(r.state.calls[add + 1], 'view @laticent/feybon dist-tags --json');
+  assert.equal(r.state.calls[add - 1], 'dist-tag ls @laticent/feybon');
+  assert.equal(r.state.calls[add + 1], 'dist-tag ls @laticent/feybon');
+  assert.deepEqual(r.waits, [], 'a tag that reads right the first time costs no wait');
+  // Every tag read goes past the edge cache: none reads the packument's dist-tags.
+  assert.ok(!r.state.calls.some((c) => c.includes('dist-tags')), r.state.calls.join('\n'));
+});
+
+test('a registry that serves the old tag for a few reads after the add is waited out (run 52218880498)', () => {
+  const r = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ staleReads: 3 }));
+  assert.equal(r.code, 0, r.err);
+  assert.match(r.out, /@laticent\/feybon: verified, "latest" -> 1\.0\.0-rc\.2/);
+  assert.deepEqual(r.waits, [VERIFY_INTERVAL_MS, VERIFY_INTERVAL_MS, VERIFY_INTERVAL_MS], 'one wait per stale read');
+  assert.deepEqual(r.state.writes, ['dist-tag add @laticent/feybon@1.0.0-rc.2 latest'], 'waiting never adds again');
+});
+
+test('the post-add check gives up after about 60 s of reads, with the same clear error', () => {
+  assert.ok(Math.abs((VERIFY_POLLS - 1) * VERIFY_INTERVAL_MS - 60000) <= 10000, 'about 60 s');
+  const lastChance = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ staleReads: VERIFY_POLLS - 1 }));
+  assert.equal(lastChance.code, 0, `the last read still counts: ${lastChance.err}`);
+  const r = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ staleReads: VERIFY_POLLS }));
+  assert.equal(r.code, 1);
+  assert.equal(r.waits.length, VERIFY_POLLS - 1, 'no wait after the last read');
+  assert.deepEqual(r.state.writes, ['dist-tag add @laticent/feybon@1.0.0-rc.2 latest'], 'the failure path never adds again');
+  assert.match(r.err, /^::error::@laticent\/feybon: "latest" points at 1\.0\.0-rc\.1 after the add, not 1\.0\.0-rc\.2, after 7 reads over 60 s/);
+});
+
+test('a tag read that keeps failing after the add fails the run, naming the add and the read error', () => {
+  const tagsError = (state) => (state.writes.length ? 'npm error code ETIMEDOUT' : null);
+  const r = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ tagsError }));
+  assert.equal(r.code, 1);
+  assert.match(r.err, /^::error::@laticent\/feybon: could not confirm "latest" after the add, after 7 reads over 60 s: could not read the dist-tags .*ETIMEDOUT/);
+  assert.equal(r.waits.length, VERIFY_POLLS - 1);
+});
+
+test('`npm dist-tag ls` output parses tag by tag; a line it cannot read is an error, never a guess', () => {
+  const withLs = (stdout, stderr = '') => (args) => {
+    if (args[0] === 'view') return { status: 0, stdout: `${JSON.stringify(args[1].slice(args[1].lastIndexOf('@') + 1))}\n`, stderr: '' };
+    if (args[0] === 'dist-tag' && args[1] === 'ls') return { status: 0, stdout, stderr };
+    throw new Error(`unexpected npm ${args.join(' ')}`);
+  };
+  const plan = (stdout, stderr) => {
+    const out = [];
+    const err = [];
+    const r = run({ pkg: '@laticent/feybon', version: RC2, tag: 'beta', dryRun: true, npm: withLs(stdout, stderr), log: (l) => out.push(l), error: (l) => err.push(l), env: {}, wait: () => {} });
+    return { ...r, out: out.join('\n'), err: err.join('\n') };
+  };
+  // Several tags, pre-release versions, blank lines, CRLF and a trailing space; warnings on stderr are ignored.
+  const many = plan('latest: 1.0.0-rc.1\r\n\nnext: 1.0.0-rc.2 \nbeta: 2.0.0-beta.10\n', 'npm warn config something\n');
+  assert.equal(many.code, 1, 'beta 2.0.0-beta.10 is above rc.2, so the rollback guard read the right tag');
+  assert.match(many.err, /"beta" is 2\.0\.0-beta\.10, above 1\.0\.0-rc\.2/);
+  // A tag the package does not have reads as unset.
+  const unset = plan('latest: 1.0.0-rc.1\n');
+  assert.equal(unset.code, 0, unset.err);
+  assert.match(unset.out, /"beta" is unset now/);
+  // No tags at all is an empty list, not an error.
+  assert.equal(plan('').code, 0);
+  // A line that is not `tag: version` refuses rather than reading a wrong value.
+  for (const odd of ['latest 1.0.0-rc.1\n', 'latest: 1.0.0 rc.1\n', '{"latest":"1.0.0-rc.1"}\n']) {
+    const r = plan(odd);
+    assert.equal(r.code, 1, odd);
+    assert.match(r.err, /could not read the dist-tags of @laticent\/feybon/, odd);
+  }
+});
+
+test('a tag read that fails is an error, never an empty tag list', () => {
+  const r = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ tagsError: 'npm error code E401' }));
+  assert.equal(r.code, 1);
+  assert.match(r.err, /could not read the dist-tags of @laticent\/feybon \(exit 1\): npm error code E401/);
+  assert.deepEqual(r.state.writes, []);
 });
 
 test('a second run is a no-op that says so', () => {
@@ -130,7 +216,7 @@ test('one target missing the version refuses the whole run, before any write', (
   assert.equal(r.code, 1);
   assert.deepEqual(r.state.writes, []);
   assert.match(r.err, /^::error::not on npm: feybon@1\.0\.0-rc\.2\. Nothing was changed\./);
-  assert.ok(!r.state.calls.some((c) => c.includes('dist-tags')), 'no tag is even read before every version is confirmed');
+  assert.ok(!r.state.calls.some((c) => c.startsWith('dist-tag ls')), 'no tag is even read before every version is confirmed');
 });
 
 test('a package npm has never heard of refuses (E404 on the package itself)', () => {
@@ -191,7 +277,8 @@ test('a tag that moves after the plan read (a release beside this run) stops the
 test('an add npm accepts but does not apply fails loudly', () => {
   const r = go({ pkg: ENGINE_GROUP, version: RC2 }, fakeNpm({ ignoreAdd: '@laticent/feybon' }));
   assert.equal(r.code, 1);
-  assert.match(r.err, /^::error::@laticent\/feybon: "latest" points at 1\.0\.0-rc\.1 after the add, not 1\.0\.0-rc\.2/);
+  assert.match(r.err, /^::error::@laticent\/feybon: "latest" points at 1\.0\.0-rc\.1 after the add, not 1\.0\.0-rc\.2, after 7 reads/);
+  assert.equal(r.waits.length, VERIFY_POLLS - 1);
 });
 
 test('an add npm refuses fails the run and names what already moved', () => {

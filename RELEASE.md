@@ -435,16 +435,18 @@ to one is this explicit, separate step.
 1. Run it with `dry_run` on. Read the log: each package's line says "would run `npm dist-tag add …`"
    with the tag's current value, or "already points at …".
 2. If the plan is right, run it again with `dry_run` off. Each package's line ends "verified".
-3. Check from anywhere: `npm view @laticent/feybon dist-tags` (and `feybon`, `faybon`) shows the
-   tag on the version, and `next` unchanged.
+3. Check from anywhere: `npm dist-tag ls @laticent/feybon` (and `feybon`, `faybon`) shows the
+   tag on the version, and `next` unchanged. Use `dist-tag ls`, not `npm view … dist-tags`: the
+   registry's edge cache serves `npm view` for up to 5 minutes, so it can still show the old tag.
 
 **What it refuses, changing nothing:** a version that is not exact semver, or carries build
 metadata (`+…`, which npm ignores); a tag that is a semver
 range (npm refuses `1`, `v1` or `x` as a tag); a package outside the publish set; any target that
 does not have the version on npm (one missing target stops them all); and moving a tag to a lower
 version than it names now, unless `allow_downgrade` is on. A tag already on the version is reported
-and skipped, so a second run is a no-op. After each add it reads the dist-tags back and fails with an
-error if the tag does not point at the version.
+and skipped, so a second run is a no-op. After each add it reads the dist-tags back, past the edge
+cache, up to 7 times over about 60 s (npm can serve the old tag for a moment after a write, as on
+run 52218880498), and fails with an error if the tag still does not point at the version.
 
 It runs in the `automation` environment with `NPM_TOKEN` and npm 11.21.3, as Release (publish) does,
 in a concurrency group of its own. It does not join the `release` group: GitHub keeps one pending
