@@ -25,10 +25,8 @@ export function isLiteDevice(doc = globalThis.document) {
 export const LITE = Object.freeze({
 	/** Export picture encoders and narration packers: one worker each. */
 	workers: 1,
-	/** PDF and PowerPoint photo lanes: one slide bitmap waiting on the worker at a time. */
+	/** Every export's pictures: one slide waiting on a worker at a time (`picturesHeld` in photograph-ahead.js reads it too). */
 	exportInFlight: 1,
-	/** PowerPoint, LibreOffice, image-set and paper-sheet pictures: one slide photographed and written at a time. */
-	picturesHeld: 1,
 	/** Preview iframe pool: the floor and the ceiling of live slide frames. */
 	baseSlots: 6,
 	maxSlots: 12,
@@ -37,13 +35,4 @@ export const LITE = Object.freeze({
 /** How many slide bitmaps an export's photo lane may queue on its worker: 2 overlaps draw and encode; LITE holds one. */
 export function exportInFlight(lite = isLiteDevice()) {
 	return lite ? LITE.exportInFlight : 2;
-}
-
-/**
- * How many slides' pictures an export holds at once, the one being photographed included (`photographAhead`). 3 keeps both of
- * the picture pool's workers writing while the next slide is photographed; 2 left one idle, and a 40-slide PowerPoint took
- * 14 s instead of 11. LITE holds one, start to finish.
- */
-export function picturesHeld(lite = isLiteDevice()) {
-	return lite ? LITE.picturesHeld : 3;
 }

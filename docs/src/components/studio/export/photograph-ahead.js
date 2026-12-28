@@ -1,3 +1,14 @@
+import { isLiteDevice, LITE } from '../../../lib/device-lite.js';
+
+/**
+ * How many slides' pictures an export holds at once, the one being photographed included. 3 keeps both of the picture pool's
+ * workers writing while the next slide is photographed; 2 left one idle, and a 40-slide PowerPoint took 14 s instead of 11.
+ * LITE holds one, start to finish. It is here and not in device-lite.js because every Studio visit loads that file.
+ */
+export function picturesHeld(lite = isLiteDevice()) {
+	return lite ? LITE.exportInFlight : 3;
+}
+
 /**
  * Photograph the next slide while the last one's picture is still being written: the one loop behind every picture export
  * (PowerPoint, LibreOffice, image sets, the paper sheet).

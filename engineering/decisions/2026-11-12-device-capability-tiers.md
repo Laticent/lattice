@@ -287,7 +287,7 @@ as an argument with that read as the default, so its tests pass the tier in and 
 | Picture encoders (every export) | cores − 1, at most 2 | 1 | `poolSize` in `picture-encoder-pool.js` |
 | Narration packers | cores − 1, at most 4 | 1 | `packPoolSize` in `narration-pack-pool.js` |
 | PDF and PowerPoint photo lanes | 2 slides queued on the worker | 1 | `exportInFlight` in `device-lite.js`, read by `deck-export.js` |
-| Slide pictures held while one is photographed (PowerPoint, LibreOffice, image set, paper sheet) | 3 | 1 | `picturesHeld` in `device-lite.js`, read by `photograph-ahead.js`'s callers |
+| Slide pictures held while one is photographed (PowerPoint, LibreOffice, image set, paper sheet) | 3 | 1 | `picturesHeld` in `photograph-ahead.js` (`LITE.exportInFlight`) |
 | Preview iframe pool | floor 10, ceiling 28 | floor 6, ceiling 12 (a host's lower numbers win), plus one spare frame in a grid that mixes tile shapes | `tierSlotCaps`, `slotRoom` in `preview-pool.tsx` |
 | Idle prefetch | Compose, Present, reading view, KaTeX, diagrams, Fabricate, fonts | the clip notice and Hide/Show only | `startStudioWarmUp` in `studio-warm.ts` |
 | On-device voice (Kokoro) | offered on a desktop | unsupported, as on a phone; never filled as the default voice; hosted voices only | `kokoroSupported` in `voice-model.js`, `canRunKokoro` in `model-selection.js` |
