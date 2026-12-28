@@ -457,6 +457,33 @@ it('one tab, a save that failed on full storage, then another deck and a reload:
 	once(await reopened(), ['no room']);
 });
 
+it.each([false, true])('a page that starts from an older copy than the vault, then is cut off mid-save: its line is saved by the next page (typed in at once there: %s)', async (early) => {
+	const older = mem.get('feybon-studio-boot-src') as string;
+	const two = await openEd('2');
+	await two.store.decksReady();
+	two.type('from B');
+	two.save();
+	await two.store.deckVaultSettled();
+	await two.close();
+	mem.set('feybon-studio-boot-src', older);
+	eds = [];
+	const one = await openEd('1');
+	await one.store.decksReady();
+	one.attach();
+	await vi.waitFor(() => expect(one.src()).toContain('from B'));
+	one.stall('wait');
+	one.type('cut off');
+	one.save();
+	await one.close();
+	eds = [];
+	const next = await openEd('1');
+	if (early) {
+		next.type('typed early');
+		next.save();
+	}
+	once(await reopened(), ['cut off', 'from B', ...(early ? ['typed early'] : [])]);
+});
+
 it('both tabs close, the first before its save lands: the next page has both lines', async () => {
 	const { one, two } = await borrowed();
 	two.type('from B');
