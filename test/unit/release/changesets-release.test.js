@@ -768,6 +768,23 @@ describe('the publish set', () => {
     assert.deepEqual(publishSetProblems({ strict: true }), []);
   });
 
+  test('the build excuses a private unscoped name only while a release holds it back, and the release\'s own check never does', (t) => {
+    // The engine's `prepack` runs `npm run build` (its ownership guard calls the default check) during a wave
+    // that marks feybon and faybon private. Trial-publish caught it failing the engine's publish (run 52198385270).
+    const f = fixture(t, { privateLibs: ['feybon'] });
+    const prior = process.env.FEYBON_RELEASE_HELD;
+    t.after(() => { if (prior === undefined) delete process.env.FEYBON_RELEASE_HELD; else process.env.FEYBON_RELEASE_HELD = prior; });
+    const privateProblem = (opts) => publishSetProblems({ root: f.dir, ...opts }).filter((p) => /feybon is in PUBLISH_SET but "private": true/.test(p));
+    delete process.env.FEYBON_RELEASE_HELD;
+    assert.equal(privateProblem({}).length, 1, 'a private feybon fails the build');
+    process.env.FEYBON_RELEASE_HELD = 'feybon,faybon';
+    assert.equal(privateProblem({}).length, 0, 'not while the release holds it back');
+    assert.equal(privateProblem({ strict: true }).length, 1, 'the release\'s strict preflight still refuses it');
+    const g = fixture(t, { privateLibs: ['@laticent/calco'] });
+    process.env.FEYBON_RELEASE_HELD = '@laticent/calco';
+    assert.match(publishSetProblems({ root: g.dir }).join('\n'), /@laticent\/calco is in PUBLISH_SET but "private": true/, 'only an unscoped name can be held');
+  });
+
   test('the ignore list in .changeset/config.json and IGNORED move together', (t) => {
     const f = fixture(t);
     const config = JSON.parse(f.read('.changeset/config.json'));
@@ -818,7 +835,7 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     const calls = path.join(scratch, 'calls');
     // Each call logs the unscoped names Changesets would publish: those whose manifest is not private.
     const visible = Object.keys(LOCKSTEP).map((n) => `grep -q '"private": true' ${dirOf(n)}/package.json || printf '${n} ' >> '${calls}'`).join('\n');
-    fs.writeFileSync(bin, `#!/bin/sh\n${visible}\necho >> '${calls}'\nexit ${code}\n`, { mode: 0o755 });
+    fs.writeFileSync(bin, `#!/bin/sh\n${visible}\necho "| $FEYBON_RELEASE_HELD" >> '${calls}'\nexit ${code}\n`, { mode: 0o755 });
     const prior = process.env.GITHUB_OUTPUT;
     process.env.GITHUB_OUTPUT = path.join(scratch, 'out');
     t.after(() => { if (prior === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = prior; });
@@ -836,8 +853,10 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
     } catch (e) {
       err = e;
     }
-    const waves = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').split('\n').slice(0, -1).map((l) => l.trim()) : [];
-    return { f, err, result, waits, checks, waves };
+    const lines = fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').split('\n').slice(0, -1) : [];
+    const waves = lines.map((l) => l.split('|')[0].trim());
+    const heldEnv = lines.map((l) => l.split('|')[1].trim());
+    return { f, err, result, waits, checks, waves, heldEnv };
   }
 
   test('an existing package whose new version npm holds gets the owner\'s approval step, not a retry', (t) => {
@@ -875,8 +894,9 @@ describe('staged publishing: npm holds a version for the owner\'s approval (rc.1
 
   test('once npm serves the engine, feybon publishes, then faybon once npm serves feybon, all in one run', (t) => {
     // Staging released the engine on its 3rd check, feybon on its 2nd: no approval needed, so one run finishes.
-    const { err, result, waves, checks } = run(t, { code: 0, registry: (n, check) => (n === ENGINE ? check >= 3 : check >= 2) });
+    const { err, result, waves, checks, heldEnv } = run(t, { code: 0, registry: (n, check) => (n === ENGINE ? check >= 3 : check >= 2) });
     assert.equal(err, null, err?.message);
+    assert.deepEqual(heldEnv, ['faybon,feybon', 'faybon', ''], 'each call tells the engine\'s prepack build what it holds back');
     assert.deepEqual(waves, ['', 'feybon', 'feybon faybon'], 'the engine wave, then feybon, then faybon (Changesets skips feybon there: npm serves it)');
     for (const name of [ENGINE, 'feybon', 'faybon']) assert.ok(result.tags.includes(`${name}@${RC}`), name);
     assert.ok(checks.get('faybon') >= 2, 'faybon was asked about only after its own wave');

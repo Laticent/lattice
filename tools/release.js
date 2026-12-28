@@ -797,7 +797,10 @@ function publishInWaves(plan, { root, changesetBin, publishArgs, env, dry, regis
     const wave = pending.filter(ready);
     if (!wave.length) break;
     pending = pending.filter((p) => !ready(p));
-    status = publishWithout(pending, () => run(changesetBin, publishArgs, { cwd: root, env, allowFail: true }));
+    // The engine's `prepack` runs `npm run build`, whose ownership guard refuses a private publish-set package
+    // unless the release says it holds it back.
+    const waveEnv = { ...env, FEYBON_RELEASE_HELD: pending.map((p) => p.name).join(',') };
+    status = publishWithout(pending, () => run(changesetBin, publishArgs, { cwd: root, env: waveEnv, allowFail: true }));
     if (status !== 0) break;
     const { seen, errored: lost } = dry ? { seen: new Set(wave.map((p) => p.name)), errored: new Set() }
       : awaitOnNpm(registry, wave, { polls, intervalMs: pollMs, wait });
