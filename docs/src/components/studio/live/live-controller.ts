@@ -929,7 +929,7 @@ export class LiveController {
 	private handbackDue = false;
 	/** The id of the rejoin token this browser hosted under (its owner id for its own chat lines). */
 	private lastSelfId: string | null = null;
-	/** A reloaded host's session waits for its deck's text (`doResume`); `update` resumes it. */
+	/** A reloaded host's session waits for its deck's text (`resume`); `update` resumes it. */
 	private resumeHeld = false;
 	now = Date.now();
 
@@ -946,6 +946,12 @@ export class LiveController {
 	 *  Safe to call twice at once (StrictMode runs the effect twice — checker round 2, finding 5), and
 	 *  again later for a link pasted into this tab (`hashchange`). */
 	resume(): Promise<void> {
+		// Bound while its deck waits for its text, the Studio's empty stand-in would go into the session as this host's own
+		// change and wipe it for everyone.
+		if (this.deps.awaitingText && !hasFreshJoin() && readHostSave()?.deckId === this.deps.deckId) {
+			this.resumeHeld = true;
+			return Promise.resolve();
+		}
 		this.resuming ??= (async () => {
 			// A link pasted while a resume runs is picked up by another pass, not dropped.
 			do await this.doResume();
@@ -954,6 +960,12 @@ export class LiveController {
 			this.resuming = null;
 		});
 		return this.resuming;
+	}
+
+	private resumeHeldHost(): void {
+		if (!this.resumeHeld || this.deps.awaitingText) return;
+		this.resumeHeld = false;
+		void this.resume();
 	}
 
 	private async doResume(): Promise<void> {
@@ -968,11 +980,6 @@ export class LiveController {
 		}
 		const hosting = readHostSave();
 		if (!fresh && hosting && hosting.deckId === this.deps.deckId) {
-			// Bound now, the Studio's empty stand-in would go into the session as this host's own change and wipe it.
-			if (this.deps.awaitingText) {
-				this.resumeHeld = true;
-				return;
-			}
 			const release = await holdHostLock(hosting.room);
 			if (!release) {
 				clearHostSave();
@@ -1817,10 +1824,7 @@ export class LiveController {
 		}
 		const prev = this.deps;
 		this.deps = deps;
-		if (this.resumeHeld && !deps.awaitingText) {
-			this.resumeHeld = false;
-			void Promise.resolve(this.resuming).then(() => this.resume());
-		}
+		this.resumeHeldHost();
 		const r = this.rt;
 		const s = r?.session.getState();
 		// FIRST: leaving the bound deck ends (host) or leaves (guest). It must run before the

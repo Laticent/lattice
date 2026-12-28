@@ -441,6 +441,12 @@ export function __clearPendingNotices() {
 	publishNotices();
 }
 
+/** Edit `e` as its Undo makes it: the text before, and a delete for an insert. */
+function turnedBack(e: ChatProposal): ChatProposal {
+	const action = e.action === 'insert' ? 'delete' : e.action === 'delete' ? 'insert' : e.action;
+	return { ...e, after: e.before, action };
+}
+
 /** What the toast says after a card's changes, `names`, were applied or undone. */
 function rowsNotice(undo: boolean, names: string[]): string {
 	const n = names.length;
@@ -1207,7 +1213,7 @@ export function MastroChat({ costSlot, deckId, source, aiReady, grounding, onApp
 		const step = `${undo ? 'Undo AI edit' : 'AI chat edit'}: ${names.length > 2 ? `${names.length} changes` : names.join(', ')}`;
 		// Show where the change landed, found in the new deck by its text.
 		const shown = [...out.done].sort((a, b) => edits[a].raw.slide - edits[b].raw.slide)[0];
-		const slide = (undo ? landingSlide(out.source, { ...edits[shown], after: edits[shown].before, action: edits[shown].action === 'insert' ? 'delete' : edits[shown].action === 'delete' ? 'insert' : edits[shown].action }) : landingSlide(out.source, edits[shown])) ?? undefined;
+		const slide = landingSlide(out.source, undo ? turnedBack(edits[shown]) : edits[shown]) ?? undefined;
 		// Auto saved its own History entry before it applied, so its card never saves another (NO_ENTRY).
 		const checkpoint = m.cardCheckpoint ?? (m.autoApplied ? NO_ENTRY : undefined);
 		const cp = onApply(out.source, { label: cardHistoryLabel(ask, new Date(at), next), step, checkpoint, slide });

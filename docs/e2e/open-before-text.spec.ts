@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { checkpointLabels, deckSwitcher, expectNotice, gotoStudio, isPhone, reloadAsNewTab } from './studio-fixture';
-import { deckEditorText, onVault, storedDecks, test } from './vault-profile';
+import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
 // over 512 KB, or any deck whose start copy is missing (a full localStorage), waits for the vault at boot. The Studio showed
@@ -16,9 +16,6 @@ const BIG = `${SMALL}\n<!-- ${'filler '.repeat(90_000)}-->\n`;
 const ID = 'kept-deck';
 
 type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
-const sha = (page: Page, text: string) =>
-	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
-
 /** `text` saved in the vault as the open deck: its localStorage key is gone. */
 async function keepInVault(page: Page, text: string): Promise<void> {
 	await onVault(page);

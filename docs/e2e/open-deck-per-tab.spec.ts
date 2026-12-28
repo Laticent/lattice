@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page } from '@playwright/test';
 import { setEditorContent } from './studio-fixture';
-import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio, pinFullTier, saved, storedDecks, switchDeck, test, type } from './vault-profile';
+import { activeId, appendLine, deckEditorText, newDeck, openVaultStudio, pinFullTier, saved, sha, storedDecks, switchDeck, test, type } from './vault-profile';
 
 // EACH TAB HAS ITS OWN OPEN DECK. `feybon-studio-active` in localStorage is shared by every tab, and the last tab to
 // switch decks writes it. The vault used it to decide which deck a tab has open, so after a switch in one tab the other
@@ -12,9 +12,6 @@ test.describe.configure({ timeout: 240_000 });
 
 const ENGINES = ['desktop', 'webkit-tablet', 'gecko'];
 const TAGS = '@crosswidth @webkit-tablet @gecko';
-
-const sha = (page: Page, text: string) =>
-	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
 
 /** Tab A with two decks, "Deck S" then "Deck O"; A ends on O. Then one more tab per name in `others`, each on O. */
 async function tabsOnO(profile: BrowserContext, others: number): Promise<{ a: Page; more: Page[]; s: string; o: string }> {
