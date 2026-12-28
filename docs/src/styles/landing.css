@@ -83,7 +83,10 @@
 
 /* .ico — site-wide inline icon. Drop <span class="ico ico-NAME"> anywhere and it
  * paints a Lucide glyph in the current text color via a mask, so it tracks the
- * palette + light/dark like the toggles. Mark it aria-hidden when decorative. */
+ * palette + light/dark like the toggles. Mark it aria-hidden when decorative.
+ * High contrast (forced colors) repaints every background as the page's ground, which hid
+ * the glyph: preserve-parent-color keeps it in the forced color of the words beside it,
+ * as the sidebar's arrow does (SidebarSublist.astro). */
 .ico {
 	display: inline-block;
 	width: 1em;
@@ -92,6 +95,7 @@
 	background: currentColor;
 	-webkit-mask: var(--ico) center / contain no-repeat;
 	mask: var(--ico) center / contain no-repeat;
+	forced-color-adjust: preserve-parent-color;
 }
 .ico-arrow-right { --ico: var(--icon-arrow-right); }
 .ico-arrow-left { --ico: var(--icon-arrow-left); }
@@ -350,11 +354,11 @@ code {
    CSS-only — no JS, no layout shift (the host already reserves its box).
    The Thursday scene's stage (`.ds-stage`) wears it from the server's HTML until its island is in. */
 .live-host:not(.is-live)::after,
+.ds-frame:not([data-ready]) .ds-stage::after,
 .studio-preview-host:not(.is-live)::after,
 .pg-preview-wrap:not(.is-live)::after {
 	content: "";
 	position: absolute;
-.ds-frame:not([data-ready]) .ds-stage::after,
 	inset: 0;
 	z-index: 0; /* under the iframe (which the engine appends after this) */
 	background:
@@ -383,11 +387,11 @@ iframe.live {
 
 @media (prefers-reduced-motion: no-preference) {
 	.live-host:not(.is-live)::after,
+	.ds-frame:not([data-ready]) .ds-stage::after,
 	.studio-preview-host:not(.is-live)::after,
 	.pg-preview-wrap:not(.is-live)::after {
 		animation: lx-skeleton-pulse 1.4s ease-in-out infinite;
 	}
-	.ds-frame:not([data-ready]) .ds-stage::after,
 }
 @keyframes lx-skeleton-pulse {
 	0% { background-position: 100% 0; opacity: 1; }
@@ -582,14 +586,14 @@ html[data-device-tier='lite'] *::after {
 	font-size: 11.5px;
 	color: var(--text-muted);
 }
+/* A control in the caption bar (LiveFrame `tools`): the Thursday scene's layout switch. */
+.live-frame-tools { display: flex; flex: none; align-items: center; min-width: 0; }
 .live-frame-expand {
 	display: grid;
 	flex: none;
 	place-items: center;
 	width: 34px;
 	height: 34px;
-/* A control in the caption bar (LiveFrame `tools`): the Thursday scene's layout switch. */
-.live-frame-tools { display: flex; flex: none; align-items: center; min-width: 0; }
 	padding: 0;
 	border: 0;
 	border-radius: 8px;
@@ -628,12 +632,6 @@ html[data-device-tier='lite'] *::after {
 	.live-frame-expand:active { transform: none; }
 }
 
-/* Hero walkthrough (components/landing/HeroWalkthrough.tsx): a line drawing of the Studio that plays
- * one 12 s story in three beats (write, the assistant, the room), twice, then rests on the written
- * slide. The rules below without an animation ARE that resting frame, so reduced motion and a finished
- * run look the same. Motion: transform, opacity and
- * clip-path only, on a fast-out curve (Emil Kowalski's skills, MIT; values, not text). Steps share
- * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
 /* The Thursday scene's slide in three layouts (sections.tsx `MemoToSlide`, DesignDemo.tsx). The page
  * renders the whole frame: the caption bar with the switch in it, and a 16:9 stage. The island
  * stacks the three slides on the stage, all drawn; only the chosen one shows, so a switch loads
@@ -694,6 +692,12 @@ html[data-device-tier='lite'] *::after {
 	.ds-frame .live-frame-tools { display: none; }
 }
 
+/* Hero walkthrough (components/landing/HeroWalkthrough.tsx): a line drawing of the Studio that plays
+ * one 12 s story in three beats (write, the assistant, the room), twice, then rests on the written
+ * slide. The rules below without an animation ARE that resting frame, so reduced motion and a finished
+ * run look the same. Motion: transform, opacity and
+ * clip-path only, on a fast-out curve (Emil Kowalski's skills, MIT; values, not text). Steps share
+ * one timeline; staggered parts reuse one keyframe with a delay. The window sizes in container
  * units so the pointer's path scales with it. */
 .wt-line { display: grid; margin: 0; padding-bottom: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
 .wt-line > span { grid-area: 1 / 1; }
