@@ -109,6 +109,11 @@ function heldByRelease() {
   return new Set((process.env.FEYBON_RELEASE_HELD || '').split(',').filter((n) => LOCKSTEP[n]));
 }
 
+/** A private publish-set package the default check lets through: pending, or held back by a running release. */
+function privateExcused(name, strict) {
+  return !strict && (PENDING.includes(name) || heldByRelease().has(name));
+}
+
 /**
  * Problems with the classification, as plain strings (empty = clean).
  * @param {{ strict?: boolean, root?: string, configPath?: string }} [opts]
@@ -148,7 +153,7 @@ function publishSetProblems({ strict = false, root = ROOT, configPath = path.joi
         'without anyone deciding to. Add it to one list, or mark it "private": true.',
       );
     }
-    if (inSet && p.private && (strict || !(PENDING.includes(p.name) || heldByRelease().has(p.name)))) {
+    if (inSet && p.private && !privateExcused(p.name, strict)) {
       problems.push(`${p.name} is in PUBLISH_SET but "private": true, so npm would refuse it and the engine's install would 404.`);
     }
     // A published package that depends on an unpublished one installs with an E404. The default
