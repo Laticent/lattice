@@ -158,7 +158,11 @@ hand-off of a deck switched away from mid-save.
 ### Two tabs opening one deck (2026-12-27, #4618)
 
 Opening a saved deck in two tabs and typing at once doubled or lost text. The causes were in how a tab starts, not in the
-merge or the save engine. Fixed:
+merge or the save engine.
+
+**On for computers only.** `two-tab-fix.ts` turns it on for Windows and for any device that reports no touch points. iPhone,
+iPad, Android, and Linux or ChromeOS with a touch screen keep the old way of saving, faults included, until the full repair
+(#4693) replaces both. Fixed where it is on:
 
 1. **Saved twice.** `hydrate` replayed a cut-off save although this tab already had a save of that deck queued. The queued
    save starts from the vault's text by itself, so the replay is now queued only when nothing else is.
@@ -181,13 +185,18 @@ merge or the save engine. Fixed:
 `two-tabs-start.test.ts` runs two and three tabs in random orders of typing, editing, deleting, saving and listening, with
 that loading gap at random lengths. It also checks that no save starts from a text whose edits the deck does not hold.
 
-**What remains, as before this change.**
+Two more are fixed by the same changes: a save cut off between its update file and `deck.md` no longer goes in twice after a
+reload, and an edit whose save failed is kept through a switch to another deck and a reload.
+
+**What remains, with the fix on.**
 - **A tab opened mid-save.** It starts from the other tab's unsaved startup copy and saves that text too, so a line can still
   double, or a line that tab had just changed or deleted can come back (#4661). Holding its save until the first one landed
   was built and dropped: it lost that tab's own line when the tab closed while it waited.
-- **A save cut off between its update file and `deck.md`.** The startup replay cannot see that the update is there, so a
-  line typed at once after the reload can make the cut-off line go in twice. One tab is enough.
-- **A save that failed on full storage, then a switch to another deck and a reload.** That edit is lost.
+- **Three tabs: one closes as its line reaches the files, an older one saves, one opens (#4728).** The line goes in twice.
+  The old code does this too, but in some timings it loses the line instead, and in some it is right where this is wrong.
+  `two-tabs-start.test.ts` records it as a known fault.
+- **A full disk or a failed save.** Fewer orders go wrong than before, but about 20 of 2,500 random ones go wrong every
+  time only with the fix on.
 - **A deck not yet in the vault.** Every tab writes the whole deck to one localStorage key, so the last tab to save wins.
   Two fixes were built and dropped, each worse than before in some order. Merging into the key read "not seen there yet" as
   "deleted there", and removed a line. Combining each tab's remembered texts after the move read "deleted there" as "not
