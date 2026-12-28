@@ -38,4 +38,21 @@ describe('ComposeView — the notes row', () => {
 		expect(last.attrs.text).toBe('<!-- @say{} -->');
 		expect(adders(view, 1).map((b) => (b as HTMLElement).dataset.label)).toEqual(['+ handout', '+ alt', '+ note']);
 	});
+
+	// Work counted, not time: four icons parsed again on every slide were 237 ms of a 40-slide build on the emulated phone
+	// (engineering/decisions/2026-12-27-studio-phone-ready-freeze.md).
+	it('parses an icon at most once, however many slides draw it', () => {
+		const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML') as PropertyDescriptor;
+		const parsed: string[] = [];
+		const spy = vi.spyOn(Element.prototype, 'innerHTML', 'set').mockImplementation(function (this: Element, v: string) {
+			if (v.startsWith('<svg')) parsed.push(v);
+			html.set?.call(this, v);
+		});
+		render(<ComposeView source={Array.from({ length: 12 }, (_, i) => `## Slide ${i + 1}\n\nBody.`).join('\n\n---\n\n')} onChange={() => {}} />);
+		spy.mockRestore();
+		const view = liveView;
+		if (!view) throw new Error('no live ProseMirror view');
+		expect(view.dom.querySelectorAll('.cs-notes-add-btn > svg')).toHaveLength(48);
+		expect(parsed).toEqual([...new Set(parsed)]);
+	});
 });

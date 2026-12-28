@@ -241,10 +241,11 @@ the data-viz gallery renders byte-identical PDFs either way, light and dark. `--
 restores fetching for an author who wants a remote image baked into a PDF. Why:
 `engineering/decisions/2026-09-01-export-remote-subresource-posture.md`, revised 2026-09-24.
 
-PNG/PPTX rasterize at 2× the slide dimensions (2560×1440 from 1280×720) —
-sharp on retina displays and projectors. PDF stays vector throughout (text,
-SVG-rendered Mermaid, code highlighting); the 2× scale only affects the
-raster paths.
+PNG, PPTX and ODP slides rasterize at 2× the slide dimensions at HD (2560×1440
+from 1280×720) and at 1× at 4K — sharp on retina displays and projectors. In the
+PDF, text, Mermaid diagrams and code are normally drawn as real text and vector
+shapes; box fills and whatever else the writer cannot draw exactly, such as a
+line with an arrowhead, sit in a picture behind them (§ 4a0).
 
 ## 2. Mermaid diagrams
 
@@ -367,19 +368,22 @@ fill, so a transparent corner would show the reader's own template
 LibreOffice behaviors the writer works around:
 `engineering/decisions/2026-10-06-calco-office-export-library.md`.
 
-**The Studio's browser PDF is the exception, and only its worker lane.** It
-rasterizes like the above, then writes every word back over the page image
-in PDF text rendering mode 3 — invisible ink, so the page looks identical
-(measured: AE = 0) and `pdftotext`, a text cursor and a screen reader all
-find the copy. The main-thread fallback lane, the print `sheet` lane and
-PPTX still ship pictures alone. Mechanism, what it deliberately leaves out,
-and why the fallback does not get it:
+**The Studio's browser PDF is not a picture per page.** It runs the shared
+writer first (§ 4a0): real text, vector charts and original images over one
+photo per slide. The picture-per-page lanes stay as its fallback, so a deck is
+never lost. If the shared writer fails, the worker lane rasterizes like the
+above, then writes every word back over the page image in PDF text rendering
+mode 3 — invisible ink, so the page looks identical (measured: AE = 0) and
+`pdftotext`, a text cursor and a screen reader all find the copy. Where the
+worker cannot run, or fails, the main-thread lane ships pictures alone, as the
+print `sheet` lane and the default PPTX do. Mechanism of the text layer, what it
+deliberately leaves out, and why the main-thread fallback does not get it:
 `engineering/decisions/2026-09-13-pdf-export-text-layer.md`.
 
 ## 4a0. How the CLI writes a PDF — the shared writer
 
-The CLI does not print its PDF with Chrome any more. It lays the deck out in its Chrome page as
-before, then runs **the same code as the Studio's Export to PDF** inside that page
+By default, the CLI does not print its PDF with Chrome any more. It lays the deck out in its
+Chrome page as before, then runs **the same code as the Studio's Export to PDF** inside that page
 (`lib/core/pdf-compose`, bundled to `dist/feybon-pdf-compose-min.js` by
 `tools/build-pdf-compose.js`):
 
@@ -441,8 +445,10 @@ that keeps text or a raster image in it. That covers:
   difference that sent each other item back to the fill hide
   (`test/integration/export/pdf-list-markers.test.js`, `docs/e2e/studio-pdf-list-markers.spec.ts`).
 
-Otherwise the photo is 1x: what the background keeps (boxes, borders, and a finish the writer cannot
-draw) is sharp on screen but soft at deep zoom or in print. `FEYBON_PDF_PHOTO_SCALE=2` doubles it, about 2x the file size. Every
+Otherwise the photo is 1x: what the background keeps (box fills, a border the writer cannot draw
+exactly, and a finish the writer cannot draw) is sharp on screen but soft at deep zoom or in print.
+A solid border it can draw is a vector, not part of the photo (`read-slide.mjs`, "HTML borders").
+`FEYBON_PDF_PHOTO_SCALE=2` doubles it, about 2x the file size. Every
 photo stops at 2560 px on the long edge, so a 4K slide's is downsampled. A downsampled photo is
 JPEG only: PNG there cost the 4K gallery ~13 s a render.
 
@@ -731,7 +737,7 @@ deck's world (`installPictureWriter`, editable office exports only): they encode
   viewer deficiency, not a design choice, and the PDF therefore lacks, for example, a topic slide's lighter shelf.
 - **Each picture at the pixels it covers.** Before the draw, the camera measures every `<img>` and CSS background on the
   live slide (`object-fit`, `background-size`) and shrinks a picture with twice or more the pixels it covers to that size itself
-  (a Lanczos-3 resize, `@laticent/lastra` `lanczosResize`, as lossless PNG), so no engine scales it inside the SVG. WebKit's own shrink left
+  (a Lanczos-3 resize, `@laticent/lastra` `lanczosResizeAsync`, as lossless PNG), so no engine scales it inside the SVG. WebKit's own shrink left
   grain a JPEG cannot compress, and an iPhone's PowerPoint came out larger and further from the photo than Chromium's. Only the
   uses it measured get the shrunk copy, grouped by the picture's bytes so the largest use sets the size; any other use (a mask,
   a pseudo-element, a poster, the stylesheet) keeps the original (`decisions/2026-11-03-pictures-at-drawn-size.md`).

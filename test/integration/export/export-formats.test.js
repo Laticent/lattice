@@ -113,6 +113,38 @@ describe('export-formats', () => {
     assert.match(r.stderr, /--paper must be one of/);
   });
 
+  test('--raster with --paper keeps the sheet, and the tool warns about neither flag', () => {
+    // It used to print "ignoring for --raster PDF" here and then apply the sheet.
+    const out = path.join(tmpDir(), 'raster-paper.pdf');
+    const r = runNodeSync(EMULATOR, [FIXTURE, out, '--quiet', '--raster', '--paper', 'a4', '--orientation', 'portrait'], {
+      cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
+    });
+    assert.equal(r.status, 0, `emulator failed: ${r.stderr}`);
+    assert.doesNotMatch(r.stderr, /ignoring/, 'both flags apply to a PDF, so neither is reported as ignored');
+    const info = execFileSync('pdfinfo', [out], { encoding: 'utf8' });
+    assert.match(info, /Page size:\s*595\.5 x 842\.25 pts/, `expected the A4 sheet with --raster too, got:\n${info}`);
+    assert.match(info, /Pages:\s*3\b/, 'one sheet per fixture slide');
+  });
+
+  test('--raster and --paper name the output they skip, with a reason that is true of it', () => {
+    // Three messages used to be wrong here: a `.zip` read ".imageset" (the format's internal name), and both a
+    // `.feybon` project (the deck, not a render of it) and an `--editable` office file (its text is text boxes)
+    // read "already image-per-slide". The extension prints as typed.
+    const cases = [
+      ['deck.feybon', 'a .feybon project is the deck, not a render of it', []],
+      ['deck.ZIP', 'a .ZIP is already image-per-slide', []],
+      ['deck.pptx', 'an editable .pptx keeps its text as text boxes', ['--editable']],
+    ];
+    for (const [name, why, extra] of cases) {
+      const r = runNodeSync(EMULATOR, [FIXTURE, path.join(tmpDir(), name), '--quiet', '--raster', '--paper', 'a4', ...extra], {
+        cwd: ROOT, encoding: 'utf8', env: { ...process.env }, ...WATCH,
+      });
+      assert.equal(r.status, 0, `emulator failed for ${name}: ${r.stderr}`);
+      assert.ok(r.stderr.includes(`--raster applies only to .pdf output (${why}) — ignoring.`), `${name}: the --raster line, got:\n${r.stderr}`);
+      assert.ok(r.stderr.includes(`--paper/--orientation apply only to .pdf output — ignoring for ${path.extname(name)}.`), `${name}: the --paper line, got:\n${r.stderr}`);
+    }
+  });
+
   test('renders an OOXML .pptx with one slide + image per slide', async () => {
     const out = path.join(tmpDir(), 'deck.pptx');
     const r = run(out);

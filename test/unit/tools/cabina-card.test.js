@@ -35,7 +35,10 @@ test("a card this repository's writer renders reads back field for field", () =>
   assert.equal(read.gradedBy, facts.confidence.graded_by);
   assert.equal(read.raiseIt, facts.raise_it);
   assert.equal(read.current, true);
-  for (const line of out.text.split('\n')) assert.ok(card.displayWidth(line) <= card.WIDTH, `wider than ${card.WIDTH}: ${line}`);
+  // The fenced card keeps the phone width; the browser table under it is Markdown, which GitHub lays out.
+  const fenced = out.text.slice(0, out.text.lastIndexOf('```') + 3);
+  assert.ok(out.text.slice(fenced.length).includes('| Chromium |'), 'the browser table follows the fence');
+  for (const line of fenced.split('\n')) assert.ok(card.displayWidth(line) <= card.WIDTH, `wider than ${card.WIDTH}: ${line}`);
 });
 
 test('every reader picks the same card: the newest for that PR, never one for another PR', () => {
