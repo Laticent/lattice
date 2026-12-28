@@ -155,3 +155,28 @@ test('keeps a last rule left open at the end of the text, as the browser does', 
 	const out = await cut('section.cards ul{gap:2px}\nsection.cards li{color:red');
 	assert.ok(out.includes('section.cards li{color:red'));
 });
+
+test('forty shots of one page keep one copy of its sheet, not one each', async () => {
+	const { pictureOf, slideCss } = await import('../../../lib/core/slide-camera.mjs');
+	const collect = () => {
+		require('node:v8').setFlagsFromString('--expose-gc');
+		require('node:vm').runInNewContext('gc')();
+		const { heapUsed, external } = process.memoryUsage(); // Node keeps a long string outside its heap
+		return heapUsed + external;
+	};
+	// Slide n is the first to use rule n. The page hands over its sheet as a new string each time, as a browser does.
+	const SHOTS = 40;
+	const source = Buffer.from(`${Array.from({ length: SHOTS }, (_, n) => `.only-${n} .first-used-here{color:red}`).join('\n')}\n/*${'x'.repeat(3e6)}*/`);
+	const sections = Array.from({ length: SHOTS }, (_, n) => {
+		const section = pageWith(`<div class="only-${n}"><i class="first-used-here">x</i></div>`);
+		Object.defineProperty(section.ownerDocument.querySelector('style'), 'textContent', { get: () => source.toString('latin1') });
+		return section;
+	});
+	const shoot = (section) => slideCss(section.ownerDocument, pictureOf(section, section.cloneNode(true), 1280, 720).picture);
+	assert.ok(shoot(sections[0]).includes('.only-0 '));
+	const one = collect();
+	for (const [n, section] of sections.entries()) assert.ok(shoot(section).includes(`.only-${n} `), `slide ${n} has its rule`);
+	const kept = (collect() - one) / source.length;
+	// Measured in copies of the sheet. What else 40 small pages leave behind is under 10 of them.
+	assert.ok(kept < 15, `${kept.toFixed(1)} more copies of the sheet are still held`);
+});
