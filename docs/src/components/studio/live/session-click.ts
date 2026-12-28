@@ -9,10 +9,10 @@ import { termEntries } from '@/lib/resolve-narration';
 import { editOf, sharedEnd, sharedStart, type View } from './text-carry';
 
 /** A written slide, and the heading part of it when the slide renders as several. */
-type At = number | { unit: number; part: number };
+type At = number | { unit: number; part: number; on?: string };
 
 const HEADING = /^#{1,6} .*$/m;
-const wordsOf = (slide: string) => slide.replace(/<!--[\s\S]*?-->/g, '').trim();
+const wordsOf = (slide: string) => slide.split(/<!--[\s\S]*?-->/).join(' ').trim();
 
 /** Whether two slides can be one slide before and after an edit: the same heading, or most of both. */
 function alike(a: string, b: string): boolean {
@@ -43,6 +43,18 @@ function standsAt(view: View, now: string, i: number): number {
 	return at === null ? -1 : buildDeckIndex(now).units.findLastIndex((u) => u.from <= at);
 }
 
+/** Whether letters only slide `i` had are still in the newest text. When they are gone, someone deleted it, and a similar slide in
+ *  its place is another one. Letters at its start and end that another slide has too do not count: taking out either slide reads
+ *  the same. */
+function ownLettersStay(view: View, i: number, was: string[]): boolean {
+	const mine = was[i];
+	const others = was.filter((_, k) => k !== i);
+	const from = Math.max(0, ...others.map((o) => sharedStart(mine, o, Math.min(mine.length, o.length))));
+	const to = mine.length - Math.max(0, ...others.map((o) => sharedEnd(mine, o, Math.min(mine.length, o.length))));
+	const at = view.text.indexOf(mine, buildDeckIndex(view.text).units[i].start);
+	return from < to && view.find(at + from, at + to) !== null;
+}
+
 /**
  * Written slide `i` of the text `view` shows, as its number in `now`. Null when it is gone, or when it could be more than one
  * slide there: acting on another slide is worse than not acting.
@@ -63,8 +75,7 @@ export function slideIn(view: View, now: string, i: number): number | null {
 	if (same.length) return same.includes(place) ? place : null;
 	const named = byHeading(was, is, mine);
 	if (named !== undefined) return named;
-	if (edited.length !== 1 || edited[0] !== place) return null;
-	return was.some((s, k) => k !== i && !is.includes(s) && alike(s, is[place])) ? null : place;
+	return edited.length === 1 && edited[0] === place && ownLettersStay(view, i, was) ? place : null;
 }
 
 /** Slide `at` of the text `view` shows, in `now`. `how`: `exact` only while its words are the ones on screen; `beside`, for an
@@ -75,9 +86,8 @@ export function placeIn<T extends At>(view: View, now: string, at: T, how?: 'exa
 	if (unit === null && how === 'beside') unit = standsAt(view, now, i);
 	if (unit === null || unit < 0) return null;
 	const [a, b] = [buildDeckIndex(view.text), buildDeckIndex(now)];
-	const same = !a.units[i] || unitText(a, i).trim() === unitText(b, unit).trim();
-	if (typeof at === 'number') return same || how !== 'exact' ? (unit as T) : null;
-	if (same) return { unit, part: at.part } as T;
+	if (typeof at === 'number') return unit as T;
+	if (!a.units[i] || unitText(a, i).trim() === unitText(b, unit).trim()) return { unit, part: at.part } as T;
 	const parts = b.units[unit].parts.map((_, k) => partText(b, unit, k).trim());
 	const mine = all(parts, partText(a, i, at.part).trim());
 	if (mine.length === 1) return { unit, part: mine[0] } as T;

@@ -15,7 +15,7 @@ import type { Browser, BrowserContext, Page, TestInfo } from '@playwright/test';
 import { fakeKey } from '../src/test/fake-key';
 import { savedDeck } from './compose-insert';
 import { localRelay } from './live-relay';
-import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
+import { CHROME, editorFocusSettled, expect, expectNotice, gotoStudio, isPhone, openInspector, openSection, openShowMe, openSlideSettings, pressSettled, setEditorContent, studioUndo, test, toSourceIfCompose } from './studio-fixture';
 
 const DECK = ['<!-- @meta{layout=content} -->\n\n# Live deck\n\nBody one.', '<!-- @meta{layout=content} -->\n\n# Two\n\nBody two.', '<!-- @meta{layout=content} -->\n\n# Three\n\nBody three.'].join('\n\n---\n\n');
 
@@ -779,6 +779,35 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`a click before a 
 		await releaseRenders(host);
 		await expectNotice(host, 'Your change clashed with another edit');
 		await bothHold(pair, (s) => s.includes('# Three') && !s.includes('# Two') && !s.includes('hide'), 'the click changed another slide');
+	});
+
+	test('an open slide menu and an open panel field keep to their slide when a co-editor adds one above', async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const rail = (page: Page, n: number) => page.locator('nav[aria-label="Slide navigator"] button[data-unit]').nth(n);
+		const press = (item: ReturnType<Page['locator']>) => item.evaluate((el: HTMLElement) => el.click());
+		// The slide with `mark` on it, by its heading, on a page that has drawn everything.
+		const holds = (mark: string) => (s: string) => s.split(mark).length === 2 && !!s.split('\n---\n').find((x) => x.includes(mark))?.includes('# Two');
+		const guestAdds = async (slides: number) => {
+			await rail(guest, 0).click({ button: 'right' });
+			await press(guest.getByRole('menuitem', { name: /^Duplicate/ }));
+			await expect(host.locator('nav[aria-label="Slide navigator"] button[data-unit]')).toHaveCount(slides);
+		};
+		await rail(host, 1).click({ button: 'right' });
+		const hide = host.getByRole('menuitem', { name: /^Hide/ });
+		await hide.waitFor();
+		await guestAdds(4);
+		await press(hide);
+		await bothHold(pair, holds('@meta{hide}'), 'the menu hid another slide');
+		await rail(host, 2).click();
+		await openSlideSettings(host);
+		await openSection(host, CHROME.slideTab.notes);
+		const say = host.getByLabel(/^Say \(voice/);
+		await say.click();
+		await host.keyboard.insertText('about two');
+		await guestAdds(5);
+		await say.evaluate((el: HTMLElement) => el.blur());
+		await bothHold(pair, holds('@say{about two}'), 'the words went to another slide');
 	});
 
 	test('a setting and a first term saved here leave what a co-editor just saved', async ({ browser }, info) => {

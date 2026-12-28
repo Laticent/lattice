@@ -1150,6 +1150,22 @@ describe('what you share (2026-10-12)', () => {
 			expect(t.studio()).toBe(DECK.replace(`${slide('Two')}${SEP}`, ''));
 		});
 
+		it('keeps to the slide a menu or a panel field was opened on, after their changes are drawn', async () => {
+			const t = await deckOf();
+			t.h.collab()?.pin(t.on);
+			for (const name of ['New', 'Newer']) {
+				t.peerMakes((s) => addAfterAt(s, { unit: 0, part: 0 }, slide(name)).source);
+				t.feed(t.studio());
+			}
+			const drawn = t.studio();
+			expect(t.press((s, now) => setHiddenAt(s, now({ ...two, on: t.on }), true).source, { on: drawn, loose: true }), 'the menu').toBe(true);
+			expect(t.studio()).toBe(setHiddenAt(drawn, { unit: 3, part: 0 }, true).source);
+			expect(t.panel(() => slide('Second')), 'a field').toBe(false);
+			expect(t.press((s, now) => replaceSlide(s, now(1), `${unitText(buildDeckIndex(s), now(1)).trim()}\n\nmine`).source, { on: t.on }), 'a field, over their hide').toBe(true);
+			expect(names(t.studio())).toEqual(['One', 'Newer', 'New', 'Two', 'Three']);
+			expect(t.studio()).toMatch(/slide Two says to everyone\.\n\nmine/);
+		});
+
 		it('edits the first slide, also from the side panel', async () => {
 			const t = await deckOf();
 			t.peerMakes((s) => s.replace('slide Three says', 'slide Three THEIRS says'));

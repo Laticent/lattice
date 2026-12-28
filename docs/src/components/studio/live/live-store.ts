@@ -93,7 +93,7 @@ export type LiveShell = LiveDeps & Omit<LiveHost, 'rerender' | 'notify' | 'notif
 
 /** Slide `at` (a written slide, or a part of one) of the text a click was aimed at, in the text it runs on. `exact`: only while its words are the same.
  *  `beside`: for an insert next to it, also where it stands when its words changed too much to tell. */
-export type Placer = <T extends number | { unit: number; part: number }>(at: T, how?: 'exact' | 'beside') => T;
+export type Placer = <T extends number | { unit: number; part: number; on?: string }>(at: T, how?: 'exact' | 'beside') => T;
 /** What a click makes of `text`. Null refuses it. */
 export type Click = (text: string, now: Placer) => string | null;
 /** `click` makes a click aimed at `on` again on the newest text (session-click.ts), null when that is refused, and

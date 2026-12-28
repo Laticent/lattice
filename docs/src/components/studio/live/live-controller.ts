@@ -3,7 +3,6 @@ import { keymap } from '@codemirror/view';
 import { yCollab, ySyncAnnotation, yUndoManagerKeymap } from 'y-codemirror.next';
 import { Awareness } from 'y-protocols/awareness';
 import * as Y from 'yjs';
-import { buildDeckIndex } from '@/lib/deck-outline';
 import { notify, notifyAction } from '@/lib/notify';
 import { type AudioStats, cleanName, createHostKey, createSession, formatFragment, formatLink, fromBase64Url, type HostKey, hostKeyFrom, type LinkEvent, type LinkPath, linkKind, mintLink, parseFragment, type Session, type SessionState, type Succession, type TokenEntry, toBase64Url, tokenId } from '@/lib/tavola';
 import { trysteroTransport } from '@/lib/tavola/adapters/trystero';
@@ -238,7 +237,7 @@ const newSid = (room: string): { sid: string; mine: Set<string> } => {
 	} catch {}
 	return { sid, mine: new Set([...sids, sid]) };
 };
-const CLASH = "Your change clashed with another edit and wasn't applied.";
+const CLASH = "Your change clashed with another edit. Check and try again.";
 /** A member re-sends waiting lines this often, whatever else happens (inversion round 3, item 3). */
 const RESEND_MS = 15_000;
 /** Seconds between reads of the network path to each member. */
@@ -2023,12 +2022,14 @@ export class LiveController {
 	/** A click made on the text on screen, or on `on`, as the newest text with it in, or null when it is refused (session-click.ts). `make` runs
 	 *  on the newest text last. `loose`: it writes over nothing, so nothing unseen can be lost. */
 	private click(make: Click, loose = false, on = this.screen): string | null {
-		const view = this.carry?.viewOf(on);
-		const now = this.carry?.newest;
-		if (view && now !== undefined && !this.landing) {
+		const carry = this.carry;
+		const now = carry?.newest;
+		if (carry?.viewOf(on) && now !== undefined && !this.landing) {
 			let place = true;
 			const placed: Placer = (at, how) => {
-				const there = on === now ? at : placeIn(view, now, at, how);
+				const from = (typeof at === 'number' ? undefined : at.on) ?? on;
+				const view = carry.viewOf(from);
+				const there = from === now ? at : view ? placeIn(view, now, at, how) : null;
 				if (there === null) place = false;
 				return there ?? at;
 			};

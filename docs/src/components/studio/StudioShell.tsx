@@ -43,7 +43,7 @@ import { CODE_APPROVALS_KEY, codePackagesStamp, PREVIEW_PAINTED, setCodePackages
 import { forgetWaits, waitKey, waitMarkup, withWaits } from '@/lib/code-packages/wait';
 import { type CrashReport, collectCrashReports, breadcrumb as crashCrumb, noteError as noteCrashError, OPEN_CRASH_REPORT_EVENT, setCrashContext } from '@/lib/crash-sentinel';
 import { isTypingTarget, shellKeyAction, zoomKeyAction } from '@/lib/deck-nav';
-import { type DeckIndex, deckOutliner } from '@/lib/deck-outline';
+import { buildDeckIndex, type DeckIndex, deckOutliner } from '@/lib/deck-outline';
 import type { CarriedColumn } from '@/lib/deck-outline/caret-line';
 import { pinnedMode, resolveDeckTheme } from '@/lib/deck-theme';
 import { DEFAULT_DELIVERY, DELIVERY_NAMES, frontMatterDelivery } from '@/lib/delivery-names';
@@ -207,7 +207,7 @@ import { parseSpectrum, renderedSpectrum, type SpectrumAxis, type SpectrumKey, s
 import { SPECTRUM_WEIGHTS } from './spectrum-weight-catalog';
 import { STORAGE_REFUSED_EVENT } from './storage-events';
 import { runFormatCode, type StudioCommand } from './studio-commands';
-import { commitSource, historyInput, isMacLike, LOAD, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
+import { commitSource, historyInput, isMacLike, LOAD, type SetSource, type SourceIntent, type StampedIntent, slideBoundary, timed, type UndoVerb, undoChord, undoOwner } from './studio-filo';
 import { deckOutputLang, languageLabel, resolveSupported } from './studio-language';
 import { chatPanel, crashReportPanel, DIAGRAMS_USED_KEY, drawerPanel, FOUNDRY_USED_KEY, lensesPanel, libraryPanel, liveCornerPanel, liveLobbyPanel, livePanel, livePillPanel, livePointersPanel, STUDIO_PANELS, sharePanel, slidePickerPanel, slideSettingsPanel, workspacePanel } from './studio-panels';
 import { awayDeck as awayDeckStore, type Checkpoint, checkpointMeta, createDeck, DECK_LIST_EVENT, DECKS_CLEARED_EVENT, deckLabels, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckWebOrigins, deleteDeck as deleteDeckStore, type EditMode, hasAnswerAfterConnect, hasStoredPosture, isDeckListKey, loadBootCaret, loadBootDeck, loadBootSlide, loadCheckpoints, loadDeckList, loadSettings, loadSettingsTier, loadSettingsView, loadSource, markBackupNudged, CHAT_CARD_NO_ENTRY as NO_ENTRY, newDeckFromQuery, onSourceWriteError, type Posture, purgeAwayDecks, purgeDeckDelete, relabelCheckpoint, resolveTitle, restoreDeckDelete, retitleSource, SETTINGS_EVENT, type SettingsPanelTier, type SettingsPanelView, STAGED_DELETES_EVENT, saveActiveDeck, saveCheckpoint, saveCheckpointDurably, saveCheckpointWithId, saveSettings, saveSettingsTier, saveSettingsView, saveSource, setDeckLabel, setDeckWebOrigins, shellWritesHeld, shouldNudgeBackup, stageDeckDelete, stagedAt, stagedDeckDeletes, storedTitleFor, titleFromSource } from './studio-store';
@@ -572,9 +572,8 @@ type ProposedFix = Extract<FindingFixState, { phase: 'proposed' }>;
 /** The drafted fix, for the slide's number in `text` (`slideNow`: in a live session someone can have added a slide above it).
  *  Null when the slide changed since, or is gone. */
 function fixFor(text: string, { slide, proposedSlice, edit }: ProposedFix, slideNow: (i: number) => number): unknown {
-	if (!slide) return edit;
 	const at = slideNow(slide - 1) + 1;
-	return at && sliceSlide(text, at).trim() === proposedSlice?.trim() ? { ...(edit as object), slide: at } : null;
+	return at && sliceSlide(text, at).trim() === proposedSlice.trim() ? { ...(edit as object), slide: at } : null;
 }
 
 /** Apply drafted fixes to `text` in the order given. `stale` are the ones that need a new draft: their slide changed under them. */
@@ -584,7 +583,7 @@ function applyProposals(text: string, proposed: { key: string; st: ProposedFix }
 	const stale: { key: string; slide?: number }[] = [];
 	const applied: string[] = [];
 	for (const { key, st } of proposed) {
-		const supersededInBatch = st.slide != null && appliedSlides.has(st.slide);
+		const supersededInBatch = appliedSlides.has(st.slide);
 		const edit = !supersededInBatch && fixFor(next, st, slideNow);
 		// applyDeckEdit REFUSES a malformed rewrite (would split the slide) by returning the
 		// deck unchanged — count that as a skip that needs a re-draft, not a silent "applied".
@@ -594,7 +593,7 @@ function applyProposals(text: string, proposed: { key: string; st: ProposedFix }
 			continue;
 		}
 		next = after;
-		if (st.slide != null) appliedSlides.add(st.slide);
+		appliedSlides.add(st.slide);
 		applied.push(key);
 	}
 	return { next, applied, stale };
@@ -861,7 +860,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	/** A write that REPLACES the text shown (a load, an AI apply, a settings row, a restore). Bumps
 	 *  the epoch (above). The intent names the change in the undo history. Returns the text the Studio now holds: in a
 	 *  live session, the shared one with the change in it, or unchanged when the change was refused. */
-	const setSource = React.useCallback(
+	const setSource: SetSource = React.useCallback(
 		(next: string | ((s: string) => string), intent: SourceIntent) => {
 			setSourceEpoch((e) => e + 1);
 			// An updater runs on the LATEST text, never on a `source` a pending transition has not caught up with:
@@ -902,8 +901,6 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		[stampIntent],
 	);
-	/** Compose's emit. Compose keeps no undo of its own; its typing coalesces like the editor's. */
-	const setSourceFromCompose = React.useCallback((text: string, on: string, label = 'Typing', origin = 'compose') => landSource(share(text, on, 'compose'), { label, origin }), [share, landSource]);
 	/** Filo's own undo or redo landing: Filo already holds the text, so nothing is recorded. */
 	const setSourceFromHistory = React.useCallback(
 		(text: string, label: string) => {
@@ -941,7 +938,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const bundle = renamed.includes(fold.EXPORT_MARK) || !!fold.settingsBlockAt(renamed);
 		const next = bundle ? renamed : (finishKeyMerge as { foldRetiredBackdropKey: (s: string) => string }).foldRetiredBackdropKey(renamed);
 		const label = renamed === text ? 'Fold backdrop: into finish:' : next === renamed ? 'Rename theme: to palette:' : 'Rename theme: to palette: and fold backdrop: into finish:'; // rename-vocabulary: keep, the labels name the retired key
-		if (next !== text) setSource(next, { label, origin: 'lint' });
+		if (next !== text) setSource(next, { label, origin: 'lint', on: text });
 	}, [sourceEpoch, setSource]);
 	// Live (2026-10-20 note §7.5): a tour in a session plays on a PRACTICE deck. `source` then holds the
 	// practice text, so the editor, preview and lint all show it, while `real` keeps the shared deck's text:
@@ -1612,7 +1609,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const [insertOpen, setInsertOpen] = React.useState(false);
 	// WHERE the gallery's pick goes, fixed when it opens (2026-10-27-slide-structure-strip.md §5): a focus move while it is
 	// open cannot change it. Null means after the slide in view at the time of the pick (the palette, Compose's divider).
-	const [insertTarget, setInsertTarget] = React.useState<{ side: NewSlideSide; at: SlideAt; name: string; on: string } | null>(null);
+	const [insertTarget, setInsertTarget] = React.useState<{ side: NewSlideSide; at: SlideAt; name: string } | null>(null);
 	// What a strip action just did, said ON the strip (just above it, where the read hint sits) with its Undo there, not in
 	// a toast: the owner's call, 2026-10-28 ("toast stuff is out of character"). The next action replaces it.
 	const [stripNote, setStripNote] = React.useState<{ text: string; undo: string | null; n: number } | null>(null);
@@ -2395,7 +2392,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// source, applies the (pure) update to the FRESHEST source, and raises a brief
 	// Undo toast. Palette / light-dark are runtime toggles that reverse instantly on
 	// their own, so they don't route here. `undoTimer` auto-dismisses the toast.
-	const showUndo = React.useCallback((label: string, next: string) => {
+	const showUndo = React.useCallback((label: string) => {
+		const next = sourceRef.current;
 		// The ACTION kind (`lib/notify.ts`): its own slot, so unrelated status text can
 		// never replace this button mid-reach, and one at a time — raising this retires
 		// the previous Undo, which was already a DEAD button (its click is guarded on
@@ -2422,17 +2420,17 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// `outside`: a write from somewhere OTHER than the Deck settings pane (the Share sheet's export options,
 	// the plugin notice, a rename, Reader views), so the pane's reset never counts it as its own.
 	// `loose`: see `click`.
-	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean }) => {
+	const settingsWrite = React.useCallback((label: string, updater: Click, opts?: { outside?: boolean; toast?: string; loose?: boolean; on?: string }) => {
 		const prev = sourceRef.current;
-		const next = click(updater, opts?.loose); // updaters are pure string→string
+		const next = click(updater, opts?.loose, opts?.on); // updaters are pure string→string
 		if (next === null || next === prev) return; // refused, or a no-op (e.g. re-picking the current value) → no toast
 		if (!opts?.outside && deckPaneLiveRef.current && deckVisitRef.current) for (const k of touchedKeys(prev, next)) deckVisitRef.current.touched.add(k);
 		// Live: say which row changed (its name only, never the value) so people following us can see it.
 		// A Slide-panel edit is labelled "This slide", not by row: the row in focus is the one being edited.
 		const changedRow = rowIdOf(label.split(' → ')[0]) ?? (label === 'This slide' ? followBus.getLocal('focus') : null);
 		if (changedRow) followBus.setLocal('changed', { what: changedRow, n: ++changedCountRef.current });
-		const now = setSource(next, { label, origin: 'settings' });
-		if (now !== prev) showUndo(opts?.toast ?? label, now);
+		const now = setSource(next, { label, origin: 'settings', on: prev });
+		if (now !== prev) showUndo(opts?.toast ?? label);
 	}, [showUndo, setSource, click]);
 	const outsideWrite = React.useCallback((label: string, updater: (s: string) => string) => settingsWrite(label, updater, { outside: true }), [settingsWrite]);
 	// Auto-dismiss the Undo toast the instant the source moves on its own — the user
@@ -3390,9 +3388,9 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 					() => sourceRef.current,
 					lintVocab,
 					lintExtras,
-					(text) => {
+					(text, on) => {
 						closeGroupRef.current();
-						setSource(text, { label: 'Fix all', origin: 'lint' });
+						setSource(text, { label: 'Fix all', origin: 'lint', on });
 					},
 					notify,
 				),
@@ -4151,11 +4149,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			hub.update(src, { by: 'compose' });
 			// A change that is its own step (a pane pick, a Refine) closes the step before it.
 			if (meta?.close) closeGroupRef.current();
-			setSourceFromCompose(src, on, meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), meta?.origin);
+			// Compose keeps no undo of its own; its typing coalesces like the editor's.
+			landSource(share(src, on, 'compose'), { label: meta?.label ?? (meta?.close ? 'Change pane' : 'Typing'), origin: meta?.origin ?? 'compose' });
 			// A step that acted without asking (a slide delete) says what it did, with Undo (design/editorial.md).
-			if (meta?.undo) showUndo(meta.undo, sourceRef.current);
+			if (meta?.undo) showUndo(meta.undo);
 		},
-		[hub, setSourceFromCompose, showUndo],
+		[hub, share, landSource, showUndo],
 	);
 	const onComposeCursorSlide = React.useCallback(
 		(full: number) => {
@@ -4275,7 +4274,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		palette,
 		createFirstDeck: createDemoFirstDeck,
 		// The demo's controlled typing path: typing like the author's, so it coalesces the same way.
-		setSource: (next: string) => setSource(next, { label: 'Typing', origin: 'demo' }),
+		setSource: (next: string) => setSource(next, { label: 'Typing', origin: 'demo', on: sourceRef.current }),
 		typeTail: (t: string) => editorRef.current?.typeTail(t),
 		// The controlled typing path moves no caret, so the editor never scrolls to follow what
 		// the demo is typing. This is how it follows — CodeMirror's own reveal, not a scrollTop
@@ -4398,8 +4397,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// Add a slide after the last one and show it — the "do it for me" step of "How do I write a
 		// slide?". Two frames let the new source parse before the preview is asked to show it.
 		appendSlide: (md: string) => {
-			const next = `${sourceRef.current.replace(/\s+$/, '')}\n\n---\n\n${md}\n`;
-			setSource(next, { label: 'Add slide', origin: 'studio' });
+			const next = setSource((s) => `${s.replace(/\s+$/, '')}\n\n---\n\n${md}\n`, { label: 'Add slide', origin: 'studio' });
 			splitApiRef.current.expand('b');
 			// The last chunk of `next`, once the hub holds it (the hub clamps past the end).
 			goToChunk(Number.MAX_SAFE_INTEGER, { after: next, origin: 'lesson', grab: hasFinePointer() });
@@ -4789,7 +4787,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// toast carries Undo (design/editorial.md §Studio buttons that commit).
 				const before = sourceRef.current;
 				if (target.replaceSelection(out.text, `AI: ${label}`) === false) notify('The selection moved, so nothing was replaced.');
-				else if (sourceRef.current !== before) showUndo(`${label} applied.`, sourceRef.current);
+				else if (sourceRef.current !== before) showUndo(`${label} applied.`);
 				else notify(`${label} applied. ⌘Z undoes it.`);
 			}
 		} catch {
@@ -4971,8 +4969,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				// resurrect a PHANTOM proposal (inflates Apply-all, risks a wrong-slide
 				// apply). Guard the write like clear() does (trio red-team #1).
 				// Capture the slide content AT PROPOSAL TIME so Apply can detect a change
-				// under it (K4), independent of what the model reports as `before`.
-				setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'proposed', slide: finding.slide, proposedSlice: finding.slide ? sliceSlide(src, finding.slide) : undefined, before: out.before, after: out.after, edit: out.edit } } : m));
+				// under it (K4), independent of what the model reports as `before`. Only a finding on a slide gets a draft
+				// (ai/mastro-fix.js `requestSlideFix`).
+				const slide = finding.slide as number;
+				setFixStates((m) => (key in m ? { ...m, [key]: { phase: 'proposed', slide, proposedSlice: sliceSlide(src, slide), before: out.before, after: out.after, edit: out.edit } } : m));
 				return true;
 			}
 		} catch {
@@ -5016,14 +5016,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// proposal up so the author can Discard and re-draft.
 		const next = applyDeckEdit(cur, edit);
 		if (next === cur) {
-			notify(`Couldn’t apply this rewrite: it would split slide ${st.slide ?? ''}.`, { tone: 'error' });
+			notify(`Couldn’t apply this rewrite: it would split slide ${st.slide}.`, { tone: 'error' });
 			return false;
 		}
 		setCheckpoints(saveCheckpoint(deck.id, cur, 'Before AI fix', Date.now()));
-		setSource(next, { label: `AI fix${st.slide != null ? `: slide ${st.slide}` : ''}`, origin: 'ai' });
+		setSource(next, { label: `AI fix: slide ${st.slide}`, origin: 'ai', on: cur });
 		noteAiEdit(cur, next);
 		discardFix(key);
-		showUndo('Applied the fix.', next);
+		showUndo('Applied the fix.');
 		return true;
 	};
 	// Draft fixes for EVERY draftable finding (idle OR previously-stale), serialized against
@@ -5059,7 +5059,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const proposed = Object.entries(fixStates)
 			.filter(([, v]) => v.phase === 'proposed')
 			.map(([k, v]) => ({ key: k, st: v as ProposedFix }))
-			.sort((a, b) => (b.st.slide ?? 0) - (a.st.slide ?? 0));
+			.sort((a, b) => b.st.slide - a.st.slide);
 		if (!proposed.length) return;
 		// The LATEST text, not the rendered `source`, which can trail typing in flight (setSourceFromEditor).
 		const cur = sourceRef.current;
@@ -5067,7 +5067,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const { next, applied, stale } = applyProposals(cur, proposed, slideNow);
 		for (const key of applied) discardFix(key);
 		if (applied.length) {
-			setSource(next, { label: `Fix all (${applied.length})`, origin: 'ai' });
+			setSource(next, { label: `Fix all (${applied.length})`, origin: 'ai', on: cur });
 			noteAiEdit(cur, next);
 		}
 		if (stale.length) setFixStates((m) => { const n = { ...m }; for (const { key, slide } of stale) if (n[key]) n[key] = { phase: 'stale', slide }; return n; });
@@ -6424,21 +6424,21 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// An op that changes nothing (moving one of two identical slides past the other) writes nothing and says
 	// nothing: a note over an unchanged deck would offer an Undo of whatever step came before it.
 	// `say` is what the one live region announces (§9): the result in words, with the slide's new place where it moved.
-	function applyDeckOp(op: DeckOp, o: { on?: string; grab?: boolean; label?: string; note?: string; say?: (at: number, of: number) => string } = {}): boolean {
+	function applyDeckOp(op: DeckOp, o: { grab?: boolean; label: string; note?: string; say?: (at: number, of: number) => string }): boolean {
 		const was = sourceRef.current;
 		let active = 0;
 		let text = click((s, now) => {
 			const r = op(s, now);
 			if (r) active = r.active;
 			return r && r.source;
-		}, true, o.on);
+		}, true);
 		if (text === null) return false;
 		if (text !== was) {
 			// Each op is a step of its own: close the open step first, or two identical ops inside Filo's
 			// typing window (a double tap on Duplicate) would join into one, and one Undo would take back both.
 			closeGroupRef.current();
 			structuralRef.current = text;
-			text = setSource(text, { label: o.label ?? 'Slide change', origin: 'rail' });
+			text = setSource(text, { label: o.label, origin: 'rail', on: was });
 			if (text === was) return false;
 			if (o.note) sayOnStrip(o.note, text);
 			if (o.say) say(o.say(flatOfSlide(text, { unit: active, part: 0 }) + 1, renderedCount(text)));
@@ -6455,9 +6455,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// insert one tap away) — the #1058 "one insert door" — inserting after the current
 	// slide, rather than dropping a bare blank with no component choice.
 	const opAddSlide = (side: NewSlideSide, at: SlideAt = hereAt) => {
-		// Others go on typing while the gallery is open: it inserts beside the slide it names.
-		shared()?.pin(source);
-		setInsertTarget({ side, at, name: deleteTargetName(hereTitle(at), 1), on: source });
+		setInsertTarget({ side, at: held(at), name: deleteTargetName(hereTitle(at), 1) });
 		setInsertOpen(true);
 	};
 	// The one add door (2026-10-27-slide-structure-strip.md §5): wherever the author works, never at Read,
@@ -6476,7 +6474,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// `cut`), so Duplicate, Delete and Move take one slide, not the whole block. The part counts only while the focus is
 	// on the block in view; a reader lens can show a block other than the focused one.
 	const hereAt: SlideAt = { unit: activeFullIndex, part: focusChunk === activeFullIndex ? Math.max(0, Math.min(focusSection, (deckIndex.units[activeFullIndex]?.parts.length ?? 1) - 1)) : 0 };
-	const hereTitle = (s: SlideAt) => slideTitle(deckIndex.units[s.unit] ? partText(deckIndex, s.unit, s.part) : '');
+	/** `at` for a menu or the gallery, which acts later: it keeps meaning the slide it opened on, wherever a co-editor's changes
+	 *  move that meanwhile. */
+	const held = (at: SlideAt): SlideAt => {
+		shared()?.pin(at.on ?? source);
+		return { on: source, ...at };
+	};
+	const hereTitle = (s: SlideAt) => {
+		const ix = buildDeckIndex(s.on ?? source);
+		return slideTitle(ix.units[s.unit] ? partText(ix, s.unit, s.part) : '');
+	};
 	const renderedSlides = deckIndex.units.reduce((n, u) => n + u.parts.length, 0);
 	const atFirstSlide = hereAt.unit <= 0 && hereAt.part <= 0;
 	const atLastSlide = hereAt.unit >= deckIndex.units.length - 1 && hereAt.part >= (deckIndex.units[hereAt.unit]?.parts.length ?? 1) - 1;
@@ -6501,11 +6508,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const withDeckApply = (run: (m: typeof import('./deck-apply'), clicked: string) => void) => {
 		const clicked = shown();
 		if (deckApplyRef.current) { run(deckApplyRef.current, clicked); return; }
-		const newest = sourceRef.current;
 		void import('./deck-apply').then(
 			(m) => {
 				deckApplyRef.current = m;
-				if (sourceRef.current !== newest) { notify('The deck changed while the slide tools loaded. Try again.'); return; }
+				if (shown() !== clicked) { notify('The deck changed while the slide tools loaded. Try again.'); return; }
 				run(m, clicked);
 			},
 			() => notify('The slide tools could not load.', { tone: 'error' }),
@@ -6514,20 +6520,21 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Hide slide / Show slide (2026-11-06-hidden-slides.md).
 	const opHide = (at: SlideAt = hereAt) =>
 		withDeckApply(({ setHiddenAt }, clicked) => {
-			const hide = !isHiddenAt(clicked, at);
+			const hide = !isHiddenAt(at.on ?? clicked, at);
 			applyDeckOp((s, now) => setHiddenAt(s, now(at), hide), hide
 				? { label: 'Hide slide', note: 'Slide hidden. Present and exports leave it out.', say: () => 'Slide hidden. Present and exports leave it out. Undo available.' }
 				: { label: 'Show slide', note: 'Slide shown.', say: () => 'Slide shown. Present and exports include it again.' });
 		});
 	const opDuplicate = (at: SlideAt = hereAt) => withDeckApply(({ duplicateAt }) => applyDeckOp((s, now) => duplicateAt(s, now(at)), { label: 'Duplicate slide', note: 'Slide duplicated.', say: (n, of) => `Duplicated. The copy is slide ${n} of ${of}. Undo available.` }));
-	const opDelete = (at: SlideAt = hereAt) => { if (renderedSlides <= 1) { notify('A deck needs at least one slide.'); return; } withDeckApply(({ deleteAt }) => applyDeckOp((s, now) => deleteAt(s, now(at, 'exact')), { label: 'Delete slide', note: 'Slide deleted.', say: (n, of) => `Deleted. Now on slide ${n} of ${of}. Undo available.` })); };
+	// Both callers have checked that another slide is left.
+	const opDelete = (at: SlideAt = hereAt) => withDeckApply(({ deleteAt }) => applyDeckOp((s, now) => deleteAt(s, now(at, 'exact')), { label: 'Delete slide', note: 'Slide deleted.', say: (n, of) => `Deleted. Now on slide ${n} of ${of}. Undo available.` }));
 	const opMove = (dir: -1 | 1, at: SlideAt = hereAt) => withDeckApply(({ moveAt }) => applyDeckOp((s, now) => moveAt(s, now(at), dir), { label: dir < 0 ? 'Move slide before' : 'Move slide after', note: 'Slide moved.', say: (n, of) => `Moved to position ${n} of ${of}.` }));
 	// A gallery's or a library's slide, inserted after the slide in view.
 	// `toast`: the Library's Insert names what it placed, with Undo on the same toast (design/editorial.md §Studio buttons that
 	// commit). Undo is Filo's step, guarded on nothing having changed since.
 	const opInsert = (skeleton: string, _name?: string, toast?: string) =>
 		withDeckApply(({ addAfterAt }) => {
-			if (applyDeckOp((s, now) => addAfterAt(s, now(hereAt, 'beside'), skeleton), { label: 'Insert slide' }) && toast) showUndo(toast, sourceRef.current);
+			if (applyDeckOp((s, now) => addAfterAt(s, now(hereAt, 'beside'), skeleton), { label: 'Insert slide' }) && toast) showUndo(toast);
 		});
 	// THE CLIP NOTICE — warn, plus a one-click fix, when the shown slide is too full for the deck's
 	// venue (owner ruling 2026-09-27). The preview reports the runtime's own overflow ring
@@ -6547,7 +6554,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	const opSplitForVenue = (split: (source: string, index: number) => { source: string; active: number } | null) => {
 		if (!split(shown(), curIndex)) return;
 		// With an Undo, like the settings writes: one click rewrote the deck, so one click undoes it.
-		if (applyDeckOp((s, now) => split(s, now(curIndex)), { label: 'Split slide' })) showUndo('Slide split in two', sourceRef.current);
+		if (applyDeckOp((s, now) => split(s, now(curIndex)), { label: 'Split slide' })) showUndo('Slide split in two');
 	};
 	const opVenueDown = () => {
 		if (clipDown) setDeckVenue(clipDown.value);
@@ -6654,7 +6661,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		});
 	}, [stripEditable, hereAt.unit, hereAt.part]);
 	const flatOf = (at: SlideAt) => deckIndex.units.slice(0, at.unit).reduce((n, u) => n + u.parts.length, 0) + at.part;
-	const stripMenuState: StripMenuState | null = stripMenu ? { count: renderedSlides, at: flatOf(stripMenu.at), armed: deleteArmed && othersLive, name: deleteTargetName(hereTitle(stripMenu.at), 1), hidden: isHiddenAt(source, stripMenu.at, deckIndex) } : null;
+	const stripMenuState: StripMenuState | null = stripMenu ? { count: renderedSlides, at: flatOf(stripMenu.at), armed: deleteArmed && othersLive, name: deleteTargetName(hereTitle(stripMenu.at), 1), hidden: isHiddenAt(stripMenu.at.on ?? source, stripMenu.at) } : null;
 	const openStripMenu = (at: SlideAt, via: StripVia) => {
 		const i = viewChunksRef.current.indexOf(at.unit);
 		if (i < 0) return;
@@ -6662,7 +6669,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// to say so, and an unlanded menu would outlive its slide.
 		stripMenuLanded.current = at.unit === hereAt.unit && at.part === hereAt.part;
 		goToSlideLatest.current(i, { section: at.part, focus: false, expand: false });
-		setStripMenu({ at, via });
+		setStripMenu({ at: held(at), via });
 	};
 	/** Delete a slide the way every door does: at once with an Undo, or, while others are in a Live session, after the
 	 *  menu's confirm, which names the slide. */
@@ -6732,14 +6739,14 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		// diverges from it whenever the clamp bites — e.g. under a reader lens that filters
 		// every slide out, where `activeFullIndex` resolves to 0 and this said 1 while the op
 		// said 0, so `revealSlide` silently returned past the end of the doc.
-		const t = insertTarget ?? { side: 'after' as const, at: hereAt, name: deleteTargetName(hereTitle(hereAt), 1), on: source };
+		const t = insertTarget ?? { side: 'after' as const, at: hereAt, name: deleteTargetName(hereTitle(hereAt), 1) };
 		const startsDeck = isBlankDeck(sourceRef.current);
 		setInsertTarget(null);
 		withDeckApply(({ addAfterAt, addBeforeAt }) => {
 			const add = t.side === 'before' ? addBeforeAt : addAfterAt;
 			// GO TO THE SLIDE YOU JUST ADDED, caret and keyboard focus included: the next thing an
 			// author types fills in the skeleton they just chose, not the OLD slide. The door says what it did, in the door.
-			if (!applyDeckOp((s, now) => add(s, now(t.at, 'beside'), c.skeleton), { on: t.on, grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` })) return;
+			if (!applyDeckOp((s, now) => add(s, now(t.at, 'beside'), c.skeleton), { grab: hasFinePointer(), label: `Insert “${c.label ?? c.name}”` })) return;
 			setAddedNote(startsDeck ? `Added ${c.label ?? c.name} as slide 1` : `Added ${t.side} ${t.name}`);
 			if (c.bucket) setRecentLayouts((r) => [c.name, ...r.filter((n) => n !== c.name)].slice(0, 6));
 		});
@@ -6863,12 +6870,12 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// the wrong slide. The Inspector's slide scope owns the note + class controls (SlideContextBody),
 	// and its writes route through the Undo funnel (a user tuning a slide). The demo's plain,
 	// toast-free twin of this left with the tours that used it (2026-10-05-studio-lessons.md).
-	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string) => {
+	const mutateSlideFromPanel = React.useCallback((fn: (chunk: string) => string, from?: { on: string; at: number }) => {
 		settingsWrite('This slide', (s, now) => {
-			const at = now(activeFullIndex);
+			const at = now(from?.at ?? activeFullIndex);
 			const chunk = splitSlides(stripFrontMatter(s))[at];
 			return chunk == null ? s : replaceSlide(s, at, fn(chunk)).source;
-		});
+		}, from);
 	}, [settingsWrite, activeFullIndex]);
 
 	// Reshape — the current slide's component + the variant LOOKS it offers, for the
@@ -7014,10 +7021,10 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		const ok = await saveCheckpointDurably(id, cur, 'Before AI chat edit (Auto)', Date.now()).catch(() => false);
 		if (!ok || sourceRef.current !== cur || deckIdRef.current !== id) return false;
 		setCheckpoints(loadCheckpoints(id));
-		setSource(next, { label: 'AI chat edit (Auto)', origin: 'ai' });
+		setSource(next, { label: 'AI chat edit (Auto)', origin: 'ai', on: cur });
 		noteAiEdit(cur, next);
 		// Undo on the toast, one tap back, as every live change has (design/editorial.md §Studio buttons that commit).
-		showUndo('Applied the chat’s edit.', next);
+		showUndo('Applied the chat’s edit.');
 		return true;
 	};
 	// The chat's change card applies and undoes one slide at a time. Its card keeps ONE History entry: the first
@@ -8417,7 +8424,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{panelScope === 'slide' && (
 				<PanelLoader key={slideShows} panel={slideSettingsPanel} shell={(body) => <SlideSettingsShell tier={settingsTier} baseline={slideBaseline} deckId={deck.id} slideNumber={activeFullIndex + 1} chunk={slides[activeFullIndex] ?? ''}>{body}</SlideSettingsShell>}>
-					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
+					{(SlideContextBody) => <SlideContextBody open reportSection={settingsShown && inspectorScope === 'slide'} deckId={deck.id} chunk={slides[activeFullIndex] ?? ''} source={source} slideNumber={activeFullIndex + 1} lintVocab={lintVocab} catalog={components} savedFinish={savedFinishMenu} onMutate={mutateSlideFromPanel} pin={live.collab?.pin} view={settingsView} tier={settingsTier} onTierChange={setSettingsTier} query={slideQuery} baselineRef={slideBaseline} onResetChange={setSlideReset} />}
 				</PanelLoader>
 			)}
 		</>
