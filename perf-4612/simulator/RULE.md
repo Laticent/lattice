@@ -18,6 +18,6 @@ Written before the run. The script decides; nobody reads the pictures into a pas
 - **Still loading:** the server holds a palette's file back, and the script checks that it is waiting before it picks the next one.
 - **Offline:** the server is stopped, and a file never fetched before must fail to load.
 - **Export:** main's file is made twice and must match itself before it is compared.
-- **Memory:** WebKit's page process, read after 10 and after 20 palette changes, each time after a low-memory warning so that caches it would give back do not count. Three rounds a side, alternating, each in a new process. By the median of three, new may be at most 5% above main after 10, and not above main after 20.
+- **Memory:** everything Safari holds for pages, over what it holds on a bare page just before, read after 10 and after 20 palette changes, each time after a low-memory warning so that caches it would give back do not count. Three rounds a side, alternating. By the median of three, new may be at most 5% above main after 10, and not above main after 20.
 
 **Not covered:** a real iPhone, and speed. The Simulator runs on the Mac's processor, so no time from it is reported as a phone's.

@@ -21,17 +21,32 @@ globalThis.fpPaste = async (text) => {
 // Wait for the slide that holds `title`, painted and with its fonts, then say what it looks like. `spoil` makes one deliberate difference.
 globalThis.fpLook = async (where, title, ms, spoil) => {
 	const d = await fpUntil(() => { for (const x of fpDocs(where)) { const s = [...x.querySelectorAll('section')].find((y) => y.textContent.includes(title)); if (s && x.defaultView.getComputedStyle(s).getPropertyValue('--accent')) return x; } return null; }, ms || 60000, `the slide "${title}"`);
-	const quiet = async () => { await d.fonts.ready; await new Promise((r) => setTimeout(r, 250)); return d.fonts.status === 'loaded'; }; await fpUntil(quiet, 30000, 'the fonts');
+	// The slide's own fonts, not every one the page asked for: each element's font must be ready for its text.
+	const spec = (e) => { const c = d.defaultView.getComputedStyle(e); return `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; };
+	await fpUntil(async () => { await d.fonts.ready; await new Promise((r) => setTimeout(r, 250)); const now = [...d.querySelectorAll('section')].find((y) => y.textContent.includes(title)); return now && [now, ...now.querySelectorAll('*')].every((e) => !e.textContent.trim() || d.fonts.check(spec(e), e.textContent)); }, 30000, "the slide's fonts");
 	const s = [...d.querySelectorAll('section')].find((y) => y.textContent.includes(title)); const cs = d.defaultView.getComputedStyle(s);
 	const extra = spoil ? d.createElement('style') : null; if (extra) { extra.textContent = 'section h2{letter-spacing:.013px!important}'; d.head.append(extra); }
 	const els = [s, ...s.querySelectorAll('*')]; const styles = els.map((e) => `${e.tagName} ${fpHash(fpStyle(d, e))}`); extra?.remove();
-	const link = d.getElementById('feybon-sheet'); const fam = [...new Set([...d.fonts].filter((f) => f.status === 'loaded').map((f) => f.family))].length;
+	const link = d.getElementById('feybon-sheet'); const face = (f) => f.replace(/["']/g, '').trim(); const ready = new Set([...d.fonts].filter((f) => f.status === 'loaded').map((f) => face(f.family))); const fam = [...new Set(els.map((e) => face(d.defaultView.getComputedStyle(e).fontFamily.split(',')[0])))].filter((f) => ready.has(f)).length;
 	return { tokens: fpTokens.map((k) => cs.getPropertyValue(k).trim()).join(' | '), accent: cs.getPropertyValue('--accent').trim(), scheme: cs.colorScheme, els: els.length, fonts: fam, sheet: link?.getAttribute('href') || link?.tagName || 'none', styles, w: innerWidth, h: innerHeight };
 };
 globalThis.fpStyleOf = async (where, title, i) => { for (const d of fpDocs(where)) { const s = [...d.querySelectorAll('section')].find((y) => y.textContent.includes(title)); if (s) return fpStyle(d, [s, ...s.querySelectorAll('*')][i]); } return ''; };
 globalThis.fpGone = async (where, title) => !fpDocs(where).some((d) => d.body.textContent.includes(title));
 // Where a finger has to tap.
-globalThis.fpAt = async (re, ms) => { const el = await fpUntil(() => { const x = fpFind(re); return x && !x.disabled ? x : null; }, ms || 60000, `a control named ${re}; on screen: ${[...document.querySelectorAll('button')].filter(fpSeen).map(fpName).join(', ').slice(0, 300)}`); el.scrollIntoView({ block: 'center' }); await new Promise((r) => setTimeout(r, 400)); const b = el.getBoundingClientRect(); return { x: Math.round(b.left + b.width / 2), y: Math.round(b.top + b.height / 2), name: fpName(el) }; };
+// Where to touch a control: once it has held still for 300 ms and nothing lies over it. A touch on a panel that still slides in misses.
+globalThis.fpAt = async (re, ms) => {
+	const shown = () => `a control named ${re}, still and on top; on screen: ${[...document.querySelectorAll('button')].filter(fpSeen).map(fpName).join(', ').slice(0, 300)}`;
+	let last = '', since = 0, brought = null;
+	const hit = await fpUntil(() => {
+		const el = fpFind(re); if (!el || el.disabled) return null;
+		if (brought !== el) { brought = el; el.scrollIntoView({ block: 'center' }); }
+		const b = el.getBoundingClientRect(); const x = Math.round(b.left + b.width / 2), y = Math.round(b.top + b.height / 2); const now = [x, y, b.width, b.height].join();
+		if (now !== last) { last = now; since = Date.now(); return null; }
+		const top = document.elementFromPoint(x, y); return Date.now() - since > 300 && top && (el.contains(top) || top.contains(el)) ? { x, y, name: fpName(el) } : null;
+	}, ms || 60000, 'x').catch(() => null);
+	if (!hit) throw new Error(`timed out waiting for ${shown()}`);
+	return hit;
+};
 globalThis.fpHas = async (re, ms) => fpUntil(() => fpFind(re), ms, re).then(() => true, () => false);
 globalThis.fpText = async (re, ms) => fpUntil(() => new RegExp(re).exec(document.body.innerText)?.[0], ms, `the text ${re}`);
 globalThis.fpPresent = async (ms) => fpUntil(() => { const d = document.querySelector('[role="dialog"][aria-label="Present"]'); const m = /(\d+) \/ (\d+)/.exec(d?.textContent || ''); return m ? { at: +m[1], total: +m[2] } : null; }, ms || 150000, 'Present with its counter');
@@ -54,5 +69,5 @@ globalThis.fpFrames = async (n, scroll) => {
 
 // Whether the engine on this page holds a stylesheet. The server cannot say: the offline worker may answer in its place.
 globalThis.fpHolds = async (name) => !!window.FeybonPlayground?.hasTheme(name);
-// Forget the offline worker and its files, so the next page asks the server for everything.
-globalThis.fpForget = async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); return true; };
+// Forget the offline worker, its files and everything stored, so the next page is a first visit and asks the server for everything.
+globalThis.fpForget = async () => { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); localStorage.clear(); for (const d of await indexedDB.databases()) await new Promise((done) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = q.onblocked = () => done(); }); return true; };
