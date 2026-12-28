@@ -20,6 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { walk, writeSiteFiles } from './site-files.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SITE_ORIGIN = 'https://feybon.com';
@@ -102,16 +103,6 @@ export function studioManifest(manifest) {
 	return m;
 }
 
-/** Every file under `root`, as paths relative to it, `/`-separated. stage-site-origin.mjs reads the same tree. */
-export function walk(root, dir = '', out = []) {
-	for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
-		const rel = dir ? `${dir}/${e.name}` : e.name;
-		if (e.isDirectory()) walk(root, rel, out);
-		else out.push(rel);
-	}
-	return out;
-}
-
 /** The path patterns `_headers` freezes: `immutable`, or a max-age of a day (86,400 s) or more. Pages syntax: `:name` is one path segment, `*` anything. PURE. */
 export function immutablePatterns(headersText) {
 	const out = [];
@@ -122,6 +113,17 @@ export function immutablePatterns(headersText) {
 		else if (/^\s+Cache-Control:/i.test(l) && /\bimmutable\b|\bmax-age=(\d{6,}|[89]\d{4})\b/i.test(l)) out.push(pattern);
 	}
 	return out.map(patternRegExp);
+}
+
+/** The Cache-Control the Studio's host sends for a path: `immutable` where `_headers` freezes it, `no-cache` on the worker, and
+ *  Cloudflare Pages' `max-age=0, must-revalidate` on everything else (read from https://feybon.studio, 2026-12-27). For a local
+ *  server that must cache as production does (serve-h2.mjs). PURE. */
+export function hostCacheControl(headersText) {
+	const frozen = immutablePatterns(headersText);
+	return (pathname) => {
+		if (frozen.some((re) => re.test(pathname))) return 'public, max-age=31536000, immutable';
+		return pathname === '/sw.js' ? 'no-cache' : 'public, max-age=0, must-revalidate';
+	};
 }
 
 /** A `_headers` path pattern as a RegExp. PURE. */
@@ -182,6 +184,7 @@ export function stage(dist, out, publicDir = path.join(dist, '../public')) {
 	fs.writeFileSync(path.join(out, '_headers'), `${studioHeaders(fs.readFileSync(path.join(dist, '_headers'), 'utf8'))}\n`);
 	const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'site.webmanifest'), 'utf8'));
 	fs.writeFileSync(path.join(out, 'site.webmanifest'), `${JSON.stringify(studioManifest(manifest), null, 2)}\n`);
+	writeSiteFiles(out);
 	return { redirects: redirects.length, files: files.length };
 }
 

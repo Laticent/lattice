@@ -122,6 +122,28 @@ describe('startup probe: ready means the correct slide, on screen, uncovered', (
     });
   }
 
+  test('the shell\'s copy of the slide counts as seen once it is fully faded in, before the live frame does', async () => {
+    await probe(`document.querySelector('iframe.live').style.opacity = '0';
+      document.body.insertAdjacentHTML('beforeend', '<div id="ssr-slidebox" style="position:absolute;left:0;top:0;width:200px;height:100px"><iframe class="ssr-saved-slide" style="width:200px;height:100px;border:0;opacity:0.5"></iframe></div>');
+      document.querySelector('.ssr-saved-slide').contentDocument.body.innerHTML = '<div class="feybon"><section>' + ${JSON.stringify(TITLE)} + '</section></div>'`);
+    await page.evaluate(`(${installer})(${JSON.stringify({ title: TITLE, slideIndex: 9, afterMs: 0 })})`);
+    await page.waitForFunction(() => window.__feybonStartup.marks.fonts != null);
+    assert.equal(await page.evaluate(() => window.__feybonStartup.marks.seen), undefined, 'a half-faded copy counted as seen');
+    await page.evaluate(() => { document.querySelector('.ssr-saved-slide').style.opacity = '1'; });
+    await page.waitForFunction(() => window.__feybonStartup.marks.seen != null);
+    assert.equal(await page.evaluate(() => window.__feybonStartup.marks.clear), undefined, 'the live frame is still hidden');
+  });
+
+  // The painted shell draws the same controls before hydration and stays in the DOM, transparent and inert, until the live
+  // slide has faded in. The first match by name was that copy, so a phone reload read a working bar as dead for about 1 s.
+  test('a control is the app\'s own, never the painted shell\'s copy of it', async () => {
+    await probe(`document.body.insertAdjacentHTML('afterbegin', '<div id="studio-ssr-shell" inert style="position:fixed;inset:0;opacity:0;pointer-events:none"><button aria-label="Next slide" style="position:absolute;left:700px;top:20px">Next</button></div>')`);
+    const ready = () => page.evaluate(() => window.__feybonWorkspaceReady({ controls: ['Next slide'] }));
+    assert.equal(await ready(), '', 'the app control works, but the probe judged the shell copy');
+    await page.evaluate(() => { document.querySelector('body > button').remove(); });
+    assert.match(await ready(), /Next slide not usable/, 'the shell copy alone must not count as a usable control');
+  });
+
   test('the loop stamps clear only after the cover lifts, and workspace only once the control is usable', async () => {
     await probe(`document.querySelector('figure').insertAdjacentHTML('beforeend', '<div id="cover"></div>'); document.querySelector('[aria-label="Next slide"]').disabled = true`);
     // Start the loop on the covered state, let it see several frames of it, then lift the cover.

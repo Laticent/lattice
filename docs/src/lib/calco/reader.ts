@@ -115,7 +115,16 @@ export interface ReadOptions {
 	 * named and missing, is an error, never a quiet fallback.
 	 */
 	css?: string;
+	/**
+	 * The name of a page global that holds a function from an SVG element to its matrix on screen (`CalcoSvgMatrix`). Safari
+	 * leaves the CSS transforms of the HTML around an `<svg>` out of `getScreenCTM()`, so an SVG picture in a scaled box
+	 * needs one there. Absent: the browser's own `getScreenCTM()`.
+	 */
+	svgMatrix?: string;
 }
+
+/** What `ReadOptions.svgMatrix` names: an SVG element's user units to screen px, or null where it has no matrix. */
+export type CalcoSvgMatrix = (el: SVGGraphicsElement) => { a: number; b: number; c: number; d: number; e: number; f: number } | null;
 
 /** The CSS reader a host installs for Calco (@laticent/segno-languages/css): each `url(…)` in a CSS text, decoded. */
 export interface CalcoCssReader {
@@ -186,6 +195,12 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 			cssReader = found;
 		}
 		return cssReader.cssUrls(v);
+	};
+	const matrixOf: CalcoSvgMatrix = (el) => {
+		if (!options?.svgMatrix) return el.getScreenCTM?.() ?? null;
+		const found = (globalThis as unknown as Record<string, CalcoSvgMatrix | undefined>)[options.svgMatrix];
+		if (typeof found !== 'function') throw new Error(`readSlide: the page has no ${options.svgMatrix} to place an SVG with`);
+		return found(el);
 	};
 	// Loops, not `Math.min(...xs)`: a spread of more than about 120,000 values overflows the call stack.
 	const minOf = (xs: number[]) => xs.reduce((m, v) => (v < m ? v : m), Number.POSITIVE_INFINITY);
@@ -2313,7 +2328,7 @@ export function readSlide(section: HTMLElement, options?: ReadOptions): ReadResu
 				const fillP = paint(cs.fill), strokeP = paint(cs.stroke);
 				if (fillP === null || strokeP === null) return null;
 				const fill = fillP === 'none' ? 'none' : fillP.color, stroke = strokeP === 'none' ? 'none' : strokeP.color;
-				const M = (el as SVGGraphicsElement).getScreenCTM?.();
+				const M = matrixOf(el as SVGGraphicsElement);
 				if (!M) return null;
 				const T = [M.a / scale, M.b / scale, M.c / scale, M.d / scale, (M.e - origin.left) / scale - box.x, (M.f - origin.top) / scale - box.y];
 				const attrs: string[] = [`fill="${esc(fill)}"`, `stroke="${esc(stroke)}"`];

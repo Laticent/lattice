@@ -176,6 +176,13 @@ version moves at its first publish.
 JSZip and the font pinner are passed in. `readSlide` and `restoreSlide` close over
 nothing, so a headless browser can receive them as source.
 
+Two helpers come from the host the same way: put each on the page as a global and pass its name.
+
+- `css` names the CSS reader (`CalcoCssReader`), which finds the addresses in a computed value. A slide with a
+  background picture or a mask needs it.
+- `svgMatrix` names a function from an SVG element to its matrix on screen (`CalcoSvgMatrix`). Pass one if you run in
+  Safari: it leaves a CSS scale around an `<svg>` out of `getScreenCTM()`. Without it, Calco uses `getScreenCTM()`.
+
 ## Limits
 
 - Lines do not reflow: typing more text grows the box, not the layout.

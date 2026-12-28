@@ -149,7 +149,9 @@ N directories.
   established; what is established is that the headroom argument rests on a number that
   was stale. Sizing this properly needs a real measurement of a warm cache, which nothing
   here has. Treat it as an open cost of Option A, not a priced one. (The stale ~213 is
-  corrected in this branch; the cap itself is untouched.)
+  corrected in this branch; the cap itself is untouched.) *Since 2026-12-27 a full cache evicts
+  only files the live site no longer lists, so retained folders must be on that list
+  (`docs/scripts/site-files.mjs`; 2026-07-02-docs-pwa.md § Update 2026-12-27).*
 
   **Measured 2026-09-26 — the warm cache is about a quarter of the cap.** Headless
   Chromium drove a production `docs` build (`npm run build`, served by `astro preview`,

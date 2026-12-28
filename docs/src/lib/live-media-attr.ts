@@ -4,7 +4,8 @@
 // shows a painting instead of an empty panel. On a LITE device (html[data-device-tier="lite"], the device
 // tier, engineering/decisions/2026-11-12-device-capability-tiers.md §4) the value is "still", and the runtime
 // (`holdsStill` in lib/core/image-painting.js) lays the painting down with no sweep and no drifting brushwork, so a
-// software renderer composites nothing per frame. Both values opt in: the runtime asks first whether the attribute is there.
+// software renderer composites nothing per frame. "still" also keeps the finish glow bake off; a frame
+// written before the tier was known asks the page instead (device-gate.ts). Both values opt in: the runtime asks first whether the attribute is there.
 // Read once per full frame write; a tier decided mid-session reaches the next write, not a frame already up.
 
 // The LITE read is inlined, not device-lite.js: this module rides the slide builder, which is eager on the home page, and

@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { expect, gotoStudio, railButtons, shareExport, test } from './studio-fixture';
+import { expect, expectNotice, gotoStudio, livePreview, railButtons, shareExport, test } from './studio-fixture';
 
 // STUDIO EXPORT SHOT WEIGHT: how much font CSS each slide's picture carries in the real Studio's PDF export.
 //
@@ -29,7 +29,7 @@ const DECK = `---\npalette: indaco\n---\n\n${Array.from(
 	(_, i) => `## Slide ${i + 1}\n\nA paragraph with **bold**, *italic* and \`code\`.\n\n| Item | Value |\n|---|---|\n| one | ${i} |`,
 ).join('\n\n---\n\n')}\n`;
 
-type Shot = { bytes: number; faces: number; faceBytes: number };
+type Shot = { ours: boolean; bytes: number; faces: number; faceBytes: number };
 
 const require = createRequire(import.meta.url);
 
@@ -47,14 +47,15 @@ async function feybonFile(): Promise<Buffer> {
 test('the Studio PDF export carries only the fonts each slide draws in its picture @crosswidth @webkit-tablet @gecko', async ({ page }) => {
 	test.setTimeout(240_000);
 	await page.addInitScript(() => {
-		const shots: { bytes: number; faces: number; faceBytes: number }[] = [];
+		const shots: Shot[] = [];
 		(window as unknown as { __shots: typeof shots }).__shots = shots;
 		const Native = window.Blob;
 		const record = (parts: BlobPart[] | undefined, type: string | undefined) => {
 			if (type !== 'image/svg+xml' || !parts) return;
 			const text = parts.map((p) => (typeof p === 'string' ? p : '')).join('');
 			const rules = text.match(/@font-face\s*\{[^}]*\}/g) || [];
-			shots.push({ bytes: text.length, faces: rules.length, faceBytes: rules.reduce((n, r) => n + r.length, 0) });
+			// `ours`: the picture is of this spec's deck (every slide's heading is "Slide N"), not of whatever deck was open before.
+			shots.push({ ours: /Slide \d/.test(text), bytes: text.length, faces: rules.length, faceBytes: rules.reduce((n, r) => n + r.length, 0) });
 		};
 		window.Blob = class extends Native {
 			constructor(parts?: BlobPart[], options?: BlobPropertyBag) {
@@ -66,6 +67,12 @@ test('the Studio PDF export carries only the fonts each slide draws in its pictu
 	await gotoStudio(page);
 	// "Import deck…"'s input, by its test id: it names no `accept` list (#3356), so an `accept*=".feybon"` lookup matches nothing.
 	await page.getByTestId('deck-import-input').setInputFiles({ name: 'shot-weight.feybon', mimeType: 'application/zip', buffer: await feybonFile() });
+	// Wait for the IMPORT, not the rail's count: the welcome deck the Studio opens on also has six slides, so the count passed
+	// before the import landed, and under load the test exported the welcome deck, which pages to 7 pictures. Two signals:
+	// the import's own notice (StudioShell `openImportedDeck`; the deck is titled from its first heading), then this deck's
+	// first slide painted in the live preview, which is rendered from the same committed source the Share sheet exports.
+	await expectNotice(page, /^Imported “Slide 1”/, { timeout: 60_000 });
+	await expect(livePreview(page).getByRole('heading', { name: 'Slide 1', exact: true })).toBeVisible({ timeout: 60_000 });
 	await expect(railButtons(page)).toHaveCount(SLIDES, { timeout: 60_000 });
 
 	await page.getByRole('button', { name: 'Share', exact: true }).first().click();
@@ -81,10 +88,11 @@ test('the Studio PDF export carries only the fonts each slide draws in its pictu
 	const seconds = (Date.now() - t0) / 1000; // printed for a reader, never asserted
 
 	const shots = await page.evaluate(() => (window as unknown as { __shots: Shot[] }).__shots);
-	const worst = shots.reduce((a, s) => (s.faceBytes > a.faceBytes ? s : a), { bytes: 0, faces: 0, faceBytes: 0 });
+	const worst = shots.reduce((a, s) => (s.faceBytes > a.faceBytes ? s : a), { ours: true, bytes: 0, faces: 0, faceBytes: 0 });
 	const most = Math.max(0, ...shots.map((s) => s.faces));
 	console.log(`\nSTUDIO-EXPORT-SHOTS slides=${SLIDES} shots=${shots.length} maxFaces=${most} maxFaceBytes=${worst.faceBytes} maxShotBytes=${Math.max(0, ...shots.map((s) => s.bytes))} export=${seconds.toFixed(1)}s`);
 
+	expect(shots.filter((s) => !s.ours).length, 'the export drew pictures of a different deck than the one this spec imported').toBe(0);
 	// One shot per slide, all from the export. Zero means the camera moved off `Blob`, and this spec must be moved with it.
 	expect(shots.length, 'the export did not send exactly one SVG per slide through Blob: the camera no longer goes through the door this spec watches').toBe(SLIDES);
 	// A shot that carries no face at all would mean the slide draws with fallback fonts, which is a different defect.

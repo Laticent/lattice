@@ -1003,8 +1003,11 @@ function isWaitTimeout(e: unknown): e is Error {
 }
 
 /** Reload `page` as a new tab whose last used deck is `deckId`: no deck of its own in sessionStorage (open-deck-per-tab),
- *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it. */
+ *  and no address naming one (`?deck=`, 2026-12-20-studio-deck-in-the-url.md). A seed that wrote storage ends with it.
+ *  It waits for `load` first (#4657): `gotoStudio` returns at the first slide, which can paint before `load`, and the
+ *  `pageshow` after `load` points the address back at the open deck, so a seed before it reloads into that deck. */
 export async function reloadAsNewTab(page: Page, deckId: string): Promise<void> {
+	await page.waitForLoadState('load');
 	await page.evaluate((id) => {
 		localStorage.setItem('feybon-studio-active', JSON.stringify({ deckId: id, slideIndex: 0 }));
 		sessionStorage.removeItem('feybon-studio-tab-deck');

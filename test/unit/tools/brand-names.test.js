@@ -117,18 +117,19 @@ test('the gate holds no literal of the old name', () => {
 	assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'tools/rename-feybon-gate.mjs'), 'utf8'), new RegExp(OLD, 'i'));
 });
 
-test('npx with the bare command blocks now, and npx with the scoped package passes', async () => {
+test('npx with the short bin blocks; npx with the scoped package or the unscoped `feybon` passes', async () => {
 	const { gate, main } = await load();
 	const dir = tree({
 		'ok.md': 'Run `npx @laticent/feybon deck.md`, or `feybon deck.md` once installed; `fey` too.\n',
-		'bad.md': 'ok\nRun `npx feybon deck.md`.\n',
+		// The unscoped `feybon` package is ours (packages/feybon-alias/), so its npx line passes.
+		'ok2.md': 'ok\nRun `npx feybon deck.md`.\n',
 		'bad2.md': 'npx fey\n',
-		'bad3.js': "expect(md).toContain('npm i\\\\nnpx feybon a.md');\n",
+		'bad3.js': "expect(md).toContain('npm i\\\\nnpx fey a.md');\n",
 	});
 	try {
 		assert.deepEqual(
 			gate(dir).bareNpx.map((l) => l.split(': ')[0]),
-			['bad.md:2', 'bad2.md:1', 'bad3.js:1'],
+			['bad2.md:1', 'bad3.js:1'],
 		);
 		const err = console.error;
 		const log = console.log;

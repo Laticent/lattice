@@ -674,3 +674,67 @@ test('glow-bake-lazy: hands the page to a bake already loaded; with no runtime U
   await lazy.bakeGlows(doc, { src: 'https://site.test/playground/v/1/feybon-runtime.js' });
   assert.equal(calls[1][1].workerSrc, 'https://site.test/playground/v/1/feybon-glow-bake.js');
 });
+
+test('the preview loader asks the page before it loads the bake: yes loads, no never, undecided when it answers', async () => {
+  let fresh = 0;
+  const open = async (gate) => {
+    // One module per page, as each frame has its own runtime.
+    const lazy = await import(`${path.join(__dirname, '../../../lib/runtime/glow-bake-lazy.mjs')}?page=${fresh++}`);
+    const win = { ...(gate && { __feybonGlowGate: gate }) };
+    win.top = win;
+    const calls = [];
+    const tags = [];
+    const head = {
+      appendChild: (tag) => {
+        tags.push(tag.src);
+        win.FeybonGlowBake = { bakeGlows: (_doc, o) => calls.push(o.inPlace) };
+        tag.onload();
+      },
+    };
+    const doc = { defaultView: win, head, createElement: () => ({}) };
+    return { win, calls, tags, doc, bake: () => lazy.bakeGlows(doc, { inPlace: true, src: 'https://x.test/feybon-runtime.js' }) };
+  };
+  const throws = () => {
+    throw new Error('SecurityError');
+  };
+  for (const [gate, why] of [[undefined, 'a page with no gate'], [() => true, 'a known yes'], [throws, 'a page that cannot be asked: as if it had no gate']]) {
+    const page = await open(gate);
+    const done = page.bake();
+    assert.equal(page.tags.length, 1, `${why}: loads in the same task`);
+    await done;
+    assert.deepEqual(page.calls, [true], why);
+  }
+  const no = await open(() => false);
+  await no.bake();
+  assert.deepEqual([no.tags, no.calls], [[], []], 'a lite device');
+  for (const [answer, want] of [[true, [false]], [false, []]]) {
+    let decide;
+    const page = await open(() => new Promise((r) => (decide = r)));
+    const done = page.bake();
+    await null;
+    assert.deepEqual(page.tags, [], 'undecided: nothing yet');
+    decide(answer);
+    await done;
+    assert.deepEqual(page.calls, want, 'a late yes is not part of the edit it followed');
+  }
+  let late;
+  const gone = await open(() => new Promise((r) => (late = r)));
+  const done = gone.bake();
+  gone.doc.defaultView = null; // the frame was rewritten while the page decided
+  late(true);
+  await done;
+  assert.deepEqual(gone.tags, []);
+
+  // A device that drops to lite once the bake is here: its pass still runs, in the same task, to hold the glow on screen.
+  // So does the pass of a frame written after the drop, which shows the pictures this page drew before it.
+  let may = true;
+  const drops = await open(() => may);
+  await drops.bake();
+  may = false;
+  drops.bake();
+  assert.deepEqual(drops.calls, [true, true]);
+  const written = await open(() => false);
+  written.win.__feybonGlowStore = { pics: new Map() };
+  await written.bake();
+  assert.deepEqual(written.calls, [true]);
+});

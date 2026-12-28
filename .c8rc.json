@@ -1,8 +1,7 @@
 {
   "include": [
     "lib/**/*.js",
-    "feybon.js",
-    "dist/feybon-runtime.js"
+    "feybon.js"
   ],
   "exclude": [
     "test/**",

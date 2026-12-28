@@ -65,6 +65,14 @@ passes capture's flags through; `tools/screenshot.js` writes one file at one wid
 | Layouts index | `…/layouts/` |
 | Libraries hub / a demo / its Learn page | `…/libraries/` · `…/libraries/suono/` · `…/libraries/suono/learn/` |
 | Plugins hub / a demo / its Learn page | `…/plugins/` · `…/plugins/math/` · `…/plugins/math/learn/` |
+| Release notes (one page per `release-notes/<version>.md`) | `…/releases/1.0.0/` |
+
+**The release pages.** `/releases/<version>/` renders `release-notes/<version>.md` at the repo
+root, read at build time with no copy under `docs/` (`docs/src/lib/release-notes.mjs`), so a new notes
+file gets its page with no code change. The site footers' "What's new" opens the newest release. The
+notes file is also the GitHub Release body, so its images name raw.githubusercontent.com; the page
+swaps each for the copy the site build emits under `/_astro/` and fails the build on an image it
+cannot serve itself. The page is server-rendered prose in `CatalogLayout`: no island of its own.
 
 **The catalog (libraries + plugins).** Each library and author-facing plugin is one Markdown
 file in `docs/src/content/catalog/<libraries|plugins>/<slug>.md`: its front matter feeds the
