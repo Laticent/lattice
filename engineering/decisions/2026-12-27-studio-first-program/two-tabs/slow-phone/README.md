@@ -95,3 +95,5 @@ Desktop size, 10 runs each. Type a word right after opening, open a second tab, 
   in `.scratch/p9/arms/` as `main8` and `lock5`. `pairsum.py`, run from `.scratch/p9`, counts it. Its measures were fixed after 4 of 12 runs, before the rest.
 - Result of that comparison, 12 runs each (`pair-*.jsonl`): unclear. After a reload the line was missing in 6 runs on `main` and 8 with the fix; at the end in 4 and 3.
 - `ronly.sh` then runs only the reload step, 30 per build, and `ronlysum.py` counts it. How to read the result is written at the top of `ronlysum.py`, before the first run.
+- Result of the 30 runs (`reload-only-*.jsonl`): level, at the edge of the rule. Missing after the reload: 27 and 27. Gone at the end: 8 on `main`, 11 with the fix.
+  The lock wait was 1034 ms in the middle run with five runs side by side, which the rules say to fix. In three runs on a quiet machine it was 22, 91 and 454 ms, and no line was lost.
