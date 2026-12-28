@@ -46,3 +46,21 @@ globalThis.deckExportWait = async (ms) => {
 };
 globalThis.deckExportPiece = async (from, size) => globalThis.__de.b64.slice(from, from + size);
 globalThis.deckExportClose = async () => { globalThis.__de.kind = null; let last = 0; await deUntil(() => { if (!document.querySelector('[role=dialog]')) return true; if (Date.now() - last > 2000) { last = Date.now(); const c = deButton(/^(Close|Done|Cancel)$/); if (c) c.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } return false; }, 20000, 'Share to close').catch(() => {}); return dePage(); };
+// Where and how large each word of the slide on screen is, in 1280-wide slide pixels, so two builds can be compared.
+const deFrames = (label) => (label ? [...document.querySelectorAll(`[aria-label="${label}"] iframe.live`)] : [...document.querySelectorAll('iframe')]).filter((f) => f.contentDocument);
+const deWords = (doc) => {
+	const out = [];
+	for (const s of doc.querySelectorAll('.feybon > section, section[data-feybon-slide]')) {
+		const b = s.getBoundingClientRect(); if (b.width < 20) continue; const k = 1280 / b.width; const words = [];
+		const w = doc.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+		while (w.nextNode()) { if (w.currentNode.parentElement.closest('style, script, svg, .katex-mathml')) continue; for (const m of w.currentNode.data.matchAll(/\S+/g)) { const r = doc.createRange(); r.setStart(w.currentNode, m.index); r.setEnd(w.currentNode, m.index + m[0].length); const q = r.getBoundingClientRect(); if (q.width) words.push([m[0], ...[q.left - b.left, q.top - b.top, q.width, q.height].map((n) => Math.round(n * k * 10) / 10)]); } }
+		if (words.length) out.push(words);
+	}
+	return out;
+};
+globalThis.deckWordsRead = async (label) => {
+	let last = '', same = 0; const read = () => (label === 'this page' ? deWords(document) : deFrames(label).flatMap((f) => deWords(f.contentDocument)));
+	return deUntil(() => { const v = read(), j = JSON.stringify(v); same = v.length && j === last ? same + 1 : 0; last = j; return same >= 8 ? v : null; }, 120000, `still words in ${label || 'the page'}`);
+};
+globalThis.deckTap = async (re, ms = 60000) => { const b = await deUntil(() => { const all = [...document.querySelectorAll('button')].filter((x) => deSeen(x) && !x.disabled && new RegExp(re).test(x.getAttribute('aria-label') || x.textContent.trim())); return all.at(-1); }, ms, re); b.click(); return true; };
+globalThis.deckSlideCount = async (n) => deUntil(() => { const c = Object.values(JSON.parse(localStorage.getItem('feybon-studio-list-titles') || '{}')).map((d) => d[3]); return c.includes(n) && n; }, 120000, `a deck of ${n} slides`);

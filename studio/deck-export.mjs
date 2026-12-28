@@ -1,5 +1,5 @@
-// The Studio's exports of a 40-slide deck, upright then sideways: KINDS picks from pdf, pptx, editable and print, and DARK=1 also
-// takes a PDF of 30 of the slides in dark mode. The files are judged afterwards by compare-pages.py: a page count cannot see a wrong word. `call(name, ...args)` runs a page function.
+// The Studio's exports of a 40-slide deck, upright then sideways: KINDS picks from pdf, pptx, editable and print; plus a dark PDF
+// of 30 of the slides, and the size of the words in the preview, Present, the Playground and a downloaded webpage deck. The files are judged afterwards by compare-pages.py: a page count cannot see a wrong word. `call(name, ...args)` runs a page function.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -22,27 +22,53 @@ export async function check(root, kind, bytes) {
 	for (let i = 1; i <= pages; i++) { const rel = await z.file(`ppt/slides/_rels/slide${i}.xml.rels`).async('string'); const m = [...rel.matchAll(/media\/([^"]+)"/g)].map((x) => x[1]); const sizes = await Promise.all(m.map(async (f) => (await z.file(`ppt/media/${f}`).async('uint8array')).length)); if (m.length) { const k = sizes.indexOf(Math.max(...sizes)); seen.add(m[k]); least = Math.min(least, sizes[k]); } }
 	return { pages, pictures: seen.size, smallestPicture: least };
 }
-export async function runDeckExport({ call, sideways, out, root, label, shot }) {
+// What a person sees on the phone before exporting: the live preview and Present on the slides that showed #4689, the Playground's
+// preview, and a downloaded webpage deck (served at /webpage.html). Words with their place and size, for sizes.py.
+export async function runSizes({ call, go, reload, root, out, label, step }) {
+	const src = fs.readFileSync(path.join(root, 'test/integration/baseline-decks/gallery.md'), 'utf8'); const end = src.indexOf('\n---\n', 4) + 5; const c = src.slice(end).split('\n---\n');
+	const three = `${src.slice(0, end)}${[c[4], c[5], c[6], c[13], c[30]].join('\n---\n')}\n`; const found = {};
+	const part = async (name, fn) => { try { found[name] = await fn(); step(`sizes: ${name}`, true, `${found[name].flat(2).length / 5} words on ${found[name].length} slides`); } catch (e) { step(`sizes: ${name}`, false, String(e?.message || e)); } fs.writeFileSync(path.join(out, `${label}-sizes.json`), JSON.stringify(found)); };
+	const slides = async (where) => { const all = []; for (let i = 1; i <= 3; i++) { if (i > 1) { await call('deckTap', '^Next slide$'); await new Promise((r) => setTimeout(r, 4000)); } const v = await call('deckWordsRead', where); all.push(v[0]); } return all; };
+	await reload(); await call('deckExportSetup', three); await call('deckSlideCount', 3);
+	await call('deckTap', '^Preview$'); await part('preview', () => slides('Live deck preview'));
+	for (let i = 0; i < 2; i++) await call('deckTap', '^Previous slide$');
+	await part('present', async () => { await call('deckTap', '^Present$'); await new Promise((r) => setTimeout(r, 6000)); return slides('Presented slide'); });
+	await part('playground', async () => { await go('/playground/'); return call('deckWordsRead', ''); });
+	await part('webpage', async () => { await go('/webpage.html'); return call('deckWordsRead', 'this page'); });
+}
+// One build's exports with the phone held one way. A sideways phone shows the slide alone, so Share is opened before it turns, and stays open.
+export async function runDeckExport({ call, sideways, out, root, label, shot, way = 'upright' }) {
 	const steps = []; const step = (name, pass, detail) => { steps.push({ name, pass: !!pass, detail }); console.log(`  ${pass ? 'ok  ' : 'FAIL'} ${name}${detail ? ` (${detail})` : ''}`); };
 	let page = {};
-	const save = async (way, kind) => {
-		const at = await call('deckExportStart', kind); await shot(`${way}-${kind}`);
+	const save = async (name, kind) => {
+		const at = await call('deckExportStart', kind); await shot(`${name}-${kind}`);
 		let r = await call('deckExportWait', 240000); for (let i = 1; r.pending && i < 3; i++) r = await call('deckExportWait', 240000);
-		if (r.pending) { step(`${way} ${kind}: a file`, false, JSON.stringify(r)); return; }
+		if (r.pending) { step(`${name} ${kind}: a file`, false, JSON.stringify(r)); return; }
 		let b64 = ''; while (b64.length < r.chars) b64 += await call('deckExportPiece', b64.length, 1500000);
-		const bytes = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(out, `${label}-${way}-${kind}.${/^(pdf|print)$/.test(kind) ? 'pdf' : 'pptx'}`), bytes);
+		const bytes = Buffer.from(b64, 'base64'); fs.writeFileSync(path.join(out, `${label}-${name}-${kind}.${/^(pdf|print)$/.test(kind) ? 'pdf' : 'pptx'}`), bytes);
 		const c = await check(root, kind, bytes);
-		step(`${way} ${kind}: ${page.slides} pages`, bytes.length === r.bytes && c.pages === page.slides && (!/^(pdf|pptx)$/.test(kind) || c.pictures === page.slides), `${JSON.stringify(c)}, ${r.bytes} bytes, ${r.seconds.toFixed(1)} s at ${at.width}x${at.height}`);
-		step(`${way} ${kind}: no error on the page`, r.errors.length === 0, r.errors.join(' | '));
+		step(`${name} ${kind}: ${page.slides} pages`, bytes.length === r.bytes && c.pages === page.slides && (!/^(pdf|pptx)$/.test(kind) || c.pictures === page.slides), `${JSON.stringify(c)}, ${r.bytes} bytes, ${r.seconds.toFixed(1)} s at ${at.width}x${at.height}`);
+		step(`${name} ${kind}: no error on the page`, r.errors.length === 0, r.errors.join(' | '));
 	};
 	try {
-		if (process.env.DARK === '1') { await call('deckExportSetup', deck(root, 30, true)); page = await call('deckExportReady', 30); await save('dark', 'pdf'); await call('deckExportClose'); }
 		await call('deckExportSetup', deck(root)); page = await call('deckExportReady', SLIDES); step(`a deck of ${SLIDES} slides or more is open`, page.slides >= SLIDES, `${page.slides} slides, ${page.width}x${page.height}, ${page.tier} mode`);
-		for (const way of ['upright', 'sideways']) {
-			// A sideways phone shows the slide alone, so a person opens Share first and then turns the phone. Share stays open for both files.
-			if (way === 'sideways') { await call('deckExportOpen', 'pdf'); const t = await sideways(); step('the phone is turned sideways', !!t.by, [t.by, ...t.notes].join('; ')); if (!t.by) break; }
-			for (const kind of KINDS) { await save(way, kind); if (way === 'upright') await call('deckExportClose'); }
-		}
-	} catch (e) { step('the run finished', false, String(e?.message || e)); }
-	const ok = steps.length > 4 * KINDS.length + 1 && steps.every((s) => s.pass); return { ok, error: ok ? undefined : steps.filter((s) => !s.pass).map((s) => s.name).join('; ') || 'too few steps', steps, ua: page.ua, width: page.width };
+		if (way === 'sideways') { await call('deckExportOpen', KINDS[0]); const t = await sideways(); step('the phone is turned sideways', !!t.by, [t.by, ...t.notes].join('; ')); if (!t.by) throw new Error('not turned'); }
+		for (const kind of KINDS) { await save(way, kind); if (way === 'upright') await call('deckExportClose'); }
+	} catch (e) { step(`${way}: the run finished`, false, String(e?.message || e)); }
+	return { steps, step, page };
+}
+export async function runDark({ call, out, root, label, step }) {
+	try { await call('deckExportSetup', deck(root, 30, true)); const page = await call('deckExportReady', 30); await call('deckExportStart', 'pdf'); const r = await call('deckExportWait', 240000); if (r.pending) throw new Error(JSON.stringify(r)); let b64 = ''; while (b64.length < r.chars) b64 += await call('deckExportPiece', b64.length, 1500000); fs.writeFileSync(path.join(out, `${label}-dark-pdf.pdf`), Buffer.from(b64, 'base64')); step('dark pdf', r.errors.length === 0, `${page.slides} slides, ${r.seconds.toFixed(1)} s`); } catch (e) { step('dark pdf', false, String(e?.message || e)); }
+}
+// Every build upright first, so a phone that will not turn costs only the sideways files.
+export async function runAll({ arms, call, go, turnUp, sideways, out, root, label, shot }) {
+	const steps = []; let ua, width;
+	const phase = async (arm, base, name, fn) => { console.log(`== ${arm}: ${name}`); const step = (n, pass, detail) => { steps.push({ name: `${arm} ${n}`, pass: !!pass, detail }); console.log(`  ${pass ? 'ok  ' : 'FAIL'} ${n}${detail ? ` (${detail})` : ''}`); }; try { await turnUp(); await go(base, '/studio/'); await fn(step); } catch (e) { step(`${name}: finished`, false, String(e?.message || e)); } };
+	const take = (arm) => (r) => { steps.push(...r.steps.map((s) => ({ ...s, name: `${arm} ${s.name}` }))); ua = r.page.ua ?? ua; width = r.page.width ?? width; };
+	const id = (arm) => `${label}-${arm}`;
+	for (const way of ['upright', 'more', 'sideways']) for (const [arm, base] of arms) {
+		if (way !== 'more') await phase(arm, base, way, async () => take(arm)(await runDeckExport({ call, sideways, out, root, label: id(arm), shot: (n) => shot(`${arm}-${n}`), way })));
+		else { await phase(arm, base, 'sizes', (step) => runSizes({ call, go: (p) => go(base, p), reload: () => go(base, '/studio/'), root, out, label: id(arm), step })); await phase(arm, base, 'dark', (step) => runDark({ call, out, root, label: id(arm), step })); }
+	}
+	const bad = steps.filter((s) => !s.pass).map((s) => s.name); return { ok: !bad.length, error: bad.join('; ') || undefined, steps, ua, width };
 }
