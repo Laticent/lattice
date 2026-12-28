@@ -9,7 +9,7 @@ import { shelfEngine } from './deck-shelf-io';
 import { DeckVault, deckPath } from './deck-vault';
 import { moveDecksIntoVault } from './deck-vault-move';
 import { pinStudioVault } from './media-vault';
-import { decksReady, deckVaultSettled, loadSource, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
+import { decksReady, deckVaultSettled, onDeckMerged, resetShelfForTests, SRC_PREFIX, saveActiveDeck, saveSource } from './studio-store';
 import { typedRecords } from './typed-records';
 
 const mem = installMemoryStorage();
@@ -258,3 +258,131 @@ it('the history replaced while a page has the deck open', async () => {
 });
 
 it.todo("a page's cut-off first save, beside a closed page's record (step 3 of #4693: the startup copy names its state)");
+
+// Found by the second review and still open: #4693 is parked here. Each test states what must hold and fails today, so the fix
+// turns it red until `.fails` goes. Two more have no test: a page on an old history can move its edit to a file that fits
+// nowhere and then clear its record (once in 20,000 random orders), and `hear` tests the merged files but applies them in turn.
+const lines = (t: string, line: string) => t.split('\n').filter((l) => l === line).length;
+const never = () => new Promise(() => {});
+
+it.fails('a deck switch and a reload before the save lands, beside a closed page: the line stays once', async () => {
+	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
+	await deckVaultSettled();
+	const q = await other('qqq', 9, (p) => p.includes('/pending/'));
+	void q.dv.save('deck-a', `${T}- a0\n`, `# Q\n${T}- a0\n`);
+	await tick();
+	q.close();
+	const real = vault.write.bind(vault);
+	vault.write = never as never;
+	saveSource('deck-a', `${T}- a0\n- a1\n`, { fromShell: true });
+	await tick();
+	saveActiveDeck('deck-b', 0);
+	saveSource('deck-b', `${T2}- b1\n`, { fromShell: true });
+	await tick();
+	closeTab(me);
+	vault.write = real;
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	await tick();
+	expect(lines(await text(), '- a1')).toBe(1);
+});
+
+it.fails('a record seen late, after a reload replayed the startup copy: the line stays once', async () => {
+	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
+	await deckVaultSettled();
+	const real = vault.write.bind(vault);
+	vault.write = never as never;
+	saveSource('deck-a', `${T}- a0\n- a1\n`, { fromShell: true });
+	await tick();
+	const late = [...mem.entries()].filter(([k]) => k.includes('typed'));
+	for (const [k] of late) mem.delete(k);
+	closeTab(me);
+	vault.write = real;
+	load();
+	await decksReady();
+	await deckVaultSettled();
+	for (const [k, v] of late) mem.set(k, v);
+	saveSource('deck-a', `${T}- a0\n- a1\n- a2\n`, { fromShell: true });
+	await deckVaultSettled();
+	await tick();
+	expect(lines(await text(), '- a1')).toBe(1);
+});
+
+it.fails('two pages save the same new line at once (one live session in two tabs): it stays once', async () => {
+	const a = await other('aaa', 8, () => false);
+	const b = await other('bbb', 9, () => false);
+	const both = `${T}- a0\n- b0\n`;
+	await a.dv.save('deck-a', T, `${T}- a0\n`);
+	await b.dv.save('deck-a', `${T}- a0\n`, both);
+	await a.dv.hear('deck-a');
+	await a.dv.save('deck-a', both, `${both}- same\n`);
+	const { merged } = await b.dv.save('deck-a', both, `${both}- same\n`);
+	expect(lines(merged, '- same')).toBe(1);
+});
+
+it.fails('typing goes on while a delete arrives and a promotion waits, then the page closes: nothing typed is lost', async () => {
+	const a = await other('aaa', 8, () => false);
+	const t0 = `${T}- a0\n`;
+	await a.dv.save('deck-a', T, t0);
+	let go!: () => void;
+	void a.dv.withDeckLock('deck-a', () => new Promise<void>((r) => (go = r)));
+	await tick();
+	const removed = a.dv.syncRemove('deck-a');
+	await tick();
+	const first = a.dv.save('deck-a', t0, `${t0}- a1\n`);
+	await tick();
+	void a.dv.promoteAll().catch(() => {});
+	await tick();
+	const real = vault.remove.bind(vault);
+	let typed: Promise<unknown> | null = null;
+	let pending = 0;
+	let stopped!: () => void;
+	const stop = new Promise<void>((r) => (stopped = r));
+	vault.remove = (async (...args: Parameters<VaultHandle['remove']>) => {
+		typed ??= a.dv.save('deck-a', `${t0}- a1\n`, `${t0}- a1\n- a2\n`);
+		const out = await real(...args);
+		if (!args[0].includes('/pending/') || ++pending < 2) return out;
+		stopped();
+		return never();
+	}) as never;
+	go();
+	await removed;
+	await first;
+	await Promise.race([stop, tick(300)]);
+	a.close();
+	vault.remove = real;
+	const b = await other('bbb', 9, () => false);
+	const t = await text();
+	expect((await b.dv.save('deck-a', t, `# B\n${t}`)).merged).toBe(`# B\n${t0}- a1\n- a2\n`);
+});
+
+it.fails('a save that failed, the deck deleted, made again and restored, then sync (main loses it too): the text is kept', async () => {
+	const c = await other('ccc', 12, () => false);
+	await c.dv.save('deck-a', T, `${T}- c1\n`);
+	const real = vault.write.bind(vault);
+	vault.write = (async (...args: Parameters<VaultHandle['write']>) => {
+		if (args[0].includes('/pending/')) throw new Error('full');
+		return real(...args);
+	}) as never;
+	await c.dv.save('deck-a', `${T}- c1\n`, `${T}- c1\n- c2\n`).catch(() => {});
+	vault.write = real;
+	const o = await other('ooo', 13, () => false);
+	await o.dv.remove('deck-a');
+	await o.dv.save('deck-a', `${T}- c1\n`, `${T}- c1\n- o1\n`);
+	await o.dv.remove('deck-a');
+	await c.dv.restore('deck-a');
+	await c.dv.syncRefresh('deck-a');
+	c.close();
+	const e = await other('eee', 14, () => false);
+	expect((await e.dv.land('deck-a')) ?? (await text())).toContain('- c2');
+});
+
+it.fails('another program changes deck.md while the deck is open, then a save (main overwrites it too): the change is kept', async () => {
+	saveSource('deck-a', `${T}- a0\n`, { fromShell: true });
+	await deckVaultSettled();
+	await vault.write(deckPath('deck-a'), `${T}- a0\n- outside\n`);
+	saveSource('deck-a', `${T}- a0\n- a1\n`, { fromShell: true });
+	await deckVaultSettled();
+	expect(await text()).toContain('- outside');
+});
