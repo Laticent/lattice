@@ -544,7 +544,6 @@ export async function hydrate(): Promise<void> {
 		if (e.vault && !texts.has(e.id) && !unreadable.includes(e.id) && !shelfOf().unmarked.has(e.id) && !shelfOf().shelf.has(e.id) && !chains.has(e.id)) {
 			delete e.vault;
 			changed = true;
-			shelfOf().openedUnsaved(e);
 		}
 	}
 	if (changed) {

@@ -1,0 +1,142 @@
+import { expect, type Page } from '@playwright/test';
+import { gotoStudio, isPhone, reloadAsNewTab } from './studio-fixture';
+import { deckEditorText, onVault, storedDecks, test } from './vault-profile';
+
+// A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
+// over 512 KB, or any deck whose start copy is missing (a full localStorage), waits for the vault at boot. The Studio showed
+// a blank starter meanwhile and took keystrokes: once the vault's text arrived, the starter was saved over it.
+//
+// The wait is held open with the e2e build's shelf hold (deck-shelf-io.ts `shelfHold`), so nothing here depends on speed (#32).
+
+test.describe.configure({ timeout: 180_000 });
+
+const SMALL = '# Kept deck\n\n- keep me\n\n---\n\n## Second slide\n\n- keep me too\n';
+/** Past studio-store `BOOT_CACHE_MAX` (512 KB): this deck never has a start copy. */
+const BIG = `${SMALL}\n<!-- ${'filler '.repeat(90_000)}-->\n`;
+const ID = 'kept-deck';
+
+type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
+const sha = (page: Page, text: string) =>
+	page.evaluate(async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''), text);
+
+/** `text` saved in the vault as the open deck: its localStorage key is gone. */
+async function keepInVault(page: Page, text: string): Promise<void> {
+	await onVault(page);
+	await gotoStudio(page);
+	await page.evaluate(
+		({ id, source }) => {
+			localStorage.setItem('feybon-studio-deck-index', JSON.stringify([{ id, title: 'Kept deck', builtin: false }]));
+			localStorage.setItem(`feybon-studio-src-${id}`, JSON.stringify(source));
+		},
+		{ id: ID, source: text },
+	);
+	await reloadAsNewTab(page, ID);
+	const want = await sha(page, text);
+	await expect.poll(() => page.evaluate((id) => localStorage.getItem(`feybon-studio-src-${id}`), ID), { timeout: 60_000 }).toBeNull();
+	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(want);
+}
+
+/** The next visit finds no start copy, and `how` decides what its vault read does. */
+async function reopenWithoutCopy(page: Page, how: 'held' | 'unreadable'): Promise<void> {
+	await page.addInitScript(() => {
+		const mode = sessionStorage.getItem('no-copy');
+		if (!mode) return;
+		// What a deck over 512 KB, or a full localStorage, leaves.
+		localStorage.removeItem('feybon-studio-boot-src');
+		sessionStorage.removeItem('feybon-studio-tab-boot-src');
+		if (mode === 'held') (window as unknown as Hooks).__feybonShelfHold = true;
+		else {
+			// Neither storage engine opens: private modes and a broken profile.
+			Object.defineProperty(StorageManager.prototype, 'getDirectory', { value: () => Promise.reject(new DOMException('no', 'SecurityError')) });
+			Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('no', 'SecurityError'); } });
+		}
+	});
+	await page.evaluate((mode) => sessionStorage.setItem('no-copy', mode), how);
+	await page.reload();
+}
+
+/** A deck in the vault, and a visit whose vault read is held open. */
+async function openHeld(page: Page, text: string): Promise<void> {
+	await keepInVault(page, text);
+	await reopenWithoutCopy(page, 'held');
+	await expect.poll(() => page.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+}
+
+/** Try to type in `mode`, as a person would. True when the page offered an editor to type into. */
+async function tryTyping(page: Page, mode: 'Compose — rich editor' | 'Markdown source'): Promise<boolean> {
+	const door = page.getByRole('button', { name: mode, exact: true }).filter({ visible: true }).first();
+	await door.click({ timeout: 45_000 });
+	const field = page.locator('#studio-pane-editor [contenteditable="true"]').filter({ visible: true }).first();
+	// Either the page says it is waiting for the text, or it offers an editor.
+	await expect.poll(async () => (await page.locator('[data-deck-wait]').count()) + (await field.count()), { timeout: 45_000 }).toBeGreaterThan(0);
+	const there = (await field.count()) > 0;
+	if (there) await field.click();
+	await page.keyboard.type('x');
+	return there;
+}
+
+const release = (page: Page) =>
+	page.evaluate(() => {
+		sessionStorage.removeItem('no-copy');
+		(window as unknown as Hooks).__feybonShelfRelease();
+	});
+
+for (const [name, text, mode] of [
+	['a small deck with no start copy, in Compose', SMALL, 'Compose — rich editor'],
+	['a small deck with no start copy, in Source', SMALL, 'Markdown source'],
+	['a deck over 512 KB, in Compose', BIG, 'Compose — rich editor'],
+] as const) {
+	test(`${name}: typing before its text arrives leaves the deck as it was @crosswidth @webkit-phone @gecko`, async ({ profile }) => {
+		const page = await profile.newPage();
+		await openHeld(page, text);
+		const typed = await tryTyping(page, mode);
+		await release(page);
+		await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
+		expect(typed, 'an editor took a keystroke before the deck had its text').toBe(false);
+		// Whatever the page would save, it saves as it leaves: the stored deck and the next visit still hold the text.
+		await page.reload();
+		await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
+		expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, text));
+	});
+}
+
+test('while its text is on the way the deck shows as opening, then on the slide it was left on @crosswidth @webkit-phone @gecko', async ({ profile }) => {
+	const page = await profile.newPage();
+	await keepInVault(page, SMALL);
+	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await page.getByRole('button', { name: 'Next slide' }).filter({ visible: true }).first().click();
+	await expect(page.getByText('Slide 2 / 2')).toHaveCount(1);
+	await reopenWithoutCopy(page, 'held');
+	await expect.poll(() => page.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+	await expect(page.getByText('Opening your deck…')).toBeVisible();
+	await expect(page.getByText('No slides')).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /New slide/ }).filter({ visible: true })).toHaveCount(0);
+	await release(page);
+	await expect(page.locator('[data-deck-wait]')).toHaveCount(0);
+	await expect(page.getByText('Slide 2 / 2')).toHaveCount(1);
+	// Nothing has changed yet, so there is nothing to undo: no step leads back to an empty deck.
+	await expect(page.getByRole('button', { name: 'Undo', exact: true }).filter({ visible: true }).first()).toBeDisabled();
+	// And the deck is an ordinary one again: a line typed in Source is saved.
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).filter({ visible: true }).first().click();
+	const field = page.getByLabel('Deck source');
+	await expect(field).toBeVisible();
+	await field.click();
+	await page.keyboard.press('ControlOrMeta+End');
+	await page.keyboard.type('- typed after');
+	await expect.poll(async () => (await storedDecks(page))[`Decks/${ID}.md`], { timeout: 30_000 }).toBe(await sha(page, (await deckEditorText(page)) ?? ''));
+	expect(await deckEditorText(page)).toContain('- typed after');
+	expect(await deckEditorText(page)).toContain('keep me too');
+});
+
+test('a deck this browser cannot read says so and is left alone @crosswidth @webkit-phone @gecko', async ({ profile }) => {
+	const page = await profile.newPage();
+	await keepInVault(page, SMALL);
+	await reopenWithoutCopy(page, 'unreadable');
+	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
+	await expect(page.getByText("This deck didn't open")).toBeVisible({ timeout: 60_000 });
+	expect(await tryTyping(page, 'Markdown source')).toBe(false);
+	await page.evaluate(() => sessionStorage.removeItem('no-copy'));
+	await page.reload();
+	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
+	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
+});

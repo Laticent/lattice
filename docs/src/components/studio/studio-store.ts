@@ -438,6 +438,10 @@ export function loadSource(id: string): string | null {
  * no count for this text: the switcher counts the deck once when it opens and stores the answer.
  */
 export function saveSource(id: string, source: string, opts: { fromShell?: boolean; pages?: number } = {}): boolean {
+	if (opts.fromShell && awaited.has(id)) {
+		console.warn('feybon: refused a save of a deck whose text the editor does not have yet', id);
+		return false;
+	}
 	// Into the vault: a deck already there, or a new one once this tab knows it has a vault. A deck still in its
 	// localStorage key stays there until the move takes it (deck-vault-move.ts).
 	if (!hasLegacySource(id) && (isVaultDeck(id) || shelfTakesNewDecks())) return saveToShelf(id, source, opts.fromShell === true, opts.pages);
@@ -594,6 +598,19 @@ const vaultText = new Map<string, string>();
  *  here deleted what the other tab typed (#4603). Never the stand-in shown for a saved deck this tab has not read yet.
  *  Once the deck has a shelf entry, that entry's base is the one used. */
 const openedText = new Map<string, string>();
+/** Decks this tab opened before the vault gave it their text: a deck too big for the boot cache, or one the cache could not
+ *  hold. The editor has nothing of theirs, so the Studio shows them loading and `saveSource` refuses the shell's saves,
+ *  until `deckSourceFor` hands the text over. Without it, a starter stood in for the deck, and what was typed on it was
+ *  saved over the deck the moment its text arrived (#4725). */
+const awaited = new Set<string>();
+/** Whether the open deck `id` still waits for its text. */
+export const textAwaited = (id: string): boolean => awaited.has(id);
+/** The text to open `deck` with, or '' while its own text is not here (`textAwaited`). */
+export function sourceToOpen(deck: StudioDeck): string {
+	if (deckLoaded(deck.id)) return deckSourceFor(deck);
+	awaited.add(deck.id);
+	return '';
+}
 /** FNV-1a over UTF-16 units: a cheap, synchronous fingerprint for the boot cache's base. Not a security hash. */
 function fnv(text: string): string {
 	let h = 0x811c9dc5;
@@ -901,10 +918,6 @@ export const shelfInternals = {
 	/** Decks deleted with Undo still open (`stageDeckDelete`): off the list, their files still in the vault. */
 	stagedIds: () => new Set(loadStaged().map((s) => s.entry.id)),
 	shelf, vaultText, openedText, fnv, mergedListeners, unmarked, BOOT_SRC_LS, readTabSlot, dropBootSlots, seedBoot,
-	/** The vault holds no file for this marked deck, so the stand-in the open deck shows is its text after all. */
-	openedUnsaved: (e: IndexEntry) => {
-		if (openDeckId() === e.id) openedText.set(e.id, canonicalSource(e));
-	},
 	isVaultDeck, hasLegacySource, markVault, writeBootCache, heardActive, onLeave, vaultIds,
 	loadIndex: () => loadIndex(), saveIndex: (i: IndexEntry[]) => saveIndex(i), read, remove, writeOrError,
 	recordListTitles: (e: Record<string, ListTitle | undefined>) => recordListTitles(e), listEntry: (n: number, s: string, pages?: number) => listEntry(n, s, pages),
@@ -969,6 +982,7 @@ function dropFromShelf(id: string, files = true, keep?: KeepText): void {
 	shelf.delete(id);
 	vaultText.delete(id);
 	openedText.delete(id);
+	awaited.delete(id);
 	dropBootSlots(id);
 	// Always, not only once the vault is known: a vault deck deleted before hydration must not come back (C3). Not for a
 	// deck sync already removed (`files: false`): its files are gone, and another tab may be writing it back.
@@ -1018,6 +1032,7 @@ export function resetShelfForTests(): void {
 	shelf.clear();
 	vaultText.clear();
 	openedText.clear();
+	awaited.clear();
 	unmarked.clear();
 	shelfVault = 'unknown';
 	bootSeeded = false;
@@ -1175,7 +1190,9 @@ export function deckMetaFor(id: string): string {
  */
 export function deckSourceFor(deck: StudioDeck): string {
 	const stored = loadSource(deck.id);
+	const waited = deckLoaded(deck.id) && awaited.delete(deck.id);
 	if (stored != null) {
+		if (waited) acceptDeckText(deck.id, stored); // the editor shows it from here on, so its next save starts from it
 		if (openedText.has(deck.id)) openedText.set(deck.id, stored); // opened again, over what its key holds now
 		return stored;
 	}

@@ -15,7 +15,7 @@ import { DECKS, deckSource } from './decks';
 import { LIBRARY_SCOPE, type NewMedia, saveMedia } from './media-store';
 import { pinStudioVault } from './media-vault';
 import { BACKED_UP_KEY, BACKUP_PATH, MAX_DEAD_ATTEMPTS } from './media-vault-move';
-import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, stageDeckDelete, stagedDecks } from './studio-store';
+import { BOOT_SRC_LS, clearAllDecks, DECK_DIRECTION_KEY, deckLoaded, deckMetaFor, deckSourceFor, decksReady, deckVaultSettled, loadCheckpoints, loadDeckList, loadSource, onDeckMerged, onSourceWriteError, purgeDeckDelete, resetShelfForTests, restoreDeckDelete, SRC_PREFIX, saveActiveDeck, saveCheckpoint, saveSource, shelfInternals, sourceToOpen, stageDeckDelete, stagedDecks, textAwaited } from './studio-store';
 
 const mem = installMemoryStorage();
 
@@ -465,9 +465,9 @@ describe('two tabs on a built-in deck that was never saved (#4603)', () => {
 	/** This tab opens `deck` as the shell does, with the vault read and the deck never saved. */
 	async function openHere(deck = welcome): Promise<string> {
 		saveActiveDeck(deck.id, 0);
-		const shown = deckSourceFor(deck);
+		const shown = sourceToOpen(deck);
 		await decksReady();
-		return shown;
+		return textAwaited(deck.id) ? deckSourceFor(deck) : shown;
 	}
 	/** The other tab's save, through a second handle on this vault, marked in the shared index first as a real tab does. */
 	async function twoTabs(name: string, run: (tabB: DeckVault) => Promise<void>) {
@@ -2301,5 +2301,67 @@ describe('a built-in deck reaches Deleted (Pentimento §5, the owner\'s pick "2A
 		await decksReady();
 		stageDeckDelete('welcome');
 		expect(stagedDecks()).toEqual([]);
+	});
+});
+
+// A deck opened before its text is here (#4725): on main a starter stood in for it, and the starter was saved over it.
+describe('a deck that opens before its text', () => {
+	const entry = () => loadDeckList().find((d) => d.id === 'deck-a') as Parameters<typeof sourceToOpen>[0];
+	/** Deck A in the vault, then a page with no start copy of it, its vault not read yet. */
+	async function bootWithoutCopy() {
+		seedLegacy();
+		await moveDecksIntoVault({ pack: pack('today') });
+		await deckVaultSettled();
+		reload();
+		mem.delete(BOOT_SRC_LS);
+		vi.spyOn(console, 'warn').mockImplementation(() => {});
+	}
+	/** The open deck's own save, as use-local-save.ts makes it. */
+	const fromShell = (source: string) => saveSource('deck-a', source, { fromShell: true });
+	afterEach(() => vi.restoreAllMocks());
+
+	it('opens as waiting, and its saves are refused until the editor has taken the text', async () => {
+		await bootWithoutCopy();
+		expect(sourceToOpen(entry())).toBe('');
+		expect(textAwaited('deck-a')).toBe(true);
+		await decksReady();
+		// The text is on the shelf now, and the editor still shows none of it: the save that lost the deck.
+		expect(deckLoaded('deck-a')).toBe(true);
+		expect(fromShell('x')).toBe(false);
+		expect(deckSourceFor(entry())).toBe(deckA);
+		expect(textAwaited('deck-a')).toBe(false);
+		expect(fromShell(`${deckA}- three\n`)).toBe(true);
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(`${deckA}- three\n`);
+	});
+
+	it('a vault that cannot be read leaves it waiting, and nothing is saved', async () => {
+		await bootWithoutCopy();
+		sourceToOpen(entry());
+		const list = vi.spyOn(DeckVault.prototype, 'readAll').mockRejectedValue(new Error('unreadable'));
+		await expect(decksReady()).rejects.toThrow('unreadable');
+		list.mockRestore();
+		expect(deckLoaded('deck-a')).toBe(false);
+		expect(fromShell('x')).toBe(false);
+		await deckVaultSettled();
+		expect(await text(deckPath('deck-a'))).toBe(deckA);
+	});
+
+	it('a deck the vault has no file for opens on its starter, ready to edit', async () => {
+		await bootWithoutCopy();
+		const deck = entry();
+		sourceToOpen(deck);
+		await vault.remove(deckPath('deck-a'));
+		await vault.list('.feybon/decks/deck-a', { recursive: true }).then((all) => Promise.all(all.map((e) => vault.remove(e.path))));
+		await decksReady();
+		const opened = deckSourceFor(deck);
+		expect(textAwaited('deck-a')).toBe(false);
+		expect(fromShell(`${opened}\nmore\n`)).toBe(true);
+	});
+
+	it('a deck already in this browser never waits', () => {
+		seedLegacy();
+		expect(sourceToOpen(entry())).toBe(deckA);
+		expect(textAwaited('deck-a')).toBe(false);
 	});
 });
