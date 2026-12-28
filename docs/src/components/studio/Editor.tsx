@@ -200,8 +200,9 @@ const noLeadingBom = EditorState.transactionFilter.of((tr) => {
 	return [tr, { changes: { from: 0, to: 1 }, sequential: true }];
 });
 
-/** What a superseded lint pass returns: it never settles, so CodeMirror never dispatches it (see `buildLint`). */
-const NEVER_LINT: Promise<Diagnostic[]> = new Promise(() => {});
+/** What a superseded lint pass returns: it never settles, so CodeMirror never dispatches it (see `buildLint`). A NEW promise
+ *  each time: CodeMirror waits on it holding the editor state it linted, and one shared promise kept all of those (#4609). */
+const neverLint = (): Promise<Diagnostic[]> => new Promise(() => {});
 
 function makeLinter(known: Set<string>, report?: (view: EditorView, findings: Array<{ autofixable?: boolean }>) => void) {
 	return linter((view): Diagnostic[] => {
@@ -811,7 +812,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					// it ran before the slide on a phone (Studio performance audit, PR #2868). Later passes find it cached.
 					if (!lintCoreNow()) await firstSlideShown;
 					const core = lintCoreNow() || (await loadLintCore());
-					if (stale()) return NEVER_LINT;
+					if (stale()) return neverLint();
 					if (!core) {
 						reportLint(view, null); // the kernel never arrived — no answer, which is not "clean"
 						return [];
@@ -838,7 +839,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					}
 					// A newer pass replaced this one, or the text moved on while it ran: its answer is for a stale
 					// text, and CodeMirror runs a pass for the new one.
-					if (stale() || 'superseded' in off || view.state.doc !== asked.doc) return NEVER_LINT;
+					if (stale() || 'superseded' in off || view.state.doc !== asked.doc) return neverLint();
 					try {
 						if ('threw' in off) throw new Error(off.threw);
 						findings = 'fallback' in off ? core.lintTextWith(doc, vocabSets) : off.findings;
@@ -911,7 +912,7 @@ export const Editor = React.forwardRef<EditorHandle, {
 					if (thin.length || photoWanted) {
 						// A chunk that will not load (offline after a deploy) must not take the editor's diagnostics with it.
 						const fix = await import('./thin-card-fix').catch(() => null);
-						if (stale()) return NEVER_LINT;
+						if (stale()) return neverLint();
 						if (fix) {
 							const text = docString(view.state.doc);
 							fix.attachInkFixes(

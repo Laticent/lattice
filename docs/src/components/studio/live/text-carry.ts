@@ -1,6 +1,8 @@
 // The shared text's latest changes, so an edit made on an older text reaches the newest one BY POSITION. Searching for the
 // words around it (text-rebase.ts) can find the wrong place, or none.
 
+import { unsliced } from '@/lib/filo/patch';
+
 /** One replacement: `insert` in place of the characters from `from` to `to`. */
 export type Span = { from: number; to: number; insert: string };
 /** A Yjs text delta: the exact change from one shared text to the next. */
@@ -35,7 +37,7 @@ export function editOf(a: string, b: string): Span | null {
 	}
 	if (p > 0 && (isLowHalf(a, p) || isLowHalf(b, p))) p--;
 	if (s > 0 && (isLowHalf(a, a.length - s) || isLowHalf(b, b.length - s))) s--;
-	return { from: p, to: a.length - s, insert: b.slice(p, b.length - s) };
+	return { from: p, to: a.length - s, insert: unsliced(b.slice(p, b.length - s)) }; // the shared text keeps it all session
 }
 
 /** A delta as single insertions and deletions, each placed in the text the ones before it left. */
@@ -168,8 +170,9 @@ export class TextCarry {
 	}
 
 	/**
-	 * The Studio has drawn `text`, so nothing older than the text before it is still in use. A text that came back (a letter typed, then deleted)
-	 * counts as its FIRST time: the texts in between can still have a render to come (#4614).
+	 * The Studio has drawn `text`. The one it drew before is kept too: a pane can take a draw to follow. A text that came
+	 * back (a letter typed, then deleted) counts as its FIRST time: the texts in between can still have a render to come
+	 * (#4614).
 	 */
 	drawn(text: string): void {
 		const at = this.first(text);

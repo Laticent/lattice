@@ -101,6 +101,21 @@ export async function storedDecks(page: Page): Promise<Record<string, string>> {
 /** The open deck's id, from the Studio's own record of it. */
 export const activeId = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('feybon-studio-active') ?? 'null')?.deckId as string | undefined);
 
+/** This tab has the built-in deck `id` open, its vault is ready, and nothing ever saved the deck: no mark in the index, no
+ *  file in the vault, no key. A test about a never-saved deck says so first, or it could pass on a saved one. */
+export async function neverSaved(page: Page, id: string): Promise<void> {
+	expect(await activeId(page)).toBe(id);
+	// The shelf is built from the vault: the e2e hook deck-shelf-io `hydrate` adds as it ends. Before that, an edit goes to
+	// the deck's localStorage key and is moved in later, a different path from the one these tests are about.
+	await page.waitForFunction(() => typeof (window as unknown as { __feybonDropFromShelf?: unknown }).__feybonDropFromShelf === 'function');
+	const marked = await page.evaluate((deck) => {
+		const index = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]') as { id: string; vault?: true }[];
+		return !!index.find((e) => e.id === deck)?.vault;
+	}, id);
+	expect(marked, `${id} is marked as saved in the vault`).toBe(false);
+	expect(Object.keys(await storedDecks(page))).not.toContain(`Decks/${id}.md`);
+}
+
 /** The SHA-256 of the editor's text, the way the vault hashes a deck file. */
 async function editorSha(page: Page): Promise<string> {
 	const text = await deckEditorText(page);

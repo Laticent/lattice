@@ -133,7 +133,7 @@ Tab completion for bash, zsh, fish and PowerShell is one line, for example
 lists the line for each shell.
 
 Need a portable bundle for someone who renders with Marp? The docs-site
-**Studio**'s **Export to Marp** (also available via `npm run export:marp`)
+**Studio**'s **Export to Marp** (or `npm run export:marp` in a clone of this repository)
 produces a self-contained `.zip`. That bundle
 is the only Marp interop surface; Feybon itself never renders through Marp.
 
@@ -145,7 +145,7 @@ The package also exposes these named entry points:
 | `@laticent/feybon/default/min` | `dist/feybon-default-min.css` | minified zero-config default, for production or a CDN |
 | `@laticent/feybon` (`.`) | `lib/engine/index.mjs` (`main`: `lib/engine/index.js`) | the **canonical render kernel** (`render()` + the transform pipeline) — for embedding the engine directly (HARD RULE #1: this is the source of truth all render paths share). An ES module: `import { render } from '@laticent/feybon'` names each export, and `require('@laticent/feybon')` returns the same engine object in Node 22.17+. Known limits: [Use the engine from code](https://feybon.com/getting-started/#use-the-engine-from-code) |
 | `@laticent/feybon/runtime` | `dist/feybon-runtime.js` | the preview / web-export runtime transforms |
-| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in (no inline source map). **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
+| `@laticent/feybon/runtime/min` | `dist/feybon-runtime-min.js` | minified runtime — production / CDN drop-in. **Not self-sufficient:** ship `dist/feybon-dagre-min.js` beside it (see [Embed in a browser](#embed-in-a-browser)) |
 | — | `dist/feybon-dagre-min.js` | the graph-layout engine for a state chart that BRANCHES. Load it *before* the runtime. Its absence is silent on the slide — the chart draws its branches as skips on the reading-order grid a chain uses |
 | `@laticent/feybon/css` | `dist/feybon.css` | the engine bundle — **palette-blind** (layouts only, no color tokens) |
 | `@laticent/feybon/css/min` | `dist/feybon-min.css` | minified engine bundle (Marp `@theme`/`@size` directives preserved) |
@@ -160,8 +160,9 @@ The package also exposes these named entry points:
 The `-min` variants are byte-for-byte render-faithful to their unminified
 siblings — the CSS minifier preserves Marp's directive comments, so a
 minified bundle still registers as a palette. Pick the unminified files for
-debugging (the CLI/runtime carry source maps; the CSS keeps comments) and
-the `-min` files for production / CDN delivery.
+debugging (the CLI and runtime keep their function names and a comment naming
+each source file; the CSS keeps its comments) and the `-min` files for
+production / CDN delivery.
 
 **The default palette is cuoio** (warm leather/cream). In a deck,
 `palette: cuoio` selects it; with no palette chosen, decks render against the
@@ -370,8 +371,8 @@ placed after the runtime arrives too late. Omitting `feybon-dagre-min.js` is the
 quiet one: a state chart still draws, but one that BRANCHES falls back to the
 reading-order grid a chain uses, drawing each branch as a skip — which looks like a
 deliberate layout rather than a missing asset.
-The runtime says so on the console. Decks exported by Feybon (`--format marp`, the
-marp kit) carry all three automatically.
+The runtime says so on the console. The Studio's Export to Marp and
+the Marp kit carry all three automatically.
 
 Both engines are vendored, not fetched: this snippet used to point Mermaid at
 jsdelivr, which is the CDN dependency

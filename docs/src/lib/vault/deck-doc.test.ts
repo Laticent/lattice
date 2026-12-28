@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { flat, heapHeld } from '../heap-held.test-helper';
 import { adoptOutside, applyLineDiff, clientIdFor, compactDoc, DECK_TEXT, deckDoc, docText, encodeDoc, hasPending, headOf, holds, lineDiff, loadDoc, localSave, spliceTo, textAt, threeWayText } from './deck-doc';
 
 const SEED = Number(process.env.DECK_DOC_SEED ?? 20261128) >>> 0;
@@ -378,5 +379,25 @@ describe('compaction (§6.4): one lossless base, never a pending update', () => 
 		const { base, ups } = history();
 		expect(holds([base], ups[0].bytes)).toBe(false);
 		expect(holds([], ups[0].bytes)).toBe(false);
+	});
+});
+
+describe('what an open deck doc keeps in memory', () => {
+	// `applyLineDiff` ends in `spliceTo` only for a trailing-line edge case, so each is measured on its own.
+	it.each([
+		['applyLineDiff', applyLineDiff],
+		['spliceTo', (ytext: Y.Text, _from: string, to: string) => spliceTo(ytext, to)],
+	] as const)('%s keeps the lines each save changed, not the deck each save came from', (_name, write) => {
+		const lines = Array.from({ length: 20_000 }, (_, i) => `- point ${i}, which says something at length`);
+		const d = withText(1, lines.join('\n'));
+		const ytext = d.getText(DECK_TEXT);
+		const before = heapHeld();
+		for (let k = 0; k < 30; k++) {
+			const from = ytext.toString();
+			lines[k * 600] = `- point ${k}, which now says something else`;
+			write(ytext, from, flat(lines.join('\n')));
+		}
+		expect(heapHeld() - before).toBeLessThan(10); // MB: 30 decks are 25 MB or more
+		expect(ytext.toString()).toBe(lines.join('\n'));
 	});
 });

@@ -88,10 +88,12 @@ const BUILD_OPTIONS = {
   // An ES build is scope-hoisted and its top-level names (`info`, `view`, …) made esbuild rename same-named locals
   // across the bundle, including functions an export ships as `toString()` source (tools/lib/lastra-closure.js).
   plugins: [lastraClosure(), inlineWorkspaceLibs()],
-  // Inlined source map so a single committed file carries debugging info
-  // without a sidecar .map artifact. esbuild is deterministic, so identical
-  // sources rebuild byte-for-byte — the --check diff relies on that.
-  sourcemap: 'inline',
+  // No source map (#4586). Inline, it was three quarters of the file, about 7.5 MB of the npm download, and added
+  // about 0.2 s to every run. Node reads it only under `--enable-source-maps`. The bundle is not minified, so a
+  // stack trace names the real function, and esbuild's `// lib/…` line above each module names its source file.
+  // The installed-package test fails on an inline map in the tarball.
+  // esbuild is deterministic: identical sources rebuild byte for byte, which the --check diff relies on.
+  sourcemap: false,
   minify: false,
   legalComments: 'inline',
   // The CLI hashbang lives at the top of the source entry; esbuild preserves
@@ -123,11 +125,7 @@ async function buildOnce(outFile, minFile) {
 
 async function main() {
   if (check) {
-    // esbuild encodes inline-sourcemap source paths RELATIVE TO the outfile,
-    // so a tmp build in /tmp would diff against the committed file purely on
-    // path encoding even when the JS is identical. Writing the tmp beside the
-    // real output keeps that encoding stable so the diff reports only real
-    // drift. (Same caveat as tools/build-runtime.js.)
+    // Written beside the real output, under a name .gitignore covers in case the check is killed.
     const tmp = `${OUT_FILE}.check.tmp`;
     const minTmp = `${MIN_FILE}.check.tmp`;
     let exitCode = 0;

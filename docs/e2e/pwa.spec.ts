@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PROBE_HEADER, serveDist } from './serve-dist';
+import { cutNetwork, PROBE_HEADER, serveDist, workerInControl } from './serve-dist';
 
 // PWA surface: no page links the manifest (the Studio origin does), the manifest is valid, the service worker activates
 // on the built site, and offline navigation is served from the runtime cache.
@@ -44,11 +44,7 @@ test('service worker activates and serves navigation offline', async ({ page }) 
 	const { server, origin } = await serveDist();
 	try {
 		await page.goto(`${origin}/`);
-		await page.evaluate(() => navigator.serviceWorker.ready);
-		// clients.claim() races the assertion — poll until this page is controlled.
-		await expect
-			.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)))
-			.toBe(true);
+		await workerInControl(page);
 
 		// A CONTROLLED navigation is what populates the page cache (the first
 		// load ran before the worker claimed the page), and the cache write is
@@ -66,8 +62,7 @@ test('service worker activates and serves navigation offline', async ({ page }) 
 			.toBe(true);
 
 		// Real offline: no server at all.
-		server.closeAllConnections();
-		await new Promise<void>((resolve) => server.close(() => resolve()));
+		await cutNetwork(server);
 
 		// Visited page → served from the runtime cache.
 		await page.reload();
@@ -91,8 +86,7 @@ test('content-hashed assets are served cache-first; non-hashed stay stale-while-
 	const { server, origin, probes } = await serveDist();
 	try {
 		await page.goto(`${origin}/`);
-		await page.evaluate(() => navigator.serviceWorker.ready);
-		await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+		await workerInControl(page);
 		// A controlled reload populates the ASSETS cache (deferred via waitUntil).
 		await page.reload();
 

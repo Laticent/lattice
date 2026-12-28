@@ -80,6 +80,10 @@ export function TermsEditor({
 	lang?: string;
 }) {
 	const [rows, setRows] = React.useState<Row[]>(() => toRows(terms));
+	const rowsRef = React.useRef(rows);
+	rowsRef.current = rows;
+	// The rows as the deck has them. A row that is not one of these holds words not saved yet.
+	const saved = React.useRef(rows);
 	const [playing, setPlaying] = React.useState<string | null>(null);
 	const [note, setNote] = React.useState<string | null>(null);
 	// Re-seed on a CONTENT change (deck switch, an AI edit) — keyed on the content, not the Map
@@ -99,13 +103,20 @@ export function TermsEditor({
 			return;
 		}
 		lastSig.current = sig;
-		setRows(toRows(terms));
+		// A row with words not saved yet stays, over the deck's row for the same term.
+		const unsaved = rowsRef.current.filter((r) => !saved.current.includes(r));
+		const termOf = (r: Row) => (saved.current.find((s) => s.id === r.id) ?? r).term;
+		const fresh = toRows(terms).map((f) => ({ ...f, id: unsaved.find((r) => termOf(r) === f.term)?.id ?? f.id }));
+		const byId = new Map([...fresh, ...unsaved].map((r) => [r.id, r]));
+		saved.current = fresh;
+		setRows([...byId.values()]);
 		setSeed(deck);
 	}, [sig, terms, deck]);
 
 	const commit = (next: Row[]) => {
 		const entries = termsFromRows(next);
 		const nextSig = signature(entries);
+		saved.current = next.filter((r) => termsFromRows([r]).length);
 		// A row still being filled in (no field yet) changes nothing on disk, so it writes nothing.
 		if (nextSig === lastSig.current) return;
 		lastSig.current = nextSig;

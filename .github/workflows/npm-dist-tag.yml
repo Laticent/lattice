@@ -1,0 +1,121 @@
+name: Set npm dist-tag
+
+# Dispatch only: point an npm dist-tag at a version that is already on npm, for one publish-set package or
+# for the engine group (@laticent/feybon, feybon, faybon). RELEASE.md, "Moving a dist-tag".
+#
+# Why it exists: Release (publish) puts a release candidate under `next` and never moves `latest`. The
+# owner ruled on 2026-12-27 ("people should be getting rc2", then "Automate it") that pointing `latest` at
+# a candidate is an explicit, separate step a person starts here, reusable for every later release. It
+# reverses RELEASE.md's "we never point latest at the candidate ourselves" (#3518) for that case only.
+#
+# tools/npm-dist-tag.js holds the logic and every guard: a semver version, a tag npm accepts (no range), the
+# version on npm for EVERY target before any write, no rollback without allow_downgrade, then a re-read of
+# the dist-tags after each add. A tag already in place is a no-op. `dry_run` defaults on and prints exactly
+# what would run. The package list must equal PUBLISH_SET plus all-engine-group
+# (test/unit/tools/npm-dist-tag.workflow.test.js), so a new package can't be forgotten.
+#
+# No `git push`, no `npm ci`, nothing written to the repository.
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: 'Package, or all-engine-group (@laticent/feybon, feybon, faybon)'
+        type: choice
+        default: all-engine-group
+        options:
+          - '@laticent/feybon'
+          - '@laticent/battuta'
+          - '@laticent/cadenza'
+          - '@laticent/calco'
+          - '@laticent/cartiglio'
+          - '@laticent/fluido'
+          - '@laticent/lastra'
+          - '@laticent/lente'
+          - '@laticent/mosaico'
+          - '@laticent/ordito'
+          - '@laticent/segno'
+          - '@laticent/segno-languages'
+          - '@laticent/squadra'
+          - '@laticent/trama'
+          - 'feybon'
+          - 'faybon'
+          - 'all-engine-group'
+      version:
+        description: 'Version already on npm, e.g. 1.0.0-rc.2'
+        type: string
+        required: true
+      tag:
+        description: 'dist-tag to point at the version'
+        type: string
+        default: latest
+      dry_run:
+        description: 'Print what would change and change nothing'
+        type: boolean
+        default: true
+      allow_downgrade:
+        description: 'Allow moving the tag to a LOWER version (a rollback)'
+        type: boolean
+        default: false
+
+# Its own group, NOT `release`: GitHub keeps one pending run per group, and a new one cancels the
+# pending one, so joining `release` could cancel a Release (publish) queued behind Release (prepare).
+# Running beside a publish is safe: this moves a tag only to a version already on npm, and the tool
+# re-reads each tag right before moving it, stopping if a release moved it since the plan.
+concurrency:
+  group: npm-dist-tag
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  # Not used today: the npm token is the credential. npm 11.21+ can run `npm dist-tag` over OIDC once each
+  # package's trusted publisher admits this workflow (RELEASE.md, trusted publishing); this keeps the job ready.
+  id-token: write
+
+env:
+  # A stalled checkout fetch aborts after 60 s under 1 KB/s and actions/checkout retries it
+  # (engineering/gotchas/ci.md, "A checkout sits in Fetching the repository for ten minutes").
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  dist-tag:
+    runs-on: ubuntu-24.04
+    # NPM_TOKEN lives only in this environment, which admits only main (release-publish.yml says why).
+    environment: automation
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      # The pin release-publish.yml uses (a test keeps them equal).
+      - name: Upgrade npm
+        run: |
+          npm install --global npm@11.21.3
+          npm --version
+
+      # Inputs reach the shell only through env, never interpolated into the script. The token is set on
+      # this step alone; nothing prints it, and setup-node's .npmrc reads it from the environment.
+      - name: Set the dist-tag
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          ALLOW_DOWNGRADE: ${{ inputs.allow_downgrade }}
+        # The log keeps the ::error:: annotations; the summary gets the same lines, refusals included, fenced.
+        run: |
+          set -uo pipefail
+          args=(--package "$PACKAGE" --version "$VERSION" --tag "$TAG")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          if [ "$ALLOW_DOWNGRADE" = "true" ]; then args+=(--allow-downgrade); fi
+          status=0
+          node tools/npm-dist-tag.js "${args[@]}" > dist-tag.log 2>&1 || status=$?
+          cat dist-tag.log
+          { echo '```'; cat dist-tag.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

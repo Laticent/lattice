@@ -8,6 +8,9 @@ summary: feybon-runtime.js becomes an esbuild bundle output that inlines the sha
 Date: 2026-05-17 (follow-up to the shared-transformer-registry pilot)
 Branch: `claude/shared-transformer-library-Qv38u`
 
+> **Since 2026-12-27 (#4586)** the bundle carries no inline source map. The parts below about the map's size and its path
+> encoding are history; see `2026-11-19-bundle-legibility-and-slimming.md`, row 1.2.
+
 ## What changed
 
 `feybon-runtime.js` is now an **esbuild bundle output**, not a

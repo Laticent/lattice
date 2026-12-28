@@ -102,4 +102,19 @@ describe('TermsEditor', () => {
 		fireEvent.click(screen.getByRole('button', { name: /silence CRO/i }));
 		expect(onChange.mock.calls.at(-1)?.[1]).toBe('deck 2+saved');
 	});
+
+	it('keeps words not saved yet when terms arrive from elsewhere, and saves them beside those', () => {
+		const onChange = vi.fn((_: unknown, on: string) => on);
+		const editor = (t: ReturnType<typeof map>, deck: string) => <TermsEditor terms={t} deck={deck} onChange={onChange} />;
+		const { rerender } = render(editor(map({ CRO: { expansion: 'chief revenue officer' }, ARR: { expansion: 'recurring' } }), 'deck 1'));
+		const says = () => screen.getAllByLabelText('Say it as') as HTMLInputElement[];
+		fireEvent.change(says()[0], { target: { value: 'see row' } });
+		fireEvent.click(screen.getByRole('button', { name: /add term/i })); // a row with nothing in it yet
+		rerender(editor(map({ GTM: { expansion: 'go to market' }, CRO: { expansion: 'chief revenue officer' } }), 'deck 2')); // GTM added, ARR removed
+		expect(says().map((i) => i.value)).toEqual(['', 'see row', '']);
+		fireEvent.blur(says()[1]);
+		expect(onChange).toHaveBeenCalledExactlyOnceWith([['GTM', { expansion: 'go to market' }], ['CRO', { expansion: 'chief revenue officer', pronounce: 'see row' }]], 'deck 2');
+		rerender(editor(map({ GTM: { expansion: 'go to market' } }), 'deck 3')); // saved words follow the deck
+		expect(says()).toHaveLength(2);
+	});
 });
