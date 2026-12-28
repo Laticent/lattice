@@ -1,0 +1,80 @@
+async function runSaveProbe(id) {
+	const s = `/session/${id}`;
+	const cap = { timeoutMs: 60000 };
+	const home = await wd('GET', `${s}/window`);
+	const run = async (body) => {
+		const r = await wd('POST', `${s}/execute/sync`, { script: `try { return { v: (() => { ${body} })() }; } catch (e) { return { error: String(e) }; }`, args: [] }, cap);
+		if (r?.error) throw new Error(r.error);
+		return r?.v;
+	};
+	const front = (handle) => wd('POST', `${s}/window`, { handle }, cap);
+	let shotName = '';
+	const d = {
+		run,
+		front,
+		newTab: async () => (await wd('POST', `${s}/window/new`, { type: 'tab' }, cap)).handle,
+		// Started from the page, so the driver never waits for the load: the next tab opens beside it.
+		go: async (h, url) => { await front(h); await run(`setTimeout(() => { location.href = ${JSON.stringify(url)}; }, 0); return 1;`); },
+		reload: async () => {
+			await run('window.__old = 1; setTimeout(() => location.reload(), 0); return 1;');
+			for (let i = 0; i < 480; i++) { if (await run('return window.__old !== 1;').catch(() => false)) return; await sleep(250); }
+			throw new Error('NOT STARTED: the reload never answered');
+		},
+		turn: async (sideways) => {
+			const is = async () => (await run('return innerWidth > innerHeight;').catch(() => !sideways)) === sideways;
+			if (await is()) return; // the menu turns the phone from how it is held now, so never ask twice
+			const tries = [['Rotate Left', 123], ['Rotate Right', 124]][sideways ? 0 : 1];
+			execFileSync('open', ['-a', 'Simulator', '--args', '-CurrentDeviceUDID', UDID], { timeout: 30000 });
+			await sleep(3000);
+			const say = [
+				`tell application "System Events" to tell process "Simulator" to click menu item "${tries[0]}" of menu 1 of menu bar item "Device" of menu bar 1`,
+				`tell application "System Events" to key code ${tries[1]} using command down`,
+			];
+			const notes = [];
+			for (const line of say) {
+				try {
+					execFileSync('osascript', ['-e', 'tell application "Simulator" to activate', '-e', 'delay 1', '-e', line], { timeout: 30000, stdio: ['ignore', 'pipe', 'pipe'] });
+				} catch (e) { notes.push(String(e.stderr || e.message).trim().slice(0, 160)); continue; }
+				for (let i = 0; i < 40; i++) { if (await is()) { console.log(`TURN ${sideways ? 'sideways' : 'upright'}`); return; } await sleep(500); }
+				notes.push('ran, the page did not turn');
+			}
+			throw new Error(`the phone did not turn: ${notes.join('; ')}`);
+		},
+		close: async (h) => { await front(h); await wd('DELETE', `${s}/window`, undefined, cap); await front(home); },
+		shot: async (end = '') => deviceShot(`${shotName}${end}`),
+	};
+	// The branch's cases, most telling first, and one control on main: there the planted files must cut the deck.
+	const PLAN = (process.env.PLAN || 'main:windows windows short tabs sync use use-turned windows-turned short-turned sync-turned use use-turned').split(' ');
+	const PORTS = { branch: 4501, main: 4601, sync: 4701 };
+	const CLAIM = { use: 6, windows: 1, tabs: 1, short: 3, sync: 7 };
+	const rows = [];
+	const seen = {};
+	const t0 = Date.now();
+	const BUDGET = Number(process.env.BUDGET_S || 1800) * 1000;
+	let info = {};
+	for (const entry of PLAN) {
+		const main = entry.startsWith('main:');
+		const kind = entry.replace('main:', '');
+		const pool = main ? 'main' : kind.startsWith('sync') ? 'sync' : 'branch';
+		seen[entry] = (seen[entry] ?? 0) + 1;
+		const name = `${entry.replace(':', ' ')} ${seen[entry]}`;
+		const claim = CLAIM[kind.replace('-turned', '')];
+		if (Date.now() - t0 > BUDGET) { rows.push({ name, main, claim, ok: false }); console.log(`CASE FAIL claim ${claim} ${name} | not run: out of time`); continue; }
+		shotName = name.replaceAll(' ', '-');
+		await front(home).then(() => d.turn(false)).catch((e) => console.log(`TURN the phone is not upright before ${name}: ${String(e.message || e).slice(0, 200)}`));
+		const c0 = Date.now();
+		const base = `http://localhost:${PORTS[pool]++}`;
+		const next = pool === 'sync' ? `http://localhost:${PORTS.sync++}` : '';
+		const r = await saveCase(d, { base, next, kind, startMs: Number(process.env.START_MS || 180000) });
+		// The control passes only when main opened the deck whole and its first save dropped lines.
+		const ok = main ? !r.ok && r.steps.some((s) => s.startsWith('opened: whole')) && /^after the first save: NOT WHOLE; the editor shows (0,){11}1; the vault differs at /.test(r.error ?? '') : r.ok;
+		rows.push({ name, main, claim, ...r, ok });
+		info = { ua: r.ua ?? info.ua, width: r.w ?? info.width };
+		console.log(`CASE ${ok ? 'ok  ' : 'FAIL'} claim ${claim} ${name}${main ? ' (control: main must cut the deck)' : ''} | ${Math.round((Date.now() - c0) / 1000)} s; ${r.w}x${r.h}; ${r.backing ?? 'no vault read'}; ${r.steps.join('; ')}${r.error ? `; ${r.error}` : ''}`);
+		await front(home).catch(() => {});
+	}
+	for (const c of [1, 3, 6, 7]) { const of = rows.filter((r) => r.claim === c); console.log(`VERDICT claim ${c}: ${of.length && of.every((r) => r.ok) ? 'PASS' : 'NOT PROVEN'}, ${of.filter((r) => r.ok).length} of ${of.length} cases${c === 1 ? ' (one is the control)' : ''}`); }
+	const failed = rows.filter((r) => !r.ok);
+	console.log(`VERDICT ${failed.length ? 'NOT CLEAN' : 'CLEAN'}: ${rows.length - failed.length} of ${rows.length} cases, ${Math.round((Date.now() - t0) / 1000)} s`);
+	return { ok: failed.length === 0, error: failed.map((x) => x.name).join('; ') || undefined, ...info, steps: rows.map((r) => ({ name: r.name, pass: r.ok, detail: [...(r.steps ?? []), r.error ?? ''].join('; ') })), rows };
+}

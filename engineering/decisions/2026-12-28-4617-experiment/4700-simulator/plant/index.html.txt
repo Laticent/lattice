@@ -1,0 +1,1 @@
+<!doctype html><meta charset="utf-8"><title>Plant</title><p id="s">waiting</p><script type="module" src="./plant.ts"></script>

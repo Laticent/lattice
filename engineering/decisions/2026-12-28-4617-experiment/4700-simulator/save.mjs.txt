@@ -1,45 +1,41 @@
-// #4700 on a phone: one tab saves, closes, reopens, reloads, deletes the deck, undoes that and types again. `d` is the driver:
-// newTab() -> handle, front(handle), go(handle, url), reload(), turn(sideways), close(handle), run(source) -> value of a
-// function body run in the tab in front.
+// #4700 on a phone, claims 1, 3, 6 and 7. `d` is the driver: newTab() -> handle, front(handle), go(handle, url), reload(),
+// turn(sideways), close(handle), shot(end), run(source) -> value of a function body run in the tab in front.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const WORDS = ['FIRST', 'SECOND', 'THIRD'];
+const J = JSON.stringify;
 const PAGE = `
 const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility === 'visible' && !e.closest('[inert]');
 const doc = () => [...document.querySelectorAll('.ProseMirror')].find(shown);
-const count = (t) => ${JSON.stringify(WORDS)}.map((w) => t.split(w).length - 1).join(',') + (t.split('The room gets it').length === 2 ? '' : ',BODY');
+const button = (re) => [...document.querySelectorAll('button, [role="menuitem"]')].find((e) => shown(e) && re.test(e.ariaLabel ?? e.textContent));
 `;
-const LOOK = `${PAGE} const e = document.getElementById('studio-ssr-shell'); const live = document.readyState !== 'loading' && (!e || !!e.dataset.handoff);
+const LOOK = (heads) => `${PAGE} const e = document.getElementById('studio-ssr-shell'); const live = document.readyState !== 'loading' && (!e || !!e.dataset.handoff);
 	if (live && !doc()) [...document.querySelectorAll('[aria-label="Compose \\u2014 rich editor"]')].find(shown)?.click();
-	return { ready: live && !!doc() && doc().querySelectorAll('h1,h2').length > 3, w: innerWidth, h: innerHeight, at: Math.round(performance.now()), ua: navigator.userAgent };`;
+	return { ready: live && !!doc() && doc().querySelectorAll('h1,h2').length >= ${heads}, w: innerWidth, h: innerHeight, at: Math.round(performance.now()), ua: navigator.userAgent };`;
 const CARET = (nth) => `${PAGE} const pm = doc(); pm.focus(); const s = getSelection(); s.selectAllChildren(pm.querySelectorAll('h1,h2')[${nth}]); s.collapseToEnd(); return pm.contains(s.anchorNode);`;
-const LETTER = (c) => `document.execCommand('insertText', false, ${JSON.stringify(c)}); return 1;`;
-const TEXT = `${PAGE} return [...doc().querySelectorAll('h1,h2,h3,h4,p,li,td,th,pre')].filter((e) => e.isContentEditable).map((e) => e.textContent).join('\\n');`;
-const COUNT = `${PAGE} return doc() ? count(doc().textContent) : null;`;
-// The deck is in the vault: its own key is gone and the start copy holds the word.
-const SAVED = (w) => `const ls = Object.keys(localStorage); return !ls.some((k) => k.startsWith('feybon-studio-src-') && localStorage.getItem(k).includes(${JSON.stringify(w)})) && (localStorage.getItem('feybon-studio-boot-src') ?? '').includes(${JSON.stringify(w)});`;
-
+const LETTER = (c) => `document.execCommand('insertText', false, ${J(c)}); return 1;`;
+// The editor's text without its labels. A line inside one paragraph is a break there, so words are counted, not lines.
+const TEXT = `${PAGE} if (!doc()) return null; const c = doc().cloneNode(true); for (const x of c.querySelectorAll('[contenteditable="false"]')) x.remove(); for (const x of c.querySelectorAll('br')) x.replaceWith('\\n'); return [...c.querySelectorAll('h1,h2,h3,h4,p,pre,td,th')].map((e) => e.textContent).join('\\n');`;
+const SAVED = (w) => `const ls = Object.keys(localStorage); return !ls.some((k) => k.startsWith('feybon-studio-src-') && localStorage.getItem(k).includes(${J(w)})) && (localStorage.getItem('feybon-studio-boot-src') ?? '').includes(${J(w)});`;
 // A phone held sideways shows the slide alone, with no editor (by design): ready means the deck's slide is drawn.
-const SLIDE = `const f = document.querySelector('[aria-label="Live deck preview"] iframe.live'); return innerWidth > innerHeight && !!f?.contentDocument?.querySelector('section')?.textContent.includes('FIRST');`;
+const SLIDE = (w) => `const f = document.querySelector('[aria-label="Live deck preview"] iframe.live'); return innerWidth > innerHeight && !!f?.contentDocument?.querySelector('section')?.textContent.includes(${J(w)});`;
 
-// The deck's own file and its base files, read from the vault's storage and not from the start copy. The answer is left on the
-// page for the next look, so nothing here depends on the driver waiting for a promise.
+// The deck's own file and the files behind it, read from the vault's storage and not from the start copy. The answer is left on
+// the page for the next look, so nothing here depends on the driver waiting for a promise.
 const ASK = (id) => `window.__vault = null; (async () => {
 	const open = (name) => new Promise((ok, no) => { const q = indexedDB.open(name); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 	const ask = (db, store, fn) => new Promise((ok, no) => { const q = fn(db.transaction(store).objectStore(store)); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-	const db = await open('feybon-vault');
-	const at = 'Decks/' + ${JSON.stringify(id)} + '.md';
+	const db = await open('feybon-vault'), id = ${J(id)}, at = 'Decks/' + id + '.md';
 	const rec = await ask(db, 'entries', (s) => s.get(at)), backing = await ask(db, 'meta', (s) => s.get('blobBacking')), keys = await ask(db, 'entries', (s) => s.getAllKeys()), all = await ask(db, 'entries', (s) => s.getAll());
 	db.close();
-	const bases = keys.filter((k, i) => String(k).includes(${JSON.stringify(id)}) && /\\/base-[^/]*\\.yjs$/.test(String(k)) && !all[i].deleted).length;
-	if (!rec || rec.deleted) return { why: 'no file at ' + at, bases };
+	const live = keys.map(String).filter((k, i) => k.startsWith('.feybon/decks/' + id + '/') && !all[i].deleted);
+	const out = { backing, bases: live.filter((k) => /\\/base-[^/]*\\.yjs$/.test(k)).length, updates: live.filter((k) => /\\.yjsu$/.test(k)).length, trashed: !!rec?.deleted && rec.purgeAt !== undefined };
+	if (!rec || rec.deleted) return { ...out, why: 'no file at ' + at };
 	let blob;
 	if (backing === 'indexeddb') { const b = await open('feybon-vault-blobs'); const row = await ask(b, 'blobs', (s) => s.get(rec.sha256)); b.close(); blob = row.blob ?? new Blob([row.data]); }
 	else { const top = await (await (await navigator.storage.getDirectory()).getDirectoryHandle('feybon-vault')).getDirectoryHandle('blobs'); blob = await (await (await top.getDirectoryHandle(rec.sha256.slice(0, 2))).getFileHandle(rec.sha256)).getFile(); }
-	const text = await blob.text();
-	return { n: ${JSON.stringify(WORDS)}.map((w) => text.split(w).length - 1).join(','), bases, backing };
+	return { ...out, text: await blob.text() };
 })().then((v) => { window.__vault = v; }, (e) => { window.__vault = { why: String(e) }; }); return 1;`;
+const HOLD = (id) => `navigator.locks.request(${J(`feybon-deck-doc:${id}`)}, () => new Promise((ok) => { window.__letGo = ok; })); return 1;`;
 const ANSWER = 'return window.__vault;';
-
 // What the tab in front holds when it did not get where it should: names, counts and times only.
 const STATE = `const res = performance.getEntriesByType('resource'), n = performance.getEntriesByType('navigation')[0] || {}, sw = navigator.serviceWorker?.controller; const names = new Set(res.map((r) => r.name));
 	const refs = [...document.querySelectorAll('script[src], link[href][rel~="stylesheet"], link[href][rel~="modulepreload"]')].map((e) => e.src || e.href);
@@ -56,109 +52,286 @@ async function until(fn, ms, what) {
 }
 
 
-// The open deck, by the index: its id, title, whether the vault holds it, and whether it waits in its delete's Undo window.
 const OPEN = `const id = JSON.parse(localStorage.getItem('feybon-studio-active') ?? '{}').deckId; const e = JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').find((x) => x.id === id); return { id, title: e?.title, vault: e?.vault === true, own: localStorage.getItem('feybon-studio-src-' + id) !== null };`;
-const LISTED = (id) => `return { listed: JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').some((x) => x.id === ${JSON.stringify(id)}), staged: JSON.parse(localStorage.getItem('feybon-studio-staged-deletes') ?? '[]').some((s) => s.entry.id === ${JSON.stringify(id)}) };`;
+const LISTED = (id) => `return { listed: JSON.parse(localStorage.getItem('feybon-studio-deck-index') ?? '[]').some((x) => x.id === ${J(id)}), staged: JSON.parse(localStorage.getItem('feybon-studio-staged-deletes') ?? '[]').some((s) => s.entry.id === ${J(id)}) };`;
 const MENU = `${PAGE} if (document.querySelector('[role="menu"]')) return true; const b = [...document.querySelectorAll('header [data-demo="deck-switcher"]')].find(shown); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, pointerId: 1, pointerType: 'mouse', isPrimary: true })); b.click(); return false;`;
-const UNMENU = `const m = document.querySelector('[role="menu"]'); if (!m) return true; (document.activeElement ?? m).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return false;`;
+const UNMENU = `const m = document.querySelector('[role="menu"]') ?? document.querySelector('[role="dialog"]'); if (!m) return true; (m.contains(document.activeElement) ? document.activeElement : m).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return false;`;
 const PRESS = (find) => `${PAGE} const e = ${find}; if (!e) return false; e.click(); return true;`;
+const PALETTE = `${PAGE} if ([...document.querySelectorAll('input')].some((e) => shown(e) && /command/.test(e.placeholder))) return true; (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'k', code: 'KeyK', metaKey: true, bubbles: true, cancelable: true })); return false;`;
+const ITEM = (title) => PRESS(`[...document.querySelectorAll('[cmdk-item], [role="option"]')].find((e) => shown(e) && e.textContent.trim().startsWith(${J(title)}))`);
+const CHIP = `const e = [...document.querySelectorAll('[data-drive-chip]')].find((x) => x.getClientRects().length); return e ? { drive: e.dataset.drivePhase, sync: e.dataset.syncPhase } : null;`;
+const times = (text, w) => (text ?? '').split(new RegExp(`(?<![A-Za-z0-9])${w}(?![A-Za-z0-9])`)).length - 1;
+const LINES = Array.from({ length: 11 }, (_, i) => `l${i}`);
+const N = Array.from({ length: 33 }, (_, i) => `n${i}`);
+const WELCOME = 'You tell the story';
 
-export async function saveCase(d, { base, kind, startMs = 180000 }) {
+export async function saveCase(d, { base, next, kind, startMs = 180000 }) {
+	const [what, turned] = [kind.replace(/-turned$/, ''), kind.endsWith('-turned')];
 	const out = { steps: [] };
 	const open = [];
-	const tab = async () => { const h = await d.newTab(); open.push(h); await d.go(h, `${base}/studio/`); return h; };
+	const step = (s) => out.steps.push(s);
+	const tab = async (url = `${base}/studio/`) => { const h = await d.newTab(); open.push(h); await d.go(h, url); return h; };
 	const shut = async (h) => { await d.close(h); open.splice(open.indexOf(h), 1); };
-	const editor = async (h, name) => {
+	const editor = async (h, name, heads = 1) => {
 		await d.front(h);
-		const s = await until(async () => { const v = await d.run(LOOK); return v?.ready && v; }, startMs, `NOT STARTED: ${name}`);
+		const s = await until(async () => { const v = await d.run(LOOK(heads)); return v?.ready && v; }, startMs, `NOT STARTED: ${name}`);
 		out.w = s.w; out.h = s.h; out.ua = s.ua;
 		return s;
 	};
-	const want = (n) => WORDS.map((_, i) => (i < n ? 1 : 0)).join(',');
-	const type = async (nth, word) => {
+	const letters = async (nth, word) => {
 		if (!(await d.run(CARET(nth)))) throw new Error('no caret in the deck');
 		for (const c of ` ${word}`) await d.run(LETTER(c));
-		await until(() => d.run(SAVED(word)), 60000, `${word} saved in the vault`);
-		await sleep(2000);
 	};
-	const vault = async () => { await d.run(ASK(out.id ??= (await d.run(OPEN)).id)); return until(() => d.run(ANSWER), 10000, 'the vault read'); };
-	// Every word typed so far, once: in the editor within 20 s, and in the deck's own file in the vault.
-	const check = async (what, n) => {
+	const type = async (nth, word) => { await letters(nth, word); await until(() => d.run(SAVED(word)), 60000, `${word} saved in the vault`); await sleep(2000); };
+	const vault = async (id) => { await d.run(ASK(id)); return until(() => d.run(ANSWER), 10000, 'the vault read'); };
+	// The deck's file in the vault is `text`, letter for letter, and the editor shows each of `words` once, within 20 s.
+	const whole = async (name, id, text, words) => {
 		const t0 = Date.now();
-		await until(async () => (await d.run(COUNT)) === want(n), 20000, 'x').catch(() => {});
-		const took = Date.now() - t0;
+		let shows = '', file = {};
+		const good = async () => { shows = await d.run(TEXT); if (!words.every((w) => times(shows, w) === 1)) return false; file = await vault(id); return file.text === text; };
+		await until(good, 20000, 'x').catch(() => {});
 		await sleep(1000);
-		const got = await d.run(COUNT);
-		const file = await until(async () => { const v = await vault(); return v.n === want(n) && v; }, 20000, 'x').catch(vault);
-		out.backing = file.backing;
-		out.steps.push(`${what} ${got} in ${took} ms, vault ${file.n ?? file.why}`);
-		if (got !== want(n) || file.n !== want(n)) throw new Error(`${what}: editor ${got}, vault ${file.n ?? file.why}, wanted ${want(n)}`);
-		return file;
+		if (await good()) { step(`${name}: whole in ${Date.now() - t0} ms`); out.backing = file.backing; return file; }
+		file = await vault(id);
+		let i = 0; const got = file.text ?? ''; while (i < text.length && got[i] === text[i]) i++;
+		throw new Error(`${name}: NOT WHOLE; the editor shows ${words.map((w) => times(shows, w)).join(',')}; the vault ${file.why ?? (got === text ? 'is right' : `differs at ${i}: ${J(text.slice(i, i + 40))} is ${J(got.slice(i, i + 40))}`)}`);
+	};
+	const planted = async (h, url) => {
+		await d.front(h);
+		const said = await until(async () => { const t = await d.run(`return document.getElementById('s')?.textContent ?? '';`); return /^(planted|failed)/.test(t) && t; }, 60000, `the files planted (${url})`);
+		if (said.startsWith('failed')) throw new Error(said.slice(0, 250));
+		return JSON.parse(said.slice(8));
+	};
+	const add = (text, nth, word) => { let n = -1; return text.split('\n').map((l) => (/^#{1,2} /.test(l) && ++n === nth ? `${l} ${word}` : l)).join('\n'); };
+	const deckMenu = (find, name) => until(() => d.run(MENU), 20000, 'the deck menu').then(() => until(() => d.run(PRESS(find)), 20000, name));
+	const inMenu = (title) => `[...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.trim().startsWith(${J(title)}))`;
+	const undone = () => until(() => d.run(UNMENU), 10000, 'the menu closed');
+	const reopen = async (id, title) => { if ((await d.run(OPEN)).id !== id) { await deckMenu(inMenu(title), 'the deck in the menu'); await until(async () => (await d.run(OPEN)).id === id, 20000, 'the deck open again'); } await undone(); };
+	const remove = async (id) => {
+		await deckMenu(`document.querySelector('[role="menu"] button[aria-label^="Delete ${WELCOME}"]')`, 'the delete button');
+		await until(async () => { const s = await d.run(LISTED(id)); return !s.listed && s.staged; }, 20000, 'the deck deleted');
+	};
+	const sideways = async (words, name) => { await d.turn(true); for (const w of words) await until(() => d.run(SLIDE(w)), startMs, `${w} on the slide, ${name}`); };
+
+	const cases = {
+		// Claim 6: save, close, open, reload, delete, Undo; upright also Deleted, sideways also a save under way and ⌘K.
+		async use() {
+			const a = await tab();
+			out.firstStart = (await editor(a, 'the first visit', 4)).at;
+			await type(0, 'FIRST');
+			const deck = await d.run(OPEN);
+			if (!deck?.vault || deck.own) throw new Error(`the deck is not in the vault: ${J(deck)}`);
+			let text = (await vault(deck.id)).text;
+			const plain = text.replace(' FIRST', '');
+			if (times(text, 'FIRST') !== 1) throw new Error('FIRST is not in the vault once');
+			let words = ['FIRST'];
+			// The deck's lines as headings: the words go at the end of one, so the text to expect is known.
+			const put = async (word, line) => { const next = text.replace(line, `${line} ${word}`); if (next === text) throw new Error(`no line ${line}`); text = next; words = [...words, word]; };
+			const heads = text.split('\n').filter((l) => /^#{1,2} /.test(l));
+			await shut(a);
+			const p = await tab();
+			await editor(p, 'after closing the tab', 4);
+			await whole('reopened', deck.id, text, words);
+			if (turned) {
+				// Another holder keeps the deck's save waiting until the phone has turned, so the save itself happens sideways.
+				await d.run(HOLD(deck.id));
+				await until(() => d.run('return !!window.__letGo;'), 10000, 'the save held back');
+				await letters(0, 'TURN');
+				await d.turn(true);
+				if (times((await vault(deck.id)).text, 'TURN')) throw new Error('TURN was saved before the phone had turned');
+				await d.run('window.__letGo(); return 1;');
+				await put('TURN', heads[0]);
+				await until(async () => (await vault(deck.id)).text === text, 30000, 'the word typed before turning, in the vault while sideways');
+				step('typed, turned at once: saved while sideways');
+				await sideways(['FIRST'], 'sideways');
+				await d.shot('-sideways');
+				await d.reload();
+				await until(() => d.run(SLIDE('FIRST')), startMs, 'the slide after a reload, sideways');
+				step('reloaded sideways');
+				await until(() => d.run(PALETTE), 20000, 'the command list, sideways');
+				await until(() => d.run(ITEM('Q3 Board Review')), 20000, 'the other deck in the list');
+				await until(async () => (await d.run(OPEN)).id !== deck.id, 20000, 'the other deck open');
+				await until(() => d.run(SLIDE('Q3')), 30000, 'the other deck on the slide');
+				await until(() => d.run(PALETTE), 20000, 'the command list again');
+				await until(() => d.run(ITEM(WELCOME)), 20000, 'the first deck in the list');
+				await until(async () => (await d.run(OPEN)).id === deck.id, 20000, 'the first deck open again');
+				await until(() => d.run(SLIDE('FIRST')), 30000, 'the first deck on the slide again');
+				step('switched deck and back sideways');
+				await d.turn(false);
+				await editor(p, 'turned back', 4);
+				await whole('turned back', deck.id, text, words);
+			}
+			await type(2, 'SECOND');
+			await put('SECOND', heads[2]);
+			await d.reload();
+			await editor(p, 'after a reload', 4);
+			await whole('reloaded', deck.id, text, words);
+			await remove(deck.id);
+			await d.shot('-deleted');
+			// The notice stays about 6 s, so Undo comes before the menu is closed.
+			await until(() => d.run(PRESS(`button(/^Undo$/) && [...document.querySelectorAll('button')].find((e) => shown(e) && e.textContent.trim() === 'Undo')`)), 6000, 'Undo');
+			await until(async () => { const s = await d.run(LISTED(deck.id)); return s.listed && !s.staged; }, 20000, 'the deck back after Undo');
+			await reopen(deck.id, WELCOME);
+			await editor(p, 'after Undo', 4);
+			await whole('deleted and undone', deck.id, text, words);
+			await type(1, 'THIRD');
+			await put('THIRD', heads[1]);
+			await sleep(8000); // past the Undo window: a purge that ran anyway would take the files now
+			await whole('typed again', deck.id, text, words);
+			if (!turned) {
+				await remove(deck.id);
+				await until(async () => (await vault(deck.id)).trashed, 40000, 'the deck in the Trash, its Undo window over');
+				await undone();
+				await deckMenu(inMenu('Deleted'), 'Deleted in the menu');
+				await until(() => d.run(PRESS(`[...document.querySelectorAll('[data-control="restore"]')].find((e) => shown(e) && e.ariaLabel.includes(${J(WELCOME)}))`)), 20000, 'Restore');
+				await until(async () => (await d.run(LISTED(deck.id))).listed && !!(await vault(deck.id)).text, 30000, 'the deck back from Deleted');
+				await undone();
+				await reopen(deck.id, WELCOME);
+				await editor(p, 'after Restore', 4);
+				await whole('restored from Deleted', deck.id, text, words);
+			}
+			await d.shot();
+			await shut(p);
+			const z = await tab();
+			await editor(z, 'the last look', 4);
+			const last = await whole('at the end, reopened', deck.id, text, words);
+			if (!last.bases) throw new Error('no base file in the vault');
+			if (words.reduce((t, w) => t.replace(` ${w}`, ''), text) !== plain) throw new Error('the rest of the deck is not as it was');
+		},
+		// Claim 1: three windows typed in turn and are still open; this one saves for the first time.
+		async windows() {
+			const url = `${base}/__plant/?kind=windows`;
+			const before = (await planted(await tab(url), url)).text;
+			if (turned) await d.turn(true);
+			const p = await tab();
+			if (turned) { await until(() => d.run(SLIDE('l10')), startMs, 'the slide, opened sideways'); step('opened sideways'); await d.shot('-sideways'); await d.turn(false); }
+			await editor(p, 'the deck');
+			await whole('opened', 'planted', before, LINES);
+			await type(0, 'SINCE');
+			const text = add(before, 0, 'SINCE');
+			await whole('after the first save', 'planted', text, [...LINES, 'SINCE']);
+			await d.reload();
+			await editor(p, 'after a reload');
+			await whole('reloaded', 'planted', text, [...LINES, 'SINCE']);
+			await d.shot();
+		},
+		// Claim 3: an earlier version already cut the deck short.
+		async short() {
+			const other = `${base}/__plant/?kind=short`;
+			const h = await tab(other);
+			const v = await planted(h, other);
+			if (LINES.some((l) => times(v.text, l))) throw new Error('the planted deck is not short');
+			if (turned) await d.turn(true);
+			await shut(h);
+			const p = await tab();
+			if (turned) { await until(() => d.run(SLIDE('after')), startMs, 'the slide, opened sideways'); step('opened sideways'); await d.shot('-sideways'); await d.turn(false); }
+			await editor(p, 'the short deck');
+			await whole('opened short', 'planted', v.text, ['after']);
+			await type(0, 'SINCE');
+			const full = `${add(v.full, 0, 'SINCE')}after\n`;
+			await whole('after one save, every line back', 'planted', full, [...LINES, 'after', 'SINCE']);
+			await type(0, 'MORE');
+			await whole('after another save, not again', 'planted', add(full, 0, 'MORE'), [...LINES, 'after', 'SINCE', 'MORE']);
+			await d.reload();
+			await editor(p, 'after a reload');
+			await whole('reloaded', 'planted', add(full, 0, 'MORE'), [...LINES, 'after', 'SINCE', 'MORE']);
+			await d.shot();
+		},
+		// Claim 1: the three windows are still open, and three tabs of the Studio save for the first time, one after another. Each
+		// opens once the one before has saved: a tab opened before that has faults of its own on a phone (#4618, #4661).
+		async tabs() {
+			const url = `${base}/__plant/?kind=windows`;
+			let text = (await planted(await tab(url), url)).text;
+			let words = LINES;
+			const h = [];
+			for (const w of ['TABA', 'TABB', 'TABC']) {
+				h.push(await tab());
+				await editor(h.at(-1), `the tab for ${w}`);
+				await whole(`opened for ${w}`, 'planted', text, words);
+				await type(0, w);
+				text = add(text, 0, w);
+				words = [...words, w];
+				await whole(`${w} saved`, 'planted', text, words);
+			}
+			for (const [i, t] of h.entries()) { await editor(t, `tab ${i + 1} again`); await whole(`tab ${i + 1} again`, 'planted', text, words); }
+			await d.shot();
+		},
+		// Claim 7: two sites on this phone are two devices on one stand-in Drive. The first has 33 minutes of update files.
+		async sync() {
+			const account = `sim${new URL(base).port}`;
+			const held = async () => d.run(`const q = new XMLHttpRequest(); q.open('GET', '/__held?account=${account}&id=planted', false); q.send(); return JSON.parse(q.responseText);`);
+			// The stand-in keeps this device's requests waiting while the gate is shut.
+			const gate = async (shut) => d.run(`const q = new XMLHttpRequest(); q.open('GET', '/__gate?shut=${shut ? 1 : 0}', false); q.send(); return q.status;`);
+			const chip = (ok, ms, name) => until(async () => ok((await d.run(CHIP)) ?? {}), ms, name);
+			const library = async () => { await until(() => d.run(PRESS('button(/^Menu$/)')), 20000, 'the Menu'); await until(() => d.run(PRESS('button(/^Library/)')), 20000, 'the Library'); };
+			const leave = async () => { await until(async () => { if (await d.run(UNMENU)) return true; await sleep(700); return false; }, 30000, 'the Library closed'); };
+			const connect = async () => {
+				await library();
+				await until(() => d.run(PRESS(`document.querySelector('[data-drive-connect]')`)), 20000, 'Connect');
+				await until(() => d.run(PRESS(`document.querySelector('[data-drive-continue]')`)), 20000, 'Continue');
+				await chip((c) => c.drive === 'connected' && c.sync === 'synced', 120000, 'connected and synced');
+				await leave();
+			};
+			const url = `${base}/__plant/?kind=many&account=${account}`;
+			const a = await tab(url);
+			const was = await planted(a, url);
+			let text = was.text;
+			await d.go(a, `${base}/studio/`);
+			await editor(a, 'device A');
+			await connect();
+			await until(async () => (await held()).text === text, 120000, 'the deck in Drive');
+			const tidy = await until(async () => { const v = await vault('planted'); return v.updates < was.updates && v; }, 120000, 'the files tidied up');
+			step(`device A in Drive; ${was.updates} update files became ${tidy.updates}`);
+			await whole('device A after tidying up', 'planted', text, [...N]);
+			const none = `${next}/__plant/?kind=none&account=${account}`;
+			const b = await tab(none);
+			await planted(b, none);
+			await d.go(b, `${next}/studio/`);
+			await editor(b, 'device B');
+			await connect();
+			await until(async () => (await vault('planted')).text === text, 120000, 'the deck on device B');
+			await deckMenu(inMenu('Synced deck'), 'the deck in the menu');
+			await undone();
+			await until(async () => (await d.run(OPEN)).id === 'planted', 20000, 'the deck open on device B');
+			await editor(b, 'the deck on device B');
+			await whole('device B', 'planted', text, [...N]);
+			await letters(0, 'FROMB');
+			text = add(text, 0, 'FROMB');
+			await until(async () => (await held()).text === text, 120000, 'FROMB in Drive');
+			await editor(a, 'device A again');
+			await until(async () => times(await d.run(TEXT), 'FROMB') === 1, 120000, 'FROMB on device A');
+			await whole('device A with the edit from B', 'planted', text, ['FROMB', ...N]);
+			if (turned) await gate(true);
+			await letters(0, 'FROMA');
+			const before = text;
+			text = add(text, 0, 'FROMA');
+			if (turned) {
+				await d.turn(true);
+				await sleep(8000); // longer than an edit takes to go up, so the closed gate is what kept it here
+				if ((await held()).text !== before) throw new Error('FROMA went up before the phone had turned');
+				await gate(false);
+			}
+			await until(async () => (await held()).text === text, 120000, `FROMA in Drive${turned ? ', the phone sideways' : ''}`);
+			step(`FROMA went up${turned ? ' while sideways' : ''}`);
+			if (turned) { await until(() => d.run(SLIDE('FROMA')), 30000, 'FROMA on the slide'); await d.shot('-sideways'); await d.turn(false); }
+			await editor(b, 'device B again');
+			await until(async () => times(await d.run(TEXT), 'FROMA') === 1, 120000, 'FROMA on device B');
+			await whole('device B with the edit from A', 'planted', text, ['FROMA', 'FROMB', ...N]);
+			await d.shot();
+			await editor(a, 'device A at the end');
+			await whole('device A at the end', 'planted', text, ['FROMA', 'FROMB', ...N]);
+		},
 	};
 	try {
-		// Save, close, open again.
-		const a = await tab();
-		out.firstStart = (await editor(a, 'the first visit')).at;
-		const original = await d.run(TEXT);
-		await type(0, 'FIRST');
-		await shut(a);
-		const p = await tab();
-		await editor(p, 'after closing the tab');
-		await check('reopened', 1);
-		if (kind === 'turned') {
-			await d.turn(true);
-			await until(() => d.run(SLIDE), startMs, 'the slide, sideways');
-			await d.shot('-sideways');
-			await d.reload();
-			await until(() => d.run(SLIDE), startMs, 'the slide after a reload, sideways');
-			out.steps.push('reloaded sideways, FIRST is on the slide');
-			await d.turn(false);
-			await editor(p, 'turned back');
-			await check('turned back', 1);
-		}
-		await type(2, 'SECOND');
-		await d.reload();
-		await editor(p, 'after a reload');
-		await check('reloaded', 2);
-		// Delete the deck from the switcher, press Undo in the notice, then open it again if another deck is open.
-		const deck = await d.run(OPEN);
-		if (!deck?.vault || deck.own) throw new Error(`the deck is not in the vault: ${JSON.stringify(deck)}`);
-		await until(() => d.run(MENU), 20000, 'the deck menu');
-		await until(() => d.run(PRESS(`document.querySelector('[role="menu"] button[aria-label^="Delete You tell the story"]')`)), 20000, 'the delete button');
-		await until(async () => { const s = await d.run(LISTED(deck.id)); return !s.listed && s.staged; }, 20000, 'the deck deleted');
-		out.steps.push('deleted');
-		await d.shot('-deleted');
-		// The notice stays about 6 s, so Undo comes before the menu is closed.
-		await until(() => d.run(PRESS(`[...document.querySelectorAll('button')].find((e) => shown(e) && e.textContent.trim() === 'Undo')`)), 6000, 'Undo');
-		await until(async () => { const s = await d.run(LISTED(deck.id)); return s.listed && !s.staged; }, 20000, 'the deck back after Undo');
-		out.steps.push('undone');
-		if ((await d.run(OPEN)).id !== deck.id) {
-			await until(() => d.run(MENU), 20000, 'the deck menu');
-			await until(() => d.run(PRESS(`[...document.querySelectorAll('[role="menuitem"]')].find((e) => e.textContent.startsWith('You tell the story'))`)), 20000, 'the deck in the menu');
-			await until(async () => (await d.run(OPEN)).id === deck.id, 20000, 'the deck open again');
-		}
-		await until(() => d.run(UNMENU), 10000, 'the menu closed');
-		await editor(p, 'after Undo');
-		await check('after Undo', 2);
-		await type(1, 'THIRD');
-		await sleep(8000); // past the Undo window: a purge that ran anyway would take the files now
-		await d.shot();
-		await shut(p);
-		const z = await tab();
-		await editor(z, 'the last look');
-		out.bases = (await check('after everything, reopened', 3)).bases;
-		out.final = await d.run(COUNT);
-		const rest = WORDS.reduce((t, w) => t.replace(` ${w}`, ''), await d.run(TEXT));
-		out.whole = rest === original;
-		if (!out.whole) { let i = 0; while (rest[i] === original[i]) i++; out.steps.push(`first difference at ${i}: ${JSON.stringify(original.slice(Math.max(0, i - 30), i + 50))} became ${JSON.stringify(rest.slice(Math.max(0, i - 30), i + 50))}`); }
-		await shut(z);
-		out.ok = out.final === want(3) && out.whole && out.bases > 0;
+		await cases[what]();
+		out.ok = true;
 	} catch (e) {
 		out.ok = false;
-		out.error = String(e.message || e).slice(0, 300);
-		out.error += `; STATE ${JSON.stringify(await d.run(STATE).catch((x) => `no answer: ${String(x.message || x).slice(0, 160)}`))}`;
+		out.error = String(e.message || e).slice(0, 400);
+		out.error += `; STATE ${J(await d.run(STATE).catch((x) => `no answer: ${String(x.message || x).slice(0, 160)}`))}`;
 		await d.shot('-FAIL');
 	}
 	for (const h of [...open]) await d.close(h).catch(() => {});
+	if (turned) await d.turn(false).catch(() => {});
 	return out;
 }

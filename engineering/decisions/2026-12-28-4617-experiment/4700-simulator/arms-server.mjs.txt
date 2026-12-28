@@ -1,0 +1,57 @@
+// Serves one built site per arm. Every port is an origin of its own, so every case starts with empty storage.
+// usage: node arms-server.mjs <lag ms> <plant dir> <fake-drive bundle> <dir>:<first port>:<count>[:drive] ...
+// On a `drive` port, Google's addresses in the two built files that name them point at this server, which answers with the
+// repo's own stand-in for Google Drive (fake-drive.test-helper.ts). Every other byte is as built.
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+const LAG = Number(process.argv[2]);
+const PLANT = process.argv[3];
+const drive = (await import(pathToFileURL(process.argv[4]).href)).fakeDrive();
+const gates = new Map();
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.wasm': 'application/wasm' };
+const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const GIS = `window.google = { accounts: { oauth2: { initTokenClient(cfg) { return { requestAccessToken() { fetch('/__token?account=' + localStorage.getItem('sim-account')).then((r) => r.json()).then((j) => cfg.callback(j)); } }; } } } };`;
+const body = async (q) => { const c = []; for await (const x of q) c.push(x); return Buffer.concat(c); };
+const json = (r, v) => { r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(v)); };
+async function google(q, r, port) {
+	const u = new URL(q.url, `http://localhost:${port}`);
+	if (u.pathname === '/__gis.js') { r.writeHead(200, { 'content-type': 'text/javascript' }); r.end(GIS); return true; }
+	if (u.pathname === '/__token') { json(r, { access_token: drive.token(u.searchParams.get('account')), expires_in: 3599, scope: SCOPE, token_type: 'Bearer' }); return true; }
+	if (u.pathname === '/__revoke') { json(r, {}); return true; }
+	// What Drive holds, for the script's checks: the deck's text and the names of its files.
+	if (u.pathname === '/__held') { const f = drive.files(u.searchParams.get('account')).filter((x) => !x.trashed); const md = f.find((x) => x.path === `Feybon/Decks/${u.searchParams.get('id')}.md`); json(r, { text: md?.bytes ? new TextDecoder().decode(md.bytes) : '', paths: f.map((x) => x.path) }); return true; }
+	// Shut, this device's requests to Drive wait; opened, they go on.
+	if (u.pathname === '/__gate') { if (u.searchParams.get('shut') === '1') { let open; gates.set(port, { wait: new Promise((ok) => { open = ok; }), open }); } else { gates.get(port)?.open(); gates.delete(port); } json(r, {}); return true; }
+	if (!u.pathname.startsWith('/__g/')) return false;
+	const data = await body(q);
+	await gates.get(port)?.wait;
+	const h = new Headers(); for (const [k, v] of Object.entries(q.headers)) if (!['host', 'connection', 'content-length', 'accept-encoding'].includes(k)) h.set(k, String(v));
+	try {
+		const a = await drive.device(String(port)).fetch(`https://www.googleapis.com${q.url.slice(4)}`, { method: q.method, headers: h, ...(data.length ? { body: data } : {}) });
+		const out = {}; a.headers.forEach((v, k) => { if (!['content-length', 'content-encoding'].includes(k)) out[k] = v.replaceAll('https://www.googleapis.com', `http://localhost:${port}/__g`); });
+		r.writeHead(a.status, out); r.end(Buffer.from(await a.arrayBuffer()));
+	} catch { q.socket.destroy(); }
+	return true;
+}
+for (const spec of process.argv.slice(5)) {
+	const [dir, first, count, mode] = spec.split(':');
+	for (let i = 0; i < Number(count); i++) {
+		const port = Number(first) + i;
+		http.createServer(async (q, r) => {
+			if (mode === 'drive' && q.url.startsWith('/__') && !q.url.startsWith('/__plant/') && (await google(q, r, port))) return;
+			const p = path.normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname));
+			let f = p.startsWith('/__plant/') ? path.join(PLANT, p.slice(9) || '/') : path.join(dir, p);
+			if (f.endsWith('/') || f === PLANT) f = path.join(f, 'index.html');
+			fs.readFile(f, (e, d) => setTimeout(() => {
+				if (e) { r.writeHead(404); r.end(); return; }
+				let out = d;
+				if (mode === 'drive' && /\/(token\.worker|drive-sync)[^/]*\.js$/.test(f)) out = d.toString().replaceAll('`https://www.googleapis.com`', `\`http://localhost:${port}/__g\``).replaceAll('https://oauth2.googleapis.com/revoke', `http://localhost:${port}/__revoke`).replaceAll('https://accounts.google.com/gsi/client', '/__gis.js');
+				r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream', 'access-control-allow-origin': '*', 'cache-control': f.includes('/_astro/') && mode !== 'drive' ? 'public, max-age=31536000, immutable' : 'no-cache' });
+				r.end(out);
+			}, LAG));
+		}).listen(port);
+	}
+}
+console.log('serving');

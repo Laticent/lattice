@@ -1,0 +1,39 @@
+# Run from the repo root by the comment. HEAD must be the head the comment names.
+set -uo pipefail
+T0=$(date +%s); TOP=$PWD; HERE=$(cd "$(dirname "$0")" && pwd)
+WANT=27bea25f6
+P=docs/src/components/studio
+FILES="$P/deck-vault.ts docs/src/lib/vault/deck-doc.ts"
+say() { echo "[$(( $(date +%s) - T0 )) s] $*"; }
+[ "$(git rev-parse --short=9 HEAD)" = "$WANT" ] || { say "HEAD is $(git rev-parse --short=9 HEAD), not $WANT: stopping"; exit 9; }
+ARMS=${ARMS_DIR:-$HOME/arms-4700-$WANT}; OUT=$TOP/platform-suite-artifacts/ios-safari
+mkdir -p "$ARMS" "$OUT"
+trap 'cd "$TOP"; git checkout HEAD -- $FILES; [ -n "${SRV:-}" ] && kill "$SRV"' EXIT
+[ -n "${ARMS_DIR:-}" ] || (cd docs && npm ci) > "$OUT/npm.log" 2>&1 || { tail -20 "$OUT/npm.log"; exit 1; }
+say 'installed'
+build() {
+  (cd docs && npm run build:e2e) > "$OUT/build-$1.log" 2>&1 || { tail -30 "$OUT/build-$1.log"; return 1; }
+  mkdir "$ARMS/$1" && cp -R docs/dist/. "$ARMS/$1/" && touch "$ARMS/$1.done" && say "built $1"
+}
+# Main's arm is this branch with its two product files as they are where the branch left main (the merge base).
+if [ ! -f "$ARMS/main.done" ]; then
+  git apply "$HERE/main.patch" && build main || exit 1
+fi
+# The branch is built second, so docs/dist is the branch's own build when the phone's script looks for it.
+git checkout HEAD -- $FILES
+[ -f "$ARMS/branch.done" ] || build branch || exit 1
+diff -rq "$ARMS/main/_astro" "$ARMS/branch/_astro" > /dev/null && { say 'the two arms are the same build: stopping'; exit 1; }
+echo "$WANT" > docs/dist/.prebuilt
+# The page that plants a deck's files, with the product's own vault code, and the repo's stand-in for Google Drive.
+(cd docs && PLANT_OUT="$ARMS/plant" npx vite build --config "$HERE/plant/vite.config.mjs" && npx esbuild src/lib/vault/fake-drive.test-helper.ts --bundle --platform=node --format=esm --outfile="$ARMS/fake-drive.mjs") > "$OUT/plant.log" 2>&1 || { say 'the planting page did not build'; tail -20 "$OUT/plant.log"; exit 1; }
+node "$HERE/arms-server.mjs" "${LAG:-80}" "$ARMS/plant" "$ARMS/fake-drive.mjs" "$ARMS/branch:4501:20" "$ARMS/main:4601:5" "$ARMS/branch:4701:10:drive" > "$OUT/arms.log" 2>&1 & SRV=$!
+for _ in $(seq 1 30); do curl -sf http://localhost:4701/__plant/ > /dev/null && break; sleep 1; done
+curl -sf http://localhost:4501/studio/ > /dev/null && curl -sf http://localhost:4601/studio/ > /dev/null || { say 'the sites are not served'; cat "$OUT/arms.log"; exit 1; }
+D=docs/scripts/ios-safari-4700
+mkdir -p docs/scripts/ios-safari-4700 && cp -R docs/scripts/ios-safari/. $D/ && cp "$HERE/save.mjs" $D/
+node "$HERE/patch.cjs" "$D" "$HERE/glue.mjs" && node --check $D/run.mjs && bash -n $D/run.sh || exit 1
+say 'starting the phone'
+rc=0; PROBE=save DEVICES=iPhone SUITE_DEADLINE=4200 bash $D/run.sh > "$OUT/run-full.log" 2>&1 || rc=$?
+grep -E '^(CASE|TURN|VERDICT|iPhone:|runtime:)' "$OUT/run-full.log" | cut -c1-1500
+[ "$rc" = 0 ] || tail -15 "$OUT/run-full.log" | cut -c1-300
+say "exit $rc"; exit $rc

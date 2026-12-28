@@ -1,3 +1,9 @@
+STATUS 2026-12-28 20:40Z (newest first; older text below)
+- #4700: 4700-simulator/comment.md is the wider iPhone run (claims 1, 3, 6, 7), rule47.md its pass rule. Post the rule on the PR first,
+  then comment.md unchanged when the desk gives the Mac. Second full rehearsal running. Then: results, grade, card.
+- #4641: Firefox cases done (4641-firefox/, PR comment 8161937310). Left: desktop specs in three browsers, typing against main, grade, card.
+- #4725 (new, on main): typing right after opening a big deck replaces it with a blank starter. Scripts in big-deck-replaced/. Waits for the owner.
+
 STATUS 28 Dec, 19:05 UTC
 - Step A is done: 228 browser specs pass on #4700 at 27bea25f6 (comment 8160967371).
 - Step B waits for the Mac slot after #4704. The desk says when.

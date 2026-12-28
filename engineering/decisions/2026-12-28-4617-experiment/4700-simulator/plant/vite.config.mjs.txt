@@ -1,0 +1,2 @@
+import path from 'node:path';
+export default { root: import.meta.dirname, base: './', logLevel: 'warn', resolve: { alias: { '@': path.resolve(process.cwd(), 'src') } }, worker: { format: 'es' }, build: { outDir: process.env.PLANT_OUT, emptyOutDir: true, target: 'es2022' } };
