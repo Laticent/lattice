@@ -8,7 +8,7 @@ desk: none
 tags: []
 line: e2e-seed-load
 state: working
-updated: 2026-12-28T03:28:41Z
+updated: 2026-12-28T03:51:33Z
 budget: 1 agent run (Opus)
 goal: reloadAsNewTab seeds only a loaded page (#4657)
 waits_on: none
@@ -16,7 +16,7 @@ unblocks: none
 ---
 
 ## Where it stands
-Fix and held-load test pushed (510fe183). Reproduced on main in both engines. Failing arm 16/16 red in desktop and gecko, 3/3 red in webkit-tablet. Fix 5x alone and 16x4 green in both engines, 3/3 in webkit-tablet. Callers run on every project (running now). Draft PR #4663.
+Fix, held-load test and comment wording pushed (b433a578). Checker code review done: fix correct; the first caller run was void (the checker's runs shared docs/test-results). Clean caller rerun going. Next: mark ready, CI green, grade, card.
 
 ## Open questions
 None.
