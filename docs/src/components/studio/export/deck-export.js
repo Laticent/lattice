@@ -57,6 +57,7 @@ import { sanitizeStyleText } from '../../../../../lib/core/sanitize-style-text.m
 import { captureSlideCanvas, pseudoContentText } from '../../../../../lib/core/slide-camera.mjs';
 import { expandStepPages } from '../../../../../lib/core/step-pages.mjs';
 import { applyStepAt } from '../../../../../lib/core/step-state.mjs';
+import { screenMatrix } from '../../../../../lib/core/svg-screen-matrix.mjs';
 import { everySlideHidden } from '../../../../../lib/diagnostics/slice-equivalence-core.mjs';
 // A DEFAULT import, destructured below: a CommonJS leaf, served in dev by the shim that emits
 // only `export default` (docs/src/plugins/vite-cjs-lib-dev.mjs).
@@ -1906,6 +1907,12 @@ export function installCssReader() {
 	return officePolicyCore.CSS_READER;
 }
 
+/** Install the shared `screenMatrix` for Calco the same way: Safari's own matrix loses the scale around an <svg> (#4665). */
+export function installSvgMatrix() {
+	globalThis[officePolicyCore.SVG_MATRIX] = screenMatrix;
+	return officePolicyCore.SVG_MATRIX;
+}
+
 export async function canvasToPictureBlob(canvas, section, images) {
 	const setting = images || {};
 	const { resolveImagePolicy } = imagePolicyCore;
@@ -2965,7 +2972,7 @@ export async function exportOffice(format, render, name, onStatus, meta, opts) {
 					}
 				},
 			};
-			const captured = await calco.captureOfficeSlides(host, sections.length, { paintBehind: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, css: installCssReader(), onWarn: (m) => console.warn(`[deck-export] ${m}`) });
+			const captured = await calco.captureOfficeSlides(host, sections.length, { paintBehind: 'whole', pictures: officePicturePolicy(images), palette: officePolicyCore.OFFICE_PALETTE, css: installCssReader(), svgMatrix: installSvgMatrix(), onWarn: (m) => console.warn(`[deck-export] ${m}`) });
 			// A run's link survives only if a deck may carry it, with its real address as its tooltip (lib/core/office-links.js).
 			officeLinksCore.filterRunLinks(captured.slides);
 			slides = captured.slides.map((sl, i) => ({ ...sl, notes: officeNotes(record[i]), description: (record[i]?.description || '').trim() || null }));
