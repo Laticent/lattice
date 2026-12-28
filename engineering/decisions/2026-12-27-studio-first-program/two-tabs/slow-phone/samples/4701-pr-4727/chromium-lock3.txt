@@ -1,0 +1,14 @@
+{"pct":10,"procs":10,"what":"in","secs":61.7,"lock":{"asked":43604,"got":1900}}
+{"pct":10,"procs":10,"what":"in","secs":51.9,"lock":{"asked":29046,"got":605}}
+{"pct":10,"procs":10,"what":"in","secs":54.8,"lock":{"asked":31750,"got":749}}
+{"pct":10,"procs":10,"what":"in","secs":51.4,"lock":{"asked":26851,"got":448}}
+{"pct":10,"procs":10,"what":"in","secs":46.3,"lock":{"asked":26600,"got":649}}
+{"pct":10,"procs":10,"what":"in","secs":43.8,"lock":{"asked":25252,"got":748}}
+{"pct":10,"procs":10,"what":"in","secs":56.5,"lock":{"asked":30802,"got":4302}}
+{"pct":10,"procs":10,"what":"in","secs":45.2,"lock":{"asked":25548,"got":100}}
+{"pct":10,"procs":10,"what":"in","secs":48.5,"lock":{"asked":26255,"got":297}}
+{"pct":10,"procs":10,"what":"in","secs":52,"lock":{"asked":31501,"got":1201}}
+{"pct":10,"procs":10,"what":"in","secs":45.6,"lock":{"asked":27649,"got":453}}
+{"pct":10,"procs":10,"what":"in","secs":46.6,"lock":{"asked":29047,"got":207}}
+{"pct":10,"procs":10,"what":"in","secs":49.8,"lock":{"asked":33000,"got":1002}}
+{"pct":10,"procs":10,"what":"in","secs":41,"lock":{"asked":28257,"got":144}}

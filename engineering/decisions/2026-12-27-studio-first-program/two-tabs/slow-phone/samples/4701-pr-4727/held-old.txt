@@ -1,0 +1,4 @@
+{"what":"REFUSED","stops":1,"lock":{"asked":1263,"refused":4242,"why":"TimeoutError"}}
+{"what":"REFUSED","stops":1,"lock":{"asked":1388,"refused":4234,"why":"TimeoutError"}}
+{"what":"REFUSED","stops":1,"lock":{"asked":1359,"refused":4223,"why":"TimeoutError"}}
+{"what":"REFUSED","stops":1,"lock":{"asked":1316,"refused":4238,"why":"TimeoutError"}}

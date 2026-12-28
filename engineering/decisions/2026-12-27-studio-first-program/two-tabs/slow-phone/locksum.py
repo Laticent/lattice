@@ -1,0 +1,5 @@
+import json,glob,os
+for f in sorted(glob.glob('/home/user/feybon/.scratch/p9/lock4r/*.txt')):
+    L=[json.loads(l) for l in open(f) if l[0]=='{']; n=os.path.basename(f)[:-4]
+    dup=sum(any(x['twice'] for x in [d['typed']['host'],d['typed']['A'],*d['typed']['decks']]) for d in L if d.get('typed'))
+    print(n,len(L),'right',sum(d['res']=='right' for d in L),'doubled',dup,'second refused',sum(bool(d.get('second',{}).get('said')) for d in L),'late refused',sum(bool(d.get('late',{}).get('said')) for d in L),'lobby reloads',[sum(d.get('lobbyReloads',{}).get(k,0) for d in L) for k in('right','refused')],'after the end right',sum(not any(x['twice'] or x['lost'] for x in [d['ended']['host'],*d['ended']['decks']]) for d in L if d.get('ended')),'in reloads',[sum(d.get('inReloads',{}).get(k,0) for d in L) for k in('right','refused')],'other browser in',sum(bool(d.get('otherBrowser',{}).get('in')) for d in L),'after close in',sum(bool(d.get('afterClose',{}).get('in')) and not d['afterClose']['said'] for d in L),[ (d.get('error') or json.dumps({k:d[k] for k in('typed','afterReloads') if k in d}))[:300] for d in L if d['res']!='right'][:3])

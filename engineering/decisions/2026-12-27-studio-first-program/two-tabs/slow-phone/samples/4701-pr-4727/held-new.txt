@@ -1,0 +1,10 @@
+{"what":"in","stops":1,"lock":{"asked":1385,"got":4246}}
+{"what":"in","stops":1,"lock":{"asked":1219,"got":4163}}
+{"what":"in","stops":1,"lock":{"asked":1136,"got":4156}}
+{"what":"in","stops":1,"lock":{"asked":1110,"got":4159}}
+{"what":"in","stops":1,"lock":{"asked":1209,"got":4155}}
+{"what":"in","stops":1,"lock":{"asked":1219,"got":4156}}
+{"what":"in","stops":1,"lock":{"asked":1152,"got":4154}}
+{"what":"in","stops":1,"lock":{"asked":1086,"got":4154}}
+{"what":"in","stops":1,"lock":{"asked":1178,"got":4160}}
+{"what":"in","stops":1,"lock":{"asked":1345,"got":4177}}

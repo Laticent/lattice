@@ -86,3 +86,10 @@ Desktop size, 10 runs each. Type a word right after opening, open a second tab, 
   says which it is. In `order-nostop` only the writes that hold a tab's word without the older one (`0,1,...`) are sure to be saves.
   `set-4641-saves.py <folder> <case>` uses only those.
 - A file path cannot be logged: the message to the storage worker carries a content hash.
+
+## #4701's fix, PR #4727
+
+- Counts and the open comparison: the status comment on #4701. Raw runs: `samples/4701-pr-4727/`.
+- `one-window.mjs`: two guest windows, reloads, a slowed browser (`SLOW=`, `N=`) and a frozen one (`HOLD=<ms>`).
+- `pairset2.sh` runs `main` and the fix in turn (`live-pair.mjs`, `KIND=guestplain`), then repeats the main checks. It expects both builds
+  in `.scratch/p9/arms/` as `main8` and `lock5`. `pairsum.py`, run from `.scratch/p9`, counts it. Its measures were fixed after 4 of 12 runs, before the rest.
