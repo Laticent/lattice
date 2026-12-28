@@ -44,42 +44,41 @@ function fakeNpm({ registry, failAdd = null, ignoreAdd = null, viewError = null,
     stale: {},
   };
   const e404 = { status: 1, stdout: '', stderr: 'npm error code E404\nnpm error 404 Not Found' };
+  const splitSpec = (spec) => [spec.slice(0, spec.lastIndexOf('@')), spec.slice(spec.lastIndexOf('@') + 1)];
+  // `npm view <pkg>@<version> version --json`
+  const view = (args) => {
+    if (viewError) return { status: 1, stdout: '', stderr: viewError };
+    const [name, version] = splitSpec(args[1]);
+    return state.registry[name]?.versions.includes(version) ? { status: 0, stdout: `${JSON.stringify(version)}\n`, stderr: '' } : e404;
+  };
+  // `npm dist-tag ls <pkg>`: one `tag: version` line each, stale for `staleReads` reads after an add.
+  const ls = ([, , name]) => {
+    const failure = typeof tagsError === 'function' ? tagsError(state) : tagsError;
+    if (failure) return { status: 1, stdout: '', stderr: failure };
+    if (onTagsRead) onTagsRead(name, state);
+    const pkg = state.registry[name];
+    if (!pkg) return e404;
+    const lag = state.stale[name];
+    const stale = lag?.left > 0;
+    if (stale) lag.left--;
+    const tags = stale ? lag.tags : pkg.tags;
+    return { status: 0, stdout: Object.entries(tags).map(([t, v]) => `${t}: ${v}\n`).join(''), stderr: '' };
+  };
+  // `npm dist-tag add <pkg>@<version> <tag>`
+  const add = (args) => {
+    state.writes.push(args.join(' '));
+    const [name, version] = splitSpec(args[2]);
+    if (failAdd === name) return { status: 1, stdout: '', stderr: 'npm error code E403' };
+    if (staleReads) state.stale[name] = { left: staleReads, tags: { ...state.registry[name].tags } };
+    if (ignoreAdd !== name) state.registry[name].tags[args[3]] = version;
+    return { status: 0, stdout: `+${args[3]}: ${args[2]}\n`, stderr: '' };
+  };
+  const commands = { 'view version': view, 'dist-tag ls': ls, 'dist-tag add': add };
   const npm = (args) => {
     state.calls.push(args.join(' '));
-    if (args[0] === 'view') {
-      if (viewError) return { status: 1, stdout: '', stderr: viewError };
-      const spec = args[1];
-      const at = spec.lastIndexOf('@');
-      if (args[2] === 'version') {
-        const name = spec.slice(0, at);
-        const version = spec.slice(at + 1);
-        const pkg = state.registry[name];
-        return pkg?.versions.includes(version) ? { status: 0, stdout: `${JSON.stringify(version)}\n`, stderr: '' } : e404;
-      }
-    }
-    if (args[0] === 'dist-tag' && args[1] === 'ls') {
-      const name = args[2];
-      const failure = typeof tagsError === 'function' ? tagsError(state) : tagsError;
-      if (failure) return { status: 1, stdout: '', stderr: failure };
-      if (onTagsRead) onTagsRead(name, state);
-      const pkg = state.registry[name];
-      if (!pkg) return e404;
-      const lag = state.stale[name];
-      const stale = lag?.left > 0;
-      if (stale) lag.left--;
-      const tags = stale ? lag.tags : pkg.tags;
-      return { status: 0, stdout: Object.entries(tags).map(([t, v]) => `${t}: ${v}\n`).join(''), stderr: '' };
-    }
-    if (args[0] === 'dist-tag' && args[1] === 'add') {
-      state.writes.push(args.join(' '));
-      const at = args[2].lastIndexOf('@');
-      const name = args[2].slice(0, at);
-      if (failAdd === name) return { status: 1, stdout: '', stderr: 'npm error code E403' };
-      if (staleReads) state.stale[name] = { left: staleReads, tags: { ...state.registry[name].tags } };
-      if (ignoreAdd !== name) state.registry[name].tags[args[3]] = args[2].slice(at + 1);
-      return { status: 0, stdout: `+${args[3]}: ${args[2]}\n`, stderr: '' };
-    }
-    throw new Error(`unexpected npm ${args.join(' ')}`);
+    const handler = commands[args[0] === 'view' ? `view ${args[2]}` : `${args[0]} ${args[1]}`];
+    if (!handler) throw new Error(`unexpected npm ${args.join(' ')}`);
+    return handler(args);
   };
   return { npm, state };
 }
