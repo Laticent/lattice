@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEverTrue } from '@/components/ui/keep-mounted';
-import { messageForFailure } from '@/lib/chunk-load';
+import { chunkLoadMessage, isChunkLoadError } from '@/lib/chunk-load';
 import { noteError as noteCrashError } from '@/lib/crash-sentinel';
 import { notify } from '@/lib/notify';
 
@@ -15,7 +15,8 @@ function remember(on: boolean): void {
 /** An optional tool that could not load, or crashed, closes and says so in a notice: the Studio around it stays up. */
 export function noteSurfaceFailure(err: Error, name: string): void {
 	noteCrashError(err, `${name} boundary`);
-	notify(`${name} couldn't open.`, { tone: 'error', description: messageForFailure(err, 'It hit an unexpected error. Your work is safe.') });
+	if (isChunkLoadError(err)) notify(`${name} couldn't open.`, { tone: 'error', description: chunkLoadMessage() });
+	else notify(`${name} closed.`, { tone: 'error', description: 'It hit an unexpected error. Your work is safe, and you can open it again.' });
 }
 
 /**

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { expectNotice, keepNotices } from './notices';
-import { cutNetwork, serveDist, workerInControl } from './serve-dist';
+import { cutNetwork, serveDist, workerInControl, workerStoreSettled } from './serve-dist';
 import { CHROME, railButtons, waitForStudioPaint } from './studio-fixture';
 
 // THE SLIDE MAP, FIND AND THE DELETED LIST FAIL ALONE (#4724). Each loads its code on the click, so with no network the
@@ -28,20 +28,27 @@ async function expectStudioUp(page: Page): Promise<void> {
 	await expect(page.getByRole('alert').filter({ has: page.getByRole('button', { name: 'Reload' }) })).toHaveCount(0);
 }
 
+/** Visit the Studio online at `posture`, in a session whose files the service worker keeps. */
+async function openOnline(page: Page, origin: string, posture: 'read' | 'craft'): Promise<void> {
+	await page.addInitScript((p) => {
+		// Only the first load: a reload must open at the stop the author moved to.
+		if (!localStorage.getItem('feybon-studio-settings')) localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: p, editMode: 'source' }));
+	}, posture);
+	await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
+	await workerInControl(page);
+	// The controlled load is the one whose files are kept.
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await waitForStudioPaint(page);
+}
+
 const failsAlone = async ({ page }: { page: Page }) => {
 	test.setTimeout(180_000);
 	const { server, origin } = await serveDist();
 	try {
 		await keepNotices(page);
-		await page.addInitScript(() => {
-			localStorage.setItem('feybon-studio-settings', JSON.stringify({ posture: 'craft', editMode: 'source' }));
-		});
-		await page.goto(`${origin}/studio/`, { waitUntil: 'domcontentloaded' });
-		await workerInControl(page);
-		// The controlled load is the one whose files are kept.
-		await page.reload({ waitUntil: 'domcontentloaded' });
-		await waitForStudioPaint(page);
+		await openOnline(page, origin, 'craft');
 		await expect(page.locator('.cm-content').first()).toBeVisible({ timeout: 30_000 });
+		await workerStoreSettled(page);
 		await cutNetwork(server);
 
 		await page.locator('.cm-content').first().focus();
@@ -80,3 +87,39 @@ const failsAlone = async ({ page }: { page: Page }) => {
 };
 test('offline, the slide map, Find and the Deleted list fail alone and the deck stays open @gecko', failsAlone);
 test('offline, the slide map, Find and the Deleted list fail alone and the deck stays open (WebKit) @webkit-tablet', failsAlone);
+
+// The ⋯ beside the current slide loads its menu when the strip first shows it, which the Read stop never does. Going from
+// Read to editing with no network therefore meets a file nobody fetched; the strip has to stay a plain navigator.
+const menuFailsAlone = async ({ page }: { page: Page }) => {
+	test.setTimeout(180_000);
+	const { server, origin, hits } = await serveDist();
+	try {
+		await openOnline(page, origin, 'read');
+		await expect(page.getByRole('button', { name: CHROME.editThisSlide })).toBeVisible({ timeout: 30_000 });
+		await workerStoreSettled(page);
+		expect(hits.filter((p) => /\/_astro\/menu\./.test(p)), 'the menu was fetched online, so nothing here can fail').toEqual([]);
+		await cutNetwork(server);
+
+		// The boundary that caught the failed load logs it. Checked any sooner, the strip is up on a broken build as well.
+		const caught = () => page.waitForEvent('console', { predicate: (m) => m.text().includes('[ErrorBoundary] caught'), timeout: 60_000 });
+		const up = async () => {
+			await expect(railButtons(page).first()).toBeVisible({ timeout: 30_000 });
+			await expect(page.locator('.cm-content, .ProseMirror').first()).toBeVisible({ timeout: 30_000 });
+			// The menu's place holder is there and its button is not: the menu's file did fail.
+			await expect(page.locator('[data-strip-menu=""]').first()).toBeAttached();
+			await expect(page.getByRole('button', { name: 'Slide actions' })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Reload' })).toHaveCount(0);
+		};
+		for (const act of [() => press(page, CHROME.editThisSlide), () => page.reload({ waitUntil: 'domcontentloaded' })]) {
+			const failure = caught();
+			await act();
+			await failure;
+			await up();
+		}
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+};
+test('offline, editing from the Read stop works though the slide menu never loaded @gecko', menuFailsAlone);
+test('offline, editing from the Read stop works though the slide menu never loaded (WebKit) @webkit-tablet', menuFailsAlone);

@@ -8523,15 +8523,16 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 				)}
 			</div>
 			)}
+			<ErrorBoundary
+				label="Find and replace"
+				resetKeys={[find]}
+				fallback={() => null}
+				onError={(err) => {
+					setFind(null);
+					noteSurfaceFailure(err, 'Find and replace');
+				}}
+			>
 			{find && (
-				<ErrorBoundary
-					label="Find and replace"
-					fallback={() => null}
-					onError={(err) => {
-						setFind(null);
-						noteSurfaceFailure(err, 'Find and replace');
-					}}
-				>
 				<React.Suspense fallback={null}>
 					<FindBar
 						seed={find.seed}
@@ -8545,8 +8546,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 						}}
 					/>
 				</React.Suspense>
-				</ErrorBoundary>
 			)}
+			</ErrorBoundary>
 			{editMode === 'compose' ? (
 				<React.Suspense fallback={<ComposeSkeleton blank={deckBlank} />}>
 				{/* Held on a phone until the first slide, exactly as the Editor below: ProseMirror is the largest

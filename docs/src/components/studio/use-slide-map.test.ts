@@ -41,7 +41,7 @@ describe('useSlideMap', () => {
 		const { result } = renderHook(() => useSlideMap());
 		act(() => result.current.toggle());
 		act(() => result.current.onFailed(new Error('boom')));
-		expect(notify.mock.calls[0][1].description).toBe('It hit an unexpected error. Your work is safe.');
+		expect(notify.mock.calls[0][0]).toBe('The slide map closed.');
 		act(() => result.current.toggle());
 		expect(result.current).toMatchObject({ on: true, mounted: true });
 	});
