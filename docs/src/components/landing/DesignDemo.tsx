@@ -49,7 +49,7 @@ export default function DesignDemo({ data }: { data: DesignDemoData }) {
 	React.useEffect(() => () => idle.current?.(), []);
 	// With a slide to switch and to expand, mark the frame ready: that shows its switch, its expand button
 	// and its tap layer (landing.css `.ds-frame`). While the slides load, or when none can be drawn, the
-	// frame offers none of them, and a failed slide's own Retry button takes the press.
+	// frame offers none of them and shows the page's own drawing (landing.css `.ds-still`).
 	React.useLayoutEffect(() => {
 		const frame = root.current?.closest('.live-frame');
 		if (!frame || !slideIn) return;

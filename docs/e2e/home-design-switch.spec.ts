@@ -23,7 +23,7 @@ import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
 //   4. The slide follows the site's palette and mode, picked in the site's header as a reader picks them.
 //   5. An accessibility palette fills the bars from texture definitions, and the page put them back
 //      in each slide: the baked file keeps one copy for all nine (bake-defs.mjs).
-//   6. With JavaScript off the frame says why it is empty, and offers nothing to press.
+//   6. With JavaScript off the frame shows the page's own drawing of the slide, and offers nothing to press.
 //   7. axe finds nothing in the scene, light and dark.
 //   8. Each choice is big enough to hit (44 px for a finger), and the chosen one is marked by more
 //      than its color: a thicker border, and in high contrast (forced colors) the system's
@@ -32,10 +32,10 @@ import { FIRST_PAINT_TIMEOUT } from './studio-fixture';
 //  10. The switch reads in every palette the site offers, light and dark: its words, the chosen
 //      one's border and the keyboard's ring.
 //  11. A load that fails is not a dead end. Without the baked file the three layouts draw live.
-//      Without the island's script the frame keeps its caption and its size, says the slide did not
-//      load, and offers nothing to press. Without the loader, which the page asks for at once, it
-//      says so after a wait, and takes it back if the loader comes. (A slide that cannot be drawn, and
-//      its Retry button: slide-expand-zoom.spec.ts.)
+//      Until a slide is in, and for good when the island's script, or the file and the engine, never
+//      come, the frame keeps the page's own drawing and offers nothing to press. A page printed before
+//      a reader reaches the scene has it too. (A slide that cannot be drawn, and its Retry button, in
+//      the venue scene: slide-expand-zoom.spec.ts.)
 //  12. In a 320 px window no label is cut and the frame stays inside the page.
 //  13. The slide keeps the line it draws around itself, bottom edge included.
 // Tagged @parity: desktop, and the touch projects at 1440, 820 and 390 (playwright.config.ts). On a
@@ -173,7 +173,8 @@ async function showsDrawing(page: Page) {
 	const seen = await stage.evaluate((el) => {
 		const box = el.getBoundingClientRect();
 		const slide = (el.querySelector('.ds-still .wt-slide') as Element).getBoundingClientRect();
-		const over = [...el.querySelectorAll('.ds-layer, [aria-busy]')].filter((x) => getComputedStyle(x).visibility !== 'hidden');
+		// An iframe can be visible inside a hidden layer, so ask what a reader could see: opacity counts too.
+		const over = [...el.querySelectorAll('.ds-layer, .ds-layer iframe, [aria-busy]')].filter((x) => getComputedStyle(x).visibility !== 'hidden' && getComputedStyle(x.closest('.ds-layer') ?? x).opacity !== '0');
 		return { fills: Math.abs(slide.width - box.width) < 1.5 && Math.abs(slide.height - box.height) < 1.5, over: over.length };
 	});
 	expect(seen).toEqual({ fills: true, over: 0 });
@@ -305,6 +306,18 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 			const now = [...stage.querySelectorAll('iframe[data-baked]')].map((f) => f.getAttribute('data-baked')).join(' ');
 			if (now && now !== seen.at(-1)) seen.push(now);
 		}).observe(stage, { childList: true, subtree: true });
+		// A slide's frame turns itself visible before its slide is in. Until the scene is ready no reader may see it, or it
+		// would draw over the page's own drawing in the wrong font.
+		const early = { checked: 0, seen: 0 };
+		(window as unknown as { dsEarly: typeof early }).dsEarly = early;
+		new MutationObserver(() => {
+			if (stage.closest('.ds-frame')?.hasAttribute('data-ready')) return;
+			for (const f of stage.querySelectorAll('.ds-layer iframe')) {
+				if (getComputedStyle(f).visibility !== 'visible') continue;
+				early.checked++;
+				if (getComputedStyle(f.closest('.ds-layer') as Element).opacity !== '0') early.seen++;
+			}
+		}).observe(stage, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
 	});
 
 	// The island arrives before the file its slides come from. There is still nothing to switch or expand.
@@ -326,6 +339,9 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 	await expect(group).toBeVisible();
 	await expect(frame.locator('.live-frame-expand')).toBeVisible();
 	expect(await boxes(page), 'the scene after its slides arrived').toEqual(rendered);
+	const early = await page.evaluate(() => (window as unknown as { dsEarly: { checked: number; seen: number } }).dsEarly);
+	expect(early.checked, 'the slide was looked at before the scene was ready').toBeGreaterThan(0);
+	expect(early.seen, 'and could not be seen').toBe(0);
 	// The real slide takes the drawing's place, for the eye and for a screen reader.
 	await expect(frame.locator('.ds-still')).toBeHidden();
 	// The slide on show is drawn first, alone; the other two follow with nothing pressed

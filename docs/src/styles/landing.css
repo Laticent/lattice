@@ -700,6 +700,8 @@ html[data-device-tier='lite'] *::after {
 .ds-still *, .ds-still *::after { animation: none; }
 .ds-frame[data-ready] .ds-still,
 .ds-frame:not([data-ready]) :is(.ds-layer, .ds-stage [aria-busy]) { visibility: hidden; }
+/* A slide's own frame turns itself visible before the slide is in, so its layer is see-through until then. */
+.ds-frame:not([data-ready]) .ds-layer { opacity: 0; }
 /* With JavaScript off the switch will never show, so it leaves no empty row under the title. */
 @media (scripting: none) {
 	.ds-frame .live-frame-tools { display: none; }

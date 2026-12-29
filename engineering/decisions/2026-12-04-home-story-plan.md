@@ -711,7 +711,7 @@ switch between them. The scene's time, headline, sentence and link do not change
   switch takes its own row under the frame's title, and the page is 5,186 px tall, 64 px more than before
   (5,122 px); with a mouse at that width it is 41 px more (5,100 to 5,141). At 820 px on a touch screen it is
   13 px more (4,846 to 4,859) and at 1440 px 4 px more (4,243 to 4,247). §13's limit is 9,300 px. The home
-  page's HTML grows 984 bytes (78,382 to 79,366, under its 85,141 ceiling). The file of baked slides goes from
+  page's HTML grows about 1,600 bytes (78,382 to about 80,000, under its 85,141 ceiling). The file of baked slides goes from
   44,211 bytes gzipped with six slides to about 29,700 with nine, because the slides now share one copy of the
   texture definitions, and it has a ceiling (`2026-12-05-home-bake.md` §2, steps 7 and 8). The docs build bakes
   63 captures where it baked 42, about a minute more.
