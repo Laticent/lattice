@@ -1,0 +1,56 @@
+Slice 2, every browser spec that covers the change, on the build of c829b2a5 (2026-12-29 UTC). Four workers unless said.
+home-design-switch: 105 pass | desktop 15, desktop-touch 14, gecko 12, mobile 12, mobile-touch 14, tablet-touch 14, webkit-phone 12, webkit-tablet 12
+slide-expand-zoom: 22 pass | desktop 6+2skip, desktop-touch 5+1skip, mobile-touch 6, tablet-touch 5+1skip
+axe-site: 6 pass | desktop 2, mobile 2, tablet 2
+hero-walkthrough: 16 pass | desktop 6+1skip, mobile 6+1skip, webkit-phone 4
+home-studio-links: 6 pass | desktop 2, gecko 2, webkit-phone 2
+masked-icons-forced-colors: 20 pass | desktop 10, gecko 10
+narrow-320: 35 pass | desktop 7, gecko 7, mobile 7, webkit-phone 7, webkit-tablet 7
+reader-alarms: 2 pass | desktop 2
+site-navbar-fit: 6 pass | desktop 2, mobile 2, webkit-phone 2
+lessons: 40 pass | compose-default 14, desktop 14, mobile 6, webkit-phone 6
+site-chrome-first-paint: 4 pass | desktop 4
+studio-descriptions: 10 pass | desktop 5, mobile 5
+
+Repeat x10, two workers (desktop, mobile-touch; header tests on desktop):
+home-design-switch: 150 pass | desktop 80, mobile-touch 70
+slide-expand-zoom: 60 pass | desktop 30, mobile-touch 30
+lessons: 10 pass | desktop 10
+site-chrome-first-paint: 40 pass | desktop 40
+studio-descriptions: 10 pass | desktop 10
+Load x5, four workers:
+home-design-switch: 75 pass | desktop 40, mobile-touch 35
+slide-expand-zoom: 30 pass | desktop 15, mobile-touch 15
+lessons: 5 pass | desktop 5
+site-chrome-first-paint: 20 pass | desktop 20
+studio-descriptions: 5 pass | desktop 5
+WebKit, the whole switch spec x3, four workers:
+home-design-switch: 72 pass | webkit-phone 36, webkit-tablet 36
+
+The first slide's arrival (ms), one worker, then WebKit with four:
+desktop baked loaded 173 ready 17 three 46
+desktop live loaded 197 ready 2164 three 2430
+mobile-touch baked loaded 177 ready 428 three 497
+mobile-touch live loaded 173 ready 2745 three 2777
+webkit-phone baked loaded 273 ready 1653 three 1659
+webkit-phone live loaded 353 ready 4486 three 5637
+webkit-tablet baked loaded 279 ready 290 three 1110
+webkit-tablet live loaded 301 ready 3572 three 4187
+gecko baked loaded 327 ready 532 three 574
+gecko live loaded 305 ready 2172 three 2184
+webkit-phone baked loaded 517 ready 5565 three 5679
+webkit-phone baked loaded 598 ready 4624 three 4657
+webkit-phone baked loaded 623 ready 4368 three 4500
+webkit-phone baked loaded 754 ready 4832 three 5054
+webkit-phone live loaded 508 ready 17350 three 20110
+webkit-phone live loaded 635 ready 17166 three 19593
+webkit-phone live loaded 765 ready 19123 three 20138
+webkit-phone live loaded 815 ready 14916 three 16150
+webkit-tablet baked loaded 501 ready 207 three 2100
+webkit-tablet baked loaded 598 ready 2607 three 2684
+webkit-tablet baked loaded 734 ready 2071 three 2098
+webkit-tablet baked loaded 821 ready 2858 three 4352
+webkit-tablet live loaded 551 ready 13302 three 15253
+webkit-tablet live loaded 562 ready 11451 three 11676
+webkit-tablet live loaded 737 ready 13984 three 14999
+webkit-tablet live loaded 767 ready 5720 three 6210

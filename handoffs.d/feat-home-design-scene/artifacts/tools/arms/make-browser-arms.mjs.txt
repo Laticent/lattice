@@ -5,10 +5,11 @@ import fs from 'node:fs';
 const DOCS = '/home/user/feybon-s2/docs';
 const OUT = `${DOCS}/e2e`;
 const DIR = '/tmp/claude-0/s/295132634508/scratchpad/s2/mut2';
-const MARK = `${DIR}/applied.log`;
+const DIR3 = '/tmp/claude-0/s/295132634508/scratchpad/s2/mut3';
 const DESIGN = { file: 'home-design-switch.spec.ts', anchor: "import { watchStillness } from './stillness';\n" };
 const READER = { file: 'reader-alarms.spec.ts', anchor: "import { expect, test } from './studio-fixture';\n" };
 const NARROW = { file: 'narrow-320.spec.ts', anchor: "import { expect, test } from '@playwright/test';\n" };
+const EXPAND = { file: 'slide-expand-zoom.spec.ts', anchor: "import { drawnContrast } from './drawn-pixels';\n" };
 const GLYPH = { file: 'masked-icons-forced-colors.spec.ts', anchor: "import { expect, test } from '@playwright/test';\n" };
 const DG = ['desktop', 'gecko'];
 const rep = (a, b) => ({ kind: 'replace', a, b });
@@ -57,11 +58,21 @@ const M = [
 	['m30-touch-swallowed', DEMO, add(';document.addEventListener("touchstart",e=>{e.target.closest?.(".ds-opt")&&e.preventDefault()},{passive:!1,capture:!0});'), 'by touch: a finger that chooses nothing fails the touch projects only', ['desktop', 'mobile-touch', 'webkit-phone']],
 	['m33-live-all-waterfall', DEMO, rep('sample:r(e.deck),drawn:!1,active:!0', 'sample:r(T[0].deck),drawn:!1,active:!0'), 'without the baked file each layer draws its own layout', D],
 	['m37-live-draws-nothing', DEMO, rep('c.kind===`pending`||!(m||e.id===l)?', 'c.kind!==`ready`||!(m||e.id===l)?'), 'without the baked file the layouts draw live', D],
-	['m38-rest-never-idles', DEMO, rep('g.current??=s(()=>h(!0))', 'void 0'), 'the other two slides follow with nothing pressed', D],
-	['m39-all-at-once', DEMO, rep('[m,h]=d.useState(!1),g=d.useRef(null)', '[m,h]=d.useState(!0),g=d.useRef(null)'), 'the slide on show is drawn first, alone', D],
-	['r2-hidden-layouts-never-load', DEMO, rep('g.current??=s(()=>h(!0))', 'void 0'), 'reader alarms: a slide host with no frame is not passed over', D, READER],
+	['m38-rest-never-idles', DEMO, rep('v.current??=s(()=>h(!0))', 'void 0'), 'the other two slides follow with nothing pressed', D],
+	['m39-all-at-once', DEMO, rep('[m,h]=d.useState(!1),[g,_]=', '[m,h]=d.useState(!0),[g,_]='), 'the slide on show is drawn first, alone', D],
+	['r2-hidden-layouts-never-load', DEMO, rep('v.current??=s(()=>h(!0))', 'void 0'), 'reader alarms: a slide host with no frame is not passed over', D, READER],
 	['m34-label-clipped', CSS, add('.ds-opt span{padding-inline:26px}'), 'at 320 px no label is cut and the frame stays inside the page', D],
 	['n1-footer-track', CSS, rep('.st-footdoors{border-bottom:1px solid var(--border);grid-template-columns:minmax(0,1fr);', '.st-footdoors{border-bottom:1px solid var(--border);'), 'the home page is no wider than a 320 px window', ['desktop', 'mobile', 'gecko', 'webkit-phone', 'webkit-tablet'], NARROW],
+	['h1-no-late-line', CSS, rep('@media (scripting:enabled){.ds-stage astro-island[ssr]~.ds-failed{visibility:hidden;animation:0s 20s forwards ds-late;display:grid}}', ''), 'without the loader the frame says so after a wait', DM],
+	['h2-late-line-at-once', CSS, rep('animation:0s 20s forwards ds-late', 'animation:0s 0s forwards ds-late'), 'the frame waits before it says anything (nothing before the slides; the loader test)', DM],
+	['h3-layer-over-retry', CSS, rep('.live-frame :has(.nacre-failed)>.live-frame-zoom{display:none}', ''), 'the Retry button takes the press, in both scenes', DM, EXPAND],
+	['h4-ready-at-mount', DEMO, rep('if(e&&g)return e.setAttribute(`data-ready`', 'if(e)return e.setAttribute(`data-ready`'), 'nothing to switch or expand while the file is on its way', DM],
+	['h5-line-clipped', CSS, add('.ds-layer .live-host{overflow:hidden!important}'), 'the slide keeps the line along its bottom edge', D],
+	['h6-no-off-scripting-guard', CSS, rep('@media (scripting:enabled){.ds-stage astro-island[ssr]~.ds-failed{visibility:hidden;animation:0s 20s forwards ds-late;display:grid}}', '.ds-stage astro-island[ssr]~.ds-failed{visibility:hidden;animation:0s 20s forwards ds-late;display:grid}'), 'with JavaScript off the other line is not even waiting', DM],
+	['h7-layer-over-retry-thursday', CSS, add('.ds-frame .live-frame-zoom{display:block!important;visibility:visible!important}'), 'the Retry button takes the press in the Thursday scene (either of two rules keeps the layer off it; this defeats both)', DM, EXPAND],
+	['h8-placeholder-over-card', CSS, rep(':is(.live-frame,.slide-zoom) .live-host:has(>.nacre-failed):after{content:none}', ''), 'a reader can see the card (the placeholder of the slide box back over it)', DM, EXPAND],
+	['h10-words-in-a-short-box', CSS, rep('@container (height<=100px){.live-host>.nacre-failed>.nacre-failed__text{clip-path:inset(50%);width:1px;height:1px;position:absolute;overflow:hidden}}', ''), 'the button stays inside a box too short for the words (a phone)', ['mobile-touch'], EXPAND],
+	['h11-decoration-button', CSS, rep('.cl-glass .nacre-failed{display:none}', ''), 'the decoration at the close has no button', DM, EXPAND],
 	['g1-ico', CSS, add('.ico{forced-color-adjust:auto}'), 'high contrast: every .ico keeps the color of its words (home, libraries, lessons, a layout page; Chromium only: Firefox never had the fault)', DG, GLYPH],
 	['g2-menu', '_astro/components.*.css', add('.cnav-toggle-bars{forced-color-adjust:auto}'), 'high contrast: the catalog menu glyph (a layout page on a phone; Chromium only)', DG, GLYPH],
 	['g3-own-color', '_astro/CatalogLayout.*.css', rep('@media (forced-colors:active){.cat-trait .ico,.cat-deeper .ico{color:inherit}}', ''), 'high contrast: an icon that sets its own color gives it up (libraries, lessons; Chromium only)', DG, GLYPH],
@@ -83,24 +94,56 @@ for (const [name, glob, t] of M) {
 }
 console.log(`${M.length} arms; ${bad} bad targets`);
 if (bad || process.argv[2] === 'check') process.exit(bad ? 1 : 0);
+
+// ALL ARMS IN ONE RUN. Each copy skips every test but the ones its change should break, so 50 arms take minutes, not
+// half an hour. The titles come from the last full run (mut2/summary.txt); the arms new since then name theirs here.
+const HAND = {
+	'h1-no-late-line': ['when the loader does not arrive'],
+	'h2-late-line-at-once': ['nothing moves when the slides arrive', 'when the loader does not arrive'],
+	'h3-layer-over-retry': ['its Retry button takes the press'],
+	'h7-layer-over-retry-thursday': ['draws it (design-waterfall)'],
+	'h8-placeholder-over-card': ['a reader can see the card'],
+	'h10-words-in-a-short-box': ['a reader can see the card'], 'h11-decoration-button': ['a reader can see the card'],
+	'h4-ready-at-mount': ['nothing moves when the slides arrive'],
+	'm34-label-clipped': ['in a 320 px window no label'],
+	'n1-footer-track': ['is no wider than a 320 px window'],
+	'h5-line-clipped': ['the line along its bottom edge'],
+	'h6-no-off-scripting-guard': ['the frame says why it is empty'],
+	'g1-ico': ['in high contrast'], 'g2-menu': ['in high contrast'], 'g3-own-color': ['in high contrast'], 'g4-lab': ['in high contrast'],
+	'm38-rest-never-idles': ['nothing moves when the slides arrive'],
+	'm39-all-at-once': ['nothing moves when the slides arrive'],
+};
+const last = {};
+let cur = '';
+for (const line of fs.readFileSync('/tmp/claude-0/s/295132634508/scratchpad/s2/mut2/summary.txt', 'utf8').split('\n')) {
+	const head = line.match(/^\S+\s+([a-z]\d+-\S+) exit/); if (head) { cur = head[1]; continue; }
+	const f = line.match(/^\s+fails: (.+?)\s+\[/); if (f) (last[cur] ??= []).push(f[1].trim());
+}
 const route = (glob) => (glob.endsWith('index.html') ? `http://localhost:4321/${glob.replace('index.html', '')}` : `**/${glob}`);
-for (const [name, glob, t, , , spec = DESIGN] of M.filter((m) => !process.env.ONLY || process.env.ONLY.split(',').includes(m[0]))) {
+const plan = [];
+for (const [name, glob, t, want, projects, spec = DESIGN] of M.filter((m) => !process.env.ONLY || process.env.ONLY.split(',').includes(m[0]))) {
 	const src = fs.readFileSync(`${OUT}/${spec.file}`, 'utf8');
 	if (!src.includes(spec.anchor)) throw new Error(`anchor not found in ${spec.file}`);
+	const titles = HAND[name] ?? last[name];
+	if (!titles?.length) throw new Error(`no titles for ${name}`);
+	plan.push({ name, want, projects, titles });
 	const transform = t.kind === 'replace' ? `body.split(${JSON.stringify(t.a)}).join(${JSON.stringify(t.b)})` : `body + ${JSON.stringify(t.extra)}`;
 	const hook = `
 import fsMutant from 'node:fs';
+test.beforeEach(({}, info) => {
+	test.skip(!${JSON.stringify(titles)}.some((x) => info.title.includes(x)) || !${JSON.stringify(projects)}.includes(info.project.name), 'not this arm');
+});
 test.beforeEach(async ({ page }) => {
 	await page.route(${JSON.stringify(route(glob))}, async (route) => {
 		const res = await route.fetch();
 		const body = await res.text();
 		const out = ${transform};
-		fsMutant.appendFileSync(${JSON.stringify(MARK)}, ${JSON.stringify(name)} + ' ' + (out === body ? 'NOT-APPLIED' : 'applied') + ' ' + route.request().url() + '\\n');
+		fsMutant.appendFileSync('${DIR3}/applied.log', ${JSON.stringify(name)} + ' ' + (out === body ? 'NOT-APPLIED' : 'applied') + '\\n');
 		await route.fulfill({ response: res, body: out });
 	});
 });
 `;
 	fs.writeFileSync(`${OUT}/tmp-mutant-${name}.spec.ts`, src.replace(spec.anchor, spec.anchor + hook));
 }
-fs.writeFileSync(`${DIR}/list.tsv`, M.map((m) => `${m[0]}\t${m[4].join(',')}\t${m[3]}`).join('\n') + '\n');
-console.log('wrote the arm specs');
+fs.writeFileSync(`${DIR3}/plan.json`, JSON.stringify(plan));
+console.log(`wrote ${plan.length} arm specs`);

@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import { expect, test } from '@playwright/test';
+// How long the Thursday scene's first slide takes, baked and live, from the moment the scene is brought into view.
+for (const live of [false, true]) {
+	test(`@webkit-phone @webkit-tablet @gecko @parity @crosswidth probe ${live ? 'live' : 'baked'}`, async ({ page }, info) => {
+		test.setTimeout(180_000);
+		if (live) await page.route(/\/home-bake\/bake\.json$/, (route) => route.abort());
+		const t0 = Date.now();
+		await page.goto('/');
+		const loaded = Date.now() - t0;
+		const scene = page.locator('.st-scene').filter({ has: page.getByRole('heading', { name: 'Slide two. They get it in seconds.' }) });
+		await scene.getByRole('heading').first().scrollIntoViewIfNeeded();
+		await scene.locator('.ds-frame').scrollIntoViewIfNeeded();
+		const t1 = Date.now();
+		await expect(scene.locator('.ds-frame')).toHaveAttribute('data-ready', '', { timeout: 120_000 });
+		const ready = Date.now() - t1;
+		await expect(scene.locator('.ds-layer iframe')).toHaveCount(3, { timeout: 60_000 });
+		fs.appendFileSync(process.env.PROBE_OUT as string, `${info.project.name} ${live ? 'live' : 'baked'} loaded ${loaded} ready ${ready} three ${Date.now() - t1}\n`);
+	});
+}

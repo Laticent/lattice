@@ -9,20 +9,25 @@ fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' });
 const HEIGHT = { 1440: 900, 390: 844 };
 const log = [];
+const jobs = [];
 for (const w of [1440, 390]) {
 	for (const mode of ['light', 'dark']) {
-		for (const state of ['held', 'failed', 'nojs', 'live', 'expanded']) {
+		for (const state of ['held', 'failed', 'late', 'retry', 'nojs', 'live', 'expanded']) jobs.push(async () => {
 			const ctx = await b.newContext({ viewport: { width: w, height: HEIGHT[w] }, deviceScaleFactor: 2, hasTouch: w < 1024, colorScheme: mode, reducedMotion: 'reduce', javaScriptEnabled: state !== 'nojs' });
 			await ctx.addInitScript(([m]) => { try { localStorage.setItem('feybon-docs-palette', 'cuoio'); localStorage.setItem('feybon-docs-mode', m); } catch {} }, [mode]);
 			const p = await ctx.newPage();
 			if (state === 'held') await p.route(/\/_astro\/HomeDemo\.[^/]+\.js$/, () => {});
 			if (state === 'failed') await p.route(/\/_astro\/HomeDemo\.[^/]+\.js$/, (r) => r.abort());
+			if (state === 'late') await p.route(/\/_astro\/LiveDemos\.[^/]+\.js/, (r) => r.abort()); // no `$`: Astro asks a second time with ?astro-retry=
+			if (state === 'retry') { await p.route('**/home-bake/bake.json', (r) => r.abort()); await p.route(/\/esm\/engine\.js(\?|$)/, (r) => r.abort()); }
 			if (state === 'live') await p.route('**/home-bake/bake.json', (r) => r.abort());
 			await p.goto(base, { waitUntil: state === 'held' ? 'domcontentloaded' : 'load' });
 			const sec = p.locator('section', { has: p.locator('.ds-frame') }).first();
 			const frame = p.locator('.ds-frame');
 			await frame.scrollIntoViewIfNeeded();
 			if (state === 'failed') await p.locator('.ds-failed').waitFor({ state: 'visible', timeout: 30000 });
+			if (state === 'late') { await p.locator('.ds-failed').evaluate((el) => { for (const a of el.getAnimations()) a.finish(); }); await p.locator('.ds-failed').waitFor({ state: 'visible', timeout: 5000 }); }
+			if (state === 'retry') { await p.locator('[data-bake-id="design-waterfall"] .nacre-failed').waitFor({ state: 'visible', timeout: 30000 }); await p.waitForTimeout(500); }
 			if (state === 'held') await p.waitForTimeout(2500);
 			if (state === 'nojs') await p.waitForTimeout(800);
 			if (state === 'live' || state === 'expanded') {
@@ -52,8 +57,12 @@ for (const w of [1440, 390]) {
 				return { ready: f.hasAttribute('data-ready'), tools: vis('.live-frame-tools'), expand: vis('.live-frame-expand'), failed: vis('.ds-failed'), frames: f.querySelectorAll('iframe').length };
 			})));
 			await ctx.close();
-		}
+		});
 	}
 }
+// Four at a time: one browser, one context each.
+const next = async () => { for (let j; (j = jobs.shift()); ) await j(); };
+await Promise.all([next(), next(), next(), next()]);
+log.sort();
 await b.close();
 console.log(log.join('\n'));

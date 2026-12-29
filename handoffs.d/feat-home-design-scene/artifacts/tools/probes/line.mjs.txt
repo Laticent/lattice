@@ -1,0 +1,24 @@
+// The slide's bottom line at 820 px, with today's clip and with the old one (overflow hidden), per mode and pixel ratio.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('/home/user/feybon-s2/docs/')('playwright');
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium' });
+const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const jobs = [];
+for (const mode of ['dark', 'light']) for (const dpr of [1, 2]) for (const old of [false, true]) for (const width of [820, 1440]) jobs.push(async () => {
+	const p = await (await b.newContext({ viewport: { width, height: 1000 }, deviceScaleFactor: dpr, colorScheme: mode, reducedMotion: 'reduce' })).newPage();
+	await p.goto('http://localhost:4321/', { waitUntil: 'load' });
+	if (old) await p.addStyleTag({ content: '.ds-layer .live-host{overflow:hidden!important}' });
+	const host = p.locator('.ds-layer[data-on] .live-host');
+	p.setDefaultTimeout(8000);
+	await p.locator('.ds-stage').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+	await p.locator('.ds-frame[data-ready]').waitFor({ state: 'attached' });
+	await p.waitForTimeout(600);
+	const q = await host.boundingBox();
+	await p.evaluate(() => { for (const h of document.querySelectorAll('.live-frame-zoom')) h.style.visibility = 'hidden'; });
+	const png = await p.screenshot({ clip: { x: Math.floor(q.x + q.width * 0.3), y: Math.floor(q.y + q.height) - 6, width: 4, height: 12 } });
+	const rows = await p.evaluate(async (d) => { const i = new Image(); i.src = d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const px = g.getImageData(0, 0, 1, i.height).data; return Array.from({ length: i.height }, (_, y) => [px[4 * y], px[4 * y + 1], px[4 * y + 2]]); }, `data:image/png;base64,${png.toString('base64')}`);
+	const line = await host.locator('iframe').contentFrame().locator('section').first().evaluate((s) => { const c = getComputedStyle(s); return `border ${c.borderBottomWidth} ${c.borderBottomColor} outline ${c.outlineWidth} ${c.outlineColor} shadow ${c.boxShadow.slice(0, 80)}`; });
+	return `${mode} dpr${dpr} ${width} ${old ? 'OLD' : 'new'} bottom ${(q.y + q.height).toFixed(2)}: ${rows.map((r) => lum(r).toFixed(0)).join(' ')} | ${line}`;
+});
+const out = []; for (let i = 0; i < jobs.length; i += 4) out.push(...await Promise.all(jobs.slice(i, i + 4).map((j) => j())));
+console.log(out.join('\n')); await b.close();

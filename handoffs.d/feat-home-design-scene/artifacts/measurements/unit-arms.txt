@@ -1,43 +1,160 @@
-u1-inert	exit=1	3 failed | 9 passed (12)
-u2-not-ready	exit=1	2 failed | 10 passed (12)
-u3-ready-stays	exit=1	1 failed | 11 passed (12)
-u4-expand-first	exit=1	2 failed | 10 passed (12)
-u15-no-initial-read	exit=1	1 failed | 11 passed (12)
-u16-no-change-listener	exit=1	3 failed | 9 passed (12)
-u17-keys-any-key	exit=1	1 failed | 11 passed (12)
-u18-keys-anywhere	exit=1	1 failed | 11 passed (12)
-u19-no-keys-listener	exit=1	2 failed | 10 passed (12)
-u20-pointer-keeps	exit=1	2 failed | 10 passed (12)
-u21-keys-stay-on-unmount	exit=1	1 failed | 11 passed (12)
-u7-no-switch	exit=1	10 failed | 2 passed (12)
-u22-radios-ungrouped	exit=1	4 failed | 8 passed (12)
-u23-none-chosen	exit=1	2 failed | 10 passed (12)
-u24-group-unnamed	exit=1	1 failed | 11 passed (12)
-u25-no-script-line	exit=0	12 passed (12)
-u27-no-failure-line	exit=1	1 failed | 11 passed (12)
-u28-inert-no-script-check	exit=1	2 failed | 4 passed (6)
-u29-inert-no-handler-check	exit=1	1 failed | 5 passed (6)
-u30-inert-no-address-check	exit=1	1 failed | 5 passed (6)
-u31-inert-no-stylesheet-check	exit=1	1 failed | 5 passed (6)
-u32-inert-handler-in-words	exit=1	3 failed | 3 passed (6)
-u33-inert-address-in-words	exit=1	2 failed | 4 passed (6)
-u34-all-at-once	exit=1	5 failed | 7 passed (12)
-u35-shown-not-drawn	exit=1	6 failed | 6 passed (12)
-u36-never-idles	exit=1	2 failed | 10 passed (12)
-u37-idles-every-time	exit=1	1 failed | 11 passed (12)
-u38-live-says-nothing	exit=1	2 failed | 10 passed (12)
-u39-press-does-not-draw	exit=1	1 failed | 11 passed (12)
-u40-focus-does-not-draw	exit=1	1 failed | 11 passed (12)
-u41-choice-does-not-draw	exit=1	1 failed | 11 passed (12)
-u42-idle-not-called-off	exit=1	1 failed | 11 passed (12)
-u26-tools-dropped	exit=1	10 failed | 2 passed (12)
-u5-table-drops-a-line	exit=1	3 failed | 8 passed (11)
-u6-figure-off	exit=1	2 failed | 21 passed (23)
-u8-dollar-pattern	exit=1	1 failed | 4 passed (5)
-u9-shares-one	exit=1	1 failed | 4 passed (5)
-u10-shares-unequal	exit=1	1 failed | 4 passed (5)
-u11-marker-clash	exit=1	1 failed | 4 passed (5)
-u12-ceiling-off-by-one	exit=1	1 failed | 5 passed (6)
-u13-ceiling-raised	exit=1	1 failed | 5 passed (6)
-u14-bars-layout	exit=1	9 failed | 14 passed (23)
-u46-new-glyph	exit=1	2 failed | 1 passed (3)
+Unit arms (#34), 58, 2026-12-28 22:20 UTC. Each arm changes one source line, runs the test that should catch it, and puts the file back (its hash is checked).
+u1-inert	exit=1	3 failed | 9 passed (12)	want: shows one slide, keeps the other two from assistive tech
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > shows one slide, keeps the other two from assistive tech, and keeps a slide drawn once it is
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > takes up the choice the radios already hold when it loads
+u4-expand-first	exit=1	2 failed | 10 passed (12)	want: expands the layout on show
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > expands the layout on show, from the frame’s own button
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > takes up the choice the radios already hold when it loads
+u15-no-initial-read	exit=1	1 failed | 11 passed (12)	want: takes up the choice the radios already hold
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > takes up the choice the radios already hold when it loads
+u16-no-change-listener	exit=1	3 failed | 9 passed (12)	want: shows one slide / expands the layout on show / a choice draws all three
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > expands the layout on show, from the frame’s own button
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > shows one slide, keeps the other two from assistive tech, and keeps a slide drawn once it is
+u17-keys-any-key	exit=1	1 failed | 11 passed (12)	want: says when an arrow key moved the choice (not every key)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > says when an arrow key moved the choice, for the ring WebKit leaves out, and a pointer takes it back
+u18-keys-anywhere	exit=1	1 failed | 11 passed (12)	want: says when an arrow key moved the choice (only in the switch)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > says when an arrow key moved the choice, for the ring WebKit leaves out, and a pointer takes it back
+u19-no-keys-listener	exit=1	2 failed | 10 passed (12)	want: says when an arrow key moved the choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > says when an arrow key moved the choice, for the ring WebKit leaves out, and a pointer takes it back
+u20-pointer-keeps	exit=1	2 failed | 10 passed (12)	want: a pointer takes it back
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > says when an arrow key moved the choice, for the ring WebKit leaves out, and a pointer takes it back
+u7-no-switch	exit=1	10 failed | 2 passed (12)	want: is a whole frame without the island
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: focus in the frame
+u22-radios-ungrouped	exit=1	4 failed | 8 passed (12)	want: one radio checked at a time
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > expands the layout on show, from the frame’s own button
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > shows one slide, keeps the other two from assistive tech, and keeps a slide drawn once it is
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > takes up the choice the radios already hold when it loads
+u23-none-chosen	exit=1	2 failed | 10 passed (12)	want: with the waterfall chosen
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > marks the frame ready once its slide is in, and shows the slide of the radio that is checked
+u24-group-unnamed	exit=1	1 failed | 11 passed (12)	want: a named radio group
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+u25-no-script-line	exit=1	1 failed | 11 passed (12)	want: a line for no script
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+u27-no-failure-line	exit=1	1 failed | 11 passed (12)	want: a line for a script that did not load
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+u34-all-at-once	exit=1	6 failed | 6 passed (12)	want: draws the slide on show first
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: focus in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+u35-shown-not-drawn	exit=1	7 failed | 5 passed (12)	want: draws the slide on show first (it draws nothing)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: focus in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+u37-idles-every-time	exit=1	1 failed | 11 passed (12)	want: asked for once
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+u38-live-says-nothing	exit=1	3 failed | 9 passed (12)	want: the other two once it is in (the live preview never says so)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > marks the frame ready once its slide is in, and shows the slide of the radio that is checked
+u39-press-does-not-draw	exit=1	1 failed | 11 passed (12)	want: draws all three at the first sign of a switch: a press
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+u40-focus-does-not-draw	exit=1	1 failed | 11 passed (12)	want: draws all three at the first sign of a switch: focus
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: focus in the frame
+u41-choice-does-not-draw	exit=1	1 failed | 11 passed (12)	want: draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+u42-idle-not-called-off	exit=1	1 failed | 11 passed (12)	want: leaves the frame as the page rendered it (the idle work is called off)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+u26-tools-dropped	exit=1	10 failed | 2 passed (12)	want: is a whole frame without the island
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > is a whole frame without the island: its caption, three labeled radios with th
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: focus in the frame
+u5-table-drops-a-line	exit=1	3 failed | 8 passed (11)	want: one body under three @meta lines
+    × src/components/landing/design-slides.test.ts > the memo slide in three layouts > Table: the engine draws the same headline, six labels and six figures
+    × src/components/landing/design-slides.test.ts > the memo slide in three layouts > can fail: a seventh line overfills the table, and a mistyped layout is an error
+    × src/components/landing/design-slides.test.ts > the memo slide in three layouts > is one body under three @meta lines
+u6-figure-off	exit=1	2 failed | 21 passed (23)	want: add up / the memo names every figure
+    × src/components/landing/DesignDemo.test.tsx > the Thursday scene, as the page renders it > names every figure of the slide in the memo beside it
+    × src/components/landing/design-slides.test.ts > the memo figures > add up: last year plus the four changes is this year
+u14-bars-layout	exit=1	9 failed | 14 passed (23)	want: a clean one-slide deck / each layer holds its own layout
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a choice
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: a press in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws all three at the first sign of a switch: focus in the frame
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+v1-never-ready	exit=1	2 failed | 10 passed (12)	want: marks the frame ready once its slide is in
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > marks the frame ready once its slide is in, and shows the slide of the radio that is checked
+v2-ready-at-mount	exit=1	1 failed | 11 passed (12)	want: marks the frame ready once its slide is in (not before)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > marks the frame ready once its slide is in, and shows the slide of the radio that is checked
+v3-ready-stays	exit=1	1 failed | 11 passed (12)	want: leaves the frame as the page rendered it
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+v4-keys-stay	exit=1	1 failed | 11 passed (12)	want: leaves the frame as the page rendered it (the ring mark)
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+v5-never-idles	exit=1	2 failed | 10 passed (12)	want: the other two once it is in and the browser is idle
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > draws the slide on show first, and the other two once it is in and the browser is idle
+    × src/components/landing/DesignDemo.test.tsx > the layout switch > leaves the frame as the page rendered it when the island goes
+DONE 31 of 31 bite 22:22:27Z
+v6-no-script-element	exit=1	2 failed | 6 passed (8)	want: refuses an element that runs code
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > names what it checked
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses an element that runs code or brings in another document
+v7-no-base-element	exit=1	1 failed | 7 passed (8)	want: refuses an element that ... brings in another document
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses an element that runs code or brings in another document
+v8-template-not-read	exit=1	1 failed | 7 passed (8)	want: refuses an element that runs code (in a template)
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses an element that runs code or brings in another document
+v9-no-handler	exit=1	1 failed | 7 passed (8)	want: refuses an event handler
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses an event handler on any element, however the tag is written
+v10-no-srcdoc	exit=1	1 failed | 7 passed (8)	want: refuses a document of its own
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses a document of its own and a reload
+v11-no-refresh	exit=1	1 failed | 7 passed (8)	want: refuses ... a reload
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses a document of its own and a reload
+v12-no-address	exit=1	1 failed | 7 passed (8)	want: refuses an address that runs code
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses an address that runs code, however it is written
+v13-address-not-packed	exit=1	1 failed | 7 passed (8)	want: refuses an address that runs code (tabs, spaces)
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses an address that runs code, however it is written
+v14-address-in-words	exit=1	1 failed | 7 passed (8)	want: passes the same words where they are only words
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > passes the same words where they are only words
+v15-stylesheet-unread	exit=1	1 failed | 7 passed (8)	want: refuses a stylesheet the sanitizer would change
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses a stylesheet the sanitizer would change, in the head or in the shared block
+v16-stylesheet-as-parsed	exit=1	1 failed | 7 passed (8)	want: refuses a stylesheet the sanitizer would change (read from the parser, a breakout reads clean)
+    × scripts/lib/bake-inert.test.mjs > nothing in the home bake runs > refuses a stylesheet the sanitizer would change, in the head or in the shared block
+DONE 11 of 11 bite 22:21:25Z
+u41-ico-unguarded	exit=1	1 failed | 2 passed (3)	want: keeps its forced color: .ico
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+u42-menu-unguarded	exit=1	1 failed | 2 passed (3)	want: keeps its forced color: the catalog menu glyph
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+u44-caret-unguarded	exit=1	1 failed | 2 passed (3)	want: keeps its forced color: the sidebar arrow
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+u45-known-is-fixed	exit=1	2 failed | 1 passed (3)	want: a fixed glyph may not stay on the known list
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > finds the five the site draws
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+u46-new-glyph	exit=1	2 failed | 1 passed (3)	want: a new masked glyph without the declaration is caught
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > finds the five the site draws
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+u47-none-is-not-enough	exit=1	1 failed | 2 passed (3)	want: keeps its forced color: `none` does not
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+v17-lab-unguarded	exit=1	1 failed | 2 passed (3)	want: keeps its forced color: the craft lab glyph
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+v18-accent-glyph	exit=1	2 failed | 1 passed (3)	want: a new masked glyph, in the accent and spelled with a prefix
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > finds the five the site draws
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+v19-glyph-in-a-ts-file	exit=1	2 failed | 1 passed (3)	want: a new masked glyph in a .ts source
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > finds the five the site draws
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+v20-glyph-class-token	exit=1	2 failed | 1 passed (3)	want: a new masked glyph in a class list, in a token color
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > finds the five the site draws
+    × src/styles/masked-icons.test.ts > a glyph painted under a CSS mask > keeps its forced color in high contrast, but for the one that is known
+DONE 10 of 10 bite 22:21:19Z
+u8-dollar-pattern	exit=1	1 failed | 4 passed (5)	want: puts it back byte for byte
+    × src/components/landing/bake-defs.test.ts > the home bake keeps one copy of the texture definitions > puts back a block that holds replacement patterns, as written
+u9-shares-one	exit=1	1 failed | 4 passed (5)	want: leaves a bake it cannot share whole
+    × src/components/landing/bake-defs.test.ts > the home bake keeps one copy of the texture definitions > leaves a bake it cannot share whole
+u10-shares-unequal	exit=1	1 failed | 4 passed (5)	want: leaves a bake it cannot share whole
+    × src/components/landing/bake-defs.test.ts > the home bake keeps one copy of the texture definitions > leaves a bake it cannot share whole
+u11-marker-clash	exit=1	1 failed | 4 passed (5)	want: leaves a bake it cannot share whole
+    × src/components/landing/bake-defs.test.ts > the home bake keeps one copy of the texture definitions > leaves a bake it cannot share whole
+u12-ceiling-off-by-one	exit=1	1 failed | 5 passed (6)	want: passes a bake at the ceiling
+    × scripts/lib/bake-ceiling.test.mjs > the home bake ceiling > passes a bake at the ceiling
+u13-ceiling-raised	exit=1	1 failed | 5 passed (6)	want: is 33,000 gzipped bytes
+    × scripts/lib/bake-ceiling.test.mjs > the home bake ceiling > is 33,000 gzipped bytes
+DONE 6 of 6 bite 22:21:13Z

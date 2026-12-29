@@ -1,0 +1,43 @@
+{
+  "title": "Home page: one slide, three layouts",
+  "search": "Feybon home page slice 2, issue 4224, PR 4733: the Thursday scene today beside the new one with three slide layouts",
+  "heading": "Home page: the Thursday scene, today beside new",
+  "lede": [
+    "Today the “after” slide in this scene is a drawing made by hand. The new scene shows the slide Feybon itself draws, in three layouts of the same six numbers. A reader switches between Waterfall, Bars and Table.",
+    "The time line, headline, sentence, memo and link are the same.",
+    "One cost: on a phone the switch needs a row of its own, so the page is 64 px taller (5,122 to 5,186). Issue #4224 asked for no added height on the phone."
+  ],
+  "pick": "Your pick: ship the new scene, keep today’s, or ship it with a change you name.",
+  "sections": [
+    { "heading": "Desktop, 1440 px", "pairs": [
+      { "label": "Light", "a": "today-1440-light.png", "b": "new-1440-light.png" },
+      { "label": "Dark", "a": "today-1440-dark.png", "b": "new-1440-dark.png" } ] },
+    { "heading": "Tablet, 820 px", "pairs": [
+      { "label": "Light", "a": "today-820-light.png", "b": "new-820-light.png" },
+      { "label": "Dark", "a": "today-820-dark.png", "b": "new-820-dark.png" } ] },
+    { "heading": "Phone, 390 px", "note": "The site’s header is hidden in every picture on this page: it would cover the top of a scene taller than the window.", "pairs": [
+      { "label": "Light", "a": "today-390-light.png", "b": "new-390-light.png" },
+      { "label": "Dark", "a": "today-390-dark.png", "b": "new-390-dark.png" } ] },
+    { "heading": "The other two layouts", "note": "Same headline, same labels, same figures. Only the composition changes, and nothing on the page moves when it does.", "pairs": [
+      { "label": "Desktop, light", "la": "Bars", "lb": "Table", "a": "new-1440-light-bars.png", "b": "new-1440-light-table.png" },
+      { "label": "Desktop, dark", "la": "Bars", "lb": "Table", "a": "new-1440-dark-bars.png", "b": "new-1440-dark-table.png" },
+      { "label": "Phone, light", "la": "Bars", "lb": "Table", "a": "new-390-light-bars.png", "b": "new-390-light-table.png" } ] },
+    { "heading": "Opened on a phone", "note": "The slide is small in the scene on a phone. The Expand button opens the layout on show, and two fingers zoom it.", "pairs": [
+      { "label": "The Bars layout, expanded", "la": "Light", "lb": "Dark", "a": "expanded-390-light.png", "b": "expanded-390-dark.png" } ] },
+    { "heading": "When the slide cannot show", "note": "Today’s drawing is plain page text, so it cannot fail to load. The new slide can, so the frame says what happened.", "pairs": [
+      { "label": "A script did not load, or JavaScript is off", "la": "Did not load", "lb": "JavaScript off", "a": "failed-1440-light.png", "b": "nojs-1440-light.png" },
+      { "label": "The slide could not be drawn", "la": "Light", "lb": "Dark", "a": "retry-1440-light.png", "b": "retry-1440-dark.png" } ] },
+    { "heading": "The switch by keyboard and in high contrast", "pairs": [
+      { "label": "Keyboard ring", "la": "Light", "lb": "Dark", "a": "ring-1440-light-chromium.png", "b": "ring-1440-dark-chromium.png" },
+      { "label": "High contrast", "la": "Light", "lb": "Dark", "a": "forced-1440-light.png", "b": "forced-1440-dark.png" } ] },
+    { "heading": "Every palette the site offers", "pairs": [
+      { "label": "Light", "single": "palettes-light.png", "cap": "All 18 palettes, light" },
+      { "label": "Dark", "single": "palettes-dark.png", "cap": "All 18 palettes, dark" } ] },
+    { "heading": "Also fixed: the footer in a 320 px window", "note": "Today the page scrolls sideways at this width, because the footer is wider than the window. Its links now wrap inside it.", "pairs": [
+      { "label": "Phone, 320 px", "a": "foot-main-touch.png", "b": "foot-branch-touch.png" } ] }
+  ],
+  "foot": [
+    "Pictures are from Chromium on Linux, on this change’s own build and on the build of `main` it started from. A touch screen at 820 and 390 px, a mouse at 1440 px.",
+    "Not checked on a real iPhone, iPad, Mac or Android phone."
+  ]
+}

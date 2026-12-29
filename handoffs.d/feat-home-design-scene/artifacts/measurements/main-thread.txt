@@ -1,0 +1,10 @@
+main {"task":1298,"script":146,"layout":97,"style":226,"longN":2,"blocked":78,"longest":100,"ready":null,"heapMB":13.8,"nodes":6934,"docs":33}
+  runs task: 1228 1354 1352 1298 1256 | blocked: 67 85 104 66 78 | longest: 91 106 122 100 94
+branch {"task":2160,"script":257,"layout":239,"style":468,"longN":6,"blocked":141,"longest":107,"ready":4043,"heapMB":14.5,"nodes":8828,"docs":39}
+  runs task: 1975 2160 2259 2213 2030 | blocked: 121 141 222 194 101 | longest: 109 107 110 97 97
+median ms after the scroll starts: {"scrolled":964,"ready":1326,"frames-in-dom":577,"shown-complete":911,"one-complete":911,"three-complete":1996}
+   scrolled=890 ready=964 frames-in-dom=536 shown-complete=755 one-complete=755 three-complete=1795
+   scrolled=1299 ready=1554 frames-in-dom=667 shown-complete=1267 one-complete=1267 three-complete=2028
+   scrolled=964 ready=1395 frames-in-dom=584 shown-complete=911 one-complete=911 three-complete=1996
+   scrolled=1021 ready=1326 frames-in-dom=577 shown-complete=1005 one-complete=1005 three-complete=2072
+   scrolled=944 ready=945 frames-in-dom=553 shown-complete=800 one-complete=800 three-complete=1860
