@@ -3259,6 +3259,8 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 	// `afterFirstLayout`, which waits once: a deck switched while the pane is hidden brings a new document to wait for.
 	const visibleRef = React.useRef(visible);
 	visibleRef.current = visible;
+	/** Frame the new view's slide again once the end room is measured (set where the view is built, below). */
+	const reframeRef = React.useRef<(() => void) | null>(null);
 	// ROOM FOR THE LAST SLIDE TO REACH THE TOP. The fixed give below (`clamp(72px,38vh,520px)`) is a third of a screen, so
 	// on a laptop the last slide's top could not scroll higher than partway down the pane, and "Jump to bottom" stopped
 	// there. `--cs-end-room` tops it up to the pane's height less the last slide's, as Source's `scrollPastEnd()` does
@@ -3276,6 +3278,13 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		let frame = 0;
 		const write = () => {
 			frame = 0;
+			setRoom();
+			// A new view was framed before this room was there, and could not scroll its slide to the top.
+			const reframe = reframeRef.current;
+			reframeRef.current = null;
+			reframe?.();
+		};
+		const setRoom = () => {
 			let r = 0;
 			if (pm && last) {
 				const lb = last.getBoundingClientRect();
@@ -3782,6 +3791,9 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			if (index < 0 || index >= doc.childCount) return;
 			let pos = 0;
 			for (let i = 0; i < index; i++) pos += doc.child(i).nodeSize;
+			// Where this puts the slide, for a collapsed pane, which cannot scroll until it is shown.
+			const el = v.nodeDOM(pos) as Element | null;
+			const place = el ? { el, offset: 8 } : undefined;
 			// An undo already put the caret where its change was; when that is inside this slide, leave it.
 			if (opts?.keepCaret && v.state.selection.$head.depth >= 1 && v.state.selection.$head.index(0) === index) {
 				lastSlideRef.current = index;
@@ -3795,7 +3807,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 					// No layout (a hidden pane): nothing to scroll.
 				}
 				if (opts.focus) focusInPlace(v);
-				anchorRef.current?.moved();
+				anchorRef.current?.moved(place);
 				return;
 			}
 			// `pos` is BEFORE the slide node; +1 enters it, and Selection.near finds the
@@ -3829,7 +3841,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			}
 			if (opts?.focus) focusInPlace(v);
 			// The reveal is the new place to hold: a width change in the same frame (a docked panel, the split opening) keeps it.
-			anchorRef.current?.moved();
+			anchorRef.current?.moved(place);
 		},
 		revealTail() {
 			const v = viewRef.current;
@@ -4619,6 +4631,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 			const at = mountAt;
 			const host = hostRef.current;
 			if (at && at.slide >= 0 && (at.slide > 0 || !!at.line) && at.slide < view.state.doc.childCount && host) {
+				let reframed = false;
 				const frame = () => {
 					// The slide the caret is on NOW, not the one at the mount: a pick, an edit above it or a rebuild may have moved
 					// the caret before a hidden or collapsed pane is framed.
@@ -4629,6 +4642,11 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 					const box = host.getBoundingClientRect();
 					if (!node?.getBoundingClientRect || !box.height) return false;
 					host.scrollTop += node.getBoundingClientRect().top - box.top - 8;
+					// Short of the top: the end room is not measured yet. Once more when it is, and only once.
+					if (!reframed && node.getBoundingClientRect().top - box.top > 8.5) {
+						reframeRef.current = () => void frame();
+						reframed = true;
+					}
 					// The CARET, when the author left it lower in the slide than one screen shows (a long slide, a phone): bring it
 					// a third of the way down, so the place they come back to is on screen, not just the slide's top.
 					try {
@@ -4692,6 +4710,7 @@ export const ComposeView = React.forwardRef<ComposeHandle, { source: string; /**
 		return () => {
 			stopReading?.();
 			frameObserver?.disconnect();
+			reframeRef.current = null;
 			host?.removeEventListener('scroll', onScroll);
 			// A note still being written has not blurred (a deck switch removes the field without one), so its words are written now, to THIS deck:
 			// `resetKey` is the deck this effect built the view for. The emit baseline is restored after, because the next deck's view does not share it.
