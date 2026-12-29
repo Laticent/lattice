@@ -58,14 +58,18 @@ const startsWithout = (dropped: 'entry' | 'import' | 'engine' | 'engine import')
 			return new URL(/["'](\.\/[^"']+\.js)["']/.exec(code)?.[1] ?? '', new URL(entry ?? '', location.href)).pathname;
 		}, dropped);
 		expect(file).toMatch(/^\/(_astro|playground\/v\/\w+\/esm)\/.+\.js$/);
-		// The worker stores each file after the page has it: wait for the ones this start needs, the theme too.
+		// The slide seen above can be the page's saved one, with the start still under way: it loads some 80 files on demand, the
+		// preview's `pane-run` among them, and a cut before one arrives fails the offline start for that reason alone (3 WebKit
+		// runs under load). So wait until the start is over, which is when the warm-up asks for its first file, `ClipNotice`,
+		// and until the worker has stored every file loaded so far: it does so after the page has it.
 		await expect
 			.poll(() => page.evaluate(async () => {
 				const loaded = performance.getEntriesByType('resource').map((e) => e.name).filter((url) => /^\/(_astro|playground\/v)\//.test(new URL(url).pathname));
 				const kept = await Promise.all(loaded.map((url) => caches.match(url)));
-				return kept.filter((hit) => !hit).length;
-			}), { timeout: 60_000 })
-			.toBe(0);
+				const coming = ['pane-run', 'ClipNotice'].filter((name) => !loaded.some((url) => url.includes(`/_astro/${name}.`)));
+				return [...coming, ...loaded.filter((_, i) => !kept[i])];
+			}), { timeout: 60_000, message: 'files not loaded or not stored yet' })
+			.toEqual([]);
 		await cutNetwork(server);
 
 		await askWorker(page, { drop: file });
