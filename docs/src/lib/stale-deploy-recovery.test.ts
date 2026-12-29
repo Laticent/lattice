@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FRESH_PARAM, installStaleDeployRecovery } from './stale-deploy-recovery.js';
 
 const ORIGIN = 'https://feybon.com';
@@ -272,5 +272,170 @@ describe('__feybonStaleDeploy (the post-hydration hook)', () => {
 		);
 		await expect(refused).resolves.toBe(false);
 		expect(g.win.location.replace).not.toHaveBeenCalled();
+	});
+});
+
+// WHEN THE START FAILED (#4651): the page is the new one, and one of its scripts is not on the host yet.
+describe('waitForStart', () => {
+	const MAIN = '/_astro/StudioIsland.NEW.js';
+	const FILES = [MAIN, '/_astro/client.R.js', '/_astro/dep.D.js'];
+	const NOT_LOADED = 'Failed to fetch dynamically imported module: https://feybon.com/_astro/StudioIsland.NEW.js';
+
+	function failedStart(opts: { missing?: string[]; html?: string | null; online?: boolean; noStorage?: boolean; type?: string } = {}) {
+		const store = new Map<string, string>();
+		const missing = new Set(opts.missing ?? []);
+		const site = { html: opts.html === undefined ? `<astro-island component-url="${MAIN}">` : opts.html };
+		const island = { getAttribute: (n: string) => (n === 'renderer-url' ? FILES[1] : MAIN), hasAttribute: () => true };
+		const fetch = vi.fn((url: string, _init?: RequestInit) => {
+			if (url.includes(FRESH_PARAM)) return site.html === null ? Promise.reject(new TypeError('no network')) : Promise.resolve({ ok: true, redirected: false, text: () => Promise.resolve(site.html) });
+			return Promise.resolve({ ok: !missing.has(url), blob: () => Promise.resolve({}), headers: new Headers({ 'content-type': opts.type ?? 'text/javascript' }) });
+		});
+		const listeners: Record<string, (ev: unknown) => void> = {};
+		const setAttribute = vi.fn();
+		const replace = vi.fn();
+		const win = {
+			document: {
+				readyState: 'complete',
+				documentElement: { setAttribute },
+				querySelectorAll: (q: string) => (q.startsWith('link') ? [MAIN, FILES[2]].map((f) => ({ getAttribute: () => f })) : [island]),
+			},
+			location: { href: `${ORIGIN}/studio/?new=1#s2`, origin: ORIGIN, replace },
+			navigator: { onLine: opts.online ?? true },
+			sessionStorage: {
+				getItem: (k: string) => {
+					if (opts.noStorage) throw new Error('SecurityError');
+					return store.get(k) ?? null;
+				},
+				setItem: (k: string, v: string) => store.set(k, v),
+			},
+			setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
+			fetch,
+			addEventListener: (type: string, fn: (ev: unknown) => void) => (listeners[type] = fn),
+		};
+		const install = (waitForStart = true) => installStaleDeployRecovery(win as unknown as Window, { island: 'StudioIsland', waitForStart });
+		const fail = (message = NOT_LOADED, target: unknown = island) => listeners['astro:hydration-error']?.({ target, detail: { error: new TypeError(message) } });
+		const times = (file: string) => fetch.mock.calls.filter(([u]) => u === file).length;
+		const states = () => setAttribute.mock.calls.filter(([n]) => n === 'data-start-wait').map(([, v]) => v);
+		return { install, fail, fetch, times, replace, missing, site, states, listeners };
+	}
+
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('asks again only for the files still missing, then loads the page anew once', async () => {
+		const f = failedStart({ missing: [MAIN] });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(6500);
+		expect(FILES.map(f.times)).toEqual([3, 1, 1]);
+		expect(f.fetch.mock.calls.filter(([u]) => u === MAIN).map(([, init]) => init?.cache)).toEqual(['default', 'no-cache', 'no-cache']);
+		expect(f.replace).not.toHaveBeenCalled();
+		f.missing.clear();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(f.replace).toHaveBeenCalledOnce();
+		expect(f.replace.mock.calls[0][0]).toMatch(/^\/studio\/\?new=1&__fresh=\d+#s2$/);
+		await vi.advanceTimersByTimeAsync(120_000);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('stops after a minute when a file never comes', async () => {
+		const f = failedStart({ missing: [MAIN] });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(66_000);
+		expect(f.states()).toEqual(['waiting', 'stopped']);
+		const asked = f.fetch.mock.calls.length;
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(f.fetch.mock.calls.length).toBe(asked);
+		expect(f.replace).not.toHaveBeenCalled();
+	});
+
+	it('counts an answer that is not JavaScript as missing', async () => {
+		const f = failedStart({ type: 'text/html' });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(66_000);
+		expect(f.replace).not.toHaveBeenCalled();
+	});
+
+	it('waits for the server’s own answer about the page, however many files are here', async () => {
+		const f = failedStart({ html: null });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(9500);
+		expect(f.replace).not.toHaveBeenCalled();
+		expect(f.fetch.mock.calls.filter(([u]) => u.includes(FRESH_PARAM)).every(([, init]) => init?.cache === 'no-store')).toBe(true);
+		f.site.html = `<astro-island component-url="${MAIN}">`;
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('looks once more after a sleep longer than the minute', async () => {
+		const f = failedStart({ missing: [MAIN] });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(100);
+		vi.setSystemTime(Date.now() + 3_600_000);
+		f.missing.clear();
+		await vi.advanceTimersByTimeAsync(3000);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('at the end, moves off a page that turns out to be an old one', async () => {
+		const f = failedStart({ missing: [MAIN] });
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(30_000);
+		f.site.html = '<astro-island component-url="/_astro/StudioIsland.NEWER.js">';
+		expect(f.replace).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(36_000);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('does not wait again within 10 minutes of a reload that did not help', async () => {
+		const f = failedStart();
+		f.install();
+		f.fail();
+		await vi.advanceTimersByTimeAsync(100);
+		expect(f.replace).toHaveBeenCalledOnce();
+		const asked = f.fetch.mock.calls.length;
+		f.install(); // the next page, same tab
+		await vi.advanceTimersByTimeAsync(5000);
+		f.fail();
+		await vi.advanceTimersByTimeAsync(120_000);
+		expect(f.fetch.mock.calls.length).toBe(asked);
+		expect(f.replace).toHaveBeenCalledOnce();
+	});
+
+	it('does nothing for a script that throws, another island, no network, no sessionStorage, or a page that did not ask for it', async () => {
+		const quiet = async (f: ReturnType<typeof failedStart>, act: () => void, on = true) => {
+			f.install(on);
+			act();
+			await vi.advanceTimersByTimeAsync(66_000);
+			expect(f.fetch).not.toHaveBeenCalled();
+			expect(f.states()).toEqual([]);
+		};
+		const throws = failedStart();
+		await quiet(throws, () => throws.fail("Cannot read properties of undefined (reading 'x')"));
+		const other = failedStart();
+		await quiet(other, () => other.fail(NOT_LOADED, {}));
+		const offline = failedStart({ online: false });
+		await quiet(offline, () => offline.fail());
+		const bare = failedStart({ noStorage: true });
+		await quiet(bare, () => bare.fail());
+		const playground = failedStart();
+		await quiet(playground, () => playground.fail(), false);
+	});
+
+	it.each([NOT_LOADED, 'error loading dynamically imported module: https://feybon.com/_astro/x.js', 'Importing a module script failed.'])('knows each browser’s words: %s', async (words) => {
+		const f = failedStart();
+		f.install();
+		f.fail(words);
+		await vi.advanceTimersByTimeAsync(100);
+		expect(f.replace).toHaveBeenCalledOnce();
 	});
 });

@@ -37,16 +37,26 @@ const MIME: Record<string, string> = {
  *  Cache Storage ignores Cache-Control, so the service worker still caches + serves.
  *  `probes` records only the requests that carry `PROBE_HEADER`: a test's own fetches, and any network fetch the
  *  worker makes FOR one (it re-sends the page's request, header and all). A page load never sends the header, so a
- *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading. */
+ *  probe hit is the test's fetch reaching the server and nothing else, whatever the page is still loading.
+ *  `host`: answer as https://feybon.studio does (docs/public/_headers): `/_astro/` files are kept for good and a missing file
+ *  is a 404 no cache keeps. `gone` names the files that host does not have yet, `page` edits a page on its way out. */
+export interface Host {
+	gone: (url: URL) => boolean;
+	page?: (html: string, url: URL) => string;
+	/** False: only the service worker keeps files, so every load of a page goes through it. */
+	keeps?: boolean;
+}
 export const PROBE_HEADER = 'x-feybon-probe';
-export function serveDist(root = DIST, editWorker?: (source: string) => string): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
+export function serveDist(root = DIST, editWorker?: (source: string) => string, host?: Host): Promise<{ server: Server; origin: string; hits: string[]; probes: string[] }> {
 	const hits: string[] = [];
 	const probes: string[] = [];
 	const server = createServer(async (req, res) => {
 		try {
-			const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+			const url = new URL(req.url ?? '/', 'http://localhost');
+			const pathname = decodeURIComponent(url.pathname);
 			hits.push(pathname);
 			if (req.headers[PROBE_HEADER]) probes.push(pathname);
+			if (host?.gone(url)) throw new Error('not on this host yet');
 			const rel = normalize(pathname).replace(/^([/\\.])+/, '');
 			let file = join(root, rel);
 			if (pathname.endsWith('/')) file = join(file, 'index.html');
@@ -58,13 +68,15 @@ export function serveDist(root = DIST, editWorker?: (source: string) => string):
 				file = 'index.html';
 			}
 			if (editWorker && pathname === '/sw.js') body = Buffer.from(editWorker(body.toString('utf8')));
+			if (host?.page && pathname.endsWith('/')) body = Buffer.from(host.page(body.toString('utf8'), url));
+			const kept = host && host.keeps !== false && pathname.startsWith('/_astro/') ? 'public, max-age=31536000, immutable' : 'no-store';
 			// `access-control-allow-origin: *` as the real host sends it (GitHub Pages on everything; docs/public/_headers,
 			// preview-e2e.mjs and serve-h2.mjs match it). The sandboxed draw frame has origin `null` and imports Mermaid's
 			// module graph from `frames/`, so without the header no diagram draws here even online.
-			res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
+			res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': kept, 'access-control-allow-origin': '*' });
 			res.end(body);
 		} catch {
-			res.writeHead(404, { 'content-type': 'text/plain' }).end('not found');
+			res.writeHead(404, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('not found');
 		}
 	});
 	// Ephemeral port: no collision with the shared preview server or a future
