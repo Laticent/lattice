@@ -527,7 +527,7 @@ plan's placeholders, not readers' words.
 - The venue demo's warning reads in plain words in the prototype ("Too full for a conference
   screen: 5 tiles, room for 4." and "Fix: Split it into two slides"), edited after it hydrates. PR 2
   makes that change in the layout, with its test.
-- The close turns from the board to every room, then offers four finished decks for other rooms
+- The close turns from the board to every room, then offers three finished decks for other rooms
   before its button. The FAQ row and the waitlist form sit at the top of the footer.
 
 **The copy deck.** The words as they now stand are the `COPY` object at the top of

@@ -67,7 +67,7 @@ export default function CloseScreens({ data, staged }: { data: CloseScreensData;
 	return (
 		<>
 			{data.screens.map((sc, i) => (
-				// Decorative: the room links under the stage carry the same decks, so the screens
+				// Decorative: the room links under the stage carry the same three decks, so the screens
 				// stay out of the reading order instead of repeating them.
 				<div
 					key={sc.file}
