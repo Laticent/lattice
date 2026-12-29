@@ -276,7 +276,7 @@ async function openCompose(page: Page): Promise<void> {
 /** Source open, and the caret at the end of the line that reads `line`. The view can still scroll to the current slide as it
  *  opens, under a click already aimed: the click counts once the caret is on the line. */
 async function caretInSource(page: Page, line: string): Promise<void> {
-	await toSourceIfCompose(page);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
 	await expect(async () => {
 		await page.locator('.cm-line', { hasText: line }).click();
 		await page.keyboard.press('End');
