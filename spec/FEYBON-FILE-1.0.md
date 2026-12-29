@@ -6,7 +6,7 @@ reference: lib/core/reopenable.js docs/src/components/studio/feybon-file.ts
 tests: spec/conformance/feybon-file/
 -->
 
-**Version:** 1.0 · **Status:** Draft, for the owner's ratification at Feybon 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1 ·
+**Version:** 1.0 · **Status:** Draft, for the owner's ratification at GA · **Date:** 2026-11-27 · **Owner:** @saden1 ·
 **Follows:** [How the Feybon specs version and extend](./EXTENDING-1.0.md) ·
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its shared test cases)
 

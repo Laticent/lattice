@@ -6,7 +6,7 @@ reference: lib/authoring/lint-core.js
 tests: test/unit/authoring/diagnostics-schema.test.js
 -->
 
-**Status:** Draft, for the owner's ratification at Feybon 1.0 · **Version:** 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1
+**Status:** Draft, for the owner's ratification at GA · **Version:** 1.0 · **Date:** 2026-11-27 · **Owner:** @saden1
 **Companion to:** [`FFM-1.0.md`](./FFM-1.0.md) (the **Diagnostics** profile, FFM §1) · **Follows:** [How the Feybon specs version and extend](./EXTENDING-1.0.md)
 
 A conformant FFM document is always valid Markdown (§ FFM L0), so FFM
