@@ -77,7 +77,7 @@ import { isWebKit } from '../local-quota.ts';
 import { handoutPrintSheet } from './handout-sheet.mjs';
 import { applyFontsOverride, applyImagesOverride } from './images-override.js';
 import { collectSlideTextRuns } from './pdf-text-extract.js';
-import { photographAhead, picturesHeld } from './photograph-ahead.js';
+import { PICTURES, photographAhead, picturesHeld } from './photograph-ahead.js';
 import { sharedPictureEncoder } from './picture-encoder-pool.js';
 import { settleSlideDraw } from './settled-canvas.js';
 import { blobToDataUri, clearDataUriMemo, studioDataUri } from './studio-data-uri.js';
@@ -679,6 +679,9 @@ async function openCaptureDocumentWritten(frame, doc, host, runtimeUrl) {
 	}
 }
 
+/** Did an export photograph a slide since the camera's parsed stylesheet was last let go? */
+let photographed = false;
+
 async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, dagreUrl, webOrigins, overflowMarker, framePadding, playerBake, steps }, { releaseDiagrams = true, previewFonts = false } = {}) {
 	const gw = geom?.w || 1280;
 	const gh = geom?.h || 720;
@@ -697,7 +700,9 @@ async function createCaptureFrame({ html, css, mode, geom, runtimeUrl, fontCss, 
 	document.body.appendChild(host);
 	const dispose = () => {
 		host.remove();
-		forgetRules();
+		// Only after pictures: the slide check opens a frame too, and the slide map's next poster would parse the sheet again.
+		if (photographed) forgetRules();
+		photographed = false;
 	};
 	try {
 		// contentVisibility:false → no virtualization (every slide is laid out); no
@@ -1655,6 +1660,7 @@ async function shootSection(section, pixelRatio, fontEmbedCSS, log, face, opts) 
 /** One slide at several device-pixel ratios, a canvas for each. */
 function shootSectionAt(section, pixelRatios, fontEmbedCSS, log, face, { hostFamilies = null } = {}) {
 	const plan = shotPlan();
+	photographed = true;
 	return captureSlideCanvases(section, pixelRatios, {
 		// Only the one-slide look sets it (`rasterizeSlidePreview`): its sheet carries every face the slide draws. Exports leave it unset.
 		...(hostFamilies ? { hostFamilies } : {}),
@@ -2084,12 +2090,12 @@ async function buildPdfBlobViaWorker(sections, fontEmbedCSS, name, onStatus, met
  * @param {HTMLElement[]} sections
  * @param {((text: string, at?: object) => void) | undefined} onStatus
  * @param {{ what?: string, shoot: (section: HTMLElement) => Promise<{ encoded: Promise<T> }>, place: (index: number, picture: T) => unknown }} opts
- *   `what`: the word the progress line calls each one
+ *   `what`: the word the progress line calls each one; `held`: how many pictures at once
  */
-function photographSlides(sections, onStatus, { what = 'slide', shoot, place }) {
+function photographSlides(sections, onStatus, { what = 'slide', held = picturesHeld(), shoot, place }) {
 	const total = sections.length;
 	return photographAhead(total, {
-		held: picturesHeld(),
+		held,
 		shoot: (i) => {
 			onStatus?.('Rendering ' + what + ' ' + (i + 1) + ' of ' + total + '…', { current: i, total });
 			return shoot(sections[i]);
@@ -2219,6 +2225,8 @@ export async function rasterizeDeckImages(render, onStatus, opts) {
 		const pngPool = pageFormat === 'png' ? await import('./pdf-image-pool.js') : null;
 		pngPool?.startPngSet();
 		await photographSlides(sections, onStatus, {
+			// Three in every browser, as printing has done since the overlap came in (2026-11-11-deferred-asset-bytes.md §8).
+			held: PICTURES,
 			shoot: (section) => {
 				// The corner target is `'pdf'`, NOT `pageFormat`. Those are different axes and this
 				// is the third place conflating them would have gone wrong (see the underlay note in

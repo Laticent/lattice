@@ -138,10 +138,11 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 	const h = section.offsetHeight;
 	if (!w || !h) return null;
 	try {
-		const [{ captureSlideCanvas }, { readDataUri }, { settleSlideDraw }] = await Promise.all([
+		const [{ captureSlideCanvas }, { readDataUri }, { settleSlideDraw }, { isWebKit }] = await Promise.all([
 			import('../../../../lib/core/slide-camera.mjs'),
 			import('./export/studio-data-uri.js'),
 			import('./export/settled-canvas.js'),
+			import('./local-quota'),
 		]);
 		const fonts = await embedCssFor(section);
 		if (fonts === null) return null;
@@ -167,6 +168,8 @@ export async function captureSlot(slot: HTMLDivElement | undefined, still: () =>
 				if (drawnBySlide(section, url)) missing = true;
 			},
 			settle: (svg, drawSlide) => settleSlideDraw(svg, drawSlide),
+			// WebKit does not give the memory back sooner for it (deck-export.js `shotPlan`).
+			freeEarly: !isWebKit(),
 		});
 		const blob = still() && !missing ? await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82)) : null;
 		performance.measure('feybon-poster-capture', { start: t0, end: performance.now(), detail: { kept: !!blob, bytes: blob?.size ?? 0 } });

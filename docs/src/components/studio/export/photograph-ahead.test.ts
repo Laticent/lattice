@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { photographAhead, picturesHeld } from './photograph-ahead.js';
+import { PICTURES, photographAhead, picturesHeld } from './photograph-ahead.js';
 
 // A deck of `total` slides whose pictures are written only when the test says so. `log` is what happened, in order.
 function deck(total: number, held: number, place: (i: number, picture: string) => unknown = () => {}) {
@@ -92,5 +92,6 @@ describe('photographAhead', () => {
 		expect(picturesHeld(false, true)).toBe(3);
 		expect(picturesHeld(true, true)).toBe(1);
 		expect(picturesHeld(false, false), 'Safari and Firefox').toBe(1);
+		expect(PICTURES, 'printing, in every browser').toBe(3);
 	});
 });
