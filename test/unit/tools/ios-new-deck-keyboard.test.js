@@ -71,6 +71,7 @@ test('each tap counts once, whichever of its events reach the page', async () =>
 	for (const [name, events, taps] of [
 		['one whole tap', [switcher('pointerdown'), switcher('pointerup'), at('click', 51, 50)], 1],
 		['a click alone', [switcher('click')], 1],
+		['a pointerdown alone', [switcher('pointerdown')], 1],
 		['two whole taps on one place', [switcher('pointerdown'), switcher('pointerup'), switcher('click'), switcher('pointerdown'), switcher('pointerup'), switcher('click')], 2],
 		// Run 52522087272 counted one tap for two. Its log cannot say which events were missing, so both ways are here.
 		['the switcher sent a pointerup, New deck a click', [switcher('pointerup'), newDeck('click')], 2],
@@ -83,10 +84,21 @@ test('each tap counts once, whichever of its events reach the page', async () =>
 	}
 });
 
+test('a finger that went down and never came up is a touch, not a tap to judge', async () => {
+	const { heard, mayTapAgain, sawTaps } = await load();
+	const at = {};
+	heard(at, { taps: 1, ended: false });
+	assert.equal(sawTaps(at, 1), false);
+	assert.equal(mayTapAgain({ ready: true, turned: true, taps: at.taps }), false);
+	heard(at, { taps: 1, ended: true });
+	assert.equal(sawTaps(at, 1), true);
+	assert.equal(sawTaps(at, 2), false);
+});
+
 test('the sideways page is judged as it was at the tap, not after the phone is upright again', async () => {
 	const { heard } = await load();
 	const at = {};
-	for (const state of [{ taps: 0, switcher: true }, { taps: 1, switcher: false }, { taps: 1, switcher: true }]) heard(at, state);
+	for (const state of [{ taps: 0, switcher: true }, { taps: 1, ended: true, switcher: false }, { taps: 1, ended: true, switcher: true }]) heard(at, state);
 	assert.equal(at.tapped.switcher, false);
 	assert.equal(at.state.switcher, true);
 });

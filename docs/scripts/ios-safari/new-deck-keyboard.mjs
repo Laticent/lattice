@@ -82,10 +82,11 @@ const PAGE_SCRIPT = String.raw`(() => {
 	let during = null;
 	const count = (${tapCounter})();
 	let taps = 0;
+	let ended = false;
 	const events = [];
 	const focus = [];
 	// Told at once, so a page that breaks on the tap has still reported it.
-	for (const type of ['pointerdown', 'pointerup', 'click']) addEventListener(type, (e) => { taps = count(e); events.push(type + '@' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); tick(); }, true);
+	for (const type of ['pointerdown', 'pointerup', 'click']) addEventListener(type, (e) => { taps = count(e); ended ||= e.isTrusted && type !== 'pointerdown'; events.push(type + '@' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); tick(); }, true);
 	for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
 		addEventListener(type, () => { during = type; }, true);
 		addEventListener(type, () => { during = null; });
@@ -115,6 +116,7 @@ const PAGE_SCRIPT = String.raw`(() => {
 			text: editor ? editor.textContent.slice(0, 80) : '',
 			focus: focus.slice(-12),
 			taps,
+			ended,
 			events: events.slice(-12),
 			view: innerWidth + 'x' + innerHeight,
 			visible: Math.round(visualViewport ? visualViewport.height : innerHeight),
@@ -144,7 +146,7 @@ const f = document.getElementById('f');
 let taps = 0;
 addEventListener('pointerup', () => { taps++; }, true);
 document.querySelector('button').addEventListener('click', () => ${key === 'in-tap' ? 'f.focus()' : 'setTimeout(() => f.focus(), 2000)'});
-setInterval(() => fetch('/__nd-state', { method: 'POST', body: JSON.stringify({ waiting: true, switcher: true, compose: 'loaded', taps, focused: document.activeElement === f, text: f.value, view: innerWidth + 'x' + innerHeight, visible: Math.round(visualViewport.height) }) }), 250);
+setInterval(() => fetch('/__nd-state', { method: 'POST', body: JSON.stringify({ waiting: true, switcher: true, compose: 'loaded', taps, ended: taps > 0, focused: document.activeElement === f, text: f.value, view: innerWidth + 'x' + innerHeight, visible: Math.round(visualViewport.height) }) }), 250);
 </script>`;
 
 /** The Studio's page with the probe's script first in its head. Same origin, so the page's own CSP allows it. */
@@ -156,12 +158,16 @@ export function withPageScript(html) {
 }
 
 /** Take in one report from the page. The tap count is the highest ever heard, so a page that reloads cannot take a tap back,
- *  and `tapped` is the page as it was at its first tap: the phone turns upright again before the runner reads it. */
+ *  and `tapped` is the page as it was when its first tap ended: the phone turns upright again before the runner reads it. */
 export function heard(at, state) {
 	at.state = state;
 	at.taps = Math.max(at.taps ?? 0, state.taps ?? 0);
-	if (state.taps > 0) at.tapped ??= state;
+	if (state.ended) at.tapped ??= state;
 }
+
+/** Whether the page saw `count` taps and the end of one. A finger that went down and never came up is a touch, so no new try
+ *  (`mayTapAgain`), but it is no tap to judge: sideways, "no keyboard" would pass on it. */
+export const sawTaps = (at, count) => !!at.tapped && at.taps >= count;
 
 /** Whether a try may be made again: the page was ready and the phone turned, and no tap has ever reached the page. */
 export const mayTapAgain = (row) => row.ready && row.turned && row.taps === 0;
@@ -347,7 +353,7 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 				const [label, item] = run.control ? ['ND control', ''] : run.wants ? ['ND switcher', 'New deck'] : [OPENING, ''];
 				const ui = await tapWithXctest({ udid: UDID, label, item, turn: run.turn, out: path.join(OUT, `keyboard-${name}.txt`), shot: path.join(OUT, `keyboard-${name}.png`) });
 				got = readReport(ui.report);
-				const seen = (await reported(proxy.at, () => proxy.at.taps >= (item ? 2 : 1), 3000)).hit;
+				const seen = (await reported(proxy.at, () => sawTaps(proxy.at, item ? 2 : 1), 3000)).hit;
 				const typed = got.keyboard === 'true' && (await reported(proxy.at, (s) => String(s.text).includes(TYPED), 15000)).hit;
 				row = { ...row, turned: got.turned === 'true', clear: got.before === 'false', taps: proxy.at.taps, focused: proxy.at.state?.focused, tapped: got.tapped === 'true' && seen, keyboard: got.keyboard === 'true', typed, newDeck: proxy.at.tapped?.switcher };
 				if (got.done !== 'true') console.log(`${LABEL}: ${name}: the UI test did not finish; xcodebuild said: ${ui.said.split('\n').filter((l) => /error|fail|Test Case/i.test(l)).slice(-10).join(' / ')}`);
