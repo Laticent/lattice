@@ -986,6 +986,20 @@ describe('one guest window per browser (#4701)', () => {
 		await backIn(h, reloaded);
 	});
 
+	// Each answer waited for on its own costs a starting browser another wait: 1 second in WebKit under load (#4701).
+	it('a reloaded window has its join token open by the time it gets the seat', async () => {
+		const { h } = await hostSession();
+		const { g } = await guestOf(h, 'Amina');
+		await until(() => !!Object.values(JSON.parse(localStorage.getItem('feybon-live-links') ?? '{}') as Record<string, { token?: string }>)[0]?.token, h, g);
+		const opened = vi.spyOn(crypto.subtle, 'decrypt');
+		const reloaded = openLink(h);
+		await until(() => line.length === 1, h, g);
+		expect(opened).toHaveBeenCalled();
+		g.dispose();
+		await reloaded.opened;
+		await until(() => reloaded.c.view().status === 'live', h, reloaded.c);
+	});
+
 	it('a reloaded window gets back in when a slow browser answers only after the wait is over', async () => {
 		const { h } = await hostSession();
 		const old = await inLobby(h);

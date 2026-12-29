@@ -1037,18 +1037,17 @@ export class LiveController {
 			this.host.rerender();
 			return;
 		}
-		const freeGuest = await holdGuestLock(parts.room);
+		// Asked for together: a reload is busy starting up, and each answer waited for on its own waits that out again.
+		const [freeGuest, token, waiting] = await Promise.all([holdGuestLock(parts.room), unseal(readLinks()[parts.room]?.token).catch(() => null), readWaiting(parts.room)]);
 		if (!freeGuest) {
 			clearJoinIntent();
 			this.host.notify('This live session is already open in another tab.');
 			return;
 		}
-		const token = (await unseal(readLinks()[parts.room]?.token).catch(() => null)) ?? undefined;
-		const waiting = await readWaiting(parts.room);
 		if (this.rt) return freeGuest();
 		this.lobbyOpen = true;
 		const minTerm = readLinks()[parts.room]?.minTerm;
-		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
+		this.wire({ room: parts.room, secret: parts.secret, hostFingerprint: parts.host, token: token ?? undefined, ...(Number.isSafeInteger(minTerm) ? { minTerm } : {}) });
 		this.holdSeat(freeGuest);
 		// Lines that were waiting when this tab reloaded go out on admission (catchUp).
 		this.pending = waiting;
