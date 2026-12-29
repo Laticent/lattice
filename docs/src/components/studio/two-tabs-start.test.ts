@@ -103,11 +103,13 @@ function storageOf(page: EventTarget): Storage {
 	};
 	const over: Partial<Storage> = {
 		setItem(key, value) {
+			if (!pages.has(page)) return; // a closed tab runs no more
 			const was = mem.get(key) ?? null;
 			localStorage.setItem(key, value);
 			tell(key, was, String(value));
 		},
 		removeItem(key) {
+			if (!pages.has(page)) return;
 			const was = mem.get(key) ?? null;
 			localStorage.removeItem(key);
 			tell(key, was, null);

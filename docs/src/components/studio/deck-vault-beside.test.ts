@@ -448,6 +448,18 @@ it('the same line from two tabs, and the second one closes before it saves: it s
 	expect(await text()).toBe(`${t}- same\n- more\n`);
 });
 
+it("a tab that saved before deletes the other tab's newest line, so its text is one the vault had a moment ago: the line stays gone", async () => {
+	const a = await other('aaa', 8, () => false);
+	const b = await other('bbb', 9, () => false);
+	const [one, two, three] = [`${T}- a1\n`, `${T}- a1\n- b1\n`, `${T}- a1\n- b1\n- b2\n`];
+	await a.dv.save('deck-a', T, one);
+	await b.dv.save('deck-a', one, two);
+	await b.dv.save('deck-a', two, three);
+	expect(await a.dv.hear('deck-a')).toBe(three);
+	await a.dv.save('deck-a', three, two);
+	expect(await text()).toBe(two);
+});
+
 it('the other tab typed the same line and took it out again: this one is kept', async () => {
 	const { a, b, t } = await sameLine();
 	await a.dv.save('deck-a', t, `${t}- same\n`);

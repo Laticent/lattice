@@ -337,7 +337,7 @@ export class DeckVault {
 		for (const u of bytes) yApply(open.doc, u);
 		if (!hasPending(open.doc)) {
 			if (docText(open.doc) !== '' || files.some((e) => BASE_RE.test(e.path))) for (const [i, e] of fresh.entries()) open.seen.set(e.path, read(e, bytes[i]));
-			if (!open.own.length) open.base = docText(open.doc);
+			if (open.own.length === open.level) open.base = docText(open.doc); // nothing typed that is not saved
 			return;
 		}
 		// Finding 2b-ii: reopen from the files, which sets the stray update aside (and never marks it seen), and keep
@@ -738,7 +738,7 @@ export class DeckVault {
 				else if (all && fits(open.doc, all)) {
 					yApply(open.doc, all); // as one: two files can each need the other (#4696)
 					for (const [i, e] of fresh.entries()) open.seen.set(e.path, read(e, bytes[i]));
-					if (!open.own.length) open.base = docText(open.doc);
+					if (open.own.length === open.level) open.base = docText(open.doc); // nothing typed that is not saved
 				}
 				return this.textOf(id);
 			} catch (err) {
