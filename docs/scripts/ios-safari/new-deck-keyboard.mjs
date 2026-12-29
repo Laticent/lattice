@@ -11,7 +11,8 @@
  * script saves a deck to the vault, reloads without its start copy, and posts what the page sees back to the proxy.
  *
  * TWO CONTROLS, because "no keyboard" can be the Simulator's fault: a plain field focused inside the tap must raise the
- * keyboard, and one focused two seconds after the tap must not. If either is wrong the run says it cannot judge the Studio.
+ * keyboard, and one focused two seconds after the tap must not. If either is wrong, every run held
+ * that way reads NOT TESTED.
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -221,15 +222,30 @@ export function whyWrong(run, got) {
 }
 
 /**
- * The verdict, pure so the unit suite covers it. A wrong control says nothing about the Studio, so it is reported as that.
+ * One verdict per run, pure so the unit suite covers it. NOT TESTED is never a pass: the run did not happen, or a control
+ * held the same way is wrong, so what the Studio did there proves nothing.
  * @param {Array<{ key: string, turn: string, turned: boolean, tapped: boolean, keyboard: boolean, typed: boolean, newDeck?: boolean }>} rows
+ * @returns {Array<{ run: typeof RUNS[number], verdict: 'PASS' | 'FAIL' | 'NOT TESTED', why: string }>}
  */
+export function verdicts(rows) {
+	const read = RUNS.map((run) => {
+		const got = rows.find((r) => r.key === run.key && r.turn === run.turn);
+		const why = whyWrong(run, got);
+		return { run, why, ran: !!(got?.turned && got.tapped) };
+	});
+	return read.map(({ run, why, ran }) => {
+		const control = read.find((r) => r.run.control && r.run.turn === run.turn && r.why);
+		if (control) return { run, verdict: 'NOT TESTED', why: run.control && why ? why : `the control "${control.run.says}" is wrong: ${control.why}` };
+		return { run, verdict: !why ? 'PASS' : ran ? 'FAIL' : 'NOT TESTED', why };
+	});
+}
+
+/** One line per run, for the log. */
+export const verdictLine = ({ run, verdict, why }) => `VERDICT ${verdict} | ${run.turn} | ${run.control ? 'control: ' : ''}${run.says}${why ? ` | ${why}` : ''}`;
+
 export function keyboardVerdict(rows) {
-	const wrong = RUNS.map((run) => ({ run, why: whyWrong(run, rows.find((r) => r.key === run.key && r.turn === run.turn)) })).filter((w) => w.why);
-	if (!wrong.length) return { ok: true };
-	const say = (list) => list.map(({ run, why }) => `${run.turn}, ${run.says}: ${why}`).join('; ');
-	const controls = wrong.filter((w) => w.run.control);
-	return { ok: false, error: controls.length ? `this run cannot judge New deck, because a control is wrong: ${say(controls)}` : say(wrong) };
+	const wrong = verdicts(rows).filter((v) => v.verdict !== 'PASS');
+	return wrong.length ? { ok: false, error: wrong.map(verdictLine).join('; ') } : { ok: true };
 }
 
 /** Run the one UI test against what Safari shows; its report is a file, because xcodebuild may not echo its prints. */
@@ -293,5 +309,6 @@ export async function runNewDeckKeyboardProbe(wd, id, { BASE, UDID, OUT, LABEL, 
 			proxy.close();
 		}
 	}
+	for (const v of verdicts(rows)) console.log(verdictLine(v));
 	return { ...keyboardVerdict(rows), steps, rows, width, ua };
 }
