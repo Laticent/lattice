@@ -715,6 +715,9 @@ switch between them. The scene's time, headline, sentence and link do not change
   44,211 bytes gzipped with six slides to about 29,700 with nine, because the slides now share one copy of the
   texture definitions, and it has a ceiling (`2026-12-05-home-bake.md` §2, steps 7 and 8). The docs build bakes
   63 captures where it baked 42, about a minute more.
+- **The owner picked it.** Shown today's scene beside this one, and told about the 64 px and the small chart, the
+  owner wrote "i like the new look" (2026-12-29, command center event
+  `9901c2ba-1f39-8f64-b33d-814aa3f26805`). A bigger chart was offered and not picked (`followups.d/`).
 - **With JavaScript off** the frame keeps its caption and says "Turn on JavaScript to see the slide."
 - **When a load fails.** Without the file of baked slides the island draws the three layouts live, and the
   switch and the expand button work as before. Without the island's own script (a failing connection, or a tab
