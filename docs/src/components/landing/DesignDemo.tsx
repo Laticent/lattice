@@ -1,6 +1,7 @@
 import * as React from 'react';
 import DeckPreview from '@/components/DeckPreview';
 import { BakedSlide, liveSample, useHomeBake } from './baked-slides';
+import { type EngineUrls, useEngineOptions } from './engine-options';
 import { DESIGN_EXPAND_ID, DESIGN_LAYOUTS, designSlide } from './room-decks';
 import { registerExpand } from './slide-expand-bus';
 import { whenIdle } from './when-idle';
@@ -18,11 +19,7 @@ import { whenIdle } from './when-idle';
 // stacked, and shows the one the checked radio names. The slide on show is drawn first; the other two
 // follow once it is in, so a switch loads nothing and moves nothing.
 
-export type DesignDemoData = {
-	themeBase: string;
-	runtimeUrl: string;
-	engineUrl: string;
-	dagreUrl: string;
+export type DesignDemoData = EngineUrls & {
 	/** Where the build put the home page's baked slides (scripts/bake-home-slides.mjs). */
 	bakeBase: string;
 };
@@ -32,15 +29,7 @@ const SLIDES = DESIGN_LAYOUTS.map((l) => ({ ...l, bakeId: `design-${l.id}`, deck
 const DESIGN_BAKE_IDS = SLIDES.map((s) => s.bakeId);
 
 export default function DesignDemo({ data }: { data: DesignDemoData }) {
-	const options = React.useMemo(
-		() => ({
-			themeBase: data.themeBase,
-			runtimeUrl: data.runtimeUrl,
-			engineUrl: data.engineUrl,
-			dagreUrl: data.dagreUrl,
-		}),
-		[data.themeBase, data.runtimeUrl, data.engineUrl, data.dagreUrl],
-	);
+	const options = useEngineOptions(data);
 	const bake = useHomeBake(data.bakeBase, DESIGN_BAKE_IDS);
 	const [on, setOn] = React.useState<string>(SLIDES[0].id);
 	const shown = React.useRef(on);

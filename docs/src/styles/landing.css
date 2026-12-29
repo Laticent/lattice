@@ -619,12 +619,13 @@ html[data-device-tier='lite'] *::after {
 /* A slide that could not be drawn has a card that says so, with a Retry button (DeckPreview.tsx `nacre-failed`).
  * Nothing may lie over it. The tap layer covers the slide, so it would take the press and open the expand dialog
  * instead; the loading placeholder is painted after the card, so it would hide the words and the button. With
- * nothing to expand and nothing on its way, both go. */
-.live-frame :has(.nacre-failed) > .live-frame-zoom { display: none; }
+ * nothing to expand and nothing on its way, both go. A failed card in a layout not on show takes nothing: the slide
+ * on show still opens. */
+.live-frame :has(.nacre-failed:not(.ds-layer:not([data-on]) *)) > .live-frame-zoom { display: none; }
 :is(.live-frame, .slide-zoom) .live-host:has(> .nacre-failed)::after { content: none; }
 /* A box too short for the words and the button (the venue scene's two halves on a phone) shows the button. A screen
- * reader still gets the words. */
-.live-host > .nacre-failed { container-type: size; }
+ * reader still gets the words. The short bar form of the card takes its height from its words, so it stays out. */
+.live-host > .nacre-failed:not(.nacre-failed--bar) { container-type: size; }
 @container (max-height: 100px) {
 	.live-host > .nacre-failed > .nacre-failed__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

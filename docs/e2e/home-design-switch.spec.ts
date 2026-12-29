@@ -84,6 +84,24 @@ async function slidesDrawn(page: Page) {
 	for (const [, id] of LAYOUTS) await expect(stage.locator(`iframe[data-baked="${id}"]`)).toHaveCSS('visibility', 'visible');
 }
 
+/** The frame offers nothing to press: no switch, no expand button, no tap layer over the slide. */
+async function offersNothing(page: Page) {
+	const { frame, group } = parts(page);
+	await expect(group).toBeHidden();
+	await expect(frame.locator('.live-frame-expand')).toBeHidden();
+	await expect(frame.locator('.live-frame-zoom')).toBeHidden();
+}
+
+/** Hold the demos' script, which brings the scene's island, until the test lets it go. */
+async function holdDemos(page: Page) {
+	const holds = routeHolds();
+	await page.route(/\/_astro\/LiveDemos\.[^/]+\.js$/, async (route) => {
+		await holds.hold();
+		await route.continue();
+	});
+	return holds;
+}
+
 /** Bring the scene into view and wait for its slides. */
 async function sceneDrawn(page: Page) {
 	await toScene(page);
@@ -245,20 +263,14 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet the choices: each 
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when the slides arrive, or when the layout changes', async ({ page, hasTouch }) => {
 	const press = pressWith(hasTouch);
 	// Hold the demos' script, so the scene is first measured exactly as the page rendered it.
-	const holds = routeHolds();
-	await page.route(/\/_astro\/LiveDemos\.[^/]+\.js$/, async (route) => {
-		await holds.hold();
-		await route.continue();
-	});
+	const holds = await holdDemos(page);
 	// Not the `load` event: WebKit and Gecko hold it until the held script arrives.
 	await page.goto('/', { waitUntil: 'domcontentloaded' });
 	const { frame, group } = await toScene(page);
 	await holds.held();
 	await expect(frame).not.toHaveAttribute('data-ready', /.*/);
 	// Until the island is in there is no slide to switch or to expand, and the frame offers neither.
-	await expect(group).toBeHidden();
-	await expect(frame.locator('.live-frame-expand')).toBeHidden();
-	await expect(frame.locator('.live-frame-zoom')).toBeHidden();
+	await offersNothing(page);
 	// Not loaded yet is not failed: the island holds the page's placeholder, so the failure line stays away.
 	await expect(frame.locator('.ds-failed')).toBeHidden();
 	const rendered = await boxes(page);
@@ -282,9 +294,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet nothing moves when
 	await expect(frame.locator('.ds-layer')).toHaveCount(3);
 	await file.held();
 	await expect(frame.locator('.ds-stage iframe')).toHaveCount(0);
-	await expect(group).toBeHidden();
-	await expect(frame.locator('.live-frame-expand')).toBeHidden();
-	await expect(frame.locator('.live-frame-zoom')).toBeHidden();
+	await offersNothing(page);
 	expect(await boxes(page), 'the scene with its island in and no slide yet').toEqual(rendered);
 
 	file.releaseAll();
@@ -502,6 +512,26 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the baked 
 	await expect(dialog.locator('iframe.live').contentFrame().locator('section.bar.row').getByRole('heading', { name: HEADLINE })).toHaveCount(1);
 });
 
+test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet a layout that failed out of sight takes nothing from the slide on show', async ({ page }) => {
+	const { frame, stage } = await openScene(page);
+	const layer = frame.locator('.live-frame-zoom');
+	await expect(layer).toBeVisible();
+	// The card DeckPreview puts in a slide's place when it cannot draw it, put in one layout's box by hand: a real
+	// failure takes the engine's code away for all three at once.
+	const fail = (id: string) =>
+		stage.locator(`[data-bake-id="${id}"] .live-host`).evaluate((host) => {
+			const card = document.createElement('div');
+			card.className = 'nacre-failed';
+			host.append(card);
+		});
+	await fail('design-bars');
+	await expect(stage.locator('.ds-layer:not([data-on]) .nacre-failed')).toHaveCount(1);
+	await expect(layer).toBeVisible();
+	// On show, the card takes the press: the layer goes.
+	await fail('design-waterfall');
+	await expect(layer).toBeHidden();
+});
+
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island’s script the frame keeps its caption and its size, says so, and offers nothing to press', async ({ page }) => {
 	// The script both deferred demos share is held, then refused: the state a reader on a failing
 	// connection is left in. Held first, so the frame is measured while the script is still on its way.
@@ -531,9 +561,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 	);
 	// Nothing to press that would do nothing, and nothing moved.
 	await expect(frame).not.toHaveAttribute('data-ready', /.*/);
-	await expect(group).toBeHidden();
-	await expect(frame.locator('.live-frame-expand')).toBeHidden();
-	await expect(frame.locator('.live-frame-zoom')).toBeHidden();
+	await offersNothing(page);
 	expect(await boxes(page), 'the scene after its script failed').toEqual(waiting);
 	// The scene still reads whole around it.
 	await expect(scene.getByRole('heading', { name: SCENE })).toBeVisible();
@@ -544,13 +572,9 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet without the island
 test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when the loader does not arrive the frame says so after a wait, and takes it back if the loader comes', async ({ page }) => {
 	// The page asks for the loader at once, so a visit on a slow line begins in this state too. The stylesheet
 	// gives it 20 seconds before the frame says anything; the test winds that wait forward.
-	const holds = routeHolds();
-	await page.route(/\/_astro\/LiveDemos\.[^/]+\.js$/, async (route) => {
-		await holds.hold();
-		await route.continue();
-	});
+	const holds = await holdDemos(page);
 	await page.goto('/', { waitUntil: 'domcontentloaded' });
-	const { frame, stage, group } = await toScene(page);
+	const { stage, group } = await toScene(page);
 	await holds.held();
 	const failure = stage.locator('.ds-failed');
 	await expect(failure).toBeHidden();
@@ -564,8 +588,7 @@ test('@parity @crosswidth @gecko @webkit-phone @webkit-tablet when the loader do
 	expect(waits).toEqual([20_000]);
 	await expect(failure).toBeVisible();
 	await expect(failure).toHaveText('The slide did not load. Reload the page to see it.');
-	await expect(group).toBeHidden();
-	await expect(frame.locator('.live-frame-expand')).toBeHidden();
+	await offersNothing(page);
 
 	holds.releaseAll();
 	await slidesDrawn(page);

@@ -519,6 +519,35 @@ async function tokenize(caps, { tokensOf, siteTokens, captureMore, prefer }) {
 	return out;
 }
 
+// 6. SHARE: every slide's document carries the same block of texture definitions, so the bake keeps one
+// copy and a marker in each slide; the page puts it back (src/components/landing/bake-defs.mjs).
+// The documents the gates passed are the ones the page rebuilds, or nothing ships.
+async function shareDefs(page, frames, origin) {
+	const drawn = Object.fromEntries(frames.map((f) => [f.id, f.doc.replaceAll(origin, '')]));
+	const shared = hoistDefs(drawn);
+	for (const [id, doc] of Object.entries(drawn)) {
+		if (restoreDefs(shared.slides[id], shared.defs) !== doc) fail(`${id}: the document the page rebuilds from the shared texture definitions is not the one the gates passed`);
+	}
+	// The page writes these documents into frames that run no script. Hold them to that too, whole, as the page
+	// rebuilds them, and the shared block on its own (HARD RULE #22).
+	for (const [name, markup] of [['the shared texture definitions', shared.defs], ...Object.entries(drawn)]) {
+		const runs = notInert(name, await page.evaluate(readMarkup, markup), sanitizeStyleText);
+		if (runs) fail(`${runs}; nothing in a baked frame may run`);
+	}
+	return shared;
+}
+
+// 7. CEILING: the bake as the file holds it. A bake over the ceiling, or one that names this script's own
+// server, ships nothing.
+function sealBake(bake) {
+	const json = JSON.stringify(bake);
+	const at = json.indexOf('127.0.0.1');
+	if (at >= 0) fail(`the bake names the local server; it would break on the site: …${json.slice(at - 120, at + 80)}…`);
+	const heavy = overCeiling(bake);
+	if (heavy) fail(heavy);
+	return json;
+}
+
 async function main() {
 	const started = Date.now();
 	const exe = chromePath();
@@ -691,29 +720,9 @@ async function main() {
 		fs.rmSync(out, { recursive: true, force: true });
 		fs.mkdirSync(path.join(out, 'palettes'), { recursive: true });
 		for (const [p, block] of blocks) fs.writeFileSync(path.join(out, 'palettes', `${p}.css`), sanitizeStyleText(block));
-		// 6. SHARE: every slide's document carries the same block of texture definitions, so the bake keeps one
-		// copy and a marker in each slide; the page puts it back (src/components/landing/bake-defs.mjs).
-		// The documents the gates above passed are the ones the page rebuilds, or nothing ships.
-		const drawn = Object.fromEntries(frames.map((f) => [f.id, f.doc.replaceAll(origin, '')]));
-		const shared = hoistDefs(drawn);
-		for (const [id, doc] of Object.entries(drawn)) {
-			if (restoreDefs(shared.slides[id], shared.defs) !== doc) fail(`${id}: the document the page rebuilds from the shared texture definitions is not the one the gates passed`);
-		}
-		// The page writes these documents into frames that run no script. Hold them to that too, whole, as the page
-		// rebuilds them, and the shared block on its own (HARD RULE #22).
-		for (const [name, markup] of [['the shared texture definitions', shared.defs], ...Object.entries(drawn)]) {
-			const runs = notInert(name, await page.evaluate(readMarkup, markup), sanitizeStyleText);
-			if (runs) fail(`${runs}; nothing in a baked frame may run`);
-		}
+		const shared = await shareDefs(page, frames, origin);
 		const bake = { v: 3, css: sanitizeStyleText(absCss), defs: shared.defs, slides: shared.slides, palettes: [...blocks.keys()] };
-		const json = JSON.stringify(bake);
-		if (json.includes('127.0.0.1')) {
-			const at = json.indexOf('127.0.0.1');
-			fail(`the bake names the local server; it would break on the site: …${json.slice(at - 120, at + 80)}…`);
-		}
-		// 7. CEILING, before the file is written: a bake over it ships nothing.
-		const heavy = overCeiling(bake);
-		if (heavy) fail(heavy);
+		const json = sealBake(bake);
 		fs.writeFileSync(path.join(out, 'bake.json'), json);
 		const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 		const sec = (ms) => `${(ms / 1000).toFixed(1)} s`;
