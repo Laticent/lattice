@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { checkpointLabels, countNotices, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, openInspectorTab, reloadAsNewTab, SHARE_EXPORTS, tapNewDeck } from './studio-fixture';
-import { deckEditorText, onVault, sha, storedDecks, test } from './vault-profile';
+import { connectMockModel, routeMockModel, say, toolCall } from './mock-model';
+import { CHROME, checkpointLabels, closeSheets, countNotices, deckSwitcher, expectNotice, gotoStudio, isPhone, openChat, openDeckSettingsAt, openHistory, openInspectorTab, openLive, openSection, reloadAsNewTab, SHARE_EXPORTS, tapNewDeck } from './studio-fixture';
+import { deckEditorText, heldOpen, onVault, release, reopenWithoutCopy, sha, storedDecks, test } from './vault-profile';
 
 // A DECK WHOSE TEXT IS NOT HERE YET IS NEVER TYPED INTO, AND NEVER SAVED OVER (#4725; a data loss on main before it). A deck
 // over 512 KB, or any deck whose start copy is missing (a full localStorage), waits for the vault at boot. The Studio showed
@@ -15,7 +16,6 @@ const SMALL = '# Kept deck\n\n- keep me\n\n---\n\n## Second slide\n\n- keep me t
 const BIG = `${SMALL}\n<!-- ${'filler '.repeat(90_000)}-->\n`;
 const ID = 'kept-deck';
 
-type Hooks = { __feybonShelfHold?: boolean; __feybonShelfHeld?: boolean; __feybonShelfRelease: () => void };
 /** `text` saved in the vault as the open deck: its localStorage key is gone. */
 async function keepInVault(page: Page, text: string): Promise<void> {
 	await onVault(page);
@@ -35,30 +35,11 @@ async function keepInVault(page: Page, text: string): Promise<void> {
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(want);
 }
 
-/** The next visit finds no start copy, and `how` decides what its vault read does. */
-async function reopenWithoutCopy(page: Page, how: 'held' | 'unreadable'): Promise<void> {
-	await page.addInitScript(() => {
-		const mode = sessionStorage.getItem('no-copy');
-		if (!mode) return;
-		// What a deck over 512 KB, or a full localStorage, leaves.
-		localStorage.removeItem('feybon-studio-boot-src');
-		sessionStorage.removeItem('feybon-studio-tab-boot-src');
-		if (mode === 'held') (window as unknown as Hooks).__feybonShelfHold = true;
-		else {
-			// Neither storage engine opens: private modes and a broken profile.
-			Object.defineProperty(StorageManager.prototype, 'getDirectory', { value: () => Promise.reject(new DOMException('no', 'SecurityError')) });
-			Object.defineProperty(IDBFactory.prototype, 'open', { value: () => { throw new DOMException('no', 'SecurityError'); } });
-		}
-	});
-	await page.evaluate((mode) => sessionStorage.setItem('no-copy', mode), how);
-	await page.reload();
-}
-
 /** A deck in the vault, and a visit whose vault read is held open. */
 async function openHeld(page: Page, text: string): Promise<void> {
 	await keepInVault(page, text);
 	await reopenWithoutCopy(page, 'held');
-	await expect.poll(() => page.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+	await heldOpen(page);
 }
 
 /** Try to type in `mode`, as a person would. True when the page offered an editor to type into. */
@@ -73,12 +54,6 @@ async function tryTyping(page: Page, mode: 'Compose — rich editor' | 'Markdown
 	await page.keyboard.type('x');
 	return there;
 }
-
-const release = (page: Page) =>
-	page.evaluate(() => {
-		sessionStorage.removeItem('no-copy');
-		(window as unknown as Hooks).__feybonShelfRelease();
-	});
 
 for (const [name, text, mode] of [
 	['a small deck with no start copy, in Compose', SMALL, 'Compose — rich editor'],
@@ -107,7 +82,7 @@ test('while its text is on the way the deck shows as opening, then on the slide 
 	await page.getByRole('button', { name: 'Next slide' }).filter({ visible: true }).first().click();
 	await expect(page.getByText('Slide 2 / 2')).toHaveCount(1);
 	await reopenWithoutCopy(page, 'held');
-	await expect.poll(() => page.evaluate(() => (window as unknown as Hooks).__feybonShelfHeld === true), { timeout: 60_000 }).toBe(true);
+	await heldOpen(page);
 	await expect(page.getByText('Opening your deck…')).toBeVisible();
 	await expect(page.getByText('No slides')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: /New slide/ }).filter({ visible: true })).toHaveCount(0);
@@ -149,22 +124,21 @@ test('a deck this browser cannot read says so and is left alone @crosswidth @web
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
 });
 
-test('a version cannot be saved of a deck that has not opened yet', async ({ profile }) => {
+test('a version cannot be saved of a deck that has not opened yet @crosswidth @webkit-phone', async ({ profile }) => {
 	const page = await profile.newPage();
 	await openHeld(page, SMALL);
-	await page.getByRole('button', { name: 'Version history' }).click();
-	await page.getByRole('button', { name: 'Save a version' }).click();
+	await (await openHistory(page)).click();
 	await expectNotice(page, 'This deck has not opened yet.');
 	await release(page);
+	if (isPhone(page)) await closeSheets(page); // the sheet covers the editor
 	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
 	expect(await checkpointLabels(page)).toEqual([]);
 });
 
-test('while the deck opens, Rename, a setting, Restore and Start live session each say so and change nothing', async ({ profile }) => {
+test('while the deck opens, Rename, a setting, Restore and Start live session each say so and change nothing @crosswidth @webkit-phone', async ({ profile }) => {
 	const page = await profile.newPage();
 	await keepInVault(page, SMALL);
-	await page.getByRole('button', { name: 'Version history' }).click();
-	await page.getByRole('button', { name: 'Save a version' }).click();
+	await (await openHistory(page)).click();
 	await expect.poll(() => checkpointLabels(page)).toHaveLength(1);
 	await reopenWithoutCopy(page, 'held');
 	await expect(page.locator('[data-deck-wait="loading"]')).toBeVisible({ timeout: 60_000 });
@@ -180,28 +154,33 @@ test('while the deck opens, Rename, a setting, Restore and Start live session ea
 		await page.getByRole('textbox', { name: 'Deck name' }).press('Enter');
 	});
 	await refused('A setting', async () => {
-		await openInspectorTab(page, 'chrome');
+		if (isPhone(page)) {
+			await openDeckSettingsAt(page, page.viewportSize()?.width ?? 0);
+			await openSection(page, CHROME.deckTab.chrome);
+		} else await openInspectorTab(page, 'chrome');
 		await expect(page.getByText(/^All 0 slides|all 0 slides/)).toHaveCount(0);
 		await page.getByRole('switch', { name: 'Pagination' }).click();
+		if (isPhone(page)) await closeSheets(page);
 	});
 	await refused('Restore', async () => {
-		await page.getByRole('button', { name: 'Version history' }).click();
+		await openHistory(page);
 		await page.getByRole('dialog').getByRole('button', { name: 'Restore', exact: true }).click();
-		await page.keyboard.press('Escape');
+		await closeSheets(page);
 	});
 	await refused('Start live session', async () => {
-		await page.locator('nav[aria-label="Studio panels"] button[aria-label="Toggle Live"]').last().click();
+		await openLive(page);
 		await page.locator('#live-start-name').fill('Host');
 		await page.getByRole('button', { name: 'Start live session' }).click();
 	});
 	await release(page);
+	if (isPhone(page)) await closeSheets(page); // the sheet covers the editor
 	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
 	await expect(deckSwitcher(page)).toContainText('Kept deck');
 	expect(await checkpointLabels(page)).toHaveLength(1);
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
 });
 
-test('an editor picked while the deck opens does not take the keyboard from the chat', async ({ profile }) => {
+test('an editor picked while the deck opens does not take the keyboard from the chat @crosswidth @webkit-phone', async ({ profile }) => {
 	const page = await profile.newPage();
 	await openHeld(page, SMALL);
 	await page.getByRole('button', { name: 'Compose — rich editor', exact: true }).click();
@@ -230,7 +209,40 @@ test('an editor picked from the command palette while the deck opens takes the k
 	await expect(page.locator('#studio-pane-editor .ProseMirror')).toBeFocused();
 });
 
-test('Export as PDF asked for while the deck opens leaves the next Share on its menu', async ({ profile }) => {
+test('Apply on a chat card while the deck opens says so and changes nothing, then works once it is open @crosswidth @webkit-phone @gecko', async ({ profile }) => {
+	const page = await profile.newPage();
+	await connectMockModel(page);
+	const edits = [{ action: 'replace', slide: 2, body: '## Second slide\n\n- changed by the chat' }, { action: 'insert', slide: 0, body: '## Added by the chat\n\n- new' }];
+	await routeMockModel(page, (_messages, n) => (n === 1 ? toolCall('edit_slides', { edits, summary: 'Two changes.' }) : say('Two changes.')));
+	await keepInVault(page, SMALL);
+	await openChat(page);
+	await page.getByRole('textbox', { name: 'Message Mastro' }).fill('change slide 2 and add one');
+	await page.getByRole('button', { name: 'Send', exact: true }).click();
+	const card = page.locator('[data-proposal-card]');
+	const applyAll = card.getByRole('button', { name: 'Apply all' });
+	await expect(applyAll).toBeVisible({ timeout: 30_000 });
+	await reopenWithoutCopy(page, 'held');
+	await heldOpen(page);
+	await openChat(page);
+	// A slide for the start needs none of the deck's text to land, so its Apply is offered while the deck has none.
+	await card.getByRole('button', { name: /^Apply/ }).last().click();
+	await expectNotice(page, 'This deck has not opened yet.');
+	await release(page);
+	await expect(page.locator('[data-deck-wait]')).toHaveCount(0);
+	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
+	// Once the deck is here, both changes are offered again and land in its text.
+	await applyAll.click();
+	await expect(card.getByRole('button', { name: /^Undo/ }).first()).toBeVisible();
+	const want = await sha(page, SMALL);
+	await expect.poll(async () => (await storedDecks(page))[`Decks/${ID}.md`], { timeout: 30_000 }).not.toBe(want);
+	await page.reload();
+	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('Added by the chat');
+	const text = await deckEditorText(page);
+	expect(text).toContain('changed by the chat');
+	expect(text).toContain('- keep me\n');
+});
+
+test('Export as PDF asked for while the deck opens leaves the next Share on its menu @crosswidth @webkit-phone', async ({ profile }) => {
 	const page = await profile.newPage();
 	await openHeld(page, SMALL);
 	await page.keyboard.press('ControlOrMeta+k');
