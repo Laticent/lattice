@@ -65,21 +65,21 @@ const HEARD = 'async (click) => { const t = await until("the touch", () => windo
 /** Safari reads a touch held this long as a long press, and sends no click for it. */
 const LONG_PRESS_MS = 500;
 
+/** The Simulator did not give the Studio a tap to answer, so the step says nothing about the Studio. */
+class NotTested extends Error {}
+
 /**
- * Send a tap until the page hears it as one. The hosted Simulator loses some taps whole, and a slow Mac holds the finger down for
- * seconds, which is a long press (#4715): neither says anything about the Studio, so both are sent again, and logged. A short touch
- * that reached the page is never sent again, whatever the Studio did with it. `click` is false for the deck switcher, whose
- * menu opens on the touch itself.
+ * Send one tap, and read what the page heard. The hosted Simulator loses some taps whole, and a slow Mac holds the finger down
+ * for seconds, which Safari reads as a long press (#4715). Neither is a tap a person made, so the step is NOT TESTED: no pass,
+ * no fail and no second try. A short touch that reached the page counts, whatever the Studio did with it. `click` is false for
+ * the deck switcher, whose menu opens on the touch itself.
  */
-async function deliver(send, page, note, what, click = true) {
-	for (let i = 1; i <= 3; i++) {
-		await send();
-		const r = await page(HEARD, click);
-		if (r?.error) throw new Error(r.error);
-		if (!r.lost && (!click || r.click || r.held < LONG_PRESS_MS)) return;
-		note(`SIMULATOR: the tap on ${what} ${r.lost ? 'never reached the page' : `was held ${r.held} ms, a long press`} (try ${i} of 3)`);
-	}
-	throw new Error(`the Simulator did not deliver a tap on ${what} in 3 tries (#4715); this says nothing about the Studio`);
+async function deliver(send, page, what, click = true) {
+	await send();
+	const r = await page(HEARD, click);
+	if (r?.error) throw new Error(r.error);
+	if (r.lost) throw new NotTested(`the tap on ${what} never reached the page`);
+	if (click && !r.click && r.held >= LONG_PRESS_MS) throw new NotTested(`the tap on ${what} was held ${r.held} ms, a long press`);
 }
 
 /** Run in the page before a tap that may fail: keeps what the tap did, because a notice leaves the screen after 6 s and a wait
@@ -134,15 +134,22 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 		if (!early) await page('async () => { await until("the Studio first render", () => window.__feybonRenderMetrics && switcher(), 150000); return {}; }');
 		note(`first visit (${label}): tapping the switcher, then the trash at once`);
 		const refused = (why) => note(`${label}: the driver refused a ${finger} px touch (${why}); tapping a point`);
-		const at = await page('async () => center(switcher())');
-		await deliver(() => touchAt(wd, id, at, finger, refused), page, note, 'the deck switcher', false);
-		const quick = await page(Q3_TRASH);
-		if (quick?.error) throw new Error(quick.error);
-		await deliver(() => touchAt(wd, id, quick, finger, refused), page, note, 'the trash of Q3 Board Review');
+		let quick;
+		let notTested;
+		try {
+			const at = await page('async () => center(switcher())');
+			await deliver(() => touchAt(wd, id, at, finger, refused), page, 'the deck switcher', false);
+			quick = await page(Q3_TRASH);
+			if (quick?.error) throw new Error(quick.error);
+			await deliver(() => touchAt(wd, id, quick, finger, refused), page, 'the trash of Q3 Board Review');
+		} catch (e) {
+			if (!(e instanceof NotTested)) throw e;
+			notTested = e.message;
+		}
 		const r = await page(TAP_RESULT);
 		for (const l of r?.log ?? []) note(`${label}: ${l}`);
 		await shot(`first-tap-${runs.length + 1}`);
-		runs.push({ label, tappedAt: quick, deleted: r?.deleted, deletedTab: r?.deletedTab });
+		runs.push({ label, tappedAt: quick, deleted: r?.deleted, deletedTab: r?.deletedTab, ...(notTested ? { notTested } : {}) });
 		note(`first visit (${label}): ${JSON.stringify(runs.at(-1))}`);
 		await closeSheet();
 	}
@@ -156,6 +163,7 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	const steps = [];
 	const timeline = [];
+	const untested = [];
 	const t0 = Date.now();
 	const note = (s) => timeline.push(`${((Date.now() - t0) / 1000).toFixed(1)}s ${s}`);
 	const step = (name, pass, detail = '') => {
@@ -169,7 +177,7 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 			script: `${PAGE}\nconst done = arguments[arguments.length - 1];\n(${body})(...Array.from(arguments).slice(0, -1)).then(done, (e) => done({ error: String(e) }));`,
 			args,
 		});
-	const tap = (point) => deliver(() => touchAt(wd, id, point, 0, () => {}), page, note, point.what, point.what !== 'the deck switcher');
+	const tap = (point) => deliver(() => touchAt(wd, id, point, 0, () => {}), page, point.what, point.what !== 'the deck switcher');
 	const shot = async (name) => {
 		try {
 			fs.writeFileSync(path.join(OUT, `deck-delete-${LABEL}-${name}.png`), Buffer.from(await wd('GET', `/session/${id}/screenshot`), 'base64'));
@@ -216,7 +224,9 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 	let width = 0;
 	try {
 		const firstRuns = await replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet });
-		step('the first tap on a first visit deletes the deck, three ways (owner, 2026-12-22)', firstRuns.every((r) => r.deleted && !r.deletedTab), JSON.stringify(firstRuns));
+		const heard = firstRuns.filter((r) => !r.notTested);
+		untested.push(...firstRuns.filter((r) => r.notTested).map((r) => `first visit, ${r.label}: ${r.notTested}`));
+		if (heard.length) step(`the first tap on a first visit deletes the deck, ${heard.length} of 3 ways tested (owner, 2026-12-22)`, heard.every((r) => r.deleted && !r.deletedTab), JSON.stringify(firstRuns));
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/` });
 		await wd('POST', `/session/${id}/execute/sync`, { script: fs.readFileSync(path.join(here, 'seed-settings.js'), 'utf8'), args: [] });
 		await wd('POST', `/session/${id}/url`, { url: `${BASE}/studio/` });
@@ -309,11 +319,13 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		await wd('POST', `/session/${id}/window`, { handle: front });
 		const seen = await page('async () => { const out = []; for (let i = 0; i < 20; i++) { const q = await navigator.locks.query(); out.push(q.held.filter((l) => /^feybon-(vault|deck-doc)/.test(l.name)).map((l) => l.name + ":" + l.mode).join(",") || "-"); await sleep(1000); } return out; }');
 		step('library locks seen held after a background edit, by second', true, JSON.stringify(seen));
-		return { ok: true, ua, width, steps, timeline };
+		return { ok: !untested.length, untested, ua, width, steps, timeline };
 	} catch (e) {
 		note(`failed: ${e.message ?? e}; on screen ${JSON.stringify(await scene().catch(() => null))}`);
 		await shot('failed');
-		return { ok: false, error: String(e.message ?? e), ua, width, steps, timeline };
+		if (!(e instanceof NotTested)) return { ok: false, error: String(e.message ?? e), ua, width, steps, timeline };
+		untested.push(`${e.message}, so the steps after it did not run`);
+		return { ok: false, untested, ua, width, steps, timeline };
 	} finally {
 		for (const t of timeline) console.log(`  ${t}`);
 	}
