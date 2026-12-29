@@ -84,10 +84,10 @@ class NotTested extends Error {}
  * Send one tap, and read what the page heard. The hosted Simulator loses some taps whole, and a slow Mac holds the finger down
  * for seconds, which Safari can read as a long press (#4715). Neither is a tap a person made, so the step is NOT TESTED: no pass,
  * no fail and no second try. A short touch that reached the page counts, whatever the Studio did with it, and a page that
- * reloaded on the tap is a failure. `click` is false for the deck switcher, whose menu opens on the touch itself. `target` is
- * the label the touch must land on, for a tap sent while the menu may still move.
+ * reloaded on the tap is a failure. `click` is false for the deck switcher, whose menu opens on the touch itself. A
+ * tap that lands on another item counts too: a menu that moves under the finger is the fault the first visit is here to catch.
  */
-async function deliver(send, page, note, what, click = true, target = null) {
+async function deliver(send, page, note, what, click = true) {
 	await send();
 	const r = await page(HEARD, click);
 	if (r?.error) throw new Error(r.error);
@@ -95,7 +95,6 @@ async function deliver(send, page, note, what, click = true, target = null) {
 	if (r.lost) throw new NotTested(`the tap on ${what} never reached the page`);
 	if (r.open) throw new NotTested(`the tap on ${what} reached the page but its touch never ended`);
 	note(`the tap on ${what} landed on "${r.on}", was held ${r.held} ms${click ? (r.click ? `, and its click came on "${r.click}"` : ', and no click came') : ''}`);
-	if (target && r.on !== target) throw new NotTested(`the tap on ${what} landed on "${r.on}"`);
 	if (click && !r.click && r.held > LONG_PRESS_MS) throw new NotTested(`the tap on ${what} was held ${r.held} ms and sent no click, as a long press does`);
 }
 
@@ -158,7 +157,7 @@ async function replayFirstTaps(wd, id, { BASE, page, note, shot, closeSheet }) {
 			await deliver(() => touchAt(wd, id, at, finger, refused), page, note, 'the deck switcher', false);
 			quick = await page(Q3_TRASH);
 			if (quick?.error) throw new Error(quick.error);
-			await deliver(() => touchAt(wd, id, quick, finger, refused), page, note, 'the trash of Q3 Board Review', true, 'Delete Q3 Board Review');
+			await deliver(() => touchAt(wd, id, quick, finger, refused), page, note, 'the trash of Q3 Board Review');
 		} catch (e) {
 			if (!(e instanceof NotTested)) throw e;
 			notTested = e.message;
@@ -334,17 +333,21 @@ export async function runDeckDeleteProbe(wd, id, { BASE, here, OUT, LABEL }) {
 		note(`the background tab ${stillHeld ? 'still holds' : 'let go of'} the vault lock`);
 		await openDeleted();
 		await page(RECORD, 'Q3 Board Review');
-		await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
-		if (stillHeld) {
-			const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
-			await shot('waiting');
-			step('the row says it waits on another tab', says === true, says === true ? '' : says);
-			await wd('POST', `/session/${id}/window`, { handle: front });
-			await page('async () => { await sleep(4000); return {}; }');
-			await wd('POST', `/session/${id}/window`, { handle: second.handle });
+		let after;
+		try {
+			await tap(await at('Restore on the row', 'row("Q3 Board Review")?.querySelector("[data-control=restore]")'));
+			if (stillHeld) {
+				const says = await wait('the waiting line', 'said("Waiting for another Feybon tab")', 15000);
+				await shot('waiting');
+				step('the row says it waits on another tab', says === true, says === true ? '' : says);
+				await wd('POST', `/session/${id}/window`, { handle: front });
+				await page('async () => { await sleep(4000); return {}; }');
+				await wd('POST', `/session/${id}/window`, { handle: second.handle });
+			}
+			after = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 30000);
+		} finally {
+			for (const l of (await page('async () => ({ lines: window.__stopRecord?.() ?? [] })')).lines ?? []) note(`Restore, second tab: ${l}`);
 		}
-		const after = await wait('the restore notice', 'said("Restored “Q3 Board Review”") && !row("Q3 Board Review")', 30000);
-		for (const l of (await page('async () => ({ lines: window.__stopRecord?.() ?? [] })')).lines) note(`Restore: ${l}`);
 		step('Restore finishes once the other tab is opened', after === true, after === true ? '' : after);
 		await closeSheet();
 
