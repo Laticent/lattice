@@ -270,7 +270,8 @@ code {
 	width: 100%;
 	max-width: var(--maxw);
 	margin: 0 auto;
-	padding: 0 24px;
+	/* The pages draw to the screen's edges (viewport-fit=cover): on a phone held sideways, stay clear of the camera cutout. */
+	padding: 0 max(24px, env(safe-area-inset-right, 0px)) 0 max(24px, env(safe-area-inset-left, 0px));
 }
 
 /* ── Brand mark (shared by the footer; the top bar lives in SiteHeader) ─── */
