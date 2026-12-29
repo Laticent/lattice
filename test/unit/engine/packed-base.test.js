@@ -12,9 +12,10 @@ const path = require('node:path');
 
 const { ThemeStore, packsApart } = require('../../../lib/engine/themes.js');
 const { createEngine } = require('../../../lib/engine/index.js');
-const { packBase, packTheme, composeCss, scaffold, resolveSize, geometryVarsCss, orientationCss, hoistImports, EVERY_PANE } = require('../../../lib/engine/css.js');
+const { packBase, addPaneTwins, packTheme, composeCss, scaffold, resolveSize, geometryVarsCss, orientationCss, hoistImports, EVERY_PANE } = require('../../../lib/engine/css.js');
 const { PACKED_BASE, PACKED_PANE_BASE } = require('../../../lib/engine/packed-base.js');
 const { widenForPanes } = require('../../../lib/core/pane-css.js');
+const { splitSelectorList } = require('../../../lib/core/leading-is.js');
 const { mayHavePanes } = require('../../../lib/core/pane-detect.js');
 const { stripCssComments } = require('../../../lib/core/css-comments.js');
 const { tokenWork } = require('../../../lib/core/css-tokens.js');
@@ -163,6 +164,27 @@ describe('a saved theme with broken CSS', () => {
 
   test('every shipped palette, and the saved themes above, pack apart', () => {
     for (const { name, css } of THEMES) assert.ok(packsApart(css), name);
+  });
+});
+
+describe('the pane base made from the plain one', () => {
+  // The order of the arms in one selector list means nothing, so each list is sorted before the two are compared.
+  const sorted = (css) => css.split('{').map((run) => {
+    const from = Math.max(run.lastIndexOf('}'), run.lastIndexOf(';')) + 1;
+    return run.slice(0, from) + splitSelectorList(run.slice(from)).map((arm) => arm.trim()).sort().join(',');
+  }).join('{');
+
+  test('holds the rules of the shipped pane base, in its order, and no other', () => {
+    const [plain, panes] = PACKED.map((p) => p.css);
+    const made = addPaneTwins(plain);
+    assert.ok(sorted(made) === sorted(panes));
+    assert.ok(sorted(plain) !== sorted(panes), 'the plain base lacks them, or this case proves nothing');
+  });
+
+  test('twins what the pack twins: each arm, inside an at-rule, after a statement, and no slide-level or pane rule', () => {
+    const css = '@layer a,b;section.list > ul, h2{a:b}\n@media print{section.kpi p{c:d}}section{e:f}fey-pane > .cell-stage{g:h}@keyframes q{from{top:0}}';
+    assert.equal(sorted(addPaneTwins(packBase(css))), sorted(packBase(css, { panes: EVERY_PANE })));
+    assert.equal(addPaneTwins(packBase(css)).match(/section fey-pane\./g).length, 2);
   });
 });
 

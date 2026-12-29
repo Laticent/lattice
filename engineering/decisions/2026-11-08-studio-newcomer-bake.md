@@ -336,8 +336,9 @@ base, and on slow 4G (1.6 Mbit/s, 150 ms, 4x CPU, 12 alternated loads) its slide
 
 A page keeps the base it has. After a first visit that is the pane one, and it draws a deck without panes too
 (`docs/src/lib/live-panes.ts`): the extra rules match nothing outside a pane, so there is no second download and the slide still
-draws if the tab goes offline or outlives a deploy. The other way round, a page that holds only the plain base and can load
-nothing draws a pane from the plain one, short of that layout's own rules, until the pane base can be had.
+draws if the tab goes offline or outlives a deploy. The other way round, a page that holds only the plain base and cannot
+load the pane one makes it from the plain one (`addPaneTwins`, `lib/engine/css.js`, about 50 ms on a desktop): the same rules, so its
+first pane looks as it would online.
 
 A saved theme may hold broken CSS: a missing brace, a string never closed, a half-pasted rule. Such text runs on into the base,
 so packing it apart would change the slide and the exported file. `packsApart` (`lib/engine/themes.js`) lets only finished

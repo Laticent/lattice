@@ -52,15 +52,14 @@ const { PACKED_BASE, PACKED_PANE_BASE } = packedBase;
 // documents that loader scanned. A consumer with no loader (an export, a chat figure) demands 'full',
 // and 'full' is never replaced by a subset again, so a subset can never be what a stranger renders with.
 // A `live` fetcher (the single-slide preview) does not use that slot: it registers the packed base under names of its own
-// (lib/engine/packed-base.js), which only a live render reads. `facesIn` is the plugin faces each registered base carries,
-// and `paneStandIn` says the pane base is, for now, the plain one's text (`ensureLiveBase`), and
-// `writtenMissing` that a saved theme with broken CSS is drawn without the whole base, until it can be had.
-type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesIn: Record<string, string>; paneStandIn: boolean; writtenMissing: boolean };
+// (lib/engine/packed-base.js), which only a live render reads. `facesIn` is the plugin faces each registered base carries, and
+// `writtenMissing` says that a saved theme with broken CSS is drawn without the whole base, until it can be had.
+type FetcherState = { fetched: Record<string, Promise<string>>; registering: Record<string, Promise<void>>; baseMode: 'none' | 'subset' | 'full'; baseVersion: number; subsetReady: Promise<void> | null; facesWanted: string[]; facesIn: Record<string, string>; writtenMissing: boolean };
 const sharedState = new Map<string, FetcherState>();
 function stateFor(themeBase: string): FetcherState {
 	let s = sharedState.get(themeBase);
 	if (!s) {
-		s = { fetched: {}, registering: {}, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesIn: {}, paneStandIn: false, writtenMissing: false };
+		s = { fetched: {}, registering: {}, baseMode: 'none', baseVersion: 0, subsetReady: null, facesWanted: [], facesIn: {}, writtenMissing: false };
 		sharedState.set(themeBase, s);
 	}
 	return s;
@@ -139,8 +138,7 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	 */
 	function pluginFacesActive(panes = false): string {
 		const faces = (opts.live ? state.facesIn[packedName(panes)] : undefined) ?? state.facesIn.feybon ?? '';
-		// A frame drawn under the stand-in takes a new sheet once the real pane base is in.
-		return faces + (panes && state.paneStandIn ? '~' : '') + (state.writtenMissing ? '!' : '');
+		return faces + (state.writtenMissing ? '!' : '');
 	}
 
 	/** True once the engine reports the named theme is registered. */
@@ -191,9 +189,9 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 	const packedName = (panes: boolean) => (panes ? PACKED_PANE_BASE : PACKED_BASE);
 
 	/**
-	 * Register the packed base a live render composes from. If it cannot load, the whole base: the engine packs that itself.
-	 * If that cannot either (offline, or a deploy took this tab's folder away), a pane deck draws from the plain base this page
-	 * loaded, until the real one can be had: a pane short of its layout's rules beats an error on every edit.
+	 * Register the packed base a live render composes from. If the pane one cannot load (offline, or a deploy took this tab's
+	 * folder away), it is made from the plain one this page loaded, rule for rule (css.js `addPaneTwins`). If there is none
+	 * either, the whole base: the engine packs that itself.
 	 */
 	function ensureLiveBase(panes: boolean): Promise<void> {
 		const PG = window.FeybonPlayground;
@@ -201,19 +199,14 @@ export function createThemeFetcher(themeBase: string, opts: { styles?: StyleLoad
 		const name = packedName(panes);
 		return fetchTheme(name).then(
 			(css) => {
-				if (holds(PG, name) && !(panes && state.paneStandIn)) return;
-				addBase(PG, name, css);
-				if (panes) state.paneStandIn = false;
+				if (!holds(PG, name)) addBase(PG, name, css);
 			},
-			() =>
-				ensureFullBase().catch(async (e) => {
-					const plain = panes && fetched[PACKED_BASE];
-					if (!plain) throw e;
-					const css = await plain;
-					if (holds(PG, name)) return;
-					addBase(PG, name, css);
-					state.paneStandIn = true;
-				}),
+			async () => {
+				if (holds(PG, name)) return;
+				const plain = panes && PG.addPaneTwins ? await fetched[PACKED_BASE]?.catch(() => undefined) : undefined;
+				if (plain === undefined) return ensureFullBase();
+				if (!holds(PG, name)) addBase(PG, name, PG.addPaneTwins?.(plain) ?? plain);
+			},
 		);
 	}
 

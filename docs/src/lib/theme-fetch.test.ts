@@ -491,23 +491,32 @@ describe('a live fetcher', () => {
 		expect(registered.get('feybon')).toContain('.whole{}');
 	});
 
-	it('draws a pane deck from the plain base when nothing else can load, and takes the real one when it can', async () => {
+	it('makes the pane base from the plain one it holds when that cannot load, once, and without the whole base', async () => {
+		const addPaneTwins = vi.fn((css: string) => `${css}.twins{}`);
+		Object.assign(window.FeybonPlayground as object, { addPaneTwins });
 		const themes = createThemeFetcher(base, { live: true });
 		await themes.ensure('indaco', 'light');
-		vi.stubGlobal('fetch', async () => {
-			throw new TypeError('offline');
-		});
+		missing.add('feybon.packed-panes.css');
+		requested = [];
 		await themes.ensure('indaco', 'light', true);
-		expect(registered.get('feybon:packed-panes')).toBe(registered.get('feybon:packed'));
-		const standIn = themes.pluginFacesActive(true);
-		// Asked again while still offline: nothing is registered again, so the engine keeps the sheets it composed.
+		expect(registered.get('feybon:packed-panes')).toBe(`${registered.get('feybon:packed')}.twins{}`);
+		// Asked again: nothing is made or registered again, so the engine keeps the sheets it composed.
 		registered.set('feybon:packed-panes', 'kept');
 		await themes.ensure('indaco', 'light', true);
 		expect(registered.get('feybon:packed-panes')).toBe('kept');
-		vi.stubGlobal('fetch', async (url: string) => new Response(FILES[url.split('/').pop() as string]));
-		await themes.ensure('indaco', 'light', true);
-		expect(registered.get('feybon:packed-panes')).toContain('.panes{}');
-		expect(themes.pluginFacesActive(true), 'a frame drawn under the stand-in is told to take the new sheet').not.toBe(standIn);
+		expect(addPaneTwins).toHaveBeenCalledTimes(1);
+		expect(requested).not.toContain(PREPARED_THEME_FILE);
+		// A plugin's fonts wanted since: made again, with them.
+		await themes.ensurePluginFaces(FACED_PLUGINS, true);
+		expect(registered.get('feybon:packed-panes')).toContain('KaTeX_Main');
+	});
+
+	it('takes the whole base for a pane deck when it holds no plain one', async () => {
+		Object.assign(window.FeybonPlayground as object, { addPaneTwins: (css: string) => css });
+		missing.add('feybon.packed-panes.css');
+		await createThemeFetcher(base, { live: true }).ensure('indaco', 'light', true);
+		expect(registered.get('feybon')).toContain('.whole{}');
+		expect(registered.has('feybon:packed-panes')).toBe(false);
 	});
 
 	it('adds the plain base beside the pane one, and changes nothing when it cannot load', async () => {

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Route, test } from '@playwright/test';
 import { waitForStudioPaint } from './studio-fixture';
 
 // EVERY DECK PREVIEWS FROM THE PACKED BASE (docs/src/lib/theme-fetch.ts, lib/engine/packed-base.js). Only a plain HD deck in
@@ -167,12 +167,53 @@ test('a deck without panes still draws after the first slide when the engine fol
 	expect((await shown(page, 'After the deploy')).unpacked).toBe(false);
 });
 
-test('a pane written once the engine folder is gone still draws, from the plain base', async ({ page }) => {
-	await page.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
-	await page.route('**/feybon.font-paths.css', (route) => route.abort());
-	await open(page);
-	await shown(page, 'Stored slide');
-	await page.route('**/playground/v/**', (route) => route.fulfill({ status: 404, body: '' }));
-	await paste(page, deck('palette: indaco', 'Late pane', '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two'));
-	expect((await shown(page, 'Late pane')).unpacked).toBe(false);
-});
+/** Everything the slide on screen computes to: each element, with its `::before` and `::after`, and every property. */
+const look = (page: Page) =>
+	page.evaluate((sel) => {
+		const doc = document.querySelector<HTMLIFrameElement>(sel)?.contentDocument;
+		const section = doc?.querySelector('section');
+		if (!doc?.defaultView || !section) return {};
+		const view = doc.defaultView;
+		const seen: Record<string, string> = {};
+		for (const [i, el] of [section, ...section.querySelectorAll('*')].entries())
+			for (const part of ['', '::before', '::after']) {
+				const style = view.getComputedStyle(el, part || null);
+				for (const p of style) seen[`${i} ${el.tagName}.${el.getAttribute('class') ?? ''}${part} ${p}`] = style.getPropertyValue(p);
+			}
+		return seen;
+	}, FRAME);
+/** The first few properties two looks disagree on. A whole diff of them takes the runner minutes to print. */
+const differ = (a: Record<string, string>, b: Record<string, string>) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => a[k] !== b[k]).slice(0, 12).map((k) => `${k}: ${a[k]} / ${b[k]}`);
+
+// The page then holds the smaller base alone, which has no rule for a pane, and can fetch neither the pane one nor the whole one.
+for (const [gone, answer] of [
+	['a deploy took the engine folder away', (route: Route) => route.fulfill({ status: 404, body: '' })],
+	['the network is gone', (route: Route) => route.abort('internetdisconnected')],
+] as const) {
+	test(`the first pane of a session looks the same once ${gone}`, async ({ page, browser }) => {
+		const stored = (p: Page) => p.addInitScript((source) => localStorage.setItem('feybon-studio-src-welcome', JSON.stringify(source)), deck('palette: indaco', 'Stored slide'));
+		const panes = (title: string) => deck('palette: indaco', title, '### Left\n\nOne.\n\n<!-- @meta{pane=list} -->\n\n### Right\n\n- two\n- three');
+		const draw = async (p: Page) => {
+			await paste(p, panes('Late pane'));
+			await shown(p, 'Late pane');
+			await p.evaluate((sel) => document.querySelector<HTMLIFrameElement>(sel)?.contentDocument?.fonts.ready.then(() => true), FRAME);
+			return look(p);
+		};
+		// A browser of its own: two tabs of one would share the stored deck.
+		const online = await (await browser.newContext()).newPage();
+		await stored(online);
+		await open(online);
+		await shown(online, 'Stored slide');
+		const want = await draw(online);
+		expect(Object.keys(want).some((k) => k.includes('FEY-PANE'))).toBe(true);
+		await online.context().close();
+
+		await stored(page);
+		const sheets = await open(page);
+		await shown(page, 'Stored slide');
+		expect(sheets, 'the session started on the smaller base').not.toContain('feybon.packed-panes.css');
+		// Fonts stay: a browser keeps those it has shown, and a missing one would move the text for a reason of its own.
+		await page.route(/\/playground\/v\/.*(?<!\.woff2)$/, answer);
+		expect(differ(want, await draw(page))).toEqual([]);
+	});
+}
