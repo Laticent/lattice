@@ -62,6 +62,22 @@
       "ms": 134.03,
       "slidesPerSec": 433,
       "rmePct": 7.71
+    },
+    "preview: first slide in a palette": {
+      "slides": 58,
+      "index": 15.57,
+      "ms": 74.11,
+      "slidesPerSec": 783,
+      "rmePct": 3.95,
+      "provisional": "Converted, not measured on the blessing machine: the median index of 5 quiet runs elsewhere, times calibration.ms. The next bless replaces it."
+    },
+    "pack the base sheet": {
+      "slides": 0,
+      "index": 24.5,
+      "ms": 116.62,
+      "slidesPerSec": 0,
+      "rmePct": 1.01,
+      "provisional": "Converted, not measured on the blessing machine: the median index of 5 quiet runs elsewhere, times calibration.ms. The next bless replaces it."
     }
   },
   "publicRun": {
@@ -602,7 +618,7 @@
   },
   "bootDatasets": {
     "boot · engine import (lib/playground)": {
-      "modules": 489,
+      "modules": 491,
       "intl": 0,
       "ms": 221.36,
       "p95": 247.93
