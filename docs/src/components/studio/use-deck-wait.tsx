@@ -21,13 +21,6 @@ export function saveSharedCopy(id: string, text: string, later: () => void): voi
 	if (!saveSource(id, text) && !deckLoaded(id)) void deckReadable(id).then(later, () => {});
 }
 
-/** Whether deck `id` still waits for its text, said when it does: whatever was asked of it stops. */
-export function refuseUnopened(id: string): boolean {
-	if (!textAwaited(id)) return false;
-	notify('This deck has not opened yet.');
-	return true;
-}
-
 type Steps = { undo: boolean; redo: boolean };
 /** No Undo and no Redo to offer: a deck that waits has no history yet. */
 export const noSteps = (c: Steps): Steps => (c.undo || c.redo ? { undo: false, redo: false } : c);
@@ -42,7 +35,9 @@ export function useDeckWait(deckId: string, deckIdRef: { readonly current: strin
 	/** Every action that reads or changes the open deck asks this first, and stops, so none of them shares, versions or
 	 *  renames a deck that is not there. */
 	const stillOpening = React.useCallback(() => {
-		return refuseUnopened(deckIdRef.current);
+		if (!textAwaited(deckIdRef.current)) return false;
+		notify('This deck has not opened yet.');
+		return true;
 	}, [deckIdRef]);
 	/** `run`, for a deck that has opened. */
 	const whenOpen = React.useCallback(

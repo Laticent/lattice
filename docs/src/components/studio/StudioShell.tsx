@@ -7540,7 +7540,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	);
 	const chatBodyWith = (costSlot?: HTMLElement | null) => (
 		<PanelLoader panel={chatPanel} shell={(body) => <ChatShell aiReady={ai.ready} deckId={deck.id}>{body}</ChatShell>}>
-			{(MastroChat) => <MastroChat costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} commands={chatCommands} />}
+			{(MastroChat) => <MastroChat stillOpening={stillOpening} costSlot={costSlot} deckId={deck.id} source={source} aiReady={ai.ready} grounding={chatGrounding} onApply={applyChatEdit} onPreview={showChatDraft} onAutoApply={applyChatEditAuto} liveSession={!!live.collab} onCreateDeck={createDeckFromChat} onBusyChange={setAiAsking} onShareTurn={live.collab && !live.collab.readOnly ? live.actions.shareAiTurn : null} onConnect={() => setWorkspaceOpen(true)} onManageDocs={() => { setLibInitialFilter('refdoc'); drillPane('chat', 'library'); }} commands={chatCommands} />}
 		</PanelLoader>
 	);
 

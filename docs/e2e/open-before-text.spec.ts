@@ -141,6 +141,7 @@ test('a deck this browser cannot read says so and is left alone @crosswidth @web
 	await expectNotice(page, "Couldn't open that deck yet. Try again in a moment.");
 	await expect(deckSwitcher(page)).toContainText('Kept deck');
 	await page.evaluate(() => sessionStorage.removeItem('no-copy'));
+	if (isPhone(page)) await page.getByRole('button', { name: 'Preview', exact: true }).first().click();
 	await page.getByRole('button', { name: 'Reload to try again' }).click();
 	await expect.poll(() => deckEditorText(page), { timeout: 30_000 }).toContain('keep me too');
 	expect((await storedDecks(page))[`Decks/${ID}.md`]).toBe(await sha(page, SMALL));
