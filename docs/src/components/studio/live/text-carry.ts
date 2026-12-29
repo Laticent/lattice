@@ -24,6 +24,10 @@ const isLowHalf = (s: string, i: number) => (s.charCodeAt(i) & 0xfc00) === 0xdc0
 /** Changes the Studio's slide index takes in one by one for one draw. More arrive only while a tab is hidden. */
 const MAX_TEXTS = 500;
 
+/** One letter or word typed: it takes nothing out and starts no line, comment or code block. A run of these goes in as one, since
+ *  the place of each is known, and taking the slide index through every letter would cost more the further a draw is behind. */
+const isTyping = ([s, ...more]: readonly Span[]) => !!s && !more.length && s.from === s.to && !/[\n`~<>-]/.test(s.insert);
+
 /** `texts` without those where an open ``` or <!-- swallows slides that both `from` and `to` show: those would lose their ids. */
 function unswallowed(from: string, texts: string[], to: string): string[] {
 	let deck: DeckIndex | undefined;
@@ -286,17 +290,20 @@ export class TextCarry {
 	/** How many changes the slides a menu is open on were taken through (`catchUp`), or -1 when the last text was not a shared one. */
 	private caught = 0;
 
-	/** The shared texts after `from` up to `to`, oldest first, each with how many changes made it (-1: not a shared one). After
+	/** The shared texts after `from` up to `to`, oldest first, without those inside a run of typing, each with how many changes made it (-1: not a shared one). After
 	 *  the last `from`: a slide deleted and put back keeps its id. */
 	between(from: string, to: string): { text: string; at: number }[] {
-		const texts = [...this.log.map((x) => x.text), this.newest];
+		const textAt = (i: number) => this.log[i]?.text ?? this.newest;
 		const first = this.count - this.log.length;
-		const last = texts.lastIndexOf(from);
-		const end = from === to ? last : texts.indexOf(to, last + 1);
-		if (end < 0) return [{ text: to, at: -1 }];
-		const all = last < 0 || end - last > MAX_TEXTS ? [] : texts.slice(last + 1, end);
-		const kept = new Set(unswallowed(from, all, to));
-		return [...all.flatMap((text, i) => (kept.has(text) ? [{ text, at: first + last + 1 + i }] : [])), { text: to, at: first + end }];
+		// Back from the newest: the log holds up to an hour of changes, and a draw is a few behind.
+		let last = this.log.length;
+		while (last >= 0 && textAt(last) !== from) last--;
+		let end = last < 0 ? 0 : last;
+		while (end <= this.log.length && textAt(end) !== to) end++;
+		if (end > this.log.length) return [{ text: to, at: -1 }];
+		const all = last < 0 ? [] : this.log.slice(last + 1, end).flatMap(({ text, steps }, i) => (isTyping(steps) && isTyping(this.log[last + i].steps) ? [] : [{ text, at: first + last + 1 + i }]));
+		const kept = new Set(all.length > MAX_TEXTS ? [] : unswallowed(from, all.map((x) => x.text), to));
+		return [...all.filter((x) => kept.has(x.text)), { text: to, at: first + end }];
 	}
 
 	/** The slides a menu is open on, taken on to `deck`, the text after `at` changes. */
@@ -313,8 +320,10 @@ export class TextCarry {
 	catchUp(hub: FocusHub, to: string): void {
 		const from = hub.outline()?.source ?? '';
 		// The index can already hold an edit this browser made itself, which the slides were not taken through yet.
-		const own = this.log.findIndex((x, i) => x.text === from && this.count - this.log.length + i > this.caught);
-		if (own >= 0) this.lead(hub.outline(), this.count - this.log.length + own);
+		const first = this.count - this.log.length;
+		let own = Math.max(0, this.caught - first + 1);
+		while (own < this.log.length && this.log[own].text !== from) own++;
+		if (own < this.log.length) this.lead(hub.outline(), first + own);
 		for (const { text, at } of this.between(from, to)) {
 			hub.update(text, { by: 'shell', duringRender: true });
 			this.lead(hub.outline(), at);

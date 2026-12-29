@@ -177,6 +177,19 @@ describe('the shared texts from one draw to the next', () => {
 		expect(carryOf('a', 'ab', 'abc', 'abcd').between('a', 'abcd')).toEqual([{ text: 'ab', at: 1 }, { text: 'abc', at: 2 }, { text: 'abcd', at: 3 }]);
 		expect(carryOf('a', 'ab', 'abc', 'abcd').between('ab', 'abc')).toEqual([{ text: 'abc', at: 2 }]);
 	});
+	it('leave out those inside a run of typing, and keep the ones around a change that can alter the slides', () => {
+		const carry = new TextCarry('ab');
+		let text = 'ab';
+		const type = (at: number, insert: string) => {
+			text = text.slice(0, at) + insert + text.slice(at);
+			carry.changed([{ retain: at }, { insert }], text);
+		};
+		for (const letter of 'cdefg') type(text.length, letter);
+		expect(carry.between('ab', text)).toEqual([{ text: 'abcdefg', at: 5 }]);
+		type(3, '\n');
+		for (const letter of 'hij') type(text.length, letter);
+		expect(carry.between('ab', text).map((x) => x.at)).toEqual([5, 6, 9]);
+	});
 	it('leave out one where an open code block swallows the slides below it', () => {
 		const deck = (mid: string) => [`# One${mid}`, '# Two', '# Three'].join('\n\n---\n\n');
 		const texts = [deck(''), deck('\n\n```js'), deck('\n\n```js\n```'), deck('\n\n```js\n```\n\nEnd')];
