@@ -110,6 +110,15 @@ describe('a pick in the pane gallery, after a co-editor changed the deck', () =>
 		expect(pick([deckOf('# One', TWO, TWO), deckOf('# New', '# One', TWO, TWO)], true, 2)).toEqual([2]);
 	});
 
+	it('a layout pick that finds no slide changes nothing and says so', () => {
+		const ref = React.createRef<ComposeHandle>();
+		const onChange = vi.fn();
+		render(<ComposeView ref={ref} source={deckOf('# One', TWO)} onChange={onChange} />);
+		act(() => { expect(ref.current?.applyLayout(-1, { tokens: ['quote'], skeleton: null })).toBe(false); });
+		expect(onChange).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith(expect.stringMatching(/clashed/), { tone: 'error' });
+	});
+
 	it('knows no slide when it opens on one of two alike while a change to the other is held back', () => {
 		const decks = [deckOf('# One', TWO, TWO), deckOf('# One', TWO, EDITED)].map((d) => buildDeckIndex(d));
 		let slide: HeldSlide | undefined;

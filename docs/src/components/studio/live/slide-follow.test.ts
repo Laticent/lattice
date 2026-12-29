@@ -28,22 +28,25 @@ function session(deck: string) {
 	const carry = new TextCarry(deck);
 	const ytext = new Y.Doc().getText('t');
 	ytext.insert(0, deck);
+	const together = (texts: Shared[]) => ytext.doc?.transact(() => texts.forEach(put));
 	ytext.observe((e) => carry.changed(e.delta, ytext.toString()));
 	const put = (next: Shared) => {
 		const { text, known } = typeof next === 'string' ? { text: next } : next;
 		write(ytext, View.of(ytext.toString()).placeKnown(text, true, known)?.edits ?? []);
 	};
-	return { carry, put };
+	return { carry, put, together };
 }
 
-/** Where a menu opened on slide `mine` of `deck` is, once the Studio draws the last of `texts`, which came one by one. */
-function follow(deck: string, mine: number, texts: Shared[]): number {
+/** Where a menu opened on slide `mine` of `deck` is, once the Studio draws the last of `texts`, which came one by one, or
+ *  `together` in one update, as after a reconnect. */
+function follow(deck: string, mine: number, texts: Shared[], together = false): number {
 	const hub = createFocusHub({ outliner: deckOutliner });
 	hub.update(deck);
 	const held = holdSlide(hub.outline() as DeckIndex, mine) as HeldSlide;
-	const { carry, put } = session(deck);
-	texts.forEach(put);
-	carry.catchUp(hub, carry.newest);
+	const live = session(deck);
+	if (together) live.together(texts);
+	else texts.forEach(live.put);
+	live.carry.catchUp(hub, live.carry.newest);
 	return heldAt(held, hub.outline() as DeckIndex);
 }
 
@@ -139,6 +142,14 @@ describe('the slide a menu is open on, when another reads the same and co-editor
 		['the same with an older version', join('# A', CODE('one'), CODE('two'), '# B'), [join('# A', CODE('two'), CODE('one'), '# B')], 2],
 	])('is %s', (_, deck, texts, at) => {
 		expect(follow(deck, 1, texts)).toBe(at);
+	});
+
+	it.each<[string, string, Shared[], number]>([
+		['a copy went below it and it was edited', join('# A', T, '# B'), [copy(2, '# A', T, T, '# B'), join('# A', EDITED, T, '# B')], 1],
+		['a copy went below it and it got a class line', join('# A', T, '# B'), [copy(2, '# A', T, T, '# B'), join('# A', CLASS, T, '# B')], 1],
+		['it was edited, and another slide to what it said', join('# A', T, '# B', '# C'), [join('# A', EDITED, '# B', '# C'), join('# A', EDITED, '# B', T)], 1],
+	])('is its own when, in one update, %s', (_, deck, texts, at) => {
+		expect(follow(deck, 1, texts, true)).toBe(at);
 	});
 
 	it('is its own after a pick on it that is not drawn yet, when the other slide that reads the same moved above it', () => {

@@ -151,10 +151,13 @@ function land(slide: HeldSlide, deck: Outline, i: number, place: Place | null): 
 	if (i >= 0) slide.seen = { ...seenAt(deck, i), ...(place && place.end > place.start ? place : {}) };
 }
 
-/** Its place is on slide `i` of `deck`. When that one reads differently after one change, and exactly one slide has its words, as
- *  before, it is that one: an older version sends a move as the few letters that differ, and its place stays where they were. */
+/** Whether all of it was done at one place. */
+const atOnePlace = ([first, ...rest]: readonly Step[]) => rest.every((s) => s.from >= first.from && s.from <= first.from + first.insert.length);
+
+/** Its place is on slide `i` of `deck`. When that one reads differently after a change at one place, and exactly one slide has its
+ *  words, as before, it is that one: an older version sends a move as the letters that differ, and its place stays where they were. */
 function landOn(slide: HeldSlide, deck: Outline, i: number, place: Place | null, change?: Change): void {
-	const moved = change && !change.many && unitText(deck, i) !== slide.seen.words ? byWords(slide.seen, deck) : -1;
+	const moved = change && !change.many && atOnePlace(change.steps) && unitText(deck, i) !== slide.seen.words ? byWords(slide.seen, deck) : -1;
 	if (moved < 0) land(slide, deck, i, place);
 	else land(slide, deck, moved, null);
 }
