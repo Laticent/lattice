@@ -7,9 +7,11 @@ import { installStaleDeployRecovery } from '../../lib/stale-deploy-recovery.js';
 interface Props {
 	/** The island component's name as it appears in its `component-url`, e.g. `StudioIsland`. */
 	island: string;
+	/** Also wait for the startup files, and load the page anew, when the app did not start (#4651). */
+	waitForStart?: boolean;
 }
-const { island } = Astro.props;
-const source = `(${installStaleDeployRecovery.toString()})(window, ${JSON.stringify({ island })});`;
+const { island, waitForStart } = Astro.props;
+const source = `(${installStaleDeployRecovery.toString()})(window, ${JSON.stringify({ island, waitForStart })});`;
 ---
 
 <script is:inline set:html={source} />

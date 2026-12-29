@@ -476,7 +476,9 @@ self.addEventListener('fetch', (event) => {
 	if (!url.protocol.startsWith('http')) return;
 	// The stale-deploy probe (src/lib/stale-deploy-recovery.js) asks the origin for a fresh page
 	// under a one-off `?__fresh=` URL. Caching it would only fill the cache with dead entries.
-	if (url.searchParams.has('__fresh')) return;
+	// The page load that follows does get an answer here: if the connection drops in between, the
+	// stored page serves (networkFirst), not the browser's error page.
+	if (url.searchParams.has('__fresh') && request.mode !== 'navigate') return;
 	// A request that explicitly bypasses caches (that probe's `cache: 'reload'` refresh of the
 	// page's own URL, for one) must not be answered from ours: stale-while-revalidate would hand
 	// back the old copy and file a page under ASSETS.
