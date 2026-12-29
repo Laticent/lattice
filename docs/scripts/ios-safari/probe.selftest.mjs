@@ -211,15 +211,22 @@ if (process.env.PROBE === 'email-form') {
 	const port = 8443;
 	const chrome = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-proxy-server', `--host-resolver-rules=MAP buttondown.com:443 127.0.0.1:${port}`] });
 	const context = await chrome.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ignoreHTTPSErrors: true });
-	let page = await context.newPage();
+	const first = await context.newPage();
+	let page = first;
 	let loads = 0;
 	const result = await runEmailForm({
 		dist: path.resolve(here, '..', '..', 'dist'),
 		certDir,
 		port,
-		// EMAIL_FORM_STALE_AT=n leaves the browser on its old page at the nth load, as safaridriver did after a turn;
-		// EMAIL_FORM_STALE_FROM=n at that load and every later one: the probe must then stop without pressing anything more.
-		go: (url) => (++loads === Number(process.env.EMAIL_FORM_STALE_AT) || loads >= Number(process.env.EMAIL_FORM_STALE_FROM || Infinity) ? undefined : page.goto(url)),
+		// What safaridriver did after a turn, replayed. EMAIL_FORM_STALE_AT=n leaves the browser on its old page at the nth load;
+		// EMAIL_FORM_STUCK_FROM=n leaves the first tab on it from then on, so only a fresh tab gets the page;
+		// EMAIL_FORM_STALE_FROM=n leaves every tab: the probe must then stop without pressing anything more.
+		go: (url) => {
+			const from = (name) => loads >= Number(process.env[name] || Infinity);
+			loads++;
+			if (loads === Number(process.env.EMAIL_FORM_STALE_AT) || from('EMAIL_FORM_STALE_FROM') || (page === first && from('EMAIL_FORM_STUCK_FROM'))) return undefined;
+			return page.goto(url);
+		},
 		call: (expr) => page.evaluate(`(() => {\n${PAGE}\nreturn ${expr};\n})()`),
 		// EMAIL_FORM_LOSE_FIRST=1 drops the first press, as safaridriver does, so the second way is exercised too.
 		presses: [
@@ -229,7 +236,12 @@ if (process.env.PROBE === 'email-form') {
 		here: () => page,
 		tabs: () => context.pages(),
 		use: (tab) => { page = tab; },
-		close: () => page.close(),
+		// The size belongs to a tab here, not to the device. EMAIL_FORM_UPRIGHT_TAB=1 leaves it upright: the probe must say so.
+		open: async () => {
+			const tab = await context.newPage();
+			if (process.env.EMAIL_FORM_UPRIGHT_TAB !== '1') await tab.setViewportSize(page.viewportSize());
+			return tab;
+		},
 		url: () => page.url(),
 		title: () => page.title(),
 		turn: async () => {

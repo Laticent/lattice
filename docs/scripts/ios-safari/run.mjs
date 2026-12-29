@@ -830,7 +830,7 @@ async function runEmailFormProbe(id) {
 		here: () => wd('GET', `/session/${id}/window`),
 		tabs: () => wd('GET', `/session/${id}/window/handles`),
 		use: (handle) => wd('POST', `/session/${id}/window`, { handle }),
-		close: () => wd('DELETE', `/session/${id}/window`),
+		open: async () => (await wd('POST', `/session/${id}/window/new`, { type: 'tab' })).handle,
 		url: () => wd('GET', `/session/${id}/url`),
 		title: () => wd('GET', `/session/${id}/title`),
 		shot: deviceShot,

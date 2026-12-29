@@ -13,7 +13,7 @@
  * Both run upright and, in the simulator, sideways.
  *
  * One sequence, two drivers, as in player-charts.mjs: run.mjs (Mobile Safari) and probe.selftest.mjs (Chromium, which maps
- * the name with a flag). A driver hands in: go(url), call(expr) over PAGE below, presses, here(), tabs(), use(tab), close(),
+ * the name with a flag). A driver hands in: go(url), call(expr) over PAGE below, presses, here(), tabs(), use(tab), open(),
  * url(), title(), and turn(), which resolves to '' when it could not turn the screen, or null when there is no such verb.
  *
  * PRESSING THE BUTTON. `presses` is a list of { by, top, press(point) }, tried in order, and the next one is used only when
@@ -81,7 +81,10 @@ export const PAGE = `const feybonEmail = {
 	seen: () => ({ ...window.__email, policy: document.querySelector('meta[http-equiv=Content-Security-Policy i]').content.match(/form-action[^;]*/)[0] }),
 };`;
 
-/** The stand-in for Buttondown: answers every request with a page that carries this run's token, and records each POST. */
+/**
+ * The stand-in for Buttondown: answers every request with a page that carries this run's token, and records each POST. The
+ * answer to `/?look=n` carries n too, so a page left open from an earlier check cannot stand for a new one.
+ */
 async function standIn(port, dir) {
 	const token = `stand-in ${randomUUID()}`;
 	const posts = [];
@@ -92,8 +95,9 @@ async function standIn(port, dir) {
 		let body = '';
 		req.on('data', (d) => { body += d; });
 		req.on('end', () => {
+			const look = new URL(req.url, 'https://x').searchParams.get('look');
 			if (req.method === 'POST') posts.push({ host: req.headers.host, path: req.url, type: req.headers['content-type'], body });
-			res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(`<!doctype html><title>${token}</title><p>Not Buttondown.`);
+			res.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-store' }).end(`<!doctype html><title>${token}${/^\d+$/.test(look || '') ? ` look ${look}` : ''}</title><p>Not Buttondown.`);
 		});
 	});
 	await new Promise((ok, bad) => server.once('error', bad).listen(port, ok));
@@ -139,11 +143,12 @@ async function until(test, ms) {
 	}
 }
 
-export async function runEmailForm({ go, call, presses, here, tabs, use, close, url, title, turn, shot, dist, certDir, port = 443 }) {
+export async function runEmailForm({ go, call, presses, here, tabs, use, open, url, title, turn, shot, dist, certDir, port = 443 }) {
 	const steps = [];
 	const step = (name, pass, detail = '') => { steps.push({ name, pass: !!pass, detail: String(detail) }); return !!pass; };
 	let page = {};
 	let home;
+	let looks = 0;
 	const done = (error) => {
 		const failed = steps.filter((s) => !s.pass).map((s) => s.name);
 		return { ok: !error && steps.length > 0 && failed.length === 0, error: error || failed.join('; ') || undefined, ua: page.ua, width: page.width, steps };
@@ -152,33 +157,36 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 	const list = await standIn(port, certDir);
 	const servers = [list];
 	/**
-	 * Load `address` and wait until `there()` says the browser shows it. After a new tab was closed and the phone turned,
-	 * safaridriver answered while Safari still showed the page before (harness run 52450474587), so its answer alone proves
-	 * nothing. Which of the two caused it is unknown, so each retry also selects the home tab again. Nothing is pressed until
-	 * the page is the right one. A load that lands later than the wait can still replace the page under the probe, and the run
-	 * can then fail. Returns the number of loads it took, or 0 when the page never showed.
+	 * Load `address` and wait until `there()` says the browser shows it. safaridriver's answer alone proves nothing: after a
+	 * new tab was closed and the phone turned, it answered three loads while the home tab kept the page before, with the tab
+	 * selected again each time (harness runs 52450474587, 52465003943). With no tab closed, pages loaded after the turn
+	 * (52443986728). So the probe closes no tab, and the third load goes to a fresh one. Nothing is pressed until the page is
+	 * the right one. A load that lands later than the wait can still replace the page under the probe, and the run can then
+	 * fail. Returns how the page came, or '' when it never showed.
 	 */
 	const arrive = async (address, there) => {
 		for (let n = 1; n <= 3; n++) {
+			if (n === 3) home = await open();
 			if (n > 1) await use(home);
 			await go(address);
 			// A page that is still changing can refuse the question: that is a no, not an error.
-			if (await until(() => there().catch(() => false), 20000)) return n;
+			if (await until(() => there().catch(() => false), 20000)) return `shown after load ${n}${n === 3 ? ', in a fresh tab' : ''}`;
 		}
-		return 0;
+		return '';
 	};
 	/** Safari must see the stand-in, by this run's token, or the form is never touched. */
 	const safe = async () => {
-		const loads = await arrive('https://buttondown.com/', async () => (await title()) === list.token);
+		const want = `${list.token} look ${++looks}`;
+		const how = await arrive(`https://buttondown.com/?look=${looks}`, async () => (await title()) === want);
 		const seen = await title();
-		return step('buttondown.com is the stand-in, not the real site', seen === list.token, `${seen.slice(0, 60)}; ${loads ? `shown after load ${loads}` : 'never shown in 3 loads'}`);
+		return step('buttondown.com is the stand-in, not the real site', seen === want, `${seen.slice(0, 60)}; ${how || 'never shown in 3 loads'}`);
 	};
 	const send = async (at) => {
 		// A fresh copy of the page: the right address, and no trace of an earlier send.
-		const loads = await arrive(at.url, async () => (await url()) === at.url && (await call('feybonEmail.fresh()')));
-		if (!loads) throw new Error(`the home page never loaded; the browser shows ${await url()}`);
+		const how = await arrive(at.url, async () => (await url()) === at.url && (await call('feybonEmail.fresh()')));
+		if (!how) throw new Error(`the home page never loaded; the browser shows ${await url()}`);
 		await call('feybonEmail.arm()');
-		const tried = [`page shown after load ${loads}`];
+		const tried = [`page ${how}`];
 		let seen;
 		for (const { by, top, press } of presses) {
 			if (top) await call('feybonEmail.top()');
@@ -203,22 +211,22 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 		seen = (await until(async () => { const s = await call('feybonEmail.seen()'); return s.refused.length && s; }, 5000)) || seen;
 		step(`${way}: main's policy: the browser refuses the form`, seen.refused.some((r) => r.startsWith('form-action https://buttondown.com')), seen.refused.join(' | ') || 'no refusal reported');
 		step(`${way}: main's policy: nothing is sent`, list.posts.length === n, `${list.posts.length - n} posts`);
-		for (const t of (await tabs()).filter((x) => x !== home)) { await use(t); await close(); }
-		await use(home);
 
 		if (!(await safe())) return false;
 		n = list.posts.length;
+		const before = await tabs();
 		seen = await send(built);
+		// A fresh tab could come up the other way round.
+		step(`${way}: the page is ${way}`, way === 'sideways' ? page.width > page.height : page.height > page.width, `${page.width}x${page.height}`);
 		step(`${way}: the built page has this branch's policy`, seen.policy === FIXED, seen.policy);
 		step(`${way}: one press reaches the button`, seen.clicks === 1, `${seen.clicks} clicks: ${seen.how}`);
 		await until(() => list.posts.length > n, 15000);
-		const opened = (await until(async () => { const t = (await tabs()).filter((x) => x !== home); return t.length && t; }, 10000)) || [];
+		const opened = (await until(async () => { const t = (await tabs()).filter((x) => x !== home && !before.includes(x)); return t.length && t; }, 10000)) || [];
 		step(`${way}: a new tab opens`, opened.length === 1, `${opened.length} new tabs`);
 		if (opened.length) {
 			await use(opened[0]);
 			step(`${way}: the new tab shows the list's answer`, await until(async () => (await title()) === list.token, 10000));
 			await shot?.(`email-form-${way}-answer`);
-			await close();
 			await use(home);
 		}
 		const got = list.posts.slice(n);
