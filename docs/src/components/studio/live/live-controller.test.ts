@@ -11,6 +11,7 @@ import type { Transport } from '@/lib/tavola/types';
 import { addAfterAt, deleteAt, dropAt, duplicateAt, moveAt, setHiddenAt } from '../deck-apply';
 import { replaceSlide } from '../deck-ops';
 import { keyEntries } from '../deck-reset';
+import { DEGRADED_TOAST_MS } from '../toast-duration';
 import { followBus } from './follow-bus';
 import type { Click, LiveDeps, LiveFinish, LiveHost, LiveTheme, Placer } from './live-store';
 import { NO_RECORDS, takeLiveIntent } from './live-store';
@@ -512,11 +513,12 @@ describe('LiveController (second-round trio)', () => {
 			await until(() => !!sessionStorage.getItem('feybon-live-host'), h);
 			// The duplicate: same sessionStorage (a duplicated tab copies it), same deck.
 			const sh = shell();
+			const said = vi.spyOn(sh.host, 'notify');
 			const dup = new Made(sh.host, deps('host-deck'));
 			const joins = net.joins;
 			await dup.resume();
 			expect(net.joins).toBe(joins);
-			expect(sh.notes).toContain('This live session is already open in another tab.');
+			expect(said).toHaveBeenCalledWith('This live session is already open in another tab.', DEGRADED_TOAST_MS);
 			expect(h.view().status).toBe('live');
 		} finally {
 			// @ts-expect-error — remove the stub.
@@ -935,7 +937,8 @@ describe('one guest window per browser (#4701)', () => {
 		takeLiveIntent();
 		const sh = shell();
 		const c = new Made(sh.host, deps('another-deck'));
-		return { c, notes: sh.notes, opened: c.resume() };
+		const said = vi.spyOn(sh.host, 'notify');
+		return { c, notes: sh.notes, said, opened: c.resume() };
 	}
 	const inLobby = async (h: Ctl) => {
 		const w = openLink(h);
@@ -962,6 +965,7 @@ describe('one guest window per browser (#4701)', () => {
 		await waitOver();
 		await second.opened;
 		expect(second.notes).toEqual([OPEN]);
+		expect(second.said, 'it stays long enough to read on a page still loading').toHaveBeenCalledWith(OPEN, DEGRADED_TOAST_MS);
 		expect(second.c.lobby()).toBeNull();
 		expect(net.joins).toBe(joins);
 	});

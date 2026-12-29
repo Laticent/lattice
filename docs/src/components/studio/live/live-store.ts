@@ -62,7 +62,8 @@ export type LiveHost = {
 	goToSlide: (fullIndex: number) => void;
 	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. */
 	openSharedDeck: (opts: { deckId?: string; title: string; source: string }) => string;
-	notify: (message: string) => void;
+	/** `duration` in ms, for a message that is the only word a person gets. */
+	notify: (message: string, duration?: number) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
 	rerender: () => void;
 	/** Each front-matter key's text (deck-reset.ts). Passed in: importing it here would move it out of the Studio's own chunk,

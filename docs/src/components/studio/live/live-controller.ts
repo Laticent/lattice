@@ -12,6 +12,7 @@ import { coerceRecipe } from '../finish-generate';
 import { RESERVED_FINISH_NAMES } from '../finish-library';
 import { refuseImportedTheme } from '../import-gate';
 import { RESERVED_PALETTE_NAMES } from '../library/reserved-names';
+import { DEGRADED_TOAST_MS } from '../toast-duration';
 import { TOURS } from '../tours';
 import { followBus, type PresentPlace } from './follow-bus';
 import { changedWords, describeMove, type FollowMove, placeOf, placeWords, settingsMoves, VIEW_KEYS, viewOf } from './follow-keys';
@@ -576,7 +577,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		applyComments: (deck, set, del, me) => shell.current.applyComments?.(deck, set, del, me),
 		structural: (s) => shell.current.structural?.(s) ?? false,
 		keys: (s) => shell.current.keys(s),
-		notify: (m) => notify(m),
+		notify: (m, duration) => notify(m, { duration }),
 		notifyAction: (m, o) => notifyAction(m, o),
 		rerender,
 	};
@@ -1001,7 +1002,7 @@ export class LiveController {
 			const release = await holdHostLock(hosting.room);
 			if (!release) {
 				clearHostSave();
-				this.host.notify('This live session is already open in another tab.');
+				this.sayOpenElsewhere();
 				return;
 			}
 			try {
@@ -1079,10 +1080,15 @@ export class LiveController {
 		this.host.rerender();
 	}
 
+	/** The page is still loading and the session never opens here, so the message stays long enough to be read. */
+	private sayOpenElsewhere() {
+		this.host.notify('This live session is already open in another tab.', DEGRADED_TOAST_MS);
+	}
+
 	/** Another window of this browser has the guest seat. */
 	private openElsewhere() {
 		clearJoinIntent();
-		this.host.notify('This live session is already open in another tab.');
+		this.sayOpenElsewhere();
 		this.host.rerender();
 	}
 
