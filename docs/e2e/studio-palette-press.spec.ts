@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { layoutSettled } from './barriers';
-import { expect, gotoStudio, setEditorContent, test } from './studio-fixture';
+import { expect, test } from './studio-fixture';
+import { openSearchBeforeLint, openSearchOn, searchField } from './studio-search-setup';
 
 // A CLICK IN THE ⌘K SEARCH IS NEVER LOST (#4753). A row that joins the list makes cmdk take every row out of the page and
 // put it back. Chromium and WebKit send no `click` to a row that left the page between press and release, so the command never ran and
@@ -35,21 +36,12 @@ const letAnswersGo = (page: Page) =>
 		for (const go of h.held.splice(0)) go();
 	});
 
-const searchField = (page: Page) => page.getByPlaceholder('Search or run a command…');
 const hit = (page: Page) => page.locator('[data-deck-hit]');
 
 /** The search, open on "keyboard shortcuts", with a deck whose content matches still to come. */
 async function searchWithMatchToCome(page: Page) {
 	await holdDeckAnswers(page);
-	await gotoStudio(page);
-	const width = page.viewportSize()?.width;
-	if (width !== undefined && width <= 699) {
-		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-		await expect(page.getByLabel('Deck source')).toBeVisible();
-	}
-	await setEditorContent(page, '---\npalette: indaco\n---\n\n# Plan\n\nKeyboard shortcuts for the whole team.\n');
-	await page.keyboard.press('ControlOrMeta+k');
-	await searchField(page).fill('Keyboard shortcuts');
+	await openSearchOn(page, '---\npalette: indaco\n---\n\n# Plan\n\nKeyboard shortcuts for the whole team.\n', 'Keyboard shortcuts');
 	await expect.poll(() => heldAnswers(page), { message: 'the deck index answered' }).toBeGreaterThan(0);
 	await expect(hit(page)).toHaveCount(0);
 	const row = page.getByRole('option', { name: /^Keyboard shortcuts/ });
@@ -83,19 +75,7 @@ test(`${TAGS} a deck match that waited for a press shows when the press ends som
 });
 
 test(`${TAGS} a click runs its command when another command starts to apply between press and release`, async ({ page }) => {
-	let release!: () => void;
-	const released = new Promise<void>((r) => { release = r; });
-	await page.route('**/esm/lint.js', async (route) => { await released; await route.continue(); });
-	await gotoStudio(page);
-	const width = page.viewportSize()?.width;
-	if (width !== undefined && width <= 699) {
-		await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
-		await expect(page.getByLabel('Deck source')).toBeVisible();
-	}
-	// An inline card title has a fix, so "Fix all issues" applies once lint has counted it (studio-palette-late-row.spec.ts).
-	await setEditorContent(page, '---\npalette: indaco\n---\n\n# Title\n\n---\n\n<!-- @meta{layout=cards-grid} -->\n\n## Bets\n\n- **Bet one.** body\n- **Bet two.** body\n');
-	await page.keyboard.press('ControlOrMeta+k');
-	await searchField(page).fill('Fix all');
+	const { release } = await openSearchBeforeLint(page);
 	const lesson = page.getByRole('option', { name: 'How do I fix every issue at once?' });
 	await lesson.hover();
 	await page.mouse.down();
