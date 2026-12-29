@@ -58,11 +58,13 @@ describe('an email’s own page', () => {
 			'![A][a]\n\n[a]: https://example.com/a.webp',
 			'<img src="https://example.com/a.webp" alt="A">',
 			"<img alt='A' src='https://example.com/a.webp'>",
+			'<img src="assets/missing.webp" alt="A">',
+			'<iframe src="https://example.com/"></iframe>',
 			'<picture><source srcset="https://example.com/a.webp"><img src="/_astro/a.1.webp" alt="A"></picture>',
 		]) {
 			await expect(renderEmail(`Words.\n\n${body}`, pictures), body).rejects.toThrow(/not a picture in newsletter\/assets/);
 		}
-		await expect(renderEmail('Write `<img src="x">` in code.', pictures)).resolves.toBeTruthy();
+		await expect(renderEmail('Write `<img src="x">` in code, and [a link](https://example.com/).', pictures)).resolves.toBeTruthy();
 	});
 
 	it('shows the site’s copy of its picture, with its size', async () => {

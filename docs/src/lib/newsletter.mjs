@@ -2,8 +2,11 @@
 // README says how to add one). The site reads the files at build time and never calls Buttondown. Node-only (fs).
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import remoteRef from '../../../lib/core/remote-ref.js';
 import { renderCatalogMarkdown } from './catalog.mjs';
 import { parseNotes } from './release-notes.mjs';
+
+const { decodeEntities, remoteRefsInHtml, scanHtml } = remoteRef;
 
 /** From cwd, not import.meta.url, for the reason NOTES_DIR gives (release-notes.mjs). */
 export const NEWSLETTER_DIR = join(process.cwd(), 'newsletter');
@@ -67,11 +70,12 @@ export async function renderEmail(body, pictures) {
 		],
 	});
 	const ours = new Set(Object.values(pictures).map((p) => p.src));
-	for (const [tag, name] of result.html.matchAll(/<(img|picture|source|video|audio|iframe|embed|object|svg)\b[^>]*>/gi)) {
-		if (name.toLowerCase() !== 'img' || /\ssrcset=/i.test(tag) || !ours.has(tag.match(/\ssrc="([^"]*)"/i)?.[1])) {
-			throw new Error(`newsletter: an email shows ${tag}, which is not a picture in newsletter/assets/ written as ![words](assets/name.webp)`);
-		}
-	}
+	const shown = scanHtml(result.html)
+		.tags.filter((t) => t.name === 'img')
+		.map((t) => t.attrs.find((a) => a.name === 'src'))
+		.map((a) => (a ? decodeEntities(result.html.slice(a.vFrom, a.vTo)) : 'a picture with no address'));
+	const [foreign] = [...remoteRefsInHtml(result.html), ...shown.filter((src) => !ours.has(src))];
+	if (foreign) throw new Error(`newsletter: an email shows ${foreign}, which is not a picture in newsletter/assets/ written as ![words](assets/name.webp)`);
 	return result;
 }
 
