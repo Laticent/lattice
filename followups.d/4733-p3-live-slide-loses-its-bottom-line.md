@@ -2,7 +2,7 @@
 origin: 4733
 priority: P3
 recorded: 2026-12-28
-area: studio
+area: website
 severity: low
 swimlane: engineering/decisions/2026-12-04-home-story-plan.md
 deferred: off-path — the clip is in the live renderer every Studio preview shares; #4733 shows a live slide only when its file of baked slides fails to load
