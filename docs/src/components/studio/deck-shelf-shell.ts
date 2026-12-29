@@ -6,7 +6,7 @@
 //     `localSave`). When the editor still shows what it was merged from, the result goes in as one undo step;
 //     otherwise the shell saves now, so the merge folds in what was typed since and comes back once more.
 // As built: engineering/decisions/2026-11-28-vault-slice-3-as-built.md.
-import type { SourceIntent } from './studio-filo';
+import type { LOAD, TextIntent } from './studio-filo';
 import { acceptDeckText, decksReady, loadSource, onDeckMerged } from './studio-store';
 
 export type ShelfShell = {
@@ -15,13 +15,13 @@ export type ShelfShell = {
 	owner(): string;
 	/** The latest text the editor holds. */
 	source(): string;
-	setSource(text: string, intent: SourceIntent): void;
+	setSource(text: string, intent: TextIntent): void;
 	cancelAutosave(): void;
 	flush(): void;
 	cleared(): boolean;
 	/** False when the boot deck was a vault deck this tab had not read yet: its placeholder is replaced. */
 	bootShown: boolean;
-	load: SourceIntent;
+	load: typeof LOAD;
 };
 
 export function startShelf(s: ShelfShell): () => void {
@@ -46,7 +46,7 @@ export function startShelf(s: ShelfShell): () => void {
 		if (deckId !== s.deckId() || s.cleared()) return;
 		if (s.source() === from) {
 			s.cancelAutosave();
-			s.setSource(text, { label: 'Changes from another tab', origin: 'sync' });
+			s.setSource(text, { label: 'Changes from another tab', origin: 'sync', on: from });
 			acceptDeckText(deckId, text);
 		} else s.flush();
 	});

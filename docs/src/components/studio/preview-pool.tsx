@@ -146,7 +146,7 @@ export type PictureHandler = (capture: CapturePicture) => void;
  *  thread, so it never competes with a scroll the reader is making. */
 export const CAPTURE_QUIET_MS = 300;
 /** How long the READER must be still (no key, pointer or wheel anywhere on the page) before a capture runs. A
- *  capture is one main-thread task that cannot be interrupted, and with the slide's fonts embedded it measured up to
+ *  capture's copy and draw are one main-thread task that cannot be interrupted, and with the slide's fonts embedded it measured up to
  *  ~390 ms at 4x CPU; one that starts mid-word makes the next keystroke wait for it. A poster is never urgent: the live
  *  frame shows the slide meanwhile. Measured with a typing probe (map open, 4x CPU, 2026-11-15-studio-map-load-cost.md). */
 export const CAPTURE_INPUT_QUIET_MS = 1500;

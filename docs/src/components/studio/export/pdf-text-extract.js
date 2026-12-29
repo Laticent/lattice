@@ -173,8 +173,10 @@ export function collectSlideTextRuns(section) {
 			// compound in a narrow column) has a rect per line, and their union is a box two
 			// lines tall whose baseline sits between them — placing the whole word nowhere.
 			// The first fragment is where the word starts, which is where a reader looks.
-			const rects = typeof range.getClientRects === 'function' ? range.getClientRects() : null;
-			const r = rects && rects.length > 1 ? rects[0] : range.getBoundingClientRect();
+			// Safari on an iPhone puts an empty fragment first for a word that follows a line break (#4698), so the first
+			// one with a size is the word's.
+			const rects = typeof range.getClientRects === 'function' ? Array.from(range.getClientRects()).filter((q) => q.width > 0 && q.height > 0) : [];
+			const r = rects[0] ?? range.getBoundingClientRect();
 			if (!(r.width > 0 && r.height > 0)) continue;
 			if (clip && !intersect(clip, r)) continue;
 			const x = (r.left - frame.left) / scale;

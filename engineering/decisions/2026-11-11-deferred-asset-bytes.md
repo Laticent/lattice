@@ -154,7 +154,8 @@ fonts per export.
 2. Per-slide sheet: give each shot only the rules and faces its slide can use, with a gate that the slide's pixels
    are identical to the full-sheet shot (the same discipline as the player prune's computed-style gate).
 3. The 7.4 s before the first shot: profile and cut, unchanged output.
-4. Photos: resample and JPEG-encode in a worker (same kernels, same bytes); carry photos by reference to the webpage
+4. Photos: JPEG-encode in a worker (same kernels, same bytes; the resample stays on the page and yields between strips since
+   2026-12-27, `2026-11-03-pictures-at-drawn-size.md`); carry photos by reference to the webpage
    file's sink (680 MB toward ~250 MB).
 
 ### 7.1 Shipped: print's PNG step in the pool

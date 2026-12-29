@@ -7,12 +7,13 @@ import type { StripGestureOptions, StripSlide } from './index';
 import { sameSlide, stripShortcut } from './model';
 
 /** Focus the strip's current slide once an action has moved it, unless focus has gone somewhere that took it on
- *  purpose. The action lands a render or two later, so it tries again briefly. */
+ *  purpose: outside the strip, or on a control in it that is not a slide (a Tab to the ⋯ before the last try used to be
+ *  pulled back). The action lands a render or two later, so it tries again briefly. */
 export function refocusStrip(strip: Element | null): void {
 	if (!strip) return;
 	const tryFocus = () => {
 		const a = document.activeElement;
-		if (a && a !== document.body && !strip.contains(a)) return;
+		if (a && a !== document.body && !(strip.contains(a) && a.closest('[data-unit]'))) return;
 		strip.querySelector<HTMLElement>('[data-unit][aria-current="true"]')?.focus({ preventScroll: true });
 	};
 	requestAnimationFrame(tryFocus);

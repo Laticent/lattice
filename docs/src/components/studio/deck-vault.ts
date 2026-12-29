@@ -687,7 +687,9 @@ export class DeckVault {
 			if (!ups.length && bases.length < 2) return false;
 			const baseBytes = await Promise.all(bases.map((e) => bytesOf(this.vault, e.path)));
 			const updates = await Promise.all(ups.map(async (e) => ({ name: e.path, bytes: await bytesOf(this.vault, e.path) })));
-			const { base, absorbed } = compactDoc(baseBytes, updates);
+			const out = compactDoc(baseBytes, updates);
+			if (!out) return false;
+			const { base, absorbed } = out;
 			const sha = await sha256(base);
 			const path = `${deckMetaDir(id)}/base-${sha}.yjs`;
 			await this.vault.write(path, base);

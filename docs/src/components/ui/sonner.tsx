@@ -130,6 +130,10 @@ const Toaster = ({ mobileOffset, ...props }: ToasterProps) => {
     <Sonner
       theme={mode}
       className="toaster group lx-ui"
+      // (9) THE DIRECTION, READ WITHOUT LAYOUT. Left out, Sonner asks `getComputedStyle(<html>).direction` on every render of
+      // this component, which makes the browser style and lay out everything changed so far: 0.1-0.25 s on a phone inside the
+      // Studio's startup (2026-12-27-studio-phone-ready-freeze.md). The attribute is what sets it on every page we ship.
+      dir={typeof document !== "undefined" && document.documentElement.getAttribute("dir") === "rtl" ? "rtl" : "ltr"}
       position={phone ? (keyboard ? "top-center" : "bottom-center") : "bottom-right"} // (5)
       // A phone's toast stands clear of the notch or Dynamic Island at the top, and of the home indicator at the bottom,
       // in a home-screen install (`viewport-fit=cover`). A host's own offsets (the Studio's lift) win, key by key.

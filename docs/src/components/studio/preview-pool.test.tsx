@@ -1222,7 +1222,7 @@ describe('tierSlotCaps — the device tier', () => {
 	});
 });
 
-// A capture is one main-thread task that cannot be interrupted (up to ~390 ms at 4x CPU with the slide's fonts embedded),
+// A capture's copy and draw are one main-thread task that cannot be interrupted (up to ~390 ms at 4x CPU with the slide's fonts embedded),
 // so it waits for the READER to be still, not only the scroller: one started mid-word made the next keystroke wait.
 describe('the capture gate waits for the reader as well as the scroller', () => {
 	it('goes only once the scroller and the reader have both been still long enough', () => {
