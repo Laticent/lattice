@@ -231,7 +231,8 @@ test('@smoke a pointer already resting where a notice appears holds it open', as
 });
 
 // WebKit keeps `:hover` on a notice after a tap, with no pointer there, and a mouse stays where it clicked. Neither may hold
-// the notice that comes next: a person who pressed Undo has not pointed at it (#4757).
+// the notice that comes next: a person who pressed Undo has not pointed at it (#4757). A mouse in WebKit is left to
+// notify.dom.test.tsx: there Sonner itself sometimes takes the still mouse for a new one, on any build (2 of 40 runs).
 test('@smoke @webkit-phone @crosswidth the notice an Undo raises leaves on its own', async ({ page, hasTouch }) => {
 	await page.clock.install();
 	await gotoStudio(page);

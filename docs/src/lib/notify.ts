@@ -248,16 +248,19 @@ const slots: Record<keyof typeof NOTICE_ID_PREFIX, Slot> = {
  * wait too, and `then` hears `false`. Frames, not milliseconds: a frozen page draws none, and none are counted against it.
  *
  * It also waits while Sonner holds the pill for a pointer, because raising it again makes Sonner forget the hold
- * (`toasts.length <= 1` sets `expanded` false) and its time would run out under that pointer. Sonner's hold starts at a
- * mouse event on the toasts and ends when a raise or a removal leaves one pill, so this follows the same two rules. `:hover` alone is wrong: WebKit keeps it
- * after a tap, and the next notice would then stay up until a tap elsewhere.
+ * (`toasts.length <= 1` sets `expanded` false) and its time would run out under that pointer. This keeps Sonner's own
+ * books: a pointer that enters the toasts or moves on them starts the hold, and a removal that leaves one pill ends it.
+ * Two easier readings are wrong, and each left the next notice up: `:hover` alone, which WebKit keeps after a tap, and
+ * any `mouseover`, which WebKit sends from one part of the toasts to another when a pill goes under a still mouse.
  */
 function onceShown(id: string, waiting: () => boolean, then: (drawn: boolean) => void): void {
 	let missing = 0;
 	let held = false;
 	let pills = 0;
-	const over = (e: Event) => {
-		held ||= !!(e.target as Element).closest?.('[data-sonner-toaster]');
+	const inside = (at: EventTarget | null) => !!(at as Element | null)?.closest?.('[data-sonner-toaster]');
+	const over = (event: Event) => {
+		const e = event as MouseEvent;
+		held ||= inside(e.target) && (e.type === 'mousemove' || !inside(e.relatedTarget));
 	};
 	const listen = (add: boolean) => {
 		for (const type of ['mouseover', 'mousemove']) document[add ? 'addEventListener' : 'removeEventListener'](type, over, true);

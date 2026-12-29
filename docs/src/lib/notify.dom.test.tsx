@@ -357,6 +357,27 @@ describe('the message kernel, against real Sonner', () => {
 			await tick(400);
 			expect(live(), 'and it ends').not.toContain('Slow news.');
 		});
+
+		// Sonner holds a pill for a pointer that enters the toasts or moves on them; the raise that gives a pill its time drops
+		// that hold, so the wait must know of it, and of nothing more. `:hover` is stubbed true throughout, as WebKit leaves it.
+		it.each([
+			['a pointer that enters', true, (pill: Element) => pill.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }))],
+			['a pointer that moves', true, (pill: Element) => pill.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }))],
+			['a mouseover from another part of the toasts', false, (pill: Element) => pill.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, relatedTarget: pill.parentElement }))],
+			['a hover left behind by a tap', false, () => {}],
+		])('%s holds it: %s', async (_, holds, point) => {
+			render(<Toaster />);
+			act(() => notify('Slow news.'));
+			await tick(50);
+			const pill = document.querySelector('[data-sonner-toast]') as HTMLElement;
+			const list = pill.parentElement as HTMLElement;
+			const matches = list.matches.bind(list);
+			Object.defineProperty(list, 'matches', { value: (selector: string) => selector === ':hover' || matches(selector) });
+			act(() => void point(pill));
+			veil.remove();
+			await tick(9000);
+			expect(live().includes('Slow news.')).toBe(holds);
+		});
 	});
 
 	// What waits for an Undo's end (a delete's purge) runs on the notice's own clock, so a late notice is a late purge.
