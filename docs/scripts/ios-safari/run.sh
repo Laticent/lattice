@@ -170,7 +170,8 @@ email_form_off() {
 # The server runs in a subshell (`(cd docs && node …) &`), so `$server` is the subshell: kill its children too, or the
 # Node server outlives the job and holds the port for the next one.
 # `set -e` holds inside the trap too: a server that already died leaves pkill nothing to find, and without its `|| true` the rest never ran.
-trap 'email_form_off; pkill -P "$server" 2>/dev/null || true; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true' EXIT
+# The email form's mapping goes last, once no Safari is open on a filled form.
+trap 'pkill -P "$server" 2>/dev/null || true; kill "$driver" "$server" 2>/dev/null || true; xcrun simctl shutdown all || true; email_form_off' EXIT
 if [ "$PROBE" = email-form ]; then
   EMAIL_FORM_CERT_DIR=$(mktemp -d)
   export EMAIL_FORM_CERT_DIR

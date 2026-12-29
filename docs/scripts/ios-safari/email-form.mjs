@@ -165,9 +165,10 @@ export async function runEmailForm({ go, call, presses, here, tabs, use, close, 
 			page = await call('feybonEmail.point()');
 			if (!page.hit || !page.loaded) return { ...(await call('feybonEmail.seen()')), how: `the button was never ready: ${JSON.stringify(page)}` };
 			const before = (await call('feybonEmail.seen()')).touches.length;
-			await press(page);
+			// A press the driver refuses is a press the page never heard: say so and try the next way.
+			const refused = await (async () => press(page))().then(() => '', (e) => `, the driver said ${String(e.message || e).slice(0, 120)}`);
 			seen = (await until(async () => { const s = await call('feybonEmail.seen()'); return s.clicks && s; }, 5000)) || (await call('feybonEmail.seen()'));
-			tried.push(`${by} at ${page.x},${page.y} on ${page.width}x${page.height}, scrolled ${page.scroll}: ${seen.clicks ? 'heard' : 'NOT heard'}, touches ${seen.touches.slice(before).join(' ') || 'none'}`);
+			tried.push(`${by} at ${page.x},${page.y} on ${page.width}x${page.height}, scrolled ${page.scroll}: ${seen.clicks ? 'heard' : 'NOT heard'}, touches ${seen.touches.slice(before).join(' ') || 'none'}${refused}`);
 			if (seen.clicks) break;
 		}
 		return { ...seen, how: tried.join('; then ') };
