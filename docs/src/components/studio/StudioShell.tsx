@@ -142,6 +142,7 @@ import { IMAGE_CARD_DEFAULT_LABEL, IMAGE_CARD_ROWS, imageCardOptionLabel } from 
 import { isIOSLike } from './ios-like';
 import { LANG_AUTO, LanguageSelect } from './LanguageSelect';
 import type { TagChange } from './LensesPanel';
+import { LoadingPresentCover } from './LoadingPresentCover';
 import { lazyPanel, PanelLoader, useLatch, warmPanels as warmPanelsNow } from './lazy-panel';
 import { ARCHETYPES as LENS_ARCHETYPES } from './lens-archetypes';
 import { LENSES, LensPicker, lensEntriesFrom } from './lens-picker';
@@ -2993,6 +2994,38 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		if (view.length) goToChunk(view[Math.max(0, Math.min(bootSlideRef.current ?? 0, view.length - 1))], { line, grab: !!line && hasRealKeyboard() && !inLiveSession(!!liveCollabRef.current), origin: RESTORE_ORIGIN });
 	}, []);
 
+	// THE EARLY PRESS (early-press.ts) — Present pressed on the loading screen opens now. After the effect above, so it opens on the
+	// slide you left on, and not before the text shown is the deck's own, or it would show the placeholder. The text can be
+	// in before the vault is read, and then nothing here changes when it is: so a waiting press asks for that read. The
+	// loading screen's cover stays up until this one has replaced it, so nothing shows in between.
+	const [vaultRead, setVaultRead] = React.useState(false);
+	React.useEffect(() => {
+		const early = window.__studioEarly;
+		if (early?.name) {
+			const kept = loadSource(deck.id);
+			if (!vaultRead && !deckLoaded(deck.id)) {
+				let gone = false;
+				const read = () => { if (!gone) setVaultRead(true); };
+				decksReady().then(read, read);
+				return () => { gone = true; };
+			}
+			if (kept != null && kept !== source) return;
+		}
+		if (early?.name === 'Present') {
+			early.name = '';
+			openPresent();
+			if (!isBlankDeck(source)) return;
+		}
+		early?.end();
+	}, [deck.id, source, openPresent, vaultRead]);
+	React.useLayoutEffect(() => {
+		if (!presentOpen) return;
+		const cancel = 'button[aria-label="Cancel opening Present"]';
+		const focused = document.activeElement?.matches(`#studio-early ${cancel}`);
+		window.__studioEarly?.end();
+		if (focused) document.querySelector<HTMLButtonElement>(cancel)?.focus();
+	}, [presentOpen]);
+
 	// Persist the editor preference as it changes.
 	React.useEffect(() => {
 		saveSettings({ validation });
@@ -4476,7 +4509,8 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 	// Once per page load, by design: the effect reads only refs and a state setter.
 	React.useEffect(() => {
 		const t = window.setTimeout(() => {
-			if (demoActiveRef.current || lessonActiveRef.current) return;
+			// Not over Present, or over a press on it that is still waiting: the card comes on the next visit.
+			if (demoActiveRef.current || lessonActiveRef.current || presentOpenRef.current || window.__studioEarly?.name) return;
 			if (shouldAutoWelcome({ toursOn: toursEnabled(), search: window.location.search, toursStamp: document.documentElement.dataset.tours, automated: navigator.webdriver })) setWelcomeMode('start');
 		}, 2500);
 		return () => window.clearTimeout(t);
@@ -10306,22 +10340,7 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 			)}
 			{(presentOpen || presentEverOpened) && (
 				<React.Suspense
-					fallback={
-						// The cover itself takes no action: a second tap on Present while the chunk loads
-						// lands here, and it used to cancel the open it had started (an impatient
-						// double-tap on a slow phone; engineering/decisions/2026-08-23-studio-shell-
-						// decomposition.md §2). Cancel is a deliberate act: this button, in the middle,
-						// away from every door to Present, or Escape (the handler above). It does not
-						// take focus, or a second Enter on Present would cancel the same way.
-						<div className="lx-ui fixed inset-0 z-[100] grid place-items-center bg-background text-[13px] text-muted-foreground">
-							<div className="flex flex-col items-center gap-3">
-								<span role="status">Loading Present…</span>
-								<Button type="button" variant="outline" size="sm" className="pointer-coarse:min-h-11 pointer-coarse:px-5" onClick={() => setPresentOpen(false)} aria-label="Cancel opening Present">
-									Cancel
-								</Button>
-							</div>
-						</div>
-					}
+					fallback={<LoadingPresentCover onCancel={() => setPresentOpen(false)} />}
 				>
 					<PresentOverlay open={presentOpen} onClose={() => setPresentOpen(false)} live={liveForPresent} onReady={() => setPresentEverOpened(true)} options={options} slides={presentSource.slides} frontMatter={presentSource.fm} lensFrontMatter={presentSource.authoredFm} registry={lensReg} startIndex={activeFullIndex} paletteOverride={preview.paletteOverride} extraTheme={preview.extraTheme} modeOverride={preview.modeOverride} extraCss={previewExtraCss} webOrigins={webAllowed} />
 				</React.Suspense>
