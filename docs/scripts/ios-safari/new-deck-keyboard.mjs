@@ -35,17 +35,20 @@ export const RUNS = [
 ];
 
 /**
- * Counts the taps in a run of `pointerup` and `click` events. A tap usually sends both, at one place; on the waiting slide it
- * can send a click alone, and in a menu a pointerup alone. So a click is a new tap unless the pointerup before it was at the
- * same place. Taking the larger of two counts read two such taps as one (run 52522087272). Its text also runs in the page.
+ * Counts the taps in a run of `pointerdown`, `pointerup` and `click` events. A tap usually sends all three, but the page can miss
+ * some: on the waiting slide it sent a click alone. So an event starts a new tap unless the tap before it still lacks that event.
+ * Taking the larger of the `pointerup` and `click` counts read two taps as one (run 52522087272). A click a script made is no
+ * tap. Its text also runs in the page.
  */
 export function tapCounter() {
+	const order = ['pointerdown', 'pointerup', 'click'];
 	let taps = 0;
-	let up = null;
-	return ({ type, clientX, clientY }) => {
-		const same = type === 'click' && up && Math.hypot(clientX - up.clientX, clientY - up.clientY) < 10;
+	let last = null;
+	return ({ type, clientX, clientY, isTrusted }) => {
+		if (!isTrusted) return taps;
+		const same = last && order.indexOf(type) > order.indexOf(last.type) && Math.hypot(clientX - last.clientX, clientY - last.clientY) < 10;
 		if (!same) taps++;
-		up = type === 'pointerup' ? { clientX, clientY } : null;
+		last = { type, clientX, clientY };
 		return taps;
 	};
 }
@@ -82,7 +85,7 @@ const PAGE_SCRIPT = String.raw`(() => {
 	const events = [];
 	const focus = [];
 	// Told at once, so a page that breaks on the tap has still reported it.
-	for (const type of ['pointerup', 'click']) addEventListener(type, (e) => { taps = count(e); events.push(type + '@' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); tick(); }, true);
+	for (const type of ['pointerdown', 'pointerup', 'click']) addEventListener(type, (e) => { taps = count(e); events.push(type + '@' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); tick(); }, true);
 	for (const type of ['pointerdown', 'touchstart', 'mousedown', 'pointerup', 'touchend', 'mouseup', 'click']) {
 		addEventListener(type, () => { during = type; }, true);
 		addEventListener(type, () => { during = null; });

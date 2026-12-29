@@ -63,18 +63,23 @@ test('only a ready page that never saw a tap gets another one', async () => {
 	assert.equal(mayTapAgain({ ...lost, taps: at.taps }), false);
 });
 
-test('each tap counts once, whether it sends a pointerup, a click or both', async () => {
+test('each tap counts once, whichever of its events reach the page', async () => {
 	const { tapCounter } = await load();
-	const at = (type, clientX, clientY) => ({ type, clientX, clientY });
-	for (const [events, taps] of [
-		[[at('pointerup', 50, 50), at('click', 51, 50)], 1],
-		// The switcher sent only a pointerup and New deck only a click: two taps.
-		[[at('pointerup', 50, 50), at('click', 80, 200)], 2],
-		[[at('pointerup', 50, 50), at('click', 50, 50), at('click', 50, 50)], 2],
-		[[at('pointerup', 50, 50), at('pointerup', 80, 200)], 2],
+	const at = (type, clientX, clientY, isTrusted = true) => ({ type, clientX, clientY, isTrusted });
+	const switcher = (type) => at(type, 50, 50);
+	const newDeck = (type) => at(type, 80, 200);
+	for (const [name, events, taps] of [
+		['one whole tap', [switcher('pointerdown'), switcher('pointerup'), at('click', 51, 50)], 1],
+		['a click alone', [switcher('click')], 1],
+		['two whole taps on one place', [switcher('pointerdown'), switcher('pointerup'), switcher('click'), switcher('pointerdown'), switcher('pointerup'), switcher('click')], 2],
+		// Run 52522087272 counted one tap for two. Its log cannot say which events were missing, so both ways are here.
+		['the switcher sent a pointerup, New deck a click', [switcher('pointerup'), newDeck('click')], 2],
+		['the switcher sent a pointerdown, New deck all three', [switcher('pointerdown'), newDeck('pointerdown'), newDeck('pointerup'), newDeck('click')], 2],
+		['two clicks alone', [switcher('click'), switcher('click')], 2],
+		['a click a script made', [switcher('pointerdown'), switcher('pointerup'), at('click', 0, 0, false)], 1],
 	]) {
 		const count = tapCounter();
-		assert.equal(events.map(count).at(-1), taps);
+		assert.equal(events.map(count).at(-1), taps, name);
 	}
 });
 
