@@ -13,7 +13,7 @@ tags:
 line: desk-flaky
 state: working
 checkpoint: 97% (picard)
-updated: 2026-12-28T23:20:42Z
+updated: 2026-12-29T00:15:23Z
 budget: 12-28 4 of 4 (full); 12-29 0 of 4
 goal: every red or flaky test on main has one owner and a root fix
 waits_on: none
@@ -145,6 +145,8 @@ NEXT SUBTASK for a fresh desk session (≤30 min): read this file, then ListAgen
 
 12-28 22:48Z. Perf 5 carries #4731 (fixes #4726), #4740 (fixes #4723) and #4736 (slow-Mac preview step) after the reset; its checkpoint is https://github.com/Laticent/feybon/pull/4731#issuecomment-8166471447. CI is green on #4731; its second Mac run and #4740's checker and Mac run are in progress. All of the desk's started sessions are archived.
 
+12-29 00:16Z, 97% checkpoint (second ask). #4740 merged at 5690165 (fixes #4723, the iPhone journeys suite). #4731 (fixes #4726) waits on its iPad run 52406841391, then its card. #4744 (fix in 1.0): Perf 5, plan in the issue, step 1 started. The desk stops new work here and only relays until the 01-03 12:00Z reset.
+
 ## Owner's word
 - 2026-12-18, command-center event 930135cb-df6d-4ab8-80fb-2e46b3b75cbe, on diag/first-render-repeat: "Fold notes, then delete (Recommended)". Fold commits 443e522, ca29e93 and e82e38e into followups.d/3368-p1, then delete the branch. The same event also covered "run the macOS iPhone suites" (command center, 12-18).
 
@@ -193,7 +195,7 @@ None of the desk's own.
    - done when: the product fix is merged
    - evidence: the PR card; the plan in the issue
    - verify: git log origin/main; issue #4744 closed
-2. **P1 · Land #4731 and #4740 (1.0 gate)**
+2. **P1 · Land #4731 (1.0 gate; #4740 merged)**
    - why: three red iOS suites
    - where: Perf 5; Mac runs via the command center
    - done when: a full suites run is green on main
