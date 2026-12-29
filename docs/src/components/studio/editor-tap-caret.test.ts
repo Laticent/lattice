@@ -3,11 +3,13 @@ import { EditorView } from '@codemirror/view';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOUCH_MS, tapKeepsCaret } from './editor-tap-caret';
 
-// #4744: CodeMirror's refresh 10 ms after the focus wrote its old caret over the one a tap had just placed. Holding
-// `selectionchange` back here makes the order the busy phone had. docs/e2e/tap-keeps-caret.spec.ts does it with a real tap.
+// #4744: CodeMirror's refresh 10 ms after the focus wrote its old caret over the one a tap had just placed. Holding the
+// browser's own `selectionchange` back here (the extension's is not trusted, so it passes) makes the order the busy phone had. docs/e2e/tap-keeps-caret.spec.ts does it with a real tap.
 const DOC = '# T\n\n- one\n- two';
 let view: EditorView;
-const hold = (e: Event) => e.stopImmediatePropagation();
+const hold = (e: Event) => {
+	if (e.isTrusted) e.stopImmediatePropagation();
+};
 const fire = (type: string) => view.contentDOM.dispatchEvent(new MouseEvent(type, { bubbles: true }));
 const caret = () => view.state.selection.main.head;
 

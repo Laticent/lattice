@@ -35,3 +35,54 @@ test('text typed after a tap goes where the tap was, even when the editor refres
 	await expect.poll(() => deckEditorText(page)).toContain('!?');
 	expect(await deckEditorText(page)).toBe(`${DECK}!?`);
 });
+
+// The two ways an earlier version of the fix was worse than no fix: it handed CodeMirror a caret instead of letting
+// CodeMirror read it.
+
+test('a tap at the end of a wrapped row leaves the caret on that row @webkit-phone', async ({ page }) => {
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await setEditorContent(page, `- ${'the quick brown fox jumps over the lazy dog '.repeat(4)}`);
+	// The first position of the second row, and a point to the right of the first row's last letter.
+	const wrap = await page.evaluate<{ pos: number; x: number; y: number }>(`(() => {
+		const v = ${VIEW};
+		v.contentDOM.blur();
+		getSelection().removeAllRanges();
+		v.dispatch({ selection: { anchor: 0 } });
+		const row = v.coordsAtPos(1);
+		let pos = 1;
+		while (v.coordsAtPos(pos, 1).top < row.bottom - 2) pos++;
+		return { pos, x: v.coordsAtPos(pos, -1).right + 6, y: (row.top + row.bottom) / 2 };
+	})()`);
+	await page.touchscreen.tap(wrap.x, wrap.y);
+	// `assoc` -1 is CodeMirror's name for the row before the wrap.
+	await expect.poll(() => page.evaluate(`(() => { const s = ${VIEW}.state.selection.main; return [s.head, s.assoc]; })()`)).toEqual([wrap.pos, -1]);
+});
+
+test('a tap keeps text the editor has not read from the page yet @webkit-phone', async ({ page }) => {
+	await gotoStudio(page);
+	await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+	await setEditorContent(page, DECK);
+	const end = await page.evaluate<{ x: number; y: number }>(`(() => {
+		const v = ${VIEW};
+		v.focus();
+		v.dispatch({ selection: { anchor: 3 } });
+		const r = v.coordsAtPos(v.state.doc.length);
+		return { x: r.left + 2, y: (r.top + r.bottom) / 2 };
+	})()`);
+	// On iOS CodeMirror reads a new line that the browser put in the page on the next frame. Frames are held back until the
+	// tap is over, as a busy phone does.
+	await page.evaluate(`(() => {
+		const raf = requestAnimationFrame.bind(window);
+		const held = [];
+		window.requestAnimationFrame = (f) => held.push(f);
+		addEventListener('click', () => setTimeout(() => { window.requestAnimationFrame = raf; for (const f of held) raf(f); window.__released = held.length; }, 50), { once: true });
+		const line = document.createElement('div');
+		line.textContent = 'NEW';
+		const content = ${VIEW}.contentDOM;
+		content.insertBefore(line, content.children[1]);
+	})()`);
+	await page.touchscreen.tap(end.x, end.y);
+	await expect.poll(() => page.evaluate('window.__released')).toBeGreaterThan(0);
+	await expect.poll(() => deckEditorText(page)).toContain('NEW');
+});
