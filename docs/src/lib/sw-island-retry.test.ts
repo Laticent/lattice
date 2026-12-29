@@ -12,7 +12,7 @@ const FILE = `${ORIGIN}/_astro/StudioIsland.abc123.js`;
 const ENGINE = `${ORIGIN}/playground/v/0123abcd/esm/engine.js`;
 
 /** The worker with `stored` in its cache. `ask` returns the answer to one page request. */
-function worker(stored: string[], network: 'up' | 'gone from the server' | 'offline') {
+function worker(stored: string[], network: 'up' | 'answers with a page' | 'gone from the server' | 'offline') {
 	const held = new Map(stored.map((url) => [url, { ok: true, from: 'cache', url }]));
 	const puts: string[] = [];
 	const urlOf = (r: string | { url: string }) => (typeof r === 'string' ? r : r.url);
@@ -20,7 +20,8 @@ function worker(stored: string[], network: 'up' | 'gone from the server' | 'offl
 	const caches = { open: async () => cache, keys: async () => ['feybon-v1-assets'], match: cache.match };
 	const fetch = async (r: { url: string }) => {
 		if (network === 'offline') throw new TypeError('offline');
-		const answer = { ok: network === 'up', from: 'network', url: urlOf(r), clone: () => answer };
+		const headers = new Headers({ 'content-type': network === 'up' ? 'text/javascript' : 'text/html' });
+		const answer = { ok: network !== 'gone from the server', from: 'network', url: urlOf(r), headers, clone: () => answer };
 		return answer;
 	};
 	const handlers = runSw(caches, fetch, { origin: ORIGIN });
@@ -63,6 +64,13 @@ describe("sw.js: the engine's second try", () => {
 		await expect.poll(() => sw.puts).toEqual([ENGINE]);
 	});
 
+	it('does not store a page some network answered with in place of the file', async () => {
+		const sw = worker([ENGINE], 'answers with a page');
+		await sw.ask(`${ENGINE}?retry=1`);
+		await new Promise((resolve) => setTimeout(resolve));
+		expect(sw.puts).toEqual([]);
+	});
+
 	it('is answered with a copy an older worker stored under the retry address, when that is the only one', async () => {
 		expect(await worker([`${ENGINE}?retry=1`], 'offline').ask(`${ENGINE}?retry=1`)).toMatchObject({ from: 'cache', url: `${ENGINE}?retry=1` });
 	});
@@ -78,13 +86,18 @@ describe("sw.js: the engine's second try", () => {
 
 it('knows every retry address the site asks for', () => {
 	const known = /const RETRY_PARAMS = \[([^\]]+)\]/.exec(readFileSync('public/sw.js', 'utf8'))?.[1].match(/[\w-]+/g) ?? [];
-	const sources = ['src', '../lib'].flatMap((dir) => readdirSync(dir, { recursive: true, encoding: 'utf8' }).map((file) => join(dir, file)));
-	const used = new Set<string>();
-	for (const file of sources) {
-		if (!/\.(m?js|tsx?|astro)$/.test(file) || /\.test\.|node_modules|vendor/.test(file)) continue;
-		// `retry=${n}` in an address, or `searchParams.set('retry', …)`.
-		for (const [, a, b] of readFileSync(file, 'utf8').matchAll(/([\w-]*retry)=\$\{|searchParams\.(?:set|append)\(\s*['"]([\w-]*retry[\w-]*)['"]/gi)) used.add(a ?? b);
-	}
-	expect([...used]).toEqual(['retry']);
-	expect(known).toEqual(['astro-retry', ...used]);
+	// `…?retry=${n}`, `…}retry=${n}`, '?retry=' + n, and `searchParams.set('retry', n)`.
+	const asks = /[?&}]([\w-]*retry)=(?:\$\{|['"`]\s*\+)|searchParams\.(?:set|append)\(\s*['"]([\w-]*retry)['"]/g;
+	const found = (code: string) => [...code.matchAll(asks)].map(([, inAddress, set]) => inAddress ?? set);
+	const forms = [`\`a.js?x-retry=\${n}\``, `\`\${a}\${sep}x-retry=\${n}\``, "a + '?x-retry=' + n", "url.searchParams.set('x-retry', n)"];
+	expect(forms.map(found)).toEqual(forms.map(() => ['x-retry']));
+	expect(found(`\`maxRetry=\${n}, retry=\${m}\``)).toEqual([]);
+
+	const used = ['src', 'public', '../lib'].flatMap((dir) =>
+		readdirSync(dir, { recursive: true, encoding: 'utf8' })
+			.filter((file) => /\.([cm]?js|tsx?|astro)$/.test(file) && !/\.test\.|node_modules|vendor|^playground/.test(file))
+			.flatMap((file) => found(readFileSync(join(dir, file), 'utf8'))),
+	);
+	expect(new Set(used)).toEqual(new Set(['retry']));
+	expect(known).toEqual(['astro-retry', 'retry']);
 });

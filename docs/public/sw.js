@@ -455,7 +455,8 @@ async function cacheFirst(event, cacheName) {
 // stored copy may be the very file that failed. Only when the network has no good answer does the stored copy serve.
 // A good answer for the engine is stored, under the plain address: the first try failed, so nothing else may have stored it.
 // Under the retry's address it would count as a newer version, and evict the plain copy (`sweepEntries`). Workers before
-// 2026-12-29 did store it so, hence the look under the request's own address.
+// 2026-12-29 did store it so, hence the look under the request's own address. Only JavaScript is stored: a sign-in page of
+// some network, answered with a 200, would replace the good copy.
 const RETRY_PARAMS = ['astro-retry', 'retry'];
 async function secondTry(event, url) {
 	for (const param of RETRY_PARAMS) url.searchParams.delete(param);
@@ -463,7 +464,7 @@ async function secondTry(event, url) {
 	try {
 		answer = await fetch(event.request);
 		if (answer.ok) {
-			if (VERSIONED.test(url.pathname)) event.waitUntil(put(ASSETS, url.href, answer.clone()));
+			if (VERSIONED.test(url.pathname) && /javascript/.test(answer.headers.get('content-type'))) event.waitUntil(coldPut(ASSETS, url.href, answer.clone()));
 			return answer;
 		}
 	} catch (e) {
