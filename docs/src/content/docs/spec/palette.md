@@ -15,7 +15,7 @@ reference: lib/palette/gate.js lib/palette/derive.js lib/tokens/contracts.js
 tests: spec/conformance/palette/ tools/palette-conformance.js
 -->
 
-**Version:** 1.0 · **Status:** Draft, for the owner's ratification at GA · **Date:** 2026-12-05 · **Owner:** @saden1 ·
+**Version:** 1.0 · **Status:** Draft, not yet ratified · **Date:** 2026-12-05 · **Owner:** @saden1 ·
 **License:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (this document and its shared test cases)
 
 A **palette** is the set of colors a deck renders in. Feybon's layouts never name a color: every color

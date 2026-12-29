@@ -3,8 +3,8 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { WaitlistForm } from './sections';
 
-// The privacy page says what this form sends (privacy.md §The email list). These two hold the form to that text:
-// a field added here, or a renamed section there, fails until both agree.
+// The privacy page says what this form sends (privacy.md §The email list). A field added here, or a
+// renamed section there, fails, so someone has to read the text again. The wording itself is not checked.
 describe('the email form and the privacy page', () => {
 	it('sends the typed address and Buttondown’s form marker, nothing else', () => {
 		const { container } = render(<WaitlistForm url={(p) => `/${p}`} />);
