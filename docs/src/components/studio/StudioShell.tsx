@@ -5322,6 +5322,13 @@ export default function StudioShell({ options, components: seedLayouts = [], lay
 		},
 		activeSlide: practice ? practice.slide : activeFullIndex,
 		goToSlide: goToFullSlide,
+		keepCopy: (text, deckId) => {
+			const named = retitleSource(text, `${titleFromSource(text)} (my copy)`) ?? text;
+			const id = deckId ?? createDeck(titleFromSource(named), named).id;
+			if (deckId) saveSource(deckId, named);
+			setDecks(loadDeckList());
+			return id;
+		},
 		openSharedDeck: ({ deckId, title, source: shared }) => {
 			flushActiveDeck();
 			const existing = deckId ? loadDeckList().find((d) => d.id === deckId) : undefined;

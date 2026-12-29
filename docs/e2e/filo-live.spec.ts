@@ -442,6 +442,32 @@ for (const tag of ['@gecko', '@webkit-tablet']) test.describe(`Filo in a live se
 		await bothHold(pair, (s) => kept(s, upper) === upper && kept(s, lower) === lower, 'Compose beside Source: a letter was lost, doubled or moved');
 	});
 
+	// #4759: on a machine that can't keep up, React refuses a redraw ("Maximum update depth exceeded") inside the editor's own
+	// update. CodeMirror then switched off the plugin that ties the editor to the session: that person typed alone, and
+	// their old text deleted the other person's letters. The e2e build's hook makes one such redraw fail, on any machine.
+	for (const at of ['typing', 'my presence']) test(`a redraw that fails while two people type in Source (${at}) loses and doubles nothing`, async ({ browser }, info) => {
+		const pair = await liveSession(await sessionBrowser(browser), info);
+		const { host, guest } = pair;
+		const [upper, lower] = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'zyxwvutsrqponmlkjihgfedcba'];
+		for (const [page, line] of [[host, 'Body two.'], [guest, 'Body three.']] as const) {
+			await page.getByRole('button', { name: 'Markdown source', exact: true }).first().click();
+			await page.locator('.cm-line', { hasText: line }).click();
+			await page.keyboard.press('End');
+		}
+		await host.evaluate((x) => {
+			(window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw = x;
+		}, at);
+		await Promise.all([host.keyboard.type(upper, { delay: 40 }), guest.keyboard.type(lower, { delay: 40 })]);
+		expect(await host.evaluate(() => (window as unknown as { __feybonFailDraw?: string }).__feybonFailDraw), 'the redraw never failed').toBeUndefined();
+		await bothHold(pair, (s) => s.includes(`Body two.${upper}\n`) && s.includes(`Body three.${lower}`), 'a letter was lost or doubled');
+		// The host's editor is still tied to the session both ways: a delete, a word typed over, and the guest's next letters.
+		for (let i = 0; i < 3; i++) await host.keyboard.press('Backspace');
+		await host.keyboard.type('!');
+		await guest.keyboard.type('?');
+		await bothHold(pair, (s) => s.includes(`Body two.${upper.slice(0, -3)}!\n`) && s.includes(`Body three.${lower}?`), 'the editor was cut off from the session');
+		await expect(host.locator('.cm-line', { hasText: 'Body three.' })).toContainText(`${lower}?`);
+	});
+
 	// The same, while the guest is mid-composition with an IME (Japanese, Chinese, Korean input): Compose cannot rebuild its
 	// document then, so it holds the host's change, and the composed text used to replace it when the composition ended.
 	// Chromium only: the composition is driven through CDP (`Input.imeSetComposition`), which WebKit and Gecko do not offer.

@@ -188,11 +188,26 @@ export class TextCarry {
 		this.before = newest;
 	}
 
-	/** The shared text changed to `text`. */
-	changed(delta: Delta, text: string): void {
+	/** The first co-editor's change since the Source editor last wrote, counted as `count`; 0 for none. */
+	private theirs = 0;
+	/** How many changes the text on screen has. */
+	private shown = 0;
+
+	/**
+	 * The screen has a co-editor's change that the Source editor has not proved it has. A text from nowhere may then lack
+	 * that change, and written over the shared text it would delete it (#4759).
+	 */
+	get unseen(): boolean {
+		return this.theirs > 0 && this.shown >= this.theirs;
+	}
+
+	/** The shared text changed to `text`. `by` the Source editor: it held the whole shared text as it wrote. */
+	changed(delta: Delta, text: string, by: 'editor' | 'studio' | 'theirs' = 'theirs'): void {
 		const steps = stepsOf(delta);
 		this.log.push({ text: this.newest, steps });
 		this.count++;
+		if (by === 'editor') this.theirs = 0;
+		else if (by === 'theirs') this.theirs ||= this.count;
 		for (const { view } of this.views.values()) view.add(steps);
 		this.newest = text;
 	}
@@ -210,6 +225,7 @@ export class TextCarry {
 			this.screen = text;
 		}
 		const done = this.count - this.log.length + at;
+		this.shown = done;
 		this.log.splice(0, Math.min(at, Math.max(0, this.first(this.before))));
 		for (const [who, v] of this.views) if (v.until <= done) this.views.delete(who);
 	}

@@ -46,6 +46,13 @@ import { rebase } from './text-rebase';
 declare const __FEYBON_E2E_HOOKS__: boolean | undefined;
 /** True only in the e2e build: a write the session was not told about fails the test there. */
 const E2E_HOOKS = typeof __FEYBON_E2E_HOOKS__ !== 'undefined' && __FEYBON_E2E_HOOKS__;
+/** For the end-to-end tests: `window.__feybonFailDraw = 'typing'` makes that redraw fail once, as React does under load. */
+function failDraw(at: string): void {
+	const w = window as unknown as { __feybonFailDraw?: string };
+	if (w.__feybonFailDraw !== at) return;
+	w.__feybonFailDraw = undefined;
+	throw new Error('Maximum update depth exceeded (forced by a test)');
+}
 
 /** localStorage: room → { deckId, token }, so a guest's linked copy and rejoin token survive a
  *  reload. The token is a credential, so it is stored SEALED (secret-box.ts). */
@@ -537,6 +544,7 @@ export function openController(shell: { readonly current: LiveShell }, rerender:
 		currentSource: () => shell.current.currentSource?.() ?? shell.current.source,
 		goToSlide: (i) => shell.current.goToSlide(i),
 		openSharedDeck: (o) => shell.current.openSharedDeck(o),
+		keepCopy: (t, id) => shell.current.keepCopy?.(t, id),
 		followDoing: (d) => shell.current.followDoing?.(d),
 		canFollowDoing: () => shell.current.canFollowDoing?.() ?? false,
 		actionBusy: () => shell.current.actionBusy?.() ?? false,
@@ -595,6 +603,13 @@ export class LiveController {
 	private carry: TextCarry | null = null;
 	/** The shared deck's text on screen. */
 	private screen: string;
+	/** A Studio write (`push`) is going into the shared text now: the change is not the Source editor's own. */
+	private pushing = false;
+	/** Goes up when the Source editor has to be built again from the shared text (`keepMine`). */
+	private rebuilt = 0;
+	/** The copy `keepMine` made last. */
+	private kept: { id: string; at: number } | null = null;
+	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	/** A shared text has been on screen since this browser joined. */
 	private settled = false;
 	private boundDeck: string | null = null;
@@ -1278,22 +1293,23 @@ export class LiveController {
 				this.host.rerender();
 			}),
 		);
-		const onAw = () => {
-			this.onAwareness();
-			this.host.rerender();
-		};
+		const onAw = (_c: unknown, origin: unknown) =>
+			this.guarded(origin === 'local' ? 'my presence' : 'presence', () => {
+				this.onAwareness();
+				this.host.rerender();
+			});
 		aw.on('change', onAw);
 		r.disposers.push(() => aw.off('change', onAw));
 		// Y → Studio: mirror every shared change into React state (the preview, Coach, lint…).
 		this.carry = new TextCarry(ytext.toString());
 		const mirror = (e: Y.YTextEvent) => {
 			const next = ytext.toString();
-			this.carry?.changed(e.delta, next);
+			this.carry?.changed(e.delta, next, !e.transaction.local ? 'theirs' : this.pushing ? 'studio' : 'editor');
 			if (!this.bound) return;
 			// Against what the Studio holds NOW, not the last render fed to `update()`: that lags a render, and a change that
 			// came back to the fed text (a co-editor's change, then its undo) was skipped while the Studio still showed the
 			// change, so the Studio and the session drifted apart for good (filo-live.spec.ts, the rejoin case).
-			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.host.setSource(next);
+			if (next !== (this.host.currentSource?.() ?? this.deps.source)) this.guarded(e.transaction.local ? 'typing' : 'text', () => this.host.setSource(next));
 		};
 		ytext.observe(mirror);
 		r.disposers.push(() => ytext.unobserve(mirror));
@@ -1824,7 +1840,8 @@ export class LiveController {
 		// made before the shell knew it was bound (typing while the session starts), or a writer that does not call it.
 		if (r && this.bound && deps.source === this.screen && !this.carry?.viewOf(deps.source)) {
 			if (E2E_HOOKS && this.settled) console.error('[live] the Studio drew a text no writer put into the session');
-			this.write(this.carry?.screen ?? '', deps.source, 'late');
+			if (this.carry?.unseen && s?.me?.role !== 'view') this.keepMine(deps.source);
+			else this.write(this.carry?.screen ?? '', deps.source, 'late');
 			const cur = r.ytext.toString();
 			if ((this.host.currentSource?.() ?? deps.source) !== cur) this.host.setSource(cur);
 		} else this.settled = this.bound;
@@ -2049,15 +2066,67 @@ export class LiveController {
 		return at ?? -1;
 	}
 
+	/**
+	 * Run `draw`, which hands something to React from inside an observer of the shared text or of presence. Those run inside
+	 * the Source editor's own update, where an error makes CodeMirror switch off the plugin that ties the editor to the
+	 * session, for good: that person then types alone, and their old text can delete everyone else's (#4759). React throws
+	 * there on a machine that can't keep up ("Maximum update depth exceeded"). So the error stops here, and the Studio is
+	 * drawn again from the shared text a moment later.
+	 */
+	private guarded(at: string, draw: () => void): void {
+		try {
+			if (E2E_HOOKS) failDraw(at);
+			draw();
+		} catch (e) {
+			console.error(`[live] a redraw failed (${at}); drawing again`, e);
+			this.redraw();
+		}
+	}
+
+	/** Show the Studio the shared text, until it takes it. Not compared with `currentSource`: the shell's ref moves before React throws. */
+	private redraw(wait = 50): void {
+		if (this.redrawTimer) return;
+		this.redrawTimer = setTimeout(() => {
+			this.redrawTimer = null;
+			const r = this.rt;
+			if (!r) return;
+			try {
+				if (this.bound) this.host.setSource(r.ytext.toString());
+				this.host.rerender();
+			} catch {
+				this.redraw(Math.min(wait * 2, 1000));
+			}
+		}, wait);
+	}
+
+	/** `text` is this person's, and a co-editor's change is missing from it or not: no telling, so writing it could delete
+	 *  that change. It becomes a deck of its own, and the Source editor starts again from the shared text. */
+	private keepMine(text: string): void {
+		// Letters typed before the editor is built again come here too: they belong in the same copy.
+		const now = Date.now();
+		const again = this.kept && now - this.kept.at < 5000 ? this.kept.id : undefined;
+		const id = this.host.keepCopy?.(text, again);
+		this.kept = id ? { id, at: now } : null;
+		if (again) return;
+		this.rebuilt++;
+		this.host.notify('You were cut off. Your typing is in a copy of this deck.');
+		this.host.rerender();
+	}
+
 	private push(r: Runtime, edit: { from: number; to: number; insert: string }, next: string): void {
 		// A slide op is one undo step of its own (see `LiveHost.structural`): the undo manager stops merging
 		// on both sides of it, as each op is one step of Filo's history outside Live.
 		const isolate = this.host.structural?.(next) ?? false;
 		if (isolate) r.um.stopCapturing();
-		r.doc.transact(() => {
-			if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
-			if (edit.insert) r.ytext.insert(edit.from, edit.insert);
-		});
+		this.pushing = true;
+		try {
+			r.doc.transact(() => {
+				if (edit.to > edit.from) r.ytext.delete(edit.from, edit.to - edit.from);
+				if (edit.insert) r.ytext.insert(edit.from, edit.insert);
+			});
+		} finally {
+			this.pushing = false;
+		}
 		if (isolate) r.um.stopCapturing();
 	}
 
@@ -2065,7 +2134,7 @@ export class LiveController {
 		const r = this.rt;
 		const s = r?.session.getState();
 		if (!r || !this.bound || !s?.me) return null;
-		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who) => this.write(on, next, who), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text) };
+		return { extension: r.ext, key: `${r.room}:${s.me.role === 'view' ? 'view' : 'edit'}:${this.rebuilt}`, readOnly: s.me.role === 'view', seed: () => r.ytext.toString(), isPeer: (tr) => tr.annotation(ySyncAnnotation) !== undefined, look: this.look, records: this.received, undo: () => !!r.um.undo(), redo: () => !!r.um.redo(), write: (on, next, who) => this.write(on, next, who), shows: () => this.screen, click: (make, loose, on) => this.click(make, loose, on), mergeTerms, slideNow: (i, text) => this.slideNow(i, text), pin: (text) => this.carry?.pin('pin', text) };
 	}
 
 	/** The chat in the host's order. A line's author is the member its `say` ARRIVED from at the

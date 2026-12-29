@@ -1005,15 +1005,15 @@ describe('what you share (2026-10-12)', () => {
 			/** The co-editor's edit, as their Studio makes it: the one stretch that differs. */
 			peerMakes(edit: (s: string) => string) {
 				const e = editOf(y.toString(), edit(y.toString()));
-				if (e) doc.transact(() => {
+				if (e) Y.transact(doc, () => {
 					if (e.to > e.from) y.delete(e.from, e.to - e.from);
 					if (e.insert) y.insert(e.from, e.insert);
-				}, 'peer');
+				}, 'peer', false);
 				return y.toString();
 			},
 			/** The co-editor's edit. */
 			peer(edit: (text: Y.Text) => void) {
-				doc.transact(() => edit(y), 'peer');
+				Y.transact(doc, () => edit(y), 'peer', false);
 				return y.toString();
 			},
 			viewOnly() {
@@ -1103,6 +1103,92 @@ describe('what you share (2026-10-12)', () => {
 		expect(t.click(() => '# Mine\n', seen)).toBe(false);
 		expect(t.studio()).toBe(theirs);
 		expect(t.notes.at(-1)).toMatch(/clashed/);
+	});
+
+	// #4759: React refused a redraw inside the editor's own write ("Maximum update depth exceeded"), the error reached the
+	// CodeMirror plugin that carries this person's typing, and CodeMirror switched that plugin off for good.
+	it('a redraw that fails never reaches the writer, and the Studio is shown the newest text soon after', async () => {
+		const t = await typingHost();
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (t.h as any).host as LiveHost;
+		const land = hostShell.setSource;
+		let fails = 3;
+		let shown = t.studio();
+		hostShell.setSource = (s) => {
+			land(s); // the shell's ref moves first, then React throws
+			if (fails-- > 0) throw new Error('Maximum update depth exceeded');
+			shown = s;
+		};
+		expect(() => t.type(0, 'MINE ')).not.toThrow();
+		t.peer((y) => y.insert(y.length, 'THEIRS\n'));
+		await until(() => shown === t.y.toString(), t.h);
+		expect(shown).toContain('MINE ');
+		expect(shown).toContain('THEIRS');
+	});
+
+	it('a redraw that fails for a presence change never reaches the writer either', async () => {
+		const t = await typingHost();
+		// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+		const hostShell = (t.h as any).host as LiveHost;
+		let fails = 0;
+		hostShell.rerender = () => {
+			fails++;
+			throw new Error('Maximum update depth exceeded');
+		};
+		expect(() => t.type(0, 'MINE ')).not.toThrow(); // marks this person as editing
+		expect(fails).toBeGreaterThan(0);
+		hostShell.rerender = () => {};
+	});
+
+	describe('a text no writer sent, from an editor that has lost its link', () => {
+		async function cutOff() {
+			const t = await typingHost();
+			const copies: { id?: string; text: string }[] = [];
+			// biome-ignore lint/suspicious/noExplicitAny: the host's shell.
+			((t.h as any).host as LiveHost).keepCopy = (text, id) => {
+				copies.push({ id, text });
+				return 'copy';
+			};
+			return { ...t, copies };
+		}
+
+		it("without a co-editor's change it can lack: it goes in, deletes included", async () => {
+			const t = await cutOff();
+			t.feed('# Q3 Board\n');
+			expect(t.y.toString()).toBe('# Q3 Board\n');
+			expect(t.copies).toEqual([]);
+		});
+
+		// #4759: this text went over the shared one and deleted every letter the co-editor had typed since.
+		it("with a co-editor's change on screen: theirs stays, mine is kept in a copy, and the editor starts again", async () => {
+			const t = await cutOff();
+			const was = t.h.collab()?.key;
+			const mine = `mine ${t.studio()}`;
+			const theirs = t.peer((y) => y.insert(y.length, 'THEIRS\n'));
+			t.feed(theirs);
+			t.feed(mine);
+			expect(t.y.toString()).toBe(theirs);
+			expect(t.studio()).toBe(theirs);
+			expect(t.copies).toEqual([{ id: undefined, text: mine }]);
+			expect(t.h.collab()?.key).not.toBe(was);
+			expect(t.notes.at(-1)).toMatch(/copy of this deck/);
+			t.feed(`more ${mine}`); // typed before the editor was built again
+			expect(t.copies.at(-1)).toEqual({ id: 'copy', text: `more ${mine}` });
+			expect(t.y.toString()).toBe(theirs);
+		});
+
+		it('a click does not count as proof that the editor has the shared text; its own typing does', async () => {
+			const t = await cutOff();
+			t.feed(t.peer((y) => y.insert(y.length, 'THEIRS\n')));
+			t.click((s) => `${s}clicked\n`);
+			t.feed(t.studio());
+			t.feed('mine\n');
+			expect(t.copies.map((c) => c.text)).toEqual(['mine\n']);
+			t.feed(t.type(0, 'typed '));
+			const all = t.y.toString();
+			t.feed(all.slice(1));
+			expect(t.y.toString()).toBe(all.slice(1));
+		});
 	});
 
 	it('nothing a view-only member writes is sent', async () => {

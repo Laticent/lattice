@@ -62,6 +62,9 @@ export type LiveHost = {
 	goToSlide: (fullIndex: number) => void;
 	/** Guest: open (or re-open) the linked copy of the shared deck. Returns its deck id. */
 	openSharedDeck: (opts: { deckId?: string; title: string; source: string }) => string;
+	/** Keep `source` as a deck of its own in the list, without opening it: this person's text, when it can't go into the session.
+	 *  `deckId`: into this copy, made a moment ago. Returns the copy's deck id. */
+	keepCopy?: (source: string, deckId?: string) => string | undefined;
 	notify: (message: string) => void;
 	notifyAction: (message: string, opts: { label: string; onClick: () => void }) => void;
 	rerender: () => void;
